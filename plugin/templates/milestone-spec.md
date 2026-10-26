@@ -6,25 +6,27 @@ rigor: {{rigor}}
 status: {{status}}
 ---
 
+<!-- Cap: 6,000 chars (≈ 75 lines). The WHAT of one milestone, frozen at approval. Never drop facts to fit: link to another file. Remove each comment when you fill its section, and remove sections that stay empty. -->
+
 ## Goal
 
-<!-- One paragraph: what and why, the problem and who it is for. -->
+<!-- One paragraph: what and why, the problem and who it is for. Example: The user saves a link from the terminal and sees it again later. This is the thin end-to-end slice: one command in, one command out, real storage. -->
 
 ## Scope
 
-<!-- What this milestone delivers. -->
+<!-- What this milestone delivers. Example: - `add <url> [title]` saves a bookmark. - `list` prints all bookmarks, newest first. -->
 
 ## Out of scope
 
-<!-- What it does not deliver, when a reader could expect it. -->
+<!-- What it does not deliver, when a reader could expect it. Example: - Tags: the next milestone. -->
 
 ## Acceptance criteria
 
-<!-- One line each, observable from outside. Example: - AC-01: The cart shows the total with tax, when the user adds an item. -->
+<!-- One line each, observable from outside (UI, API, CLI output, or a file), no implementation words. Format: - AC-01: <observable result>, when <condition>. Example: - AC-01: `list` prints the saved URL and title, when the user ran `add` with that URL. -->
 
 ## Decisions
 
-<!-- Only decisions with a real alternative. Example row: | D-01 | Guest checkout only | Smallest slice | Accounts: a new screen | -->
+<!-- Only decisions with a real alternative. One row each, up to ~400 chars. Example row: | D-01 | Reject a URL without a scheme | Clear error early | Guess https: hides typos | -->
 
 | ID | Decision | Why | Rejected alternative |
 |---|---|---|---|
@@ -35,4 +37,4 @@ status: {{status}}
 
 ## Amendments
 
-<!-- Approved changes after approval. Example: - D-03: AC-02 also covers an empty cart. -->
+<!-- Approved changes after approval. Example: - D-03: AC-02 also covers an empty list. -->

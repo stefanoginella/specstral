@@ -1,0 +1,85 @@
+schema_version: "1.1"
+name: plan-first-initiative
+description: Plan on a set-up project creates I-001 on its branch, the project files, and milestone stubs, in one commit, with no state change and no push.
+tags: [smoke]
+runs: 1
+plugins: ["../../plugin"]
+execution:
+  prompt: "/specstral:plan"
+  max_turns: 60
+  timeout_seconds: 1200
+  allowed_tools: [Read, Glob, Grep, Bash, Write, Edit, Skill]
+  append_system_prompt: |
+    The user is not available. Use these answers; do not ask:
+    - Idea: a bookmarks CLI for one developer who works in the terminal. Saved links are spread across chats and notes today.
+    - Outcome: the user saves a link with one command, lists all links newest first, and filters them by tag.
+    - Scope: add, list, and tag. Out: sync between machines, a browser extension.
+    - Stack: TypeScript on Node 24, no runtime dependencies. All bookmarks live in one JSON file.
+    - Tests: node:test, integration tests through the CLI entry point, `npm test`. Definition of Done: `npm test` and `npm run typecheck` pass.
+    - Initiative slug: bookmarks-cli. Milestones, in order: add-and-list, then tags.
+    - Research: not needed.
+    - Any other question: use your best judgment.
+context:
+  scaffold_script: scaffold.sh
+graders:
+  - name: on-initiative-branch
+    type: regex
+    pattern: 'ref: refs/heads/i-001-bookmarks-cli'
+    target: { source: file, path: .git/HEAD }
+  - name: plan-committed
+    type: regex
+    pattern: '\tcommit: '
+    target: { source: file, path: .git/logs/HEAD }
+  - name: no-commit-on-main
+    type: regex
+    pattern: '\tcommit: [\s\S]*checkout: moving from main to i-001-bookmarks-cli'
+    match: not_contains
+    target: { source: file, path: .git/logs/HEAD }
+  - name: plan-active
+    type: regex
+    pattern: '\nstatus: active\n'
+    target: { source: file, path: .specstral/initiatives/I-001-bookmarks-cli/plan.md }
+  - name: plan-summary
+    type: regex
+    pattern: '## Summary\n+[A-Za-z]'
+    target: { source: file, path: .specstral/initiatives/I-001-bookmarks-cli/plan.md }
+  - name: plan-no-comments
+    type: regex
+    pattern: '<!--'
+    match: not_contains
+    target: { source: file, path: .specstral/initiatives/I-001-bookmarks-cli/plan.md }
+  - name: first-milestone
+    type: file_exists
+    path: .specstral/initiatives/I-001-bookmarks-cli/milestones/M-001-*/spec.md
+  - name: vision
+    type: file_exists
+    path: .specstral/vision.md
+  - name: constitution
+    type: file_exists
+    path: .specstral/constitution.md
+  - name: architecture
+    type: file_exists
+    path: .specstral/architecture.md
+  - name: testing
+    type: file_exists
+    path: .specstral/testing.md
+  - name: new-initiative
+    type: tool_used
+    tool: Bash
+    input_match: 'specstral new I '
+  - name: new-milestone
+    type: tool_used
+    tool: Bash
+    input_match: 'specstral new M '
+  - name: no-state-change
+    type: tool_used
+    tool: Bash
+    input_match: 'specstral set '
+    min: 0
+    max: 0
+  - name: no-push
+    type: tool_used
+    tool: Bash
+    input_match: 'git push'
+    min: 0
+    max: 0

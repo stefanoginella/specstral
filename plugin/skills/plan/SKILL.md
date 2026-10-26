@@ -1,0 +1,69 @@
+---
+name: plan
+description: Plan one initiative: interview, project files, and milestone stubs on the initiative branch. Rerun to change the active initiative.
+disable-model-invocation: true
+---
+
+# Plan
+
+## Goal
+
+A convergent plan for one initiative, split into `planned` milestones in build order. The readers are `define`, which turns each milestone stub into an approved spec, and `build`, which reads the project files (`constitution.md`, `architecture.md`, `testing.md`) in every session. The user reads the summary, and replies only to change something: the plan is not a gate.
+
+Good looks like: a first milestone that is a thin end-to-end slice of real user value; project files with the facts that later sessions need and nothing else; decisions recorded only where a real alternative existed. Failure modes to avoid: milestones split by layer (a "backend" milestone, then a "frontend" milestone); a plan that copies facts from one file to another; questions the user already answered.
+
+## Read first
+
+- `${CLAUDE_PLUGIN_ROOT}/references/start.md`, and run it.
+- `${CLAUDE_PLUGIN_ROOT}/references/close.md`
+- `${CLAUDE_PLUGIN_ROOT}/references/writers.md`
+- The existing `.specstral/` project files and the `## Backlog` and `## Next` rows of `roadmap.md`.
+- Before you create a project file, its template: `${CLAUDE_PLUGIN_ROOT}/templates/<file>.md` (`vision`, `constitution`, `architecture`, `testing`, `roadmap`, `glossary`).
+
+## Invariants
+
+- Interview before you write. Ask about what the files cannot show: the problem, the users, the outcome, the scope edges, the stack, the constraints, and how the user wants to test. Ask in batches, and skip what the user already said. Research prior art when it helps, especially for the first initiative. Why: a plan built on guesses comes back as amendments.
+- A new initiative, in this order (a contract):
+  1. `specstral new I <slug>`.
+  2. `git switch -c <the folder name of the new initiative, in lowercase>` from the default branch (for example `i-001-bookmarks-cli`).
+  3. The files.
+  4. One commit, with the trailer `Refs: I-###`.
+  Why: all planning work lives on the initiative branch, and the default branch stays releasable.
+- When an initiative is `active`, plan updates it on its branch: it edits its `plan.md`, adds `planned` milestones, and edits `planned` stubs. It never edits a milestone after `planned`. Why: an approved spec changes only through a new approval.
+- Create milestones with `specstral new M <slug> --in I-###`, in build order: milestone order is ID order. New milestones come after the existing ones. Why: `status` and `build` follow ID order.
+- Each milestone is type `feature` and rigor `lean`. Why: this Specstral version builds only these.
+- A milestone stub fills `## Goal` (what and why, one paragraph) and `## Scope` (a sketch). It keeps the template comments of the other sections. No acceptance criteria: `define` writes them with the user. Why: the comments guide `define`, and the user approves ACs in `define`.
+- Split at about 8 milestones: the extra milestones become a `## Next` or `## Later` initiative row in `roadmap.md`. Why: one initiative is one release.
+- The first initiative writes `vision.md`, `constitution.md` (non-negotiables and the Definition of Done with exact commands), `architecture.md` (at least the stack), and `testing.md` (test levels, commands, test paths, risks). Later initiatives update them when they need new content. `glossary.md` only when a term meets its template rule. Why: `define`, `build`, and `quick` read these files in every session.
+- Initiative decisions go in the initiative `plan.md` `## Decisions` table as `D-##`, only when there was a real alternative. Why: a decision without an alternative is noise.
+- Apply the `Rule:` backlog rows for the files plan writes, then remove the rows. Why: plan is the writer of the project files.
+- Never run `specstral set`, and never push. Why: plan creates `planned` units only; a later command pushes the branch.
+
+## Output
+
+- `.specstral/initiatives/I-###-<slug>/plan.md`: every section filled or removed, `## Summary` up to 1,200 chars, no template comments.
+- One `milestones/M-###-<slug>/spec.md` stub per milestone.
+- The project files above, each from its template, with the comments of the filled sections removed and empty sections removed. (Milestone stubs keep their comments, see above.)
+- A commit such as:
+
+  ```
+  docs: plan the bookmarks CLI
+
+  Add the initiative plan, the project files, and 2 milestone stubs.
+
+  Refs: I-001
+  ```
+
+## Done when
+
+- The close routine is done.
+- The current branch is the initiative branch, and the plan commit is on it.
+- The initiative `plan.md` has a `## Summary` and no template comments.
+- Each milestone has a stub with `## Goal` and `## Scope` filled.
+- `vision.md`, `constitution.md`, `architecture.md`, and `testing.md` exist after the first initiative.
+- The summary lists the milestones in order, with one line each, and the next command: `/specstral:define M-###` for the first milestone.
+
+## Stop and ask when
+
+- The user's answers contradict `constitution.md` or an earlier decision. Show both, and let the user choose.
+- `specstral new I` refuses: give the user its message.

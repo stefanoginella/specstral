@@ -1,0 +1,80 @@
+---
+name: define
+description: Define one milestone (goal, scope, acceptance criteria) and get the user's approval. Usage: /specstral:define M-###
+disable-model-invocation: true
+---
+
+# Define
+
+## Goal
+
+The approved WHAT of one milestone: a `spec.md` that `build` turns into tests and code without asking again. The readers are the user, who approves it at gate 1, and the `build` session, which writes one test or more per acceptance criterion before any code. After the milestone is done, the spec is the record of what was approved.
+
+Good looks like: acceptance criteria that a test can check from outside, with the edge cases that matter for this user; a scope with clear edges; no open question left for `build`. Failure modes to avoid: ACs with implementation words ("the store uses a Map"); ACs that restate the goal; an approval the user did not give.
+
+## Read first
+
+- `${CLAUDE_PLUGIN_ROOT}/references/start.md`, and run it with the milestone ID. Without an ID, use the milestone in the `Next:` line.
+- `${CLAUDE_PLUGIN_ROOT}/references/close.md`
+- The milestone `spec.md`, the `## Summary` of the initiative `plan.md`, `constitution.md`, `architecture.md`, `testing.md`, and `glossary.md` when it exists.
+
+## Invariants
+
+- Interview for what the stub and the project files cannot show: behavior at the edges, error cases, limits, and what the user checks by hand. Ask in batches, and keep it short: this milestone is `lean`. Why: each question costs the user's attention, and a missing edge case comes back as an amendment.
+- Write `spec.md`:
+  - `## Goal`: one paragraph, what and why: the problem and who it is for.
+  - `## Scope` and `## Out of scope`.
+  - `## Acceptance criteria`: one line each, `- AC-01: <observable result>, when <condition>.` Observable from outside (UI, API, CLI output, or a file), no implementation words. Given/When/Then only when the setup matters. About 8 at most; above that, propose a split.
+  - `## Decisions`: `D-##` rows, only when there was a real alternative.
+  - `## Open questions`: `- <question>`, only while a question is open.
+  - Frontmatter: `type: feature`, `rigor: lean`, `uat: no`.
+  - Fill or remove each section, and remove all template comments.
+  Why: `build` and `specstral check` parse these sections.
+- `uat: no`. Human checks (what the user tries by hand) become rows in `roadmap.md` `## Manual actions`: `- M-###: <action>`. Why: this Specstral version has no acceptance command yet.
+- Show the user each conflict between the spec and `constitution.md`. Never resolve one silently. Why: the constitution holds the user's non-negotiables.
+- Gate 1 is one question: show the goal and the acceptance criteria, and ask whether the user approves the milestone as written. Run `specstral set M-### defined --approve` only right after the user's yes. When the CLI refuses, fix what its message names; when the fix changes the goal, scope, or ACs that the user saw, ask again. Why: the approval hash records the user's decision, and nothing else may create it.
+- Edit `spec.md` only before the approval. Why: an edit after it breaks the hash, and `build` refuses to start.
+- Without a yes (changes, "not yet", or no answer), the draft stays uncommitted for the next `define`, and the state does not change. Apply the requested changes and ask again when the user asks for changes. In a re-define, tell the user that the draft no longer matches the approved hash, so `build` refuses until they approve it or restore the file with `git restore`. Why: one commit records the approved spec.
+- A `defined` or `building` milestone can be re-defined: the same flow and a new approval. Why: the user can change the WHAT; a re-approved `building` milestone needs new AC tests in `build`.
+- Update `architecture.md`, `testing.md`, and `glossary.md` when the interview shows a new current-state fact for them. Why: define is one of their writers.
+- Never push. Why: `build` pushes the initiative branch when its checks are green.
+
+## Output
+
+`spec.md` for example:
+
+```markdown
+---
+id: M-001
+title: add and list
+type: feature
+rigor: lean
+uat: no
+status: defined
+spec_hash: <written by the CLI>
+---
+
+## Goal
+
+The user saves a link from the terminal and sees it again later. …
+
+## Acceptance criteria
+
+- AC-01: `bookmarks list` prints the URL and title of a saved link, when the user ran `bookmarks add <url> <title>` before.
+- AC-02: `bookmarks add` exits with code 1 and prints "invalid URL", when the URL has no scheme.
+```
+
+Then one commit after the approval, for example `docs: define add and list` with the trailer `Refs: M-001`.
+
+## Done when
+
+- With the user's yes: `specstral set M-### defined --approve` succeeded after the yes, and the close routine is done (one commit with the trailer `Refs: M-###`).
+- Without a yes: the state is unchanged, nothing is committed, and the summary says what is still open.
+- `spec.md` has `uat: no`, at least one `- AC-01:` line, no `## Open questions` section after approval, and no template comments.
+- The summary gives the next command: `/specstral:build M-###` after approval, else `/specstral:define M-###`.
+
+## Stop and ask when
+
+- The milestone is `done`: it is a record. Propose a new milestone through `/specstral:plan`.
+- The spec conflicts with `constitution.md`.
+- An answer changes the initiative scope: propose `/specstral:plan` to change it.

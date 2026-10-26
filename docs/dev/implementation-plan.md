@@ -75,8 +75,10 @@ Scope:
 
 ## Phase 1b: Planning loop
 
-**Status:** todo
-**Notes:** –
+**Status:** done
+**Notes:** Spikes: `${CLAUDE_PLUGIN_ROOT}` is replaced only in `SKILL.md` text (shell variable empty; references get no replacement), so skills give plugin paths. `skills/<cmd>/agents/openai.yaml` passes `validate --strict`.
+Eval sandbox: no `git init`, no writes to `.git/hooks/` (scaffolds make the repo; hook denied → manual action, spec §4.4); commits, branch switches, and the CLI work. Graders can read `.git/HEAD` and `.git/logs/HEAD`; no grader runs a command. macOS `/usr/bin/git` shim fails in evals.
+For 1c: greenfield setup writes no `version_files`; `release` must handle a config without them. References name plugin files `<plugin root>/…` (lint-checked). `planned` stubs keep template comments (the ID scan ignores comments). Fixture `evals/_fixture/sample.sh` states: `repo`, `setup`, `planned`; add `defined` for build. Smoke suite (4 cases, opus) ≈ $1.4.
 
 **Goal.** On a greenfield sample project, the user installs the plugin from the local marketplace and runs `setup → plan → define`. The result: a configured project, an initiative on its branch, and approved `feature` milestones.
 
@@ -96,9 +98,9 @@ Reminders: the `testing.md` template offers eval-based AC checks for LLM feature
 
 **Done when**
 
-- [ ] The smoke evals pass the threshold in `tests.md`.
-- [ ] A manual run on a fresh greenfield sample project goes from `setup` to an approved milestone, with no hand edits of `.specstral/` files.
-- [ ] `npm run check` passes. The phase review is done.
+- [x] The smoke evals pass the threshold in `tests.md`.
+- [x] A manual run on a fresh greenfield sample project goes from `setup` to an approved milestone, with no hand edits of `.specstral/` files.
+- [x] `npm run check` passes. The phase review is done.
 
 **Out of scope:** build, release, and everything listed as out of scope for Phase 1c.
 

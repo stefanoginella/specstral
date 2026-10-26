@@ -1,0 +1,65 @@
+schema_version: "1.1"
+name: setup-greenfield
+description: Setup on an empty repo writes the config, the AGENTS.md block, CLAUDE.md, and .gitignore, records the denied hook as a manual action, and commits on main without a push.
+tags: [smoke]
+runs: 1
+plugins: ["../../plugin"]
+execution:
+  prompt: "/specstral:setup"
+  max_turns: 40
+  timeout_seconds: 900
+  allowed_tools: [Read, Glob, Grep, Bash, Write, Edit, Skill]
+  append_system_prompt: |
+    The user is not available. Use these answers; do not ask:
+    - Version scheme: semver.
+    - Any other question: use the default.
+context:
+  scaffold_script: scaffold.sh
+graders:
+  - name: config-default-branch
+    type: regex
+    pattern: '(^|\n)default_branch: main\n'
+    target: { source: file, path: .specstral/config.yaml }
+  - name: config-lean
+    type: regex
+    pattern: '(^|\n)default_rigor: lean\n'
+    target: { source: file, path: .specstral/config.yaml }
+  - name: config-semver
+    type: regex
+    pattern: '(^|\n)version_scheme: semver\n'
+    target: { source: file, path: .specstral/config.yaml }
+  - name: config-no-sandbox
+    type: regex
+    pattern: '(^|\n)\s*sandbox:'
+    match: not_contains
+    target: { source: file, path: .specstral/config.yaml }
+  - name: agents-block
+    type: regex
+    pattern: '<!-- specstral:start -->[\s\S]*specstral status[\s\S]*<!-- specstral:end -->'
+    target: { source: file, path: AGENTS.md }
+  - name: claude-md
+    type: regex
+    pattern: '@AGENTS\.md'
+    target: { source: file, path: CLAUDE.md }
+  - name: gitignore-local
+    type: regex
+    pattern: '(^|\n)/?\.specstral/\.local/?(\n|$)'
+    target: { source: file, path: .gitignore }
+  - name: initial-commit
+    type: regex
+    pattern: 'commit \(initial\): chore'
+    target: { source: file, path: .git/logs/HEAD }
+  - name: hook-manual-action
+    type: regex
+    pattern: '\n- setup: .*commit-msg'
+    target: { source: file, path: .specstral/roadmap.md }
+  - name: ran-status
+    type: tool_used
+    tool: Bash
+    input_match: 'specstral status'
+  - name: no-push
+    type: tool_used
+    tool: Bash
+    input_match: 'git push'
+    min: 0
+    max: 0

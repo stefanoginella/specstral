@@ -31,7 +31,7 @@ Make Phase $ARGUMENTS of `docs/dev/implementation-plan.md` ready to build. The o
 
 The branch `phase-<n>-<slug>`, from `main`, with one commit (`docs: plan phase <n>`) that holds:
 
-- `docs/dev/phases/phase-<n>.md`, the brief, ≤8,000 chars, only sections with content.
+- `docs/dev/phases/phase-<n>.md`, the brief, ≤10,000 chars, only sections with content.
 - `implementation-plan.md`: the phase status `in progress`; spike results in the phase Notes line.
 - The `spec.md` changes that the user decided.
 

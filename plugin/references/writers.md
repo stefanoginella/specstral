@@ -1,0 +1,24 @@
+# Writers
+
+Who writes each project file. One writer per living file where possible. Why: shared writers made files grow without limit. A command that is not a writer of a file proposes the change as a `Rule:` backlog row in `roadmap.md`.
+
+| File | Writers |
+|---|---|
+| `config.yaml`, `AGENTS.md` block, `CLAUDE.md`, `.gitignore` entry | setup |
+| `vision.md`, `constitution.md` | setup (brownfield), plan |
+| `architecture.md`, `testing.md` | setup, plan, define; build and quick at close (current-state facts) |
+| `glossary.md` | setup (brownfield), plan, define, quick |
+| `roadmap.md` | plan (initiatives), release (prune); every command at close: backlog, deferred, and manual-action rows only |
+| `design.md`, `assets/` design files, the token file | build and uat of a `design` milestone |
+| Initiative `plan.md` | plan |
+| Milestone `spec.md` | plan (stub), define; build and uat (amendments only); uat (new `planned` stub) |
+| Milestone `plan.md` | define, build |
+| `report.md` | build, uat |
+| `Q-###.md` | quick |
+| `R-###.md` | setup, plan, define, uat, build, quick |
+| User docs (for example the README) | build, quick (when behavior changes) |
+| `CHANGELOG.md`, files in `version_files` | release |
+
+- `status` writes nothing.
+- The CLI writes only its own fields (`status`, `spec_hash`, `ac_test_commits`) and creates unit files from templates.
+- The writer applies the `Rule:` backlog rows for its files and removes them: `plan` for project files, `setup` for the `AGENTS.md` block.

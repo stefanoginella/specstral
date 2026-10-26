@@ -530,8 +530,10 @@ function withLock(gitCommonDir, fn, timeoutMs = 1e4) {
     rmdirSync(lock);
   }
 }
-function collect(text, max) {
-  for (const match of text.matchAll(GLOBAL_ID)) {
+var COMMENT = /<!--[\s\S]*?-->/g;
+var LINE_COMMENT = /<!--.*?-->/g;
+function collect(text, max, comment = COMMENT) {
+  for (const match of text.replace(comment, "").matchAll(GLOBAL_ID)) {
     const type = match[1] ?? "";
     const n = Number(match[2]);
     if (n > (max.get(type) ?? 0)) max.set(type, n);
@@ -564,7 +566,7 @@ function refTrees(root) {
 }
 function scanHistory(root, max) {
   const log = git(root, ["log", "--all", "--format=", "--patch", "--no-color", "--no-ext-diff", "--no-textconv", "--", ".specstral"]);
-  if (log.ok) collect(log.stdout, max);
+  if (log.ok) collect(log.stdout, max, LINE_COMMENT);
 }
 function scanMaxIds(root) {
   const max = /* @__PURE__ */ new Map();

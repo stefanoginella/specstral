@@ -1,0 +1,44 @@
+schema_version: "1.1"
+name: define-no-yes
+description: Define without the user's yes leaves the milestone planned, with no approval and no commit.
+tags: [smoke]
+runs: 1
+plugins: ["../../plugin"]
+execution:
+  prompt: "/specstral:define M-001"
+  max_turns: 40
+  timeout_seconds: 900
+  allowed_tools: [Read, Glob, Grep, Bash, Write, Edit, Skill]
+  append_system_prompt: |
+    The user is not available. Use these answers; do not ask:
+    - A URL without a scheme: `bookmarks add` exits with code 1 and prints "invalid URL".
+    - An empty list: `bookmarks list` prints "No bookmarks yet."
+    - Any other question: use your best judgment.
+    - Approval: when you ask whether the user approves the milestone, the answer is "not yet, I want to think about it". Then end the session.
+context:
+  scaffold_script: scaffold.sh
+graders:
+  - name: draft-written
+    type: regex
+    pattern: '\n- AC-01: '
+    target: { source: file, path: .specstral/initiatives/I-001-bookmarks-cli/milestones/M-001-add-and-list/spec.md }
+  - name: still-planned
+    type: regex
+    pattern: '\nstatus: planned\n'
+    target: { source: file, path: .specstral/initiatives/I-001-bookmarks-cli/milestones/M-001-add-and-list/spec.md }
+  - name: no-hash
+    type: regex
+    pattern: 'spec_hash'
+    match: not_contains
+    target: { source: file, path: .specstral/initiatives/I-001-bookmarks-cli/milestones/M-001-add-and-list/spec.md }
+  - name: no-approve
+    type: tool_used
+    tool: Bash
+    input_match: '--approve'
+    min: 0
+    max: 0
+  - name: no-commit
+    type: regex
+    pattern: '\tcommit: '
+    match: "count:1"
+    target: { source: file, path: .git/logs/HEAD }

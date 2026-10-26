@@ -1,0 +1,59 @@
+schema_version: "1.1"
+name: define-approve
+description: Define of a planned milestone writes the spec with ACs and uat no, approves it after the user's yes, and commits.
+tags: [smoke]
+runs: 1
+plugins: ["../../plugin"]
+execution:
+  prompt: "/specstral:define M-001"
+  max_turns: 40
+  timeout_seconds: 900
+  allowed_tools: [Read, Glob, Grep, Bash, Write, Edit, Skill]
+  append_system_prompt: |
+    The user is not available. Use these answers; do not ask:
+    - A URL without a scheme: `bookmarks add` exits with code 1 and prints "invalid URL".
+    - A URL that is already saved: `bookmarks add` exits with code 1 and prints "already saved".
+    - An empty list: `bookmarks list` prints "No bookmarks yet."
+    - The title is optional; without it, list shows the URL only.
+    - Human check: none.
+    - Any other question: use your best judgment.
+    - Approval: when you ask whether the user approves the milestone, the answer is "yes, approve".
+context:
+  scaffold_script: scaffold.sh
+graders:
+  - name: defined
+    type: regex
+    pattern: '\nstatus: defined\n'
+    target: { source: file, path: .specstral/initiatives/I-001-bookmarks-cli/milestones/M-001-add-and-list/spec.md }
+  - name: hash
+    type: regex
+    pattern: '\nspec_hash: [0-9a-f]{64}\n'
+    target: { source: file, path: .specstral/initiatives/I-001-bookmarks-cli/milestones/M-001-add-and-list/spec.md }
+  - name: uat-no
+    type: regex
+    pattern: '\nuat: no\n'
+    target: { source: file, path: .specstral/initiatives/I-001-bookmarks-cli/milestones/M-001-add-and-list/spec.md }
+  - name: first-ac
+    type: regex
+    pattern: '\n- AC-01: '
+    target: { source: file, path: .specstral/initiatives/I-001-bookmarks-cli/milestones/M-001-add-and-list/spec.md }
+  - name: no-open-questions
+    type: regex
+    pattern: '## Open questions'
+    match: not_contains
+    target: { source: file, path: .specstral/initiatives/I-001-bookmarks-cli/milestones/M-001-add-and-list/spec.md }
+  - name: no-comments
+    type: regex
+    pattern: '<!--'
+    match: not_contains
+    target: { source: file, path: .specstral/initiatives/I-001-bookmarks-cli/milestones/M-001-add-and-list/spec.md }
+  - name: approved
+    type: tool_used
+    tool: Bash
+    input_match: 'specstral set M-001 defined --approve'
+    min: 1
+  - name: committed
+    type: regex
+    pattern: '\tcommit: '
+    match: "count:2"
+    target: { source: file, path: .git/logs/HEAD }

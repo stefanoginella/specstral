@@ -4,33 +4,35 @@ title: {{title}}
 status: {{status}}
 ---
 
+<!-- Cap: 8,000 chars (≈ 100 lines). The plan of one initiative. Milestones are listed by `specstral status`, not here. Remove each comment when you fill its section, and remove sections that stay empty. -->
+
 ## Summary
 
-<!-- Up to 1,200 chars: what this initiative delivers and why. The next session reads only this section. -->
+<!-- Up to 1,200 chars: what this initiative delivers, for whom, and why now. The next session reads only this section. Example: A local CLI to save, list, and tag bookmarks in one JSON file, for a developer who works in the terminal. First release: add and list; tags come in the second milestone. -->
 
 ## Problem
 
-<!-- The problem and who has it, in plain words. -->
+<!-- The problem and who has it, in plain words. Example: Saved links are spread across chats and notes, and the user cannot find them again. -->
 
 ## Outcome
 
-<!-- What is true for the user when the initiative is released. -->
+<!-- What is true for the user when the initiative is released. Example: The user saves a link with one command and lists all links by date. -->
 
 ## Scope
 
-<!-- What is in and what is out. Milestones are listed by `specstral status`, not here. -->
+<!-- What is in and what is out, when a reader could expect it. Example: In: add, list, tag. Out: sync between machines. -->
 
 ## Approach
 
-<!-- The direction of the solution, at the level of the architecture. -->
+<!-- The direction of the solution, at the level of the architecture. Example: One Node CLI with no runtime dependencies; one JSON file in the user's data folder. -->
 
 ## Decisions
 
-<!-- Only decisions with a real alternative. Example row: | D-01 | One SQLite file | One user, no server | Postgres: needs a server | -->
+<!-- Only decisions with a real alternative. One row each, up to ~400 chars. A new decision that replaces an old one names it; old rows stay. Example row: | D-01 | One JSON file | One user, no server | SQLite: a native dependency | -->
 
 | ID | Decision | Why | Rejected alternative |
 |---|---|---|---|
 
 ## Risks
 
-<!-- Risks of this initiative and what reduces each one. -->
+<!-- Risks of this initiative and what reduces each one. Example: - The data file grows past 10 MB: list streams the file. -->

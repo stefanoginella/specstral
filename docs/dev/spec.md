@@ -330,6 +330,7 @@ Goal: configure Specstral for the project. Rerun to reconfigure.
 - Brownfield: gets facts from code and docs, then interviews the user to confirm them and to learn what code cannot show. Writes `constitution.md` and `testing.md` (at least the test commands and the DoD), and can write `vision.md`, `architecture.md`, and `glossary.md`, from these facts. Uses the current project version as the start version. Why: a quick needs the DoD and test commands before the first initiative is released.
 - Writes `config.yaml`, the `AGENTS.md` managed block (§7.9), `CLAUDE.md` (`@AGENTS.md`), and the `.gitignore` entry for `.specstral/.local/`.
 - Installs a self-contained `commit-msg` script in `.git/hooks/`, or chains it into the project's existing hook manager. Why: hook files in the worktree are agent-writable code that runs on the host.
+  - When setup cannot write the hook (the host refuses the write, or `.git/` is read-only), it continues and records a manual action with the exact host command: the copy and `chmod` command, or "rerun `/specstral:setup` on the host". Why: the hook is a backstop; the other setup files do not depend on it.
 - Offers aicontainer setup and records `sandbox: aicontainer | custom | none` in `config.yaml`. With `none`, setup warns that bypass mode needs a sandbox.
 - Proposes branch protection on the default branch (GitHub). If setup cannot set it, it records a manual action.
 - Commits on the default branch (the first commit, in a new repo). Pushing it is gate 2. When the default branch is protected, setup commits on a `specstral-setup` branch and opens a PR; the merge is gate 2.
@@ -811,7 +812,7 @@ No `approve`, `commit`, or `review` verbs. Hook scripts are internal subcommands
 ID allocation:
 
 - A `mkdir` lock in the git common dir. Why: `.specstral/.local/` is per worktree; the git common dir is shared.
-- Scan `.specstral/` in the working tree of every worktree (`git worktree list`) and in all refs for the max ID. Why: an uncommitted file in one worktree is invisible to the refs. Files outside `.specstral/` do not count. Why: templates, eval fixtures, and docs hold sample IDs. IDs are never reused.
+- Scan `.specstral/` in the working tree of every worktree (`git worktree list`) and in all refs for the max ID. Why: an uncommitted file in one worktree is invisible to the refs. Files outside `.specstral/` and text in HTML comments do not count. Why: templates, eval fixtures, and docs hold sample IDs, and template comments stay in `planned` stubs. IDs are never reused.
 - A high-water file `specstral-ids` in the git common dir keeps the highest allocated ID per type. The next ID is 1 more than the max of the scan and this file. Why: `new B` writes no file, so the scan cannot see a printed ID until the skill writes its row.
 
 `check` covers:

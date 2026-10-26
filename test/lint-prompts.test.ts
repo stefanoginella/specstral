@@ -49,9 +49,20 @@ test('banned phrases fail', () => {
 });
 
 test('a missing referenced file fails', () => {
-  assert.deepEqual(rules({ 'references/a.md': 'Read ${CLAUDE_PLUGIN_ROOT}/references/missing.md.\n' }), ['error reference']);
+  assert.deepEqual(rules({ 'references/a.md': 'Read <plugin root>/references/missing.md.\n' }), ['error reference']);
+  assert.deepEqual(rules({ 'skills/demo/SKILL.md': skill(outline('Read ${CLAUDE_PLUGIN_ROOT}/references/missing.md.\n')) }), ['error reference']);
   assert.deepEqual(rules({ 'references/a.md': 'See [b](b.md).\n' }), ['error reference']);
-  assert.deepEqual(rules({ 'references/a.md': 'See [web](https://example.com) and ${CLAUDE_PLUGIN_ROOT}/templates/<name>.md.\n' }), []);
+  assert.deepEqual(rules({ 'references/a.md': 'See [web](https://example.com) and <plugin root>/templates/<name>.md.\n' }), []);
+});
+
+test('the plugin root variable is allowed only in SKILL.md', () => {
+  const files = { 'references/start.md': 'Start.\n', 'templates/x.md': 'X.\n' };
+  assert.deepEqual(rules({ ...files, 'skills/demo/SKILL.md': skill(outline('Read `${CLAUDE_PLUGIN_ROOT}/references/start.md`.\n')) }), []);
+  assert.deepEqual(rules({ ...files, 'references/a.md': 'Copy <plugin root>/templates/x.md.\n' }), []);
+  assert.deepEqual(rules({ ...files, 'references/a.md': 'Copy `${CLAUDE_PLUGIN_ROOT}/templates/x.md`.\n' }), ['error plugin-root']);
+  assert.deepEqual(rules({ ...files, 'agents/a.md': 'Read ${CLAUDE_PLUGIN_ROOT}/references/start.md.\n' }).filter((r) => r !== 'error outline'), ['error plugin-root']);
+  assert.deepEqual(rules({ ...files, 'skills/demo/notes.md': 'Read ${CLAUDE_PLUGIN_ROOT}/references/start.md.\n' }), ['error plugin-root']);
+  assert.deepEqual(rules({ ...files, 'skills/demo/SKILL.md': skill(outline('Read <plugin root>/references/start.md.\n')) }), ['error plugin-root']);
 });
 
 test('a skill without the outline sections or in the wrong order fails', () => {
