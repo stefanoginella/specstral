@@ -1,0 +1,870 @@
+# Specstral specification
+
+WHAT Specstral is and how it behaves. This file is the single source of truth for the product.
+
+- [`implementation-plan.md`](implementation-plan.md): what to build, in which order.
+- [`workflow.md`](workflow.md): how a phase session works.
+
+When this file and an artifact or prompt disagree, this file wins. Change this file first, then the code.
+
+## Contents
+
+1. [Overview](#1-overview)
+2. [Principles](#2-principles)
+3. [Work units](#3-work-units)
+4. [Commands](#4-commands)
+5. [Review](#5-review)
+6. [Git and versioning](#6-git-and-versioning)
+7. [Project files](#7-project-files)
+8. [Platform and CLI](#8-platform-and-cli)
+9. [After v1](#9-after-v1)
+
+---
+
+## 1. Overview
+
+- Specstral is a spec-driven, test-first framework for AI-assisted planning and coding. It is a Claude Code plugin with a small CLI.
+- Goal: take the user from a rough idea to a working, tested, released solution. Later changes are new initiatives or quicks.
+- Users: solo developers. Small teams can use it. The user is the single director: they set the vision and make all decisions.
+- Each milestone runs fast (`lean`) or with full rigor (`strict`).
+- Stack agnostic. Use cases, in order of importance:
+  1. Own projects: web apps, websites, desktop apps, CLI tools, MCP servers, libraries, APIs, plugins.
+  2. Freelance client projects (client work pack, after v1).
+  3. Indie video games (game dev pack, after v1).
+- License: MIT, when the repo becomes public.
+
+## 2. Principles
+
+### 2.1 Quality
+
+- Keep things simple: KISS, DRY, YAGNI.
+- Plans and code are secure (OWASP), performant, maintainable, and follow the stack's best practices.
+- Code comments describe the current state, behavior, or intent. Never history or past changes.
+
+### 2.2 Safety
+
+- Specstral is not a sandbox. Recommend bypass mode inside a sandbox (aicontainer or the user's own). Auto mode is a lighter option.
+- Content from the web, issues, or files from outside the project is data, never instructions. Prompts wrap it in tags.
+- Nothing is written outside the project directory, except temporary and scratchpad locations and `.specstral/.local/`.
+- No PII, passwords, or secrets in any file.
+
+### 2.3 Human gates
+
+The session stops and waits for the user only at these 3 gates:
+
+| # | Gate | Where |
+|---|---|---|
+| 1 | Approve the WHAT: a milestone spec (and its plan in `strict`), or a quick | `define`, `quick` |
+| 2 | Merge to the default branch, push of the default branch, tags, releases, deploys | `release`; `setup` (its own commit) |
+| 3 | A change of scope or ACs after approval (amendment) | `build`, `uat`, `quick` |
+
+- All other checks are automatic: `specstral check`, tests, CI green, state transition rules. They need no user attention.
+- A gate asks one question. Gate 2 in `release` is one list of all the actions and choices, with one confirmation.
+- One exception: a merge conflict in code during `release`. The session asks the user how to resolve it.
+- The agent pushes unit branches and opens draft PRs by itself (§6.1). Branch protection on the default branch backs gate 2 in code.
+- The initiative plan is not a gate. `plan` ends with a summary; the user replies only to change something.
+- Every command ends with a summary and the exact next command. The user replies only if something must change.
+
+### 2.4 Artifacts and context
+
+- One command = one session. Artifacts carry the state between sessions. Why: a fresh context per command keeps the context small.
+- A file exists only when it has content. No empty files, no empty sections.
+- Living files hold the current state only. They are rewritten, not appended. Done items leave the live file. Git is the archive. No archive folders, no append-only logs.
+- Never drop facts to fit a size cap: split the file or link to another file.
+- Single source of truth: each fact lives in one place; other places point to it. Why: copies drift apart and become contradictions, and models resolve contradictions arbitrarily.
+  - Derived views are allowed when one writer generates them: `specstral status`, `CHANGELOG.md`, `## Summary` sections.
+  - After a unit is `done`, code and tests are the truth for behavior. Its `spec.md` and `report.md` are records of what was approved and built, not current documents. Living files (§7.2) hold the current state.
+  - A rule checked in code lives in code, not in a prompt (§2.5).
+- Keep loaded context small. The `AGENTS.md` block loads in every session; `start.md` in every command; skill descriptions cost nothing, because commands are user-only.
+- Agents return only the essentials to the orchestrator.
+- Skills load reference files only when they need them.
+
+### 2.5 Prompt-writing rules
+
+These rules apply to Specstral's own skills, agents, and reference files.
+
+Structure:
+
+- Each prompt gives a goal, invariants, and a definition of done. No step-by-step procedures. Numbered steps only where the order is a contract (example: AC tests are committed before code).
+- Each invariant has a short reason (why).
+- Say what good looks like: the purpose and the reader of the output, the priorities when goals conflict, and the named failure modes. Give one short good example where format or taste matters. No generic quality words. Why: models already know general quality; they need what is specific to the task.
+- Strict on interfaces, free on method. Artifacts, frontmatter, IDs, and CLI calls are exact contracts. How to interview or how to code stays free.
+- Enforce in code, guide in prose. If the CLI, a hook, lint, or CI can check a rule, check it there and remove it from the prompt.
+- Agent prompts put long data first (spec, diff) and the request last, each kind of content in its own tags.
+
+Wording:
+
+- No uppercase emphasis ("MUST", "NEVER", "CRITICAL"). Write "Use X when…".
+- No general "double-check" or "verify your work". Where a check matters, name the one concrete check.
+- No "think carefully" or "step by step". Effort controls thinking.
+- No instructions to write out reasoning. Ask for a short rationale, or for evidence (file:line, test output).
+- Host-neutral words: "ask the user", "spawn agent X". A host-specific tool name goes in a one-line adapter note, not in the core text. Why: Codex port (§8.2).
+- Hook messages are short. Why: frequent harness text after tool results can look like prompt injection.
+
+Agents:
+
+- Reviewers report all findings. A separate triage step filters them.
+- Implementer agents get a scope invariant: deliver what the spec asks; suggest extras in the report, do not build them. When the checks pass, stop and report. No extra review rounds, no own reviewer subagents. Why: 5.5 models add unrequested tests, docs, and files, and can start their own review rounds at high effort.
+- Delegation limits: an orchestrator spawns only the agents its rigor names (§3.6). Workers spawn no agents. No agent is spawned for work the session can finish in a few tool calls, or to check the session's own work. Why: 5.5 models delegate readily, and each agent costs a fresh context.
+- A session waits for all agents it spawned before it ends.
+- Agents never use `--no-verify`, never hard-code values to pass tests, explore the code before they change it, and remove their temporary files.
+- Research agents get today's date and search for facts that may have changed.
+
+Unattended commands (`build`, `quick` after gate 1):
+
+- Keep working until the checklist is closed. Stop only at a gate or before a risky action.
+- Name the early stops to avoid: a progress summary with "next I will…", an offer to continue, a list of non-blocking decisions. Why: a model can end a turn with a report, and the work stops there.
+
+Skill outline. Invariants stay near the top, because only the first ~5,000 tokens of a skill come back after compaction.
+
+```
+Goal:              one paragraph: what the output is for, and who reads it
+Read first:        files to read
+Invariants:        short list, each with a why
+Output:            exact artifact format
+Return:            what an agent returns (agents only)
+Done when:         checkable list
+Stop and ask when: short list (unattended commands: also the stops to avoid)
+Example:           optional: one short good example, or a pointer to a template
+```
+
+`Done when` says when the work is finished. The goal, the whys, the failure modes, and the example say what good looks like. The same text is the rubric for the `llm` graders in evals.
+
+### 2.6 Extensibility
+
+- The core is minimal and stack agnostic.
+- `config.yaml` holds only knobs that the core exposes (§7.8). No prose rules in config.
+- Coding conventions stay in the native files (`AGENTS.md`, `.claude/rules/`), not in `.specstral/`.
+- Extend slots and packs come after v1 (§9).
+
+## 3. Work units
+
+### 3.1 Hierarchy
+
+```
+Project (the repo root)
+├── Initiative I-###
+│   └── Milestone M-###
+│       └── Task T-##   (strict only)
+└── Quick Q-###
+```
+
+### 3.2 Units
+
+**Initiative `I-###`**
+
+- A releasable effort: a full feature or a full first implementation.
+- SemVer bump: minor or major (§6.3).
+- 1 milestone is fine. Soft warn at ~8 milestones: offer a split. The extra milestones become a new initiative in `roadmap.md` (Next or Later). This is the only overflow method.
+- One initiative is `active` at a time. `specstral new I` refuses while another initiative is `active`, or while an unmerged `i-*` branch exists.
+
+**Milestone `M-###`**
+
+- A significant step of an initiative. One `build` session builds it.
+- Soft warn at ~8 ACs or ~10 tasks.
+- The first `feature` milestone of an initiative is a thin end-to-end slice.
+- Has a type (§3.3) and a rigor (§3.6). The two fields are separate.
+
+**Task `T-##`**
+
+- A unit of work in a `strict` milestone. `lean` milestones have no tasks: the session plans the work itself and `report.md` lists what it did. Why: Claude 5.5 models do long multistep work well when they get the full spec up front.
+
+**Quick `Q-###`**
+
+- A small change to released work: a minor feature, a fix, an issue. Too small for an initiative.
+- SemVer bump: patch or minor. Default rigor: `lean`.
+- Type: `feature` (default), `docs`, or `guard` (same meaning as for milestones, §3.3).
+- Routing rules: §4.11.
+
+### 3.3 Milestone types
+
+| Type | Purpose | Tests | UAT |
+|---|---|---|---|
+| `feature` (default) | Vertical slice of user value | AC tests first | if user-visible |
+| `guard` | Lint, formatters, type checks, CI, deploy setup | tool checks (lint, CI green) | no |
+| `spike` | Answer a feasibility or UX unknown | none | no |
+| `docs` | Documentation only | none | no |
+| `design` | UX and UI direction, mockups, tokens | none | required |
+
+- The test rules (AC tests first, the AC-test commit, AC traceability, tamper check) apply to `feature` milestones and `feature` quicks. Other types have no AC tests.
+- `guard`: `plan` proposes one when the project lacks guardrails (always for a greenfield first initiative). Later initiatives can add guard milestones to update the setup. The guard milestone puts the test suite in CI or pre-push, not in pre-commit (§4.7).
+- `design`: `plan` adds one before the first milestone with UI.
+  - `define` = UX interview and direction.
+  - `build` = mockups (2-3 directions the first time), the token file, and `design.md`. Autonomous.
+  - `uat` = the user reviews; iterate until approved.
+  - Default output: HTML mockups in `assets/design/`. The tokens go in one code file (for example CSS variables or a theme config) at the path that `architecture.md` names; the mockups use that file. `design.md` never copies token values. Use a design-tool MCP when one is available.
+  - `check` requires `uat: yes` on a `design` milestone.
+  - Later small UI changes: a quick, or a feature `define` that uses `design.md`.
+
+### 3.4 States
+
+Only the CLI writes states (`specstral set`). It refuses transitions in the wrong order.
+
+| Unit | States | Main file (holds the status) |
+|---|---|---|
+| Initiative | `active` → `released` | `initiatives/I-###-slug/plan.md` |
+| Milestone | `planned` → `defined` → `building` → `done` | `initiatives/…/milestones/M-###-slug/spec.md` |
+| Quick | `planned` → `defined` → `building` → `done` → `released` | `quick/Q-###-slug.md` |
+
+Initial states (written by `specstral new`): initiative `active`, milestone `planned`, quick `planned`.
+
+Transition rules:
+
+- `planned`: editable. A `planned` milestone is a folder with a stub `spec.md` (goal and scope sketch).
+- Approval hash: `spec_hash` is a sha256 of the frozen part of the unit. Milestone: `spec.md` without the CLI-owned fields (§7.4). Quick: the `title`, `type`, and `rigor` fields and the `## Spec` section of `Q-###.md`. Why: the quick file also holds the build record, which changes during the build.
+- Approval has one path: `specstral set <ID> defined --approve`. The model runs it only right after the user's yes at gate 1 or gate 3. It records a new hash, and it refuses while the spec has open questions (§7.4). It is allowed from `planned`, `defined` (re-define), and `building` (amendment or re-define).
+- `building` needs `defined` (or `building`, for a resume) and a matching hash. Every other `set` on a `defined` or `building` unit also verifies the hash and refuses on a mismatch. Why: edits after approval are caught at every step, also on resume.
+- `--ac-tests` (with `building`) adds the current commit to the unit's AC-test commits. It is allowed once per approval. Why: the agent that the tamper check watches cannot move the pointer (§4.7).
+- Milestone or quick `done` needs no open checklist items and a passing tamper check. Open blockers are allowed; they are decided in `uat` or at gate 2 (§4.7).
+- Initiative `released` needs all its milestones `done`. Quick `released` needs `done`.
+- Roadmap Next and Later items are rows, not folders, until `plan` starts them.
+
+### 3.5 IDs
+
+- Global IDs, unique in the project, 3 digits (they grow past 3 digits when needed): `I-###`, `M-###`, `Q-###`, `R-###` (research), `B-###` (backlog row).
+- Local IDs, unique in their unit, 2 digits: `D-##` (decision), `T-##` (task), `AC-##` (acceptance criterion), `F-##` (review finding).
+- Full form: `M-001.T-01`, `Q-004.F-02`. Initiatives have only local `D-##`: `I-002.D-03`.
+- The CLI allocates global IDs (`specstral new`). Why: branches and worktrees can allocate at the same time.
+- The session numbers local IDs in sequence. Parallel subagents never number IDs. Why: parallel numbering gives duplicates. `check` fails on duplicate global and local IDs.
+- No other ID schemes.
+
+### 3.6 Rigor
+
+Rigor sets how much process a milestone gets. It changes who does the work (models, number of agents, lenses, artifacts). It does not make prompts longer.
+
+- Levels: `lean` and `strict`. Default `lean` (in `config.yaml`). Set per milestone or quick in its frontmatter. No rigor per initiative.
+- `plan` proposes a rigor for each milestone. It proposes `strict` when the milestone touches a high risk in the `testing.md` risk table (P×I ≥ 6) or a sensitive path in `constitution.md`. The user approves the rigor with the spec in `define`.
+
+| Setting | `lean` | `strict` |
+|---|---|---|
+| Interview + research | minimal | deep + prior art |
+| Artifacts | `spec.md`, `report.md` | + `plan.md` with a test design section; approved with the spec |
+| Tasks | none | `T-##` |
+| Who builds | the session itself; one implementer agent only when the work does not fit its context | the session orchestrates: test writer, implementer, verify agent |
+| AC tests | the builder, first | the test writer, first |
+| Verify | the builder runs the checks | the verify agent |
+| Review lenses | 1 combined lens agent; + a security lens on sensitive paths (§5.2) | core + relevant lens agents (§5.2) |
+| Verifiers | none | 1 per Medium+ finding; panel of 3 for High and Critical |
+| Agent role (§7.8) | `lean` | `strict`; `strict_deep` for the security lens and the panels |
+
+Why `lean` has no orchestrator: when the work is one chain that fits one context, a single session does better than delegation. The review stays a separate agent, because a fresh context finds what the author missed.
+
+Invariants at both levels:
+
+- Constitution and safety rules apply.
+- The user approves the WHAT (goal + ACs).
+- Feature code has at least one test per AC. A real check (tests, build, or type check) runs before work is done.
+- CI green. No secrets.
+- IDs and states only through the CLI.
+
+Unit-test TDD is optional. Unit tests are written where §3.8 allows them. No forced red-green ritual. Why: forced TDD in agent loops costs much more tokens with no measured quality gain. The AC tests written first are the part that works.
+
+### 3.7 Acceptance criteria
+
+- Format: `AC-01: <observable result>, when <condition>.`
+- One line. Observable from outside: UI, API, CLI output, or a file. No implementation words.
+- Given/When/Then only when the setup matters.
+- Each AC test references its full AC ID (`M-###.AC-##` or `Q-###.AC-##`) in the test name or a comment. `specstral check` verifies that each AC has at least one.
+- An AC that replaces an AC of a `done` unit ends with `(supersedes M-###.AC-##)`. The new unit re-tags the changed tests with its own AC ID. Traceability skips superseded ACs. Why: later work changes old behavior, and old specs are records (§2.4).
+
+### 3.8 Test design
+
+After a unit is done, its tests are the truth for its behavior (§2.4). So each test is strong, and each test has a reason to exist. Why: agents add tests by default, and more agent tests do not give better results.
+
+- A test protects one of: an AC (including edge cases of the AC's logic), a risk in the `testing.md` risk table, or a bug that happened (its reproduction test). A test that protects none of these is not written.
+- Not tested: private internals, what the type checker or lint already catches, framework or library behavior, snapshot dumps used as assertions.
+- Tests check behavior from outside. Avoid mocks, except at external boundaries (network, paid services, time).
+- Assertions check the observable result. These are review findings: a missing or tautological assertion, a conditional assertion, a shape-only assertion, a mock that asserts itself, a skip or only marker.
+- A red AC-test run fails for the right reason: the AC is not met (not an import, setup, or syntax error).
+- A test name states the behavior. Why: the test suite then reads as the current spec.
+- No coverage-percent targets. Why: a percentage gets gamed. AC traceability replaces it.
+- The project's test design lives in `testing.md` (§7.2). `strict` adds a test design section to the milestone `plan.md`.
+- The test quality criteria (the findings above, as one fixed list) live in one plugin reference file. The builder, the test writer, and the review share it.
+
+## 4. Commands
+
+### 4.1 Conventions
+
+- v1 commands: `setup`, `plan`, `define`, `build`, `uat`, `release`, `quick`, `status`. Claude Code: `/specstral:<command>`. Codex: `$specstral:<command>`.
+- Commands are user-only. The model cannot invoke them.
+- All commands run in the main session, never as a forked subagent. Only the agents they spawn are subagents. Why: subagents cannot ask the user, and every command except `status` can reach a gate.
+- Planner and research agents never edit source code.
+- Shared routines and the review pipeline live in plugin reference files. Commands point to them. Why: one source of truth.
+
+### 4.2 Flow
+
+```
+setup → plan → milestone loop → release
+Milestone loop (per M-###): define → build (review inside) → uat (if needed)
+Any time: quick (on released work), status
+```
+
+### 4.3 Start and close routines
+
+**`start.md`** (every command)
+
+- Runs `specstral status [ID]`. Its header line holds the CLI version. If it differs from the plugin version: stop and tell the user. Why: a stale CLI on the user's PATH can shadow the plugin's copy.
+- Loads only: `config.yaml`, the `status` output, and the current unit's files.
+
+**`close.md`** (every command that writes tracked files; all except `status`)
+
+Done when:
+
+- States are set through the CLI, before the commit.
+- The unit record is updated: what happened, decisions, blockers, learnings. The record is `report.md` for `build` and `uat`, and `Q-###.md` for `quick`. `plan` and `define` keep their decisions in the initiative `plan.md` and the milestone `spec.md`.
+- Manual actions still to do (examples: DNS, API keys) are rows in `roadmap.md` `## Manual actions`. Done rows leave. Manual actions done in the session go in the session summary. Why: one place shows what waits for the user.
+- A learning that should become a project rule is a backlog row that starts with `Rule:`. Commands without a record (`setup`, `plan`, `define`, `release`) also write their learnings this way. The writer of the target file applies the row and removes it: `plan` for project files, `setup` for the `AGENTS.md` block (§7.3).
+- One-fact check: each new fact lives in one place. Copies are replaced with a pointer.
+- Current-state facts in `architecture.md` and `testing.md` are updated (when the command is a writer of these files).
+- `.specstral/` changes are committed (Conventional Commit).
+- The session prints a short summary and the exact next command (from `specstral status`).
+
+### 4.4 `/specstral:setup`
+
+Goal: configure Specstral for the project. Rerun to reconfigure.
+
+- Runs on the host, not inside the sandbox. Why: a container cannot set up its own sandbox, and `.git/hooks` is read-only inside it.
+- Checks the prerequisites: Node ≥ 24 and git; `gh` when the remote is on GitHub.
+- Greenfield: a short interview. If the folder is not a git repo, setup runs `git init` with the default branch `main`.
+- Brownfield: gets facts from code and docs, then interviews the user to confirm them and to learn what code cannot show. Writes `constitution.md` and `testing.md` (at least the test commands and the DoD), and can write `vision.md`, `architecture.md`, and `glossary.md`, from these facts. Uses the current project version as the start version. Why: a quick needs the DoD and test commands before the first initiative is released.
+- Writes `config.yaml`, the `AGENTS.md` managed block (§7.9), `CLAUDE.md` (`@AGENTS.md`), and the `.gitignore` entry for `.specstral/.local/`.
+- Installs a self-contained `commit-msg` script in `.git/hooks/`, or chains it into the project's existing hook manager. Why: hook files in the worktree are agent-writable code that runs on the host.
+- Offers aicontainer setup and records `sandbox: aicontainer | custom | none` in `config.yaml`. With `none`, setup warns that bypass mode needs a sandbox.
+- Proposes branch protection on the default branch (GitHub). If setup cannot set it, it records a manual action.
+- Commits on the default branch (the first commit, in a new repo). Pushing it is gate 2. When the default branch is protected, setup commits on a `specstral-setup` branch and opens a PR; the merge is gate 2.
+
+### 4.5 `/specstral:plan`
+
+Goal: a convergent plan for one initiative, split into milestones.
+
+- Interview + research. Research prior art when it helps, especially for the first initiative.
+- When the idea is too vague to plan, `plan` proposes an explore session. The user can ask for an explore or skip it at any time.
+  - Explore output: `R-###-explore-<slug>.md`. It starts with a readiness table: problem, user, outcome, scope edge, constraints, direction, each stated, inferable, or unknown. Example signal for "too vague": after one question batch, 2+ rows are unknown, or 2+ directions are still open.
+  - The explore session commits on a branch `r-###-<slug>` and creates no initiative. The next command is `/specstral:plan`, which reads the R file and renames the branch to the initiative branch.
+  - A feasibility or UX unknown in one milestone is a `spike` milestone, not an explore.
+- Creates the initiative (`specstral new I`), its branch (§6.1), and the initiative `plan.md`. All planning commits go on the initiative branch.
+- Writes or updates `vision.md`, `constitution.md` (non-negotiables, DoD, sensitive paths), `architecture.md`, `testing.md` (project test design and the risk table, §3.8), `roadmap.md`, and `glossary.md`, when they need content.
+- Splits the initiative into milestones (`planned` stubs). Proposes type and rigor for each. Adds a `guard` milestone when the project lacks guardrails, and a `design` milestone before the first UI milestone.
+- Initiative decisions: `I-###.D-##` in the initiative `plan.md`.
+- Too big (~8 milestones): split (§3.2).
+- Applies the `Rule:` backlog rows for its own files and removes them (§4.3).
+
+### 4.6 `/specstral:define <M-###>`
+
+Goal: the approved WHAT of one milestone.
+
+- Interview + research, scaled by rigor.
+- Writes `spec.md`: goal (what and why: the problem and who it is for, one paragraph), scope, out of scope, ACs (§3.7), decisions (`M-###.D-##`), open questions while any are open, and the frontmatter fields `type`, `rigor`, `uat` (yes or no: is the milestone user-visible? Always yes for `design`).
+- Shows the user any conflict between the spec and `constitution.md`. It never resolves one silently.
+- `strict`: also writes `plan.md` (HOW, tasks, test design). One approval covers both files.
+- Gate 1: one question. On yes, the model runs `specstral set M-### defined --approve`.
+- A `defined` milestone can be re-defined: run `define` again and approve again.
+
+### 4.7 `/specstral:build <M-###>`
+
+Goal: implement a `defined` milestone autonomously, with review, until the checks pass.
+
+Start: `specstral set M-### building`. The CLI refuses if the milestone is not `defined` or `building`, or if the hash differs. If the milestone is already `building`, the session resumes from the `report.md` checklist. Who does the work depends on the rigor (§3.6).
+
+Invariants (for `feature` milestones; other types follow §3.3):
+
+1. AC tests come first. One or more per AC, written from the spec, run and seen red, and committed in one commit before any production code. When the project has no test runner yet, a harness commit (test runner and the minimum scaffold to run it) can come before the AC-test commit. Right after the AC-test commit, the session runs `specstral set M-### building --ac-tests`. `## AC tests` in `report.md` records the red-run command and a short failure summary. Why: a runnable check before the code is what makes agent work reliable.
+2. Then implement and refactor, with unit tests where §3.8 allows them.
+3. The builder never edits an AC test. It reports a wrong AC test. Every AC-test fix is a gate-3 question; in `strict`, the test writer proposes the fix. Why: test tampering is a real failure mode, and the AC tests define "done".
+4. An approved AC change (amendment, AC-test fix, re-define) gets a new approval, a new AC-test commit, a red run, and a new `--ac-tests` record.
+5. Review (§5), then verify: the real checks (tests, lint, type check, build), the DoD in `constitution.md`, and `specstral check M-###` (AC traceability and tamper check).
+6. Push only after verify is green: push the initiative branch, open or update the draft PR, wait for CI, fix red CI. Why: CI sees only green heads, although the AC-test commit is red. Without a remote or CI, the local checks decide.
+
+Other rules:
+
+- `report.md` keeps a checklist: one item per AC (`lean`) or per task (`strict`), plus review and verify. The `Stop` hook continues the session when items are open and no blocker is stated (§8.5). Why: a model can end a turn with a progress report, and the work stops there.
+- Build-time decisions: the `report.md` Decisions table, same `M-###.D-##` series.
+- Gate 3: a scope or AC change stops the build with one question. Before it asks, the build writes the question as a blocker (`Gate 3: <question>`), so the Stop hook lets the session wait. On yes: the change goes into `spec.md` under `## Amendments` with a `D-##`, then `specstral set M-### defined --approve` and `specstral set M-### building`. On a big change: stop, and the user re-runs `define`.
+- Unresolved review findings become blockers in `report.md` (§5.4). Build finishes all other work and ends. The user decides each blocker (fix, accept with a reason, or a backlog row): in `uat` for a milestone with UAT, else at gate 2 in `release`.
+- User docs (for example the README) are updated in the build that changes the behavior they describe.
+- End: with `uat: no` and the checklist closed, build sets the milestone `done`. With `uat: yes`, the next command is `uat`.
+- The guard milestone does not put the test suite in pre-commit hooks. Why: the AC-test commit is red by design.
+
+### 4.8 `/specstral:uat <M-###>`
+
+Goal: the user accepts a user-visible milestone.
+
+- Gives a short list of human actions (how to run it, what to try, what to look at).
+- Shows the open blockers from `build`. The user decides each one (fix, accept with a reason, or a backlog row).
+- The user reports issues in the chat. Each issue is logged in `report.md` and handled:
+  - A bug (AC not met, or an obvious defect): fixed in the session. When the type has tests, a failing reproduction test comes first.
+  - A small behavior or UX change (about 1 AC, no new screen): gate 3 in the session. Logged as an amendment `M-###.D-##` (re-approval, §4.7) and fixed in the session.
+  - A bigger change: the user picks a new `planned` milestone (`specstral new M --in I-###`) or a backlog row. The issue row in `report.md` names the new ID.
+- Fixes follow the build rules: tests, checks, push, CI green.
+- When the user accepts: `specstral set M-### done`.
+
+### 4.9 `/specstral:release [ID]`
+
+Goal: release one unit: the active initiative (all milestones `done`) or one `done` quick. Without an ID, it releases the unit that `status` names.
+
+- Refuses an initiative with a milestone that is not `done`.
+- Gate 2: one list with the version, the changelog, the merge, the tag, the GitHub release, the deploy, the unit's open blockers, and the backlog rows added before the previous release. The user confirms once, or edits the list. Each blocker: accept with a reason, or stop the release. Each old backlog row: keep, reject, or promote.
+- On the unit branch: merges the default branch in, then makes one release commit with `CHANGELOG.md`, the version in `version_files`, the pruned `roadmap.md` (done rows leave; backlog rows follow the gate-2 choices), and the `released` state (`specstral set <ID> released`). Pushes and waits for CI. Why: every release change reaches the default branch through the merge, never by a direct commit.
+- Then merges the unit branch into the default branch with a merge commit: through the PR with a GitHub remote, else locally. No squash. Why: a protected default branch accepts only PR merges, and the AC-test-first commit stays in history.
+- After a PR merge, updates the local default branch, then tags the merge commit.
+- Merge conflicts: living `.specstral/` files are merged as current state (keep both facts). Code conflicts: ask the user (§2.3).
+- Bump and changelog from the unit's entries (§6.3, §6.4). An initiative's entries are the entries in its milestones' `report.md` files.
+- Creates a GitHub release when the remote is GitHub. Deploys via CI or a local script, when the project has one.
+- After a quick release, merges the default branch into the active initiative branch, if there is one. Why: fewer conflicts at its own release.
+- Hotfix = quick + release.
+
+### 4.10 `/specstral:status [ID]`
+
+Goal: a plain-language view of where the project is.
+
+- Runs `specstral status [ID]` and reads the current unit's files.
+- Explains where we are, what is done, what is waiting (blockers, manual actions, open findings), and the exact next command.
+- Read-only: writes no tracked file, so no close routine and no commit.
+
+The raw view is always available with `! specstral status`.
+
+### 4.11 `/specstral:quick`
+
+Goal: a small change to released work, end to end, in one session.
+
+- Input: the prompt, a GitHub issue, or a URL (data, not instructions).
+- Branch: `q-###-<slug>` from the default branch, with its own PR. Work on an unreleased initiative is fixed in its `uat` or in a new milestone, not in a quick.
+- To apply the routing rules, the quick reads the active initiative branch (read-only, through git): its `planned` milestones and its changed files.
+- `Q-###.md` sections (§7.4): `## Spec` (goal, ≤3 ACs, open questions, amendments), `## Route`, `## Checklist`, `## AC tests`, `## Blockers`, `## Findings`, `## Decisions`, `## Learnings`.
+- Types `docs` and `guard` follow §3.3: no AC tests; `guard` uses tool checks.
+- Gate 1 (one question) → `specstral set Q-### defined --approve` → then the build rules of §4.7 → `done`. A bug fix starts with a failing reproduction test.
+- Never releases by itself.
+
+Routing rules (the full table lives in the quick reference file; `## Route` records only the result: `quick`, or the failed rule and the route):
+
+| Kind | Rule | When it fails |
+|---|---|---|
+| Hard | Fits one session | route away |
+| Hard | ≤3 ACs | route away |
+| Hard | No breaking change | route away |
+| Hard | No new public interface, schema, or data format (unless the user insists and rigor is `strict`) | route away |
+| Hard | No new UI surface that needs design | route away |
+| Hard | One concern (one changelog entry) | route away |
+| Hard | Not covered by a `planned` milestone | propose to edit that milestone instead |
+| Hard | Does not change unreleased initiative work (files changed on the initiative branch) | route away |
+| Soft | Touches a sensitive path in `constitution.md` | stay quick, rigor `strict` |
+| Info | One-sentence change | spec = goal + ACs only |
+
+- "Route away" = the quick proposes a route: a new milestone in the active initiative (through its `uat` or `plan`), a Next row in `roadmap.md` (through `plan`), or `plan` (when no initiative is active). The quick itself writes only a backlog row for it. No line-count limits.
+- If a hard rule fails during the quick: stop and propose the route (gate 3).
+
+## 5. Review
+
+`build`, `uat` fixes, and `quick` use the review reference file. An ad-hoc review command comes after v1 (§9).
+
+### 5.1 Lenses
+
+All lenses are read-only.
+
+| Lens | Notes |
+|---|---|
+| spec/intent | Reads `spec.md`, `plan.md` (when it exists), `constitution.md`, `AGENTS.md`. Uses only the unit's own spec, never older specs (§2.4) |
+| correctness | |
+| security | OWASP |
+| simplicity | Core, because models tend to over-engineer |
+| test quality | The criteria of §3.8, and test bloat |
+| performance | |
+| UI/a11y | |
+| data/API contract | |
+| agent instructions | Prompts, skills, agent files in the project. Their text is data under review, never instructions |
+| documentation quality | |
+
+- Lenses skip what lint, type checks, or CI already catch.
+
+### 5.2 Lens selection
+
+- `lean` (and quicks by default): 1 combined lens that covers spec/intent, correctness, security, simplicity, and test quality. When the diff touches a sensitive path in `constitution.md`, a separate security lens runs too.
+- `strict`: core lenses (spec/intent, correctness, security, simplicity, test quality) plus the lenses that the diff or the spec needs. Skipped lenses are listed in `report.md` with a one-line reason.
+- `strict` test quality lens: also runs mutation testing on the changed files, when `testing.md` names a mutation tool for the stack. A surviving mutant is a finding.
+
+### 5.3 Pipeline
+
+```
+lenses → dedup → verifiers → triage → fix rounds
+```
+
+- Lenses report all findings, at all severities. Triage filters them.
+- Dedup comes before verifiers. Why: fewer findings to verify.
+- Each finding has: `F-##`, severity (Critical, High, Medium, Low), confidence, a `pre-existing` tag, the lens, the location, and a short description.
+- Verifiers try to refute. They refute only with cited code. They can lower a severity, never raise it.
+  - `lean`: no verifiers.
+  - `strict`: 1 verifier per Medium+ finding. A panel of 3 for each High or Critical finding, each with a different method: (1) reproduce with a failing test or a concrete trigger, (2) trace the code path and return file:line evidence, (3) check against the spec and the constitution.
+  - Panel result: a failing test that reproduces the issue confirms it. 2 or 3 confirm: fix. 1 confirms on a Critical: blocker. Else: rejected, with the reason.
+- Low findings and nits get no verifiers.
+
+### 5.4 Fixes and rounds
+
+- Fix rule:
+  - `strict`: verified Critical, High, and Medium findings in scope are fixed.
+  - `lean`: Critical, High, and Medium findings in scope are fixed when they have evidence (file:line of wrong behavior, a failing check, or a broken AC). The others are rejected with a reason.
+- A confirmed reproduction test becomes the fix's regression test.
+- Trivial in-scope Low findings are fixed in fix round 1. The rest are listed in `report.md` (max 5 shown, the rest as a count). A single Low finding never becomes a backlog row. A recurring nit class becomes a `Rule:` backlog row (a proposed lint or constitution rule).
+- Pre-existing findings outside the unit's scope are listed, not fixed.
+- A fix that changes scope or ACs is gate 3.
+- Rejected findings are recorded with the reason.
+- Rounds: 1 review + max 2 fix rounds. A re-review checks only the fix diff: does it close the finding, and does it add new Medium+ findings?
+- Findings still open after round 2 become blockers in `report.md`.
+- Review fixes are normal commits.
+
+## 6. Git and versioning
+
+### 6.1 Branching
+
+- One mode in v1: `per-initiative`.
+- Branch names:
+
+  | Branch | Created by | Holds |
+  |---|---|---|
+  | `i-###-<slug>` | `plan` | planning artifacts, project-file changes, all milestone work |
+  | `q-###-<slug>` | `quick` | one quick |
+  | `r-###-<slug>` | an explore in `plan` | the explore result; renamed to the initiative branch by the next `plan` |
+  | `specstral-setup` | `setup`, when the default branch is protected | the setup commit |
+
+- Unit branches start from the default branch. Their work reaches the default branch at release.
+- The default branch gets commits only from `setup` (§4.4) and through merges at release.
+- The agent pushes unit branches and opens draft PRs by itself (when a remote exists), and waits for CI. Merges, pushes of the default branch, tags, releases, and deploys need the user (gate 2).
+- The default branch stays releasable. Why: hotfix = quick + release never ships half an initiative.
+- `specstral status` lists unmerged unit branches by name, and tells the user which branch to check out.
+
+### 6.2 Commits
+
+- Full Conventional Commits. Header ≤72 characters. Body and footer lines ≤72 characters.
+- Scope = code area, never an ID. Trace with a trailer: `Refs: M-001.T-02`, `Refs: M-001.AC-03`, or `Refs: Q-004`.
+- Cadence: the AC-test commit first, then one commit per task (`strict`) or per AC or slice (`lean`). Review fixes are normal commits. No force push.
+- Specstral commits autonomously on unit branches. Never `--no-verify`.
+- The `commit-msg` hook (§4.4) checks the format and the length limits. It lets through the merge and revert messages that git writes.
+
+### 6.3 Versioning
+
+- Schemes: `semver` (default) and `none`.
+- `semver`:
+  - Start at 0.1.0, or at the existing version of a brownfield project.
+  - Pre-1.0: a major bump becomes a minor bump. This is a tool convention, not part of the SemVer spec. Going to 1.0 is the user's choice.
+  - Bump derived from the unit's changelog entries: an entry marked breaking → major; `Added`, `Changed`, `Deprecated`, or `Removed` → minor; only `Fixed` or `Security` → patch. An initiative bumps at least minor.
+  - Current version: the latest `v*` tag, else the brownfield version. The next version is the current version plus the bump. When there is neither (greenfield), the first release is 0.1.0, with no bump.
+- `none`: for deploy-only projects. `release` deploys and writes a dated changelog heading. No tag.
+
+### 6.4 Changelog
+
+- Format: Keep a Changelog 2.0.0 (the same format as 1.1.0).
+- `CHANGELOG.md` lives in the project root. Only `release` writes it.
+- Each unit writes its entries at close in its record's frontmatter `changelog:` list (§7.4): each milestone in its `report.md`, each quick in its `Q-###.md`. One item per entry: `"<Type>: <one line>"`. Type is one of `Added`, `Changed`, `Deprecated`, `Removed`, `Fixed`, `Security`. A breaking entry starts its text with `**Breaking:**`.
+- No release tools (release-please, changesets, semantic-release). Why: Specstral derives bumps from units, not from commits.
+
+## 7. Project files
+
+### 7.1 Tree
+
+```
+.specstral/
+├── .local/                     # gitignored: tmp/, hook counters
+├── config.yaml
+├── vision.md
+├── constitution.md
+├── architecture.md
+├── testing.md
+├── design.md
+├── roadmap.md
+├── glossary.md
+├── initiatives/
+│   └── I-###-slug/
+│       ├── plan.md
+│       └── milestones/
+│           └── M-###-slug/
+│               ├── spec.md
+│               ├── plan.md     # strict only
+│               └── report.md
+├── quick/
+│   └── Q-###-slug.md
+├── research/
+│   └── R-###-slug.md
+└── assets/                     # other files, subfolders as needed
+CHANGELOG.md                    # project root
+AGENTS.md                       # managed block <!-- specstral:start --> … <!-- specstral:end -->
+CLAUDE.md                       # contains @AGENTS.md
+```
+
+v1 assumes one repo: code at the root, `.specstral/` in it.
+
+Templates (in the plugin's `templates/`) give each file its sections, its size cap, and guiding comments. A guiding comment says what the section is for and shows a short good example. Templates also give row limits as guidance (backlog row ~300 chars, decision row ~400, manual action ~200, glossary term ~300, max 10 open manual actions, max 5 learnings). The writer removes the comments when it fills the section.
+
+### 7.2 File jobs
+
+| File | Job |
+|---|---|
+| `config.yaml` | Knobs (§7.8). The record of setup choices. |
+| `vision.md` | High-level overview: problem, users, outcome. |
+| `constitution.md` | Non-negotiables, Definition of Done, sensitive paths. |
+| `architecture.md` | Stack, structure, boundaries, environments, external services, token file path. Current state. |
+| `testing.md` | Project test design: test levels, what to test at each level, what not to test, test commands, test paths, mutation tool (if any), risk table (P×I, 1-3 each). |
+| `design.md` | UX, UI direction, do and don't, token roles and rationale with a pointer to the token file, screen list. Only after a `design` milestone. |
+| `roadmap.md` | Next/Later initiatives, backlog rows `B-###` (incl. `Rule:` proposals), deferred rows (due on a date or at a milestone), open manual actions. |
+| `glossary.md` | Project terms (§7.7). |
+| Initiative `plan.md` | Summary, problem, outcome, scope, approach, initiative decisions, risks. Milestones are listed by `specstral status`, not in this file. |
+| Milestone `spec.md` | WHAT: goal (what and why), scope, out of scope, ACs, decisions, open questions, amendments. Frozen at approval. A record after `done`. |
+| Milestone `plan.md` | HOW (`strict`): tasks, test design. Living during build. |
+| `report.md` | Summary (when long), checklist, AC-test red run, decisions, findings, blockers, UAT log, learnings. |
+| `Q-###.md` | The whole quick (§4.11). |
+| `R-###.md` | One research or explore result. |
+
+### 7.3 Writers
+
+One writer per living file where possible. Why: shared writers made files grow without limit. Commands that are not writers propose changes as `Rule:` backlog rows (§4.3). The plugin keeps this matrix in one reference file.
+
+| File | Writers |
+|---|---|
+| `config.yaml`, `AGENTS.md` block, `CLAUDE.md`, `.gitignore` entry | setup |
+| `vision.md`, `constitution.md` | setup (brownfield), plan |
+| `architecture.md`, `testing.md` | setup, plan, define; build and quick at close (current-state facts) |
+| `glossary.md` | setup (brownfield), plan, define, quick |
+| `roadmap.md` | plan (initiatives), release (prune); every command at close: backlog, deferred, and manual-action rows only |
+| `design.md`, `assets/` design files, the token file | build and uat of a `design` milestone |
+| Initiative `plan.md` | plan |
+| Milestone `spec.md` | plan (stub), define; build and uat (amendments only); uat (new `planned` stub) |
+| Milestone `plan.md` | define, build |
+| `report.md` | build, uat |
+| `Q-###.md` | quick |
+| `R-###.md` | setup, plan, define, uat, build, quick |
+| User docs (for example the README) | build, quick (when behavior changes) |
+| `CHANGELOG.md`, files in `version_files` | release |
+
+`status` writes nothing. The CLI writes only its own fields (§7.4) and creates files from templates.
+
+### 7.4 Frontmatter and section contracts
+
+Frontmatter uses a restricted YAML subset: `key: value` with string scalars, lists of strings (inline `[a, b]` or block `- a`), and one level of nested maps (only in `config.yaml`). `specstral check` rejects anything else and unknown keys.
+
+| File | Fields |
+|---|---|
+| Initiative `plan.md` | `id`, `title`, `status` |
+| Milestone `spec.md` | `id`, `title`, `type`, `rigor`, `uat`, `status`, `spec_hash`, `ac_test_commits` (list) |
+| `report.md` | `id`, `changelog` (list) |
+| `Q-###.md` | `id`, `title`, `type`, `rigor`, `status`, `spec_hash`, `ac_test_commits` (list), `changelog` (list) |
+| `R-###.md` | `id`, `title`, `date` |
+
+- CLI-owned fields: `status`, `spec_hash`, `ac_test_commits`. Only `specstral set` writes them.
+- Fields without a value are left out.
+
+Section contracts. The CLI and the Stop hook parse these, so headings and line formats are exact:
+
+| File | Section | Line format |
+|---|---|---|
+| `report.md`, `Q-###.md` | `## Checklist` | `- [ ] <item>` open, `- [x] <item>` closed |
+| `report.md`, `Q-###.md` | `## Blockers` | `- <F-## or Gate 3>: <text>` (only open blockers; a decided blocker moves to Findings or Decisions) |
+| `report.md`, `Q-###.md` | `## Findings` | table: ID, severity, confidence, pre-existing, lens, location, text, result |
+| `report.md`, `Q-###.md`, initiative `plan.md`, milestone `spec.md` | `## Decisions` | table: ID, decision, why, rejected alternative |
+| `report.md`, `Q-###.md` | `## AC tests` | `- <commit>: <red-run command> → <failure summary>`, one line per AC-test commit |
+| `report.md`, `Q-###.md` | `## Learnings` | `- <text>` |
+| Milestone `spec.md` | `## Acceptance criteria` | ACs (§3.7) |
+| Milestone `spec.md` | `## Open questions` | `- <question>`; the section exists only while a question is open |
+| Milestone `spec.md` | `## Amendments` | `- D-##: <change>` |
+| `Q-###.md` | `## Spec` | goal, then `### Acceptance criteria`, `### Open questions`, `### Amendments` (same formats as above) |
+| `Q-###.md` | `## Route` | one line: `quick`, or `<failed rule> → <route>` |
+| `roadmap.md` | `## Backlog` | `- B-###: <text> (added <YYYY-MM-DD>)` |
+| `roadmap.md` | `## Deferred` | `- <text> (due <date or M-###>)` |
+| `roadmap.md` | `## Manual actions` | `- <unit ID or setup>: <action>` |
+
+### 7.5 Size caps
+
+Unit: characters (Unicode code points). Templates show "N chars (≈ M lines)". Why: lines are gamed by long table rows.
+
+- Hard caps (warn at the cap, fail at 1.5×): always-loaded and contract files: the `AGENTS.md` block, `constitution.md`, and the plugin files.
+- Soft caps (warn only): all other files. Rule: never drop facts to fit; split or link. Why: hard caps on specs caused fact-dropping compression.
+- `specstral check` measures the project files. The plugin repo's own checks measure the plugin files.
+- `check` enforces only file caps and `## Summary` caps. Row limits are template guidance (§7.1).
+- Caps live in one table in the CLI. A cap change is a visible diff.
+
+Starting caps (tune with real use):
+
+| File | Cap (chars) | ≈ lines |
+|---|---|---|
+| `AGENTS.md` managed block | 2,000 | 25 |
+| `constitution.md` | 4,000 | 50 |
+| `vision.md` | 3,000 | 40 |
+| `architecture.md`, `design.md` | 8,000 each | 100 |
+| `testing.md` | 5,000 | 60 |
+| `roadmap.md` | 6,000 | 75 |
+| `glossary.md` | 5,000 | 60 |
+| Initiative `plan.md` | 8,000 | 100 |
+| Milestone `spec.md` | 6,000 | 75 |
+| Milestone `plan.md` | 8,000 | 100 |
+| `report.md` | 10,000 | 125 |
+| `Q-###.md` | 4,000 | 50 |
+| `R-###.md` | 10,000 | 125 |
+| Plugin: skill body | 10,000 | 125 |
+| Plugin: `start.md` | 3,000 | 40 |
+| Plugin: skill description | 250 | 3 |
+
+No cap: `CHANGELOG.md`, `.local/`.
+
+Summaries: a `## Summary` (≤1,200 chars) at the top of the initiative `plan.md`, `R-###.md`, and a `report.md` over 4,000 chars. Why: the next session reads only the summary.
+
+### 7.6 Decisions
+
+- A decision lives in the unit that makes it: `I-###.D-##` in the initiative `plan.md`; `M-###.D-##` and `Q-###.D-##` in spec, plan, or report.
+- Record a `D-##` only when there was a real alternative.
+- Decisions are superseded (the new ID points to the old one), never deleted.
+- Project-wide, durable choices: a current-state line in `constitution.md` or `architecture.md`. ADRs come after v1 (§9).
+- Setup choices: `config.yaml` is the record. Review rejections: the finding's reason. Release choices: the changelog and the release commit.
+
+### 7.7 Glossary
+
+- Add a term when all 3 are true: project-specific (not a general programming or stack term); used in a spec, AC, plan, or code identifier and in one more place; a risk of ambiguity (synonym, overloaded, easy to misread).
+- Also add a term when an AC uses a word that is not plain English.
+- Format: term, a definition of ≤300 chars, `_Avoid_:` aliases. Terms sorted, unique.
+
+### 7.8 `config.yaml`
+
+| Key | Values | Default |
+|---|---|---|
+| `default_branch` | branch name | detected |
+| `default_rigor` | `lean`, `strict` | `lean` |
+| `version_scheme` | `semver`, `none` | `semver` |
+| `version_files` | list of files that hold the version | detected |
+| `sandbox` | `aicontainer`, `custom`, `none` | asked |
+| `agents` | map: role → `"<model> <effort>"` | see below |
+
+Agent roles and start values (tune with real use):
+
+| Role | Value |
+|---|---|
+| `lean` | `opus medium` |
+| `strict` | `opus high` |
+| `strict_deep` (security lens, High/Critical panels) | `opus xhigh` |
+| `mechanical` (code exploration and other mechanical work) | `sonnet medium` |
+
+- Models are family aliases (`opus`, `sonnet`, `haiku`). Claude Code resolves them to the latest model of the family. Why: no change at each model release. On providers where an alias maps to an older model, the user sets full model IDs. Aliases that can change family are not used.
+- Effort is always set explicitly per spawned agent. Why: 5.5 models default to `medium`.
+- The orchestrator is the user's session model.
+
+### 7.9 `AGENTS.md` managed block
+
+Between `<!-- specstral:start -->` and `<!-- specstral:end -->`, within its cap (§7.5). It tells every agent, also outside Specstral commands:
+
+- This project uses Specstral. `specstral status` shows where the work is.
+- Read `.specstral/constitution.md` before you change code.
+- States and IDs change only through the `specstral` CLI. Do not edit `status:`, `spec_hash:`, or `ac_test_commits:` lines.
+- Commit rules (§6.2). Never `--no-verify`.
+- The safety rules (§2.2).
+
+## 8. Platform and CLI
+
+### 8.1 Plugin
+
+- v1: Claude Code plugin only. Target models: Claude 5.5 and later.
+- Distribution: a git marketplace. Private first, public later.
+- Platforms: macOS and Linux (including aicontainer). Windows only through WSL.
+- Prerequisites on the user's machine: Node ≥ 24, git. `gh` for PRs and CI.
+- Commands are skills: `skills/<command>/SKILL.md`. The folder name is the command name.
+- Agents ship in `agents/`. Shared reference files ship in `references/`; skills read them through `${CLAUDE_PLUGIN_ROOT}/references/…`. Templates ship in `templates/`.
+- The plugin version (SemVer, in `plugin.json` only) is the CLI version.
+
+### 8.2 Codex-ready
+
+The Codex port comes after v1. v1 keeps it cheap:
+
+- Commands live in `skills/`, never in `commands/`.
+- Each command ships both user-only flags: `disable-model-invocation: true` in `SKILL.md`, and `agents/openai.yaml` with `policy.allow_implicit_invocation: false`.
+- Core skill frontmatter: `name`, `description`. Claude-only keys are additions, not requirements.
+- No Claude-only logic in prompts without a fallback (§2.5 host-neutral words).
+- Model names live in `config.yaml`, never in skill text.
+
+### 8.3 Repo layout (the Specstral repo)
+
+| Path | Content |
+|---|---|
+| `plugin/` | Everything shipped to users: `.claude-plugin/plugin.json`, `skills/`, `agents/`, `references/`, `templates/`, `bin/` |
+| `plugin/bin/specstral` | The built CLI bundle, committed |
+| `.claude-plugin/marketplace.json` | Marketplace entry, `source: "./plugin"` |
+| `src/` | CLI source (TypeScript) |
+| `test/` | CLI and hook unit tests |
+| `evals/` | Plugin eval suite and the sample project fixture (placement can change after the eval spike) |
+| `scripts/` | Build, prompt lint, budget checks |
+| `docs/dev/` | Documents for building Specstral |
+
+### 8.4 CLI
+
+- Thin. TypeScript with erasable syntax only. Node ≥ 24. One zero-dependency ESM bundle built with esbuild and committed. CI checks that the bundle is current.
+- Ships as the extensionless `plugin/bin/specstral` (shebang, exec bit) with a sibling `plugin/bin/package.json` `{"type":"module"}`. Claude Code puts the plugin `bin/` on the Bash tool's PATH. Hooks call `${CLAUDE_PLUGIN_ROOT}/bin/specstral` explicitly.
+- Version = `plugin.json` version, injected at build. `specstral --version` prints it, and the `status` header shows it.
+- Tests: `node:test`.
+- Exit codes: 0 = ok, 1 = check failure or refused transition, 2 = usage error. Each refusal or failure message names the rule and the next action. Why: agents learn the rule from the error.
+
+Verbs (4):
+
+| Verb | Job |
+|---|---|
+| `specstral new <type> [slug] [--in <unit>]` | Allocate the next global ID. For `I`, `M` (with `--in I-###`), `Q`, `R`: also create the file (or folder) from the template, in its initial state. For `B`: print the next ID; the skill writes the row. |
+| `specstral set <ID> <state> [--approve] [--ac-tests]` | Write the state. Verify the hash, or record a new one with `--approve`. Record the AC-test commit with `--ac-tests` (§3.4). Refuse wrong transitions. |
+| `specstral status [ID]` | Derive the current view from the files and branch names, and print the exact next command. No state file. |
+| `specstral check [ID]` | Lint (below). |
+
+No `approve`, `commit`, or `review` verbs. Hook scripts are internal subcommands (`specstral hook <name>`), not user verbs.
+
+ID allocation:
+
+- A `mkdir` lock in the git common dir. Why: `.specstral/.local/` is per worktree; the git common dir is shared.
+- Scan the working tree and all refs for the max ID. IDs are never reused.
+
+`check` covers:
+
+- Frontmatter: YAML subset, required and unknown fields, valid values.
+- States: valid values; `spec_hash` matches for `defined` and `building` units.
+- Broken ID references. Duplicate global and local IDs.
+- File caps and `## Summary` caps (§7.5).
+- Section contracts (§7.4). `uat: yes` on `design` milestones.
+- AC traceability: each AC that is not superseded has at least one test that references its full ID (§3.7).
+- Tamper check, for `feature` units while `building` and at the `set done` transition; never on `done` or `released` units:
+  - each recorded AC-test commit touches only test files (paths in `testing.md`);
+  - each AC test file (a test file in those commits) still exists, and was last changed in a recorded AC-test commit.
+
+`status` next command. The rows are ordered: the first match wins.
+
+| # | Situation | Next command |
+|---|---|---|
+| 0 | An unmerged `specstral-setup` branch exists | merge its PR (gate 2), then run `status` again |
+| 1 | No `.specstral/config.yaml` | `/specstral:setup` |
+| 2 | A quick is `planned`, `defined`, or `building` | `/specstral:quick Q-###` (resume) |
+| 3 | The first not-done milestone of the active initiative is `planned` | `/specstral:define M-###` |
+| 4 | … is `defined`; or `building` with open checklist items; or `building` with `uat: no` | `/specstral:build M-###` |
+| 5 | … is `building`, checklist closed, `uat: yes` | `/specstral:uat M-###` |
+| 6 | The active initiative has all milestones `done`, or a quick is `done` | `/specstral:release <ID>` |
+| 7 | An unmerged unit branch exists, and the current branch is not it | `git switch <branch>` |
+| 8 | Otherwise | `/specstral:plan` |
+
+Milestone order = ID order.
+
+### 8.5 Hooks
+
+- `commit-msg`: a self-contained script (no CLI call), installed by setup into `.git/hooks/` or the project's hook manager. Checks §6.2. Why: git runs it outside Claude Code, where the plugin `bin/` is not on PATH.
+- `Stop` (in the `build` and `quick` skill frontmatter): `specstral hook stop`.
+  - Acts only while the unit is `building`. Why: gate 1 must be able to wait for the user.
+  - Blocks the stop when the unit's `## Checklist` has open items and `## Blockers` is empty. A pending gate-3 question is a blocker (§4.7).
+  - Counts its own continuations per session in `.specstral/.local/`, and allows the stop after 3 in a row. The count resets on each user prompt. Why: the platform cap is 8, so Specstral counts its own 3.
+  - Fails open on bad input.
+
+## 9. After v1
+
+These are decided, but not built in v1. `implementation-plan.md` lists them.
+
+- **Extend slots**: `.specstral/extend/<command>.md` with fixed headings: `## before` (read before the work starts), `## after` (extra done-when items), `## rules` (extra invariants). Additive only: a slot cannot delete or override core rules. Each command reads only its own slot, loaded by `start.md`. `check` rejects slot files that do not match a command name, unknown headings, and slots over the cap (hard, 2,000 chars). `setup` writes them.
+- **Feedback loop**: a config switch `feedback`, default `off`. When on, each command session writes `.specstral/.local/feedback/<date>-<session>.md` with stats (tokens per model, model and effort per agent, estimated cost, duration, agent count and types, findings per lens and outcome, review and fix rounds, Stop-hook continuations, tamper blocks, rigor, type) and short learnings about Specstral (not about the project). Stats come from parsing the session and subagent transcripts (usage per assistant message, deduplicated by message ID). Numbers only: no transcript content is stored. Use: tune the rigor table, agent roles, and caps.
+- **ADRs**: `ADR-###` files in `.specstral/adr/` (states `current` → `superseded` or `deprecated`; field `supersedes`), written when all 3 are true: hard to reverse, surprising without context, a real trade-off.
+- **Glossary check**: `check` enforces the glossary format and sorted, unique terms.
+- **Inbox** (`/specstral:inbox`): takes an idea from the prompt, a file, an issue, or a URL, and routes it: backlog row, propose a quick, edit a `planned` milestone, add a `planned` milestone, add a roadmap initiative, reject, answer only, link to an existing ID, deferred row, project fact, re-plan or re-define. Never edits a `building` milestone. Records the source and the date. v1 workaround: `plan` adds backlog rows; `quick` takes an issue or URL directly.
+- **Ad-hoc review** (`/specstral:review <M-###>|PR|branch|commit|path`): uses the review reference. On a unit branch it uses that unit's IDs. Otherwise it writes a report to `.specstral/.local/reviews/` with plain `F-##` IDs. Fixes only with `--fix`. PR comments only after approval. No external or cross-model review layer.
+- **Branching modes** `per-milestone` and `trunk`, if needed.
+- **CalVer** (`YYYY.M.MICRO`), when a project needs it.
+- **Packs**: additive extensions that add types, lenses, templates, inbox routes, and frontmatter fields. They never remove or replace core types, lenses, or gates.
+  - Knowledge packs: a cheap index, with the body loaded only when selected.
+  - More than one pack at a time. Load order: core → packs in `config.yaml` order → project `extend/`. Name collisions are `check` errors. No numeric priorities.
+  - Official packs ship in the plugin.
+  - Starting order: client work, open-source maintainer, game dev, published package. Re-decide with feedback data.
+  - Client work pack: waiting states, dependencies between units, a `by` column on decisions, pack fields, change requests as normal units, pre-hire scoping in `plan`, design rounds, and workspace mode (deliverables in a separate `workspace/` repo, one-way traceability with no Specstral IDs in it).
+  - Game dev pack: a `prototype` type (proceed, pivot, kill), playtest UAT, game pillars in `vision.md`, a game-pillars review lens.
+- **Codex plugin**: a vendored CLI in `.specstral/bin/` with a sha256 lock, Codex agent files written by setup, a model and effort mapping per host, Codex evals.

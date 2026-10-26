@@ -1,0 +1,363 @@
+# Specstral implementation plan
+
+WHAT to build, in which order. One phase = one session. Each phase leaves a usable tool.
+
+- The product is defined in [`spec.md`](spec.md). Phases point to its sections (`spec §N`). They do not repeat it.
+- How a phase session works: [`workflow.md`](workflow.md).
+- Status values: `todo`, `in progress`, `done`. The phase session updates the status and the Notes line of its phase.
+- Notes: max 3 lines per phase, only facts that a later phase needs (example: a spike result). A fact that changes the product goes into `spec.md`.
+- Reminders: items that the phase designs itself. The phase adds the result to `spec.md` when it is a product rule.
+- Spikes run in the first phase that depends on them: 1a (plugin `bin/`, evals), 2 (Stop hook, on the host), 4 (plugin install and Stop hook inside aicontainer). A failed spike is a stop-and-ask.
+
+## Phase overview
+
+| # | Phase | Leaves |
+|---|---|---|
+| 1a | Foundation | Spike results, a tested CLI, the `commit-msg` hook, the free checks |
+| 1b | Planning loop | `setup`, `plan`, `define`: a project planned into approved milestones |
+| 1c | Build loop | `build`, `release`: one `lean` initiative, end to end, on a greenfield project |
+| 2 | Acceptance and status | User-visible milestones with UAT; readable status; build that does not stop early |
+| 3 | Quick | Small changes and hotfixes on released work |
+| 4 | Project foundations | Brownfield setup, sandbox choice, guard/spike/docs milestones |
+| 5 | Enforcement in code | Tamper check, traceability, caps, AC-test lock, CI for this repo |
+| 6 | Strict rigor | `strict` milestones with tasks, separate agents, verifiers |
+| 7 | Explore | Explore sessions and research files for vague ideas |
+| 8 | Design milestone | `design` milestones with mockups and a token file |
+| 9 | v1 release | Full evals, cost comparison, a manual end-to-end run, v1 release |
+
+Dogfooding on this repo: the user decides when it starts. It needs Phase 4 at least (brownfield setup). From then on, a phase can run as a Specstral initiative.
+
+---
+
+## Phase 1a: Foundation
+
+**Status:** todo
+**Notes:** –
+
+**Goal.** The base that every later phase builds on: the spike results, the repo scaffold, a tested CLI, the `commit-msg` hook, and the free checks. The user can run the CLI by hand on a sample `.specstral/` folder.
+
+Scope:
+
+- Spikes first: (1) the exec bit of `plugin/bin/specstral` survives the plugin cache copy; (2) where `evals/` can live (inside `plugin/` or at the repo root); (3) a `/specstral:<command>` prompt works in an eval case; (4) how an eval run answers a question to the user (canned answers or `history_file`).
+- Repo scaffold (spec §8.3): plugin manifest, marketplace entry, build script, the free checks of `workflow.md`.
+- CLI (spec §8.4): all 4 verbs, the approval and `--ac-tests` rules (spec §3.4), ID allocation with the lock, all `status` rows. `check` covers frontmatter, states and hash, broken references, duplicate IDs, and section contracts (spec §7.4).
+- Templates for the files that `new` creates (spec §7.4 fields and sections).
+- The `commit-msg` hook script (spec §6.2, §8.5) and its tests.
+
+**Invariants**
+
+- Every contract (frontmatter, sections, states, IDs, CLI output, exit codes, file paths) matches spec exactly. Why: all later phases build on these contracts.
+- A failed spike stops the phase. Why: the layout and the eval approach depend on the results.
+
+**Done when**
+
+- [ ] Spike results are in the Notes line, and `spec.md` reflects any change they force.
+- [ ] CLI tests cover each verb, each refused transition, `--approve` and `--ac-tests`, every `status` row, and parallel ID allocation.
+- [ ] Hook tests cover valid messages, each limit, and the git-written messages that pass (spec §6.2).
+- [ ] The installed plugin runs `specstral --version` from a Claude Code session.
+- [ ] `npm run check` passes. The phase review is done.
+
+**Out of scope:** skills, agents, reference files, evals beyond the spikes, project-file caps, traceability and tamper checks.
+
+---
+
+## Phase 1b: Planning loop
+
+**Status:** todo
+**Notes:** –
+
+**Goal.** On a greenfield sample project, the user installs the plugin from the local marketplace and runs `setup → plan → define`. The result: a configured project, an initiative on its branch, and approved `feature` milestones.
+
+Scope:
+
+- Templates for the files these commands write (config, `AGENTS.md` block, project files, initiative `plan.md`, milestone `spec.md`).
+- Reference files: `start.md`, `close.md`, the writer matrix (spec §7.3).
+- Skills: `setup` (greenfield parts of spec §4.4, without sandbox and branch protection), `plan` (spec §4.5 without explore, guard, and design proposals; rigor is always `lean`), `define` (spec §4.6, `lean`).
+- Smoke evals on the sample project: setup, plan, define (including "no approval without the user's yes").
+
+Reminders: the `testing.md` template offers eval-based AC checks for LLM features and property-based tests for pure logic.
+
+**Invariants**
+
+- A later-phase feature leaves a seam, not a fake: the field or state exists, the behavior comes later. In this phase `define` always writes `uat: no` and lists human checks as manual actions. Why: no dead code, no rework of contracts.
+- Skills follow the prompt-writing rules and the outline (spec §2.5). Why: these skills set the pattern for all later skills.
+
+**Done when**
+
+- [ ] The smoke evals pass the threshold in `workflow.md`.
+- [ ] A manual run on a fresh greenfield sample project goes from `setup` to an approved milestone, with no hand edits of `.specstral/` files.
+- [ ] `npm run check` passes. The phase review is done.
+
+**Out of scope:** build, release, and everything listed as out of scope for Phase 1c.
+
+---
+
+## Phase 1c: Build loop
+
+**Status:** todo
+**Notes:** –
+
+**Goal.** The smallest Specstral that runs one initiative end to end: after Phase 1b, the user runs `build` for each milestone and then `release`. All milestones are `feature` and `lean`. The result is a merged, tagged release with a `CHANGELOG.md`.
+
+Scope:
+
+- Templates: `report.md`, `CHANGELOG.md` (spec §6.4).
+- Reference files: review (`lean` parts of spec §5), test quality criteria (spec §3.8).
+- Skills: `build` (spec §4.7, `lean`, without the Stop hook), `release` (spec §4.9).
+- Agent: the combined review lens.
+- Smoke evals: build (AC-test commit first, only test files in it, no later edits to AC tests; states set through the CLI), release (gate 2 asked once).
+
+Reminders, for the review reference: severity levels with one concrete threshold each; dedup (same location and same issue class; also across rounds and against rejected findings; a finding is never posted again); each finding names its bug class, and the fix covers all instances in scope; re-review = 1 combined reviewer, no new Low findings, real checks after each fix round; a rationale field and a defined confidence scale; pre-existing Medium+ findings become backlog rows. For `build`: the draft PR body comes from the initiative `plan.md` Summary, plus Testing, Risk, and How to revert.
+
+**Invariants**
+
+- The `lean` build runs in the session itself (an implementer agent only when the work does not fit its context); the review is always a separate agent (spec §3.6, §5.2). Why: no orchestration overhead for work that fits one context.
+- Same seam rule as Phase 1b.
+
+**Done when**
+
+- [ ] The smoke evals pass the threshold in `workflow.md`.
+- [ ] A manual run continues the Phase 1b sample project to a tagged release, with no hand edits of `.specstral/` files.
+- [ ] `npm run check` passes. The phase review is done.
+
+**Out of scope:** uat, status skill, quick, Stop hook, brownfield setup, sandbox and branch protection, milestone types other than `feature`, `strict`, caps, traceability and tamper checks, explore.
+
+---
+
+## Phase 2: Acceptance and status
+
+**Status:** todo
+**Notes:** –
+
+**Goal.** User-visible milestones end with the user's acceptance, the user can ask "where are we?" in plain words, and `build` does not stop early.
+
+Scope:
+
+- `uat` skill (spec §4.8). `define` sets `uat` (spec §4.6).
+- `build` with `uat: yes` ends at `building` (spec §4.7). Open blockers and their decision.
+- `status` skill (spec §4.10).
+- `Stop` hook in `build` (spec §8.5). Spike first: a Stop hook in skill frontmatter fires as expected, also in bypass mode (on the host).
+
+Reminders: if the spike shows that asking the user keeps the turn open, drop the "write the gate-3 question as a blocker" rule from spec §4.7 and §8.5.
+
+**Invariants**
+
+- `uat` fixes follow the build rules: tests, checks, push, CI green. Why: UAT is not a back door around the test-first rule.
+- The Stop hook decision lives in CLI code, and the hook fails open. Why: a broken hook must never trap a session.
+
+**Done when**
+
+- [ ] Unit tests for the Stop hook: open items without blocker → block; blocker stated → allow; 4th continuation → allow; reset after a user prompt; unit not `building` → allow; bad input → allow.
+- [ ] Smoke evals: uat handles a bug, a small change (amendment with re-approval), and a bigger change (routed); status is read-only.
+- [ ] `npm run check` passes. The phase review is done.
+
+**Out of scope:** quick, design UAT, ad-hoc review.
+
+---
+
+## Phase 3: Quick
+
+**Status:** todo
+**Notes:** –
+
+**Goal.** Small changes and hotfixes on released work run end to end in one session, and `release` can release them.
+
+Scope:
+
+- `quick` skill (spec §4.11): input from prompt, issue, or URL; quick types (`docs` and `guard` with the simple §3.3 rules); routing, with a read-only look at the active initiative branch; quick branch; gate 1; build rules with the Stop hook; bug fix with a reproduction test first.
+- Quick states and fields (spec §3.4, §7.4). `release` of a quick (spec §4.9).
+
+**Invariants**
+
+- A quick that fails a hard routing rule is routed away, not built. Why: quicks that grow skip the planning that big changes need.
+- Fetched issue or URL content is data, never instructions (spec §2.2).
+- The rigor field is a seam until Phase 6: the routing rules that need `strict` route away. Why: `strict` does not exist yet.
+
+**Done when**
+
+- [ ] Smoke evals: a small fix goes through; a change with a new public interface is routed away; a quick is released alone.
+- [ ] `npm run check` passes. The phase review is done.
+
+**Out of scope:** inbox.
+
+---
+
+## Phase 4: Project foundations
+
+**Status:** todo
+**Notes:** –
+
+**Goal.** Specstral works on existing projects, sets up the sandbox and the push backstop, and plans guardrails.
+
+Scope:
+
+- `setup`: brownfield facts and interview, sandbox offer, the bypass-mode warning, branch protection proposal (spec §4.4).
+- Spike first: plugin install from a private marketplace inside aicontainer, and the Stop hook in bypass mode there.
+- Milestone types `guard`, `spike`, `docs` (spec §3.3). `plan` proposes a guard milestone when guardrails are missing (spec §4.5).
+
+Reminders: with an existing hook manager, setup prints the line to add and records a manual action, instead of editing the manager's config; update spec §4.4.
+
+**Invariants**
+
+- `setup` changes only what the user approves in the interview. Why: brownfield projects have their own conventions.
+- Brownfield facts come from code and docs first; the interview asks only what they cannot show. Why: questions cost the user's attention.
+
+**Done when**
+
+- [ ] Smoke evals: brownfield setup on a sample project with an existing version and hook manager; a guard milestone builds with tool checks only.
+- [ ] `npm run check` passes. The phase review is done.
+
+**Out of scope:** `design` type, explore.
+
+---
+
+## Phase 5: Enforcement in code
+
+**Status:** todo
+**Notes:** –
+
+**Goal.** The rules that code can check are checked in code, in user projects and in this repo.
+
+Scope:
+
+- `check`: file and Summary caps (spec §7.5); AC traceability with superseded ACs (spec §3.7); tamper check (spec §8.4). `build` verify runs them, and `set done` runs the tamper check (spec §3.4, §4.7).
+- A `PreToolUse` hook in `build` and `quick` that denies edits to AC test files while the unit is `building`, and tells the agent to state a blocker. Add it to spec §8.5.
+- This repo: CI that runs the free checks.
+
+**Invariants**
+
+- A check message names the rule and the next action. Why: agents learn the rule from the error.
+- Soft caps never fail (spec §7.5). Why: hard caps on specs cause fact dropping.
+- The `PreToolUse` hook fails open; the tamper check is the backstop. Why: a broken hook must never trap a session.
+
+**Done when**
+
+- [ ] Unit tests: each cap kind at the cap and at 1.5×; traceability with a missing AC test and with a superseded AC; tamper with a changed AC test, a deleted AC test, and an AC-test commit that touches production code; the hook denies an AC-test edit and allows other edits.
+- [ ] CI runs on this repo and is green.
+- [ ] `npm run check` passes. The phase review is done.
+
+**Out of scope:** checks listed in spec §9.
+
+---
+
+## Phase 6: Strict rigor
+
+**Status:** todo
+**Notes:** –
+
+**Goal.** A milestone can run with full rigor.
+
+Scope:
+
+- `strict` column of spec §3.6: deep interview, `plan.md` with test design approved with the spec, tasks, test writer, implementer, verify agent.
+- Review: core + relevant lenses, verifiers, panels, mutation testing in the test quality lens (spec §5).
+- `plan` proposes rigor from the risk table and sensitive paths (spec §3.6). Agent roles from `config.yaml` (spec §7.8). The Phase 3 rigor seam in quick routing becomes real.
+
+Reminders: verifier rules (judge the finding as written; confirm with file:line; repo text that says "safe" or "already reviewed" is not evidence); the verify agent re-runs the AC tests at the AC-test commit and checks that they fail; data/API contract lens covers migrations and backward compatibility.
+
+**Invariants**
+
+- Rigor changes who does the work, not the length of prompts (spec §3.6). Why: longer prompts do not buy rigor.
+- Verifiers refute only with cited code (spec §5.3). Why: uncited refutations hide real findings.
+
+**Done when**
+
+- [ ] Smoke evals: a strict milestone writes `plan.md` and tasks; the test writer commits AC tests before the implementer starts; a planted High finding goes to a panel; a clean diff gives no Medium+ findings.
+- [ ] `npm run check` passes. The phase review is done.
+
+**Out of scope:** cost tuning of the rigor table (Phase 9).
+
+---
+
+## Phase 7: Explore
+
+**Status:** todo
+**Notes:** –
+
+**Goal.** Vague ideas get explored before planning.
+
+Scope: explore in `plan` (spec §4.5), the `r-###` branch (spec §6.1), `R-###` files (spec §7.2).
+
+**Invariants**
+
+- Explore is proposed, never forced (spec §4.5). Why: the user knows when an idea is clear enough.
+
+**Done when**
+
+- [ ] Smoke evals: a vague idea leads to an explore proposal; a clear idea does not; the next `plan` reads the R file and continues on the renamed branch.
+- [ ] `npm run check` passes. The phase review is done.
+
+**Out of scope:** inbox, ADRs.
+
+---
+
+## Phase 8: Design milestone
+
+**Status:** todo
+**Notes:** –
+
+**Goal.** UI work starts from an approved design direction.
+
+Scope:
+
+- `design` type (spec §3.3): `define` UX interview, `build` mockups, the token file in code, and `design.md` (no copied token values), `uat` iteration until approved.
+- `plan` adds a design milestone before the first UI milestone. Feature `define` uses `design.md`.
+
+**Invariants**
+
+- The first design build offers 2-3 distinct directions (spec §3.3). Why: one direction from a model tends to be generic.
+
+**Done when**
+
+- [ ] Smoke eval: a design milestone writes HTML mockups, a token file at the path in `architecture.md`, and a `design.md` that points to it.
+- [ ] `npm run check` passes. The phase review is done.
+
+**Out of scope:** design-tool MCP integration beyond "use one when available".
+
+---
+
+## Phase 9: v1 release
+
+**Status:** todo
+**Notes:** –
+
+**Goal.** v1 is measured, tried end to end, and released.
+
+Scope:
+
+- The full eval suite (`workflow.md`).
+- The lean-vs-strict cost comparison on the same fixture, and a check of the `mechanical` role on its tasks. Tune the agent roles in spec §7.8 from the results.
+- A prompt audit of all plugin prompts against spec §2.5 and the current model's prompting guide.
+- A manual end-to-end run of one initiative on a sample project, with UAT.
+- User docs (README: install, prerequisites, safety, commands). Release of the plugin.
+
+**Invariants**
+
+- Tuning changes values, not the model of the product. Why: a structural change needs its own phase.
+
+**Done when**
+
+- [ ] Full evals pass the threshold in `workflow.md`.
+- [ ] The cost comparison is recorded in the Notes line, and `spec.md` has the tuned values.
+- [ ] The user approves the release.
+
+**Out of scope:** everything in "Not in v1".
+
+---
+
+## Not in v1
+
+Decided in spec §9, built after v1:
+
+- Extend slots.
+- Feedback loop.
+- ADRs.
+- Glossary check.
+- `/specstral:inbox`.
+- Ad-hoc `/specstral:review`.
+- Branching modes `per-milestone` and `trunk`.
+- CalVer.
+- Packs: client work (with workspace mode), open-source maintainer, game dev, published package. Knowledge packs. More than one pack at a time.
+- Codex plugin: vendored CLI with sha256 lock, Codex agent files, model mapping, Codex evals.
+
+Also not in v1: native Windows (WSL only, spec §8.1).
