@@ -2,13 +2,18 @@
 name: build
 description: Build one defined milestone autonomously: AC tests first, then code, review, and checks, until it is done. Usage: /specstral:build M-###
 disable-model-invocation: true
+hooks:
+  Stop:
+    - hooks:
+        - type: command
+          command: '"${CLAUDE_PLUGIN_ROOT}/bin/specstral" hook stop'
 ---
 
 # Build
 
 ## Goal
 
-A `defined` milestone turned into working, tested, reviewed code on the initiative branch, without the user's attention. The AC tests, written from the spec and committed before any code, decide when it is done. The readers are the user, who reads the summary and decides the blockers at release, and later sessions, which read `report.md` and the code: after `done`, the code and the tests are the truth for the behavior.
+A `defined` milestone turned into working, tested, reviewed code on the initiative branch, without the user's attention. The AC tests, written from the spec and committed before any code, decide when it is done. The readers are the user, who reads the summary and decides the blockers in `uat` or at release, and later sessions, which read `report.md` and the code: after `done`, the code and the tests are the truth for the behavior.
 
 Good looks like: each AC proven by a test that failed before the code and passes after it; code that does what the spec asks and nothing more; every review finding fixed, rejected with a reason, or stated as a blocker. Failure modes to avoid: production code before the AC-test commit; an edited AC test after it; a turn that ends with a progress report while checklist items are open; extras the spec did not ask for.
 
@@ -33,7 +38,7 @@ Good looks like: each AC proven by a test that failed before the code and passes
   7. Review: the pipeline of `review.md`.
   8. Verify: the real checks (tests, lint, type check, build), each Definition of Done item in `constitution.md`, and `specstral check M-###` with no errors.
   9. When the project has a remote: push the initiative branch, open or update the draft PR, wait for CI, and fix red CI. Without a remote or CI, the local checks decide.
-  10. Close: the `## Output` items, `specstral set M-### done`, and the close routine; then push the close commit when a remote exists.
+  10. Close: the `## Output` items, `specstral set M-### done` (only with `uat: no`), and the close routine; then push the close commit when a remote exists. With `uat: yes`, the milestone stays `building`: the user accepts it in `/specstral:uat M-###`.
   Why: a runnable check before the code is what makes agent work reliable, and CI sees only green heads although the AC-test commit is red.
 - The AC-test commit holds only test files, so the `.specstral/` changes go in a later commit. Why: `specstral check` refuses an AC-test commit that touches other files.
 - Never edit an AC test after the AC-test commit. A wrong AC test is a gate-3 question. Why: the AC tests define done, and test tampering is a real failure mode.
@@ -45,14 +50,15 @@ Good looks like: each AC proven by a test that failed before the code and passes
 - Build-time decisions with a real alternative go in the `report.md` `## Decisions` table, after the last `D-##` of `spec.md`. Why: one `M-###.D-##` series per milestone.
 - Update the user docs (for example the README) that describe the behavior this milestone changes. Update the current-state facts of `architecture.md` and `testing.md`. Why: build is one of their writers.
 - Commits follow the `AGENTS.md` rules, with a trailer: `Refs: M-###` for the AC-test commit, `Refs: M-###.AC-##` for code. Never `--no-verify`. Why: the `commit-msg` hook and the history trace the work.
-- Keep working until the checklist is closed. Stop only at gate 3, at a stop-and-ask case below, or before a risky action. Why: an unattended command that ends a turn early stops the work.
+- Open blockers do not stop the close. The user decides each one: in `uat` with `uat: yes`, else at release. Why: a blocker waits for the user, and the other work does not.
+- Keep working until the checklist is closed. Stop only at gate 3, at a stop-and-ask case below, or before a risky action. A Stop hook continues the turn while checklist items are open and `## Blockers` is empty. Why: an unattended command that ends a turn early stops the work.
 
 ## Output
 
 - `report.md`: a closed `## Checklist`; one `## AC tests` line per AC-test commit; `## Findings`, `## Blockers`, `## Decisions`, and `## Learnings` when they have content; `## Summary` when the file is over 4,000 chars; no template comments.
 - At close, the frontmatter `changelog:` list: one `"<Type>: <one line>"` item per user-visible change, written for the user, not from commit subjects. Type is one of `Added`, `Changed`, `Deprecated`, `Removed`, `Fixed`, `Security`; a breaking change starts its text with `**Breaking:**`.
 - The draft PR body: the `## Summary` of the initiative `plan.md`, then `## Testing` (the checks that ran), `## Risk`, and `## How to revert`.
-- With `uat: no` and the checklist closed: `specstral set M-### done`, then the close routine.
+- With `uat: no` and the checklist closed: `specstral set M-### done`, then the close routine. With `uat: yes`: the close routine without `set done`; the next command is `/specstral:uat M-###`.
 
 `report.md` for example:
 
@@ -91,7 +97,7 @@ Refs: M-001
 - The review pipeline of `review.md` is done.
 - The real checks, the Definition of Done, and `specstral check M-###` pass.
 - With a remote: the branch is pushed, the draft PR is open, and CI is green.
-- The checklist is closed, the `changelog:` list is written, the milestone is `done` (with `uat: no`), and the close routine is done.
+- The checklist is closed, the `changelog:` list is written, and the close routine is done. The milestone is `done` with `uat: no`, and stays `building` with `uat: yes`.
 - The summary lists what was built, the open blockers, and the suggested extras, and gives the next command.
 
 ## Stop and ask when
