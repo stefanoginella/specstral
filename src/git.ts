@@ -1,4 +1,5 @@
 import { spawnSync } from 'node:child_process';
+import { refuse } from './issues.ts';
 
 export interface GitResult {
   ok: boolean;
@@ -7,6 +8,8 @@ export interface GitResult {
 
 export function git(cwd: string, args: string[], input?: string): GitResult {
   const result = spawnSync('git', args, { cwd, encoding: 'utf8', input, maxBuffer: 256 * 1024 * 1024 });
+  // A spawn error (git missing, output over maxBuffer) would give partial output.
+  if (result.error) throw refuse('git', `git ${args[0]} failed: ${result.error.message}.`, 'check that git works in this folder.');
   return { ok: result.status === 0, stdout: result.stdout ?? '' };
 }
 
@@ -25,7 +28,9 @@ export function topLevel(cwd: string): string | undefined {
 }
 
 export function commonDir(cwd: string): string {
-  return git(cwd, ['rev-parse', '--path-format=absolute', '--git-common-dir']).stdout.trim();
+  const result = git(cwd, ['rev-parse', '--path-format=absolute', '--git-common-dir']);
+  if (!result.ok || result.stdout.trim() === '') throw refuse('git', 'cannot find the git common dir for the ID lock.', 'use git 2.31 or later.');
+  return result.stdout.trim();
 }
 
 export function currentBranch(cwd: string): string | undefined {

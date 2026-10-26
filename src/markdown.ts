@@ -28,7 +28,7 @@ export interface Section {
 }
 
 export function normalize(text: string): string {
-  return text.replaceAll('\r\n', '\n');
+  return text.replace(/^\uFEFF/, '').replaceAll('\r\n', '\n');
 }
 
 export function parseDoc(path: string, raw: string, options: { maps: boolean } = { maps: false }): Doc {
@@ -101,39 +101,34 @@ export function findSection(doc: Doc, title: string, level = 2, within?: Section
   );
 }
 
-// Lines of a section without its heading, its subsections, blank lines, and HTML comments.
-export function contentLines(doc: Doc, section: Section): Line[] {
-  const subsection = sections(doc).find((s) => s.start > section.start && s.start < section.end && s.level > section.level);
-  const end = subsection ? subsection.start : section.end;
+// Lines from `start` to `end` (0-based) without HTML comments; empty lines are dropped.
+export function withoutComments(doc: Doc, start: number, end: number): Line[] {
   const result: Line[] = [];
   let inComment = false;
-  for (let i = section.start + 1; i < end; i++) {
+  for (let i = start; i < end; i++) {
     let text = doc.lines[i] ?? '';
     let kept = '';
     while (text !== '') {
-      if (inComment) {
-        const close = text.indexOf('-->');
-        if (close === -1) {
-          text = '';
-        } else {
-          text = text.slice(close + 3);
-          inComment = false;
-        }
+      const marker = text.indexOf(inComment ? '-->' : '<!--');
+      if (marker === -1) {
+        if (!inComment) kept += text;
+        text = '';
       } else {
-        const open = text.indexOf('<!--');
-        if (open === -1) {
-          kept += text;
-          text = '';
-        } else {
-          kept += text.slice(0, open);
-          text = text.slice(open + 4);
-          inComment = true;
-        }
+        if (!inComment) kept += text.slice(0, marker);
+        text = text.slice(marker + (inComment ? 3 : 4));
+        inComment = !inComment;
       }
     }
     if (kept.trim() !== '') result.push({ text: kept.trimEnd(), line: i + 1 });
   }
   return result;
+}
+
+// Lines of a section without its heading, blank lines, and HTML comments. Subsections
+// are left out, unless `subsections` is true: then their heading lines are content too.
+export function contentLines(doc: Doc, section: Section, options: { subsections?: boolean } = {}): Line[] {
+  const subsection = options.subsections ? undefined : sections(doc).find((s) => s.start > section.start && s.start < section.end && s.level > section.level);
+  return withoutComments(doc, section.start + 1, subsection ? subsection.start : section.end);
 }
 
 // Text of a section: from its heading line up to the next heading of the same or a higher level.

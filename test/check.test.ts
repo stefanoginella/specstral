@@ -168,6 +168,11 @@ test('reference: HTML comments and B IDs are not checked', () => {
   assert.deepEqual(issues(root), []);
 });
 
+test('reference: IDs in fenced code are not checked', () => {
+  const root = base({ '.specstral/assets/notes.md': 'Sample:\n\n```\nM-777 and M-777.AC-01\n```\n' });
+  assert.deepEqual(issues(root), []);
+});
+
 test('reference: an ID on another branch exists', () => {
   const root = base();
   commitAll(root);
@@ -281,6 +286,7 @@ test('missing-file and unit-name: a milestone without spec.md, and stray files',
   assert.match(issues(root).join('\n'), /M-005-empty\/spec\.md missing-file: M-005 has no spec\.md\./);
   const strays = base();
   write(strays, '.specstral/quick/notes.md', 'x');
+  write(strays, '.specstral/quick/.DS_Store', 'x');
   write(strays, `${I}/milestones/draft/spec.md`, 'x');
   const found = issues(strays);
   assert.equal(found.length, 2);

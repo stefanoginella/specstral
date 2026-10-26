@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { run, project, write, read, sh, commitAll } from './helpers.ts';
+import { run, project, write, read, sh, commitAll, tempDir } from './helpers.ts';
 
 const M = '.specstral/initiatives/I-001-shop/milestones/M-001-cart/spec.md';
 const REPORT = '.specstral/initiatives/I-001-shop/milestones/M-001-cart/report.md';
@@ -154,6 +154,48 @@ test('done needs a closed checklist', () => {
   ok(root, 'M-001', 'done');
 });
 
+test('done refuses checklist lines that are not items, also in subsections', () => {
+  for (const bad of ['  - [ ] nested', '* [ ] star', '- [ ]', '### Review\n\n- [ ] review']) {
+    const root = milestone();
+    ok(root, 'M-001', 'defined', '--approve');
+    ok(root, 'M-001', 'building');
+    write(root, REPORT, `## Checklist\n\n- [x] AC-01\n${bad}\n`);
+    assert.match(refused(root, ['M-001', 'done'], 'checklist'), /lines that are not "- \[ \] <item>"/, bad);
+  }
+});
+
+test('each wrong transition of a quick is refused', () => {
+  const root = quick();
+  refused(root, ['Q-002', 'building'], 'transition');
+  refused(root, ['Q-002', 'done'], 'transition');
+  refused(root, ['Q-002', 'released'], 'transition');
+  refused(root, ['Q-002', 'planned'], 'transition');
+  ok(root, 'Q-002', 'defined', '--approve');
+  refused(root, ['Q-002', 'done'], 'transition');
+  refused(root, ['Q-002', 'released'], 'transition');
+  ok(root, 'Q-002', 'building');
+  refused(root, ['Q-002', 'released'], 'transition');
+  write(root, Q, read(root, Q).replace('- [ ] AC-01', '- [x] AC-01'));
+  ok(root, 'Q-002', 'done');
+  refused(root, ['Q-002', 'building'], 'transition');
+  refused(root, ['Q-002', 'defined', '--approve'], 'transition');
+  ok(root, 'Q-002', 'released');
+  refused(root, ['Q-002', 'done'], 'transition');
+  refused(root, ['Q-002', 'building'], 'transition');
+});
+
+test('--ac-tests works from defined, and needs a commit', () => {
+  const root = milestone();
+  ok(root, 'M-001', 'defined', '--approve');
+  assert.match(ok(root, 'M-001', 'building', '--ac-tests'), /^M-001: defined → building \(AC-test commit [0-9a-f]{12}\)$/);
+  const fresh = tempDir();
+  sh(fresh, 'init', '-q', '-b', 'main');
+  write(fresh, '.specstral/config.yaml', 'default_rigor: lean\n');
+  write(fresh, '.specstral/quick/Q-001-a.md', '---\nid: Q-001\ntitle: a\ntype: feature\nrigor: lean\nstatus: planned\n---\n\n## Spec\n\nA.\n');
+  ok(fresh, 'Q-001', 'defined', '--approve');
+  assert.match(refused(fresh, ['Q-001', 'building', '--ac-tests'], 'ac-tests'), /HEAD has no commit/);
+});
+
 test('a quick goes to released, and its hash covers only title, type, rigor, and ## Spec', () => {
   const root = quick();
   ok(root, 'Q-002', 'defined', '--approve');
@@ -186,15 +228,28 @@ test('an initiative is released only when it has milestones and all are done', (
 });
 
 test('set rewrites only the CLI-owned lines; all other bytes stay', () => {
-  const body = '## Goal\n\n<!-- comment -->\nA  cart   with  odd   spacing.   \n\n## Acceptance criteria\n\n- AC-01: The cart shows the total, when an item is added.\n';
+  const body = '## Goal\n\n<!-- comment -->\nA  cart   with  odd   spacing.   \n\n---\n\n## Acceptance criteria\n\n- AC-01: The cart shows the total, when an item is added.\n';
   const root = milestone(body, '# a frontmatter comment\ntype:   feature\nrigor: "lean"\nuat: no');
   const before = read(root, M);
   ok(root, 'M-001', 'defined', '--approve');
   ok(root, 'M-001', 'building');
   commitAll(root);
   ok(root, 'M-001', 'building', '--ac-tests');
-  const strip = (text: string) => text.replace(/\nstatus: .*/, '').replace(/\nspec_hash: .*/, '').replace(/\nac_test_commits:\n( {2}- .*\n?)+/, '\n');
-  assert.equal(strip(read(root, M)).replace(/\n\n---/, '\n---'), strip(before));
+  const hash = field(read(root, M), 'spec_hash') ?? '';
+  const commit = sh(root, 'rev-parse', 'HEAD').trim();
+  const expected = before
+    .replace('status: planned\n---\n', `status: building\nspec_hash: ${hash}\nac_test_commits:\n  - ${commit} ${hash.slice(0, 12)}\n---\n`);
+  assert.equal(read(root, M), expected);
+});
+
+test('set handles mixed line endings: CLI lines change, all other bytes stay', () => {
+  const root = milestone();
+  const mixed = read(root, M).replace('## Goal\n\nA cart.\n', '## Goal\r\n\r\nA cart.\r\n');
+  write(root, M, mixed);
+  ok(root, 'M-001', 'defined', '--approve');
+  const hash = field(read(root, M), 'spec_hash') ?? '';
+  assert.equal(read(root, M), mixed.replace('status: planned\n', `status: defined\nspec_hash: ${hash}\n`));
+  ok(root, 'M-001', 'building');
 });
 
 test('set keeps CRLF line endings', () => {

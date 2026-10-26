@@ -70,10 +70,6 @@ export class Project {
     return this.#docs.get(path);
   }
 
-  forget(path: string): void {
-    this.#docs.delete(path);
-  }
-
   config(): Doc | undefined {
     return this.doc(join(this.dir, 'config.yaml'));
   }

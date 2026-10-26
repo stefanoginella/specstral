@@ -21,22 +21,25 @@ export interface Checklist {
   exists: boolean;
   open: string[];
   closed: string[];
+  // Lines that are not "- [ ] <item>" or "- [x] <item>", subsection headings included.
+  malformed: string[];
 }
 
 export function checklist(project: Project, unit: Unit): Checklist {
   const doc = project.doc(project.recordFile(unit));
   const section = doc && findSection(doc, 'Checklist');
-  if (!doc || !section) return { exists: false, open: [], closed: [] };
-  const items = contentLines(doc, section).map((l) => l.text);
-  return {
-    exists: true,
-    open: items.filter((t) => t.startsWith('- [ ] ')).map((t) => t.slice(6)),
-    closed: items.filter((t) => /^- \[[xX]\] /.test(t)).map((t) => t.slice(6)),
-  };
+  const list: Checklist = { exists: Boolean(section), open: [], closed: [], malformed: [] };
+  if (!doc || !section) return list;
+  for (const { text } of contentLines(doc, section, { subsections: true })) {
+    const match = /^- \[([ xX])\] (\S.*)$/.exec(text);
+    if (!match) list.malformed.push(text);
+    else (match[1] === ' ' ? list.open : list.closed).push(match[2] ?? '');
+  }
+  return list;
 }
 
 export function checklistClosed(list: Checklist): boolean {
-  return list.exists && list.open.length === 0 && list.closed.length > 0;
+  return list.exists && list.open.length === 0 && list.malformed.length === 0 && list.closed.length > 0;
 }
 
 function verifyHash(unit: Unit, type: 'M' | 'Q', raw: string, doc: Doc): void {
@@ -95,6 +98,7 @@ function setWorkUnit(project: Project, unit: Unit, type: 'M' | 'Q', raw: string,
     const items = checklist(project, unit);
     const file = project.rel(project.recordFile(unit));
     if (!items.exists) throw refuse('checklist', `${file} has no ## Checklist.`, `write the checklist in ${file} and close it.`);
+    if (items.malformed.length > 0) throw refuse('checklist', `${file} ## Checklist has lines that are not "- [ ] <item>" or "- [x] <item>": ${items.malformed.join('; ')}.`, `fix the lines; run specstral check ${id}.`);
     if (items.open.length > 0) throw refuse('checklist', `${file} has ${items.open.length} open checklist item(s): ${items.open.join('; ')}.`, 'finish them, or state a blocker and stop.');
     if (items.closed.length === 0) throw refuse('checklist', `${file} has an empty checklist.`, 'list the work items (one per AC or task, plus review and verify).');
     return { status: 'done' };

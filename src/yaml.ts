@@ -135,12 +135,12 @@ export function parseYaml(text: string, options: { maps: boolean } = { maps: fal
     }
 
     // A block list or a nested map follows.
+    // Blank and comment lines inside the block are skipped; the block ends at the next top-level key.
     const children: number[] = [];
-    while (i < lines.length && (skippable(lines[i] ?? '') ? /^\s+#/.test(lines[i] ?? '') : /^\s|^-/.test(lines[i] ?? ''))) {
+    while (i < lines.length && (skippable(lines[i] ?? '') || /^\s|^-/.test(lines[i] ?? ''))) {
       if (!skippable(lines[i] ?? '')) children.push(i);
       i++;
     }
-    while (i > start + 1 && skippable(lines[i - 1] ?? '')) i--;
     if (children.length === 0) {
       fail(start, `${key}: no value; leave the field out`);
       continue;

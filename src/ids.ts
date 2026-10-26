@@ -5,7 +5,8 @@ import { refuse } from './issues.ts';
 import { GLOBAL_ID, parseUnitName } from './project.ts';
 
 // Global ID allocation (spec §8.4): a mkdir lock in the git common dir, and a scan
-// of `.specstral/` (paths and contents) in every worktree and in all refs.
+// of `.specstral/` (paths and contents) in every worktree and in the history of all
+// refs. The history keeps the IDs of rows and files that left, so IDs are never reused.
 
 export type IdType = 'I' | 'M' | 'Q' | 'R' | 'B';
 
@@ -73,19 +74,9 @@ export function refTrees(root: string): string[] {
   return [...trees];
 }
 
-function scanRefs(root: string, max: Map<string, number>): void {
-  const blobs = new Set<string>();
-  for (const tree of refTrees(root)) {
-    for (const line of gitLines(root, ['ls-tree', '-r', tree])) {
-      const [meta, path] = line.split('\t');
-      if (!path || path.startsWith('.local/')) continue;
-      collect(path, max);
-      const [, type, sha] = (meta ?? '').split(' ');
-      if (type === 'blob' && sha) blobs.add(sha);
-    }
-  }
-  if (blobs.size === 0) return;
-  collect(git(root, ['cat-file', '--batch'], [...blobs].join('\n') + '\n').stdout, max);
+function scanHistory(root: string, max: Map<string, number>): void {
+  const log = git(root, ['log', '--all', '--format=', '--patch', '--no-color', '--no-ext-diff', '--no-textconv', '--', '.specstral']);
+  if (log.ok) collect(log.stdout, max);
 }
 
 export function scanMaxIds(root: string): Map<string, number> {
@@ -94,7 +85,7 @@ export function scanMaxIds(root: string): Map<string, number> {
     const dir = join(wt, '.specstral');
     if (existsSync(dir)) scanDir(dir, dir, max);
   }
-  scanRefs(root, max);
+  scanHistory(root, max);
   return max;
 }
 

@@ -5,7 +5,7 @@ import { isRepo } from '../git.ts';
 import { unitHash } from '../hash.ts';
 import { knownUnitIds } from '../ids.ts';
 import { formatIssue, refuse, usage, type Issue } from '../issues.ts';
-import { contentLines, findSection, parseTable, scalar, sections, type Doc, type Line, type Section } from '../markdown.ts';
+import { contentLines, findSection, parseTable, scalar, sections, withoutComments, type Doc, type Line, type Section } from '../markdown.ts';
 import { Project, findRoot, parseUnitName, type Unit } from '../project.ts';
 import { validateFrontmatter, type FileKind } from '../schema.ts';
 
@@ -170,28 +170,16 @@ function localDefinitions(doc: Doc, kind: string): Definition[] {
 const FULL_REF = /\b([IMQ]-\d{3,})\.(D|T|AC|F)-(\d{2,})\b/g;
 const UNIT_REF = /\b([IMQR]-\d{3,})\b/g;
 
-// Text that can hold references: everything except HTML comments and the `id:` line.
+// Text that can hold references: everything except HTML comments, fenced code, and the `id:` line.
 function refLines(doc: Doc): Line[] {
-  const out: Line[] = [];
-  let inComment = false;
-  doc.lines.forEach((raw, i) => {
-    let text = raw;
-    let kept = '';
-    while (text !== '') {
-      const marker = inComment ? text.indexOf('-->') : text.indexOf('<!--');
-      if (marker === -1) {
-        if (!inComment) kept += text;
-        text = '';
-      } else {
-        if (!inComment) kept += text.slice(0, marker);
-        text = text.slice(marker + (inComment ? 3 : 4));
-        inComment = !inComment;
-      }
+  let fenced = false;
+  return withoutComments(doc, 0, doc.lines.length).filter((line) => {
+    if (/^\s*(```|~~~)/.test(line.text)) {
+      fenced = !fenced;
+      return false;
     }
-    if (i < doc.bodyStart && /^id:/.test(kept)) return;
-    if (kept.trim() !== '') out.push({ text: kept, line: i + 1 });
+    return !fenced && !(line.line <= doc.bodyStart && /^id:/.test(line.text));
   });
-  return out;
 }
 
 interface UnitFiles {
@@ -286,7 +274,7 @@ function strays(ctx: Context): void {
   const { project } = ctx;
   const look = (dir: string, wantDir: boolean, types: string) => {
     if (!existsSync(dir)) return;
-    for (const name of readdirSync(dir)) {
+    for (const name of readdirSync(dir).filter((n) => !n.startsWith('.'))) {
       const path = join(dir, name);
       const parsed = parseUnitName(name);
       const isDir = statSync(path).isDirectory();

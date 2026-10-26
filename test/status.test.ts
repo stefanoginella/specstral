@@ -9,7 +9,8 @@ function golden(name: string, root: string, args: string[] = []): void {
   const result = run(['status', ...args], root);
   assert.equal(result.status, 0, result.stderr);
   const path = join(ROOT, 'test/golden/status', `${name}.txt`);
-  if (process.env.UPDATE_GOLDEN === '1' || !existsSync(path)) writeFileSync(path, result.stdout);
+  if (process.env.UPDATE_GOLDEN === '1') writeFileSync(path, result.stdout);
+  assert.ok(existsSync(path), `missing golden file ${path}; run with UPDATE_GOLDEN=1 and review it`);
   assert.equal(result.stdout, readFileSync(path, 'utf8'));
 }
 

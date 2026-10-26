@@ -40,7 +40,10 @@ export function main(argv: string[], cwd: string): number {
     process.stdout.write(`${text}\n`);
     return code;
   } catch (error) {
-    if (!(error instanceof CliError)) throw error;
+    if (!(error instanceof CliError)) {
+      process.stderr.write(`internal: ${(error as Error).message} Next: run specstral check; if the error stays, report it with this message.\n`);
+      return 1;
+    }
     process.stderr.write(`${error.rule}: ${error.message} Next: ${error.next}\n`);
     if (error.code === 2) process.stderr.write(`${USAGE}\n`);
     return error.code;

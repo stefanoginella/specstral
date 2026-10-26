@@ -34,6 +34,15 @@ test('the YAML subset accepts scalars, quoted strings, inline and block lists', 
   assert.deepEqual(errors(text), []);
 });
 
+test('blank and comment lines inside a block list or map are skipped', () => {
+  assert.deepEqual(values('changelog:\n  - "Added: a"\n\n  # note\n  - "Fixed: b"\nid: x'), { changelog: ['Added: a', 'Fixed: b'], id: 'x' });
+  assert.deepEqual(values('agents:\n  lean: opus medium\n\n  strict: opus high', true), { agents: { lean: 'opus medium', strict: 'opus high' } });
+});
+
+test('a UTF-8 BOM does not hide the frontmatter', () => {
+  assert.equal(parseDoc('x.md', '\uFEFF---\nid: I-001\n---\n').fields[0]?.value, 'I-001');
+});
+
 test('the YAML subset accepts one level of nested maps only where maps are allowed', () => {
   const text = 'agents:\n  lean: opus medium\n  mechanical: sonnet medium\nversion_files: [package.json]';
   assert.deepEqual(values(text, true), { agents: { lean: 'opus medium', mechanical: 'sonnet medium' }, version_files: ['package.json'] });

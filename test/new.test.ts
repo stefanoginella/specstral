@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, mkdirSync } from 'node:fs';
+import { existsSync, mkdirSync, symlinkSync } from 'node:fs';
 import { join } from 'node:path';
 import { run, runAsync, project, write, read, sh, commitAll, tempDir } from './helpers.ts';
 import { withLock } from '../src/ids.ts';
@@ -51,6 +51,15 @@ test('new B prints the next backlog ID and writes no file', () => {
   commitAll(root);
   assert.equal(ok(root, 'B'), 'B-005');
   assert.equal(sh(root, 'status', '--porcelain'), '');
+});
+
+test('a backlog ID is not reused after its row leaves roadmap.md', () => {
+  const root = project();
+  write(root, '.specstral/roadmap.md', '## Backlog\n\n- B-001: a (added 2026-01-01)\n- B-002: b (added 2026-01-01)\n');
+  commitAll(root);
+  write(root, '.specstral/roadmap.md', '## Backlog\n\n- B-001: a (added 2026-01-01)\n');
+  commitAll(root);
+  assert.equal(ok(root, 'B'), 'B-003');
 });
 
 test('each type has its own sequence, and IDs outside .specstral/ do not count', () => {
@@ -137,6 +146,7 @@ test('new M refuses a bad --in', () => {
 test('new refuses bad types and slugs as usage errors', () => {
   const root = project();
   refused(root, ['X', 'a'], 2, /^usage: the type must be one of/);
+  refused(root, ['q', 'a'], 2, /^usage: the type must be one of I, M, Q, R, B\./);
   refused(root, ['Q'], 2, /^usage: Q needs a slug/);
   refused(root, ['Q', 'Bad_Slug'], 2, /^usage: the slug "Bad_Slug" must match/);
   refused(root, ['Q', 'a'.repeat(41)], 2, /at most 40 chars/);
@@ -147,4 +157,13 @@ test('new refuses bad types and slugs as usage errors', () => {
 test('new needs git and .specstral/config.yaml', () => {
   refused(project('default_rigor: lean\n', { git: false }), ['Q', 'a'], 1, /^setup: this folder is not a git repository\. Next: run \/specstral:setup\./);
   refused(project(''), ['Q', 'a'], 1, /^setup: no \.specstral\/config\.yaml\. Next: run \/specstral:setup\./);
+});
+
+test('an unexpected error names a next action and exits 1, without a stack trace', () => {
+  const root = project();
+  symlinkSync(join(root, 'missing-target'), join(root, '.specstral/dangling'));
+  const result = run(['new', 'Q', 'a'], root);
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /^internal: .* Next: run specstral check/);
+  assert.doesNotMatch(result.stderr, /\n\s+at /);
 });

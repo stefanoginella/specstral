@@ -17,8 +17,7 @@ function today(): string {
 
 export function runNew(argv: string[], cwd: string): string {
   const args = parse(argv, ['in']);
-  const [rawType, slug, ...rest] = args.positionals;
-  const type = rawType?.toUpperCase();
+  const [type, slug, ...rest] = args.positionals;
   if (!type || !TYPES.includes(type)) throw usage(`the type must be one of ${TYPES.join(', ')}.`);
   if (rest.length > 0) throw usage(`unexpected argument "${rest[0]}".`);
   if (type === 'B') {

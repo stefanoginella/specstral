@@ -52,6 +52,7 @@ function parse(argv, allowed) {
 import { spawnSync } from "node:child_process";
 function git(cwd, args, input) {
   const result = spawnSync("git", args, { cwd, encoding: "utf8", input, maxBuffer: 256 * 1024 * 1024 });
+  if (result.error) throw refuse("git", `git ${args[0]} failed: ${result.error.message}.`, "check that git works in this folder.");
   return { ok: result.status === 0, stdout: result.stdout ?? "" };
 }
 function gitLines(cwd, args) {
@@ -66,7 +67,9 @@ function topLevel(cwd) {
   return result.ok ? result.stdout.trim() : void 0;
 }
 function commonDir(cwd) {
-  return git(cwd, ["rev-parse", "--path-format=absolute", "--git-common-dir"]).stdout.trim();
+  const result = git(cwd, ["rev-parse", "--path-format=absolute", "--git-common-dir"]);
+  if (!result.ok || result.stdout.trim() === "") throw refuse("git", "cannot find the git common dir for the ID lock.", "use git 2.31 or later.");
+  return result.stdout.trim();
 }
 function currentBranch(cwd) {
   const result = git(cwd, ["symbolic-ref", "--quiet", "--short", "HEAD"]);
@@ -197,11 +200,10 @@ function parseYaml(text, options = { maps: false }) {
       continue;
     }
     const children = [];
-    while (i < lines2.length && (skippable(lines2[i] ?? "") ? /^\s+#/.test(lines2[i] ?? "") : /^\s|^-/.test(lines2[i] ?? ""))) {
+    while (i < lines2.length && (skippable(lines2[i] ?? "") || /^\s|^-/.test(lines2[i] ?? ""))) {
       if (!skippable(lines2[i] ?? "")) children.push(i);
       i++;
     }
-    while (i > start + 1 && skippable(lines2[i - 1] ?? "")) i--;
     if (children.length === 0) {
       fail(start, `${key}: no value; leave the field out`);
       continue;
@@ -261,7 +263,7 @@ function formatScalar(value) {
 
 // src/markdown.ts
 function normalize(text) {
-  return text.replaceAll("\r\n", "\n");
+  return text.replace(/^\uFEFF/, "").replaceAll("\r\n", "\n");
 }
 function parseDoc(path, raw, options = { maps: false }) {
   const text = normalize(raw);
@@ -323,38 +325,30 @@ function findSection(doc, title, level = 2, within) {
     (s) => s.level === level && s.title === title && (!within || s.start > within.start && s.end <= within.end)
   );
 }
-function contentLines(doc, section) {
-  const subsection = sections(doc).find((s) => s.start > section.start && s.start < section.end && s.level > section.level);
-  const end = subsection ? subsection.start : section.end;
+function withoutComments(doc, start, end) {
   const result = [];
   let inComment = false;
-  for (let i = section.start + 1; i < end; i++) {
+  for (let i = start; i < end; i++) {
     let text = doc.lines[i] ?? "";
     let kept = "";
     while (text !== "") {
-      if (inComment) {
-        const close = text.indexOf("-->");
-        if (close === -1) {
-          text = "";
-        } else {
-          text = text.slice(close + 3);
-          inComment = false;
-        }
+      const marker = text.indexOf(inComment ? "-->" : "<!--");
+      if (marker === -1) {
+        if (!inComment) kept += text;
+        text = "";
       } else {
-        const open = text.indexOf("<!--");
-        if (open === -1) {
-          kept += text;
-          text = "";
-        } else {
-          kept += text.slice(0, open);
-          text = text.slice(open + 4);
-          inComment = true;
-        }
+        if (!inComment) kept += text.slice(0, marker);
+        text = text.slice(marker + (inComment ? 3 : 4));
+        inComment = !inComment;
       }
     }
     if (kept.trim() !== "") result.push({ text: kept.trimEnd(), line: i + 1 });
   }
   return result;
+}
+function contentLines(doc, section, options = {}) {
+  const subsection = options.subsections ? void 0 : sections(doc).find((s) => s.start > section.start && s.start < section.end && s.level > section.level);
+  return withoutComments(doc, section.start + 1, subsection ? subsection.start : section.end);
 }
 function sectionText(doc, section) {
   return doc.lines.slice(section.start, section.end).join("\n");
@@ -431,9 +425,6 @@ var Project = class {
       this.#docs.set(path, path === join(this.dir, "config.yaml") ? parseConfig(path, text) : parseDoc(path, text));
     }
     return this.#docs.get(path);
-  }
-  forget(path) {
-    this.#docs.delete(path);
   }
   config() {
     return this.doc(join(this.dir, "config.yaml"));
@@ -570,19 +561,9 @@ function refTrees(root) {
   }
   return [...trees];
 }
-function scanRefs(root, max) {
-  const blobs = /* @__PURE__ */ new Set();
-  for (const tree of refTrees(root)) {
-    for (const line of gitLines(root, ["ls-tree", "-r", tree])) {
-      const [meta, path] = line.split("	");
-      if (!path || path.startsWith(".local/")) continue;
-      collect(path, max);
-      const [, type, sha] = (meta ?? "").split(" ");
-      if (type === "blob" && sha) blobs.add(sha);
-    }
-  }
-  if (blobs.size === 0) return;
-  collect(git(root, ["cat-file", "--batch"], [...blobs].join("\n") + "\n").stdout, max);
+function scanHistory(root, max) {
+  const log = git(root, ["log", "--all", "--format=", "--patch", "--no-color", "--no-ext-diff", "--no-textconv", "--", ".specstral"]);
+  if (log.ok) collect(log.stdout, max);
 }
 function scanMaxIds(root) {
   const max = /* @__PURE__ */ new Map();
@@ -590,7 +571,7 @@ function scanMaxIds(root) {
     const dir = join2(wt, ".specstral");
     if (existsSync2(dir)) scanDir(dir, dir, max);
   }
-  scanRefs(root, max);
+  scanHistory(root, max);
   return max;
 }
 function formatId(type, n) {
@@ -649,8 +630,7 @@ function today() {
 }
 function runNew(argv, cwd) {
   const args = parse(argv, ["in"]);
-  const [rawType, slug, ...rest] = args.positionals;
-  const type = rawType?.toUpperCase();
+  const [type, slug, ...rest] = args.positionals;
   if (!type || !TYPES.includes(type)) throw usage(`the type must be one of ${TYPES.join(", ")}.`);
   if (rest.length > 0) throw usage(`unexpected argument "${rest[0]}".`);
   if (type === "B") {
@@ -701,10 +681,11 @@ import { readFileSync as readFileSync4, writeFileSync as writeFileSync2 } from "
 
 // src/frontmatter-edit.ts
 function setFields(raw, updates) {
-  const eol = raw.includes("\r\n") ? "\r\n" : "\n";
   const doc = parseDoc("file.md", raw);
-  const lines2 = raw.split(eol);
-  const render = (key, value) => typeof value === "string" ? [`${key}: ${formatScalar(value)}`] : [`${key}:`, ...value.map((v) => `  - ${formatScalar(v)}`)];
+  const lines2 = raw.split("\n");
+  const close = doc.bodyStart - 1;
+  const cr = (lines2[close] ?? "").endsWith("\r") ? "\r" : "";
+  const render = (key, value) => (typeof value === "string" ? [`${key}: ${formatScalar(value)}`] : [`${key}:`, ...value.map((v) => `  - ${formatScalar(v)}`)]).map((l) => l + cr);
   const replaced = /* @__PURE__ */ new Map();
   const appended = [];
   for (const [key, value] of Object.entries(updates)) {
@@ -712,7 +693,6 @@ function setFields(raw, updates) {
     if (f) replaced.set(f.line - 1, { last: f.lastLine - 1, lines: render(key, value) });
     else appended.push(...render(key, value));
   }
-  const close = doc.bodyStart - 1;
   const out = [];
   for (let i = 0; i < lines2.length; i++) {
     const replacement = replaced.get(i);
@@ -724,7 +704,7 @@ function setFields(raw, updates) {
     if (i === close) out.push(...appended);
     out.push(lines2[i] ?? "");
   }
-  return out.join(eol);
+  return out.join("\n");
 }
 
 // src/hash.ts
@@ -869,16 +849,17 @@ function openQuestions(type, doc) {
 function checklist(project, unit) {
   const doc = project.doc(project.recordFile(unit));
   const section = doc && findSection(doc, "Checklist");
-  if (!doc || !section) return { exists: false, open: [], closed: [] };
-  const items = contentLines(doc, section).map((l) => l.text);
-  return {
-    exists: true,
-    open: items.filter((t) => t.startsWith("- [ ] ")).map((t) => t.slice(6)),
-    closed: items.filter((t) => /^- \[[xX]\] /.test(t)).map((t) => t.slice(6))
-  };
+  const list2 = { exists: Boolean(section), open: [], closed: [], malformed: [] };
+  if (!doc || !section) return list2;
+  for (const { text } of contentLines(doc, section, { subsections: true })) {
+    const match = /^- \[([ xX])\] (\S.*)$/.exec(text);
+    if (!match) list2.malformed.push(text);
+    else (match[1] === " " ? list2.open : list2.closed).push(match[2] ?? "");
+  }
+  return list2;
 }
 function checklistClosed(list2) {
-  return list2.exists && list2.open.length === 0 && list2.closed.length > 0;
+  return list2.exists && list2.open.length === 0 && list2.malformed.length === 0 && list2.closed.length > 0;
 }
 function verifyHash(unit, type, raw, doc) {
   const recorded = scalar(doc, "spec_hash");
@@ -933,6 +914,7 @@ function setWorkUnit(project, unit, type, raw, doc, from, to, approve, acTests) 
     const items = checklist(project, unit);
     const file = project.rel(project.recordFile(unit));
     if (!items.exists) throw refuse("checklist", `${file} has no ## Checklist.`, `write the checklist in ${file} and close it.`);
+    if (items.malformed.length > 0) throw refuse("checklist", `${file} ## Checklist has lines that are not "- [ ] <item>" or "- [x] <item>": ${items.malformed.join("; ")}.`, `fix the lines; run specstral check ${id}.`);
     if (items.open.length > 0) throw refuse("checklist", `${file} has ${items.open.length} open checklist item(s): ${items.open.join("; ")}.`, "finish them, or state a blocker and stop.");
     if (items.closed.length === 0) throw refuse("checklist", `${file} has an empty checklist.`, "list the work items (one per AC or task, plus review and verify).");
     return { status: "done" };
@@ -1189,26 +1171,14 @@ function localDefinitions(doc, kind) {
 var FULL_REF = /\b([IMQ]-\d{3,})\.(D|T|AC|F)-(\d{2,})\b/g;
 var UNIT_REF = /\b([IMQR]-\d{3,})\b/g;
 function refLines(doc) {
-  const out = [];
-  let inComment = false;
-  doc.lines.forEach((raw, i) => {
-    let text = raw;
-    let kept = "";
-    while (text !== "") {
-      const marker = inComment ? text.indexOf("-->") : text.indexOf("<!--");
-      if (marker === -1) {
-        if (!inComment) kept += text;
-        text = "";
-      } else {
-        if (!inComment) kept += text.slice(0, marker);
-        text = text.slice(marker + (inComment ? 3 : 4));
-        inComment = !inComment;
-      }
+  let fenced = false;
+  return withoutComments(doc, 0, doc.lines.length).filter((line) => {
+    if (/^\s*(```|~~~)/.test(line.text)) {
+      fenced = !fenced;
+      return false;
     }
-    if (i < doc.bodyStart && /^id:/.test(kept)) return;
-    if (kept.trim() !== "") out.push({ text: kept, line: i + 1 });
+    return !fenced && !(line.line <= doc.bodyStart && /^id:/.test(line.text));
   });
-  return out;
 }
 function unitFiles(project, unit) {
   const docs = [];
@@ -1291,7 +1261,7 @@ function strays(ctx) {
   const { project } = ctx;
   const look = (dir, wantDir, types) => {
     if (!existsSync4(dir)) return;
-    for (const name of readdirSync3(dir)) {
+    for (const name of readdirSync3(dir).filter((n) => !n.startsWith("."))) {
       const path = join4(dir, name);
       const parsed = parseUnitName(name);
       const isDir = statSync3(path).isDirectory();
@@ -1413,7 +1383,11 @@ ${USAGE}
 `);
     return code;
   } catch (error2) {
-    if (!(error2 instanceof CliError)) throw error2;
+    if (!(error2 instanceof CliError)) {
+      process.stderr.write(`internal: ${error2.message} Next: run specstral check; if the error stays, report it with this message.
+`);
+      return 1;
+    }
     process.stderr.write(`${error2.rule}: ${error2.message} Next: ${error2.next}
 `);
     if (error2.code === 2) process.stderr.write(`${USAGE}
