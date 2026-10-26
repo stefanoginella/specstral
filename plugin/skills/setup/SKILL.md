@@ -65,5 +65,5 @@ This version sets up greenfield projects: a folder without code.
 
 - Node 24 or git is missing.
 - The folder has code and no `.specstral/config.yaml`.
-- A different `commit-msg` hook exists, or `core.hooksPath` is set.
+- A `commit-msg` hook exists that is not a Specstral hook, or `core.hooksPath` is set.
 - A rerun runs on a branch other than the default branch.

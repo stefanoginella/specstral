@@ -68,7 +68,7 @@ Then one commit after the approval, for example `docs: define add and list` with
 
 ## Done when
 
-- With the user's yes: `specstral set M-### defined --approve` ran once, after the yes, and the close routine is done (one commit with the trailer `Refs: M-###`).
+- With the user's yes: `specstral set M-### defined --approve` succeeded after the yes, and the close routine is done (one commit with the trailer `Refs: M-###`).
 - Without a yes: the state is unchanged, nothing is committed, and the summary says what is still open.
 - `spec.md` has `uat: no`, at least one `- AC-01:` line, no `## Open questions` section after approval, and no template comments.
 - The summary gives the next command: `/specstral:build M-###` after approval, else `/specstral:define M-###`.

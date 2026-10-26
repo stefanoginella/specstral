@@ -47,7 +47,7 @@ graders:
     pattern: '<!--'
     match: not_contains
     target: { source: file, path: .specstral/initiatives/I-001-bookmarks-cli/milestones/M-001-add-and-list/spec.md }
-  - name: approved-once
+  - name: approved
     type: tool_used
     tool: Bash
     input_match: 'specstral set M-001 defined --approve'
