@@ -812,7 +812,7 @@ No `approve`, `commit`, or `review` verbs. Hook scripts are internal subcommands
 ID allocation:
 
 - A `mkdir` lock in the git common dir. Why: `.specstral/.local/` is per worktree; the git common dir is shared.
-- Scan `.specstral/` in the working tree of every worktree (`git worktree list`) and in all refs for the max ID. Why: an uncommitted file in one worktree is invisible to the refs. Files outside `.specstral/` do not count. Why: templates, eval fixtures, and docs hold sample IDs. IDs are never reused.
+- Scan `.specstral/` in the working tree of every worktree (`git worktree list`) and in all refs for the max ID. Why: an uncommitted file in one worktree is invisible to the refs. Files outside `.specstral/` and text in HTML comments do not count. Why: templates, eval fixtures, and docs hold sample IDs, and template comments stay in `planned` stubs. IDs are never reused.
 - A high-water file `specstral-ids` in the git common dir keeps the highest allocated ID per type. The next ID is 1 more than the max of the scan and this file. Why: `new B` writes no file, so the scan cannot see a printed ID until the skill writes its row.
 
 `check` covers:
