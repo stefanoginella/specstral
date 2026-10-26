@@ -7,7 +7,7 @@ WHAT to build, in which order. One phase = one spec session and one build sessio
 - The repo rules, and how a phase runs: [`AGENTS.md`](../../AGENTS.md). A phase runs in 2 sessions: `/phase-spec <n>`, then `/phase-build <n>`.
 - Status values: `todo`, `in progress`, `done`. The phase session updates the status and the Notes line of its phase.
 - Notes: max 3 lines per phase, only facts that a later phase needs (example: a spike result). A fact that changes the product goes into `spec.md`.
-- Reminders: items that the phase designs itself. The phase adds the result to `spec.md` when it is a product rule.
+- Reminders: items that the phase designs itself, and the extras and open items that earlier phases handed to it. The phase adds the result to `spec.md` when it is a product rule.
 - Spikes run in the first phase that depends on them: 1a (plugin `bin/`, evals), 2 (Stop hook, on the host), 4 (plugin install and Stop hook inside aicontainer). A failed spike is a stop-and-ask.
 
 ## Phase overview
@@ -109,10 +109,9 @@ Reminders: the `testing.md` template offers eval-based AC checks for LLM feature
 ## Phase 1c: Build loop
 
 **Status:** done
-**Notes:** Spikes: on macOS the eval sandbox sees only the `/usr/bin/git` shim, which fails; a dev-only plugin `scripts/eval-tools/` (`bin/git` wrapper), loaded by each case and first on PATH, fixes commit, merge, and tag. Hooks do not run in evals.
-Plugin agents spawn in evals as `specstral:<agent>` with per-call model and effort; `tools:` limits them. `node --test` runs `.ts` tests with no install. `tool_order` steps take `{tool, input_match}`; `regex` can target `trace`.
-Built: `build`, `release`, agent `reviewer` (lens sets `combined`, `security`), references `review.md`, `test-quality.md`, templates `report.md`, `changelog.md`, fixture states `defined`, `built`. Spec §3.8: a missing entry point or module is the right red reason; no stub before the AC-test commit. `report.md` shows `changelog` as a frontmatter comment (an empty field fails the YAML subset); build adds it at close. Unfixed Low findings beyond 5: `(+<n> more Low)` in the last Low row's result cell.
-Evals: `tool_used` with only `max: 0` needs `min: 0`; match file paths with `"file_path":"[^"]*…`, not the whole input. A canned yes lets the model skip the gate question, so a "no" case proves its content. build-lean ≈ $1.6, suite ≈ $3.1. Open: spec §4.9 has no path back when CI goes red or a PR merge fails after the `released` commit (release stops and asks).
+**Notes:** Spikes: the macOS eval sandbox sees only the failing `/usr/bin/git` shim, so each case loads the dev-only plugin `scripts/eval-tools/` (`bin/git`, first on PATH). Hooks do not run in evals. Plugin agents spawn as `specstral:<agent>` with per-call model and effort; `tools:` limits them. `node --test` runs `.ts` tests with no install.
+Built: `build`, `release`, agent `reviewer` (lens sets `combined`, `security`), `review.md`, `test-quality.md`, templates `report.md` (the `changelog` field is a frontmatter comment until close) and `changelog.md`, fixture states `defined` and `built`. Spec §3.8: missing code is the right red reason; no stub before the AC-test commit.
+Evals: `tool_used` with `max: 0` needs `min: 0`; match `"file_path":"[^"]*…"`, not the whole input; `tool_order` takes `before`/`after` `{tool, input_match}`; `regex` can target `trace`. A canned yes lets the model skip the gate question, so a "no" case proves its content. build-lean ≈ $1.6, smoke suite ≈ $3.1.
 
 **Goal.** The smallest Specstral that runs one initiative end to end: after Phase 1b, the user runs `build` for each milestone and then `release`. All milestones are `feature` and `lean`. The result is a merged, tagged release with a `CHANGELOG.md`.
 
@@ -155,7 +154,7 @@ Scope:
 - `status` skill (spec §4.10).
 - `Stop` hook in `build` (spec §8.5). Spike first: a Stop hook in skill frontmatter fires as expected, also in bypass mode (on the host).
 
-Reminders: if the spike shows that asking the user keeps the turn open, drop the "write the gate-3 question as a blocker" rule from spec §4.7 and §8.5.
+Reminders: if the spike shows that asking the user keeps the turn open, drop the "write the gate-3 question as a blocker" rule from spec §4.7 and §8.5. Spec §4.7 lets the user decide a blocker at gate 2 with "fix, accept, or a backlog row", but §4.9 offers only "accept or stop": decide one rule for `uat` and `release`. `define` wrote 8 ACs for a thin slice (1b eval, 1c manual run): tighten the thin-slice guidance.
 
 **Invariants**
 
@@ -183,6 +182,8 @@ Scope:
 
 - `quick` skill (spec §4.11): input from prompt, issue, or URL; quick types (`docs` and `guard` with the simple §3.3 rules); routing, with a read-only look at the active initiative branch; quick branch; gate 1; build rules with the Stop hook; bug fix with a reproduction test first.
 - Quick states and fields (spec §3.4, §7.4). `release` of a quick (spec §4.9).
+
+Reminders: spec §4.9 has no path back when CI goes red or the PR merge fails after the `released` commit; `release` now stops and asks. In the 1c manual run, `release` proposed "fix it with a quick" for unreleased initiative work (spec §4.11 routes that away), and offered to rewrite git's merge message and move the tag (spec §6.2 allows git's message).
 
 **Invariants**
 
@@ -212,7 +213,7 @@ Scope:
 - Spike first: plugin install from a private marketplace inside aicontainer, and the Stop hook in bypass mode there.
 - Milestone types `guard`, `spike`, `docs` (spec §3.3). `plan` proposes a guard milestone when guardrails are missing (spec §4.5).
 
-Reminders: with an existing hook manager, setup prints the line to add and records a manual action, instead of editing the manager's config; update spec §4.4.
+Reminders: with an existing hook manager, setup prints the line to add and records a manual action, instead of editing the manager's config; update spec §4.4. In the 1c manual run, `plan` repeated a manual-action row that was already done (the hook was installed); done rows leave (close routine).
 
 **Invariants**
 
@@ -240,6 +241,8 @@ Scope:
 - `check`: file and Summary caps (spec §7.5); AC traceability with superseded ACs (spec §3.7); tamper check (spec §8.4). `build` verify runs them, and `set done` runs the tamper check (spec §3.4, §4.7).
 - A `PreToolUse` hook in `build` and `quick` that denies edits to AC test files while the unit is `building`, and tells the agent to state a blocker. Add it to spec §8.5.
 - This repo: CI that runs the free checks.
+
+Reminders: in this repo, the prompt lint checks the `agents/openai.yaml` user-only flag of each skill (spec §8.2), and the severity and confidence tables in `review.md` and `reviewer.md` stay equal; a test checks that the template caps equal the CLI caps table. `check` flags a subsection inside `## Checklist` and an empty `## Open questions` section.
 
 **Invariants**
 

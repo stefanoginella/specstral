@@ -19,7 +19,7 @@ This repo builds Specstral, a Claude Code plugin with a small CLI.
 ## Product
 
 - `docs/dev/spec.md` is the source of truth. Build what it says. When code shows that the spec is wrong or unclear, stop and ask; after the user decides, change `spec.md` first, in the same branch. Why: the spec must stay true for later phases.
-- Stay inside the phase scope. Suggest extras in the phase summary; do not build them. Why: each phase must fit its sessions.
+- Stay inside the phase scope. Suggest extras in the phase summary, and add each extra and open item to the Reminders of the phase that owns it in `implementation-plan.md`; do not build them. Why: each phase must fit its sessions, and the next session starts with a fresh context.
 - Plugin skills, agents, and references follow the prompt-writing rules of spec §2.5 and the skill outline. Why: they are the product's prompts, and the prompt lint checks them.
 - Contracts (frontmatter, sections, states, IDs, CLI output, exit codes, file paths) match spec exactly. Method stays free.
 

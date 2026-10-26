@@ -42,7 +42,8 @@ Deliver Phase $ARGUMENTS of `docs/dev/implementation-plan.md` from its approved 
 - [ ] `spec.md` is true for everything the phase built.
 - [ ] The phase status is `done` in `implementation-plan.md`, and its Notes line has the facts that later phases need.
 - [ ] The brief is deleted in the last commit before the merge. Why: git keeps it, and a stale brief misleads later sessions.
-- [ ] The phase summary is given to the user: what was built, what was skipped and why, changes to the brief, manual check results, review results, eval score and cost, suggested extras.
+- [ ] Each suggested extra and open item is a Reminder of the phase that owns it in `implementation-plan.md`. Why: the summary lives only in the chat.
+- [ ] The phase summary is given to the user: what was built, what was skipped and why, changes to the brief, manual check results, review results, eval score and cost, suggested extras (with the phase each one went to).
 - [ ] The user approves the merge to `main`. Then the session merges it.
 
 ## Stop and ask when
