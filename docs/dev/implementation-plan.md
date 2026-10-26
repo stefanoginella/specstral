@@ -142,8 +142,8 @@ Reminders, for the review reference: severity levels with one concrete threshold
 
 ## Phase 2: Acceptance and status
 
-**Status:** todo
-**Notes:** –
+**Status:** in progress
+**Notes:** Spike (host, CLI 2.1.310): a Stop hook in plugin skill frontmatter fires and blocks; `${CLAUDE_PLUGIN_ROOT}` is set in its command, the plugin `bin/` is not on its PATH. It stays active for later prompts of the same process. `stop_hook_active` is false after each user prompt, true after a hook continuation. Same in bypass mode.
 
 **Goal.** User-visible milestones end with the user's acceptance, the user can ask "where are we?" in plain words, and `build` does not stop early.
 

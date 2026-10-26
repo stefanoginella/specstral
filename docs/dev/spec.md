@@ -163,7 +163,7 @@ Project (the repo root)
 
 - A significant step of an initiative. One `build` session builds it.
 - Soft warn at ~8 ACs or ~10 tasks.
-- The first `feature` milestone of an initiative is a thin end-to-end slice.
+- The first `feature` milestone of an initiative is a thin end-to-end slice: the main path end to end, plus only the edge cases without which it is not usable. About 5 ACs at most; other edge cases go to a later milestone.
 - Has a type (§3.3) and a rigor (§3.6). The two fields are separate.
 
 **Task `T-##`**
@@ -382,7 +382,7 @@ Other rules:
 - `report.md` keeps a checklist: one item per AC (`lean`) or per task (`strict`), plus review and verify. The `Stop` hook continues the session when items are open and no blocker is stated (§8.5). Why: a model can end a turn with a progress report, and the work stops there.
 - Build-time decisions: the `report.md` Decisions table, same `M-###.D-##` series.
 - Gate 3: a scope or AC change stops the build with one question. Before it asks, the build writes the question as a blocker (`Gate 3: <question>`), so the Stop hook lets the session wait. On yes: the change goes into `spec.md` under `## Amendments` with a `D-##`, then `specstral set M-### defined --approve` and `specstral set M-### building`. On a big change: stop, and the user re-runs `define`.
-- Unresolved review findings become blockers in `report.md` (§5.4). Build finishes all other work and ends. The user decides each blocker (fix, accept with a reason, or a backlog row): in `uat` for a milestone with UAT, else at gate 2 in `release`.
+- Unresolved review findings become blockers in `report.md` (§5.4). Build finishes all other work and ends. The user decides each blocker: in `uat` for a milestone with UAT (fix, accept with a reason, or a backlog row), else at gate 2 in `release` (§4.9).
 - User docs (for example the README) are updated in the build that changes the behavior they describe.
 - End: with `uat: no` and the checklist closed, build sets the milestone `done`. With `uat: yes`, the next command is `uat`.
 - The guard milestone does not put the test suite in pre-commit hooks. Why: the AC-test commit is red by design.
@@ -405,7 +405,7 @@ Goal: the user accepts a user-visible milestone.
 Goal: release one unit: the active initiative (all milestones `done`) or one `done` quick. Without an ID, it releases the unit that `status` names.
 
 - Refuses an initiative with a milestone that is not `done`.
-- Gate 2: one list with the version, the changelog, the merge, the tag, the GitHub release, the deploy, the unit's open blockers, and the backlog rows added before the previous release. The user confirms once, or edits the list. Each blocker: accept with a reason, or stop the release. Each old backlog row: keep, reject, or promote.
+- Gate 2: one list with the version, the changelog, the merge, the tag, the GitHub release, the deploy, the unit's open blockers, and the backlog rows added before the previous release. The user confirms once, or edits the list. Each blocker: accept with a reason, a backlog row, or stop the release (the fix then comes as a new milestone through `plan`). Why: `release` does not change code. Each old backlog row: keep, reject, or promote.
 - On the unit branch: merges the default branch in, then makes one release commit with `CHANGELOG.md`, the version in `version_files`, the pruned `roadmap.md` (done rows leave; backlog rows follow the gate-2 choices), and the `released` state (`specstral set <ID> released`). Pushes and waits for CI. Why: every release change reaches the default branch through the merge, never by a direct commit.
 - Then merges the unit branch into the default branch with a merge commit: through the PR with a GitHub remote, else locally. No squash. Why: a protected default branch accepts only PR merges, and the AC-test-first commit stays in history.
 - After a PR merge, updates the local default branch, then tags the merge commit.
