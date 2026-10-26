@@ -108,8 +108,9 @@ Reminders: the `testing.md` template offers eval-based AC checks for LLM feature
 
 ## Phase 1c: Build loop
 
-**Status:** todo
-**Notes:** –
+**Status:** in progress
+**Notes:** Spikes: on macOS the eval sandbox sees only the `/usr/bin/git` shim, which fails; a dev-only plugin `scripts/eval-tools/` (`bin/git` wrapper), loaded by each case and first on PATH, fixes commit, merge, and tag. Hooks do not run in evals.
+Plugin agents spawn in evals as `specstral:<agent>` with per-call model and effort; `tools:` limits them. `node --test` runs `.ts` tests with no install. `tool_order` steps take `{tool, input_match}`; `regex` can target `trace`.
 
 **Goal.** The smallest Specstral that runs one initiative end to end: after Phase 1b, the user runs `build` for each milestone and then `release`. All milestones are `feature` and `lean`. The result is a merged, tagged release with a `CHANGELOG.md`.
 
