@@ -276,7 +276,7 @@ After a unit is done, its tests are the truth for its behavior (§2.4). So each 
 - Not tested: private internals, what the type checker or lint already catches, framework or library behavior, snapshot dumps used as assertions.
 - Tests check behavior from outside. Avoid mocks, except at external boundaries (network, paid services, time).
 - Assertions check the observable result. These are review findings: a missing or tautological assertion, a conditional assertion, a shape-only assertion, a mock that asserts itself, a skip or only marker.
-- A red AC-test run fails for the right reason: the AC is not met (not an import, setup, or syntax error).
+- A red AC-test run fails for the right reason: the AC is not met, because the behavior or the code under test is missing (an assertion fails, or the entry point or export that the AC needs does not exist yet). The wrong reason is a defect in the test itself: a typo, a wrong path, a syntax error, or a setup crash. No stub code comes before the AC-test commit. Why: a stub is production code, and the AC-test commit comes first.
 - A test name states the behavior. Why: the test suite then reads as the current spec.
 - No coverage-percent targets. Why: a percentage gets gamed. AC traceability replaces it.
 - The project's test design lives in `testing.md` (§7.2). `strict` adds a test design section to the milestone `plan.md`.
