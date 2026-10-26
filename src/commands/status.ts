@@ -1,0 +1,112 @@
+import { parse } from '../args.ts';
+import { currentBranch, defaultBranch, isRepo, unmergedBranches } from '../git.ts';
+import { refuse, usage } from '../issues.ts';
+import { contentLines, findSection, scalar } from '../markdown.ts';
+import { Project, findRoot, type Unit } from '../project.ts';
+import { VERSION } from '../version.ts';
+import { checklist, checklistClosed } from './set.ts';
+
+// The derived view of spec §8.4: line 1 is the version, then the units, then `Next: <command>`.
+
+const UNIT_BRANCH = /^[iqr]-\d{3,}-/;
+
+interface Branches {
+  current?: string;
+  unmerged: string[];
+}
+
+function branches(project: Project): Branches | undefined {
+  if (!isRepo(project.root)) return undefined;
+  const base = defaultBranch(project.root, project.configValue('default_branch'));
+  return {
+    current: currentBranch(project.root),
+    unmerged: unmergedBranches(project.root, base).filter((b) => UNIT_BRANCH.test(b) || b === 'specstral-setup').sort(),
+  };
+}
+
+function blockers(project: Project, unit: Unit): string[] {
+  const doc = project.doc(project.recordFile(unit));
+  const section = doc && findSection(doc, 'Blockers');
+  return doc && section ? contentLines(doc, section).map((l) => l.text) : [];
+}
+
+function activeInitiative(project: Project): Unit | undefined {
+  return project.units.find((u) => u.type === 'I' && project.status(u) === 'active');
+}
+
+function openQuicks(project: Project): Unit[] {
+  return project.units.filter((u) => u.type === 'Q' && project.status(u) !== 'released');
+}
+
+export function nextCommand(project: Project, git: Branches | undefined): string {
+  if (git?.unmerged.includes('specstral-setup')) return 'merge the specstral-setup PR (gate 2), then run specstral status';
+  if (!project.hasConfig) return '/specstral:setup';
+  const quicks = openQuicks(project);
+  const working = quicks.find((q) => ['planned', 'defined', 'building'].includes(project.status(q) ?? ''));
+  if (working) return `/specstral:quick ${working.id}`;
+  const initiative = activeInitiative(project);
+  const milestones = initiative ? project.milestones(initiative.id) : [];
+  const current = milestones.find((m) => project.status(m) !== 'done');
+  if (current) {
+    const status = project.status(current);
+    const doc = project.doc(current.file);
+    const uat = doc ? scalar(doc, 'uat') : undefined;
+    if (status === 'planned') return `/specstral:define ${current.id}`;
+    if (status === 'building' && checklistClosed(checklist(project, current)) && uat === 'yes') return `/specstral:uat ${current.id}`;
+    if (status === 'defined' || status === 'building') return `/specstral:build ${current.id}`;
+  }
+  if (initiative && milestones.length > 0 && !current) return `/specstral:release ${initiative.id}`;
+  const done = quicks.find((q) => project.status(q) === 'done');
+  if (done) return `/specstral:release ${done.id}`;
+  const unitBranches = git?.unmerged.filter((b) => b !== 'specstral-setup') ?? [];
+  if (unitBranches.length > 0 && !unitBranches.includes(git?.current ?? '')) return `git switch ${unitBranches[0]}`;
+  return '/specstral:plan';
+}
+
+function unitLine(project: Project, unit: Unit): string {
+  const doc = project.doc(unit.file);
+  const title = (doc && scalar(doc, 'title')) ?? unit.slug;
+  const details: string[] = [];
+  const uat = doc && scalar(doc, 'uat');
+  if (unit.type === 'M' && uat) details.push(`uat: ${uat}`);
+  const status = project.status(unit) ?? '?';
+  if (unit.type !== 'I' && ['building', 'done'].includes(status)) {
+    const list = checklist(project, unit);
+    if (list.exists) details.push(`checklist: ${list.closed.length}/${list.closed.length + list.open.length}`);
+    const count = blockers(project, unit).length;
+    if (count > 0) details.push(`blockers: ${count}`);
+  }
+  return `${unit.id} ${status} "${title}"${details.length > 0 ? ` ${details.join(', ')}` : ''}`;
+}
+
+export function runStatus(argv: string[], cwd: string): string {
+  const args = parse(argv, []);
+  const [id, ...rest] = args.positionals;
+  if (rest.length > 0) throw usage(`unexpected argument "${rest[0]}".`);
+  if (id !== undefined && !/^[IMQ]-\d{3,}$/.test(id)) throw usage(`"${id}" is not an initiative, milestone, or quick ID.`);
+
+  const project = new Project(findRoot(cwd));
+  const git = branches(project);
+  const lines = [`specstral ${VERSION}`];
+  const initiative = activeInitiative(project);
+  if (initiative) {
+    lines.push(unitLine(project, initiative));
+    for (const m of project.milestones(initiative.id)) lines.push(`  ${unitLine(project, m)}`);
+  }
+  for (const q of openQuicks(project)) lines.push(unitLine(project, q));
+  for (const b of git?.unmerged ?? []) lines.push(`Branch ${b}: unmerged${b === git?.current ? ' (current)' : ''}`);
+
+  if (id !== undefined) {
+    const unit = project.unit(id);
+    if (!unit) throw refuse('unknown-unit', `${id} is not in this working tree.`, 'run specstral status without an ID, or switch to its branch.');
+    if (!lines.some((l) => l.trimStart().startsWith(`${id} `))) lines.push(unitLine(project, unit));
+    if (unit.type !== 'I') {
+      const list = checklist(project, unit);
+      if (list.open.length > 0) lines.push(`${id} open checklist items:`, ...list.open.map((item) => `  - [ ] ${item}`));
+      const open = blockers(project, unit);
+      if (open.length > 0) lines.push(`${id} blockers:`, ...open.map((b) => `  ${b}`));
+    }
+  }
+  lines.push(`Next: ${nextCommand(project, git)}`);
+  return lines.join('\n');
+}

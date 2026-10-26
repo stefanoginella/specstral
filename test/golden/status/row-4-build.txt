@@ -1,0 +1,4 @@
+specstral dev
+I-001 active "shop"
+  M-001 building "step 1" uat: yes, checklist: 1/2, blockers: 1
+Next: /specstral:build M-001

@@ -1,0 +1,3 @@
+specstral dev
+Q-001 done "quick 1"
+Next: /specstral:release Q-001
