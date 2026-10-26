@@ -267,6 +267,7 @@ Scope:
 Scope:
 
 - `strict` column of spec §3.6: deep interview, `plan.md` with test design approved with the spec, tasks, test writer, implementer, verify agent.
+- `lean` implementer of spec §3.6: `build` spawns the implementer agent when a `lean` milestone does not fit one session (until then, build stops and proposes a split).
 - Review: core + relevant lenses, verifiers, panels, mutation testing in the test quality lens (spec §5).
 - `plan` proposes rigor from the risk table and sensitive paths (spec §3.6). Agent roles from `config.yaml` (spec §7.8). The Phase 3 rigor seam in quick routing becomes real.
 
