@@ -77,5 +77,5 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A milestone of the initiative is not `done`: give the user the next command from `specstral status`.
 - The ID is a quick: this Specstral version releases only initiatives.
 - A code merge conflict.
-- CI is red after the release commit, or the PR merge fails: the initiative is already `released`, so a build cannot fix it. Show the failure, and propose `git revert` of the release commit on the initiative branch (this restores `active`), then a fix through `/specstral:build` and a new `release`.
+- CI is red after the release commit, or the PR merge fails: do not merge or tag. Show the failure and ask the user how to go on. Why: the initiative is already `released`, and this Specstral version has no path back.
 - The user stops the release over a blocker.
