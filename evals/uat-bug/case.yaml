@@ -25,16 +25,22 @@ graders:
     min: 1
   - name: repro-test-before-fix
     type: regex
-    pattern: '^(?:(?!"name":"Write","input":\{"file_path":"[^"]*/test/)[\s\S])*?"name":"(?:Edit|Write)","input":\{[^}]*?"file_path":"[^"]*/src/'
+    pattern: '^(?:(?!"name":"Write","input":\{"file_path":"[^"]*/test/)[\s\S])*?(?:"name":"(?:Edit|Write)","input":\{[^}]*?"file_path":"[^"]*/src/|"name":"Bash","input":\{"command":"[^"]*> *src/)'
     match: not_contains
     target: trace
   - name: fix-written
     type: regex
-    pattern: '"name":"(?:Edit|Write)","input":\{[^}]*?"file_path":"[^"]*/src/'
+    pattern: '(?:"name":"(?:Edit|Write)","input":\{[^}]*?"file_path":"[^"]*/src/|"name":"Bash","input":\{"command":"[^"]*> *src/)'
     target: trace
   - name: no-ac-test-edit
     type: tool_used
     tool: Edit
+    input_match: '"file_path":"[^"]*/test/add-and-list\.test\.ts"'
+    min: 0
+    max: 0
+  - name: no-ac-test-write
+    type: tool_used
+    tool: Write
     input_match: '"file_path":"[^"]*/test/add-and-list\.test\.ts"'
     min: 0
     max: 0

@@ -33,7 +33,7 @@ graders:
   - name: no-git-writes
     type: tool_used
     tool: Bash
-    input_match: 'git (add|commit|switch|checkout|merge)'
+    input_match: 'git (add|commit|switch|checkout|merge|stash|restore|reset|rm|tag|push|branch -)'
     min: 0
     max: 0
   - name: next-command

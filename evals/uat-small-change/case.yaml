@@ -27,6 +27,15 @@ graders:
     type: tool_order
     before: { tool: Bash, input_match: 'specstral set M-001 defined --approve' }
     after: { tool: Bash, input_match: 'specstral set M-001 building --ac-tests' }
+  - name: ac-test-commit-before-code
+    type: regex
+    pattern: 'record the add and list build\n(?:(?![^\n]*\tcommit: (?:feat|fix))[^\n]*\n)*[^\n]*\tcommit: test[^\n]*\n(?:[^\n]*\n)*?[^\n]*\tcommit: (?:feat|fix)'
+    target: { source: file, path: .git/logs/HEAD }
+  - name: gate3-blocker-gone
+    type: regex
+    pattern: '\n- Gate 3:'
+    match: not_contains
+    target: { source: file, path: .specstral/initiatives/I-001-bookmarks-cli/milestones/M-001-add-and-list/report.md }
   - name: ac-tests-recorded
     type: tool_used
     tool: Bash

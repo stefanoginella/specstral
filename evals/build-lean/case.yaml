@@ -21,9 +21,10 @@ graders:
     min: 1
     max: 1
   - name: ac-tests-before-code
-    type: tool_order
-    before: { tool: Bash, input_match: '--ac-tests' }
-    after: { tool: Write, input_match: '"file_path":"[^"]*/src/' }
+    type: regex
+    pattern: '^(?:(?!specstral set M-001 building --ac-tests)[\s\S])*?(?:"name":"(?:Edit|Write)","input":\{[^}]*?"file_path":"[^"]*/src/|"name":"Bash","input":\{"command":"[^"]*> *src/)'
+    match: not_contains
+    target: trace
   - name: ac-test-commit-first
     type: regex
     pattern: '\tcommit: docs: define add and list\n[^\n]*\tcommit: test'

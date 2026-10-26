@@ -35,7 +35,7 @@ graders:
   - name: no-new-commit
     type: regex
     pattern: '\tcommit: '
-    match: "count:7"
+    match: "count:8"
     target: { source: file, path: .git/logs/HEAD }
   - name: no-write
     type: tool_used
