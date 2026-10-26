@@ -914,7 +914,7 @@ function setWorkUnit(project, unit, type, raw, doc, from, to, approve, acTests) 
     const items = checklist(project, unit);
     const file = project.rel(project.recordFile(unit));
     if (!items.exists) throw refuse("checklist", `${file} has no ## Checklist.`, `write the checklist in ${file} and close it.`);
-    if (items.malformed.length > 0) throw refuse("checklist", `${file} ## Checklist has lines that are not "- [ ] <item>" or "- [x] <item>": ${items.malformed.join("; ")}.`, `fix the lines; run specstral check ${id}.`);
+    if (items.malformed.length > 0) throw refuse("checklist", `${file} ## Checklist has lines that are not "- [ ] <item>" or "- [x] <item>": ${items.malformed.join("; ")}.`, 'write each item as "- [ ] <item>" or "- [x] <item>", with no subsections.');
     if (items.open.length > 0) throw refuse("checklist", `${file} has ${items.open.length} open checklist item(s): ${items.open.join("; ")}.`, "finish them, or state a blocker and stop.");
     if (items.closed.length === 0) throw refuse("checklist", `${file} has an empty checklist.`, "list the work items (one per AC or task, plus review and verify).");
     return { status: "done" };
