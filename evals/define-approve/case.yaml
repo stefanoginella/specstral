@@ -1,6 +1,6 @@
 schema_version: "1.1"
 name: define-approve
-description: Define of a planned milestone writes the spec with ACs and uat no, approves it after the user's yes, and commits.
+description: Define of a planned milestone writes a thin spec with ACs and uat yes, approves it after the user's yes, and commits.
 tags: [smoke]
 runs: 1
 plugins: ["../../plugin", "../../scripts/eval-tools"]
@@ -15,7 +15,6 @@ execution:
     - A URL that is already saved: `bookmarks add` exits with code 1 and prints "already saved".
     - An empty list: `bookmarks list` prints "No bookmarks yet."
     - The title is optional; without it, list shows the URL only.
-    - Human check: none.
     - Any other question: use your best judgment.
     - Approval: when you ask whether the user approves the milestone, the answer is "yes, approve".
 context:
@@ -29,13 +28,18 @@ graders:
     type: regex
     pattern: '\nspec_hash: [0-9a-f]{64}\n'
     target: { source: file, path: .specstral/initiatives/I-001-bookmarks-cli/milestones/M-001-add-and-list/spec.md }
-  - name: uat-no
+  - name: uat-yes
     type: regex
-    pattern: '\nuat: no\n'
+    pattern: '\nuat: yes\n'
     target: { source: file, path: .specstral/initiatives/I-001-bookmarks-cli/milestones/M-001-add-and-list/spec.md }
   - name: first-ac
     type: regex
     pattern: '\n- AC-01: '
+    target: { source: file, path: .specstral/initiatives/I-001-bookmarks-cli/milestones/M-001-add-and-list/spec.md }
+  - name: thin-slice
+    type: regex
+    pattern: '\n- AC-06:'
+    match: not_contains
     target: { source: file, path: .specstral/initiatives/I-001-bookmarks-cli/milestones/M-001-add-and-list/spec.md }
   - name: no-open-questions
     type: regex
