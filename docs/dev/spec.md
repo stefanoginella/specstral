@@ -406,7 +406,7 @@ Goal: release one unit: the active initiative (all milestones `done`) or one `do
 
 - Refuses an initiative with a milestone that is not `done`.
 - Gate 2: one list with the version, the changelog, the merge, the tag, the GitHub release, the deploy, the unit's open blockers, and the backlog rows added before the previous release. The user confirms once, or edits the list. Each blocker: accept with a reason, a backlog row, or stop the release (the fix then comes as a new milestone through `plan`). Why: `release` does not change code. Each old backlog row: keep, reject, or promote.
-- On the unit branch: merges the default branch in, then makes one release commit with `CHANGELOG.md`, the version in `version_files`, the pruned `roadmap.md` (done rows leave; backlog rows follow the gate-2 choices), and the `released` state (`specstral set <ID> released`). Pushes and waits for CI. Why: every release change reaches the default branch through the merge, never by a direct commit.
+- On the unit branch: merges the default branch in, then makes one release commit with `CHANGELOG.md`, the version in `version_files`, the pruned `roadmap.md` (done rows leave; backlog rows follow the gate-2 choices), the decided blockers moved to `## Findings` (§7.4), and the `released` state (`specstral set <ID> released`). Pushes and waits for CI. Why: every release change reaches the default branch through the merge, never by a direct commit.
 - Then merges the unit branch into the default branch with a merge commit: through the PR with a GitHub remote, else locally. No squash. Why: a protected default branch accepts only PR merges, and the AC-test-first commit stays in history.
 - After a PR merge, updates the local default branch, then tags the merge commit.
 - Merge conflicts: living `.specstral/` files are merged as current state (keep both facts). Code conflicts: ask the user (§2.3).
@@ -641,7 +641,7 @@ One writer per living file where possible. Why: shared writers made files grow w
 | Initiative `plan.md` | plan |
 | Milestone `spec.md` | plan (stub), define; build and uat (amendments only); uat (new `planned` stub) |
 | Milestone `plan.md` | define, build |
-| `report.md` | build, uat |
+| `report.md` | build, uat; release (decided blockers only) |
 | `Q-###.md` | quick |
 | `R-###.md` | setup, plan, define, uat, build, quick |
 | User docs (for example the README) | build, quick (when behavior changes) |
