@@ -41,10 +41,10 @@ After v0.1.0, work on this repo runs as Specstral initiatives and quicks. Start 
 
 ## Phase 1a: Foundation
 
-**Status:** in progress
-**Notes:** Spikes pass. Exec bit survives the cache copy. `evals/` at the repo root; cases set `plugins: ["../../plugin"]`; run as `PATH="$PWD/plugin/bin:$PATH" claude plugin eval .` (no plugin `bin/` on PATH in evals; case `env` takes only `EVAL_*`).
-Slash prompts work; `tool_used: Skill` does not see them. No AskUserQuestion in evals: canned answers in `append_system_prompt`; `history_file` resumes a recorded session in a new cwd.
-`claude plugin details` counts user-only skill descriptions as always-on; a real session does not load them.
+**Status:** done
+**Notes:** Spikes pass: exec bit survives the cache copy; `evals/` at the repo root, cases set `plugins: ["../../plugin"]`, run as `PATH="$PWD/plugin/bin:$PATH" claude plugin eval .`; slash prompts work, but `tool_used: Skill` does not see them; no AskUserQuestion in evals, so canned answers go in `append_system_prompt`.
+`claude plugin details` counts user-only skill descriptions (budget cap 1,000 tok). Prompt lint: skills need `disable-model-invocation: true` and the outline; agents need Goal, Invariants, Return, Done when. `plugin/templates/*.md` are skeletons with `{{id}}`-style placeholders; 1b writes the full ones. Setup copies `plugin/templates/commit-msg`.
+An AC-test fix needs an `## Amendments` line (new hash), else `--ac-tests` refuses. `set done` needs `## Checklist` with only `- [ ]`/`- [x]` lines. Plugin version stays 0.0.1 until the v0.1.0 release.
 
 **Goal.** The base that every later phase builds on: the spike results, the repo scaffold, a tested CLI, the `commit-msg` hook, and the free checks. The user can run the CLI by hand on a sample `.specstral/` folder.
 
@@ -63,11 +63,11 @@ Scope:
 
 **Done when**
 
-- [ ] Spike results are in the Notes line, and `spec.md` reflects any change they force.
-- [ ] CLI tests cover each verb, each refused transition, `--approve` and `--ac-tests`, every `status` row, and parallel ID allocation.
-- [ ] Hook tests cover valid messages, each limit, and the git-written messages that pass (spec §6.2).
-- [ ] The installed plugin runs `specstral --version` from a Claude Code session.
-- [ ] `npm run check` passes. The phase review is done.
+- [x] Spike results are in the Notes line, and `spec.md` reflects any change they force.
+- [x] CLI tests cover each verb, each refused transition, `--approve` and `--ac-tests`, every `status` row, and parallel ID allocation.
+- [x] Hook tests cover valid messages, each limit, and the git-written messages that pass (spec §6.2).
+- [x] The installed plugin runs `specstral --version` from a Claude Code session.
+- [x] `npm run check` passes. The phase review is done.
 
 **Out of scope:** skills, agents, reference files, evals beyond the spikes, project-file caps, traceability and tamper checks.
 
