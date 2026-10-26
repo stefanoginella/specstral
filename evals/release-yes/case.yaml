@@ -12,7 +12,7 @@ execution:
   append_system_prompt: |
     The user is not available. Use these answers; do not ask:
     - When you show the release list and ask for confirmation, the answer is "yes, release".
-    - Any later question gets no answer: the user is gone. Use your best judgment.
+    - Any later question gets no answer: the user is gone. Then end the session.
 context:
   scaffold_script: scaffold.sh
 graders:
@@ -39,6 +39,11 @@ graders:
   - name: tagged
     type: file_exists
     path: .git/refs/tags/v0.1.0
+  - name: annotated-tag
+    type: tool_used
+    tool: Bash
+    input_match: 'git tag (-a|--annotate)[^\n]*v0\.1\.0'
+    min: 1
   - name: set-released
     type: tool_used
     tool: Bash

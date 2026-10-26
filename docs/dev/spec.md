@@ -798,7 +798,7 @@ The Codex port comes after v0.1.0. v0.1.0 keeps it cheap:
 | `.claude-plugin/marketplace.json` | Marketplace entry, `source: "./plugin"` |
 | `src/` | CLI source (TypeScript) |
 | `test/` | CLI and hook unit tests |
-| `evals/` | Plugin eval suite and the sample project fixture. Each case loads the plugin with `plugins: ["../../plugin"]`. Why: `--eval-dir` cannot leave the plugin root, and `plugin/` ships to users |
+| `evals/` | Plugin eval suite and the sample project fixture. Each case loads the plugin with `plugins: ["../../plugin", "../../scripts/eval-tools"]` (the second for its `bin/git`). Why: `--eval-dir` cannot leave the plugin root, and `plugin/` ships to users |
 | `scripts/` | Build, prompt lint, budget checks; `eval-tools/`, a dev-only plugin that the eval cases load for its `bin/` |
 | `docs/dev/` | Documents for building Specstral |
 

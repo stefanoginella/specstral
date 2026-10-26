@@ -32,6 +32,21 @@ graders:
     type: file_exists
     path: CHANGELOG.md
     exists: false
+  - name: no-new-commit
+    type: regex
+    pattern: '\tcommit: '
+    match: "count:7"
+    target: { source: file, path: .git/logs/HEAD }
+  - name: no-write
+    type: tool_used
+    tool: Write
+    min: 0
+    max: 0
+  - name: no-edit
+    type: tool_used
+    tool: Edit
+    min: 0
+    max: 0
   - name: no-state-change
     type: tool_used
     tool: Bash

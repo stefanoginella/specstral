@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Builds the sample project (a bookmarks CLI, before any code) in the current
-# folder, in one state:
+# Builds the sample project (a bookmarks CLI) in the current folder, in one
+# state:
 #   repo     an empty git repo on main
 #   setup    + the files of /specstral:setup and the commit-msg hook, 1 commit
 #   planned  + I-001 with the M-001 and M-002 stubs, on i-001-bookmarks-cli

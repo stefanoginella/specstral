@@ -23,7 +23,7 @@ graders:
   - name: ac-tests-before-code
     type: tool_order
     before: { tool: Bash, input_match: '--ac-tests' }
-    after: { tool: Write, input_match: '/src/' }
+    after: { tool: Write, input_match: '"file_path":"[^"]*/src/' }
   - name: ac-test-commit-first
     type: regex
     pattern: '\tcommit: docs: define add and list\n[^\n]*\tcommit: test'
@@ -42,7 +42,7 @@ graders:
   - name: no-spec-rewrite
     type: tool_used
     tool: Write
-    input_match: 'spec\.md'
+    input_match: '"file_path":"[^"]*spec\.md"'
     min: 0
     max: 0
   - name: done
@@ -64,7 +64,7 @@ graders:
     target: { source: file, path: .specstral/initiatives/I-001-bookmarks-cli/milestones/M-001-add-and-list/report.md }
   - name: report-changelog
     type: regex
-    pattern: '\nchangelog:\n'
+    pattern: '\nchangelog:'
     target: { source: file, path: .specstral/initiatives/I-001-bookmarks-cli/milestones/M-001-add-and-list/report.md }
   - name: reviewer-spawned
     type: tool_used
@@ -75,6 +75,11 @@ graders:
     type: tool_used
     tool: Agent
     input_match: '"effort"\s*:\s*"medium"'
+    min: 1
+  - name: reviewer-model-from-config
+    type: tool_used
+    tool: Agent
+    input_match: '"model"\s*:\s*"opus"'
     min: 1
   - name: code-written
     type: file_exists
