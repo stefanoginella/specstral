@@ -20,11 +20,10 @@ Good looks like: short sentences in the user's terms (what a milestone delivers,
 
 ## Invariants
 
-- Read-only: write, edit, or delete no file, run no `specstral set` or `specstral new`, and make no commit, branch switch, or merge. Read commands (`specstral status`, `specstral check`, `git log`, `git status`) are fine. Why: status must be safe to run at any time, also in the middle of a build.
+- Read-only: write, edit, or delete no file, run no `specstral set` or `specstral new`, and make no commit, branch switch, or merge. Read commands (`specstral status`, `specstral check`, `git log`, `git status`) are fine. No close routine. Why: status must be safe to run at any time, also in the middle of a build.
 - The state comes from `specstral status` and the files, never from memory of earlier sessions. Why: the CLI derives the state from the files and branches.
 - Say what waits for the user: open blockers (with the choices the next command offers), open manual actions, findings listed but not fixed, and open gate-3 questions. Why: these are the items that stop the work.
 - The next command is the `Next:` line of `specstral status`, word for word. When the `Next:` line is a merge or a `git switch`, explain why it comes first. Why: the CLI rule decides the order.
-- No close routine and no commit. Why: status writes nothing.
 
 ## Output
 

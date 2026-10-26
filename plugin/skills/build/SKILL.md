@@ -38,7 +38,7 @@ Good looks like: each AC proven by a test that failed before the code and passes
   7. Review: the pipeline of `review.md`.
   8. Verify: the real checks (tests, lint, type check, build), each Definition of Done item in `constitution.md`, and `specstral check M-###` with no errors.
   9. When the project has a remote: push the initiative branch, open or update the draft PR, wait for CI, and fix red CI. Without a remote or CI, the local checks decide.
-  10. Close: the `## Output` items, `specstral set M-### done` (only with `uat: no`), and the close routine; then push the close commit when a remote exists. With `uat: yes`, the milestone stays `building`: the user accepts it in `/specstral:uat M-###`.
+  10. Close: the `## Output` items, `specstral set M-### done` (only with `uat: no`), and the close routine; then push the close commit when a remote exists.
   Why: a runnable check before the code is what makes agent work reliable, and CI sees only green heads although the AC-test commit is red.
 - The AC-test commit holds only test files, so the `.specstral/` changes go in a later commit. Why: `specstral check` refuses an AC-test commit that touches other files.
 - Never edit an AC test after the AC-test commit. A wrong AC test is a gate-3 question. Why: the AC tests define done, and test tampering is a real failure mode.
@@ -106,5 +106,7 @@ Refs: M-001
 - The work does not fit one session: propose a split (a smaller scope through `/specstral:define M-###`, and a new milestone through `/specstral:plan`).
 - `specstral set` refuses because the spec changed after approval: tell the user to re-run `/specstral:define M-###`.
 - A gate-3 question (above).
+
+A split or a re-define changes the scope, so write it as a `- Gate 3:` blocker before you stop. Why: the Stop hook lets the session wait only when a blocker is stated.
 
 Stops to avoid: a progress summary with "next I will…", an offer to continue, and a list of non-blocking decisions. Make a non-blocking decision yourself, record it when it had a real alternative, and continue.
