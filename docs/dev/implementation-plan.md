@@ -108,9 +108,11 @@ Reminders: the `testing.md` template offers eval-based AC checks for LLM feature
 
 ## Phase 1c: Build loop
 
-**Status:** in progress
+**Status:** done
 **Notes:** Spikes: on macOS the eval sandbox sees only the `/usr/bin/git` shim, which fails; a dev-only plugin `scripts/eval-tools/` (`bin/git` wrapper), loaded by each case and first on PATH, fixes commit, merge, and tag. Hooks do not run in evals.
 Plugin agents spawn in evals as `specstral:<agent>` with per-call model and effort; `tools:` limits them. `node --test` runs `.ts` tests with no install. `tool_order` steps take `{tool, input_match}`; `regex` can target `trace`.
+Built: `build`, `release`, agent `reviewer` (lens sets `combined`, `security`), references `review.md`, `test-quality.md`, templates `report.md`, `changelog.md`, fixture states `defined`, `built`. Spec §3.8: a missing entry point or module is the right red reason; no stub before the AC-test commit. `report.md` shows `changelog` as a frontmatter comment (an empty field fails the YAML subset); build adds it at close. Unfixed Low findings beyond 5: `(+<n> more Low)` in the last Low row's result cell.
+Evals: `tool_used` with only `max: 0` needs `min: 0`; match file paths with `"file_path":"[^"]*…`, not the whole input. A canned yes lets the model skip the gate question, so a "no" case proves its content. build-lean ≈ $1.6, suite ≈ $3.1. Open: spec §4.9 has no path back when CI goes red or a PR merge fails after the `released` commit (release stops and asks).
 
 **Goal.** The smallest Specstral that runs one initiative end to end: after Phase 1b, the user runs `build` for each milestone and then `release`. All milestones are `feature` and `lean`. The result is a merged, tagged release with a `CHANGELOG.md`.
 
