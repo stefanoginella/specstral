@@ -12,4 +12,4 @@
 
 ## Sensitive paths
 
-<!-- Paths where a change gets strict rigor and a security review, each with a short why. Example: - `src/auth/**`: sessions and passwords. -->
+<!-- Paths where a change needs more care: plan proposes strict rigor, and the review adds a security lens. Each with a short why. Example: - `src/auth/**`: sessions and passwords. -->

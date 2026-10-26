@@ -93,6 +93,9 @@ function lintFile(pluginDir: string, path: string): LintIssue[] {
     if (!isSkill && line.includes('${CLAUDE_PLUGIN_ROOT}')) {
       issues.push({ level: 'error', file, line: bodyStart + i, rule: 'plugin-root', message: '${CLAUDE_PLUGIN_ROOT} is replaced only in SKILL.md. Write "<plugin root>/…", and list the path in the Read first section of the skills that load this file.' });
     }
+    if (isSkill && line.includes('<plugin root>')) {
+      issues.push({ level: 'error', file, line: bodyStart + i, rule: 'plugin-root', message: 'a skill cannot resolve "<plugin root>". Write ${CLAUDE_PLUGIN_ROOT}/…; Claude Code replaces it in SKILL.md.' });
+    }
     const refs = [
       ...[...line.matchAll(/(?:\$\{CLAUDE_PLUGIN_ROOT\}|<plugin root>)\/([^\s`'")\]]+)/g)].map((m) => join(pluginDir, m[1] ?? '')),
       ...[...line.matchAll(/\]\(([^)\s]+)\)/g)]

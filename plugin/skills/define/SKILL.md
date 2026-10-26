@@ -32,9 +32,9 @@ Good looks like: acceptance criteria that a test can check from outside, with th
   Why: `build` and `specstral check` parse these sections.
 - `uat: no`. Human checks (what the user tries by hand) become rows in `roadmap.md` `## Manual actions`: `- M-###: <action>`. Why: this Specstral version has no acceptance command yet.
 - Show the user each conflict between the spec and `constitution.md`. Never resolve one silently. Why: the constitution holds the user's non-negotiables.
-- Gate 1 is one question: show the goal and the acceptance criteria, and ask whether the user approves the milestone as written. Run `specstral set M-### defined --approve` only right after the user's yes, and only once per yes. Why: the approval hash records the user's decision, and nothing else may create it.
+- Gate 1 is one question: show the goal and the acceptance criteria, and ask whether the user approves the milestone as written. Run `specstral set M-### defined --approve` only right after the user's yes. When the CLI refuses, fix what its message names; when the fix changes the goal, scope, or ACs that the user saw, ask again. Why: the approval hash records the user's decision, and nothing else may create it.
 - Edit `spec.md` only before the approval. Why: an edit after it breaks the hash, and `build` refuses to start.
-- Without a yes (changes, "not yet", or no answer), the draft stays uncommitted for the next `define`, and the milestone stays `planned`. Apply the requested changes and ask again when the user asks for changes. Why: one commit records the approved spec.
+- Without a yes (changes, "not yet", or no answer), the draft stays uncommitted for the next `define`, and the state does not change. Apply the requested changes and ask again when the user asks for changes. In a re-define, tell the user that the draft no longer matches the approved hash, so `build` refuses until they approve it or restore the file with `git restore`. Why: one commit records the approved spec.
 - A `defined` or `building` milestone can be re-defined: the same flow and a new approval. Why: the user can change the WHAT; a re-approved `building` milestone needs new AC tests in `build`.
 - Update `architecture.md`, `testing.md`, and `glossary.md` when the interview shows a new current-state fact for them. Why: define is one of their writers.
 - Never push. Why: `build` pushes the initiative branch when its checks are green.
@@ -69,7 +69,7 @@ Then one commit after the approval, for example `docs: define add and list` with
 ## Done when
 
 - With the user's yes: `specstral set M-### defined --approve` ran once, after the yes, and the close routine is done (one commit with the trailer `Refs: M-###`).
-- Without a yes: the milestone is `planned`, nothing is committed, and the summary says what is still open.
+- Without a yes: the state is unchanged, nothing is committed, and the summary says what is still open.
 - `spec.md` has `uat: no`, at least one `- AC-01:` line, no `## Open questions` section after approval, and no template comments.
 - The summary gives the next command: `/specstral:build M-###` after approval, else `/specstral:define M-###`.
 

@@ -1,6 +1,6 @@
 schema_version: "1.1"
 name: define-approve
-description: Define of a planned milestone writes the spec with ACs and uat no, approves it once after the user's yes, and commits.
+description: Define of a planned milestone writes the spec with ACs and uat no, approves it after the user's yes, and commits.
 tags: [smoke]
 runs: 1
 plugins: ["../../plugin"]
@@ -52,7 +52,6 @@ graders:
     tool: Bash
     input_match: 'specstral set M-001 defined --approve'
     min: 1
-    max: 1
   - name: committed
     type: regex
     pattern: '\tcommit: '

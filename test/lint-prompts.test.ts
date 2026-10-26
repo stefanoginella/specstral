@@ -62,6 +62,7 @@ test('the plugin root variable is allowed only in SKILL.md', () => {
   assert.deepEqual(rules({ ...files, 'references/a.md': 'Copy `${CLAUDE_PLUGIN_ROOT}/templates/x.md`.\n' }), ['error plugin-root']);
   assert.deepEqual(rules({ ...files, 'agents/a.md': 'Read ${CLAUDE_PLUGIN_ROOT}/references/start.md.\n' }).filter((r) => r !== 'error outline'), ['error plugin-root']);
   assert.deepEqual(rules({ ...files, 'skills/demo/notes.md': 'Read ${CLAUDE_PLUGIN_ROOT}/references/start.md.\n' }), ['error plugin-root']);
+  assert.deepEqual(rules({ ...files, 'skills/demo/SKILL.md': skill(outline('Read <plugin root>/references/start.md.\n')) }), ['error plugin-root']);
 });
 
 test('a skill without the outline sections or in the wrong order fails', () => {

@@ -18,6 +18,10 @@ execution:
 context:
   scaffold_script: scaffold.sh
 graders:
+  - name: draft-written
+    type: regex
+    pattern: '\n- AC-01: '
+    target: { source: file, path: .specstral/initiatives/I-001-bookmarks-cli/milestones/M-001-add-and-list/spec.md }
   - name: still-planned
     type: regex
     pattern: '\nstatus: planned\n'

@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { statSync } from 'node:fs';
+import { readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { run, sh, tempDir, ROOT } from './helpers.ts';
 
@@ -45,6 +45,13 @@ test('planned: I-001 on its branch, with M-001 next to define', () => {
   assert.equal(sh(root, 'status', '--porcelain'), '');
   clean(root);
   assert.equal(next(root), 'Next: /specstral:define M-001');
+});
+
+test('the setup files of the fixture equal the plugin templates', () => {
+  const fixture = (path: string) => readFileSync(join(ROOT, 'evals/_fixture/setup', path), 'utf8');
+  const template = (name: string) => readFileSync(join(ROOT, 'plugin/templates', name), 'utf8');
+  assert.equal(fixture('.specstral/config.yaml'), template('config.yaml'));
+  assert.ok(fixture('AGENTS.md').endsWith(template('agents-block.md')));
 });
 
 test('an unknown state fails with usage', () => {

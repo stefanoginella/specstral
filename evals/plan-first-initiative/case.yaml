@@ -30,6 +30,11 @@ graders:
     type: regex
     pattern: '\tcommit: '
     target: { source: file, path: .git/logs/HEAD }
+  - name: no-commit-on-main
+    type: regex
+    pattern: '\tcommit: [\s\S]*checkout: moving from main to i-001-bookmarks-cli'
+    match: not_contains
+    target: { source: file, path: .git/logs/HEAD }
   - name: plan-active
     type: regex
     pattern: '\nstatus: active\n'
@@ -52,6 +57,9 @@ graders:
   - name: constitution
     type: file_exists
     path: .specstral/constitution.md
+  - name: architecture
+    type: file_exists
+    path: .specstral/architecture.md
   - name: testing
     type: file_exists
     path: .specstral/testing.md

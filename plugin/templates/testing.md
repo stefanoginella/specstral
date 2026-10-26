@@ -27,7 +27,7 @@
 
 ## Risks
 
-<!-- Each risk with probability (P) and impact (I), 1 to 3 each, and what protects against it. A risk with P×I of 6 or more gets strict rigor. Example row: | The data file breaks on a crash during a write | 2 | 3 | 6 | Atomic write test | -->
+<!-- Each risk with probability (P) and impact (I), 1 to 3 each, and what protects against it. For a milestone that touches a risk with P×I of 6 or more, plan proposes strict rigor. Example row: | The data file breaks on a crash during a write | 2 | 3 | 6 | Atomic write test | -->
 
 | Risk | P | I | P×I | Protection |
 |---|---|---|---|---|

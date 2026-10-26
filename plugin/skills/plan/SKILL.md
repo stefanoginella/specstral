@@ -25,7 +25,7 @@ Good looks like: a first milestone that is a thin end-to-end slice of real user 
 - Interview before you write. Ask about what the files cannot show: the problem, the users, the outcome, the scope edges, the stack, the constraints, and how the user wants to test. Ask in batches, and skip what the user already said. Research prior art when it helps, especially for the first initiative. Why: a plan built on guesses comes back as amendments.
 - A new initiative, in this order (a contract):
   1. `specstral new I <slug>`.
-  2. `git switch -c <the folder name of the new initiative, in lowercase>` (for example `i-001-bookmarks-cli`).
+  2. `git switch -c <the folder name of the new initiative, in lowercase>` from the default branch (for example `i-001-bookmarks-cli`).
   3. The files.
   4. One commit, with the trailer `Refs: I-###`.
   Why: all planning work lives on the initiative branch, and the default branch stays releasable.
@@ -43,7 +43,7 @@ Good looks like: a first milestone that is a thin end-to-end slice of real user 
 
 - `.specstral/initiatives/I-###-<slug>/plan.md`: every section filled or removed, `## Summary` up to 1,200 chars, no template comments.
 - One `milestones/M-###-<slug>/spec.md` stub per milestone.
-- The project files above, each from its template, with the comments of the filled sections removed and empty sections removed.
+- The project files above, each from its template, with the comments of the filled sections removed and empty sections removed. (Milestone stubs keep their comments, see above.)
 - A commit such as:
 
   ```
@@ -66,4 +66,4 @@ Good looks like: a first milestone that is a thin end-to-end slice of real user 
 ## Stop and ask when
 
 - The user's answers contradict `constitution.md` or an earlier decision. Show both, and let the user choose.
-- An unmerged initiative branch exists, or `specstral new I` refuses: give the user its message.
+- `specstral new I` refuses: give the user its message.

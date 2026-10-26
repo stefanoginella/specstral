@@ -23,14 +23,9 @@ The next session, which starts with a fresh context, finds the full state in the
 - The changes are committed with a Conventional Commit, and the `commit-msg` hook accepts it. Never `--no-verify`. When the hook refuses the message, fix the message as its `Next:` says.
 - The session ends with a short summary and the exact next command, from the `Next:` line of `specstral status` after the commit.
 
-## Commit format
+## Commit example
 
-- Header: `<type>(<scope>): <description>`, up to 72 characters. Types: `feat`, `fix`, `docs`, `style`, `refactor`, `perf`, `test`, `build`, `ci`, `chore`, `revert`.
-- The scope is a code area, or no scope. Never an ID.
-- Body and footer lines up to 72 characters, after a blank line.
-- Trace the unit with a trailer: `Refs: I-001`, `Refs: M-001.AC-03`, or `Refs: Q-004`.
-
-Example:
+The `commit-msg` hook and the `AGENTS.md` block hold the format rules. Trace the unit with a trailer: `Refs: I-001`, `Refs: M-001.AC-03`, or `Refs: Q-004`.
 
 ```
 docs: plan the bookmarks CLI
