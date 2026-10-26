@@ -649,6 +649,7 @@ Frontmatter uses a restricted YAML subset: `key: value` with string scalars, lis
 | `R-###.md` | `id`, `title`, `date` |
 
 - CLI-owned fields: `status`, `spec_hash`, `ac_test_commits`. Only `specstral set` writes them.
+- `ac_test_commits` item: `<commit> <hash12>`, the full commit SHA and the first 12 characters of the `spec_hash` it was recorded under. Why: `--ac-tests` is allowed once per approval (§3.4).
 - Fields without a value are left out.
 
 Section contracts. The CLI and the Stop hook parse these, so headings and line formats are exact:
@@ -784,7 +785,7 @@ The Codex port comes after v0.1.0. v0.1.0 keeps it cheap:
 | `.claude-plugin/marketplace.json` | Marketplace entry, `source: "./plugin"` |
 | `src/` | CLI source (TypeScript) |
 | `test/` | CLI and hook unit tests |
-| `evals/` | Plugin eval suite and the sample project fixture (placement can change after the eval spike) |
+| `evals/` | Plugin eval suite and the sample project fixture. Each case loads the plugin with `plugins: ["../../plugin"]`. Why: `--eval-dir` cannot leave the plugin root, and `plugin/` ships to users |
 | `scripts/` | Build, prompt lint, budget checks |
 | `docs/dev/` | Documents for building Specstral |
 
@@ -810,7 +811,7 @@ No `approve`, `commit`, or `review` verbs. Hook scripts are internal subcommands
 ID allocation:
 
 - A `mkdir` lock in the git common dir. Why: `.specstral/.local/` is per worktree; the git common dir is shared.
-- Scan `.specstral/` in the working tree and in all refs for the max ID. Files outside `.specstral/` do not count. Why: templates, eval fixtures, and docs hold sample IDs. IDs are never reused.
+- Scan `.specstral/` in the working tree of every worktree (`git worktree list`) and in all refs for the max ID. Why: an uncommitted file in one worktree is invisible to the refs. Files outside `.specstral/` do not count. Why: templates, eval fixtures, and docs hold sample IDs. IDs are never reused.
 
 `check` covers:
 

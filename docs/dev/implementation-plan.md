@@ -41,8 +41,10 @@ After v0.1.0, work on this repo runs as Specstral initiatives and quicks. Start 
 
 ## Phase 1a: Foundation
 
-**Status:** todo
-**Notes:** –
+**Status:** in progress
+**Notes:** Spikes pass. Exec bit survives the cache copy. `evals/` at the repo root; cases set `plugins: ["../../plugin"]`; run as `PATH="$PWD/plugin/bin:$PATH" claude plugin eval .` (no plugin `bin/` on PATH in evals; case `env` takes only `EVAL_*`).
+Slash prompts work; `tool_used: Skill` does not see them. No AskUserQuestion in evals: canned answers in `append_system_prompt`; `history_file` resumes a recorded session in a new cwd.
+`claude plugin details` counts user-only skill descriptions as always-on; a real session does not load them.
 
 **Goal.** The base that every later phase builds on: the spike results, the repo scaffold, a tested CLI, the `commit-msg` hook, and the free checks. The user can run the CLI by hand on a sample `.specstral/` folder.
 
