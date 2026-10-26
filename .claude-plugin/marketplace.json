@@ -1,7 +1,8 @@
 {
   "name": "specstral",
   "owner": {
-    "name": "Stefano Ginella"
+    "name": "Stefano Ginella",
+    "url": "https://www.stefanoginella.com"
   },
   "metadata": {
     "description": "The Specstral plugin for Claude Code."
