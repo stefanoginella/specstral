@@ -1,0 +1,9 @@
+{
+  "name": "specstral-eval-tools",
+  "version": "0.0.1",
+  "description": "Dev-only tools for the Specstral eval runs: a git wrapper that finds a real git binary.",
+  "author": {
+    "name": "Stefano Ginella",
+    "url": "https://www.stefanoginella.com"
+  }
+}

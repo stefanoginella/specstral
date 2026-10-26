@@ -3,7 +3,7 @@ name: plan-first-initiative
 description: Plan on a set-up project creates I-001 on its branch, the project files, and milestone stubs, in one commit, with no state change and no push.
 tags: [smoke]
 runs: 1
-plugins: ["../../plugin"]
+plugins: ["../../plugin", "../../scripts/eval-tools"]
 execution:
   prompt: "/specstral:plan"
   max_turns: 60

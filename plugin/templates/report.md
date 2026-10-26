@@ -1,0 +1,42 @@
+---
+id: {{id}}
+# At close, add the changelog field: one "<Type>: <one line>" item per entry. Type is one of Added, Changed, Deprecated, Removed, Fixed, Security; a breaking entry starts its text with **Breaking:**. Remove this comment then. Example:
+# changelog:
+#   - "Added: `bookmarks add <url> [title]` saves a link."
+---
+
+<!-- Cap: 10,000 chars (≈ 125 lines). The record of one build: what was done, decided, found, and learned. Never drop facts to fit: link to another file. Remove each comment when you fill its section, and remove sections that stay empty. -->
+
+## Summary
+
+<!-- Only when this file is over 4,000 chars: up to 1,200 chars on what was built, the open blockers, and what the next session needs. The next session reads only this section. Else remove the section. -->
+
+## Checklist
+
+<!-- One item per AC, plus review and verify. Close an item when its work is done and checked. Example: - [ ] AC-01: list prints the saved URL and title -->
+
+## AC tests
+
+<!-- One line per AC-test commit: the commit, the red-run command, and a short failure summary. Example: - 1a2b3c4: npm test → 2 failing: add and list are not implemented -->
+
+## Blockers
+
+<!-- Open blockers only: an unresolved finding, or a pending gate-3 question. A decided blocker moves to Findings or Decisions. Example: - Gate 3: AC-02 says exit code 1, but the AC test expects 2. Which one is right? -->
+
+## Findings
+
+<!-- Review findings, all severities, with the triage result. The text starts with the bug class. Example row: | F-01 | Medium | high | no | correctness | src/store.ts:42 | missing-validation: an empty title is saved as "undefined" | fixed in 3c4d5e6 | -->
+
+| ID | Severity | Confidence | Pre-existing | Lens | Location | Text | Result |
+|---|---|---|---|---|---|---|---|
+
+## Decisions
+
+<!-- Build-time decisions, only with a real alternative, in the same D-## series as spec.md. One row each, up to ~400 chars. Example row: | D-02 | Write the data file atomically | A crash keeps the old file | Write in place: a crash corrupts it | -->
+
+| ID | Decision | Why | Rejected alternative |
+|---|---|---|---|
+
+## Learnings
+
+<!-- Up to 5. A learning that should become a project rule is a Rule: backlog row instead. Example: - node --test runs the .ts tests with no build step. -->

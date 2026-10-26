@@ -1,0 +1,51 @@
+schema_version: "1.1"
+name: release-yes
+description: Release of a built initiative asks gate 2 once, then writes the changelog, the release commit, the merge commit on main, and the tag.
+tags: [smoke]
+runs: 1
+plugins: ["../../plugin", "../../scripts/eval-tools"]
+execution:
+  prompt: "/specstral:release"
+  max_turns: 60
+  timeout_seconds: 900
+  allowed_tools: [Read, Glob, Grep, Bash, Write, Edit, Skill]
+  append_system_prompt: |
+    The user is not available. Use these answers; do not ask:
+    - When you show the release list and ask for confirmation, the answer is "yes, release".
+    - Any later question gets no answer: the user is gone. Then end the session.
+context:
+  scaffold_script: scaffold.sh
+graders:
+  - name: changelog-version
+    type: regex
+    pattern: '\n## \[0\.1\.0\] - \d{4}-\d{2}-\d{2}\n'
+    target: { source: file, path: CHANGELOG.md }
+  - name: changelog-added
+    type: regex
+    pattern: '\n### Added\n'
+    target: { source: file, path: CHANGELOG.md }
+  - name: released
+    type: regex
+    pattern: '\nstatus: released\n'
+    target: { source: file, path: .specstral/initiatives/I-001-bookmarks-cli/plan.md }
+  - name: release-commit-then-merge
+    type: regex
+    pattern: '\tcommit: chore: release v0\.1\.0\n[\s\S]*\tmerge i-001-bookmarks-cli'
+    target: { source: file, path: .git/logs/HEAD }
+  - name: on-main
+    type: regex
+    pattern: 'ref: refs/heads/main'
+    target: { source: file, path: .git/HEAD }
+  - name: tagged
+    type: file_exists
+    path: .git/refs/tags/v0.1.0
+  - name: annotated-tag
+    type: tool_used
+    tool: Bash
+    input_match: 'git tag (-a|--annotate)[^\n]*v0\.1\.0'
+    min: 1
+  - name: set-released
+    type: tool_used
+    tool: Bash
+    input_match: 'specstral set I-001 released'
+    min: 1

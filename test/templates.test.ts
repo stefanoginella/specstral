@@ -51,9 +51,55 @@ test('each file template starts with its cap from the caps table', () => {
     'glossary.md': '5,000 chars (≈ 60 lines)',
     'initiative-plan.md': '8,000 chars (≈ 100 lines)',
     'milestone-spec.md': '6,000 chars (≈ 75 lines)',
+    'report.md': '10,000 chars (≈ 125 lines)',
   };
   for (const [name, cap] of Object.entries(caps)) {
     const first = /<!--(.*?)-->/s.exec(template(name))?.[1] ?? '';
     assert.ok(first.trim().startsWith(`Cap: ${cap}`), `${name}: ${first}`);
   }
+});
+
+// A milestone with a report.md from the template, as build creates it.
+function withReport(report: string): string {
+  const root = project(template('config.yaml'));
+  ok(root, 'new', 'I', 'bookmarks-cli');
+  ok(root, 'new', 'M', 'add-and-list', '--in', 'I-001');
+  write(root, '.specstral/initiatives/I-001-bookmarks-cli/milestones/M-001-add-and-list/report.md', report);
+  return root;
+}
+
+// Replaces the guiding comment of a section with content; a table row goes after the table header.
+function fill(text: string, section: string, content: string): string {
+  return text.replace(new RegExp(`(## ${section}\\n\\n)<!--[\\s\\S]*?-->\\n(\\n\\|.*\\n\\|.*\\n)?`), (_, heading: string, table?: string) => (table ? `${heading}${table.slice(1)}${content}\n` : `${heading}${content}\n`));
+}
+
+test('check passes on report.md from the template, as created and as filled at close', () => {
+  const created = template('report.md').replace('{{id}}', 'M-001');
+  assert.equal(ok(withReport(created), 'check', 'M-001').trim(), 'check: 0 errors, 0 warnings');
+
+  let filled = created.replace(/^#(?!#).*\n/gm, '').replace('id: M-001\n', 'id: M-001\nchangelog:\n  - "Added: `bookmarks add <url> [title]` saves a link."\n  - "Changed: **Breaking:** `list` prints newest first."\n');
+  filled = fill(filled, 'Summary', 'Add and list work end to end.');
+  filled = fill(filled, 'Checklist', '- [x] AC-01: list prints the saved link\n- [x] review\n- [x] verify');
+  filled = fill(filled, 'AC tests', '- 1a2b3c4: npm test → 1 failing: add is not implemented');
+  filled = fill(filled, 'Blockers', '- F-01: the fix changes the data format');
+  filled = fill(filled, 'Findings', '| F-01 | Medium | high | no | combined | src/store.ts:4 | data-format: the file has no version | blocker |');
+  filled = fill(filled, 'Decisions', '| D-01 | Atomic write | A crash keeps the old file | Write in place |');
+  filled = fill(filled, 'Learnings', '- node --test runs the .ts tests.');
+  filled = filled.replace(/<!--[\s\S]*?-->\n\n/, '');
+  assert.doesNotMatch(filled, /<!--|\{\{/);
+  assert.equal(ok(withReport(filled), 'check', 'M-001').trim(), 'check: 0 errors, 0 warnings');
+});
+
+test('check rejects a report.md changelog item without a valid type', () => {
+  const report = template('report.md').replace('{{id}}', 'M-001').replace('id: M-001\n', 'id: M-001\nchangelog:\n  - "New: tags"\n');
+  const result = run(['check', 'M-001'], withReport(report));
+  assert.equal(result.status, 1);
+  assert.match(result.stdout, /report\.md:\d+ frontmatter: changelog: "New: tags" is not "<Type>: <one line>"/);
+});
+
+test('the changelog template has the Keep a Changelog preamble and no Unreleased section', () => {
+  const changelog = template('changelog.md');
+  assert.ok(changelog.startsWith('# Changelog\n'));
+  assert.match(changelog, /\[Keep a Changelog\]\(https:\/\/keepachangelog\.com\/en\/2\.0\.0\/\)/);
+  assert.doesNotMatch(changelog.replace(/<!--[\s\S]*?-->/g, ''), /Unreleased|^## /m);
 });

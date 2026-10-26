@@ -1,0 +1,10 @@
+#!/bin/sh
+# Runs the first real git binary. In eval runs on macOS, the /usr/bin/git shim
+# fails (xcrun cannot write its cache), so the shim is the last choice.
+for git in /opt/homebrew/bin/git /usr/local/bin/git /Library/Developer/CommandLineTools/usr/bin/git /usr/bin/git; do
+  if [ -x "$git" ]; then
+    exec "$git" "$@"
+  fi
+done
+echo "git: no git binary found" >&2
+exit 127

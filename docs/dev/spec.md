@@ -276,7 +276,7 @@ After a unit is done, its tests are the truth for its behavior (§2.4). So each 
 - Not tested: private internals, what the type checker or lint already catches, framework or library behavior, snapshot dumps used as assertions.
 - Tests check behavior from outside. Avoid mocks, except at external boundaries (network, paid services, time).
 - Assertions check the observable result. These are review findings: a missing or tautological assertion, a conditional assertion, a shape-only assertion, a mock that asserts itself, a skip or only marker.
-- A red AC-test run fails for the right reason: the AC is not met (not an import, setup, or syntax error).
+- A red AC-test run fails for the right reason: the AC is not met, because the behavior or the code under test is missing (an assertion fails, or the entry point or export that the AC needs does not exist yet). The wrong reason is a defect in the test itself: a typo, a wrong path, a syntax error, or a setup crash. No stub code comes before the AC-test commit. Why: a stub is production code, and the AC-test commit comes first.
 - A test name states the behavior. Why: the test suite then reads as the current spec.
 - No coverage-percent targets. Why: a percentage gets gamed. AC traceability replaces it.
 - The project's test design lives in `testing.md` (§7.2). `strict` adds a test design section to the milestone `plan.md`.
@@ -375,7 +375,7 @@ Invariants (for `feature` milestones; other types follow §3.3):
 3. The builder never edits an AC test. It reports a wrong AC test. Every AC-test fix is a gate-3 question; in `strict`, the test writer proposes the fix. Why: test tampering is a real failure mode, and the AC tests define "done".
 4. An approved AC change (amendment, AC-test fix, re-define) gets a new approval, a new AC-test commit, a red run, and a new `--ac-tests` record.
 5. Review (§5), then verify: the real checks (tests, lint, type check, build), the DoD in `constitution.md`, and `specstral check M-###` (AC traceability and tamper check).
-6. Push only after verify is green: push the initiative branch, open or update the draft PR, wait for CI, fix red CI. Why: CI sees only green heads, although the AC-test commit is red. Without a remote or CI, the local checks decide.
+6. Push only after verify is green: push the initiative branch, open or update the draft PR, wait for CI, fix red CI. Why: CI sees only green heads, although the AC-test commit is red. Without a remote or CI, the local checks decide. The draft PR body: the `## Summary` of the initiative `plan.md`, then `## Testing`, `## Risk`, and `## How to revert`.
 
 Other rules:
 
@@ -492,7 +492,18 @@ lenses → dedup → verifiers → triage → fix rounds
 
 - Lenses report all findings, at all severities. Triage filters them.
 - Dedup comes before verifiers. Why: fewer findings to verify.
-- Each finding has: `F-##`, severity (Critical, High, Medium, Low), confidence, a `pre-existing` tag, the lens, the location, and a short description.
+  - A duplicate has the same location and the same bug class. Dedup also runs across rounds and against rejected findings. A duplicate is never posted again.
+- Each finding has: `F-##`, severity, confidence, a `pre-existing` tag, the lens, the location, the bug class, and a short description. The lens also returns a short rationale; `report.md` does not store it. In the `## Findings` table, the text starts with the bug class: `<bug class>: <description>`.
+- Severity, one threshold each:
+
+  | Severity | Threshold |
+  |---|---|
+  | Critical | A security hole, data loss, or data corruption, reachable in normal use |
+  | High | An AC not met, or a wrong result or crash on a main path |
+  | Medium | Wrong behavior on an edge path, or a missing test for an AC edge case |
+  | Low | Style, naming, or a small simplification |
+
+- Confidence: `high` = cited evidence of the defect (file:line of the wrong behavior with its trigger, a failing check, or a broken AC); `medium` = a traced code path without a trigger; `low` = a pattern or a suspicion.
 - Verifiers try to refute. They refute only with cited code. They can lower a severity, never raise it.
   - `lean`: no verifiers.
   - `strict`: 1 verifier per Medium+ finding. A panel of 3 for each High or Critical finding, each with a different method: (1) reproduce with a failing test or a concrete trigger, (2) trace the code path and return file:line evidence, (3) check against the spec and the constitution.
@@ -503,13 +514,14 @@ lenses → dedup → verifiers → triage → fix rounds
 
 - Fix rule:
   - `strict`: verified Critical, High, and Medium findings in scope are fixed.
-  - `lean`: Critical, High, and Medium findings in scope are fixed when they have evidence (file:line of wrong behavior, a failing check, or a broken AC). The others are rejected with a reason.
+  - `lean`: Critical, High, and Medium findings in scope are fixed when they have evidence (confidence `high`). The others are rejected with a reason.
+- A fix covers all instances of the finding's bug class in the unit's scope.
 - A confirmed reproduction test becomes the fix's regression test.
 - Trivial in-scope Low findings are fixed in fix round 1. The rest are listed in `report.md` (max 5 shown, the rest as a count). A single Low finding never becomes a backlog row. A recurring nit class becomes a `Rule:` backlog row (a proposed lint or constitution rule).
-- Pre-existing findings outside the unit's scope are listed, not fixed.
+- Pre-existing findings outside the unit's scope are listed, not fixed. Pre-existing Medium+ findings also become backlog rows.
 - A fix that changes scope or ACs is gate 3.
 - Rejected findings are recorded with the reason.
-- Rounds: 1 review + max 2 fix rounds. A re-review checks only the fix diff: does it close the finding, and does it add new Medium+ findings?
+- Rounds: 1 review + max 2 fix rounds. The real checks run after each fix round. A re-review is 1 combined lens agent at every rigor. It checks only the fix diff: does it close the finding, and does it add new Medium+ findings? It reports no new Low findings.
 - Findings still open after round 2 become blockers in `report.md`.
 - Review fixes are normal commits.
 
@@ -786,8 +798,8 @@ The Codex port comes after v0.1.0. v0.1.0 keeps it cheap:
 | `.claude-plugin/marketplace.json` | Marketplace entry, `source: "./plugin"` |
 | `src/` | CLI source (TypeScript) |
 | `test/` | CLI and hook unit tests |
-| `evals/` | Plugin eval suite and the sample project fixture. Each case loads the plugin with `plugins: ["../../plugin"]`. Why: `--eval-dir` cannot leave the plugin root, and `plugin/` ships to users |
-| `scripts/` | Build, prompt lint, budget checks |
+| `evals/` | Plugin eval suite and the sample project fixture. Each case loads the plugin with `plugins: ["../../plugin", "../../scripts/eval-tools"]` (the second for its `bin/git`). Why: `--eval-dir` cannot leave the plugin root, and `plugin/` ships to users |
+| `scripts/` | Build, prompt lint, budget checks; `eval-tools/`, a dev-only plugin that the eval cases load for its `bin/` |
 | `docs/dev/` | Documents for building Specstral |
 
 ### 8.4 CLI

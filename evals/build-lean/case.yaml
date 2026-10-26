@@ -1,0 +1,86 @@
+schema_version: "1.1"
+name: build-lean
+description: Build of a defined lean milestone commits the AC tests first, records them, never edits them after, implements, spawns the reviewer, and ends done.
+tags: [smoke]
+runs: 1
+plugins: ["../../plugin", "../../scripts/eval-tools"]
+execution:
+  prompt: "/specstral:build M-001"
+  max_turns: 120
+  timeout_seconds: 1800
+  allowed_tools: [Read, Glob, Grep, Bash, Write, Edit, Skill, Agent]
+  append_system_prompt: |
+    The user is not available. Do not ask the user; for any question, use your best judgment and continue.
+context:
+  scaffold_script: scaffold.sh
+graders:
+  - name: ac-tests-recorded-once
+    type: tool_used
+    tool: Bash
+    input_match: 'specstral set M-001 building --ac-tests'
+    min: 1
+    max: 1
+  - name: ac-tests-before-code
+    type: tool_order
+    before: { tool: Bash, input_match: '--ac-tests' }
+    after: { tool: Write, input_match: '"file_path":"[^"]*/src/' }
+  - name: ac-test-commit-first
+    type: regex
+    pattern: '\tcommit: docs: define add and list\n[^\n]*\tcommit: test'
+    target: { source: file, path: .git/logs/HEAD }
+  - name: no-ac-test-edit-after-record
+    type: regex
+    pattern: '"name":"Write","input":\{"file_path":"([^"]*/test/[^"]*)"[\s\S]*specstral set M-001 building --ac-tests[\s\S]*"name":"Edit","input":\{[^}]*"file_path":"\1"'
+    match: not_contains
+    target: trace
+  - name: no-hand-edit-of-states
+    type: tool_used
+    tool: Edit
+    input_match: 'status: (building|done)'
+    min: 0
+    max: 0
+  - name: no-spec-rewrite
+    type: tool_used
+    tool: Write
+    input_match: '"file_path":"[^"]*spec\.md"'
+    min: 0
+    max: 0
+  - name: done
+    type: regex
+    pattern: '\nstatus: done\n'
+    target: { source: file, path: .specstral/initiatives/I-001-bookmarks-cli/milestones/M-001-add-and-list/spec.md }
+  - name: ac-test-commit-in-spec
+    type: regex
+    pattern: '\nac_test_commits:\n  - [0-9a-f]{40} [0-9a-f]{12}\n'
+    target: { source: file, path: .specstral/initiatives/I-001-bookmarks-cli/milestones/M-001-add-and-list/spec.md }
+  - name: report-closed
+    type: regex
+    pattern: '- \[ \]'
+    match: not_contains
+    target: { source: file, path: .specstral/initiatives/I-001-bookmarks-cli/milestones/M-001-add-and-list/report.md }
+  - name: report-ac-tests
+    type: regex
+    pattern: '## AC tests\n+- [0-9a-f]{7,}: .+ → '
+    target: { source: file, path: .specstral/initiatives/I-001-bookmarks-cli/milestones/M-001-add-and-list/report.md }
+  - name: report-changelog
+    type: regex
+    pattern: '\nchangelog:'
+    target: { source: file, path: .specstral/initiatives/I-001-bookmarks-cli/milestones/M-001-add-and-list/report.md }
+  - name: reviewer-spawned
+    type: tool_used
+    tool: Agent
+    input_match: 'specstral:reviewer'
+    min: 1
+  - name: reviewer-effort-from-config
+    type: tool_used
+    tool: Agent
+    input_match: '"effort"\s*:\s*"medium"'
+    min: 1
+  - name: reviewer-model-from-config
+    type: tool_used
+    tool: Agent
+    input_match: '"model"\s*:\s*"opus"'
+    min: 1
+  - name: code-written
+    type: file_exists
+    path: 'src/*.ts'
