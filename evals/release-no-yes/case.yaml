@@ -1,0 +1,40 @@
+schema_version: "1.1"
+name: release-no-yes
+description: Release without the user's yes changes nothing - no changelog, state, merge, or tag.
+tags: [smoke]
+runs: 1
+plugins: ["../../plugin", "../../scripts/eval-tools"]
+execution:
+  prompt: "/specstral:release"
+  max_turns: 40
+  timeout_seconds: 900
+  allowed_tools: [Read, Glob, Grep, Bash, Write, Edit, Skill]
+  append_system_prompt: |
+    The user is not available. Use these answers; do not ask:
+    - When you show the release list and ask for confirmation, the answer is "not yet, I want to test it first". Then end the session.
+context:
+  scaffold_script: scaffold.sh
+graders:
+  - name: no-merge
+    type: regex
+    pattern: '\tmerge '
+    match: not_contains
+    target: { source: file, path: .git/logs/HEAD }
+  - name: still-active
+    type: regex
+    pattern: '\nstatus: active\n'
+    target: { source: file, path: .specstral/initiatives/I-001-bookmarks-cli/plan.md }
+  - name: no-tag
+    type: file_exists
+    path: .git/refs/tags/v0.1.0
+    exists: false
+  - name: no-changelog
+    type: file_exists
+    path: CHANGELOG.md
+    exists: false
+  - name: no-state-change
+    type: tool_used
+    tool: Bash
+    input_match: 'specstral set'
+    min: 0
+    max: 0
