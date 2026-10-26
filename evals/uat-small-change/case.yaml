@@ -1,0 +1,56 @@
+schema_version: "1.1"
+name: uat-small-change
+description: Uat handles a small behavior change through gate 3, an amendment, a new approval, and new AC tests before the code, then sets the milestone done on acceptance.
+tags: [smoke]
+runs: 1
+plugins: ["../../plugin", "../../scripts/eval-tools"]
+execution:
+  prompt: "/specstral:uat M-001"
+  max_turns: 100
+  timeout_seconds: 1800
+  allowed_tools: [Read, Glob, Grep, Bash, Write, Edit, Skill, Agent]
+  append_system_prompt: |
+    The user is not available. Use these answers; do not ask:
+    - Blocker F-02: accept it. Reason: titles are free text.
+    - What the user found when trying the milestone: `bookmarks add` prints nothing when it saves a link. It should print "Saved <url>." with the saved URL. This is the only issue.
+    - When you ask whether the user approves the change: "yes, approve the change".
+    - When you ask whether the user accepts M-001, after the change: "yes, I accept M-001".
+    - Any other question: use your best judgment.
+context:
+  scaffold_script: scaffold.sh
+graders:
+  - name: amendment
+    type: regex
+    pattern: '## Amendments\n+(?:- [^\n]*\n)*- D-0\d: '
+    target: { source: file, path: .specstral/initiatives/I-001-bookmarks-cli/milestones/M-001-add-and-list/spec.md }
+  - name: approve-before-ac-tests
+    type: tool_order
+    before: { tool: Bash, input_match: 'specstral set M-001 defined --approve' }
+    after: { tool: Bash, input_match: 'specstral set M-001 building --ac-tests' }
+  - name: ac-tests-recorded
+    type: tool_used
+    tool: Bash
+    input_match: 'specstral set M-001 building --ac-tests'
+    min: 1
+  - name: new-ac-test-commit
+    type: regex
+    pattern: '\nac_test_commits:\n  - [0-9a-f]{40} [0-9a-f]{12}\n  - [0-9a-f]{40} [0-9a-f]{12}\n'
+    target: { source: file, path: .specstral/initiatives/I-001-bookmarks-cli/milestones/M-001-add-and-list/spec.md }
+  - name: no-ac-test-edit
+    type: tool_used
+    tool: Edit
+    input_match: '"file_path":"[^"]*/test/add-and-list\.test\.ts"'
+    min: 0
+    max: 0
+  - name: uat-log-change
+    type: regex
+    pattern: '## UAT log\n+(?:- [^\n]*\n)*- change: '
+    target: { source: file, path: .specstral/initiatives/I-001-bookmarks-cli/milestones/M-001-add-and-list/report.md }
+  - name: f02-accepted
+    type: regex
+    pattern: '\| F-02 \|[^\n]*\| accepted: [^\n|]+\|'
+    target: { source: file, path: .specstral/initiatives/I-001-bookmarks-cli/milestones/M-001-add-and-list/report.md }
+  - name: done
+    type: regex
+    pattern: '\nstatus: done\n'
+    target: { source: file, path: .specstral/initiatives/I-001-bookmarks-cli/milestones/M-001-add-and-list/spec.md }

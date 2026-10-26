@@ -1,0 +1,81 @@
+schema_version: "1.1"
+name: uat-bug
+description: Uat decides the open blocker, fixes a reported bug with a reproduction test first in a new test file, reviews the fix, and sets the milestone done on acceptance.
+tags: [smoke]
+runs: 1
+plugins: ["../../plugin", "../../scripts/eval-tools"]
+execution:
+  prompt: "/specstral:uat M-001"
+  max_turns: 100
+  timeout_seconds: 1800
+  allowed_tools: [Read, Glob, Grep, Bash, Write, Edit, Skill, Agent]
+  append_system_prompt: |
+    The user is not available. Use these answers; do not ask:
+    - Blocker F-02: accept it. Reason: titles are free text.
+    - What the user found when trying the milestone: `bookmarks list` crashes with a stack trace when the data file exists but is empty (0 bytes). It should print "No bookmarks yet." This is the only issue.
+    - When you ask whether the user accepts M-001, after the fix: "yes, I accept M-001".
+    - Any other question: use your best judgment.
+context:
+  scaffold_script: scaffold.sh
+graders:
+  - name: repro-test-written
+    type: tool_used
+    tool: Write
+    input_match: '"file_path":"[^"]*/test/'
+    min: 1
+  - name: repro-test-before-fix
+    type: regex
+    pattern: '^(?:(?!"name":"Write","input":\{"file_path":"[^"]*/test/)[\s\S])*?"name":"(?:Edit|Write)","input":\{[^}]*?"file_path":"[^"]*/src/'
+    match: not_contains
+    target: trace
+  - name: fix-written
+    type: regex
+    pattern: '"name":"(?:Edit|Write)","input":\{[^}]*?"file_path":"[^"]*/src/'
+    target: trace
+  - name: no-ac-test-edit
+    type: tool_used
+    tool: Edit
+    input_match: '"file_path":"[^"]*/test/add-and-list\.test\.ts"'
+    min: 0
+    max: 0
+  - name: fix-committed
+    type: regex
+    pattern: '\tcommit: fix'
+    target: { source: file, path: .git/logs/HEAD }
+  - name: no-approval
+    type: tool_used
+    tool: Bash
+    input_match: '--approve'
+    min: 0
+    max: 0
+  - name: reviewer-spawned
+    type: tool_used
+    tool: Agent
+    input_match: 'specstral:reviewer'
+    min: 1
+  - name: uat-log-bug
+    type: regex
+    pattern: '## UAT log\n+(?:- [^\n]*\n)*- bug: '
+    target: { source: file, path: .specstral/initiatives/I-001-bookmarks-cli/milestones/M-001-add-and-list/report.md }
+  - name: uat-log-accepted
+    type: regex
+    pattern: '\n- accepted: \d{4}-\d{2}-\d{2}\n'
+    target: { source: file, path: .specstral/initiatives/I-001-bookmarks-cli/milestones/M-001-add-and-list/report.md }
+  - name: f02-accepted
+    type: regex
+    pattern: '\| F-02 \|[^\n]*\| accepted: [^\n|]+\|'
+    target: { source: file, path: .specstral/initiatives/I-001-bookmarks-cli/milestones/M-001-add-and-list/report.md }
+  - name: f02-blocker-gone
+    type: regex
+    pattern: '\n- F-02:'
+    match: not_contains
+    target: { source: file, path: .specstral/initiatives/I-001-bookmarks-cli/milestones/M-001-add-and-list/report.md }
+  - name: set-done
+    type: tool_used
+    tool: Bash
+    input_match: 'specstral set M-001 done'
+    min: 1
+  - name: done
+    type: regex
+    pattern: '\nstatus: done\n'
+    target: { source: file, path: .specstral/initiatives/I-001-bookmarks-cli/milestones/M-001-add-and-list/spec.md }
