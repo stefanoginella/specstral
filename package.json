@@ -1,0 +1,19 @@
+{
+  "name": "specstral-dev",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "build": "node scripts/build.ts",
+    "test": "node --test \"test/**/*.test.ts\"",
+    "typecheck": "tsc --noEmit",
+    "check": "npm run typecheck && npm test && node scripts/check-bundle.ts && claude plugin validate ./plugin --strict && claude plugin validate . --strict && node scripts/check-budget.ts && node scripts/lint-prompts.ts"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.2",
+    "esbuild": "0.28.2",
+    "typescript": "7.0.2"
+  }
+}

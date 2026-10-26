@@ -1,0 +1,3 @@
+specstral dev
+Branch i-001-shop: unmerged
+Next: git switch i-001-shop

@@ -1,0 +1,66 @@
+import { spawnSync } from 'node:child_process';
+import { refuse } from './issues.ts';
+
+export interface GitResult {
+  ok: boolean;
+  stdout: string;
+}
+
+export function git(cwd: string, args: string[], input?: string): GitResult {
+  const result = spawnSync('git', args, { cwd, encoding: 'utf8', input, maxBuffer: 256 * 1024 * 1024 });
+  // A spawn error (git missing, output over maxBuffer) would give partial output.
+  if (result.error) throw refuse('git', `git ${args[0]} failed: ${result.error.message}.`, 'check that git works in this folder.');
+  return { ok: result.status === 0, stdout: result.stdout ?? '' };
+}
+
+export function gitLines(cwd: string, args: string[]): string[] {
+  const result = git(cwd, args);
+  return result.ok ? result.stdout.split('\n').filter((l) => l !== '') : [];
+}
+
+export function isRepo(cwd: string): boolean {
+  return git(cwd, ['rev-parse', '--is-inside-work-tree']).stdout.trim() === 'true';
+}
+
+export function topLevel(cwd: string): string | undefined {
+  const result = git(cwd, ['rev-parse', '--show-toplevel']);
+  return result.ok ? result.stdout.trim() : undefined;
+}
+
+export function commonDir(cwd: string): string {
+  const result = git(cwd, ['rev-parse', '--path-format=absolute', '--git-common-dir']);
+  if (!result.ok || result.stdout.trim() === '') throw refuse('git', 'cannot find the git common dir for the ID lock.', 'use git 2.31 or later.');
+  return result.stdout.trim();
+}
+
+export function currentBranch(cwd: string): string | undefined {
+  const result = git(cwd, ['symbolic-ref', '--quiet', '--short', 'HEAD']);
+  return result.ok ? result.stdout.trim() : undefined;
+}
+
+export function head(cwd: string): string | undefined {
+  const result = git(cwd, ['rev-parse', '--verify', '--quiet', 'HEAD']);
+  return result.ok ? result.stdout.trim() : undefined;
+}
+
+export function worktrees(cwd: string): string[] {
+  return gitLines(cwd, ['worktree', 'list', '--porcelain'])
+    .filter((l) => l.startsWith('worktree '))
+    .map((l) => l.slice('worktree '.length));
+}
+
+// The configured default branch, else origin's HEAD, else init.defaultBranch, else main.
+export function defaultBranch(cwd: string, configured: string | undefined): string {
+  if (configured) return configured;
+  const origin = git(cwd, ['symbolic-ref', '--quiet', '--short', 'refs/remotes/origin/HEAD']);
+  if (origin.ok) return origin.stdout.trim().replace(/^origin\//, '');
+  const init = git(cwd, ['config', '--get', 'init.defaultBranch']);
+  return init.ok && init.stdout.trim() !== '' ? init.stdout.trim() : 'main';
+}
+
+// Local branches not merged into the default branch. All local branches when it does not exist yet.
+export function unmergedBranches(cwd: string, base: string): string[] {
+  const exists = git(cwd, ['rev-parse', '--verify', '--quiet', `refs/heads/${base}`]).ok;
+  const args = exists ? ['branch', '--format=%(refname:short)', '--no-merged', base] : ['branch', '--format=%(refname:short)'];
+  return gitLines(cwd, args).filter((b) => b !== base);
+}

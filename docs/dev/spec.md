@@ -649,6 +649,7 @@ Frontmatter uses a restricted YAML subset: `key: value` with string scalars, lis
 | `R-###.md` | `id`, `title`, `date` |
 
 - CLI-owned fields: `status`, `spec_hash`, `ac_test_commits`. Only `specstral set` writes them.
+- `ac_test_commits` item: `<commit> <hash12>`, the full commit SHA and the first 12 characters of the `spec_hash` it was recorded under. Why: `--ac-tests` is allowed once per approval (§3.4).
 - Fields without a value are left out.
 
 Section contracts. The CLI and the Stop hook parse these, so headings and line formats are exact:
@@ -784,7 +785,7 @@ The Codex port comes after v0.1.0. v0.1.0 keeps it cheap:
 | `.claude-plugin/marketplace.json` | Marketplace entry, `source: "./plugin"` |
 | `src/` | CLI source (TypeScript) |
 | `test/` | CLI and hook unit tests |
-| `evals/` | Plugin eval suite and the sample project fixture (placement can change after the eval spike) |
+| `evals/` | Plugin eval suite and the sample project fixture. Each case loads the plugin with `plugins: ["../../plugin"]`. Why: `--eval-dir` cannot leave the plugin root, and `plugin/` ships to users |
 | `scripts/` | Build, prompt lint, budget checks |
 | `docs/dev/` | Documents for building Specstral |
 
@@ -800,17 +801,18 @@ Verbs (4):
 
 | Verb | Job |
 |---|---|
-| `specstral new <type> [slug] [--in <unit>]` | Allocate the next global ID. For `I`, `M` (with `--in I-###`), `Q`, `R`: also create the file (or folder) from the template, in its initial state. For `B`: print the next ID; the skill writes the row. |
-| `specstral set <ID> <state> [--approve] [--ac-tests]` | Write the state. Verify the hash, or record a new one with `--approve`. Record the AC-test commit with `--ac-tests` (§3.4). Refuse wrong transitions. |
-| `specstral status [ID]` | Derive the current view from the files and branch names, and print the exact next command. No state file. |
-| `specstral check [ID]` | Lint (below). |
+| `specstral new <type> [slug] [--in <unit>]` | Allocate the next global ID. For `I`, `M` (with `--in I-###`), `Q`, `R`: also create the file (or folder) from the template, in its initial state, and print `<ID> <path>`. For `B`: print the next ID; the skill writes the row. |
+| `specstral set <ID> <state> [--approve] [--ac-tests]` | Write the state. Verify the hash, or record a new one with `--approve`. Record the AC-test commit with `--ac-tests` (§3.4). Refuse wrong transitions. Print `<ID>: <old> → <new>`; with `--approve` add ` (spec_hash <first 12 chars>)`, with `--ac-tests` add ` (AC-test commit <first 12 chars>)`. |
+| `specstral status [ID]` | Derive the current view from the files and branch names, and print the exact next command. No state file. Line 1: `specstral <version>`; then the active initiative, its milestones, the quicks that are not released, and the unmerged unit branches, one line each; last line: `Next: <command>`. With an ID, it also lists that unit's open checklist items and blockers. |
+| `specstral check [ID]` | Lint (below): all `.specstral/` files, or with an ID that unit's files plus duplicate global IDs. One line per finding, `error\|warn <path>[:<line>] <rule>: <message> Next: <action>`, then `check: <n> errors, <m> warnings`. Exit 1 on any error. |
 
 No `approve`, `commit`, or `review` verbs. Hook scripts are internal subcommands (`specstral hook <name>`), not user verbs.
 
 ID allocation:
 
 - A `mkdir` lock in the git common dir. Why: `.specstral/.local/` is per worktree; the git common dir is shared.
-- Scan `.specstral/` in the working tree and in all refs for the max ID. Files outside `.specstral/` do not count. Why: templates, eval fixtures, and docs hold sample IDs. IDs are never reused.
+- Scan `.specstral/` in the working tree of every worktree (`git worktree list`) and in all refs for the max ID. Why: an uncommitted file in one worktree is invisible to the refs. Files outside `.specstral/` do not count. Why: templates, eval fixtures, and docs hold sample IDs. IDs are never reused.
+- A high-water file `specstral-ids` in the git common dir keeps the highest allocated ID per type. The next ID is 1 more than the max of the scan and this file. Why: `new B` writes no file, so the scan cannot see a printed ID until the skill writes its row.
 
 `check` covers:
 

@@ -1,0 +1,364 @@
+import { existsSync, readdirSync, statSync } from 'node:fs';
+import { join, relative } from 'node:path';
+import { parse } from '../args.ts';
+import { isRepo } from '../git.ts';
+import { unitHash } from '../hash.ts';
+import { knownUnitIds } from '../ids.ts';
+import { formatIssue, refuse, usage, type Issue } from '../issues.ts';
+import { contentLines, findSection, parseTable, scalar, sections, withoutComments, type Doc, type Line, type Section } from '../markdown.ts';
+import { Project, findRoot, parseUnitName, type Unit } from '../project.ts';
+import { validateFrontmatter, type FileKind } from '../schema.ts';
+
+// The lint of spec §8.4 for Phase 1a: frontmatter, states and hash, references,
+// duplicate IDs, section contracts, `uat: yes` on design milestones, config.yaml keys.
+
+export interface CheckResult {
+  text: string;
+  code: number;
+}
+
+type LineRule = { kind: 'lines'; format: RegExp; example: string } | { kind: 'table'; header: string[] } | { kind: 'route' };
+
+const lines = (format: RegExp, example: string): LineRule => ({ kind: 'lines', format, example });
+const table = (...header: string[]): LineRule => ({ kind: 'table', header });
+
+const CONTRACTS = {
+  checklist: lines(/^- \[[ xX]\] \S/, '- [ ] <item>'),
+  blockers: lines(/^- (F-\d{2,}|Gate 3): \S/, '- F-01: <text>'),
+  findings: table('ID', 'severity', 'confidence', 'pre-existing', 'lens', 'location', 'text', 'result'),
+  decisions: table('ID', 'decision', 'why', 'rejected alternative'),
+  acTests: lines(/^- [0-9a-f]{7,64}: .+ → .+$/, '- <commit>: <red-run command> → <failure summary>'),
+  learnings: lines(/^- \S/, '- <text>'),
+  acs: lines(/^- AC-\d{2,}: \S/, '- AC-01: <observable result>, when <condition>.'),
+  questions: lines(/^- \S/, '- <question>'),
+  amendments: lines(/^- D-\d{2,}: \S/, '- D-01: <change>'),
+  route: { kind: 'route' } as LineRule,
+  backlog: lines(/^- B-\d{3,}: .+ \(added \d{4}-\d{2}-\d{2}\)$/, '- B-001: <text> (added YYYY-MM-DD)'),
+  deferred: lines(/^- .+ \(due .+\)$/, '- <text> (due <date or M-###>)'),
+  manual: lines(/^- ([IMQR]-\d{3,}|setup): \S/, '- <unit ID or setup>: <action>'),
+};
+
+const RECORD: Record<string, LineRule> = {
+  Checklist: CONTRACTS.checklist,
+  Blockers: CONTRACTS.blockers,
+  Findings: CONTRACTS.findings,
+  Decisions: CONTRACTS.decisions,
+  'AC tests': CONTRACTS.acTests,
+  Learnings: CONTRACTS.learnings,
+};
+
+const FILE_CONTRACTS: Record<string, Record<string, LineRule>> = {
+  initiative: { Decisions: CONTRACTS.decisions },
+  milestone: {
+    'Acceptance criteria': CONTRACTS.acs,
+    Decisions: CONTRACTS.decisions,
+    'Open questions': CONTRACTS.questions,
+    Amendments: CONTRACTS.amendments,
+  },
+  report: RECORD,
+  quick: { ...RECORD, Route: CONTRACTS.route },
+  roadmap: { Backlog: CONTRACTS.backlog, Deferred: CONTRACTS.deferred, 'Manual actions': CONTRACTS.manual },
+};
+
+const QUICK_SPEC: Record<string, LineRule> = {
+  'Acceptance criteria': CONTRACTS.acs,
+  'Open questions': CONTRACTS.questions,
+  Amendments: CONTRACTS.amendments,
+};
+
+interface Context {
+  project: Project;
+  issues: Issue[];
+}
+
+function error(ctx: Context, doc: Doc | string, line: number | undefined, rule: string, message: string, next: string): void {
+  const path = typeof doc === 'string' ? doc : doc.path;
+  ctx.issues.push({ level: 'error', path: ctx.project.rel(path), line, rule, message, next });
+}
+
+function warn(ctx: Context, path: string, rule: string, message: string, next: string): void {
+  ctx.issues.push({ level: 'warn', path: ctx.project.rel(path), rule, message, next });
+}
+
+// Table rows, or undefined (with an error) when the section is not the contract table.
+function checkTable(ctx: Context, doc: Doc, section: Section, header: string[]): Line[][] | undefined {
+  const content = contentLines(doc, section);
+  if (content.length === 0) return [];
+  const parsed = parseTable(content);
+  const expected = `| ${header.join(' | ')} |`;
+  if (!parsed || parsed.header.map((h) => h.toLowerCase()).join('|') !== header.map((h) => h.toLowerCase()).join('|')) {
+    error(ctx, doc, content[0]?.line, 'section', `## ${section.title} must be a table with the header ${expected}.`, 'write the table header of the template.');
+    return undefined;
+  }
+  const rows: Line[][] = [];
+  for (const row of parsed.rows) {
+    if (row.cells.length !== header.length) {
+      error(ctx, doc, row.line, 'section', `## ${section.title} row has ${row.cells.length} cells, not ${header.length}.`, 'escape a "|" inside a cell as "\\|".');
+      continue;
+    }
+    rows.push(row.cells.map((text) => ({ text, line: row.line })));
+  }
+  return rows;
+}
+
+function checkSection(ctx: Context, doc: Doc, section: Section, rule: LineRule): void {
+  if (rule.kind === 'table') {
+    const rows = checkTable(ctx, doc, section, rule.header) ?? [];
+    const idFormat = section.title === 'Findings' ? /^F-\d{2,}$/ : /^D-\d{2,}$/;
+    for (const [id, severity] of rows) {
+      if (id && !idFormat.test(id.text)) error(ctx, doc, id.line, 'section', `## ${section.title} ID "${id.text}" is not ${section.title === 'Findings' ? 'F-##' : 'D-##'}.`, 'use the local ID form of spec §3.5.');
+      if (section.title === 'Findings' && severity && !/^(critical|high|medium|low)$/i.test(severity.text)) {
+        error(ctx, doc, severity.line, 'section', `severity "${severity.text}" is not Critical, High, Medium, or Low.`, 'use a severity of spec §5.3.');
+      }
+    }
+    return;
+  }
+  const content = contentLines(doc, section);
+  if (rule.kind === 'route') {
+    if (content.length > 1) error(ctx, doc, content[1]?.line, 'section', '## Route has more than one line.', 'write one line: quick, or "<failed rule> → <route>".');
+    const [first] = content;
+    if (first && first.text !== 'quick' && !/^.+ → .+$/.test(first.text)) error(ctx, doc, first.line, 'section', `## Route line "${first.text}" is not "quick" or "<failed rule> → <route>".`, 'fix the line format.');
+    return;
+  }
+  for (const line of content) {
+    if (!rule.format.test(line.text)) error(ctx, doc, line.line, 'section', `## ${section.title} line does not match "${rule.example}".`, 'fix the line format (spec §7.4).');
+  }
+}
+
+function checkContracts(ctx: Context, doc: Doc, contracts: Record<string, LineRule>, kind: string): void {
+  const all = sections(doc);
+  for (const [title, rule] of Object.entries(contracts)) {
+    const found = all.filter((s) => s.level === 2 && s.title === title);
+    if (found.length > 1) error(ctx, doc, (found[1]?.start ?? 0) + 1, 'section', `## ${title} appears ${found.length} times.`, 'merge the sections into one.');
+    for (const section of found) checkSection(ctx, doc, section, rule);
+  }
+  if (kind === 'quick') {
+    const spec = findSection(doc, 'Spec');
+    if (!spec) return;
+    for (const [title, rule] of Object.entries(QUICK_SPEC)) {
+      const section = findSection(doc, title, 3, spec);
+      if (section) checkSection(ctx, doc, section, rule);
+    }
+  }
+}
+
+// Local definitions (spec §3.5): AC lines, Decisions and Findings ID cells, Amendments lines.
+interface Definition {
+  id: string;
+  doc: Doc;
+  line: number;
+}
+
+function localDefinitions(doc: Doc, kind: string): Definition[] {
+  const defs: Definition[] = [];
+  const add = (section: Section | undefined, re: RegExp) => {
+    if (!section) return;
+    for (const line of contentLines(doc, section)) {
+      const match = re.exec(line.text);
+      if (match?.[1]) defs.push({ id: match[1], doc, line: line.line });
+    }
+  };
+  const spec = kind === 'quick' ? findSection(doc, 'Spec') : undefined;
+  const level = kind === 'quick' ? 3 : 2;
+  add(findSection(doc, 'Acceptance criteria', level, spec), /^- (AC-\d{2,}):/);
+  add(findSection(doc, 'Amendments', level, spec), /^- (D-\d{2,}):/);
+  add(findSection(doc, 'Decisions'), /^\|\s*(D-\d{2,})\s*\|/);
+  add(findSection(doc, 'Findings'), /^\|\s*(F-\d{2,})\s*\|/);
+  return defs;
+}
+
+const FULL_REF = /\b([IMQ]-\d{3,})\.(D|T|AC|F)-(\d{2,})\b/g;
+const UNIT_REF = /\b([IMQR]-\d{3,})\b/g;
+
+// Text that can hold references: everything except HTML comments, fenced code, and the `id:` line.
+function refLines(doc: Doc): Line[] {
+  let fenced = false;
+  return withoutComments(doc, 0, doc.lines.length).filter((line) => {
+    if (/^\s*(```|~~~)/.test(line.text)) {
+      fenced = !fenced;
+      return false;
+    }
+    return !fenced && !(line.line <= doc.bodyStart && /^id:/.test(line.text));
+  });
+}
+
+interface UnitFiles {
+  unit: Unit;
+  docs: Array<{ doc: Doc; kind: FileKind | 'plan' }>;
+}
+
+function unitFiles(project: Project, unit: Unit): UnitFiles {
+  const docs: UnitFiles['docs'] = [];
+  const kind: Record<string, FileKind> = { I: 'initiative', M: 'milestone', Q: 'quick', R: 'research' };
+  const main = project.doc(unit.file);
+  if (main) docs.push({ doc: main, kind: kind[unit.type] ?? 'research' });
+  if (unit.type === 'M') {
+    const plan = project.doc(join(unit.dir, 'plan.md'));
+    if (plan) docs.push({ doc: plan, kind: 'plan' });
+    const report = project.doc(join(unit.dir, 'report.md'));
+    if (report) docs.push({ doc: report, kind: 'report' });
+  }
+  return { unit, docs };
+}
+
+function checkUnit(ctx: Context, files: UnitFiles): void {
+  const { project } = ctx;
+  const { unit, docs } = files;
+  const main = project.doc(unit.file);
+  if (!main) {
+    error(ctx, unit.file, undefined, 'missing-file', `${unit.id} has no ${relative(unit.dir, unit.file) || 'main file'}.`, unit.type === 'M' ? 'restore spec.md, or remove the folder.' : 'restore plan.md, or remove the folder.');
+    return;
+  }
+  for (const { doc, kind } of docs) {
+    if (kind !== 'plan') {
+      ctx.issues.push(...validateFrontmatter(kind, doc, project.rel(doc.path)));
+      const id = scalar(doc, 'id');
+      if (id !== undefined && id !== unit.id) error(ctx, doc, doc.fields.find((f) => f.key === 'id')?.line, 'id', `id is ${id}, but the path says ${unit.id}.`, `write id: ${unit.id}; IDs come only from specstral new.`);
+    }
+    const contracts = FILE_CONTRACTS[kind === 'plan' ? 'none' : kind];
+    if (contracts) checkContracts(ctx, doc, contracts, kind);
+  }
+
+  const status = scalar(main, 'status');
+  if ((unit.type === 'M' || unit.type === 'Q') && (status === 'defined' || status === 'building')) {
+    const recorded = scalar(main, 'spec_hash');
+    if (recorded !== undefined && recorded !== unitHash(unit.type, main.text)) {
+      error(ctx, main, main.fields.find((f) => f.key === 'spec_hash')?.line, 'spec-hash', `${unit.id} is ${status}, but its spec changed after approval.`, `undo the edit, or get the user's yes and run specstral set ${unit.id} defined --approve.`);
+    }
+  }
+  if (unit.type === 'M' && scalar(main, 'type') === 'design') {
+    const uat = scalar(main, 'uat');
+    if (uat !== undefined && uat !== 'yes') error(ctx, main, main.fields.find((f) => f.key === 'uat')?.line, 'design-uat', `${unit.id} is a design milestone with uat: ${uat}.`, 'write uat: yes; design milestones always end with UAT.');
+  }
+
+  const seen = new Map<string, Definition>();
+  for (const { doc, kind } of docs) {
+    for (const def of localDefinitions(doc, kind)) {
+      const first = seen.get(def.id);
+      if (first) error(ctx, def.doc, def.line, 'duplicate-id', `${unit.id}.${def.id} is defined twice (first at ${project.rel(first.doc.path)}:${first.line}).`, 'number local IDs in sequence; give this one the next free number.');
+      else seen.set(def.id, def);
+    }
+  }
+}
+
+function definitionsOf(project: Project, unit: Unit): Set<string> {
+  return new Set(unitFiles(project, unit).docs.flatMap(({ doc, kind }) => localDefinitions(doc, kind).map((d) => d.id)));
+}
+
+function checkRefs(ctx: Context, doc: Doc, known: () => Set<string>, cache: Map<string, Set<string>>): void {
+  const { project } = ctx;
+  for (const line of refLines(doc)) {
+    for (const match of line.text.matchAll(UNIT_REF)) {
+      const id = match[1] ?? '';
+      if (!known().has(id)) error(ctx, doc, line.line, 'reference', `${id} does not exist in any worktree or branch.`, 'fix the ID; specstral status lists the units.');
+    }
+    for (const match of line.text.matchAll(FULL_REF)) {
+      const [ref, id = '', kind, n] = match;
+      if (kind === 'T') continue;
+      const unit = project.unit(id);
+      if (!unit) continue;
+      if (!cache.has(id)) cache.set(id, definitionsOf(project, unit));
+      if (!cache.get(id)?.has(`${kind}-${n}`)) error(ctx, doc, line.line, 'reference', `${ref} is not defined in ${id}.`, `fix the reference, or define ${kind}-${n} in ${id}.`);
+    }
+  }
+  const blockers = findSection(doc, 'Blockers');
+  if (!blockers) return;
+  const findings = new Set(localDefinitions(doc, 'report').filter((d) => d.id.startsWith('F-')).map((d) => d.id));
+  for (const line of contentLines(doc, blockers)) {
+    const id = /^- (F-\d{2,}):/.exec(line.text)?.[1];
+    if (id && !findings.has(id)) error(ctx, doc, line.line, 'reference', `blocker ${id} is not in ## Findings of this file.`, `add ${id} to ## Findings, or fix the ID.`);
+  }
+}
+
+function strays(ctx: Context): void {
+  const { project } = ctx;
+  const look = (dir: string, wantDir: boolean, types: string) => {
+    if (!existsSync(dir)) return;
+    for (const name of readdirSync(dir).filter((n) => !n.startsWith('.'))) {
+      const path = join(dir, name);
+      const parsed = parseUnitName(name);
+      const isDir = statSync(path).isDirectory();
+      if (!parsed || !types.includes(parsed.type) || isDir !== wantDir || parsed.file === wantDir) {
+        warn(ctx, path, 'unit-name', `"${name}" is not a unit name, so specstral ignores it.`, 'create units with specstral new; move other files to .specstral/assets/.');
+      }
+    }
+  };
+  look(join(project.dir, 'initiatives'), true, 'I');
+  for (const unit of project.units.filter((u) => u.type === 'I')) look(join(unit.dir, 'milestones'), true, 'M');
+  look(join(project.dir, 'quick'), false, 'Q');
+  look(join(project.dir, 'research'), false, 'R');
+}
+
+function globalDuplicates(ctx: Context): void {
+  const { project } = ctx;
+  const seen = new Map<string, Unit>();
+  for (const unit of project.units) {
+    const first = seen.get(unit.id);
+    if (first) error(ctx, unit.dir, undefined, 'duplicate-id', `${unit.id} is also ${project.rel(first.dir)}.`, 'IDs come only from specstral new; allocate a new ID for one of them.');
+    else seen.set(unit.id, unit);
+  }
+  const roadmap = project.doc(join(project.dir, 'roadmap.md'));
+  const backlog = roadmap && findSection(roadmap, 'Backlog');
+  if (!roadmap || !backlog) return;
+  const rows = new Map<string, number>();
+  for (const line of contentLines(roadmap, backlog)) {
+    const id = /^- (B-\d{3,}):/.exec(line.text)?.[1];
+    if (!id) continue;
+    if (rows.has(id)) error(ctx, roadmap, line.line, 'duplicate-id', `${id} is also at line ${rows.get(id)}.`, 'allocate a new ID with specstral new B.');
+    else rows.set(id, line.line);
+  }
+}
+
+function allMarkdown(dir: string, base: string): string[] {
+  if (!existsSync(dir)) return [];
+  return readdirSync(dir).flatMap((name) => {
+    const path = join(dir, name);
+    if (relative(base, path) === '.local') return [];
+    if (statSync(path).isDirectory()) return allMarkdown(path, base);
+    return name.endsWith('.md') ? [path] : [];
+  });
+}
+
+export function runCheck(argv: string[], cwd: string): CheckResult {
+  const args = parse(argv, []);
+  const [id, ...rest] = args.positionals;
+  if (rest.length > 0) throw usage(`unexpected argument "${rest[0]}".`);
+  if (id !== undefined && !/^[IMQR]-\d{3,}$/.test(id)) throw usage(`"${id}" is not a unit ID (I, M, Q, or R).`);
+
+  const project = new Project(findRoot(cwd));
+  if (!existsSync(project.dir)) throw refuse('setup', 'no .specstral/ folder.', 'run /specstral:setup.');
+  const ctx: Context = { project, issues: [] };
+  const withGit = isRepo(project.root);
+  let knownIds: Set<string> | undefined;
+  const known = () => (knownIds ??= knownUnitIds(project.root, withGit));
+  const cache = new Map<string, Set<string>>();
+
+  let scope: Unit[];
+  let refDocs: string[];
+  if (id !== undefined) {
+    const unit = project.unit(id);
+    if (!unit) throw refuse('unknown-unit', `${id} is not in this working tree.`, 'run specstral status, or switch to its branch.');
+    scope = [unit];
+    refDocs = project.unitFiles(unit);
+  } else {
+    scope = project.units;
+    refDocs = allMarkdown(project.dir, project.dir);
+    const config = project.config();
+    if (config) ctx.issues.push(...validateFrontmatter('config', config, project.rel(config.path)));
+    else error(ctx, join(project.dir, 'config.yaml'), undefined, 'config', 'no config.yaml.', 'run /specstral:setup.');
+    const roadmap = project.doc(join(project.dir, 'roadmap.md'));
+    if (roadmap) checkContracts(ctx, roadmap, FILE_CONTRACTS.roadmap ?? {}, 'roadmap');
+    strays(ctx);
+  }
+  for (const unit of scope) checkUnit(ctx, unitFiles(project, unit));
+  for (const path of refDocs) {
+    const doc = project.doc(path);
+    if (doc) checkRefs(ctx, doc, known, cache);
+  }
+  globalDuplicates(ctx);
+
+  const issues = ctx.issues.sort((a, b) => a.path.localeCompare(b.path) || (a.line ?? 0) - (b.line ?? 0));
+  const errors = issues.filter((i) => i.level === 'error').length;
+  const out = [...issues.map(formatIssue), `check: ${errors} errors, ${issues.length - errors} warnings`];
+  return { text: out.join('\n'), code: errors > 0 ? 1 : 0 };
+}

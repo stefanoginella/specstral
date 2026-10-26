@@ -1,0 +1,137 @@
+import { readFileSync, writeFileSync } from 'node:fs';
+import { parse } from '../args.ts';
+import { writableProject } from '../context.ts';
+import { setFields } from '../frontmatter-edit.ts';
+import { head } from '../git.ts';
+import { unitHash } from '../hash.ts';
+import { refuse, usage } from '../issues.ts';
+import { contentLines, findSection, list, parseDoc, scalar, type Doc } from '../markdown.ts';
+import type { Project, Unit } from '../project.ts';
+import { STATES } from '../schema.ts';
+
+// State transitions and the approval rules of spec §3.4.
+
+export function openQuestions(type: 'M' | 'Q', doc: Doc): string[] {
+  const section = type === 'M' ? findSection(doc, 'Open questions') : findSection(doc, 'Open questions', 3, findSection(doc, 'Spec'));
+  return section ? contentLines(doc, section).map((l) => l.text) : [];
+}
+
+export interface Checklist {
+  // False when the record file or its `## Checklist` section is missing.
+  exists: boolean;
+  open: string[];
+  closed: string[];
+  // Lines that are not "- [ ] <item>" or "- [x] <item>", subsection headings included.
+  malformed: string[];
+}
+
+export function checklist(project: Project, unit: Unit): Checklist {
+  const doc = project.doc(project.recordFile(unit));
+  const section = doc && findSection(doc, 'Checklist');
+  const list: Checklist = { exists: Boolean(section), open: [], closed: [], malformed: [] };
+  if (!doc || !section) return list;
+  for (const { text } of contentLines(doc, section, { subsections: true })) {
+    const match = /^- \[([ xX])\] (\S.*)$/.exec(text);
+    if (!match) list.malformed.push(text);
+    else (match[1] === ' ' ? list.open : list.closed).push(match[2] ?? '');
+  }
+  return list;
+}
+
+export function checklistClosed(list: Checklist): boolean {
+  return list.exists && list.open.length === 0 && list.malformed.length === 0 && list.closed.length > 0;
+}
+
+function verifyHash(unit: Unit, type: 'M' | 'Q', raw: string, doc: Doc): void {
+  const recorded = scalar(doc, 'spec_hash');
+  if (recorded !== unitHash(type, raw)) {
+    const file = type === 'M' ? 'spec.md' : 'the ## Spec section';
+    throw refuse(
+      'spec-hash',
+      `${unit.id} ${file} changed after approval${recorded ? '' : ' (no spec_hash recorded)'}.`,
+      `undo the edit, or get the user's yes to the change and run specstral set ${unit.id} defined --approve.`,
+    );
+  }
+}
+
+function setInitiative(project: Project, unit: Unit, from: string, to: string): Record<string, string> {
+  if (to !== 'released') throw refuse('transition', `${unit.id} cannot go to ${to}; new writes the initial state active.`, `an initiative only moves to released (/specstral:release ${unit.id}).`);
+  if (from !== 'active') throw refuse('transition', `${unit.id} is ${from}, not active.`, 'run specstral status for the next command.');
+  const milestones = project.milestones(unit.id);
+  if (milestones.length === 0) throw refuse('initiative-release', `${unit.id} has no milestones.`, `plan the milestones with /specstral:plan.`);
+  const open = milestones.filter((m) => project.status(m) !== 'done');
+  if (open.length > 0) {
+    throw refuse('initiative-release', `${unit.id} has milestones that are not done: ${open.map((m) => `${m.id} (${project.status(m) ?? 'no status'})`).join(', ')}.`, 'finish them first; specstral status names the next command.');
+  }
+  return { status: 'released' };
+}
+
+function setWorkUnit(project: Project, unit: Unit, type: 'M' | 'Q', raw: string, doc: Doc, from: string, to: string, approve: boolean, acTests: boolean): Record<string, string | string[]> {
+  const id = unit.id;
+  const verifies = ['defined', 'building'].includes(from) && !approve;
+  if (verifies) verifyHash(unit, type, raw, doc);
+
+  if (to === 'planned') throw refuse('transition', `planned is the initial state; new writes it.`, `re-define with /specstral:define ${id}, which approves again.`);
+  if (to === 'defined') {
+    if (!approve) throw refuse('approval', `${id} reaches defined only through approval.`, `after the user's yes at gate 1 or gate 3, run specstral set ${id} defined --approve.`);
+    if (!['planned', 'defined', 'building'].includes(from)) throw refuse('transition', `${id} is ${from}; approval is allowed from planned, defined, or building.`, 'change done work with a new milestone or a quick.');
+    const questions = openQuestions(type, doc);
+    if (questions.length > 0) throw refuse('open-questions', `${id} has ${questions.length} open question(s): ${questions.join(' ')}`, 'resolve them with the user and remove the section, then approve.');
+    if (type === 'M' && scalar(doc, 'uat') === undefined) throw refuse('uat', `${id} has no uat field.`, 'write uat: yes or uat: no in spec.md, then approve.');
+    return { status: 'defined', spec_hash: unitHash(type, raw) };
+  }
+  if (to === 'building') {
+    if (!['defined', 'building'].includes(from)) throw refuse('transition', `${id} is ${from}; building needs defined (or building, for a resume).`, from === 'planned' ? `define and approve it first (/specstral:define ${id}).` : 'run specstral status for the next command.');
+    if (!acTests) return { status: 'building' };
+    if (scalar(doc, 'type') !== 'feature') throw refuse('ac-tests', `${id} is type ${scalar(doc, 'type')}; only feature units have AC tests.`, 'drop --ac-tests.');
+    const commit = head(project.root);
+    if (!commit) throw refuse('ac-tests', 'HEAD has no commit.', 'commit the AC tests first.');
+    const hash12 = (scalar(doc, 'spec_hash') ?? '').slice(0, 12);
+    const recorded = list(doc, 'ac_test_commits');
+    if (recorded.some((item) => item.endsWith(` ${hash12}`))) {
+      throw refuse('ac-tests', `${id} already has an AC-test commit for this approval (${hash12}).`, 'an AC-test fix is a gate-3 question; after the new approval, record the new commit.');
+    }
+    return { status: 'building', ac_test_commits: [...recorded, `${commit} ${hash12}`] };
+  }
+  if (to === 'done') {
+    if (from !== 'building') throw refuse('transition', `${id} is ${from}; done needs building.`, 'run specstral status for the next command.');
+    const items = checklist(project, unit);
+    const file = project.rel(project.recordFile(unit));
+    if (!items.exists) throw refuse('checklist', `${file} has no ## Checklist.`, `write the checklist in ${file} and close it.`);
+    if (items.malformed.length > 0) throw refuse('checklist', `${file} ## Checklist has lines that are not "- [ ] <item>" or "- [x] <item>": ${items.malformed.join('; ')}.`, 'write each item as "- [ ] <item>" or "- [x] <item>", with no subsections.');
+    if (items.open.length > 0) throw refuse('checklist', `${file} has ${items.open.length} open checklist item(s): ${items.open.join('; ')}.`, 'finish them, or state a blocker and stop.');
+    if (items.closed.length === 0) throw refuse('checklist', `${file} has an empty checklist.`, 'list the work items (one per AC or task, plus review and verify).');
+    return { status: 'done' };
+  }
+  // to === 'released' (quick only)
+  if (from !== 'done') throw refuse('transition', `${id} is ${from}; released needs done.`, 'run specstral status for the next command.');
+  return { status: 'released' };
+}
+
+export function runSet(argv: string[], cwd: string): string {
+  const args = parse(argv, ['approve', 'ac-tests']);
+  const [id, to, ...rest] = args.positionals;
+  if (!id || !to) throw usage('set needs <ID> and <state>.');
+  if (rest.length > 0) throw usage(`unexpected argument "${rest[0]}".`);
+  const match = /^([IMQ])-\d{3,}$/.exec(id);
+  if (!match) throw usage(`"${id}" is not an initiative, milestone, or quick ID; only these have states.`);
+  const type = match[1] as 'I' | 'M' | 'Q';
+  const states: readonly string[] = STATES[type];
+  if (!states.includes(to)) throw usage(`"${to}" is not a state of ${type}: ${states.join(', ')}.`);
+  if (args.approve && to !== 'defined') throw usage('--approve goes only with defined.');
+  if (args.acTests && to !== 'building') throw usage('--ac-tests goes only with building.');
+
+  const project = writableProject(cwd);
+  const unit = project.unit(id);
+  if (!unit) throw refuse('unknown-unit', `${id} is not in this working tree.`, 'check the ID with specstral status, or switch to its branch.');
+  const raw = readFileSync(unit.file, 'utf8');
+  const doc = parseDoc(unit.file, raw);
+  if (!doc.hasFrontmatter || doc.yamlErrors.length > 0) throw refuse('frontmatter', `${project.rel(unit.file)} has no valid frontmatter.`, `run specstral check ${id} and fix the errors.`);
+  const from = scalar(doc, 'status');
+  if (!from || !states.includes(from)) throw refuse('frontmatter', `${project.rel(unit.file)} has no valid status.`, `run specstral check ${id} and fix the errors.`);
+
+  const updates = type === 'I' ? setInitiative(project, unit, from, to) : setWorkUnit(project, unit, type, raw, doc, from, to, args.approve, args.acTests);
+  writeFileSync(unit.file, setFields(raw, updates));
+  const extra = updates.spec_hash ? ` (spec_hash ${String(updates.spec_hash).slice(0, 12)})` : args.acTests ? ` (AC-test commit ${String(updates.ac_test_commits?.at(-1)).slice(0, 12)})` : '';
+  return `${id}: ${from} → ${to}${extra}`;
+}

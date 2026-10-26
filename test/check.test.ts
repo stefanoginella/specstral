@@ -1,0 +1,316 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { rmSync } from 'node:fs';
+import { join } from 'node:path';
+import { run, project, write, read, sh, commitAll, tempDir } from './helpers.ts';
+import { milestoneHash, quickHash } from '../src/hash.ts';
+
+const I = '.specstral/initiatives/I-001-shop';
+const SPEC = `${I}/milestones/M-001-cart/spec.md`;
+const REPORT = `${I}/milestones/M-001-cart/report.md`;
+const DESIGN = `${I}/milestones/M-002-look/spec.md`;
+const Q = '.specstral/quick/Q-003-footer.md';
+const ROADMAP = '.specstral/roadmap.md';
+const CONFIG = '.specstral/config.yaml';
+
+const FILES: Record<string, string> = {
+  [CONFIG]: 'default_branch: main\ndefault_rigor: lean\nversion_scheme: semver\nversion_files: [package.json]\nsandbox: none\nagents:\n  lean: opus medium\n',
+  [ROADMAP]: '## Backlog\n\n- B-001: Export the cart (added 2026-01-02)\n\n## Deferred\n\n- Review prices (due M-002)\n\n## Manual actions\n\n- M-001: Create the payment API key\n- setup: Turn on branch protection\n',
+  [`${I}/plan.md`]: '---\nid: I-001\ntitle: shop\nstatus: active\n---\n\n## Summary\n\nA shop.\n\n## Decisions\n\n| ID | Decision | Why | Rejected alternative |\n|---|---|---|---|\n| D-01 | One SQLite file | One user | Postgres |\n',
+  [SPEC]: [
+    '---', 'id: M-001', 'title: cart', 'type: feature', 'rigor: lean', 'uat: no', 'status: building', 'spec_hash: HASH', '---', '',
+    '## Goal', '', 'A cart (see I-001.D-01).', '',
+    '## Acceptance criteria', '', '- AC-01: The cart shows the total, when an item is added.', '- AC-02: The cart is empty, when the page loads.', '',
+    '## Decisions', '', '| ID | Decision | Why | Rejected alternative |', '|---|---|---|---|', '| D-01 | Guest only | Small slice | Accounts |', '',
+    '## Amendments', '', '- D-02: AC-02 also covers a reload.', '',
+  ].join('\n'),
+  [REPORT]: [
+    '---', 'id: M-001', 'changelog:', '  - "Added: a cart"', '---', '',
+    '## Checklist', '', '- [x] M-001.AC-01', '- [ ] review', '',
+    '## AC tests', '', '- 1a2b3c4: npm test → 2 failing: no cart', '',
+    '## Blockers', '', '- F-01: the total rounds wrong', '- Gate 3: drop AC-02?', '',
+    '## Findings', '', '| ID | Severity | Confidence | Pre-existing | Lens | Location | Text | Result |', '|---|---|---|---|---|---|---|---|',
+    '| F-01 | Medium | high | no | combined | src/cart.ts:12 | rounding | open |', '',
+    '## Decisions', '', '| ID | Decision | Why | Rejected alternative |', '|---|---|---|---|', '| D-03 | Round half up | Matches the shop | Banker\'s rounding |', '',
+    '## Learnings', '', '- Prices are integers in cents.', '',
+  ].join('\n'),
+  [DESIGN]: '---\nid: M-002\ntitle: look\ntype: design\nrigor: lean\nstatus: planned\n---\n\n## Goal\n\nThe look.\n',
+  [Q]: [
+    '---', 'id: Q-003', 'title: footer', 'type: feature', 'rigor: lean', 'status: building', 'spec_hash: HASH', '---', '',
+    '## Spec', '', 'Fix the footer.', '', '### Acceptance criteria', '', '- AC-01: The footer shows the year, when a page loads (supersedes M-001.AC-02).', '',
+    '### Amendments', '', '- D-01: also the print view.', '',
+    '## Route', '', 'quick', '',
+    '## Checklist', '', '- [ ] AC-01', '',
+  ].join('\n'),
+  '.specstral/research/R-004-prices.md': '---\nid: R-004\ntitle: prices\ndate: 2026-01-03\n---\n\n## Summary\n\nFor Q-003 and M-001.\n',
+};
+
+function base(files: Record<string, string> = {}, options: { git?: boolean } = {}): string {
+  const root = project('', options);
+  for (const [path, content] of Object.entries({ ...FILES, ...files })) write(root, path, content);
+  rehash(root);
+  return root;
+}
+
+function rehash(root: string): void {
+  write(root, SPEC, read(root, SPEC).replace(/spec_hash: .*/, 'spec_hash: HASH').replace('HASH', milestoneHash(read(root, SPEC).replace(/spec_hash: .*/, 'spec_hash: HASH'))));
+  write(root, Q, read(root, Q).replace(/spec_hash: .*/, 'spec_hash: HASH').replace('HASH', quickHash(read(root, Q))));
+}
+
+function edit(root: string, path: string, from: string | RegExp, to: string, keepHash = true): void {
+  const text = read(root, path);
+  const next = text.replace(from, to);
+  assert.notEqual(next, text, `edit did not apply: ${String(from)}`);
+  write(root, path, next);
+  if (keepHash) rehash(root);
+}
+
+function check(root: string, ...args: string[]) {
+  return run(['check', ...args], root);
+}
+
+// The issue lines without the summary line.
+function issues(root: string, ...args: string[]): string[] {
+  return check(root, ...args).stdout.trim().split('\n').slice(0, -1);
+}
+
+function only(root: string, pattern: RegExp, ...args: string[]): void {
+  const found = issues(root, ...args);
+  assert.equal(found.length, 1, found.join('\n'));
+  assert.match(found[0] ?? '', pattern);
+  assert.match(found[0] ?? '', / Next: \S/);
+}
+
+test('a valid project passes with exit 0', () => {
+  const root = base();
+  const result = check(root);
+  assert.equal(result.stdout, 'check: 0 errors, 0 warnings\n');
+  assert.equal(result.status, 0);
+});
+
+test('an error prints the issue format and exits 1', () => {
+  const root = base();
+  edit(root, `${I}/plan.md`, 'status: active', 'status: open');
+  const result = check(root);
+  assert.equal(result.status, 1);
+  assert.equal(
+    result.stdout,
+    'error .specstral/initiatives/I-001-shop/plan.md:4 frontmatter: status: "open" is not one of active, released. Next: fix the value of "status".\ncheck: 1 errors, 0 warnings\n',
+  );
+});
+
+test('frontmatter: YAML subset, unknown and missing fields', () => {
+  let root = base();
+  edit(root, REPORT, 'id: M-001', 'id: M-001\nowner: me');
+  only(root, /^error \S+report\.md:3 frontmatter: unknown field "owner"\./);
+  root = base();
+  edit(root, Q, 'title: footer', 'title: a: b');
+  only(root, /^error \S+Q-003-footer\.md:3 frontmatter: title: plain value contains/);
+  root = base();
+  edit(root, SPEC, 'uat: no\n', '', false);
+  assert.match(issues(root).join('\n'), /frontmatter: missing field "uat"/);
+  root = base();
+  edit(root, '.specstral/research/R-004-prices.md', 'date: 2026-01-03', 'date: soon');
+  only(root, /frontmatter: date: "soon" is not a YYYY-MM-DD date/);
+});
+
+test('id: the frontmatter id matches the path', () => {
+  const root = base();
+  edit(root, REPORT, 'id: M-001', 'id: M-002');
+  only(root, /^error \S+report\.md:2 id: id is M-002, but the path says M-001\./);
+});
+
+test('spec-hash: a defined or building unit whose spec changed', () => {
+  const root = base();
+  edit(root, SPEC, 'A cart', 'A big cart', false);
+  only(root, /^error \S+M-001-cart\/spec\.md:8 spec-hash: M-001 is building, but its spec changed after approval\./);
+  edit(root, SPEC, 'status: building', 'status: done', false);
+  assert.deepEqual(issues(root), []);
+  const q = base();
+  edit(q, Q, '- [ ] AC-01', '- [x] AC-01', false);
+  assert.deepEqual(issues(q), [], 'the quick checklist is not in the hash');
+  edit(q, Q, 'Fix the footer.', 'Fix the header.', false);
+  only(q, /Q-003-footer\.md:7 spec-hash:/);
+});
+
+test('design-uat: a design milestone needs uat: yes', () => {
+  const root = base();
+  edit(root, DESIGN, 'status: planned', 'uat: no\nstatus: planned');
+  only(root, /^error \S+M-002-look\/spec\.md:6 design-uat: M-002 is a design milestone with uat: no\./);
+  edit(root, DESIGN, 'uat: no', 'uat: yes');
+  assert.deepEqual(issues(root), []);
+});
+
+test('reference: unknown bare IDs and undefined local IDs fail', () => {
+  let root = base();
+  edit(root, REPORT, '- Prices are integers in cents.', '- Like M-009 and R-010.');
+  assert.deepEqual(issues(root).map((l) => l.replace(/^.*reference: /, '').replace(/ Next.*/, '')), [
+    'M-009 does not exist in any worktree or branch.',
+    'R-010 does not exist in any worktree or branch.',
+  ]);
+  root = base();
+  edit(root, Q, 'supersedes M-001.AC-02', 'supersedes M-001.AC-07');
+  only(root, /Q-003-footer\.md:\d+ reference: M-001\.AC-07 is not defined in M-001\./);
+  root = base();
+  edit(root, SPEC, 'I-001.D-01', 'I-001.D-02');
+  only(root, /reference: I-001\.D-02 is not defined in I-001\./);
+});
+
+test('reference: amendments, report decisions, and findings define local IDs; T refs wait', () => {
+  const root = base();
+  edit(root, ROADMAP, '- Review prices (due M-002)', '- Review M-001.D-02, M-001.D-03, M-001.F-01, M-001.T-01 (due M-002)');
+  assert.deepEqual(issues(root), []);
+});
+
+test('reference: HTML comments and B IDs are not checked', () => {
+  const root = base();
+  edit(root, REPORT, '- Prices are integers in cents.', '- Prices are integers, see B-999. <!-- Example: M-777.AC-01 -->');
+  assert.deepEqual(issues(root), []);
+});
+
+test('reference: IDs in fenced code are not checked', () => {
+  const root = base({ '.specstral/assets/notes.md': 'Sample:\n\n```\nM-777 and M-777.AC-01\n```\n' });
+  assert.deepEqual(issues(root), []);
+});
+
+test('reference: an ID on another branch exists', () => {
+  const root = base();
+  commitAll(root);
+  sh(root, 'switch', '-q', '-c', 'q-005-other');
+  write(root, '.specstral/quick/Q-005-other.md', '---\nid: Q-005\ntitle: other\ntype: feature\nrigor: lean\nstatus: planned\n---\n');
+  commitAll(root);
+  sh(root, 'switch', '-q', 'main');
+  edit(root, REPORT, '- Prices are integers in cents.', '- See Q-005 and Q-005.AC-01.');
+  assert.deepEqual(issues(root), []);
+});
+
+test('reference: a blocker F-## is in the same file\'s Findings', () => {
+  const root = base();
+  edit(root, REPORT, '- F-01: the total', '- F-02: the total');
+  only(root, /report\.md:\d+ reference: blocker F-02 is not in ## Findings of this file\./);
+});
+
+test('duplicate-id: local IDs across the files of one unit', () => {
+  let root = base();
+  edit(root, REPORT, '| D-03 |', '| D-02 |');
+  only(root, /report\.md:\d+ duplicate-id: M-001\.D-02 is defined twice \(first at \S+spec\.md:\d+\)\./);
+  root = base();
+  edit(root, SPEC, '- AC-02: The cart is empty, when the page loads.', '- AC-02: The cart is empty, when the page loads.\n- AC-01: Again.');
+  only(root, /spec\.md:19 duplicate-id: M-001\.AC-01 is defined twice/);
+});
+
+test('duplicate-id: global unit IDs and backlog rows', () => {
+  let root = base();
+  write(root, '.specstral/quick/Q-003-again.md', read(root, Q));
+  only(root, /Q-003-footer\.md duplicate-id: Q-003 is also \S+Q-003-again\.md\./);
+  root = base();
+  edit(root, ROADMAP, '(added 2026-01-02)\n', '(added 2026-01-02)\n- B-001: Again (added 2026-01-03)\n');
+  only(root, /roadmap\.md:4 duplicate-id: B-001 is also at line 3\./);
+});
+
+test('section: each line contract fails on a bad line', () => {
+  const cases: Array<[string, string, string, RegExp]> = [
+    [REPORT, '- [x] M-001.AC-01', '- [done] M-001.AC-01', /## Checklist line does not match "- \[ \] <item>"/],
+    [REPORT, '- F-01: the total', '- Bug: the total', /## Blockers line does not match/],
+    [REPORT, '- 1a2b3c4: npm test → 2 failing: no cart', '- 1a2b3c4: npm test', /## AC tests line does not match/],
+    [REPORT, '- Prices are integers in cents.', 'Prices are integers in cents.', /## Learnings line does not match/],
+    [SPEC, '- AC-02: The cart', '- AC-02:The cart', /## Acceptance criteria line does not match/],
+    [SPEC, '- D-02: AC-02 also', '- AC-02 also', /## Amendments line does not match/],
+    [Q, '- D-01: also the print view.', 'Also the print view.', /## Amendments line does not match/],
+    [Q, '- AC-01: The footer', 'AC-01: The footer', /## Acceptance criteria line does not match/],
+    [ROADMAP, '- B-001: Export the cart (added 2026-01-02)', '- B-001: Export the cart', /## Backlog line does not match/],
+    [ROADMAP, '- Review prices (due M-002)', '- Review prices later', /## Deferred line does not match/],
+    [ROADMAP, '- setup: Turn on', '- Turn on', /## Manual actions line does not match/],
+    [Q, 'quick\n', 'maybe\n', /## Route line "maybe" is not "quick"/],
+    [Q, 'quick\n', 'quick\nmore\n', /## Route has more than one line/],
+  ];
+  for (const [path, from, to, pattern] of cases) {
+    const root = base();
+    edit(root, path, from, to);
+    only(root, pattern);
+  }
+});
+
+test('section: open questions are "- <question>" lines', () => {
+  const root = base();
+  edit(root, DESIGN, '## Goal', '## Open questions\n\n- Which colors?\n\n## Goal');
+  assert.deepEqual(issues(root), []);
+  edit(root, DESIGN, '- Which colors?', 'Which colors?');
+  only(root, /## Open questions line does not match "- <question>"/);
+});
+
+test('section: tables need the header, the cell count, the ID form, and a severity', () => {
+  const cases: Array<[string, string, string, RegExp]> = [
+    [REPORT, '| ID | Severity |', '| ID | Level |', /## Findings must be a table with the header \| ID \| severity \|/],
+    [REPORT, '| combined | src/cart.ts:12 |', '| combined |', /## Findings row has 7 cells, not 8/],
+    [REPORT, '| F-01 | Medium |', '| F-01 | Urgent |', /severity "Urgent" is not Critical, High, Medium, or Low/],
+    [SPEC, '| D-01 | Guest only |', '| 1 | Guest only |', /## Decisions ID "1" is not D-##/],
+    [SPEC, '| ID | Decision | Why | Rejected alternative |', '| ID | Decision | Why |', /## Decisions must be a table/],
+    [SPEC, '| ID | Decision | Why | Rejected alternative |\n|---|---|---|---|\n| D-01 | Guest only | Small slice | Accounts |', 'D-01: Guest only', /## Decisions must be a table/],
+  ];
+  for (const [path, from, to, pattern] of cases) {
+    const root = base();
+    edit(root, path, from, to);
+    only(root, pattern);
+  }
+  const bad = base();
+  edit(bad, REPORT, '| F-01 | Medium |', '| F1 | Medium |');
+  assert.match(issues(bad).join('\n'), /## Findings ID "F1" is not F-##/);
+  assert.match(issues(bad).join('\n'), /blocker F-01 is not in ## Findings/);
+  const root = base();
+  edit(root, REPORT, '| ID | Severity | Confidence |', '| id | SEVERITY | confidence |');
+  assert.deepEqual(issues(root), [], 'header names match in any case');
+});
+
+test('section: a contract section appears once', () => {
+  const root = base();
+  edit(root, REPORT, '## Learnings', '## Checklist\n\n- [x] more\n\n## Learnings');
+  only(root, /## Checklist appears 2 times/);
+});
+
+test('config: keys, values, and a missing file', () => {
+  let root = base();
+  edit(root, CONFIG, 'sandbox: none', 'sandbox: docker\ncolour: blue');
+  assert.deepEqual(issues(root).map((l) => l.replace(/ Next.*/, '')), [
+    'error .specstral/config.yaml:5 config: sandbox: "docker" is not one of aicontainer, custom, none.',
+    'error .specstral/config.yaml:6 config: unknown field "colour".',
+  ]);
+  root = base();
+  rmSync(join(root, CONFIG));
+  only(root, /^error \.specstral\/config\.yaml config: no config\.yaml\. Next: run \/specstral:setup\./);
+});
+
+test('missing-file and unit-name: a milestone without spec.md, and stray files', () => {
+  const root = base();
+  write(root, `${I}/milestones/M-005-empty/report.md`, '## Checklist\n\n- [ ] a\n');
+  assert.match(issues(root).join('\n'), /M-005-empty\/spec\.md missing-file: M-005 has no spec\.md\./);
+  const strays = base();
+  write(strays, '.specstral/quick/notes.md', 'x');
+  write(strays, '.specstral/quick/.DS_Store', 'x');
+  write(strays, `${I}/milestones/draft/spec.md`, 'x');
+  const found = issues(strays);
+  assert.equal(found.length, 2);
+  for (const line of found) assert.match(line, /^warn \S+ unit-name: "(notes\.md|draft)" is not a unit name/);
+  assert.equal(check(strays).status, 0, 'warnings do not fail');
+});
+
+test('check <ID> covers that unit\'s files and global duplicates only', () => {
+  const root = base();
+  edit(root, Q, 'quick\n', 'maybe\n');
+  edit(root, CONFIG, 'sandbox: none', 'sandbox: docker');
+  write(root, '.specstral/research/R-004-again.md', read(root, '.specstral/research/R-004-prices.md'));
+  assert.deepEqual(issues(root, 'M-001'), [issues(root).find((l) => l.includes('R-004-again')) ?? 'missing']);
+  assert.equal(issues(root, 'Q-003').length, 2);
+  const missing = check(root, 'M-009');
+  assert.equal(missing.status, 1);
+  assert.match(missing.stderr, /^unknown-unit: M-009/);
+  assert.equal(check(root, 'B-001').status, 2);
+});
+
+test('check works without git, and refuses without .specstral/', () => {
+  const root = base({}, { git: false });
+  assert.equal(check(root).stdout, 'check: 0 errors, 0 warnings\n');
+  const empty = check(tempDir());
+  assert.equal(empty.status, 1);
+  assert.match(empty.stderr, /^setup: no \.specstral\/ folder\. Next: run \/specstral:setup\./);
+});

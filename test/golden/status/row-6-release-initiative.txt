@@ -1,0 +1,5 @@
+specstral dev
+I-001 active "shop"
+  M-001 done "step 1" uat: no
+  M-002 done "step 2" uat: no
+Next: /specstral:release I-001

@@ -1,0 +1,150 @@
+import { existsSync, mkdirSync, readFileSync, readdirSync, rmdirSync, statSync, writeFileSync } from 'node:fs';
+import { join, relative } from 'node:path';
+import { git, gitLines, worktrees, commonDir } from './git.ts';
+import { refuse } from './issues.ts';
+import { GLOBAL_ID, parseUnitName } from './project.ts';
+
+// Global ID allocation (spec §8.4): a mkdir lock in the git common dir, a scan of
+// `.specstral/` (paths and contents) in every worktree and in the history of all refs,
+// and a high-water file in the git common dir. The history keeps the IDs of rows and
+// files that left, so IDs are never reused.
+
+export type IdType = 'I' | 'M' | 'Q' | 'R' | 'B';
+
+const LOCK_NAME = 'specstral-id.lock';
+const HIGH_WATER_NAME = 'specstral-ids';
+
+function sleep(ms: number): void {
+  Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
+}
+
+export function withLock<T>(gitCommonDir: string, fn: () => T, timeoutMs = 10_000): T {
+  const lock = join(gitCommonDir, LOCK_NAME);
+  const deadline = Date.now() + timeoutMs;
+  for (;;) {
+    try {
+      mkdirSync(lock);
+      break;
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error;
+      if (Date.now() >= deadline) {
+        throw refuse('id-lock', `the ID lock ${lock} is still held after ${Math.round(timeoutMs / 1000)} s.`, `wait for the other specstral process, or remove ${lock} when no specstral process runs.`);
+      }
+      sleep(25 + Math.random() * 25);
+    }
+  }
+  try {
+    return fn();
+  } finally {
+    rmdirSync(lock);
+  }
+}
+
+function collect(text: string, max: Map<string, number>): void {
+  for (const match of text.matchAll(GLOBAL_ID)) {
+    const type = match[1] ?? '';
+    const n = Number(match[2]);
+    if (n > (max.get(type) ?? 0)) max.set(type, n);
+  }
+}
+
+function scanDir(dir: string, base: string, max: Map<string, number>): void {
+  for (const name of readdirSync(dir)) {
+    const path = join(dir, name);
+    if (relative(base, path) === '.local') continue;
+    collect(name, max);
+    if (statSync(path).isDirectory()) scanDir(path, base, max);
+    else collect(readFileSync(path, 'utf8'), max);
+  }
+}
+
+// The `.specstral/` trees of all refs and of each worktree's HEAD, each unique tree once.
+export function refTrees(root: string): string[] {
+  const commits = new Set(gitLines(root, ['for-each-ref', '--format=%(objectname)']));
+  for (const wt of worktrees(root)) {
+    const head = git(wt, ['rev-parse', '--verify', '--quiet', 'HEAD']);
+    if (head.ok) commits.add(head.stdout.trim());
+  }
+  if (commits.size === 0) return [];
+  const input = [...commits].map((c) => `${c}:.specstral`).join('\n') + '\n';
+  const out = git(root, ['cat-file', '--batch-check=%(objectname) %(objecttype)'], input).stdout;
+  const trees = new Set<string>();
+  for (const line of out.split('\n')) {
+    const [sha, type] = line.split(' ');
+    if (type === 'tree' && sha) trees.add(sha);
+  }
+  return [...trees];
+}
+
+function scanHistory(root: string, max: Map<string, number>): void {
+  const log = git(root, ['log', '--all', '--format=', '--patch', '--no-color', '--no-ext-diff', '--no-textconv', '--', '.specstral']);
+  if (log.ok) collect(log.stdout, max);
+}
+
+export function scanMaxIds(root: string): Map<string, number> {
+  const max = new Map<string, number>();
+  for (const wt of worktrees(root)) {
+    const dir = join(wt, '.specstral');
+    if (existsSync(dir)) scanDir(dir, dir, max);
+  }
+  scanHistory(root, max);
+  return max;
+}
+
+export function formatId(type: IdType, n: number): string {
+  return `${type}-${String(n).padStart(3, '0')}`;
+}
+
+// The highest allocated ID per type, as JSON: {"B": 3, "Q": 12}.
+function readHighWater(path: string): Record<string, number> {
+  if (!existsSync(path)) return {};
+  try {
+    const data: unknown = JSON.parse(readFileSync(path, 'utf8'));
+    return data !== null && typeof data === 'object' ? (data as Record<string, number>) : {};
+  } catch {
+    return {};
+  }
+}
+
+// Allocates the next ID of a type and runs `create` with it, inside the lock.
+// The high-water file covers IDs that are printed but not yet written (new B).
+export function allocate<T>(root: string, type: IdType, create: (id: string) => T): T {
+  const dir = commonDir(root);
+  return withLock(dir, () => {
+    const path = join(dir, HIGH_WATER_NAME);
+    const high = readHighWater(path);
+    const recorded = Number.isInteger(high[type]) ? (high[type] ?? 0) : 0;
+    const next = Math.max(scanMaxIds(root).get(type) ?? 0, recorded) + 1;
+    const result = create(formatId(type, next));
+    writeFileSync(path, `${JSON.stringify({ ...high, [type]: next })}\n`);
+    return result;
+  });
+}
+
+function unitIdsInPath(path: string, ids: Set<string>): void {
+  for (const segment of path.split('/')) {
+    const parsed = parseUnitName(segment);
+    if (parsed) ids.add(parsed.id);
+  }
+}
+
+function walkNames(dir: string, base: string, ids: Set<string>): void {
+  for (const name of readdirSync(dir)) {
+    const path = join(dir, name);
+    unitIdsInPath(relative(base, path), ids);
+    if (statSync(path).isDirectory() && relative(base, path) !== '.local') walkNames(path, base, ids);
+  }
+}
+
+// Unit IDs (I, M, Q, R) that exist as a file or folder under `.specstral/` in the given
+// working tree, and, with git, in every worktree and in all refs.
+export function knownUnitIds(root: string, withGit: boolean): Set<string> {
+  const ids = new Set<string>();
+  const roots = withGit ? [root, ...worktrees(root)] : [root];
+  for (const wt of roots) {
+    const dir = join(wt, '.specstral');
+    if (existsSync(dir)) walkNames(dir, dir, ids);
+  }
+  if (withGit) for (const tree of refTrees(root)) for (const path of gitLines(root, ['ls-tree', '-r', '--name-only', tree])) unitIdsInPath(path, ids);
+  return ids;
+}

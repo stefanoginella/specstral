@@ -1,0 +1,9 @@
+specstral dev
+I-001 active "shop"
+  M-001 building "step 1" uat: no, checklist: 1/3, blockers: 1
+M-001 open checklist items:
+  - [ ] AC-02
+  - [ ] review
+M-001 blockers:
+  - Gate 3: drop AC-02?
+Next: /specstral:build M-001

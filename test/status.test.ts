@@ -1,0 +1,159 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { run, project, write, sh, commitAll, tempDir, ROOT } from './helpers.ts';
+
+// Golden files hold the full output. UPDATE_GOLDEN=1 rewrites them; review the diff.
+function golden(name: string, root: string, args: string[] = []): void {
+  const result = run(['status', ...args], root);
+  assert.equal(result.status, 0, result.stderr);
+  const path = join(ROOT, 'test/golden/status', `${name}.txt`);
+  if (process.env.UPDATE_GOLDEN === '1') writeFileSync(path, result.stdout);
+  assert.ok(existsSync(path), `missing golden file ${path}; run with UPDATE_GOLDEN=1 and review it`);
+  assert.equal(result.stdout, readFileSync(path, 'utf8'));
+}
+
+function next(root: string): string {
+  const result = run(['status'], root);
+  assert.equal(result.status, 0, result.stderr);
+  return result.stdout.trim().split('\n').at(-1) ?? '';
+}
+
+const I = '.specstral/initiatives/I-001-shop';
+const initiative = (root: string, status = 'active') => write(root, `${I}/plan.md`, `---\nid: I-001\ntitle: shop\nstatus: ${status}\n---\n`);
+const milestone = (root: string, n: number, status: string, uat = 'no') =>
+  write(root, `${I}/milestones/M-00${n}-m${n}/spec.md`, `---\nid: M-00${n}\ntitle: step ${n}\ntype: feature\nrigor: lean\nuat: ${uat}\nstatus: ${status}\n---\n`);
+const report = (root: string, n: number, body: string) => write(root, `${I}/milestones/M-00${n}-m${n}/report.md`, `---\nid: M-00${n}\n---\n\n${body}`);
+const quick = (root: string, n: number, status: string) =>
+  write(root, `.specstral/quick/Q-00${n}-q${n}.md`, `---\nid: Q-00${n}\ntitle: quick ${n}\ntype: feature\nrigor: lean\nstatus: ${status}\n---\n`);
+
+test('row 0: an unmerged specstral-setup branch comes first', () => {
+  const root = project('');
+  sh(root, 'switch', '-q', '-c', 'specstral-setup');
+  write(root, '.specstral/config.yaml', 'default_branch: main\n');
+  commitAll(root);
+  sh(root, 'switch', '-q', 'main');
+  golden('row-0-setup-branch', root);
+});
+
+test('row 1: no config.yaml, also in an empty folder without git', () => {
+  golden('row-1-no-config', tempDir());
+  assert.equal(next(project('')), 'Next: /specstral:setup');
+});
+
+test('row 2: a quick in progress comes before the initiative', () => {
+  const root = project();
+  initiative(root);
+  milestone(root, 1, 'planned');
+  quick(root, 2, 'building');
+  quick(root, 3, 'done');
+  golden('row-2-quick', root);
+  for (const status of ['planned', 'defined']) {
+    quick(root, 2, status);
+    assert.equal(next(root), 'Next: /specstral:quick Q-002');
+  }
+});
+
+test('row 3: the first not-done milestone is planned', () => {
+  const root = project();
+  initiative(root);
+  milestone(root, 1, 'done');
+  milestone(root, 2, 'planned');
+  milestone(root, 3, 'defined');
+  golden('row-3-define', root);
+});
+
+test('row 4: defined, building with open items, or building with uat: no', () => {
+  const root = project();
+  initiative(root);
+  milestone(root, 1, 'defined');
+  assert.equal(next(root), 'Next: /specstral:build M-001');
+  milestone(root, 1, 'building', 'yes');
+  report(root, 1, '## Checklist\n\n- [x] AC-01\n- [ ] review\n\n## Blockers\n\n- F-02: needs a decision\n');
+  golden('row-4-build', root);
+  milestone(root, 1, 'building', 'yes');
+  report(root, 1, '');
+  assert.equal(next(root), 'Next: /specstral:build M-001', 'no checklist counts as open');
+  milestone(root, 1, 'building', 'no');
+  report(root, 1, '## Checklist\n\n- [x] AC-01\n');
+  assert.equal(next(root), 'Next: /specstral:build M-001');
+});
+
+test('row 5: building, checklist closed, uat: yes', () => {
+  const root = project();
+  initiative(root);
+  milestone(root, 1, 'building', 'yes');
+  report(root, 1, '## Checklist\n\n- [x] AC-01\n- [x] review\n');
+  golden('row-5-uat', root);
+});
+
+test('row 6: all milestones done, or a quick done', () => {
+  const root = project();
+  initiative(root);
+  milestone(root, 1, 'done');
+  milestone(root, 2, 'done');
+  golden('row-6-release-initiative', root);
+  const q = project();
+  quick(q, 1, 'done');
+  quick(q, 2, 'released');
+  golden('row-6-release-quick', q);
+});
+
+test('row 6 needs at least one milestone', () => {
+  const root = project();
+  initiative(root);
+  assert.equal(next(root), 'Next: /specstral:plan');
+});
+
+test('row 7: an unmerged unit branch that is not the current branch', () => {
+  const root = project();
+  sh(root, 'switch', '-q', '-c', 'i-001-shop');
+  initiative(root);
+  milestone(root, 1, 'planned');
+  commitAll(root);
+  sh(root, 'switch', '-q', 'main');
+  golden('row-7-switch', root);
+  sh(root, 'switch', '-q', 'i-001-shop');
+  assert.equal(next(root), 'Next: /specstral:define M-001');
+});
+
+test('row 8: otherwise plan; also on the current unmerged branch', () => {
+  const root = project();
+  golden('row-8-plan', root);
+  sh(root, 'switch', '-q', '-c', 'r-001-explore-idea');
+  write(root, '.specstral/research/R-001-explore-idea.md', '---\nid: R-001\ntitle: explore idea\ndate: 2026-01-01\n---\n');
+  commitAll(root);
+  assert.equal(next(root), 'Next: /specstral:plan');
+});
+
+test('the first match wins: setup branch over no config, quick over milestone, milestone over branch', () => {
+  const root = project();
+  sh(root, 'switch', '-q', '-c', 'q-009-other');
+  write(root, 'x.txt', 'x');
+  commitAll(root);
+  sh(root, 'switch', '-q', 'main');
+  initiative(root);
+  milestone(root, 1, 'planned');
+  quick(root, 2, 'defined');
+  assert.equal(next(root), 'Next: /specstral:quick Q-002');
+  quick(root, 2, 'released');
+  assert.equal(next(root), 'Next: /specstral:define M-001');
+  milestone(root, 1, 'done');
+  initiative(root, 'released');
+  assert.equal(next(root), 'Next: git switch q-009-other');
+  sh(root, 'branch', 'specstral-setup', 'q-009-other');
+  assert.equal(next(root), 'Next: merge the specstral-setup PR (gate 2), then run specstral status');
+});
+
+test('status <ID> adds the open checklist items and blockers', () => {
+  const root = project();
+  initiative(root);
+  milestone(root, 1, 'building');
+  report(root, 1, '## Checklist\n\n- [x] AC-01\n- [ ] AC-02\n- [ ] review\n\n## Blockers\n\n- Gate 3: drop AC-02?\n');
+  golden('status-id', root, ['M-001']);
+  const missing = run(['status', 'M-009'], root);
+  assert.equal(missing.status, 1);
+  assert.match(missing.stderr, /^unknown-unit: M-009 is not in this working tree\. Next: /);
+  assert.equal(run(['status', 'B-001'], root).status, 2);
+});
