@@ -802,7 +802,7 @@ Verbs (4):
 | Verb | Job |
 |---|---|
 | `specstral new <type> [slug] [--in <unit>]` | Allocate the next global ID. For `I`, `M` (with `--in I-###`), `Q`, `R`: also create the file (or folder) from the template, in its initial state, and print `<ID> <path>`. For `B`: print the next ID; the skill writes the row. |
-| `specstral set <ID> <state> [--approve] [--ac-tests]` | Write the state. Verify the hash, or record a new one with `--approve`. Record the AC-test commit with `--ac-tests` (§3.4). Refuse wrong transitions. |
+| `specstral set <ID> <state> [--approve] [--ac-tests]` | Write the state. Verify the hash, or record a new one with `--approve`. Record the AC-test commit with `--ac-tests` (§3.4). Refuse wrong transitions. Print `<ID>: <old> → <new>`. |
 | `specstral status [ID]` | Derive the current view from the files and branch names, and print the exact next command. No state file. |
 | `specstral check [ID]` | Lint (below). |
 

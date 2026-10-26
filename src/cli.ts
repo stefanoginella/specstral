@@ -1,5 +1,6 @@
 import { CliError } from './issues.ts';
 import { runNew } from './commands/new.ts';
+import { runSet } from './commands/set.ts';
 import { VERSION } from './version.ts';
 
 const USAGE = `Usage:
@@ -11,6 +12,7 @@ const USAGE = `Usage:
 
 const VERBS: Record<string, (argv: string[], cwd: string) => string> = {
   new: runNew,
+  set: runSet,
 };
 
 export function main(argv: string[], cwd: string): number {

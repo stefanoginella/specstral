@@ -64,6 +64,10 @@ function topLevel(cwd) {
 function commonDir(cwd) {
   return git(cwd, ["rev-parse", "--path-format=absolute", "--git-common-dir"]).stdout.trim();
 }
+function head(cwd) {
+  const result = git(cwd, ["rev-parse", "--verify", "--quiet", "HEAD"]);
+  return result.ok ? result.stdout.trim() : void 0;
+}
 function worktrees(cwd) {
   return gitLines(cwd, ["worktree", "list", "--porcelain"]).filter((l) => l.startsWith("worktree ")).map((l) => l.slice("worktree ".length));
 }
@@ -239,6 +243,13 @@ function parseYaml(text, options = { maps: false }) {
   }
   return { fields, errors };
 }
+function formatScalar(value) {
+  try {
+    if (parseScalar(value) === value && value.trim() === value) return value;
+  } catch {
+  }
+  return `"${value.replace(/(["\\])/g, "\\$1")}"`;
+}
 
 // src/markdown.ts
 function normalize(text) {
@@ -278,6 +289,67 @@ function field(doc, key) {
 function scalar(doc, key) {
   const value = field(doc, key)?.value;
   return typeof value === "string" ? value : void 0;
+}
+function list(doc, key) {
+  const value = field(doc, key)?.value;
+  return Array.isArray(value) ? value : [];
+}
+function sections(doc) {
+  const found = [];
+  let fenced = false;
+  for (let i = doc.bodyStart; i < doc.lines.length; i++) {
+    const text = doc.lines[i] ?? "";
+    if (/^\s*(```|~~~)/.test(text)) fenced = !fenced;
+    if (fenced) continue;
+    const match = /^(#{1,6})[ ]+(.+?)[ ]*#*[ ]*$/.exec(text);
+    if (match) found.push({ title: match[2] ?? "", level: match[1]?.length ?? 0, start: i, end: doc.lines.length });
+  }
+  for (const [index, section] of found.entries()) {
+    const next = found.slice(index + 1).find((s) => s.level <= section.level);
+    if (next) section.end = next.start;
+  }
+  return found;
+}
+function findSection(doc, title, level = 2, within) {
+  return sections(doc).find(
+    (s) => s.level === level && s.title === title && (!within || s.start > within.start && s.end <= within.end)
+  );
+}
+function contentLines(doc, section) {
+  const subsection = sections(doc).find((s) => s.start > section.start && s.start < section.end && s.level > section.level);
+  const end = subsection ? subsection.start : section.end;
+  const result = [];
+  let inComment = false;
+  for (let i = section.start + 1; i < end; i++) {
+    let text = doc.lines[i] ?? "";
+    let kept = "";
+    while (text !== "") {
+      if (inComment) {
+        const close = text.indexOf("-->");
+        if (close === -1) {
+          text = "";
+        } else {
+          text = text.slice(close + 3);
+          inComment = false;
+        }
+      } else {
+        const open = text.indexOf("<!--");
+        if (open === -1) {
+          kept += text;
+          text = "";
+        } else {
+          kept += text.slice(0, open);
+          text = text.slice(open + 4);
+          inComment = true;
+        }
+      }
+    }
+    if (kept.trim() !== "") result.push({ text: kept.trimEnd(), line: i + 1 });
+  }
+  return result;
+}
+function sectionText(doc, section) {
+  return doc.lines.slice(section.start, section.end).join("\n");
 }
 
 // src/project.ts
@@ -448,8 +520,8 @@ function scanDir(dir, base, max) {
 function refTrees(root) {
   const commits = new Set(gitLines(root, ["for-each-ref", "--format=%(objectname)"]));
   for (const wt of worktrees(root)) {
-    const head = git(wt, ["rev-parse", "--verify", "--quiet", "HEAD"]);
-    if (head.ok) commits.add(head.stdout.trim());
+    const head2 = git(wt, ["rev-parse", "--verify", "--quiet", "HEAD"]);
+    if (head2.ok) commits.add(head2.stdout.trim());
   }
   if (commits.size === 0) return [];
   const input = [...commits].map((c) => `${c}:.specstral`).join("\n") + "\n";
@@ -564,6 +636,222 @@ function runNew(argv, cwd) {
   });
 }
 
+// src/commands/set.ts
+import { readFileSync as readFileSync4, writeFileSync as writeFileSync2 } from "node:fs";
+
+// src/frontmatter-edit.ts
+function setFields(raw, updates) {
+  const eol = raw.includes("\r\n") ? "\r\n" : "\n";
+  const doc = parseDoc("file.md", raw);
+  const lines = raw.split(eol);
+  const render = (key, value) => typeof value === "string" ? [`${key}: ${formatScalar(value)}`] : [`${key}:`, ...value.map((v) => `  - ${formatScalar(v)}`)];
+  const replaced = /* @__PURE__ */ new Map();
+  const appended = [];
+  for (const [key, value] of Object.entries(updates)) {
+    const f = doc.fields.find((field2) => field2.key === key);
+    if (f) replaced.set(f.line - 1, { last: f.lastLine - 1, lines: render(key, value) });
+    else appended.push(...render(key, value));
+  }
+  const close = doc.bodyStart - 1;
+  const out = [];
+  for (let i = 0; i < lines.length; i++) {
+    const replacement = replaced.get(i);
+    if (replacement) {
+      out.push(...replacement.lines);
+      i = replacement.last;
+      continue;
+    }
+    if (i === close) out.push(...appended);
+    out.push(lines[i] ?? "");
+  }
+  return out.join(eol);
+}
+
+// src/hash.ts
+import { createHash } from "node:crypto";
+var CLI_FIELDS = ["status", "spec_hash", "ac_test_commits"];
+function sha256(text) {
+  return createHash("sha256").update(text, "utf8").digest("hex");
+}
+function milestoneHash(raw) {
+  const doc = parseDoc("spec.md", raw);
+  const drop = /* @__PURE__ */ new Set();
+  for (const f of doc.fields) {
+    if (CLI_FIELDS.includes(f.key)) for (let n = f.line; n <= f.lastLine; n++) drop.add(n);
+  }
+  return sha256(doc.lines.filter((_, i) => !drop.has(i + 1)).join("\n"));
+}
+function quickHash(raw) {
+  const doc = parseDoc("quick.md", normalize(raw));
+  const lines = doc.fields.filter((f) => ["title", "type", "rigor"].includes(f.key)).map((f) => doc.lines.slice(f.line - 1, f.lastLine).join("\n"));
+  const spec = findSection(doc, "Spec");
+  return sha256([...lines, ...spec ? [sectionText(doc, spec)] : []].join("\n"));
+}
+function unitHash(type, raw) {
+  return type === "M" ? milestoneHash(raw) : quickHash(raw);
+}
+
+// src/schema.ts
+var STATES = {
+  I: ["active", "released"],
+  M: ["planned", "defined", "building", "done"],
+  Q: ["planned", "defined", "building", "done", "released"]
+};
+var MILESTONE_TYPES = ["feature", "guard", "spike", "docs", "design"];
+var QUICK_TYPES = ["feature", "docs", "guard"];
+var RIGORS = ["lean", "strict"];
+var CHANGELOG_TYPES = ["Added", "Changed", "Deprecated", "Removed", "Fixed", "Security"];
+var oneOf = (values) => (v) => values.includes(v) ? void 0 : `"${v}" is not one of ${values.join(", ")}`;
+var pattern = (re, what) => (v) => re.test(v) ? void 0 : `"${v}" is not ${what}`;
+var AC_TEST_COMMIT = /^([0-9a-f]{40}|[0-9a-f]{64}) ([0-9a-f]{12})$/;
+function validDate(v) {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v);
+  const date = match ? /* @__PURE__ */ new Date(`${v}T00:00:00Z`) : void 0;
+  return date && !Number.isNaN(date.getTime()) && date.toISOString().startsWith(v) ? void 0 : `"${v}" is not a YYYY-MM-DD date`;
+}
+var changelog = (v) => new RegExp(`^(${CHANGELOG_TYPES.join("|")}): \\S`).test(v) ? void 0 : `"${v}" is not "<Type>: <one line>" with Type one of ${CHANGELOG_TYPES.join(", ")}`;
+var ID = { shape: "scalar", required: "always" };
+var TITLE = { shape: "scalar", required: "always" };
+var RIGOR = { shape: "scalar", required: "always", check: oneOf(RIGORS) };
+var SPEC_HASH = { shape: "scalar", required: "after-planned", check: pattern(/^[0-9a-f]{64}$/, "a sha256 hex") };
+var AC_TESTS = { shape: "list", check: pattern(AC_TEST_COMMIT, '"<commit> <hash12>"') };
+var CHANGELOG = { shape: "list", check: changelog };
+var SCHEMAS = {
+  initiative: { id: ID, title: TITLE, status: { shape: "scalar", required: "always", check: oneOf(STATES.I) } },
+  milestone: {
+    id: ID,
+    title: TITLE,
+    type: { shape: "scalar", required: "always", check: oneOf(MILESTONE_TYPES) },
+    rigor: RIGOR,
+    uat: { shape: "scalar", required: "after-planned", check: oneOf(["yes", "no"]) },
+    status: { shape: "scalar", required: "always", check: oneOf(STATES.M) },
+    spec_hash: SPEC_HASH,
+    ac_test_commits: AC_TESTS
+  },
+  report: { id: ID, changelog: CHANGELOG },
+  quick: {
+    id: ID,
+    title: TITLE,
+    type: { shape: "scalar", required: "always", check: oneOf(QUICK_TYPES) },
+    rigor: RIGOR,
+    status: { shape: "scalar", required: "always", check: oneOf(STATES.Q) },
+    spec_hash: SPEC_HASH,
+    ac_test_commits: AC_TESTS,
+    changelog: CHANGELOG
+  },
+  research: { id: ID, title: TITLE, date: { shape: "scalar", required: "always", check: validDate } },
+  config: {
+    default_branch: { shape: "scalar", check: pattern(/^[^\s~^:?*[\\]+$/, "a branch name") },
+    default_rigor: { shape: "scalar", check: oneOf(RIGORS) },
+    version_scheme: { shape: "scalar", check: oneOf(["semver", "none"]) },
+    version_files: { shape: "list" },
+    sandbox: { shape: "scalar", check: oneOf(["aicontainer", "custom", "none"]) },
+    agents: { shape: "map" }
+  }
+};
+
+// src/commands/set.ts
+function openQuestions(type, doc) {
+  const section = type === "M" ? findSection(doc, "Open questions") : findSection(doc, "Open questions", 3, findSection(doc, "Spec"));
+  return section ? contentLines(doc, section).map((l) => l.text) : [];
+}
+function checklist(project, unit) {
+  const doc = project.doc(project.recordFile(unit));
+  const section = doc && findSection(doc, "Checklist");
+  if (!doc || !section) return { exists: false, open: [], closed: [] };
+  const items = contentLines(doc, section).map((l) => l.text);
+  return {
+    exists: true,
+    open: items.filter((t) => t.startsWith("- [ ] ")).map((t) => t.slice(6)),
+    closed: items.filter((t) => /^- \[[xX]\] /.test(t)).map((t) => t.slice(6))
+  };
+}
+function verifyHash(unit, type, raw, doc) {
+  const recorded = scalar(doc, "spec_hash");
+  if (recorded !== unitHash(type, raw)) {
+    const file = type === "M" ? "spec.md" : "the ## Spec section";
+    throw refuse(
+      "spec-hash",
+      `${unit.id} ${file} changed after approval${recorded ? "" : " (no spec_hash recorded)"}.`,
+      `undo the edit, or get the user's yes to the change and run specstral set ${unit.id} defined --approve.`
+    );
+  }
+}
+function setInitiative(project, unit, from, to) {
+  if (to !== "released") throw refuse("transition", `${unit.id} cannot go to ${to}; new writes the initial state active.`, `an initiative only moves to released (/specstral:release ${unit.id}).`);
+  if (from !== "active") throw refuse("transition", `${unit.id} is ${from}, not active.`, "run specstral status for the next command.");
+  const milestones = project.milestones(unit.id);
+  if (milestones.length === 0) throw refuse("initiative-release", `${unit.id} has no milestones.`, `plan the milestones with /specstral:plan.`);
+  const open = milestones.filter((m) => project.status(m) !== "done");
+  if (open.length > 0) {
+    throw refuse("initiative-release", `${unit.id} has milestones that are not done: ${open.map((m) => `${m.id} (${project.status(m) ?? "no status"})`).join(", ")}.`, "finish them first; specstral status names the next command.");
+  }
+  return { status: "released" };
+}
+function setWorkUnit(project, unit, type, raw, doc, from, to, approve, acTests) {
+  const id = unit.id;
+  const verifies = ["defined", "building"].includes(from) && !approve;
+  if (verifies) verifyHash(unit, type, raw, doc);
+  if (to === "planned") throw refuse("transition", `planned is the initial state; new writes it.`, `re-define with /specstral:define ${id}, which approves again.`);
+  if (to === "defined") {
+    if (!approve) throw refuse("approval", `${id} reaches defined only through approval.`, `after the user's yes at gate 1 or gate 3, run specstral set ${id} defined --approve.`);
+    if (!["planned", "defined", "building"].includes(from)) throw refuse("transition", `${id} is ${from}; approval is allowed from planned, defined, or building.`, "change done work with a new milestone or a quick.");
+    const questions = openQuestions(type, doc);
+    if (questions.length > 0) throw refuse("open-questions", `${id} has ${questions.length} open question(s): ${questions.join(" ")}`, "resolve them with the user and remove the section, then approve.");
+    if (type === "M" && scalar(doc, "uat") === void 0) throw refuse("uat", `${id} has no uat field.`, "write uat: yes or uat: no in spec.md, then approve.");
+    return { status: "defined", spec_hash: unitHash(type, raw) };
+  }
+  if (to === "building") {
+    if (!["defined", "building"].includes(from)) throw refuse("transition", `${id} is ${from}; building needs defined (or building, for a resume).`, from === "planned" ? `define and approve it first (/specstral:define ${id}).` : "run specstral status for the next command.");
+    if (!acTests) return { status: "building" };
+    if (scalar(doc, "type") !== "feature") throw refuse("ac-tests", `${id} is type ${scalar(doc, "type")}; only feature units have AC tests.`, "drop --ac-tests.");
+    const commit = head(project.root);
+    if (!commit) throw refuse("ac-tests", "HEAD has no commit.", "commit the AC tests first.");
+    const hash12 = (scalar(doc, "spec_hash") ?? "").slice(0, 12);
+    const recorded = list(doc, "ac_test_commits");
+    if (recorded.some((item) => item.endsWith(` ${hash12}`))) {
+      throw refuse("ac-tests", `${id} already has an AC-test commit for this approval (${hash12}).`, "an AC-test fix is a gate-3 question; after the new approval, record the new commit.");
+    }
+    return { status: "building", ac_test_commits: [...recorded, `${commit} ${hash12}`] };
+  }
+  if (to === "done") {
+    if (from !== "building") throw refuse("transition", `${id} is ${from}; done needs building.`, "run specstral status for the next command.");
+    const items = checklist(project, unit);
+    const file = project.rel(project.recordFile(unit));
+    if (!items.exists) throw refuse("checklist", `${file} has no ## Checklist.`, `write the checklist in ${file} and close it.`);
+    if (items.open.length > 0) throw refuse("checklist", `${file} has ${items.open.length} open checklist item(s): ${items.open.join("; ")}.`, "finish them, or state a blocker and stop.");
+    if (items.closed.length === 0) throw refuse("checklist", `${file} has an empty checklist.`, "list the work items (one per AC or task, plus review and verify).");
+    return { status: "done" };
+  }
+  if (from !== "done") throw refuse("transition", `${id} is ${from}; released needs done.`, "run specstral status for the next command.");
+  return { status: "released" };
+}
+function runSet(argv, cwd) {
+  const args = parse(argv, ["approve", "ac-tests"]);
+  const [id, to, ...rest] = args.positionals;
+  if (!id || !to) throw usage("set needs <ID> and <state>.");
+  if (rest.length > 0) throw usage(`unexpected argument "${rest[0]}".`);
+  const match = /^([IMQ])-\d{3,}$/.exec(id);
+  if (!match) throw usage(`"${id}" is not an initiative, milestone, or quick ID; only these have states.`);
+  const type = match[1];
+  const states = STATES[type];
+  if (!states.includes(to)) throw usage(`"${to}" is not a state of ${type}: ${states.join(", ")}.`);
+  if (args.approve && to !== "defined") throw usage("--approve goes only with defined.");
+  if (args.acTests && to !== "building") throw usage("--ac-tests goes only with building.");
+  const project = writableProject(cwd);
+  const unit = project.unit(id);
+  if (!unit) throw refuse("unknown-unit", `${id} is not in this working tree.`, "check the ID with specstral status, or switch to its branch.");
+  const raw = readFileSync4(unit.file, "utf8");
+  const doc = parseDoc(unit.file, raw);
+  if (!doc.hasFrontmatter || doc.yamlErrors.length > 0) throw refuse("frontmatter", `${project.rel(unit.file)} has no valid frontmatter.`, `run specstral check ${id} and fix the errors.`);
+  const from = scalar(doc, "status");
+  if (!from || !states.includes(from)) throw refuse("frontmatter", `${project.rel(unit.file)} has no valid status.`, `run specstral check ${id} and fix the errors.`);
+  const updates = type === "I" ? setInitiative(project, unit, from, to) : setWorkUnit(project, unit, type, raw, doc, from, to, args.approve, args.acTests);
+  writeFileSync2(unit.file, setFields(raw, updates));
+  const extra = updates.spec_hash ? ` (spec_hash ${String(updates.spec_hash).slice(0, 12)})` : args.acTests ? ` (AC-test commit ${String(updates.ac_test_commits?.at(-1)).slice(0, 12)})` : "";
+  return `${id}: ${from} \u2192 ${to}${extra}`;
+}
+
 // src/version.ts
 var VERSION = true ? "0.0.1" : "dev";
 
@@ -575,7 +863,8 @@ var USAGE = `Usage:
   specstral check [ID]
   specstral --version`;
 var VERBS = {
-  new: runNew
+  new: runNew,
+  set: runSet
 };
 function main(argv, cwd) {
   const [verb, ...rest] = argv;
