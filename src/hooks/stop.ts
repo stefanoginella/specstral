@@ -1,0 +1,71 @@
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { checklist } from '../commands/set.ts';
+import { blockers } from '../commands/status.ts';
+import { Project, findRoot, type Unit } from '../project.ts';
+
+// The Stop hook of spec §8.5. It continues the session while a `building` unit has open
+// checklist items and no blocker, up to 3 times in a row. It fails open: any error or
+// bad input allows the stop.
+
+const MAX_CONTINUATIONS = 3;
+const COUNTER = '.local/stop-hook.json';
+
+interface Input {
+  session: string;
+  cwd: string;
+  active: boolean;
+}
+
+function parseInput(raw: string, cwd: string): Input | undefined {
+  const data: unknown = JSON.parse(raw);
+  if (typeof data !== 'object' || data === null) return undefined;
+  const { session_id: session, cwd: dir, stop_hook_active: active } = data as Record<string, unknown>;
+  if (typeof session !== 'string' || typeof active !== 'boolean') return undefined;
+  if (dir !== undefined && typeof dir !== 'string') return undefined;
+  return { session, cwd: dir ?? cwd, active };
+}
+
+// The continuations already made in this session. A new user prompt (stop_hook_active
+// false) or another session counts as 0.
+function count(path: string, input: Input): number {
+  if (!input.active) return 0;
+  try {
+    const saved = JSON.parse(readFileSync(path, 'utf8')) as { session?: unknown; count?: unknown };
+    return saved.session === input.session && typeof saved.count === 'number' ? saved.count : 0;
+  } catch {
+    return 0;
+  }
+}
+
+// The block reason for a `building` milestone or quick with open items and no blocker.
+function openWork(project: Project, unit: Unit): string | undefined {
+  if ((unit.type !== 'M' && unit.type !== 'Q') || project.status(unit) !== 'building') return undefined;
+  const open = checklist(project, unit).open.length;
+  if (open === 0 || blockers(project, unit).length > 0) return undefined;
+  return `${unit.id}: ${open} open checklist item${open === 1 ? '' : 's'}, no blocker. Continue, or write the blocker before you ask the user.`;
+}
+
+function decide(raw: string, cwd: string): string {
+  const input = parseInput(raw, cwd);
+  if (!input) return '';
+  const project = new Project(findRoot(input.cwd));
+  const reason = project.units.map((unit) => openWork(project, unit)).find((r) => r !== undefined);
+  if (reason === undefined) return '';
+  const path = join(project.dir, COUNTER);
+  const done = count(path, input);
+  if (done >= MAX_CONTINUATIONS) return '';
+  // The count is written before the block, so a failed write allows the stop.
+  mkdirSync(join(project.dir, '.local'), { recursive: true });
+  writeFileSync(path, `${JSON.stringify({ session: input.session, count: done + 1 })}\n`);
+  return JSON.stringify({ decision: 'block', reason });
+}
+
+// Reads the hook input from stdin. Returns the decision JSON, or '' to allow the stop.
+export function runStopHook(cwd: string): string {
+  try {
+    return decide(readFileSync(0, 'utf8'), cwd);
+  } catch {
+    return '';
+  }
+}

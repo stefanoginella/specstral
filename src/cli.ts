@@ -1,8 +1,9 @@
-import { CliError } from './issues.ts';
+import { CliError, usage } from './issues.ts';
 import { runNew } from './commands/new.ts';
 import { runSet } from './commands/set.ts';
 import { runStatus } from './commands/status.ts';
 import { runCheck, type CheckResult } from './commands/check.ts';
+import { runStopHook } from './hooks/stop.ts';
 import { VERSION } from './version.ts';
 
 const USAGE = `Usage:
@@ -12,11 +13,18 @@ const USAGE = `Usage:
   specstral check [ID]
   specstral --version`;
 
+// Hook scripts are internal subcommands, so USAGE leaves them out (spec §8.4).
+function runHook(argv: string[], cwd: string): string {
+  if (argv.length !== 1 || argv[0] !== 'stop') throw usage('hook takes one name: stop.');
+  return runStopHook(cwd);
+}
+
 const VERBS: Record<string, (argv: string[], cwd: string) => string | CheckResult> = {
   new: runNew,
   set: runSet,
   status: runStatus,
   check: runCheck,
+  hook: runHook,
 };
 
 export function main(argv: string[], cwd: string): number {
@@ -37,7 +45,7 @@ export function main(argv: string[], cwd: string): number {
   try {
     const result = command(rest, cwd);
     const { text, code } = typeof result === 'string' ? { text: result, code: 0 } : result;
-    process.stdout.write(`${text}\n`);
+    if (text !== '') process.stdout.write(`${text}\n`);
     return code;
   } catch (error) {
     if (!(error instanceof CliError)) {

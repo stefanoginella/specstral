@@ -24,7 +24,7 @@ function branches(project: Project): Branches | undefined {
   };
 }
 
-function blockers(project: Project, unit: Unit): string[] {
+export function blockers(project: Project, unit: Unit): string[] {
   const doc = project.doc(project.recordFile(unit));
   const section = doc && findSection(doc, 'Blockers');
   return doc && section ? contentLines(doc, section).map((l) => l.text) : [];

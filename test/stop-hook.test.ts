@@ -1,0 +1,135 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { existsSync, rmSync } from 'node:fs';
+import { join } from 'node:path';
+import { ROOT, project, read, tempDir, write } from './helpers.ts';
+
+const CLI = join(ROOT, 'src/cli.ts');
+const M = '.specstral/initiatives/I-001-shop/milestones/M-001-list';
+const OPEN = '## Checklist\n\n- [x] AC-01: add saves a link\n- [ ] AC-02: list prints links\n- [ ] review\n';
+
+interface Stop {
+  status: number | null;
+  stdout: string;
+}
+
+// Runs `specstral hook stop` with the raw stdin text, from a folder outside the project.
+function hookRaw(stdin: string, cwd = tempDir()): Stop {
+  const result = spawnSync(process.execPath, [CLI, 'hook', 'stop'], { cwd, input: stdin, encoding: 'utf8' });
+  assert.equal(result.stderr, '');
+  return { status: result.status, stdout: result.stdout };
+}
+
+function hook(root: string, active = false, session = 's1'): Stop {
+  return hookRaw(JSON.stringify({ session_id: session, cwd: root, stop_hook_active: active, hook_event_name: 'Stop' }));
+}
+
+function blocks(stop: Stop, reason: RegExp): void {
+  assert.equal(stop.status, 0);
+  const output = JSON.parse(stop.stdout) as { decision: string; reason: string };
+  assert.equal(output.decision, 'block');
+  assert.match(output.reason, reason);
+}
+
+function allows(stop: Stop): void {
+  assert.equal(stop.status, 0);
+  assert.equal(stop.stdout, '');
+}
+
+function milestone(root: string, status: string, report?: string): void {
+  write(root, `${M}/spec.md`, `---\nid: M-001\ntitle: list\ntype: feature\nrigor: lean\nuat: yes\nstatus: ${status}\n---\n`);
+  const path = join(root, M, 'report.md');
+  if (report === undefined) rmSync(path, { force: true });
+  else write(root, `${M}/report.md`, `---\nid: M-001\n---\n\n${report}`);
+}
+
+function building(report = OPEN): string {
+  const root = project();
+  write(root, '.specstral/initiatives/I-001-shop/plan.md', '---\nid: I-001\ntitle: shop\nstatus: active\n---\n');
+  milestone(root, 'building', report);
+  return root;
+}
+
+test('open checklist items and no blocker: blocks with a short reason', () => {
+  blocks(hook(building()), /^M-001: 2 open checklist items, no blocker\. Continue, or write the blocker before you ask the user\.$/);
+  blocks(hook(building(`${OPEN}\n## Blockers\n\n<!-- Open blockers only. -->\n`)), /^M-001: 2 open/);
+});
+
+test('a stated blocker allows the stop: a gate-3 question or a finding', () => {
+  allows(hook(building(`${OPEN}\n## Blockers\n\n- Gate 3: AC-02 says exit 1, the test expects 2. Which one is right?\n`)));
+  allows(hook(building(`${OPEN}\n## Blockers\n\n- F-02: the fix changes the data format\n`)));
+});
+
+test('3 blocks in a row, then the 4th stop is allowed', () => {
+  const root = building();
+  blocks(hook(root, false), /M-001/);
+  blocks(hook(root, true), /M-001/);
+  blocks(hook(root, true), /M-001/);
+  allows(hook(root, true));
+  allows(hook(root, true));
+});
+
+test('a user prompt resets the count: stop_hook_active false blocks again', () => {
+  const root = building();
+  for (const active of [false, true, true]) blocks(hook(root, active), /M-001/);
+  allows(hook(root, true));
+  blocks(hook(root, false), /M-001/);
+});
+
+test('another session counts from 0, and the counter lives in .specstral/.local/', () => {
+  const root = building();
+  for (const active of [false, true, true]) blocks(hook(root, active, 's1'), /M-001/);
+  blocks(hook(root, true, 's2'), /M-001/);
+  assert.deepEqual(JSON.parse(read(root, '.specstral/.local/stop-hook.json')), { session: 's2', count: 1 });
+});
+
+test('a unit that is not building allows the stop', () => {
+  const root = building();
+  for (const status of ['planned', 'defined', 'done']) {
+    milestone(root, status, OPEN);
+    allows(hook(root));
+  }
+  assert.equal(existsSync(join(root, '.specstral/.local')), false);
+});
+
+test('a closed checklist allows the stop: the uat: yes end of build', () => {
+  allows(hook(building('## Checklist\n\n- [x] AC-01: add saves a link\n- [x] review\n- [x] verify\n')));
+});
+
+test('no report.md or no checklist allows the stop', () => {
+  const root = building();
+  milestone(root, 'building');
+  allows(hook(root));
+  milestone(root, 'building', '## AC tests\n\n- 1a2b3c4: npm test → 2 failing\n');
+  allows(hook(root));
+});
+
+test('a building quick with open items blocks', () => {
+  const root = project();
+  write(root, '.specstral/quick/Q-002-footer.md', `---\nid: Q-002\ntitle: footer\ntype: feature\nrigor: lean\nstatus: building\n---\n\n${OPEN}`);
+  blocks(hook(root), /^Q-002: 2 open checklist items/);
+});
+
+test('bad input fails open: bad JSON, empty stdin, wrong fields, no .specstral/', () => {
+  const root = building();
+  allows(hookRaw('{not json', root));
+  allows(hookRaw('', root));
+  allows(hookRaw('null', root));
+  allows(hookRaw(JSON.stringify({ session_id: 's1', cwd: root }), root));
+  allows(hookRaw(JSON.stringify({ session_id: 1, cwd: root, stop_hook_active: false }), root));
+  allows(hook(tempDir()));
+  allows(hook(project()));
+});
+
+test('the cwd from the input wins over the process cwd', () => {
+  const root = building();
+  blocks(hookRaw(JSON.stringify({ session_id: 's1', stop_hook_active: false }), root), /M-001/);
+  allows(hookRaw(JSON.stringify({ session_id: 's1', cwd: tempDir(), stop_hook_active: false }), root));
+});
+
+test('hook takes only the stop name', () => {
+  const result = spawnSync(process.execPath, [CLI, 'hook', 'start'], { input: '', encoding: 'utf8' });
+  assert.equal(result.status, 2);
+  assert.match(result.stderr, /^usage: hook takes one name: stop\./);
+});

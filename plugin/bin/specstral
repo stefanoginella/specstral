@@ -1025,8 +1025,8 @@ function unitLine(project, unit) {
   if (unit.type !== "I" && ["building", "done"].includes(status)) {
     const list2 = checklist(project, unit);
     if (list2.exists) details.push(`checklist: ${list2.closed.length}/${list2.closed.length + list2.open.length}`);
-    const count = blockers(project, unit).length;
-    if (count > 0) details.push(`blockers: ${count}`);
+    const count2 = blockers(project, unit).length;
+    if (count2 > 0) details.push(`blockers: ${count2}`);
   }
   return `${unit.id} ${status} "${title}"${details.length > 0 ? ` ${details.join(", ")}` : ""}`;
 }
@@ -1363,6 +1363,56 @@ function runCheck(argv, cwd) {
   return { text: out.join("\n"), code: errors > 0 ? 1 : 0 };
 }
 
+// src/hooks/stop.ts
+import { mkdirSync as mkdirSync3, readFileSync as readFileSync5, writeFileSync as writeFileSync4 } from "node:fs";
+import { join as join5 } from "node:path";
+var MAX_CONTINUATIONS = 3;
+var COUNTER = ".local/stop-hook.json";
+function parseInput(raw, cwd) {
+  const data = JSON.parse(raw);
+  if (typeof data !== "object" || data === null) return void 0;
+  const { session_id: session, cwd: dir, stop_hook_active: active } = data;
+  if (typeof session !== "string" || typeof active !== "boolean") return void 0;
+  if (dir !== void 0 && typeof dir !== "string") return void 0;
+  return { session, cwd: dir ?? cwd, active };
+}
+function count(path, input) {
+  if (!input.active) return 0;
+  try {
+    const saved = JSON.parse(readFileSync5(path, "utf8"));
+    return saved.session === input.session && typeof saved.count === "number" ? saved.count : 0;
+  } catch {
+    return 0;
+  }
+}
+function openWork(project, unit) {
+  if (unit.type !== "M" && unit.type !== "Q" || project.status(unit) !== "building") return void 0;
+  const open = checklist(project, unit).open.length;
+  if (open === 0 || blockers(project, unit).length > 0) return void 0;
+  return `${unit.id}: ${open} open checklist item${open === 1 ? "" : "s"}, no blocker. Continue, or write the blocker before you ask the user.`;
+}
+function decide(raw, cwd) {
+  const input = parseInput(raw, cwd);
+  if (!input) return "";
+  const project = new Project(findRoot(input.cwd));
+  const reason = project.units.map((unit) => openWork(project, unit)).find((r) => r !== void 0);
+  if (reason === void 0) return "";
+  const path = join5(project.dir, COUNTER);
+  const done = count(path, input);
+  if (done >= MAX_CONTINUATIONS) return "";
+  mkdirSync3(join5(project.dir, ".local"), { recursive: true });
+  writeFileSync4(path, `${JSON.stringify({ session: input.session, count: done + 1 })}
+`);
+  return JSON.stringify({ decision: "block", reason });
+}
+function runStopHook(cwd) {
+  try {
+    return decide(readFileSync5(0, "utf8"), cwd);
+  } catch {
+    return "";
+  }
+}
+
 // src/cli.ts
 var USAGE = `Usage:
   specstral new <type> [slug] [--in <unit>]
@@ -1370,11 +1420,16 @@ var USAGE = `Usage:
   specstral status [ID]
   specstral check [ID]
   specstral --version`;
+function runHook(argv, cwd) {
+  if (argv.length !== 1 || argv[0] !== "stop") throw usage("hook takes one name: stop.");
+  return runStopHook(cwd);
+}
 var VERBS = {
   new: runNew,
   set: runSet,
   status: runStatus,
-  check: runCheck
+  check: runCheck,
+  hook: runHook
 };
 function main(argv, cwd) {
   const [verb, ...rest] = argv;
@@ -1398,7 +1453,7 @@ ${USAGE}
   try {
     const result = command(rest, cwd);
     const { text, code } = typeof result === "string" ? { text: result, code: 0 } : result;
-    process.stdout.write(`${text}
+    if (text !== "") process.stdout.write(`${text}
 `);
     return code;
   } catch (error2) {
