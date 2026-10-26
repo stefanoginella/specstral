@@ -34,7 +34,7 @@ Good looks like: one gate-2 list that shows every action and choice, so the user
   - the merge (the initiative branch into the default branch, through the PR with a GitHub remote, else a local merge commit), the push of the default branch and the tag (with a remote), the tag `v<version>`, the GitHub release (with a GitHub remote), and the deploy (when the project has a deploy script or a CI deploy);
   - each open blocker in the milestones' `## Blockers`: accept with a reason, or stop the release;
   - each backlog row added before the previous release: keep, reject, or promote.
-  Write "none" for an empty item. The user confirms once or edits the list; an edit is the decision, so run the edited list. Ask again only when an edit leaves an item unclear. Why: one confirmation keeps the user's attention for what matters.
+  Write "none" for an empty item. Show the list in your message before any release action, also when the prompt already holds a yes: a yes given before the user saw the list does not count. The user confirms once or edits the list; an edit is the decision, so run the edited list. Ask again only when an edit leaves an item unclear. Why: one confirmation keeps the user's attention for what matters.
 - Without a yes (changes declined, "not yet", or no answer): nothing changes, and the summary says what is open. Why: the next `release` starts from the same state.
 - After the yes, the order is a contract:
   1. On the initiative branch, merge the default branch in. Merge conflicts in living `.specstral/` files keep both facts as the current state; a code conflict is a question for the user.
