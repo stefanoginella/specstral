@@ -1,6 +1,10 @@
 #!/usr/bin/env node
 
 // src/issues.ts
+function formatIssue(issue) {
+  const at = issue.line === void 0 ? issue.path : `${issue.path}:${issue.line}`;
+  return `${issue.level} ${at} ${issue.rule}: ${issue.message} Next: ${issue.next}`;
+}
 var CliError = class extends Error {
   code;
   rule;
@@ -35,8 +39,8 @@ function parse(argv, allowed) {
   let positionals;
   try {
     ({ values, positionals } = parseArgs({ args: argv, options, allowPositionals: true, strict: true }));
-  } catch (error) {
-    throw usage(error.message.split("\n")[0] ?? "bad arguments");
+  } catch (error2) {
+    throw usage(error2.message.split("\n")[0] ?? "bad arguments");
   }
   for (const flag of Object.keys(values)) {
     if (!allowed.includes(flag)) throw usage(`--${flag} is not an option of this verb.`);
@@ -156,14 +160,14 @@ function parseInlineValue(raw) {
   });
 }
 function parseYaml(text, options = { maps: false }) {
-  const lines = text.split("\n");
+  const lines2 = text.split("\n");
   const fields = [];
   const errors = [];
   const seen = /* @__PURE__ */ new Set();
   let i = 0;
   const fail = (index, message) => errors.push({ line: index + 1, message });
-  while (i < lines.length) {
-    const line = lines[i] ?? "";
+  while (i < lines2.length) {
+    const line = lines2[i] ?? "";
     if (skippable(line)) {
       i++;
       continue;
@@ -187,27 +191,27 @@ function parseYaml(text, options = { maps: false }) {
     if (match[2] !== void 0 && match[2].trim() !== "") {
       try {
         fields.push({ key, value: parseInlineValue(match[2]), line: start + 1, lastLine: start + 1 });
-      } catch (error) {
-        fail(start, `${key}: ${error.message}`);
+      } catch (error2) {
+        fail(start, `${key}: ${error2.message}`);
       }
       continue;
     }
     const children = [];
-    while (i < lines.length && (skippable(lines[i] ?? "") ? /^\s+#/.test(lines[i] ?? "") : /^\s|^-/.test(lines[i] ?? ""))) {
-      if (!skippable(lines[i] ?? "")) children.push(i);
+    while (i < lines2.length && (skippable(lines2[i] ?? "") ? /^\s+#/.test(lines2[i] ?? "") : /^\s|^-/.test(lines2[i] ?? ""))) {
+      if (!skippable(lines2[i] ?? "")) children.push(i);
       i++;
     }
-    while (i > start + 1 && skippable(lines[i - 1] ?? "")) i--;
+    while (i > start + 1 && skippable(lines2[i - 1] ?? "")) i--;
     if (children.length === 0) {
       fail(start, `${key}: no value; leave the field out`);
       continue;
     }
     const lastLine = (children.at(-1) ?? start) + 1;
-    const first = lines[children[0] ?? start] ?? "";
+    const first = lines2[children[0] ?? start] ?? "";
     if (ITEM.test(first)) {
       const items = [];
       for (const index of children) {
-        const item = ITEM.exec(lines[index] ?? "");
+        const item = ITEM.exec(lines2[index] ?? "");
         if (!item) {
           fail(index, `${key}: expected "- item"`);
           continue;
@@ -215,8 +219,8 @@ function parseYaml(text, options = { maps: false }) {
         try {
           if ((item[2] ?? "").trim().startsWith("[")) throw new Error("nested lists are not allowed");
           items.push(parseScalar(item[2] ?? ""));
-        } catch (error) {
-          fail(index, `${key}: ${error.message}`);
+        } catch (error2) {
+          fail(index, `${key}: ${error2.message}`);
         }
       }
       fields.push({ key, value: items, line: start + 1, lastLine });
@@ -229,7 +233,7 @@ function parseYaml(text, options = { maps: false }) {
     const map = {};
     const indent = NESTED_KEY.exec(first)?.[1]?.length;
     for (const index of children) {
-      const nested = NESTED_KEY.exec(lines[index] ?? "");
+      const nested = NESTED_KEY.exec(lines2[index] ?? "");
       if (!nested || nested[1]?.length !== indent) {
         fail(index, `${key}: expected "  key: value" (one level of nesting only)`);
         continue;
@@ -239,8 +243,8 @@ function parseYaml(text, options = { maps: false }) {
       try {
         if (nested[3] === void 0 || nested[3].trim() === "") throw new Error("no value; leave the field out");
         map[nestedKey] = parseInlineValue(nested[3]);
-      } catch (error) {
-        fail(index, `${key}.${nestedKey}: ${error.message}`);
+      } catch (error2) {
+        fail(index, `${key}.${nestedKey}: ${error2.message}`);
       }
     }
     fields.push({ key, value: map, line: start + 1, lastLine });
@@ -261,20 +265,20 @@ function normalize(text) {
 }
 function parseDoc(path, raw, options = { maps: false }) {
   const text = normalize(raw);
-  const lines = text.split("\n");
-  if (lines[0] !== "---") {
-    return { path, text, lines, hasFrontmatter: false, fields: [], yamlErrors: [], bodyStart: 0 };
+  const lines2 = text.split("\n");
+  if (lines2[0] !== "---") {
+    return { path, text, lines: lines2, hasFrontmatter: false, fields: [], yamlErrors: [], bodyStart: 0 };
   }
-  const close = lines.indexOf("---", 1);
+  const close = lines2.indexOf("---", 1);
   if (close === -1) {
-    return { path, text, lines, hasFrontmatter: false, fields: [], yamlErrors: [{ line: 1, message: 'frontmatter has no closing "---"' }], bodyStart: 0 };
+    return { path, text, lines: lines2, hasFrontmatter: false, fields: [], yamlErrors: [{ line: 1, message: 'frontmatter has no closing "---"' }], bodyStart: 0 };
   }
-  const yaml = parseYaml(lines.slice(1, close).join("\n"), options);
+  const yaml = parseYaml(lines2.slice(1, close).join("\n"), options);
   const shift = (n) => n + 1;
   return {
     path,
     text,
-    lines,
+    lines: lines2,
     hasFrontmatter: true,
     fields: yaml.fields.map((f) => ({ ...f, line: shift(f.line), lastLine: shift(f.lastLine) })),
     yamlErrors: yaml.errors.map((e) => ({ ...e, line: shift(e.line) })),
@@ -284,8 +288,8 @@ function parseDoc(path, raw, options = { maps: false }) {
 function parseConfig(path, raw) {
   const text = normalize(raw);
   const yaml = parseYaml(text, { maps: true });
-  const lines = text.split("\n");
-  return { path, text, lines, hasFrontmatter: true, fields: yaml.fields, yamlErrors: yaml.errors, bodyStart: lines.length };
+  const lines2 = text.split("\n");
+  return { path, text, lines: lines2, hasFrontmatter: true, fields: yaml.fields, yamlErrors: yaml.errors, bodyStart: lines2.length };
 }
 function field(doc, key) {
   return doc.fields.find((f) => f.key === key);
@@ -354,6 +358,35 @@ function contentLines(doc, section) {
 }
 function sectionText(doc, section) {
   return doc.lines.slice(section.start, section.end).join("\n");
+}
+function splitRow(text) {
+  const cells = [];
+  let current = "";
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (ch === "\\" && text[i + 1] === "|") {
+      current += "|";
+      i++;
+    } else if (ch === "|") {
+      cells.push(current.trim());
+      current = "";
+    } else {
+      current += ch;
+    }
+  }
+  cells.push(current.trim());
+  if (text.trimStart().startsWith("|")) cells.shift();
+  if (text.trimEnd().endsWith("|") && !text.trimEnd().endsWith("\\|")) cells.pop();
+  return cells;
+}
+var SEPARATOR = /^\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)*\|?$/;
+function parseTable(lines2) {
+  const [header, separator, ...rows] = lines2;
+  if (!header || !separator || !header.text.trim().startsWith("|") || !SEPARATOR.test(separator.text.trim())) return void 0;
+  return {
+    header: splitRow(header.text),
+    rows: rows.map((row) => ({ cells: splitRow(row.text), line: row.line }))
+  };
 }
 
 // src/project.ts
@@ -491,8 +524,8 @@ function withLock(gitCommonDir, fn, timeoutMs = 1e4) {
     try {
       mkdirSync(lock);
       break;
-    } catch (error) {
-      if (error.code !== "EEXIST") throw error;
+    } catch (error2) {
+      if (error2.code !== "EEXIST") throw error2;
       if (Date.now() >= deadline) {
         throw refuse("id-lock", `the ID lock ${lock} is still held after ${Math.round(timeoutMs / 1e3)} s.`, `wait for the other specstral process, or remove ${lock} when no specstral process runs.`);
       }
@@ -568,6 +601,29 @@ function allocate(root, type, create) {
     const next = (scanMaxIds(root).get(type) ?? 0) + 1;
     return create(formatId(type, next));
   });
+}
+function unitIdsInPath(path, ids) {
+  for (const segment of path.split("/")) {
+    const parsed = parseUnitName(segment);
+    if (parsed) ids.add(parsed.id);
+  }
+}
+function walkNames(dir, base, ids) {
+  for (const name of readdirSync2(dir)) {
+    const path = join2(dir, name);
+    unitIdsInPath(relative2(base, path), ids);
+    if (statSync2(path).isDirectory() && relative2(base, path) !== ".local") walkNames(path, base, ids);
+  }
+}
+function knownUnitIds(root, withGit) {
+  const ids = /* @__PURE__ */ new Set();
+  const roots = withGit ? [root, ...worktrees(root)] : [root];
+  for (const wt of roots) {
+    const dir = join2(wt, ".specstral");
+    if (existsSync2(dir)) walkNames(dir, dir, ids);
+  }
+  if (withGit) for (const tree of refTrees(root)) for (const path of gitLines(root, ["ls-tree", "-r", "--name-only", tree])) unitIdsInPath(path, ids);
+  return ids;
 }
 
 // src/templates.ts
@@ -647,7 +703,7 @@ import { readFileSync as readFileSync4, writeFileSync as writeFileSync2 } from "
 function setFields(raw, updates) {
   const eol = raw.includes("\r\n") ? "\r\n" : "\n";
   const doc = parseDoc("file.md", raw);
-  const lines = raw.split(eol);
+  const lines2 = raw.split(eol);
   const render = (key, value) => typeof value === "string" ? [`${key}: ${formatScalar(value)}`] : [`${key}:`, ...value.map((v) => `  - ${formatScalar(v)}`)];
   const replaced = /* @__PURE__ */ new Map();
   const appended = [];
@@ -658,7 +714,7 @@ function setFields(raw, updates) {
   }
   const close = doc.bodyStart - 1;
   const out = [];
-  for (let i = 0; i < lines.length; i++) {
+  for (let i = 0; i < lines2.length; i++) {
     const replacement = replaced.get(i);
     if (replacement) {
       out.push(...replacement.lines);
@@ -666,7 +722,7 @@ function setFields(raw, updates) {
       continue;
     }
     if (i === close) out.push(...appended);
-    out.push(lines[i] ?? "");
+    out.push(lines2[i] ?? "");
   }
   return out.join(eol);
 }
@@ -687,9 +743,9 @@ function milestoneHash(raw) {
 }
 function quickHash(raw) {
   const doc = parseDoc("quick.md", normalize(raw));
-  const lines = doc.fields.filter((f) => ["title", "type", "rigor"].includes(f.key)).map((f) => doc.lines.slice(f.line - 1, f.lastLine).join("\n"));
+  const lines2 = doc.fields.filter((f) => ["title", "type", "rigor"].includes(f.key)).map((f) => doc.lines.slice(f.line - 1, f.lastLine).join("\n"));
   const spec = findSection(doc, "Spec");
-  return sha256([...lines, ...spec ? [sectionText(doc, spec)] : []].join("\n"));
+  return sha256([...lines2, ...spec ? [sectionText(doc, spec)] : []].join("\n"));
 }
 function unitHash(type, raw) {
   return type === "M" ? milestoneHash(raw) : quickHash(raw);
@@ -705,6 +761,8 @@ var MILESTONE_TYPES = ["feature", "guard", "spike", "docs", "design"];
 var QUICK_TYPES = ["feature", "docs", "guard"];
 var RIGORS = ["lean", "strict"];
 var CHANGELOG_TYPES = ["Added", "Changed", "Deprecated", "Removed", "Fixed", "Security"];
+var AGENT_ROLES = ["lean", "strict", "strict_deep", "mechanical"];
+var EFFORTS = ["low", "medium", "high", "xhigh", "max"];
 var oneOf = (values) => (v) => values.includes(v) ? void 0 : `"${v}" is not one of ${values.join(", ")}`;
 var pattern = (re, what) => (v) => re.test(v) ? void 0 : `"${v}" is not ${what}`;
 var AC_TEST_COMMIT = /^([0-9a-f]{40}|[0-9a-f]{64}) ([0-9a-f]{12})$/;
@@ -753,6 +811,55 @@ var SCHEMAS = {
     agents: { shape: "map" }
   }
 };
+function shapeOf(value) {
+  if (typeof value === "string") return "scalar";
+  return Array.isArray(value) ? "list" : "map";
+}
+function checkAgents(value) {
+  if (typeof value === "string" || Array.isArray(value)) return [];
+  return Object.entries(value).flatMap(([role, setting]) => {
+    if (!AGENT_ROLES.includes(role)) return [`agents.${role}: unknown role; roles are ${AGENT_ROLES.join(", ")}`];
+    const match = typeof setting === "string" ? /^\S+ (\S+)$/.exec(setting) : null;
+    if (!match || !EFFORTS.includes(match[1] ?? "")) return [`agents.${role}: "${String(setting)}" is not "<model> <effort>" with effort one of ${EFFORTS.join(", ")}`];
+    return [];
+  });
+}
+function validateFrontmatter(kind, doc, path) {
+  const issues = [];
+  const error2 = (line, message, next) => issues.push({ level: "error", path, line, rule: kind === "config" ? "config" : "frontmatter", message, next });
+  for (const e of doc.yamlErrors) error2(e.line, e.message, "write the restricted YAML subset of spec \xA77.4.");
+  if (kind !== "config" && !doc.hasFrontmatter && doc.yamlErrors.length === 0) {
+    error2(1, "no frontmatter.", 'start the file with the "---" frontmatter of its template.');
+    return issues;
+  }
+  const schema = SCHEMAS[kind];
+  const status = doc.fields.find((f) => f.key === "status")?.value;
+  for (const f of doc.fields) {
+    const spec = schema[f.key];
+    if (!spec) {
+      error2(f.line, `unknown field "${f.key}".`, `remove it; the fields are ${Object.keys(schema).join(", ")}.`);
+      continue;
+    }
+    if (shapeOf(f.value) !== spec.shape) {
+      error2(f.line, `"${f.key}" must be a ${spec.shape}.`, `write "${f.key}" as a ${spec.shape}.`);
+      continue;
+    }
+    const values = typeof f.value === "string" ? [f.value] : Array.isArray(f.value) ? f.value : [];
+    for (const value of values) {
+      const problem = spec.check?.(value);
+      if (problem) error2(f.line, `${f.key}: ${problem}.`, `fix the value of "${f.key}".`);
+    }
+    if (f.key === "agents") for (const problem of checkAgents(f.value)) error2(f.line, `${problem}.`, "fix the agent role (spec \xA77.8).");
+  }
+  for (const [key, spec] of doc.yamlErrors.length > 0 ? [] : Object.entries(schema)) {
+    if (doc.fields.some((f) => f.key === key)) continue;
+    if (spec.required === "always" || spec.required === "after-planned" && typeof status === "string" && status !== "planned") {
+      const owner = ["status", "spec_hash"].includes(key) ? "run specstral set to write it." : `add "${key}".`;
+      error2(void 0, `missing field "${key}".`, owner);
+    }
+  }
+  return issues;
+}
 
 // src/commands/set.ts
 function openQuestions(type, doc) {
@@ -929,27 +1036,342 @@ function runStatus(argv, cwd) {
   if (id !== void 0 && !/^[IMQ]-\d{3,}$/.test(id)) throw usage(`"${id}" is not an initiative, milestone, or quick ID.`);
   const project = new Project(findRoot(cwd));
   const git2 = branches(project);
-  const lines = [`specstral ${VERSION}`];
+  const lines2 = [`specstral ${VERSION}`];
   const initiative = activeInitiative(project);
   if (initiative) {
-    lines.push(unitLine(project, initiative));
-    for (const m of project.milestones(initiative.id)) lines.push(`  ${unitLine(project, m)}`);
+    lines2.push(unitLine(project, initiative));
+    for (const m of project.milestones(initiative.id)) lines2.push(`  ${unitLine(project, m)}`);
   }
-  for (const q of openQuicks(project)) lines.push(unitLine(project, q));
-  for (const b of git2?.unmerged ?? []) lines.push(`Branch ${b}: unmerged${b === git2?.current ? " (current)" : ""}`);
+  for (const q of openQuicks(project)) lines2.push(unitLine(project, q));
+  for (const b of git2?.unmerged ?? []) lines2.push(`Branch ${b}: unmerged${b === git2?.current ? " (current)" : ""}`);
   if (id !== void 0) {
     const unit = project.unit(id);
     if (!unit) throw refuse("unknown-unit", `${id} is not in this working tree.`, "run specstral status without an ID, or switch to its branch.");
-    if (!lines.some((l) => l.trimStart().startsWith(`${id} `))) lines.push(unitLine(project, unit));
+    if (!lines2.some((l) => l.trimStart().startsWith(`${id} `))) lines2.push(unitLine(project, unit));
     if (unit.type !== "I") {
       const list2 = checklist(project, unit);
-      if (list2.open.length > 0) lines.push(`${id} open checklist items:`, ...list2.open.map((item) => `  - [ ] ${item}`));
+      if (list2.open.length > 0) lines2.push(`${id} open checklist items:`, ...list2.open.map((item) => `  - [ ] ${item}`));
       const open = blockers(project, unit);
-      if (open.length > 0) lines.push(`${id} blockers:`, ...open.map((b) => `  ${b}`));
+      if (open.length > 0) lines2.push(`${id} blockers:`, ...open.map((b) => `  ${b}`));
     }
   }
-  lines.push(`Next: ${nextCommand(project, git2)}`);
-  return lines.join("\n");
+  lines2.push(`Next: ${nextCommand(project, git2)}`);
+  return lines2.join("\n");
+}
+
+// src/commands/check.ts
+import { existsSync as existsSync4, readdirSync as readdirSync3, statSync as statSync3 } from "node:fs";
+import { join as join4, relative as relative3 } from "node:path";
+var lines = (format, example) => ({ kind: "lines", format, example });
+var table = (...header) => ({ kind: "table", header });
+var CONTRACTS = {
+  checklist: lines(/^- \[[ xX]\] \S/, "- [ ] <item>"),
+  blockers: lines(/^- (F-\d{2,}|Gate 3): \S/, "- F-01: <text>"),
+  findings: table("ID", "severity", "confidence", "pre-existing", "lens", "location", "text", "result"),
+  decisions: table("ID", "decision", "why", "rejected alternative"),
+  acTests: lines(/^- [0-9a-f]{7,64}: .+ → .+$/, "- <commit>: <red-run command> \u2192 <failure summary>"),
+  learnings: lines(/^- \S/, "- <text>"),
+  acs: lines(/^- AC-\d{2,}: \S/, "- AC-01: <observable result>, when <condition>."),
+  questions: lines(/^- \S/, "- <question>"),
+  amendments: lines(/^- D-\d{2,}: \S/, "- D-01: <change>"),
+  route: { kind: "route" },
+  backlog: lines(/^- B-\d{3,}: .+ \(added \d{4}-\d{2}-\d{2}\)$/, "- B-001: <text> (added YYYY-MM-DD)"),
+  deferred: lines(/^- .+ \(due .+\)$/, "- <text> (due <date or M-###>)"),
+  manual: lines(/^- ([IMQR]-\d{3,}|setup): \S/, "- <unit ID or setup>: <action>")
+};
+var RECORD = {
+  Checklist: CONTRACTS.checklist,
+  Blockers: CONTRACTS.blockers,
+  Findings: CONTRACTS.findings,
+  Decisions: CONTRACTS.decisions,
+  "AC tests": CONTRACTS.acTests,
+  Learnings: CONTRACTS.learnings
+};
+var FILE_CONTRACTS = {
+  initiative: { Decisions: CONTRACTS.decisions },
+  milestone: {
+    "Acceptance criteria": CONTRACTS.acs,
+    Decisions: CONTRACTS.decisions,
+    "Open questions": CONTRACTS.questions,
+    Amendments: CONTRACTS.amendments
+  },
+  report: RECORD,
+  quick: { ...RECORD, Route: CONTRACTS.route },
+  roadmap: { Backlog: CONTRACTS.backlog, Deferred: CONTRACTS.deferred, "Manual actions": CONTRACTS.manual }
+};
+var QUICK_SPEC = {
+  "Acceptance criteria": CONTRACTS.acs,
+  "Open questions": CONTRACTS.questions,
+  Amendments: CONTRACTS.amendments
+};
+function error(ctx, doc, line, rule, message, next) {
+  const path = typeof doc === "string" ? doc : doc.path;
+  ctx.issues.push({ level: "error", path: ctx.project.rel(path), line, rule, message, next });
+}
+function warn(ctx, path, rule, message, next) {
+  ctx.issues.push({ level: "warn", path: ctx.project.rel(path), rule, message, next });
+}
+function checkTable(ctx, doc, section, header) {
+  const content = contentLines(doc, section);
+  if (content.length === 0) return [];
+  const parsed = parseTable(content);
+  const expected = `| ${header.join(" | ")} |`;
+  if (!parsed || parsed.header.map((h) => h.toLowerCase()).join("|") !== header.map((h) => h.toLowerCase()).join("|")) {
+    error(ctx, doc, content[0]?.line, "section", `## ${section.title} must be a table with the header ${expected}.`, "write the table header of the template.");
+    return void 0;
+  }
+  const rows = [];
+  for (const row of parsed.rows) {
+    if (row.cells.length !== header.length) {
+      error(ctx, doc, row.line, "section", `## ${section.title} row has ${row.cells.length} cells, not ${header.length}.`, 'escape a "|" inside a cell as "\\|".');
+      continue;
+    }
+    rows.push(row.cells.map((text) => ({ text, line: row.line })));
+  }
+  return rows;
+}
+function checkSection(ctx, doc, section, rule) {
+  if (rule.kind === "table") {
+    const rows = checkTable(ctx, doc, section, rule.header) ?? [];
+    const idFormat = section.title === "Findings" ? /^F-\d{2,}$/ : /^D-\d{2,}$/;
+    for (const [id, severity] of rows) {
+      if (id && !idFormat.test(id.text)) error(ctx, doc, id.line, "section", `## ${section.title} ID "${id.text}" is not ${section.title === "Findings" ? "F-##" : "D-##"}.`, "use the local ID form of spec \xA73.5.");
+      if (section.title === "Findings" && severity && !/^(critical|high|medium|low)$/i.test(severity.text)) {
+        error(ctx, doc, severity.line, "section", `severity "${severity.text}" is not Critical, High, Medium, or Low.`, "use a severity of spec \xA75.3.");
+      }
+    }
+    return;
+  }
+  const content = contentLines(doc, section);
+  if (rule.kind === "route") {
+    if (content.length > 1) error(ctx, doc, content[1]?.line, "section", "## Route has more than one line.", 'write one line: quick, or "<failed rule> \u2192 <route>".');
+    const [first] = content;
+    if (first && first.text !== "quick" && !/^.+ → .+$/.test(first.text)) error(ctx, doc, first.line, "section", `## Route line "${first.text}" is not "quick" or "<failed rule> \u2192 <route>".`, "fix the line format.");
+    return;
+  }
+  for (const line of content) {
+    if (!rule.format.test(line.text)) error(ctx, doc, line.line, "section", `## ${section.title} line does not match "${rule.example}".`, "fix the line format (spec \xA77.4).");
+  }
+}
+function checkContracts(ctx, doc, contracts, kind) {
+  const all = sections(doc);
+  for (const [title, rule] of Object.entries(contracts)) {
+    const found = all.filter((s) => s.level === 2 && s.title === title);
+    if (found.length > 1) error(ctx, doc, (found[1]?.start ?? 0) + 1, "section", `## ${title} appears ${found.length} times.`, "merge the sections into one.");
+    for (const section of found) checkSection(ctx, doc, section, rule);
+  }
+  if (kind === "quick") {
+    const spec = findSection(doc, "Spec");
+    if (!spec) return;
+    for (const [title, rule] of Object.entries(QUICK_SPEC)) {
+      const section = findSection(doc, title, 3, spec);
+      if (section) checkSection(ctx, doc, section, rule);
+    }
+  }
+}
+function localDefinitions(doc, kind) {
+  const defs = [];
+  const add = (section, re) => {
+    if (!section) return;
+    for (const line of contentLines(doc, section)) {
+      const match = re.exec(line.text);
+      if (match?.[1]) defs.push({ id: match[1], doc, line: line.line });
+    }
+  };
+  const spec = kind === "quick" ? findSection(doc, "Spec") : void 0;
+  const level = kind === "quick" ? 3 : 2;
+  add(findSection(doc, "Acceptance criteria", level, spec), /^- (AC-\d{2,}):/);
+  add(findSection(doc, "Amendments", level, spec), /^- (D-\d{2,}):/);
+  add(findSection(doc, "Decisions"), /^\|\s*(D-\d{2,})\s*\|/);
+  add(findSection(doc, "Findings"), /^\|\s*(F-\d{2,})\s*\|/);
+  return defs;
+}
+var FULL_REF = /\b([IMQ]-\d{3,})\.(D|T|AC|F)-(\d{2,})\b/g;
+var UNIT_REF = /\b([IMQR]-\d{3,})\b/g;
+function refLines(doc) {
+  const out = [];
+  let inComment = false;
+  doc.lines.forEach((raw, i) => {
+    let text = raw;
+    let kept = "";
+    while (text !== "") {
+      const marker = inComment ? text.indexOf("-->") : text.indexOf("<!--");
+      if (marker === -1) {
+        if (!inComment) kept += text;
+        text = "";
+      } else {
+        if (!inComment) kept += text.slice(0, marker);
+        text = text.slice(marker + (inComment ? 3 : 4));
+        inComment = !inComment;
+      }
+    }
+    if (i < doc.bodyStart && /^id:/.test(kept)) return;
+    if (kept.trim() !== "") out.push({ text: kept, line: i + 1 });
+  });
+  return out;
+}
+function unitFiles(project, unit) {
+  const docs = [];
+  const kind = { I: "initiative", M: "milestone", Q: "quick", R: "research" };
+  const main2 = project.doc(unit.file);
+  if (main2) docs.push({ doc: main2, kind: kind[unit.type] ?? "research" });
+  if (unit.type === "M") {
+    const plan = project.doc(join4(unit.dir, "plan.md"));
+    if (plan) docs.push({ doc: plan, kind: "plan" });
+    const report = project.doc(join4(unit.dir, "report.md"));
+    if (report) docs.push({ doc: report, kind: "report" });
+  }
+  return { unit, docs };
+}
+function checkUnit(ctx, files2) {
+  const { project } = ctx;
+  const { unit, docs } = files2;
+  const main2 = project.doc(unit.file);
+  if (!main2) {
+    error(ctx, unit.file, void 0, "missing-file", `${unit.id} has no ${relative3(unit.dir, unit.file) || "main file"}.`, unit.type === "M" ? "restore spec.md, or remove the folder." : "restore plan.md, or remove the folder.");
+    return;
+  }
+  for (const { doc, kind } of docs) {
+    if (kind !== "plan") {
+      ctx.issues.push(...validateFrontmatter(kind, doc, project.rel(doc.path)));
+      const id = scalar(doc, "id");
+      if (id !== void 0 && id !== unit.id) error(ctx, doc, doc.fields.find((f) => f.key === "id")?.line, "id", `id is ${id}, but the path says ${unit.id}.`, `write id: ${unit.id}; IDs come only from specstral new.`);
+    }
+    const contracts = FILE_CONTRACTS[kind === "plan" ? "none" : kind];
+    if (contracts) checkContracts(ctx, doc, contracts, kind);
+  }
+  const status = scalar(main2, "status");
+  if ((unit.type === "M" || unit.type === "Q") && (status === "defined" || status === "building")) {
+    const recorded = scalar(main2, "spec_hash");
+    if (recorded !== void 0 && recorded !== unitHash(unit.type, main2.text)) {
+      error(ctx, main2, main2.fields.find((f) => f.key === "spec_hash")?.line, "spec-hash", `${unit.id} is ${status}, but its spec changed after approval.`, `undo the edit, or get the user's yes and run specstral set ${unit.id} defined --approve.`);
+    }
+  }
+  if (unit.type === "M" && scalar(main2, "type") === "design") {
+    const uat = scalar(main2, "uat");
+    if (uat !== void 0 && uat !== "yes") error(ctx, main2, main2.fields.find((f) => f.key === "uat")?.line, "design-uat", `${unit.id} is a design milestone with uat: ${uat}.`, "write uat: yes; design milestones always end with UAT.");
+  }
+  const seen = /* @__PURE__ */ new Map();
+  for (const { doc, kind } of docs) {
+    for (const def of localDefinitions(doc, kind)) {
+      const first = seen.get(def.id);
+      if (first) error(ctx, def.doc, def.line, "duplicate-id", `${unit.id}.${def.id} is defined twice (first at ${project.rel(first.doc.path)}:${first.line}).`, "number local IDs in sequence; give this one the next free number.");
+      else seen.set(def.id, def);
+    }
+  }
+}
+function definitionsOf(project, unit) {
+  return new Set(unitFiles(project, unit).docs.flatMap(({ doc, kind }) => localDefinitions(doc, kind).map((d) => d.id)));
+}
+function checkRefs(ctx, doc, known, cache) {
+  const { project } = ctx;
+  for (const line of refLines(doc)) {
+    for (const match of line.text.matchAll(UNIT_REF)) {
+      const id = match[1] ?? "";
+      if (!known().has(id)) error(ctx, doc, line.line, "reference", `${id} does not exist in any worktree or branch.`, "fix the ID; specstral status lists the units.");
+    }
+    for (const match of line.text.matchAll(FULL_REF)) {
+      const [ref, id = "", kind, n] = match;
+      if (kind === "T") continue;
+      const unit = project.unit(id);
+      if (!unit) continue;
+      if (!cache.has(id)) cache.set(id, definitionsOf(project, unit));
+      if (!cache.get(id)?.has(`${kind}-${n}`)) error(ctx, doc, line.line, "reference", `${ref} is not defined in ${id}.`, `fix the reference, or define ${kind}-${n} in ${id}.`);
+    }
+  }
+  const blockers2 = findSection(doc, "Blockers");
+  if (!blockers2) return;
+  const findings = new Set(localDefinitions(doc, "report").filter((d) => d.id.startsWith("F-")).map((d) => d.id));
+  for (const line of contentLines(doc, blockers2)) {
+    const id = /^- (F-\d{2,}):/.exec(line.text)?.[1];
+    if (id && !findings.has(id)) error(ctx, doc, line.line, "reference", `blocker ${id} is not in ## Findings of this file.`, `add ${id} to ## Findings, or fix the ID.`);
+  }
+}
+function strays(ctx) {
+  const { project } = ctx;
+  const look = (dir, wantDir, types) => {
+    if (!existsSync4(dir)) return;
+    for (const name of readdirSync3(dir)) {
+      const path = join4(dir, name);
+      const parsed = parseUnitName(name);
+      const isDir = statSync3(path).isDirectory();
+      if (!parsed || !types.includes(parsed.type) || isDir !== wantDir || parsed.file === wantDir) {
+        warn(ctx, path, "unit-name", `"${name}" is not a unit name, so specstral ignores it.`, "create units with specstral new; move other files to .specstral/assets/.");
+      }
+    }
+  };
+  look(join4(project.dir, "initiatives"), true, "I");
+  for (const unit of project.units.filter((u) => u.type === "I")) look(join4(unit.dir, "milestones"), true, "M");
+  look(join4(project.dir, "quick"), false, "Q");
+  look(join4(project.dir, "research"), false, "R");
+}
+function globalDuplicates(ctx) {
+  const { project } = ctx;
+  const seen = /* @__PURE__ */ new Map();
+  for (const unit of project.units) {
+    const first = seen.get(unit.id);
+    if (first) error(ctx, unit.dir, void 0, "duplicate-id", `${unit.id} is also ${project.rel(first.dir)}.`, "IDs come only from specstral new; allocate a new ID for one of them.");
+    else seen.set(unit.id, unit);
+  }
+  const roadmap = project.doc(join4(project.dir, "roadmap.md"));
+  const backlog = roadmap && findSection(roadmap, "Backlog");
+  if (!roadmap || !backlog) return;
+  const rows = /* @__PURE__ */ new Map();
+  for (const line of contentLines(roadmap, backlog)) {
+    const id = /^- (B-\d{3,}):/.exec(line.text)?.[1];
+    if (!id) continue;
+    if (rows.has(id)) error(ctx, roadmap, line.line, "duplicate-id", `${id} is also at line ${rows.get(id)}.`, "allocate a new ID with specstral new B.");
+    else rows.set(id, line.line);
+  }
+}
+function allMarkdown(dir, base) {
+  if (!existsSync4(dir)) return [];
+  return readdirSync3(dir).flatMap((name) => {
+    const path = join4(dir, name);
+    if (relative3(base, path) === ".local") return [];
+    if (statSync3(path).isDirectory()) return allMarkdown(path, base);
+    return name.endsWith(".md") ? [path] : [];
+  });
+}
+function runCheck(argv, cwd) {
+  const args = parse(argv, []);
+  const [id, ...rest] = args.positionals;
+  if (rest.length > 0) throw usage(`unexpected argument "${rest[0]}".`);
+  if (id !== void 0 && !/^[IMQR]-\d{3,}$/.test(id)) throw usage(`"${id}" is not a unit ID (I, M, Q, or R).`);
+  const project = new Project(findRoot(cwd));
+  if (!existsSync4(project.dir)) throw refuse("setup", "no .specstral/ folder.", "run /specstral:setup.");
+  const ctx = { project, issues: [] };
+  const withGit = isRepo(project.root);
+  let knownIds;
+  const known = () => knownIds ??= knownUnitIds(project.root, withGit);
+  const cache = /* @__PURE__ */ new Map();
+  let scope;
+  let refDocs;
+  if (id !== void 0) {
+    const unit = project.unit(id);
+    if (!unit) throw refuse("unknown-unit", `${id} is not in this working tree.`, "run specstral status, or switch to its branch.");
+    scope = [unit];
+    refDocs = project.unitFiles(unit);
+  } else {
+    scope = project.units;
+    refDocs = allMarkdown(project.dir, project.dir);
+    const config = project.config();
+    if (config) ctx.issues.push(...validateFrontmatter("config", config, project.rel(config.path)));
+    else error(ctx, join4(project.dir, "config.yaml"), void 0, "config", "no config.yaml.", "run /specstral:setup.");
+    const roadmap = project.doc(join4(project.dir, "roadmap.md"));
+    if (roadmap) checkContracts(ctx, roadmap, FILE_CONTRACTS.roadmap ?? {}, "roadmap");
+    strays(ctx);
+  }
+  for (const unit of scope) checkUnit(ctx, unitFiles(project, unit));
+  for (const path of refDocs) {
+    const doc = project.doc(path);
+    if (doc) checkRefs(ctx, doc, known, cache);
+  }
+  globalDuplicates(ctx);
+  const issues = ctx.issues.sort((a, b) => a.path.localeCompare(b.path) || (a.line ?? 0) - (b.line ?? 0));
+  const errors = issues.filter((i) => i.level === "error").length;
+  const out = [...issues.map(formatIssue), `check: ${errors} errors, ${issues.length - errors} warnings`];
+  return { text: out.join("\n"), code: errors > 0 ? 1 : 0 };
 }
 
 // src/cli.ts
@@ -962,7 +1384,8 @@ var USAGE = `Usage:
 var VERBS = {
   new: runNew,
   set: runSet,
-  status: runStatus
+  status: runStatus,
+  check: runCheck
 };
 function main(argv, cwd) {
   const [verb, ...rest] = argv;
@@ -984,16 +1407,18 @@ ${USAGE}
     return 2;
   }
   try {
-    process.stdout.write(`${command(rest, cwd)}
+    const result = command(rest, cwd);
+    const { text, code } = typeof result === "string" ? { text: result, code: 0 } : result;
+    process.stdout.write(`${text}
 `);
-    return 0;
-  } catch (error) {
-    if (!(error instanceof CliError)) throw error;
-    process.stderr.write(`${error.rule}: ${error.message} Next: ${error.next}
+    return code;
+  } catch (error2) {
+    if (!(error2 instanceof CliError)) throw error2;
+    process.stderr.write(`${error2.rule}: ${error2.message} Next: ${error2.next}
 `);
-    if (error.code === 2) process.stderr.write(`${USAGE}
+    if (error2.code === 2) process.stderr.write(`${USAGE}
 `);
-    return error.code;
+    return error2.code;
   }
 }
 process.exitCode = main(process.argv.slice(2), process.cwd());

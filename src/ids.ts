@@ -2,7 +2,7 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, rmdirSync, statSync }
 import { join, relative } from 'node:path';
 import { git, gitLines, worktrees, commonDir } from './git.ts';
 import { refuse } from './issues.ts';
-import { GLOBAL_ID } from './project.ts';
+import { GLOBAL_ID, parseUnitName } from './project.ts';
 
 // Global ID allocation (spec §8.4): a mkdir lock in the git common dir, and a scan
 // of `.specstral/` (paths and contents) in every worktree and in all refs.
@@ -56,7 +56,7 @@ function scanDir(dir: string, base: string, max: Map<string, number>): void {
 }
 
 // The `.specstral/` trees of all refs and of each worktree's HEAD, each unique tree once.
-function refTrees(root: string): string[] {
+export function refTrees(root: string): string[] {
   const commits = new Set(gitLines(root, ['for-each-ref', '--format=%(objectname)']));
   for (const wt of worktrees(root)) {
     const head = git(wt, ['rev-parse', '--verify', '--quiet', 'HEAD']);
@@ -108,4 +108,32 @@ export function allocate<T>(root: string, type: IdType, create: (id: string) => 
     const next = (scanMaxIds(root).get(type) ?? 0) + 1;
     return create(formatId(type, next));
   });
+}
+
+function unitIdsInPath(path: string, ids: Set<string>): void {
+  for (const segment of path.split('/')) {
+    const parsed = parseUnitName(segment);
+    if (parsed) ids.add(parsed.id);
+  }
+}
+
+function walkNames(dir: string, base: string, ids: Set<string>): void {
+  for (const name of readdirSync(dir)) {
+    const path = join(dir, name);
+    unitIdsInPath(relative(base, path), ids);
+    if (statSync(path).isDirectory() && relative(base, path) !== '.local') walkNames(path, base, ids);
+  }
+}
+
+// Unit IDs (I, M, Q, R) that exist as a file or folder under `.specstral/` in the given
+// working tree, and, with git, in every worktree and in all refs.
+export function knownUnitIds(root: string, withGit: boolean): Set<string> {
+  const ids = new Set<string>();
+  const roots = withGit ? [root, ...worktrees(root)] : [root];
+  for (const wt of roots) {
+    const dir = join(wt, '.specstral');
+    if (existsSync(dir)) walkNames(dir, dir, ids);
+  }
+  if (withGit) for (const tree of refTrees(root)) for (const path of gitLines(root, ['ls-tree', '-r', '--name-only', tree])) unitIdsInPath(path, ids);
+  return ids;
 }

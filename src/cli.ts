@@ -2,6 +2,7 @@ import { CliError } from './issues.ts';
 import { runNew } from './commands/new.ts';
 import { runSet } from './commands/set.ts';
 import { runStatus } from './commands/status.ts';
+import { runCheck, type CheckResult } from './commands/check.ts';
 import { VERSION } from './version.ts';
 
 const USAGE = `Usage:
@@ -11,10 +12,11 @@ const USAGE = `Usage:
   specstral check [ID]
   specstral --version`;
 
-const VERBS: Record<string, (argv: string[], cwd: string) => string> = {
+const VERBS: Record<string, (argv: string[], cwd: string) => string | CheckResult> = {
   new: runNew,
   set: runSet,
   status: runStatus,
+  check: runCheck,
 };
 
 export function main(argv: string[], cwd: string): number {
@@ -33,8 +35,10 @@ export function main(argv: string[], cwd: string): number {
     return 2;
   }
   try {
-    process.stdout.write(`${command(rest, cwd)}\n`);
-    return 0;
+    const result = command(rest, cwd);
+    const { text, code } = typeof result === 'string' ? { text: result, code: 0 } : result;
+    process.stdout.write(`${text}\n`);
+    return code;
   } catch (error) {
     if (!(error instanceof CliError)) throw error;
     process.stderr.write(`${error.rule}: ${error.message} Next: ${error.next}\n`);

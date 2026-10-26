@@ -130,7 +130,8 @@ export function validateFrontmatter(kind: FileKind, doc: Doc, path: string): Iss
     }
     if (f.key === 'agents') for (const problem of checkAgents(f.value)) error(f.line, `${problem}.`, 'fix the agent role (spec §7.8).');
   }
-  for (const [key, spec] of Object.entries(schema)) {
+  // A YAML error hides its field, so missing fields are reported only for clean YAML.
+  for (const [key, spec] of doc.yamlErrors.length > 0 ? [] : Object.entries(schema)) {
     if (doc.fields.some((f) => f.key === key)) continue;
     if (spec.required === 'always' || (spec.required === 'after-planned' && typeof status === 'string' && status !== 'planned')) {
       const owner = ['status', 'spec_hash'].includes(key) ? 'run specstral set to write it.' : `add "${key}".`;

@@ -804,7 +804,7 @@ Verbs (4):
 | `specstral new <type> [slug] [--in <unit>]` | Allocate the next global ID. For `I`, `M` (with `--in I-###`), `Q`, `R`: also create the file (or folder) from the template, in its initial state, and print `<ID> <path>`. For `B`: print the next ID; the skill writes the row. |
 | `specstral set <ID> <state> [--approve] [--ac-tests]` | Write the state. Verify the hash, or record a new one with `--approve`. Record the AC-test commit with `--ac-tests` (§3.4). Refuse wrong transitions. Print `<ID>: <old> → <new>`. |
 | `specstral status [ID]` | Derive the current view from the files and branch names, and print the exact next command. No state file. Line 1: `specstral <version>`; then the active initiative, its milestones, the quicks that are not released, and the unmerged unit branches, one line each; last line: `Next: <command>`. With an ID, it also lists that unit's open checklist items and blockers. |
-| `specstral check [ID]` | Lint (below). |
+| `specstral check [ID]` | Lint (below): all `.specstral/` files, or with an ID that unit's files plus duplicate global IDs. One line per finding, `error\|warn <path>[:<line>] <rule>: <message> Next: <action>`, then `check: <n> errors, <m> warnings`. Exit 1 on any error. |
 
 No `approve`, `commit`, or `review` verbs. Hook scripts are internal subcommands (`specstral hook <name>`), not user verbs.
 
