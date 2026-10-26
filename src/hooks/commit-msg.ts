@@ -12,12 +12,13 @@ const HEADER = /^([A-Za-z]+)(?:\(([^()]*)\))?(!)?: (.*)$/;
 const ID = /(?:^|[^A-Za-z0-9])(?:[IMQRB]-\d{3,}|(?:D|T|AC|F)-\d{2,})(?![A-Za-z0-9])/i;
 
 // Returns the message lines that git keeps: no scissors part, no trailing blanks, and no
-// comment lines when git's editor template shows that git strips them. With -m or -F,
-// git keeps "#" lines, so they are checked like any other line.
+// comment lines when git's editor template shows that git strips them. The template has
+// the scissors line, the English help line, or a bare "#" line (all locales). With -m or
+// -F, git keeps "#" lines, so they are checked like any other line.
 function clean(raw: string): string[] {
   const lines = raw.replace(/\r\n?/g, '\n').split('\n');
   const cut = lines.indexOf(SCISSORS);
-  const strips = cut !== -1 || lines.some((line) => line.startsWith(TEMPLATE));
+  const strips = cut !== -1 || lines.some((line) => line === '#' || line.startsWith(TEMPLATE));
   const kept = (cut === -1 ? lines : lines.slice(0, cut)).filter((line) => !(strips && line.startsWith('#')));
   while (kept.length > 0 && kept[kept.length - 1]!.trim() === '') kept.pop();
   return kept;

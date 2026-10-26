@@ -12,7 +12,7 @@ var ID = /(?:^|[^A-Za-z0-9])(?:[IMQRB]-\d{3,}|(?:D|T|AC|F)-\d{2,})(?![A-Za-z0-9]
 function clean(raw) {
   const lines = raw.replace(/\r\n?/g, "\n").split("\n");
   const cut = lines.indexOf(SCISSORS);
-  const strips = cut !== -1 || lines.some((line) => line.startsWith(TEMPLATE));
+  const strips = cut !== -1 || lines.some((line) => line === "#" || line.startsWith(TEMPLATE));
   const kept = (cut === -1 ? lines : lines.slice(0, cut)).filter((line) => !(strips && line.startsWith("#")));
   while (kept.length > 0 && kept[kept.length - 1].trim() === "") kept.pop();
   return kept;

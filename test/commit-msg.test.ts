@@ -137,6 +137,11 @@ test('without git\'s editor template, "#" lines are kept and checked, as git -m 
   fails('# Only a comment.\n', /header is not/);
 });
 
+test('a localized editor template is stripped through its bare "#" line', () => {
+  const template = `\n# Veuillez saisir le message de validation pour vos modifications. Les lignes\n# commençant par '#' seront ignorées, et un message vide abandonne la validation.\n#\n# Sur la branche main\n`;
+  passes(`feat: add f\n${template}`);
+});
+
 test('git reapply messages pass', () => {
   passes('Reapply "feat(cli): add the status verb"\n\nThis reverts commit 0123456789abcdef.\n');
 });
