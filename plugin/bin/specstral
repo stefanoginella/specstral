@@ -1,5 +1,569 @@
 #!/usr/bin/env node
 
+// src/issues.ts
+var CliError = class extends Error {
+  code;
+  rule;
+  next;
+  constructor(code, rule, message, next) {
+    super(message);
+    this.code = code;
+    this.rule = rule;
+    this.next = next;
+  }
+};
+function refuse(rule, message, next) {
+  return new CliError(1, rule, message, next);
+}
+function usage(message) {
+  return new CliError(2, "usage", message, "run specstral --help.");
+}
+
+// src/commands/new.ts
+import { mkdirSync as mkdirSync2, writeFileSync } from "node:fs";
+import { join as join3 } from "node:path";
+
+// src/args.ts
+import { parseArgs } from "node:util";
+function parse(argv, allowed) {
+  const options = {
+    in: { type: "string" },
+    approve: { type: "boolean" },
+    "ac-tests": { type: "boolean" }
+  };
+  let values;
+  let positionals;
+  try {
+    ({ values, positionals } = parseArgs({ args: argv, options, allowPositionals: true, strict: true }));
+  } catch (error) {
+    throw usage(error.message.split("\n")[0] ?? "bad arguments");
+  }
+  for (const flag of Object.keys(values)) {
+    if (!allowed.includes(flag)) throw usage(`--${flag} is not an option of this verb.`);
+  }
+  return { positionals, in: values.in, approve: values.approve ?? false, acTests: values["ac-tests"] ?? false };
+}
+
+// src/git.ts
+import { spawnSync } from "node:child_process";
+function git(cwd, args, input) {
+  const result = spawnSync("git", args, { cwd, encoding: "utf8", input, maxBuffer: 256 * 1024 * 1024 });
+  return { ok: result.status === 0, stdout: result.stdout ?? "" };
+}
+function gitLines(cwd, args) {
+  const result = git(cwd, args);
+  return result.ok ? result.stdout.split("\n").filter((l) => l !== "") : [];
+}
+function isRepo(cwd) {
+  return git(cwd, ["rev-parse", "--is-inside-work-tree"]).stdout.trim() === "true";
+}
+function topLevel(cwd) {
+  const result = git(cwd, ["rev-parse", "--show-toplevel"]);
+  return result.ok ? result.stdout.trim() : void 0;
+}
+function commonDir(cwd) {
+  return git(cwd, ["rev-parse", "--path-format=absolute", "--git-common-dir"]).stdout.trim();
+}
+function worktrees(cwd) {
+  return gitLines(cwd, ["worktree", "list", "--porcelain"]).filter((l) => l.startsWith("worktree ")).map((l) => l.slice("worktree ".length));
+}
+function defaultBranch(cwd, configured) {
+  if (configured) return configured;
+  const origin = git(cwd, ["symbolic-ref", "--quiet", "--short", "refs/remotes/origin/HEAD"]);
+  if (origin.ok) return origin.stdout.trim().replace(/^origin\//, "");
+  const init = git(cwd, ["config", "--get", "init.defaultBranch"]);
+  return init.ok && init.stdout.trim() !== "" ? init.stdout.trim() : "main";
+}
+function unmergedBranches(cwd, base) {
+  const exists = git(cwd, ["rev-parse", "--verify", "--quiet", `refs/heads/${base}`]).ok;
+  const args = exists ? ["branch", "--format=%(refname:short)", "--no-merged", base] : ["branch", "--format=%(refname:short)"];
+  return gitLines(cwd, args).filter((b) => b !== base);
+}
+
+// src/project.ts
+import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
+import { dirname, join, relative } from "node:path";
+
+// src/yaml.ts
+var KEY = /^([A-Za-z_][A-Za-z0-9_-]*):(?:[ ]+(.*))?$/;
+var NESTED_KEY = /^([ ]+)([A-Za-z_][A-Za-z0-9_-]*):(?:[ ]+(.*))?$/;
+var ITEM = /^([ ]*)-(?:[ ]+(.*))?$/;
+function skippable(line) {
+  return /^\s*(#.*)?$/.test(line);
+}
+function parseScalar(raw) {
+  const text = raw.trim();
+  if (text.startsWith('"')) {
+    const match = /^"((?:[^"\\]|\\["\\])*)"$/.exec(text);
+    if (!match) throw new Error('bad double-quoted string (only \\" and \\\\ escapes)');
+    return (match[1] ?? "").replace(/\\(["\\])/g, "$1");
+  }
+  if (text.startsWith("'")) {
+    const match = /^'((?:[^']|'')*)'$/.exec(text);
+    if (!match) throw new Error("bad single-quoted string");
+    return (match[1] ?? "").replaceAll("''", "'");
+  }
+  if (text === "") throw new Error("empty value; leave the field out");
+  if (/^[[\]{}&*!|>%@`,#?:-]/.test(text) && !/^-[^\s]/.test(text)) throw new Error(`plain value cannot start with "${text[0]}"; quote it`);
+  if (/: |:$| #/.test(text)) throw new Error('plain value contains ": " or " #"; quote it');
+  return text;
+}
+function splitInline(inner) {
+  const items = [];
+  let current = "";
+  let quote;
+  for (let i = 0; i < inner.length; i++) {
+    const ch = inner[i] ?? "";
+    if (quote) {
+      current += ch;
+      if (quote === '"' && ch === "\\") current += inner[++i] ?? "";
+      else if (ch === quote) {
+        if (quote === "'" && inner[i + 1] === "'") current += inner[++i];
+        else quote = void 0;
+      }
+    } else if (ch === '"' || ch === "'") {
+      quote = ch;
+      current += ch;
+    } else if (ch === ",") {
+      items.push(current);
+      current = "";
+    } else {
+      current += ch;
+    }
+  }
+  if (quote) throw new Error("unclosed quote in list");
+  items.push(current);
+  return items;
+}
+function parseInlineValue(raw) {
+  const text = raw.trim();
+  if (!text.startsWith("[")) return parseScalar(text);
+  if (!text.endsWith("]")) throw new Error('inline list must end with "]"');
+  const inner = text.slice(1, -1).trim();
+  if (inner === "") return [];
+  return splitInline(inner).map((item) => {
+    const value = parseScalar(item);
+    if (/^[^"'].*[[\]]/.test(item.trim())) throw new Error("nested lists are not allowed");
+    return value;
+  });
+}
+function parseYaml(text, options = { maps: false }) {
+  const lines = text.split("\n");
+  const fields = [];
+  const errors = [];
+  const seen = /* @__PURE__ */ new Set();
+  let i = 0;
+  const fail = (index, message) => errors.push({ line: index + 1, message });
+  while (i < lines.length) {
+    const line = lines[i] ?? "";
+    if (skippable(line)) {
+      i++;
+      continue;
+    }
+    if (line.includes("	")) {
+      fail(i, "tab character; indent with spaces");
+      i++;
+      continue;
+    }
+    const match = KEY.exec(line);
+    if (!match) {
+      fail(i, /^\s/.test(line) ? "unexpected indentation" : 'expected "key: value"');
+      i++;
+      continue;
+    }
+    const key = match[1] ?? "";
+    const start = i;
+    if (seen.has(key)) fail(i, `duplicate key "${key}"`);
+    seen.add(key);
+    i++;
+    if (match[2] !== void 0 && match[2].trim() !== "") {
+      try {
+        fields.push({ key, value: parseInlineValue(match[2]), line: start + 1, lastLine: start + 1 });
+      } catch (error) {
+        fail(start, `${key}: ${error.message}`);
+      }
+      continue;
+    }
+    const children = [];
+    while (i < lines.length && (skippable(lines[i] ?? "") ? /^\s+#/.test(lines[i] ?? "") : /^\s|^-/.test(lines[i] ?? ""))) {
+      if (!skippable(lines[i] ?? "")) children.push(i);
+      i++;
+    }
+    while (i > start + 1 && skippable(lines[i - 1] ?? "")) i--;
+    if (children.length === 0) {
+      fail(start, `${key}: no value; leave the field out`);
+      continue;
+    }
+    const lastLine = (children.at(-1) ?? start) + 1;
+    const first = lines[children[0] ?? start] ?? "";
+    if (ITEM.test(first)) {
+      const items = [];
+      for (const index of children) {
+        const item = ITEM.exec(lines[index] ?? "");
+        if (!item) {
+          fail(index, `${key}: expected "- item"`);
+          continue;
+        }
+        try {
+          if ((item[2] ?? "").trim().startsWith("[")) throw new Error("nested lists are not allowed");
+          items.push(parseScalar(item[2] ?? ""));
+        } catch (error) {
+          fail(index, `${key}: ${error.message}`);
+        }
+      }
+      fields.push({ key, value: items, line: start + 1, lastLine });
+      continue;
+    }
+    if (!options.maps) {
+      fail(children[0] ?? start, `${key}: nested maps are not allowed in this file`);
+      continue;
+    }
+    const map = {};
+    const indent = NESTED_KEY.exec(first)?.[1]?.length;
+    for (const index of children) {
+      const nested = NESTED_KEY.exec(lines[index] ?? "");
+      if (!nested || nested[1]?.length !== indent) {
+        fail(index, `${key}: expected "  key: value" (one level of nesting only)`);
+        continue;
+      }
+      const nestedKey = nested[2] ?? "";
+      if (nestedKey in map) fail(index, `duplicate key "${key}.${nestedKey}"`);
+      try {
+        if (nested[3] === void 0 || nested[3].trim() === "") throw new Error("no value; leave the field out");
+        map[nestedKey] = parseInlineValue(nested[3]);
+      } catch (error) {
+        fail(index, `${key}.${nestedKey}: ${error.message}`);
+      }
+    }
+    fields.push({ key, value: map, line: start + 1, lastLine });
+  }
+  return { fields, errors };
+}
+
+// src/markdown.ts
+function normalize(text) {
+  return text.replaceAll("\r\n", "\n");
+}
+function parseDoc(path, raw, options = { maps: false }) {
+  const text = normalize(raw);
+  const lines = text.split("\n");
+  if (lines[0] !== "---") {
+    return { path, text, lines, hasFrontmatter: false, fields: [], yamlErrors: [], bodyStart: 0 };
+  }
+  const close = lines.indexOf("---", 1);
+  if (close === -1) {
+    return { path, text, lines, hasFrontmatter: false, fields: [], yamlErrors: [{ line: 1, message: 'frontmatter has no closing "---"' }], bodyStart: 0 };
+  }
+  const yaml = parseYaml(lines.slice(1, close).join("\n"), options);
+  const shift = (n) => n + 1;
+  return {
+    path,
+    text,
+    lines,
+    hasFrontmatter: true,
+    fields: yaml.fields.map((f) => ({ ...f, line: shift(f.line), lastLine: shift(f.lastLine) })),
+    yamlErrors: yaml.errors.map((e) => ({ ...e, line: shift(e.line) })),
+    bodyStart: close + 1
+  };
+}
+function parseConfig(path, raw) {
+  const text = normalize(raw);
+  const yaml = parseYaml(text, { maps: true });
+  const lines = text.split("\n");
+  return { path, text, lines, hasFrontmatter: true, fields: yaml.fields, yamlErrors: yaml.errors, bodyStart: lines.length };
+}
+function field(doc, key) {
+  return doc.fields.find((f) => f.key === key);
+}
+function scalar(doc, key) {
+  const value = field(doc, key)?.value;
+  return typeof value === "string" ? value : void 0;
+}
+
+// src/project.ts
+var SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/;
+var SLUG_MAX = 40;
+var GLOBAL_ID = /\b([IMQRB])-(\d{3,})\b/g;
+var UNIT_NAME = /^([IMQR])-(\d{3,})-([a-z0-9]+(?:-[a-z0-9]+)*)(\.md)?$/;
+function parseUnitName(name) {
+  const match = UNIT_NAME.exec(name);
+  if (!match) return void 0;
+  return { id: `${match[1]}-${match[2]}`, type: match[1], slug: match[3] ?? "", file: match[4] !== void 0 };
+}
+function findRoot(cwd) {
+  const top = topLevel(cwd);
+  if (top) return top;
+  for (let dir = cwd; ; dir = dirname(dir)) {
+    if (existsSync(join(dir, ".specstral"))) return dir;
+    if (dirname(dir) === dir) return cwd;
+  }
+}
+var Project = class {
+  root;
+  dir;
+  units;
+  #docs = /* @__PURE__ */ new Map();
+  constructor(root) {
+    this.root = root;
+    this.dir = join(root, ".specstral");
+    this.units = discoverUnits(this.dir);
+  }
+  get hasConfig() {
+    return existsSync(join(this.dir, "config.yaml"));
+  }
+  rel(path) {
+    return relative(this.root, path);
+  }
+  // A parsed file, cached for this run. Undefined when the file does not exist.
+  doc(path) {
+    if (!this.#docs.has(path)) {
+      if (!existsSync(path)) return void 0;
+      const text = readFileSync(path, "utf8");
+      this.#docs.set(path, path === join(this.dir, "config.yaml") ? parseConfig(path, text) : parseDoc(path, text));
+    }
+    return this.#docs.get(path);
+  }
+  forget(path) {
+    this.#docs.delete(path);
+  }
+  config() {
+    return this.doc(join(this.dir, "config.yaml"));
+  }
+  configValue(key) {
+    const config = this.config();
+    return config ? scalar(config, key) : void 0;
+  }
+  unit(id) {
+    return this.units.find((u) => u.id === id);
+  }
+  milestones(initiative) {
+    return this.units.filter((u) => u.parent === initiative).sort(byId);
+  }
+  status(unit) {
+    const doc = this.doc(unit.file);
+    return doc ? scalar(doc, "status") : void 0;
+  }
+  // The file that holds the checklist and blockers: report.md of a milestone, the quick file of a quick.
+  recordFile(unit) {
+    return unit.type === "M" ? join(unit.dir, "report.md") : unit.file;
+  }
+  // All files of a unit: the main file, and for a milestone its plan.md and report.md.
+  unitFiles(unit) {
+    if (unit.type !== "M") return [unit.file];
+    return [unit.file, join(unit.dir, "plan.md"), join(unit.dir, "report.md")].filter((p) => existsSync(p));
+  }
+};
+function idNumber(id) {
+  return Number(id.split("-")[1]);
+}
+function byId(a, b) {
+  return a.id[0] === b.id[0] ? idNumber(a.id) - idNumber(b.id) : a.id.localeCompare(b.id);
+}
+function dirs(path) {
+  if (!existsSync(path)) return [];
+  return readdirSync(path).filter((name) => statSync(join(path, name)).isDirectory());
+}
+function files(path) {
+  if (!existsSync(path)) return [];
+  return readdirSync(path).filter((name) => statSync(join(path, name)).isFile());
+}
+function discoverUnits(dir) {
+  const units = [];
+  const initiatives = join(dir, "initiatives");
+  for (const name of dirs(initiatives)) {
+    const parsed = parseUnitName(name);
+    if (parsed?.type !== "I" || parsed.file) continue;
+    const idir = join(initiatives, name);
+    units.push({ id: parsed.id, type: "I", slug: parsed.slug, dir: idir, file: join(idir, "plan.md") });
+    for (const mname of dirs(join(idir, "milestones"))) {
+      const m = parseUnitName(mname);
+      if (m?.type !== "M" || m.file) continue;
+      const mdir = join(idir, "milestones", mname);
+      units.push({ id: m.id, type: "M", slug: m.slug, dir: mdir, file: join(mdir, "spec.md"), parent: parsed.id });
+    }
+  }
+  for (const [folder, type] of [["quick", "Q"], ["research", "R"]]) {
+    for (const name of files(join(dir, folder))) {
+      const parsed = parseUnitName(name);
+      if (parsed?.type !== type || !parsed.file) continue;
+      const file = join(dir, folder, name);
+      units.push({ id: parsed.id, type, slug: parsed.slug, dir: file, file });
+    }
+  }
+  return units.sort(byId);
+}
+
+// src/context.ts
+function writableProject(cwd) {
+  if (!isRepo(cwd)) throw refuse("setup", "this folder is not a git repository.", "run /specstral:setup.");
+  const project = new Project(findRoot(cwd));
+  if (!project.hasConfig) throw refuse("setup", "no .specstral/config.yaml.", "run /specstral:setup.");
+  return project;
+}
+
+// src/ids.ts
+import { existsSync as existsSync2, mkdirSync, readFileSync as readFileSync2, readdirSync as readdirSync2, rmdirSync, statSync as statSync2 } from "node:fs";
+import { join as join2, relative as relative2 } from "node:path";
+var LOCK_NAME = "specstral-id.lock";
+function sleep(ms) {
+  Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
+}
+function withLock(gitCommonDir, fn, timeoutMs = 1e4) {
+  const lock = join2(gitCommonDir, LOCK_NAME);
+  const deadline = Date.now() + timeoutMs;
+  for (; ; ) {
+    try {
+      mkdirSync(lock);
+      break;
+    } catch (error) {
+      if (error.code !== "EEXIST") throw error;
+      if (Date.now() >= deadline) {
+        throw refuse("id-lock", `the ID lock ${lock} is still held after ${Math.round(timeoutMs / 1e3)} s.`, `wait for the other specstral process, or remove ${lock} when no specstral process runs.`);
+      }
+      sleep(25 + Math.random() * 25);
+    }
+  }
+  try {
+    return fn();
+  } finally {
+    rmdirSync(lock);
+  }
+}
+function collect(text, max) {
+  for (const match of text.matchAll(GLOBAL_ID)) {
+    const type = match[1] ?? "";
+    const n = Number(match[2]);
+    if (n > (max.get(type) ?? 0)) max.set(type, n);
+  }
+}
+function scanDir(dir, base, max) {
+  for (const name of readdirSync2(dir)) {
+    const path = join2(dir, name);
+    if (relative2(base, path) === ".local") continue;
+    collect(name, max);
+    if (statSync2(path).isDirectory()) scanDir(path, base, max);
+    else collect(readFileSync2(path, "utf8"), max);
+  }
+}
+function refTrees(root) {
+  const commits = new Set(gitLines(root, ["for-each-ref", "--format=%(objectname)"]));
+  for (const wt of worktrees(root)) {
+    const head = git(wt, ["rev-parse", "--verify", "--quiet", "HEAD"]);
+    if (head.ok) commits.add(head.stdout.trim());
+  }
+  if (commits.size === 0) return [];
+  const input = [...commits].map((c) => `${c}:.specstral`).join("\n") + "\n";
+  const out = git(root, ["cat-file", "--batch-check=%(objectname) %(objecttype)"], input).stdout;
+  const trees = /* @__PURE__ */ new Set();
+  for (const line of out.split("\n")) {
+    const [sha, type] = line.split(" ");
+    if (type === "tree" && sha) trees.add(sha);
+  }
+  return [...trees];
+}
+function scanRefs(root, max) {
+  const blobs = /* @__PURE__ */ new Set();
+  for (const tree of refTrees(root)) {
+    for (const line of gitLines(root, ["ls-tree", "-r", tree])) {
+      const [meta, path] = line.split("	");
+      if (!path || path.startsWith(".local/")) continue;
+      collect(path, max);
+      const [, type, sha] = (meta ?? "").split(" ");
+      if (type === "blob" && sha) blobs.add(sha);
+    }
+  }
+  if (blobs.size === 0) return;
+  collect(git(root, ["cat-file", "--batch"], [...blobs].join("\n") + "\n").stdout, max);
+}
+function scanMaxIds(root) {
+  const max = /* @__PURE__ */ new Map();
+  for (const wt of worktrees(root)) {
+    const dir = join2(wt, ".specstral");
+    if (existsSync2(dir)) scanDir(dir, dir, max);
+  }
+  scanRefs(root, max);
+  return max;
+}
+function formatId(type, n) {
+  return `${type}-${String(n).padStart(3, "0")}`;
+}
+function allocate(root, type, create) {
+  return withLock(commonDir(root), () => {
+    const next = (scanMaxIds(root).get(type) ?? 0) + 1;
+    return create(formatId(type, next));
+  });
+}
+
+// src/templates.ts
+import { existsSync as existsSync3, readFileSync as readFileSync3 } from "node:fs";
+import { fileURLToPath } from "node:url";
+function templatesDir() {
+  for (const candidate of ["../templates/", "../plugin/templates/"]) {
+    const dir = fileURLToPath(new URL(candidate, import.meta.url));
+    if (existsSync3(dir)) return dir;
+  }
+  throw new Error("plugin templates not found");
+}
+function renderTemplate(name, values) {
+  const text = readFileSync3(`${templatesDir()}${name}`, "utf8");
+  return text.replace(/\{\{(\w+)\}\}/g, (match, key) => values[key] ?? match);
+}
+
+// src/commands/new.ts
+var TYPES = ["I", "M", "Q", "R", "B"];
+function today() {
+  const now = /* @__PURE__ */ new Date();
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+}
+function runNew(argv, cwd) {
+  const args = parse(argv, ["in"]);
+  const [rawType, slug, ...rest] = args.positionals;
+  const type = rawType?.toUpperCase();
+  if (!type || !TYPES.includes(type)) throw usage(`the type must be one of ${TYPES.join(", ")}.`);
+  if (rest.length > 0) throw usage(`unexpected argument "${rest[0]}".`);
+  if (type === "B") {
+    if (slug !== void 0) throw usage("B takes no slug; the skill writes the backlog row.");
+  } else {
+    if (slug === void 0) throw usage(`${type} needs a slug, for example: specstral new ${type} guest-checkout.`);
+    if (!SLUG.test(slug) || slug.length > SLUG_MAX) throw usage(`the slug "${slug}" must match [a-z0-9]+(-[a-z0-9]+)* and have at most ${SLUG_MAX} chars.`);
+  }
+  if (type === "M" && args.in === void 0) throw usage("M needs --in I-###.");
+  if (type !== "M" && args.in !== void 0) throw usage("only M takes --in.");
+  if (args.in !== void 0 && !/^I-\d{3,}$/.test(args.in)) throw usage(`--in needs an initiative ID (I-###), not "${args.in}".`);
+  const project = writableProject(cwd);
+  const values = { title: (slug ?? "").replaceAll("-", " "), rigor: project.configValue("default_rigor") ?? "lean", type: "feature" };
+  if (type === "I") {
+    const active = project.units.find((u) => u.type === "I" && project.status(u) === "active");
+    if (active) throw refuse("one-active-initiative", `${active.id} is active.`, `release ${active.id} first (/specstral:release ${active.id}).`);
+    const base = defaultBranch(project.root, project.configValue("default_branch"));
+    const branch = unmergedBranches(project.root, base).find((b) => /^i-\d{3,}-/.test(b));
+    if (branch) throw refuse("one-active-initiative", `the initiative branch ${branch} is not merged into ${base}.`, `git switch ${branch}, then release its initiative.`);
+  }
+  let parentDir = "";
+  if (type === "M") {
+    const initiative = project.unit(args.in ?? "");
+    if (!initiative || initiative.type !== "I") throw refuse("unknown-unit", `${args.in} is not in this working tree.`, "check the ID with specstral status, or switch to its branch.");
+    const status = project.status(initiative);
+    if (status !== "active") throw refuse("initiative-not-active", `${initiative.id} is ${status ?? "without a status"}; only an active initiative takes milestones.`, "add the milestone to the active initiative, or run /specstral:plan.");
+    parentDir = initiative.dir;
+  }
+  return allocate(project.root, type, (id) => {
+    const name = `${id}-${slug}`;
+    const targets = {
+      I: { dir: join3(project.dir, "initiatives", name), file: "plan.md", template: "initiative-plan.md", status: "active" },
+      M: { dir: join3(parentDir, "milestones", name), file: "spec.md", template: "milestone-spec.md", status: "planned" },
+      Q: { dir: join3(project.dir, "quick"), file: `${name}.md`, template: "quick.md", status: "planned" },
+      R: { dir: join3(project.dir, "research"), file: `${name}.md`, template: "research.md", status: "" }
+    };
+    const target = targets[type];
+    if (!target) return id;
+    mkdirSync2(target.dir, { recursive: true });
+    const path = join3(target.dir, target.file);
+    writeFileSync(path, renderTemplate(target.template, { ...values, id, status: target.status, date: today() }), { flag: "wx" });
+    return `${id} ${project.rel(path)}`;
+  });
+}
+
 // src/version.ts
 var VERSION = true ? "0.0.1" : "dev";
 
@@ -10,8 +574,11 @@ var USAGE = `Usage:
   specstral status [ID]
   specstral check [ID]
   specstral --version`;
-function main(argv) {
-  const [verb] = argv;
+var VERBS = {
+  new: runNew
+};
+function main(argv, cwd) {
+  const [verb, ...rest] = argv;
   if (verb === "--version") {
     process.stdout.write(`${VERSION}
 `);
@@ -22,12 +589,27 @@ function main(argv) {
 `);
     return 0;
   }
-  process.stderr.write(`${verb === void 0 ? "usage: no verb given" : `usage: unknown verb "${verb}"`}
+  const command = verb === void 0 ? void 0 : VERBS[verb];
+  if (!command) {
+    process.stderr.write(`${verb === void 0 ? "usage: no verb given" : `usage: unknown verb "${verb}"`}
 ${USAGE}
 `);
-  return 2;
+    return 2;
+  }
+  try {
+    process.stdout.write(`${command(rest, cwd)}
+`);
+    return 0;
+  } catch (error) {
+    if (!(error instanceof CliError)) throw error;
+    process.stderr.write(`${error.rule}: ${error.message} Next: ${error.next}
+`);
+    if (error.code === 2) process.stderr.write(`${USAGE}
+`);
+    return error.code;
+  }
 }
-process.exitCode = main(process.argv.slice(2));
+process.exitCode = main(process.argv.slice(2), process.cwd());
 export {
   main
 };

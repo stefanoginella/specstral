@@ -1,3 +1,5 @@
+import { CliError } from './issues.ts';
+import { runNew } from './commands/new.ts';
 import { VERSION } from './version.ts';
 
 const USAGE = `Usage:
@@ -7,8 +9,12 @@ const USAGE = `Usage:
   specstral check [ID]
   specstral --version`;
 
-export function main(argv: string[]): number {
-  const [verb] = argv;
+const VERBS: Record<string, (argv: string[], cwd: string) => string> = {
+  new: runNew,
+};
+
+export function main(argv: string[], cwd: string): number {
+  const [verb, ...rest] = argv;
   if (verb === '--version') {
     process.stdout.write(`${VERSION}\n`);
     return 0;
@@ -17,8 +23,20 @@ export function main(argv: string[]): number {
     process.stdout.write(`${USAGE}\n`);
     return 0;
   }
-  process.stderr.write(`${verb === undefined ? 'usage: no verb given' : `usage: unknown verb "${verb}"`}\n${USAGE}\n`);
-  return 2;
+  const command = verb === undefined ? undefined : VERBS[verb];
+  if (!command) {
+    process.stderr.write(`${verb === undefined ? 'usage: no verb given' : `usage: unknown verb "${verb}"`}\n${USAGE}\n`);
+    return 2;
+  }
+  try {
+    process.stdout.write(`${command(rest, cwd)}\n`);
+    return 0;
+  } catch (error) {
+    if (!(error instanceof CliError)) throw error;
+    process.stderr.write(`${error.rule}: ${error.message} Next: ${error.next}\n`);
+    if (error.code === 2) process.stderr.write(`${USAGE}\n`);
+    return error.code;
+  }
 }
 
-process.exitCode = main(process.argv.slice(2));
+process.exitCode = main(process.argv.slice(2), process.cwd());
