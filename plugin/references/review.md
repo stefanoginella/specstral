@@ -14,6 +14,7 @@ A fresh context finds what the author missed, and the build ends with each findi
   - Model and effort come from `agents.lean` in `.specstral/config.yaml` (`"<model> <effort>"`); set both on each spawn.
   - Wait for every agent before you triage.
   Why: a separate agent has a fresh context, and the config holds the models.
+  Claude Code: the Agent tool with `subagent_type: specstral:reviewer`, and its `model` and `effort` parameters.
 - The reviewer's brief puts the long data first, each kind in its own tags, and the request last:
   - `<spec>`: the unit's `spec.md` path (never older specs: done specs are records).
   - `<constitution>`: the `constitution.md` path; `<agents>`: the `AGENTS.md` path.
