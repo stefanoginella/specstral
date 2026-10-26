@@ -40,8 +40,14 @@ export function withLock<T>(gitCommonDir: string, fn: () => T, timeoutMs = 10_00
   }
 }
 
-function collect(text: string, max: Map<string, number>): void {
-  for (const match of text.matchAll(GLOBAL_ID)) {
+// HTML comments hold sample IDs (template guidance in planned stubs), so they do not count.
+// A patch can cut a multi-line comment at a hunk edge, so history drops only one-line comments:
+// an ID counted by mistake skips a number, an ID dropped by mistake can be reused.
+const COMMENT = /<!--[\s\S]*?-->/g;
+const LINE_COMMENT = /<!--.*?-->/g;
+
+function collect(text: string, max: Map<string, number>, comment = COMMENT): void {
+  for (const match of text.replace(comment, '').matchAll(GLOBAL_ID)) {
     const type = match[1] ?? '';
     const n = Number(match[2]);
     if (n > (max.get(type) ?? 0)) max.set(type, n);
@@ -78,7 +84,7 @@ export function refTrees(root: string): string[] {
 
 function scanHistory(root: string, max: Map<string, number>): void {
   const log = git(root, ['log', '--all', '--format=', '--patch', '--no-color', '--no-ext-diff', '--no-textconv', '--', '.specstral']);
-  if (log.ok) collect(log.stdout, max);
+  if (log.ok) collect(log.stdout, max, LINE_COMMENT);
 }
 
 export function scanMaxIds(root: string): Map<string, number> {

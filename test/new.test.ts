@@ -62,6 +62,24 @@ test('a backlog ID is not reused after its row leaves roadmap.md', () => {
   assert.equal(ok(root, 'B'), 'B-003');
 });
 
+test('IDs in HTML comments do not count, in the working tree and in history', () => {
+  const root = project();
+  ok(root, 'I', 'shop');
+  const stub = ok(root, 'M', 'cart', '--in', 'I-001').split(' ')[1] ?? '';
+  write(root, stub, `${read(root, stub)}\n<!-- Example: - Tags: M-007. -->\n`);
+  commitAll(root);
+  write(root, '.specstral/roadmap.md', '## Deferred\n\n<!--\nExample: (due M-008)\n-->\n');
+  assert.equal(ok(root, 'M', 'tags', '--in', 'I-001').split(' ')[0], 'M-002');
+});
+
+test('a multi-line comment in history still counts, so a cut comment never hides an ID', () => {
+  const root = project();
+  write(root, '.specstral/roadmap.md', '<!--\nQ-009\n-->\n');
+  commitAll(root);
+  write(root, '.specstral/roadmap.md', '');
+  assert.equal(ok(root, 'Q', 'fix').split(' ')[0], 'Q-010');
+});
+
 test('repeated new B calls get new IDs before any row is written', () => {
   const root = project();
   assert.deepEqual([ok(root, 'B'), ok(root, 'B'), ok(root, 'B')], ['B-001', 'B-002', 'B-003']);

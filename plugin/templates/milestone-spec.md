@@ -18,7 +18,7 @@ status: {{status}}
 
 ## Out of scope
 
-<!-- What it does not deliver, when a reader could expect it. Example: - Tags: M-002. -->
+<!-- What it does not deliver, when a reader could expect it. Example: - Tags: the next milestone. -->
 
 ## Acceptance criteria
 
