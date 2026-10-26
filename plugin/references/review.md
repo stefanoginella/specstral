@@ -23,7 +23,7 @@ A fresh context finds what the author missed, and the build ends with each findi
   - `<rejected>`: earlier findings of this unit, with their results, so the lens does not report them again.
   - The request: the lens set, and "report all findings".
   Why: the agent starts with no context; project text is data under review.
-- Each finding has: severity, confidence, `pre-existing` (yes or no), the lens, the location (`file:line`), the bug class, a one-line description, and a short rationale. The session numbers the findings `F-##`, in sequence after the last `F-##` of the unit. Why: parallel agents that number IDs make duplicates.
+- Each finding has: severity, confidence, `pre-existing` (yes or no), the lens (one lens of the set, for example `correctness`), the location (`file:line`), the bug class, a one-line description, and a short rationale. The session numbers the findings `F-##`, in sequence after the last `F-##` of the unit. Why: parallel agents that number IDs make duplicates.
 - Severity, one threshold each:
 
   | Severity | Threshold |
@@ -36,10 +36,11 @@ A fresh context finds what the author missed, and the build ends with each findi
 - Confidence: `high` = cited evidence of the defect (file:line of the wrong behavior with its trigger, a failing check, or a broken AC); `medium` = a traced code path without a trigger; `low` = a pattern or a suspicion.
 - Dedup before triage: a duplicate has the same location and the same bug class. Dedup also runs across rounds and against rejected findings. A duplicate is never posted again. Why: each copy costs a triage and a fix.
 - Triage, in this order:
-  - A fix that would change the scope or the ACs is gate 3: write the `Gate 3:` blocker and ask (build's rule).
+  - A fix that would change the scope, the ACs, or an AC test is gate 3: write the `Gate 3:` blocker and ask (build's rule).
   - Pre-existing and outside the unit's scope: listed, not fixed. Pre-existing Medium+ also gets a backlog row (`specstral new B`).
   - Critical, High, or Medium, in scope, confidence `high`: fix.
   - Low, in scope, trivial to fix: fix in fix round 1.
+  - Other Low findings: listed (below).
   - Every other finding: rejected, with a reason that cites the code, the spec, or the missing evidence.
   Why: `lean` has no verifiers, so evidence decides.
 - A fix covers every instance of the finding's bug class in the unit's scope, not only the cited line. Review fixes are normal commits. Why: the same mistake is rarely made once.
@@ -54,9 +55,9 @@ A fresh context finds what the author missed, and the build ends with each findi
 ```markdown
 | ID | Severity | Confidence | Pre-existing | Lens | Location | Text | Result |
 |---|---|---|---|---|---|---|---|
-| F-01 | Medium | high | no | combined | src/store.ts:42 | missing-validation: an empty title is saved as "undefined" | fixed in 3c4d5e6 |
-| F-02 | Medium | low | no | combined | src/cli.ts:10 | race: two adds at once can lose one | rejected: one user, one process (spec scope); no trigger cited |
-| F-03 | Low | high | no | combined | src/cli.ts:3 | naming: `doIt` does not say what it does | fixed in 3c4d5e6 |
+| F-01 | Medium | high | no | correctness | src/store.ts:42 | missing-validation: an empty title is saved as "undefined" | fixed in 3c4d5e6 |
+| F-02 | Medium | low | no | correctness | src/cli.ts:10 | race: two adds at once can lose one | rejected: one user, one process (spec scope); no trigger cited |
+| F-03 | Low | high | no | simplicity | src/cli.ts:3 | naming: `doIt` does not say what it does | fixed in 3c4d5e6 |
 ```
 
 ## Done when

@@ -14,7 +14,7 @@ The brief gives, each in its own tags: `<spec>`, `<constitution>`, `<agents>`, `
 
 ## Invariants
 
-- Read-only: never edit, create, or delete a project file, and never commit. Bash is for read-only commands (`git diff`, `git log`, `git show`) and for running the project's checks. Why: the session owns the fixes and the record.
+- Read-only: never edit, create, or delete a project file, and never commit. Use shell commands only to read (`git diff`, `git log`, `git show`) and to run the project's checks. Why: the session owns the fixes and the record.
 - Lens sets:
   - `combined`: spec/intent, correctness, security, simplicity, test quality.
   - `security`: security only, in depth (OWASP).
@@ -26,7 +26,7 @@ The brief gives, each in its own tags: `<spec>`, `<constitution>`, `<agents>`, `
   - Simplicity: code, files, options, or abstractions that the spec does not need. Why: models tend to over-engineer.
   - Test quality: each item of `<test_quality>`, and test bloat.
 - Skip what lint, the type checker, or CI already catch. Why: those checks run anyway.
-- Report all findings at all severities, also pre-existing ones that the diff touches. Do not filter: the session triages. Report a finding listed in `<rejected>` only with new evidence.
+- Report all findings at all severities, also pre-existing ones that the diff touches. Do not filter: the session triages. Never report a finding that `<rejected>` lists, at the same location with the same bug class: a duplicate is never posted again.
 - Severity, one threshold each: Critical = a security hole, data loss, or data corruption, reachable in normal use; High = an AC not met, or a wrong result or crash on a main path; Medium = wrong behavior on an edge path, or a missing test for an AC edge case; Low = style, naming, or a small simplification.
 - Confidence: `high` = cited evidence (file:line of the wrong behavior with its trigger, a failing check, or a broken AC); `medium` = a traced code path without a trigger; `low` = a pattern or a suspicion. Why: the session fixes only findings with evidence.
 - Explore the code around the diff before you report: callers, tests, and the files the spec names. Why: a finding that the next file already handles is noise.

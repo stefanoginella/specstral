@@ -24,7 +24,7 @@ Good looks like: each AC proven by a test that failed before the code and passes
 ## Invariants
 
 - The order is a contract:
-  1. `specstral set M-### building`. When the milestone is already `building`, resume from the open items of the `report.md` checklist, and skip the steps that are done.
+  1. Check that the milestone is type `feature` and rigor `lean` (else stop and ask), then `specstral set M-### building`. When the milestone is already `building`, resume from the open items of the `report.md` checklist, and skip the steps that are done.
   2. `report.md` from `${CLAUDE_PLUGIN_ROOT}/templates/report.md` (write the `id`), with `## Checklist`: one item per AC, then `review` and `verify`.
   3. AC tests: one or more per AC, written from the spec, run, and seen red for the right reason: the AC is not met (`test-quality.md`). A missing entry point or module is the right reason; write no stub.
   4. The AC-test commit: only the AC test files, one commit, before any production code. When the project has no test runner yet, a harness commit (the test runner and the minimum scaffold to run it) comes first.
@@ -33,13 +33,14 @@ Good looks like: each AC proven by a test that failed before the code and passes
   7. Review: the pipeline of `review.md`.
   8. Verify: the real checks (tests, lint, type check, build), each Definition of Done item in `constitution.md`, and `specstral check M-###` with no errors.
   9. When the project has a remote: push the initiative branch, open or update the draft PR, wait for CI, and fix red CI. Without a remote or CI, the local checks decide.
-  10. Close (below), then push the close commit when a remote exists.
+  10. Close: the `## Output` items, `specstral set M-### done`, and the close routine; then push the close commit when a remote exists.
   Why: a runnable check before the code is what makes agent work reliable, and CI sees only green heads although the AC-test commit is red.
 - The AC-test commit holds only test files, so the `.specstral/` changes go in a later commit. Why: `specstral check` refuses an AC-test commit that touches other files.
 - Never edit an AC test after the AC-test commit. A wrong AC test is a gate-3 question. Why: the AC tests define done, and test tampering is a real failure mode.
 - States change only through `specstral set`; never edit the `status:`, `spec_hash:`, or `ac_test_commits:` lines. Why: the CLI checks the transition and the approval hash.
 - Deliver what the spec asks. Suggest extras in the summary; do not build them. Why: unrequested code, tests, and files cost review time and add risk.
-- Gate 3: a change of scope or ACs (also an AC-test fix, or a review fix that changes them) stops the work with one question. Before you ask, write it in `## Blockers` as `- Gate 3: <question>`. On yes: add `- D-##: <change>` to `spec.md` `## Amendments`, run `specstral set M-### defined --approve`, then `specstral set M-### building`, then new AC tests, a new AC-test commit, a red run, and a new `--ac-tests` record. On a big change, stop: the user re-runs `/specstral:define M-###`. Without a yes, the blocker stays and the build ends. Why: the user approves the WHAT.
+- Never hard-code values to pass a test, and remove your temporary files. Why: a hard-coded pass hides a missing behavior, and stray files end up in commits.
+- Gate 3: a change of scope or ACs (also an AC-test fix, or a review fix that changes them) stops the work with one question. Before you ask, write it in `## Blockers` as `- Gate 3: <question>`. On yes: move the blocker to `## Decisions` as the amendment's `D-##`, add `- D-##: <change>` to `spec.md` `## Amendments`, run `specstral set M-### defined --approve`, then `specstral set M-### building`, then new AC tests, a new AC-test commit, a red run, and a new `--ac-tests` record. On a big change, stop: the user re-runs `/specstral:define M-###`. Without a yes, the blocker stays and the build ends. Why: the user approves the WHAT.
 - The review runs in a separate agent, never in this session. Why: a fresh context finds what the author missed.
 - Build-time decisions with a real alternative go in the `report.md` `## Decisions` table, after the last `D-##` of `spec.md`. Why: one `M-###.D-##` series per milestone.
 - Update the user docs (for example the README) that describe the behavior this milestone changes. Update the current-state facts of `architecture.md` and `testing.md`. Why: build is one of their writers.

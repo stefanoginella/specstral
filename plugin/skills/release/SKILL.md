@@ -37,8 +37,8 @@ Good looks like: one gate-2 list that shows every action and choice, so the user
   Write "none" for an empty item. Show the list in your message before any release action, also when the prompt already holds a yes: a yes given before the user saw the list does not count. The user confirms once or edits the list; an edit is the decision, so run the edited list. Ask again only when an edit leaves an item unclear. Why: one confirmation keeps the user's attention for what matters.
 - Without a yes (changes declined, "not yet", or no answer): nothing changes, and the summary says what is open. Why: the next `release` starts from the same state.
 - After the yes, the order is a contract:
-  1. On the initiative branch, merge the default branch in. Merge conflicts in living `.specstral/` files keep both facts as the current state; a code conflict is a question for the user.
-  2. The release commit: `CHANGELOG.md` (from the template when it is new), the version in each file of `version_files` (when the config lists any), `roadmap.md` pruned (done rows leave; backlog rows follow the gate-2 choices; this release's learnings as `Rule:` backlog rows), and `specstral set I-### released`. The message: `chore: release v<version>`, a body with the accepted blockers and their reasons, and the trailer `Refs: I-###`.
+  1. With a remote: CI is green on the head of the initiative branch; when it is not, stop. On the initiative branch, merge the default branch in. Merge conflicts in living `.specstral/` files keep both facts as the current state; a code conflict is a question for the user.
+  2. The release commit: `CHANGELOG.md` (from the template when it is new), the version in each file of `version_files` (when the config lists any), `roadmap.md` pruned (done rows leave; backlog rows follow the gate-2 choices; this release's learnings as `Rule:` backlog rows), and `specstral set I-### released`. The message: `chore: release v<version>` (with `version_scheme: none`: `chore: release <YYYY-MM-DD>`), a body with the accepted blockers and their reasons, and the trailer `Refs: I-###`.
   3. With a remote: push the initiative branch and wait for CI.
   4. The merge into the default branch, with a merge commit, never a squash: with a GitHub remote, mark the PR ready and merge it with a merge commit, then update the local default branch; else `git switch <default branch>` and `git merge --no-ff <initiative branch>`.
   5. The annotated tag on the merge commit: `git tag -a v<version> -m "v<version>"`. With a remote: push the default branch and the tag.
@@ -77,5 +77,5 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A milestone of the initiative is not `done`: give the user the next command from `specstral status`.
 - The ID is a quick: this Specstral version releases only initiatives.
 - A code merge conflict.
-- CI is red after the push: show the failure; the fix goes through a build session.
+- CI is red after the release commit, or the PR merge fails: the initiative is already `released`, so a build cannot fix it. Show the failure, and propose `git revert` of the release commit on the initiative branch (this restores `active`), then a fix through `/specstral:build` and a new `release`.
 - The user stops the release over a blocker.
