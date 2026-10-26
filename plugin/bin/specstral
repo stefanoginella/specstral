@@ -1368,6 +1368,7 @@ import { mkdirSync as mkdirSync3, readFileSync as readFileSync5, writeFileSync a
 import { join as join5 } from "node:path";
 var MAX_CONTINUATIONS = 3;
 var COUNTER = ".local/stop-hook.json";
+var BLOCKER = /^- (F-\d{2,}|Gate 3): \S/;
 function parseInput(raw, cwd) {
   const data = JSON.parse(raw);
   if (typeof data !== "object" || data === null) return void 0;
@@ -1388,7 +1389,7 @@ function count(path, input) {
 function openWork(project, unit) {
   if (unit.type !== "M" && unit.type !== "Q" || project.status(unit) !== "building") return void 0;
   const open = checklist(project, unit).open.length;
-  if (open === 0 || blockers(project, unit).length > 0) return void 0;
+  if (open === 0 || blockers(project, unit).some((line) => BLOCKER.test(line))) return void 0;
   return `${unit.id}: ${open} open checklist item${open === 1 ? "" : "s"}, no blocker. Continue, or write the blocker before you ask the user.`;
 }
 function decide(raw, cwd) {
@@ -1421,7 +1422,7 @@ var USAGE = `Usage:
   specstral check [ID]
   specstral --version`;
 function runHook(argv, cwd) {
-  if (argv.length !== 1 || argv[0] !== "stop") throw usage("hook takes one name: stop.");
+  if (argv.length !== 1 || argv[0] !== "stop") throw refuse("hook", "hook takes one name: stop.", "fix the hook command in the skill frontmatter.");
   return runStopHook(cwd);
 }
 var VERBS = {

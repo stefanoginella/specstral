@@ -10,6 +10,8 @@ import { Project, findRoot, type Unit } from '../project.ts';
 
 const MAX_CONTINUATIONS = 3;
 const COUNTER = '.local/stop-hook.json';
+// A stated blocker, in the `## Blockers` line format of spec §7.4.
+const BLOCKER = /^- (F-\d{2,}|Gate 3): \S/;
 
 interface Input {
   session: string;
@@ -42,7 +44,7 @@ function count(path: string, input: Input): number {
 function openWork(project: Project, unit: Unit): string | undefined {
   if ((unit.type !== 'M' && unit.type !== 'Q') || project.status(unit) !== 'building') return undefined;
   const open = checklist(project, unit).open.length;
-  if (open === 0 || blockers(project, unit).length > 0) return undefined;
+  if (open === 0 || blockers(project, unit).some((line) => BLOCKER.test(line))) return undefined;
   return `${unit.id}: ${open} open checklist item${open === 1 ? '' : 's'}, no blocker. Continue, or write the blocker before you ask the user.`;
 }
 

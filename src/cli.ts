@@ -1,4 +1,4 @@
-import { CliError, usage } from './issues.ts';
+import { CliError, refuse } from './issues.ts';
 import { runNew } from './commands/new.ts';
 import { runSet } from './commands/set.ts';
 import { runStatus } from './commands/status.ts';
@@ -13,9 +13,10 @@ const USAGE = `Usage:
   specstral check [ID]
   specstral --version`;
 
-// Hook scripts are internal subcommands, so USAGE leaves them out (spec §8.4).
+// Hook scripts are internal subcommands, so USAGE leaves them out (spec §8.4). A wrong
+// hook command exits 1, not 2: exit 2 would block the stop, and a hook fails open.
 function runHook(argv: string[], cwd: string): string {
-  if (argv.length !== 1 || argv[0] !== 'stop') throw usage('hook takes one name: stop.');
+  if (argv.length !== 1 || argv[0] !== 'stop') throw refuse('hook', 'hook takes one name: stop.', 'fix the hook command in the skill frontmatter.');
   return runStopHook(cwd);
 }
 

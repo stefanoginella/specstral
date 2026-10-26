@@ -61,6 +61,10 @@ test('a stated blocker allows the stop: a gate-3 question or a finding', () => {
   allows(hook(building(`${OPEN}\n## Blockers\n\n- F-02: the fix changes the data format\n`)));
 });
 
+test('a line that is not a blocker does not allow the stop', () => {
+  blocks(hook(building(`${OPEN}\n## Blockers\n\n- none\n`)), /^M-001: 2 open/);
+});
+
 test('3 blocks in a row, then the 4th stop is allowed', () => {
   const root = building();
   blocks(hook(root, false), /M-001/);
@@ -128,8 +132,10 @@ test('the cwd from the input wins over the process cwd', () => {
   allows(hookRaw(JSON.stringify({ session_id: 's1', cwd: tempDir(), stop_hook_active: false }), root));
 });
 
-test('hook takes only the stop name', () => {
-  const result = spawnSync(process.execPath, [CLI, 'hook', 'start'], { input: '', encoding: 'utf8' });
-  assert.equal(result.status, 2);
-  assert.match(result.stderr, /^usage: hook takes one name: stop\./);
+test('hook takes only the stop name, and a wrong name exits 1, so it never blocks a stop', () => {
+  for (const args of [['hook', 'start'], ['hook'], ['hook', 'stop', 'extra']]) {
+    const result = spawnSync(process.execPath, [CLI, ...args], { input: '', encoding: 'utf8' });
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, /^hook: hook takes one name: stop\. Next: /);
+  }
 });
