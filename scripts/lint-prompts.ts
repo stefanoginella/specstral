@@ -87,9 +87,14 @@ function lintFile(pluginDir: string, path: string): LintIssue[] {
     }
   });
 
+  const isSkill = basename(path) === 'SKILL.md' && relative(pluginDir, path).startsWith('skills/');
   body.split('\n').forEach((line, i) => {
+    // Claude Code replaces the variable only in SKILL.md text; other files name plugin files as `<plugin root>/…`.
+    if (!isSkill && line.includes('${CLAUDE_PLUGIN_ROOT}')) {
+      issues.push({ level: 'error', file, line: bodyStart + i, rule: 'plugin-root', message: '${CLAUDE_PLUGIN_ROOT} is replaced only in SKILL.md. Write "<plugin root>/…", and list the path in the Read first section of the skills that load this file.' });
+    }
     const refs = [
-      ...[...line.matchAll(/\$\{CLAUDE_PLUGIN_ROOT\}\/([^\s`'")\]]+)/g)].map((m) => join(pluginDir, m[1] ?? '')),
+      ...[...line.matchAll(/(?:\$\{CLAUDE_PLUGIN_ROOT\}|<plugin root>)\/([^\s`'")\]]+)/g)].map((m) => join(pluginDir, m[1] ?? '')),
       ...[...line.matchAll(/\]\(([^)\s]+)\)/g)]
         .map((m) => m[1] ?? '')
         .filter((target) => !/^([a-z]+:|#|\$\{)/i.test(target))
@@ -104,7 +109,6 @@ function lintFile(pluginDir: string, path: string): LintIssue[] {
     }
   });
 
-  const isSkill = basename(path) === 'SKILL.md' && relative(pluginDir, path).startsWith('skills/');
   const isAgent = dirname(file) === 'agents' && file.endsWith('.md');
   if (isSkill || isAgent) {
     const outline = isSkill ? SKILL_OUTLINE : AGENT_OUTLINE;
