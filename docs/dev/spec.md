@@ -809,7 +809,7 @@ No `approve`, `commit`, or `review` verbs. Hook scripts are internal subcommands
 ID allocation:
 
 - A `mkdir` lock in the git common dir. Why: `.specstral/.local/` is per worktree; the git common dir is shared.
-- Scan the working tree and all refs for the max ID. IDs are never reused.
+- Scan `.specstral/` in the working tree and in all refs for the max ID. Files outside `.specstral/` do not count. Why: templates, eval fixtures, and docs hold sample IDs. IDs are never reused.
 
 `check` covers:
 
