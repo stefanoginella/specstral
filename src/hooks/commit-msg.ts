@@ -6,15 +6,19 @@ const { readFileSync } = process.getBuiltinModule('node:fs');
 const MAX = 72;
 const TYPES = ['feat', 'fix', 'docs', 'style', 'refactor', 'perf', 'test', 'build', 'ci', 'chore', 'revert'];
 const SCISSORS = '# ------------------------ >8 ------------------------';
-const GIT_HEADER = /^(?:Merge (?:branch|remote-tracking branch|pull request|tag|commit|branches) |Revert ")/;
+const TEMPLATE = '# Please enter the commit message';
+const GIT_HEADER = /^(?:Merge (?:branch|remote-tracking branch|pull request|tag|commit|branches) |Revert "|Reapply ")/;
 const HEADER = /^([A-Za-z]+)(?:\(([^()]*)\))?(!)?: (.*)$/;
 const ID = /(?:^|[^A-Za-z0-9])(?:[IMQRB]-\d{3,}|(?:D|T|AC|F)-\d{2,})(?![A-Za-z0-9])/i;
 
-// Returns the message lines that git keeps: no comments, no scissors part, no trailing blanks.
+// Returns the message lines that git keeps: no scissors part, no trailing blanks, and no
+// comment lines when git's editor template shows that git strips them. With -m or -F,
+// git keeps "#" lines, so they are checked like any other line.
 function clean(raw: string): string[] {
   const lines = raw.replace(/\r\n?/g, '\n').split('\n');
   const cut = lines.indexOf(SCISSORS);
-  const kept = (cut === -1 ? lines : lines.slice(0, cut)).filter((line) => !line.startsWith('#'));
+  const strips = cut !== -1 || lines.some((line) => line.startsWith(TEMPLATE));
+  const kept = (cut === -1 ? lines : lines.slice(0, cut)).filter((line) => !(strips && line.startsWith('#')));
   while (kept.length > 0 && kept[kept.length - 1]!.trim() === '') kept.pop();
   return kept;
 }

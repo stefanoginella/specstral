@@ -129,7 +129,16 @@ test('CRLF line endings are treated as LF', () => {
 
 test('an empty message or only comments fails', () => {
   fails('', /message is empty/);
-  fails('\n\n# Only a comment.\n', /message is empty/);
+  fails('\n\n# Please enter the commit message for your changes.\n', /message is empty/);
+});
+
+test('without git\'s editor template, "#" lines are kept and checked, as git -m keeps them', () => {
+  fails(`feat: x\n\n# ${'c'.repeat(80)}\n`, /line 3 is 82 chars, max 72/);
+  fails('# Only a comment.\n', /header is not/);
+});
+
+test('git reapply messages pass', () => {
+  passes('Reapply "feat(cli): add the status verb"\n\nThis reverts commit 0123456789abcdef.\n');
 });
 
 test('no path or an unreadable file is a usage error with exit 1', () => {
@@ -152,5 +161,7 @@ test('the built hook runs from .git/hooks under a CommonJS or ESM project packag
     assert.equal(bad.status, 1, type);
     assert.match(bad.stderr, /^commit-msg: header is not/);
     assert.equal(commit('feat(cli): add the status verb').status, 0, type);
+    const long = spawnSync('git', ['commit', '-q', '--allow-empty', '-m', 'feat: x', '-m', `#${'c'.repeat(100)}`], { cwd: root, encoding: 'utf8' });
+    assert.equal(long.status, 1, `${type}: git -m keeps "#" lines, so the hook checks them`);
   }
 });
