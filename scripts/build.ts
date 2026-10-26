@@ -45,6 +45,7 @@ export async function buildOutputs(): Promise<Output[]> {
       executable: true,
     },
     { path: 'plugin/bin/package.json', content: '{"type":"module"}\n', executable: false },
+    { path: 'plugin/templates/commit-msg', content: await bundle('src/hooks/commit-msg.ts', {}), executable: true },
   ];
 }
 
