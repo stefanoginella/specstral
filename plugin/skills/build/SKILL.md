@@ -26,7 +26,7 @@ Good looks like: each AC proven by a test that failed before the code and passes
 - The order is a contract:
   1. `specstral set M-### building`. When the milestone is already `building`, resume from the open items of the `report.md` checklist, and skip the steps that are done.
   2. `report.md` from `${CLAUDE_PLUGIN_ROOT}/templates/report.md` (write the `id`), with `## Checklist`: one item per AC, then `review` and `verify`.
-  3. AC tests: one or more per AC, written from the spec, run, and seen red for the right reason (the AC is not met).
+  3. AC tests: one or more per AC, written from the spec, run, and seen red for the right reason: the AC is not met (`test-quality.md`). A missing entry point or module is the right reason; write no stub.
   4. The AC-test commit: only the AC test files, one commit, before any production code. When the project has no test runner yet, a harness commit (the test runner and the minimum scaffold to run it) comes first.
   5. `specstral set M-### building --ac-tests`, right after the AC-test commit.
   6. Implement and refactor, with unit tests only where `test-quality.md` allows them. One commit per AC or slice.
