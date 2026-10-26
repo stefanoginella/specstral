@@ -1,0 +1,41 @@
+# Close routine
+
+Every command that writes tracked files ends with this routine. `<plugin root>` is the folder that holds this `references/` folder.
+
+## Goal
+
+The next session, which starts with a fresh context, finds the full state in the files and in git, and the user sees what happened and what to run next.
+
+## Invariants
+
+- One writer per living file: `<plugin root>/references/writers.md` lists who writes what. A command that is not the writer of a file proposes the change as a `Rule:` backlog row. Why: shared writers made files grow without limit.
+- Each fact lives in one place. When the session wrote a fact that another file already holds, replace one copy with a pointer. Why: copies drift apart, and models resolve contradictions arbitrarily.
+- Never drop facts to fit a cap: split the file or link to another file. Why: dropped facts come back as bugs.
+
+## Done when
+
+- States are set through the CLI (`specstral set`), before the commit.
+- The unit record holds what happened, decisions, blockers, and learnings. The record is `report.md` for `build` and `uat`, and `Q-###.md` for `quick`. `plan` keeps its decisions in the initiative `plan.md`, and `define` in the milestone `spec.md`.
+- Manual actions still to do (examples: DNS, API keys, a host command) are rows in `.specstral/roadmap.md` `## Manual actions`: `- <unit ID or setup>: <action>`. Done rows leave. When `roadmap.md` does not exist, create it from `<plugin root>/templates/roadmap.md` with only the sections that have rows. Manual actions done in the session go in the session summary.
+- A learning that should become a project rule is a backlog row: `- B-###: Rule: <rule> (added <YYYY-MM-DD>)`, with the ID from `specstral new B`. `setup`, `plan`, `define`, and `release` write all their learnings this way.
+- When the command is a writer of `architecture.md` or `testing.md`, their current-state facts are true.
+- `specstral check` reports no errors.
+- The changes are committed with a Conventional Commit, and the `commit-msg` hook accepts it. Never `--no-verify`. When the hook refuses the message, fix the message as its `Next:` says.
+- The session ends with a short summary and the exact next command, from the `Next:` line of `specstral status` after the commit.
+
+## Commit format
+
+- Header: `<type>(<scope>): <description>`, up to 72 characters. Types: `feat`, `fix`, `docs`, `style`, `refactor`, `perf`, `test`, `build`, `ci`, `chore`, `revert`.
+- The scope is a code area, or no scope. Never an ID.
+- Body and footer lines up to 72 characters, after a blank line.
+- Trace the unit with a trailer: `Refs: I-001`, `Refs: M-001.AC-03`, or `Refs: Q-004`.
+
+Example:
+
+```
+docs: plan the bookmarks CLI
+
+Add the initiative plan, the vision, and two milestone stubs.
+
+Refs: I-001
+```
