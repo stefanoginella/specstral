@@ -75,8 +75,10 @@ Scope:
 
 ## Phase 1b: Planning loop
 
-**Status:** todo
-**Notes:** –
+**Status:** in progress
+**Notes:** Spikes: `${CLAUDE_PLUGIN_ROOT}` is replaced only in `SKILL.md` text (shell variable empty; references get no replacement), so skills give plugin paths. `skills/<cmd>/agents/openai.yaml` passes `validate --strict`.
+Eval sandbox: no `git init`, no writes to `.git/hooks/` (scaffolds make the repo; hook denied → manual action, spec §4.4); commits, branch switches, and the CLI work. Graders can read `.git/HEAD` and `.git/logs/HEAD`; no grader runs a command. macOS `/usr/bin/git` shim fails in evals.
+For 1c: greenfield setup writes no `version_files`; `release` must handle a config without them.
 
 **Goal.** On a greenfield sample project, the user installs the plugin from the local marketplace and runs `setup → plan → define`. The result: a configured project, an initiative on its branch, and approved `feature` milestones.
 
