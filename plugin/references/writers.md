@@ -13,7 +13,7 @@ Who writes each project file. One writer per living file where possible. Why: sh
 | Initiative `plan.md` | plan |
 | Milestone `spec.md` | plan (stub), define; build and uat (amendments only); uat (new `planned` stub) |
 | Milestone `plan.md` | define, build |
-| `report.md` | build, uat |
+| `report.md` | build, uat; release (decided blockers only) |
 | `Q-###.md` | quick |
 | `R-###.md` | setup, plan, define, uat, build, quick |
 | User docs (for example the README) | build, quick (when behavior changes) |
