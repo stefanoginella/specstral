@@ -47,6 +47,26 @@ test('planned: I-001 on its branch, with M-001 next to define', () => {
   assert.equal(next(root), 'Next: /specstral:define M-001');
 });
 
+test('defined: M-001 approved after the test runner commit, with build next', () => {
+  const root = sample('defined');
+  assert.deepEqual(sh(root, 'log', '--format=%s', '-2').trim().split('\n'), ['docs: define add and list', 'build: add the test runner']);
+  assert.equal(sh(root, 'status', '--porcelain'), '');
+  clean(root);
+  assert.equal(next(root), 'Next: /specstral:build M-001');
+});
+
+test('built: M-001 done with its AC-test commit first and green tests, with release next', () => {
+  const root = sample('built');
+  const subjects = sh(root, 'log', '--format=%s', 'main..HEAD').trim().split('\n').reverse();
+  assert.equal(subjects[subjects.indexOf('docs: define add and list') + 1], 'test(cli): add the add and list AC tests');
+  const acCommit = sh(root, 'log', '--format=%H', '--grep=^test(cli)', '-1').trim();
+  assert.equal(sh(root, 'show', '--format=', '--name-only', acCommit).trim(), 'test/add-and-list.test.ts');
+  assert.equal(sh(root, 'status', '--porcelain'), '');
+  clean(root);
+  assert.equal(next(root), 'Next: /specstral:release I-001');
+  execFileSync(process.execPath, ['--test'], { cwd: root, stdio: 'pipe' });
+});
+
 test('the setup files of the fixture equal the plugin templates', () => {
   const fixture = (path: string) => readFileSync(join(ROOT, 'evals/_fixture/setup', path), 'utf8');
   const template = (name: string) => readFileSync(join(ROOT, 'plugin/templates', name), 'utf8');

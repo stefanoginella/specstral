@@ -8,4 +8,3 @@
 ## Definition of Done
 
 - `npm test` passes.
-- `npm run typecheck` passes.
