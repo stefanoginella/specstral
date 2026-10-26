@@ -23,7 +23,7 @@ WHAT to build, in which order. One phase = one session. Each phase leaves a usab
 | 6 | Strict rigor | `strict` milestones with tasks, separate agents, verifiers |
 | 7 | Explore | Explore sessions and research files for vague ideas |
 | 8 | Design milestone | `design` milestones with mockups and a token file |
-| 9 | v1 release | Full evals, cost comparison, a manual end-to-end run, v1 release |
+| 9 | v0.1.0 release | Full evals, cost comparison, a manual end-to-end run, v0.1.0 release |
 
 Dogfooding on this repo: the user decides when it starts. It needs Phase 4 at least (brownfield setup). From then on, a phase can run as a Specstral initiative.
 
@@ -316,12 +316,12 @@ Scope:
 
 ---
 
-## Phase 9: v1 release
+## Phase 9: v0.1.0 release
 
 **Status:** todo
 **Notes:** –
 
-**Goal.** v1 is measured, tried end to end, and released.
+**Goal.** v0.1.0 is measured, tried end to end, and released.
 
 Scope:
 
@@ -341,13 +341,13 @@ Scope:
 - [ ] The cost comparison is recorded in the Notes line, and `spec.md` has the tuned values.
 - [ ] The user approves the release.
 
-**Out of scope:** everything in "Not in v1".
+**Out of scope:** everything in "Not in v0.1.0".
 
 ---
 
-## Not in v1
+## Not in v0.1.0
 
-Decided in spec §9, built after v1:
+Decided in spec §9, built after v0.1.0:
 
 - Extend slots.
 - Feedback loop.
@@ -360,4 +360,4 @@ Decided in spec §9, built after v1:
 - Packs: client work (with workspace mode), open-source maintainer, game dev, published package. Knowledge packs. More than one pack at a time.
 - Codex plugin: vendored CLI with sha256 lock, Codex agent files, model mapping, Codex evals.
 
-Also not in v1: native Windows (WSL only, spec §8.1).
+Also not in v0.1.0: native Windows (WSL only, spec §8.1).

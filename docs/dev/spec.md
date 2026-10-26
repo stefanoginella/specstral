@@ -17,7 +17,7 @@ When this file and an artifact or prompt disagree, this file wins. Change this f
 6. [Git and versioning](#6-git-and-versioning)
 7. [Project files](#7-project-files)
 8. [Platform and CLI](#8-platform-and-cli)
-9. [After v1](#9-after-v1)
+9. [After v0.1.0](#9-after-v010)
 
 ---
 
@@ -29,8 +29,8 @@ When this file and an artifact or prompt disagree, this file wins. Change this f
 - Each milestone runs fast (`lean`) or with full rigor (`strict`).
 - Stack agnostic. Use cases, in order of importance:
   1. Own projects: web apps, websites, desktop apps, CLI tools, MCP servers, libraries, APIs, plugins.
-  2. Freelance client projects (client work pack, after v1).
-  3. Indie video games (game dev pack, after v1).
+  2. Freelance client projects (client work pack, after v0.1.0).
+  3. Indie video games (game dev pack, after v0.1.0).
 - License: MIT, when the repo becomes public.
 
 ## 2. Principles
@@ -135,7 +135,7 @@ Example:           optional: one short good example, or a pointer to a template
 - The core is minimal and stack agnostic.
 - `config.yaml` holds only knobs that the core exposes (§7.8). No prose rules in config.
 - Coding conventions stay in the native files (`AGENTS.md`, `.claude/rules/`), not in `.specstral/`.
-- Extend slots and packs come after v1 (§9).
+- Extend slots and packs come after v0.1.0 (§9).
 
 ## 3. Work units
 
@@ -285,7 +285,7 @@ After a unit is done, its tests are the truth for its behavior (§2.4). So each 
 
 ### 4.1 Conventions
 
-- v1 commands: `setup`, `plan`, `define`, `build`, `uat`, `release`, `quick`, `status`. Claude Code: `/specstral:<command>`. Codex: `$specstral:<command>`.
+- v0.1.0 commands: `setup`, `plan`, `define`, `build`, `uat`, `release`, `quick`, `status`. Claude Code: `/specstral:<command>`. Codex: `$specstral:<command>`.
 - Commands are user-only. The model cannot invoke them.
 - All commands run in the main session, never as a forked subagent. Only the agents they spawn are subagents. Why: subagents cannot ask the user, and every command except `status` can reach a gate.
 - Planner and research agents never edit source code.
@@ -455,7 +455,7 @@ Routing rules (the full table lives in the quick reference file; `## Route` reco
 
 ## 5. Review
 
-`build`, `uat` fixes, and `quick` use the review reference file. An ad-hoc review command comes after v1 (§9).
+`build`, `uat` fixes, and `quick` use the review reference file. An ad-hoc review command comes after v0.1.0 (§9).
 
 ### 5.1 Lenses
 
@@ -515,7 +515,7 @@ lenses → dedup → verifiers → triage → fix rounds
 
 ### 6.1 Branching
 
-- One mode in v1: `per-initiative`.
+- One mode in v0.1.0: `per-initiative`.
 - Branch names:
 
   | Branch | Created by | Holds |
@@ -589,7 +589,7 @@ AGENTS.md                       # managed block <!-- specstral:start --> … <!-
 CLAUDE.md                       # contains @AGENTS.md
 ```
 
-v1 assumes one repo: code at the root, `.specstral/` in it.
+v0.1.0 assumes one repo: code at the root, `.specstral/` in it.
 
 Templates (in the plugin's `templates/`) give each file its sections, its size cap, and guiding comments. A guiding comment says what the section is for and shows a short good example. Templates also give row limits as guidance (backlog row ~300 chars, decision row ~400, manual action ~200, glossary term ~300, max 10 open manual actions, max 5 learnings). The writer removes the comments when it fills the section.
 
@@ -709,7 +709,7 @@ Summaries: a `## Summary` (≤1,200 chars) at the top of the initiative `plan.md
 - A decision lives in the unit that makes it: `I-###.D-##` in the initiative `plan.md`; `M-###.D-##` and `Q-###.D-##` in spec, plan, or report.
 - Record a `D-##` only when there was a real alternative.
 - Decisions are superseded (the new ID points to the old one), never deleted.
-- Project-wide, durable choices: a current-state line in `constitution.md` or `architecture.md`. ADRs come after v1 (§9).
+- Project-wide, durable choices: a current-state line in `constitution.md` or `architecture.md`. ADRs come after v0.1.0 (§9).
 - Setup choices: `config.yaml` is the record. Review rejections: the finding's reason. Release choices: the changelog and the release commit.
 
 ### 7.7 Glossary
@@ -756,7 +756,7 @@ Between `<!-- specstral:start -->` and `<!-- specstral:end -->`, within its cap 
 
 ### 8.1 Plugin
 
-- v1: Claude Code plugin only. Target models: Claude 5.5 and later.
+- v0.1.0: Claude Code plugin only. Target models: Claude 5.5 and later.
 - Distribution: a git marketplace. Private first, public later.
 - Platforms: macOS and Linux (including aicontainer). Windows only through WSL.
 - Prerequisites on the user's machine: Node ≥ 24, git. `gh` for PRs and CI.
@@ -766,7 +766,7 @@ Between `<!-- specstral:start -->` and `<!-- specstral:end -->`, within its cap 
 
 ### 8.2 Codex-ready
 
-The Codex port comes after v1. v1 keeps it cheap:
+The Codex port comes after v0.1.0. v0.1.0 keeps it cheap:
 
 - Commands live in `skills/`, never in `commands/`.
 - Each command ships both user-only flags: `disable-model-invocation: true` in `SKILL.md`, and `agents/openai.yaml` with `policy.allow_implicit_invocation: false`.
@@ -848,15 +848,15 @@ Milestone order = ID order.
   - Counts its own continuations per session in `.specstral/.local/`, and allows the stop after 3 in a row. The count resets on each user prompt. Why: the platform cap is 8, so Specstral counts its own 3.
   - Fails open on bad input.
 
-## 9. After v1
+## 9. After v0.1.0
 
-These are decided, but not built in v1. `implementation-plan.md` lists them.
+These are decided, but not built in v0.1.0. `implementation-plan.md` lists them.
 
 - **Extend slots**: `.specstral/extend/<command>.md` with fixed headings: `## before` (read before the work starts), `## after` (extra done-when items), `## rules` (extra invariants). Additive only: a slot cannot delete or override core rules. Each command reads only its own slot, loaded by `start.md`. `check` rejects slot files that do not match a command name, unknown headings, and slots over the cap (hard, 2,000 chars). `setup` writes them.
 - **Feedback loop**: a config switch `feedback`, default `off`. When on, each command session writes `.specstral/.local/feedback/<date>-<session>.md` with stats (tokens per model, model and effort per agent, estimated cost, duration, agent count and types, findings per lens and outcome, review and fix rounds, Stop-hook continuations, tamper blocks, rigor, type) and short learnings about Specstral (not about the project). Stats come from parsing the session and subagent transcripts (usage per assistant message, deduplicated by message ID). Numbers only: no transcript content is stored. Use: tune the rigor table, agent roles, and caps.
 - **ADRs**: `ADR-###` files in `.specstral/adr/` (states `current` → `superseded` or `deprecated`; field `supersedes`), written when all 3 are true: hard to reverse, surprising without context, a real trade-off.
 - **Glossary check**: `check` enforces the glossary format and sorted, unique terms.
-- **Inbox** (`/specstral:inbox`): takes an idea from the prompt, a file, an issue, or a URL, and routes it: backlog row, propose a quick, edit a `planned` milestone, add a `planned` milestone, add a roadmap initiative, reject, answer only, link to an existing ID, deferred row, project fact, re-plan or re-define. Never edits a `building` milestone. Records the source and the date. v1 workaround: `plan` adds backlog rows; `quick` takes an issue or URL directly.
+- **Inbox** (`/specstral:inbox`): takes an idea from the prompt, a file, an issue, or a URL, and routes it: backlog row, propose a quick, edit a `planned` milestone, add a `planned` milestone, add a roadmap initiative, reject, answer only, link to an existing ID, deferred row, project fact, re-plan or re-define. Never edits a `building` milestone. Records the source and the date. v0.1.0 workaround: `plan` adds backlog rows; `quick` takes an issue or URL directly.
 - **Ad-hoc review** (`/specstral:review <M-###>|PR|branch|commit|path`): uses the review reference. On a unit branch it uses that unit's IDs. Otherwise it writes a report to `.specstral/.local/reviews/` with plain `F-##` IDs. Fixes only with `--fix`. PR comments only after approval. No external or cross-model review layer.
 - **Branching modes** `per-milestone` and `trunk`, if needed.
 - **CalVer** (`YYYY.M.MICRO`), when a project needs it.
