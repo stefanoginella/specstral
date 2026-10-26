@@ -1,0 +1,75 @@
+---
+name: uat
+description: Let the user try one built milestone, fix what they report, and record their acceptance. Usage: /specstral:uat M-###
+disable-model-invocation: true
+---
+
+# UAT
+
+## Goal
+
+The user's acceptance of one user-visible milestone that `build` finished. The user tries it, decides the open blockers, and reports issues in the chat; the session fixes bugs and small changes under the build rules, routes bigger changes, and sets the milestone `done` when the user accepts. The readers are the user, who wants a short list of what to try, and later sessions and `release`, which read the `## UAT log` and the decided findings in `report.md`.
+
+Good looks like: human actions the user can run in a few minutes; each issue handled in one pass, with one log line; each fix proven by a test that failed before it. Failure modes to avoid: a fix without a failing test first; an AC test edited to fit a fix; a behavior change without gate 3; a bigger change built in this session; `done` before the user accepts.
+
+## Read first
+
+- `${CLAUDE_PLUGIN_ROOT}/references/start.md`, and run it with the milestone ID. Without an ID, use the milestone in the `Next:` line.
+- `${CLAUDE_PLUGIN_ROOT}/references/close.md`
+- `${CLAUDE_PLUGIN_ROOT}/references/test-quality.md`, before you write a test.
+- `${CLAUDE_PLUGIN_ROOT}/references/review.md`, before the first fix review and before you record a decided blocker.
+- The milestone `spec.md` and `report.md`, the `## Summary` of the initiative `plan.md`, `constitution.md`, `architecture.md`, `testing.md`, and `AGENTS.md`.
+- Explore the code that a fix changes before you change it.
+
+## Invariants
+
+- The first message is one list:
+  1. Each open blocker in `## Blockers`, with the choices: fix, accept with a reason, or a backlog row. A `- Gate 3:` blocker that `build` left is a gate-3 question (below).
+  2. The human actions: how to run the milestone, what to try (one item per AC, in the user's words), and what to look at.
+  Then the user decides the blockers, tries the milestone, and reports issues or accepts. Why: the user decides the blockers with the milestone in front of them.
+- A decided blocker is recorded as `review.md` says: the line leaves `## Blockers`, and the `## Findings` result becomes `accepted: <reason>`, `fixed in <commit>`, or `listed, B-###`. Why: `## Blockers` holds only open blockers.
+- Each reported issue gets one class and one `## UAT log` line in `report.md`: `- <bug|change|routed>: <issue> → <result>`. Add no checklist items. Why: the closed checklist tells `status` and the Stop hook that the build is done.
+  - Bug (an AC not met, or an obvious defect): first a reproduction test in a new test file, run and seen red for the right reason (`test-quality.md`); then the fix. Result: `fixed in <commit>`. Why: the test proves the bug and guards against its return; a new file keeps the AC test files as approved, and the tamper check refuses `done` when one changes.
+  - Small change (about 1 AC, no new screen): gate 3, one question. Before you ask, write `- Gate 3: <question>` in `## Blockers`. On yes: remove the blocker; in `spec.md`, add or change the AC line in `## Acceptance criteria` and add `- D-##: <change>` (after the last `D-##` of the milestone) to `## Amendments`; run `specstral set M-### defined --approve`, then `specstral set M-### building`, commit the spec. Then the AC tests of the change in a new test file, a red run, one AC-test commit with only that file, `specstral set M-### building --ac-tests`, an `## AC tests` line, then the code. Result: `D-##, fixed in <commit>`. Without a yes, the blocker stays. Why: the user approves every change of the WHAT, and the AC tests come before the code.
+  - Bigger change (more than about 1 AC, a new screen or command, or a new concern): no code. Ask the user to pick a new milestone or a backlog row. A milestone: `specstral new M <slug> --in I-###`, then write the goal and a scope sketch in its stub `spec.md`. A backlog row: `specstral new B`, then `- B-###: <text> (added <YYYY-MM-DD>)` in `roadmap.md` `## Backlog`. Result: the new ID. Why: a bigger change needs its own define and build.
+- Fixes follow the build rules: never edit an AC test (a wrong AC test is a gate-3 question); never hard-code a value to pass a test; states only through `specstral set`, never by editing `status:`, `spec_hash:`, or `ac_test_commits:` lines; one commit per fix, with the trailer `Refs: M-###`; never `--no-verify`. Why: uat is not a back door around the test-first rule.
+- After the fixes for the reported issues: the fix review of `review.md` (1 `reviewer`, lens set `combined`, on the fix diff), then the real checks (tests, lint, type check, build) and `specstral check M-###` with no errors. With a remote: push the initiative branch and wait for CI green. Why: a fix can break what the build proved.
+- When a fix or change alters a user-visible entry, update the `changelog:` list in `report.md`. Why: `release` builds the changelog from it.
+- On acceptance: add `- accepted: <YYYY-MM-DD>` as the last `## UAT log` line, run `specstral set M-### done`, then the close routine, and push the close commit when a remote exists. Without acceptance, the milestone stays `building`; the close routine still commits the record. Why: `done` records the user's acceptance, and the next `uat` resumes from the log.
+- Never merge, and never push the default branch. Why: gate 2 belongs to `release`.
+
+## Output
+
+`report.md` `## UAT log` for example:
+
+```markdown
+## UAT log
+
+- bug: list crashes on an empty data file → fixed in 4d5e6f7
+- change: add prints "Saved <url>." → D-02, fixed in 5e6f7a8
+- routed: search and remove commands → M-003
+- accepted: 2026-03-01
+```
+
+The reproduction test commit for example:
+
+```
+test(cli): reproduce the empty data file crash
+
+Refs: M-001
+```
+
+## Done when
+
+- Each blocker the user decided is recorded; an undecided one stays in `## Blockers`.
+- Each reported issue has a `## UAT log` line with its result.
+- Each bug fix has a reproduction test in a new test file that failed before the fix. Each change has a `D-##` amendment, a new approval, and a new `--ac-tests` record.
+- The fix review, the real checks, and `specstral check M-###` passed; with a remote, CI is green.
+- On acceptance: the `- accepted:` line, the milestone `done`, the close routine done, and the commit pushed with a remote.
+- The summary lists the fixes, the routed changes, and the decided blockers, and gives the next command.
+
+## Stop and ask when
+
+- The milestone is not `building`, its checklist has open items (run `/specstral:build M-###` first), or it has `uat: no` (`build` sets it `done`).
+- A gate-3 question (above).
+- A fix finding is still open after 2 fix rounds: it becomes a `- F-##:` blocker; show it to the user.

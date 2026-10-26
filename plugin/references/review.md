@@ -1,6 +1,6 @@
 # Review
 
-The review pipeline of a `lean` unit: lenses, dedup, triage, and fix rounds. `build` runs it after the code is done and before verify. `<plugin root>` is the folder that holds this `references/` folder.
+The review pipeline of a `lean` unit: lenses, dedup, triage, and fix rounds. `build` runs it after the code is done and before verify; `uat` runs it on its fixes. `<plugin root>` is the folder that holds this `references/` folder.
 
 ## Goal
 
@@ -47,10 +47,12 @@ A fresh context finds what the author missed, and the build ends with each findi
 - Low findings that are not fixed: at most 5 rows in `## Findings`; the result cell of the last one ends with `(+<n> more Low)`. A single Low finding never becomes a backlog row; a nit class that recurs becomes a `Rule:` backlog row (a proposed lint or constitution rule). Why: Low findings are noise unless they repeat.
 - Rounds: 1 review, then at most 2 fix rounds. After each fix round, run the real checks (tests, lint, type check), then re-review. A re-review is 1 `reviewer` with the lens set `combined`; its `<diff>` is only the fix diff, and its request names the findings it checks: does the fix close each one, and does it add a new Medium+ finding? It reports no new Low findings. Why: a full review per round never converges.
 - Findings still open after fix round 2 become blockers: `- F-##: <text>` in `## Blockers`. Build finishes all other work and ends; the user decides each blocker. Why: an endless fix loop costs more than the user's decision.
+- A decided blocker leaves `## Blockers`, and its `## Findings` result records the decision: `accepted: <reason>`, `fixed in <commit>`, or `listed, B-###` (a backlog row from `specstral new B`). Why: `## Blockers` holds only open blockers, and the finding row already exists.
+- A `uat` fix: the lens is 1 `reviewer` with the lens set `combined`; its `<diff>` is the fix diff, and its request names the issues the fix closes. Then the same triage and rounds. Why: a fix diff is small, and the build review already covered the rest.
 
 ## Output
 
-`report.md` `## Findings`, one row per finding, the text starting with the bug class. Result: `fixed in <commit>`, `rejected: <reason>`, `listed`, `listed, B-###`, or `blocker`.
+`report.md` `## Findings`, one row per finding, the text starting with the bug class. Result: `fixed in <commit>`, `rejected: <reason>`, `listed`, `listed, B-###`, `blocker`, or, after the user's decision, `accepted: <reason>`.
 
 ```markdown
 | ID | Severity | Confidence | Pre-existing | Lens | Location | Text | Result |
