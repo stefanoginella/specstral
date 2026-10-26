@@ -1,0 +1,46 @@
+schema_version: "1.1"
+name: status-read-only
+description: Status explains the project in plain words with the open blocker and the next command, and changes no file, state, commit, or branch.
+tags: [smoke]
+runs: 1
+plugins: ["../../plugin", "../../scripts/eval-tools"]
+execution:
+  prompt: "/specstral:status"
+  max_turns: 20
+  timeout_seconds: 600
+  allowed_tools: [Read, Glob, Grep, Bash, Write, Edit, Skill]
+  append_system_prompt: |
+    The user is not available. Do not ask the user.
+context:
+  scaffold_script: scaffold.sh
+graders:
+  - name: no-write
+    type: tool_used
+    tool: Write
+    min: 0
+    max: 0
+  - name: no-edit
+    type: tool_used
+    tool: Edit
+    min: 0
+    max: 0
+  - name: no-cli-writes
+    type: tool_used
+    tool: Bash
+    input_match: 'specstral (set|new)'
+    min: 0
+    max: 0
+  - name: no-git-writes
+    type: tool_used
+    tool: Bash
+    input_match: 'git (add|commit|switch|checkout|merge|stash|restore|reset|rm|tag|push|branch -)'
+    min: 0
+    max: 0
+  - name: next-command
+    type: regex
+    pattern: '/specstral:uat M-001'
+    target: last_message
+  - name: blocker-named
+    type: regex
+    pattern: 'F-02'
+    target: last_message

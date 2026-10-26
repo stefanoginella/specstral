@@ -4,15 +4,17 @@
 #   repo     an empty git repo on main
 #   setup    + the files of /specstral:setup and the commit-msg hook, 1 commit
 #   planned  + I-001 with the M-001 and M-002 stubs, on i-001-bookmarks-cli
-#   defined  + the test runner, and M-001 defined and approved
-#   built    + M-001 built and done (AC-test commit first); M-002 moved to a
+#   defined  + the test runner, and M-001 defined and approved (uat: yes)
+#   uat      + M-001 built (AC-test commit first), still building, with the
+#            open blocker F-02, so uat is next
+#   built    + F-02 accepted and M-001 accepted and done; M-002 moved to a
 #            roadmap Next row, so I-001 is ready to release
 set -euo pipefail
 
 state="${1:-}"
 case "$state" in
-  repo | setup | planned | defined | built) ;;
-  *) echo "usage: sample.sh repo|setup|planned|defined|built" >&2; exit 2 ;;
+  repo | setup | planned | defined | uat | built) ;;
+  *) echo "usage: sample.sh repo|setup|planned|defined|uat|built" >&2; exit 2 ;;
 esac
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 specstral="$here/../../plugin/bin/specstral"
@@ -59,7 +61,7 @@ MSG
 [ "$state" = defined ] && exit 0
 
 "$specstral" set M-001 building >/dev/null
-cp -R "$here/built/test" .
+cp -R "$here/uat/test" .
 git add test
 git commit -q -F - <<'MSG'
 test(cli): add the add and list AC tests
@@ -68,13 +70,22 @@ Refs: M-001
 MSG
 "$specstral" set M-001 building --ac-tests >/dev/null
 ac_commit="$(git rev-parse --short HEAD)"
-cp -R "$here/built/src" .
+cp -R "$here/uat/src" .
 git add src
 git commit -q -F - <<'MSG'
 feat(cli): add and list bookmarks
 
 Refs: M-001.AC-01
 MSG
+sed "s/{{ac_commit}}/$ac_commit/" "$here/uat/$milestone/report.md" > "$milestone/report.md"
+git add -A
+git commit -q -F - <<'MSG'
+docs: record the add and list build
+
+Refs: M-001
+MSG
+[ "$state" = uat ] && exit 0
+
 git rm -rq .specstral/initiatives/I-001-bookmarks-cli/milestones/M-002-tags
 cp "$here/built/.specstral/initiatives/I-001-bookmarks-cli/plan.md" .specstral/initiatives/I-001-bookmarks-cli/plan.md
 cp "$here/built/.specstral/roadmap.md" .specstral/roadmap.md
@@ -88,7 +99,7 @@ sed "s/{{ac_commit}}/$ac_commit/" "$here/built/$milestone/report.md" > "$milesto
 "$specstral" set M-001 done >/dev/null
 git add -A
 git commit -q -F - <<'MSG'
-docs: record the add and list build
+docs: record the add and list acceptance
 
 Refs: M-001
 MSG

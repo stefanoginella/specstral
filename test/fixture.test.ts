@@ -55,6 +55,18 @@ test('defined: M-001 approved after the test runner commit, with build next', ()
   assert.equal(next(root), 'Next: /specstral:build M-001');
 });
 
+test('uat: M-001 built and still building, with the open blocker F-02 and uat next', () => {
+  const root = sample('uat');
+  assert.deepEqual(sh(root, 'log', '--format=%s', '-3').trim().split('\n'), ['docs: record the add and list build', 'feat(cli): add and list bookmarks', 'test(cli): add the add and list AC tests']);
+  assert.equal(sh(root, 'status', '--porcelain'), '');
+  clean(root);
+  const status = run(['status', 'M-001'], root).stdout;
+  assert.match(status, /M-001 building "add and list" uat: yes, checklist: 5\/5, blockers: 1/);
+  assert.match(status, /\n {2}- F-02: a title with a line break/);
+  assert.equal(next(root), 'Next: /specstral:uat M-001');
+  execFileSync(process.execPath, ['--test'], { cwd: root, stdio: 'pipe' });
+});
+
 test('built: M-001 done with its AC-test commit first and green tests, with release next', () => {
   const root = sample('built');
   const subjects = sh(root, 'log', '--format=%s', 'main..HEAD').trim().split('\n').reverse();

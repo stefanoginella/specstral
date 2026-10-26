@@ -1,0 +1,50 @@
+---
+name: status
+description: Explain in plain words where the project is, what is done, what waits for the user, and the next command. Read-only. Usage: /specstral:status [ID]
+disable-model-invocation: true
+---
+
+# Status
+
+## Goal
+
+A plain-language answer to "where are we?" for the user, who comes back after a break or between sessions. It says where the work is, what is done, what waits for the user, and the exact next command. The user reads it in under a minute and knows what to do.
+
+Good looks like: short sentences in the user's terms (what a milestone delivers, not only its ID); each waiting item with the action it needs; the next command copied from the CLI. Failure modes to avoid: a copy of the raw `specstral status` output; a guessed state; any file change.
+
+## Read first
+
+- `${CLAUDE_PLUGIN_ROOT}/references/start.md`, and run it with the ID when one is given.
+- The files of the current unit: for a milestone, its `spec.md` (goal and ACs) and `report.md` (checklist, blockers, findings, UAT log, summary); for a quick, its `Q-###.md`; the `## Summary` of the active initiative `plan.md`.
+- `.specstral/roadmap.md` `## Manual actions`, when the file exists.
+
+## Invariants
+
+- Read-only: write, edit, or delete no file, run no `specstral set` or `specstral new`, and make no commit, branch switch, or merge. Read commands (`specstral status`, `specstral check`, `git log`, `git status`) are fine. No close routine. Why: status must be safe to run at any time, also in the middle of a build.
+- The state comes from `specstral status` and the files, never from memory of earlier sessions. Why: the CLI derives the state from the files and branches.
+- Say what waits for the user: open blockers (with the choices the next command offers), open manual actions, findings listed but not fixed, and open gate-3 questions. Why: these are the items that stop the work.
+- The next command is the `Next:` line of `specstral status`, word for word. When the `Next:` line is a merge or a `git switch`, explain why it comes first. Why: the CLI rule decides the order.
+
+## Output
+
+A short answer, for example:
+
+```
+Initiative I-001 (bookmarks CLI) is active on branch i-001-bookmarks-cli.
+
+- Done: nothing released yet.
+- M-001 (add and list) is built; it waits for your acceptance.
+- Waiting for you: F-02 (titles longer than 200 chars are cut) is a blocker: fix it, accept it with a reason, or make it a backlog row.
+- Manual actions: none.
+
+Next: /specstral:uat M-001
+```
+
+## Done when
+
+- The answer says where the work is, what is done, what waits for the user, and the next command from `specstral status`.
+- No file changed, and no state, commit, or branch changed.
+
+## Stop and ask when
+
+- `specstral` is missing or its version differs from the plugin (`start.md`).

@@ -142,8 +142,10 @@ Reminders, for the review reference: severity levels with one concrete threshold
 
 ## Phase 2: Acceptance and status
 
-**Status:** todo
-**Notes:** –
+**Status:** done
+**Notes:** Spike (host, CLI 2.1.310): a Stop hook in skill frontmatter fires and blocks; `${CLAUDE_PLUGIN_ROOT}` is set in its command, the plugin `bin/` is not on its PATH. It stays active for later prompts of the same process, so its reason tells other commands to end the turn. `stop_hook_active` is false after each user prompt. Same in bypass mode.
+Built: `specstral hook stop` (counter `.specstral/.local/stop-hook.json`, fails open, wrong name exits 1), skills `uat` and `status`, `## UAT log` (free form, not parsed), fixture state `uat` (`built` runs from it). A decided blocker leaves `## Blockers`; its Findings result says the decision (`review.md`); release writes it too (spec §7.3).
+Evals: models write code through Bash heredocs and scripts, so code-order graders read the reflog or Bash writes in the trace. Smoke suite (11 cases) ≈ $4.6; uat cases $0.3–0.8.
 
 **Goal.** User-visible milestones end with the user's acceptance, the user can ask "where are we?" in plain words, and `build` does not stop early.
 
@@ -163,9 +165,9 @@ Reminders: if the spike shows that asking the user keeps the turn open, drop the
 
 **Done when**
 
-- [ ] Unit tests for the Stop hook: open items without blocker → block; blocker stated → allow; 4th continuation → allow; reset after a user prompt; unit not `building` → allow; bad input → allow.
-- [ ] Smoke evals: uat handles a bug, a small change (amendment with re-approval), and a bigger change (routed); status is read-only.
-- [ ] `npm run check` passes. The phase review is done.
+- [x] Unit tests for the Stop hook: open items without blocker → block; blocker stated → allow; 4th continuation → allow; reset after a user prompt; unit not `building` → allow; bad input → allow.
+- [x] Smoke evals: uat handles a bug, a small change (amendment with re-approval), and a bigger change (routed); status is read-only.
+- [x] `npm run check` passes. The phase review is done.
 
 **Out of scope:** quick, design UAT, ad-hoc review.
 
@@ -183,7 +185,7 @@ Scope:
 - `quick` skill (spec §4.11): input from prompt, issue, or URL; quick types (`docs` and `guard` with the simple §3.3 rules); routing, with a read-only look at the active initiative branch; quick branch; gate 1; build rules with the Stop hook; bug fix with a reproduction test first.
 - Quick states and fields (spec §3.4, §7.4). `release` of a quick (spec §4.9).
 
-Reminders: spec §4.9 has no path back when CI goes red or the PR merge fails after the `released` commit; `release` now stops and asks. In the 1c manual run, `release` proposed "fix it with a quick" for unreleased initiative work (spec §4.11 routes that away), and offered to rewrite git's merge message and move the tag (spec §6.2 allows git's message).
+Reminders: spec §4.9 has no path back when CI goes red or the PR merge fails after the `released` commit; `release` now stops and asks. In the 1c manual run, `release` proposed "fix it with a quick" for unreleased initiative work (spec §4.11 routes that away), and offered to rewrite git's merge message and move the tag (spec §6.2 allows git's message). Stop hook (Phase 2): it acts on every `building` unit of the worktree (no session-to-unit link), so a quick and a milestone that build at the same time share one reason; two sessions in one worktree reset each other's counter, and another plugin's Stop hook can leave a stale count. In the 2 manual run, build spawned its reviewers in the background and ended the turn to wait, and the hook continued it twice: consider a foreground spawn in `review.md`.
 
 **Invariants**
 
@@ -213,7 +215,7 @@ Scope:
 - Spike first: plugin install from a private marketplace inside aicontainer, and the Stop hook in bypass mode there.
 - Milestone types `guard`, `spike`, `docs` (spec §3.3). `plan` proposes a guard milestone when guardrails are missing (spec §4.5).
 
-Reminders: with an existing hook manager, setup prints the line to add and records a manual action, instead of editing the manager's config; update spec §4.4. In the 1c manual run, `plan` repeated a manual-action row that was already done (the hook was installed); done rows leave (close routine).
+Reminders: with an existing hook manager, setup prints the line to add and records a manual action, instead of editing the manager's config; update spec §4.4. In the 1c manual run, `plan` repeated a manual-action row that was already done (the hook was installed); done rows leave (close routine). In the 2 manual run, a reviewer agent ran the project CLI against the user's real home folder (`notes delete 007`; no file existed): the reviewer runs the app only through the test suite or with a temp home.
 
 **Invariants**
 
@@ -242,7 +244,7 @@ Scope:
 - A `PreToolUse` hook in `build` and `quick` that denies edits to AC test files while the unit is `building`, and tells the agent to state a blocker. Add it to spec §8.5.
 - This repo: CI that runs the free checks.
 
-Reminders: in this repo, the prompt lint checks the `agents/openai.yaml` user-only flag of each skill (spec §8.2), and the severity and confidence tables in `review.md` and `reviewer.md` stay equal; a test checks that the template caps equal the CLI caps table. `check` flags a subsection inside `## Checklist` and an empty `## Open questions` section.
+Reminders: in this repo, the prompt lint checks the `agents/openai.yaml` user-only flag of each skill (spec §8.2), and the severity and confidence tables in `review.md` and `reviewer.md` stay equal; a test checks that the template caps equal the CLI caps table. `check` flags a subsection inside `## Checklist` and an empty `## Open questions` section. In the 2 manual run, `define` wrote an AC that replaced a done AC without `(supersedes M-###.AC-##)`, and `build` edited the done milestone's AC tests: `define` writes the marker, and `build` re-tags the tests (spec §3.7).
 
 **Invariants**
 
@@ -351,6 +353,8 @@ Scope:
 - A prompt audit of all plugin prompts against spec §2.5 and the current model's prompting guide.
 - A manual end-to-end run of one initiative on a sample project, with UAT.
 - User docs (README: install, prerequisites, safety, commands). Release of the plugin.
+
+Reminders: the `uat-bug` test-before-fix grader reads Write and Edit calls and `> src/` in the trace; a code write through a script is not seen. Prefer reflog order graders in the full suite.
 
 **Invariants**
 

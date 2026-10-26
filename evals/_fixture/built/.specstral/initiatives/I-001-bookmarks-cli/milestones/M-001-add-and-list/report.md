@@ -22,6 +22,11 @@ changelog:
 | ID | Severity | Confidence | Pre-existing | Lens | Location | Text | Result |
 |---|---|---|---|---|---|---|---|
 | F-01 | Medium | low | no | combined | src/store.ts:21 | race: two adds at once can lose one | rejected: one user, one process (spec scope); no trigger cited |
+| F-02 | Medium | high | no | correctness | src/cli.ts:17 | missing-validation: a title with a line break splits one bookmark over two list lines | accepted: titles are free text |
+
+## UAT log
+
+- accepted: 2026-10-26
 
 ## Learnings
 

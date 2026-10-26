@@ -37,6 +37,10 @@ id: {{id}}
 | ID | Decision | Why | Rejected alternative |
 |---|---|---|---|
 
+## UAT log
+
+<!-- Written by uat: one line per issue the user reports, "- <bug|change|routed>: <issue> → <result>". Result: "fixed in <commit>" (bug), "D-##, fixed in <commit>" (change), or the new M-### or B-### (routed). Last line on acceptance: "- accepted: <YYYY-MM-DD>". Example: - bug: list crashes on an empty data file → fixed in 4d5e6f7 -->
+
 ## Learnings
 
 <!-- Up to 5. A learning that should become a project rule is a Rule: backlog row instead. Example: - node --test runs the .ts tests with no build step. -->

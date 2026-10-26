@@ -3,7 +3,7 @@ id: M-001
 title: add and list
 type: feature
 rigor: lean
-uat: no
+uat: yes
 status: planned
 ---
 
