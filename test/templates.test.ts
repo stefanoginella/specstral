@@ -84,6 +84,7 @@ test('check passes on report.md from the template, as created and as filled at c
   filled = fill(filled, 'Blockers', '- F-01: the fix changes the data format');
   filled = fill(filled, 'Findings', '| F-01 | Medium | high | no | combined | src/store.ts:4 | data-format: the file has no version | blocker |');
   filled = fill(filled, 'Decisions', '| D-01 | Atomic write | A crash keeps the old file | Write in place |');
+  filled = fill(filled, 'UAT log', '- bug: list crashes on an empty data file → fixed in 4d5e6f7\n- change: add prints the saved URL → D-01, fixed in 5e6f7a8\n- accepted: 2026-10-26');
   filled = fill(filled, 'Learnings', '- node --test runs the .ts tests.');
   filled = filled.replace(/<!--[\s\S]*?-->\n\n/, '');
   assert.doesNotMatch(filled, /<!--|\{\{/);
