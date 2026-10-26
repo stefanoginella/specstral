@@ -24,7 +24,7 @@ function usage(message) {
 }
 
 // src/commands/new.ts
-import { mkdirSync as mkdirSync2, writeFileSync } from "node:fs";
+import { mkdirSync as mkdirSync2, writeFileSync as writeFileSync2 } from "node:fs";
 import { join as join3 } from "node:path";
 
 // src/args.ts
@@ -502,9 +502,10 @@ function writableProject(cwd) {
 }
 
 // src/ids.ts
-import { existsSync as existsSync2, mkdirSync, readFileSync as readFileSync2, readdirSync as readdirSync2, rmdirSync, statSync as statSync2 } from "node:fs";
+import { existsSync as existsSync2, mkdirSync, readFileSync as readFileSync2, readdirSync as readdirSync2, rmdirSync, statSync as statSync2, writeFileSync } from "node:fs";
 import { join as join2, relative as relative2 } from "node:path";
 var LOCK_NAME = "specstral-id.lock";
+var HIGH_WATER_NAME = "specstral-ids";
 function sleep(ms) {
   Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
 }
@@ -577,10 +578,26 @@ function scanMaxIds(root) {
 function formatId(type, n) {
   return `${type}-${String(n).padStart(3, "0")}`;
 }
+function readHighWater(path) {
+  if (!existsSync2(path)) return {};
+  try {
+    const data = JSON.parse(readFileSync2(path, "utf8"));
+    return data !== null && typeof data === "object" ? data : {};
+  } catch {
+    return {};
+  }
+}
 function allocate(root, type, create) {
-  return withLock(commonDir(root), () => {
-    const next = (scanMaxIds(root).get(type) ?? 0) + 1;
-    return create(formatId(type, next));
+  const dir = commonDir(root);
+  return withLock(dir, () => {
+    const path = join2(dir, HIGH_WATER_NAME);
+    const high = readHighWater(path);
+    const recorded = Number.isInteger(high[type]) ? high[type] ?? 0 : 0;
+    const next = Math.max(scanMaxIds(root).get(type) ?? 0, recorded) + 1;
+    const result = create(formatId(type, next));
+    writeFileSync(path, `${JSON.stringify({ ...high, [type]: next })}
+`);
+    return result;
   });
 }
 function unitIdsInPath(path, ids) {
@@ -671,13 +688,13 @@ function runNew(argv, cwd) {
     if (!target) return id;
     mkdirSync2(target.dir, { recursive: true });
     const path = join3(target.dir, target.file);
-    writeFileSync(path, renderTemplate(target.template, { ...values, id, status: target.status, date: today() }), { flag: "wx" });
+    writeFileSync2(path, renderTemplate(target.template, { ...values, id, status: target.status, date: today() }), { flag: "wx" });
     return `${id} ${project.rel(path)}`;
   });
 }
 
 // src/commands/set.ts
-import { readFileSync as readFileSync4, writeFileSync as writeFileSync2 } from "node:fs";
+import { readFileSync as readFileSync4, writeFileSync as writeFileSync3 } from "node:fs";
 
 // src/frontmatter-edit.ts
 function setFields(raw, updates) {
@@ -943,7 +960,7 @@ function runSet(argv, cwd) {
   const from = scalar(doc, "status");
   if (!from || !states.includes(from)) throw refuse("frontmatter", `${project.rel(unit.file)} has no valid status.`, `run specstral check ${id} and fix the errors.`);
   const updates = type === "I" ? setInitiative(project, unit, from, to) : setWorkUnit(project, unit, type, raw, doc, from, to, args.approve, args.acTests);
-  writeFileSync2(unit.file, setFields(raw, updates));
+  writeFileSync3(unit.file, setFields(raw, updates));
   const extra = updates.spec_hash ? ` (spec_hash ${String(updates.spec_hash).slice(0, 12)})` : args.acTests ? ` (AC-test commit ${String(updates.ac_test_commits?.at(-1)).slice(0, 12)})` : "";
   return `${id}: ${from} \u2192 ${to}${extra}`;
 }

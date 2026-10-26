@@ -62,6 +62,20 @@ test('a backlog ID is not reused after its row leaves roadmap.md', () => {
   assert.equal(ok(root, 'B'), 'B-003');
 });
 
+test('repeated new B calls get new IDs before any row is written', () => {
+  const root = project();
+  assert.deepEqual([ok(root, 'B'), ok(root, 'B'), ok(root, 'B')], ['B-001', 'B-002', 'B-003']);
+  const other = join(tempDir(), 'wt');
+  sh(root, 'worktree', 'add', '-q', '-b', 'side', other);
+  assert.equal(ok(other, 'B'), 'B-004', 'the high-water file is shared by worktrees');
+});
+
+test('parallel new B calls get unique IDs', async () => {
+  const root = project();
+  const results = await Promise.all(Array.from({ length: 8 }, () => runAsync(['new', 'B'], root)));
+  assert.deepEqual(results.map((r) => r.stdout.trim()).sort(), ['B-001', 'B-002', 'B-003', 'B-004', 'B-005', 'B-006', 'B-007', 'B-008']);
+});
+
 test('each type has its own sequence, and IDs outside .specstral/ do not count', () => {
   const root = project();
   write(root, 'README.md', 'Example: M-999 and Q-500.\n');
