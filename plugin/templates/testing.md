@@ -1,0 +1,33 @@
+# Testing
+
+<!-- Cap: 5,000 chars (≈ 60 lines). The project test design. A test protects an acceptance criterion, a risk in the table below, or a bug that happened; other tests are not written. Remove each comment when you fill its section, and remove sections that stay empty. -->
+
+## Test levels
+
+<!-- Each level, what it tests, and its tool. Tests check behavior from outside; mocks only at external boundaries (network, paid services, time). For a feature that calls an LLM, offer an eval-based check of its acceptance criteria (fixed inputs, graded outputs). For pure logic (parsers, calculations), offer property-based tests. Example row: | Integration | Each CLI command through its real entry point, on a temp data file | node:test | -->
+
+| Level | What it tests | Tool |
+|---|---|---|
+
+## Not tested
+
+<!-- What the project does not test, with a short why. Example: - Library behavior: the library has its own tests. -->
+
+## Commands
+
+<!-- The exact commands to run the tests and the other checks. Example: - `npm test`: all tests. -->
+
+## Test paths
+
+<!-- One glob per line, for the files that hold tests. Example: - `test/**/*.test.ts` -->
+
+## Mutation tool
+
+<!-- The mutation testing tool for the stack and its command, when the project has one. Example: - Stryker: `npx stryker run`. -->
+
+## Risks
+
+<!-- Each risk with probability (P) and impact (I), 1 to 3 each, and what protects against it. A risk with P×I of 6 or more gets strict rigor. Example row: | The data file breaks on a crash during a write | 2 | 3 | 6 | Atomic write test | -->
+
+| Risk | P | I | P×I | Protection |
+|---|---|---|---|---|
