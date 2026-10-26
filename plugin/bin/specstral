@@ -1390,7 +1390,7 @@ function openWork(project, unit) {
   if (unit.type !== "M" && unit.type !== "Q" || project.status(unit) !== "building") return void 0;
   const open = checklist(project, unit).open.length;
   if (open === 0 || blockers(project, unit).some((line) => BLOCKER.test(line))) return void 0;
-  return `${unit.id}: ${open} open checklist item${open === 1 ? "" : "s"}, no blocker. Continue, or write the blocker before you ask the user.`;
+  return `${unit.id}: ${open} open checklist item${open === 1 ? "" : "s"}, no blocker. Continue, or write the blocker before you ask the user. When this session does not build ${unit.id}, end the turn.`;
 }
 function decide(raw, cwd) {
   const input = parseInput(raw, cwd);

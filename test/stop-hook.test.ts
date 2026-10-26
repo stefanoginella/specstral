@@ -52,7 +52,7 @@ function building(report = OPEN): string {
 }
 
 test('open checklist items and no blocker: blocks with a short reason', () => {
-  blocks(hook(building()), /^M-001: 2 open checklist items, no blocker\. Continue, or write the blocker before you ask the user\.$/);
+  blocks(hook(building()), /^M-001: 2 open checklist items, no blocker\. Continue, or write the blocker before you ask the user\. When this session does not build M-001, end the turn\.$/);
   blocks(hook(building(`${OPEN}\n## Blockers\n\n<!-- Open blockers only. -->\n`)), /^M-001: 2 open/);
 });
 
