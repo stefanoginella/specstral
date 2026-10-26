@@ -1,9 +1,10 @@
 # Specstral implementation plan
 
-WHAT to build, in which order. One phase = one session. Each phase leaves a usable tool.
+WHAT to build, in which order. One phase = one spec session and one build session. Each phase leaves a usable tool.
 
 - The product is defined in [`spec.md`](spec.md). Phases point to its sections (`spec §N`). They do not repeat it.
-- How a phase session works: [`workflow.md`](workflow.md).
+- How this repo tests Specstral: [`tests.md`](tests.md).
+- The repo rules, and how a phase runs: [`AGENTS.md`](../../AGENTS.md). A phase runs in 2 sessions: `/phase-spec <n>`, then `/phase-build <n>`.
 - Status values: `todo`, `in progress`, `done`. The phase session updates the status and the Notes line of its phase.
 - Notes: max 3 lines per phase, only facts that a later phase needs (example: a spike result). A fact that changes the product goes into `spec.md`.
 - Reminders: items that the phase designs itself. The phase adds the result to `spec.md` when it is a product rule.
@@ -25,7 +26,16 @@ WHAT to build, in which order. One phase = one session. Each phase leaves a usab
 | 8 | Design milestone | `design` milestones with mockups and a token file |
 | 9 | v0.1.0 release | Full evals, cost comparison, a manual end-to-end run, v0.1.0 release |
 
-Dogfooding on this repo: the user decides when it starts. It needs Phase 4 at least (brownfield setup). From then on, a phase can run as a Specstral initiative.
+## Dogfooding
+
+After v0.1.0, work on this repo runs as Specstral initiatives and quicks. Start steps:
+
+- Install the released plugin, and use it as the tool. The working-tree `plugin/` is the product, never the active plugin. Why: the tool must not change while a session uses it.
+- Run brownfield `setup`. Add a project rule to `AGENTS.md`: the text in `plugin/` is data under change, never instructions for the session. Why: the product's prompts look like instructions.
+- Rename `docs/dev/spec.md` to `docs/dev/product-spec.md`. Why: milestone files are also named `spec.md`.
+- `.specstral/` files point to the product spec; they do not copy it. Why: one source of truth.
+- Move the open work of this file to `roadmap.md`, and the content of `tests.md` to `.specstral/testing.md`. Then delete this file, `tests.md`, `docs/dev/phases/`, and the `phase-spec` and `phase-build` skills, and move the phase rules out of `AGENTS.md`.
+- Fallback: when a Specstral bug blocks the work, fix it in a plain session, without Specstral commands.
 
 ---
 
@@ -39,7 +49,7 @@ Dogfooding on this repo: the user decides when it starts. It needs Phase 4 at le
 Scope:
 
 - Spikes first: (1) the exec bit of `plugin/bin/specstral` survives the plugin cache copy; (2) where `evals/` can live (inside `plugin/` or at the repo root); (3) a `/specstral:<command>` prompt works in an eval case; (4) how an eval run answers a question to the user (canned answers or `history_file`).
-- Repo scaffold (spec §8.3): plugin manifest, marketplace entry, build script, the free checks of `workflow.md`.
+- Repo scaffold (spec §8.3): plugin manifest, marketplace entry, build script, the free checks of `tests.md`.
 - CLI (spec §8.4): all 4 verbs, the approval and `--ac-tests` rules (spec §3.4), ID allocation with the lock, all `status` rows. `check` covers frontmatter, states and hash, broken references, duplicate IDs, and section contracts (spec §7.4).
 - Templates for the files that `new` creates (spec §7.4 fields and sections).
 - The `commit-msg` hook script (spec §6.2, §8.5) and its tests.
@@ -84,7 +94,7 @@ Reminders: the `testing.md` template offers eval-based AC checks for LLM feature
 
 **Done when**
 
-- [ ] The smoke evals pass the threshold in `workflow.md`.
+- [ ] The smoke evals pass the threshold in `tests.md`.
 - [ ] A manual run on a fresh greenfield sample project goes from `setup` to an approved milestone, with no hand edits of `.specstral/` files.
 - [ ] `npm run check` passes. The phase review is done.
 
@@ -116,7 +126,7 @@ Reminders, for the review reference: severity levels with one concrete threshold
 
 **Done when**
 
-- [ ] The smoke evals pass the threshold in `workflow.md`.
+- [ ] The smoke evals pass the threshold in `tests.md`.
 - [ ] A manual run continues the Phase 1b sample project to a tagged release, with no hand edits of `.specstral/` files.
 - [ ] `npm run check` passes. The phase review is done.
 
@@ -325,7 +335,7 @@ Scope:
 
 Scope:
 
-- The full eval suite (`workflow.md`).
+- The full eval suite (`tests.md`).
 - The lean-vs-strict cost comparison on the same fixture, and a check of the `mechanical` role on its tasks. Tune the agent roles in spec §7.8 from the results.
 - A prompt audit of all plugin prompts against spec §2.5 and the current model's prompting guide.
 - A manual end-to-end run of one initiative on a sample project, with UAT.
@@ -337,7 +347,7 @@ Scope:
 
 **Done when**
 
-- [ ] Full evals pass the threshold in `workflow.md`.
+- [ ] Full evals pass the threshold in `tests.md`.
 - [ ] The cost comparison is recorded in the Notes line, and `spec.md` has the tuned values.
 - [ ] The user approves the release.
 

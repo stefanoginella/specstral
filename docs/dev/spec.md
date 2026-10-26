@@ -3,7 +3,8 @@
 WHAT Specstral is and how it behaves. This file is the single source of truth for the product.
 
 - [`implementation-plan.md`](implementation-plan.md): what to build, in which order.
-- [`workflow.md`](workflow.md): how a phase session works.
+- [`tests.md`](tests.md): how this repo tests Specstral.
+- [`AGENTS.md`](../../AGENTS.md): the repo rules, and how a phase runs (`/phase-spec`, then `/phase-build`).
 
 When this file and an artifact or prompt disagree, this file wins. Change this file first, then the code.
 
