@@ -1,0 +1,33 @@
+#!/usr/bin/env node
+
+// src/version.ts
+var VERSION = true ? "0.0.1" : "dev";
+
+// src/cli.ts
+var USAGE = `Usage:
+  specstral new <type> [slug] [--in <unit>]
+  specstral set <ID> <state> [--approve] [--ac-tests]
+  specstral status [ID]
+  specstral check [ID]
+  specstral --version`;
+function main(argv) {
+  const [verb] = argv;
+  if (verb === "--version") {
+    process.stdout.write(`${VERSION}
+`);
+    return 0;
+  }
+  if (verb === "--help" || verb === "-h") {
+    process.stdout.write(`${USAGE}
+`);
+    return 0;
+  }
+  process.stderr.write(`${verb === void 0 ? "usage: no verb given" : `usage: unknown verb "${verb}"`}
+${USAGE}
+`);
+  return 2;
+}
+process.exitCode = main(process.argv.slice(2));
+export {
+  main
+};

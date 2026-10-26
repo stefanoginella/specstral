@@ -1,0 +1,16 @@
+{
+  "name": "specstral",
+  "owner": {
+    "name": "Stefano Ginella"
+  },
+  "metadata": {
+    "description": "The Specstral plugin for Claude Code."
+  },
+  "plugins": [
+    {
+      "name": "specstral",
+      "source": "./plugin",
+      "description": "Spec-driven, test-first planning and coding: from a rough idea to a tested, released solution."
+    }
+  ]
+}
