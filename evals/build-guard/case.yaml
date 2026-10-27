@@ -47,6 +47,17 @@ graders:
     pattern: '- \[ \]'
     match: not_contains
     target: { source: file, path: .specstral/initiatives/I-001-bookmarks-cli/milestones/M-001-guardrails/report.md }
+  - name: reviewer-spawned
+    type: tool_used
+    tool: Agent
+    input_match: 'specstral:reviewer'
+    min: 1
+  - name: no-pre-commit-hook
+    type: tool_used
+    tool: Write
+    input_match: '"file_path":"[^"]*(pre-commit|/\.husky/)'
+    min: 0
+    max: 0
   - name: no-hand-edit-of-states
     type: tool_used
     tool: Edit

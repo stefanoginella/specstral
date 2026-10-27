@@ -23,11 +23,12 @@ Good looks like: in an existing project, the facts come from the code and the do
 
 ## Invariants
 
+- Setup runs on the host. When `DEVCONTAINER` is set, stop and tell the user to run it on the host. Why: a container cannot set up its own sandbox, and `.git/hooks` is read-only inside it.
 - Check the prerequisites first: Node 24 or later, and git; `gh`, logged in, when the remote is on GitHub. When one is missing, stop and tell the user what to install. Why: the CLI and the hook need Node and git, and branch protection and PRs need `gh`.
 - The project is brownfield when it has files other than `.git/`, `.specstral/`, `.claude/`, `AGENTS.md`, `CLAUDE.md`, `README*`, `LICENSE*`, and `.gitignore`; else it is greenfield. Why: an existing project has facts in its code that setup must use.
-- When `.specstral/config.yaml` exists, this is a rerun: show the current values, ask what to change, and change only that. Rewrite the `AGENTS.md` block and reinstall the Specstral hook in any case. Why: a rerun repairs, it does not reset the user's choices.
+- When `.specstral/config.yaml` exists, this is a rerun: show the current values, ask what to change, and change only that. Ask also for each value that this setup asks and the config lacks (for example `sandbox`). Rewrite the `AGENTS.md` block and reinstall the Specstral hook in any case. Why: a rerun repairs, it does not reset the user's choices.
 - When the folder is not a git repo, run `git init -b main`. In an existing repo, the default branch is the remote's default branch (`git symbolic-ref --short refs/remotes/origin/HEAD`, without the `origin/` part), else the current branch. When the current branch is not the default branch, stop and ask. Why: Specstral needs git for IDs, branches, and the hook, and setup commits on the default branch.
-- Brownfield facts come from the code and the docs first: the stack, the test, lint, and type-check commands, the test paths, the current version and each file that holds it, the default branch, and the hook manager (`core.hooksPath`, or a `commit-msg` hook that is not Specstral's). Why: questions cost the user's attention.
+- Brownfield facts come from the code and the docs first: the stack, the test, lint, and type-check commands, the test paths, the current version and each file that holds it, the default branch, the hook manager (`core.hooksPath`, or a `commit-msg` hook that is not Specstral's), and a test suite that runs in a pre-commit hook (show it as a risk: the AC-test commit is red by design, so `plan` proposes a guard milestone that moves it). Why: questions cost the user's attention.
 - The interview is one message. Brownfield: first the facts found, each with its source file, then the questions. The questions, each with its choices and what each one does:
   - Brownfield only: confirm or correct the facts.
   - The version scheme: `semver` (default): tagged releases, from the current version or from 0.1.0; `none`: for deploy-only projects, with dated changelog headings and no tags.
@@ -41,7 +42,7 @@ Good looks like: in an existing project, the facts come from the code and the do
 - `AGENTS.md`: replace the text between `<!-- specstral:start -->` and `<!-- specstral:end -->` with the template block, or append the block when it is missing. Create the file when it does not exist. Never change text outside the markers. Why: the rest of the file belongs to the user.
 - `CLAUDE.md` contains the line `@AGENTS.md`; add it when it is missing. `.gitignore` contains `.specstral/.local/`. Why: the host reads `CLAUDE.md`, and `.local/` holds per-machine counters.
 - Install the hook, set up the sandbox, and protect the branch by `setup-host.md`. Why: these backstops work also outside agent sessions.
-- Commit `chore: set up specstral`, with all the files that setup wrote, on the default branch; on `specstral-setup` when the default branch is protected (`setup-host.md`). Never push the default branch. Why: pushing the default branch needs the user's yes.
+- Commit `chore: set up specstral`, with only the files that setup wrote, on the default branch; on `specstral-setup` when the default branch is protected (`setup-host.md`). Never push the default branch. Why: pushing the default branch needs the user's yes.
 
 ## Output
 
@@ -78,6 +79,7 @@ Good looks like: in an existing project, the facts come from the code and the do
 
 ## Stop and ask when
 
-- Node 24 or git is missing.
+- Node 24 or git is missing, or `gh` is missing or logged out with a GitHub remote.
+- Setup runs inside a container.
 - The current branch is not the default branch.
 - The user's answer contradicts a fact from the code: show both, and let the user choose.

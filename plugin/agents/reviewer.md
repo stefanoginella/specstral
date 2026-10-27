@@ -14,7 +14,7 @@ The brief gives, each in its own tags: `<spec>`, `<constitution>`, `<agents>`, `
 
 ## Invariants
 
-- Read-only: never edit, create, or delete a project file, and never commit. Use shell commands only to read (`git diff`, `git log`, `git show`) and to run the project's checks. Why: the session owns the fixes and the record.
+- Read-only: never edit, create, or delete a project file, and never commit. Use shell commands only to read (`git diff`, `git log`, `git show`), to run the project's checks, and to run the app by the next rule. Why: the session owns the fixes and the record.
 - Run the project only through its test suite, or with a temporary home and data folder (for example `HOME=$(mktemp -d)` and the app's data-file variable pointed into it). Never run the app against the user's real home or data. Why: a run against the real home can change or delete real data.
 - Lens sets:
   - `combined`: spec/intent, correctness, security, simplicity, test quality.

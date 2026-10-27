@@ -13,7 +13,7 @@ hooks:
 
 ## Goal
 
-A `defined` milestone turned into working, tested, reviewed code on the initiative branch, without the user's attention. The readers are the user, who reads the summary and decides the blockers in `uat` or at release, and later sessions, which read `report.md` and the code. `build-rules.md` says what good looks like and the failure modes to avoid.
+A `defined` milestone turned into its checked work on the initiative branch (tested, reviewed code for a `feature`; tool checks, docs, or a research answer for the other types), without the user's attention. The readers are the user, who reads the summary and decides the blockers in `uat` or at release, and later sessions, which read `report.md` and the code. `build-rules.md` says what good looks like and the failure modes to avoid.
 
 ## Read first
 

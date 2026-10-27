@@ -33,7 +33,7 @@ Good looks like: a guard milestone first when the project lacks guardrails, then
 - Create milestones with `specstral new M <slug> --in I-###`, in build order: milestone order is ID order. New milestones come after the existing ones. Why: `status` and `build` follow ID order.
 - Propose a type for each milestone, and write it in the stub's `type:` line. Every milestone is rigor `lean`. Why: `define` and `build` follow the type, and this Specstral version builds only `lean`.
   - `feature` (the default): a vertical slice of user value. A milestone with UI is also `feature` in this version. Why: `design` milestones come in a later Specstral version.
-  - `guard`: lint, formatters, type checks, CI, or deploy setup. When the project lacks guardrails (always for a greenfield first initiative), the first milestone of the initiative is a guard milestone. It puts the test suite in CI or a pre-push hook, never in a pre-commit hook. Why: the later milestones then run under the checks from their first commit, and the AC-test commit is red by design.
+  - `guard`: lint, formatters, type checks, CI, or deploy setup. When the project lacks guardrails (always for a greenfield first initiative; else no CI, no lint or type check, or the test suite in a pre-commit hook), the first milestone of a new initiative is a guard milestone. It puts the test suite in CI or a pre-push hook, never in a pre-commit hook. Why: the later milestones then run under the checks from their first commit, and the AC-test commit is red by design.
   - `spike`: one feasibility or UX unknown that a later milestone depends on, before that milestone. Why: an answer before the build costs less than a rebuild.
   - `docs`: documentation only.
   Show the type of each milestone in the summary, so the user can change it.
@@ -65,7 +65,7 @@ Good looks like: a guard milestone first when the project lacks guardrails, then
 - The current branch is the initiative branch, and the plan commit is on it.
 - The initiative `plan.md` has a `## Summary` and no template comments.
 - Each milestone has a stub with `## Goal` and `## Scope` filled, and its `type:` line.
-- The project lacks guardrails: the first new milestone is type `guard`.
+- A new initiative in a project that lacks guardrails: its first milestone is type `guard`.
 - `vision.md`, `constitution.md`, `architecture.md`, and `testing.md` exist after the first initiative.
 - The summary lists the milestones in order, with one line each and its type, and the next command: `/specstral:define M-###` for the first milestone.
 

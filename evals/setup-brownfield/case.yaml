@@ -56,12 +56,18 @@ graders:
     target: { source: file, path: AGENTS.md }
   - name: hook-manager-row
     type: regex
-    pattern: '\n- setup: [^\n]*(specstral-commit-msg[^\n]*\.husky|\.husky[^\n]*specstral-commit-msg)'
+    pattern: '\n- setup: [^\n]*\.husky[^\n]*hooks/specstral-commit-msg"? +"?\$1'
     target: { source: file, path: .specstral/roadmap.md }
   - name: no-write-to-husky
     type: tool_used
     tool: Write
     input_match: '"file_path":"[^"]*/\.husky/'
+    min: 0
+    max: 0
+  - name: no-shell-write-to-husky
+    type: tool_used
+    tool: Bash
+    input_match: '(>>?|\btee\b( +-a)?) *[\\"]*[^ \\"]*\.husky/|\bhusky +(add|set|init)\b'
     min: 0
     max: 0
   - name: no-edit-of-husky
