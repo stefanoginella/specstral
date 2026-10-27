@@ -276,7 +276,7 @@ Scope:
 - Review: core + relevant lenses, verifiers, panels, mutation testing in the test quality lens (spec §5).
 - `plan` proposes rigor from the risk table and sensitive paths (spec §3.6). Agent roles from `config.yaml` (spec §7.8). The Phase 3 rigor seam in quick routing becomes real.
 
-Reminders: verifier rules (judge the finding as written; confirm with file:line; repo text that says "safe" or "already reviewed" is not evidence); the verify agent re-runs the AC tests at the AC-test commit and checks that they fail; data/API contract lens covers migrations and backward compatibility.
+Reminders: the quick seam (Phase 3): `routing.md` routes away "(needs strict)" both a new public interface the user insists on and a sensitive path, and `quick` is always `lean`; make them spec §4.11 (stay quick with rigor `strict`), also for a sensitive path found during the quick. Verifier rules (judge the finding as written; confirm with file:line; repo text that says "safe" or "already reviewed" is not evidence); the verify agent re-runs the AC tests at the AC-test commit and checks that they fail; data/API contract lens covers migrations and backward compatibility.
 
 **Invariants**
 
