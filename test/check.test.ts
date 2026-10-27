@@ -546,7 +546,7 @@ test('traceability: a symlink to a folder under the test paths is not read', () 
   assert.equal(check(root).stdout, 'check: 0 errors, 0 warnings\n');
 });
 
-test('tamper: a merge recorded as the AC-test commit is checked against its first parent', () => {
+test('tamper: a merge recorded as the AC-test commit fails', () => {
   const root = base({ [TESTING]: PATHS });
   commitAll(root, 'docs: plan');
   sh(root, 'switch', '-q', '-c', 'side');
@@ -558,5 +558,5 @@ test('tamper: a merge recorded as the AC-test commit is checked against its firs
   sh(root, 'merge', '-q', '--no-ff', '--no-edit', 'side');
   const merge = sh(root, 'rev-parse', 'HEAD').trim();
   edit(root, SPEC, /(spec_hash: (\w{12}).*\n)/, `$1ac_test_commits:\n  - ${merge} $2\n`);
-  assert.match(issues(root).join('\n'), /tamper: AC-test commit \w{12} of M-001 touches src\/cart\.ts/);
+  only(root, /spec\.md:9 tamper: AC-test commit \w{12} of M-001 is a merge\./);
 });

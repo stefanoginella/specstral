@@ -109,9 +109,13 @@ function isFile(path: string): boolean {
   }
 }
 
-// The files that a commit touches (added, changed, or deleted); for a merge, against its first parent.
+// The files that a commit touches (added, changed, or deleted). Empty for a merge.
 function touched(root: string, commit: string): string[] {
-  return paths(root, ['diff-tree', '--root', '-r', '-m', '--first-parent', '--name-only', '--no-commit-id', '-z', commit]);
+  return paths(root, ['diff-tree', '--root', '-r', '--name-only', '--no-commit-id', '-z', commit]);
+}
+
+function isMerge(root: string, commit: string): boolean {
+  return git(root, ['rev-list', '--parents', '-n', '1', commit]).stdout.trim().split(' ').length > 2;
 }
 
 // The AC test files of a unit: the test files that its recorded AC-test commits touch.
@@ -134,6 +138,10 @@ export function tamperIssues(project: Project, unit: Unit, doc: Doc, globs: stri
     const short = commit.slice(0, 12);
     if (!git(root, ['merge-base', '--is-ancestor', commit, 'HEAD']).ok) {
       issues.push(issue(spec, `AC-test commit ${short} of ${unit.id} is not in the history of HEAD.`, `restore the history that holds it (no rebase or reset past an AC-test commit); ${FIX}`, line));
+      continue;
+    }
+    if (isMerge(root, commit)) {
+      issues.push(issue(spec, `AC-test commit ${short} of ${unit.id} is a merge.`, `the AC-test commit is one plain commit of test files (spec §4.7); ${FIX}`, line));
       continue;
     }
     for (const file of touched(root, commit).filter((f) => !isTestPath(globs, f))) {
