@@ -206,10 +206,9 @@ Reminders: spec §4.9 has no path back when CI goes red or the PR merge fails af
 
 ## Phase 4: Project foundations
 
-**Status:** todo
-**Notes:** –
-
-**Goal.** Specstral works on existing projects, sets up the sandbox and the push backstop, and plans guardrails.
+**Status:** in progress
+**Notes:** Spike (aic 0.12.1, CLI 2.1.311): `aic init --with claude-code --shell <s>` runs with no prompt. In the container, a git marketplace (`https://…`, `owner/repo`, or `./path`; no `file://`) installs the plugin with the exec bit; `specstral` is on the Bash PATH; the Stop hook blocks 3 times in bypass mode, then allows.
+The host `commit-msg` hook runs in the container; `.git/hooks` and `.git/config` are read-only there. `~/.claude` is a per-project volume, so the plugin installs once per project. `DEVCONTAINER=true` and `AIC_TOOLS` are set. `gh` login is shared; a private GitHub marketplace was not tested (no remote)., sets up the sandbox and the push backstop, and plans guardrails.
 
 Scope:
 
