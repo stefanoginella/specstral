@@ -10,7 +10,7 @@ disable-model-invocation: true
 
 A convergent plan for one initiative, split into `planned` milestones in build order. The readers are `define`, which turns each milestone stub into an approved spec, and `build`, which reads the project files (`constitution.md`, `architecture.md`, `testing.md`) in every session. The user reads the summary, and replies only to change something: the plan is not a gate.
 
-Good looks like: a first milestone that is a thin end-to-end slice of real user value; project files with the facts that later sessions need and nothing else; decisions recorded only where a real alternative existed. Failure modes to avoid: milestones split by layer (a "backend" milestone, then a "frontend" milestone); a plan that copies facts from one file to another; questions the user already answered.
+Good looks like: a guard milestone first when the project lacks guardrails, then a first feature milestone that is a thin end-to-end slice of real user value; project files with the facts that later sessions need and nothing else; decisions recorded only where a real alternative existed. Failure modes to avoid: milestones split by layer (a "backend" milestone, then a "frontend" milestone); a plan that copies facts from one file to another; questions the user already answered.
 
 ## Read first
 
@@ -31,7 +31,12 @@ Good looks like: a first milestone that is a thin end-to-end slice of real user 
   Why: all planning work lives on the initiative branch, and the default branch stays releasable.
 - When an initiative is `active`, plan updates it on its branch: it edits its `plan.md`, adds `planned` milestones, and edits `planned` stubs. It never edits a milestone after `planned`. Why: an approved spec changes only through a new approval.
 - Create milestones with `specstral new M <slug> --in I-###`, in build order: milestone order is ID order. New milestones come after the existing ones. Why: `status` and `build` follow ID order.
-- Each milestone is type `feature` and rigor `lean`. Why: this Specstral version builds only these.
+- Propose a type for each milestone, and write it in the stub's `type:` line. Every milestone is rigor `lean`. Why: `define` and `build` follow the type, and this Specstral version builds only `lean`.
+  - `feature` (the default): a vertical slice of user value. A milestone with UI is also `feature` in this version. Why: `design` milestones come in a later Specstral version.
+  - `guard`: lint, formatters, type checks, CI, or deploy setup. When the project lacks guardrails (always for a greenfield first initiative; else no CI, no lint or type check, or the test suite in a pre-commit hook), the first milestone of a new initiative is a guard milestone. It puts the test suite in CI or a pre-push hook, never in a pre-commit hook. Why: the later milestones then run under the checks from their first commit, and the AC-test commit is red by design.
+  - `spike`: one feasibility or UX unknown that a later milestone depends on, before that milestone. Why: an answer before the build costs less than a rebuild.
+  - `docs`: documentation only.
+  Show the type of each milestone in the summary, so the user can change it.
 - A milestone stub fills `## Goal` (what and why, one paragraph) and `## Scope` (a sketch). It keeps the template comments of the other sections. No acceptance criteria: `define` writes them with the user. Why: the comments guide `define`, and the user approves ACs in `define`.
 - Split at about 8 milestones: the extra milestones become a `## Next` or `## Later` initiative row in `roadmap.md`. Why: one initiative is one release.
 - The first initiative writes `vision.md`, `constitution.md` (non-negotiables and the Definition of Done with exact commands), `architecture.md` (at least the stack), and `testing.md` (test levels, commands, test paths, risks). Later initiatives update them when they need new content. `glossary.md` only when a term meets its template rule. Why: `define`, `build`, and `quick` read these files in every session.
@@ -59,9 +64,10 @@ Good looks like: a first milestone that is a thin end-to-end slice of real user 
 - The close routine is done.
 - The current branch is the initiative branch, and the plan commit is on it.
 - The initiative `plan.md` has a `## Summary` and no template comments.
-- Each milestone has a stub with `## Goal` and `## Scope` filled.
+- Each milestone has a stub with `## Goal` and `## Scope` filled, and its `type:` line.
+- A new initiative in a project that lacks guardrails: its first milestone is type `guard`.
 - `vision.md`, `constitution.md`, `architecture.md`, and `testing.md` exist after the first initiative.
-- The summary lists the milestones in order, with one line each, and the next command: `/specstral:define M-###` for the first milestone.
+- The summary lists the milestones in order, with one line each and its type, and the next command: `/specstral:define M-###` for the first milestone.
 
 ## Stop and ask when
 

@@ -13,23 +13,46 @@
 #            I-002 planned on i-002-tags with the M-003 stub; ends on main
 #   quick-done + Q-001 (list crashes on an empty data file) fixed and done
 #            on q-001-empty-list, AC-test commit first, so release is next
+# Side states:
+#   brownfield  repo + the bookmarks code at version 1.4.0, a README, and a
+#            husky hook manager (core.hooksPath), 1 commit, no .specstral/
+#   guard    setup + the bookmarks code on main; then I-001 on
+#            i-001-bookmarks-cli with M-001 guard defined and approved
+#            (uat: no) and the M-002 feature stub
 set -euo pipefail
 
 state="${1:-}"
 case "$state" in
-  repo | setup | planned | defined | uat | built | released | quick-done) ;;
-  *) echo "usage: sample.sh repo|setup|planned|defined|uat|built|released|quick-done" >&2; exit 2 ;;
+  repo | setup | planned | defined | uat | built | released | quick-done | brownfield | guard) ;;
+  *) echo "usage: sample.sh repo|setup|planned|defined|uat|built|released|quick-done|brownfield|guard" >&2; exit 2 ;;
 esac
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 specstral="$here/../../plugin/bin/specstral"
 milestone=.specstral/initiatives/I-001-bookmarks-cli/milestones/M-001-add-and-list
 quick=.specstral/quick/Q-001-empty-list.md
+initiative=.specstral/initiatives/I-001-bookmarks-cli
+
+# The bookmarks code with its tests, without milestone IDs in the test names.
+code() {
+  cp -R "$here/uat/src" .
+  mkdir -p test
+  sed 's/M-001\.AC-0[0-9]: //' "$here/uat/test/add-and-list.test.ts" > test/add-and-list.test.ts
+}
 
 git init -q -b main
 git config user.name "Sample User"
 git config user.email "sample@example.com"
 git config commit.gpgsign false
 [ "$state" = repo ] && exit 0
+
+if [ "$state" = brownfield ]; then
+  code
+  cp -R "$here/brownfield/." .
+  git add -A
+  git commit -q -m "feat: add and list bookmarks"
+  git config core.hooksPath .husky/_
+  exit 0
+fi
 
 cp -R "$here/setup/." .
 hooks="$(git rev-parse --git-path hooks)"
@@ -38,6 +61,28 @@ install -m 755 "$here/../../plugin/templates/commit-msg" "$hooks/commit-msg"
 git add -A
 git commit -q -m "chore: set up specstral"
 [ "$state" = setup ] && exit 0
+
+if [ "$state" = guard ]; then
+  code
+  cp "$here/defined/package.json" .
+  git add -A
+  git commit -q -m "feat(cli): add and list bookmarks"
+  git switch -q -c i-001-bookmarks-cli
+  cp "$here"/planned/.specstral/*.md .specstral/
+  cp -R "$here/guard/.specstral/." .specstral/
+  cp -R "$here/planned/$initiative/milestones/M-002-tags" "$initiative/milestones/"
+  "$specstral" set M-001 defined --approve >/dev/null
+  git add -A
+  git commit -q -F - <<'MSG'
+docs: plan the guardrails and tags
+
+Add the initiative plan, the project files, the approved M-001
+guardrails spec, and the M-002 stub.
+
+Refs: I-001
+MSG
+  exit 0
+fi
 
 git switch -q -c i-001-bookmarks-cli
 cp -R "$here/planned/." .

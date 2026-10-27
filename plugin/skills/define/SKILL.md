@@ -8,7 +8,7 @@ disable-model-invocation: true
 
 ## Goal
 
-The approved WHAT of one milestone: a `spec.md` that `build` turns into tests and code without asking again. The readers are the user, who approves it at gate 1, and the `build` session, which writes one test or more per acceptance criterion before any code. After the milestone is done, the spec is the record of what was approved.
+The approved WHAT of one milestone: a `spec.md` that `build` turns into tests and code without asking again. The readers are the user, who approves it at gate 1, and the `build` session, which proves each acceptance criterion: by tests written before any code (`feature`), or by the check that the AC names (`guard`, `docs`, `spike`). After the milestone is done, the spec is the record of what was approved.
 
 Good looks like: acceptance criteria that a test can check from outside, with the edge cases that matter for this user; a scope with clear edges; no open question left for `build`. Failure modes to avoid: ACs with implementation words ("the store uses a Map"); ACs that restate the goal; an approval the user did not give.
 
@@ -24,13 +24,13 @@ Good looks like: acceptance criteria that a test can check from outside, with th
 - Write `spec.md`:
   - `## Goal`: one paragraph, what and why: the problem and who it is for.
   - `## Scope` and `## Out of scope`.
-  - `## Acceptance criteria`: one line each, `- AC-01: <observable result>, when <condition>.` Observable from outside (UI, API, CLI output, or a file), no implementation words. Given/When/Then only when the setup matters. About 8 at most. The first `feature` milestone of an initiative is a thin end-to-end slice: the main path end to end, plus only the edge cases without which it is not usable, about 5 ACs at most. A variant of one result (with or without an optional argument) is part of its AC, not a new one. Count the ACs before gate 1: above the limit, move the other edge cases to `## Out of scope` with the later milestone that takes them, and show this split at gate 1. Why: a thin slice proves the whole path early, and each AC costs tests, code, and review.
+  - `## Acceptance criteria`: one line each, `- AC-01: <observable result>, when <condition>.` Observable from outside (UI, API, CLI output, or a file), no implementation words except the check that a non-feature AC names. By type (the stub's `type:` line): `guard`: each AC names the tool check that proves it, for example `Check: npm run lint`; `docs`: each AC names the doc and what a reader finds in it; `spike`: each AC is one question that the research file answers, `- AC-01: The research file answers <question>.` Why: these types have no AC tests, so the AC names its check (`build` reads it). Given/When/Then only when the setup matters. About 8 at most. The first `feature` milestone of an initiative is a thin end-to-end slice: the main path end to end, plus only the edge cases without which it is not usable, about 5 ACs at most. A variant of one result (with or without an optional argument) is part of its AC, not a new one. Count the ACs before gate 1: above the limit, move the other edge cases to `## Out of scope` with the later milestone that takes them, and show this split at gate 1. Why: a thin slice proves the whole path early, and each AC costs tests, code, and review.
   - `## Decisions`: `D-##` rows, only when there was a real alternative.
   - `## Open questions`: `- <question>`, only while a question is open.
-  - Frontmatter: `type: feature`, `rigor: lean`, and `uat` (below).
+  - Frontmatter: the `type` of the stub, `rigor: lean`, and `uat` (below).
   - Fill or remove each section, and remove all template comments.
   Why: `build` and `specstral check` parse these sections.
-- `uat: yes` when the user can see or try the change: a UI, CLI output, or an API they call. Else `uat: no`. Why: `uat` is where the user tries the milestone and accepts it; internal work has nothing to try.
+- `uat: yes` when a `feature` milestone changes what the user can see or try: a UI, CLI output, or an API they call. Else `uat: no`, and always `uat: no` for `guard`, `spike`, and `docs`. Why: `uat` is where the user tries the milestone and accepts it; internal work has nothing to try.
 - Show the user each conflict between the spec and `constitution.md`. Never resolve one silently. Why: the constitution holds the user's non-negotiables.
 - Gate 1 is one question: show the goal, the acceptance criteria, and the `uat` value, and ask whether the user approves the milestone as written. Run `specstral set M-### defined --approve` only right after the user's yes. When the CLI refuses, fix what its message names; when the fix changes the goal, scope, or ACs that the user saw, ask again. Why: the approval hash records the user's decision, and nothing else may create it.
 - Edit `spec.md` only before the approval. Why: an edit after it breaks the hash, and `build` refuses to start.

@@ -188,8 +188,9 @@ Project (the repo root)
 | `docs` | Documentation only | none | no |
 | `design` | UX and UI direction, mockups, tokens | none | required |
 
-- The test rules (AC tests first, the AC-test commit, AC traceability, tamper check) apply to `feature` milestones and `feature` quicks. Other types have no AC tests.
-- `guard`: `plan` proposes one when the project lacks guardrails (always for a greenfield first initiative). Later initiatives can add guard milestones to update the setup. The guard milestone puts the test suite in CI or pre-push, not in pre-commit (§4.7).
+- The test rules (AC tests first, the AC-test commit, AC traceability, tamper check) apply to `feature` milestones and `feature` quicks. Other types have no AC tests. Their ACs are checked by tool checks (`guard`), by reading the docs (`docs`), or by the research file (`spike`).
+- `guard`: `plan` proposes one when the project lacks guardrails (always for a greenfield first initiative; else no CI, no lint or type check, or the test suite in a pre-commit hook), as the first milestone of the initiative. Why: the later milestones then run under the checks from their first commit. Later initiatives can add guard milestones to update the setup. The guard milestone puts the test suite in CI or pre-push, not in pre-commit (§4.7). A guard milestone that adds a hook manager asks the user to rerun `setup` on the host, so that the manager calls the Specstral hook (§4.4).
+- `spike`: `build` writes the answer in an `R-###` file: the question, the answer, the evidence, and the effect on later milestones. Prototype code stays in `.specstral/.local/tmp/` and is never committed. No review agent. Why: throwaway code must not reach the default branch, and no shipped code depends on it. When the answer changes later milestones, the next command is `plan`.
 - `design`: `plan` adds one before the first milestone with UI.
   - `define` = UX interview and direction.
   - `build` = mockups (2-3 directions the first time), the token file, and `design.md`. Autonomous.
@@ -265,6 +266,7 @@ Unit-test TDD is optional. Unit tests are written where §3.8 allows them. No fo
 
 - Format: `AC-01: <observable result>, when <condition>.`
 - One line. Observable from outside: UI, API, CLI output, or a file. No implementation words.
+- Other types (§3.3) name their check: a `guard` AC names its tool check (for example `Check: npm run lint`), a `docs` AC names the doc and what a reader finds in it, and a `spike` AC is one question that the research file answers (`AC-01: The research file answers <question>.`).
 - Given/When/Then only when the setup matters.
 - Each AC test references its full AC ID (`M-###.AC-##` or `Q-###.AC-##`) in the test name or a comment. `specstral check` verifies that each AC has at least one.
 - An AC that replaces an AC of a `done` unit ends with `(supersedes M-###.AC-##)`. The new unit re-tags the changed tests with its own AC ID. Traceability skips superseded ACs. Why: later work changes old behavior, and old specs are records (§2.4).
@@ -328,12 +330,16 @@ Goal: configure Specstral for the project. Rerun to reconfigure.
 - Runs on the host, not inside the sandbox. Why: a container cannot set up its own sandbox, and `.git/hooks` is read-only inside it.
 - Checks the prerequisites: Node ≥ 24 and git; `gh` when the remote is on GitHub.
 - Greenfield: a short interview. If the folder is not a git repo, setup runs `git init` with the default branch `main`.
-- Brownfield: gets facts from code and docs, then interviews the user to confirm them and to learn what code cannot show. Writes `constitution.md` and `testing.md` (at least the test commands and the DoD), and can write `vision.md`, `architecture.md`, and `glossary.md`, from these facts. Uses the current project version as the start version. Why: a quick needs the DoD and test commands before the first initiative is released.
+- Brownfield: gets facts from code and docs, then interviews the user to confirm them and to learn what code cannot show. Writes `constitution.md` and `testing.md` (at least the test commands and the DoD), and can write `vision.md`, `architecture.md`, and `glossary.md`, from these facts. Uses the current project version as the start version, and lists the files that hold it in `version_files`. Why: a quick needs the DoD and test commands before the first initiative is released.
+- Default branch: the remote's default branch, else the current branch. The interview confirms it in a brownfield repo. When the current branch is not the default branch, setup stops and asks.
 - Writes `config.yaml`, the `AGENTS.md` managed block (§7.9), `CLAUDE.md` (`@AGENTS.md`), and the `.gitignore` entry for `.specstral/.local/`.
-- Installs a self-contained `commit-msg` script in `.git/hooks/`, or chains it into the project's existing hook manager. Why: hook files in the worktree are agent-writable code that runs on the host.
+- Installs a self-contained `commit-msg` script in `.git/hooks/`. Why: hook files in the worktree are agent-writable code that runs on the host.
+  - With a hook manager (`core.hooksPath` is set, or a `commit-msg` hook exists that is not Specstral's): setup copies the script to `<git common dir>/hooks/specstral-commit-msg`, and records a manual action with the exact line that the manager's `commit-msg` config must call. It never edits the manager's config. Why: that config belongs to the user and its tool.
   - When setup cannot write the hook (the host refuses the write, or `.git/` is read-only), it continues and records a manual action with the exact host command: the copy and `chmod` command, or "rerun `/specstral:setup` on the host". Why: the hook is a backstop; the other setup files do not depend on it.
 - Offers aicontainer setup and records `sandbox: aicontainer | custom | none` in `config.yaml`. With `none`, setup warns that bypass mode needs a sandbox.
-- Proposes branch protection on the default branch (GitHub). If setup cannot set it, it records a manual action.
+  - `aicontainer`, with `aic` on the PATH and no `.devcontainer/`: setup runs `aic init` for Claude Code, and the setup commit holds `.devcontainer/`. Without `aic`: a manual action to install it and rerun setup. The summary gives the steps to start the container and to install the plugin inside it, once per project. Why: each project container has its own Claude Code home.
+  - An existing `.devcontainer/` makes `custom` the proposed value; setup never runs `aic init` over it.
+- Proposes branch protection on the default branch (GitHub, with `gh`): a PR is required (no review count), admins included, no force push, no deletion, no required status checks. Why: the agent uses the user's GitHub login, so a rule that admins skip does not stop it. If setup cannot set it, it records a manual action.
 - Commits on the default branch (the first commit, in a new repo). Pushing it is gate 2. When the default branch is protected, setup commits on a `specstral-setup` branch and opens a PR; the merge is gate 2.
 
 ### 4.5 `/specstral:plan`
@@ -347,7 +353,7 @@ Goal: a convergent plan for one initiative, split into milestones.
   - A feasibility or UX unknown in one milestone is a `spike` milestone, not an explore.
 - Creates the initiative (`specstral new I`), its branch (§6.1), and the initiative `plan.md`. All planning commits go on the initiative branch.
 - Writes or updates `vision.md`, `constitution.md` (non-negotiables, DoD, sensitive paths), `architecture.md`, `testing.md` (project test design and the risk table, §3.8), `roadmap.md`, and `glossary.md`, when they need content.
-- Splits the initiative into milestones (`planned` stubs). Proposes type and rigor for each. Adds a `guard` milestone when the project lacks guardrails, and a `design` milestone before the first UI milestone.
+- Splits the initiative into milestones (`planned` stubs). Proposes type and rigor for each. Adds a `guard` milestone first when the project lacks guardrails, a `spike` milestone before the milestones that depend on its unknown, and a `design` milestone before the first UI milestone (§3.3).
 - Initiative decisions: `I-###.D-##` in the initiative `plan.md`.
 - Too big (~8 milestones): split (§3.2).
 - Applies the `Rule:` backlog rows for its own files and removes them (§4.3).
@@ -466,7 +472,7 @@ Routing rules (the full table lives in the quick reference file; `## Route` reco
 
 ### 5.1 Lenses
 
-All lenses are read-only.
+All lenses are read-only. They run the project only through its test suite, or with a temporary home and data folder. Why: a run against the user's real home can change or delete real data.
 
 | Lens | Notes |
 |---|---|

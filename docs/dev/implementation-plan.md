@@ -206,8 +206,10 @@ Reminders: spec §4.9 has no path back when CI goes red or the PR merge fails af
 
 ## Phase 4: Project foundations
 
-**Status:** todo
-**Notes:** –
+**Status:** done
+**Notes:** Spike (aic 0.12.1, CLI 2.1.311): `aic init --with claude-code --shell <s>` runs with no prompt. In the container, a git marketplace (`https://…`, `owner/repo`, or `./path`; no `file://`) installs the plugin with the exec bit; `specstral` is on the Bash PATH; the Stop hook blocks 3 times in bypass mode, then allows.
+The host `commit-msg` hook runs in the container; `.git/hooks` and `.git/config` are read-only there. `~/.claude` is a per-project volume, so the plugin installs once per project. `DEVCONTAINER=true` and `AIC_TOOLS` are set. `gh` login is shared; a private GitHub marketplace was not tested (no remote).
+Built: brownfield setup, sandbox and branch protection (`references/setup-host.md`), guard/spike/docs in plan, define, build (`build-rules.md`); fixture side states `brownfield` (husky `core.hooksPath`, v1.4.0) and `guard`. Smoke suite (16 cases) ≈ $7.8; build-guard ≈ $1–1.7. Branch protection untested (no GitHub repo).
 
 **Goal.** Specstral works on existing projects, sets up the sandbox and the push backstop, and plans guardrails.
 
@@ -226,8 +228,8 @@ Reminders: with an existing hook manager, setup prints the line to add and recor
 
 **Done when**
 
-- [ ] Smoke evals: brownfield setup on a sample project with an existing version and hook manager; a guard milestone builds with tool checks only.
-- [ ] `npm run check` passes. The phase review is done.
+- [x] Smoke evals: brownfield setup on a sample project with an existing version and hook manager; a guard milestone builds with tool checks only.
+- [x] `npm run check` passes. The phase review is done.
 
 **Out of scope:** `design` type, explore.
 
@@ -246,7 +248,7 @@ Scope:
 - A `PreToolUse` hook in `build` and `quick` that denies edits to AC test files while the unit is `building`, and tells the agent to state a blocker. Add it to spec §8.5.
 - This repo: CI that runs the free checks.
 
-Reminders: in this repo, the prompt lint checks the `agents/openai.yaml` user-only flag of each skill (spec §8.2), and the severity and confidence tables in `review.md` and `reviewer.md` stay equal; a test checks that the template caps equal the CLI caps table. `check` flags a subsection inside `## Checklist` and an empty `## Open questions` section. In the 2 manual run, `define` wrote an AC that replaced a done AC without `(supersedes M-###.AC-##)`, and `build` edited the done milestone's AC tests: `define` writes the marker, and `build` re-tags the tests (spec §3.7).
+Reminders: in this repo, the prompt lint checks the `agents/openai.yaml` user-only flag of each skill (spec §8.2), and the severity and confidence tables in `review.md` and `reviewer.md` stay equal; a test checks that the template caps equal the CLI caps table. `check` flags a subsection inside `## Checklist` and an empty `## Open questions` section. In the 2 manual run, `define` wrote an AC that replaced a done AC without `(supersedes M-###.AC-##)`, and `build` edited the done milestone's AC tests: `define` writes the marker, and `build` re-tags the tests (spec §3.7). `check` requires `uat: no` on `guard`, `spike`, and `docs` milestones, like the `design` check (Phase 4 review). Branch protection (PR required, 0 approvals) stops direct and forced pushes, but not `gh pr merge` of the agent's own PR with the user's login; spec §2.3 says protection backs gate 2: decide a code backstop for merges or correct the spec (Phase 4 review).
 
 **Invariants**
 
@@ -356,7 +358,7 @@ Scope:
 - A manual end-to-end run of one initiative on a sample project, with UAT.
 - User docs (README: install, prerequisites, safety, commands). Release of the plugin.
 
-Reminders: on the default branch, status row 7 names the first unmerged branch by name (`i-002-…`), also while a `done` quick waits on its `q-###-` branch; consider preferring a branch whose unit is ready to release (spec §8.4). `release` stops when CI is red on the merged head before the release commit, but a `done` quick or milestone has no way back to `building` (spec §3.4): decide the fix path in the spec (Phase 3 review). In the manual end-to-end run, check that a long `build` or `quick` re-reads `build-rules.md` after a compaction (the skills keep only a pointer to it). The `uat-bug` test-before-fix grader reads Write and Edit calls and `> src/` in the trace; a code write through a script is not seen. Prefer reflog order graders in the full suite.
+Reminders: on the default branch, status row 7 names the first unmerged branch by name (`i-002-…`), also while a `done` quick waits on its `q-###-` branch; consider preferring a branch whose unit is ready to release (spec §8.4). `release` stops when CI is red on the merged head before the release commit, but a `done` quick or milestone has no way back to `building` (spec §3.4): decide the fix path in the spec (Phase 3 review). In the manual end-to-end run, check that a long `build` or `quick` re-reads `build-rules.md` after a compaction (the skills keep only a pointer to it). The `uat-bug` test-before-fix grader reads Write and Edit calls and `> src/` in the trace; a code write through a script is not seen. Prefer reflog order graders in the full suite. Phase 4 open items: with this repo on GitHub, test the plugin install from a private git marketplace inside aicontainer, and add `gh auth setup-git` to the setup container steps if the clone fails; test branch protection on a throwaway GitHub repo (untested in Phase 4). In the Phase 4 manual run, a setup rerun committed the repair before it asked what to change; check that a rerun waits for the answer. `node --check` on a `.ts` ES module exits 0 with a syntax error (Node 26), so the `brownfield` fixture's `check` script finds no syntax errors.
 
 **Invariants**
 

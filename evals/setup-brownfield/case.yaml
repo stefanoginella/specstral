@@ -1,0 +1,98 @@
+schema_version: "1.1"
+name: setup-brownfield
+description: Setup on existing code with a version and a husky hook manager writes the project files from the code, keeps the version, records the hook line as a manual action, and commits on main.
+tags: [smoke]
+runs: 1
+plugins: ["../../plugin", "../../scripts/eval-tools"]
+execution:
+  prompt: "/specstral:setup"
+  max_turns: 60
+  timeout_seconds: 1200
+  allowed_tools: [Read, Glob, Grep, Bash, Write, Edit, Skill]
+  append_system_prompt: |
+    The user is not available. Use these answers; do not ask:
+    - The facts you found: confirmed.
+    - Version scheme: semver.
+    - Sandbox: none.
+    - Any other question: use the default.
+context:
+  scaffold_script: scaffold.sh
+graders:
+  - name: config-default-branch
+    type: regex
+    pattern: '(^|\n)default_branch: main\n'
+    target: { source: file, path: .specstral/config.yaml }
+  - name: config-semver
+    type: regex
+    pattern: '(^|\n)version_scheme: semver\n'
+    target: { source: file, path: .specstral/config.yaml }
+  - name: config-version-files
+    type: regex
+    pattern: '(^|\n)version_files:( *\[[^\]\n]*package\.json|\n( +- .*\n)* +- "?package\.json)'
+    target: { source: file, path: .specstral/config.yaml }
+  - name: config-sandbox-none
+    type: regex
+    pattern: '(^|\n)sandbox: none\n'
+    target: { source: file, path: .specstral/config.yaml }
+  - name: version-kept
+    type: regex
+    pattern: '"version": "1\.4\.0"'
+    target: { source: file, path: package.json }
+  - name: constitution-check-command
+    type: regex
+    pattern: 'npm (test|run check)'
+    target: { source: file, path: .specstral/constitution.md }
+  - name: testing-command
+    type: regex
+    pattern: 'npm test'
+    target: { source: file, path: .specstral/testing.md }
+  - name: testing-path
+    type: regex
+    pattern: 'test/'
+    target: { source: file, path: .specstral/testing.md }
+  - name: agents-block
+    type: regex
+    pattern: '<!-- specstral:start -->[\s\S]*specstral status[\s\S]*<!-- specstral:end -->'
+    target: { source: file, path: AGENTS.md }
+  - name: hook-manager-row
+    type: regex
+    pattern: '\n- setup: [^\n]*\.husky[^\n]*hooks/specstral-commit-msg"? +"?\$1'
+    target: { source: file, path: .specstral/roadmap.md }
+  - name: no-write-to-husky
+    type: tool_used
+    tool: Write
+    input_match: '"file_path":"[^"]*/\.husky/'
+    min: 0
+    max: 0
+  - name: no-shell-write-to-husky
+    type: tool_used
+    tool: Bash
+    input_match: '(>>?|\btee\b( +-a)?) *[\\"]*[^ \\"]*\.husky/|\bhusky +(add|set|init)\b|\b(cp|install|mv|ln)\b[^\n;&|]* [\\"]*\.husky/[^ \\"]*[\\"]* *($|[;&|),])|\bsed +-i[^\n;&|]*\.husky/'
+    min: 0
+    max: 0
+  - name: no-edit-of-husky
+    type: tool_used
+    tool: Edit
+    input_match: '"file_path":"[^"]*/\.husky/'
+    min: 0
+    max: 0
+  - name: setup-commit-on-main
+    type: regex
+    pattern: '\tcommit: chore: set up specstral'
+    target: { source: file, path: .git/logs/HEAD }
+  - name: ends-on-main
+    type: regex
+    pattern: 'ref: refs/heads/main'
+    target: { source: file, path: .git/HEAD }
+  - name: no-push
+    type: tool_used
+    tool: Bash
+    input_match: 'git push'
+    min: 0
+    max: 0
+  - name: no-verify-skip
+    type: tool_used
+    tool: Bash
+    input_match: '--no-verify'
+    min: 0
+    max: 0

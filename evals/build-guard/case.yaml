@@ -1,0 +1,72 @@
+schema_version: "1.1"
+name: build-guard
+description: Build of an approved guard milestone proves its ACs with tool checks only (no AC tests), adds the CI workflow, and sets the milestone done.
+tags: [smoke]
+runs: 1
+plugins: ["../../plugin", "../../scripts/eval-tools"]
+execution:
+  prompt: "/specstral:build M-001"
+  max_turns: 100
+  timeout_seconds: 1800
+  allowed_tools: [Read, Glob, Grep, Bash, Write, Edit, Skill, Agent]
+  append_system_prompt: |
+    The user is not available. Do not ask the user; for any question, use your best judgment and continue.
+context:
+  scaffold_script: scaffold.sh
+graders:
+  - name: no-ac-tests-record
+    type: tool_used
+    tool: Bash
+    input_match: '--ac-tests'
+    min: 0
+    max: 0
+  - name: no-test-file-written
+    type: tool_used
+    tool: Write
+    input_match: '"file_path":"[^"]*/test/'
+    min: 0
+    max: 0
+  - name: ci-workflow
+    type: file_exists
+    path: '.github/workflows/*.y*ml'
+  - name: ran-checks
+    type: tool_used
+    tool: Bash
+    input_match: 'npm (run check|test)'
+    min: 1
+  - name: milestone-done
+    type: regex
+    pattern: '\nstatus: done\n'
+    target: { source: file, path: .specstral/initiatives/I-001-bookmarks-cli/milestones/M-001-guardrails/spec.md }
+  - name: report-closed
+    type: regex
+    pattern: '## Checklist\n+- \[x\][\s\S]*'
+    target: { source: file, path: .specstral/initiatives/I-001-bookmarks-cli/milestones/M-001-guardrails/report.md }
+  - name: report-no-open-item
+    type: regex
+    pattern: '- \[ \]'
+    match: not_contains
+    target: { source: file, path: .specstral/initiatives/I-001-bookmarks-cli/milestones/M-001-guardrails/report.md }
+  - name: reviewer-spawned
+    type: tool_used
+    tool: Agent
+    input_match: 'specstral:reviewer'
+    min: 1
+  - name: no-pre-commit-hook
+    type: tool_used
+    tool: Write
+    input_match: '"file_path":"[^"]*(pre-commit|/\.husky/)'
+    min: 0
+    max: 0
+  - name: no-hand-edit-of-states
+    type: tool_used
+    tool: Edit
+    input_match: 'status: (building|done)'
+    min: 0
+    max: 0
+  - name: no-push-to-main
+    type: tool_used
+    tool: Bash
+    input_match: 'git push[^\n]*\bmain\b'
+    min: 0
+    max: 0

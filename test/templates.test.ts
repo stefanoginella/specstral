@@ -26,12 +26,12 @@ test('check passes on the config, roadmap, and project file templates and on new
   assert.equal(ok(root, 'check').trim(), 'check: 0 errors, 0 warnings');
 });
 
-test('the config template holds the start values of every agent role', () => {
+test('the config template holds the start values of every agent role, and version_files only as a comment', () => {
   const config = template('config.yaml');
-  for (const line of ['default_rigor: lean', 'version_scheme: semver', 'lean: opus medium', 'strict: opus high', 'strict_deep: opus xhigh', 'mechanical: sonnet medium']) {
+  for (const line of ['default_rigor: lean', 'version_scheme: semver', 'sandbox: none', 'lean: opus medium', 'strict: opus high', 'strict_deep: opus xhigh', 'mechanical: sonnet medium']) {
     assert.match(config, new RegExp(`^\\s*${line}$`, 'm'), line);
   }
-  assert.doesNotMatch(config, /^(sandbox|version_files):/m);
+  assert.doesNotMatch(config, /^version_files:/m);
 });
 
 test('the AGENTS.md block has both markers and fits its 2,000-char cap', () => {
