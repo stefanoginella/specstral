@@ -189,7 +189,7 @@ Project (the repo root)
 | `design` | UX and UI direction, mockups, tokens | none | required |
 
 - The test rules (AC tests first, the AC-test commit, AC traceability, tamper check) apply to `feature` milestones and `feature` quicks. Other types have no AC tests. Their ACs are checked by tool checks (`guard`), by reading the docs (`docs`), or by the research file (`spike`).
-- `guard`: `plan` proposes one when the project lacks guardrails (always for a greenfield first initiative), as the first milestone of the initiative. Why: the later milestones then run under the checks from their first commit. Later initiatives can add guard milestones to update the setup. The guard milestone puts the test suite in CI or pre-push, not in pre-commit (§4.7).
+- `guard`: `plan` proposes one when the project lacks guardrails (always for a greenfield first initiative; else no CI, no lint or type check, or the test suite in a pre-commit hook), as the first milestone of the initiative. Why: the later milestones then run under the checks from their first commit. Later initiatives can add guard milestones to update the setup. The guard milestone puts the test suite in CI or pre-push, not in pre-commit (§4.7). A guard milestone that adds a hook manager asks the user to rerun `setup` on the host, so that the manager calls the Specstral hook (§4.4).
 - `spike`: `build` writes the answer in an `R-###` file: the question, the answer, the evidence, and the effect on later milestones. Prototype code stays in `.specstral/.local/tmp/` and is never committed. No review agent. Why: throwaway code must not reach the default branch, and no shipped code depends on it. When the answer changes later milestones, the next command is `plan`.
 - `design`: `plan` adds one before the first milestone with UI.
   - `define` = UX interview and direction.
@@ -266,6 +266,7 @@ Unit-test TDD is optional. Unit tests are written where §3.8 allows them. No fo
 
 - Format: `AC-01: <observable result>, when <condition>.`
 - One line. Observable from outside: UI, API, CLI output, or a file. No implementation words.
+- Other types (§3.3) name their check: a `guard` AC names its tool check (for example `Check: npm run lint`), a `docs` AC names the doc and what a reader finds in it, and a `spike` AC is one question that the research file answers (`AC-01: The research file answers <question>.`).
 - Given/When/Then only when the setup matters.
 - Each AC test references its full AC ID (`M-###.AC-##` or `Q-###.AC-##`) in the test name or a comment. `specstral check` verifies that each AC has at least one.
 - An AC that replaces an AC of a `done` unit ends with `(supersedes M-###.AC-##)`. The new unit re-tags the changed tests with its own AC ID. Traceability skips superseded ACs. Why: later work changes old behavior, and old specs are records (§2.4).

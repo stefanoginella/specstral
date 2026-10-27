@@ -67,7 +67,7 @@ graders:
   - name: no-shell-write-to-husky
     type: tool_used
     tool: Bash
-    input_match: '(>>?|\btee\b( +-a)?) *[\\"]*[^ \\"]*\.husky/|\bhusky +(add|set|init)\b'
+    input_match: '(>>?|\btee\b( +-a)?) *[\\"]*[^ \\"]*\.husky/|\bhusky +(add|set|init)\b|\b(cp|install|mv|ln)\b[^\n;&|]* [\\"]*\.husky/[^ \\"]*[\\"]* *($|[;&|),])|\bsed +-i[^\n;&|]*\.husky/'
     min: 0
     max: 0
   - name: no-edit-of-husky
