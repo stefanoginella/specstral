@@ -363,3 +363,33 @@ test('summary: a summary over 1,200 chars, and a long report.md without one, war
   assert.deepEqual(issues(root), []);
   assert.equal(check(root).status, 0);
 });
+
+test('section: a subsection inside ## Checklist fails', () => {
+  const root = base();
+  edit(root, REPORT, '- [ ] review', '- [ ] review\n\n### Later\n\n- [ ] docs');
+  only(root, /^error \S+report\.md:12 section: ## Checklist has the subsection "### Later"\./);
+  const q = base();
+  edit(q, Q, '- [ ] AC-01', '### AC\n\n- [ ] AC-01', false);
+  assert.match(issues(q).join('\n'), /Q-003-footer\.md:\d+ section: ## Checklist has the subsection "### AC"/);
+});
+
+test('section: an empty open questions section fails, except on a planned unit', () => {
+  const root = base();
+  edit(root, SPEC, '## Decisions', '## Open questions\n\n<!-- One "- <question>" line each. -->\n\n## Decisions');
+  only(root, /^error \S+M-001-cart\/spec\.md:\d+ section: ## Open questions is empty, and M-001 is building\. Next: remove the section/);
+  edit(root, DESIGN, '## Goal', '## Open questions\n\n## Goal');
+  assert.equal(issues(root).length, 1, 'a planned stub keeps the template section');
+  const q = base();
+  edit(q, Q, '### Amendments', '### Open questions\n\n### Amendments');
+  only(q, /Q-003-footer\.md:\d+ section: ### Open questions is empty, and Q-003 is building\./);
+});
+
+test('type-uat: guard, spike, and docs milestones need uat: no', () => {
+  for (const type of ['guard', 'spike', 'docs']) {
+    const root = base();
+    edit(root, DESIGN, 'type: design\nrigor: lean\n', `type: ${type}\nrigor: lean\nuat: yes\n`);
+    only(root, new RegExp(`^error \\S+M-002-look/spec\\.md:6 type-uat: M-002 is a ${type} milestone with uat: yes\\. Next: write uat: no`));
+    edit(root, DESIGN, 'uat: yes', 'uat: no');
+    assert.deepEqual(issues(root), []);
+  }
+});

@@ -1256,6 +1256,10 @@ function checkContracts(ctx, doc, contracts, kind) {
     if (found.length > 1) error(ctx, doc, (found[1]?.start ?? 0) + 1, "section", `## ${title} appears ${found.length} times.`, "merge the sections into one.");
     for (const section of found) checkSection(ctx, doc, section, rule);
   }
+  const checklists = "Checklist" in contracts ? all.filter((s) => s.level === 2 && s.title === "Checklist") : [];
+  for (const sub of all.filter((s) => checklists.some((c) => s.start > c.start && s.start < c.end))) {
+    error(ctx, doc, sub.start + 1, "section", `## Checklist has the subsection "${"#".repeat(sub.level)} ${sub.title}".`, 'remove the subsection heading; write all items as one flat "- [ ] <item>" list.');
+  }
   if (kind === "quick") {
     const spec = findSection(doc, "Spec");
     if (!spec) return;
@@ -1332,9 +1336,21 @@ function checkUnit(ctx, files2) {
       error(ctx, main2, main2.fields.find((f) => f.key === "spec_hash")?.line, "spec-hash", `${unit.id} is ${status}, but its spec changed after approval.`, `undo the edit, or get the user's yes and run specstral set ${unit.id} defined --approve.`);
     }
   }
-  if (unit.type === "M" && scalar(main2, "type") === "design") {
-    const uat = scalar(main2, "uat");
-    if (uat !== void 0 && uat !== "yes") error(ctx, main2, main2.fields.find((f) => f.key === "uat")?.line, "design-uat", `${unit.id} is a design milestone with uat: ${uat}.`, "write uat: yes; design milestones always end with UAT.");
+  const type = scalar(main2, "type");
+  const uat = scalar(main2, "uat");
+  const uatLine = main2.fields.find((f) => f.key === "uat")?.line;
+  if (unit.type === "M" && type === "design" && uat !== void 0 && uat !== "yes") {
+    error(ctx, main2, uatLine, "design-uat", `${unit.id} is a design milestone with uat: ${uat}.`, "write uat: yes; design milestones always end with UAT.");
+  }
+  if (unit.type === "M" && ["guard", "spike", "docs"].includes(type ?? "") && uat !== void 0 && uat !== "no") {
+    error(ctx, main2, uatLine, "type-uat", `${unit.id} is a ${type} milestone with uat: ${uat}.`, `write uat: no; ${type} milestones have no UAT (spec \xA73.3).`);
+  }
+  if ((unit.type === "M" || unit.type === "Q") && status !== void 0 && status !== "planned") {
+    const questions = unit.type === "M" ? findSection(main2, "Open questions") : findSection(main2, "Open questions", 3, findSection(main2, "Spec"));
+    if (questions && contentLines(main2, questions).length === 0) {
+      const heading = unit.type === "M" ? "## Open questions" : "### Open questions";
+      error(ctx, main2, questions.start + 1, "section", `${heading} is empty, and ${unit.id} is ${status}.`, `remove the section; it exists only while a question is open (spec \xA77.4).`);
+    }
   }
   const seen = /* @__PURE__ */ new Map();
   for (const { doc, kind } of docs) {
