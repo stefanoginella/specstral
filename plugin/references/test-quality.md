@@ -31,6 +31,7 @@ Each item is a review finding. The first word is the bug class for the `## Findi
 - `test-bloat`: the test protects no AC, risk, or past bug, or it repeats another test.
 - `wrong-red-reason`: the recorded red run failed because of a defect in the test itself, not because the AC is not met.
 - `missing-ac-test`: an AC, or an edge case of its logic, has no test.
+- `surviving-mutant`: a mutation of changed code survives the test suite (`strict`, when `testing.md` names a mutation tool).
 
 ## Done when
 
