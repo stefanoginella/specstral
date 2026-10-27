@@ -16,7 +16,7 @@ The next session, which starts with a fresh context, finds the full state in the
 
 - States are set through the CLI (`specstral set`), before the commit.
 - The unit record holds what happened, decisions, blockers, and learnings. The record is `report.md` for `build` and `uat`, and `Q-###.md` for `quick`. `plan` keeps its decisions in the initiative `plan.md`, and `define` in the milestone `spec.md`.
-- Manual actions still to do (examples: DNS, API keys, a host command) are rows in `.specstral/roadmap.md` `## Manual actions`: `- <unit ID or setup>: <action>`. Done rows leave. When `roadmap.md` does not exist, create it from `<plugin root>/templates/roadmap.md` with only the sections that have rows. Manual actions done in the session go in the session summary.
+- Manual actions still to do (examples: DNS, API keys, a host command) are rows in `.specstral/roadmap.md` `## Manual actions`: `- <unit ID or setup>: <action>`. Before the commit, remove each row that the session did, and each row that the session can see done, for example the hook file that the row asks for exists. Do not add a row that is already there. When `roadmap.md` does not exist, create it from `<plugin root>/templates/roadmap.md` with only the sections that have rows. Manual actions done in the session go in the session summary.
 - A learning that should become a project rule is a backlog row: `- B-###: Rule: <rule> (added <YYYY-MM-DD>)`, with the ID from `specstral new B`. `setup`, `plan`, `define`, and `release` write all their learnings this way.
 - When the command is a writer of `architecture.md` or `testing.md`, their current-state facts are true.
 - `specstral check` reports no errors.
