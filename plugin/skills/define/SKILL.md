@@ -8,7 +8,7 @@ disable-model-invocation: true
 
 ## Goal
 
-The approved WHAT of one milestone: a `spec.md` that `build` turns into tests and code without asking again. The readers are the user, who approves it at gate 1, and the `build` session, which proves each acceptance criterion: by tests written before any code (`feature`), or by the check that the AC names (`guard`, `docs`, `spike`). After the milestone is done, the spec is the record of what was approved.
+The approved WHAT of one milestone: a `spec.md` (and for a `strict` milestone, a `plan.md` with the HOW) that `build` turns into tests and code without asking again. The readers are the user, who approves it at gate 1, and the `build` session, which proves each acceptance criterion: by tests written before any code (`feature`), or by the check that the AC names (`guard`, `docs`, `spike`). After the milestone is done, the spec is the record of what was approved.
 
 Good looks like: acceptance criteria that a test can check from outside, with the edge cases that matter for this user; a scope with clear edges; no open question left for `build`. Failure modes to avoid: ACs with implementation words ("the store uses a Map"); ACs that restate the goal; an approval the user did not give.
 
@@ -17,10 +17,11 @@ Good looks like: acceptance criteria that a test can check from outside, with th
 - `${CLAUDE_PLUGIN_ROOT}/references/start.md`, and run it with the milestone ID. Without an ID, use the milestone in the `Next:` line.
 - `${CLAUDE_PLUGIN_ROOT}/references/close.md`
 - The milestone `spec.md`, the `## Summary` of the initiative `plan.md`, `constitution.md`, `architecture.md`, `testing.md`, and `glossary.md` when it exists.
+- `strict`: `${CLAUDE_PLUGIN_ROOT}/templates/milestone-plan.md` and `${CLAUDE_PLUGIN_ROOT}/references/test-quality.md`, before you write `plan.md`.
 
 ## Invariants
 
-- Interview for what the stub and the project files cannot show: behavior at the edges, error cases, limits, and what the user checks by hand. Ask in batches, and keep it short: this milestone is `lean`. Why: each question costs the user's attention, and a missing edge case comes back as an amendment.
+- Interview for what the stub and the project files cannot show: behavior at the edges, error cases, limits, and what the user checks by hand. Ask in batches. The depth follows the rigor of the stub's `rigor:` line: `lean` keeps it short; `strict` goes deep (failure modes, data at its limits, the risks of `testing.md`, the sensitive paths it touches) and researches prior art yourself, with today's date, for facts that may have changed. Why: each question costs the user's attention, a missing edge case comes back as an amendment, and `strict` work is where a defect costs most.
 - Write `spec.md`:
   - `## Goal`: one paragraph, what and why: the problem and who it is for.
   - `## Scope` and `## Out of scope`.
@@ -28,13 +29,14 @@ Good looks like: acceptance criteria that a test can check from outside, with th
   - An AC that changes the result of an AC of a `done` milestone or a `done` or `released` quick ends with `(supersedes <ID>.AC-##)`, the full ID of the old AC; find it in the old unit's spec. Example: `- AC-02: The export prints "No links" and exits with code 0, when no link is saved (supersedes M-002.AC-04).` Why: old specs are records, so traceability skips the old AC, and `build` re-tags its tests.
   - `## Decisions`: `D-##` rows, only when there was a real alternative.
   - `## Open questions`: `- <question>`, only while a question is open.
-  - Frontmatter: the `type` of the stub, `rigor: lean`, and `uat` (below).
+  - Frontmatter: the `type` and `rigor` of the stub (the user can change the rigor at gate 1), and `uat` (below).
   - Fill or remove each section, and remove all template comments.
   Why: `build` and `specstral check` parse these sections.
+- `strict`: also write `plan.md` next to `spec.md`, from the template: `## Approach` (the shape of the solution and the reason for each choice a reader could question), `## Tasks` (`- T-01: <task>`, in build order; one task is one implementer run that ends with green checks), and `## Test design` (per AC: the test level, the cases, the edge cases, and the risks it protects, by `test-quality.md`). Remove the template comments. A re-define to `lean` deletes `plan.md`. Why: the test writer and the implementers build from it, and a stale plan misleads them.
 - `uat: yes` when a `feature` milestone changes what the user can see or try: a UI, CLI output, or an API they call. Else `uat: no`, and always `uat: no` for `guard`, `spike`, and `docs`. Why: `uat` is where the user tries the milestone and accepts it; internal work has nothing to try.
 - Show the user each conflict between the spec and `constitution.md`. Never resolve one silently. Why: the constitution holds the user's non-negotiables.
-- Gate 1 is one question: show the goal, the acceptance criteria, and the `uat` value, and ask whether the user approves the milestone as written. Run `specstral set M-### defined --approve` only right after the user's yes. When the CLI refuses, fix what its message names; when the fix changes the goal, scope, or ACs that the user saw, ask again. Why: the approval hash records the user's decision, and nothing else may create it.
-- Edit `spec.md` only before the approval. Why: an edit after it breaks the hash, and `build` refuses to start.
+- Gate 1 is one question: show the goal, the acceptance criteria, the `uat` value, and the rigor; for `strict`, also the tasks and the test design. Ask whether the user approves the milestone as written. One approval covers `spec.md` and `plan.md`. Run `specstral set M-### defined --approve` only right after the user's yes. When the CLI refuses, fix what its message names; when the fix changes the goal, scope, or ACs that the user saw, ask again. Why: the approval hash records the user's decision, and nothing else may create it.
+- Edit `spec.md` only before the approval. Why: an edit after it breaks the hash, and `build` refuses to start. (`plan.md` is not hashed: `build` keeps it current.)
 - Without a yes (changes, "not yet", or no answer), the draft stays uncommitted for the next `define`, and the state does not change. Apply the requested changes and ask again when the user asks for changes. In a re-define, tell the user that the draft no longer matches the approved hash, so `build` refuses until they approve it or restore the file with `git restore`. Why: one commit records the approved spec.
 - A `defined` or `building` milestone can be re-defined: the same flow and a new approval. Why: the user can change the WHAT; a re-approved `building` milestone needs new AC tests in `build`.
 - Update `architecture.md`, `testing.md`, and `glossary.md` when the interview shows a new current-state fact for them. Why: define is one of their writers.
@@ -71,6 +73,7 @@ Then one commit after the approval, for example `docs: define add and list` with
 
 - With the user's yes: `specstral set M-### defined --approve` succeeded after the yes, and the close routine is done (one commit with the trailer `Refs: M-###`).
 - Without a yes: the state is unchanged, nothing is committed, and the summary says what is still open.
+- A `strict` milestone has a `plan.md` with at least one `- T-01:` line and a `## Test design` section; a `lean` milestone has no `plan.md`.
 - `spec.md` has `uat: yes` or `uat: no` by the rule above, at least one `- AC-01:` line, no `## Open questions` section after approval, and no template comments.
 - The summary gives the next command: `/specstral:build M-###` after approval, else `/specstral:define M-###`.
 
