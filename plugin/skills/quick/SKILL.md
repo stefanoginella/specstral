@@ -40,10 +40,11 @@ Good looks like: a spec of one paragraph and at most 3 ACs that a test checks fr
   3. The input, then the routing rules of `routing.md` on a draft goal and ACs, read from the released code. When an idea is routed away, follow `routing.md` and end: no unit, no branch.
   4. `specstral new Q <slug>`, then `git switch -c q-###-<slug>`.
   5. `Q-###.md`: `title`, `type`, `rigor: lean`; `## Spec` (the goal in one paragraph, `### Acceptance criteria`, `### Open questions` only while one is open); `## Route` `quick`. Remove the other template sections and all comments; `build-rules.md` adds the record sections.
-  6. Gate 1: one question that shows the goal, the ACs, and the type.
-  7. On yes: `specstral set Q-### defined --approve`, then commit `docs: define <title>` with the trailer `Refs: Q-###`. Then `build-rules.md`, with the record `Q-###.md`.
-  8. Close: the Output items, `specstral set Q-### done`, the close routine, and a push of the close commit when a remote exists.
-  Without a yes: commit the `planned` file on the quick branch (`docs: draft <title>`), and the next command is `/specstral:quick Q-###`. Why: the routing rules run before the ID, so a routed-away idea leaves nothing; the commit is the resume point.
+  6. Optional interview: when the draft leaves a behavior open that the user must decide (an edge case, a choice between two results), ask it in at most 2 short batches, and put the answers in the spec. When nothing is open, go on at once.
+  7. Gate 1: one question that shows the goal, the ACs, and the type.
+  8. On yes: `specstral set Q-### defined --approve`, then commit `docs: define <title>` with the trailer `Refs: Q-###`. Then `build-rules.md`, with the record `Q-###.md`.
+  9. Close: the Output items, `specstral set Q-### done`, the close routine, and a push of the close commit when a remote exists.
+  Without a yes: commit the `planned` file on the quick branch (`docs: draft <title>`), and the next command is `/specstral:quick Q-###`. Why: the routing rules run before the ID, so a routed-away idea leaves nothing; a decision the user did not see comes back as a finding; the commit is the resume point.
 - The quick branch starts from the default branch, and the quick changes only released work. Why: the default branch stays releasable, and unreleased initiative work is fixed in its own `uat` or a new milestone.
 - ACs: at most 3, one line each, `- AC-01: <observable result>, when <condition>.`, observable from outside, no implementation words. A one-sentence change gets only the goal and the ACs. Why: the AC tests define done.
 - A bug fix: its ACs state the fixed behavior, so its AC tests are the reproduction tests: they fail on the bug, before the fix. Why: the test proves the bug and guards against its return.
