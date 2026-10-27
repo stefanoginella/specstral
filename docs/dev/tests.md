@@ -13,7 +13,7 @@ Costs nothing. Runs before each commit. From Phase 5, CI also runs it.
 | Bundle current | The committed `plugin/bin/specstral` equals a fresh build. |
 | `claude plugin validate ./plugin --strict` | Manifest and frontmatter are valid. |
 | Always-on budget (`claude plugin details`) | The plugin adds almost no always-loaded context (commands are user-only). Fails over 1,000 tok. `details` also counts user-only skill descriptions, which a session does not load, so the real load is lower. |
-| Prompt lint (script) | Plugin `.md` files: no uppercase emphasis words, no "double-check", "verify your work", "think carefully", or "step by step"; each skill has the outline sections and `disable-model-invocation: true`; each agent has Goal, Invariants, Return, Done when; each referenced file exists; plugin-file caps (spec §7.5). |
+| Prompt lint (script) | Plugin `.md` files: no uppercase emphasis words, no "double-check", "verify your work", "think carefully", or "step by step"; each skill has the outline sections and `disable-model-invocation: true`; each agent has Goal, Invariants, Return, Done when; each referenced file exists; plugin-file caps from the CLI caps table (spec §7.5); each skill has `agents/openai.yaml` with `policy.allow_implicit_invocation: false` (spec §8.2); the severity and confidence definitions of `references/review.md` and `agents/reviewer.md` are equal. |
 
 ## Skill evals: `claude plugin eval`
 

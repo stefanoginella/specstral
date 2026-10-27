@@ -694,6 +694,7 @@ Section contracts. The CLI and the Stop hook parse these, so headings and line f
 | `roadmap.md` | `## Backlog` | `- B-###: <text> (added <YYYY-MM-DD>)` |
 | `roadmap.md` | `## Deferred` | `- <text> (due <date or M-###>)` |
 | `roadmap.md` | `## Manual actions` | `- <unit ID or setup>: <action>` |
+| `testing.md` | `## Test paths` | ``- `<glob>` ``, one glob per line (Node `path.matchesGlob`); other lines are prose |
 
 ### 7.5 Size caps
 
