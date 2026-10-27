@@ -4,6 +4,7 @@ import { git, gitLines } from './git.ts';
 import type { Issue } from './issues.ts';
 import { contentLines, findSection, list, scalar, type Doc, type Line } from './markdown.ts';
 import type { Project, Unit } from './project.ts';
+import { AC_TEST_COMMIT } from './schema.ts';
 
 // AC tests (spec §3.7, §8.4): the test paths of testing.md, the AC lines of a unit,
 // the test files that reference full AC IDs, the AC test files, and the tamper check.
@@ -51,14 +52,20 @@ function hash12(doc: Doc): string {
   return (scalar(doc, 'spec_hash') ?? '').slice(0, 12);
 }
 
+// The valid `ac_test_commits` items. A malformed item is a frontmatter error of check, and
+// never reaches git: a value such as "--output=<file>" would be read as an option.
+function records(doc: Doc): string[] {
+  return list(doc, 'ac_test_commits').filter((item) => AC_TEST_COMMIT.test(item));
+}
+
 // The recorded AC-test commits (full SHAs), and whether one is recorded under the current approval.
 export function acTestCommits(doc: Doc): string[] {
-  return list(doc, 'ac_test_commits').map((item) => item.split(' ')[0] ?? '');
+  return records(doc).map((item) => item.split(' ')[0] ?? '');
 }
 
 export function hasCurrentRecord(doc: Doc): boolean {
   const current = hash12(doc);
-  return current !== '' && list(doc, 'ac_test_commits').some((item) => item.endsWith(` ${current}`));
+  return current !== '' && records(doc).some((item) => item.endsWith(` ${current}`));
 }
 
 export function isFeature(doc: Doc): boolean {

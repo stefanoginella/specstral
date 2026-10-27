@@ -701,145 +701,6 @@ import { readFileSync as readFileSync5, writeFileSync as writeFileSync3 } from "
 // src/ac-tests.ts
 import { existsSync as existsSync4, readFileSync as readFileSync4 } from "node:fs";
 import { join as join4, matchesGlob } from "node:path";
-var FULL_AC_ID = /\b[MQ]-\d{3,}\.AC-\d{2,}\b/g;
-var SUPERSEDES = /\(supersedes ([MQ]-\d{3,}\.AC-\d{2,})\)/g;
-function testGlobs(project) {
-  const doc = project.doc(join4(project.dir, "testing.md"));
-  const section = doc && findSection(doc, "Test paths");
-  if (!doc || !section) return [];
-  return contentLines(doc, section).flatMap(({ text }) => {
-    const glob = /^- `([^`]+)`/.exec(text)?.[1] ?? /^- (\S+)/.exec(text)?.[1];
-    return glob ? [glob] : [];
-  });
-}
-function isTestPath(globs, file) {
-  return globs.some((glob) => matchesGlob(file, glob));
-}
-function acs(unit, doc) {
-  const section = unit.type === "Q" ? findSection(doc, "Acceptance criteria", 3, findSection(doc, "Spec")) : findSection(doc, "Acceptance criteria");
-  if (!section) return [];
-  return contentLines(doc, section).flatMap((line) => {
-    const local = /^- (AC-\d{2,}):/.exec(line.text)?.[1];
-    if (!local) return [];
-    return [{ id: `${unit.id}.${local}`, line, supersedes: [...line.text.matchAll(SUPERSEDES)].map((m) => m[1] ?? "") }];
-  });
-}
-function hash12(doc) {
-  return (scalar(doc, "spec_hash") ?? "").slice(0, 12);
-}
-function acTestCommits(doc) {
-  return list(doc, "ac_test_commits").map((item) => item.split(" ")[0] ?? "");
-}
-function hasCurrentRecord(doc) {
-  const current = hash12(doc);
-  return current !== "" && list(doc, "ac_test_commits").some((item) => item.endsWith(` ${current}`));
-}
-function isFeature(doc) {
-  return scalar(doc, "type") === "feature";
-}
-function traced(doc) {
-  const status = scalar(doc, "status");
-  return isFeature(doc) && (status === "done" || status === "released" || status === "building" && hasCurrentRecord(doc));
-}
-function testFiles(root, globs) {
-  return gitLines(root, ["ls-files", "-co", "--exclude-standard"]).filter((file) => isTestPath(globs, file) && existsSync4(join4(root, file)));
-}
-function referencedAcs(root, files2) {
-  const ids = /* @__PURE__ */ new Set();
-  for (const file of files2) {
-    for (const match of readFileSync4(join4(root, file), "utf8").matchAll(FULL_AC_ID)) ids.add(match[0]);
-  }
-  return ids;
-}
-function touched(root, commit) {
-  return gitLines(root, ["diff-tree", "--root", "-r", "--name-only", "--no-commit-id", commit]);
-}
-function acTestFiles(root, globs, commits) {
-  return [...new Set(commits.flatMap((commit) => touched(root, commit)))].filter((file) => isTestPath(globs, file)).sort();
-}
-var FIX = "an AC-test fix is a gate-3 question; after the new approval, commit the fix and record it with --ac-tests (spec \xA74.7).";
-function tamperIssues(project, unit, doc, globs) {
-  const { root } = project;
-  const commits = acTestCommits(doc);
-  const spec = project.rel(doc.path);
-  const line = doc.fields.find((f) => f.key === "ac_test_commits")?.line;
-  const issue = (path, message, next, at) => ({ level: "error", path, line: at, rule: "tamper", message, next });
-  const issues = [];
-  for (const commit of commits) {
-    const short = commit.slice(0, 12);
-    if (!git(root, ["merge-base", "--is-ancestor", commit, "HEAD"]).ok) {
-      issues.push(issue(spec, `AC-test commit ${short} of ${unit.id} is not in the history of HEAD.`, `restore the history that holds it (no rebase or reset past an AC-test commit); ${FIX}`, line));
-      continue;
-    }
-    for (const file of touched(root, commit).filter((f) => !isTestPath(globs, f))) {
-      issues.push(issue(spec, `AC-test commit ${short} of ${unit.id} touches ${file}, which is not under the test paths.`, `an AC-test commit holds only test files; add the path to ## Test paths in testing.md when it is a test helper or fixture, else ${FIX}`, line));
-    }
-  }
-  const recorded = new Set(commits);
-  for (const file of acTestFiles(root, globs, commits)) {
-    if (git(root, ["status", "--porcelain", "--", file]).stdout.trim() !== "") {
-      issues.push(issue(file, `AC test of ${unit.id} has an uncommitted change.`, `undo it with git restore -- ${file}; ${FIX}`));
-      continue;
-    }
-    const last = git(root, ["log", "-1", "--format=%H", "--", file]).stdout.trim();
-    if (last === "" || recorded.has(last)) continue;
-    const what = existsSync4(join4(root, file)) ? "changed" : "deleted";
-    issues.push(issue(file, `AC test of ${unit.id} was ${what} in ${last.slice(0, 12)}, after its AC-test commit.`, `restore it from the AC-test commit; ${FIX}`));
-  }
-  return issues;
-}
-
-// src/frontmatter-edit.ts
-function setFields(raw, updates) {
-  const doc = parseDoc("file.md", raw);
-  const lines2 = raw.split("\n");
-  const close = doc.bodyStart - 1;
-  const cr = (lines2[close] ?? "").endsWith("\r") ? "\r" : "";
-  const render = (key, value) => (typeof value === "string" ? [`${key}: ${formatScalar(value)}`] : [`${key}:`, ...value.map((v) => `  - ${formatScalar(v)}`)]).map((l) => l + cr);
-  const replaced = /* @__PURE__ */ new Map();
-  const appended = [];
-  for (const [key, value] of Object.entries(updates)) {
-    const f = doc.fields.find((field2) => field2.key === key);
-    if (f) replaced.set(f.line - 1, { last: f.lastLine - 1, lines: render(key, value) });
-    else appended.push(...render(key, value));
-  }
-  const out = [];
-  for (let i = 0; i < lines2.length; i++) {
-    const replacement = replaced.get(i);
-    if (replacement) {
-      out.push(...replacement.lines);
-      i = replacement.last;
-      continue;
-    }
-    if (i === close) out.push(...appended);
-    out.push(lines2[i] ?? "");
-  }
-  return out.join("\n");
-}
-
-// src/hash.ts
-import { createHash } from "node:crypto";
-var CLI_FIELDS = ["status", "spec_hash", "ac_test_commits"];
-function sha256(text) {
-  return createHash("sha256").update(text, "utf8").digest("hex");
-}
-function milestoneHash(raw) {
-  const doc = parseDoc("spec.md", raw);
-  const drop = /* @__PURE__ */ new Set();
-  for (const f of doc.fields) {
-    if (CLI_FIELDS.includes(f.key)) for (let n = f.line; n <= f.lastLine; n++) drop.add(n);
-  }
-  return sha256(doc.lines.filter((_, i) => !drop.has(i + 1)).join("\n"));
-}
-function quickHash(raw) {
-  const doc = parseDoc("quick.md", normalize(raw));
-  const lines2 = doc.fields.filter((f) => ["title", "type", "rigor"].includes(f.key)).map((f) => doc.lines.slice(f.line - 1, f.lastLine).join("\n"));
-  const spec = findSection(doc, "Spec");
-  return sha256([...lines2, ...spec ? [sectionText(doc, spec)] : []].join("\n"));
-}
-function unitHash(type, raw) {
-  return type === "M" ? milestoneHash(raw) : quickHash(raw);
-}
 
 // src/schema.ts
 var STATES = {
@@ -949,6 +810,150 @@ function validateFrontmatter(kind, doc, path) {
     }
   }
   return issues;
+}
+
+// src/ac-tests.ts
+var FULL_AC_ID = /\b[MQ]-\d{3,}\.AC-\d{2,}\b/g;
+var SUPERSEDES = /\(supersedes ([MQ]-\d{3,}\.AC-\d{2,})\)/g;
+function testGlobs(project) {
+  const doc = project.doc(join4(project.dir, "testing.md"));
+  const section = doc && findSection(doc, "Test paths");
+  if (!doc || !section) return [];
+  return contentLines(doc, section).flatMap(({ text }) => {
+    const glob = /^- `([^`]+)`/.exec(text)?.[1] ?? /^- (\S+)/.exec(text)?.[1];
+    return glob ? [glob] : [];
+  });
+}
+function isTestPath(globs, file) {
+  return globs.some((glob) => matchesGlob(file, glob));
+}
+function acs(unit, doc) {
+  const section = unit.type === "Q" ? findSection(doc, "Acceptance criteria", 3, findSection(doc, "Spec")) : findSection(doc, "Acceptance criteria");
+  if (!section) return [];
+  return contentLines(doc, section).flatMap((line) => {
+    const local = /^- (AC-\d{2,}):/.exec(line.text)?.[1];
+    if (!local) return [];
+    return [{ id: `${unit.id}.${local}`, line, supersedes: [...line.text.matchAll(SUPERSEDES)].map((m) => m[1] ?? "") }];
+  });
+}
+function hash12(doc) {
+  return (scalar(doc, "spec_hash") ?? "").slice(0, 12);
+}
+function records(doc) {
+  return list(doc, "ac_test_commits").filter((item) => AC_TEST_COMMIT.test(item));
+}
+function acTestCommits(doc) {
+  return records(doc).map((item) => item.split(" ")[0] ?? "");
+}
+function hasCurrentRecord(doc) {
+  const current = hash12(doc);
+  return current !== "" && records(doc).some((item) => item.endsWith(` ${current}`));
+}
+function isFeature(doc) {
+  return scalar(doc, "type") === "feature";
+}
+function traced(doc) {
+  const status = scalar(doc, "status");
+  return isFeature(doc) && (status === "done" || status === "released" || status === "building" && hasCurrentRecord(doc));
+}
+function testFiles(root, globs) {
+  return gitLines(root, ["ls-files", "-co", "--exclude-standard"]).filter((file) => isTestPath(globs, file) && existsSync4(join4(root, file)));
+}
+function referencedAcs(root, files2) {
+  const ids = /* @__PURE__ */ new Set();
+  for (const file of files2) {
+    for (const match of readFileSync4(join4(root, file), "utf8").matchAll(FULL_AC_ID)) ids.add(match[0]);
+  }
+  return ids;
+}
+function touched(root, commit) {
+  return gitLines(root, ["diff-tree", "--root", "-r", "--name-only", "--no-commit-id", commit]);
+}
+function acTestFiles(root, globs, commits) {
+  return [...new Set(commits.flatMap((commit) => touched(root, commit)))].filter((file) => isTestPath(globs, file)).sort();
+}
+var FIX = "an AC-test fix is a gate-3 question; after the new approval, commit the fix and record it with --ac-tests (spec \xA74.7).";
+function tamperIssues(project, unit, doc, globs) {
+  const { root } = project;
+  const commits = acTestCommits(doc);
+  const spec = project.rel(doc.path);
+  const line = doc.fields.find((f) => f.key === "ac_test_commits")?.line;
+  const issue = (path, message, next, at) => ({ level: "error", path, line: at, rule: "tamper", message, next });
+  const issues = [];
+  for (const commit of commits) {
+    const short = commit.slice(0, 12);
+    if (!git(root, ["merge-base", "--is-ancestor", commit, "HEAD"]).ok) {
+      issues.push(issue(spec, `AC-test commit ${short} of ${unit.id} is not in the history of HEAD.`, `restore the history that holds it (no rebase or reset past an AC-test commit); ${FIX}`, line));
+      continue;
+    }
+    for (const file of touched(root, commit).filter((f) => !isTestPath(globs, f))) {
+      issues.push(issue(spec, `AC-test commit ${short} of ${unit.id} touches ${file}, which is not under the test paths.`, `an AC-test commit holds only test files; add the path to ## Test paths in testing.md when it is a test helper or fixture, else ${FIX}`, line));
+    }
+  }
+  const recorded = new Set(commits);
+  for (const file of acTestFiles(root, globs, commits)) {
+    if (git(root, ["status", "--porcelain", "--", file]).stdout.trim() !== "") {
+      issues.push(issue(file, `AC test of ${unit.id} has an uncommitted change.`, `undo it with git restore -- ${file}; ${FIX}`));
+      continue;
+    }
+    const last = git(root, ["log", "-1", "--format=%H", "--", file]).stdout.trim();
+    if (last === "" || recorded.has(last)) continue;
+    const what = existsSync4(join4(root, file)) ? "changed" : "deleted";
+    issues.push(issue(file, `AC test of ${unit.id} was ${what} in ${last.slice(0, 12)}, after its AC-test commit.`, `restore it from the AC-test commit; ${FIX}`));
+  }
+  return issues;
+}
+
+// src/frontmatter-edit.ts
+function setFields(raw, updates) {
+  const doc = parseDoc("file.md", raw);
+  const lines2 = raw.split("\n");
+  const close = doc.bodyStart - 1;
+  const cr = (lines2[close] ?? "").endsWith("\r") ? "\r" : "";
+  const render = (key, value) => (typeof value === "string" ? [`${key}: ${formatScalar(value)}`] : [`${key}:`, ...value.map((v) => `  - ${formatScalar(v)}`)]).map((l) => l + cr);
+  const replaced = /* @__PURE__ */ new Map();
+  const appended = [];
+  for (const [key, value] of Object.entries(updates)) {
+    const f = doc.fields.find((field2) => field2.key === key);
+    if (f) replaced.set(f.line - 1, { last: f.lastLine - 1, lines: render(key, value) });
+    else appended.push(...render(key, value));
+  }
+  const out = [];
+  for (let i = 0; i < lines2.length; i++) {
+    const replacement = replaced.get(i);
+    if (replacement) {
+      out.push(...replacement.lines);
+      i = replacement.last;
+      continue;
+    }
+    if (i === close) out.push(...appended);
+    out.push(lines2[i] ?? "");
+  }
+  return out.join("\n");
+}
+
+// src/hash.ts
+import { createHash } from "node:crypto";
+var CLI_FIELDS = ["status", "spec_hash", "ac_test_commits"];
+function sha256(text) {
+  return createHash("sha256").update(text, "utf8").digest("hex");
+}
+function milestoneHash(raw) {
+  const doc = parseDoc("spec.md", raw);
+  const drop = /* @__PURE__ */ new Set();
+  for (const f of doc.fields) {
+    if (CLI_FIELDS.includes(f.key)) for (let n = f.line; n <= f.lastLine; n++) drop.add(n);
+  }
+  return sha256(doc.lines.filter((_, i) => !drop.has(i + 1)).join("\n"));
+}
+function quickHash(raw) {
+  const doc = parseDoc("quick.md", normalize(raw));
+  const lines2 = doc.fields.filter((f) => ["title", "type", "rigor"].includes(f.key)).map((f) => doc.lines.slice(f.line - 1, f.lastLine).join("\n"));
+  const spec = findSection(doc, "Spec");
+  return sha256([...lines2, ...spec ? [sectionText(doc, spec)] : []].join("\n"));
+}
+function unitHash(type, raw) {
+  return type === "M" ? milestoneHash(raw) : quickHash(raw);
 }
 
 // src/commands/set.ts

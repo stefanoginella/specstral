@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { rmSync } from 'node:fs';
+import { existsSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { run, project, write, read, sh, commitAll, tempDir } from './helpers.ts';
 import { milestoneHash, quickHash } from '../src/hash.ts';
@@ -516,4 +516,12 @@ test('tamper: done units are not checked', () => {
   write(root, 'test/cart.test.ts', '// M-001.AC-01\n// M-001.AC-02\n// weaker\n');
   edit(root, SPEC, 'status: building', 'status: done', false);
   assert.deepEqual(issues(root), []);
+});
+
+test('tamper: a malformed ac_test_commits item is a frontmatter error and never reaches git', () => {
+  const root = base({ [TESTING]: PATHS });
+  acTestCommit(root);
+  edit(root, SPEC, /(ac_test_commits:\n)/, '$1  - --output=leak.txt 000000000000\n');
+  only(root, /frontmatter: ac_test_commits: "--output=leak\.txt 000000000000" is not "<commit> <hash12>"/);
+  assert.equal(existsSync(join(root, 'leak.txt')), false);
 });
