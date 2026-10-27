@@ -44,9 +44,9 @@ Good looks like: a spec of one paragraph and at most 3 ACs that a test checks fr
   2. A clean working tree (else stop and ask), then `git switch <default branch>`.
   3. The input, then the routing rules of `routing.md` on a draft goal and ACs, read from the released code. When an idea is routed away, follow `routing.md` and end: no unit, no branch.
   4. `specstral new Q <slug>`, then `git switch -c q-###-<slug>`.
-  5. `Q-###.md`: `title`, `type`, `rigor: lean`; `## Spec` (the goal in one paragraph, `### Acceptance criteria`, `### Open questions` only while one is open); `## Route` `quick`. Remove the other template sections and all comments; `build-rules.md` adds the record sections.
+  5. `Q-###.md`: `title`, `type`, `rigor` (by `routing.md`); `## Spec` (the goal in one paragraph, `### Acceptance criteria`, `### Open questions` only while one is open); `## Route` `quick`. Remove the other template sections and all comments; `build-rules.md` adds the record sections.
   6. Optional interview: when the draft leaves a behavior open that the user must decide (an edge case, a choice between two results), ask it in at most 2 short batches, and put the answers in the spec. When nothing is open, go on at once.
-  7. Gate 1: one question that shows the goal, the ACs, and the type.
+  7. Gate 1: one question that shows the goal, the ACs, the type, and the rigor (for `strict`, the reason: the sensitive path or the user's insistence).
   8. On yes: `specstral set Q-### defined --approve`, then commit `docs: define <title>` with the trailer `Refs: Q-###`. Then `build-rules.md`, with the record `Q-###.md`.
   9. Close: the Output items, `specstral set Q-### done`, the close routine, and a push of the close commit when a remote exists.
   Without a yes: commit the `planned` file on the quick branch (`docs: draft <title>`), and the next command is `/specstral:quick Q-###`. Why: the routing rules run before the ID, so a routed-away idea leaves nothing; a decision the user did not see comes back as a finding; the commit is the resume point.
@@ -55,10 +55,10 @@ Good looks like: a spec of one paragraph and at most 3 ACs that a test checks fr
 - An AC that changes the result of an AC of a `done` milestone or a `done` or `released` quick ends with `(supersedes <ID>.AC-##)`, the full ID of the old AC. Why: old specs are records, so traceability skips the old AC, and the build re-tags its tests.
 - A bug fix: its ACs state the fixed behavior, so its AC tests are the reproduction tests: they fail on the bug, before the fix. Why: the test proves the bug and guards against its return.
 - Type: `feature` (default); `docs` (documentation only) or `guard` (lint, formatters, type checks, CI) have no AC tests and no `--ac-tests` record, and a `guard` quick proves its work with tool checks. Each AC of a `guard` quick names its tool check (`Check: npm run lint`); each AC of a `docs` quick names the doc and what a reader finds in it. Why: these types change no behavior that an AC test can see.
-- Rigor: always `lean`. A rule that needs `strict` routes away (`routing.md`). Why: this Specstral version builds only `lean` units.
+- Rigor: `default_rigor` of `config.yaml`, or `strict` by `routing.md` (a sensitive path, or a new interface the user insists on). A `strict` quick follows the `strict` branch of `build-rules.md`: one checklist item per AC, and no `plan.md` and no tasks. Why: a quick has at most 3 ACs, and `strict` has one meaning.
 - Run `specstral set Q-### defined --approve` only right after the user's yes. Edit `## Spec`, `title`, `type`, and `rigor` only before it, or for an amendment that gate 3 approves again. Why: the approval hash covers them, and nothing else may create it.
-- Gate 3 (`build-rules.md`): the amendment goes in `## Spec` `### Amendments`, as `- D-##: <change>`. A hard routing rule or the sensitive-path rule that fails during the quick is gate 3 with the route of `routing.md`. Why: a quick that grows needs planning.
-- Spawn only the reviewers that `review.md` names. Why: `lean` has no other agents.
+- Gate 3 (`build-rules.md`): the amendment goes in `## Spec` `### Amendments`, as `- D-##: <change>`. A hard routing rule that fails during the quick is gate 3 with the route of `routing.md`; a sensitive path found in a `lean` quick is gate 3 to rigor `strict`. Why: a quick that grows needs planning, and rigor is part of the approval.
+- Spawn only the agents that `build-rules.md` and `review.md` name for the quick's rigor. Why: each agent costs a fresh context.
 - Update `glossary.md` when the change adds a project term (`build-rules.md` covers the user docs, `architecture.md`, and `testing.md`). Why: quick is one of its writers.
 - Backlog rows of the quick (pre-existing findings, `Rule:` learnings) go in `roadmap.md` on the quick branch, and reach the default branch with its release. Only a routed-away idea gets its row on the initiative branch (`routing.md`). Why: the quick's record and rows travel together, and a switch mid-quick risks its uncommitted work.
 - Never release, merge, or push the default branch, and never tag. Why: gate 2 belongs to `release`.
