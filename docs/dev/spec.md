@@ -61,6 +61,7 @@ The session stops and waits for the user only at these 3 gates:
 
 - All other checks are automatic: `specstral check`, tests, CI green, state transition rules. They need no user attention.
 - A gate asks one question. Gate 2 in `release` is one list of all the actions and choices, with one confirmation.
+- Every question to the user holds what the user needs to answer it (the draft, the list, the choices and their effects), in the message or in the question itself. Why: the user sees only what the session writes, never its reasoning, and a question that points to an unseen list asks for a blind yes.
 - One exception: a merge conflict in code during `release`. The session asks the user how to resolve it.
 - The agent pushes unit branches and opens draft PRs by itself (§6.1). Branch protection on the default branch backs gate 2 in code.
 - The initiative plan is not a gate. `plan` ends with a summary; the user replies only to change something.
@@ -436,6 +437,7 @@ Goal: a small change to released work, end to end, in one session.
 - To apply the routing rules, the quick reads the active initiative branch (read-only, through git): its `planned` milestones and its changed files.
 - `Q-###.md` sections (§7.4): `## Spec` (goal, ≤3 ACs, open questions, amendments), `## Route`, `## Checklist`, `## AC tests`, `## Blockers`, `## Findings`, `## Decisions`, `## Learnings`.
 - Types `docs` and `guard` follow §3.3: no AC tests; `guard` uses tool checks.
+- Interview: optional. When the draft leaves a behavior open that the user must decide (an edge case, a choice between two results), the quick asks it before gate 1, in at most 2 short batches. Else gate 1 comes at once.
 - Gate 1 (one question) → `specstral set Q-### defined --approve` → then the build rules of §4.7 → `done`. A bug fix starts with a failing reproduction test.
 - Never releases by itself.
 
