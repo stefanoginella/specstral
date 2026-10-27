@@ -14,7 +14,7 @@ Who writes each project file. One writer per living file where possible. Why: sh
 | Milestone `spec.md` | plan (stub), define; build and uat (amendments only); uat (new `planned` stub) |
 | Milestone `plan.md` | define, build |
 | `report.md` | build, uat; release (decided blockers only) |
-| `Q-###.md` | quick |
+| `Q-###.md` | quick; release (decided blockers only) |
 | `R-###.md` | setup, plan, define, uat, build, quick |
 | User docs (for example the README) | build, quick (when behavior changes) |
 | `CHANGELOG.md`, files in `version_files` | release |
