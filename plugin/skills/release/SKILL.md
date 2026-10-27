@@ -32,13 +32,13 @@ Good looks like: one gate-2 list that shows every action and choice, so the user
 - Gate 2 is one question with one list:
   - the version, and the changelog section as it will be written;
   - the merge (the unit branch into the default branch, through the PR with a GitHub remote, else a local merge commit), the push of the default branch and the tag (with a remote), the tag `v<version>`, the GitHub release (with a GitHub remote), and the deploy (when the project has a deploy script or a CI deploy);
-  - for a quick, when an initiative is active: the merge of the default branch into the initiative branch, and its push with a remote;
+  - for a quick, when an initiative is active (an unmerged `i-###-` branch in the `specstral status` output): the merge of the default branch into the initiative branch, and its push with a remote;
   - each open blocker in the unit's `## Blockers`: accept with a reason, a backlog row, or stop the release (the fix then comes as a new milestone through `/specstral:plan`). Offer only these three: `release` changes no code, and a quick never fixes unreleased work;
   - each backlog row added before the previous release: keep, reject, or promote.
   Write "none" for an empty item. Show the list in your message before any release action, also when the prompt already holds a yes: a yes given before the user saw the list does not count. The user confirms once or edits the list; an edit is the decision, so run the edited list. Ask again only when an edit leaves an item unclear. Why: one confirmation keeps the user's attention for what matters.
 - Without a yes (changes declined, "not yet", or no answer): nothing changes, and the summary says what is open. Why: the next `release` starts from the same state.
 - After the yes, the order is a contract:
-  1. On the unit branch, merge the default branch in. Merge conflicts in living `.specstral/` files keep both facts as the current state; a code conflict is a question for the user. With a remote: push, and wait for CI on that head; when it is red, stop.
+  1. On the unit branch, `git merge --no-edit <default branch>`. Merge conflicts in living `.specstral/` files keep both facts as the current state; a code conflict is a question for the user. With a remote: push, and wait for CI on that head; when it is red, stop (below).
   2. The release commit: `CHANGELOG.md` (from the template when it is new), the version in each file of `version_files` (when the config lists any), `roadmap.md` pruned (done rows leave; backlog rows follow the gate-2 choices; a backlog row from `specstral new B` for each blocker that became one; this release's learnings as `Rule:` backlog rows), each decided blocker recorded in the unit's record as `${CLAUDE_PLUGIN_ROOT}/references/review.md` says (the line leaves `## Blockers`; the `## Findings` result becomes `accepted: <reason>` or `listed, B-###`), and `specstral set <ID> released`. The message: `chore: release v<version>` (with `version_scheme: none`: `chore: release <YYYY-MM-DD>`), a body with the accepted blockers and their reasons, and the trailer `Refs: <ID>`.
   3. With a remote: push the unit branch and wait for CI.
   4. The merge into the default branch, with a merge commit, never a squash: with a GitHub remote, mark the PR ready and merge it with a merge commit, then update the local default branch; else `git switch <default branch>` and `git merge --no-ff --no-edit <unit branch>`.
@@ -47,7 +47,7 @@ Good looks like: one gate-2 list that shows every action and choice, so the user
   7. A quick, when an initiative is active: `git switch <initiative branch>`, `git merge --no-edit <default branch>` (conflicts as in step 1), push it with a remote, and `git switch <default branch>`. Why: fewer conflicts at the initiative's own release.
   Why: every release change reaches the default branch through the merge, the AC-test-first commits stay in history, and a red merge result in step 1 leaves nothing released.
 - Keep the merge message that git or GitHub writes. Never move, delete, or recreate a tag. Why: the commit-msg hook accepts git's messages, and a published tag is history.
-- A release to resume: the unit is `released`, and its branch is the current, unmerged branch (`specstral status` names it). Show the steps that are still to do (from step 3) as the gate-2 list, ask once, and go on from step 3. Why: the CLI has no transition back from `released`.
+- A release to resume: the unit is `released`, and its branch is the current, unmerged branch (`specstral status` names it). Show the steps that are still to do (from step 3; skip what is done, for example a PR that is already merged) as the gate-2 list, ask once, and go on from there. Why: the CLI has no transition back from `released`.
 - Never `--no-verify`, never force push. Why: the hooks and the history are the backstop.
 
 ## Output
@@ -87,5 +87,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A milestone of the initiative is not `done`, or the quick is not `done`: give the user the next command from `specstral status`.
 - A quick has a `**Breaking:**` entry: a breaking change needs an initiative.
 - A code merge conflict.
+- CI is red on the merged head before the release commit: nothing is released. Show the failure, and ask the user how to go on.
 - CI is red, or the PR merge fails, after the release commit: do not merge or tag. Show the failure; the unit stays `released` on its branch, and after the fix `/specstral:release <ID>` resumes.
 - The user stops the release over a blocker.

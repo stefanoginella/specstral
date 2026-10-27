@@ -36,7 +36,7 @@ A fresh context finds what the author missed, and the build ends with each findi
 - Confidence: `high` = cited evidence of the defect (file:line of the wrong behavior with its trigger, a failing check, or a broken AC); `medium` = a traced code path without a trigger; `low` = a pattern or a suspicion.
 - Dedup before triage: a duplicate has the same location and the same bug class. Dedup also runs across rounds and against rejected findings. A duplicate is never posted again. Why: each copy costs a triage and a fix.
 - Triage, in this order:
-  - A fix that would change the scope, the ACs, or an AC test is gate 3: write the `Gate 3:` blocker and ask (`<plugin root>/references/build-rules.md`).
+  - A fix that would change the scope, the ACs, or an AC test is gate 3: write the `Gate 3:` blocker and ask (the gate-3 rule of the command).
   - Pre-existing and outside the unit's scope: listed, not fixed. Pre-existing Medium+ also gets a backlog row (`specstral new B`).
   - Critical, High, or Medium, in scope, confidence `high`: fix.
   - Low, in scope, trivial to fix: fix in fix round 1.

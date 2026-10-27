@@ -18,7 +18,7 @@ A `defined` milestone turned into working, tested, reviewed code on the initiati
 ## Read first
 
 - `${CLAUDE_PLUGIN_ROOT}/references/start.md`, and run it with the milestone ID. Without an ID, use the milestone in the `Next:` line.
-- `${CLAUDE_PLUGIN_ROOT}/references/build-rules.md`: the order and the rules of the work. The record is `report.md`.
+- `${CLAUDE_PLUGIN_ROOT}/references/build-rules.md`: the order and the rules of the work. The record is `report.md`. Read it again when it is no longer in your context, for example after a compaction: it holds the test-first order and the stops to avoid.
 - `${CLAUDE_PLUGIN_ROOT}/references/close.md`
 - `${CLAUDE_PLUGIN_ROOT}/references/test-quality.md`, before you write tests.
 - `${CLAUDE_PLUGIN_ROOT}/references/review.md`, before the review.

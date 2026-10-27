@@ -34,7 +34,7 @@ Good looks like: each AC proven by a test that failed before the code and passes
 - Commits follow the `AGENTS.md` rules, with a trailer: `Refs: <ID>` for the AC-test commit, `Refs: <ID>.AC-##` for code. Never `--no-verify`. Why: the `commit-msg` hook and the history trace the work.
 - Open blockers do not stop the close. The user decides each one later. Why: a blocker waits for the user, and the other work does not.
 - Keep working until the checklist is closed. Stop only at gate 3, at a stop-and-ask case of the command, or before a risky action. A Stop hook continues the turn while checklist items are open and `## Blockers` is empty. Why: an unattended command that ends a turn early stops the work.
-- Stops to avoid: a progress summary with "next I will…", an offer to continue, and a list of non-blocking decisions. Make a non-blocking decision yourself, record it when it had a real alternative, and continue.
+- Stops to avoid: a progress summary with "next I will…", an offer to continue, and a list of non-blocking decisions. Make a non-blocking decision yourself, record it when it had a real alternative, and continue. Why: each of these ends the turn, and the work stops there.
 
 ## Done when
 
