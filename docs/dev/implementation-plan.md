@@ -206,9 +206,10 @@ Reminders: spec §4.9 has no path back when CI goes red or the PR merge fails af
 
 ## Phase 4: Project foundations
 
-**Status:** in progress
+**Status:** done
 **Notes:** Spike (aic 0.12.1, CLI 2.1.311): `aic init --with claude-code --shell <s>` runs with no prompt. In the container, a git marketplace (`https://…`, `owner/repo`, or `./path`; no `file://`) installs the plugin with the exec bit; `specstral` is on the Bash PATH; the Stop hook blocks 3 times in bypass mode, then allows.
 The host `commit-msg` hook runs in the container; `.git/hooks` and `.git/config` are read-only there. `~/.claude` is a per-project volume, so the plugin installs once per project. `DEVCONTAINER=true` and `AIC_TOOLS` are set. `gh` login is shared; a private GitHub marketplace was not tested (no remote).
+Built: brownfield setup, sandbox and branch protection (`references/setup-host.md`), guard/spike/docs in plan, define, build (`build-rules.md`); fixture side states `brownfield` (husky `core.hooksPath`, v1.4.0) and `guard`. Smoke suite (16 cases) ≈ $7.8; build-guard ≈ $1–1.7. Branch protection untested (no GitHub repo).
 
 **Goal.** Specstral works on existing projects, sets up the sandbox and the push backstop, and plans guardrails.
 
@@ -227,8 +228,8 @@ Reminders: with an existing hook manager, setup prints the line to add and recor
 
 **Done when**
 
-- [ ] Smoke evals: brownfield setup on a sample project with an existing version and hook manager; a guard milestone builds with tool checks only.
-- [ ] `npm run check` passes. The phase review is done.
+- [x] Smoke evals: brownfield setup on a sample project with an existing version and hook manager; a guard milestone builds with tool checks only.
+- [x] `npm run check` passes. The phase review is done.
 
 **Out of scope:** `design` type, explore.
 
