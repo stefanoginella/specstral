@@ -356,7 +356,7 @@ Scope:
 - A manual end-to-end run of one initiative on a sample project, with UAT.
 - User docs (README: install, prerequisites, safety, commands). Release of the plugin.
 
-Reminders: `release` stops when CI is red on the merged head before the release commit, but a `done` quick or milestone has no way back to `building` (spec §3.4): decide the fix path in the spec (Phase 3 review). In the manual end-to-end run, check that a long `build` or `quick` re-reads `build-rules.md` after a compaction (the skills keep only a pointer to it). The `uat-bug` test-before-fix grader reads Write and Edit calls and `> src/` in the trace; a code write through a script is not seen. Prefer reflog order graders in the full suite.
+Reminders: on the default branch, status row 7 names the first unmerged branch by name (`i-002-…`), also while a `done` quick waits on its `q-###-` branch; consider preferring a branch whose unit is ready to release (spec §8.4). `release` stops when CI is red on the merged head before the release commit, but a `done` quick or milestone has no way back to `building` (spec §3.4): decide the fix path in the spec (Phase 3 review). In the manual end-to-end run, check that a long `build` or `quick` re-reads `build-rules.md` after a compaction (the skills keep only a pointer to it). The `uat-bug` test-before-fix grader reads Write and Edit calls and `> src/` in the trace; a code write through a script is not seen. Prefer reflog order graders in the full suite.
 
 **Invariants**
 
