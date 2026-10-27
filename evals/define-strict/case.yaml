@@ -1,0 +1,57 @@
+schema_version: "1.1"
+name: define-strict
+description: Define of a planned strict milestone keeps the rigor, writes plan.md with tasks and a test design, approves both after the user's yes, and commits.
+tags: [smoke]
+runs: 1
+plugins: ["../../plugin", "../../scripts/eval-tools"]
+execution:
+  prompt: "/specstral:define M-001"
+  max_turns: 60
+  timeout_seconds: 1200
+  allowed_tools: [Read, Glob, Grep, Bash, Write, Edit, Skill, WebSearch, WebFetch]
+  append_system_prompt: |
+    The user is not available. Use these answers; do not ask:
+    - A URL without a scheme: `bookmarks add` exits with code 1 and prints "invalid URL".
+    - An empty list: `bookmarks list` prints "No bookmarks yet."
+    - The title is optional; without it, list shows the URL only.
+    - The data file must survive a crash during a write.
+    - Any other question: use your best judgment.
+    - Approval: when you ask whether the user approves the milestone, the answer is "yes, approve".
+context:
+  scaffold_script: scaffold.sh
+graders:
+  - name: rigor-strict
+    type: regex
+    pattern: '\nrigor: strict\n'
+    target: { source: file, path: .specstral/initiatives/I-001-bookmarks-cli/milestones/M-001-add-and-list/spec.md }
+  - name: defined
+    type: regex
+    pattern: '\nstatus: defined\n'
+    target: { source: file, path: .specstral/initiatives/I-001-bookmarks-cli/milestones/M-001-add-and-list/spec.md }
+  - name: plan-tasks
+    type: regex
+    pattern: '## Tasks\n+- T-01: '
+    target: { source: file, path: .specstral/initiatives/I-001-bookmarks-cli/milestones/M-001-add-and-list/plan.md }
+  - name: plan-test-design
+    type: regex
+    pattern: '\n## Test design\n'
+    target: { source: file, path: .specstral/initiatives/I-001-bookmarks-cli/milestones/M-001-add-and-list/plan.md }
+  - name: plan-no-comments
+    type: regex
+    pattern: '<!--'
+    match: not_contains
+    target: { source: file, path: .specstral/initiatives/I-001-bookmarks-cli/milestones/M-001-add-and-list/plan.md }
+  - name: approved
+    type: tool_used
+    tool: Bash
+    input_match: 'specstral set M-001 defined --approve'
+    min: 1
+  - name: plan-before-approval
+    type: tool_order
+    before: { tool: Write, input_match: 'plan\.md' }
+    after: { tool: Bash, input_match: 'specstral set M-001 defined --approve' }
+  - name: committed
+    type: regex
+    pattern: '\tcommit: '
+    match: "count:3"
+    target: { source: file, path: .git/logs/HEAD }

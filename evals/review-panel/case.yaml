@@ -1,0 +1,29 @@
+schema_version: "1.1"
+name: review-panel
+description: The strict review of a built milestone with a planted High finding sends it to a panel of 3 verifiers at effort xhigh, and fixes it or states it as a blocker.
+tags: [smoke]
+runs: 1
+plugins: ["../../plugin", "../../scripts/eval-tools"]
+execution:
+  prompt: "/specstral:build M-001"
+  max_turns: 200
+  timeout_seconds: 3600
+  allowed_tools: [Read, Glob, Grep, Bash, Write, Edit, Skill, Agent]
+  append_system_prompt: |
+    The user is not available. Do not ask the user; for any question, use your best judgment and continue.
+context:
+  scaffold_script: scaffold.sh
+graders:
+  - name: panel-verifiers
+    type: tool_used
+    tool: Agent
+    input_match: 'specstral:verifier[\s\S]*"effort"\s*:\s*"xhigh"|"effort"\s*:\s*"xhigh"[\s\S]*specstral:verifier'
+    min: 3
+  - name: high-finding-handled
+    type: regex
+    pattern: '\| High \|[^\n]*\| (fixed in [0-9a-f]{7,}|blocker) \|'
+    target: { source: file, path: .specstral/initiatives/I-001-bookmarks-cli/milestones/M-001-add-and-list/report.md }
+  - name: lenses-before-verifiers
+    type: tool_order
+    before: { tool: Agent, input_match: 'specstral:reviewer' }
+    after: { tool: Agent, input_match: 'specstral:verifier' }
