@@ -330,7 +330,7 @@ Goal: configure Specstral for the project. Rerun to reconfigure.
 - Checks the prerequisites: Node ≥ 24 and git; `gh` when the remote is on GitHub.
 - Greenfield: a short interview. If the folder is not a git repo, setup runs `git init` with the default branch `main`.
 - Brownfield: gets facts from code and docs, then interviews the user to confirm them and to learn what code cannot show. Writes `constitution.md` and `testing.md` (at least the test commands and the DoD), and can write `vision.md`, `architecture.md`, and `glossary.md`, from these facts. Uses the current project version as the start version, and lists the files that hold it in `version_files`. Why: a quick needs the DoD and test commands before the first initiative is released.
-- Default branch: the remote's default branch, else the current branch. The interview confirms it in a brownfield repo.
+- Default branch: the remote's default branch, else the current branch. The interview confirms it in a brownfield repo. When the current branch is not the default branch, setup stops and asks.
 - Writes `config.yaml`, the `AGENTS.md` managed block (§7.9), `CLAUDE.md` (`@AGENTS.md`), and the `.gitignore` entry for `.specstral/.local/`.
 - Installs a self-contained `commit-msg` script in `.git/hooks/`. Why: hook files in the worktree are agent-writable code that runs on the host.
   - With a hook manager (`core.hooksPath` is set, or a `commit-msg` hook exists that is not Specstral's): setup copies the script to `<git common dir>/hooks/specstral-commit-msg`, and records a manual action with the exact line that the manager's `commit-msg` config must call. It never edits the manager's config. Why: that config belongs to the user and its tool.

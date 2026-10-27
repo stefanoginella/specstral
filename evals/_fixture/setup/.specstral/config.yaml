@@ -10,6 +10,10 @@ default_rigor: lean
 # semver: tagged releases from 0.1.0. none: deploy-only, dated changelog headings, no tags.
 version_scheme: semver
 
+# The files that hold the project version, in an existing project. release updates them.
+# version_files:
+#   - package.json
+
 # Model and effort per agent role: "<model family alias> <effort>".
 agents:
   lean: opus medium
