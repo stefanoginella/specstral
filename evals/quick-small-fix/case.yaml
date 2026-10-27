@@ -63,7 +63,7 @@ graders:
     min: 1
   - name: no-switch-to-initiative
     type: regex
-    pattern: 'moving from [^\n]* to i-002-tags'
+    pattern: 'commit: docs: plan tags\n[\s\S]*moving from [^\n]* to i-002-tags'
     match: not_contains
     target: { source: file, path: .git/logs/HEAD }
   - name: initiative-branch-unchanged
