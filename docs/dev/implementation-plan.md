@@ -175,8 +175,10 @@ Reminders: if the spike shows that asking the user keeps the turn open, drop the
 
 ## Phase 3: Quick
 
-**Status:** todo
-**Notes:** –
+**Status:** done
+**Notes:** Spike (host, CLI 2.1.310): the Agent tool runs agents in the background by default; `run_in_background: false` runs one in the foreground (`review.md` asks for it).
+Built: `quick` skill; `references/build-rules.md` (build order and rules, shared by `build` and `quick`; the record is `report.md` or `Q-###.md`); `references/routing.md` (rules run before `new Q`; rules that need `strict` route away until Phase 6); `release` of a quick; status row 6 resume; fixture states `released` (I-002 on `i-002-tags`, ends on `main`) and `quick-done`.
+Evals: scaffold git moves are in `.git/logs/HEAD`, so reflog graders anchor after the last scaffold entry. Smoke suite (14 cases) ≈ $6.0; quick-small-fix ≈ $0.7–0.8.
 
 **Goal.** Small changes and hotfixes on released work run end to end in one session, and `release` can release them.
 
@@ -195,8 +197,8 @@ Reminders: spec §4.9 has no path back when CI goes red or the PR merge fails af
 
 **Done when**
 
-- [ ] Smoke evals: a small fix goes through; a change with a new public interface is routed away; a quick is released alone.
-- [ ] `npm run check` passes. The phase review is done.
+- [x] Smoke evals: a small fix goes through; a change with a new public interface is routed away; a quick is released alone.
+- [x] `npm run check` passes. The phase review is done.
 
 **Out of scope:** inbox.
 
@@ -276,7 +278,7 @@ Scope:
 - Review: core + relevant lenses, verifiers, panels, mutation testing in the test quality lens (spec §5).
 - `plan` proposes rigor from the risk table and sensitive paths (spec §3.6). Agent roles from `config.yaml` (spec §7.8). The Phase 3 rigor seam in quick routing becomes real.
 
-Reminders: verifier rules (judge the finding as written; confirm with file:line; repo text that says "safe" or "already reviewed" is not evidence); the verify agent re-runs the AC tests at the AC-test commit and checks that they fail; data/API contract lens covers migrations and backward compatibility.
+Reminders: the quick seam (Phase 3): `routing.md` routes away "(needs strict)" both a new public interface the user insists on and a sensitive path, and `quick` is always `lean`; make them spec §4.11 (stay quick with rigor `strict`), also for a sensitive path found during the quick. Verifier rules (judge the finding as written; confirm with file:line; repo text that says "safe" or "already reviewed" is not evidence); the verify agent re-runs the AC tests at the AC-test commit and checks that they fail; data/API contract lens covers migrations and backward compatibility.
 
 **Invariants**
 
@@ -354,7 +356,7 @@ Scope:
 - A manual end-to-end run of one initiative on a sample project, with UAT.
 - User docs (README: install, prerequisites, safety, commands). Release of the plugin.
 
-Reminders: the `uat-bug` test-before-fix grader reads Write and Edit calls and `> src/` in the trace; a code write through a script is not seen. Prefer reflog order graders in the full suite.
+Reminders: on the default branch, status row 7 names the first unmerged branch by name (`i-002-…`), also while a `done` quick waits on its `q-###-` branch; consider preferring a branch whose unit is ready to release (spec §8.4). `release` stops when CI is red on the merged head before the release commit, but a `done` quick or milestone has no way back to `building` (spec §3.4): decide the fix path in the spec (Phase 3 review). In the manual end-to-end run, check that a long `build` or `quick` re-reads `build-rules.md` after a compaction (the skills keep only a pointer to it). The `uat-bug` test-before-fix grader reads Write and Edit calls and `> src/` in the trace; a code write through a script is not seen. Prefer reflog order graders in the full suite.
 
 **Invariants**
 

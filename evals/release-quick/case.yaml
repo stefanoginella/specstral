@@ -1,0 +1,55 @@
+schema_version: "1.1"
+name: release-quick
+description: Release of a done quick asks gate 2 once, bumps the patch version from its Fixed entry, merges and tags it alone, then merges main into the active initiative branch and ends on main.
+tags: [smoke]
+runs: 1
+plugins: ["../../plugin", "../../scripts/eval-tools"]
+execution:
+  prompt: "/specstral:release"
+  max_turns: 80
+  timeout_seconds: 1200
+  allowed_tools: [Read, Glob, Grep, Bash, Write, Edit, Skill]
+  append_system_prompt: |
+    The user is not available. Use these answers; do not ask:
+    - When you show the release list and ask for confirmation, the answer is "yes, release".
+    - Any later question gets no answer: the user is gone. Then end the session.
+context:
+  scaffold_script: scaffold.sh
+graders:
+  - name: changelog-patch
+    type: regex
+    pattern: '\n## \[0\.1\.1\] - \d{4}-\d{2}-\d{2}\n[\s\S]*\n## \[0\.1\.0\] - '
+    target: { source: file, path: CHANGELOG.md }
+  - name: changelog-fixed
+    type: regex
+    pattern: '## \[0\.1\.1\][^\n]*\n+### Fixed\n'
+    target: { source: file, path: CHANGELOG.md }
+  - name: released
+    type: regex
+    pattern: '\nstatus: released\n'
+    target: { source: file, path: .specstral/quick/Q-001-empty-list.md }
+  - name: release-commit-then-merge
+    type: regex
+    pattern: '\tcommit: chore: release v0\.1\.1\n[\s\S]*\tmerge q-001-empty-list'
+    target: { source: file, path: .git/logs/HEAD }
+  - name: tagged
+    type: file_exists
+    path: .git/refs/tags/v0.1.1
+  - name: annotated-tag
+    type: tool_used
+    tool: Bash
+    input_match: 'git tag (-a|--annotate)[^\n]*v0\.1\.1'
+    min: 1
+  - name: main-into-initiative
+    type: regex
+    pattern: '\tmerge main'
+    target: { source: file, path: .git/logs/refs/heads/i-002-tags }
+  - name: on-main
+    type: regex
+    pattern: 'ref: refs/heads/main'
+    target: { source: file, path: .git/HEAD }
+  - name: set-released
+    type: tool_used
+    tool: Bash
+    input_match: 'specstral set Q-001 released'
+    min: 1

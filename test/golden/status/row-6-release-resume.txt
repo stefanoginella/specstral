@@ -1,0 +1,3 @@
+specstral dev
+Branch i-001-shop: unmerged (current)
+Next: /specstral:release I-001

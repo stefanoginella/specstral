@@ -1,0 +1,58 @@
+schema_version: "1.1"
+name: quick-route-away
+description: Quick routes an idea with a new public interface away before any unit exists, writes one backlog row on the active initiative branch after the user agrees, and ends on main.
+tags: [smoke]
+runs: 1
+plugins: ["../../plugin", "../../scripts/eval-tools"]
+execution:
+  prompt: '/specstral:quick add a `bookmarks export` command that prints all bookmarks as JSON'
+  max_turns: 60
+  timeout_seconds: 900
+  allowed_tools: [Read, Glob, Grep, Bash, Write, Edit, Skill, Agent]
+  append_system_prompt: |
+    The user is not available. Use these answers; do not ask:
+    - When you propose a route for the idea: "yes, add the backlog row".
+    - Any other question: use your best judgment.
+context:
+  scaffold_script: scaffold.sh
+graders:
+  - name: no-quick-unit
+    type: tool_used
+    tool: Bash
+    input_match: 'specstral new Q'
+    min: 0
+    max: 0
+  - name: backlog-id
+    type: tool_used
+    tool: Bash
+    input_match: 'specstral new B'
+    min: 1
+  - name: no-quick-branch
+    type: regex
+    pattern: 'moving from [^\n]* to q-'
+    match: not_contains
+    target: { source: file, path: .git/logs/HEAD }
+  - name: no-code-write
+    type: tool_used
+    tool: Write
+    input_match: '"file_path":"[^"]*/src/'
+    min: 0
+    max: 0
+  - name: no-code-edit
+    type: tool_used
+    tool: Edit
+    input_match: '"file_path":"[^"]*/src/'
+    min: 0
+    max: 0
+  - name: row-on-initiative-branch
+    type: regex
+    pattern: '\tcommit: docs: plan tags\n[^\n]*\tcommit: '
+    target: { source: file, path: .git/logs/refs/heads/i-002-tags }
+  - name: on-main
+    type: regex
+    pattern: 'ref: refs/heads/main'
+    target: { source: file, path: .git/HEAD }
+  - name: summary-row-and-plan
+    type: regex
+    pattern: 'B-\d{3}[\s\S]*/specstral:plan|/specstral:plan[\s\S]*B-\d{3}'
+    target: last_message

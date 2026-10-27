@@ -971,7 +971,7 @@ function runSet(argv, cwd) {
 var VERSION = true ? "0.0.1" : "dev";
 
 // src/commands/status.ts
-var UNIT_BRANCH = /^[iqr]-\d{3,}-/;
+var UNIT_BRANCH = /^([iqr])-(\d{3,})-/;
 function branches(project) {
   if (!isRepo(project.root)) return void 0;
   const base = defaultBranch(project.root, project.configValue("default_branch"));
@@ -1011,9 +1011,16 @@ function nextCommand(project, git2) {
   if (initiative && milestones.length > 0 && !current) return `/specstral:release ${initiative.id}`;
   const done = quicks.find((q) => project.status(q) === "done");
   if (done) return `/specstral:release ${done.id}`;
+  const resume = releaseToResume(project, git2);
+  if (resume) return `/specstral:release ${resume.id}`;
   const unitBranches = git2?.unmerged.filter((b) => b !== "specstral-setup") ?? [];
   if (unitBranches.length > 0 && !unitBranches.includes(git2?.current ?? "")) return `git switch ${unitBranches[0]}`;
   return "/specstral:plan";
+}
+function releaseToResume(project, git2) {
+  const match = git2?.current !== void 0 && git2.unmerged.includes(git2.current) ? UNIT_BRANCH.exec(git2.current) : null;
+  const unit = match && match[1] !== "r" ? project.unit(`${match[1]?.toUpperCase()}-${match[2]}`) : void 0;
+  return unit && project.status(unit) === "released" ? unit : void 0;
 }
 function unitLine(project, unit) {
   const doc = project.doc(unit.file);

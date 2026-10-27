@@ -9,16 +9,21 @@
 #            open blocker F-02, so uat is next
 #   built    + F-02 accepted and M-001 accepted and done; M-002 moved to a
 #            roadmap Next row, so I-001 is ready to release
+#   released + I-001 released as v0.1.0 (merged into main and tagged); then
+#            I-002 planned on i-002-tags with the M-003 stub; ends on main
+#   quick-done + Q-001 (list crashes on an empty data file) fixed and done
+#            on q-001-empty-list, AC-test commit first, so release is next
 set -euo pipefail
 
 state="${1:-}"
 case "$state" in
-  repo | setup | planned | defined | uat | built) ;;
-  *) echo "usage: sample.sh repo|setup|planned|defined|uat|built" >&2; exit 2 ;;
+  repo | setup | planned | defined | uat | built | released | quick-done) ;;
+  *) echo "usage: sample.sh repo|setup|planned|defined|uat|built|released|quick-done" >&2; exit 2 ;;
 esac
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 specstral="$here/../../plugin/bin/specstral"
 milestone=.specstral/initiatives/I-001-bookmarks-cli/milestones/M-001-add-and-list
+quick=.specstral/quick/Q-001-empty-list.md
 
 git init -q -b main
 git config user.name "Sample User"
@@ -102,4 +107,68 @@ git commit -q -F - <<'MSG'
 docs: record the add and list acceptance
 
 Refs: M-001
+MSG
+[ "$state" = built ] && exit 0
+
+cp "$here/released/CHANGELOG.md" .
+"$specstral" set I-001 released >/dev/null
+git add -A
+git commit -q -F - <<'MSG'
+chore: release v0.1.0
+
+Refs: I-001
+MSG
+git switch -q main
+git merge -q --no-ff --no-edit i-001-bookmarks-cli
+git tag -a v0.1.0 -m "v0.1.0"
+git switch -q -c i-002-tags
+git rm -q .specstral/roadmap.md
+cp -R "$here/released/.specstral/." .specstral/
+git add -A
+git commit -q -F - <<'MSG'
+docs: plan tags
+
+Add the initiative plan and the M-003 stub, from the roadmap Next row.
+
+Refs: I-002
+MSG
+git switch -q main
+[ "$state" = released ] && exit 0
+
+git switch -q -c q-001-empty-list
+mkdir -p .specstral/quick
+cp "$here/quick-done/$quick" "$quick"
+"$specstral" set Q-001 defined --approve >/dev/null
+git add -A
+git commit -q -F - <<'MSG'
+docs: define list on an empty data file
+
+Refs: Q-001
+MSG
+"$specstral" set Q-001 building >/dev/null
+cp -R "$here/quick-done/test" .
+git add test
+git commit -q -F - <<'MSG'
+test(cli): reproduce the empty data file crash
+
+Refs: Q-001
+MSG
+"$specstral" set Q-001 building --ac-tests >/dev/null
+ac_commit="$(git rev-parse --short HEAD)"
+cp "$here/quick-done/src/store.ts" src/store.ts
+git add src
+git commit -q -F - <<'MSG'
+fix(cli): list an empty data file as no bookmarks
+
+Refs: Q-001.AC-01
+MSG
+sed "s/{{ac_commit}}/$ac_commit/" "$here/quick-done/record.md" >> "$quick"
+awk '/^---$/ && ++n == 2 { print "changelog:"; print "  - \"Fixed: `bookmarks list` no longer crashes on an empty data file.\"" } { print }' "$quick" > "$quick.tmp"
+mv "$quick.tmp" "$quick"
+"$specstral" set Q-001 done >/dev/null
+git add -A
+git commit -q -F - <<'MSG'
+docs: record the empty list fix
+
+Refs: Q-001
 MSG
