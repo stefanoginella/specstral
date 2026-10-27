@@ -269,8 +269,8 @@ Reminders: in this repo, the prompt lint checks the `agents/openai.yaml` user-on
 
 ## Phase 6: Strict rigor
 
-**Status:** todo
-**Notes:** –
+**Status:** in progress
+**Notes:** Spike (host, CLI 2.1.310): a skill-frontmatter `PreToolUse` hook fires only for the main session, never for a spawned agent's edits; plugin agent `hooks:` frontmatter does not fire. So the session runs `specstral check <ID>` after each test writer or implementer run (spec §8.5).
 
 **Goal.** A milestone can run with full rigor.
 
