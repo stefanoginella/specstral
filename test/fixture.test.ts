@@ -133,6 +133,62 @@ test('guard: M-001 guard approved with uat: no on the initiative branch, with bu
   execFileSync(process.execPath, ['--test'], { cwd: root, stdio: 'pipe' });
 });
 
+const M001 = '.specstral/initiatives/I-001-bookmarks-cli/milestones/M-001-add-and-list';
+
+test('defined-strict: M-001 approved with rigor strict and a plan of 2 tasks, with build next', () => {
+  const root = sample('defined-strict');
+  assert.equal(sh(root, 'log', '--format=%s', '-1').trim(), 'docs: define add and list');
+  assert.match(readFileSync(join(root, M001, 'spec.md'), 'utf8'), /\nrigor: strict\nuat: yes\nstatus: defined\n/);
+  const plan = readFileSync(join(root, M001, 'plan.md'), 'utf8');
+  assert.deepEqual(plan.match(/^- T-\d+: /gm), ['- T-01: ', '- T-02: ']);
+  assert.equal(sh(root, 'status', '--porcelain'), '');
+  clean(root);
+  assert.equal(next(root), 'Next: /specstral:build M-001');
+});
+
+test('strict-review: M-001 building with the AC-test commit recorded, one commit per task, and review open', () => {
+  const root = sample('strict-review');
+  assert.deepEqual(sh(root, 'log', '--format=%s|%(trailers:key=Refs,valueonly,separator=)', '-5').trim().split('\n').reverse(), [
+    'docs: define add and list|M-001',
+    'test(cli): add the add and list AC tests|M-001',
+    'feat(cli): add the bookmark store|M-001.T-01',
+    'feat(cli): add the add and list commands|M-001.T-02',
+    'docs: record the add and list build|M-001',
+  ]);
+  const acCommit = sh(root, 'log', '--format=%H', '--grep=^test(cli)', '-1').trim();
+  assert.equal(sh(root, 'show', '--format=', '--name-only', acCommit).trim(), 'test/add-and-list.test.ts');
+  assert.match(readFileSync(join(root, M001, 'spec.md'), 'utf8'), new RegExp(`\nac_test_commits:\n {2}- ${acCommit} `));
+  const report = readFileSync(join(root, M001, 'report.md'), 'utf8');
+  assert.match(report, new RegExp(`\n- ${acCommit.slice(0, 7)}\\w*: npm test → `));
+  assert.match(report, /\n- \[x\] T-01: .+\n- \[x\] T-02: .+\n- \[ \] review\n- \[ \] verify\n/);
+  assert.equal(sh(root, 'status', '--porcelain'), '');
+  clean(root);
+  assert.match(run(['status', 'M-001'], root).stdout, /M-001 building "add and list" uat: yes, checklist: 2\/4/);
+  assert.equal(next(root), 'Next: /specstral:build M-001');
+  execFileSync(process.execPath, ['--test'], { cwd: root, stdio: 'pipe' });
+});
+
+test('strict-review-clean: the strict-review project, but for one line of code and one line of test', () => {
+  const planted = sample('strict-review');
+  const root = sample('strict-review-clean');
+  assert.equal(sh(root, 'log', '--format=%s', '-5'), sh(planted, 'log', '--format=%s', '-5'));
+  clean(root);
+  execFileSync(process.execPath, ['--test'], { cwd: root, stdio: 'pipe' });
+  const files = sh(root, 'ls-files').trim().split('\n');
+  assert.deepEqual(files, sh(planted, 'ls-files').trim().split('\n'));
+  // Files with the AC-test commit hash replaced, as the hashes differ.
+  const content = (dir: string, file: string) => {
+    const hash = sh(dir, 'log', '--format=%H', '--grep=^test(cli)', '-1').trim();
+    return readFileSync(join(dir, file), 'utf8').replaceAll(hash, '<commit>').replaceAll(hash.slice(0, 7), '<commit>');
+  };
+  const lines = (dir: string, file: string) => content(dir, file).split('\n');
+  assert.deepEqual(files.filter((f) => content(root, f) !== content(planted, f)), ['src/cli.ts', 'test/add-and-list.test.ts']);
+  const [cleanCode, plantedCode] = [lines(root, 'src/cli.ts'), lines(planted, 'src/cli.ts')];
+  assert.deepEqual(cleanCode.filter((l, i) => l !== plantedCode[i]), ["  if (!url || !/^[a-z][a-z0-9+.-]*:\\/\\/\\S+$/i.test(url)) fail('invalid URL');"]);
+  const plantedTest = lines(planted, 'test/add-and-list.test.ts');
+  assert.deepEqual(lines(root, 'test/add-and-list.test.ts').filter((l) => !plantedTest.includes(l)), ["  assert.equal(result.stderr, 'invalid URL\\n');"]);
+});
+
 test('the setup files of the fixture equal the plugin templates', () => {
   const fixture = (path: string) => readFileSync(join(ROOT, 'evals/_fixture/setup', path), 'utf8');
   const template = (name: string) => readFileSync(join(ROOT, 'plugin/templates', name), 'utf8');
