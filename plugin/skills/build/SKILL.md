@@ -23,16 +23,17 @@ A `defined` milestone turned into its checked work on the initiative branch (tes
 ## Read first
 
 - `${CLAUDE_PLUGIN_ROOT}/references/start.md`, and run it with the milestone ID. Without an ID, use the milestone in the `Next:` line.
-- `${CLAUDE_PLUGIN_ROOT}/references/build-rules.md`: the order and the rules of the work. The record is `report.md`. Read it again when it is no longer in your context, for example after a compaction: it holds the test-first order and the stops to avoid.
+- `${CLAUDE_PLUGIN_ROOT}/references/build-rules.md`: the order, the agents by rigor, and the rules of the work. The record is `report.md`. Read it again when it is no longer in your context, for example after a compaction: it holds the test-first order and the stops to avoid.
 - `${CLAUDE_PLUGIN_ROOT}/references/close.md`
 - `${CLAUDE_PLUGIN_ROOT}/references/test-quality.md`, before you write tests.
 - `${CLAUDE_PLUGIN_ROOT}/references/review.md`, before the review.
-- The milestone `spec.md` and `report.md` (on a resume), the `## Summary` of the initiative `plan.md`, `constitution.md`, `architecture.md`, `testing.md`, and `AGENTS.md`.
+- The milestone `spec.md`, `plan.md` (`strict`), and `report.md` (on a resume), the `## Summary` of the initiative `plan.md`, `constitution.md`, `architecture.md`, `testing.md`, and `AGENTS.md`.
 - Explore the code that the milestone changes before you change it.
 
 ## Invariants
 
-- Before step 1 of `build-rules.md`: check that the milestone is rigor `lean` and type `feature`, `guard`, `spike`, or `docs`, else stop and ask. Why: this Specstral version builds no `strict` and no `design` milestones.
+- Before step 1 of `build-rules.md`: check that the milestone is type `feature`, `guard`, `spike`, or `docs`, else stop and ask. Why: this Specstral version builds no `design` milestones.
+- The rigor in the `spec.md` frontmatter decides who does the work (`build-rules.md`). `strict`: the checklist has one item per task of `plan.md`, and the session orchestrates the agents. `plan.md` is living: a task the build adds or splits gets the next `T-##`. Why: the user approved the rigor with the spec.
 - The record is `report.md`, from `${CLAUDE_PLUGIN_ROOT}/templates/report.md` (write the `id`), next to `spec.md`. Why: one record per milestone.
 - Gate 3 (`build-rules.md`): the amendment goes in `spec.md` `## Amendments`, after the last `D-##` of the milestone. A big change is a re-define: the user re-runs `/specstral:define M-###`. Why: `spec.md` holds the approved WHAT.
 - After step 9 of `build-rules.md`, close: the Output items below, `specstral set M-### done` (only with `uat: no`), and the close routine; then push the close commit when a remote exists. Why: with `uat: yes` the user accepts the milestone in `uat`.
@@ -83,11 +84,10 @@ Refs: M-001
 
 ## Stop and ask when
 
-- The milestone is type `design` or rigor `strict`.
-- The work does not fit one session: propose a split (a smaller scope through `/specstral:define M-###`, and a new milestone through `/specstral:plan`).
+- The milestone is type `design`.
 - `specstral set` refuses because the spec changed after approval: tell the user to re-run `/specstral:define M-###`.
 - A gate-3 question (`build-rules.md`).
 
-A split or a re-define changes the scope, so write it as a `- Gate 3:` blocker before you stop. Why: the Stop hook lets the session wait only when a blocker is stated.
+A re-define changes the scope, so write it as a `- Gate 3:` blocker before you stop. Why: the Stop hook lets the session wait only when a blocker is stated.
 
 Stops to avoid: the ones that `build-rules.md` names.
