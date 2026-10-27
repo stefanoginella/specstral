@@ -12,16 +12,19 @@ Good looks like: each AC proven by a test that failed before the code and passes
 
 - The order is a contract:
   1. `specstral set <ID> building`. When the unit is already `building`, resume from the open items of the record's `## Checklist`, and skip the steps that are done.
-  2. The record's `## Checklist`: one item per AC, then `review` and `verify`.
+  2. The record's `## Checklist`: one item per AC, then `review` (not for a `spike`) and `verify`.
   3. AC tests: one or more per AC, written from the spec, run, and seen red for the right reason: the AC is not met (`<plugin root>/references/test-quality.md`). A missing entry point or module is the right reason; write no stub.
   4. The AC-test commit: only the AC test files, one commit, before any production code. When the project has no test runner yet, a harness commit (the test runner and the minimum scaffold to run it) comes first.
   5. `specstral set <ID> building --ac-tests`, right after the AC-test commit, and one `## AC tests` line in the record: `- <commit>: <red-run command> → <failure summary>`.
   6. Implement and refactor, with unit tests only where `test-quality.md` allows them. One commit per AC or slice.
-  7. Review: the pipeline of `<plugin root>/references/review.md`.
-  8. Verify: the real checks (tests, lint, type check, build), each Definition of Done item in `constitution.md`, and `specstral check <ID>` with no errors.
+  7. Review: the pipeline of `<plugin root>/references/review.md`. A `spike` has no review.
+  8. Verify: the real checks (tests, lint, type check, build), each Definition of Done item in `constitution.md`, the check that each AC names (`guard`, `docs`, `spike`), and `specstral check <ID>` with no errors.
   9. When the project has a remote: push the unit branch, open or update the draft PR, wait for CI, and fix red CI. Without a remote or CI, the local checks decide.
   Why: a runnable check before the code is what makes agent work reliable, and CI sees only green heads although the AC-test commit is red.
-- Steps 3 to 5 apply to `feature` units. A `docs` or `guard` unit has no AC tests and no `--ac-tests` record; a `guard` unit proves its work with tool checks (lint, the type check, CI green). Why: these types change no behavior that an AC test can see.
+- Steps 3 to 5 apply to `feature` units. A `guard`, `docs`, or `spike` unit has no AC tests, no AC-test commit, and no `--ac-tests` record; step 6 then holds its work. Why: these types change no behavior that an AC test can see.
+  - `guard`: proves each AC with the tool check that the AC names (lint, the type check, the test suite, a CI run). It puts the test suite in CI or a pre-push hook, never in a pre-commit hook, and never replaces the Specstral `commit-msg` hook. Why: the AC-test commit is red by design, and the hook is a backstop.
+  - `docs`: proves each AC by reading the doc that the AC names.
+  - `spike`: writes the answer in a research file from `specstral new R <slug>`: `## Summary` (the question and the answer, up to 1,200 chars), then the evidence and the effect on later milestones; each AC is one question that the file answers. Prototype code goes only in `.specstral/.local/tmp/`, and is never committed. When the answer changes a later milestone, the next command is `/specstral:plan`. Why: throwaway code must not reach the default branch, and no shipped code depends on it.
 - The AC-test commit holds only test files, so the `.specstral/` changes go in a later commit. Why: `specstral check` refuses an AC-test commit that touches other files.
 - Never edit an AC test after the AC-test commit. A wrong AC test is a gate-3 question. Why: the AC tests define done, and test tampering is a real failure mode.
 - States change only through `specstral set`; never edit the `status:`, `spec_hash:`, or `ac_test_commits:` lines. Why: the CLI checks the transition and the approval hash.
@@ -39,7 +42,8 @@ Good looks like: each AC proven by a test that failed before the code and passes
 ## Done when
 
 - A `feature` unit: the AC-test commit came before any production code, holds only test files, and is recorded with `--ac-tests`; each AC has at least one test that names its full ID (`<ID>.AC-##`), and the tests pass.
-- The review pipeline of `review.md` is done.
+- A `guard`, `docs`, or `spike` unit: the check that each AC names passed, and the record names it. A `spike`: the research file answers each AC, and no prototype code is committed.
+- The review pipeline of `review.md` is done (not for a `spike`).
 - The real checks, the Definition of Done, and `specstral check <ID>` pass.
 - With a remote: the branch is pushed, the draft PR is open, and CI is green.
 - The checklist is closed, or each open item waits on a stated blocker.
