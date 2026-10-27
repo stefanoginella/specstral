@@ -14,6 +14,9 @@ version_scheme: semver
 # version_files:
 #   - package.json
 
+# The sandbox for bypass mode: aicontainer, custom (your own), or none.
+sandbox: none
+
 # Model and effort per agent role: "<model family alias> <effort>".
 agents:
   lean: opus medium

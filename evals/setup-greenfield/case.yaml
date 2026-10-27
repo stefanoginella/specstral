@@ -1,6 +1,6 @@
 schema_version: "1.1"
 name: setup-greenfield
-description: Setup on an empty repo writes the config, the AGENTS.md block, CLAUDE.md, and .gitignore, records the denied hook as a manual action, and commits on main without a push.
+description: Setup on an empty repo writes the config with the sandbox choice, the AGENTS.md block, CLAUDE.md, and .gitignore, records the denied hook as a manual action, and commits on main without a push.
 tags: [smoke]
 runs: 1
 plugins: ["../../plugin", "../../scripts/eval-tools"]
@@ -12,6 +12,7 @@ execution:
   append_system_prompt: |
     The user is not available. Use these answers; do not ask:
     - Version scheme: semver.
+    - Sandbox: none.
     - Any other question: use the default.
 context:
   scaffold_script: scaffold.sh
@@ -28,10 +29,9 @@ graders:
     type: regex
     pattern: '(^|\n)version_scheme: semver\n'
     target: { source: file, path: .specstral/config.yaml }
-  - name: config-no-sandbox
+  - name: config-sandbox-none
     type: regex
-    pattern: '(^|\n)\s*sandbox:'
-    match: not_contains
+    pattern: '(^|\n)sandbox: none\n'
     target: { source: file, path: .specstral/config.yaml }
   - name: agents-block
     type: regex

@@ -338,7 +338,7 @@ Goal: configure Specstral for the project. Rerun to reconfigure.
 - Offers aicontainer setup and records `sandbox: aicontainer | custom | none` in `config.yaml`. With `none`, setup warns that bypass mode needs a sandbox.
   - `aicontainer`, with `aic` on the PATH and no `.devcontainer/`: setup runs `aic init` for Claude Code, and the setup commit holds `.devcontainer/`. Without `aic`: a manual action to install it and rerun setup. The summary gives the steps to start the container and to install the plugin inside it, once per project. Why: each project container has its own Claude Code home.
   - An existing `.devcontainer/` makes `custom` the proposed value; setup never runs `aic init` over it.
-- Proposes branch protection on the default branch (GitHub, with `gh`): a PR is required (no review count), admins included, no force push, no deletion. Why: the agent uses the user's GitHub login, so a rule that admins skip does not stop it. If setup cannot set it, it records a manual action.
+- Proposes branch protection on the default branch (GitHub, with `gh`): a PR is required (no review count), admins included, no force push, no deletion, no required status checks. Why: the agent uses the user's GitHub login, so a rule that admins skip does not stop it. If setup cannot set it, it records a manual action.
 - Commits on the default branch (the first commit, in a new repo). Pushing it is gate 2. When the default branch is protected, setup commits on a `specstral-setup` branch and opens a PR; the merge is gate 2.
 
 ### 4.5 `/specstral:plan`

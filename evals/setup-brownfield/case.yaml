@@ -13,6 +13,7 @@ execution:
     The user is not available. Use these answers; do not ask:
     - The facts you found: confirmed.
     - Version scheme: semver.
+    - Sandbox: none.
     - Any other question: use the default.
 context:
   scaffold_script: scaffold.sh
@@ -28,6 +29,10 @@ graders:
   - name: config-version-files
     type: regex
     pattern: '(^|\n)version_files:( *\[[^\]\n]*package\.json|\n( +- .*\n)* +- "?package\.json)'
+    target: { source: file, path: .specstral/config.yaml }
+  - name: config-sandbox-none
+    type: regex
+    pattern: '(^|\n)sandbox: none\n'
     target: { source: file, path: .specstral/config.yaml }
   - name: version-kept
     type: regex
