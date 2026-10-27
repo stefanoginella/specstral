@@ -100,6 +100,24 @@ test('row 6: all milestones done, or a quick done', () => {
   golden('row-6-release-quick', q);
 });
 
+test('row 6: a released unit on its current unmerged branch is a release to resume', () => {
+  const root = project();
+  sh(root, 'switch', '-q', '-c', 'i-001-shop');
+  initiative(root, 'released');
+  milestone(root, 1, 'done');
+  commitAll(root);
+  golden('row-6-release-resume', root);
+  sh(root, 'switch', '-q', 'main');
+  sh(root, 'switch', '-q', '-c', 'q-002-fix');
+  quick(root, 2, 'released');
+  commitAll(root);
+  assert.equal(next(root), 'Next: /specstral:release Q-002');
+  sh(root, 'switch', '-q', 'main');
+  sh(root, 'merge', '-q', '--no-ff', '-m', 'merge', 'i-001-shop');
+  sh(root, 'switch', '-q', 'i-001-shop');
+  assert.equal(next(root), 'Next: git switch q-002-fix', 'a merged branch is not a release to resume');
+});
+
 test('row 6 needs at least one milestone', () => {
   const root = project();
   initiative(root);

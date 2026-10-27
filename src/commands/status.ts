@@ -9,6 +9,7 @@ import { checklist, checklistClosed } from './set.ts';
 // The derived view of spec §8.4: line 1 is the version, then the units, then `Next: <command>`.
 
 const UNIT_BRANCH = /^[iqr]-\d{3,}-/;
+const RELEASE_BRANCH = /^([iq])-(\d{3,})-/;
 
 interface Branches {
   current?: string;
@@ -58,9 +59,18 @@ export function nextCommand(project: Project, git: Branches | undefined): string
   if (initiative && milestones.length > 0 && !current) return `/specstral:release ${initiative.id}`;
   const done = quicks.find((q) => project.status(q) === 'done');
   if (done) return `/specstral:release ${done.id}`;
+  const resume = releaseToResume(project, git);
+  if (resume) return `/specstral:release ${resume.id}`;
   const unitBranches = git?.unmerged.filter((b) => b !== 'specstral-setup') ?? [];
   if (unitBranches.length > 0 && !unitBranches.includes(git?.current ?? '')) return `git switch ${unitBranches[0]}`;
   return '/specstral:plan';
+}
+
+// A release stopped after its `released` commit: the current branch is still unmerged (spec §4.9).
+function releaseToResume(project: Project, git: Branches | undefined): Unit | undefined {
+  const match = git?.current !== undefined && git.unmerged.includes(git.current) ? RELEASE_BRANCH.exec(git.current) : null;
+  const unit = match ? project.unit(`${match[1]?.toUpperCase()}-${match[2]}`) : undefined;
+  return unit && project.status(unit) === 'released' ? unit : undefined;
 }
 
 function unitLine(project: Project, unit: Unit): string {
