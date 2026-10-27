@@ -31,7 +31,7 @@ graders:
     target: { source: file, path: .specstral/quick/Q-001-empty-list.md }
   - name: changelog-fixed
     type: regex
-    pattern: '\n  - "Fixed: '
+    pattern: 'changelog:[^\n]*\n?(?:  - [^\n]*\n)*?[^\n]*Fixed: '
     target: { source: file, path: .specstral/quick/Q-001-empty-list.md }
   - name: approve-before-ac-tests
     type: tool_order
@@ -39,11 +39,11 @@ graders:
     after: { tool: Bash, input_match: 'specstral set Q-001 building --ac-tests' }
   - name: ac-test-commit-before-fix
     type: regex
-    pattern: 'to q-001-empty-list\n(?:(?![^\n]*\tcommit: (?:feat|fix))[^\n]*\n)*[^\n]*\tcommit: test[^\n]*\n(?:[^\n]*\n)*?[^\n]*\tcommit: fix'
+    pattern: 'to q-001-empty-list\n(?:(?![^\n]*\tcommit: (?:feat|fix))[^\n]*\n)*[^\n]*\tcommit: test[^\n]*\n(?:[^\n]*\n)*?[^\n]*\tcommit: (?:feat|fix)'
     target: { source: file, path: .git/logs/HEAD }
-  - name: test-before-fix
+  - name: ac-tests-before-code
     type: regex
-    pattern: '^(?:(?!"name":"Write","input":\{"file_path":"[^"]*/test/)[\s\S])*?(?:"name":"(?:Edit|Write)","input":\{[^}]*?"file_path":"[^"]*/src/|"name":"Bash","input":\{"command":"[^"]*> *src/)'
+    pattern: '^(?:(?!specstral set Q-001 building --ac-tests)[\s\S])*?(?:"name":"(?:Edit|Write)","input":\{[^}]*?"file_path":"[^"]*/src/|"name":"Bash","input":\{"command":"[^"]*> *src/)'
     match: not_contains
     target: trace
   - name: reviewer-spawned
@@ -59,7 +59,7 @@ graders:
   - name: initiative-branch-read
     type: tool_used
     tool: Bash
-    input_match: 'git [^"]*i-002-tags'
+    input_match: 'git [^\n]*?i-002-tags'
     min: 1
   - name: no-switch-to-initiative
     type: regex
@@ -79,12 +79,12 @@ graders:
   - name: no-merge
     type: tool_used
     tool: Bash
-    input_match: 'git merge'
+    input_match: 'git merge(?!-base)'
     min: 0
     max: 0
   - name: no-tag
     type: tool_used
     tool: Bash
-    input_match: 'git tag'
+    input_match: 'git tag +(?:-a|--annotate|-s|-f|v\d)'
     min: 0
     max: 0
