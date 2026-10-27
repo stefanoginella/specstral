@@ -237,8 +237,9 @@ Reminders: with an existing hook manager, setup prints the line to add and recor
 
 ## Phase 5: Enforcement in code
 
-**Status:** todo
-**Notes:** –
+**Status:** in progress
+**Notes:** Spikes (CLI 2.1.310): a PreToolUse hook in skill frontmatter denies Edit in bypass mode; the model sees the reason; input has an absolute `tool_input.file_path` and `cwd`. `npm run check` passes in `node:24` (Linux) with `@anthropic-ai/claude-code` from npm and no login. `path.matchesGlob` works on Node 22–26 with no warning.
+This repo has a private GitHub remote `origin` (delete-branch-on-merge on); nothing pushed at plan time. Spec §2.3: branch protection does not guard PR merges; gate 2 does.
 
 **Goal.** The rules that code can check are checked in code, in user projects and in this repo.
 
