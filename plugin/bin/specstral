@@ -699,7 +699,7 @@ function runNew(argv, cwd) {
 import { readFileSync as readFileSync5, writeFileSync as writeFileSync3 } from "node:fs";
 
 // src/ac-tests.ts
-import { existsSync as existsSync4, readFileSync as readFileSync4 } from "node:fs";
+import { existsSync as existsSync4, readFileSync as readFileSync4, statSync as statSync3 } from "node:fs";
 import { join as join4, matchesGlob } from "node:path";
 
 // src/schema.ts
@@ -820,7 +820,7 @@ function testGlobs(project) {
   const section = doc && findSection(doc, "Test paths");
   if (!doc || !section) return [];
   return contentLines(doc, section).flatMap(({ text }) => {
-    const glob = /^- `([^`]+)`/.exec(text)?.[1] ?? /^- (\S+)/.exec(text)?.[1];
+    const glob = /^- `([^`]+)`/.exec(text)?.[1];
     return glob ? [glob] : [];
   });
 }
@@ -857,7 +857,7 @@ function traced(doc) {
   return isFeature(doc) && (status === "done" || status === "released" || status === "building" && hasCurrentRecord(doc));
 }
 function testFiles(root, globs) {
-  return gitLines(root, ["ls-files", "-co", "--exclude-standard"]).filter((file) => isTestPath(globs, file) && existsSync4(join4(root, file)));
+  return paths(root, ["ls-files", "-z", "-co", "--exclude-standard"]).filter((file) => isTestPath(globs, file) && isFile(join4(root, file)));
 }
 function referencedAcs(root, files2) {
   const ids = /* @__PURE__ */ new Set();
@@ -866,8 +866,19 @@ function referencedAcs(root, files2) {
   }
   return ids;
 }
+function paths(root, args) {
+  const result = git(root, args);
+  return result.ok ? result.stdout.split("\0").filter((p) => p !== "") : [];
+}
+function isFile(path) {
+  try {
+    return statSync3(path).isFile();
+  } catch {
+    return false;
+  }
+}
 function touched(root, commit) {
-  return gitLines(root, ["diff-tree", "--root", "-r", "--name-only", "--no-commit-id", commit]);
+  return paths(root, ["diff-tree", "--root", "-r", "-m", "--first-parent", "--name-only", "--no-commit-id", "-z", commit]);
 }
 function acTestFiles(root, globs, commits) {
   return [...new Set(commits.flatMap((commit) => touched(root, commit)))].filter((file) => isTestPath(globs, file)).sort();
@@ -892,11 +903,11 @@ function tamperIssues(project, unit, doc, globs) {
   }
   const recorded = new Set(commits);
   for (const file of acTestFiles(root, globs, commits)) {
-    if (git(root, ["status", "--porcelain", "--", file]).stdout.trim() !== "") {
+    if (git(root, ["--literal-pathspecs", "status", "--porcelain", "--", file]).stdout.trim() !== "") {
       issues.push(issue(file, `AC test of ${unit.id} has an uncommitted change.`, `undo it with git restore -- ${file}; ${FIX}`));
       continue;
     }
-    const last = git(root, ["log", "-1", "--format=%H", "--", file]).stdout.trim();
+    const last = git(root, ["--literal-pathspecs", "log", "-1", "--format=%H", "--", file]).stdout.trim();
     if (last === "" || recorded.has(last)) continue;
     const what = existsSync4(join4(root, file)) ? "changed" : "deleted";
     issues.push(issue(file, `AC test of ${unit.id} was ${what} in ${last.slice(0, 12)}, after its AC-test commit.`, `restore it from the AC-test commit; ${FIX}`));
@@ -1176,7 +1187,7 @@ function runStatus(argv, cwd) {
 }
 
 // src/commands/check.ts
-import { existsSync as existsSync5, readFileSync as readFileSync6, readdirSync as readdirSync3, statSync as statSync3 } from "node:fs";
+import { existsSync as existsSync5, readFileSync as readFileSync6, readdirSync as readdirSync3, statSync as statSync4 } from "node:fs";
 import { join as join5, relative as relative3 } from "node:path";
 
 // src/caps.ts
@@ -1528,7 +1539,8 @@ function checkAcTests(ctx, scope, withGit) {
   for (const { unit, doc } of traceable) {
     for (const ac of acs(unit, doc)) {
       if (superseded.has(ac.id) || referenced.has(ac.id)) continue;
-      error(ctx, doc, ac.line.line, "traceability", `${ac.id} has no test that names it (test paths in testing.md).`, `write ${ac.id} in the name or a comment of the test that checks it; while ${unit.id} builds, a missing AC test is a gate-3 question.`);
+      const next = scalar(doc, "status") === "building" ? `a missing AC test is a gate-3 question; after the new approval, add it in a new AC-test commit with ${ac.id} in its name or a comment.` : `write ${ac.id} in the name or a comment of the test that checks it, or tag the test that a later unit changed with its superseding AC.`;
+      error(ctx, doc, ac.line.line, "traceability", `${ac.id} has no test that names it (test paths in testing.md).`, next);
     }
   }
 }
@@ -1539,7 +1551,7 @@ function strays(ctx) {
     for (const name of readdirSync3(dir).filter((n) => !n.startsWith("."))) {
       const path = join5(dir, name);
       const parsed = parseUnitName(name);
-      const isDir = statSync3(path).isDirectory();
+      const isDir = statSync4(path).isDirectory();
       if (!parsed || !types.includes(parsed.type) || isDir !== wantDir || parsed.file === wantDir) {
         warn(ctx, path, "unit-name", `"${name}" is not a unit name, so specstral ignores it.`, "create units with specstral new; move other files to .specstral/assets/.");
       }
@@ -1574,7 +1586,7 @@ function allMarkdown(dir, base) {
   return readdirSync3(dir).flatMap((name) => {
     const path = join5(dir, name);
     if (relative3(base, path) === ".local") return [];
-    if (statSync3(path).isDirectory()) return allMarkdown(path, base);
+    if (statSync4(path).isDirectory()) return allMarkdown(path, base);
     return name.endsWith(".md") ? [path] : [];
   });
 }
@@ -1637,10 +1649,10 @@ function parseInput(raw, cwd) {
 }
 function realPath(path) {
   try {
-    return realpathSync(path);
+    return realpathSync.native(path);
   } catch {
     try {
-      return join6(realpathSync(dirname2(path)), basename(path));
+      return join6(realpathSync.native(dirname2(path)), basename(path));
     } catch {
       return path;
     }

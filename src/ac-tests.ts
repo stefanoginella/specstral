@@ -1,6 +1,6 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, statSync } from 'node:fs';
 import { join, matchesGlob } from 'node:path';
-import { git, gitLines } from './git.ts';
+import { git } from './git.ts';
 import type { Issue } from './issues.ts';
 import { contentLines, findSection, list, scalar, type Doc, type Line } from './markdown.ts';
 import type { Project, Unit } from './project.ts';
@@ -13,13 +13,13 @@ import { AC_TEST_COMMIT } from './schema.ts';
 export const FULL_AC_ID = /\b[MQ]-\d{3,}\.AC-\d{2,}\b/g;
 const SUPERSEDES = /\(supersedes ([MQ]-\d{3,}\.AC-\d{2,})\)/g;
 
-// The globs of `## Test paths` in testing.md: one "- `<glob>`" (or "- <glob>") line each.
+// The globs of `## Test paths` in testing.md: one "- `<glob>`" line each. Other lines are prose.
 export function testGlobs(project: Project): string[] {
   const doc = project.doc(join(project.dir, 'testing.md'));
   const section = doc && findSection(doc, 'Test paths');
   if (!doc || !section) return [];
   return contentLines(doc, section).flatMap(({ text }) => {
-    const glob = /^- `([^`]+)`/.exec(text)?.[1] ?? /^- (\S+)/.exec(text)?.[1];
+    const glob = /^- `([^`]+)`/.exec(text)?.[1];
     return glob ? [glob] : [];
   });
 }
@@ -81,8 +81,8 @@ export function traced(doc: Doc): boolean {
 
 // The test files of the working tree (tracked or untracked, not ignored) that exist.
 export function testFiles(root: string, globs: string[]): string[] {
-  return gitLines(root, ['ls-files', '-co', '--exclude-standard'])
-    .filter((file) => isTestPath(globs, file) && existsSync(join(root, file)));
+  return paths(root, ['ls-files', '-z', '-co', '--exclude-standard'])
+    .filter((file) => isTestPath(globs, file) && isFile(join(root, file)));
 }
 
 // The full AC IDs that the test files reference, in test names or comments.
@@ -94,9 +94,24 @@ export function referencedAcs(root: string, files: string[]): Set<string> {
   return ids;
 }
 
-// The files that a commit touches (added, changed, or deleted).
+// File paths from a git command with -z: NUL-separated, so that git does not quote them.
+function paths(root: string, args: string[]): string[] {
+  const result = git(root, args);
+  return result.ok ? result.stdout.split('\0').filter((p) => p !== '') : [];
+}
+
+// A regular file, or a symlink to one; not a folder or a submodule.
+function isFile(path: string): boolean {
+  try {
+    return statSync(path).isFile();
+  } catch {
+    return false;
+  }
+}
+
+// The files that a commit touches (added, changed, or deleted); for a merge, against its first parent.
 function touched(root: string, commit: string): string[] {
-  return gitLines(root, ['diff-tree', '--root', '-r', '--name-only', '--no-commit-id', commit]);
+  return paths(root, ['diff-tree', '--root', '-r', '-m', '--first-parent', '--name-only', '--no-commit-id', '-z', commit]);
 }
 
 // The AC test files of a unit: the test files that its recorded AC-test commits touch.
@@ -127,11 +142,11 @@ export function tamperIssues(project: Project, unit: Unit, doc: Doc, globs: stri
   }
   const recorded = new Set(commits);
   for (const file of acTestFiles(root, globs, commits)) {
-    if (git(root, ['status', '--porcelain', '--', file]).stdout.trim() !== '') {
+    if (git(root, ['--literal-pathspecs', 'status', '--porcelain', '--', file]).stdout.trim() !== '') {
       issues.push(issue(file, `AC test of ${unit.id} has an uncommitted change.`, `undo it with git restore -- ${file}; ${FIX}`));
       continue;
     }
-    const last = git(root, ['log', '-1', '--format=%H', '--', file]).stdout.trim();
+    const last = git(root, ['--literal-pathspecs', 'log', '-1', '--format=%H', '--', file]).stdout.trim();
     if (last === '' || recorded.has(last)) continue;
     const what = existsSync(join(root, file)) ? 'changed' : 'deleted';
     issues.push(issue(file, `AC test of ${unit.id} was ${what} in ${last.slice(0, 12)}, after its AC-test commit.`, `restore it from the AC-test commit; ${FIX}`));

@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { symlinkSync } from 'node:fs';
+import { existsSync, symlinkSync } from 'node:fs';
 import { join } from 'node:path';
 import { ROOT, commitAll, project, read, run, tempDir, write } from './helpers.ts';
 
@@ -108,4 +108,11 @@ test('bad input fails open: bad JSON, no git, no .specstral/', () => {
   allows(edit(noGit, join(noGit, AC_TEST)));
   const empty = tempDir();
   allows(edit(empty, join(empty, AC_TEST)));
+});
+
+test('a path in another case resolves to the AC test file on a case-insensitive file system', (t) => {
+  const root = locked();
+  if (!existsSync(join(root, 'test/CART.test.ts'))) return t.skip('case-sensitive file system');
+  denies(edit(root, join(root, 'test/CART.test.ts')), /^test\/cart\.test\.ts is an AC test/);
+  denies(edit(root, join(root, 'TEST/cart.test.ts')), /^test\/cart\.test\.ts is an AC test/);
 });

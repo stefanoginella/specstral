@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, rmSync } from 'node:fs';
+import { existsSync, rmSync, symlinkSync } from 'node:fs';
 import { join } from 'node:path';
 import { run, project, write, read, sh, commitAll, tempDir } from './helpers.ts';
 import { milestoneHash, quickHash } from '../src/hash.ts';
@@ -524,4 +524,39 @@ test('tamper: a malformed ac_test_commits item is a frontmatter error and never 
   edit(root, SPEC, /(ac_test_commits:\n)/, '$1  - --output=leak.txt 000000000000\n');
   only(root, /frontmatter: ac_test_commits: "--output=leak\.txt 000000000000" is not "<commit> <hash12>"/);
   assert.equal(existsSync(join(root, 'leak.txt')), false);
+});
+
+test('tamper and traceability: paths with non-ASCII or glob characters, and prose under ## Test paths', () => {
+  const root = base({ [TESTING]: '# Testing\n\n## Test paths\n\n- `test/**`\n- Unit tests live in test/.\n' });
+  acTestCommit(root, { 'test/café.test.ts': '// M-001.AC-01\n', 'test/[a].test.ts': '// M-001.AC-02\n' });
+  assert.deepEqual(issues(root), [], 'git does not quote the paths, and a prose line is no glob');
+  write(root, 'test/a.test.ts', '// another test\n');
+  commitAll(root, 'test: add a unit test');
+  assert.deepEqual(issues(root), [], '[a] is not a pathspec glob');
+  write(root, 'test/café.test.ts', '// M-001.AC-01 weaker\n');
+  commitAll(root, 'fix: weaken the test');
+  only(root, /^error test\/café\.test\.ts tamper: AC test of M-001 was changed in/);
+});
+
+test('traceability: a symlink to a folder under the test paths is not read', () => {
+  const root = base({ [TESTING]: PATHS, 'test/cart.test.ts': '// M-001.AC-01 M-001.AC-02\n' });
+  edit(root, SPEC, 'status: building', 'status: done', false);
+  symlinkSync('../.specstral', join(root, 'test/link.test.ts'));
+  commitAll(root, 'test: link the fixtures');
+  assert.equal(check(root).stdout, 'check: 0 errors, 0 warnings\n');
+});
+
+test('tamper: a merge recorded as the AC-test commit is checked against its first parent', () => {
+  const root = base({ [TESTING]: PATHS });
+  commitAll(root, 'docs: plan');
+  sh(root, 'switch', '-q', '-c', 'side');
+  write(root, 'src/cart.ts', 'export {};\n');
+  commitAll(root, 'feat: the cart');
+  sh(root, 'switch', '-q', 'main');
+  write(root, 'test/cart.test.ts', TESTS['test/cart.test.ts']);
+  commitAll(root, 'test: add the AC tests');
+  sh(root, 'merge', '-q', '--no-ff', '--no-edit', 'side');
+  const merge = sh(root, 'rev-parse', 'HEAD').trim();
+  edit(root, SPEC, /(spec_hash: (\w{12}).*\n)/, `$1ac_test_commits:\n  - ${merge} $2\n`);
+  assert.match(issues(root).join('\n'), /tamper: AC-test commit \w{12} of M-001 touches src\/cart\.ts/);
 });

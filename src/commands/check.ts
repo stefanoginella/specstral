@@ -386,7 +386,8 @@ function checkAcTests(ctx: Context, scope: Unit[], withGit: boolean): void {
   for (const { unit, doc } of traceable) {
     for (const ac of acs(unit, doc)) {
       if (superseded.has(ac.id) || referenced.has(ac.id)) continue;
-      error(ctx, doc, ac.line.line, 'traceability', `${ac.id} has no test that names it (test paths in testing.md).`, `write ${ac.id} in the name or a comment of the test that checks it; while ${unit.id} builds, a missing AC test is a gate-3 question.`);
+      const next = scalar(doc, 'status') === 'building' ? `a missing AC test is a gate-3 question; after the new approval, add it in a new AC-test commit with ${ac.id} in its name or a comment.` : `write ${ac.id} in the name or a comment of the test that checks it, or tag the test that a later unit changed with its superseding AC.`;
+      error(ctx, doc, ac.line.line, 'traceability', `${ac.id} has no test that names it (test paths in testing.md).`, next);
     }
   }
 }

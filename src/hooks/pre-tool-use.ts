@@ -27,13 +27,14 @@ function parseInput(raw: string, cwd: string): Input | undefined {
   return { cwd: dir ?? cwd, file: path };
 }
 
-// The real path of the file, or of its folder when the file does not exist yet.
+// The real path of the file, or of its folder when the file does not exist yet. The native
+// call also gives the true case on a case-insensitive file system.
 function realPath(path: string): string {
   try {
-    return realpathSync(path);
+    return realpathSync.native(path);
   } catch {
     try {
-      return join(realpathSync(dirname(path)), basename(path));
+      return join(realpathSync.native(dirname(path)), basename(path));
     } catch {
       return path;
     }
