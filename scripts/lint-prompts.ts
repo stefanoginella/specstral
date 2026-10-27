@@ -3,7 +3,8 @@ import { join, relative, dirname, basename } from 'node:path';
 import { ROOT } from './build.ts';
 import { CAPS, capLevel, capMessage, chars, type Cap } from '../src/caps.ts';
 
-// Prompt rules of spec §2.5 and plugin-file caps of spec §7.5, for the files in plugin/.
+// Prompt rules of spec §2.5, plugin-file caps of spec §7.5, the user-only flags of spec
+// §8.2, and equal review tables, for the files in plugin/.
 
 export interface LintIssue {
   level: 'error' | 'warn';
@@ -143,10 +144,50 @@ function lintFile(pluginDir: string, path: string): LintIssue[] {
   return issues;
 }
 
+// The Codex user-only flag next to each skill (spec §8.2).
+function lintOpenAi(pluginDir: string, skill: string): LintIssue[] {
+  const file = join(dirname(relative(pluginDir, skill)), 'agents', 'openai.yaml');
+  const path = join(pluginDir, file);
+  const text = existsSync(path) ? readFileSync(path, 'utf8').replaceAll('\r\n', '\n') : '';
+  if (/^policy:[ \t]*\n(?:[ \t]+\S.*\n)*?[ \t]+allow_implicit_invocation:[ \t]*false[ \t]*$/m.test(text)) return [];
+  return [{ level: 'error', file, rule: 'user-only', message: `${existsSync(path) ? 'no' : 'missing file with'} "policy: allow_implicit_invocation: false". Each command ships both user-only flags (spec §8.2).` }];
+}
+
+// One definition per key: the text after "<key> =" (or in a "| <key> | <text> |" row), up to ";" or the end.
+function definitions(text: string, keys: string[], table: boolean): Map<string, string> {
+  const found = new Map<string, string>();
+  for (const key of keys) {
+    const re = table ? new RegExp(`^\\s*\\| ${key} \\| (.+?) \\|\\s*$`, 'm') : new RegExp(`${key} = (.+?)(?:;|\\. Why:|$)`, 'm');
+    const value = re.exec(text)?.[1];
+    if (value) found.set(key, value.trim().replace(/\.$/, '').replace(/^./, (c) => c.toLowerCase()));
+  }
+  return found;
+}
+
+// The severity and confidence definitions of review.md and the reviewer agent are equal.
+function lintReviewTables(pluginDir: string): LintIssue[] {
+  const review = join(pluginDir, 'references', 'review.md');
+  const reviewer = join(pluginDir, 'agents', 'reviewer.md');
+  if (!existsSync(review) || !existsSync(reviewer)) return [];
+  const [a, b] = [readFileSync(review, 'utf8'), readFileSync(reviewer, 'utf8')];
+  const line = (text: string, start: string) => text.split('\n').find((l) => l.startsWith(start)) ?? '';
+  const severities = ['Critical', 'High', 'Medium', 'Low'];
+  const confidences = ['`high`', '`medium`', '`low`'];
+  const pairs: Array<[string, Map<string, string>, Map<string, string>]> = [
+    ['severity', definitions(a, severities, true), definitions(line(b, '- Severity'), severities, false)],
+    ['confidence', definitions(line(a, '- Confidence:'), confidences, false), definitions(line(b, '- Confidence:'), confidences, false)],
+  ];
+  return pairs.flatMap(([what, ours, theirs]) => {
+    const keys = what === 'severity' ? severities : confidences;
+    const differ = keys.filter((k) => !ours.get(k) || ours.get(k) !== theirs.get(k));
+    return differ.length === 0 ? [] : [{ level: 'error' as const, file: join('agents', 'reviewer.md'), rule: 'review-tables', message: `the ${what} definitions of ${differ.join(', ')} differ from references/review.md. Copy the review.md wording.` }];
+  });
+}
+
 export function lintPlugin(pluginDir: string): LintIssue[] {
-  return walk(pluginDir)
-    .filter((path) => path.endsWith('.md'))
-    .flatMap((path) => lintFile(pluginDir, path));
+  const files = walk(pluginDir).filter((path) => path.endsWith('.md'));
+  const skills = files.filter((path) => basename(path) === 'SKILL.md' && relative(pluginDir, path).startsWith('skills/'));
+  return [...files.flatMap((path) => lintFile(pluginDir, path)), ...skills.flatMap((path) => lintOpenAi(pluginDir, path)), ...lintReviewTables(pluginDir)];
 }
 
 export function formatIssue(issue: LintIssue): string {
