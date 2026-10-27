@@ -1,5 +1,6 @@
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
+import { acs, referencedAcs, testFiles, testGlobs, traced } from '../ac-tests.ts';
 import { parse } from '../args.ts';
 import { CAPS, REPORT_SUMMARY_OVER, SUMMARY_CAP, capLevel, capMessage, chars, type Cap } from '../caps.ts';
 import { isRepo } from '../git.ts';
@@ -11,7 +12,8 @@ import { Project, findRoot, parseUnitName, type Unit } from '../project.ts';
 import { validateFrontmatter, type FileKind } from '../schema.ts';
 
 // The lint of spec §8.4: frontmatter, states and hash, references, duplicate IDs,
-// section contracts, uat by milestone type, config.yaml keys, file and summary caps.
+// section contracts, uat by milestone type, config.yaml keys, file and summary caps,
+// and AC traceability.
 
 export interface CheckResult {
   text: string;
@@ -349,6 +351,42 @@ function checkRefs(ctx: Context, doc: Doc, known: () => Set<string>, cache: Map<
   }
 }
 
+// AC traceability (spec §3.7, §8.4): each AC of a traced unit that is not superseded
+// has a test file that names its full ID. A supersede marker names an AC of finished work.
+function checkAcTests(ctx: Context, scope: Unit[], withGit: boolean): void {
+  const { project } = ctx;
+  const work = (units: Unit[]) => units.flatMap((unit) => {
+    const doc = unit.type === 'M' || unit.type === 'Q' ? project.doc(unit.file) : undefined;
+    return doc ? [{ unit, doc }] : [];
+  });
+  const superseded = new Set(work(project.units).flatMap(({ unit, doc }) => acs(unit, doc).flatMap((ac) => ac.supersedes)));
+  for (const { unit, doc } of work(scope)) {
+    for (const ac of acs(unit, doc)) {
+      for (const target of ac.supersedes) {
+        const owner = project.unit(target.split('.')[0] ?? '');
+        const status = owner && project.status(owner);
+        if (owner && status !== 'done' && status !== 'released') {
+          error(ctx, doc, ac.line.line, 'supersedes', `${ac.id} supersedes ${target}, but ${owner.id} is ${status ?? 'without a status'}.`, `supersede only ACs of done or released units; change an AC of unfinished work in its own spec.`);
+        }
+      }
+    }
+  }
+  const traceable = work(scope).filter(({ doc }) => traced(doc));
+  if (traceable.length === 0 || !withGit) return;
+  const globs = testGlobs(project);
+  if (globs.length === 0) {
+    error(ctx, join(project.dir, 'testing.md'), undefined, 'test-paths', `no globs under ## Test paths, and AC traceability of ${traceable.map(({ unit }) => unit.id).join(', ')} needs them.`, 'add one "- `<glob>`" line per test location under ## Test paths in .specstral/testing.md.');
+    return;
+  }
+  const referenced = referencedAcs(project.root, testFiles(project.root, globs));
+  for (const { unit, doc } of traceable) {
+    for (const ac of acs(unit, doc)) {
+      if (superseded.has(ac.id) || referenced.has(ac.id)) continue;
+      error(ctx, doc, ac.line.line, 'traceability', `${ac.id} has no test that names it (test paths in testing.md).`, `write ${ac.id} in the name or a comment of the test that checks it; while ${unit.id} builds, a missing AC test is a gate-3 question.`);
+    }
+  }
+}
+
 function strays(ctx: Context): void {
   const { project } = ctx;
   const look = (dir: string, wantDir: boolean, types: string) => {
@@ -431,6 +469,7 @@ export function runCheck(argv: string[], cwd: string): CheckResult {
     strays(ctx);
   }
   for (const unit of scope) checkUnit(ctx, unitFiles(project, unit));
+  checkAcTests(ctx, scope, withGit);
   for (const path of refDocs) {
     const doc = project.doc(path);
     if (doc) checkRefs(ctx, doc, known, cache);

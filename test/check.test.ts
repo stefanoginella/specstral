@@ -37,7 +37,7 @@ const FILES: Record<string, string> = {
   [DESIGN]: '---\nid: M-002\ntitle: look\ntype: design\nrigor: lean\nstatus: planned\n---\n\n## Goal\n\nThe look.\n',
   [Q]: [
     '---', 'id: Q-003', 'title: footer', 'type: feature', 'rigor: lean', 'status: building', 'spec_hash: HASH', '---', '',
-    '## Spec', '', 'Fix the footer.', '', '### Acceptance criteria', '', '- AC-01: The footer shows the year, when a page loads (supersedes M-001.AC-02).', '',
+    '## Spec', '', 'Fix the footer.', '', '### Acceptance criteria', '', '- AC-01: The footer shows the year, when a page loads (like M-001.AC-02).', '',
     '### Amendments', '', '- D-01: also the print view.', '',
     '## Route', '', 'quick', '',
     '## Checklist', '', '- [ ] AC-01', '',
@@ -125,7 +125,7 @@ test('spec-hash: a defined or building unit whose spec changed', () => {
   edit(root, SPEC, 'A cart', 'A big cart', false);
   only(root, /^error \S+M-001-cart\/spec\.md:8 spec-hash: M-001 is building, but its spec changed after approval\./);
   edit(root, SPEC, 'status: building', 'status: done', false);
-  assert.deepEqual(issues(root), []);
+  assert.doesNotMatch(issues(root).join('\n'), /spec-hash/);
   const q = base();
   edit(q, Q, '- [ ] AC-01', '- [x] AC-01', false);
   assert.deepEqual(issues(q), [], 'the quick checklist is not in the hash');
@@ -149,7 +149,7 @@ test('reference: unknown bare IDs and undefined local IDs fail', () => {
     'R-010 does not exist in any worktree or branch.',
   ]);
   root = base();
-  edit(root, Q, 'supersedes M-001.AC-02', 'supersedes M-001.AC-07');
+  edit(root, Q, 'like M-001.AC-02', 'like M-001.AC-07');
   only(root, /Q-003-footer\.md:\d+ reference: M-001\.AC-07 is not defined in M-001\./);
   root = base();
   edit(root, SPEC, 'I-001.D-01', 'I-001.D-02');
@@ -392,4 +392,51 @@ test('type-uat: guard, spike, and docs milestones need uat: no', () => {
     edit(root, DESIGN, 'uat: yes', 'uat: no');
     assert.deepEqual(issues(root), []);
   }
+});
+
+const TESTING = '.specstral/testing.md';
+const PATHS = '# Testing\n\n## Test paths\n\n- `test/**/*.test.ts`\n';
+const SHA = 'c'.repeat(40);
+
+// Records an AC-test commit on M-001 under its current spec_hash, or under another one.
+function record(root: string, current = true): void {
+  const hash12 = current ? (/spec_hash: (\w{12})/.exec(read(root, SPEC))?.[1] ?? '') : '0'.repeat(12);
+  edit(root, SPEC, /(spec_hash: .*\n)/, `$1ac_test_commits:\n  - ${SHA} ${hash12}\n`);
+}
+
+test('traceability: each AC of a done feature milestone has a test that names it', () => {
+  const root = base({ [TESTING]: PATHS, 'test/cart.test.ts': "test('M-001.AC-01: the total', () => {});\n" });
+  edit(root, SPEC, 'status: building', 'status: done', false);
+  only(root, /^error \S+M-001-cart\/spec\.md:18 traceability: M-001\.AC-02 has no test that names it/);
+  write(root, 'test/empty.test.ts', '// M-001.AC-02\n');
+  assert.deepEqual(issues(root), [], 'an untracked test file counts');
+  write(root, 'test/empty.test.ts', '// M-001.AC-020\n');
+  assert.equal(issues(root).length, 1, 'the full ID is matched as a word');
+  write(root, 'test/empty.test.ts', '');
+  write(root, 'src/cart.ts', '// M-001.AC-02\n');
+  assert.equal(issues(root).length, 1, 'only files under the test paths count');
+});
+
+test('traceability: a superseded AC needs no test; the marker names finished work', () => {
+  const root = base({ [TESTING]: PATHS, 'test/cart.test.ts': '// M-001.AC-01\n' });
+  edit(root, SPEC, 'status: building', 'status: done', false);
+  edit(root, Q, '(like M-001.AC-02)', '(supersedes M-001.AC-02)');
+  assert.deepEqual(issues(root), []);
+  edit(root, SPEC, 'status: done', 'status: building', false);
+  only(root, /^error \S+Q-003-footer\.md:\d+ supersedes: Q-003\.AC-01 supersedes M-001\.AC-02, but M-001 is building\./);
+});
+
+test('traceability: a building unit is traced only with an AC-test commit under its current approval', () => {
+  const root = base({ [TESTING]: PATHS });
+  record(root, false);
+  assert.deepEqual(issues(root), [], 'a record under an older approval is not traced');
+  const current = base({ [TESTING]: PATHS });
+  record(current);
+  assert.deepEqual(issues(current).map((l) => l.replace(/^\S+ \S+ (\S+):.*/, '$1')), ['traceability', 'traceability']);
+});
+
+test('test-paths: a traced unit without test paths is one error', () => {
+  const root = base({ [TESTING]: '# Testing\n\n## Test paths\n\n<!-- One glob per line. -->\n' });
+  edit(root, SPEC, 'status: building', 'status: done', false);
+  only(root, /^error \.specstral\/testing\.md test-paths: no globs under ## Test paths, and AC traceability of M-001 needs them/);
 });
