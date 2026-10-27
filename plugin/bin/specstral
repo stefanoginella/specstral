@@ -696,7 +696,98 @@ function runNew(argv, cwd) {
 }
 
 // src/commands/set.ts
-import { readFileSync as readFileSync4, writeFileSync as writeFileSync3 } from "node:fs";
+import { readFileSync as readFileSync5, writeFileSync as writeFileSync3 } from "node:fs";
+
+// src/ac-tests.ts
+import { existsSync as existsSync4, readFileSync as readFileSync4 } from "node:fs";
+import { join as join4, matchesGlob } from "node:path";
+var FULL_AC_ID = /\b[MQ]-\d{3,}\.AC-\d{2,}\b/g;
+var SUPERSEDES = /\(supersedes ([MQ]-\d{3,}\.AC-\d{2,})\)/g;
+function testGlobs(project) {
+  const doc = project.doc(join4(project.dir, "testing.md"));
+  const section = doc && findSection(doc, "Test paths");
+  if (!doc || !section) return [];
+  return contentLines(doc, section).flatMap(({ text }) => {
+    const glob = /^- `([^`]+)`/.exec(text)?.[1] ?? /^- (\S+)/.exec(text)?.[1];
+    return glob ? [glob] : [];
+  });
+}
+function isTestPath(globs, file) {
+  return globs.some((glob) => matchesGlob(file, glob));
+}
+function acs(unit, doc) {
+  const section = unit.type === "Q" ? findSection(doc, "Acceptance criteria", 3, findSection(doc, "Spec")) : findSection(doc, "Acceptance criteria");
+  if (!section) return [];
+  return contentLines(doc, section).flatMap((line) => {
+    const local = /^- (AC-\d{2,}):/.exec(line.text)?.[1];
+    if (!local) return [];
+    return [{ id: `${unit.id}.${local}`, line, supersedes: [...line.text.matchAll(SUPERSEDES)].map((m) => m[1] ?? "") }];
+  });
+}
+function hash12(doc) {
+  return (scalar(doc, "spec_hash") ?? "").slice(0, 12);
+}
+function acTestCommits(doc) {
+  return list(doc, "ac_test_commits").map((item) => item.split(" ")[0] ?? "");
+}
+function hasCurrentRecord(doc) {
+  const current = hash12(doc);
+  return current !== "" && list(doc, "ac_test_commits").some((item) => item.endsWith(` ${current}`));
+}
+function isFeature(doc) {
+  return scalar(doc, "type") === "feature";
+}
+function traced(doc) {
+  const status = scalar(doc, "status");
+  return isFeature(doc) && (status === "done" || status === "released" || status === "building" && hasCurrentRecord(doc));
+}
+function testFiles(root, globs) {
+  return gitLines(root, ["ls-files", "-co", "--exclude-standard"]).filter((file) => isTestPath(globs, file) && existsSync4(join4(root, file)));
+}
+function referencedAcs(root, files2) {
+  const ids = /* @__PURE__ */ new Set();
+  for (const file of files2) {
+    for (const match of readFileSync4(join4(root, file), "utf8").matchAll(FULL_AC_ID)) ids.add(match[0]);
+  }
+  return ids;
+}
+function touched(root, commit) {
+  return gitLines(root, ["diff-tree", "--root", "-r", "--name-only", "--no-commit-id", commit]);
+}
+function acTestFiles(root, globs, commits) {
+  return [...new Set(commits.flatMap((commit) => touched(root, commit)))].filter((file) => isTestPath(globs, file)).sort();
+}
+var FIX = "an AC-test fix is a gate-3 question; after the new approval, commit the fix and record it with --ac-tests (spec \xA74.7).";
+function tamperIssues(project, unit, doc, globs) {
+  const { root } = project;
+  const commits = acTestCommits(doc);
+  const spec = project.rel(doc.path);
+  const line = doc.fields.find((f) => f.key === "ac_test_commits")?.line;
+  const issue = (path, message, next, at) => ({ level: "error", path, line: at, rule: "tamper", message, next });
+  const issues = [];
+  for (const commit of commits) {
+    const short = commit.slice(0, 12);
+    if (!git(root, ["merge-base", "--is-ancestor", commit, "HEAD"]).ok) {
+      issues.push(issue(spec, `AC-test commit ${short} of ${unit.id} is not in the history of HEAD.`, `restore the history that holds it (no rebase or reset past an AC-test commit); ${FIX}`, line));
+      continue;
+    }
+    for (const file of touched(root, commit).filter((f) => !isTestPath(globs, f))) {
+      issues.push(issue(spec, `AC-test commit ${short} of ${unit.id} touches ${file}, which is not under the test paths.`, `an AC-test commit holds only test files; add the path to ## Test paths in testing.md when it is a test helper or fixture, else ${FIX}`, line));
+    }
+  }
+  const recorded = new Set(commits);
+  for (const file of acTestFiles(root, globs, commits)) {
+    if (git(root, ["status", "--porcelain", "--", file]).stdout.trim() !== "") {
+      issues.push(issue(file, `AC test of ${unit.id} has an uncommitted change.`, `undo it with git restore -- ${file}; ${FIX}`));
+      continue;
+    }
+    const last = git(root, ["log", "-1", "--format=%H", "--", file]).stdout.trim();
+    if (last === "" || recorded.has(last)) continue;
+    const what = existsSync4(join4(root, file)) ? "changed" : "deleted";
+    issues.push(issue(file, `AC test of ${unit.id} was ${what} in ${last.slice(0, 12)}, after its AC-test commit.`, `restore it from the AC-test commit; ${FIX}`));
+  }
+  return issues;
+}
 
 // src/frontmatter-edit.ts
 function setFields(raw, updates) {
@@ -891,6 +982,17 @@ function verifyHash(unit, type, raw, doc) {
     );
   }
 }
+function acTestsDone(project, unit, doc) {
+  const id = unit.id;
+  if (!hasCurrentRecord(doc)) {
+    throw refuse("ac-tests", `${id} has no AC-test commit recorded under its current approval (${(scalar(doc, "spec_hash") ?? "").slice(0, 12)}).`, `commit the AC tests, see them fail, and run specstral set ${id} building --ac-tests; after an amendment, the new approval needs a new AC-test commit (spec \xA74.7).`);
+  }
+  const globs = testGlobs(project);
+  if (globs.length === 0) throw refuse("test-paths", `no globs under ## Test paths in .specstral/testing.md, and the tamper check of ${id} needs them.`, 'add one "- `<glob>`" line per test location under ## Test paths.');
+  const issues = tamperIssues(project, unit, doc, globs);
+  const [first] = issues;
+  if (first) throw refuse("tamper", issues.map((i) => `${i.path}: ${i.message}`).join(" "), `${first.next} Run specstral check ${id} for the list.`);
+}
 function setInitiative(project, unit, from, to) {
   if (to !== "released") throw refuse("transition", `${unit.id} cannot go to ${to}; new writes the initial state active.`, `an initiative only moves to released (/specstral:release ${unit.id}).`);
   if (from !== "active") throw refuse("transition", `${unit.id} is ${from}, not active.`, "run specstral status for the next command.");
@@ -936,6 +1038,7 @@ function setWorkUnit(project, unit, type, raw, doc, from, to, approve, acTests) 
     if (items.malformed.length > 0) throw refuse("checklist", `${file} ## Checklist has lines that are not "- [ ] <item>" or "- [x] <item>": ${items.malformed.join("; ")}.`, 'write each item as "- [ ] <item>" or "- [x] <item>", with no subsections.');
     if (items.open.length > 0) throw refuse("checklist", `${file} has ${items.open.length} open checklist item(s): ${items.open.join("; ")}.`, "finish them, or state a blocker and stop.");
     if (items.closed.length === 0) throw refuse("checklist", `${file} has an empty checklist.`, "list the work items (one per AC or task, plus review and verify).");
+    if (isFeature(doc)) acTestsDone(project, unit, doc);
     return { status: "done" };
   }
   if (from !== "done") throw refuse("transition", `${id} is ${from}; released needs done.`, "run specstral status for the next command.");
@@ -956,7 +1059,7 @@ function runSet(argv, cwd) {
   const project = writableProject(cwd);
   const unit = project.unit(id);
   if (!unit) throw refuse("unknown-unit", `${id} is not in this working tree.`, "check the ID with specstral status, or switch to its branch.");
-  const raw = readFileSync4(unit.file, "utf8");
+  const raw = readFileSync5(unit.file, "utf8");
   const doc = parseDoc(unit.file, raw);
   if (!doc.hasFrontmatter || doc.yamlErrors.length > 0) throw refuse("frontmatter", `${project.rel(unit.file)} has no valid frontmatter.`, `run specstral check ${id} and fix the errors.`);
   const from = scalar(doc, "status");
@@ -1070,57 +1173,6 @@ function runStatus(argv, cwd) {
 // src/commands/check.ts
 import { existsSync as existsSync5, readFileSync as readFileSync6, readdirSync as readdirSync3, statSync as statSync3 } from "node:fs";
 import { join as join5, relative as relative3 } from "node:path";
-
-// src/ac-tests.ts
-import { existsSync as existsSync4, readFileSync as readFileSync5 } from "node:fs";
-import { join as join4, matchesGlob } from "node:path";
-var FULL_AC_ID = /\b[MQ]-\d{3,}\.AC-\d{2,}\b/g;
-var SUPERSEDES = /\(supersedes ([MQ]-\d{3,}\.AC-\d{2,})\)/g;
-function testGlobs(project) {
-  const doc = project.doc(join4(project.dir, "testing.md"));
-  const section = doc && findSection(doc, "Test paths");
-  if (!doc || !section) return [];
-  return contentLines(doc, section).flatMap(({ text }) => {
-    const glob = /^- `([^`]+)`/.exec(text)?.[1] ?? /^- (\S+)/.exec(text)?.[1];
-    return glob ? [glob] : [];
-  });
-}
-function isTestPath(globs, file) {
-  return globs.some((glob) => matchesGlob(file, glob));
-}
-function acs(unit, doc) {
-  const section = unit.type === "Q" ? findSection(doc, "Acceptance criteria", 3, findSection(doc, "Spec")) : findSection(doc, "Acceptance criteria");
-  if (!section) return [];
-  return contentLines(doc, section).flatMap((line) => {
-    const local = /^- (AC-\d{2,}):/.exec(line.text)?.[1];
-    if (!local) return [];
-    return [{ id: `${unit.id}.${local}`, line, supersedes: [...line.text.matchAll(SUPERSEDES)].map((m) => m[1] ?? "") }];
-  });
-}
-function hash12(doc) {
-  return (scalar(doc, "spec_hash") ?? "").slice(0, 12);
-}
-function hasCurrentRecord(doc) {
-  const current = hash12(doc);
-  return current !== "" && list(doc, "ac_test_commits").some((item) => item.endsWith(` ${current}`));
-}
-function isFeature(doc) {
-  return scalar(doc, "type") === "feature";
-}
-function traced(doc) {
-  const status = scalar(doc, "status");
-  return isFeature(doc) && (status === "done" || status === "released" || status === "building" && hasCurrentRecord(doc));
-}
-function testFiles(root, globs) {
-  return gitLines(root, ["ls-files", "-co", "--exclude-standard"]).filter((file) => isTestPath(globs, file) && existsSync4(join4(root, file)));
-}
-function referencedAcs(root, files2) {
-  const ids = /* @__PURE__ */ new Set();
-  for (const file of files2) {
-    for (const match of readFileSync5(join4(root, file), "utf8").matchAll(FULL_AC_ID)) ids.add(match[0]);
-  }
-  return ids;
-}
 
 // src/caps.ts
 var CAPS = {
@@ -1458,12 +1510,15 @@ function checkAcTests(ctx, scope, withGit) {
     }
   }
   const traceable = work(scope).filter(({ doc }) => traced(doc));
-  if (traceable.length === 0 || !withGit) return;
+  const watched = work(scope).filter(({ doc }) => isFeature(doc) && scalar(doc, "status") === "building" && acTestCommits(doc).length > 0);
+  if (traceable.length === 0 && watched.length === 0 || !withGit) return;
   const globs = testGlobs(project);
   if (globs.length === 0) {
-    error(ctx, join5(project.dir, "testing.md"), void 0, "test-paths", `no globs under ## Test paths, and AC traceability of ${traceable.map(({ unit }) => unit.id).join(", ")} needs them.`, 'add one "- `<glob>`" line per test location under ## Test paths in .specstral/testing.md.');
+    const ids = [...new Set([...traceable, ...watched].map(({ unit }) => unit.id))];
+    error(ctx, join5(project.dir, "testing.md"), void 0, "test-paths", `no globs under ## Test paths, and the AC-test rules of ${ids.join(", ")} need them.`, 'add one "- `<glob>`" line per test location under ## Test paths in .specstral/testing.md.');
     return;
   }
+  for (const { unit, doc } of watched) ctx.issues.push(...tamperIssues(project, unit, doc, globs));
   const referenced = referencedAcs(project.root, testFiles(project.root, globs));
   for (const { unit, doc } of traceable) {
     for (const ac of acs(unit, doc)) {

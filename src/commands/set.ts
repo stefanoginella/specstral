@@ -1,4 +1,5 @@
 import { readFileSync, writeFileSync } from 'node:fs';
+import { hasCurrentRecord, isFeature, tamperIssues, testGlobs } from '../ac-tests.ts';
 import { parse } from '../args.ts';
 import { writableProject } from '../context.ts';
 import { setFields } from '../frontmatter-edit.ts';
@@ -54,6 +55,20 @@ function verifyHash(unit: Unit, type: 'M' | 'Q', raw: string, doc: Doc): void {
   }
 }
 
+// A feature unit is done only with an AC-test commit under its current approval and a
+// passing tamper check (spec §3.4, §8.4).
+function acTestsDone(project: Project, unit: Unit, doc: Doc): void {
+  const id = unit.id;
+  if (!hasCurrentRecord(doc)) {
+    throw refuse('ac-tests', `${id} has no AC-test commit recorded under its current approval (${(scalar(doc, 'spec_hash') ?? '').slice(0, 12)}).`, `commit the AC tests, see them fail, and run specstral set ${id} building --ac-tests; after an amendment, the new approval needs a new AC-test commit (spec §4.7).`);
+  }
+  const globs = testGlobs(project);
+  if (globs.length === 0) throw refuse('test-paths', `no globs under ## Test paths in .specstral/testing.md, and the tamper check of ${id} needs them.`, 'add one "- `<glob>`" line per test location under ## Test paths.');
+  const issues = tamperIssues(project, unit, doc, globs);
+  const [first] = issues;
+  if (first) throw refuse('tamper', issues.map((i) => `${i.path}: ${i.message}`).join(' '), `${first.next} Run specstral check ${id} for the list.`);
+}
+
 function setInitiative(project: Project, unit: Unit, from: string, to: string): Record<string, string> {
   if (to !== 'released') throw refuse('transition', `${unit.id} cannot go to ${to}; new writes the initial state active.`, `an initiative only moves to released (/specstral:release ${unit.id}).`);
   if (from !== 'active') throw refuse('transition', `${unit.id} is ${from}, not active.`, 'run specstral status for the next command.');
@@ -101,6 +116,7 @@ function setWorkUnit(project: Project, unit: Unit, type: 'M' | 'Q', raw: string,
     if (items.malformed.length > 0) throw refuse('checklist', `${file} ## Checklist has lines that are not "- [ ] <item>" or "- [x] <item>": ${items.malformed.join('; ')}.`, 'write each item as "- [ ] <item>" or "- [x] <item>", with no subsections.');
     if (items.open.length > 0) throw refuse('checklist', `${file} has ${items.open.length} open checklist item(s): ${items.open.join('; ')}.`, 'finish them, or state a blocker and stop.');
     if (items.closed.length === 0) throw refuse('checklist', `${file} has an empty checklist.`, 'list the work items (one per AC or task, plus review and verify).');
+    if (isFeature(doc)) acTestsDone(project, unit, doc);
     return { status: 'done' };
   }
   // to === 'released' (quick only)

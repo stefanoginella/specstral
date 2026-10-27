@@ -396,12 +396,22 @@ test('type-uat: guard, spike, and docs milestones need uat: no', () => {
 
 const TESTING = '.specstral/testing.md';
 const PATHS = '# Testing\n\n## Test paths\n\n- `test/**/*.test.ts`\n';
-const SHA = 'c'.repeat(40);
+const TESTS = { 'test/cart.test.ts': '// M-001.AC-01\n// M-001.AC-02\n' };
 
-// Records an AC-test commit on M-001 under its current spec_hash, or under another one.
-function record(root: string, current = true): void {
+// Commits the test files as an AC-test commit of M-001, and records it under the current
+// spec_hash (or under an older one). Returns the commit.
+function acTestCommit(root: string, tests: Record<string, string> = TESTS, current = true, before = () => {}): string {
+  commitAll(root, 'docs: plan');
+  before();
+  for (const [path, content] of Object.entries(tests)) write(root, path, content);
+  commitAll(root, 'test: add the AC tests');
+  const commit = sh(root, 'rev-parse', 'HEAD').trim();
   const hash12 = current ? (/spec_hash: (\w{12})/.exec(read(root, SPEC))?.[1] ?? '') : '0'.repeat(12);
-  edit(root, SPEC, /(spec_hash: .*\n)/, `$1ac_test_commits:\n  - ${SHA} ${hash12}\n`);
+  const text = read(root, SPEC);
+  const items = /ac_test_commits:\n/.test(text) ? text.replace(/(ac_test_commits:\n(?: {2}- .*\n)*)/, `$1  - ${commit} ${hash12}\n`) : text.replace(/(spec_hash: .*\n)/, `$1ac_test_commits:\n  - ${commit} ${hash12}\n`);
+  write(root, SPEC, items);
+  commitAll(root, 'docs: record the AC-test commit');
+  return commit;
 }
 
 test('traceability: each AC of a done feature milestone has a test that names it', () => {
@@ -428,15 +438,82 @@ test('traceability: a superseded AC needs no test; the marker names finished wor
 
 test('traceability: a building unit is traced only with an AC-test commit under its current approval', () => {
   const root = base({ [TESTING]: PATHS });
-  record(root, false);
+  acTestCommit(root, { 'test/cart.test.ts': '// no IDs\n' }, false);
   assert.deepEqual(issues(root), [], 'a record under an older approval is not traced');
   const current = base({ [TESTING]: PATHS });
-  record(current);
+  acTestCommit(current, { 'test/cart.test.ts': '// no IDs\n' });
   assert.deepEqual(issues(current).map((l) => l.replace(/^\S+ \S+ (\S+):.*/, '$1')), ['traceability', 'traceability']);
 });
 
 test('test-paths: a traced unit without test paths is one error', () => {
   const root = base({ [TESTING]: '# Testing\n\n## Test paths\n\n<!-- One glob per line. -->\n' });
   edit(root, SPEC, 'status: building', 'status: done', false);
-  only(root, /^error \.specstral\/testing\.md test-paths: no globs under ## Test paths, and AC traceability of M-001 needs them/);
+  only(root, /^error \.specstral\/testing\.md test-paths: no globs under ## Test paths, and the AC-test rules of M-001 need them/);
+});
+
+function tampered(root: string, pattern: RegExp, ...args: string[]): void {
+  only(root, pattern, ...args);
+  assert.equal(check(root, ...args).status, 1);
+}
+
+test('tamper: an AC test changed or deleted after its AC-test commit fails', () => {
+  const root = base({ [TESTING]: PATHS });
+  acTestCommit(root);
+  assert.deepEqual(issues(root), []);
+  write(root, 'test/cart.test.ts', '// M-001.AC-01\n// M-001.AC-02\n// weaker\n');
+  tampered(root, /^error test\/cart\.test\.ts tamper: AC test of M-001 has an uncommitted change\. Next: undo it with git restore -- test\/cart\.test\.ts; an AC-test fix is a gate-3 question/, 'M-001');
+  commitAll(root, 'fix: weaken the test');
+  const last = sh(root, 'rev-parse', 'HEAD').trim().slice(0, 12);
+  tampered(root, new RegExp(`^error test/cart\\.test\\.ts tamper: AC test of M-001 was changed in ${last}, after its AC-test commit\\.`));
+  const deleted = base({ [TESTING]: PATHS });
+  acTestCommit(deleted);
+  sh(deleted, 'rm', '-q', 'test/cart.test.ts');
+  write(deleted, 'test/other.test.ts', '// M-001.AC-01 M-001.AC-02\n');
+  commitAll(deleted, 'test: move the tests');
+  tampered(deleted, /^error test\/cart\.test\.ts tamper: AC test of M-001 was deleted in \w{12}, after its AC-test commit\./);
+});
+
+test('tamper: a later recorded AC-test commit can change or delete an AC test', () => {
+  const root = base({ [TESTING]: PATHS });
+  acTestCommit(root, { ...TESTS, 'test/old.test.ts': '// M-001.AC-02\n' });
+  edit(root, SPEC, 'when the page loads', 'when the page loads or reloads');
+  acTestCommit(root, { 'test/cart.test.ts': '// M-001.AC-01\n// M-001.AC-02 with a reload\n' }, true, () => sh(root, 'rm', '-q', 'test/old.test.ts'));
+  assert.deepEqual(issues(root), []);
+});
+
+test('tamper: an AC-test commit touches only test files, and is in the history of HEAD', () => {
+  const root = base({ [TESTING]: PATHS });
+  acTestCommit(root, { ...TESTS, 'src/cart.ts': 'export {};\n' });
+  tampered(root, /^error \S+M-001-cart\/spec\.md:9 tamper: AC-test commit \w{12} of M-001 touches src\/cart\.ts, which is not under the test paths\./);
+  const moved = base({ [TESTING]: PATHS });
+  commitAll(moved, 'docs: plan');
+  sh(moved, 'switch', '-q', '-c', 'other');
+  write(moved, 'test/cart.test.ts', TESTS['test/cart.test.ts']);
+  commitAll(moved, 'test: add the AC tests');
+  const commit = sh(moved, 'rev-parse', 'HEAD').trim();
+  sh(moved, 'switch', '-q', 'main');
+  write(moved, 'test/cart.test.ts', TESTS['test/cart.test.ts']);
+  edit(moved, SPEC, /(spec_hash: (\w{12}).*\n)/, `$1ac_test_commits:\n  - ${commit} $2\n`);
+  assert.match(issues(moved).join('\n'), new RegExp(`spec\\.md:9 tamper: AC-test commit ${commit.slice(0, 12)} of M-001 is not in the history of HEAD\\.`));
+});
+
+test('tamper: a merge of main into the unit branch is not a change of the AC tests', () => {
+  const root = base({ [TESTING]: PATHS });
+  commitAll(root, 'docs: plan');
+  sh(root, 'switch', '-q', '-c', 'i-001-shop');
+  acTestCommit(root);
+  sh(root, 'switch', '-q', 'main');
+  write(root, 'src/footer.ts', 'export {};\n');
+  commitAll(root, 'fix: the footer');
+  sh(root, 'switch', '-q', 'i-001-shop');
+  sh(root, 'merge', '-q', '--no-ff', '--no-edit', 'main');
+  assert.deepEqual(issues(root), []);
+});
+
+test('tamper: done units are not checked', () => {
+  const root = base({ [TESTING]: PATHS });
+  acTestCommit(root);
+  write(root, 'test/cart.test.ts', '// M-001.AC-01\n// M-001.AC-02\n// weaker\n');
+  edit(root, SPEC, 'status: building', 'status: done', false);
+  assert.deepEqual(issues(root), []);
 });

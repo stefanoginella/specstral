@@ -1,12 +1,13 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join, matchesGlob } from 'node:path';
-import { gitLines } from './git.ts';
+import { git, gitLines } from './git.ts';
+import type { Issue } from './issues.ts';
 import { contentLines, findSection, list, scalar, type Doc, type Line } from './markdown.ts';
 import type { Project, Unit } from './project.ts';
 
 // AC tests (spec §3.7, §8.4): the test paths of testing.md, the AC lines of a unit,
-// and the test files that reference full AC IDs. `check`, `set done`, and the
-// PreToolUse hook share these definitions.
+// the test files that reference full AC IDs, the AC test files, and the tamper check.
+// `check`, `set done`, and the PreToolUse hook share these definitions.
 
 export const FULL_AC_ID = /\b[MQ]-\d{3,}\.AC-\d{2,}\b/g;
 const SUPERSEDES = /\(supersedes ([MQ]-\d{3,}\.AC-\d{2,})\)/g;
@@ -84,4 +85,49 @@ export function referencedAcs(root: string, files: string[]): Set<string> {
     for (const match of readFileSync(join(root, file), 'utf8').matchAll(FULL_AC_ID)) ids.add(match[0]);
   }
   return ids;
+}
+
+// The files that a commit touches (added, changed, or deleted).
+function touched(root: string, commit: string): string[] {
+  return gitLines(root, ['diff-tree', '--root', '-r', '--name-only', '--no-commit-id', commit]);
+}
+
+// The AC test files of a unit: the test files that its recorded AC-test commits touch.
+export function acTestFiles(root: string, globs: string[], commits: string[]): string[] {
+  return [...new Set(commits.flatMap((commit) => touched(root, commit)))].filter((file) => isTestPath(globs, file)).sort();
+}
+
+const FIX = 'an AC-test fix is a gate-3 question; after the new approval, commit the fix and record it with --ac-tests (spec §4.7).';
+
+// Tamper check (spec §8.4) of a feature unit with recorded AC-test commits. The
+// caller decides the scope (building, or the set done transition).
+export function tamperIssues(project: Project, unit: Unit, doc: Doc, globs: string[]): Issue[] {
+  const { root } = project;
+  const commits = acTestCommits(doc);
+  const spec = project.rel(doc.path);
+  const line = doc.fields.find((f) => f.key === 'ac_test_commits')?.line;
+  const issue = (path: string, message: string, next: string, at?: number): Issue => ({ level: 'error', path, line: at, rule: 'tamper', message, next });
+  const issues: Issue[] = [];
+  for (const commit of commits) {
+    const short = commit.slice(0, 12);
+    if (!git(root, ['merge-base', '--is-ancestor', commit, 'HEAD']).ok) {
+      issues.push(issue(spec, `AC-test commit ${short} of ${unit.id} is not in the history of HEAD.`, `restore the history that holds it (no rebase or reset past an AC-test commit); ${FIX}`, line));
+      continue;
+    }
+    for (const file of touched(root, commit).filter((f) => !isTestPath(globs, f))) {
+      issues.push(issue(spec, `AC-test commit ${short} of ${unit.id} touches ${file}, which is not under the test paths.`, `an AC-test commit holds only test files; add the path to ## Test paths in testing.md when it is a test helper or fixture, else ${FIX}`, line));
+    }
+  }
+  const recorded = new Set(commits);
+  for (const file of acTestFiles(root, globs, commits)) {
+    if (git(root, ['status', '--porcelain', '--', file]).stdout.trim() !== '') {
+      issues.push(issue(file, `AC test of ${unit.id} has an uncommitted change.`, `undo it with git restore -- ${file}; ${FIX}`));
+      continue;
+    }
+    const last = git(root, ['log', '-1', '--format=%H', '--', file]).stdout.trim();
+    if (last === '' || recorded.has(last)) continue;
+    const what = existsSync(join(root, file)) ? 'changed' : 'deleted';
+    issues.push(issue(file, `AC test of ${unit.id} was ${what} in ${last.slice(0, 12)}, after its AC-test commit.`, `restore it from the AC-test commit; ${FIX}`));
+  }
+  return issues;
 }

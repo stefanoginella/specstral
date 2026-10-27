@@ -1,6 +1,6 @@
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
-import { acs, referencedAcs, testFiles, testGlobs, traced } from '../ac-tests.ts';
+import { acTestCommits, acs, isFeature, referencedAcs, tamperIssues, testFiles, testGlobs, traced } from '../ac-tests.ts';
 import { parse } from '../args.ts';
 import { CAPS, REPORT_SUMMARY_OVER, SUMMARY_CAP, capLevel, capMessage, chars, type Cap } from '../caps.ts';
 import { isRepo } from '../git.ts';
@@ -13,7 +13,7 @@ import { validateFrontmatter, type FileKind } from '../schema.ts';
 
 // The lint of spec §8.4: frontmatter, states and hash, references, duplicate IDs,
 // section contracts, uat by milestone type, config.yaml keys, file and summary caps,
-// and AC traceability.
+// AC traceability, and the tamper check.
 
 export interface CheckResult {
   text: string;
@@ -353,6 +353,7 @@ function checkRefs(ctx: Context, doc: Doc, known: () => Set<string>, cache: Map<
 
 // AC traceability (spec §3.7, §8.4): each AC of a traced unit that is not superseded
 // has a test file that names its full ID. A supersede marker names an AC of finished work.
+// Tamper check: the AC tests of a building feature unit are as its AC-test commits left them.
 function checkAcTests(ctx: Context, scope: Unit[], withGit: boolean): void {
   const { project } = ctx;
   const work = (units: Unit[]) => units.flatMap((unit) => {
@@ -372,12 +373,15 @@ function checkAcTests(ctx: Context, scope: Unit[], withGit: boolean): void {
     }
   }
   const traceable = work(scope).filter(({ doc }) => traced(doc));
-  if (traceable.length === 0 || !withGit) return;
+  const watched = work(scope).filter(({ doc }) => isFeature(doc) && scalar(doc, 'status') === 'building' && acTestCommits(doc).length > 0);
+  if ((traceable.length === 0 && watched.length === 0) || !withGit) return;
   const globs = testGlobs(project);
   if (globs.length === 0) {
-    error(ctx, join(project.dir, 'testing.md'), undefined, 'test-paths', `no globs under ## Test paths, and AC traceability of ${traceable.map(({ unit }) => unit.id).join(', ')} needs them.`, 'add one "- `<glob>`" line per test location under ## Test paths in .specstral/testing.md.');
+    const ids = [...new Set([...traceable, ...watched].map(({ unit }) => unit.id))];
+    error(ctx, join(project.dir, 'testing.md'), undefined, 'test-paths', `no globs under ## Test paths, and the AC-test rules of ${ids.join(', ')} need them.`, 'add one "- `<glob>`" line per test location under ## Test paths in .specstral/testing.md.');
     return;
   }
+  for (const { unit, doc } of watched) ctx.issues.push(...tamperIssues(project, unit, doc, globs));
   const referenced = referencedAcs(project.root, testFiles(project.root, globs));
   for (const { unit, doc } of traceable) {
     for (const ac of acs(unit, doc)) {
