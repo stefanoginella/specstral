@@ -8,8 +8,7 @@ import { checklist, checklistClosed } from './set.ts';
 
 // The derived view of spec §8.4: line 1 is the version, then the units, then `Next: <command>`.
 
-const UNIT_BRANCH = /^[iqr]-\d{3,}-/;
-const RELEASE_BRANCH = /^([iq])-(\d{3,})-/;
+const UNIT_BRANCH = /^([iqr])-(\d{3,})-/;
 
 interface Branches {
   current?: string;
@@ -68,8 +67,8 @@ export function nextCommand(project: Project, git: Branches | undefined): string
 
 // A release stopped after its `released` commit: the current branch is still unmerged (spec §4.9).
 function releaseToResume(project: Project, git: Branches | undefined): Unit | undefined {
-  const match = git?.current !== undefined && git.unmerged.includes(git.current) ? RELEASE_BRANCH.exec(git.current) : null;
-  const unit = match ? project.unit(`${match[1]?.toUpperCase()}-${match[2]}`) : undefined;
+  const match = git?.current !== undefined && git.unmerged.includes(git.current) ? UNIT_BRANCH.exec(git.current) : null;
+  const unit = match && match[1] !== 'r' ? project.unit(`${match[1]?.toUpperCase()}-${match[2]}`) : undefined;
   return unit && project.status(unit) === 'released' ? unit : undefined;
 }
 

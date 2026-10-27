@@ -971,8 +971,7 @@ function runSet(argv, cwd) {
 var VERSION = true ? "0.0.1" : "dev";
 
 // src/commands/status.ts
-var UNIT_BRANCH = /^[iqr]-\d{3,}-/;
-var RELEASE_BRANCH = /^([iq])-(\d{3,})-/;
+var UNIT_BRANCH = /^([iqr])-(\d{3,})-/;
 function branches(project) {
   if (!isRepo(project.root)) return void 0;
   const base = defaultBranch(project.root, project.configValue("default_branch"));
@@ -1019,8 +1018,8 @@ function nextCommand(project, git2) {
   return "/specstral:plan";
 }
 function releaseToResume(project, git2) {
-  const match = git2?.current !== void 0 && git2.unmerged.includes(git2.current) ? RELEASE_BRANCH.exec(git2.current) : null;
-  const unit = match ? project.unit(`${match[1]?.toUpperCase()}-${match[2]}`) : void 0;
+  const match = git2?.current !== void 0 && git2.unmerged.includes(git2.current) ? UNIT_BRANCH.exec(git2.current) : null;
+  const unit = match && match[1] !== "r" ? project.unit(`${match[1]?.toUpperCase()}-${match[2]}`) : void 0;
   return unit && project.status(unit) === "released" ? unit : void 0;
 }
 function unitLine(project, unit) {
