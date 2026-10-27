@@ -79,6 +79,38 @@ test('built: M-001 done with its AC-test commit first and green tests, with rele
   execFileSync(process.execPath, ['--test'], { cwd: root, stdio: 'pipe' });
 });
 
+test('released: v0.1.0 merged into main and tagged, with I-002 planned on its own branch', () => {
+  const root = sample('released');
+  assert.equal(sh(root, 'branch', '--show-current').trim(), 'main');
+  assert.equal(sh(root, 'log', '--format=%s', '-1').trim(), "Merge branch 'i-001-bookmarks-cli'");
+  assert.equal(sh(root, 'cat-file', '-t', 'v0.1.0').trim(), 'tag');
+  assert.equal(sh(root, 'rev-parse', 'v0.1.0^{commit}'), sh(root, 'rev-parse', 'HEAD'));
+  assert.equal(sh(root, 'log', '--format=%s', '-1', 'i-002-tags').trim(), 'docs: plan tags');
+  assert.equal(sh(root, 'status', '--porcelain'), '');
+  clean(root);
+  assert.equal(next(root), 'Next: git switch i-002-tags');
+  sh(root, 'switch', '-q', 'i-002-tags');
+  clean(root);
+  assert.equal(next(root), 'Next: /specstral:define M-003');
+});
+
+test('quick-done: Q-001 done on its branch with its AC-test commit first, with release next', () => {
+  const root = sample('quick-done');
+  assert.equal(sh(root, 'branch', '--show-current').trim(), 'q-001-empty-list');
+  assert.deepEqual(sh(root, 'log', '--format=%s', 'main..HEAD').trim().split('\n').reverse(), [
+    'docs: define list on an empty data file',
+    'test(cli): reproduce the empty data file crash',
+    'fix(cli): list an empty data file as no bookmarks',
+    'docs: record the empty list fix',
+  ]);
+  const acCommit = sh(root, 'log', '--format=%H', '--grep=^test(cli)', '-1', 'main..HEAD').trim();
+  assert.equal(sh(root, 'show', '--format=', '--name-only', acCommit).trim(), 'test/empty-list.test.ts');
+  assert.equal(sh(root, 'status', '--porcelain'), '');
+  clean(root);
+  assert.equal(next(root), 'Next: /specstral:release Q-001');
+  execFileSync(process.execPath, ['--test'], { cwd: root, stdio: 'pipe' });
+});
+
 test('the setup files of the fixture equal the plugin templates', () => {
   const fixture = (path: string) => readFileSync(join(ROOT, 'evals/_fixture/setup', path), 'utf8');
   const template = (name: string) => readFileSync(join(ROOT, 'plugin/templates', name), 'utf8');
