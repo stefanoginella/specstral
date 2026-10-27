@@ -120,3 +120,13 @@ test('the severity and confidence definitions of review.md and reviewer.md are e
   assert.deepEqual(only(review.replace('| Medium | Wrong behavior', '| Medium | Any behavior'), reviewer), ['error review-tables']);
   assert.deepEqual(only(review, reviewer.replace('`medium` = a traced code path', '`medium` = a code path')), ['error review-tables']);
 });
+
+test('the severity definitions of review.md and verifier.md are equal; the verifier has no confidence table', () => {
+  const review = readFileSync(join(ROOT, 'plugin/references/review.md'), 'utf8');
+  const verifier = readFileSync(join(ROOT, 'plugin/agents/verifier.md'), 'utf8');
+  assert.doesNotMatch(verifier, /Confidence:/);
+  const only = (a: string, b: string) => rules({ 'references/review.md': a, 'agents/verifier.md': b }).filter((r) => r.endsWith('review-tables'));
+  assert.deepEqual(only(review, verifier), []);
+  assert.deepEqual(only(review, verifier.replace('Critical = a security hole', 'Critical = a hole')), ['error review-tables']);
+  assert.deepEqual(only(review.replace('| Low | Style, naming', '| Low | Naming'), verifier), ['error review-tables']);
+});

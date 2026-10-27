@@ -164,23 +164,28 @@ function definitions(text: string, keys: string[], table: boolean): Map<string, 
   return found;
 }
 
-// The severity and confidence definitions of review.md and the reviewer agent are equal.
+// The severity and confidence definitions of review.md and the reviewer agent are equal,
+// and the severity definitions of the verifier agent too (it gets no confidence).
 function lintReviewTables(pluginDir: string): LintIssue[] {
   const review = join(pluginDir, 'references', 'review.md');
-  const reviewer = join(pluginDir, 'agents', 'reviewer.md');
-  if (!existsSync(review) || !existsSync(reviewer)) return [];
-  const [a, b] = [readFileSync(review, 'utf8'), readFileSync(reviewer, 'utf8')];
+  if (!existsSync(review)) return [];
+  const a = readFileSync(review, 'utf8');
   const line = (text: string, start: string) => text.split('\n').find((l) => l.startsWith(start)) ?? '';
   const severities = ['Critical', 'High', 'Medium', 'Low'];
   const confidences = ['`high`', '`medium`', '`low`'];
-  const pairs: Array<[string, Map<string, string>, Map<string, string>]> = [
-    ['severity', definitions(a, severities, true), definitions(line(b, '- Severity'), severities, false)],
-    ['confidence', definitions(line(a, '- Confidence:'), confidences, false), definitions(line(b, '- Confidence:'), confidences, false)],
-  ];
-  return pairs.flatMap(([what, ours, theirs]) => {
-    const keys = what === 'severity' ? severities : confidences;
-    const differ = keys.filter((k) => !ours.get(k) || ours.get(k) !== theirs.get(k));
-    return differ.length === 0 ? [] : [{ level: 'error' as const, file: join('agents', 'reviewer.md'), rule: 'review-tables', message: `the ${what} definitions of ${differ.join(', ')} differ from references/review.md. Copy the review.md wording.` }];
+  const ours = { severity: definitions(a, severities, true), confidence: definitions(line(a, '- Confidence:'), confidences, false) };
+  const agents: Array<[string, Array<'severity' | 'confidence'>]> = [['reviewer.md', ['severity', 'confidence']], ['verifier.md', ['severity']]];
+  return agents.flatMap(([name, whats]) => {
+    const path = join(pluginDir, 'agents', name);
+    if (!existsSync(path)) return [];
+    const b = readFileSync(path, 'utf8');
+    const severity = /^- .*Severity, one threshold each:.*$/m.exec(b)?.[0] ?? '';
+    const theirs = { severity: definitions(severity, severities, false), confidence: definitions(line(b, '- Confidence:'), confidences, false) };
+    return whats.flatMap((what) => {
+      const keys = what === 'severity' ? severities : confidences;
+      const differ = keys.filter((k) => !ours[what].get(k) || ours[what].get(k) !== theirs[what].get(k));
+      return differ.length === 0 ? [] : [{ level: 'error' as const, file: join('agents', name), rule: 'review-tables', message: `the ${what} definitions of ${differ.join(', ')} differ from references/review.md. Copy the review.md wording.` }];
+    });
   });
 }
 
