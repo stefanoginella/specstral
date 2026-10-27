@@ -520,10 +520,11 @@ lenses → dedup → verifiers → triage → fix rounds
   | Low | Style, naming, or a small simplification |
 
 - Confidence: `high` = cited evidence of the defect (file:line of the wrong behavior with its trigger, a failing check, or a broken AC); `medium` = a traced code path without a trigger; `low` = a pattern or a suspicion.
-- Verifiers try to refute. They refute only with cited code. They can lower a severity, never raise it.
+- Verifiers try to refute. They refute only with cited code, or with the spec line that excludes the trigger. They can lower a severity, never raise it. A verifier gets the finding as written, without the lens's confidence. Why: a verifier that sees "high" agrees too easily.
   - `lean`: no verifiers.
   - `strict`: 1 verifier per Medium+ finding. A panel of 3 for each High or Critical finding, each with a different method: (1) reproduce with a failing test or a concrete trigger, (2) trace the code path and return file:line evidence, (3) check against the spec and the constitution.
-  - Panel result: a failing test that reproduces the issue confirms it. 2 or 3 confirm: fix. 1 confirms on a Critical: blocker. Else: rejected, with the reason.
+  - Verdicts: `confirmed` (file:line evidence of the defect, or a failing test); `plausible` (the cause is real, no code refutes it, but the trigger is not proven; the verifier names the trigger, as inputs or state → wrong output, and it is reachable within the spec scope and the constitution); `refuted` (cited code shows that the finding is wrong or already handled, or the spec excludes the trigger).
+  - Result: a failing reproduction test confirms the finding. A Medium finding is rejected when its verifier refutes it. A panel finding is rejected when 2 or 3 verifiers refute it, except a Critical with 1 `confirmed` vote: blocker. Else: with a `confirmed` vote, fix; with only `plausible` votes, test first (§5.4). A rejection records the cited code or spec line. Why: an uncited refutation hides a real finding, and an unproven trigger gets a test before any code.
   - Verifiers are read-only. A reproduction test runs in a temporary git worktree; the verifier returns its text, and the session commits it with the fix (§5.4).
 - Low findings and nits get no verifiers.
 
@@ -534,6 +535,7 @@ lenses → dedup → verifiers → triage → fix rounds
   - `lean`: Critical, High, and Medium findings in scope are fixed when they have evidence (confidence `high`). The others are rejected with a reason.
 - A fix covers all instances of the finding's bug class in the unit's scope.
 - A confirmed reproduction test becomes the fix's regression test.
+- `strict`, a finding with only `plausible` votes: first a reproduction test, in a new test file. Red: the finding is confirmed, and the fix follows. No red test: a Medium is listed (`listed: no reproduction (<what was tried>)`); a High or Critical is a blocker. Why: a needless fix becomes a short test attempt, and no unneeded code ships.
 - Trivial in-scope Low findings are fixed in fix round 1. The rest are listed in `report.md` (max 5 shown, the rest as a count). A single Low finding never becomes a backlog row. A recurring nit class becomes a `Rule:` backlog row (a proposed lint or constitution rule).
 - Pre-existing findings outside the unit's scope are listed, not fixed. Pre-existing Medium+ findings also become backlog rows.
 - A fix that changes scope or ACs is gate 3.
