@@ -63,7 +63,7 @@ The session stops and waits for the user only at these 3 gates:
 - A gate asks one question. Gate 2 in `release` is one list of all the actions and choices, with one confirmation.
 - Every question to the user holds what the user needs to answer it (the draft, the list, the choices and their effects), in the message or in the question itself. Why: the user sees only what the session writes, never its reasoning, and a question that points to an unseen list asks for a blind yes.
 - One exception: a merge conflict in code during `release`. The session asks the user how to resolve it.
-- The agent pushes unit branches and opens draft PRs by itself (§6.1). Branch protection on the default branch backs gate 2 in code.
+- The agent pushes unit branches and opens draft PRs by itself (§6.1). Branch protection on the default branch stops direct and forced pushes to it. It does not stop a PR merge with the user's login, so gate 2 alone guards the merge.
 - The initiative plan is not a gate. `plan` ends with a summary; the user replies only to change something.
 - Every command ends with a summary and the exact next command. The user replies only if something must change.
 
@@ -218,7 +218,7 @@ Transition rules:
 - Approval has one path: `specstral set <ID> defined --approve`. The model runs it only right after the user's yes at gate 1 or gate 3. It records a new hash, and it refuses while the spec has open questions (§7.4). It is allowed from `planned`, `defined` (re-define), and `building` (amendment or re-define).
 - `building` needs `defined` (or `building`, for a resume) and a matching hash. Every other `set` on a `defined` or `building` unit also verifies the hash and refuses on a mismatch. Why: edits after approval are caught at every step, also on resume.
 - `--ac-tests` (with `building`) adds the current commit to the unit's AC-test commits. It is allowed once per approval. Why: the agent that the tamper check watches cannot move the pointer (§4.7).
-- Milestone or quick `done` needs no open checklist items and a passing tamper check. Open blockers are allowed; they are decided in `uat` or at gate 2 (§4.7).
+- Milestone or quick `done` needs no open checklist items and a passing tamper check. A `feature` unit also needs an AC-test commit recorded under its current approval. Why: an amendment needs new AC tests (§4.7), and a build that skips the AC-test commit passes a tamper check with no commits. Open blockers are allowed; they are decided in `uat` or at gate 2 (§4.7).
 - Initiative `released` needs all its milestones `done`. Quick `released` needs `done`.
 - Roadmap Next and Later items are rows, not folders, until `plan` starts them.
 
@@ -694,6 +694,7 @@ Section contracts. The CLI and the Stop hook parse these, so headings and line f
 | `roadmap.md` | `## Backlog` | `- B-###: <text> (added <YYYY-MM-DD>)` |
 | `roadmap.md` | `## Deferred` | `- <text> (due <date or M-###>)` |
 | `roadmap.md` | `## Manual actions` | `- <unit ID or setup>: <action>` |
+| `testing.md` | `## Test paths` | ``- `<glob>` ``, one glob per line (Node `path.matchesGlob`); other lines are prose |
 
 ### 7.5 Size caps
 
@@ -703,6 +704,7 @@ Unit: characters (Unicode code points). Templates show "N chars (≈ M lines)". 
 - Soft caps (warn only): all other files. Rule: never drop facts to fit; split or link. Why: hard caps on specs caused fact-dropping compression.
 - `specstral check` measures the project files. The plugin repo's own checks measure the plugin files.
 - `check` enforces only file caps and `## Summary` caps. Row limits are template guidance (§7.1).
+- A file cap counts the whole file. The `AGENTS.md` cap counts the managed block, markers included.
 - Caps live in one table in the CLI. A cap change is a visible diff.
 
 Starting caps (tune with real use):
@@ -728,7 +730,7 @@ Starting caps (tune with real use):
 
 No cap: `CHANGELOG.md`, `.local/`.
 
-Summaries: a `## Summary` (≤1,200 chars) at the top of the initiative `plan.md`, `R-###.md`, and a `report.md` over 4,000 chars. Why: the next session reads only the summary.
+Summaries: a `## Summary` (≤1,200 chars) at the top of the initiative `plan.md`, `R-###.md`, and a `report.md` over 4,000 chars. Why: the next session reads only the summary. Summary caps are soft: `check` warns on a summary over the cap, and on a `report.md` over 4,000 chars without one.
 
 ### 7.6 Decisions
 
@@ -844,11 +846,11 @@ ID allocation:
 - States: valid values; `spec_hash` matches for `defined` and `building` units.
 - Broken ID references. Duplicate global and local IDs.
 - File caps and `## Summary` caps (§7.5).
-- Section contracts (§7.4). `uat: yes` on `design` milestones.
-- AC traceability: each AC that is not superseded has at least one test that references its full ID (§3.7).
+- Section contracts (§7.4). `uat: yes` on `design` milestones; `uat: no` on `guard`, `spike`, and `docs` milestones.
+- AC traceability, for `feature` units that are `done`, `released`, or `building` with an AC-test commit recorded under the current approval: each AC that is not superseded has at least one test file (paths in `testing.md`) that references its full ID (§3.7). A `(supersedes …)` marker names an AC of a `done` or `released` unit.
 - Tamper check, for `feature` units while `building` and at the `set done` transition; never on `done` or `released` units:
-  - each recorded AC-test commit touches only test files (paths in `testing.md`);
-  - each AC test file (a test file in those commits) still exists, and was last changed in a recorded AC-test commit.
+  - each recorded AC-test commit is in the history of `HEAD`, and touches only test files (paths in `testing.md`);
+  - each AC test file (a test file in those commits) was last changed in a recorded AC-test commit, and has no uncommitted change. It still exists, unless a recorded AC-test commit deleted it. Why: an approved AC-test fix can remove a test.
 
 `status` next command. The rows are ordered: the first match wins.
 
@@ -874,6 +876,10 @@ Milestone order = ID order.
   - Blocks the stop when the unit's `## Checklist` has open items and `## Blockers` is empty. A pending gate-3 question is a blocker (§4.7).
   - Counts its own continuations per session in `.specstral/.local/`, and allows the stop after 3 in a row. The count resets on each user prompt. Why: the platform cap is 8, so Specstral counts its own 3.
   - Fails open on bad input.
+- `PreToolUse` (in the `build` and `quick` skill frontmatter, for the file edit tools): `specstral hook pre-tool-use`.
+  - Denies an edit of an AC test file of a `building` `feature` unit that has an AC-test commit recorded under its current approval. The reason names the file and tells the agent to write a `Gate 3:` blocker and ask. After a new approval, edits are allowed until the next `--ac-tests` record.
+  - Edits through Bash are not seen; the tamper check is the backstop.
+  - Fails open: any error or bad input allows the edit. Why: a broken hook must never trap a session.
 
 ## 9. After v0.1.0
 

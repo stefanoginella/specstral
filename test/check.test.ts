@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { rmSync } from 'node:fs';
+import { existsSync, rmSync, symlinkSync } from 'node:fs';
 import { join } from 'node:path';
 import { run, project, write, read, sh, commitAll, tempDir } from './helpers.ts';
 import { milestoneHash, quickHash } from '../src/hash.ts';
@@ -37,7 +37,7 @@ const FILES: Record<string, string> = {
   [DESIGN]: '---\nid: M-002\ntitle: look\ntype: design\nrigor: lean\nstatus: planned\n---\n\n## Goal\n\nThe look.\n',
   [Q]: [
     '---', 'id: Q-003', 'title: footer', 'type: feature', 'rigor: lean', 'status: building', 'spec_hash: HASH', '---', '',
-    '## Spec', '', 'Fix the footer.', '', '### Acceptance criteria', '', '- AC-01: The footer shows the year, when a page loads (supersedes M-001.AC-02).', '',
+    '## Spec', '', 'Fix the footer.', '', '### Acceptance criteria', '', '- AC-01: The footer shows the year, when a page loads (like M-001.AC-02).', '',
     '### Amendments', '', '- D-01: also the print view.', '',
     '## Route', '', 'quick', '',
     '## Checklist', '', '- [ ] AC-01', '',
@@ -125,7 +125,7 @@ test('spec-hash: a defined or building unit whose spec changed', () => {
   edit(root, SPEC, 'A cart', 'A big cart', false);
   only(root, /^error \S+M-001-cart\/spec\.md:8 spec-hash: M-001 is building, but its spec changed after approval\./);
   edit(root, SPEC, 'status: building', 'status: done', false);
-  assert.deepEqual(issues(root), []);
+  assert.doesNotMatch(issues(root).join('\n'), /spec-hash/);
   const q = base();
   edit(q, Q, '- [ ] AC-01', '- [x] AC-01', false);
   assert.deepEqual(issues(q), [], 'the quick checklist is not in the hash');
@@ -149,7 +149,7 @@ test('reference: unknown bare IDs and undefined local IDs fail', () => {
     'R-010 does not exist in any worktree or branch.',
   ]);
   root = base();
-  edit(root, Q, 'supersedes M-001.AC-02', 'supersedes M-001.AC-07');
+  edit(root, Q, 'like M-001.AC-02', 'like M-001.AC-07');
   only(root, /Q-003-footer\.md:\d+ reference: M-001\.AC-07 is not defined in M-001\./);
   root = base();
   edit(root, SPEC, 'I-001.D-01', 'I-001.D-02');
@@ -313,4 +313,250 @@ test('check works without git, and refuses without .specstral/', () => {
   const empty = check(tempDir());
   assert.equal(empty.status, 1);
   assert.match(empty.stderr, /^setup: no \.specstral\/ folder\. Next: run \/specstral:setup\./);
+});
+
+function sized(n: number): string {
+  return `# File\n\n${'a'.repeat(n - 9)}\n`;
+}
+
+test('cap: a hard cap warns over the cap and fails over 1.5×', () => {
+  const root = base({ '.specstral/constitution.md': sized(4_000) });
+  assert.deepEqual(issues(root), []);
+  write(root, '.specstral/constitution.md', sized(4_001));
+  only(root, /^warn \.specstral\/constitution\.md cap: constitution\.md is 4,001 chars, over the hard cap of 4,000\. Next: split the file or link/);
+  assert.equal(check(root).status, 0);
+  write(root, '.specstral/constitution.md', sized(6_001));
+  only(root, /^error \.specstral\/constitution\.md cap: constitution\.md is 6,001 chars, over 1\.5× the hard cap of 4,000\./);
+  assert.equal(check(root).status, 1);
+});
+
+test('cap: the AGENTS.md cap counts the managed block with its markers', () => {
+  const block = (n: number) => `<!-- specstral:start -->\n${'b'.repeat(n - 48)}\n<!-- specstral:end -->`;
+  assert.equal([...block(2_000)].length, 2_000);
+  const root = base({ 'AGENTS.md': `# Agents\n\n${'c'.repeat(5_000)}\n\n${block(2_000)}\n` });
+  assert.deepEqual(issues(root), [], 'text outside the block does not count');
+  write(root, 'AGENTS.md', `# Agents\n\n${block(2_001)}\n`);
+  only(root, /^warn AGENTS\.md:3 cap: the AGENTS\.md managed block is 2,001 chars, over the hard cap of 2,000\./);
+  write(root, 'AGENTS.md', `# Agents\n\n${block(3_001)}\n`);
+  only(root, /^error AGENTS\.md:3 cap: the AGENTS\.md managed block is 3,001 chars, over 1\.5× the hard cap/);
+});
+
+test('cap: a soft cap only warns, also over 1.5×', () => {
+  const root = base({ '.specstral/vision.md': sized(4_501) });
+  only(root, /^warn \.specstral\/vision\.md cap: vision\.md is 4,501 chars, over the soft cap of 3,000\./);
+  assert.equal(check(root).status, 0);
+  edit(root, SPEC, '## Goal\n\nA cart', `## Goal\n\n${'d'.repeat(9_000)} A cart`);
+  assert.match(issues(root, 'M-001').join('\n'), /^warn \S+M-001-cart\/spec\.md cap: the milestone spec\.md is [\d,]+ chars, over the soft cap of 6,000\./);
+  assert.equal(check(root, 'M-001').status, 0);
+  assert.doesNotMatch(issues(root, 'M-001').join('\n'), /vision\.md/, 'check <ID> measures only that unit');
+});
+
+test('summary: a summary over 1,200 chars, and a long report.md without one, warn', () => {
+  const root = base();
+  edit(root, `${I}/plan.md`, 'A shop.', 'e'.repeat(1_201));
+  only(root, /^warn \S+I-001-shop\/plan\.md:7 summary: ## Summary is 1,201 chars, over the soft cap of 1,200\./);
+  edit(root, `${I}/plan.md`, 'e'.repeat(1_201), 'e'.repeat(1_200));
+  assert.deepEqual(issues(root), []);
+  edit(root, REPORT, '- Prices are integers in cents.', `- ${'f'.repeat(4_000)}`);
+  only(root, /^warn \S+M-001-cart\/report\.md summary: report\.md is over 4,000 chars and has no ## Summary\./);
+  edit(root, REPORT, '---\n\n## Checklist', '---\n\n## Summary\n\nA cart.\n\n## Checklist');
+  assert.deepEqual(issues(root), []);
+  assert.equal(check(root).status, 0);
+});
+
+test('section: a subsection inside ## Checklist fails', () => {
+  const root = base();
+  edit(root, REPORT, '- [ ] review', '- [ ] review\n\n### Later\n\n- [ ] docs');
+  only(root, /^error \S+report\.md:12 section: ## Checklist has the subsection "### Later"\./);
+  const q = base();
+  edit(q, Q, '- [ ] AC-01', '### AC\n\n- [ ] AC-01', false);
+  assert.match(issues(q).join('\n'), /Q-003-footer\.md:\d+ section: ## Checklist has the subsection "### AC"/);
+});
+
+test('section: an empty open questions section fails, except on a planned unit', () => {
+  const root = base();
+  edit(root, SPEC, '## Decisions', '## Open questions\n\n<!-- One "- <question>" line each. -->\n\n## Decisions');
+  only(root, /^error \S+M-001-cart\/spec\.md:\d+ section: ## Open questions is empty, and M-001 is building\. Next: remove the section/);
+  edit(root, DESIGN, '## Goal', '## Open questions\n\n## Goal');
+  assert.equal(issues(root).length, 1, 'a planned stub keeps the template section');
+  const q = base();
+  edit(q, Q, '### Amendments', '### Open questions\n\n### Amendments');
+  only(q, /Q-003-footer\.md:\d+ section: ### Open questions is empty, and Q-003 is building\./);
+});
+
+test('type-uat: guard, spike, and docs milestones need uat: no', () => {
+  for (const type of ['guard', 'spike', 'docs']) {
+    const root = base();
+    edit(root, DESIGN, 'type: design\nrigor: lean\n', `type: ${type}\nrigor: lean\nuat: yes\n`);
+    only(root, new RegExp(`^error \\S+M-002-look/spec\\.md:6 type-uat: M-002 is a ${type} milestone with uat: yes\\. Next: write uat: no`));
+    edit(root, DESIGN, 'uat: yes', 'uat: no');
+    assert.deepEqual(issues(root), []);
+  }
+});
+
+const TESTING = '.specstral/testing.md';
+const PATHS = '# Testing\n\n## Test paths\n\n- `test/**/*.test.ts`\n';
+const TESTS = { 'test/cart.test.ts': '// M-001.AC-01\n// M-001.AC-02\n' };
+
+// Commits the test files as an AC-test commit of M-001, and records it under the current
+// spec_hash (or under an older one). Returns the commit.
+function acTestCommit(root: string, tests: Record<string, string> = TESTS, current = true, before = () => {}): string {
+  commitAll(root, 'docs: plan');
+  before();
+  for (const [path, content] of Object.entries(tests)) write(root, path, content);
+  commitAll(root, 'test: add the AC tests');
+  const commit = sh(root, 'rev-parse', 'HEAD').trim();
+  const hash12 = current ? (/spec_hash: (\w{12})/.exec(read(root, SPEC))?.[1] ?? '') : '0'.repeat(12);
+  const text = read(root, SPEC);
+  const items = /ac_test_commits:\n/.test(text) ? text.replace(/(ac_test_commits:\n(?: {2}- .*\n)*)/, `$1  - ${commit} ${hash12}\n`) : text.replace(/(spec_hash: .*\n)/, `$1ac_test_commits:\n  - ${commit} ${hash12}\n`);
+  write(root, SPEC, items);
+  commitAll(root, 'docs: record the AC-test commit');
+  return commit;
+}
+
+test('traceability: each AC of a done feature milestone has a test that names it', () => {
+  const root = base({ [TESTING]: PATHS, 'test/cart.test.ts': "test('M-001.AC-01: the total', () => {});\n" });
+  edit(root, SPEC, 'status: building', 'status: done', false);
+  only(root, /^error \S+M-001-cart\/spec\.md:18 traceability: M-001\.AC-02 has no test that names it/);
+  write(root, 'test/empty.test.ts', '// M-001.AC-02\n');
+  assert.deepEqual(issues(root), [], 'an untracked test file counts');
+  write(root, 'test/empty.test.ts', '// M-001.AC-020\n');
+  assert.equal(issues(root).length, 1, 'the full ID is matched as a word');
+  write(root, 'test/empty.test.ts', '');
+  write(root, 'src/cart.ts', '// M-001.AC-02\n');
+  assert.equal(issues(root).length, 1, 'only files under the test paths count');
+});
+
+test('traceability: a superseded AC needs no test; the marker names finished work', () => {
+  const root = base({ [TESTING]: PATHS, 'test/cart.test.ts': '// M-001.AC-01\n' });
+  edit(root, SPEC, 'status: building', 'status: done', false);
+  edit(root, Q, '(like M-001.AC-02)', '(supersedes M-001.AC-02)');
+  assert.deepEqual(issues(root), []);
+  edit(root, SPEC, 'status: done', 'status: building', false);
+  only(root, /^error \S+Q-003-footer\.md:\d+ supersedes: Q-003\.AC-01 supersedes M-001\.AC-02, but M-001 is building\./);
+});
+
+test('traceability: a building unit is traced only with an AC-test commit under its current approval', () => {
+  const root = base({ [TESTING]: PATHS });
+  acTestCommit(root, { 'test/cart.test.ts': '// no IDs\n' }, false);
+  assert.deepEqual(issues(root), [], 'a record under an older approval is not traced');
+  const current = base({ [TESTING]: PATHS });
+  acTestCommit(current, { 'test/cart.test.ts': '// no IDs\n' });
+  assert.deepEqual(issues(current).map((l) => l.replace(/^\S+ \S+ (\S+):.*/, '$1')), ['traceability', 'traceability']);
+});
+
+test('test-paths: a traced unit without test paths is one error', () => {
+  const root = base({ [TESTING]: '# Testing\n\n## Test paths\n\n<!-- One glob per line. -->\n' });
+  edit(root, SPEC, 'status: building', 'status: done', false);
+  only(root, /^error \.specstral\/testing\.md test-paths: no globs under ## Test paths, and the AC-test rules of M-001 need them/);
+});
+
+function tampered(root: string, pattern: RegExp, ...args: string[]): void {
+  only(root, pattern, ...args);
+  assert.equal(check(root, ...args).status, 1);
+}
+
+test('tamper: an AC test changed or deleted after its AC-test commit fails', () => {
+  const root = base({ [TESTING]: PATHS });
+  acTestCommit(root);
+  assert.deepEqual(issues(root), []);
+  write(root, 'test/cart.test.ts', '// M-001.AC-01\n// M-001.AC-02\n// weaker\n');
+  tampered(root, /^error test\/cart\.test\.ts tamper: AC test of M-001 has an uncommitted change\. Next: undo it with git restore -- test\/cart\.test\.ts; an AC-test fix is a gate-3 question/, 'M-001');
+  commitAll(root, 'fix: weaken the test');
+  const last = sh(root, 'rev-parse', 'HEAD').trim().slice(0, 12);
+  tampered(root, new RegExp(`^error test/cart\\.test\\.ts tamper: AC test of M-001 was changed in ${last}, after its AC-test commit\\.`));
+  const deleted = base({ [TESTING]: PATHS });
+  acTestCommit(deleted);
+  sh(deleted, 'rm', '-q', 'test/cart.test.ts');
+  write(deleted, 'test/other.test.ts', '// M-001.AC-01 M-001.AC-02\n');
+  commitAll(deleted, 'test: move the tests');
+  tampered(deleted, /^error test\/cart\.test\.ts tamper: AC test of M-001 was deleted in \w{12}, after its AC-test commit\./);
+});
+
+test('tamper: a later recorded AC-test commit can change or delete an AC test', () => {
+  const root = base({ [TESTING]: PATHS });
+  acTestCommit(root, { ...TESTS, 'test/old.test.ts': '// M-001.AC-02\n' });
+  edit(root, SPEC, 'when the page loads', 'when the page loads or reloads');
+  acTestCommit(root, { 'test/cart.test.ts': '// M-001.AC-01\n// M-001.AC-02 with a reload\n' }, true, () => sh(root, 'rm', '-q', 'test/old.test.ts'));
+  assert.deepEqual(issues(root), []);
+});
+
+test('tamper: an AC-test commit touches only test files, and is in the history of HEAD', () => {
+  const root = base({ [TESTING]: PATHS });
+  acTestCommit(root, { ...TESTS, 'src/cart.ts': 'export {};\n' });
+  tampered(root, /^error \S+M-001-cart\/spec\.md:9 tamper: AC-test commit \w{12} of M-001 touches src\/cart\.ts, which is not under the test paths\./);
+  const moved = base({ [TESTING]: PATHS });
+  commitAll(moved, 'docs: plan');
+  sh(moved, 'switch', '-q', '-c', 'other');
+  write(moved, 'test/cart.test.ts', TESTS['test/cart.test.ts']);
+  commitAll(moved, 'test: add the AC tests');
+  const commit = sh(moved, 'rev-parse', 'HEAD').trim();
+  sh(moved, 'switch', '-q', 'main');
+  write(moved, 'test/cart.test.ts', TESTS['test/cart.test.ts']);
+  edit(moved, SPEC, /(spec_hash: (\w{12}).*\n)/, `$1ac_test_commits:\n  - ${commit} $2\n`);
+  assert.match(issues(moved).join('\n'), new RegExp(`spec\\.md:9 tamper: AC-test commit ${commit.slice(0, 12)} of M-001 is not in the history of HEAD\\.`));
+});
+
+test('tamper: a merge of main into the unit branch is not a change of the AC tests', () => {
+  const root = base({ [TESTING]: PATHS });
+  commitAll(root, 'docs: plan');
+  sh(root, 'switch', '-q', '-c', 'i-001-shop');
+  acTestCommit(root);
+  sh(root, 'switch', '-q', 'main');
+  write(root, 'src/footer.ts', 'export {};\n');
+  commitAll(root, 'fix: the footer');
+  sh(root, 'switch', '-q', 'i-001-shop');
+  sh(root, 'merge', '-q', '--no-ff', '--no-edit', 'main');
+  assert.deepEqual(issues(root), []);
+});
+
+test('tamper: done units are not checked', () => {
+  const root = base({ [TESTING]: PATHS });
+  acTestCommit(root);
+  write(root, 'test/cart.test.ts', '// M-001.AC-01\n// M-001.AC-02\n// weaker\n');
+  edit(root, SPEC, 'status: building', 'status: done', false);
+  assert.deepEqual(issues(root), []);
+});
+
+test('tamper: a malformed ac_test_commits item is a frontmatter error and never reaches git', () => {
+  const root = base({ [TESTING]: PATHS });
+  acTestCommit(root);
+  edit(root, SPEC, /(ac_test_commits:\n)/, '$1  - --output=leak.txt 000000000000\n');
+  only(root, /frontmatter: ac_test_commits: "--output=leak\.txt 000000000000" is not "<commit> <hash12>"/);
+  assert.equal(existsSync(join(root, 'leak.txt')), false);
+});
+
+test('tamper and traceability: paths with non-ASCII or glob characters, and prose under ## Test paths', () => {
+  const root = base({ [TESTING]: '# Testing\n\n## Test paths\n\n- `test/**`\n- Unit tests live in test/.\n' });
+  acTestCommit(root, { 'test/café.test.ts': '// M-001.AC-01\n', 'test/[a].test.ts': '// M-001.AC-02\n' });
+  assert.deepEqual(issues(root), [], 'git does not quote the paths, and a prose line is no glob');
+  write(root, 'test/a.test.ts', '// another test\n');
+  commitAll(root, 'test: add a unit test');
+  assert.deepEqual(issues(root), [], '[a] is not a pathspec glob');
+  write(root, 'test/café.test.ts', '// M-001.AC-01 weaker\n');
+  commitAll(root, 'fix: weaken the test');
+  only(root, /^error test\/café\.test\.ts tamper: AC test of M-001 was changed in/);
+});
+
+test('traceability: a symlink to a folder under the test paths is not read', () => {
+  const root = base({ [TESTING]: PATHS, 'test/cart.test.ts': '// M-001.AC-01 M-001.AC-02\n' });
+  edit(root, SPEC, 'status: building', 'status: done', false);
+  symlinkSync('../.specstral', join(root, 'test/link.test.ts'));
+  commitAll(root, 'test: link the fixtures');
+  assert.equal(check(root).stdout, 'check: 0 errors, 0 warnings\n');
+});
+
+test('tamper: a merge recorded as the AC-test commit fails', () => {
+  const root = base({ [TESTING]: PATHS });
+  commitAll(root, 'docs: plan');
+  sh(root, 'switch', '-q', '-c', 'side');
+  write(root, 'src/cart.ts', 'export {};\n');
+  commitAll(root, 'feat: the cart');
+  sh(root, 'switch', '-q', 'main');
+  write(root, 'test/cart.test.ts', TESTS['test/cart.test.ts']);
+  commitAll(root, 'test: add the AC tests');
+  sh(root, 'merge', '-q', '--no-ff', '--no-edit', 'side');
+  const merge = sh(root, 'rev-parse', 'HEAD').trim();
+  edit(root, SPEC, /(spec_hash: (\w{12}).*\n)/, `$1ac_test_commits:\n  - ${merge} $2\n`);
+  only(root, /spec\.md:9 tamper: AC-test commit \w{12} of M-001 is a merge\./);
 });

@@ -696,59 +696,11 @@ function runNew(argv, cwd) {
 }
 
 // src/commands/set.ts
-import { readFileSync as readFileSync4, writeFileSync as writeFileSync3 } from "node:fs";
+import { readFileSync as readFileSync5, writeFileSync as writeFileSync3 } from "node:fs";
 
-// src/frontmatter-edit.ts
-function setFields(raw, updates) {
-  const doc = parseDoc("file.md", raw);
-  const lines2 = raw.split("\n");
-  const close = doc.bodyStart - 1;
-  const cr = (lines2[close] ?? "").endsWith("\r") ? "\r" : "";
-  const render = (key, value) => (typeof value === "string" ? [`${key}: ${formatScalar(value)}`] : [`${key}:`, ...value.map((v) => `  - ${formatScalar(v)}`)]).map((l) => l + cr);
-  const replaced = /* @__PURE__ */ new Map();
-  const appended = [];
-  for (const [key, value] of Object.entries(updates)) {
-    const f = doc.fields.find((field2) => field2.key === key);
-    if (f) replaced.set(f.line - 1, { last: f.lastLine - 1, lines: render(key, value) });
-    else appended.push(...render(key, value));
-  }
-  const out = [];
-  for (let i = 0; i < lines2.length; i++) {
-    const replacement = replaced.get(i);
-    if (replacement) {
-      out.push(...replacement.lines);
-      i = replacement.last;
-      continue;
-    }
-    if (i === close) out.push(...appended);
-    out.push(lines2[i] ?? "");
-  }
-  return out.join("\n");
-}
-
-// src/hash.ts
-import { createHash } from "node:crypto";
-var CLI_FIELDS = ["status", "spec_hash", "ac_test_commits"];
-function sha256(text) {
-  return createHash("sha256").update(text, "utf8").digest("hex");
-}
-function milestoneHash(raw) {
-  const doc = parseDoc("spec.md", raw);
-  const drop = /* @__PURE__ */ new Set();
-  for (const f of doc.fields) {
-    if (CLI_FIELDS.includes(f.key)) for (let n = f.line; n <= f.lastLine; n++) drop.add(n);
-  }
-  return sha256(doc.lines.filter((_, i) => !drop.has(i + 1)).join("\n"));
-}
-function quickHash(raw) {
-  const doc = parseDoc("quick.md", normalize(raw));
-  const lines2 = doc.fields.filter((f) => ["title", "type", "rigor"].includes(f.key)).map((f) => doc.lines.slice(f.line - 1, f.lastLine).join("\n"));
-  const spec = findSection(doc, "Spec");
-  return sha256([...lines2, ...spec ? [sectionText(doc, spec)] : []].join("\n"));
-}
-function unitHash(type, raw) {
-  return type === "M" ? milestoneHash(raw) : quickHash(raw);
-}
+// src/ac-tests.ts
+import { existsSync as existsSync4, readFileSync as readFileSync4, statSync as statSync3 } from "node:fs";
+import { join as join4, matchesGlob } from "node:path";
 
 // src/schema.ts
 var STATES = {
@@ -860,6 +812,168 @@ function validateFrontmatter(kind, doc, path) {
   return issues;
 }
 
+// src/ac-tests.ts
+var FULL_AC_ID = /\b[MQ]-\d{3,}\.AC-\d{2,}\b/g;
+var SUPERSEDES = /\(supersedes ([MQ]-\d{3,}\.AC-\d{2,})\)/g;
+function testGlobs(project) {
+  const doc = project.doc(join4(project.dir, "testing.md"));
+  const section = doc && findSection(doc, "Test paths");
+  if (!doc || !section) return [];
+  return contentLines(doc, section).flatMap(({ text }) => {
+    const glob = /^- `([^`]+)`/.exec(text)?.[1];
+    return glob ? [glob] : [];
+  });
+}
+function isTestPath(globs, file) {
+  return globs.some((glob) => matchesGlob(file, glob));
+}
+function acs(unit, doc) {
+  const section = unit.type === "Q" ? findSection(doc, "Acceptance criteria", 3, findSection(doc, "Spec")) : findSection(doc, "Acceptance criteria");
+  if (!section) return [];
+  return contentLines(doc, section).flatMap((line) => {
+    const local = /^- (AC-\d{2,}):/.exec(line.text)?.[1];
+    if (!local) return [];
+    return [{ id: `${unit.id}.${local}`, line, supersedes: [...line.text.matchAll(SUPERSEDES)].map((m) => m[1] ?? "") }];
+  });
+}
+function hash12(doc) {
+  return (scalar(doc, "spec_hash") ?? "").slice(0, 12);
+}
+function records(doc) {
+  return list(doc, "ac_test_commits").filter((item) => AC_TEST_COMMIT.test(item));
+}
+function acTestCommits(doc) {
+  return records(doc).map((item) => item.split(" ")[0] ?? "");
+}
+function hasCurrentRecord(doc) {
+  const current = hash12(doc);
+  return current !== "" && records(doc).some((item) => item.endsWith(` ${current}`));
+}
+function isFeature(doc) {
+  return scalar(doc, "type") === "feature";
+}
+function traced(doc) {
+  const status = scalar(doc, "status");
+  return isFeature(doc) && (status === "done" || status === "released" || status === "building" && hasCurrentRecord(doc));
+}
+function testFiles(root, globs) {
+  return paths(root, ["ls-files", "-z", "-co", "--exclude-standard"]).filter((file) => isTestPath(globs, file) && isFile(join4(root, file)));
+}
+function referencedAcs(root, files2) {
+  const ids = /* @__PURE__ */ new Set();
+  for (const file of files2) {
+    for (const match of readFileSync4(join4(root, file), "utf8").matchAll(FULL_AC_ID)) ids.add(match[0]);
+  }
+  return ids;
+}
+function paths(root, args) {
+  const result = git(root, args);
+  return result.ok ? result.stdout.split("\0").filter((p) => p !== "") : [];
+}
+function isFile(path) {
+  try {
+    return statSync3(path).isFile();
+  } catch {
+    return false;
+  }
+}
+function touched(root, commit) {
+  return paths(root, ["diff-tree", "--root", "-r", "--name-only", "--no-commit-id", "-z", commit]);
+}
+function isMerge(root, commit) {
+  return git(root, ["rev-list", "--parents", "-n", "1", commit]).stdout.trim().split(" ").length > 2;
+}
+function acTestFiles(root, globs, commits) {
+  return [...new Set(commits.flatMap((commit) => touched(root, commit)))].filter((file) => isTestPath(globs, file)).sort();
+}
+var FIX = "an AC-test fix is a gate-3 question; after the new approval, commit the fix and record it with --ac-tests (spec \xA74.7).";
+function tamperIssues(project, unit, doc, globs) {
+  const { root } = project;
+  const commits = acTestCommits(doc);
+  const spec = project.rel(doc.path);
+  const line = doc.fields.find((f) => f.key === "ac_test_commits")?.line;
+  const issue = (path, message, next, at) => ({ level: "error", path, line: at, rule: "tamper", message, next });
+  const issues = [];
+  for (const commit of commits) {
+    const short = commit.slice(0, 12);
+    if (!git(root, ["merge-base", "--is-ancestor", commit, "HEAD"]).ok) {
+      issues.push(issue(spec, `AC-test commit ${short} of ${unit.id} is not in the history of HEAD.`, `restore the history that holds it (no rebase or reset past an AC-test commit); ${FIX}`, line));
+      continue;
+    }
+    if (isMerge(root, commit)) {
+      issues.push(issue(spec, `AC-test commit ${short} of ${unit.id} is a merge.`, `the AC-test commit is one plain commit of test files (spec \xA74.7); ${FIX}`, line));
+      continue;
+    }
+    for (const file of touched(root, commit).filter((f) => !isTestPath(globs, f))) {
+      issues.push(issue(spec, `AC-test commit ${short} of ${unit.id} touches ${file}, which is not under the test paths.`, `an AC-test commit holds only test files; add the path to ## Test paths in testing.md when it is a test helper or fixture, else ${FIX}`, line));
+    }
+  }
+  const recorded = new Set(commits);
+  for (const file of acTestFiles(root, globs, commits)) {
+    if (git(root, ["--literal-pathspecs", "status", "--porcelain", "--", file]).stdout.trim() !== "") {
+      issues.push(issue(file, `AC test of ${unit.id} has an uncommitted change.`, `undo it with git restore -- ${file}; ${FIX}`));
+      continue;
+    }
+    const last = git(root, ["--literal-pathspecs", "log", "-1", "--format=%H", "--", file]).stdout.trim();
+    if (last === "" || recorded.has(last)) continue;
+    const what = existsSync4(join4(root, file)) ? "changed" : "deleted";
+    issues.push(issue(file, `AC test of ${unit.id} was ${what} in ${last.slice(0, 12)}, after its AC-test commit.`, `restore it from the AC-test commit; ${FIX}`));
+  }
+  return issues;
+}
+
+// src/frontmatter-edit.ts
+function setFields(raw, updates) {
+  const doc = parseDoc("file.md", raw);
+  const lines2 = raw.split("\n");
+  const close = doc.bodyStart - 1;
+  const cr = (lines2[close] ?? "").endsWith("\r") ? "\r" : "";
+  const render = (key, value) => (typeof value === "string" ? [`${key}: ${formatScalar(value)}`] : [`${key}:`, ...value.map((v) => `  - ${formatScalar(v)}`)]).map((l) => l + cr);
+  const replaced = /* @__PURE__ */ new Map();
+  const appended = [];
+  for (const [key, value] of Object.entries(updates)) {
+    const f = doc.fields.find((field2) => field2.key === key);
+    if (f) replaced.set(f.line - 1, { last: f.lastLine - 1, lines: render(key, value) });
+    else appended.push(...render(key, value));
+  }
+  const out = [];
+  for (let i = 0; i < lines2.length; i++) {
+    const replacement = replaced.get(i);
+    if (replacement) {
+      out.push(...replacement.lines);
+      i = replacement.last;
+      continue;
+    }
+    if (i === close) out.push(...appended);
+    out.push(lines2[i] ?? "");
+  }
+  return out.join("\n");
+}
+
+// src/hash.ts
+import { createHash } from "node:crypto";
+var CLI_FIELDS = ["status", "spec_hash", "ac_test_commits"];
+function sha256(text) {
+  return createHash("sha256").update(text, "utf8").digest("hex");
+}
+function milestoneHash(raw) {
+  const doc = parseDoc("spec.md", raw);
+  const drop = /* @__PURE__ */ new Set();
+  for (const f of doc.fields) {
+    if (CLI_FIELDS.includes(f.key)) for (let n = f.line; n <= f.lastLine; n++) drop.add(n);
+  }
+  return sha256(doc.lines.filter((_, i) => !drop.has(i + 1)).join("\n"));
+}
+function quickHash(raw) {
+  const doc = parseDoc("quick.md", normalize(raw));
+  const lines2 = doc.fields.filter((f) => ["title", "type", "rigor"].includes(f.key)).map((f) => doc.lines.slice(f.line - 1, f.lastLine).join("\n"));
+  const spec = findSection(doc, "Spec");
+  return sha256([...lines2, ...spec ? [sectionText(doc, spec)] : []].join("\n"));
+}
+function unitHash(type, raw) {
+  return type === "M" ? milestoneHash(raw) : quickHash(raw);
+}
+
 // src/commands/set.ts
 function openQuestions(type, doc) {
   const section = type === "M" ? findSection(doc, "Open questions") : findSection(doc, "Open questions", 3, findSection(doc, "Spec"));
@@ -891,6 +1005,17 @@ function verifyHash(unit, type, raw, doc) {
     );
   }
 }
+function acTestsDone(project, unit, doc) {
+  const id = unit.id;
+  if (!hasCurrentRecord(doc)) {
+    throw refuse("ac-tests", `${id} has no AC-test commit recorded under its current approval (${(scalar(doc, "spec_hash") ?? "").slice(0, 12)}).`, `commit the AC tests, see them fail, and run specstral set ${id} building --ac-tests; after an amendment, the new approval needs a new AC-test commit (spec \xA74.7).`);
+  }
+  const globs = testGlobs(project);
+  if (globs.length === 0) throw refuse("test-paths", `no globs under ## Test paths in .specstral/testing.md, and the tamper check of ${id} needs them.`, 'add one "- `<glob>`" line per test location under ## Test paths.');
+  const issues = tamperIssues(project, unit, doc, globs);
+  const [first] = issues;
+  if (first) throw refuse("tamper", issues.map((i) => `${i.path}: ${i.message}`).join(" "), `${first.next} Run specstral check ${id} for the list.`);
+}
 function setInitiative(project, unit, from, to) {
   if (to !== "released") throw refuse("transition", `${unit.id} cannot go to ${to}; new writes the initial state active.`, `an initiative only moves to released (/specstral:release ${unit.id}).`);
   if (from !== "active") throw refuse("transition", `${unit.id} is ${from}, not active.`, "run specstral status for the next command.");
@@ -921,12 +1046,12 @@ function setWorkUnit(project, unit, type, raw, doc, from, to, approve, acTests) 
     if (scalar(doc, "type") !== "feature") throw refuse("ac-tests", `${id} is type ${scalar(doc, "type")}; only feature units have AC tests.`, "drop --ac-tests.");
     const commit = head(project.root);
     if (!commit) throw refuse("ac-tests", "HEAD has no commit.", "commit the AC tests first.");
-    const hash12 = (scalar(doc, "spec_hash") ?? "").slice(0, 12);
+    const hash122 = (scalar(doc, "spec_hash") ?? "").slice(0, 12);
     const recorded = list(doc, "ac_test_commits");
-    if (recorded.some((item) => item.endsWith(` ${hash12}`))) {
-      throw refuse("ac-tests", `${id} already has an AC-test commit for this approval (${hash12}).`, "an AC-test fix is a gate-3 question; after the new approval, record the new commit.");
+    if (recorded.some((item) => item.endsWith(` ${hash122}`))) {
+      throw refuse("ac-tests", `${id} already has an AC-test commit for this approval (${hash122}).`, "an AC-test fix is a gate-3 question; after the new approval, record the new commit.");
     }
-    return { status: "building", ac_test_commits: [...recorded, `${commit} ${hash12}`] };
+    return { status: "building", ac_test_commits: [...recorded, `${commit} ${hash122}`] };
   }
   if (to === "done") {
     if (from !== "building") throw refuse("transition", `${id} is ${from}; done needs building.`, "run specstral status for the next command.");
@@ -936,6 +1061,7 @@ function setWorkUnit(project, unit, type, raw, doc, from, to, approve, acTests) 
     if (items.malformed.length > 0) throw refuse("checklist", `${file} ## Checklist has lines that are not "- [ ] <item>" or "- [x] <item>": ${items.malformed.join("; ")}.`, 'write each item as "- [ ] <item>" or "- [x] <item>", with no subsections.');
     if (items.open.length > 0) throw refuse("checklist", `${file} has ${items.open.length} open checklist item(s): ${items.open.join("; ")}.`, "finish them, or state a blocker and stop.");
     if (items.closed.length === 0) throw refuse("checklist", `${file} has an empty checklist.`, "list the work items (one per AC or task, plus review and verify).");
+    if (isFeature(doc)) acTestsDone(project, unit, doc);
     return { status: "done" };
   }
   if (from !== "done") throw refuse("transition", `${id} is ${from}; released needs done.`, "run specstral status for the next command.");
@@ -956,7 +1082,7 @@ function runSet(argv, cwd) {
   const project = writableProject(cwd);
   const unit = project.unit(id);
   if (!unit) throw refuse("unknown-unit", `${id} is not in this working tree.`, "check the ID with specstral status, or switch to its branch.");
-  const raw = readFileSync4(unit.file, "utf8");
+  const raw = readFileSync5(unit.file, "utf8");
   const doc = parseDoc(unit.file, raw);
   if (!doc.hasFrontmatter || doc.yamlErrors.length > 0) throw refuse("frontmatter", `${project.rel(unit.file)} has no valid frontmatter.`, `run specstral check ${id} and fix the errors.`);
   const from = scalar(doc, "status");
@@ -1068,8 +1194,45 @@ function runStatus(argv, cwd) {
 }
 
 // src/commands/check.ts
-import { existsSync as existsSync4, readdirSync as readdirSync3, statSync as statSync3 } from "node:fs";
-import { join as join4, relative as relative3 } from "node:path";
+import { existsSync as existsSync5, readFileSync as readFileSync6, readdirSync as readdirSync3, statSync as statSync4 } from "node:fs";
+import { join as join5, relative as relative3 } from "node:path";
+
+// src/caps.ts
+var CAPS = {
+  agentsBlock: { what: "the AGENTS.md managed block", chars: 2e3, lines: 25, hard: true, template: "agents-block.md" },
+  constitution: { what: "constitution.md", chars: 4e3, lines: 50, hard: true, template: "constitution.md" },
+  vision: { what: "vision.md", chars: 3e3, lines: 40, hard: false, template: "vision.md" },
+  architecture: { what: "architecture.md", chars: 8e3, lines: 100, hard: false, template: "architecture.md" },
+  design: { what: "design.md", chars: 8e3, lines: 100, hard: false },
+  testing: { what: "testing.md", chars: 5e3, lines: 60, hard: false, template: "testing.md" },
+  roadmap: { what: "roadmap.md", chars: 6e3, lines: 75, hard: false, template: "roadmap.md" },
+  glossary: { what: "glossary.md", chars: 5e3, lines: 60, hard: false, template: "glossary.md" },
+  initiativePlan: { what: "the initiative plan.md", chars: 8e3, lines: 100, hard: false, template: "initiative-plan.md" },
+  milestoneSpec: { what: "the milestone spec.md", chars: 6e3, lines: 75, hard: false, template: "milestone-spec.md" },
+  milestonePlan: { what: "the milestone plan.md", chars: 8e3, lines: 100, hard: false },
+  report: { what: "report.md", chars: 1e4, lines: 125, hard: false, template: "report.md" },
+  quick: { what: "the quick file", chars: 4e3, lines: 50, hard: false, template: "quick.md" },
+  research: { what: "the research file", chars: 1e4, lines: 125, hard: false, template: "research.md" },
+  skillBody: { what: "skill body", chars: 1e4, lines: 125, hard: true },
+  startMd: { what: "start.md", chars: 3e3, lines: 40, hard: true },
+  skillDescription: { what: "skill description", chars: 250, lines: 3, hard: true }
+};
+var SUMMARY_CAP = 1200;
+var REPORT_SUMMARY_OVER = 4e3;
+function chars(text) {
+  return [...text].length;
+}
+function capLevel(cap, size) {
+  if (cap.hard && size > cap.chars * 1.5) return "error";
+  return size > cap.chars ? "warn" : void 0;
+}
+function capMessage(cap, size) {
+  const kind = cap.hard ? "hard cap" : "soft cap";
+  const over = cap.hard && size > cap.chars * 1.5 ? "over 1.5\xD7 the" : "over the";
+  return `${cap.what} is ${size.toLocaleString("en-US")} chars, ${over} ${kind} of ${cap.chars.toLocaleString("en-US")}.`;
+}
+
+// src/commands/check.ts
 var lines = (format, example) => ({ kind: "lines", format, example });
 var table = (...header) => ({ kind: "table", header });
 var CONTRACTS = {
@@ -1116,8 +1279,59 @@ function error(ctx, doc, line, rule, message, next) {
   const path = typeof doc === "string" ? doc : doc.path;
   ctx.issues.push({ level: "error", path: ctx.project.rel(path), line, rule, message, next });
 }
-function warn(ctx, path, rule, message, next) {
-  ctx.issues.push({ level: "warn", path: ctx.project.rel(path), rule, message, next });
+function warn(ctx, path, rule, message, next, line) {
+  ctx.issues.push({ level: "warn", path: ctx.project.rel(path), line, rule, message, next });
+}
+var CAP_NEXT = "split the file or link to another file; never drop facts to fit (spec \xA77.5).";
+function checkCap(ctx, path, cap, text, line) {
+  const size = chars(text);
+  const level = capLevel(cap, size);
+  if (level) ctx.issues.push({ level, path: ctx.project.rel(path), line, rule: "cap", message: capMessage(cap, size), next: CAP_NEXT });
+}
+var DOC_CAPS = {
+  initiative: CAPS.initiativePlan,
+  milestone: CAPS.milestoneSpec,
+  plan: CAPS.milestonePlan,
+  report: CAPS.report,
+  quick: CAPS.quick,
+  research: CAPS.research
+};
+function checkSizes(ctx, doc, kind) {
+  const cap = DOC_CAPS[kind];
+  if (cap) checkCap(ctx, doc.path, cap, doc.text);
+  if (!["initiative", "research", "report"].includes(kind)) return;
+  const summary = findSection(doc, "Summary");
+  if (summary) {
+    const size = chars(doc.lines.slice(summary.start + 1, summary.end).join("\n").trim());
+    if (size > SUMMARY_CAP) warn(ctx, doc.path, "summary", `## Summary is ${size.toLocaleString("en-US")} chars, over the soft cap of ${SUMMARY_CAP.toLocaleString("en-US")}.`, "keep the summary to what the next session needs; link to the sections for the rest.", summary.start + 1);
+  } else if (kind === "report" && chars(doc.text) > REPORT_SUMMARY_OVER) {
+    warn(ctx, doc.path, "summary", `report.md is over ${REPORT_SUMMARY_OVER.toLocaleString("en-US")} chars and has no ## Summary.`, `add a ## Summary of up to ${SUMMARY_CAP.toLocaleString("en-US")} chars at the top: what was built, the open blockers, and what the next session needs.`);
+  }
+}
+var PROJECT_CAPS = [
+  ["constitution.md", CAPS.constitution],
+  ["vision.md", CAPS.vision],
+  ["architecture.md", CAPS.architecture],
+  ["design.md", CAPS.design],
+  ["testing.md", CAPS.testing],
+  ["roadmap.md", CAPS.roadmap],
+  ["glossary.md", CAPS.glossary]
+];
+var BLOCK_START = "<!-- specstral:start -->";
+var BLOCK_END = "<!-- specstral:end -->";
+function checkProjectCaps(ctx) {
+  const { project } = ctx;
+  for (const [name, cap] of PROJECT_CAPS) {
+    const doc = project.doc(join5(project.dir, name));
+    if (doc) checkCap(ctx, doc.path, cap, doc.text);
+  }
+  const agents = join5(project.root, "AGENTS.md");
+  if (!existsSync5(agents)) return;
+  const text = readFileSync6(agents, "utf8").replaceAll("\r\n", "\n");
+  const start = text.indexOf(BLOCK_START);
+  const end = text.indexOf(BLOCK_END, start);
+  if (start === -1 || end === -1) return;
+  checkCap(ctx, agents, CAPS.agentsBlock, text.slice(start, end + BLOCK_END.length), text.slice(0, start).split("\n").length);
 }
 function checkTable(ctx, doc, section, header) {
   const content = contentLines(doc, section);
@@ -1168,6 +1382,10 @@ function checkContracts(ctx, doc, contracts, kind) {
     if (found.length > 1) error(ctx, doc, (found[1]?.start ?? 0) + 1, "section", `## ${title} appears ${found.length} times.`, "merge the sections into one.");
     for (const section of found) checkSection(ctx, doc, section, rule);
   }
+  const checklists = "Checklist" in contracts ? all.filter((s) => s.level === 2 && s.title === "Checklist") : [];
+  for (const sub of all.filter((s) => checklists.some((c) => s.start > c.start && s.start < c.end))) {
+    error(ctx, doc, sub.start + 1, "section", `## Checklist has the subsection "${"#".repeat(sub.level)} ${sub.title}".`, 'remove the subsection heading; write all items as one flat "- [ ] <item>" list.');
+  }
   if (kind === "quick") {
     const spec = findSection(doc, "Spec");
     if (!spec) return;
@@ -1212,9 +1430,9 @@ function unitFiles(project, unit) {
   const main2 = project.doc(unit.file);
   if (main2) docs.push({ doc: main2, kind: kind[unit.type] ?? "research" });
   if (unit.type === "M") {
-    const plan = project.doc(join4(unit.dir, "plan.md"));
+    const plan = project.doc(join5(unit.dir, "plan.md"));
     if (plan) docs.push({ doc: plan, kind: "plan" });
-    const report = project.doc(join4(unit.dir, "report.md"));
+    const report = project.doc(join5(unit.dir, "report.md"));
     if (report) docs.push({ doc: report, kind: "report" });
   }
   return { unit, docs };
@@ -1235,6 +1453,7 @@ function checkUnit(ctx, files2) {
     }
     const contracts = FILE_CONTRACTS[kind === "plan" ? "none" : kind];
     if (contracts) checkContracts(ctx, doc, contracts, kind);
+    checkSizes(ctx, doc, kind);
   }
   const status = scalar(main2, "status");
   if ((unit.type === "M" || unit.type === "Q") && (status === "defined" || status === "building")) {
@@ -1243,9 +1462,21 @@ function checkUnit(ctx, files2) {
       error(ctx, main2, main2.fields.find((f) => f.key === "spec_hash")?.line, "spec-hash", `${unit.id} is ${status}, but its spec changed after approval.`, `undo the edit, or get the user's yes and run specstral set ${unit.id} defined --approve.`);
     }
   }
-  if (unit.type === "M" && scalar(main2, "type") === "design") {
-    const uat = scalar(main2, "uat");
-    if (uat !== void 0 && uat !== "yes") error(ctx, main2, main2.fields.find((f) => f.key === "uat")?.line, "design-uat", `${unit.id} is a design milestone with uat: ${uat}.`, "write uat: yes; design milestones always end with UAT.");
+  const type = scalar(main2, "type");
+  const uat = scalar(main2, "uat");
+  const uatLine = main2.fields.find((f) => f.key === "uat")?.line;
+  if (unit.type === "M" && type === "design" && uat !== void 0 && uat !== "yes") {
+    error(ctx, main2, uatLine, "design-uat", `${unit.id} is a design milestone with uat: ${uat}.`, "write uat: yes; design milestones always end with UAT.");
+  }
+  if (unit.type === "M" && ["guard", "spike", "docs"].includes(type ?? "") && uat !== void 0 && uat !== "no") {
+    error(ctx, main2, uatLine, "type-uat", `${unit.id} is a ${type} milestone with uat: ${uat}.`, `write uat: no; ${type} milestones have no UAT (spec \xA73.3).`);
+  }
+  if ((unit.type === "M" || unit.type === "Q") && status !== void 0 && status !== "planned") {
+    const questions = unit.type === "M" ? findSection(main2, "Open questions") : findSection(main2, "Open questions", 3, findSection(main2, "Spec"));
+    if (questions && contentLines(main2, questions).length === 0) {
+      const heading = unit.type === "M" ? "## Open questions" : "### Open questions";
+      error(ctx, main2, questions.start + 1, "section", `${heading} is empty, and ${unit.id} is ${status}.`, `remove the section; it exists only while a question is open (spec \xA77.4).`);
+    }
   }
   const seen = /* @__PURE__ */ new Map();
   for (const { doc, kind } of docs) {
@@ -1283,23 +1514,60 @@ function checkRefs(ctx, doc, known, cache) {
     if (id && !findings.has(id)) error(ctx, doc, line.line, "reference", `blocker ${id} is not in ## Findings of this file.`, `add ${id} to ## Findings, or fix the ID.`);
   }
 }
+function checkAcTests(ctx, scope, withGit) {
+  const { project } = ctx;
+  const work = (units) => units.flatMap((unit) => {
+    const doc = unit.type === "M" || unit.type === "Q" ? project.doc(unit.file) : void 0;
+    return doc ? [{ unit, doc }] : [];
+  });
+  const superseded = new Set(work(project.units).flatMap(({ unit, doc }) => acs(unit, doc).flatMap((ac) => ac.supersedes)));
+  for (const { unit, doc } of work(scope)) {
+    for (const ac of acs(unit, doc)) {
+      for (const target of ac.supersedes) {
+        const owner = project.unit(target.split(".")[0] ?? "");
+        const status = owner && project.status(owner);
+        if (owner && status !== "done" && status !== "released") {
+          error(ctx, doc, ac.line.line, "supersedes", `${ac.id} supersedes ${target}, but ${owner.id} is ${status ?? "without a status"}.`, `supersede only ACs of done or released units; change an AC of unfinished work in its own spec.`);
+        }
+      }
+    }
+  }
+  const traceable = work(scope).filter(({ doc }) => traced(doc));
+  const watched = work(scope).filter(({ doc }) => isFeature(doc) && scalar(doc, "status") === "building" && acTestCommits(doc).length > 0);
+  if (traceable.length === 0 && watched.length === 0 || !withGit) return;
+  const globs = testGlobs(project);
+  if (globs.length === 0) {
+    const ids = [...new Set([...traceable, ...watched].map(({ unit }) => unit.id))];
+    error(ctx, join5(project.dir, "testing.md"), void 0, "test-paths", `no globs under ## Test paths, and the AC-test rules of ${ids.join(", ")} need them.`, 'add one "- `<glob>`" line per test location under ## Test paths in .specstral/testing.md.');
+    return;
+  }
+  for (const { unit, doc } of watched) ctx.issues.push(...tamperIssues(project, unit, doc, globs));
+  const referenced = referencedAcs(project.root, testFiles(project.root, globs));
+  for (const { unit, doc } of traceable) {
+    for (const ac of acs(unit, doc)) {
+      if (superseded.has(ac.id) || referenced.has(ac.id)) continue;
+      const next = scalar(doc, "status") === "building" ? `a missing AC test is a gate-3 question; after the new approval, add it in a new AC-test commit with ${ac.id} in its name or a comment.` : `write ${ac.id} in the name or a comment of the test that checks it, or tag the test that a later unit changed with its superseding AC.`;
+      error(ctx, doc, ac.line.line, "traceability", `${ac.id} has no test that names it (test paths in testing.md).`, next);
+    }
+  }
+}
 function strays(ctx) {
   const { project } = ctx;
   const look = (dir, wantDir, types) => {
-    if (!existsSync4(dir)) return;
+    if (!existsSync5(dir)) return;
     for (const name of readdirSync3(dir).filter((n) => !n.startsWith("."))) {
-      const path = join4(dir, name);
+      const path = join5(dir, name);
       const parsed = parseUnitName(name);
-      const isDir = statSync3(path).isDirectory();
+      const isDir = statSync4(path).isDirectory();
       if (!parsed || !types.includes(parsed.type) || isDir !== wantDir || parsed.file === wantDir) {
         warn(ctx, path, "unit-name", `"${name}" is not a unit name, so specstral ignores it.`, "create units with specstral new; move other files to .specstral/assets/.");
       }
     }
   };
-  look(join4(project.dir, "initiatives"), true, "I");
-  for (const unit of project.units.filter((u) => u.type === "I")) look(join4(unit.dir, "milestones"), true, "M");
-  look(join4(project.dir, "quick"), false, "Q");
-  look(join4(project.dir, "research"), false, "R");
+  look(join5(project.dir, "initiatives"), true, "I");
+  for (const unit of project.units.filter((u) => u.type === "I")) look(join5(unit.dir, "milestones"), true, "M");
+  look(join5(project.dir, "quick"), false, "Q");
+  look(join5(project.dir, "research"), false, "R");
 }
 function globalDuplicates(ctx) {
   const { project } = ctx;
@@ -1309,7 +1577,7 @@ function globalDuplicates(ctx) {
     if (first) error(ctx, unit.dir, void 0, "duplicate-id", `${unit.id} is also ${project.rel(first.dir)}.`, "IDs come only from specstral new; allocate a new ID for one of them.");
     else seen.set(unit.id, unit);
   }
-  const roadmap = project.doc(join4(project.dir, "roadmap.md"));
+  const roadmap = project.doc(join5(project.dir, "roadmap.md"));
   const backlog = roadmap && findSection(roadmap, "Backlog");
   if (!roadmap || !backlog) return;
   const rows = /* @__PURE__ */ new Map();
@@ -1321,11 +1589,11 @@ function globalDuplicates(ctx) {
   }
 }
 function allMarkdown(dir, base) {
-  if (!existsSync4(dir)) return [];
+  if (!existsSync5(dir)) return [];
   return readdirSync3(dir).flatMap((name) => {
-    const path = join4(dir, name);
+    const path = join5(dir, name);
     if (relative3(base, path) === ".local") return [];
-    if (statSync3(path).isDirectory()) return allMarkdown(path, base);
+    if (statSync4(path).isDirectory()) return allMarkdown(path, base);
     return name.endsWith(".md") ? [path] : [];
   });
 }
@@ -1335,7 +1603,7 @@ function runCheck(argv, cwd) {
   if (rest.length > 0) throw usage(`unexpected argument "${rest[0]}".`);
   if (id !== void 0 && !/^[IMQR]-\d{3,}$/.test(id)) throw usage(`"${id}" is not a unit ID (I, M, Q, or R).`);
   const project = new Project(findRoot(cwd));
-  if (!existsSync4(project.dir)) throw refuse("setup", "no .specstral/ folder.", "run /specstral:setup.");
+  if (!existsSync5(project.dir)) throw refuse("setup", "no .specstral/ folder.", "run /specstral:setup.");
   const ctx = { project, issues: [] };
   const withGit = isRepo(project.root);
   let knownIds;
@@ -1353,12 +1621,14 @@ function runCheck(argv, cwd) {
     refDocs = allMarkdown(project.dir, project.dir);
     const config = project.config();
     if (config) ctx.issues.push(...validateFrontmatter("config", config, project.rel(config.path)));
-    else error(ctx, join4(project.dir, "config.yaml"), void 0, "config", "no config.yaml.", "run /specstral:setup.");
-    const roadmap = project.doc(join4(project.dir, "roadmap.md"));
+    else error(ctx, join5(project.dir, "config.yaml"), void 0, "config", "no config.yaml.", "run /specstral:setup.");
+    const roadmap = project.doc(join5(project.dir, "roadmap.md"));
     if (roadmap) checkContracts(ctx, roadmap, FILE_CONTRACTS.roadmap ?? {}, "roadmap");
+    checkProjectCaps(ctx);
     strays(ctx);
   }
   for (const unit of scope) checkUnit(ctx, unitFiles(project, unit));
+  checkAcTests(ctx, scope, withGit);
   for (const path of refDocs) {
     const doc = project.doc(path);
     if (doc) checkRefs(ctx, doc, known, cache);
@@ -1370,13 +1640,63 @@ function runCheck(argv, cwd) {
   return { text: out.join("\n"), code: errors > 0 ? 1 : 0 };
 }
 
+// src/hooks/pre-tool-use.ts
+import { readFileSync as readFileSync7, realpathSync } from "node:fs";
+import { basename, dirname as dirname2, isAbsolute, join as join6, relative as relative4, resolve } from "node:path";
+var EDIT_TOOLS = ["Edit", "Write", "MultiEdit", "NotebookEdit"];
+function parseInput(raw, cwd) {
+  const data = JSON.parse(raw);
+  if (typeof data !== "object" || data === null) return void 0;
+  const { cwd: dir, tool_name: tool, tool_input: input } = data;
+  if (typeof tool !== "string" || !EDIT_TOOLS.includes(tool) || typeof input !== "object" || input === null) return void 0;
+  const { file_path: file, notebook_path: notebook } = input;
+  const path = file ?? notebook;
+  if (typeof path !== "string" || path === "" || dir !== void 0 && typeof dir !== "string") return void 0;
+  return { cwd: dir ?? cwd, file: path };
+}
+function realPath(path) {
+  try {
+    return realpathSync.native(path);
+  } catch {
+    try {
+      return join6(realpathSync.native(dirname2(path)), basename(path));
+    } catch {
+      return path;
+    }
+  }
+}
+function decide(raw, cwd) {
+  const input = parseInput(raw, cwd);
+  if (!input) return "";
+  const project = new Project(findRoot(input.cwd));
+  const file = relative4(realPath(project.root), realPath(resolve(input.cwd, input.file)));
+  if (file === "" || file.startsWith("..") || isAbsolute(file)) return "";
+  for (const unit of project.units.filter((u) => u.type === "M" || u.type === "Q")) {
+    const doc = project.doc(unit.file);
+    if (!doc || scalar(doc, "status") !== "building" || !isFeature(doc) || !hasCurrentRecord(doc)) continue;
+    const globs = testGlobs(project);
+    if (globs.length === 0 || !acTestFiles(project.root, globs, acTestCommits(doc)).includes(file)) continue;
+    const record = project.rel(project.recordFile(unit));
+    const reason = `${file} is an AC test of ${unit.id}, locked by its AC-test commit. The builder never edits an AC test. Write "- Gate 3: <the AC-test fix and why>" in ## Blockers of ${record}, then ask the user.`;
+    return JSON.stringify({ hookSpecificOutput: { hookEventName: "PreToolUse", permissionDecision: "deny", permissionDecisionReason: reason } });
+  }
+  return "";
+}
+function runPreToolUseHook(cwd) {
+  try {
+    return decide(readFileSync7(0, "utf8"), cwd);
+  } catch {
+    return "";
+  }
+}
+
 // src/hooks/stop.ts
-import { mkdirSync as mkdirSync3, readFileSync as readFileSync5, writeFileSync as writeFileSync4 } from "node:fs";
-import { join as join5 } from "node:path";
+import { mkdirSync as mkdirSync3, readFileSync as readFileSync8, writeFileSync as writeFileSync4 } from "node:fs";
+import { join as join7 } from "node:path";
 var MAX_CONTINUATIONS = 3;
 var COUNTER = ".local/stop-hook.json";
 var BLOCKER = /^- (F-\d{2,}|Gate 3): \S/;
-function parseInput(raw, cwd) {
+function parseInput2(raw, cwd) {
   const data = JSON.parse(raw);
   if (typeof data !== "object" || data === null) return void 0;
   const { session_id: session, cwd: dir, stop_hook_active: active } = data;
@@ -1387,7 +1707,7 @@ function parseInput(raw, cwd) {
 function count(path, input) {
   if (!input.active) return 0;
   try {
-    const saved = JSON.parse(readFileSync5(path, "utf8"));
+    const saved = JSON.parse(readFileSync8(path, "utf8"));
     return saved.session === input.session && typeof saved.count === "number" ? saved.count : 0;
   } catch {
     return 0;
@@ -1399,23 +1719,23 @@ function openWork(project, unit) {
   if (open === 0 || blockers(project, unit).some((line) => BLOCKER.test(line))) return void 0;
   return `${unit.id}: ${open} open checklist item${open === 1 ? "" : "s"}, no blocker. Continue, or write the blocker before you ask the user. When this session does not build ${unit.id}, end the turn.`;
 }
-function decide(raw, cwd) {
-  const input = parseInput(raw, cwd);
+function decide2(raw, cwd) {
+  const input = parseInput2(raw, cwd);
   if (!input) return "";
   const project = new Project(findRoot(input.cwd));
   const reason = project.units.map((unit) => openWork(project, unit)).find((r) => r !== void 0);
   if (reason === void 0) return "";
-  const path = join5(project.dir, COUNTER);
+  const path = join7(project.dir, COUNTER);
   const done = count(path, input);
   if (done >= MAX_CONTINUATIONS) return "";
-  mkdirSync3(join5(project.dir, ".local"), { recursive: true });
+  mkdirSync3(join7(project.dir, ".local"), { recursive: true });
   writeFileSync4(path, `${JSON.stringify({ session: input.session, count: done + 1 })}
 `);
   return JSON.stringify({ decision: "block", reason });
 }
 function runStopHook(cwd) {
   try {
-    return decide(readFileSync5(0, "utf8"), cwd);
+    return decide2(readFileSync8(0, "utf8"), cwd);
   } catch {
     return "";
   }
@@ -1428,9 +1748,14 @@ var USAGE = `Usage:
   specstral status [ID]
   specstral check [ID]
   specstral --version`;
+var HOOKS = {
+  stop: runStopHook,
+  "pre-tool-use": runPreToolUseHook
+};
 function runHook(argv, cwd) {
-  if (argv.length !== 1 || argv[0] !== "stop") throw refuse("hook", "hook takes one name: stop.", "fix the hook command in the skill frontmatter.");
-  return runStopHook(cwd);
+  const hook = argv.length === 1 ? HOOKS[argv[0] ?? ""] : void 0;
+  if (!hook) throw refuse("hook", `hook takes one name: ${Object.keys(HOOKS).join(" or ")}.`, "fix the hook command in the skill frontmatter.");
+  return hook(cwd);
 }
 var VERBS = {
   new: runNew,

@@ -6,8 +6,20 @@ const M = '.specstral/initiatives/I-001-shop/milestones/M-001-cart/spec.md';
 const REPORT = '.specstral/initiatives/I-001-shop/milestones/M-001-cart/report.md';
 const Q = '.specstral/quick/Q-002-fix.md';
 
+const TESTING = '.specstral/testing.md';
+const PATHS = '# Testing\n\n## Test paths\n\n- `test/**/*.test.js`\n';
+
+// Commits an AC test of the unit and records it with --ac-tests.
+function recordAcTests(root: string, id: string): void {
+  commitAll(root, 'docs: approve');
+  write(root, `test/${id}.test.js`, `// ${id}.AC-01\n`);
+  commitAll(root, 'test: add the AC tests');
+  ok(root, id, 'building', '--ac-tests');
+}
+
 function milestone(body = '## Goal\n\nA cart.\n\n## Acceptance criteria\n\n- AC-01: The cart shows the total, when an item is added.\n', fm = 'type: feature\nrigor: lean\nuat: no') {
   const root = project();
+  write(root, TESTING, PATHS);
   write(root, '.specstral/initiatives/I-001-shop/plan.md', '---\nid: I-001\ntitle: shop\nstatus: active\n---\n');
   write(root, M, `---\nid: M-001\ntitle: cart\n${fm}\nstatus: planned\n---\n\n${body}`);
   commitAll(root);
@@ -16,6 +28,7 @@ function milestone(body = '## Goal\n\nA cart.\n\n## Acceptance criteria\n\n- AC-
 
 function quick(spec = 'Fix the footer.\n\n### Acceptance criteria\n\n- AC-01: The footer shows the year, when a page loads.\n', type = 'feature') {
   const root = project();
+  write(root, TESTING, PATHS);
   write(root, Q, `---\nid: Q-002\ntitle: fix\ntype: ${type}\nrigor: lean\nstatus: planned\n---\n\n## Spec\n\n${spec}\n## Checklist\n\n- [ ] AC-01\n`);
   commitAll(root);
   return root;
@@ -48,6 +61,7 @@ test('a milestone goes planned → defined → building → done', () => {
   assert.match(field(read(root, M), 'spec_hash') ?? '', /^[0-9a-f]{64}$/);
   assert.equal(ok(root, 'M-001', 'building'), 'M-001: defined → building');
   assert.equal(ok(root, 'M-001', 'building'), 'M-001: building → building');
+  recordAcTests(root, 'M-001');
   write(root, REPORT, '---\nid: M-001\n---\n\n## Checklist\n\n- [x] AC-01\n- [x] review\n- [x] verify\n');
   assert.equal(ok(root, 'M-001', 'done'), 'M-001: building → done');
   assert.equal(field(read(root, M), 'status'), 'done');
@@ -66,6 +80,7 @@ test('each wrong transition of a milestone is refused', () => {
   refused(root, ['M-001', 'done'], 'transition');
   ok(root, 'M-001', 'building');
   write(root, REPORT, '## Checklist\n\n- [x] AC-01\n');
+  recordAcTests(root, 'M-001');
   ok(root, 'M-001', 'done');
   refused(root, ['M-001', 'building'], 'transition');
   refused(root, ['M-001', 'done'], 'transition');
@@ -151,6 +166,7 @@ test('done needs a closed checklist', () => {
   write(root, REPORT, '## Checklist\n\n- [x] AC-01\n- [ ] review\n');
   assert.match(refused(root, ['M-001', 'done'], 'checklist'), /1 open checklist item\(s\): review/);
   write(root, REPORT, '## Checklist\n\n- [x] AC-01\n- [X] review\n\n## Blockers\n\n- F-01: accepted later\n');
+  recordAcTests(root, 'M-001');
   ok(root, 'M-001', 'done');
 });
 
@@ -176,6 +192,7 @@ test('each wrong transition of a quick is refused', () => {
   ok(root, 'Q-002', 'building');
   refused(root, ['Q-002', 'released'], 'transition');
   write(root, Q, read(root, Q).replace('- [ ] AC-01', '- [x] AC-01'));
+  recordAcTests(root, 'Q-002');
   ok(root, 'Q-002', 'done');
   refused(root, ['Q-002', 'building'], 'transition');
   refused(root, ['Q-002', 'defined', '--approve'], 'transition');
@@ -203,6 +220,7 @@ test('a quick goes to released, and its hash covers only title, type, rigor, and
   write(root, Q, read(root, Q).replace('- [ ] AC-01', '- [x] AC-01\n\n## Learnings\n\n- A learning.'));
   ok(root, 'Q-002', 'building');
   refused(root, ['Q-002', 'released'], 'transition');
+  recordAcTests(root, 'Q-002');
   ok(root, 'Q-002', 'done');
   assert.equal(ok(root, 'Q-002', 'released'), 'Q-002: done → released');
   refused(root, ['Q-002', 'released'], 'transition');
@@ -268,4 +286,63 @@ test('set refuses unknown units and IDs without states', () => {
   refused(root, ['R-001', 'done'], 'usage', 2);
   refused(root, ['M-001'], 'usage', 2);
   refused(root, ['M-001', 'finished'], 'usage', 2);
+});
+
+// A feature milestone, building, with its AC-test commit and a closed checklist.
+function readyForDone(): string {
+  const root = milestone();
+  ok(root, 'M-001', 'defined', '--approve');
+  ok(root, 'M-001', 'building');
+  recordAcTests(root, 'M-001');
+  write(root, REPORT, '## Checklist\n\n- [x] AC-01\n');
+  commitAll(root, 'docs: record the build');
+  return root;
+}
+
+test('done refuses a feature unit without an AC-test commit under its current approval', () => {
+  const root = milestone();
+  ok(root, 'M-001', 'defined', '--approve');
+  ok(root, 'M-001', 'building');
+  write(root, REPORT, '## Checklist\n\n- [x] AC-01\n');
+  assert.match(refused(root, ['M-001', 'done'], 'ac-tests'), /M-001 has no AC-test commit recorded under its current approval \([0-9a-f]{12}\)\. Next: commit the AC tests/);
+  const amended = readyForDone();
+  write(amended, M, read(amended, M).replace('when an item is added', 'when an item is added or removed'));
+  ok(amended, 'M-001', 'defined', '--approve');
+  ok(amended, 'M-001', 'building');
+  refused(amended, ['M-001', 'done'], 'ac-tests');
+});
+
+test('done refuses on each tamper issue', () => {
+  const changed = readyForDone();
+  write(changed, 'test/M-001.test.js', '// M-001.AC-01 weaker\n');
+  assert.match(refused(changed, ['M-001', 'done'], 'tamper'), /test\/M-001\.test\.js: AC test of M-001 has an uncommitted change\..* Run specstral check M-001 for the list\./);
+  commitAll(changed, 'fix: weaken the test');
+  assert.match(refused(changed, ['M-001', 'done'], 'tamper'), /AC test of M-001 was changed in [0-9a-f]{12}, after its AC-test commit/);
+  const deleted = readyForDone();
+  sh(deleted, 'rm', '-q', 'test/M-001.test.js');
+  commitAll(deleted, 'test: remove the test');
+  assert.match(refused(deleted, ['M-001', 'done'], 'tamper'), /was deleted in/);
+
+  const production = milestone();
+  ok(production, 'M-001', 'defined', '--approve');
+  ok(production, 'M-001', 'building');
+  commitAll(production, 'docs: approve');
+  write(production, 'test/M-001.test.js', '// M-001.AC-01\n');
+  write(production, 'src/cart.js', 'export {};\n');
+  commitAll(production, 'test: add the AC tests');
+  ok(production, 'M-001', 'building', '--ac-tests');
+  write(production, REPORT, '## Checklist\n\n- [x] AC-01\n');
+  assert.match(refused(production, ['M-001', 'done'], 'tamper'), /touches src\/cart\.js, which is not under the test paths/);
+  assert.equal(field(read(production, M), 'status'), 'building');
+});
+
+test('done refuses a feature unit without test paths, and allows a guard unit without AC tests', () => {
+  const root = readyForDone();
+  write(root, TESTING, '# Testing\n');
+  refused(root, ['M-001', 'done'], 'test-paths');
+  const guard = milestone(undefined, 'type: guard\nrigor: lean\nuat: no');
+  ok(guard, 'M-001', 'defined', '--approve');
+  ok(guard, 'M-001', 'building');
+  write(guard, REPORT, '## Checklist\n\n- [x] AC-01: npm run lint passes\n');
+  assert.equal(ok(guard, 'M-001', 'done'), 'M-001: building → done');
 });

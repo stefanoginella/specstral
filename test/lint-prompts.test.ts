@@ -1,9 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, mkdirSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { lintPlugin } from '../scripts/lint-prompts.ts';
+import { ROOT } from './helpers.ts';
 
 const OUTLINE = ['Goal', 'Read first', 'Invariants', 'Output', 'Done when', 'Stop and ask when'];
 
@@ -15,16 +16,21 @@ function outline(extra = ''): string {
   return OUTLINE.map((h) => `## ${h}\n\nText.\n`).join('\n') + extra;
 }
 
-function plugin(files: Record<string, string>): string {
+const OPENAI = 'policy:\n  allow_implicit_invocation: false\n';
+
+// A plugin folder. Each skill gets its openai.yaml unless the files give one (null: no file).
+function plugin(files: Record<string, string | null>): string {
   const dir = mkdtempSync(join(tmpdir(), 'specstral-lint-'));
-  for (const [path, content] of Object.entries(files)) {
+  const flags = Object.fromEntries(Object.keys(files).filter((p) => p.endsWith('/SKILL.md')).map((p) => [p.replace('SKILL.md', 'agents/openai.yaml'), OPENAI]));
+  for (const [path, content] of Object.entries({ ...flags, ...files })) {
+    if (content === null) continue;
     mkdirSync(dirname(join(dir, path)), { recursive: true });
     writeFileSync(join(dir, path), content);
   }
   return dir;
 }
 
-function rules(files: Record<string, string>): string[] {
+function rules(files: Record<string, string | null>): string[] {
   return lintPlugin(plugin(files)).map((i) => `${i.level} ${i.rule}`);
 }
 
@@ -94,4 +100,23 @@ test('caps warn at the cap and fail over 1.5x', () => {
 
 test('caps count code points, not UTF-16 units', () => {
   assert.deepEqual(rules({ 'references/start.md': '😀'.repeat(3_000) }), []);
+});
+
+test('a skill without the openai.yaml user-only flag fails', () => {
+  const demo = { 'skills/demo/SKILL.md': skill(outline()) };
+  assert.deepEqual(rules({ ...demo, 'skills/demo/agents/openai.yaml': null }), ['error user-only']);
+  assert.deepEqual(rules({ ...demo, 'skills/demo/agents/openai.yaml': 'policy:\n  allow_implicit_invocation: true\n' }), ['error user-only']);
+  assert.deepEqual(rules({ ...demo, 'skills/demo/agents/openai.yaml': 'allow_implicit_invocation: false\n' }), ['error user-only']);
+  assert.deepEqual(rules({ ...demo, 'skills/demo/agents/openai.yaml': 'interface:\n  display_name: Demo\npolicy:\n  other: 1\n  allow_implicit_invocation: false\n' }), []);
+});
+
+test('the severity and confidence definitions of review.md and reviewer.md are equal', () => {
+  const review = readFileSync(join(ROOT, 'plugin/references/review.md'), 'utf8');
+  const reviewer = readFileSync(join(ROOT, 'plugin/agents/reviewer.md'), 'utf8');
+  const files = (a: string, b: string) => ({ 'references/review.md': a, 'agents/reviewer.md': b });
+  const only = (a: string, b: string) => rules(files(a, b)).filter((r) => r.endsWith('review-tables'));
+  assert.deepEqual(only(review, reviewer), []);
+  assert.deepEqual(only(review, reviewer.replace('High = an AC not met', 'High = an AC not met or slow')), ['error review-tables']);
+  assert.deepEqual(only(review.replace('| Medium | Wrong behavior', '| Medium | Any behavior'), reviewer), ['error review-tables']);
+  assert.deepEqual(only(review, reviewer.replace('`medium` = a traced code path', '`medium` = a code path')), ['error review-tables']);
 });

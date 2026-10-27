@@ -1,8 +1,10 @@
 import { readFileSync, readdirSync, existsSync, statSync } from 'node:fs';
 import { join, relative, dirname, basename } from 'node:path';
 import { ROOT } from './build.ts';
+import { CAPS, capLevel, capMessage, chars, type Cap } from '../src/caps.ts';
 
-// Prompt rules of spec §2.5 and plugin-file caps of spec §7.5, for the files in plugin/.
+// Prompt rules of spec §2.5, plugin-file caps of spec §7.5, the user-only flags of spec
+// §8.2, and equal review tables, for the files in plugin/.
 
 export interface LintIssue {
   level: 'error' | 'warn';
@@ -24,13 +26,6 @@ const PHRASES: Array<[RegExp, string]> = [
 
 const SKILL_OUTLINE = ['Goal', 'Read first', 'Invariants', 'Output', 'Done when', 'Stop and ask when'];
 const AGENT_OUTLINE = ['Goal', 'Invariants', 'Return', 'Done when'];
-
-// Hard caps: warn at the cap, fail at 1.5x (spec §7.5).
-const CAPS = { skillBody: 10_000, startMd: 3_000, skillDescription: 250 };
-
-function chars(text: string): number {
-  return [...text].length;
-}
 
 function walk(dir: string): string[] {
   if (!existsSync(dir)) return [];
@@ -65,10 +60,10 @@ function proseLines(body: string): string[] {
   });
 }
 
-function capIssue(file: string, what: string, size: number, cap: number): LintIssue | undefined {
-  if (size > cap * 1.5) return { level: 'error', file, rule: 'cap', message: `${what} is ${size} chars, over 1.5x the cap of ${cap}. Split it or move text to a reference file.` };
-  if (size > cap) return { level: 'warn', file, rule: 'cap', message: `${what} is ${size} chars, over the cap of ${cap}.` };
-  return undefined;
+// Plugin caps are hard: warn at the cap, fail at 1.5× (spec §7.5).
+function capIssue(file: string, cap: Cap, size: number): LintIssue | undefined {
+  const level = capLevel(cap, size);
+  return level && { level, file, rule: 'cap', message: `${capMessage(cap, size)} Split it or move text to a reference file.` };
 }
 
 function lintFile(pluginDir: string, path: string): LintIssue[] {
@@ -135,24 +130,64 @@ function lintFile(pluginDir: string, path: string): LintIssue[] {
     if (description === undefined) {
       issues.push({ level: 'error', file, rule: 'frontmatter', message: 'no description.' });
     } else {
-      const issue = capIssue(file, 'skill description', chars(description), CAPS.skillDescription);
+      const issue = capIssue(file, CAPS.skillDescription, chars(description));
       if (issue) issues.push(issue);
     }
-    const issue = capIssue(file, 'skill body', chars(body), CAPS.skillBody);
+    const issue = capIssue(file, CAPS.skillBody, chars(body));
     if (issue) issues.push(issue);
   }
 
   if (file === join('references', 'start.md')) {
-    const issue = capIssue(file, 'start.md', chars(text), CAPS.startMd);
+    const issue = capIssue(file, CAPS.startMd, chars(text));
     if (issue) issues.push(issue);
   }
   return issues;
 }
 
+// The Codex user-only flag next to each skill (spec §8.2).
+function lintOpenAi(pluginDir: string, skill: string): LintIssue[] {
+  const file = join(dirname(relative(pluginDir, skill)), 'agents', 'openai.yaml');
+  const path = join(pluginDir, file);
+  const text = existsSync(path) ? readFileSync(path, 'utf8').replaceAll('\r\n', '\n') : '';
+  if (/^policy:[ \t]*\n(?:[ \t]+\S.*\n)*?[ \t]+allow_implicit_invocation:[ \t]*false[ \t]*$/m.test(text)) return [];
+  return [{ level: 'error', file, rule: 'user-only', message: `${existsSync(path) ? 'no' : 'missing file with'} "policy: allow_implicit_invocation: false". Each command ships both user-only flags (spec §8.2).` }];
+}
+
+// One definition per key: the text after "<key> =" (or in a "| <key> | <text> |" row), up to ";" or the end.
+function definitions(text: string, keys: string[], table: boolean): Map<string, string> {
+  const found = new Map<string, string>();
+  for (const key of keys) {
+    const re = table ? new RegExp(`^\\s*\\| ${key} \\| (.+?) \\|\\s*$`, 'm') : new RegExp(`${key} = (.+?)(?:;|\\. Why:|$)`, 'm');
+    const value = re.exec(text)?.[1];
+    if (value) found.set(key, value.trim().replace(/\.$/, '').replace(/^./, (c) => c.toLowerCase()));
+  }
+  return found;
+}
+
+// The severity and confidence definitions of review.md and the reviewer agent are equal.
+function lintReviewTables(pluginDir: string): LintIssue[] {
+  const review = join(pluginDir, 'references', 'review.md');
+  const reviewer = join(pluginDir, 'agents', 'reviewer.md');
+  if (!existsSync(review) || !existsSync(reviewer)) return [];
+  const [a, b] = [readFileSync(review, 'utf8'), readFileSync(reviewer, 'utf8')];
+  const line = (text: string, start: string) => text.split('\n').find((l) => l.startsWith(start)) ?? '';
+  const severities = ['Critical', 'High', 'Medium', 'Low'];
+  const confidences = ['`high`', '`medium`', '`low`'];
+  const pairs: Array<[string, Map<string, string>, Map<string, string>]> = [
+    ['severity', definitions(a, severities, true), definitions(line(b, '- Severity'), severities, false)],
+    ['confidence', definitions(line(a, '- Confidence:'), confidences, false), definitions(line(b, '- Confidence:'), confidences, false)],
+  ];
+  return pairs.flatMap(([what, ours, theirs]) => {
+    const keys = what === 'severity' ? severities : confidences;
+    const differ = keys.filter((k) => !ours.get(k) || ours.get(k) !== theirs.get(k));
+    return differ.length === 0 ? [] : [{ level: 'error' as const, file: join('agents', 'reviewer.md'), rule: 'review-tables', message: `the ${what} definitions of ${differ.join(', ')} differ from references/review.md. Copy the review.md wording.` }];
+  });
+}
+
 export function lintPlugin(pluginDir: string): LintIssue[] {
-  return walk(pluginDir)
-    .filter((path) => path.endsWith('.md'))
-    .flatMap((path) => lintFile(pluginDir, path));
+  const files = walk(pluginDir).filter((path) => path.endsWith('.md'));
+  const skills = files.filter((path) => basename(path) === 'SKILL.md' && relative(pluginDir, path).startsWith('skills/'));
+  return [...files.flatMap((path) => lintFile(pluginDir, path)), ...skills.flatMap((path) => lintOpenAi(pluginDir, path)), ...lintReviewTables(pluginDir)];
 }
 
 export function formatIssue(issue: LintIssue): string {

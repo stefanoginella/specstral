@@ -132,10 +132,10 @@ test('the cwd from the input wins over the process cwd', () => {
   allows(hookRaw(JSON.stringify({ session_id: 's1', cwd: tempDir(), stop_hook_active: false }), root));
 });
 
-test('hook takes only the stop name, and a wrong name exits 1, so it never blocks a stop', () => {
+test('hook takes only a known name, and a wrong name exits 1, so it never blocks a stop', () => {
   for (const args of [['hook', 'start'], ['hook'], ['hook', 'stop', 'extra']]) {
     const result = spawnSync(process.execPath, [CLI, ...args], { input: '', encoding: 'utf8' });
     assert.equal(result.status, 1);
-    assert.match(result.stderr, /^hook: hook takes one name: stop\. Next: /);
+    assert.match(result.stderr, /^hook: hook takes one name: stop or pre-tool-use\. Next: /);
   }
 });

@@ -1,6 +1,8 @@
-import { existsSync, readdirSync, statSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
+import { acTestCommits, acs, isFeature, referencedAcs, tamperIssues, testFiles, testGlobs, traced } from '../ac-tests.ts';
 import { parse } from '../args.ts';
+import { CAPS, REPORT_SUMMARY_OVER, SUMMARY_CAP, capLevel, capMessage, chars, type Cap } from '../caps.ts';
 import { isRepo } from '../git.ts';
 import { unitHash } from '../hash.ts';
 import { knownUnitIds } from '../ids.ts';
@@ -9,8 +11,9 @@ import { contentLines, findSection, parseTable, scalar, sections, withoutComment
 import { Project, findRoot, parseUnitName, type Unit } from '../project.ts';
 import { validateFrontmatter, type FileKind } from '../schema.ts';
 
-// The lint of spec §8.4 for Phase 1a: frontmatter, states and hash, references,
-// duplicate IDs, section contracts, `uat: yes` on design milestones, config.yaml keys.
+// The lint of spec §8.4: frontmatter, states and hash, references, duplicate IDs,
+// section contracts, uat by milestone type, config.yaml keys, file and summary caps,
+// AC traceability, and the tamper check.
 
 export interface CheckResult {
   text: string;
@@ -76,8 +79,68 @@ function error(ctx: Context, doc: Doc | string, line: number | undefined, rule: 
   ctx.issues.push({ level: 'error', path: ctx.project.rel(path), line, rule, message, next });
 }
 
-function warn(ctx: Context, path: string, rule: string, message: string, next: string): void {
-  ctx.issues.push({ level: 'warn', path: ctx.project.rel(path), rule, message, next });
+function warn(ctx: Context, path: string, rule: string, message: string, next: string, line?: number): void {
+  ctx.issues.push({ level: 'warn', path: ctx.project.rel(path), line, rule, message, next });
+}
+
+const CAP_NEXT = 'split the file or link to another file; never drop facts to fit (spec §7.5).';
+
+function checkCap(ctx: Context, path: string, cap: Cap, text: string, line?: number): void {
+  const size = chars(text);
+  const level = capLevel(cap, size);
+  if (level) ctx.issues.push({ level, path: ctx.project.rel(path), line, rule: 'cap', message: capMessage(cap, size), next: CAP_NEXT });
+}
+
+const DOC_CAPS: Record<string, Cap> = {
+  initiative: CAPS.initiativePlan,
+  milestone: CAPS.milestoneSpec,
+  plan: CAPS.milestonePlan,
+  report: CAPS.report,
+  quick: CAPS.quick,
+  research: CAPS.research,
+};
+
+// The file cap, and the `## Summary` cap of the files that have a summary (spec §7.5).
+function checkSizes(ctx: Context, doc: Doc, kind: string): void {
+  const cap = DOC_CAPS[kind];
+  if (cap) checkCap(ctx, doc.path, cap, doc.text);
+  if (!['initiative', 'research', 'report'].includes(kind)) return;
+  const summary = findSection(doc, 'Summary');
+  if (summary) {
+    const size = chars(doc.lines.slice(summary.start + 1, summary.end).join('\n').trim());
+    if (size > SUMMARY_CAP) warn(ctx, doc.path, 'summary', `## Summary is ${size.toLocaleString('en-US')} chars, over the soft cap of ${SUMMARY_CAP.toLocaleString('en-US')}.`, 'keep the summary to what the next session needs; link to the sections for the rest.', summary.start + 1);
+  } else if (kind === 'report' && chars(doc.text) > REPORT_SUMMARY_OVER) {
+    warn(ctx, doc.path, 'summary', `report.md is over ${REPORT_SUMMARY_OVER.toLocaleString('en-US')} chars and has no ## Summary.`, `add a ## Summary of up to ${SUMMARY_CAP.toLocaleString('en-US')} chars at the top: what was built, the open blockers, and what the next session needs.`);
+  }
+}
+
+const PROJECT_CAPS: Array<[string, Cap]> = [
+  ['constitution.md', CAPS.constitution],
+  ['vision.md', CAPS.vision],
+  ['architecture.md', CAPS.architecture],
+  ['design.md', CAPS.design],
+  ['testing.md', CAPS.testing],
+  ['roadmap.md', CAPS.roadmap],
+  ['glossary.md', CAPS.glossary],
+];
+
+const BLOCK_START = '<!-- specstral:start -->';
+const BLOCK_END = '<!-- specstral:end -->';
+
+// The project files outside units, and the AGENTS.md managed block with its markers.
+function checkProjectCaps(ctx: Context): void {
+  const { project } = ctx;
+  for (const [name, cap] of PROJECT_CAPS) {
+    const doc = project.doc(join(project.dir, name));
+    if (doc) checkCap(ctx, doc.path, cap, doc.text);
+  }
+  const agents = join(project.root, 'AGENTS.md');
+  if (!existsSync(agents)) return;
+  const text = readFileSync(agents, 'utf8').replaceAll('\r\n', '\n');
+  const start = text.indexOf(BLOCK_START);
+  const end = text.indexOf(BLOCK_END, start);
+  if (start === -1 || end === -1) return;
+  checkCap(ctx, agents, CAPS.agentsBlock, text.slice(start, end + BLOCK_END.length), text.slice(0, start).split('\n').length);
 }
 
 // Table rows, or undefined (with an error) when the section is not the contract table.
@@ -131,6 +194,11 @@ function checkContracts(ctx: Context, doc: Doc, contracts: Record<string, LineRu
     const found = all.filter((s) => s.level === 2 && s.title === title);
     if (found.length > 1) error(ctx, doc, (found[1]?.start ?? 0) + 1, 'section', `## ${title} appears ${found.length} times.`, 'merge the sections into one.');
     for (const section of found) checkSection(ctx, doc, section, rule);
+  }
+  // The CLI and the Stop hook read the checklist as one flat list (spec §7.4).
+  const checklists = 'Checklist' in contracts ? all.filter((s) => s.level === 2 && s.title === 'Checklist') : [];
+  for (const sub of all.filter((s) => checklists.some((c) => s.start > c.start && s.start < c.end))) {
+    error(ctx, doc, sub.start + 1, 'section', `## Checklist has the subsection "${'#'.repeat(sub.level)} ${sub.title}".`, 'remove the subsection heading; write all items as one flat "- [ ] <item>" list.');
   }
   if (kind === 'quick') {
     const spec = findSection(doc, 'Spec');
@@ -217,6 +285,7 @@ function checkUnit(ctx: Context, files: UnitFiles): void {
     }
     const contracts = FILE_CONTRACTS[kind === 'plan' ? 'none' : kind];
     if (contracts) checkContracts(ctx, doc, contracts, kind);
+    checkSizes(ctx, doc, kind);
   }
 
   const status = scalar(main, 'status');
@@ -226,9 +295,21 @@ function checkUnit(ctx: Context, files: UnitFiles): void {
       error(ctx, main, main.fields.find((f) => f.key === 'spec_hash')?.line, 'spec-hash', `${unit.id} is ${status}, but its spec changed after approval.`, `undo the edit, or get the user's yes and run specstral set ${unit.id} defined --approve.`);
     }
   }
-  if (unit.type === 'M' && scalar(main, 'type') === 'design') {
-    const uat = scalar(main, 'uat');
-    if (uat !== undefined && uat !== 'yes') error(ctx, main, main.fields.find((f) => f.key === 'uat')?.line, 'design-uat', `${unit.id} is a design milestone with uat: ${uat}.`, 'write uat: yes; design milestones always end with UAT.');
+  const type = scalar(main, 'type');
+  const uat = scalar(main, 'uat');
+  const uatLine = main.fields.find((f) => f.key === 'uat')?.line;
+  if (unit.type === 'M' && type === 'design' && uat !== undefined && uat !== 'yes') {
+    error(ctx, main, uatLine, 'design-uat', `${unit.id} is a design milestone with uat: ${uat}.`, 'write uat: yes; design milestones always end with UAT.');
+  }
+  if (unit.type === 'M' && ['guard', 'spike', 'docs'].includes(type ?? '') && uat !== undefined && uat !== 'no') {
+    error(ctx, main, uatLine, 'type-uat', `${unit.id} is a ${type} milestone with uat: ${uat}.`, `write uat: no; ${type} milestones have no UAT (spec §3.3).`);
+  }
+  if ((unit.type === 'M' || unit.type === 'Q') && status !== undefined && status !== 'planned') {
+    const questions = unit.type === 'M' ? findSection(main, 'Open questions') : findSection(main, 'Open questions', 3, findSection(main, 'Spec'));
+    if (questions && contentLines(main, questions).length === 0) {
+      const heading = unit.type === 'M' ? '## Open questions' : '### Open questions';
+      error(ctx, main, questions.start + 1, 'section', `${heading} is empty, and ${unit.id} is ${status}.`, `remove the section; it exists only while a question is open (spec §7.4).`);
+    }
   }
 
   const seen = new Map<string, Definition>();
@@ -267,6 +348,47 @@ function checkRefs(ctx: Context, doc: Doc, known: () => Set<string>, cache: Map<
   for (const line of contentLines(doc, blockers)) {
     const id = /^- (F-\d{2,}):/.exec(line.text)?.[1];
     if (id && !findings.has(id)) error(ctx, doc, line.line, 'reference', `blocker ${id} is not in ## Findings of this file.`, `add ${id} to ## Findings, or fix the ID.`);
+  }
+}
+
+// AC traceability (spec §3.7, §8.4): each AC of a traced unit that is not superseded
+// has a test file that names its full ID. A supersede marker names an AC of finished work.
+// Tamper check: the AC tests of a building feature unit are as its AC-test commits left them.
+function checkAcTests(ctx: Context, scope: Unit[], withGit: boolean): void {
+  const { project } = ctx;
+  const work = (units: Unit[]) => units.flatMap((unit) => {
+    const doc = unit.type === 'M' || unit.type === 'Q' ? project.doc(unit.file) : undefined;
+    return doc ? [{ unit, doc }] : [];
+  });
+  const superseded = new Set(work(project.units).flatMap(({ unit, doc }) => acs(unit, doc).flatMap((ac) => ac.supersedes)));
+  for (const { unit, doc } of work(scope)) {
+    for (const ac of acs(unit, doc)) {
+      for (const target of ac.supersedes) {
+        const owner = project.unit(target.split('.')[0] ?? '');
+        const status = owner && project.status(owner);
+        if (owner && status !== 'done' && status !== 'released') {
+          error(ctx, doc, ac.line.line, 'supersedes', `${ac.id} supersedes ${target}, but ${owner.id} is ${status ?? 'without a status'}.`, `supersede only ACs of done or released units; change an AC of unfinished work in its own spec.`);
+        }
+      }
+    }
+  }
+  const traceable = work(scope).filter(({ doc }) => traced(doc));
+  const watched = work(scope).filter(({ doc }) => isFeature(doc) && scalar(doc, 'status') === 'building' && acTestCommits(doc).length > 0);
+  if ((traceable.length === 0 && watched.length === 0) || !withGit) return;
+  const globs = testGlobs(project);
+  if (globs.length === 0) {
+    const ids = [...new Set([...traceable, ...watched].map(({ unit }) => unit.id))];
+    error(ctx, join(project.dir, 'testing.md'), undefined, 'test-paths', `no globs under ## Test paths, and the AC-test rules of ${ids.join(', ')} need them.`, 'add one "- `<glob>`" line per test location under ## Test paths in .specstral/testing.md.');
+    return;
+  }
+  for (const { unit, doc } of watched) ctx.issues.push(...tamperIssues(project, unit, doc, globs));
+  const referenced = referencedAcs(project.root, testFiles(project.root, globs));
+  for (const { unit, doc } of traceable) {
+    for (const ac of acs(unit, doc)) {
+      if (superseded.has(ac.id) || referenced.has(ac.id)) continue;
+      const next = scalar(doc, 'status') === 'building' ? `a missing AC test is a gate-3 question; after the new approval, add it in a new AC-test commit with ${ac.id} in its name or a comment.` : `write ${ac.id} in the name or a comment of the test that checks it, or tag the test that a later unit changed with its superseding AC.`;
+      error(ctx, doc, ac.line.line, 'traceability', `${ac.id} has no test that names it (test paths in testing.md).`, next);
+    }
   }
 }
 
@@ -348,9 +470,11 @@ export function runCheck(argv: string[], cwd: string): CheckResult {
     else error(ctx, join(project.dir, 'config.yaml'), undefined, 'config', 'no config.yaml.', 'run /specstral:setup.');
     const roadmap = project.doc(join(project.dir, 'roadmap.md'));
     if (roadmap) checkContracts(ctx, roadmap, FILE_CONTRACTS.roadmap ?? {}, 'roadmap');
+    checkProjectCaps(ctx);
     strays(ctx);
   }
   for (const unit of scope) checkUnit(ctx, unitFiles(project, unit));
+  checkAcTests(ctx, scope, withGit);
   for (const path of refDocs) {
     const doc = project.doc(path);
     if (doc) checkRefs(ctx, doc, known, cache);

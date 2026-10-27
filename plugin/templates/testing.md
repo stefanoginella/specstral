@@ -19,7 +19,7 @@
 
 ## Test paths
 
-<!-- One glob per line, for the files that hold tests. Example: - `test/**/*.test.ts` -->
+<!-- One glob per line, for the files that hold tests, test helpers, and fixtures. The AC-test commit may touch only these files, and an AC test names its full AC ID (M-001.AC-02) in its name or a comment. A dot folder needs its own glob. Example: - `test/**/*.test.ts` -->
 
 ## Mutation tool
 

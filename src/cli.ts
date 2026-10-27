@@ -3,6 +3,7 @@ import { runNew } from './commands/new.ts';
 import { runSet } from './commands/set.ts';
 import { runStatus } from './commands/status.ts';
 import { runCheck, type CheckResult } from './commands/check.ts';
+import { runPreToolUseHook } from './hooks/pre-tool-use.ts';
 import { runStopHook } from './hooks/stop.ts';
 import { VERSION } from './version.ts';
 
@@ -13,11 +14,18 @@ const USAGE = `Usage:
   specstral check [ID]
   specstral --version`;
 
-// Hook scripts are internal subcommands, so USAGE leaves them out (spec §8.4). A wrong
-// hook command exits 1, not 2: exit 2 would block the stop, and a hook fails open.
+// Hook scripts are internal subcommands, one per event, so USAGE leaves them out (spec §8.4).
+// A wrong hook command exits 1, not 2: exit 2 would block the stop or the tool call, and a
+// hook fails open.
+const HOOKS: Record<string, (cwd: string) => string> = {
+  stop: runStopHook,
+  'pre-tool-use': runPreToolUseHook,
+};
+
 function runHook(argv: string[], cwd: string): string {
-  if (argv.length !== 1 || argv[0] !== 'stop') throw refuse('hook', 'hook takes one name: stop.', 'fix the hook command in the skill frontmatter.');
-  return runStopHook(cwd);
+  const hook = argv.length === 1 ? HOOKS[argv[0] ?? ''] : undefined;
+  if (!hook) throw refuse('hook', `hook takes one name: ${Object.keys(HOOKS).join(' or ')}.`, 'fix the hook command in the skill frontmatter.');
+  return hook(cwd);
 }
 
 const VERBS: Record<string, (argv: string[], cwd: string) => string | CheckResult> = {
