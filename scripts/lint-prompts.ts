@@ -1,6 +1,7 @@
 import { readFileSync, readdirSync, existsSync, statSync } from 'node:fs';
 import { join, relative, dirname, basename } from 'node:path';
 import { ROOT } from './build.ts';
+import { CAPS, capLevel, capMessage, chars, type Cap } from '../src/caps.ts';
 
 // Prompt rules of spec §2.5 and plugin-file caps of spec §7.5, for the files in plugin/.
 
@@ -24,13 +25,6 @@ const PHRASES: Array<[RegExp, string]> = [
 
 const SKILL_OUTLINE = ['Goal', 'Read first', 'Invariants', 'Output', 'Done when', 'Stop and ask when'];
 const AGENT_OUTLINE = ['Goal', 'Invariants', 'Return', 'Done when'];
-
-// Hard caps: warn at the cap, fail at 1.5x (spec §7.5).
-const CAPS = { skillBody: 10_000, startMd: 3_000, skillDescription: 250 };
-
-function chars(text: string): number {
-  return [...text].length;
-}
 
 function walk(dir: string): string[] {
   if (!existsSync(dir)) return [];
@@ -65,10 +59,10 @@ function proseLines(body: string): string[] {
   });
 }
 
-function capIssue(file: string, what: string, size: number, cap: number): LintIssue | undefined {
-  if (size > cap * 1.5) return { level: 'error', file, rule: 'cap', message: `${what} is ${size} chars, over 1.5x the cap of ${cap}. Split it or move text to a reference file.` };
-  if (size > cap) return { level: 'warn', file, rule: 'cap', message: `${what} is ${size} chars, over the cap of ${cap}.` };
-  return undefined;
+// Plugin caps are hard: warn at the cap, fail at 1.5× (spec §7.5).
+function capIssue(file: string, cap: Cap, size: number): LintIssue | undefined {
+  const level = capLevel(cap, size);
+  return level && { level, file, rule: 'cap', message: `${capMessage(cap, size)} Split it or move text to a reference file.` };
 }
 
 function lintFile(pluginDir: string, path: string): LintIssue[] {
@@ -135,15 +129,15 @@ function lintFile(pluginDir: string, path: string): LintIssue[] {
     if (description === undefined) {
       issues.push({ level: 'error', file, rule: 'frontmatter', message: 'no description.' });
     } else {
-      const issue = capIssue(file, 'skill description', chars(description), CAPS.skillDescription);
+      const issue = capIssue(file, CAPS.skillDescription, chars(description));
       if (issue) issues.push(issue);
     }
-    const issue = capIssue(file, 'skill body', chars(body), CAPS.skillBody);
+    const issue = capIssue(file, CAPS.skillBody, chars(body));
     if (issue) issues.push(issue);
   }
 
   if (file === join('references', 'start.md')) {
-    const issue = capIssue(file, 'start.md', chars(text), CAPS.startMd);
+    const issue = capIssue(file, CAPS.startMd, chars(text));
     if (issue) issues.push(issue);
   }
   return issues;

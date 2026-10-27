@@ -1068,8 +1068,45 @@ function runStatus(argv, cwd) {
 }
 
 // src/commands/check.ts
-import { existsSync as existsSync4, readdirSync as readdirSync3, statSync as statSync3 } from "node:fs";
+import { existsSync as existsSync4, readFileSync as readFileSync5, readdirSync as readdirSync3, statSync as statSync3 } from "node:fs";
 import { join as join4, relative as relative3 } from "node:path";
+
+// src/caps.ts
+var CAPS = {
+  agentsBlock: { what: "the AGENTS.md managed block", chars: 2e3, lines: 25, hard: true, template: "agents-block.md" },
+  constitution: { what: "constitution.md", chars: 4e3, lines: 50, hard: true, template: "constitution.md" },
+  vision: { what: "vision.md", chars: 3e3, lines: 40, hard: false, template: "vision.md" },
+  architecture: { what: "architecture.md", chars: 8e3, lines: 100, hard: false, template: "architecture.md" },
+  design: { what: "design.md", chars: 8e3, lines: 100, hard: false },
+  testing: { what: "testing.md", chars: 5e3, lines: 60, hard: false, template: "testing.md" },
+  roadmap: { what: "roadmap.md", chars: 6e3, lines: 75, hard: false, template: "roadmap.md" },
+  glossary: { what: "glossary.md", chars: 5e3, lines: 60, hard: false, template: "glossary.md" },
+  initiativePlan: { what: "the initiative plan.md", chars: 8e3, lines: 100, hard: false, template: "initiative-plan.md" },
+  milestoneSpec: { what: "the milestone spec.md", chars: 6e3, lines: 75, hard: false, template: "milestone-spec.md" },
+  milestonePlan: { what: "the milestone plan.md", chars: 8e3, lines: 100, hard: false },
+  report: { what: "report.md", chars: 1e4, lines: 125, hard: false, template: "report.md" },
+  quick: { what: "the quick file", chars: 4e3, lines: 50, hard: false, template: "quick.md" },
+  research: { what: "the research file", chars: 1e4, lines: 125, hard: false, template: "research.md" },
+  skillBody: { what: "skill body", chars: 1e4, lines: 125, hard: true },
+  startMd: { what: "start.md", chars: 3e3, lines: 40, hard: true },
+  skillDescription: { what: "skill description", chars: 250, lines: 3, hard: true }
+};
+var SUMMARY_CAP = 1200;
+var REPORT_SUMMARY_OVER = 4e3;
+function chars(text) {
+  return [...text].length;
+}
+function capLevel(cap, size) {
+  if (cap.hard && size > cap.chars * 1.5) return "error";
+  return size > cap.chars ? "warn" : void 0;
+}
+function capMessage(cap, size) {
+  const kind = cap.hard ? "hard cap" : "soft cap";
+  const over = cap.hard && size > cap.chars * 1.5 ? "over 1.5\xD7 the" : "over the";
+  return `${cap.what} is ${size.toLocaleString("en-US")} chars, ${over} ${kind} of ${cap.chars.toLocaleString("en-US")}.`;
+}
+
+// src/commands/check.ts
 var lines = (format, example) => ({ kind: "lines", format, example });
 var table = (...header) => ({ kind: "table", header });
 var CONTRACTS = {
@@ -1116,8 +1153,59 @@ function error(ctx, doc, line, rule, message, next) {
   const path = typeof doc === "string" ? doc : doc.path;
   ctx.issues.push({ level: "error", path: ctx.project.rel(path), line, rule, message, next });
 }
-function warn(ctx, path, rule, message, next) {
-  ctx.issues.push({ level: "warn", path: ctx.project.rel(path), rule, message, next });
+function warn(ctx, path, rule, message, next, line) {
+  ctx.issues.push({ level: "warn", path: ctx.project.rel(path), line, rule, message, next });
+}
+var CAP_NEXT = "split the file or link to another file; never drop facts to fit (spec \xA77.5).";
+function checkCap(ctx, path, cap, text, line) {
+  const size = chars(text);
+  const level = capLevel(cap, size);
+  if (level) ctx.issues.push({ level, path: ctx.project.rel(path), line, rule: "cap", message: capMessage(cap, size), next: CAP_NEXT });
+}
+var DOC_CAPS = {
+  initiative: CAPS.initiativePlan,
+  milestone: CAPS.milestoneSpec,
+  plan: CAPS.milestonePlan,
+  report: CAPS.report,
+  quick: CAPS.quick,
+  research: CAPS.research
+};
+function checkSizes(ctx, doc, kind) {
+  const cap = DOC_CAPS[kind];
+  if (cap) checkCap(ctx, doc.path, cap, doc.text);
+  if (!["initiative", "research", "report"].includes(kind)) return;
+  const summary = findSection(doc, "Summary");
+  if (summary) {
+    const size = chars(doc.lines.slice(summary.start + 1, summary.end).join("\n").trim());
+    if (size > SUMMARY_CAP) warn(ctx, doc.path, "summary", `## Summary is ${size.toLocaleString("en-US")} chars, over the soft cap of ${SUMMARY_CAP.toLocaleString("en-US")}.`, "keep the summary to what the next session needs; link to the sections for the rest.", summary.start + 1);
+  } else if (kind === "report" && chars(doc.text) > REPORT_SUMMARY_OVER) {
+    warn(ctx, doc.path, "summary", `report.md is over ${REPORT_SUMMARY_OVER.toLocaleString("en-US")} chars and has no ## Summary.`, `add a ## Summary of up to ${SUMMARY_CAP.toLocaleString("en-US")} chars at the top: what was built, the open blockers, and what the next session needs.`);
+  }
+}
+var PROJECT_CAPS = [
+  ["constitution.md", CAPS.constitution],
+  ["vision.md", CAPS.vision],
+  ["architecture.md", CAPS.architecture],
+  ["design.md", CAPS.design],
+  ["testing.md", CAPS.testing],
+  ["roadmap.md", CAPS.roadmap],
+  ["glossary.md", CAPS.glossary]
+];
+var BLOCK_START = "<!-- specstral:start -->";
+var BLOCK_END = "<!-- specstral:end -->";
+function checkProjectCaps(ctx) {
+  const { project } = ctx;
+  for (const [name, cap] of PROJECT_CAPS) {
+    const doc = project.doc(join4(project.dir, name));
+    if (doc) checkCap(ctx, doc.path, cap, doc.text);
+  }
+  const agents = join4(project.root, "AGENTS.md");
+  if (!existsSync4(agents)) return;
+  const text = readFileSync5(agents, "utf8").replaceAll("\r\n", "\n");
+  const start = text.indexOf(BLOCK_START);
+  const end = text.indexOf(BLOCK_END, start);
+  if (start === -1 || end === -1) return;
+  checkCap(ctx, agents, CAPS.agentsBlock, text.slice(start, end + BLOCK_END.length), text.slice(0, start).split("\n").length);
 }
 function checkTable(ctx, doc, section, header) {
   const content = contentLines(doc, section);
@@ -1235,6 +1323,7 @@ function checkUnit(ctx, files2) {
     }
     const contracts = FILE_CONTRACTS[kind === "plan" ? "none" : kind];
     if (contracts) checkContracts(ctx, doc, contracts, kind);
+    checkSizes(ctx, doc, kind);
   }
   const status = scalar(main2, "status");
   if ((unit.type === "M" || unit.type === "Q") && (status === "defined" || status === "building")) {
@@ -1356,6 +1445,7 @@ function runCheck(argv, cwd) {
     else error(ctx, join4(project.dir, "config.yaml"), void 0, "config", "no config.yaml.", "run /specstral:setup.");
     const roadmap = project.doc(join4(project.dir, "roadmap.md"));
     if (roadmap) checkContracts(ctx, roadmap, FILE_CONTRACTS.roadmap ?? {}, "roadmap");
+    checkProjectCaps(ctx);
     strays(ctx);
   }
   for (const unit of scope) checkUnit(ctx, unitFiles(project, unit));
@@ -1371,7 +1461,7 @@ function runCheck(argv, cwd) {
 }
 
 // src/hooks/stop.ts
-import { mkdirSync as mkdirSync3, readFileSync as readFileSync5, writeFileSync as writeFileSync4 } from "node:fs";
+import { mkdirSync as mkdirSync3, readFileSync as readFileSync6, writeFileSync as writeFileSync4 } from "node:fs";
 import { join as join5 } from "node:path";
 var MAX_CONTINUATIONS = 3;
 var COUNTER = ".local/stop-hook.json";
@@ -1387,7 +1477,7 @@ function parseInput(raw, cwd) {
 function count(path, input) {
   if (!input.active) return 0;
   try {
-    const saved = JSON.parse(readFileSync5(path, "utf8"));
+    const saved = JSON.parse(readFileSync6(path, "utf8"));
     return saved.session === input.session && typeof saved.count === "number" ? saved.count : 0;
   } catch {
     return 0;
@@ -1415,7 +1505,7 @@ function decide(raw, cwd) {
 }
 function runStopHook(cwd) {
   try {
-    return decide(readFileSync5(0, "utf8"), cwd);
+    return decide(readFileSync6(0, "utf8"), cwd);
   } catch {
     return "";
   }

@@ -1,8 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { run, project, write, ROOT } from './helpers.ts';
+import { CAPS, type Cap } from '../src/caps.ts';
 
 const TEMPLATES = join(ROOT, 'plugin/templates');
 
@@ -41,21 +42,20 @@ test('the AGENTS.md block has both markers and fits its 2,000-char cap', () => {
   assert.ok([...block].length <= 2_000, `${[...block].length} chars`);
 });
 
-test('each file template starts with its cap from the caps table', () => {
-  const caps: Record<string, string> = {
-    'vision.md': '3,000 chars (≈ 40 lines)',
-    'constitution.md': '4,000 chars (≈ 50 lines)',
-    'architecture.md': '8,000 chars (≈ 100 lines)',
-    'testing.md': '5,000 chars (≈ 60 lines)',
-    'roadmap.md': '6,000 chars (≈ 75 lines)',
-    'glossary.md': '5,000 chars (≈ 60 lines)',
-    'initiative-plan.md': '8,000 chars (≈ 100 lines)',
-    'milestone-spec.md': '6,000 chars (≈ 75 lines)',
-    'report.md': '10,000 chars (≈ 125 lines)',
-  };
-  for (const [name, cap] of Object.entries(caps)) {
+test('each capped template starts with its cap from the caps table; the AGENTS.md block has no cap comment', () => {
+  const exempt = ['agents-block.md'];
+  const capped = Object.values(CAPS as Record<string, Cap>).filter((cap) => cap.template !== undefined);
+  for (const cap of capped) {
+    const name = cap.template ?? '';
     const first = /<!--(.*?)-->/s.exec(template(name))?.[1] ?? '';
-    assert.ok(first.trim().startsWith(`Cap: ${cap}`), `${name}: ${first}`);
+    const line = `Cap: ${cap.chars.toLocaleString('en-US')} chars (≈ ${cap.lines} lines)`;
+    if (exempt.includes(name)) assert.doesNotMatch(template(name), /Cap:/, name);
+    else assert.ok(first.trim().startsWith(line), `${name}: ${first}`);
+  }
+  const uncapped = ['agents-block.md', 'changelog.md', 'commit-msg', 'config.yaml'];
+  const names = new Set(capped.map((cap) => cap.template));
+  for (const name of readdirSync(TEMPLATES)) {
+    if (!uncapped.includes(name)) assert.ok(names.has(name), `${name} has no row in src/caps.ts`);
   }
 });
 

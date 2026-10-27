@@ -1,6 +1,7 @@
-import { existsSync, readdirSync, statSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { parse } from '../args.ts';
+import { CAPS, REPORT_SUMMARY_OVER, SUMMARY_CAP, capLevel, capMessage, chars, type Cap } from '../caps.ts';
 import { isRepo } from '../git.ts';
 import { unitHash } from '../hash.ts';
 import { knownUnitIds } from '../ids.ts';
@@ -9,8 +10,8 @@ import { contentLines, findSection, parseTable, scalar, sections, withoutComment
 import { Project, findRoot, parseUnitName, type Unit } from '../project.ts';
 import { validateFrontmatter, type FileKind } from '../schema.ts';
 
-// The lint of spec §8.4 for Phase 1a: frontmatter, states and hash, references,
-// duplicate IDs, section contracts, `uat: yes` on design milestones, config.yaml keys.
+// The lint of spec §8.4: frontmatter, states and hash, references, duplicate IDs,
+// section contracts, uat by milestone type, config.yaml keys, file and summary caps.
 
 export interface CheckResult {
   text: string;
@@ -76,8 +77,68 @@ function error(ctx: Context, doc: Doc | string, line: number | undefined, rule: 
   ctx.issues.push({ level: 'error', path: ctx.project.rel(path), line, rule, message, next });
 }
 
-function warn(ctx: Context, path: string, rule: string, message: string, next: string): void {
-  ctx.issues.push({ level: 'warn', path: ctx.project.rel(path), rule, message, next });
+function warn(ctx: Context, path: string, rule: string, message: string, next: string, line?: number): void {
+  ctx.issues.push({ level: 'warn', path: ctx.project.rel(path), line, rule, message, next });
+}
+
+const CAP_NEXT = 'split the file or link to another file; never drop facts to fit (spec §7.5).';
+
+function checkCap(ctx: Context, path: string, cap: Cap, text: string, line?: number): void {
+  const size = chars(text);
+  const level = capLevel(cap, size);
+  if (level) ctx.issues.push({ level, path: ctx.project.rel(path), line, rule: 'cap', message: capMessage(cap, size), next: CAP_NEXT });
+}
+
+const DOC_CAPS: Record<string, Cap> = {
+  initiative: CAPS.initiativePlan,
+  milestone: CAPS.milestoneSpec,
+  plan: CAPS.milestonePlan,
+  report: CAPS.report,
+  quick: CAPS.quick,
+  research: CAPS.research,
+};
+
+// The file cap, and the `## Summary` cap of the files that have a summary (spec §7.5).
+function checkSizes(ctx: Context, doc: Doc, kind: string): void {
+  const cap = DOC_CAPS[kind];
+  if (cap) checkCap(ctx, doc.path, cap, doc.text);
+  if (!['initiative', 'research', 'report'].includes(kind)) return;
+  const summary = findSection(doc, 'Summary');
+  if (summary) {
+    const size = chars(doc.lines.slice(summary.start + 1, summary.end).join('\n').trim());
+    if (size > SUMMARY_CAP) warn(ctx, doc.path, 'summary', `## Summary is ${size.toLocaleString('en-US')} chars, over the soft cap of ${SUMMARY_CAP.toLocaleString('en-US')}.`, 'keep the summary to what the next session needs; link to the sections for the rest.', summary.start + 1);
+  } else if (kind === 'report' && chars(doc.text) > REPORT_SUMMARY_OVER) {
+    warn(ctx, doc.path, 'summary', `report.md is over ${REPORT_SUMMARY_OVER.toLocaleString('en-US')} chars and has no ## Summary.`, `add a ## Summary of up to ${SUMMARY_CAP.toLocaleString('en-US')} chars at the top: what was built, the open blockers, and what the next session needs.`);
+  }
+}
+
+const PROJECT_CAPS: Array<[string, Cap]> = [
+  ['constitution.md', CAPS.constitution],
+  ['vision.md', CAPS.vision],
+  ['architecture.md', CAPS.architecture],
+  ['design.md', CAPS.design],
+  ['testing.md', CAPS.testing],
+  ['roadmap.md', CAPS.roadmap],
+  ['glossary.md', CAPS.glossary],
+];
+
+const BLOCK_START = '<!-- specstral:start -->';
+const BLOCK_END = '<!-- specstral:end -->';
+
+// The project files outside units, and the AGENTS.md managed block with its markers.
+function checkProjectCaps(ctx: Context): void {
+  const { project } = ctx;
+  for (const [name, cap] of PROJECT_CAPS) {
+    const doc = project.doc(join(project.dir, name));
+    if (doc) checkCap(ctx, doc.path, cap, doc.text);
+  }
+  const agents = join(project.root, 'AGENTS.md');
+  if (!existsSync(agents)) return;
+  const text = readFileSync(agents, 'utf8').replaceAll('\r\n', '\n');
+  const start = text.indexOf(BLOCK_START);
+  const end = text.indexOf(BLOCK_END, start);
+  if (start === -1 || end === -1) return;
+  checkCap(ctx, agents, CAPS.agentsBlock, text.slice(start, end + BLOCK_END.length), text.slice(0, start).split('\n').length);
 }
 
 // Table rows, or undefined (with an error) when the section is not the contract table.
@@ -217,6 +278,7 @@ function checkUnit(ctx: Context, files: UnitFiles): void {
     }
     const contracts = FILE_CONTRACTS[kind === 'plan' ? 'none' : kind];
     if (contracts) checkContracts(ctx, doc, contracts, kind);
+    checkSizes(ctx, doc, kind);
   }
 
   const status = scalar(main, 'status');
@@ -348,6 +410,7 @@ export function runCheck(argv: string[], cwd: string): CheckResult {
     else error(ctx, join(project.dir, 'config.yaml'), undefined, 'config', 'no config.yaml.', 'run /specstral:setup.');
     const roadmap = project.doc(join(project.dir, 'roadmap.md'));
     if (roadmap) checkContracts(ctx, roadmap, FILE_CONTRACTS.roadmap ?? {}, 'roadmap');
+    checkProjectCaps(ctx);
     strays(ctx);
   }
   for (const unit of scope) checkUnit(ctx, unitFiles(project, unit));
