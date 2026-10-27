@@ -39,6 +39,7 @@ const CONTRACTS = {
   backlog: lines(/^- B-\d{3,}: .+ \(added \d{4}-\d{2}-\d{2}\)$/, '- B-001: <text> (added YYYY-MM-DD)'),
   deferred: lines(/^- .+ \(due .+\)$/, '- <text> (due <date or M-###>)'),
   manual: lines(/^- ([IMQR]-\d{3,}|setup): \S/, '- <unit ID or setup>: <action>'),
+  tasks: lines(/^- T-\d{2,}: \S/, '- T-01: <task>'),
 };
 
 const RECORD: Record<string, LineRule> = {
@@ -58,6 +59,7 @@ const FILE_CONTRACTS: Record<string, Record<string, LineRule>> = {
     'Open questions': CONTRACTS.questions,
     Amendments: CONTRACTS.amendments,
   },
+  plan: { Tasks: CONTRACTS.tasks },
   report: RECORD,
   quick: { ...RECORD, Route: CONTRACTS.route },
   roadmap: { Backlog: CONTRACTS.backlog, Deferred: CONTRACTS.deferred, 'Manual actions': CONTRACTS.manual },
@@ -210,7 +212,7 @@ function checkContracts(ctx: Context, doc: Doc, contracts: Record<string, LineRu
   }
 }
 
-// Local definitions (spec §3.5): AC lines, Decisions and Findings ID cells, Amendments lines.
+// Local definitions (spec §3.5): AC lines, Decisions and Findings ID cells, Amendments and Tasks lines.
 interface Definition {
   id: string;
   doc: Doc;
@@ -232,6 +234,7 @@ function localDefinitions(doc: Doc, kind: string): Definition[] {
   add(findSection(doc, 'Amendments', level, spec), /^- (D-\d{2,}):/);
   add(findSection(doc, 'Decisions'), /^\|\s*(D-\d{2,})\s*\|/);
   add(findSection(doc, 'Findings'), /^\|\s*(F-\d{2,})\s*\|/);
+  if (kind === 'plan') add(findSection(doc, 'Tasks'), /^- (T-\d{2,}):/);
   return defs;
 }
 
@@ -283,7 +286,7 @@ function checkUnit(ctx: Context, files: UnitFiles): void {
       const id = scalar(doc, 'id');
       if (id !== undefined && id !== unit.id) error(ctx, doc, doc.fields.find((f) => f.key === 'id')?.line, 'id', `id is ${id}, but the path says ${unit.id}.`, `write id: ${unit.id}; IDs come only from specstral new.`);
     }
-    const contracts = FILE_CONTRACTS[kind === 'plan' ? 'none' : kind];
+    const contracts = FILE_CONTRACTS[kind];
     if (contracts) checkContracts(ctx, doc, contracts, kind);
     checkSizes(ctx, doc, kind);
   }
@@ -335,7 +338,6 @@ function checkRefs(ctx: Context, doc: Doc, known: () => Set<string>, cache: Map<
     }
     for (const match of line.text.matchAll(FULL_REF)) {
       const [ref, id = '', kind, n] = match;
-      if (kind === 'T') continue;
       const unit = project.unit(id);
       if (!unit) continue;
       if (!cache.has(id)) cache.set(id, definitionsOf(project, unit));

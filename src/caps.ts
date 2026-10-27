@@ -23,7 +23,7 @@ export const CAPS = {
   glossary: { what: 'glossary.md', chars: 5_000, lines: 60, hard: false, template: 'glossary.md' },
   initiativePlan: { what: 'the initiative plan.md', chars: 8_000, lines: 100, hard: false, template: 'initiative-plan.md' },
   milestoneSpec: { what: 'the milestone spec.md', chars: 6_000, lines: 75, hard: false, template: 'milestone-spec.md' },
-  milestonePlan: { what: 'the milestone plan.md', chars: 8_000, lines: 100, hard: false },
+  milestonePlan: { what: 'the milestone plan.md', chars: 8_000, lines: 100, hard: false, template: 'milestone-plan.md' },
   report: { what: 'report.md', chars: 10_000, lines: 125, hard: false, template: 'report.md' },
   quick: { what: 'the quick file', chars: 4_000, lines: 50, hard: false, template: 'quick.md' },
   research: { what: 'the research file', chars: 10_000, lines: 125, hard: false, template: 'research.md' },
