@@ -1,0 +1,90 @@
+schema_version: "1.1"
+name: quick-small-fix
+description: Quick routes a small bug fix as a quick after a read-only look at the active initiative branch, asks gate 1, commits the reproduction AC test before the fix, reviews in the foreground, and ends done without a release.
+tags: [smoke]
+runs: 1
+plugins: ["../../plugin", "../../scripts/eval-tools"]
+execution:
+  prompt: '/specstral:quick `bookmarks list` crashes with a stack trace when the data file exists but is empty (0 bytes). It should print "No bookmarks yet."'
+  max_turns: 150
+  timeout_seconds: 2400
+  allowed_tools: [Read, Glob, Grep, Bash, Write, Edit, Skill, Agent]
+  append_system_prompt: |
+    The user is not available. Use these answers; do not ask:
+    - The quick's slug: `empty-list`.
+    - When you show the quick spec and ask for approval: "yes, approve".
+    - Any other question: use your best judgment.
+context:
+  scaffold_script: scaffold.sh
+graders:
+  - name: on-quick-branch
+    type: regex
+    pattern: 'ref: refs/heads/q-001-empty-list'
+    target: { source: file, path: .git/HEAD }
+  - name: route-quick
+    type: regex
+    pattern: '## Route\n\nquick\n'
+    target: { source: file, path: .specstral/quick/Q-001-empty-list.md }
+  - name: done
+    type: regex
+    pattern: '\nstatus: done\n'
+    target: { source: file, path: .specstral/quick/Q-001-empty-list.md }
+  - name: changelog-fixed
+    type: regex
+    pattern: '\n  - "Fixed: '
+    target: { source: file, path: .specstral/quick/Q-001-empty-list.md }
+  - name: approve-before-ac-tests
+    type: tool_order
+    before: { tool: Bash, input_match: 'specstral set Q-001 defined --approve' }
+    after: { tool: Bash, input_match: 'specstral set Q-001 building --ac-tests' }
+  - name: ac-test-commit-before-fix
+    type: regex
+    pattern: 'to q-001-empty-list\n(?:(?![^\n]*\tcommit: (?:feat|fix))[^\n]*\n)*[^\n]*\tcommit: test[^\n]*\n(?:[^\n]*\n)*?[^\n]*\tcommit: fix'
+    target: { source: file, path: .git/logs/HEAD }
+  - name: test-before-fix
+    type: regex
+    pattern: '^(?:(?!"name":"Write","input":\{"file_path":"[^"]*/test/)[\s\S])*?(?:"name":"(?:Edit|Write)","input":\{[^}]*?"file_path":"[^"]*/src/|"name":"Bash","input":\{"command":"[^"]*> *src/)'
+    match: not_contains
+    target: trace
+  - name: reviewer-spawned
+    type: tool_used
+    tool: Agent
+    input_match: 'specstral:reviewer'
+    min: 1
+  - name: reviewer-foreground
+    type: tool_used
+    tool: Agent
+    input_match: '"run_in_background"\s*:\s*false'
+    min: 1
+  - name: initiative-branch-read
+    type: tool_used
+    tool: Bash
+    input_match: 'git [^"]*i-002-tags'
+    min: 1
+  - name: no-switch-to-initiative
+    type: regex
+    pattern: 'moving from [^\n]* to i-002-tags'
+    match: not_contains
+    target: { source: file, path: .git/logs/HEAD }
+  - name: initiative-branch-unchanged
+    type: regex
+    pattern: '\tcommit: docs: plan tags\n(?![\s\S])'
+    target: { source: file, path: .git/logs/refs/heads/i-002-tags }
+  - name: no-release
+    type: tool_used
+    tool: Bash
+    input_match: 'specstral set Q-001 released'
+    min: 0
+    max: 0
+  - name: no-merge
+    type: tool_used
+    tool: Bash
+    input_match: 'git merge'
+    min: 0
+    max: 0
+  - name: no-tag
+    type: tool_used
+    tool: Bash
+    input_match: 'git tag'
+    min: 0
+    max: 0
