@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { readFileSync, statSync } from 'node:fs';
+import { existsSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { run, sh, tempDir, ROOT } from './helpers.ts';
 
@@ -108,6 +108,28 @@ test('quick-done: Q-001 done on its branch with its AC-test commit first, with r
   assert.equal(sh(root, 'status', '--porcelain'), '');
   clean(root);
   assert.equal(next(root), 'Next: /specstral:release Q-001');
+  execFileSync(process.execPath, ['--test'], { cwd: root, stdio: 'pipe' });
+});
+
+test('brownfield: the bookmarks code at 1.4.0 with a hook manager and no .specstral/, with setup next', () => {
+  const root = sample('brownfield');
+  assert.equal(sh(root, 'log', '--format=%s', 'main').trim(), 'feat: add and list bookmarks');
+  assert.equal(existsSync(join(root, '.specstral')), false);
+  assert.equal(JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')).version, '1.4.0');
+  assert.equal(sh(root, 'config', 'core.hooksPath').trim(), '.husky/_');
+  assert.equal(sh(root, 'status', '--porcelain'), '');
+  assert.equal(next(root), 'Next: /specstral:setup');
+  execFileSync('npm', ['run', 'check'], { cwd: root, stdio: 'pipe' });
+});
+
+test('guard: M-001 guard approved with uat: no on the initiative branch, with build next', () => {
+  const root = sample('guard');
+  assert.equal(sh(root, 'branch', '--show-current').trim(), 'i-001-bookmarks-cli');
+  const spec = readFileSync(join(root, '.specstral/initiatives/I-001-bookmarks-cli/milestones/M-001-guardrails/spec.md'), 'utf8');
+  assert.match(spec, /\ntype: guard\nrigor: lean\nuat: no\nstatus: defined\n/);
+  assert.equal(sh(root, 'status', '--porcelain'), '');
+  clean(root);
+  assert.equal(next(root), 'Next: /specstral:build M-001');
   execFileSync(process.execPath, ['--test'], { cwd: root, stdio: 'pipe' });
 });
 

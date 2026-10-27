@@ -1,0 +1,13 @@
+{
+  "name": "bookmarks",
+  "version": "1.4.0",
+  "private": true,
+  "type": "module",
+  "bin": {
+    "bookmarks": "src/cli.ts"
+  },
+  "scripts": {
+    "test": "node --test",
+    "check": "node --check src/cli.ts && node --check src/store.ts && npm test"
+  }
+}
