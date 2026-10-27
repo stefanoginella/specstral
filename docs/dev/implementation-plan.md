@@ -175,8 +175,8 @@ Reminders: if the spike shows that asking the user keeps the turn open, drop the
 
 ## Phase 3: Quick
 
-**Status:** todo
-**Notes:** –
+**Status:** in progress
+**Notes:** Spike (host, CLI 2.1.310): the Agent tool runs agents in the background by default; `run_in_background: false` runs one in the foreground.
 
 **Goal.** Small changes and hotfixes on released work run end to end in one session, and `release` can release them.
 

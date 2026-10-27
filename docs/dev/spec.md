@@ -406,8 +406,10 @@ Goal: release one unit: the active initiative (all milestones `done`) or one `do
 
 - Refuses an initiative with a milestone that is not `done`.
 - Gate 2: one list with the version, the changelog, the merge, the tag, the GitHub release, the deploy, the unit's open blockers, and the backlog rows added before the previous release. The user confirms once, or edits the list. Each blocker: accept with a reason, a backlog row, or stop the release (the fix then comes as a new milestone through `plan`). Why: `release` does not change code. Each old backlog row: keep, reject, or promote.
-- On the unit branch: merges the default branch in, then makes one release commit with `CHANGELOG.md`, the version in `version_files`, the pruned `roadmap.md` (done rows leave; backlog rows follow the gate-2 choices), the decided blockers moved to `## Findings` (§7.4), and the `released` state (`specstral set <ID> released`). Pushes and waits for CI. Why: every release change reaches the default branch through the merge, never by a direct commit.
+- On the unit branch: merges the default branch in, pushes, and waits for CI on that head. Why: a red merge result then leaves nothing released.
+- Then one release commit with `CHANGELOG.md`, the version in `version_files`, the pruned `roadmap.md` (done rows leave; backlog rows follow the gate-2 choices), the decided blockers moved to `## Findings` (§7.4), and the `released` state (`specstral set <ID> released`). Pushes and waits for CI. Why: every release change reaches the default branch through the merge, never by a direct commit.
 - Then merges the unit branch into the default branch with a merge commit: through the PR with a GitHub remote, else locally. No squash. Why: a protected default branch accepts only PR merges, and the AC-test-first commit stays in history.
+- CI red or a failed merge after the release commit: stop and show the failure. The unit stays `released` on its unmerged branch. After the fix, `release <ID>` resumes: it shows the remaining gate-2 actions, asks once, and goes on from the push. `status` names it (§8.4). Why: the CLI has no transition back from `released`.
 - After a PR merge, updates the local default branch, then tags the merge commit.
 - Merge conflicts: living `.specstral/` files are merged as current state (keep both facts). Code conflicts: ask the user (§2.3).
 - Bump and changelog from the unit's entries (§6.3, §6.4). An initiative's entries are the entries in its milestones' `report.md` files.
@@ -452,8 +454,9 @@ Routing rules (the full table lives in the quick reference file; `## Route` reco
 | Soft | Touches a sensitive path in `constitution.md` | stay quick, rigor `strict` |
 | Info | One-sentence change | spec = goal + ACs only |
 
-- "Route away" = the quick proposes a route: a new milestone in the active initiative (through its `uat` or `plan`), a Next row in `roadmap.md` (through `plan`), or `plan` (when no initiative is active). The quick itself writes only a backlog row for it. No line-count limits.
-- If a hard rule fails during the quick: stop and propose the route (gate 3).
+- The routing rules run before `specstral new Q`. Why: a routed-away idea then leaves no unit and no branch.
+- "Route away" = the quick proposes a route: a new milestone in the active initiative (through its `uat` or `plan`), a Next row in `roadmap.md` (through `plan`), or `plan` (when no initiative is active). The quick itself writes only a backlog row for it, committed on the active initiative branch. With no active initiative, it writes nothing, and the next command is `/specstral:plan` with the idea. No line-count limits.
+- If a hard rule fails during the quick: stop and propose the route (gate 3). On a yes, the quick writes the backlog row, then deletes its branch (local and remote) and closes its draft PR. Why: a routed-away quick has no end state.
 
 ## 5. Review
 
@@ -642,7 +645,7 @@ One writer per living file where possible. Why: shared writers made files grow w
 | Milestone `spec.md` | plan (stub), define; build and uat (amendments only); uat (new `planned` stub) |
 | Milestone `plan.md` | define, build |
 | `report.md` | build, uat; release (decided blockers only) |
-| `Q-###.md` | quick |
+| `Q-###.md` | quick; release (decided blockers only) |
 | `R-###.md` | setup, plan, define, uat, build, quick |
 | User docs (for example the README) | build, quick (when behavior changes) |
 | `CHANGELOG.md`, files in `version_files` | release |
@@ -849,7 +852,7 @@ ID allocation:
 | 3 | The first not-done milestone of the active initiative is `planned` | `/specstral:define M-###` |
 | 4 | … is `defined`; or `building` with open checklist items; or `building` with `uat: no` | `/specstral:build M-###` |
 | 5 | … is `building`, checklist closed, `uat: yes` | `/specstral:uat M-###` |
-| 6 | The active initiative has all milestones `done`, or a quick is `done` | `/specstral:release <ID>` |
+| 6 | The active initiative has all milestones `done`, or a quick is `done`, or the current branch is an unmerged unit branch whose unit is `released` (a release to resume, §4.9) | `/specstral:release <ID>` |
 | 7 | An unmerged unit branch exists, and the current branch is not it | `git switch <branch>` |
 | 8 | Otherwise | `/specstral:plan` |
 
