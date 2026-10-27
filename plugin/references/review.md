@@ -9,12 +9,12 @@ A fresh context finds what the author missed, and the build ends with each findi
 ## Invariants
 
 - Lenses (a contract):
-  - Spawn agent `reviewer` with the lens set `combined` (spec/intent, correctness, security, simplicity, test quality).
+  - Spawn agent `reviewer`, in the foreground, with the lens set `combined` (spec/intent, correctness, security, simplicity, test quality).
   - When the diff touches a sensitive path in `constitution.md`, spawn a second `reviewer` with the lens set `security`, at the same time.
   - Model and effort come from `agents.lean` in `.specstral/config.yaml` (`"<model> <effort>"`); set both on each spawn.
   - Run each agent in the foreground and wait for every agent before you triage; do not end the turn to wait.
   Why: a separate agent has a fresh context, the config holds the models, and a turn that ends to wait stops an unattended command.
-  Claude Code: the Agent tool with `subagent_type: specstral:reviewer`, `run_in_background: false`, and its `model` and `effort` parameters.
+  Claude Code: the Agent tool runs agents in the background unless the call sets `run_in_background: false`; set it on every spawn, with `subagent_type: specstral:reviewer` and the `model` and `effort` parameters.
 - The reviewer's brief puts the long data first, each kind in its own tags, and the request last:
   - `<spec>`: the unit's `spec.md` path, or the `Q-###.md` path for a quick (never older specs: done specs are records).
   - `<constitution>`: the `constitution.md` path; `<agents>`: the `AGENTS.md` path.
