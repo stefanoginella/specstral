@@ -26,7 +26,7 @@ Good looks like: each AC proven by a test that failed before the code and passes
   - `docs`: proves each AC by reading the doc that the AC names.
   - `spike`: writes the answer in a research file from `specstral new R <slug>`: `## Summary` (the question and the answer, up to 1,200 chars), then the evidence and the effect on later milestones; each AC is one question that the file answers. Prototype code goes only in `.specstral/.local/tmp/`, and is never committed. When the answer changes a later milestone, the summary tells the user to run `/specstral:plan` before the `Next:` command. Why: throwaway code must not reach the default branch, and no shipped code depends on it.
 - The AC-test commit holds only test files, so the `.specstral/` changes go in a later commit. Why: `specstral check` refuses an AC-test commit that touches other files.
-- Never edit an AC test after the AC-test commit. A wrong AC test is a gate-3 question. Why: the AC tests define done, and test tampering is a real failure mode.
+- Never edit an AC test after the AC-test commit. A wrong AC test is a gate-3 question. When a hook denies an edit of an AC test, write the `Gate 3:` blocker and ask; never work around the hook. Why: the AC tests define done, and test tampering is a real failure mode.
 - States change only through `specstral set`; never edit the `status:`, `spec_hash:`, or `ac_test_commits:` lines. Why: the CLI checks the transition and the approval hash.
 - Deliver what the spec asks. Suggest extras in the summary; do not build them. Why: unrequested code, tests, and files cost review time and add risk.
 - Never hard-code values to pass a test, and remove your temporary files. Why: a hard-coded pass hides a missing behavior, and stray files end up in commits.

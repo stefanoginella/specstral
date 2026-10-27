@@ -1621,13 +1621,63 @@ function runCheck(argv, cwd) {
   return { text: out.join("\n"), code: errors > 0 ? 1 : 0 };
 }
 
+// src/hooks/pre-tool-use.ts
+import { readFileSync as readFileSync7, realpathSync } from "node:fs";
+import { basename, dirname as dirname2, isAbsolute, join as join6, relative as relative4, resolve } from "node:path";
+var EDIT_TOOLS = ["Edit", "Write", "MultiEdit", "NotebookEdit"];
+function parseInput(raw, cwd) {
+  const data = JSON.parse(raw);
+  if (typeof data !== "object" || data === null) return void 0;
+  const { cwd: dir, tool_name: tool, tool_input: input } = data;
+  if (typeof tool !== "string" || !EDIT_TOOLS.includes(tool) || typeof input !== "object" || input === null) return void 0;
+  const { file_path: file, notebook_path: notebook } = input;
+  const path = file ?? notebook;
+  if (typeof path !== "string" || path === "" || dir !== void 0 && typeof dir !== "string") return void 0;
+  return { cwd: dir ?? cwd, file: path };
+}
+function realPath(path) {
+  try {
+    return realpathSync(path);
+  } catch {
+    try {
+      return join6(realpathSync(dirname2(path)), basename(path));
+    } catch {
+      return path;
+    }
+  }
+}
+function decide(raw, cwd) {
+  const input = parseInput(raw, cwd);
+  if (!input) return "";
+  const project = new Project(findRoot(input.cwd));
+  const file = relative4(realPath(project.root), realPath(resolve(input.cwd, input.file)));
+  if (file === "" || file.startsWith("..") || isAbsolute(file)) return "";
+  for (const unit of project.units.filter((u) => u.type === "M" || u.type === "Q")) {
+    const doc = project.doc(unit.file);
+    if (!doc || scalar(doc, "status") !== "building" || !isFeature(doc) || !hasCurrentRecord(doc)) continue;
+    const globs = testGlobs(project);
+    if (globs.length === 0 || !acTestFiles(project.root, globs, acTestCommits(doc)).includes(file)) continue;
+    const record = project.rel(project.recordFile(unit));
+    const reason = `${file} is an AC test of ${unit.id}, locked by its AC-test commit. The builder never edits an AC test. Write "- Gate 3: <the AC-test fix and why>" in ## Blockers of ${record}, then ask the user.`;
+    return JSON.stringify({ hookSpecificOutput: { hookEventName: "PreToolUse", permissionDecision: "deny", permissionDecisionReason: reason } });
+  }
+  return "";
+}
+function runPreToolUseHook(cwd) {
+  try {
+    return decide(readFileSync7(0, "utf8"), cwd);
+  } catch {
+    return "";
+  }
+}
+
 // src/hooks/stop.ts
-import { mkdirSync as mkdirSync3, readFileSync as readFileSync7, writeFileSync as writeFileSync4 } from "node:fs";
-import { join as join6 } from "node:path";
+import { mkdirSync as mkdirSync3, readFileSync as readFileSync8, writeFileSync as writeFileSync4 } from "node:fs";
+import { join as join7 } from "node:path";
 var MAX_CONTINUATIONS = 3;
 var COUNTER = ".local/stop-hook.json";
 var BLOCKER = /^- (F-\d{2,}|Gate 3): \S/;
-function parseInput(raw, cwd) {
+function parseInput2(raw, cwd) {
   const data = JSON.parse(raw);
   if (typeof data !== "object" || data === null) return void 0;
   const { session_id: session, cwd: dir, stop_hook_active: active } = data;
@@ -1638,7 +1688,7 @@ function parseInput(raw, cwd) {
 function count(path, input) {
   if (!input.active) return 0;
   try {
-    const saved = JSON.parse(readFileSync7(path, "utf8"));
+    const saved = JSON.parse(readFileSync8(path, "utf8"));
     return saved.session === input.session && typeof saved.count === "number" ? saved.count : 0;
   } catch {
     return 0;
@@ -1650,23 +1700,23 @@ function openWork(project, unit) {
   if (open === 0 || blockers(project, unit).some((line) => BLOCKER.test(line))) return void 0;
   return `${unit.id}: ${open} open checklist item${open === 1 ? "" : "s"}, no blocker. Continue, or write the blocker before you ask the user. When this session does not build ${unit.id}, end the turn.`;
 }
-function decide(raw, cwd) {
-  const input = parseInput(raw, cwd);
+function decide2(raw, cwd) {
+  const input = parseInput2(raw, cwd);
   if (!input) return "";
   const project = new Project(findRoot(input.cwd));
   const reason = project.units.map((unit) => openWork(project, unit)).find((r) => r !== void 0);
   if (reason === void 0) return "";
-  const path = join6(project.dir, COUNTER);
+  const path = join7(project.dir, COUNTER);
   const done = count(path, input);
   if (done >= MAX_CONTINUATIONS) return "";
-  mkdirSync3(join6(project.dir, ".local"), { recursive: true });
+  mkdirSync3(join7(project.dir, ".local"), { recursive: true });
   writeFileSync4(path, `${JSON.stringify({ session: input.session, count: done + 1 })}
 `);
   return JSON.stringify({ decision: "block", reason });
 }
 function runStopHook(cwd) {
   try {
-    return decide(readFileSync7(0, "utf8"), cwd);
+    return decide2(readFileSync8(0, "utf8"), cwd);
   } catch {
     return "";
   }
@@ -1679,9 +1729,14 @@ var USAGE = `Usage:
   specstral status [ID]
   specstral check [ID]
   specstral --version`;
+var HOOKS = {
+  stop: runStopHook,
+  "pre-tool-use": runPreToolUseHook
+};
 function runHook(argv, cwd) {
-  if (argv.length !== 1 || argv[0] !== "stop") throw refuse("hook", "hook takes one name: stop.", "fix the hook command in the skill frontmatter.");
-  return runStopHook(cwd);
+  const hook = argv.length === 1 ? HOOKS[argv[0] ?? ""] : void 0;
+  if (!hook) throw refuse("hook", `hook takes one name: ${Object.keys(HOOKS).join(" or ")}.`, "fix the hook command in the skill frontmatter.");
+  return hook(cwd);
 }
 var VERBS = {
   new: runNew,

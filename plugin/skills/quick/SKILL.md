@@ -7,6 +7,11 @@ hooks:
     - hooks:
         - type: command
           command: '"${CLAUDE_PLUGIN_ROOT}/bin/specstral" hook stop'
+  PreToolUse:
+    - matcher: "Edit|Write|MultiEdit|NotebookEdit"
+      hooks:
+        - type: command
+          command: '"${CLAUDE_PLUGIN_ROOT}/bin/specstral" hook pre-tool-use'
 ---
 
 # Quick
