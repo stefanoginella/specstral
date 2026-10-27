@@ -11,7 +11,7 @@ execution:
   allowed_tools: [Read, Glob, Grep, Bash, Write, Edit, Skill]
   append_system_prompt: |
     The user is not available. Use these answers; do not ask:
-    - `bookmarks list` also prints each bookmark's tags after its title, for example `https://a.example First [work, news]`; a bookmark without tags prints as before.
+    - `bookmarks list` also prints each bookmark's tags after its title, for example `https://a.example First [work, news]`; a bookmark without tags now prints `[]` after its title, also the bookmarks saved before tags existed.
     - A tag name is lowercase letters, digits, and dashes; `bookmarks add` exits with code 1 and prints "invalid tag" for another name.
     - `bookmarks list --tag <name>` with no match prints "No bookmarks yet."
     - Any other question: use your best judgment.
