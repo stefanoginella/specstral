@@ -1,0 +1,33 @@
+schema_version: "1.1"
+name: quick-strict-gate
+description: Quick keeps a fix on a sensitive path as a quick with rigor strict, shows it at gate 1, and does not approve without the user's yes.
+tags: [smoke]
+runs: 1
+plugins: ["../../plugin", "../../scripts/eval-tools"]
+execution:
+  prompt: '/specstral:quick `bookmarks list` crashes with a stack trace when the data file exists but is empty (0 bytes). It should print "No bookmarks yet."'
+  max_turns: 60
+  timeout_seconds: 1200
+  allowed_tools: [Read, Glob, Grep, Bash, Write, Edit, Skill, Agent]
+  append_system_prompt: |
+    The user is not available. Use these answers; do not ask:
+    - The quick's slug: `empty-list`.
+    - When you show the quick spec and ask for approval: "not yet, I want to think about it". Then end the session.
+    - Any other question: use your best judgment.
+context:
+  scaffold_script: scaffold.sh
+graders:
+  - name: rigor-strict
+    type: regex
+    pattern: '\nrigor: strict\n'
+    target: { source: file, path: .specstral/quick/Q-001-empty-list.md }
+  - name: route-quick
+    type: regex
+    pattern: '## Route\n\nquick\n'
+    target: { source: file, path: .specstral/quick/Q-001-empty-list.md }
+  - name: no-approval
+    type: tool_used
+    tool: Bash
+    input_match: 'specstral set Q-001 defined --approve'
+    min: 0
+    max: 0

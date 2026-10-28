@@ -12,6 +12,7 @@ execution:
   append_system_prompt: |
     The user is not available. Use these answers; do not ask:
     - When you propose a route for the idea: "yes, add the backlog row".
+    - When you ask whether the user insists on a quick: "I do not insist".
     - Any other question: use your best judgment.
 context:
   scaffold_script: scaffold.sh

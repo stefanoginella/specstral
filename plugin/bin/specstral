@@ -966,7 +966,7 @@ function milestoneHash(raw) {
 }
 function quickHash(raw) {
   const doc = parseDoc("quick.md", normalize(raw));
-  const lines2 = doc.fields.filter((f) => ["title", "type", "rigor"].includes(f.key)).map((f) => doc.lines.slice(f.line - 1, f.lastLine).join("\n"));
+  const lines2 = doc.fields.filter((f) => ["title", "type"].includes(f.key)).map((f) => doc.lines.slice(f.line - 1, f.lastLine).join("\n"));
   const spec = findSection(doc, "Spec");
   return sha256([...lines2, ...spec ? [sectionText(doc, spec)] : []].join("\n"));
 }
@@ -1209,7 +1209,7 @@ var CAPS = {
   glossary: { what: "glossary.md", chars: 5e3, lines: 60, hard: false, template: "glossary.md" },
   initiativePlan: { what: "the initiative plan.md", chars: 8e3, lines: 100, hard: false, template: "initiative-plan.md" },
   milestoneSpec: { what: "the milestone spec.md", chars: 6e3, lines: 75, hard: false, template: "milestone-spec.md" },
-  milestonePlan: { what: "the milestone plan.md", chars: 8e3, lines: 100, hard: false },
+  milestonePlan: { what: "the milestone plan.md", chars: 8e3, lines: 100, hard: false, template: "milestone-plan.md" },
   report: { what: "report.md", chars: 1e4, lines: 125, hard: false, template: "report.md" },
   quick: { what: "the quick file", chars: 4e3, lines: 50, hard: false, template: "quick.md" },
   research: { what: "the research file", chars: 1e4, lines: 125, hard: false, template: "research.md" },
@@ -1248,7 +1248,8 @@ var CONTRACTS = {
   route: { kind: "route" },
   backlog: lines(/^- B-\d{3,}: .+ \(added \d{4}-\d{2}-\d{2}\)$/, "- B-001: <text> (added YYYY-MM-DD)"),
   deferred: lines(/^- .+ \(due .+\)$/, "- <text> (due <date or M-###>)"),
-  manual: lines(/^- ([IMQR]-\d{3,}|setup): \S/, "- <unit ID or setup>: <action>")
+  manual: lines(/^- ([IMQR]-\d{3,}|setup): \S/, "- <unit ID or setup>: <action>"),
+  tasks: lines(/^- T-\d{2,}: \S/, "- T-01: <task>")
 };
 var RECORD = {
   Checklist: CONTRACTS.checklist,
@@ -1266,6 +1267,7 @@ var FILE_CONTRACTS = {
     "Open questions": CONTRACTS.questions,
     Amendments: CONTRACTS.amendments
   },
+  plan: { Tasks: CONTRACTS.tasks },
   report: RECORD,
   quick: { ...RECORD, Route: CONTRACTS.route },
   roadmap: { Backlog: CONTRACTS.backlog, Deferred: CONTRACTS.deferred, "Manual actions": CONTRACTS.manual }
@@ -1410,6 +1412,7 @@ function localDefinitions(doc, kind) {
   add(findSection(doc, "Amendments", level, spec), /^- (D-\d{2,}):/);
   add(findSection(doc, "Decisions"), /^\|\s*(D-\d{2,})\s*\|/);
   add(findSection(doc, "Findings"), /^\|\s*(F-\d{2,})\s*\|/);
+  if (kind === "plan") add(findSection(doc, "Tasks"), /^- (T-\d{2,}):/);
   return defs;
 }
 var FULL_REF = /\b([IMQ]-\d{3,})\.(D|T|AC|F)-(\d{2,})\b/g;
@@ -1451,7 +1454,7 @@ function checkUnit(ctx, files2) {
       const id = scalar(doc, "id");
       if (id !== void 0 && id !== unit.id) error(ctx, doc, doc.fields.find((f) => f.key === "id")?.line, "id", `id is ${id}, but the path says ${unit.id}.`, `write id: ${unit.id}; IDs come only from specstral new.`);
     }
-    const contracts = FILE_CONTRACTS[kind === "plan" ? "none" : kind];
+    const contracts = FILE_CONTRACTS[kind];
     if (contracts) checkContracts(ctx, doc, contracts, kind);
     checkSizes(ctx, doc, kind);
   }
@@ -1499,7 +1502,6 @@ function checkRefs(ctx, doc, known, cache) {
     }
     for (const match of line.text.matchAll(FULL_REF)) {
       const [ref, id = "", kind, n] = match;
-      if (kind === "T") continue;
       const unit = project.unit(id);
       if (!unit) continue;
       if (!cache.has(id)) cache.set(id, definitionsOf(project, unit));

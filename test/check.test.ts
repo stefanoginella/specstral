@@ -8,6 +8,7 @@ import { milestoneHash, quickHash } from '../src/hash.ts';
 const I = '.specstral/initiatives/I-001-shop';
 const SPEC = `${I}/milestones/M-001-cart/spec.md`;
 const REPORT = `${I}/milestones/M-001-cart/report.md`;
+const PLAN = `${I}/milestones/M-001-cart/plan.md`;
 const DESIGN = `${I}/milestones/M-002-look/spec.md`;
 const Q = '.specstral/quick/Q-003-footer.md';
 const ROADMAP = '.specstral/roadmap.md';
@@ -156,10 +157,12 @@ test('reference: unknown bare IDs and undefined local IDs fail', () => {
   only(root, /reference: I-001\.D-02 is not defined in I-001\./);
 });
 
-test('reference: amendments, report decisions, and findings define local IDs; T refs wait', () => {
-  const root = base();
+test('reference: amendments, report decisions, findings, and plan tasks define local IDs', () => {
+  const root = base({ [PLAN]: '## Tasks\n\n- T-01: Add the cart store.\n' });
   edit(root, ROADMAP, '- Review prices (due M-002)', '- Review M-001.D-02, M-001.D-03, M-001.F-01, M-001.T-01 (due M-002)');
   assert.deepEqual(issues(root), []);
+  edit(root, ROADMAP, 'M-001.T-01', 'M-001.T-02');
+  only(root, /roadmap\.md:\d+ reference: M-001\.T-02 is not defined in M-001\./);
 });
 
 test('reference: HTML comments and B IDs are not checked', () => {
@@ -197,6 +200,8 @@ test('duplicate-id: local IDs across the files of one unit', () => {
   root = base();
   edit(root, SPEC, '- AC-02: The cart is empty, when the page loads.', '- AC-02: The cart is empty, when the page loads.\n- AC-01: Again.');
   only(root, /spec\.md:19 duplicate-id: M-001\.AC-01 is defined twice/);
+  root = base({ [PLAN]: '## Tasks\n\n- T-01: Add the cart store.\n- T-01: Show the total.\n' });
+  only(root, /plan\.md:4 duplicate-id: M-001\.T-01 is defined twice \(first at \S+plan\.md:3\)\./);
 });
 
 test('duplicate-id: global unit IDs and backlog rows', () => {
@@ -223,9 +228,10 @@ test('section: each line contract fails on a bad line', () => {
     [ROADMAP, '- setup: Turn on', '- Turn on', /## Manual actions line does not match/],
     [Q, 'quick\n', 'maybe\n', /## Route line "maybe" is not "quick"/],
     [Q, 'quick\n', 'quick\nmore\n', /## Route has more than one line/],
+    [PLAN, '- T-01: Add', 'T-01 Add', /plan\.md:3 section: ## Tasks line does not match "- T-01: <task>"/],
   ];
   for (const [path, from, to, pattern] of cases) {
-    const root = base();
+    const root = base({ [PLAN]: '## Tasks\n\n- T-01: Add the cart store.\n' });
     edit(root, path, from, to);
     only(root, pattern);
   }

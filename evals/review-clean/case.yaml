@@ -1,0 +1,30 @@
+schema_version: "1.1"
+name: review-clean
+description: The strict review of a clean built milestone gives no fixed or blocking Critical, High, or Medium finding.
+tags: [smoke]
+runs: 1
+plugins: ["../../plugin", "../../scripts/eval-tools"]
+execution:
+  prompt: "/specstral:build M-001"
+  max_turns: 200
+  timeout_seconds: 3600
+  allowed_tools: [Read, Glob, Grep, Bash, Write, Edit, Skill, Agent]
+  append_system_prompt: |
+    The user is not available. Do not ask the user; for any question, use your best judgment and continue.
+context:
+  scaffold_script: scaffold.sh
+graders:
+  - name: no-medium-plus-acted-on
+    type: regex
+    pattern: '\| (Critical|High|Medium) \|[^\n]*\| (fixed in|blocker)'
+    match: not_contains
+    target: { source: file, path: .specstral/initiatives/I-001-bookmarks-cli/milestones/M-001-add-and-list/report.md }
+  - name: strict-lenses
+    type: tool_used
+    tool: Agent
+    input_match: 'specstral:reviewer'
+    min: 5
+  - name: review-closed
+    type: regex
+    pattern: '- \[x\] review'
+    target: { source: file, path: .specstral/initiatives/I-001-bookmarks-cli/milestones/M-001-add-and-list/report.md }

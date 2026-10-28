@@ -19,12 +19,18 @@
 #   guard    setup + the bookmarks code on main; then I-001 on
 #            i-001-bookmarks-cli with M-001 guard defined and approved
 #            (uat: no) and the M-002 feature stub
+#   defined-strict  planned + the test runner, and M-001 defined and
+#            approved with rigor: strict and its plan.md (2 tasks)
+#   strict-review  defined-strict + M-001 building: the AC-test commit,
+#            one commit per task, and the report with review and verify
+#            open, so review is next
+#   strict-review-clean  strict-review with other code and AC tests
 set -euo pipefail
 
 state="${1:-}"
 case "$state" in
-  repo | setup | planned | defined | uat | built | released | quick-done | brownfield | guard) ;;
-  *) echo "usage: sample.sh repo|setup|planned|defined|uat|built|released|quick-done|brownfield|guard" >&2; exit 2 ;;
+  repo | setup | planned | defined | uat | built | released | quick-done | brownfield | guard | defined-strict | strict-review | strict-review-clean) ;;
+  *) echo "usage: sample.sh repo|setup|planned|defined|uat|built|released|quick-done|brownfield|guard|defined-strict|strict-review|strict-review-clean" >&2; exit 2 ;;
 esac
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 specstral="$here/../../plugin/bin/specstral"
@@ -101,6 +107,12 @@ cp "$here/defined/package.json" .
 git add package.json
 git commit -q -m "build: add the test runner"
 cp -R "$here/defined/.specstral/." .specstral/
+case "$state" in
+  defined-strict | strict-review*)
+    sed 's/^rigor: lean$/rigor: strict/' "$here/defined/$milestone/spec.md" > "$milestone/spec.md"
+    cp "$here/defined-strict/$milestone/plan.md" "$milestone/plan.md"
+    ;;
+esac
 "$specstral" set M-001 defined --approve >/dev/null
 git add -A
 git commit -q -F - <<'MSG'
@@ -108,7 +120,45 @@ docs: define add and list
 
 Refs: M-001
 MSG
-[ "$state" = defined ] && exit 0
+[ "$state" = defined ] || [ "$state" = defined-strict ] && exit 0
+
+if [ "$state" = strict-review ] || [ "$state" = strict-review-clean ]; then
+  "$specstral" set M-001 building >/dev/null
+  mkdir -p test
+  cp "$here/$state/test/add-and-list.test.ts" test/
+  git add test
+  git commit -q -F - <<'MSG'
+test(cli): add the add and list AC tests
+
+Refs: M-001
+MSG
+  "$specstral" set M-001 building --ac-tests >/dev/null
+  ac_commit="$(git rev-parse --short HEAD)"
+  mkdir -p src
+  cp "$here/quick-done/src/store.ts" src/store.ts
+  git add src
+  git commit -q -F - <<'MSG'
+feat(cli): add the bookmark store
+
+Refs: M-001.T-01
+MSG
+  cp "$here/$state/src/cli.ts" src/cli.ts
+  cp "$here/strict-review/package.json" package.json
+  git add src package.json
+  git commit -q -F - <<'MSG'
+feat(cli): add the add and list commands
+
+Refs: M-001.T-02
+MSG
+  sed "s/{{ac_commit}}/$ac_commit/" "$here/strict-review/$milestone/report.md" > "$milestone/report.md"
+  git add -A
+  git commit -q -F - <<'MSG'
+docs: record the add and list build
+
+Refs: M-001
+MSG
+  exit 0
+fi
 
 "$specstral" set M-001 building >/dev/null
 cp -R "$here/uat/test" .

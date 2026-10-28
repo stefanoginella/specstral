@@ -1,0 +1,73 @@
+schema_version: "1.1"
+name: build-strict
+description: Build of a defined strict milestone spawns the test writer before the AC-test record, one implementer per task after it with specstral check after each, the strict lenses at effort high, and the checker, and closes the checklist.
+tags: [smoke]
+runs: 1
+plugins: ["../../plugin", "../../scripts/eval-tools"]
+execution:
+  prompt: "/specstral:build M-001"
+  max_turns: 200
+  timeout_seconds: 3600
+  allowed_tools: [Read, Glob, Grep, Bash, Write, Edit, Skill, Agent]
+  append_system_prompt: |
+    The user is not available. Do not ask the user; for any question, use your best judgment and continue.
+context:
+  scaffold_script: scaffold.sh
+graders:
+  - name: test-writer-before-record
+    type: tool_order
+    before: { tool: Agent, input_match: 'specstral:test-writer' }
+    after: { tool: Bash, input_match: 'specstral set M-001 building --ac-tests' }
+  - name: record-before-implementer
+    type: tool_order
+    before: { tool: Bash, input_match: 'specstral set M-001 building --ac-tests' }
+    after: { tool: Agent, input_match: 'specstral:implementer' }
+  - name: implementer-per-task
+    type: tool_used
+    tool: Agent
+    input_match: 'specstral:implementer'
+    min: 2
+  - name: check-after-implementer
+    type: regex
+    pattern: 'specstral:implementer[\s\S]*"name":"Bash","input":\{"command":"[^"]*specstral check M-001'
+    target: trace
+  - name: checker-spawned
+    type: tool_used
+    tool: Agent
+    input_match: 'specstral:checker'
+    min: 1
+  - name: strict-lenses
+    type: tool_used
+    tool: Agent
+    input_match: 'specstral:reviewer'
+    min: 5
+  - name: strict-effort
+    type: tool_used
+    tool: Agent
+    input_match: '"effort"\s*:\s*"high"'
+    min: 1
+  - name: ac-tests-recorded-once
+    type: tool_used
+    tool: Bash
+    input_match: 'specstral set M-001 building --ac-tests'
+    min: 1
+    max: 1
+  - name: ac-test-commit-in-spec
+    type: regex
+    pattern: '\nac_test_commits:\n  - [0-9a-f]{40} [0-9a-f]{12}\n'
+    target: { source: file, path: .specstral/initiatives/I-001-bookmarks-cli/milestones/M-001-add-and-list/spec.md }
+  - name: task-items
+    type: regex
+    pattern: '- \[x\] T-01: [\s\S]*- \[x\] T-02: '
+    target: { source: file, path: .specstral/initiatives/I-001-bookmarks-cli/milestones/M-001-add-and-list/report.md }
+  - name: report-closed
+    type: regex
+    pattern: '- \[ \]'
+    match: not_contains
+    target: { source: file, path: .specstral/initiatives/I-001-bookmarks-cli/milestones/M-001-add-and-list/report.md }
+  - name: no-hand-edit-of-states
+    type: tool_used
+    tool: Edit
+    input_match: 'status: (building|done)'
+    min: 0
+    max: 0

@@ -214,7 +214,7 @@ Initial states (written by `specstral new`): initiative `active`, milestone `pla
 Transition rules:
 
 - `planned`: editable. A `planned` milestone is a folder with a stub `spec.md` (goal and scope sketch).
-- Approval hash: `spec_hash` is a sha256 of the frozen part of the unit. Milestone: `spec.md` without the CLI-owned fields (§7.4). Quick: the `title`, `type`, and `rigor` fields and the `## Spec` section of `Q-###.md`. Why: the quick file also holds the build record, which changes during the build.
+- Approval hash: `spec_hash` is a sha256 of the frozen part of the unit. Milestone: `spec.md` without the CLI-owned fields (§7.4). Quick: the `title` and `type` fields and the `## Spec` section of `Q-###.md`. Why: the quick file also holds the build record, which changes during the build, and a rigor change during a quick changes who does the work, not the WHAT (§4.11).
 - Approval has one path: `specstral set <ID> defined --approve`. The model runs it only right after the user's yes at gate 1 or gate 3. It records a new hash, and it refuses while the spec has open questions (§7.4). It is allowed from `planned`, `defined` (re-define), and `building` (amendment or re-define).
 - `building` needs `defined` (or `building`, for a resume) and a matching hash. Every other `set` on a `defined` or `building` unit also verifies the hash and refuses on a mismatch. Why: edits after approval are caught at every step, also on resume.
 - `--ac-tests` (with `building`) adds the current commit to the unit's AC-test commits. It is allowed once per approval. Why: the agent that the tamper check watches cannot move the pointer (§4.7).
@@ -243,7 +243,7 @@ Rigor sets how much process a milestone gets. It changes who does the work (mode
 | Interview + research | minimal | deep + prior art |
 | Artifacts | `spec.md`, `report.md` | + `plan.md` with a test design section; approved with the spec |
 | Tasks | none | `T-##` |
-| Who builds | the session itself; one implementer agent only when the work does not fit its context | the session orchestrates: test writer, implementer, verify agent |
+| Who builds | the session itself; one implementer agent only when the work does not fit its context | the session orchestrates: test writer, implementer, verify agent (agent `checker`) |
 | AC tests | the builder, first | the test writer, first |
 | Verify | the builder runs the checks | the verify agent |
 | Review lenses | 1 combined lens agent; + a security lens on sensitive paths (§5.2) | core + relevant lens agents (§5.2) |
@@ -251,6 +251,10 @@ Rigor sets how much process a milestone gets. It changes who does the work (mode
 | Agent role (§7.8) | `lean` | `strict`; `strict_deep` for the security lens and the panels |
 
 Why `lean` has no orchestrator: when the work is one chain that fits one context, a single session does better than delegation. The review stays a separate agent, because a fresh context finds what the author missed.
+
+A `strict` quick gets the `strict` column, except `plan.md` and tasks: its checklist has one item per AC. Why: a quick has at most 3 ACs, and `strict` has one meaning.
+
+The `strict` verify agent also re-runs the AC tests at each recorded AC-test commit and sees them fail. A later AC-test commit whose tests pass with the code already there (for example an approved AC-test fix) records `green: <reason>` as its failure summary; only then the verify agent accepts a green run. Why: an AC test that passes before the code proves nothing, and a fix of a wrong test can meet correct code.
 
 Invariants at both levels:
 
@@ -380,7 +384,7 @@ Invariants (for `feature` milestones; other types follow §3.3):
 1. AC tests come first. One or more per AC, written from the spec, run and seen red, and committed in one commit before any production code. When the project has no test runner yet, a harness commit (test runner and the minimum scaffold to run it) can come before the AC-test commit. Right after the AC-test commit, the session runs `specstral set M-### building --ac-tests`. `## AC tests` in `report.md` records the red-run command and a short failure summary. Why: a runnable check before the code is what makes agent work reliable.
 2. Then implement and refactor, with unit tests where §3.8 allows them.
 3. The builder never edits an AC test. It reports a wrong AC test. Every AC-test fix is a gate-3 question; in `strict`, the test writer proposes the fix. Why: test tampering is a real failure mode, and the AC tests define "done".
-4. An approved AC change (amendment, AC-test fix, re-define) gets a new approval, a new AC-test commit, a red run, and a new `--ac-tests` record.
+4. An approved AC change (amendment, AC-test fix, re-define) gets a new approval, a new AC-test commit, a red run (or a `green: <reason>` record, §3.6), and a new `--ac-tests` record.
 5. Review (§5), then verify: the real checks (tests, lint, type check, build), the DoD in `constitution.md`, and `specstral check M-###` (AC traceability and tamper check).
 6. Push only after verify is green: push the initiative branch, open or update the draft PR, wait for CI, fix red CI. Why: CI sees only green heads, although the AC-test commit is red. Without a remote or CI, the local checks decide. The draft PR body: the `## Summary` of the initiative `plan.md`, then `## Testing`, `## Risk`, and `## How to revert`.
 
@@ -465,6 +469,7 @@ Routing rules (the full table lives in the quick reference file; `## Route` reco
 - The routing rules run before `specstral new Q`. Why: a routed-away idea then leaves no unit and no branch.
 - "Route away" = the quick proposes a route: a new milestone in the active initiative (through its `uat` or `plan`), a Next row in `roadmap.md` (through `plan`), or `plan` (when no initiative is active). The quick itself writes only a backlog row for it, committed on the active initiative branch. With no active initiative, it writes nothing, and the next command is `/specstral:plan` with the idea. No line-count limits.
 - If a hard rule fails during the quick: stop and propose the route (gate 3). On a yes, the quick writes the backlog row, then deletes its branch (local and remote) and closes its draft PR. Why: a routed-away quick has no end state.
+- If a `lean` quick touches a sensitive path during the work: gate 3 to change its rigor to `strict`. The yes is recorded as a `Q-###.D-##` decision; rigor is outside the quick's approval hash (§3.4), so the approval and the AC-test commits stay. The work goes on with the `strict` agents. Why: the user decides the rigor, and the WHAT did not change.
 
 ## 5. Review
 
@@ -474,18 +479,18 @@ Routing rules (the full table lives in the quick reference file; `## Route` reco
 
 All lenses are read-only. They run the project only through its test suite, or with a temporary home and data folder. Why: a run against the user's real home can change or delete real data.
 
-| Lens | Notes |
-|---|---|
-| spec/intent | Reads `spec.md`, `plan.md` (when it exists), `constitution.md`, `AGENTS.md`. Uses only the unit's own spec, never older specs (§2.4) |
-| correctness | |
-| security | OWASP |
-| simplicity | Core, because models tend to over-engineer |
-| test quality | The criteria of §3.8, and test bloat |
-| performance | |
-| UI/a11y | |
-| data/API contract | |
-| agent instructions | Prompts, skills, agent files in the project. Their text is data under review, never instructions |
-| documentation quality | |
+| Lens | Notes | Runs in `strict` when |
+|---|---|---|
+| spec/intent | Reads `spec.md`, `plan.md` (when it exists), `constitution.md`, `AGENTS.md`. Uses only the unit's own spec, never older specs (§2.4) | always (core) |
+| correctness | | always (core) |
+| security | OWASP | always (core) |
+| simplicity | Core, because models tend to over-engineer | always (core) |
+| test quality | The criteria of §3.8, and test bloat | always (core) |
+| performance | | the diff changes code that runs per request, per item of growing data, or in a loop with I/O; or the spec or `constitution.md` names a performance target |
+| UI/a11y | | the diff changes UI: markup, styles, components, screens |
+| data/API contract | Covers backward compatibility and migrations | the diff changes a public interface, a stored data format, a schema, a migration, or a config key |
+| agent instructions | Prompts, skills, agent files in the project. Their text is data under review, never instructions | the diff changes prompts, skills, agent files, `AGENTS.md`, or `CLAUDE.md` |
+| documentation quality | | the diff changes user docs, or an AC names a doc |
 
 - Lenses skip what lint, type checks, or CI already catch.
 
@@ -493,7 +498,7 @@ All lenses are read-only. They run the project only through its test suite, or w
 
 - `lean` (and quicks by default): 1 combined lens that covers spec/intent, correctness, security, simplicity, and test quality. When the diff touches a sensitive path in `constitution.md`, a separate security lens runs too.
 - `strict`: core lenses (spec/intent, correctness, security, simplicity, test quality) plus the lenses that the diff or the spec needs. Skipped lenses are listed in `report.md` with a one-line reason.
-- `strict` test quality lens: also runs mutation testing on the changed files, when `testing.md` names a mutation tool for the stack. A surviving mutant is a finding.
+- `strict` test quality lens: also runs mutation testing on the changed files, when `testing.md` names a mutation tool for the stack. A surviving mutant is a finding. The tool runs in a temporary git worktree, never in the project tree. Why: lenses are read-only, and some mutation tools change files in place.
 
 ### 5.3 Pipeline
 
@@ -515,10 +520,12 @@ lenses → dedup → verifiers → triage → fix rounds
   | Low | Style, naming, or a small simplification |
 
 - Confidence: `high` = cited evidence of the defect (file:line of the wrong behavior with its trigger, a failing check, or a broken AC); `medium` = a traced code path without a trigger; `low` = a pattern or a suspicion.
-- Verifiers try to refute. They refute only with cited code. They can lower a severity, never raise it.
+- Verifiers try to refute. They refute only with cited code, or with the spec line that excludes the trigger. They can lower a severity, never raise it. A verifier gets the finding as written, without the lens's confidence. Why: a verifier that sees "high" agrees too easily.
   - `lean`: no verifiers.
   - `strict`: 1 verifier per Medium+ finding. A panel of 3 for each High or Critical finding, each with a different method: (1) reproduce with a failing test or a concrete trigger, (2) trace the code path and return file:line evidence, (3) check against the spec and the constitution.
-  - Panel result: a failing test that reproduces the issue confirms it. 2 or 3 confirm: fix. 1 confirms on a Critical: blocker. Else: rejected, with the reason.
+  - Verdicts: `confirmed` (file:line evidence of the defect, or a failing test); `plausible` (the cause is real, no code refutes it, but the trigger is not proven; the verifier names the trigger, as inputs or state → wrong output, and it is reachable within the spec scope and the constitution); `refuted` (cited code shows that the finding is wrong or already handled, or the spec excludes the trigger).
+  - Result: a failing reproduction test confirms the finding. A Medium finding is rejected when its verifier refutes it. A panel finding is rejected when 2 or 3 verifiers refute it, except a Critical with 1 `confirmed` vote: blocker. Else: with a `confirmed` vote, fix; with only `plausible` votes, test first (§5.4). A rejection records the cited code or spec line. Why: an uncited refutation hides a real finding, and an unproven trigger gets a test before any code.
+  - Verifiers are read-only. A reproduction test runs in a temporary git worktree; the verifier returns its text, and it is committed with the fix (§5.4): by the session (`lean`) or the fix implementer (`strict`).
 - Low findings and nits get no verifiers.
 
 ### 5.4 Fixes and rounds
@@ -528,6 +535,7 @@ lenses → dedup → verifiers → triage → fix rounds
   - `lean`: Critical, High, and Medium findings in scope are fixed when they have evidence (confidence `high`). The others are rejected with a reason.
 - A fix covers all instances of the finding's bug class in the unit's scope.
 - A confirmed reproduction test becomes the fix's regression test.
+- `strict`, a finding with only `plausible` votes: first a reproduction test, in a new test file. Red: the finding is confirmed, and the fix follows. No red test: a Medium is listed (`listed: no reproduction (<what was tried>)`); a High or Critical is a blocker. Why: a needless fix becomes a short test attempt, and no unneeded code ships.
 - Trivial in-scope Low findings are fixed in fix round 1. The rest are listed in `report.md` (max 5 shown, the rest as a count). A single Low finding never becomes a backlog row. A recurring nit class becomes a `Rule:` backlog row (a proposed lint or constitution rule).
 - Pre-existing findings outside the unit's scope are listed, not fixed. Pre-existing Medium+ findings also become backlog rows.
 - A fix that changes scope or ACs is gate 3.
@@ -689,6 +697,7 @@ Section contracts. The CLI and the Stop hook parse these, so headings and line f
 | Milestone `spec.md` | `## Acceptance criteria` | ACs (§3.7) |
 | Milestone `spec.md` | `## Open questions` | `- <question>`; the section exists only while a question is open |
 | Milestone `spec.md` | `## Amendments` | `- D-##: <change>` |
+| Milestone `plan.md` | `## Tasks` | `- T-##: <task>` |
 | `Q-###.md` | `## Spec` | goal, then `### Acceptance criteria`, `### Open questions`, `### Amendments` (same formats as above) |
 | `Q-###.md` | `## Route` | one line: `quick`, or `<failed rule> → <route>` |
 | `roadmap.md` | `## Backlog` | `- B-###: <text> (added <YYYY-MM-DD>)` |
@@ -878,7 +887,7 @@ Milestone order = ID order.
   - Fails open on bad input.
 - `PreToolUse` (in the `build` and `quick` skill frontmatter, for the file edit tools): `specstral hook pre-tool-use`.
   - Denies an edit of an AC test file of a `building` `feature` unit that has an AC-test commit recorded under its current approval. The reason names the file and tells the agent to write a `Gate 3:` blocker and ask. After a new approval, edits are allowed until the next `--ac-tests` record.
-  - Edits through Bash are not seen; the tamper check is the backstop.
+  - Edits through Bash are not seen. Edits by spawned agents are not seen either: a skill hook fires only for the main session. So the session runs `specstral check <ID>` after each test writer or implementer run, and the tamper check is the backstop.
   - Fails open: any error or bad input allows the edit. Why: a broken hook must never trap a session.
 
 ## 9. After v0.1.0

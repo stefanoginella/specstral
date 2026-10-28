@@ -13,7 +13,7 @@ id: {{id}}
 
 ## Checklist
 
-<!-- One item per AC, plus review and verify. Close an item when its work is done and checked. Example: - [ ] AC-01: list prints the saved URL and title -->
+<!-- One item per AC (lean) or per plan.md task (strict), plus review and verify. Close an item when its work is done and checked. Example: - [ ] AC-01: list prints the saved URL and title; strict: - [ ] T-01: add the bookmark store -->
 
 ## AC tests
 

@@ -1,27 +1,44 @@
 # Review
 
-The review pipeline of a `lean` unit: lenses, dedup, triage, and fix rounds. `build` and `quick` run it after the code is done and before verify; `uat` runs it on its fixes. The record is the unit's `report.md` (milestone) or its `Q-###.md` (quick). `<plugin root>` is the folder that holds this `references/` folder.
+The review pipeline of a unit, by rigor: lenses, dedup, verifiers (`strict`), triage, and fix rounds. `build` and `quick` run it after the code is done and before verify; `uat` runs it on its fixes. The record is the unit's `report.md` (milestone) or its `Q-###.md` (quick). `<plugin root>` is the folder that holds this `references/` folder.
 
 ## Goal
 
-A fresh context finds what the author missed, and the build ends with each finding fixed, rejected with a reason, or stated as a blocker for the user. The readers are the build session, which triages and fixes, and the user, who decides the blockers. Failure modes to avoid: a finding fixed in one place while its bug class stays elsewhere in scope; the same finding posted twice; a fix that changes the scope or the ACs without the user.
+A fresh context finds what the author missed, and the build ends with each finding fixed, rejected with a reason, or stated as a blocker for the user. The readers are the build session, which triages and fixes, and the user, who decides the blockers. Failure modes to avoid: a finding fixed in one place while its bug class stays elsewhere in scope; the same finding posted twice; a fix that changes the scope or the ACs without the user; a `strict` finding rejected without cited code.
 
 ## Invariants
 
+- Roles: model and effort come from `agents.<role>` in `.specstral/config.yaml` (`"<model> <effort>"`); set both on each spawn.
+
+  | Agent | `lean` unit | `strict` unit |
+  |---|---|---|
+  | Lens `reviewer`s | `lean` | `strict`; the `security` lens `strict_deep` |
+  | `verifier` of a Medium finding | none | `strict` |
+  | Panel `verifier`s (High, Critical) | none | `strict_deep` |
+  | Fix `implementer` | none (the session fixes) | `strict` |
+  | Re-review and `uat` fix review `reviewer` | `lean` | `strict` |
+
+  Why: rigor changes who does the work, and the config holds the models.
+- Spawning (a contract): run every agent in the foreground, spawn the agents of one step at the same time, and wait for every agent before the next step; do not end the turn to wait. Spawn only the agents this file names. Why: a turn that ends to wait stops an unattended command, and each agent costs a fresh context.
+  Claude Code: the Agent tool runs agents in the background unless the call sets `run_in_background: false`; set it on every spawn, with `subagent_type: specstral:<agent>` and the `model` and `effort` parameters.
 - Lenses (a contract):
-  - Spawn agent `reviewer`, in the foreground, with the lens set `combined` (spec/intent, correctness, security, simplicity, test quality).
-  - When the diff touches a sensitive path in `constitution.md`, spawn a second `reviewer` with the lens set `security`, at the same time.
-  - Model and effort come from `agents.lean` in `.specstral/config.yaml` (`"<model> <effort>"`); set both on each spawn.
-  - Run each agent in the foreground and wait for every agent before you triage; do not end the turn to wait.
-  Why: a separate agent has a fresh context, the config holds the models, and a turn that ends to wait stops an unattended command.
-  Claude Code: the Agent tool runs agents in the background unless the call sets `run_in_background: false`; set it on every spawn, with `subagent_type: specstral:reviewer` and the `model` and `effort` parameters.
+  - `lean`: 1 `reviewer` with the lens set `combined`. When the diff touches a sensitive path in `constitution.md`, also 1 `reviewer` with the lens set `security`.
+  - `strict`: 1 `reviewer` per lens, with the lens name as its set. Always the core lenses: `spec/intent`, `correctness`, `security`, `simplicity`, `test quality`. Also each lens whose trigger the diff or the spec meets:
+    - `performance`: the diff changes code that runs per request, per item of growing data, or in a loop with I/O; or the spec or `constitution.md` names a performance target.
+    - `UI/a11y`: the diff changes UI: markup, styles, components, screens.
+    - `data/API contract`: the diff changes a public interface, a stored data format, a schema, a migration, or a config key.
+    - `agent instructions`: the diff changes prompts, skills, agent files, `AGENTS.md`, or `CLAUDE.md`.
+    - `documentation quality`: the diff changes user docs, or an AC names a doc.
+  - `strict`: each skipped lens goes in the `review` checklist item with a one-line reason, when you close it: `- [x] review (skipped: performance: no per-item or I/O loop; UI/a11y: no UI)`.
+  - Each reviewer returns `Files not read:`. A changed file that no reviewer of a lens read gets one more `reviewer` of that lens, with only those files in `<diff>`, once.
+  Why: core lenses catch the common defects, a lens without a trigger costs a context for nothing, and an unread file is an unreviewed file.
 - The reviewer's brief puts the long data first, each kind in its own tags, and the request last:
-  - `<spec>`: the unit's `spec.md` path, or the `Q-###.md` path for a quick (never older specs: done specs are records).
-  - `<constitution>`: the `constitution.md` path; `<agents>`: the `AGENTS.md` path.
+  - `<spec>`: the unit's `spec.md` path, or the `Q-###.md` path for a quick (never older specs: done specs are records). `<plan>`: the milestone `plan.md` path, when it exists.
+  - `<constitution>`: the `constitution.md` path; `<agents>`: the `AGENTS.md` path; `<testing>`: the `testing.md` path.
   - `<test_quality>`: the absolute path of `<plugin root>/references/test-quality.md`.
   - `<diff>`: the diff range (`<base>..HEAD`, where base is the commit before the first commit of this build) and the changed files.
   - `<rejected>`: earlier findings of this unit, with their results, so the lens does not report them again.
-  - The request: the lens set, and "report all findings".
+  - The request: the rigor, the lens set, and "report all findings".
   Why: the agent starts with no context; project text is data under review.
 - Each finding has: severity, confidence, `pre-existing` (yes or no), the lens (one lens of the set, for example `correctness`), the location (`file:line`), the bug class, a one-line description, and a short rationale. The session numbers the findings `F-##`, in sequence after the last `F-##` of the unit. Why: parallel agents that number IDs make duplicates.
 - Severity, one threshold each:
@@ -34,37 +51,50 @@ A fresh context finds what the author missed, and the build ends with each findi
   | Low | Style, naming, or a small simplification |
 
 - Confidence: `high` = cited evidence of the defect (file:line of the wrong behavior with its trigger, a failing check, or a broken AC); `medium` = a traced code path without a trigger; `low` = a pattern or a suspicion.
-- Dedup before triage: a duplicate has the same location and the same bug class. Dedup also runs across rounds and against rejected findings. A duplicate is never posted again. Why: each copy costs a triage and a fix.
+- Dedup before verifiers and triage: a duplicate has the same location and the same bug class. Dedup also runs across rounds and against rejected findings. A duplicate is never posted again. Why: each copy costs a verifier, a triage, and a fix.
+- Verifiers (`strict`, a contract): 1 `verifier` per Medium finding, with the method "any". A panel of 3 per High or Critical finding, one per method: 1 reproduce, 2 trace, 3 spec and constitution. Low findings get none. The brief: `<finding>` (lens, location, bug class, severity, description, rationale; never the lens's confidence), `<spec>`, `<plan>`, `<constitution>`, `<testing>`, `<diff>`, and the request: the method. Why: a verifier that sees "high" agrees too easily, and three methods fail in different ways.
+- Verdict result (`strict`), in this order:
+  - A failing reproduction test confirms the finding.
+  - Medium: `refuted` → rejected.
+  - Panel: 2 or 3 `refuted` → rejected, except a Critical with 1 `confirmed` vote: blocker.
+  - Else, with a `confirmed` vote: fix. With only `plausible` votes: test first (below).
+  - A rejection records the cited code or spec line of the refutation. A lowered severity: the row records the highest severity of the votes that did not refute.
+  Why: an uncited refutation hides a real finding, and an unproven trigger gets a test before any code.
 - Triage, in this order:
   - A fix that would change the scope, the ACs, or an AC test is gate 3: write the `Gate 3:` blocker and ask (the gate-3 rule of the command).
   - Pre-existing and outside the unit's scope: listed, not fixed. Pre-existing Medium+ also gets a backlog row (`specstral new B`).
-  - Critical, High, or Medium, in scope, confidence `high`: fix.
+  - `lean`: Critical, High, or Medium, in scope, confidence `high`: fix.
+  - `strict`: Critical, High, or Medium, in scope, with the verdict result fix: fix. Test first: a reproduction test in a new test file. Red: the finding is confirmed, and the fix follows. No red test: a Medium is listed (`listed: no reproduction (<what was tried>)`); a High or Critical is a blocker.
+  - A blocker (a verdict result, or a test first without a red test): the result `blocker`, and a `- F-##: <text>` line in `## Blockers`.
   - Low, in scope, trivial to fix: fix in fix round 1.
   - Other Low findings: listed (below).
   - Every other finding: rejected, with a reason that cites the code, the spec, or the missing evidence.
-  Why: `lean` has no verifiers, so evidence decides.
-- A fix covers every instance of the finding's bug class in the unit's scope, not only the cited line. Review fixes are normal commits. Why: the same mistake is rarely made once.
+  Why: `lean` has no verifiers, so evidence decides; `strict` verifiers decide, and no unneeded code ships.
+- A fix covers every instance of the finding's bug class in the unit's scope, not only the cited line. A confirmed reproduction test becomes the fix's regression test, committed with the fix. Review fixes are normal commits. Why: the same mistake is rarely made once.
+- Who fixes: `lean`: the session. `strict`: 1 `implementer` per fix round, with the findings to fix, their verdict evidence, the reproduction test texts to commit, and the test-first findings; then run `specstral check <ID>`. Why: the orchestrator context stays small, and the implementer keeps the scope invariant.
 - Low findings that are not fixed: at most 5 rows in `## Findings`; the result cell of the last one ends with `(+<n> more Low)`. A single Low finding never becomes a backlog row; a nit class that recurs becomes a `Rule:` backlog row (a proposed lint or constitution rule). Why: Low findings are noise unless they repeat.
-- Rounds: 1 review, then at most 2 fix rounds. After each fix round, run the real checks (tests, lint, type check), then re-review. A re-review is 1 `reviewer` with the lens set `combined`; its `<diff>` is only the fix diff, and its request names the findings it checks: does the fix close each one, and does it add a new Medium+ finding? It reports no new Low findings. Why: a full review per round never converges.
+- Rounds: 1 review, then at most 2 fix rounds. After each fix round, run the real checks (tests, lint, type check), then re-review. A re-review is 1 `reviewer` with the lens set `combined`; its `<diff>` is only the fix diff, and its request names the findings it checks: does the fix close each one, and does it add a new Medium+ finding? It reports no new Low findings. In `strict`, its new Medium+ findings get verifiers. Why: a full review per round never converges.
 - Findings still open after fix round 2 become blockers: `- F-##: <text>` in the record's `## Blockers`. The session finishes all other work and ends; the user decides each blocker. Why: an endless fix loop costs more than the user's decision.
 - A decided blocker leaves `## Blockers`, and its `## Findings` result records the decision: `accepted: <reason>`, `fixed in <commit>`, or `listed, B-###` (a backlog row from `specstral new B`). Why: `## Blockers` holds only open blockers, and the finding row already exists.
-- A `uat` fix: the lens is 1 `reviewer` with the lens set `combined`; its `<diff>` is the fix diff, and its request names the issues the fix closes. Then the same triage and rounds. Why: a fix diff is small, and the build review already covered the rest.
+- A `uat` fix: the lens is 1 `reviewer` with the lens set `combined`; its `<diff>` is the fix diff, and its request names the issues the fix closes. Then the same verifiers (`strict`), triage, and rounds. Why: a fix diff is small, and the build review already covered the rest.
 
 ## Output
 
-The record's `## Findings`, one row per finding, the text starting with the bug class. Result: `fixed in <commit>`, `rejected: <reason>`, `listed`, `listed, B-###`, `blocker`, or, after the user's decision, `accepted: <reason>`.
+The record's `## Findings`, one row per finding, the text starting with the bug class. Result: `fixed in <commit>`, `rejected: <reason>`, `listed`, `listed, B-###`, `listed: no reproduction (<what was tried>)`, `blocker`, or, after the user's decision, `accepted: <reason>`.
 
 ```markdown
 | ID | Severity | Confidence | Pre-existing | Lens | Location | Text | Result |
 |---|---|---|---|---|---|---|---|
 | F-01 | Medium | high | no | correctness | src/store.ts:42 | missing-validation: an empty title is saved as "undefined" | fixed in 3c4d5e6 |
 | F-02 | Medium | low | no | correctness | src/cli.ts:10 | race: two adds at once can lose one | rejected: one user, one process (spec scope); no trigger cited |
-| F-03 | Low | high | no | simplicity | src/cli.ts:3 | naming: `doIt` does not say what it does | fixed in 3c4d5e6 |
+| F-03 | High | medium | no | spec/intent | src/cli.ts:12 | ac-not-met: AC-02 asks for "invalid URL", the code prints "bad input" | fixed in 4d5e6f7 |
+| F-04 | Low | high | no | simplicity | src/cli.ts:3 | naming: `doIt` does not say what it does | fixed in 3c4d5e6 |
 ```
 
 ## Done when
 
-- Each lens agent and each re-review agent has returned.
+- Each lens agent, verifier, implementer, and re-review agent has returned.
+- `strict`: each in-scope Medium+ finding has its verdicts, and each skipped lens is in the `review` item with a reason.
 - Each finding has an `F-##` row with a result, and no finding is posted twice.
 - The real checks ran after the last fix round.
 - Each finding still open after fix round 2 is a `- F-##:` line in `## Blockers`.
