@@ -325,8 +325,8 @@ Scope: explore in `plan` (spec §4.5), the `r-###` branch (spec §6.1), `R-###` 
 
 ## Phase 8: Design milestone
 
-**Status:** todo
-**Notes:** –
+**Status:** in progress
+**Notes:** Spike (host, macOS): `<Chrome> --headless --screenshot=<png> file://<mockup>` renders a mockup that loads the code token file by a relative path, with no install; the Read tool shows the PNG. So the render and visual checks use a browser that is already there, else they are skipped with a reason.
 
 **Goal.** UI work starts from an approved design direction.
 
