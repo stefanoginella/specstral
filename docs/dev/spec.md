@@ -214,7 +214,7 @@ Initial states (written by `specstral new`): initiative `active`, milestone `pla
 Transition rules:
 
 - `planned`: editable. A `planned` milestone is a folder with a stub `spec.md` (goal and scope sketch).
-- Approval hash: `spec_hash` is a sha256 of the frozen part of the unit. Milestone: `spec.md` without the CLI-owned fields (§7.4). Quick: the `title`, `type`, and `rigor` fields and the `## Spec` section of `Q-###.md`. Why: the quick file also holds the build record, which changes during the build.
+- Approval hash: `spec_hash` is a sha256 of the frozen part of the unit. Milestone: `spec.md` without the CLI-owned fields (§7.4). Quick: the `title` and `type` fields and the `## Spec` section of `Q-###.md`. Why: the quick file also holds the build record, which changes during the build, and a rigor change during a quick changes who does the work, not the WHAT (§4.11).
 - Approval has one path: `specstral set <ID> defined --approve`. The model runs it only right after the user's yes at gate 1 or gate 3. It records a new hash, and it refuses while the spec has open questions (§7.4). It is allowed from `planned`, `defined` (re-define), and `building` (amendment or re-define).
 - `building` needs `defined` (or `building`, for a resume) and a matching hash. Every other `set` on a `defined` or `building` unit also verifies the hash and refuses on a mismatch. Why: edits after approval are caught at every step, also on resume.
 - `--ac-tests` (with `building`) adds the current commit to the unit's AC-test commits. It is allowed once per approval. Why: the agent that the tamper check watches cannot move the pointer (§4.7).
@@ -254,7 +254,7 @@ Why `lean` has no orchestrator: when the work is one chain that fits one context
 
 A `strict` quick gets the `strict` column, except `plan.md` and tasks: its checklist has one item per AC. Why: a quick has at most 3 ACs, and `strict` has one meaning.
 
-The `strict` verify agent also re-runs the AC tests at each recorded AC-test commit and sees them fail. Why: an AC test that passes before the code proves nothing.
+The `strict` verify agent also re-runs the AC tests at each recorded AC-test commit and sees them fail. A later AC-test commit whose tests pass with the code already there (for example an approved AC-test fix) records `green: <reason>` as its failure summary; only then the verify agent accepts a green run. Why: an AC test that passes before the code proves nothing, and a fix of a wrong test can meet correct code.
 
 Invariants at both levels:
 
@@ -384,7 +384,7 @@ Invariants (for `feature` milestones; other types follow §3.3):
 1. AC tests come first. One or more per AC, written from the spec, run and seen red, and committed in one commit before any production code. When the project has no test runner yet, a harness commit (test runner and the minimum scaffold to run it) can come before the AC-test commit. Right after the AC-test commit, the session runs `specstral set M-### building --ac-tests`. `## AC tests` in `report.md` records the red-run command and a short failure summary. Why: a runnable check before the code is what makes agent work reliable.
 2. Then implement and refactor, with unit tests where §3.8 allows them.
 3. The builder never edits an AC test. It reports a wrong AC test. Every AC-test fix is a gate-3 question; in `strict`, the test writer proposes the fix. Why: test tampering is a real failure mode, and the AC tests define "done".
-4. An approved AC change (amendment, AC-test fix, re-define) gets a new approval, a new AC-test commit, a red run, and a new `--ac-tests` record.
+4. An approved AC change (amendment, AC-test fix, re-define) gets a new approval, a new AC-test commit, a red run (or a `green: <reason>` record, §3.6), and a new `--ac-tests` record.
 5. Review (§5), then verify: the real checks (tests, lint, type check, build), the DoD in `constitution.md`, and `specstral check M-###` (AC traceability and tamper check).
 6. Push only after verify is green: push the initiative branch, open or update the draft PR, wait for CI, fix red CI. Why: CI sees only green heads, although the AC-test commit is red. Without a remote or CI, the local checks decide. The draft PR body: the `## Summary` of the initiative `plan.md`, then `## Testing`, `## Risk`, and `## How to revert`.
 
@@ -469,7 +469,7 @@ Routing rules (the full table lives in the quick reference file; `## Route` reco
 - The routing rules run before `specstral new Q`. Why: a routed-away idea then leaves no unit and no branch.
 - "Route away" = the quick proposes a route: a new milestone in the active initiative (through its `uat` or `plan`), a Next row in `roadmap.md` (through `plan`), or `plan` (when no initiative is active). The quick itself writes only a backlog row for it, committed on the active initiative branch. With no active initiative, it writes nothing, and the next command is `/specstral:plan` with the idea. No line-count limits.
 - If a hard rule fails during the quick: stop and propose the route (gate 3). On a yes, the quick writes the backlog row, then deletes its branch (local and remote) and closes its draft PR. Why: a routed-away quick has no end state.
-- If a `lean` quick touches a sensitive path during the work: gate 3 to change its rigor to `strict` (a new approval). The work goes on with the `strict` agents. Why: rigor is part of the approved quick.
+- If a `lean` quick touches a sensitive path during the work: gate 3 to change its rigor to `strict`. The yes is recorded as a `Q-###.D-##` decision; rigor is outside the quick's approval hash (§3.4), so the approval and the AC-test commits stay. The work goes on with the `strict` agents. Why: the user decides the rigor, and the WHAT did not change.
 
 ## 5. Review
 
@@ -525,7 +525,7 @@ lenses → dedup → verifiers → triage → fix rounds
   - `strict`: 1 verifier per Medium+ finding. A panel of 3 for each High or Critical finding, each with a different method: (1) reproduce with a failing test or a concrete trigger, (2) trace the code path and return file:line evidence, (3) check against the spec and the constitution.
   - Verdicts: `confirmed` (file:line evidence of the defect, or a failing test); `plausible` (the cause is real, no code refutes it, but the trigger is not proven; the verifier names the trigger, as inputs or state → wrong output, and it is reachable within the spec scope and the constitution); `refuted` (cited code shows that the finding is wrong or already handled, or the spec excludes the trigger).
   - Result: a failing reproduction test confirms the finding. A Medium finding is rejected when its verifier refutes it. A panel finding is rejected when 2 or 3 verifiers refute it, except a Critical with 1 `confirmed` vote: blocker. Else: with a `confirmed` vote, fix; with only `plausible` votes, test first (§5.4). A rejection records the cited code or spec line. Why: an uncited refutation hides a real finding, and an unproven trigger gets a test before any code.
-  - Verifiers are read-only. A reproduction test runs in a temporary git worktree; the verifier returns its text, and the session commits it with the fix (§5.4).
+  - Verifiers are read-only. A reproduction test runs in a temporary git worktree; the verifier returns its text, and it is committed with the fix (§5.4): by the session (`lean`) or the fix implementer (`strict`).
 - Low findings and nits get no verifiers.
 
 ### 5.4 Fixes and rounds
