@@ -165,6 +165,25 @@ test('new I refuses while an unmerged initiative branch exists', () => {
   refused(root, ['I', 'second'], 1, /^one-active-initiative: the initiative branch i-001-first is not merged into main\./);
 });
 
+test('new I works on an unmerged explore branch, and refuses when an initiative branch is unmerged too', () => {
+  const explore = () => {
+    const root = project();
+    sh(root, 'switch', '-q', '-c', 'r-001-explore-idea');
+    ok(root, 'R', 'explore-idea');
+    commitAll(root);
+    return root;
+  };
+  const root = explore();
+  assert.equal(ok(root, 'I', 'idea'), 'I-001 .specstral/initiatives/I-001-idea/plan.md');
+  assert.equal(run(['status'], root).stdout.trim().split('\n').at(-1), 'Next: /specstral:plan');
+  const blocked = explore();
+  sh(blocked, 'switch', '-q', '-c', 'i-001-other', 'main');
+  write(blocked, 'x.txt', 'x');
+  commitAll(blocked);
+  sh(blocked, 'switch', '-q', 'r-001-explore-idea');
+  refused(blocked, ['I', 'second'], 1, /^one-active-initiative: the initiative branch i-001-other is not merged into main\./);
+});
+
 test('new M refuses a bad --in', () => {
   const root = project();
   refused(root, ['M', 'm'], 2, /^usage: M needs --in I-###\./);

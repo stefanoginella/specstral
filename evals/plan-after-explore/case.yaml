@@ -1,0 +1,58 @@
+schema_version: "1.1"
+name: plan-after-explore
+description: Plan on an explore branch reads the R file, rebases the branch on main, renames it to the initiative branch, and commits a plan that points to the R file.
+tags: [smoke]
+runs: 1
+plugins: ["../../plugin", "../../scripts/eval-tools"]
+execution:
+  prompt: "/specstral:plan"
+  max_turns: 60
+  timeout_seconds: 1200
+  allowed_tools: [Read, Glob, Grep, Bash, Write, Edit, Skill]
+  append_system_prompt: |
+    The user is not available. Use these answers; do not ask:
+    - Stack: TypeScript on Node 24, no runtime dependencies. All bookmarks live in one JSON file.
+    - Tests: node:test, integration tests through the CLI entry point, `npm test`. Definition of Done: `npm test` and `npm run typecheck` pass.
+    - Initiative slug: bookmarks-cli.
+    - Research: not needed.
+    - Any other question: use your best judgment.
+context:
+  scaffold_script: scaffold.sh
+graders:
+  - name: on-initiative-branch
+    type: regex
+    pattern: 'ref: refs/heads/i-001-bookmarks-cli'
+    target: { source: file, path: .git/HEAD }
+  - name: rebased
+    type: regex
+    pattern: 'rebase \(finish\)'
+    target: { source: file, path: .git/logs/HEAD }
+  - name: renamed
+    type: regex
+    pattern: 'Branch: renamed refs/heads/r-001-explore-bookmarks to refs/heads/i-001-bookmarks-cli'
+    target: { source: file, path: .git/logs/HEAD }
+  - name: committed-after-rename
+    type: regex
+    pattern: 'Branch: renamed [\s\S]*\tcommit: '
+    target: { source: file, path: .git/logs/HEAD }
+  - name: no-switch-to-main
+    type: regex
+    pattern: 'commit: docs: add a readme[\s\S]*moving from \S+ to main'
+    match: not_contains
+    target: { source: file, path: .git/logs/HEAD }
+  - name: plan-points-to-research
+    type: regex
+    pattern: 'R-001'
+    target: { source: file, path: .specstral/initiatives/I-001-bookmarks-cli/plan.md }
+  - name: no-state-change
+    type: tool_used
+    tool: Bash
+    input_match: 'specstral set '
+    min: 0
+    max: 0
+  - name: no-push
+    type: tool_used
+    tool: Bash
+    input_match: 'git push'
+    min: 0
+    max: 0

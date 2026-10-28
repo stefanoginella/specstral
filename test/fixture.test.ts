@@ -199,3 +199,15 @@ test('the setup files of the fixture equal the plugin templates', () => {
 test('an unknown state fails with usage', () => {
   assert.throws(() => sample('done'), /usage: sample\.sh/);
 });
+
+test('explored: R-001 on its explore branch while main moved on, with plan next', () => {
+  const root = sample('explored');
+  assert.equal(sh(root, 'branch', '--show-current').trim(), 'r-001-explore-bookmarks');
+  assert.equal(sh(root, 'log', '--format=%s', 'main..HEAD').trim(), 'docs: explore a bookmarks CLI');
+  assert.equal(sh(root, 'log', '--format=%s', 'HEAD..main').trim(), 'docs: add a readme');
+  const research = readFileSync(join(root, '.specstral/research/R-001-explore-bookmarks.md'), 'utf8');
+  assert.equal(research.match(/^\| [a-z ]+ \| (stated|inferable) \| /gm)?.length, 6);
+  assert.equal(sh(root, 'status', '--porcelain'), '');
+  clean(root);
+  assert.equal(next(root), 'Next: /specstral:plan');
+});

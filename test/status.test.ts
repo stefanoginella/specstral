@@ -145,6 +145,17 @@ test('row 8: otherwise plan; also on the current unmerged branch', () => {
   assert.equal(next(root), 'Next: /specstral:plan');
 });
 
+test('row 7 and 8 for an explore branch: switch to it from the default branch, then plan on it', () => {
+  const root = project();
+  sh(root, 'switch', '-q', '-c', 'r-001-explore-idea');
+  write(root, '.specstral/research/R-001-explore-idea.md', '---\nid: R-001\ntitle: explore idea\ndate: 2026-01-01\n---\n');
+  commitAll(root);
+  sh(root, 'switch', '-q', 'main');
+  assert.equal(next(root), 'Next: git switch r-001-explore-idea');
+  sh(root, 'switch', '-q', 'r-001-explore-idea');
+  assert.equal(next(root), 'Next: /specstral:plan');
+});
+
 test('the first match wins: setup branch over no config, quick over milestone, milestone over branch', () => {
   const root = project();
   sh(root, 'switch', '-q', '-c', 'q-009-other');
