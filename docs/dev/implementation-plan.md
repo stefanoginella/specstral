@@ -326,7 +326,7 @@ Scope: explore in `plan` (spec §4.5), the `r-###` branch (spec §6.1), `R-###` 
 ## Phase 8: Design milestone
 
 **Status:** in progress
-**Notes:** Spike (host, macOS): `<Chrome> --headless --screenshot=<png> file://<mockup>` renders a mockup that loads the code token file by a relative path, with no install; the Read tool shows the PNG. So the render and visual checks use a browser that is already there, else they are skipped with a reason.
+**Notes:** Spike (host, macOS): `<Chrome> --headless --screenshot=<png> file://<mockup>` renders a mockup that loads the code token file by a relative path, with no install; the Read tool shows the PNG. So the render and visual checks use a browser that is already there, else they are skipped with a reason. pen.dev MCP docs: `execute` has `TakeScreenshot` and `Export(ids, "png", dir)` for frames (not run: no sample file).
 
 **Goal.** UI work starts from an approved design direction.
 
@@ -344,7 +344,7 @@ Scope:
 - [ ] Smoke eval: a design milestone writes HTML mockups, a token file at the path in `architecture.md`, and a `design.md` that points to it.
 - [ ] `npm run check` passes. The phase review is done.
 
-**Out of scope:** design-tool MCP integration beyond "use one when available".
+**Out of scope:** design-tool MCP work beyond spec §3.3 and §4.7 (the high-fidelity screens in a design milestone, and the frame export of the visual check).
 
 ---
 
