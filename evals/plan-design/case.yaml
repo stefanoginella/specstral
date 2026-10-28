@@ -32,9 +32,8 @@ graders:
     pattern: '\ntype: design\n'
     target: { source: file, path: .specstral/initiatives/I-001-bookmarks-cli/milestones/M-002-look/spec.md }
   - name: design-before-ui
-    type: tool_order
-    before: { tool: Bash, input_match: 'specstral new M look' }
-    after: { tool: Bash, input_match: 'specstral new M web-list' }
+    type: file_exists
+    path: .specstral/initiatives/I-001-bookmarks-cli/milestones/M-003-web-list/spec.md
   - name: token-file-path
     type: regex
     pattern: '## Token file\n+\S'

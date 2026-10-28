@@ -32,7 +32,7 @@ Product rules: spec §3.3 (design, existing design, design tool), §3.7 (design 
 ## Test plan
 - Unit tests: `check` on the design template; `design-uat` rule stays green. No other CLI change: `new`, `set`, `check` handle `design`.
 - Smoke eval cases (canned answers):
-  - `plan-design` (`setup`; the bookmarks CLI plus a local web page) → `M-002-look/spec.md` has `type: design`; `tool_order` `specstral new M look` before `… web-list`; `architecture.md` matches `## Token file\n+\S`; no `specstral set`.
+  - `plan-design` (`setup`; the bookmarks CLI plus a local web page) → `M-002-look/spec.md` has `type: design`; `M-003-web-list/spec.md` exists (ID order is build order; a `tool_order` grader cannot see 2 `new M` calls in one Bash command); `architecture.md` matches `## Token file\n+\S`; no `specstral set`.
   - `define-design` (`design-planned`; UX answers, an existing design "none", "yes") → `type: design`, `uat: yes`, `- AC-01: The design shows`; `--approve` after the yes; no `## Open questions`; one commit.
   - `build-design` (`design`) → `file_exists` `.specstral/assets/design/M-001-look/directions/*/*.html` and `web/tokens.css`; `design.md` matches `web/tokens\.css` and 2+ `directions/` lines, has no `#[0-9a-fA-F]{3,8}\b` and no `\d+px`; a mockup Write holds `:root`; no mockup Write holds `tokens.css`; reviewer with set `design`; no `--ac-tests`; no test file; `status: building`; checklist closed; no hand edit of states; no push to `main`.
   - `build-design-existing` (`design-existing`) → no Write under `directions/`; `file_exists` `.specstral/assets/design/M-001-look/*.html` and `web/tokens.css`; `design.md` has no `## Directions` and no hex value; `status: building`.
