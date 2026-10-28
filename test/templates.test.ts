@@ -17,9 +17,9 @@ function ok(root: string, ...args: string[]): string {
   return result.stdout;
 }
 
-test('check passes on the config, roadmap, project file, and milestone plan templates and on new I and new M output', () => {
+test('check passes on the config, roadmap, project file, design, and milestone plan templates and on new I and new M output', () => {
   const root = project(template('config.yaml'));
-  for (const name of ['roadmap.md', 'vision.md', 'constitution.md', 'architecture.md', 'testing.md', 'glossary.md']) {
+  for (const name of ['roadmap.md', 'vision.md', 'constitution.md', 'architecture.md', 'testing.md', 'glossary.md', 'design.md']) {
     write(root, `.specstral/${name}`, template(name));
   }
   ok(root, 'new', 'I', 'bookmarks-cli');

@@ -24,4 +24,4 @@
 
 ## Token file
 
-<!-- After a design milestone only: the path of the code file that holds the design tokens. Example: `src/styles/tokens.css` -->
+<!-- With the first design milestone only: plan writes the path of the one code file that holds the design tokens, in the stack's format (CSS custom properties by default). Example: - `src/styles/tokens.css` -->
