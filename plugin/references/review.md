@@ -65,6 +65,7 @@ A fresh context finds what the author missed, and the build ends with each findi
   - Pre-existing and outside the unit's scope: listed, not fixed. Pre-existing Medium+ also gets a backlog row (`specstral new B`).
   - `lean`: Critical, High, or Medium, in scope, confidence `high`: fix.
   - `strict`: Critical, High, or Medium, in scope, with the verdict result fix: fix. Test first: a reproduction test in a new test file. Red: the finding is confirmed, and the fix follows. No red test: a Medium is listed (`listed: no reproduction (<what was tried>)`); a High or Critical is a blocker.
+  - A blocker (a verdict result, or a test first without a red test): the result `blocker`, and a `- F-##: <text>` line in `## Blockers`.
   - Low, in scope, trivial to fix: fix in fix round 1.
   - Other Low findings: listed (below).
   - Every other finding: rejected, with a reason that cites the code, the spec, or the missing evidence.

@@ -6,8 +6,8 @@
 
 ## Tasks
 
-<!-- One "- T-##: <task>" line each, in build order. A task is one implementer run: a coherent change that ends with green checks. Example: - T-01: Add the bookmark store with atomic writes. -->
+<!-- One "- T-##: <task>" line each, in build order. A task is one implementer run: a coherent change that ends with green checks, except the AC tests of later tasks. Example: - T-01: Add the bookmark store with atomic writes. -->
 
 ## Test design
 
-<!-- Per AC: the test level, the cases, the edge cases, and the risks it protects (testing.md risk table). Only tests that protect an AC, a risk, or a bug (test-quality rules). Example: - AC-01: CLI level, runs the built binary in a temp home. Cases: add then list shows the URL. Edge: a title with a "|". Risk: R2 data loss (atomic write). -->
+<!-- Per AC: the test level, the cases, the edge cases, and the risks it protects (testing.md risk table). Only tests that protect an AC, a risk, or a bug (test-quality rules). Example: - AC-01: CLI level, runs the built binary in a temp home. Cases: add then list shows the URL. Edge: a title with a "|". Risk: data loss on a crash (P×I 6). -->
