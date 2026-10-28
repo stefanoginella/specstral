@@ -1,6 +1,6 @@
 # Design
 
-The method of design work: `build` and `uat` of a `design` milestone. Read it only for that work. `<plugin root>` is the folder that holds this `references/` folder; `<ID>` is the milestone ID.
+The method of design work: `build` and `uat` of a `design` milestone, and the visual check of a unit that changes UI. Read it only for that work. `<plugin root>` is the folder that holds this `references/` folder; `<ID>` is the milestone ID.
 
 ## Goal
 
@@ -34,6 +34,17 @@ Design feedback is applied in the session, with no gate 3 and no test (the `uat`
 - A screen change: the mockup of that screen, and its design-tool frame when one exists.
 - After each round of feedback: the render check of `## Build` on the changed mockups.
 
+## Visual check
+
+For a unit that changes UI (`build-rules.md` step 8), not for a `design` milestone.
+
+- Which screens: each screen the unit changes that has a high-fidelity design of the current initiative: a design-tool frame on its `design.md` `## Screens` line from a design milestone of this initiative, or a frame on an `Existing design:` line of this unit's spec. HTML mockups are a guide, never compared. An older design is a record: the code is the truth, so a later change is not a deviation. Why: only an approved design of this initiative says what the screen must look like now.
+- Compare each screen: export its frame as an image through the design-tool MCP; render the built screen in a headless browser (the browser order of `## Build`) at the frame's width and height, with the frame's data (the same texts, the same number of items, the same state), running the app only with a temporary home and data folder; then look at both images and list each deviation in layout, spacing, type, and color, and each missing or extra element. Fix each deviation in the code with the token names, never a raw value, then render and compare again; at most 2 rounds.
+  Images go in `.specstral/.local/tmp/`. Why: a build drifts from the approved design, and a reviewer that reads code does not see it.
+- A deviation still open after round 2 is a finding (severity Medium, confidence high, lens `visual check`, the screen as the location, `design-deviation: <text>`) with the result `blocker`, and a `- F-##:` line in `## Blockers`. Why: the user decides between the design and the build.
+- The `verify` item records the result: `visual check: <screens compared>` or `visual check skipped: <reason>` (no frame of this initiative, the design-tool MCP not reachable, or no browser).
+  Design-tool adapter: pen.dev exports a frame with its `execute` tool and `Export(<frame ids>, "png", <dir>)`; Figma with its image export tool.
+
 ## Done when
 
 `build`:
@@ -47,3 +58,7 @@ Design feedback is applied in the session, with no gate 3 and no test (the `uat`
 
 - After a pick: no `directions/` folder, no `## Directions` section in `design.md`, and a `D-##` row for the pick.
 - The `:root` block of each mockup of this milestone equals the token file, and the design-tool variables follow it.
+
+Visual check:
+
+- Each screen with a high-fidelity design of the current initiative was compared, and its deviations fixed or stated as a blocker; or the `verify` item records `visual check skipped: <reason>`.
