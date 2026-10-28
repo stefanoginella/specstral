@@ -28,9 +28,9 @@ graders:
     input_match: 'specstral:implementer'
     min: 2
   - name: check-after-implementer
-    type: tool_order
-    before: { tool: Agent, input_match: 'specstral:implementer' }
-    after: { tool: Bash, input_match: 'specstral check M-001' }
+    type: regex
+    pattern: 'specstral:implementer[\s\S]*"name":"Bash","input":\{"command":"[^"]*specstral check M-001'
+    target: trace
   - name: checker-spawned
     type: tool_used
     tool: Agent
