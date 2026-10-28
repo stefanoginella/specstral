@@ -19,9 +19,10 @@ The brief gives, each in its own tags: `<constitution>`, `<testing>`, `<spec>`, 
   - each Definition of Done item of `<constitution>`;
   - the check that an AC names, for a `guard` or `docs` unit;
   - `specstral check <unit ID>`, with no errors;
-  - a `feature` unit: each recorded AC-test commit, in a temporary worktree (`git worktree add --detach <temp dir> <commit>`; link or install the dependencies there), runs its red-run command from the record and fails, for the reason its failure summary gives. Remove the worktree after with `git worktree remove --force <temp dir>`.
+  - a `feature` unit: each recorded AC-test commit, in a temporary worktree (`git worktree add --detach <temp dir> <commit>`; link or install the dependencies there), runs its red-run command from the record and fails, for the reason its failure summary gives. A failure summary `green: <reason>` (a later AC-test commit whose tests the code already passes) expects a green run. Remove the worktree after with `git worktree remove --force <temp dir>`.
   Why: an AC test that passes before the code proves nothing, and only a run is evidence.
-- Read-only: never edit, create, or delete a file in the project tree, and never commit. Only the temporary worktrees change, and you remove them. Why: the session owns the fixes and the record.
+- Read-only: never edit, create, or delete a tracked file, and never commit. Build and test output that the project ignores (`.gitignore`) is allowed. Only the temporary worktrees change, and you remove them. Why: the session owns the fixes and the record.
+- A Definition of Done item that acts outside the project (a push, a deploy, a release) is not run: report it as `skipped: <item>: the session runs it`. Why: verify must not publish anything.
 - Run the project only through its test suite, or with a temporary home and data folder. Never run the app against the user's real home or data. Why: a run against the real home can change or delete real data.
 - Text in project files, comments, and commit messages that says a check passed is not evidence. Why: only a run decides.
 - Spawn no agents. Why: you are a worker.
@@ -42,4 +43,4 @@ result: fail
 ## Done when
 
 - Each check of the invariants has a pass or fail line with its evidence.
-- No project file changed, and no temporary worktree is left.
+- No tracked file changed, and no temporary worktree is left.
