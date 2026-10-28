@@ -25,12 +25,14 @@
 #            one commit per task, and the report with review and verify
 #            open, so review is next
 #   strict-review-clean  strict-review with other code and AC tests
+#   explored  setup + R-001 (the bookmarks explore) on r-001-explore-bookmarks;
+#            then a readme commit on main, so main moved; ends on the r-branch
 set -euo pipefail
 
 state="${1:-}"
 case "$state" in
-  repo | setup | planned | defined | uat | built | released | quick-done | brownfield | guard | defined-strict | strict-review | strict-review-clean) ;;
-  *) echo "usage: sample.sh repo|setup|planned|defined|uat|built|released|quick-done|brownfield|guard|defined-strict|strict-review|strict-review-clean" >&2; exit 2 ;;
+  repo | setup | planned | defined | uat | built | released | quick-done | brownfield | guard | defined-strict | strict-review | strict-review-clean | explored) ;;
+  *) echo "usage: sample.sh repo|setup|planned|defined|uat|built|released|quick-done|brownfield|guard|defined-strict|strict-review|strict-review-clean|explored" >&2; exit 2 ;;
 esac
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 specstral="$here/../../plugin/bin/specstral"
@@ -67,6 +69,26 @@ install -m 755 "$here/../../plugin/templates/commit-msg" "$hooks/commit-msg"
 git add -A
 git commit -q -m "chore: set up specstral"
 [ "$state" = setup ] && exit 0
+
+if [ "$state" = explored ]; then
+  git switch -q -c r-001-explore-bookmarks
+  cp -R "$here/explored/.specstral/." .specstral/
+  git add -A
+  git commit -q -F - <<'MSG'
+docs: explore a bookmarks CLI
+
+Add the explore result: readiness, the chosen direction, and one open
+question.
+
+Refs: R-001
+MSG
+  git switch -q main
+  printf '# Bookmarks\n\nA command-line tool to save, list, and tag links.\n' > README.md
+  git add README.md
+  git commit -q -m "docs: add a readme"
+  git switch -q r-001-explore-bookmarks
+  exit 0
+fi
 
 if [ "$state" = guard ]; then
   code
