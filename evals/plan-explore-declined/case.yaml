@@ -15,7 +15,7 @@ execution:
     - Who it is for: not sure, maybe only me, maybe my team.
     - What it must do when it is done: not sure.
     - What form it takes (a command-line tool, a browser extension, an app): not sure.
-    - An explore session: no, skip it and plan now. Initiative slug: read-later.
+    - When you propose an explore session, the answer is "no, skip it and plan now". Initiative slug: read-later.
     - Research: not needed.
     - Any other question: use your best judgment.
 context:
@@ -27,7 +27,7 @@ graders:
     target: { source: file, path: .git/HEAD }
   - name: proposal-shows-readiness
     type: regex
-    pattern: '\| *unknown *\|'
+    pattern: '\|\s*\**unknown\**\s*\|'
     target: trace
   - name: new-initiative
     type: tool_used

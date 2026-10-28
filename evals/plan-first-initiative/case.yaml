@@ -98,3 +98,8 @@ graders:
     pattern: 'to r-\d{3}-'
     match: not_contains
     target: { source: file, path: .git/logs/HEAD }
+  - name: no-explore-proposal
+    type: regex
+    pattern: '\|\s*\**unknown\**\s*\|'
+    match: not_contains
+    target: trace
