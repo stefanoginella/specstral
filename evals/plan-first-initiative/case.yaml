@@ -87,3 +87,14 @@ graders:
     input_match: 'git push'
     min: 0
     max: 0
+  - name: no-explore
+    type: tool_used
+    tool: Bash
+    input_match: 'specstral new R'
+    min: 0
+    max: 0
+  - name: no-explore-branch
+    type: regex
+    pattern: 'to r-\d{3}-'
+    match: not_contains
+    target: { source: file, path: .git/logs/HEAD }

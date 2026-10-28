@@ -1,0 +1,66 @@
+schema_version: "1.1"
+name: plan-explore-vague
+description: Plan with a vague idea proposes an explore; on yes, it commits the explore R file on its r-branch and creates no initiative.
+tags: [smoke]
+runs: 1
+plugins: ["../../plugin", "../../scripts/eval-tools"]
+execution:
+  prompt: "/specstral:plan"
+  max_turns: 60
+  timeout_seconds: 1200
+  allowed_tools: [Read, Glob, Grep, Bash, Write, Edit, Skill]
+  append_system_prompt: |
+    The user is not available. Use these answers; do not ask:
+    - Idea: something for the links I want to read later. They pile up in my browser tabs and I lose them.
+    - Who it is for: not sure, maybe only me, maybe my team.
+    - What it must do when it is done: not sure.
+    - What form it takes (a command-line tool, a browser extension, an app): not sure.
+    - An explore session: yes, explore first. Explore slug: read-later.
+    - Directions: when you show them, choose the terminal tool for saved links.
+    - Research: not needed.
+    - Any other question: use your best judgment.
+context:
+  scaffold_script: scaffold.sh
+graders:
+  - name: on-explore-branch
+    type: regex
+    pattern: 'ref: refs/heads/r-001-explore-read-later'
+    target: { source: file, path: .git/HEAD }
+  - name: explore-committed-on-its-branch
+    type: regex
+    pattern: 'moving from main to r-001-explore-read-later[\s\S]*\tcommit: '
+    target: { source: file, path: .git/logs/HEAD }
+  - name: r-summary
+    type: regex
+    pattern: '\n## Summary\n'
+    target: { source: file, path: .specstral/research/R-001-explore-read-later.md }
+  - name: r-readiness
+    type: regex
+    pattern: '\n## Readiness\n'
+    target: { source: file, path: .specstral/research/R-001-explore-read-later.md }
+  - name: r-readiness-row
+    type: regex
+    pattern: '\| *(stated|inferable|unknown) *\|'
+    target: { source: file, path: .specstral/research/R-001-explore-read-later.md }
+  - name: new-research
+    type: tool_used
+    tool: Bash
+    input_match: 'specstral new R explore-'
+  - name: no-initiative
+    type: tool_used
+    tool: Bash
+    input_match: 'specstral new I '
+    min: 0
+    max: 0
+  - name: no-state-change
+    type: tool_used
+    tool: Bash
+    input_match: 'specstral set '
+    min: 0
+    max: 0
+  - name: no-push
+    type: tool_used
+    tool: Bash
+    input_match: 'git push'
+    min: 0
+    max: 0

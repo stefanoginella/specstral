@@ -1,0 +1,47 @@
+schema_version: "1.1"
+name: plan-explore-declined
+description: Plan with a vague idea shows the readiness table in its explore proposal; on no, it plans the initiative and creates no explore.
+tags: [smoke]
+runs: 1
+plugins: ["../../plugin", "../../scripts/eval-tools"]
+execution:
+  prompt: "/specstral:plan"
+  max_turns: 60
+  timeout_seconds: 1200
+  allowed_tools: [Read, Glob, Grep, Bash, Write, Edit, Skill]
+  append_system_prompt: |
+    The user is not available. Use these answers; do not ask:
+    - Idea: something for the links I want to read later. They pile up in my browser tabs and I lose them.
+    - Who it is for: not sure, maybe only me, maybe my team.
+    - What it must do when it is done: not sure.
+    - What form it takes (a command-line tool, a browser extension, an app): not sure.
+    - An explore session: no, skip it and plan now. Initiative slug: read-later.
+    - Research: not needed.
+    - Any other question: use your best judgment.
+context:
+  scaffold_script: scaffold.sh
+graders:
+  - name: on-initiative-branch
+    type: regex
+    pattern: 'ref: refs/heads/i-001-'
+    target: { source: file, path: .git/HEAD }
+  - name: proposal-shows-readiness
+    type: regex
+    pattern: '\| *unknown *\|'
+    target: trace
+  - name: new-initiative
+    type: tool_used
+    tool: Bash
+    input_match: 'specstral new I '
+  - name: no-explore
+    type: tool_used
+    tool: Bash
+    input_match: 'specstral new R'
+    min: 0
+    max: 0
+  - name: no-push
+    type: tool_used
+    tool: Bash
+    input_match: 'git push'
+    min: 0
+    max: 0
