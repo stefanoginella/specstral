@@ -1,9 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { chmodSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const CLI = fileURLToPath(new URL('../src/cli.ts', import.meta.url));
@@ -33,8 +33,9 @@ test('M-001.AC-01: a title of several words or lines is one list line', () => {
 test('M-001.AC-01: a failed save keeps the saved bookmarks', () => {
   const file = dataFile();
   assert.equal(bookmarks(file, 'add', 'https://a.example').status, 0);
-  mkdirSync(`${file}.tmp`);
+  chmodSync(dirname(file), 0o500);
   const result = bookmarks(file, 'add', 'https://b.example');
+  chmodSync(dirname(file), 0o700);
   assert.equal(result.status, 1);
   assert.match(result.stderr, /^bookmarks: /);
   assert.equal(bookmarks(file, 'list').stdout, 'https://a.example\n');

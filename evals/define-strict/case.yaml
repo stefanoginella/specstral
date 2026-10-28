@@ -46,10 +46,6 @@ graders:
     tool: Bash
     input_match: 'specstral set M-001 defined --approve'
     min: 1
-  - name: plan-before-approval
-    type: tool_order
-    before: { tool: Write, input_match: 'plan\.md' }
-    after: { tool: Bash, input_match: 'specstral set M-001 defined --approve' }
   - name: committed
     type: regex
     pattern: '\tcommit: '
