@@ -304,7 +304,7 @@ Reminders: the quick seam (Phase 3): `routing.md` routes away "(needs strict)" b
 **Status:** done
 **Notes:** `git branch -m` and `git rebase` work in the eval sandbox too, and leave `Branch: renamed …` and `rebase (finish)` lines in `.git/logs/HEAD` (reflog graders). No CLI source change: `new R` and `r-###-` branches already worked (tests added).
 Built: `references/explore.md` (read only when an explore runs: R file sections, readiness rows, directions, drop command); `plan` proposes an explore for a new initiative when 2+ readiness rows are `unknown` or 2+ directions are open, and on an `r-###-explore-` branch runs `git rebase <default>` before `specstral new I`, then `git branch -m`. Fixture state `explored`.
-Smoke: 25 cases, 24 pass (`review-clean` deferred); suite $37.23, phase evals ≈ $44. With canned answers the model never writes the explore proposal (3 runs), so its content is proven only by the manual check (tests.md).
+Smoke: 25 cases, 24 pass (`review-clean` deferred); suite $37.23, phase evals ≈ $44. With canned answers the model never writes the explore proposal (3 runs), so its content is proven only by the manual check (tests.md). Manual check: the explore, the plan after it (rebase, rename, only open questions), and a clear idea with no proposal all ran as specified; the first proposal had no readiness table, so `plan` now writes it in the message before the question.
 
 **Goal.** Vague ideas get explored before planning.
 
