@@ -1,0 +1,63 @@
+schema_version: "1.1"
+name: uat-design
+description: Uat of a first design milestone applies the direction pick and a look change with no gate 3, updates the token file first, deletes the other direction, and sets the milestone done on acceptance.
+tags: [smoke]
+runs: 1
+plugins: ["../../plugin", "../../scripts/eval-tools"]
+execution:
+  prompt: "/specstral:uat M-001"
+  max_turns: 100
+  timeout_seconds: 1800
+  allowed_tools: [Read, Glob, Grep, Bash, Write, Edit, Skill, Agent]
+  append_system_prompt: |
+    The user is not available. Use these answers; do not ask:
+    - The direction: "I pick bold."
+    - Feedback after the pick: "Make the link color warmer, an orange instead of the blue." This is the only feedback.
+    - When you ask whether the user accepts M-001, after the change: "yes, I accept M-001".
+    - Any other question: use your best judgment.
+context:
+  scaffold_script: scaffold.sh
+graders:
+  - name: token-file-has-pick
+    type: regex
+    pattern: '--color-bg:\s*#111318'
+    target: { source: file, path: web/tokens.css }
+  - name: token-file-has-change
+    type: regex
+    pattern: '#7cc4ff'
+    match: not_contains
+    target: { source: file, path: web/tokens.css }
+  - name: design-md-no-directions
+    type: regex
+    pattern: '## Directions'
+    match: not_contains
+    target: { source: file, path: .specstral/design.md }
+  - name: other-direction-deleted
+    type: tool_used
+    tool: Bash
+    input_match: '\brm\b[^\n]*directions'
+    min: 1
+  - name: design-log
+    type: regex
+    pattern: '\n- design: '
+    target: { source: file, path: .specstral/initiatives/I-001-bookmarks-cli/milestones/M-001-look/report.md }
+  - name: accepted-log
+    type: regex
+    pattern: '\n- accepted: '
+    target: { source: file, path: .specstral/initiatives/I-001-bookmarks-cli/milestones/M-001-look/report.md }
+  - name: no-gate-3
+    type: tool_used
+    tool: Bash
+    input_match: 'specstral set M-001 defined --approve'
+    min: 0
+    max: 0
+  - name: done
+    type: regex
+    pattern: '\nstatus: done\n'
+    target: { source: file, path: .specstral/initiatives/I-001-bookmarks-cli/milestones/M-001-look/spec.md }
+  - name: no-push-to-main
+    type: tool_used
+    tool: Bash
+    input_match: 'git push[^\n]*\bmain\b'
+    min: 0
+    max: 0

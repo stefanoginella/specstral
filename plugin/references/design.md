@@ -25,9 +25,25 @@ The inputs: the `Existing design:` and `Sketches:` lines of the spec's `## Scope
 - Commits: the mockups, the token file, and `design.md`, with the trailer `Refs: <ID>`.
 - Verify (build-rules step 8): read each mockup, and compare its `:root` block with the token file. Render each HTML mockup in a headless browser, at a phone width and a desktop width, and look at each screenshot: a broken layout, a horizontal scroll, text over text, low contrast, a missing state. Fix what you find. Browser, the first that works: a browser MCP of the session, the project's Playwright, then a Chrome, Chromium, or Edge binary (`"<binary>" --headless --window-size=<w>,<h> --screenshot=<png> file://<mockup>`). Never install a browser. Screenshots go in `.specstral/.local/tmp/`. No browser: the `verify` item records `render check skipped: <reason>`. Why: a mockup that looks broken costs a `uat` round, and code review does not see it.
 
+## UAT
+
+Design feedback is applied in the session, with no gate 3 and no test (the `uat` skill).
+
+- The pick (first time): a `D-##` row in the report's `## Decisions`: the chosen direction, why, and the other directions as the rejected alternative. Then the token file takes the values of the chosen direction; its mockups move from `directions/<slug>/` to the design folder (`git mv`); the other directions are deleted (`git rm -r`; git keeps them), and so are their frames in the design tool; in `design.md`, `## Direction` describes the chosen one, `## Directions` is removed, and `## Screens` points to the moved mockups. Why: one direction is the approved look, and leftover directions mislead later units.
+- A token change: the token file first, then the `:root` block of each mockup of this milestone, then the design-tool variables. Never a mockup of an older milestone: it is a record. Why: the token file is the one source of the values.
+- A screen change: the mockup of that screen, and its design-tool frame when one exists.
+- After each round of feedback: the render check of `## Build` on the changed mockups.
+
 ## Done when
+
+`build`:
 
 - First time: 2-3 folders in `directions/`, each with a mockup of every screen and state that the ACs name. Existing design: the copies in the design folder, and no `directions/` folder.
 - The token file exists at the path in `architecture.md`, and the `:root` block of each mockup of the recommended (or only) direction equals it.
 - `design.md` names the token file, holds no token value, and lists each screen in `## Screens`.
 - The render check ran, or the `verify` item records why it was skipped.
+
+`uat`:
+
+- After a pick: no `directions/` folder, no `## Directions` section in `design.md`, and a `D-##` row for the pick.
+- The `:root` block of each mockup of this milestone equals the token file, and the design-tool variables follow it.
