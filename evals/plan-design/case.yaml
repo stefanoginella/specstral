@@ -36,7 +36,7 @@ graders:
     path: .specstral/initiatives/I-001-bookmarks-cli/milestones/M-003-web-list/spec.md
   - name: token-file-path
     type: regex
-    pattern: '## Token file\n+\S'
+    pattern: '## Token file\n+[^<\s]'
     target: { source: file, path: .specstral/architecture.md }
   - name: no-state-change
     type: tool_used

@@ -24,4 +24,4 @@
 
 ## Screens
 
-<!-- One line per screen or state: the newest design of it, and the milestone that made it. Add the design-tool file or URL with the frame when one exists. Example: - List, empty: `assets/design/M-001-look/empty.html`, `design/app.pen#frame-4` (M-001) -->
+<!-- One line per screen or state: the newest design of it, and the milestone that made it. Add the design-tool file or URL with the frame when one exists. Example: - List, empty: `assets/design/M-001-look/empty.html`, `assets/design/M-001-look/look.pen#frame-4` (M-001) -->

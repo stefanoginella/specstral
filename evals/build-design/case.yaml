@@ -27,10 +27,9 @@ graders:
     match: not_contains
     target: { source: file, path: .specstral/design.md }
   - name: mockup-inline-tokens
-    type: tool_used
-    tool: Write
-    input_match: '\.html"[\s\S]*:root'
-    min: 1
+    type: regex
+    pattern: '<![dD][oO][cC][tT][yY][pP][eE] html>[^\n]{0,3000}:root'
+    target: trace
   - name: no-mockup-token-link
     type: tool_used
     tool: Write
