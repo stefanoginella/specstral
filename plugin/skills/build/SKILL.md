@@ -27,12 +27,12 @@ A `defined` milestone turned into its checked work on the initiative branch (tes
 - `${CLAUDE_PLUGIN_ROOT}/references/close.md`
 - `${CLAUDE_PLUGIN_ROOT}/references/test-quality.md`, before you write tests.
 - `${CLAUDE_PLUGIN_ROOT}/references/review.md`, before the review.
+- `${CLAUDE_PLUGIN_ROOT}/references/design.md`, only for a `design` milestone.
 - The milestone `spec.md`, `plan.md` (`strict`), and `report.md` (on a resume), the `## Summary` of the initiative `plan.md`, `constitution.md`, `architecture.md`, `testing.md`, and `AGENTS.md`.
 - Explore the code that the milestone changes before you change it.
 
 ## Invariants
 
-- Before step 1 of `build-rules.md`: check that the milestone is type `feature`, `guard`, `spike`, or `docs`, else stop and ask. Why: this Specstral version builds no `design` milestones.
 - The rigor in the `spec.md` frontmatter decides who does the work (`build-rules.md`). `strict`: the checklist has one item per task of `plan.md`, and the session orchestrates the agents. `plan.md` is living: a task the build adds or splits gets the next `T-##`. Why: the user approved the rigor with the spec.
 - The record is `report.md`, from `${CLAUDE_PLUGIN_ROOT}/templates/report.md` (write the `id`), next to `spec.md`. Why: one record per milestone.
 - Gate 3 (`build-rules.md`): the amendment goes in `spec.md` `## Amendments`, after the last `D-##` of the milestone. A big change is a re-define: the user re-runs `/specstral:define M-###`. Why: `spec.md` holds the approved WHAT.
@@ -42,7 +42,7 @@ A `defined` milestone turned into its checked work on the initiative branch (tes
 ## Output
 
 - `report.md`: a closed `## Checklist`; one `## AC tests` line per AC-test commit; `## Findings`, `## Blockers`, `## Decisions`, and `## Learnings` when they have content; `## Summary` when the file is over 4,000 chars; no template comments.
-- At close, the frontmatter `changelog:` list: one `"<Type>: <one line>"` item per user-visible change, written for the user, not from commit subjects; no list when nothing changed for the user (often a `guard` or a `spike`). Type is one of `Added`, `Changed`, `Deprecated`, `Removed`, `Fixed`, `Security`; a breaking change starts its text with `**Breaking:**`.
+- At close, the frontmatter `changelog:` list: one `"<Type>: <one line>"` item per user-visible change, written for the user, not from commit subjects; no list when nothing changed for the user (often a `guard`, a `spike`, or a `design`). Type is one of `Added`, `Changed`, `Deprecated`, `Removed`, `Fixed`, `Security`; a breaking change starts its text with `**Breaking:**`.
 - The draft PR body: the `## Summary` of the initiative `plan.md`, then `## Testing` (the checks that ran), `## Risk`, and `## How to revert`.
 - With `uat: no` and the checklist closed: `specstral set M-### done`, then the close routine. With `uat: yes`: the close routine without `set done`; the next command is `/specstral:uat M-###`.
 
@@ -84,7 +84,6 @@ Refs: M-001
 
 ## Stop and ask when
 
-- The milestone is type `design`.
 - `specstral set` refuses because the spec changed after approval: tell the user to re-run `/specstral:define M-###`.
 - A gate-3 question (`build-rules.md`).
 

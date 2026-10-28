@@ -1,0 +1,33 @@
+# Design
+
+The method of design work: `build` and `uat` of a `design` milestone. Read it only for that work. `<plugin root>` is the folder that holds this `references/` folder; `<ID>` is the milestone ID.
+
+## Goal
+
+An approved look that later UI work follows: mockups the user opens and judges, one token file in code that holds the values, and `design.md`, which says what the direction is and where the newest design of each screen is. The readers are the user, who picks a direction and iterates in `uat`, and each later unit that changes UI, which reads `design.md` and uses the token file.
+
+Good looks like: directions that differ in layout, type, and color, each a full answer to the screens and states of the ACs; mockups that open from the file with no server; token names that say the role (`--color-link`, not `--blue-500`). Failure modes to avoid: directions that differ only in color; a generic look (the default system font, one centered card, a purple gradient) that ignores the feel in the spec; a token value copied into `design.md`; a mockup that loads the token file or another project file.
+
+## Build
+
+The inputs: the `Existing design:` and `Sketches:` lines of the spec's `## Scope`, `design.md` when it exists, the token file path in the `## Token file` section of `architecture.md`, and the design-tool MCPs (for example pen.dev or Figma) that this session can reach.
+
+- The design folder is `.specstral/assets/design/<milestone folder name>/` (for example `M-001-look/`); the token file is at the path that `architecture.md` names. Why: one folder per design milestone, and the token file is code.
+- The inputs decide the work:
+  - First time (no `design.md`, and no `Existing design:` line): 2-3 distinct directions, each in `directions/<slug>/` of the design folder, each with every screen and state that the ACs name. They differ in layout, type, and color, not only in color. The token file holds the values of the recommended direction. Why: one direction from a model tends to be generic.
+  - Existing design (an `Existing design:` line): the design is the direction, so no directions. Copy its mockup files into the design folder (a design-tool frame stays a link). Write the token file from its values (from its design-tool variables when they exist), with role names. In each copy, put the values in a `:root` block (below) and use the names in the rules, with no visible change. Make only the screens and states that the ACs name and the design lacks, in its style: in the design tool when its MCP is reachable, else as HTML mockups. Why: the user's design is already a chosen direction.
+  - Sketches (a `Sketches:` line): copy the files into `sketches/` of the design folder (a design-tool frame stays a link). Each direction follows their layout and makes its own type and color. Why: a sketch gives the layout only.
+  - A later design milestone (`design.md` exists): one direction, in the style of `design.md`; it adds to the token file and `design.md`.
+  - A design-tool MCP is reachable and there is no existing design: also make each screen of each direction in the design tool, as the high-fidelity design, with the token names as its variables. Why: the high-fidelity design is what the visual check of a later UI unit compares.
+- Mockups: self-contained HTML, one file per screen or state, named by it (`list.html`, `empty.html`), with invented, realistic content. Each `<style>` starts with one `:root` block of CSS custom properties: the token names and values, in the order of the token file; the rules use only the names. A mockup links, imports, and fetches no other file. Why: a mockup is a record of its milestone; one that loaded the token file would change after it, and the `:root` block lets a reader compare it with the token file at a glance.
+- The token file: in the stack's format (CSS custom properties by default), only the tokens that the mockups use, one role name each. At the end of `build`, the `:root` block of each mockup of the recommended (or only) direction equals the token file; the other directions use the same names with their own values. Why: the token file is the one source of the values.
+- `design.md` from `<plugin root>/templates/design.md`. `## Tokens` names the token file and the role of each token, with no value: no color, size, or font value. `## Directions` (first time only) lists each direction folder with its idea and trade-off, the recommended one first. `## Screens` points to the newest design of each screen: the recommended direction's mockup, and the design-tool file or URL with the frame when one exists. Why: copied values drift from the token file.
+- Commits: the mockups, the token file, and `design.md`, with the trailer `Refs: <ID>`.
+- Verify (build-rules step 8): read each mockup, and compare its `:root` block with the token file. Render each HTML mockup in a headless browser, at a phone width and a desktop width, and look at each screenshot: a broken layout, a horizontal scroll, text over text, low contrast, a missing state. Fix what you find. Browser, the first that works: a browser MCP of the session, the project's Playwright, then a Chrome, Chromium, or Edge binary (`"<binary>" --headless --window-size=<w>,<h> --screenshot=<png> file://<mockup>`). Never install a browser. Screenshots go in `.specstral/.local/tmp/`. No browser: the `verify` item records `render check skipped: <reason>`. Why: a mockup that looks broken costs a `uat` round, and code review does not see it.
+
+## Done when
+
+- First time: 2-3 folders in `directions/`, each with a mockup of every screen and state that the ACs name. Existing design: the copies in the design folder, and no `directions/` folder.
+- The token file exists at the path in `architecture.md`, and the `:root` block of each mockup of the recommended (or only) direction equals it.
+- `design.md` names the token file, holds no token value, and lists each screen in `## Screens`.
+- The render check ran, or the `verify` item records why it was skipped.
