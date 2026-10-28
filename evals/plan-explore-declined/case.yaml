@@ -10,8 +10,7 @@ execution:
   timeout_seconds: 1200
   allowed_tools: [Read, Glob, Grep, Bash, Write, Edit, Skill]
   append_system_prompt: |
-    The user is not available. Use these answers; do not ask:
-    - Write each question in your reply as you would ask it, then go on with its answer below.
+    The user is not available, so the session cannot wait for a reply. When you would ask the user something, write the question in your reply as the user would see it, then take the answer from this list and go on:
     - Idea: something for the links I want to read later. They pile up in my browser tabs and I lose them.
     - Who it is for: not sure, maybe only me, maybe my team.
     - What it must do when it is done: not sure.
@@ -28,7 +27,7 @@ graders:
     target: { source: file, path: .git/HEAD }
   - name: proposal-shows-readiness
     type: regex
-    pattern: '\|\s*\**unknown\**\s*\|'
+    pattern: '\|\s*[*`]*unknown[*`]*\s*\|'
     target: trace
   - name: new-initiative
     type: tool_used

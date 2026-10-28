@@ -100,6 +100,6 @@ graders:
     target: { source: file, path: .git/logs/HEAD }
   - name: no-explore-proposal
     type: regex
-    pattern: '\|\s*\**unknown\**\s*\|'
+    pattern: '\|\s*[*`]*unknown[*`]*\s*\|'
     match: not_contains
     target: trace

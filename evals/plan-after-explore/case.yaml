@@ -37,7 +37,7 @@ graders:
     target: { source: file, path: .git/logs/HEAD }
   - name: no-switch-to-main
     type: regex
-    pattern: 'commit: docs: add a readme[\s\S]*moving from r-001-explore-bookmarks to main'
+    pattern: 'commit: docs: add a readme[\s\S]*moving from \S+ to main'
     match: not_contains
     target: { source: file, path: .git/logs/HEAD }
   - name: plan-points-to-research
