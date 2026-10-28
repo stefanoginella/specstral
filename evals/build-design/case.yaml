@@ -31,11 +31,10 @@ graders:
     pattern: '<![dD][oO][cC][tT][yY][pP][eE] html>[^\n]{0,3000}:root'
     target: trace
   - name: no-mockup-token-link
-    type: tool_used
-    tool: Write
-    input_match: '\.html"[\s\S]*(href=|@import )[^>;]{0,80}tokens\.css'
-    min: 0
-    max: 0
+    type: regex
+    pattern: '<![dD][oO][cC][tT][yY][pP][eE] html>[^\n]*(href=|@import )[^>;]{0,80}tokens\.css'
+    match: not_contains
+    target: trace
   - name: building
     type: regex
     pattern: '\nstatus: building\n'
