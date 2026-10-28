@@ -301,8 +301,8 @@ Reminders: the quick seam (Phase 3): `routing.md` routes away "(needs strict)" b
 
 ## Phase 7: Explore
 
-**Status:** todo
-**Notes:** –
+**Status:** in progress
+**Notes:** Spike (host git): `git branch -m` and `git rebase` leave `Branch: renamed refs/heads/<old> to refs/heads/<new>` and `rebase (finish)` lines in `.git/logs/HEAD`, so reflog graders see them. The CLI already handles `new R` and `r-###-` branches: no CLI source change planned.
 
 **Goal.** Vague ideas get explored before planning.
 

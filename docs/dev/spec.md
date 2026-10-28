@@ -351,9 +351,9 @@ Goal: configure Specstral for the project. Rerun to reconfigure.
 Goal: a convergent plan for one initiative, split into milestones.
 
 - Interview + research. Research prior art when it helps, especially for the first initiative.
-- When the idea is too vague to plan, `plan` proposes an explore session. The user can ask for an explore or skip it at any time.
-  - Explore output: `R-###-explore-<slug>.md`. It starts with a readiness table: problem, user, outcome, scope edge, constraints, direction, each stated, inferable, or unknown. Example signal for "too vague": after one question batch, 2+ rows are unknown, or 2+ directions are still open.
-  - The explore session commits on a branch `r-###-<slug>` and creates no initiative. The next command is `/specstral:plan`, which reads the R file and renames the branch to the initiative branch.
+- When the idea for a new initiative is too vague to plan, `plan` proposes an explore session. The user can ask for an explore or skip it at any time. While an initiative is in flight (`active`, or an unmerged `i-*` branch), there is no explore: a new idea is a `roadmap.md` row. Why: `specstral new I` refuses in that state, so the explore could not continue.
+  - Explore output: `R-###-explore-<slug>.md`. After its `## Summary`, a `## Readiness` table: problem, user, outcome, scope edge, constraints, direction, each stated, inferable, or unknown. Example signal for "too vague": after one question batch, 2+ rows are unknown, or 2+ directions are still open.
+  - The explore session commits on a branch named like the R file, in lowercase (`r-###-explore-<slug>`), from the default branch, and creates no initiative. The next command is `/specstral:plan`, which reads the R file, rebases the branch on the default branch, and renames it to the initiative branch. Why: the default branch can move during the explore (a released quick); the branch holds only local docs commits, so the rebase rewrites nothing pushed.
   - A feasibility or UX unknown in one milestone is a `spike` milestone, not an explore.
 - Creates the initiative (`specstral new I`), its branch (§6.1), and the initiative `plan.md`. All planning commits go on the initiative branch.
 - Writes or updates `vision.md`, `constitution.md` (non-negotiables, DoD, sensitive paths), `architecture.md`, `testing.md` (project test design and the risk table, §3.8), `roadmap.md`, and `glossary.md`, when they need content.
