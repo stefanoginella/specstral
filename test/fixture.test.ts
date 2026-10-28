@@ -189,6 +189,51 @@ test('strict-review-clean: the strict-review project, but for one line of code a
   assert.deepEqual(lines(root, 'test/add-and-list.test.ts').filter((l) => !plantedTest.includes(l)), ["  assert.equal(result.stderr, 'invalid URL\\n');"]);
 });
 
+const LOOK = '.specstral/initiatives/I-001-bookmarks-cli/milestones/M-001-look';
+
+test('design-planned: the bookmarks code on main, then the M-001 design stub and the M-002 feature stub, with define next', () => {
+  const root = sample('design-planned');
+  assert.equal(sh(root, 'branch', '--show-current').trim(), 'i-001-bookmarks-cli');
+  assert.match(readFileSync(join(root, LOOK, 'spec.md'), 'utf8'), /\ntype: design\nrigor: lean\nstatus: planned\n/);
+  assert.match(readFileSync(join(root, '.specstral/architecture.md'), 'utf8'), /## Token file\n\n- `web\/tokens\.css`\n/);
+  assert.equal(sh(root, 'status', '--porcelain'), '');
+  clean(root);
+  assert.equal(next(root), 'Next: /specstral:define M-001');
+});
+
+test('design and design-existing: M-001 design approved with uat: yes; design-existing names its mockups in the scope', () => {
+  for (const state of ['design', 'design-existing']) {
+    const root = sample(state);
+    const spec = readFileSync(join(root, LOOK, 'spec.md'), 'utf8');
+    assert.match(spec, /\ntype: design\nrigor: lean\nuat: yes\nstatus: defined\n/);
+    assert.equal(spec.includes('- Existing design: `docs/mockups/list.html`'), state === 'design-existing', state);
+    assert.equal(existsSync(join(root, 'docs/mockups/empty.html')), state === 'design-existing', state);
+    assert.equal(sh(root, 'status', '--porcelain'), '');
+    clean(root);
+    assert.equal(next(root), 'Next: /specstral:build M-001');
+  }
+});
+
+test('design-built: 2 directions whose calm values equal the token file, design.md with its directions, and uat next', () => {
+  const root = sample('design-built');
+  const rootBlock = (text: string) => /:root \{[^}]*\}/.exec(text)?.[0];
+  const tokens = readFileSync(join(root, 'web/tokens.css'), 'utf8');
+  for (const dir of ['calm', 'bold']) {
+    for (const screen of ['list', 'empty']) {
+      const mockup = readFileSync(join(root, '.specstral/assets/design/M-001-look/directions', dir, `${screen}.html`), 'utf8');
+      assert.equal(rootBlock(mockup) === rootBlock(tokens), dir === 'calm', `${dir}/${screen}`);
+      assert.doesNotMatch(mockup, /tokens\.css/);
+    }
+  }
+  const design = readFileSync(join(root, '.specstral/design.md'), 'utf8');
+  assert.match(design, /## Directions\n/);
+  assert.doesNotMatch(design, /#[0-9a-fA-F]{3,8}\b|\d+px|\d+rem/);
+  assert.equal(sh(root, 'status', '--porcelain'), '');
+  clean(root);
+  assert.match(run(['status', 'M-001'], root).stdout, /M-001 building "look" uat: yes, checklist: 5\/5\n/);
+  assert.equal(next(root), 'Next: /specstral:uat M-001');
+});
+
 test('the setup files of the fixture equal the plugin templates', () => {
   const fixture = (path: string) => readFileSync(join(ROOT, 'evals/_fixture/setup', path), 'utf8');
   const template = (name: string) => readFileSync(join(ROOT, 'plugin/templates', name), 'utf8');

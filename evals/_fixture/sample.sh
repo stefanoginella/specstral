@@ -27,12 +27,21 @@
 #   strict-review-clean  strict-review with other code and AC tests
 #   explored  setup + R-001 (the bookmarks explore) on r-001-explore-bookmarks;
 #            then a readme commit on main, so main moved; ends on the r-branch
+#   design-planned  setup + the bookmarks code on main; then I-001 (a local
+#            web page) on i-001-bookmarks-cli with the M-001 look design stub
+#            and the M-002 web-list feature stub; token file web/tokens.css
+#   design   design-planned + M-001 defined and approved (uat: yes)
+#   design-existing  design, with the mockups docs/mockups/list.html and
+#            empty.html (raw CSS values) on main, named in the M-001 scope
+#   design-built  design + M-001 built and still building: the calm and bold
+#            directions, web/tokens.css, design.md with its directions, and
+#            the checklist closed, so uat is next
 set -euo pipefail
 
 state="${1:-}"
 case "$state" in
-  repo | setup | planned | defined | uat | built | released | quick-done | brownfield | guard | defined-strict | strict-review | strict-review-clean | explored) ;;
-  *) echo "usage: sample.sh repo|setup|planned|defined|uat|built|released|quick-done|brownfield|guard|defined-strict|strict-review|strict-review-clean|explored" >&2; exit 2 ;;
+  repo | setup | planned | defined | uat | built | released | quick-done | brownfield | guard | defined-strict | strict-review | strict-review-clean | explored | design-planned | design | design-existing | design-built) ;;
+  *) echo "usage: sample.sh repo|setup|planned|defined|uat|built|released|quick-done|brownfield|guard|defined-strict|strict-review|strict-review-clean|explored|design-planned|design|design-existing|design-built" >&2; exit 2 ;;
 esac
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 specstral="$here/../../plugin/bin/specstral"
@@ -111,6 +120,51 @@ Refs: I-001
 MSG
   exit 0
 fi
+
+case "$state" in
+  design*)
+    code
+    cp "$here/defined/package.json" .
+    [ "$state" = design-existing ] && cp -R "$here/design-existing/docs" .
+    git add -A
+    git commit -q -m "feat(cli): add and list bookmarks"
+    git switch -q -c i-001-bookmarks-cli
+    cp "$here"/planned/.specstral/*.md .specstral/
+    cp -R "$here/design-planned/.specstral/." .specstral/
+    git add -A
+    git commit -q -F - <<'MSG'
+docs: plan the bookmarks web page
+
+Add the initiative plan, the project files, and the M-001 look and
+M-002 web list stubs.
+
+Refs: I-001
+MSG
+    [ "$state" = design-planned ] && exit 0
+    cp -R "$here/design/.specstral/." .specstral/
+    [ "$state" = design-existing ] && cp -R "$here/design-existing/.specstral/." .specstral/
+    "$specstral" set M-001 defined --approve >/dev/null
+    git add -A
+    git commit -q -F - <<'MSG'
+docs: define the look
+
+Refs: M-001
+MSG
+    [ "$state" = design-built ] || exit 0
+    "$specstral" set M-001 building >/dev/null
+    cp -R "$here/design-built/." .
+    git add -A
+    git commit -q -F - <<'MSG'
+feat(web): add the look directions and the design tokens
+
+Add the calm and bold directions as mockups, web/tokens.css with the
+calm values, design.md, and the build report.
+
+Refs: M-001
+MSG
+    exit 0
+    ;;
+esac
 
 git switch -q -c i-001-bookmarks-cli
 cp -R "$here/planned/." .

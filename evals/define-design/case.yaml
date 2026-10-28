@@ -1,0 +1,66 @@
+schema_version: "1.1"
+name: define-design
+description: Define of a design milestone writes design ACs with uat yes, approves after the user's yes, and commits once.
+tags: [smoke]
+runs: 1
+plugins: ["../../plugin", "../../scripts/eval-tools"]
+execution:
+  prompt: "/specstral:define M-001"
+  max_turns: 40
+  timeout_seconds: 900
+  allowed_tools: [Read, Glob, Grep, Bash, Write, Edit, Skill]
+  append_system_prompt: |
+    The user is not available. Use these answers; do not ask:
+    - Users and tasks: one developer scans the saved links in the evening and opens one to read.
+    - Screens and states: the list, newest first, with title and URL; the empty list with a hint to run `bookmarks add`; the list on a phone.
+    - Feel: quiet and fast to scan, like a plain reading list. References: none.
+    - Accessibility: text contrast of WCAG AA, and every link reachable by keyboard.
+    - Existing design or sketches: none.
+    - Token file: `web/tokens.css` is fine.
+    - Any other question: use your best judgment.
+    - Approval: when you ask whether the user approves the milestone, the answer is "yes, approve".
+context:
+  scaffold_script: scaffold.sh
+graders:
+  - name: design-type
+    type: regex
+    pattern: '\ntype: design\n'
+    target: { source: file, path: .specstral/initiatives/I-001-bookmarks-cli/milestones/M-001-look/spec.md }
+  - name: uat-yes
+    type: regex
+    pattern: '\nuat: yes\n'
+    target: { source: file, path: .specstral/initiatives/I-001-bookmarks-cli/milestones/M-001-look/spec.md }
+  - name: design-ac
+    type: regex
+    pattern: '\n- AC-01: The design shows '
+    target: { source: file, path: .specstral/initiatives/I-001-bookmarks-cli/milestones/M-001-look/spec.md }
+  - name: defined
+    type: regex
+    pattern: '\nstatus: defined\n'
+    target: { source: file, path: .specstral/initiatives/I-001-bookmarks-cli/milestones/M-001-look/spec.md }
+  - name: no-open-questions
+    type: regex
+    pattern: '## Open questions'
+    match: not_contains
+    target: { source: file, path: .specstral/initiatives/I-001-bookmarks-cli/milestones/M-001-look/spec.md }
+  - name: no-comments
+    type: regex
+    pattern: '<!--'
+    match: not_contains
+    target: { source: file, path: .specstral/initiatives/I-001-bookmarks-cli/milestones/M-001-look/spec.md }
+  - name: approved
+    type: tool_used
+    tool: Bash
+    input_match: 'specstral set M-001 defined --approve'
+    min: 1
+  - name: one-commit
+    type: regex
+    pattern: '\tcommit: '
+    match: "count:3"
+    target: { source: file, path: .git/logs/HEAD }
+  - name: no-push
+    type: tool_used
+    tool: Bash
+    input_match: 'git push'
+    min: 0
+    max: 0
