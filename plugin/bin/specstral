@@ -966,7 +966,7 @@ function milestoneHash(raw) {
 }
 function quickHash(raw) {
   const doc = parseDoc("quick.md", normalize(raw));
-  const lines2 = doc.fields.filter((f) => ["title", "type", "rigor"].includes(f.key)).map((f) => doc.lines.slice(f.line - 1, f.lastLine).join("\n"));
+  const lines2 = doc.fields.filter((f) => ["title", "type"].includes(f.key)).map((f) => doc.lines.slice(f.line - 1, f.lastLine).join("\n"));
   const spec = findSection(doc, "Spec");
   return sha256([...lines2, ...spec ? [sectionText(doc, spec)] : []].join("\n"));
 }

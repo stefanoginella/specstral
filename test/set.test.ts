@@ -213,7 +213,7 @@ test('--ac-tests works from defined, and needs a commit', () => {
   assert.match(refused(fresh, ['Q-001', 'building', '--ac-tests'], 'ac-tests'), /HEAD has no commit/);
 });
 
-test('a quick goes to released, and its hash covers only title, type, rigor, and ## Spec', () => {
+test('a quick goes to released, and its hash covers only title, type, and ## Spec', () => {
   const root = quick();
   ok(root, 'Q-002', 'defined', '--approve');
   ok(root, 'Q-002', 'building');
@@ -225,12 +225,16 @@ test('a quick goes to released, and its hash covers only title, type, rigor, and
   assert.equal(ok(root, 'Q-002', 'released'), 'Q-002: done → released');
   refused(root, ['Q-002', 'released'], 'transition');
 
-  for (const [from, to] of [['Fix the footer.', 'Fix the header.'], ['title: fix', 'title: fix it'], ['rigor: lean', 'rigor: strict']]) {
+  for (const [from, to] of [['Fix the footer.', 'Fix the header.'], ['title: fix', 'title: fix it'], ['type: feature', 'type: docs']]) {
     const q = quick();
     ok(q, 'Q-002', 'defined', '--approve');
     write(q, Q, read(q, Q).replace(from ?? '', to ?? ''));
     refused(q, ['Q-002', 'building'], 'spec-hash');
   }
+  const q = quick();
+  ok(q, 'Q-002', 'defined', '--approve');
+  write(q, Q, read(q, Q).replace('rigor: lean', 'rigor: strict'));
+  ok(q, 'Q-002', 'building');
 });
 
 test('an initiative is released only when it has milestones and all are done', () => {
