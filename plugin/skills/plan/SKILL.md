@@ -27,13 +27,13 @@ Good looks like: a guard milestone first when the project lacks guardrails, then
 - Interview before you write. Ask about what the files cannot show: the problem, the users, the outcome, the scope edges, the stack, the constraints, and how the user wants to test. Ask in batches, and skip what the user already said. Research prior art when it helps, especially for the first initiative. Why: a plan built on guesses comes back as amendments.
 - A new initiative, in this order (a contract):
   1. `specstral new I <slug>`.
-  2. `git switch -c <the folder name of the new initiative, in lowercase>` from the default branch (for example `i-001-bookmarks-cli`). On an explore branch: `git rebase <default branch>`, then `git branch -m <that name>`.
+  2. `git switch -c <the folder name of the new initiative, in lowercase>` from the default branch (for example `i-001-bookmarks-cli`). On an explore branch: `git branch -m <that name>`, and `git rebase <default branch>` runs before step 1.
   3. The files.
   4. One commit, with the trailer `Refs: I-###`.
   Why: all planning work lives on the initiative branch, and the default branch stays releasable.
 - An explore is proposed, never forced. For a new initiative only, after the first question batch, rate the readiness rows: problem, user, outcome, scope edge, constraints, direction, each `stated`, `inferable`, or `unknown`. When 2 or more rows are `unknown`, or 2 or more directions are still open, propose an explore in one question: the readiness table, what an explore gives (an R file with the readiness, 2-3 directions with trade-offs, and prior art, on its own `r-###-` branch, with no initiative yet), and the choice to skip it and plan now. The user can also ask for an explore, or skip it, at any time. Start it only on the user's yes, then follow `explore.md`, which replaces the plan output for this session. A clear idea gets no proposal. Why: the user knows when an idea is clear enough, and a plan built on a vague idea comes back as amendments.
 - While an initiative is in flight (`active`, or an unmerged `i-###-` branch), there is no explore: a new idea is a `## Next` row in `roadmap.md`. Why: `specstral new I` refuses in that state.
-- On an `r-###-explore-` branch, plan continues the explore: take the `stated` rows and the chosen direction of the R file as answered, and ask only about the other rows. The new initiative branch is that branch, rebased and renamed (contract step 2). The initiative `plan.md` points to `R-###` and copies nothing from it. Why: the default branch can move during an explore; the explore commits were never pushed, so the rebase rewrites nothing shared; and one fact lives in one place.
+- On an `r-###-explore-` branch, plan continues the explore: take the `stated` rows and the chosen direction of the R file as answered, and ask only about the other rows, with no second explore. The new initiative branch is that branch, rebased and renamed (contract). The initiative `plan.md` points to `R-###` and copies nothing from it. Why: the default branch can move during an explore; the explore commits were never pushed, so the rebase rewrites nothing shared; a rebase before `specstral new I` leaves no initiative behind when it fails; and one fact lives in one place.
 - When an initiative is `active`, plan updates it on its branch: it edits its `plan.md`, adds `planned` milestones, and edits `planned` stubs. It never edits a milestone after `planned`. Why: an approved spec changes only through a new approval.
 - Create milestones with `specstral new M <slug> --in I-###`, in build order: milestone order is ID order. New milestones come after the existing ones. Why: `status` and `build` follow ID order.
 - Propose a type for each milestone, and write it in the stub's `type:` line. Why: `define` and `build` follow the type.
@@ -55,7 +55,6 @@ Good looks like: a guard milestone first when the project lacks guardrails, then
 - `.specstral/initiatives/I-###-<slug>/plan.md`: every section filled or removed, `## Summary` up to 1,200 chars, no template comments.
 - One `milestones/M-###-<slug>/spec.md` stub per milestone.
 - The project files above, each from its template, with the comments of the filled sections removed and empty sections removed. (Milestone stubs keep their comments, see above.)
-- When plan continues an explore, the initiative `plan.md` names `R-###` (for example in `## Problem` or `## Approach`).
 - A commit such as:
 
   ```
@@ -81,4 +80,4 @@ Good looks like: a guard milestone first when the project lacks guardrails, then
 
 - The user's answers contradict `constitution.md` or an earlier decision. Show both, and let the user choose.
 - `specstral new I` refuses: give the user its message.
-- `git rebase` of an explore branch stops on a conflict: run `git rebase --abort`, and show the user the conflicting files.
+- `git rebase` of an explore branch stops on a conflict: list the conflicting files (`git diff --name-only --diff-filter=U`), run `git rebase --abort`, and show the user the list.

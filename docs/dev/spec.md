@@ -555,7 +555,7 @@ lenses → dedup → verifiers → triage → fix rounds
   |---|---|---|
   | `i-###-<slug>` | `plan` | planning artifacts, project-file changes, all milestone work |
   | `q-###-<slug>` | `quick` | one quick |
-  | `r-###-<slug>` | an explore in `plan` | the explore result; renamed to the initiative branch by the next `plan` |
+  | `r-###-<slug>` | an explore in `plan` | the explore result; rebased and renamed to the initiative branch by the next `plan` |
   | `specstral-setup` | `setup`, when the default branch is protected | the setup commit |
 
 - Unit branches start from the default branch. Their work reaches the default branch at release.
