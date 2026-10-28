@@ -1,13 +1,13 @@
 ## Approach
 
 - `src/store.ts` reads and writes the data file (`$BOOKMARKS_FILE` or `~/.bookmarks.json`): a JSON array, oldest first. A missing or empty file holds no bookmarks. A save writes a temp file and renames it over the data file, so a process that fails or is killed during a write keeps the old file (testing.md risk, P×I 6).
-- `src/cli.ts` has one function per command, on the store. `add` accepts a URL of the form `<scheme>://<rest>` with no spaces (D-01). All words after the URL form the title, and each run of whitespace in it becomes one space, so one bookmark is always one list line. `list` reverses the stored order, so the newest is first.
+- `src/cli.ts` has one function per command, on the store. `package.json` `bin` maps `bookmarks` to it (a `node` shebang; Node 24 runs the TypeScript directly). The package is private: the command comes from `npm link`, never from a published tarball. `add` accepts a URL of the form `<scheme>://<rest>` with no spaces (D-01). All words after the URL form the title, and each run of whitespace in it becomes one space, so one bookmark is always one list line. `list` reverses the stored order, so the newest is first.
 - An error from the store (a failed write, an unreadable data file) prints `bookmarks: <reason>` to stderr and exits with code 1, with no stack trace.
 
 ## Tasks
 
 - T-01: Add the bookmark store: read the data file, and save with an atomic write.
-- T-02: Add the `add` and `list` commands on the store.
+- T-02: Add the `add` and `list` commands on the store, and the `bookmarks` command (`bin`).
 
 ## Test design
 

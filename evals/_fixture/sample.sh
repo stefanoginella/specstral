@@ -143,7 +143,8 @@ feat(cli): add the bookmark store
 Refs: M-001.T-01
 MSG
   cp "$here/$state/src/cli.ts" src/cli.ts
-  git add src
+  cp "$here/strict-review/package.json" package.json
+  git add src package.json
   git commit -q -F - <<'MSG'
 feat(cli): add the add and list commands
 

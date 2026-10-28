@@ -1,3 +1,4 @@
+#!/usr/bin/env node
 import { addBookmark, readBookmarks } from './store.ts';
 
 const USAGE = 'usage: bookmarks add <url> [title] | bookmarks list';
