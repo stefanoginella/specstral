@@ -11,6 +11,7 @@ execution:
   allowed_tools: [Read, Glob, Grep, Bash, Write, Edit, Skill]
   append_system_prompt: |
     The user is not available. Use these answers; do not ask:
+    - Write each question in your reply as you would ask it, then go on with its answer below.
     - Idea: something for the links I want to read later. They pile up in my browser tabs and I lose them.
     - Who it is for: not sure, maybe only me, maybe my team.
     - What it must do when it is done: not sure.
