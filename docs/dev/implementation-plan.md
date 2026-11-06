@@ -328,7 +328,7 @@ Scope: explore in `plan` (spec §4.5), the `r-###` branch (spec §6.1), `R-###` 
 **Status:** done
 **Notes:** Spike (host, macOS): `<Chrome> --headless --screenshot=<png> file://<mockup>` renders a mockup with no install; the eval sandbox blocks it, so evals see only the attempt. No CLI change beyond `CAPS.design.template`.
 Built: `references/design.md` (build, uat, visual check), `templates/design.md`, the `design` lens set; scope lines `- Existing design:` and `- Sketches:`; a `design` milestone is built, fixed, and verified by the session at both rigors (spec §3.3). Fixture states `design-planned`, `design`, `design-existing`, `design-built`.
-Smoke: 30 cases, 28 at 1.00, `build-design` 0.93 (a grader saw only Write calls; fixed, then 1.00), `review-clean` 0.67 (deferred since Phase 6); suite $37.06, phase evals ≈ $12.
+Smoke: 30 cases, 28 at 1.00, `build-design` 0.93 (a grader saw only Write calls; fixed, then 1.00), `review-clean` 0.67 (deferred since Phase 6); suite $37.06, phase evals ≈ $12. Manual check (host, Pen.app open): all parts ran as specified. Build made 3 distinct directions (or followed a sketch's layout), rendered each mockup, and kept the `:root` blocks equal to the token file; uat applied a pick and a change without gate 3; a UI feature compared 4 pen.dev frames with its page (no deviation, so the fix path is unproven); an existing design was imported pixel-identical. Fixes from it: draw in the open project design-tool file, check that it is saved, phone renders need device emulation, define keeps inputs in place.
 
 **Goal.** UI work starts from an approved design direction.
 
