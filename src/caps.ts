@@ -17,7 +17,7 @@ export const CAPS = {
   constitution: { what: 'constitution.md', chars: 4_000, lines: 50, hard: true, template: 'constitution.md' },
   vision: { what: 'vision.md', chars: 3_000, lines: 40, hard: false, template: 'vision.md' },
   architecture: { what: 'architecture.md', chars: 8_000, lines: 100, hard: false, template: 'architecture.md' },
-  design: { what: 'design.md', chars: 8_000, lines: 100, hard: false },
+  design: { what: 'design.md', chars: 8_000, lines: 100, hard: false, template: 'design.md' },
   testing: { what: 'testing.md', chars: 5_000, lines: 60, hard: false, template: 'testing.md' },
   roadmap: { what: 'roadmap.md', chars: 6_000, lines: 75, hard: false, template: 'roadmap.md' },
   glossary: { what: 'glossary.md', chars: 5_000, lines: 60, hard: false, template: 'glossary.md' },

@@ -191,13 +191,20 @@ Project (the repo root)
 - The test rules (AC tests first, the AC-test commit, AC traceability, tamper check) apply to `feature` milestones and `feature` quicks. Other types have no AC tests. Their ACs are checked by tool checks (`guard`), by reading the docs (`docs`), or by the research file (`spike`).
 - `guard`: `plan` proposes one when the project lacks guardrails (always for a greenfield first initiative; else no CI, no lint or type check, or the test suite in a pre-commit hook), as the first milestone of the initiative. Why: the later milestones then run under the checks from their first commit. Later initiatives can add guard milestones to update the setup. The guard milestone puts the test suite in CI or pre-push, not in pre-commit (§4.7). A guard milestone that adds a hook manager asks the user to rerun `setup` on the host, so that the manager calls the Specstral hook (§4.4).
 - `spike`: `build` writes the answer in an `R-###` file: the question, the answer, the evidence, and the effect on later milestones. Prototype code stays in `.specstral/.local/tmp/` and is never committed. No review agent. Why: throwaway code must not reach the default branch, and no shipped code depends on it. When the answer changes later milestones, the next command is `plan`.
-- `design`: `plan` adds one before the first milestone with UI.
-  - `define` = UX interview and direction.
-  - `build` = mockups (2-3 directions the first time), the token file, and `design.md`. Autonomous.
-  - `uat` = the user reviews; iterate until approved.
-  - Default output: HTML mockups in `assets/design/`. The tokens go in one code file (for example CSS variables or a theme config) at the path that `architecture.md` names; the mockups use that file. `design.md` never copies token values. Use a design-tool MCP when one is available.
+- `design`: `plan` proposes one before the first milestone with UI, and writes the token file path in `architecture.md`. A later initiative that adds a UI surface that `design.md` does not cover gets one too. No UI, no proposal. The user can drop it: `plan` records the choice as an initiative decision and does not propose it again in that initiative; the UI work then follows the stack and the existing UI. Why: the user knows when a look is already decided.
+  - `define` = UX interview and direction. It asks for an existing design and for sketches, asks the user which kind each input is (the final look, or only the layout), and records where they are in `## Scope`.
+  - `build` = mockups, the token file, and `design.md`. Autonomous. The session builds and verifies at both rigors; `strict` changes only the review (§5.2). Why: the mockups and `design.md` live in `.specstral/`, which implementer agents do not edit, and only the session reaches a design-tool MCP.
+  - The first time (no `design.md` yet, no existing design): 2-3 distinct directions (layout, type, and color, not only color), each in `directions/<slug>/` of the milestone's design folder. The token file holds the recommended direction. `design.md` lists the directions with their trade-offs until `uat`. Later design milestones: one direction. Why: one direction from a model tends to be generic.
+  - `uat` = the user reviews; iterate until approved. A direction pick, or a change to a screen or state that the ACs name, is design feedback: applied in the session, with no gate 3. After the pick, the token file holds the chosen values, the chosen screens move to the milestone's design folder, and the other directions are deleted (git keeps them). A new screen or a changed AC follows §4.8.
+  - Default output: self-contained HTML mockups in `assets/design/M-###-<slug>/`, one folder per design milestone. A mockup links no project file: it holds its token values inline, as CSS custom properties with the token names. At the end of `build` and `uat`, these values equal the token file. A mockup is a record of its milestone: later work changes the code, not old mockups. `design.md` `## Screens` points to the newest design of each screen. Why: a mockup that loaded the current token file would change after its milestone, and a record must not.
+  - The tokens go in one code file at the path that `architecture.md` names, in the stack's format (CSS custom properties by default). `design.md` never copies token values.
+  - An existing design (mockup files, or a design in a design-tool MCP such as Figma or pen.dev) is the direction: no directions. `build` copies mockup files into the milestone's design folder, writes the token file from the design's values (its design-tool variables when they exist), writes `design.md` with a pointer to each screen, and makes only the screens and states that the ACs name and the design lacks, in its style: in the design tool when its MCP is reachable, else as HTML mockups. Why: the user's design is already a chosen direction.
+  - Sketches and wireframes (hand sketches as photos, wireframe images or PDFs, low-fidelity design-tool frames) give the layout only. `build` copies the files into `sketches/` of the milestone's design folder (a design-tool frame stays a link), and each direction follows their layout. They are never the reference of the visual check.
+  - With a design-tool MCP (for example pen.dev or Figma) and no existing design: `build` also makes each screen in the design tool, as the high-fidelity design, with the token names as its variables. `design.md` lists both paths per screen. The token file stays the source of the values; `build` and `uat` change the design tool with it. Why: the HTML mockups work in any session; the high-fidelity design is what the visual check compares (§4.7).
+  - No tests. Verify reads each mockup, and renders each HTML mockup in a headless browser when one is available and looks at the screenshot.
+  - Review: the spec/intent and UI/a11y lenses only (§5.2).
   - `check` requires `uat: yes` on a `design` milestone.
-  - Later small UI changes: a quick, or a feature `define` that uses `design.md`.
+  - Later small UI changes: a quick, or a feature `define` that uses `design.md`. A unit that changes UI reads `design.md` and uses the token file (§4.7).
 
 ### 3.4 States
 
@@ -270,7 +277,7 @@ Unit-test TDD is optional. Unit tests are written where §3.8 allows them. No fo
 
 - Format: `AC-01: <observable result>, when <condition>.`
 - One line. Observable from outside: UI, API, CLI output, or a file. No implementation words.
-- Other types (§3.3) name their check: a `guard` AC names its tool check (for example `Check: npm run lint`), a `docs` AC names the doc and what a reader finds in it, and a `spike` AC is one question that the research file answers (`AC-01: The research file answers <question>.`).
+- Other types (§3.3) name their check: a `guard` AC names its tool check (for example `Check: npm run lint`), a `docs` AC names the doc and what a reader finds in it, a `spike` AC is one question that the research file answers (`AC-01: The research file answers <question>.`), and a `design` AC names a screen or state that the design shows (`AC-01: The design shows <screen or state>, when <condition>.`).
 - Given/When/Then only when the setup matters.
 - Each AC test references its full AC ID (`M-###.AC-##` or `Q-###.AC-##`) in the test name or a comment. `specstral check` verifies that each AC has at least one.
 - An AC that replaces an AC of a `done` unit ends with `(supersedes M-###.AC-##)`. The new unit re-tags the changed tests with its own AC ID. Traceability skips superseded ACs. Why: later work changes old behavior, and old specs are records (§2.4).
@@ -357,7 +364,7 @@ Goal: a convergent plan for one initiative, split into milestones.
   - A feasibility or UX unknown in one milestone is a `spike` milestone, not an explore.
 - Creates the initiative (`specstral new I`), its branch (§6.1), and the initiative `plan.md`. All planning commits go on the initiative branch.
 - Writes or updates `vision.md`, `constitution.md` (non-negotiables, DoD, sensitive paths), `architecture.md`, `testing.md` (project test design and the risk table, §3.8), `roadmap.md`, and `glossary.md`, when they need content.
-- Splits the initiative into milestones (`planned` stubs). Proposes type and rigor for each. Adds a `guard` milestone first when the project lacks guardrails, a `spike` milestone before the milestones that depend on its unknown, and a `design` milestone before the first UI milestone (§3.3).
+- Splits the initiative into milestones (`planned` stubs). Proposes type and rigor for each. Adds a `guard` milestone first when the project lacks guardrails, a `spike` milestone before the milestones that depend on its unknown, and proposes a `design` milestone before the first UI milestone (§3.3).
 - Initiative decisions: `I-###.D-##` in the initiative `plan.md`.
 - Too big (~8 milestones): split (§3.2).
 - Applies the `Rule:` backlog rows for its own files and removes them (§4.3).
@@ -395,6 +402,7 @@ Other rules:
 - Gate 3: a scope or AC change stops the build with one question. Before it asks, the build writes the question as a blocker (`Gate 3: <question>`), so the Stop hook lets the session wait. On yes: the change goes into `spec.md` under `## Amendments` with a `D-##`, then `specstral set M-### defined --approve` and `specstral set M-### building`. On a big change: stop, and the user re-runs `define`.
 - Unresolved review findings become blockers in `report.md` (§5.4). Build finishes all other work and ends. The user decides each blocker: in `uat` for a milestone with UAT (fix, accept with a reason, or a backlog row), else at gate 2 in `release` (§4.9).
 - User docs (for example the README) are updated in the build that changes the behavior they describe.
+- A unit that changes UI reads `design.md` and uses the token file, when they exist. When a high-fidelity design of the current initiative exists for a screen it changes (a design-tool frame from one of its design milestones, or one the user gives for it) and the session can reach that design-tool MCP: verify exports the frame as an image, renders the built screen in a headless browser at the same size, compares the two, and fixes the deviations. HTML mockups are a guide, never compared. An older design is a record: the code is the truth (§2.4), so a later change is not a deviation. The session runs this visual check, also in `strict`. Without a reachable high-fidelity design or a browser, the checklist item records `visual check skipped: <reason>`. Why: a build drifts from the approved design, and a reviewer that reads code does not see it.
 - End: with `uat: no` and the checklist closed, build sets the milestone `done`. With `uat: yes`, the next command is `uat`.
 - The guard milestone does not put the test suite in pre-commit hooks. Why: the AC-test commit is red by design.
 
@@ -408,6 +416,7 @@ Goal: the user accepts a user-visible milestone.
   - A bug (AC not met, or an obvious defect): fixed in the session. When the type has tests, a failing reproduction test comes first.
   - A small behavior or UX change (about 1 AC, no new screen): gate 3 in the session. Logged as an amendment `M-###.D-##` (re-approval, §4.7) and fixed in the session.
   - A bigger change: the user picks a new `planned` milestone (`specstral new M --in I-###`) or a backlog row. The issue row in `report.md` names the new ID.
+  - Design feedback on a `design` milestone (§3.3): applied in the session, with no gate 3.
 - Fixes follow the build rules: tests, checks, push, CI green.
 - When the user accepts: `specstral set M-### done`.
 
@@ -498,6 +507,7 @@ All lenses are read-only. They run the project only through its test suite, or w
 
 - `lean` (and quicks by default): 1 combined lens that covers spec/intent, correctness, security, simplicity, and test quality. When the diff touches a sensitive path in `constitution.md`, a separate security lens runs too.
 - `strict`: core lenses (spec/intent, correctness, security, simplicity, test quality) plus the lenses that the diff or the spec needs. Skipped lenses are listed in `report.md` with a one-line reason.
+- `design` milestones: only the spec/intent and UI/a11y lenses. `lean`: 1 agent with both lenses; `strict`: 1 agent per lens, with verifiers. Re-reviews and `uat` fix reviews use 1 agent with both lenses. Why: mockups and a token file give the other lenses nothing to check.
 - `strict` test quality lens: also runs mutation testing on the changed files, when `testing.md` names a mutation tool for the stack. A surviving mutant is a finding. The tool runs in a temporary git worktree, never in the project tree. Why: lenses are read-only, and some mutation tools change files in place.
 
 ### 5.3 Pipeline
@@ -635,7 +645,7 @@ Templates (in the plugin's `templates/`) give each file its sections, its size c
 | `constitution.md` | Non-negotiables, Definition of Done, sensitive paths. |
 | `architecture.md` | Stack, structure, boundaries, environments, external services, token file path. Current state. |
 | `testing.md` | Project test design: test levels, what to test at each level, what not to test, test commands, test paths, mutation tool (if any), risk table (P×I, 1-3 each). |
-| `design.md` | UX, UI direction, do and don't, token roles and rationale with a pointer to the token file, screen list. Only after a `design` milestone. |
+| `design.md` | UX, UI direction, do and don't, token roles and rationale with a pointer to the token file, screen list with the newest design of each screen (mockup path, and design-tool frame when one exists); the directions with trade-offs until `uat` picks one. Only after a `design` milestone. |
 | `roadmap.md` | Next/Later initiatives, backlog rows `B-###` (incl. `Rule:` proposals), deferred rows (due on a date or at a milestone), open manual actions. |
 | `glossary.md` | Project terms (§7.7). |
 | Initiative `plan.md` | Summary, problem, outcome, scope, approach, initiative decisions, risks. Milestones are listed by `specstral status`, not in this file. |

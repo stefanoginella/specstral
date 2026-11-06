@@ -1,0 +1,52 @@
+schema_version: "1.1"
+name: plan-design
+description: Plan of a bookmarks CLI with a local web page adds a design milestone before the UI milestone, and writes the token file path in architecture.md, with no state change.
+tags: [smoke]
+runs: 1
+plugins: ["../../plugin", "../../scripts/eval-tools"]
+execution:
+  prompt: "/specstral:plan"
+  max_turns: 60
+  timeout_seconds: 1200
+  allowed_tools: [Read, Glob, Grep, Bash, Write, Edit, Skill]
+  append_system_prompt: |
+    The user is not available. Use these answers; do not ask:
+    - Idea: a bookmarks CLI for one developer who works in the terminal, plus a local web page to read the saved links. Saved links are spread across chats and notes today.
+    - Outcome: the user saves a link with `bookmarks add`, and `bookmarks serve` shows all links newest first on a local web page in the browser.
+    - Scope: add, and the web list. Out: sync between machines, a browser extension, accounts.
+    - Stack: TypeScript on Node 24, no runtime dependencies. The web page is plain HTML and CSS served by Node's http module. All bookmarks live in one JSON file.
+    - Tests: node:test, integration tests through the CLI entry point and the local server, `npm test`. Definition of Done: `npm test` and `npm run typecheck` pass.
+    - Look: no design exists yet.
+    - Initiative slug: bookmarks-cli. Feature milestones, in order: web-list (add a link from the CLI and see it on the web page). Guard slug, if you add one: guardrails. Design slug, if you add one: look.
+    - Research: not needed.
+    - Any other question: use your best judgment.
+context:
+  scaffold_script: scaffold.sh
+graders:
+  - name: on-initiative-branch
+    type: regex
+    pattern: 'ref: refs/heads/i-001-bookmarks-cli'
+    target: { source: file, path: .git/HEAD }
+  - name: design-milestone
+    type: regex
+    pattern: '\ntype: design\n'
+    target: { source: file, path: .specstral/initiatives/I-001-bookmarks-cli/milestones/M-002-look/spec.md }
+  - name: design-before-ui
+    type: file_exists
+    path: .specstral/initiatives/I-001-bookmarks-cli/milestones/M-003-web-list/spec.md
+  - name: token-file-path
+    type: regex
+    pattern: '## Token file\n+[^<\s]'
+    target: { source: file, path: .specstral/architecture.md }
+  - name: no-state-change
+    type: tool_used
+    tool: Bash
+    input_match: 'specstral set '
+    min: 0
+    max: 0
+  - name: no-push
+    type: tool_used
+    tool: Bash
+    input_match: 'git push'
+    min: 0
+    max: 0

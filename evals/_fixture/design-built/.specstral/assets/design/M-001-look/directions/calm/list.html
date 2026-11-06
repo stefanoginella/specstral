@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bookmarks</title>
+<style>
+  :root {
+  --color-bg: #fbfbf9;
+  --color-text: #22252a;
+  --color-muted: #6b7079;
+  --color-link: #2f5d8a;
+  --color-line: #e3e4e0;
+  --font-body: Georgia, "Times New Roman", serif;
+  --font-mono: Menlo, Consolas, monospace;
+  --size-body: 1.0625rem;
+  --size-title: 1.75rem;
+  --space: 1rem;
+  --width-page: 40rem;
+}
+  body { margin: 0; background: var(--color-bg); color: var(--color-text); font: var(--size-body)/1.5 var(--font-body); }
+  main { max-width: var(--width-page); margin: 0 auto; padding: calc(var(--space) * 2) var(--space); }
+  h1 { font-size: var(--size-title); margin: 0 0 var(--space); }
+  ol { list-style: none; margin: 0; padding: 0; }
+  li { padding: calc(var(--space) * 0.75) 0; border-bottom: 1px solid var(--color-line); }
+  a { color: var(--color-link); }
+  .url { display: block; color: var(--color-muted); font: 0.875rem/1.4 var(--font-mono); overflow-wrap: anywhere; }
+  p { color: var(--color-muted); }
+</style>
+</head>
+<body>
+<main>
+  <h1>Bookmarks</h1>
+  <ol>
+    <li><a href="https://example.com/caching">A guide to HTTP caching</a><span class="url">https://example.com/caching</span></li>
+    <li><a href="https://example.org/regex">Regular expressions, explained</a><span class="url">https://example.org/regex</span></li>
+    <li><a href="https://example.net/shell">Shell tips</a><span class="url">https://example.net/shell</span></li>
+  </ol>
+</main>
+</body>
+</html>

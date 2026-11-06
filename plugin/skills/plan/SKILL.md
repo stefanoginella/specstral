@@ -38,7 +38,8 @@ Good looks like: a guard milestone first when the project lacks guardrails, then
 - When an initiative is `active`, plan updates it on its branch: it edits its `plan.md`, adds `planned` milestones, and edits `planned` stubs. It never edits a milestone after `planned`. Why: an approved spec changes only through a new approval.
 - Create milestones with `specstral new M <slug> --in I-###`, in build order: milestone order is ID order. New milestones come after the existing ones. Why: `status` and `build` follow ID order.
 - Propose a type for each milestone, and write it in the stub's `type:` line. Why: `define` and `build` follow the type.
-  - `feature` (the default): a vertical slice of user value. A milestone with UI is also `feature` in this version. Why: `design` milestones come in a later Specstral version.
+  - `feature` (the default): a vertical slice of user value.
+  - `design`: UX and UI direction, mockups, and the token file. Propose one before the first milestone with UI (screens: web, desktop, or mobile; CLI output is not UI), and in a later initiative before a milestone that adds a UI surface that `design.md` does not cover. With it, write the token file path in the `## Token file` section of `architecture.md`. No UI, no design milestone. When the user drops it, delete its `planned` stub folder and the `## Token file` path that this initiative wrote, record an initiative `D-##`, and propose none again in this initiative; the UI then follows the stack and the existing UI. Why: UI work starts from an approved direction, and the user knows when a look is already decided.
   - `guard`: lint, formatters, type checks, CI, or deploy setup. When the project lacks guardrails (always for a greenfield first initiative; else no CI, no lint or type check, or the test suite in a pre-commit hook), the first milestone of a new initiative is a guard milestone. It puts the test suite in CI or a pre-push hook, never in a pre-commit hook. Why: the later milestones then run under the checks from their first commit, and the AC-test commit is red by design.
   - `spike`: one feasibility or UX unknown that a later milestone depends on, before that milestone. Why: an answer before the build costs less than a rebuild.
   - `docs`: documentation only.
@@ -74,6 +75,7 @@ Good looks like: a guard milestone first when the project lacks guardrails, then
 - The initiative `plan.md` has a `## Summary` and no template comments.
 - Each milestone has a stub with `## Goal` and `## Scope` filled, and its `type:` and `rigor:` lines.
 - A new initiative in a project that lacks guardrails: its first milestone is type `guard`.
+- A new initiative with UI that `design.md` does not cover: a `design` milestone before the first UI milestone, and the token file path in `architecture.md`; or the user's drop as a `D-##`.
 - `vision.md`, `constitution.md`, `architecture.md`, and `testing.md` exist after the first initiative.
 - The summary lists the milestones in order, with one line each, its type, and its rigor (with the reason for `strict`), and the next command: `/specstral:define M-###` for the first milestone.
 

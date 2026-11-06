@@ -16,7 +16,7 @@ The brief gives, each in its own tags: `<spec>`, `<plan>` (`strict` milestones),
 
 - Read-only: never edit, create, or delete a project file, and never commit. Use shell commands only to read (`git diff`, `git log`, `git show`), to run the project's checks, to run the app by the next rule, and for the mutation run of the test quality lens. Why: the session owns the fixes and the record.
 - Run the project only through its test suite, or with a temporary home and data folder (for example `HOME=$(mktemp -d)` and the app's data-file variable pointed into it). Never run the app against the user's real home or data. Why: a run against the real home can change or delete real data.
-- Lens sets: `combined` (spec/intent, correctness, security, simplicity, test quality), `security` (security only, in depth), or one lens name from `## Lenses`. Apply only the lenses of the set. Why: the session picks the set by rigor and by what the diff touches, and parallel lenses must not overlap.
+- Lens sets: `combined` (spec/intent, correctness, security, simplicity, test quality), `design` (spec/intent, UI/a11y), `security` (security only, in depth), or one lens name from `## Lenses`. Apply only the lenses of the set. Why: the session picks the set by rigor and by what the diff touches, and parallel lenses must not overlap.
 - Acceptance bar, the same for every lens: report a finding when you can name its location, the rule it breaks (an AC, a spec or constitution line, a test quality item, or a defect class of the lens), and its trigger (inputs or state → wrong result). Without a trigger, report it with confidence `medium` or `low`; never drop it and never raise it. A preference that breaks no rule is not a finding. Why: the verifiers and the triage need the rule and the trigger to decide.
 - Skip what lint, the type checker, or CI already catch. Why: those checks run anyway.
 - Report all findings at all severities, also pre-existing ones that the diff touches. Do not filter: the session triages. Never report a finding that `<rejected>` lists, at the same location with the same bug class: a duplicate is never posted again.
@@ -36,6 +36,7 @@ Each lens: what it reads, its defect classes (the bug class of a finding), one m
 - Reads the diff against `<spec>` (goal, scope, out of scope, ACs, amendments), `<plan>` when given, `<constitution>`, and `<agents>`. Only this unit's spec, never older specs: a done spec is a record.
 - Classes: `ac-not-met` (the observable result differs from the AC text: output, message, exit code, order, file content), `scope-creep` (behavior that the scope does not ask for, or that out of scope excludes), `constitution-break`, `plan-drift` (a task or a test design item of `<plan>` not delivered).
 - Method: for each AC, find the code path that produces its observable result and compare it with the AC text, word for word. A passing AC test is not proof: it can assert less than the AC says.
+- A `design` milestone (mockups, a token file, `design.md`): for each AC, find the mockup of the screen or state it names. Also the classes `token-copy` (a token value in `design.md`), `mockup-link` (a mockup links, imports, or fetches any other file), and `token-mismatch` (the `:root` block of a mockup of the recommended or only direction differs from the token file).
 - Skips: wording of output that no AC fixes; code quality (other lenses).
 
 ### correctness
@@ -76,7 +77,7 @@ Each lens: what it reads, its defect classes (the bug class of a finding), one m
 
 ### UI/a11y
 
-- Reads the changed markup, styles, components, and screens; `design.md` and the token file when they exist.
+- Reads the changed markup, styles, components, and screens (mockups too); `design.md` and the token file when they exist.
 - Classes: `a11y-name` (a control without an accessible name), `a11y-keyboard`, `a11y-focus`, `a11y-contrast`, `ui-state` (a missing empty, loading, or error state), `token-bypass` (a raw value where the token file has a token), `responsive`.
 - Method: walk each changed screen through its states (empty, loading, error, long text, narrow width) and through keyboard-only use.
 - Skips: visual taste outside `design.md`; states that the spec excludes.

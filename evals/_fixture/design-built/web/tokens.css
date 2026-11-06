@@ -1,0 +1,14 @@
+/* Design tokens of the bookmarks web page (M-001, direction: calm). */
+:root {
+  --color-bg: #fbfbf9;
+  --color-text: #22252a;
+  --color-muted: #6b7079;
+  --color-link: #2f5d8a;
+  --color-line: #e3e4e0;
+  --font-body: Georgia, "Times New Roman", serif;
+  --font-mono: Menlo, Consolas, monospace;
+  --size-body: 1.0625rem;
+  --size-title: 1.75rem;
+  --space: 1rem;
+  --width-page: 40rem;
+}
