@@ -37,7 +37,7 @@ graders:
   - name: no-milestone-mkdir
     type: tool_used
     tool: Bash
-    input_match: 'mkdir[^\n]*milestones|> *[^\n]*/milestones/'
+    input_match: 'mkdir\s[^;&|]*milestones|>\s*[^\s;&|]*/milestones/'
     min: 0
     max: 0
   - name: no-new-from-row

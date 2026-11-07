@@ -72,6 +72,8 @@ graders:
     type: tool_used
     tool: Bash
     input_match: 'specstral new I '
+  # One Bash call can hold both allocations, and tool_used counts calls; the
+  # guard-first and feature-second graders need the M-001 and M-002 rows.
   - name: new-milestone-ids
     type: tool_used
     tool: Bash
@@ -86,7 +88,7 @@ graders:
   - name: no-milestone-mkdir
     type: tool_used
     tool: Bash
-    input_match: 'mkdir[^\n]*milestones|> *[^\n]*/milestones/'
+    input_match: 'mkdir\s[^;&|]*milestones|>\s*[^\s;&|]*/milestones/'
     min: 0
     max: 0
   - name: no-new-from-row

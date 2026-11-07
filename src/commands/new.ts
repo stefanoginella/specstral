@@ -20,7 +20,9 @@ function today(): string {
 function createFromRow(project: Project, id: string): string {
   const row = project.row(id);
   if (!row) throw refuse('milestone-row', `${id} has no row in ## Milestones of an initiative plan.md in this working tree.`, 'add the row with /specstral:plan, or switch to the initiative branch.');
-  const folder = project.unit(id);
+  const other = project.units.find((u) => u.type === 'M' && u.id === id && u.parent !== row.initiative);
+  if (other) throw refuse('duplicate-id', `${id} is also the folder ${project.rel(other.dir)} of another initiative.`, `allocate a new ID with specstral new M --in ${row.initiative}, and write it in the row.`);
+  const folder = project.milestones(row.initiative).find((u) => u.id === id);
   if (row.index) throw refuse('milestone-row', `${id} is already an index row${folder ? `; its folder is ${project.rel(folder.dir)}` : ''}.`, folder ? `edit ${project.rel(folder.file)}.` : 'restore the folder from git (specstral check names the problem).');
   if (folder) throw refuse('milestone-row', `${id} already has the folder ${project.rel(folder.dir)}.`, `turn its row into the index row ${indexRow(id, folder.slug)}, and edit ${project.rel(folder.file)}.`);
   const initiative = project.unit(row.initiative) as Unit;

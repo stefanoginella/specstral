@@ -272,3 +272,11 @@ test('an unexpected error names a next action and exits 1, without a stack trace
   assert.match(result.stderr, /^internal: .* Next: run specstral check/);
   assert.doesNotMatch(result.stderr, /\n\s+at /);
 });
+
+test('new M-### refuses a row whose ID is a folder of another initiative', () => {
+  const root = withRows('| M-005 | tags | feature | lean | Tags | tag |');
+  write(root, '.specstral/initiatives/I-002-blog/plan.md', '---\nid: I-002\ntitle: blog\nstatus: released\n---\n');
+  write(root, '.specstral/initiatives/I-002-blog/milestones/M-005-posts/spec.md', '---\nid: M-005\ntitle: posts\ntype: feature\nrigor: lean\nstatus: done\n---\n');
+  refused(root, ['M-005'], 1, /^duplicate-id: M-005 is also the folder \.specstral\/initiatives\/I-002-blog\/milestones\/M-005-posts of another initiative\. Next: allocate a new ID with specstral new M --in I-001/);
+  assert.match(read(root, PLAN), /\| M-005 \| tags \| feature \| lean \| Tags \| tag \|/);
+});
