@@ -26,6 +26,7 @@ Good looks like: a spec of one paragraph and at most 3 ACs that a test checks fr
 
 - `${CLAUDE_PLUGIN_ROOT}/references/start.md`, and run it with the `Q-###` when the input is one, else without an ID.
 - `${CLAUDE_PLUGIN_ROOT}/references/routing.md`, before you draft the spec.
+- `${CLAUDE_PLUGIN_ROOT}/references/interview.md`, when the interview runs.
 - `${CLAUDE_PLUGIN_ROOT}/references/build-rules.md`, after gate 1. The record is `Q-###.md`. Read it again when it is no longer in your context, for example after a compaction: it holds the test-first order and the stops to avoid.
 - `${CLAUDE_PLUGIN_ROOT}/references/close.md`
 - `${CLAUDE_PLUGIN_ROOT}/references/test-quality.md`, before you write tests.
@@ -46,7 +47,7 @@ Good looks like: a spec of one paragraph and at most 3 ACs that a test checks fr
   3. The input, then the routing rules of `routing.md` on a draft goal and ACs, read from the released code. When an idea is routed away, follow `routing.md` and end: no unit, no branch.
   4. `specstral new Q <slug>`, then `git switch -c q-###-<slug>`.
   5. `Q-###.md`: `title`, `type`, `rigor` (by `routing.md`); `## Spec` (the goal in one paragraph, `### Acceptance criteria`, `### Open questions` only while one is open); `## Route` `quick`. Remove the other template sections and all comments; `build-rules.md` adds the record sections.
-  6. Optional interview: when the draft leaves a behavior open that the user must decide (an edge case, a choice between two results), ask it in at most 2 short batches, and put the answers in the spec. When nothing is open, go on at once.
+  6. Optional interview, by `interview.md`, with `Q-###.md` as the draft: when the draft leaves a behavior open that the user must decide (an edge case, a choice between two results), ask it in at most 4 batches, usually 2 or fewer, at both rigors. When nothing is open, go on at once.
   7. Gate 1: one question that shows the goal, the ACs, the type, and the rigor (for `strict`, the reason: the sensitive path or the user's insistence).
   8. On yes: `specstral set Q-### defined --approve`, then commit `docs: define <title>` with the trailer `Refs: Q-###`. Then `build-rules.md`, with the record `Q-###.md`.
   9. Close: the Output items, `specstral set Q-### done`, the close routine, and a push of the close commit when a remote exists.
@@ -59,7 +60,7 @@ Good looks like: a spec of one paragraph and at most 3 ACs that a test checks fr
 - Rigor: `default_rigor` of `config.yaml`, or `strict` by `routing.md` (a sensitive path, or a new interface the user insists on). A `strict` quick follows the `strict` branch of `build-rules.md`: one checklist item per AC, and no `plan.md` and no tasks. Why: a quick has at most 3 ACs, and `strict` has one meaning.
 - Run `specstral set Q-### defined --approve` only right after the user's yes. Edit `## Spec`, `title`, and `type` only before it, or for an amendment that gate 3 approves again; `rigor` changes only before it, or by the gate-3 rule of `routing.md`. Why: the approval hash covers them, and nothing else may create it.
 - Gate 3 (`build-rules.md`): the amendment goes in `## Spec` `### Amendments`, as `- D-##: <change>`. A hard routing rule that fails during the quick is gate 3 with the route of `routing.md`; a sensitive path found in a `lean` quick is gate 3 to rigor `strict` (`routing.md`). Why: a quick that grows needs planning, and the user decides the rigor.
-- Spawn only the agents that `build-rules.md` and `review.md` name for the quick's rigor. Why: each agent costs a fresh context.
+- Spawn only the agents that `build-rules.md` and `review.md` name for the quick's rigor, and the researchers of `interview.md`. Why: each agent costs a fresh context.
 - Update `glossary.md` when the change adds a project term (`build-rules.md` covers the user docs, `architecture.md`, and `testing.md`). Why: quick is one of its writers.
 - Backlog rows of the quick (pre-existing findings, `Rule:` learnings) go in `roadmap.md` on the quick branch, and reach the default branch with its release. Only a routed-away idea gets its row on the initiative branch (`routing.md`). Why: the quick's record and rows travel together, and a switch mid-quick risks its uncommitted work.
 - Never release, merge, or push the default branch, and never tag. Why: gate 2 belongs to `release`.
