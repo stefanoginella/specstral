@@ -15,7 +15,7 @@ Each spawned agent starts with a fresh context, the model of its role, and a bri
   2. A queue: at most 8 agents run at once. Start the agents of a step together, up to 8; the others wait, and the next one starts when one ends.
   3. Wait for every agent of a step before the next step, and for every agent before the session ends.
   Why: many agents at once share the user's rate limits, a rolling queue keeps each slot busy, and the next step needs all the results.
-- Research agents of an interview run while the interview goes on: ask the batches that need no result, and ask a question that needs a result only after its agent has returned. Why: the user's time is the scarce part, and a question built on a missing fact asks for a guess.
+- The interview is one step, so its research agents run while it goes on: ask the batches that need no result, and ask a question that needs a result only after its agent has returned. All of them return before the interview ends. Why: the user's time is the scarce part, and a question built on a missing fact asks for a guess.
 - While an agent runs, end the turn to wait: the agent's end restarts the session, and the Stop hook allows that stop. With no agent running, keep working. Why: a background agent's result arrives as a new turn; a turn that ends with no agent running stops the work.
 
 Claude Code: the Agent tool with `run_in_background: true`, `subagent_type: specstral:<agent>`, and the `model` and `effort` parameters. Each agent's end arrives as a notification that starts a new turn.

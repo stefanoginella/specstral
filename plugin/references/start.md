@@ -15,7 +15,7 @@ The command starts from the current state of the project, with a CLI that matche
 - Every question to the user holds what the user needs to answer it: the draft, the list, the choices and what each one does, in your message or in the question itself. Why: the user sees only what you write, never your reasoning, so a question that points to a list you did not write asks for a blind yes.
 - The argument, after the unit ID when the command takes one:
   - A path to a file in `.specstral/.local/handoff/`: read it first. It holds the chat-only state of an earlier session (preferences, the next question, research to ask again) and the next step. Delete it (`rm <path>`) as the last step of the work it starts, after the command's commit, not when you read it. Why: a single-use file cannot drift, and a session that stops early can still resume from it.
-  - Other text: a focus. Start with that part of the work, inside the command's goal.
+  - Other text, when the command continues a unit from its files: a focus. Start with that part of the work, inside the command's goal. When the command starts a new unit, the text is its input (the idea).
   A rerun continues from the unit's files and asks nothing that they answer. Why: a session can end early (a `/clear`, a crash, the user's stop), and the files carry the state.
 - Load only `.specstral/config.yaml`, the `status` output, and the files of the current unit. Load other files when the command needs them. Why: one command is one session, and a small context keeps it sharp.
 

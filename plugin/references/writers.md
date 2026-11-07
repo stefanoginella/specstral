@@ -19,6 +19,6 @@ Who writes each project file. One writer per living file where possible. Why: sh
 | User docs (for example the README) | build, quick (when behavior changes) |
 | `CHANGELOG.md`, files in `version_files` | release |
 
-- `status` writes nothing.
-- The CLI writes only its own fields (`status`, `spec_hash`, `ac_test_commits`), creates unit files from templates, and turns a milestone row into its index row (`specstral new M-###`).
+- `status` writes nothing. `handoff` writes only in `.specstral/.local/`.
+- The CLI writes only its own fields (`status`, `spec_hash`, `ac_test_commits`), creates unit files from templates, and turns a milestone row into its index row (`specstral new M-###`), with its open questions moved into the new `spec.md`.
 - The writer applies the `Rule:` backlog rows for its files and removes them: `plan` for project files, `setup` for the `AGENTS.md` block.

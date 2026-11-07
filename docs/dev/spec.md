@@ -305,7 +305,7 @@ After a unit is done, its tests are the truth for its behavior (§2.4). So each 
 - v0.1.0 commands: `setup`, `plan`, `define`, `build`, `uat`, `release`, `quick`, `status`, `handoff`. Claude Code: `/specstral:<command>`. Codex: `$specstral:<command>`.
 - Rerun to continue: `plan` (also an explore), `define`, `build`, `uat`, and `quick` can stop before their end. Run again, the command continues from its files, and asks nothing that the files already answer. Its argument can end with a focus text (`/specstral:define M-002 the error cases`): the session starts with that part of the work, inside the command's goal. Or the argument is a handoff file (§4.12). Why: one command is one session, and a session can end early (a `/clear`, a crash, the user's stop).
 - Commands are user-only. The model cannot invoke them.
-- All commands run in the main session, never as a forked subagent. Only the agents they spawn are subagents. Why: subagents cannot ask the user, and every command except `status` can reach a gate.
+- All commands run in the main session, never as a forked subagent. Only the agents they spawn are subagents. Why: subagents cannot ask the user, and every command except `status` and `handoff` can reach a gate.
 - Planner and research agents never edit source code.
 - Shared routines and the review pipeline live in plugin reference files. Commands point to them. Why: one source of truth.
 
@@ -314,7 +314,7 @@ After a unit is done, its tests are the truth for its behavior (§2.4). So each 
 ```
 setup → plan → milestone loop → release
 Milestone loop (per M-###): define → build (review inside) → uat (if needed)
-Any time: quick (on released work), status
+Any time: quick (on released work), status, handoff
 ```
 
 ### 4.3 Start, interview, and close routines
@@ -338,7 +338,7 @@ One method: a decision tree. The user makes the decisions; the session finds the
 - Save as you go: each decision goes into the draft (the initiative `plan.md`, the R file, the milestone `spec.md`, or `Q-###.md`) when it is settled, and each research result when it arrives. The draft holds `## Open questions` while a question is open. Drafts stay uncommitted until the command's end, except a quick without a yes at gate 1 (§4.11). Why: a rerun continues from the files (§4.1), and a commit marks a finished step.
 - Done when: each branch of the tree is decided, out of scope, or an open question of a named milestone, and the user confirms.
 
-**`close.md`** (every command that writes tracked files; all except `status`)
+**`close.md`** (every command that writes tracked files; all except `status` and `handoff`)
 
 Done when:
 
