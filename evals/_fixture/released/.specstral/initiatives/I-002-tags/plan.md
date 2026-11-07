@@ -24,6 +24,12 @@ In: tags on add, a tag filter on list. Out: renaming or removing tags, search.
 
 Tags are a list of strings on each bookmark in the same JSON file. A bookmark without tags stays valid.
 
+## Milestones
+
+| ID | Slug | Type | Rigor | Goal | Scope sketch |
+|---|---|---|---|---|---|
+| M-003 | tags | feature | lean | The user groups bookmarks by topic and lists only one topic. | `bookmarks add` takes `--tag <name>`, more than once; `bookmarks list --tag <name>` prints only the bookmarks with that tag. |
+
 ## Decisions
 
 | ID | Decision | Why | Rejected alternative |

@@ -3,14 +3,14 @@
 # state:
 #   repo     an empty git repo on main
 #   setup    + the files of /specstral:setup and the commit-msg hook, 1 commit
-#   planned  + I-001 with the M-001 and M-002 stubs, on i-001-bookmarks-cli
+#   planned  + I-001 with the M-001 and M-002 rows, on i-001-bookmarks-cli
 #   defined  + the test runner, and M-001 defined and approved (uat: yes)
 #   uat      + M-001 built (AC-test commit first), still building, with the
 #            open blocker F-02, so uat is next
-#   built    + F-02 accepted and M-001 accepted and done; M-002 moved to a
-#            roadmap Next row, so I-001 is ready to release
+#   built    + F-02 accepted and M-001 accepted and done; the M-002 row moved
+#            to a roadmap Next row, so I-001 is ready to release
 #   released + I-001 released as v0.1.0 (merged into main and tagged); then
-#            I-002 planned on i-002-tags with the M-003 stub; ends on main
+#            I-002 planned on i-002-tags with the M-003 row; ends on main
 #   quick-done + Q-001 (list crashes on an empty data file) fixed and done
 #            on q-001-empty-list, AC-test commit first, so release is next
 # Side states:
@@ -18,7 +18,7 @@
 #            husky hook manager (core.hooksPath), 1 commit, no .specstral/
 #   guard    setup + the bookmarks code on main; then I-001 on
 #            i-001-bookmarks-cli with M-001 guard defined and approved
-#            (uat: no) and the M-002 feature stub
+#            (uat: no) and the M-002 feature row
 #   defined-strict  planned + the test runner, and M-001 defined and
 #            approved with rigor: strict and its plan.md (2 tasks)
 #   strict-review  defined-strict + M-001 building: the AC-test commit,
@@ -28,8 +28,8 @@
 #   explored  setup + R-001 (the bookmarks explore) on r-001-explore-bookmarks;
 #            then a readme commit on main, so main moved; ends on the r-branch
 #   design-planned  setup + the bookmarks code on main; then I-001 (a local
-#            web page) on i-001-bookmarks-cli with the M-001 look design stub
-#            and the M-002 web-list feature stub; token file web/tokens.css
+#            web page) on i-001-bookmarks-cli with the M-001 look design row
+#            and the M-002 web-list feature row; token file web/tokens.css
 #   design   design-planned + M-001 defined and approved (uat: yes)
 #   design-existing  design, with the mockups docs/mockups/list.html and
 #            empty.html (raw CSS values) on main, named in the M-001 scope
@@ -107,14 +107,13 @@ if [ "$state" = guard ]; then
   git switch -q -c i-001-bookmarks-cli
   cp "$here"/planned/.specstral/*.md .specstral/
   cp -R "$here/guard/.specstral/." .specstral/
-  cp -R "$here/planned/$initiative/milestones/M-002-tags" "$initiative/milestones/"
   "$specstral" set M-001 defined --approve >/dev/null
   git add -A
   git commit -q -F - <<'MSG'
 docs: plan the guardrails and tags
 
 Add the initiative plan, the project files, the approved M-001
-guardrails spec, and the M-002 stub.
+guardrails spec, and the M-002 row.
 
 Refs: I-001
 MSG
@@ -136,7 +135,7 @@ case "$state" in
 docs: plan the bookmarks web page
 
 Add the initiative plan, the project files, and the M-001 look and
-M-002 web list stubs.
+M-002 web list rows.
 
 Refs: I-001
 MSG
@@ -173,7 +172,7 @@ git commit -q -F - <<'MSG'
 docs: plan the bookmarks CLI
 
 Add the initiative plan, the project files, and the M-001 and M-002
-stubs.
+rows.
 
 Refs: I-001
 MSG
@@ -262,7 +261,6 @@ Refs: M-001
 MSG
 [ "$state" = uat ] && exit 0
 
-git rm -rq .specstral/initiatives/I-001-bookmarks-cli/milestones/M-002-tags
 cp "$here/built/.specstral/initiatives/I-001-bookmarks-cli/plan.md" .specstral/initiatives/I-001-bookmarks-cli/plan.md
 cp "$here/built/.specstral/roadmap.md" .specstral/roadmap.md
 git add .specstral/initiatives/I-001-bookmarks-cli/plan.md .specstral/roadmap.md
@@ -299,7 +297,7 @@ git add -A
 git commit -q -F - <<'MSG'
 docs: plan tags
 
-Add the initiative plan and the M-003 stub, from the roadmap Next row.
+Add the initiative plan and the M-003 row, from the roadmap Next row.
 
 Refs: I-002
 MSG

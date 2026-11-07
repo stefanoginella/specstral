@@ -2,7 +2,7 @@ import { parse } from '../args.ts';
 import { currentBranch, defaultBranch, isRepo, unmergedBranches } from '../git.ts';
 import { refuse, usage } from '../issues.ts';
 import { contentLines, findSection, scalar } from '../markdown.ts';
-import { Project, findRoot, type Unit } from '../project.ts';
+import { Project, byId, findRoot, type MilestoneRow, type Unit } from '../project.ts';
 import { VERSION } from '../version.ts';
 import { checklist, checklistClosed } from './set.ts';
 
@@ -38,6 +38,24 @@ function openQuicks(project: Project): Unit[] {
   return project.units.filter((u) => u.type === 'Q' && project.status(u) !== 'released');
 }
 
+// The milestones of an initiative in ID order (spec §8.4): its folders, and its rows
+// without a folder, which are `planned`.
+interface Milestone {
+  id: string;
+  unit?: Unit;
+  row?: MilestoneRow;
+}
+
+function milestoneList(project: Project, initiative: Unit): Milestone[] {
+  const folders = project.milestones(initiative.id).map((unit) => ({ id: unit.id, unit }));
+  const rows = project.plannedRows(initiative).map((row) => ({ id: row.id, row }));
+  return [...folders, ...rows].sort(byId);
+}
+
+function milestoneStatus(project: Project, m: Milestone): string | undefined {
+  return m.unit ? project.status(m.unit) : 'planned';
+}
+
 export function nextCommand(project: Project, git: Branches | undefined): string {
   if (git?.unmerged.includes('specstral-setup')) return 'merge the specstral-setup PR (gate 2), then run specstral status';
   if (!project.hasConfig) return '/specstral:setup';
@@ -45,14 +63,14 @@ export function nextCommand(project: Project, git: Branches | undefined): string
   const working = quicks.find((q) => ['planned', 'defined', 'building'].includes(project.status(q) ?? ''));
   if (working) return `/specstral:quick ${working.id}`;
   const initiative = activeInitiative(project);
-  const milestones = initiative ? project.milestones(initiative.id) : [];
-  const current = milestones.find((m) => project.status(m) !== 'done');
+  const milestones = initiative ? milestoneList(project, initiative) : [];
+  const current = milestones.find((m) => milestoneStatus(project, m) !== 'done');
   if (current) {
-    const status = project.status(current);
-    const doc = project.doc(current.file);
+    const status = milestoneStatus(project, current);
+    const doc = current.unit && project.doc(current.unit.file);
     const uat = doc ? scalar(doc, 'uat') : undefined;
     if (status === 'planned') return `/specstral:define ${current.id}`;
-    if (status === 'building' && checklistClosed(checklist(project, current)) && uat === 'yes') return `/specstral:uat ${current.id}`;
+    if (current.unit && status === 'building' && checklistClosed(checklist(project, current.unit)) && uat === 'yes') return `/specstral:uat ${current.id}`;
     if (status === 'defined' || status === 'building') return `/specstral:build ${current.id}`;
   }
   if (initiative && milestones.length > 0 && !current) return `/specstral:release ${initiative.id}`;
@@ -70,6 +88,14 @@ function releaseToResume(project: Project, git: Branches | undefined): Unit | un
   const match = git?.current !== undefined && git.unmerged.includes(git.current) ? UNIT_BRANCH.exec(git.current) : null;
   const unit = match && match[1] !== 'r' ? project.unit(`${match[1]?.toUpperCase()}-${match[2]}`) : undefined;
   return unit && project.status(unit) === 'released' ? unit : undefined;
+}
+
+function rowLine(row: MilestoneRow): string {
+  return `${row.id} planned "${row.slug.replaceAll('-', ' ')}" row`;
+}
+
+function milestoneLine(project: Project, m: Milestone): string {
+  return m.unit ? unitLine(project, m.unit) : m.row ? rowLine(m.row) : m.id;
 }
 
 function unitLine(project: Project, unit: Unit): string {
@@ -100,16 +126,17 @@ export function runStatus(argv: string[], cwd: string): string {
   const initiative = activeInitiative(project);
   if (initiative) {
     lines.push(unitLine(project, initiative));
-    for (const m of project.milestones(initiative.id)) lines.push(`  ${unitLine(project, m)}`);
+    for (const m of milestoneList(project, initiative)) lines.push(`  ${milestoneLine(project, m)}`);
   }
   for (const q of openQuicks(project)) lines.push(unitLine(project, q));
   for (const b of git?.unmerged ?? []) lines.push(`Branch ${b}: unmerged${b === git?.current ? ' (current)' : ''}`);
 
   if (id !== undefined) {
     const unit = project.unit(id);
-    if (!unit) throw refuse('unknown-unit', `${id} is not in this working tree.`, 'run specstral status without an ID, or switch to its branch.');
-    if (!lines.some((l) => l.trimStart().startsWith(`${id} `))) lines.push(unitLine(project, unit));
-    if (unit.type !== 'I') {
+    const row = unit ? undefined : project.row(id);
+    if (!unit && (!row || row.index)) throw refuse('unknown-unit', `${id} is not in this working tree.`, 'run specstral status without an ID, or switch to its branch.');
+    if (!lines.some((l) => l.trimStart().startsWith(`${id} `))) lines.push(unit ? unitLine(project, unit) : rowLine(row as MilestoneRow));
+    if (unit && unit.type !== 'I') {
       const list = checklist(project, unit);
       if (list.open.length > 0) lines.push(`${id} open checklist items:`, ...list.open.map((item) => `  - [ ] ${item}`));
       const open = blockers(project, unit);

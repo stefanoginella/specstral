@@ -384,6 +384,22 @@ function parseTable(lines2) {
 }
 
 // src/project.ts
+var ROW_HEADER = ["ID", "slug", "type", "rigor", "goal", "scope sketch"];
+var INDEX_GOAL = "\u2192 spec.md";
+function sameHeader(cells, header) {
+  return cells.map((h) => h.toLowerCase()).join("|") === header.map((h) => h.toLowerCase()).join("|");
+}
+function milestoneRows(doc, initiative) {
+  const section = findSection(doc, "Milestones");
+  const table2 = section && parseTable(contentLines(doc, section));
+  if (!table2 || !sameHeader(table2.header, ROW_HEADER)) return [];
+  return table2.rows.flatMap(({ cells, line }) => {
+    if (cells.length !== ROW_HEADER.length) return [];
+    const [id = "", slug = "", type = "", rigor = "", goal = "", scope = ""] = cells;
+    const index = type === "" && rigor === "" && goal === INDEX_GOAL && scope === "";
+    return [{ id, slug, type, rigor, goal, scope, index, initiative, line }];
+  });
+}
 var SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 var SLUG_MAX = 40;
 var GLOBAL_ID = /\b([IMQRB])-(\d{3,})\b/g;
@@ -436,8 +452,21 @@ var Project = class {
   unit(id) {
     return this.units.find((u) => u.id === id);
   }
+  // The milestone folders of an initiative.
   milestones(initiative) {
     return this.units.filter((u) => u.parent === initiative).sort(byId);
+  }
+  rows(initiative) {
+    const doc = this.doc(initiative.file);
+    return doc ? milestoneRows(doc, initiative.id) : [];
+  }
+  // The row of a milestone ID, in any initiative of this working tree.
+  row(id) {
+    return this.units.filter((u) => u.type === "I").flatMap((i) => this.rows(i)).find((r) => r.id === id);
+  }
+  // The milestones that are only a row: the rows that are not index rows and have no folder.
+  plannedRows(initiative) {
+    return this.rows(initiative).filter((r) => !r.index && !this.units.some((u) => u.type === "M" && u.id === r.id));
   }
   status(unit) {
     const doc = this.doc(unit.file);
@@ -615,14 +644,53 @@ function walkNames(dir, base, ids) {
     if (statSync2(path).isDirectory() && relative2(base, path) !== ".local") walkNames(path, base, ids);
   }
 }
+var INITIATIVE_PLAN = /^initiatives\/I-\d{3,}-[a-z0-9-]+\/plan\.md$/;
+function rowIds(path, text, ids) {
+  for (const row of milestoneRows(parseDoc(path, text), "")) ids.add(row.id);
+}
+function blobs(root, shas) {
+  if (shas.length === 0) return [];
+  const out = Buffer.from(git(root, ["cat-file", "--batch"], `${shas.join("\n")}
+`).stdout, "utf8");
+  const texts = [];
+  for (let at = 0; at < out.length; ) {
+    const eol = out.indexOf(10, at);
+    if (eol === -1) break;
+    const [, type, size] = out.subarray(at, eol).toString("utf8").split(" ");
+    if (type !== "blob") {
+      at = eol + 1;
+      continue;
+    }
+    const end = eol + 1 + Number(size);
+    texts.push(out.subarray(eol + 1, end).toString("utf8"));
+    at = end + 1;
+  }
+  return texts;
+}
 function knownUnitIds(root, withGit) {
   const ids = /* @__PURE__ */ new Set();
   const roots = withGit ? [root, ...worktrees(root)] : [root];
   for (const wt of roots) {
     const dir = join2(wt, ".specstral");
-    if (existsSync2(dir)) walkNames(dir, dir, ids);
+    if (!existsSync2(dir)) continue;
+    walkNames(dir, dir, ids);
+    const initiatives = join2(dir, "initiatives");
+    for (const name of existsSync2(initiatives) ? readdirSync2(initiatives) : []) {
+      const plan = join2(initiatives, name, "plan.md");
+      if (INITIATIVE_PLAN.test(`initiatives/${name}/plan.md`) && existsSync2(plan)) rowIds(plan, readFileSync2(plan, "utf8"), ids);
+    }
   }
-  if (withGit) for (const tree of refTrees(root)) for (const path of gitLines(root, ["ls-tree", "-r", "--name-only", tree])) unitIdsInPath(path, ids);
+  if (!withGit) return ids;
+  const plans = /* @__PURE__ */ new Set();
+  for (const tree of refTrees(root)) {
+    for (const line of gitLines(root, ["ls-tree", "-r", tree])) {
+      const [meta = "", path = ""] = line.split("	");
+      unitIdsInPath(path, ids);
+      const sha = meta.split(" ")[2];
+      if (sha && INITIATIVE_PLAN.test(path)) plans.add(sha);
+    }
+  }
+  for (const text of blobs(root, [...plans])) rowIds("plan.md", text, ids);
   return ids;
 }
 
@@ -1020,6 +1088,10 @@ function setInitiative(project, unit, from, to) {
   if (to !== "released") throw refuse("transition", `${unit.id} cannot go to ${to}; new writes the initial state active.`, `an initiative only moves to released (/specstral:release ${unit.id}).`);
   if (from !== "active") throw refuse("transition", `${unit.id} is ${from}, not active.`, "run specstral status for the next command.");
   const milestones = project.milestones(unit.id);
+  const rows = project.rows(unit).filter((r) => !r.index);
+  if (rows.length > 0) {
+    throw refuse("initiative-release", `${unit.id} has milestones that are only a row: ${rows.map((r) => r.id).join(", ")}.`, `define and build them (/specstral:define ${rows[0]?.id}), or move them out of the plan with /specstral:plan.`);
+  }
   if (milestones.length === 0) throw refuse("initiative-release", `${unit.id} has no milestones.`, `plan the milestones with /specstral:plan.`);
   const open = milestones.filter((m) => project.status(m) !== "done");
   if (open.length > 0) {
@@ -1081,6 +1153,8 @@ function runSet(argv, cwd) {
   if (args.acTests && to !== "building") throw usage("--ac-tests goes only with building.");
   const project = writableProject(cwd);
   const unit = project.unit(id);
+  const row = unit ? void 0 : project.row(id);
+  if (row && !row.index) throw refuse("milestone-row", `${id} is a milestone row in ${project.rel(project.unit(row.initiative)?.file ?? "")}, with no folder yet.`, `run /specstral:define ${id}; it creates the folder from the row.`);
   if (!unit) throw refuse("unknown-unit", `${id} is not in this working tree.`, "check the ID with specstral status, or switch to its branch.");
   const raw = readFileSync5(unit.file, "utf8");
   const doc = parseDoc(unit.file, raw);
@@ -1117,6 +1191,14 @@ function activeInitiative(project) {
 function openQuicks(project) {
   return project.units.filter((u) => u.type === "Q" && project.status(u) !== "released");
 }
+function milestoneList(project, initiative) {
+  const folders = project.milestones(initiative.id).map((unit) => ({ id: unit.id, unit }));
+  const rows = project.plannedRows(initiative).map((row) => ({ id: row.id, row }));
+  return [...folders, ...rows].sort(byId);
+}
+function milestoneStatus(project, m) {
+  return m.unit ? project.status(m.unit) : "planned";
+}
 function nextCommand(project, git2) {
   if (git2?.unmerged.includes("specstral-setup")) return "merge the specstral-setup PR (gate 2), then run specstral status";
   if (!project.hasConfig) return "/specstral:setup";
@@ -1124,14 +1206,14 @@ function nextCommand(project, git2) {
   const working = quicks.find((q) => ["planned", "defined", "building"].includes(project.status(q) ?? ""));
   if (working) return `/specstral:quick ${working.id}`;
   const initiative = activeInitiative(project);
-  const milestones = initiative ? project.milestones(initiative.id) : [];
-  const current = milestones.find((m) => project.status(m) !== "done");
+  const milestones = initiative ? milestoneList(project, initiative) : [];
+  const current = milestones.find((m) => milestoneStatus(project, m) !== "done");
   if (current) {
-    const status = project.status(current);
-    const doc = project.doc(current.file);
+    const status = milestoneStatus(project, current);
+    const doc = current.unit && project.doc(current.unit.file);
     const uat = doc ? scalar(doc, "uat") : void 0;
     if (status === "planned") return `/specstral:define ${current.id}`;
-    if (status === "building" && checklistClosed(checklist(project, current)) && uat === "yes") return `/specstral:uat ${current.id}`;
+    if (current.unit && status === "building" && checklistClosed(checklist(project, current.unit)) && uat === "yes") return `/specstral:uat ${current.id}`;
     if (status === "defined" || status === "building") return `/specstral:build ${current.id}`;
   }
   if (initiative && milestones.length > 0 && !current) return `/specstral:release ${initiative.id}`;
@@ -1147,6 +1229,12 @@ function releaseToResume(project, git2) {
   const match = git2?.current !== void 0 && git2.unmerged.includes(git2.current) ? UNIT_BRANCH.exec(git2.current) : null;
   const unit = match && match[1] !== "r" ? project.unit(`${match[1]?.toUpperCase()}-${match[2]}`) : void 0;
   return unit && project.status(unit) === "released" ? unit : void 0;
+}
+function rowLine(row) {
+  return `${row.id} planned "${row.slug.replaceAll("-", " ")}" row`;
+}
+function milestoneLine(project, m) {
+  return m.unit ? unitLine(project, m.unit) : m.row ? rowLine(m.row) : m.id;
 }
 function unitLine(project, unit) {
   const doc = project.doc(unit.file);
@@ -1174,15 +1262,16 @@ function runStatus(argv, cwd) {
   const initiative = activeInitiative(project);
   if (initiative) {
     lines2.push(unitLine(project, initiative));
-    for (const m of project.milestones(initiative.id)) lines2.push(`  ${unitLine(project, m)}`);
+    for (const m of milestoneList(project, initiative)) lines2.push(`  ${milestoneLine(project, m)}`);
   }
   for (const q of openQuicks(project)) lines2.push(unitLine(project, q));
   for (const b of git2?.unmerged ?? []) lines2.push(`Branch ${b}: unmerged${b === git2?.current ? " (current)" : ""}`);
   if (id !== void 0) {
     const unit = project.unit(id);
-    if (!unit) throw refuse("unknown-unit", `${id} is not in this working tree.`, "run specstral status without an ID, or switch to its branch.");
-    if (!lines2.some((l) => l.trimStart().startsWith(`${id} `))) lines2.push(unitLine(project, unit));
-    if (unit.type !== "I") {
+    const row = unit ? void 0 : project.row(id);
+    if (!unit && (!row || row.index)) throw refuse("unknown-unit", `${id} is not in this working tree.`, "run specstral status without an ID, or switch to its branch.");
+    if (!lines2.some((l) => l.trimStart().startsWith(`${id} `))) lines2.push(unit ? unitLine(project, unit) : rowLine(row));
+    if (unit && unit.type !== "I") {
       const list2 = checklist(project, unit);
       if (list2.open.length > 0) lines2.push(`${id} open checklist items:`, ...list2.open.map((item) => `  - [ ] ${item}`));
       const open = blockers(project, unit);
@@ -1249,7 +1338,8 @@ var CONTRACTS = {
   backlog: lines(/^- B-\d{3,}: .+ \(added \d{4}-\d{2}-\d{2}\)$/, "- B-001: <text> (added YYYY-MM-DD)"),
   deferred: lines(/^- .+ \(due .+\)$/, "- <text> (due <date or M-###>)"),
   manual: lines(/^- ([IMQR]-\d{3,}|setup): \S/, "- <unit ID or setup>: <action>"),
-  tasks: lines(/^- T-\d{2,}: \S/, "- T-01: <task>")
+  tasks: lines(/^- T-\d{2,}: \S/, "- T-01: <task>"),
+  milestones: table(...ROW_HEADER)
 };
 var RECORD = {
   Checklist: CONTRACTS.checklist,
@@ -1260,7 +1350,7 @@ var RECORD = {
   Learnings: CONTRACTS.learnings
 };
 var FILE_CONTRACTS = {
-  initiative: { Decisions: CONTRACTS.decisions },
+  initiative: { Milestones: CONTRACTS.milestones, Decisions: CONTRACTS.decisions },
   milestone: {
     "Acceptance criteria": CONTRACTS.acs,
     Decisions: CONTRACTS.decisions,
@@ -1340,7 +1430,7 @@ function checkTable(ctx, doc, section, header) {
   if (content.length === 0) return [];
   const parsed = parseTable(content);
   const expected = `| ${header.join(" | ")} |`;
-  if (!parsed || parsed.header.map((h) => h.toLowerCase()).join("|") !== header.map((h) => h.toLowerCase()).join("|")) {
+  if (!parsed || !sameHeader(parsed.header, header)) {
     error(ctx, doc, content[0]?.line, "section", `## ${section.title} must be a table with the header ${expected}.`, "write the table header of the template.");
     return void 0;
   }
@@ -1357,9 +1447,9 @@ function checkTable(ctx, doc, section, header) {
 function checkSection(ctx, doc, section, rule) {
   if (rule.kind === "table") {
     const rows = checkTable(ctx, doc, section, rule.header) ?? [];
-    const idFormat = section.title === "Findings" ? /^F-\d{2,}$/ : /^D-\d{2,}$/;
+    const [idFormat, idForm] = section.title === "Findings" ? [/^F-\d{2,}$/, "F-##"] : section.title === "Milestones" ? [/^M-\d{3,}$/, "M-###"] : [/^D-\d{2,}$/, "D-##"];
     for (const [id, severity] of rows) {
-      if (id && !idFormat.test(id.text)) error(ctx, doc, id.line, "section", `## ${section.title} ID "${id.text}" is not ${section.title === "Findings" ? "F-##" : "D-##"}.`, "use the local ID form of spec \xA73.5.");
+      if (id && !idFormat.test(id.text)) error(ctx, doc, id.line, "section", `## ${section.title} ID "${id.text}" is not ${idForm}.`, section.title === "Milestones" ? "use the ID from specstral new M --in I-###." : "use the local ID form of spec \xA73.5.");
       if (section.title === "Findings" && severity && !/^(critical|high|medium|low)$/i.test(severity.text)) {
         error(ctx, doc, severity.line, "section", `severity "${severity.text}" is not Critical, High, Medium, or Low.`, "use a severity of spec \xA75.3.");
       }
@@ -1490,6 +1580,37 @@ function checkUnit(ctx, files2) {
     }
   }
 }
+var indexRow = (id, slug) => `| ${id} | ${slug} | | | ${INDEX_GOAL} | |`;
+function checkRows(ctx, initiative) {
+  const { project } = ctx;
+  const doc = project.doc(initiative.file);
+  if (!doc) return;
+  const folders = project.units.filter((u) => u.type === "M");
+  for (const row of project.rows(initiative).filter((r) => /^M-\d{3,}$/.test(r.id))) {
+    const folder = folders.find((u) => u.id === row.id);
+    if (row.index) {
+      if (!folder || folder.parent !== initiative.id) error(ctx, doc, row.line, "milestone-row", `${row.id} is an index row, but ${initiative.id} has no ${row.id} folder.`, `restore the folder from git, or write the full row back.`);
+      else if (folder.slug !== row.slug) error(ctx, doc, row.line, "milestone-row", `${row.id} row has the slug "${row.slug}", but its folder is ${folder.id}-${folder.slug}.`, `write the folder slug in the row: ${indexRow(row.id, folder.slug)}.`);
+      continue;
+    }
+    const cells = { slug: row.slug, type: row.type, rigor: row.rigor, goal: row.goal, "scope sketch": row.scope };
+    const empty = Object.entries(cells).filter(([, value]) => value === "").map(([name]) => name);
+    if (empty.length > 0) {
+      error(ctx, doc, row.line, "milestone-row", `${row.id} row has empty cells (${empty.join(", ")}), so it is neither a full row nor an index row.`, `fill every cell, or write the index row ${indexRow(row.id, row.slug)} when the folder exists.`);
+      continue;
+    }
+    if (!SLUG.test(row.slug) || row.slug.length > SLUG_MAX) error(ctx, doc, row.line, "milestone-row", `${row.id} slug "${row.slug}" must match [a-z0-9]+(-[a-z0-9]+)* and have at most ${SLUG_MAX} chars.`, "fix the slug.");
+    if (!MILESTONE_TYPES.includes(row.type)) error(ctx, doc, row.line, "milestone-row", `${row.id} type "${row.type}" is not one of ${MILESTONE_TYPES.join(", ")}.`, "fix the type.");
+    if (!RIGORS.includes(row.rigor)) error(ctx, doc, row.line, "milestone-row", `${row.id} rigor "${row.rigor}" is not one of ${RIGORS.join(", ")}.`, "fix the rigor.");
+    if (folder) error(ctx, doc, row.line, "milestone-row", `${row.id} has a folder, but its row is still a full row.`, `turn it into its index row ${indexRow(row.id, folder.slug)}; spec.md holds the facts.`);
+  }
+}
+function checkFolderRow(ctx, milestone) {
+  const { project } = ctx;
+  const initiative = project.unit(milestone.parent ?? "");
+  if (!initiative || project.rows(initiative).some((r) => r.id === milestone.id)) return;
+  error(ctx, milestone.dir, void 0, "milestone-row", `${milestone.id} has no row in ## Milestones of ${project.rel(initiative.file)}.`, `add its index row: ${indexRow(milestone.id, milestone.slug)}.`);
+}
 function definitionsOf(project, unit) {
   return new Set(unitFiles(project, unit).docs.flatMap(({ doc, kind }) => localDefinitions(doc, kind).map((d) => d.id)));
 }
@@ -1579,15 +1700,24 @@ function globalDuplicates(ctx) {
     if (first) error(ctx, unit.dir, void 0, "duplicate-id", `${unit.id} is also ${project.rel(first.dir)}.`, "IDs come only from specstral new; allocate a new ID for one of them.");
     else seen.set(unit.id, unit);
   }
+  const rows = /* @__PURE__ */ new Map();
+  for (const initiative of project.units.filter((u) => u.type === "I")) {
+    const doc = project.doc(initiative.file);
+    for (const row of project.rows(initiative)) {
+      const first = rows.get(row.id);
+      if (doc && first) error(ctx, doc, row.line, "duplicate-id", `the ${row.id} row is also at ${first}.`, "allocate a new ID with specstral new M --in I-###.");
+      else rows.set(row.id, `${project.rel(initiative.file)}:${row.line}`);
+    }
+  }
   const roadmap = project.doc(join5(project.dir, "roadmap.md"));
   const backlog = roadmap && findSection(roadmap, "Backlog");
   if (!roadmap || !backlog) return;
-  const rows = /* @__PURE__ */ new Map();
+  const backlogRows = /* @__PURE__ */ new Map();
   for (const line of contentLines(roadmap, backlog)) {
     const id = /^- (B-\d{3,}):/.exec(line.text)?.[1];
     if (!id) continue;
-    if (rows.has(id)) error(ctx, roadmap, line.line, "duplicate-id", `${id} is also at line ${rows.get(id)}.`, "allocate a new ID with specstral new B.");
-    else rows.set(id, line.line);
+    if (backlogRows.has(id)) error(ctx, roadmap, line.line, "duplicate-id", `${id} is also at line ${backlogRows.get(id)}.`, "allocate a new ID with specstral new B.");
+    else backlogRows.set(id, line.line);
   }
 }
 function allMarkdown(dir, base) {
@@ -1614,7 +1744,8 @@ function runCheck(argv, cwd) {
   let scope;
   let refDocs;
   if (id !== void 0) {
-    const unit = project.unit(id);
+    const row = project.unit(id) ? void 0 : project.row(id);
+    const unit = project.unit(row?.initiative ?? id);
     if (!unit) throw refuse("unknown-unit", `${id} is not in this working tree.`, "run specstral status, or switch to its branch.");
     scope = [unit];
     refDocs = project.unitFiles(unit);
@@ -1629,7 +1760,11 @@ function runCheck(argv, cwd) {
     checkProjectCaps(ctx);
     strays(ctx);
   }
-  for (const unit of scope) checkUnit(ctx, unitFiles(project, unit));
+  for (const unit of scope) {
+    checkUnit(ctx, unitFiles(project, unit));
+    if (unit.type === "I") checkRows(ctx, unit);
+    if (unit.type === "M") checkFolderRow(ctx, unit);
+  }
   checkAcTests(ctx, scope, withGit);
   for (const path of refDocs) {
     const doc = project.doc(path);

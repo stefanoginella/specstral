@@ -24,6 +24,13 @@ In: CI, a local check command, tags. Out: sync between machines, a browser exten
 
 GitHub Actions for CI. Tags are a list on each bookmark in the same JSON file.
 
+## Milestones
+
+| ID | Slug | Type | Rigor | Goal | Scope sketch |
+|---|---|---|---|---|---|
+| M-001 | guardrails | | | → spec.md | |
+| M-002 | tags | feature | lean | The user groups bookmarks by topic and lists only one topic. | `bookmarks add` takes `--tag <name>`, more than once; `bookmarks list --tag <name>` prints only the bookmarks with that tag. |
+
 ## Decisions
 
 | ID | Decision | Why | Rejected alternative |

@@ -24,6 +24,12 @@ In: add, list. Out: tags (next initiative), sync between machines, a browser ext
 
 One Node CLI with no runtime dependencies. One JSON file holds all bookmarks.
 
+## Milestones
+
+| ID | Slug | Type | Rigor | Goal | Scope sketch |
+|---|---|---|---|---|---|
+| M-001 | add-and-list | | | → spec.md | |
+
 ## Decisions
 
 | ID | Decision | Why | Rejected alternative |

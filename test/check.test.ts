@@ -17,7 +17,7 @@ const CONFIG = '.specstral/config.yaml';
 const FILES: Record<string, string> = {
   [CONFIG]: 'default_branch: main\ndefault_rigor: lean\nversion_scheme: semver\nversion_files: [package.json]\nsandbox: none\nagents:\n  lean: opus medium\n',
   [ROADMAP]: '## Backlog\n\n- B-001: Export the cart (added 2026-01-02)\n\n## Deferred\n\n- Review prices (due M-002)\n\n## Manual actions\n\n- M-001: Create the payment API key\n- setup: Turn on branch protection\n',
-  [`${I}/plan.md`]: '---\nid: I-001\ntitle: shop\nstatus: active\n---\n\n## Summary\n\nA shop.\n\n## Decisions\n\n| ID | Decision | Why | Rejected alternative |\n|---|---|---|---|\n| D-01 | One SQLite file | One user | Postgres |\n',
+  [`${I}/plan.md`]: '---\nid: I-001\ntitle: shop\nstatus: active\n---\n\n## Summary\n\nA shop.\n\n## Milestones\n\n| ID | Slug | Type | Rigor | Goal | Scope sketch |\n|---|---|---|---|---|---|\n| M-001 | cart | | | → spec.md | |\n| M-002 | look | | | → spec.md | |\n\n## Decisions\n\n| ID | Decision | Why | Rejected alternative |\n|---|---|---|---|\n| D-01 | One SQLite file | One user | Postgres |\n',
   [SPEC]: [
     '---', 'id: M-001', 'title: cart', 'type: feature', 'rigor: lean', 'uat: no', 'status: building', 'spec_hash: HASH', '---', '',
     '## Goal', '', 'A cart (see I-001.D-01).', '',
@@ -565,4 +565,67 @@ test('tamper: a merge recorded as the AC-test commit fails', () => {
   const merge = sh(root, 'rev-parse', 'HEAD').trim();
   edit(root, SPEC, /(spec_hash: (\w{12}).*\n)/, `$1ac_test_commits:\n  - ${merge} $2\n`);
   only(root, /spec\.md:9 tamper: AC-test commit \w{12} of M-001 is a merge\./);
+});
+
+const ROWS = '| M-001 | cart | | | → spec.md | |\n| M-002 | look | | | → spec.md | |\n';
+
+test('milestone-row: the ## Milestones header, cell count, and ID form', () => {
+  const root = base();
+  edit(root, `${I}/plan.md`, '| ID | Slug | Type | Rigor | Goal | Scope sketch |', '| ID | Slug | Type | Goal |');
+  assert.match(issues(root).join('\n'), /plan\.md:13 section: ## Milestones must be a table with the header \| ID \| slug \| type \| rigor \| goal \| scope sketch \|\./);
+  const ok = base();
+  edit(ok, `${I}/plan.md`, ROWS, `${ROWS}| M-005 | tags | feature | lean | Tag \\| label links | --tag |\n| M-006 | x | feature |\n| X-7 | y | feature | lean | g | s |\n`);
+  const found = issues(ok).join('\n');
+  assert.match(found, /plan\.md:18 section: ## Milestones row has 3 cells, not 6\./);
+  assert.match(found, /plan\.md:19 section: ## Milestones ID "X-7" is not M-###\. Next: use the ID from specstral new M --in I-###\./);
+  assert.doesNotMatch(found, /:17 /, 'an escaped "|" stays inside its cell');
+});
+
+test('milestone-row: a full row has a valid slug, type, and rigor, and every cell', () => {
+  const root = base();
+  edit(root, `${I}/plan.md`, ROWS, `${ROWS}| M-005 | Tags_1 | epic | loose | g | s |\n| M-006 | tags | feature | | g | s |\n`);
+  const found = issues(root);
+  assert.equal(found.length, 4, found.join('\n'));
+  assert.match(found[0] ?? '', /plan\.md:17 milestone-row: M-005 slug "Tags_1" must match/);
+  assert.match(found[1] ?? '', /plan\.md:17 milestone-row: M-005 type "epic" is not one of feature, guard, spike, docs, design\./);
+  assert.match(found[2] ?? '', /plan\.md:17 milestone-row: M-005 rigor "loose" is not one of lean, strict\./);
+  assert.match(found[3] ?? '', /plan\.md:18 milestone-row: M-006 row has empty cells \(rigor\), so it is neither a full row nor an index row\./);
+});
+
+test('milestone-row: a full row with a folder, an index row without one, a slug mismatch, and a folder without a row', () => {
+  const root = base();
+  edit(root, `${I}/plan.md`, ROWS, '| M-001 | cart | feature | lean | A cart | add |\n| M-002 | looks | | | → spec.md | |\n| M-007 | gone | | | → spec.md | |\n');
+  write(root, `${I}/milestones/M-008-extra/spec.md`, '---\nid: M-008\ntitle: extra\ntype: feature\nrigor: lean\nstatus: planned\n---\n');
+  const found = issues(root).join('\n');
+  assert.match(found, /plan\.md:15 milestone-row: M-001 has a folder, but its row is still a full row\. Next: turn it into its index row \| M-001 \| cart \| \| \| → spec\.md \| \|;/);
+  assert.match(found, /plan\.md:16 milestone-row: M-002 row has the slug "looks", but its folder is M-002-look\./);
+  assert.match(found, /plan\.md:17 milestone-row: M-007 is an index row, but I-001 has no M-007 folder\./);
+  assert.match(found, /milestones\/M-008-extra milestone-row: M-008 has no row in ## Milestones of \.specstral\/initiatives\/I-001-shop\/plan\.md\. Next: add its index row: \| M-008 \| extra \| \| \| → spec\.md \| \|\./);
+  assert.equal(issues(root).length, 4, found);
+});
+
+test('milestone-row: no row ID twice, also across initiatives', () => {
+  const root = base();
+  edit(root, `${I}/plan.md`, ROWS, `${ROWS}| M-005 | tags | feature | lean | g | s |\n| M-005 | tags | feature | lean | g | s |\n`);
+  only(root, /plan\.md:18 duplicate-id: the M-005 row is also at \.specstral\/initiatives\/I-001-shop\/plan\.md:17\./);
+  edit(root, `${I}/plan.md`, '| M-005 | tags | feature | lean | g | s |\n| M-005', '| M-005');
+  write(root, '.specstral/initiatives/I-002-blog/plan.md', '---\nid: I-002\ntitle: blog\nstatus: released\n---\n\n## Milestones\n\n| ID | Slug | Type | Rigor | Goal | Scope sketch |\n|---|---|---|---|---|---|\n| M-005 | tags | feature | lean | g | s |\n');
+  only(root, /I-002-blog\/plan\.md:\d+ duplicate-id: the M-005 row is also at/);
+});
+
+test('milestone-row: a row ID is a known ID, here and on another branch; check <row ID> checks its plan.md', () => {
+  const root = base();
+  edit(root, `${I}/plan.md`, ROWS, `${ROWS}| M-005 | tags | feature | lean | Tags, after M-001 | --tag |\n`);
+  edit(root, REPORT, '- Prices are integers in cents.', '- Tags come in M-005.');
+  assert.deepEqual(issues(root), []);
+  commitAll(root);
+  sh(root, 'switch', '-q', '-c', 'i-003-other');
+  write(root, '.specstral/initiatives/I-003-other/plan.md', '---\nid: I-003\ntitle: other\nstatus: active\n---\n\n## Milestones\n\n| ID | Slug | Type | Rigor | Goal | Scope sketch |\n|---|---|---|---|---|---|\n| M-006 | other | feature | lean | g | s |\n');
+  commitAll(root);
+  sh(root, 'switch', '-q', 'main');
+  edit(root, REPORT, '- Tags come in M-005.', '- Tags come in M-005, other work in M-006.');
+  assert.deepEqual(issues(root), []);
+  edit(root, `${I}/plan.md`, '| M-005 | tags | feature | lean |', '| M-005 | tags | feature | slow |');
+  only(root, /plan\.md:17 milestone-row: M-005 rigor "slow"/, 'M-005');
+  assert.equal(check(root, 'M-005').status, 1);
 });

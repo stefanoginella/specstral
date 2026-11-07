@@ -39,17 +39,24 @@ test('setup: one setup commit on main, the commit-msg hook, and a clean check', 
   assert.equal(next(root), 'Next: /specstral:plan');
 });
 
-test('planned: I-001 on its branch, with M-001 next to define', () => {
+const PLAN = '.specstral/initiatives/I-001-bookmarks-cli/plan.md';
+const MILESTONES = '.specstral/initiatives/I-001-bookmarks-cli/milestones';
+
+test('planned: I-001 on its branch with the M-001 and M-002 rows and no milestone folder, with M-001 next to define', () => {
   const root = sample('planned');
   assert.equal(sh(root, 'branch', '--show-current').trim(), 'i-001-bookmarks-cli');
+  assert.match(readFileSync(join(root, PLAN), 'utf8'), /\n\| M-001 \| add-and-list \| feature \| lean \| \S.*\n\| M-002 \| tags \| feature \| lean \| \S/);
+  assert.equal(existsSync(join(root, MILESTONES)), false);
   assert.equal(sh(root, 'status', '--porcelain'), '');
   clean(root);
+  assert.match(run(['status'], root).stdout, /\n {2}M-001 planned "add and list" row\n {2}M-002 planned "tags" row\n/);
   assert.equal(next(root), 'Next: /specstral:define M-001');
 });
 
 test('defined: M-001 approved after the test runner commit, with build next', () => {
   const root = sample('defined');
   assert.deepEqual(sh(root, 'log', '--format=%s', '-2').trim().split('\n'), ['docs: define add and list', 'build: add the test runner']);
+  assert.match(readFileSync(join(root, PLAN), 'utf8'), /\n\| M-001 \| add-and-list \| \| \| → spec\.md \| \|\n\| M-002 \| tags \| feature /);
   assert.equal(sh(root, 'status', '--porcelain'), '');
   clean(root);
   assert.equal(next(root), 'Next: /specstral:build M-001');
@@ -73,6 +80,7 @@ test('built: M-001 done with its AC-test commit first and green tests, with rele
   assert.equal(subjects[subjects.indexOf('docs: define add and list') + 1], 'test(cli): add the add and list AC tests');
   const acCommit = sh(root, 'log', '--format=%H', '--grep=^test(cli)', '-1').trim();
   assert.equal(sh(root, 'show', '--format=', '--name-only', acCommit).trim(), 'test/add-and-list.test.ts');
+  assert.doesNotMatch(readFileSync(join(root, PLAN), 'utf8'), /\| M-002 \|/);
   assert.equal(sh(root, 'status', '--porcelain'), '');
   clean(root);
   assert.equal(next(root), 'Next: /specstral:release I-001');
@@ -91,6 +99,8 @@ test('released: v0.1.0 merged into main and tagged, with I-002 planned on its ow
   assert.equal(next(root), 'Next: git switch i-002-tags');
   sh(root, 'switch', '-q', 'i-002-tags');
   clean(root);
+  assert.equal(existsSync(join(root, '.specstral/initiatives/I-002-tags/milestones')), false);
+  assert.match(run(['status'], root).stdout, /\n {2}M-003 planned "tags" row\n/);
   assert.equal(next(root), 'Next: /specstral:define M-003');
 });
 
@@ -127,6 +137,8 @@ test('guard: M-001 guard approved with uat: no on the initiative branch, with bu
   assert.equal(sh(root, 'branch', '--show-current').trim(), 'i-001-bookmarks-cli');
   const spec = readFileSync(join(root, '.specstral/initiatives/I-001-bookmarks-cli/milestones/M-001-guardrails/spec.md'), 'utf8');
   assert.match(spec, /\ntype: guard\nrigor: lean\nuat: no\nstatus: defined\n/);
+  assert.match(readFileSync(join(root, PLAN), 'utf8'), /\n\| M-001 \| guardrails \| \| \| → spec\.md \| \|\n\| M-002 \| tags \| feature /);
+  assert.equal(existsSync(join(root, MILESTONES, 'M-002-tags')), false);
   assert.equal(sh(root, 'status', '--porcelain'), '');
   clean(root);
   assert.equal(next(root), 'Next: /specstral:build M-001');
@@ -191,10 +203,11 @@ test('strict-review-clean: the strict-review project, but for one line of code a
 
 const LOOK = '.specstral/initiatives/I-001-bookmarks-cli/milestones/M-001-look';
 
-test('design-planned: the bookmarks code on main, then the M-001 design stub and the M-002 feature stub, with define next', () => {
+test('design-planned: the bookmarks code on main, then the M-001 design row and the M-002 feature row, with define next', () => {
   const root = sample('design-planned');
   assert.equal(sh(root, 'branch', '--show-current').trim(), 'i-001-bookmarks-cli');
-  assert.match(readFileSync(join(root, LOOK, 'spec.md'), 'utf8'), /\ntype: design\nrigor: lean\nstatus: planned\n/);
+  assert.match(readFileSync(join(root, PLAN), 'utf8'), /\n\| M-001 \| look \| design \| lean \| \S.*\n\| M-002 \| web-list \| feature \| lean \| \S/);
+  assert.equal(existsSync(join(root, MILESTONES)), false);
   assert.match(readFileSync(join(root, '.specstral/architecture.md'), 'utf8'), /## Token file\n\n- `web\/tokens\.css`\n/);
   assert.equal(sh(root, 'status', '--porcelain'), '');
   clean(root);

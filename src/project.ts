@@ -1,6 +1,6 @@
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
-import { parseConfig, parseDoc, scalar, type Doc } from './markdown.ts';
+import { contentLines, findSection, parseConfig, parseDoc, parseTable, scalar, type Doc } from './markdown.ts';
 import { topLevel } from './git.ts';
 
 // The `.specstral/` tree of spec §7.1, read from one working tree.
@@ -17,6 +17,41 @@ export interface Unit {
   dir: string;
   // The initiative ID of a milestone.
   parent?: string;
+}
+
+// A milestone row in `## Milestones` of the initiative plan.md (spec §7.4). A full row
+// fills every cell; an index row keeps only the ID and the slug once the folder exists.
+export interface MilestoneRow {
+  id: string;
+  slug: string;
+  type: string;
+  rigor: string;
+  goal: string;
+  scope: string;
+  index: boolean;
+  initiative: string;
+  line: number;
+}
+
+export const ROW_HEADER = ['ID', 'slug', 'type', 'rigor', 'goal', 'scope sketch'];
+export const INDEX_GOAL = '→ spec.md';
+
+export function sameHeader(cells: string[], header: string[]): boolean {
+  return cells.map((h) => h.toLowerCase()).join('|') === header.map((h) => h.toLowerCase()).join('|');
+}
+
+// The rows of `## Milestones`, cells by header. Rows with another cell count are left out;
+// check reports them and a wrong header.
+export function milestoneRows(doc: Doc, initiative: string): MilestoneRow[] {
+  const section = findSection(doc, 'Milestones');
+  const table = section && parseTable(contentLines(doc, section));
+  if (!table || !sameHeader(table.header, ROW_HEADER)) return [];
+  return table.rows.flatMap(({ cells, line }) => {
+    if (cells.length !== ROW_HEADER.length) return [];
+    const [id = '', slug = '', type = '', rigor = '', goal = '', scope = ''] = cells;
+    const index = type === '' && rigor === '' && goal === INDEX_GOAL && scope === '';
+    return [{ id, slug, type, rigor, goal, scope, index, initiative, line }];
+  });
 }
 
 export const SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/;
@@ -83,8 +118,24 @@ export class Project {
     return this.units.find((u) => u.id === id);
   }
 
+  // The milestone folders of an initiative.
   milestones(initiative: string): Unit[] {
     return this.units.filter((u) => u.parent === initiative).sort(byId);
+  }
+
+  rows(initiative: Unit): MilestoneRow[] {
+    const doc = this.doc(initiative.file);
+    return doc ? milestoneRows(doc, initiative.id) : [];
+  }
+
+  // The row of a milestone ID, in any initiative of this working tree.
+  row(id: string): MilestoneRow | undefined {
+    return this.units.filter((u) => u.type === 'I').flatMap((i) => this.rows(i)).find((r) => r.id === id);
+  }
+
+  // The milestones that are only a row: the rows that are not index rows and have no folder.
+  plannedRows(initiative: Unit): MilestoneRow[] {
+    return this.rows(initiative).filter((r) => !r.index && !this.units.some((u) => u.type === 'M' && u.id === r.id));
   }
 
   status(unit: Unit): string | undefined {

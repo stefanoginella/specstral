@@ -73,6 +73,10 @@ function setInitiative(project: Project, unit: Unit, from: string, to: string): 
   if (to !== 'released') throw refuse('transition', `${unit.id} cannot go to ${to}; new writes the initial state active.`, `an initiative only moves to released (/specstral:release ${unit.id}).`);
   if (from !== 'active') throw refuse('transition', `${unit.id} is ${from}, not active.`, 'run specstral status for the next command.');
   const milestones = project.milestones(unit.id);
+  const rows = project.rows(unit).filter((r) => !r.index);
+  if (rows.length > 0) {
+    throw refuse('initiative-release', `${unit.id} has milestones that are only a row: ${rows.map((r) => r.id).join(', ')}.`, `define and build them (/specstral:define ${rows[0]?.id}), or move them out of the plan with /specstral:plan.`);
+  }
   if (milestones.length === 0) throw refuse('initiative-release', `${unit.id} has no milestones.`, `plan the milestones with /specstral:plan.`);
   const open = milestones.filter((m) => project.status(m) !== 'done');
   if (open.length > 0) {
@@ -139,6 +143,8 @@ export function runSet(argv: string[], cwd: string): string {
 
   const project = writableProject(cwd);
   const unit = project.unit(id);
+  const row = unit ? undefined : project.row(id);
+  if (row && !row.index) throw refuse('milestone-row', `${id} is a milestone row in ${project.rel(project.unit(row.initiative)?.file ?? '')}, with no folder yet.`, `run /specstral:define ${id}; it creates the folder from the row.`);
   if (!unit) throw refuse('unknown-unit', `${id} is not in this working tree.`, 'check the ID with specstral status, or switch to its branch.');
   const raw = readFileSync(unit.file, 'utf8');
   const doc = parseDoc(unit.file, raw);
