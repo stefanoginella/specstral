@@ -1,6 +1,6 @@
 ---
 name: build
-description: Build one defined milestone autonomously: AC tests first, then code, review, and checks, until it is done. Usage: /specstral:build M-###
+description: Build one defined milestone autonomously: AC tests first, then code, review, and checks, until it is done. Usage: /specstral:build M-### [focus]
 disable-model-invocation: true
 hooks:
   Stop:

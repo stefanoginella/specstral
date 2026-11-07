@@ -13,6 +13,10 @@ The command starts from the current state of the project, with a CLI that matche
 - When `specstral` is not found or does not start, stop and tell the user: the plugin CLI needs Node 24 or later on the PATH. Why: every state change goes through the CLI.
 - Except in `setup` and `status`, when the `Next:` line is a merge or a `git switch` command, stop and show it to the user. Why: the unit's files live on that branch, or the setup merge comes first. A new quick (no `Q-###`) stops only on a merge line: it starts from the default branch.
 - Every question to the user holds what the user needs to answer it: the draft, the list, the choices and what each one does, in your message or in the question itself. Why: the user sees only what you write, never your reasoning, so a question that points to a list you did not write asks for a blind yes.
+- The argument, after the unit ID when the command takes one:
+  - A path to a file in `.specstral/.local/handoff/`: read it first. It holds the chat-only state of an earlier session (preferences, the next question, research to ask again) and the next step. Delete it (`rm <path>`) as the last step of the work it starts, after the command's commit, not when you read it. Why: a single-use file cannot drift, and a session that stops early can still resume from it.
+  - Other text: a focus. Start with that part of the work, inside the command's goal.
+  A rerun continues from the unit's files and asks nothing that they answer. Why: a session can end early (a `/clear`, a crash, the user's stop), and the files carry the state.
 - Load only `.specstral/config.yaml`, the `status` output, and the files of the current unit. Load other files when the command needs them. Why: one command is one session, and a small context keeps it sharp.
 
 ## Done when

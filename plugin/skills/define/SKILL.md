@@ -1,6 +1,6 @@
 ---
 name: define
-description: Define one milestone (goal, scope, acceptance criteria) and get the user's approval. Usage: /specstral:define M-###
+description: Define one milestone (goal, scope, acceptance criteria) and get the user's approval. Usage: /specstral:define M-### [focus]
 disable-model-invocation: true
 ---
 

@@ -1,6 +1,6 @@
 ---
 name: quick
-description: Make one small change to released work, end to end in one session, or route a bigger idea to planning. Usage: /specstral:quick <idea | #issue | URL | Q-###>
+description: Make one small change to released work, end to end in one session, or route a bigger idea to planning. Usage: /specstral:quick <idea | #issue | URL | Q-### [focus]>
 disable-model-invocation: true
 hooks:
   Stop:

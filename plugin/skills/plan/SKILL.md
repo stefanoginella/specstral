@@ -1,6 +1,6 @@
 ---
 name: plan
-description: Plan one initiative: interview, project files, and milestone rows on the initiative branch. Rerun to change the active initiative.
+description: Plan one initiative: interview, project files, and milestone rows on the initiative branch. Rerun to continue or to change the active initiative. Usage: /specstral:plan [idea | focus]
 disable-model-invocation: true
 ---
 

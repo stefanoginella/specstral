@@ -1,6 +1,6 @@
 ---
 name: uat
-description: Let the user try one built milestone, fix what they report, and record their acceptance. Usage: /specstral:uat M-###
+description: Let the user try one built milestone, fix what they report, and record their acceptance. Usage: /specstral:uat M-### [focus]
 disable-model-invocation: true
 ---
 
