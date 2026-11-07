@@ -96,6 +96,12 @@ test('new M-### removes the plan section when no line is left, and keeps CRLF', 
   assert.match(plan, /\r\n\| M-002 \| tags \| feature \| lean \| Tags \| tag \|\r\n\r\n## Decisions\r\n$/);
 });
 
+test('new M-### removes a plan section that was already empty', () => {
+  const root = withQuestions();
+  ok(root, 'M-001');
+  assert.doesNotMatch(read(root, PLAN), /Open questions|A comment/);
+});
+
 test('new M-### without open questions keeps only the comment in the spec section', () => {
   const root = withQuestions('- M-002: Case-sensitive tags?');
   ok(root, 'M-001');

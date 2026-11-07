@@ -857,7 +857,7 @@ function openQuestions(path, raw, id) {
     const match = OPEN_QUESTION.exec(line.text);
     return match?.[1] === id ? [{ index: line.line - 1, question: match[2] ?? "" }] : [];
   });
-  const lines2 = own.length > 0 && own.length === content.length ? Array.from({ length: section.end - section.start }, (_, i) => section.start + i) : own.map((q) => q.index);
+  const lines2 = own.length === content.length ? Array.from({ length: section.end - section.start }, (_, i) => section.start + i) : own.map((q) => q.index);
   for (const line of lines2) remove.add(line);
   return { questions: own.map((q) => q.question), remove };
 }

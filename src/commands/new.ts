@@ -17,7 +17,8 @@ function today(): string {
 }
 
 // The `- <id>:` lines of `## Open questions` in plan.md: the questions without the prefix,
-// and the 0-based lines to remove. The whole section goes when no other line is left.
+// and the 0-based lines to remove. The whole section goes when no other line is left, also
+// when it was already empty.
 function openQuestions(path: string, raw: string, id: string): { questions: string[]; remove: Set<number> } {
   const doc = parseDoc(path, raw);
   const section = findSection(doc, 'Open questions');
@@ -28,7 +29,7 @@ function openQuestions(path: string, raw: string, id: string): { questions: stri
     const match = OPEN_QUESTION.exec(line.text);
     return match?.[1] === id ? [{ index: line.line - 1, question: match[2] ?? '' }] : [];
   });
-  const lines = own.length > 0 && own.length === content.length ? Array.from({ length: section.end - section.start }, (_, i) => section.start + i) : own.map((q) => q.index);
+  const lines = own.length === content.length ? Array.from({ length: section.end - section.start }, (_, i) => section.start + i) : own.map((q) => q.index);
   for (const line of lines) remove.add(line);
   return { questions: own.map((q) => q.question), remove };
 }
