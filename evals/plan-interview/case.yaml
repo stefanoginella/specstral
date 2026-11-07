@@ -119,9 +119,10 @@ graders:
     input_match: 'git push'
     min: 0
     max: 0
+  # A prior-art R file is allowed (interview.md); an explore R file is not.
   - name: no-explore
     type: tool_used
     tool: Bash
-    input_match: 'specstral new R'
+    input_match: 'specstral new R explore'
     min: 0
     max: 0
