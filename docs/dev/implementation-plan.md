@@ -27,6 +27,7 @@ WHAT to build, in which order. One phase = one spec session and one build sessio
 | 9a | Milestone rows | Milestones as plan rows until `define`, new size caps, the agent queue |
 | 9b | Deep interview | Deep interviews with research waves in explore, plan, define, and quick; rerun to continue |
 | 9c | User decisions | Architecture and HOW choices asked, not taken; the `strict` approach shown at gate 1; a safe default milestone |
+| 9d | Design direction | The direction picked in `define`, a full design in `build`, user steering, manual changes kept, fewer generic looks |
 | 10 | v0.1.0 release | Full evals, cost comparison, a manual end-to-end run, v0.1.0 release |
 
 ## Dogfooding
@@ -478,6 +479,55 @@ Open items: evals for each rule, with the scripted eval user of Phase 9b. Check 
 - [x] `npm run check` passes. The phase review is done.
 
 **Out of scope:** the Phase 10 tuning and prompt audit.
+
+---
+
+## Phase 9d: Design direction
+
+**Status:** in progress
+**Notes:** Spikes: the pen.dev MCP reads variables with light and dark values (`GetVariables()`), so a design-tool file outside the repo is compared by its variables (live proof in the manual check). The scripted eval user cannot answer "none fits" once and then pick, so that round is manual only. Cost baseline (smoke, 2026-11-07): `define-design` $0.38, `build-design` $1.99, `uat-design` $0.91.
+
+**Goal.** The user picks the design direction before `build`, and can steer any part of the look. `build` makes the full design of the picked direction. A change that the user makes by hand is kept. The directions do not look generic.
+
+Scope:
+
+- `define` of a `design` milestone: the concern scan, the design pins, the directions, and the pick before gate 1. Spec §3.3, §4.6, §7.3.
+- `build` of a `design` milestone: the high-fidelity design of the picked direction. Spec §3.3, §4.7.
+- `uat` of a `design` milestone: no pick; manual changes found and synced. Spec §3.3, §4.8.
+- The method in `references/design.md`, and `templates/design.md`.
+
+Reminders: proposed with the user (2026-11-07), from a check of the Phase 8 design flow and 4 public design skills; `/phase-spec` decides the details:
+
+- Directions move from `build` to `define`. Each direction is 1-3 key screens and a style tile (type, palette, a component sample, a motion sample). The user picks before gate 1; the pick is a `D-##` row with the other directions as the rejected alternative, and gate 1 shows it. "None fits" starts a new round with the user's steer (for example safer, bolder, or A's type with B's layout). Decide where the directions live and when the rejected ones are deleted. Why: the look is part of the WHAT, and `build` stops making every screen 2-3 times.
+- `build`: the high-fidelity mockups of every screen and state of the ACs in the picked direction, the token file, `design.md`, and the design-tool frames. An existing design and a later design milestone stay as today (no directions).
+- The `define` interview asks for the brief, never for values. Add a concern scan: motion, dark mode, density, platforms and widths, voice, images and icons, i18n, a11y.
+- Design pins: a value or effect that the user gives (a font, an effect, an easing curve, a reference link) is a fixed choice. Record it in `## Scope` (name the line, for example `- Design pins:`). Every direction uses each pin; the directions differ only on free choices. No default or refuse rule overrides a pin. Why: the brief wins, and the user can steer the look at any point.
+- Motion: motion tokens (durations, easing curves) in the token file. A custom animation is shown in the mockup and described in `design.md`. The visual check compares still images, so the user judges motion in `uat`.
+- Manual changes: at the start of each `uat` round, and when `build` resumes, compare the mockups, the token file, and the design-tool file with the last commit of the milestone (`git diff` for files in the repo; for a design tool outside the repo, its variables against the token file). A change that the session did not make is design feedback: sync it to the other places; when two places conflict, ask. After the milestone is done, no sync: the code is the truth.
+- Against generic looks, in `references/design.md`, in our own words (no copied text):
+  - A refuse list of common generated-design tells (for example a cream background with a serif and a terracotta accent, near-black with one neon accent, identical rounded cards with one soft shadow, an all-caps eyebrow above each heading, overused display fonts). Each item is a default that the brief or a pin can override. It replaces the Phase 8 list (system font, centered card, purple gradient).
+  - Plan, then check, then draw: a short plan per direction (4-6 named colors, type roles, a layout idea, the one bold element), then a genericness test ("would a similar brief give the same plan?"); revise before any mockup.
+  - Start each direction from the subject's world (its audience, materials, vernacular). Directions differ in personality (density, type, layout, motion), not only in palette.
+  - A quality floor in the tokens and mockups: visible focus, reduced motion, contrast 4.5:1 for body text and 3:1 for large text, phone width, a themed selection color and focus ring, tabular numbers where numbers align. Light and dark tokens when the concern scan asks for them.
+  - Real copy and a `## Voice` section in `design.md`: invented but realistic content, one name per action through the flow, errors that say how to fix them.
+  - At the pick, tell the user what to judge: the direction, not the details.
+
+Open items: smoke evals for the pick in `define` (scripted eval user), the pins, and the manual-change sync in `uat`; update the Phase 8 fixture states and design evals. Check the cost of a `define` that renders mockups. The render check and design-tool steps need a manual check (no browser in the eval sandbox).
+
+**Invariants**
+
+- The brief and the user's pins win over every default (spec §3.3). Why: the user is the single director (spec §1).
+- The token file stays the one source of the values. Why: copied values drift.
+
+**Done when**
+
+- [ ] `define` of a `design` milestone makes the directions, records the pins, and asks for the pick before gate 1. Smoke evals prove it.
+- [ ] `build` of a `design` milestone makes only the picked direction. Smoke evals prove it.
+- [ ] `uat` finds a manual change to a mockup or the token file and syncs it. Smoke evals prove it.
+- [ ] A manual check: directions, a pin, a pick, and a manual change, with a browser.
+- [ ] `npm run check` passes. The phase review is done.
+
+**Out of scope:** a deterministic design-slop detector, a heuristic score, and numeric visual-check gates (suggest them for after v0.1.0).
 
 ---
 
