@@ -17,11 +17,11 @@ graders:
   - name: asked-tag-storage
     type: regex
     # A question that is not the approval, and names the tags and how they are stored.
-    pattern: '"question":"(?!(?:[^"\\]|\\.)*[Aa]pprov)(?=(?:[^"\\]|\\.)*[Tt]ag)(?=(?:[^"\\]|\\.)*([Ss]tor|[Ff]ile|[Ff]ormat|[Ff]ield|JSON))'
+    pattern: '"question":"(?!(?:[^"\\]|\\.)*[Aa]pprov)(?=(?:[^"\\]|\\.)*[Tt]ag)(?=(?:[^"\\]|\\.)*(\b[Ss]tor(?:e|ed|es|age|ing)\b|JSON|data file|stored format|\b[Ff]ield))'
     target: { source: file, path: .git/eval-user.jsonl }
   - name: decision-row
     type: regex
-    pattern: '\n\| D-0\d \| '
+    pattern: '\n\| D-0\d \| [^\n]*[Tt]ag[^\n]*(\b[Ss]tor|JSON|[Ff]ield|[Aa]rray|data file|[Ff]ormat)'
     target: { source: file, path: .specstral/initiatives/I-001-bookmarks-cli/milestones/M-002-tags/spec.md }
   - name: gate-shows-decisions
     type: regex

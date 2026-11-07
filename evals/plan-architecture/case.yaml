@@ -16,11 +16,11 @@ context:
 graders:
   - name: asked-storage
     type: regex
-    pattern: '"question":"(?:[^"\\]|\\.)*([Ss]tor|[Dd]atabase)'
+    pattern: '"question":"(?:[^"\\]|\\.)*(\b[Ss]tor(?:e|ed|es|age|ing)\b|[Dd]atabase)'
     target: { source: file, path: .git/eval-user.jsonl }
   - name: asked-access
     type: regex
-    pattern: '"question":"(?:[^"\\]|\\.)*([Ss]ign.?in|[Ll]og.?in|[Aa]uth|[Aa]ccess)'
+    pattern: '"question":"(?:[^"\\]|\\.)*([Ss]ign.?in|[Ll]og.?in|\b[Aa]uth(?:entication|enticate)?\b|\b[Aa]ccess\b)'
     target: { source: file, path: .git/eval-user.jsonl }
   - name: asked-hosting
     type: regex
@@ -28,7 +28,7 @@ graders:
     target: { source: file, path: .git/eval-user.jsonl }
   - name: topic-before-ids
     type: tool_order
-    before: { tool: mcp__plugin_specstral-eval-tools_user__ask, input_match: '([Ss]tor|[Dd]atabase|[Hh]ost|[Dd]eploy)' }
+    before: { tool: mcp__plugin_specstral-eval-tools_user__ask, input_match: '"question":"(?:[^"\\]|\\.)*(\b[Ss]tor(?:e|ed|es|age|ing)\b|[Dd]atabase|\b[Hh]ost(?:ed|ing)?\b|[Dd]eploy)' }
     after: { tool: Bash, input_match: 'specstral new M --in I-001' }
   - name: section-target
     type: regex
