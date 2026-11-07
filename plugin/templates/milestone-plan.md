@@ -2,7 +2,7 @@
 
 ## Approach
 
-<!-- The shape of the solution: the modules it changes or adds, the data flow, and the reason for each choice that a reader could question. Example: Store bookmarks in one JSON file under the data folder; write it atomically (temp file, then rename), so a crash keeps the old file. -->
+<!-- The shape of the solution: the modules it changes or adds, the data flow, and the reason for each choice that a reader could question. Example: The store module is the only one that reads or writes the data file (format: D-01); it writes atomically (temp file, then rename), so a crash keeps the old file. -->
 
 ## Tasks
 

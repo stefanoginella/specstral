@@ -189,14 +189,20 @@ function lintReviewTables(pluginDir: string): LintIssue[] {
   });
 }
 
-// The "- Major HOW choice:" line of the define skill and of build-rules.md is equal (spec §4.6, §4.7):
-// each command loads only its own file.
+// The "- Major HOW choice:" line of the define skill, build-rules.md, and the implementer agent is equal
+// (spec §4.6, §4.7): each reader loads only its own file.
 function lintMajorHow(pluginDir: string): LintIssue[] {
-  const files = [join('skills', 'define', 'SKILL.md'), join('references', 'build-rules.md')] as const;
-  if (!files.every((file) => existsSync(join(pluginDir, file)))) return [];
-  const [ours, theirs] = files.map((file) => /^- Major HOW choice: .+$/m.exec(readFileSync(join(pluginDir, file), 'utf8').replaceAll('\r\n', '\n'))?.[0]);
-  if (ours && ours === theirs) return [];
-  return [{ level: 'error', file: files[1], rule: 'major-how', message: `the "- Major HOW choice:" line ${ours && theirs ? 'differs from' : 'is missing here or in'} skills/define/SKILL.md. Copy the define wording.` }];
+  const define = join('skills', 'define', 'SKILL.md');
+  const line = (file: string) => /^- Major HOW choice: .+$/m.exec(readFileSync(join(pluginDir, file), 'utf8').replaceAll('\r\n', '\n'))?.[0];
+  if (!existsSync(join(pluginDir, define))) return [];
+  const ours = line(define);
+  return [join('references', 'build-rules.md'), join('agents', 'implementer.md')]
+    .filter((file) => existsSync(join(pluginDir, file)))
+    .flatMap((file) => {
+      const theirs = line(file);
+      if (ours && ours === theirs) return [];
+      return [{ level: 'error' as const, file, rule: 'major-how', message: `the "- Major HOW choice:" line ${ours && theirs ? 'differs from' : 'is missing here or in'} skills/define/SKILL.md. Copy the define wording.` }];
+    });
 }
 
 export function lintPlugin(pluginDir: string): LintIssue[] {

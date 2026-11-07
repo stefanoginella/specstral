@@ -24,7 +24,7 @@ Good looks like: acceptance criteria that a test can check from outside, with th
 
 - A milestone that is only a full row: run `specstral new M-###` first, before any other write. The CLI creates the folder and a `planned` `spec.md` from the row (title, type, rigor, goal, scope sketch, and the row's open questions from the initiative `plan.md`), and turns the row into its index row. When the folder exists, continue from its `spec.md`. Never create the folder or write the index row yourself, except as a `specstral` message names. Why: a milestone fact lives in one place, and the CLI moves it in one step.
 - Interview by `interview.md`, for what `spec.md` and the project files cannot show: behavior at the edges, error cases, limits, and what the user checks by hand. Start with the questions in `## Open questions`: each ends decided, or out of scope with the later milestone that takes it. The draft is `spec.md`. The depth follows the `rigor:` line: `lean`, a small tree (usually 2-4 batches); `strict`, a deeper one (failure modes, data at its limits, the risks of `testing.md`, the sensitive paths it touches), with prior art. Why: each question costs the user's attention, a missing edge case comes back as an amendment, the approval refuses an open question, and `strict` work is where a defect costs most.
-- Major HOW choice: a new runtime dependency or external service, a change of the data model or of a stored format, or a new or changed public interface.
+- Major HOW choice: a new runtime dependency or external service, a change of the data model or of a stored format, or a new or changed public interface. Why: later work builds on it, and it costs most to undo.
 - The interview asks each major HOW choice that has a real alternative and that `architecture.md`, `constitution.md`, and the initiative decisions do not answer, at both rigors: the options with their trade-offs, the recommended one first. The answer is a `D-##` row in `## Decisions`. Smaller choices stay with `build`. Why: a choice in `report.md` after the build is a record, not a decision of the user.
 - Write `spec.md`:
   - `## Goal`: one paragraph, what and why: the problem and who it is for.
@@ -80,6 +80,7 @@ Then one commit after the approval, with the milestone folder and the initiative
 - The milestone folder came from `specstral new M-###`, and its row in the initiative `plan.md` is the index row.
 - With the user's yes: `specstral set M-### defined --approve` succeeded after the yes, and the close routine is done (one commit with the trailer `Refs: M-###`).
 - Without a yes: the state is unchanged, nothing is committed, and the summary says what is still open.
+- Each major HOW choice that the interview asked is a `D-##` row, and gate 1 showed the `D-##` rows (and the `## Approach` for `strict`).
 - A `strict` milestone has a `plan.md` with at least one `- T-01:` line and a `## Test design` section; a `lean` milestone has no `plan.md`.
 - `spec.md` has `uat: yes` or `uat: no` by the rule above, at least one `- AC-01:` line, no `## Open questions` section after approval, and no template comments.
 - The summary gives the next command: `/specstral:build M-###` after approval, else `/specstral:define M-###`.
