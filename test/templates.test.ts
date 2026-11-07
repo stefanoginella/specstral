@@ -23,14 +23,14 @@ function ok(root: string, ...args: string[]): string {
   return result.stdout;
 }
 
-test('check passes on the config, roadmap, project file, design, and milestone plan templates and on new I and new M output', () => {
+test('check passes on the config, roadmap, project file, design, and milestone plan templates and on new I and new M-### output', () => {
   const root = project(template('config.yaml'));
   for (const name of ['roadmap.md', 'vision.md', 'constitution.md', 'architecture.md', 'testing.md', 'glossary.md', 'design.md']) {
     write(root, `.specstral/${name}`, template(name));
   }
   ok(root, 'new', 'I', 'bookmarks-cli');
-  ok(root, 'new', 'M', 'add-and-list', '--in', 'I-001');
-  row(root, '| M-001 | add-and-list | | | → spec.md | |');
+  row(root, '| M-001 | add-and-list | feature | lean | Add and list links | `add`, `list` |');
+  ok(root, 'new', 'M-001');
   write(root, '.specstral/initiatives/I-001-bookmarks-cli/milestones/M-001-add-and-list/plan.md', template('milestone-plan.md'));
   assert.equal(ok(root, 'check').trim(), 'check: 0 errors, 0 warnings');
 });
@@ -71,8 +71,8 @@ test('each capped template starts with its cap from the caps table; the AGENTS.m
 function withReport(report: string): string {
   const root = project(template('config.yaml'));
   ok(root, 'new', 'I', 'bookmarks-cli');
-  ok(root, 'new', 'M', 'add-and-list', '--in', 'I-001');
-  row(root, '| M-001 | add-and-list | | | → spec.md | |');
+  row(root, '| M-001 | add-and-list | feature | lean | Add and list links | `add`, `list` |');
+  ok(root, 'new', 'M-001');
   write(root, '.specstral/initiatives/I-001-bookmarks-cli/milestones/M-001-add-and-list/report.md', report);
   return root;
 }

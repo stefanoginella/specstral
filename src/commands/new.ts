@@ -1,11 +1,11 @@
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { parse } from '../args.ts';
 import { writableProject } from '../context.ts';
 import { defaultBranch, unmergedBranches } from '../git.ts';
 import { allocate, type IdType } from '../ids.ts';
 import { refuse, usage } from '../issues.ts';
-import { SLUG, SLUG_MAX } from '../project.ts';
+import { SLUG, SLUG_MAX, indexRow, rowProblems, type Project } from '../project.ts';
 import { renderTemplate } from '../templates.ts';
 
 const TYPES = ['I', 'M', 'Q', 'R', 'B'];
@@ -15,13 +15,48 @@ function today(): string {
   return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
 }
 
+// `new M-###`: the folder and a `planned` spec.md of a milestone row, from the row's cells;
+// then the row becomes its index row (spec §3.4, §8.4).
+function createFromRow(project: Project, id: string): string {
+  const row = project.row(id);
+  if (!row) throw refuse('milestone-row', `${id} has no row in ## Milestones of an initiative plan.md in this working tree.`, 'add the row with /specstral:plan, or switch to the initiative branch.');
+  const initiative = project.unit(row.initiative);
+  const folder = project.unit(id);
+  if (row.index) throw refuse('milestone-row', `${id} is already an index row${folder ? `; its folder is ${project.rel(folder.dir)}` : ''}.`, folder ? `edit ${project.rel(folder.file)}.` : 'restore the folder from git (specstral check names the problem).');
+  if (folder) throw refuse('milestone-row', `${id} already has the folder ${project.rel(folder.dir)}.`, `turn its row into the index row ${indexRow(id, folder.slug)}, and edit ${project.rel(folder.file)}.`);
+  if (!initiative) throw refuse('unknown-unit', `${row.initiative} is not in this working tree.`, 'run specstral status.');
+  const status = project.status(initiative);
+  if (status !== 'active') throw refuse('initiative-not-active', `${initiative.id} is ${status ?? 'without a status'}; only an active initiative starts milestones.`, 'add the milestone to the active initiative with /specstral:plan.');
+  const { problems } = rowProblems(row);
+  if (problems.length > 0) throw refuse('milestone-row', problems.join(' '), `fix the row in ${project.rel(initiative.file)}; specstral check ${id} lists the problems.`);
+
+  const dir = join(initiative.dir, 'milestones', `${id}-${row.slug}`);
+  mkdirSync(dir, { recursive: true });
+  const path = join(dir, 'spec.md');
+  const values = { id, title: row.slug.replaceAll('-', ' '), type: row.type, rigor: row.rigor, status: 'planned', goal: row.goal, scope: row.scope };
+  writeFileSync(path, renderTemplate('milestone-spec.md', values), { flag: 'wx' });
+  const raw = readFileSync(initiative.file, 'utf8');
+  const lines = raw.split('\n');
+  const old = lines[row.line - 1] ?? '';
+  lines[row.line - 1] = indexRow(id, row.slug) + (old.endsWith('\r') ? '\r' : '');
+  writeFileSync(initiative.file, lines.join('\n'));
+  return `${id} ${project.rel(path)}`;
+}
+
 export function runNew(argv: string[], cwd: string): string {
   const args = parse(argv, ['in']);
   const [type, slug, ...rest] = args.positionals;
-  if (!type || !TYPES.includes(type)) throw usage(`the type must be one of ${TYPES.join(', ')}.`);
+  if (type !== undefined && /^M-\d{3,}$/.test(type)) {
+    if (slug !== undefined) throw usage(`unexpected argument "${slug}"; ${type} takes no slug, the row holds it.`);
+    if (args.in !== undefined) throw usage(`${type} takes no --in; the row names its initiative.`);
+    return createFromRow(writableProject(cwd), type);
+  }
+  if (!type || !TYPES.includes(type)) throw usage(`the type must be one of ${TYPES.join(', ')}, or a milestone ID (M-###).`);
   if (rest.length > 0) throw usage(`unexpected argument "${rest[0]}".`);
   if (type === 'B') {
     if (slug !== undefined) throw usage('B takes no slug; the skill writes the backlog row.');
+  } else if (type === 'M') {
+    if (slug !== undefined) throw usage('M takes no slug: plan writes the milestone row with the ID from specstral new M --in I-###, and specstral new M-### creates its folder in define.');
   } else {
     if (slug === undefined) throw usage(`${type} needs a slug, for example: specstral new ${type} guest-checkout.`);
     if (!SLUG.test(slug) || slug.length > SLUG_MAX) throw usage(`the slug "${slug}" must match [a-z0-9]+(-[a-z0-9]+)* and have at most ${SLUG_MAX} chars.`);
@@ -40,20 +75,17 @@ export function runNew(argv: string[], cwd: string): string {
     const branch = unmergedBranches(project.root, base).find((b) => /^i-\d{3,}-/.test(b));
     if (branch) throw refuse('one-active-initiative', `the initiative branch ${branch} is not merged into ${base}.`, `git switch ${branch}, then release its initiative.`);
   }
-  let parentDir = '';
   if (type === 'M') {
     const initiative = project.unit(args.in ?? '');
     if (!initiative || initiative.type !== 'I') throw refuse('unknown-unit', `${args.in} is not in this working tree.`, 'check the ID with specstral status, or switch to its branch.');
     const status = project.status(initiative);
     if (status !== 'active') throw refuse('initiative-not-active', `${initiative.id} is ${status ?? 'without a status'}; only an active initiative takes milestones.`, 'add the milestone to the active initiative, or run /specstral:plan.');
-    parentDir = initiative.dir;
   }
 
   return allocate(project.root, type as IdType, (id) => {
     const name = `${id}-${slug}`;
     const targets: Record<string, { dir: string; file: string; template: string; status: string }> = {
       I: { dir: join(project.dir, 'initiatives', name), file: 'plan.md', template: 'initiative-plan.md', status: 'active' },
-      M: { dir: join(parentDir, 'milestones', name), file: 'spec.md', template: 'milestone-spec.md', status: 'planned' },
       Q: { dir: join(project.dir, 'quick'), file: `${name}.md`, template: 'quick.md', status: 'planned' },
       R: { dir: join(project.dir, 'research'), file: `${name}.md`, template: 'research.md', status: '' },
     };

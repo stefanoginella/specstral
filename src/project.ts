@@ -2,6 +2,7 @@ import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
 import { contentLines, findSection, parseConfig, parseDoc, parseTable, scalar, type Doc } from './markdown.ts';
 import { topLevel } from './git.ts';
+import { MILESTONE_TYPES, RIGORS } from './schema.ts';
 
 // The `.specstral/` tree of spec §7.1, read from one working tree.
 
@@ -52,6 +53,22 @@ export function milestoneRows(doc: Doc, initiative: string): MilestoneRow[] {
     const index = type === '' && rigor === '' && goal === INDEX_GOAL && scope === '';
     return [{ id, slug, type, rigor, goal, scope, index, initiative, line }];
   });
+}
+
+// The problems of a row that is not an index row: empty cells, else a bad slug, type, or rigor.
+export function rowProblems(row: MilestoneRow): { empty: boolean; problems: string[] } {
+  const cells = { slug: row.slug, type: row.type, rigor: row.rigor, goal: row.goal, 'scope sketch': row.scope };
+  const empty = Object.entries(cells).filter(([, value]) => value === '').map(([name]) => name);
+  if (empty.length > 0) return { empty: true, problems: [`${row.id} row has empty cells (${empty.join(', ')}), so it is neither a full row nor an index row.`] };
+  const problems: string[] = [];
+  if (!SLUG.test(row.slug) || row.slug.length > SLUG_MAX) problems.push(`${row.id} slug "${row.slug}" must match [a-z0-9]+(-[a-z0-9]+)* and have at most ${SLUG_MAX} chars.`);
+  if (!MILESTONE_TYPES.includes(row.type)) problems.push(`${row.id} type "${row.type}" is not one of ${MILESTONE_TYPES.join(', ')}.`);
+  if (!RIGORS.includes(row.rigor)) problems.push(`${row.id} rigor "${row.rigor}" is not one of ${RIGORS.join(', ')}.`);
+  return { empty: false, problems };
+}
+
+export function indexRow(id: string, slug: string): string {
+  return `| ${id} | ${slug} | | | ${INDEX_GOAL} | |`;
 }
 
 export const SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/;

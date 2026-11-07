@@ -8,8 +8,8 @@ import { unitHash } from '../hash.ts';
 import { knownUnitIds } from '../ids.ts';
 import { formatIssue, refuse, usage, type Issue } from '../issues.ts';
 import { contentLines, findSection, parseTable, scalar, sections, withoutComments, type Doc, type Line, type Section } from '../markdown.ts';
-import { INDEX_GOAL, Project, ROW_HEADER, SLUG, SLUG_MAX, findRoot, parseUnitName, sameHeader, type Unit } from '../project.ts';
-import { MILESTONE_TYPES, RIGORS, validateFrontmatter, type FileKind } from '../schema.ts';
+import { Project, ROW_HEADER, findRoot, indexRow, parseUnitName, rowProblems, sameHeader, type Unit } from '../project.ts';
+import { validateFrontmatter, type FileKind } from '../schema.ts';
 
 // The lint of spec §8.4: frontmatter, states and hash, references, duplicate IDs,
 // section contracts, uat by milestone type, config.yaml keys, file and summary caps,
@@ -326,8 +326,6 @@ function checkUnit(ctx: Context, files: UnitFiles): void {
   }
 }
 
-const indexRow = (id: string, slug: string) => `| ${id} | ${slug} | | | ${INDEX_GOAL} | |`;
-
 // Milestone rows (spec §8.4): a full row has a valid slug, type, and rigor, and no folder;
 // an index row has a folder with the same slug.
 function checkRows(ctx: Context, initiative: Unit): void {
@@ -342,15 +340,10 @@ function checkRows(ctx: Context, initiative: Unit): void {
       else if (folder.slug !== row.slug) error(ctx, doc, row.line, 'milestone-row', `${row.id} row has the slug "${row.slug}", but its folder is ${folder.id}-${folder.slug}.`, `write the folder slug in the row: ${indexRow(row.id, folder.slug)}.`);
       continue;
     }
-    const cells = { slug: row.slug, type: row.type, rigor: row.rigor, goal: row.goal, 'scope sketch': row.scope };
-    const empty = Object.entries(cells).filter(([, value]) => value === '').map(([name]) => name);
-    if (empty.length > 0) {
-      error(ctx, doc, row.line, 'milestone-row', `${row.id} row has empty cells (${empty.join(', ')}), so it is neither a full row nor an index row.`, `fill every cell, or write the index row ${indexRow(row.id, row.slug)} when the folder exists.`);
-      continue;
-    }
-    if (!SLUG.test(row.slug) || row.slug.length > SLUG_MAX) error(ctx, doc, row.line, 'milestone-row', `${row.id} slug "${row.slug}" must match [a-z0-9]+(-[a-z0-9]+)* and have at most ${SLUG_MAX} chars.`, 'fix the slug.');
-    if (!MILESTONE_TYPES.includes(row.type)) error(ctx, doc, row.line, 'milestone-row', `${row.id} type "${row.type}" is not one of ${MILESTONE_TYPES.join(', ')}.`, 'fix the type.');
-    if (!RIGORS.includes(row.rigor)) error(ctx, doc, row.line, 'milestone-row', `${row.id} rigor "${row.rigor}" is not one of ${RIGORS.join(', ')}.`, 'fix the rigor.');
+    const { empty, problems } = rowProblems(row);
+    const next = empty ? `fill every cell, or write the index row ${indexRow(row.id, row.slug)} when the folder exists.` : 'fix the cell.';
+    for (const problem of problems) error(ctx, doc, row.line, 'milestone-row', problem, next);
+    if (empty) continue;
     if (folder) error(ctx, doc, row.line, 'milestone-row', `${row.id} has a folder, but its row is still a full row.`, `turn it into its index row ${indexRow(row.id, folder.slug)}; spec.md holds the facts.`);
   }
 }

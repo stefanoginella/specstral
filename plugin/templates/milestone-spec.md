@@ -12,9 +12,13 @@ status: {{status}}
 
 <!-- One paragraph: what and why, the problem and who it is for. Example: The user saves a link from the terminal and sees it again later. This is the thin end-to-end slice: one command in, one command out, real storage. -->
 
+{{goal}}
+
 ## Scope
 
 <!-- What this milestone delivers. Example: - `add <url> [title]` saves a bookmark. - `list` prints all bookmarks, newest first. -->
+
+{{scope}}
 
 ## Out of scope
 
