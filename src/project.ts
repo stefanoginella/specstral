@@ -74,6 +74,9 @@ export function indexRow(id: string, slug: string): string {
   return `| ${id} | ${slug} | | | ${INDEX_GOAL} | |`;
 }
 
+// An open question of a milestone row in `## Open questions` of the initiative plan.md (spec §7.4).
+export const OPEN_QUESTION = /^- (M-\d{3,}): (.*\S)/;
+
 export const SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 export const SLUG_MAX = 40;
 export const GLOBAL_ID = /\b([IMQRB])-(\d{3,})\b/g;
