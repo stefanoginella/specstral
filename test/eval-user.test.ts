@@ -15,6 +15,7 @@ function talk(cwd: string, messages: object[]): Promise<Map<number, { result?: {
     child.stdout.on('data', (d: Buffer) => (out += d.toString()));
     child.on('error', reject);
     child.on('close', () => resolve(new Map(out.trim().split('\n').filter(Boolean).map((l) => JSON.parse(l)).map((m) => [m.id, m]))));
+    child.stdin.write('not json\n');
     for (const m of messages) child.stdin.write(`${JSON.stringify({ jsonrpc: '2.0', ...m })}\n`);
     child.stdin.end();
   });
@@ -69,4 +70,12 @@ test('eval user: a batch outside the AskUserQuestion limits is an error, and is 
   assert.match(replies.get(1)?.result?.content?.[0]?.text ?? '', /1-4 questions/);
   assert.match(replies.get(2)?.result?.content?.[0]?.text ?? '', /has 1 options; each question needs 2-4/);
   assert.equal(existsSync(join(root, '.git/eval-user.jsonl')), false);
+});
+
+test('eval user: a bad script or a bad line fails one call, and the server goes on', async () => {
+  const root = project();
+  write(root, '.git/eval-user.json', JSON.stringify({ answers: [{ match: '(', answer: 'x' }] }));
+  const replies = await talk(root, [ask(1, ['Q?', 'a', 'b']), { id: 2, method: 'tools/list' }]);
+  assert.match(JSON.stringify(replies.get(1)), /"error":\{"code":-32603,"message":"eval user: SyntaxError/);
+  assert.deepEqual(replies.get(2)?.result?.tools?.map((t) => t.name), ['ask']);
 });

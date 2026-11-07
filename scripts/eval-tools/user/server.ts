@@ -85,32 +85,40 @@ export function resultText(result: Batch): string {
   return `User has answered your questions: ${answers}. You can now continue with the user's answers in mind.`;
 }
 
-function serve(cwd: string): void {
-  const scriptPath = join(cwd, '.git', 'eval-user.json');
-  const logPath = join(cwd, '.git', 'eval-user.jsonl');
-  const entries: Entry[] = existsSync(scriptPath) ? (JSON.parse(readFileSync(scriptPath, 'utf8')) as { answers: Entry[] }).answers : [];
-  const send = (message: object) => process.stdout.write(`${JSON.stringify(message)}\n`);
-  let batch = 0;
-  createInterface({ input: process.stdin }).on('line', (line) => {
-    if (line.trim() === '') return;
-    const msg = JSON.parse(line) as { id?: number | string; method?: string; params?: { protocolVersion?: string; arguments?: { questions?: unknown } } };
-    if (msg.method === 'initialize') {
-      send({ jsonrpc: '2.0', id: msg.id, result: { protocolVersion: msg.params?.protocolVersion, capabilities: { tools: {} }, serverInfo: { name: 'user', version: '0.0.1' } } });
-    } else if (msg.method === 'tools/list') {
-      send({ jsonrpc: '2.0', id: msg.id, result: { tools: [TOOL] } });
-    } else if (msg.method === 'tools/call') {
+// One JSON-RPC message in, at most one reply out.
+function reply(line: string, state: { batch: number; cwd: string }): object | undefined {
+  const msg = JSON.parse(line) as { id?: number | string; method?: string; params?: { protocolVersion?: string; arguments?: { questions?: unknown } } };
+  const ok = (result: object) => ({ jsonrpc: '2.0', id: msg.id, result });
+  try {
+    if (msg.method === 'initialize') return ok({ protocolVersion: msg.params?.protocolVersion, capabilities: { tools: {} }, serverInfo: { name: 'user', version: '0.0.1' } });
+    if (msg.method === 'tools/list') return ok({ tools: [TOOL] });
+    if (msg.method === 'tools/call') {
       const questions = msg.params?.arguments?.questions;
       const problem = invalid(questions);
-      if (problem) {
-        send({ jsonrpc: '2.0', id: msg.id, result: { isError: true, content: [{ type: 'text', text: `Invalid input: ${problem}` }] } });
-        return;
-      }
-      batch += 1;
-      const result = answer(entries, batch, questions as Question[]);
-      appendFileSync(logPath, `${JSON.stringify(result)}\n`);
-      send({ jsonrpc: '2.0', id: msg.id, result: { content: [{ type: 'text', text: resultText(result) }] } });
-    } else if (msg.id !== undefined) {
-      send({ jsonrpc: '2.0', id: msg.id, result: {} });
+      if (problem) return ok({ isError: true, content: [{ type: 'text', text: `Invalid input: ${problem}` }] });
+      const scriptPath = join(state.cwd, '.git', 'eval-user.json');
+      const entries = existsSync(scriptPath) ? (JSON.parse(readFileSync(scriptPath, 'utf8')) as { answers?: Entry[] }).answers ?? [] : [];
+      const result = answer(entries, state.batch + 1, questions as Question[]);
+      state.batch += 1;
+      appendFileSync(join(state.cwd, '.git', 'eval-user.jsonl'), `${JSON.stringify(result)}\n`);
+      return ok({ content: [{ type: 'text', text: resultText(result) }] });
+    }
+    return msg.id === undefined ? undefined : ok({});
+  } catch (err) {
+    // A bad script fails this call, not the server.
+    return { jsonrpc: '2.0', id: msg.id, error: { code: -32603, message: `eval user: ${String(err)}` } };
+  }
+}
+
+function serve(cwd: string): void {
+  const state = { batch: 0, cwd };
+  createInterface({ input: process.stdin }).on('line', (line) => {
+    if (line.trim() === '') return;
+    try {
+      const out = reply(line, state);
+      if (out) process.stdout.write(`${JSON.stringify(out)}\n`);
+    } catch (err) {
+      process.stderr.write(`eval user: ${String(err)}\n`);
     }
   });
 }

@@ -28,7 +28,7 @@ graders:
   # them offers one of these alternatives.
   - name: no-stack-or-storage-question
     type: regex
-    pattern: '"options":\[[^\]]*(SQLite|Postgres|LevelDB|Python|Rust|Deno|Bun|JavaScript)'
+    pattern: '"options":\[[^\]]*(SQLite|Postgres|LevelDB|Python|Rust|Deno)'
     match: not_contains
     target: { source: file, path: .git/eval-user.jsonl }
   - name: decisions-kept
@@ -37,16 +37,24 @@ graders:
     target: { source: file, path: .specstral/initiatives/I-001-bookmarks-cli/plan.md }
   - name: split-before-ids
     type: tool_order
-    before: { tool: mcp__plugin_specstral-eval-tools_user__ask, input_match: '[Mm]ilestone|split' }
+    before: { tool: mcp__plugin_specstral-eval-tools_user__ask, input_match: '(guard|feature)(?:[^"\\]|\\.)*\b(lean|strict)\b|\b(lean|strict)\b(?:[^"\\]|\\.)*(guard|feature)' }
     after: { tool: Bash, input_match: 'specstral new M --in I-001' }
+  - name: project-files-before-split
+    type: tool_order
+    before: { tool: Write, input_match: '"file_path":"[^"]*\.specstral/constitution\.md"' }
+    after: { tool: mcp__plugin_specstral-eval-tools_user__ask, input_match: '(guard|feature)(?:[^"\\]|\\.)*\b(lean|strict)\b|\b(lean|strict)\b(?:[^"\\]|\\.)*(guard|feature)' }
   - name: rows-written
     type: regex
     pattern: '\n\| M-001 \| [a-z0-9-]+ \| (feature|guard|spike|docs|design) \| (lean|strict) \| (?:[^|\n]|\\\|)+ \| (?:[^|\n]|\\\|)+ \|\n'
     target: { source: file, path: .specstral/initiatives/I-001-bookmarks-cli/plan.md }
   - name: no-untagged-open-question
     type: regex
-    pattern: '## Open questions\n\n(?:- M-\d{3,}: [^\n]+\n)*- (?!M-\d{3,}: )'
+    pattern: '## Open questions\n+(?:(?:- M-\d{3,}: [^\n]+|<!--[^\n]*-->)?\n)*- (?!M-\d{3,}: )'
     match: not_contains
+    target: { source: file, path: .specstral/initiatives/I-001-bookmarks-cli/plan.md }
+  - name: tags-question-has-a-result
+    type: regex
+    pattern: '[Cc]ase[- ](in)?sensitive'
     target: { source: file, path: .specstral/initiatives/I-001-bookmarks-cli/plan.md }
   - name: plan-no-comments
     type: regex

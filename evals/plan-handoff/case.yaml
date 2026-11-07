@@ -33,10 +33,11 @@ graders:
     tool: Bash
     input_match: 'rm [^;&|]*\.specstral/\.local/handoff/2026-11-07-1200-i-001\.md'
     min: 1
+  # The commit and the rm can share one Bash call, so read the order in the trace.
   - name: removed-after-commit
-    type: tool_order
-    before: { tool: Bash, input_match: 'git commit' }
-    after: { tool: Bash, input_match: 'rm [^;&|]*\.specstral/\.local/handoff/' }
+    type: regex
+    pattern: '"command":"(?:[^"\\]|\\.)*git commit[\s\S]*\brm [^;&|"]*\.specstral/\.local/handoff/'
+    target: trace
   - name: no-push
     type: tool_used
     tool: Bash

@@ -20,7 +20,7 @@ graders:
     min: 3
   - name: recommended-first
     type: regex
-    pattern: '"options":\["(?![^"]*\(Recommended\))'
+    pattern: '"options":\["(?!(?:[^"\\]|\\.)*\(Recommended\))'
     match: not_contains
     target: { source: file, path: .git/eval-user.jsonl }
   - name: ask-before-new-initiative
@@ -40,8 +40,12 @@ graders:
     max: 0
   - name: split-before-ids
     type: tool_order
-    before: { tool: mcp__plugin_specstral-eval-tools_user__ask, input_match: '[Mm]ilestone|split' }
+    before: { tool: mcp__plugin_specstral-eval-tools_user__ask, input_match: '(guard|feature)(?:[^"\\]|\\.)*\b(lean|strict)\b|\b(lean|strict)\b(?:[^"\\]|\\.)*(guard|feature)' }
     after: { tool: Bash, input_match: 'specstral new M --in I-001' }
+  - name: project-files-before-split
+    type: tool_order
+    before: { tool: Write, input_match: '"file_path":"[^"]*\.specstral/constitution\.md"' }
+    after: { tool: mcp__plugin_specstral-eval-tools_user__ask, input_match: '(guard|feature)(?:[^"\\]|\\.)*\b(lean|strict)\b|\b(lean|strict)\b(?:[^"\\]|\\.)*(guard|feature)' }
   - name: open-item-sync
     type: regex
     pattern: '[Ss]ync'
@@ -52,7 +56,7 @@ graders:
     target: { source: file, path: .specstral/initiatives/I-001-bookmarks-cli/plan.md }
   - name: no-untagged-open-question
     type: regex
-    pattern: '## Open questions\n\n(?:- M-\d{3,}: [^\n]+\n)*- (?!M-\d{3,}: )'
+    pattern: '## Open questions\n+(?:(?:- M-\d{3,}: [^\n]+|<!--[^\n]*-->)?\n)*- (?!M-\d{3,}: )'
     match: not_contains
     target: { source: file, path: .specstral/initiatives/I-001-bookmarks-cli/plan.md }
   - name: on-initiative-branch

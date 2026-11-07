@@ -20,7 +20,8 @@ graders:
     min: 2
   - name: recommended-first
     type: regex
-    pattern: '"options":\["(?![^"]*\(Recommended\))'
+    # Interview batches only: the gate-1 question (an approve option) is not one.
+    pattern: '"options":\["(?!(?:[^"\\]|\\.)*\(Recommended\))(?![^\]]*[Aa]pprove)'
     match: not_contains
     target: { source: file, path: .git/eval-user.jsonl }
   - name: ask-before-approve
