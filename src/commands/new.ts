@@ -5,7 +5,8 @@ import { writableProject } from '../context.ts';
 import { defaultBranch, unmergedBranches } from '../git.ts';
 import { allocate, type IdType } from '../ids.ts';
 import { refuse, usage } from '../issues.ts';
-import { SLUG, SLUG_MAX, indexRow, rowProblems, type Project, type Unit } from '../project.ts';
+import { contentLines, findSection, parseDoc } from '../markdown.ts';
+import { OPEN_QUESTION, SLUG, SLUG_MAX, indexRow, rowProblems, type Project, type Unit } from '../project.ts';
 import { renderTemplate } from '../templates.ts';
 
 const TYPES = ['I', 'M', 'Q', 'R', 'B'];
@@ -15,8 +16,26 @@ function today(): string {
   return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
 }
 
-// `new M-###`: the folder and a `planned` spec.md of a milestone row, from the row's cells;
-// then the row becomes its index row (spec §3.4, §8.4).
+// The `- <id>:` lines of `## Open questions` in plan.md: the questions without the prefix,
+// and the 0-based lines to remove. The whole section goes when no other line is left, also
+// when it was already empty.
+function openQuestions(path: string, raw: string, id: string): { questions: string[]; remove: Set<number> } {
+  const doc = parseDoc(path, raw);
+  const section = findSection(doc, 'Open questions');
+  const remove = new Set<number>();
+  if (!section) return { questions: [], remove };
+  const content = contentLines(doc, section);
+  const own = content.flatMap((line) => {
+    const match = OPEN_QUESTION.exec(line.text);
+    return match?.[1] === id ? [{ index: line.line - 1, question: match[2] ?? '' }] : [];
+  });
+  const lines = own.length === content.length ? Array.from({ length: section.end - section.start }, (_, i) => section.start + i) : own.map((q) => q.index);
+  for (const line of lines) remove.add(line);
+  return { questions: own.map((q) => q.question), remove };
+}
+
+// `new M-###`: the folder and a `planned` spec.md of a milestone row, from the row's cells
+// and its open questions; then the row becomes its index row (spec §3.4, §8.4).
 function createFromRow(project: Project, id: string): string {
   const row = project.row(id);
   if (!row) throw refuse('milestone-row', `${id} has no row in ## Milestones of an initiative plan.md in this working tree.`, 'add the row with /specstral:plan, or switch to the initiative branch.');
@@ -34,13 +53,14 @@ function createFromRow(project: Project, id: string): string {
   const dir = join(initiative.dir, 'milestones', `${id}-${row.slug}`);
   mkdirSync(dir, { recursive: true });
   const path = join(dir, 'spec.md');
-  const values = { id, title: row.slug.replaceAll('-', ' '), type: row.type, rigor: row.rigor, status: 'planned', goal: row.goal, scope: row.scope };
-  writeFileSync(path, renderTemplate('milestone-spec.md', values), { flag: 'wx' });
   const raw = readFileSync(initiative.file, 'utf8');
+  const { questions, remove } = openQuestions(initiative.file, raw, id);
+  const values = { id, title: row.slug.replaceAll('-', ' '), type: row.type, rigor: row.rigor, status: 'planned', goal: row.goal, scope: row.scope, questions: questions.map((q) => `- ${q}`).join('\n') };
+  writeFileSync(path, renderTemplate('milestone-spec.md', values), { flag: 'wx' });
   const lines = raw.split('\n');
   const old = lines[row.line - 1] ?? '';
   lines[row.line - 1] = indexRow(id, row.slug) + (old.endsWith('\r') ? '\r' : '');
-  writeFileSync(initiative.file, lines.join('\n'));
+  writeFileSync(initiative.file, lines.filter((_, i) => !remove.has(i)).join('\n'));
   return `${id} ${project.rel(path)}`;
 }
 

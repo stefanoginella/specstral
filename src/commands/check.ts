@@ -8,7 +8,7 @@ import { unitHash } from '../hash.ts';
 import { knownUnitIds } from '../ids.ts';
 import { formatIssue, refuse, usage, type Issue } from '../issues.ts';
 import { contentLines, findSection, parseTable, scalar, sections, withoutComments, type Doc, type Line, type Section } from '../markdown.ts';
-import { Project, ROW_HEADER, findRoot, indexRow, parseUnitName, rowProblems, sameHeader, type Unit } from '../project.ts';
+import { OPEN_QUESTION, Project, ROW_HEADER, findRoot, indexRow, parseUnitName, rowProblems, sameHeader, type Unit } from '../project.ts';
 import { validateFrontmatter, type FileKind } from '../schema.ts';
 
 // The lint of spec §8.4: frontmatter, states and hash, references, duplicate IDs,
@@ -53,7 +53,7 @@ const RECORD: Record<string, LineRule> = {
 };
 
 const FILE_CONTRACTS: Record<string, Record<string, LineRule>> = {
-  initiative: { Milestones: CONTRACTS.milestones, Decisions: CONTRACTS.decisions },
+  initiative: { Milestones: CONTRACTS.milestones, 'Open questions': CONTRACTS.questions, Decisions: CONTRACTS.decisions },
   milestone: {
     'Acceptance criteria': CONTRACTS.acs,
     Decisions: CONTRACTS.decisions,
@@ -351,6 +351,31 @@ function checkRows(ctx: Context, initiative: Unit): void {
   }
 }
 
+// A `- M-###:` line in `## Open questions` of the initiative plan.md names a full row of
+// this initiative (spec §7.4); `- <question>` lines are a draft's and pass.
+function checkOpenQuestions(ctx: Context, initiative: Unit): void {
+  const { project } = ctx;
+  const doc = project.doc(initiative.file);
+  const section = doc && findSection(doc, 'Open questions');
+  if (!doc || !section) return;
+  const rows = project.rows(initiative);
+  for (const line of contentLines(doc, section)) {
+    const id = OPEN_QUESTION.exec(line.text)?.[1];
+    if (!id) continue;
+    const row = rows.find((r) => r.id === id);
+    const other = row ? undefined : project.row(id);
+    const folder = project.unit(id);
+    if (row?.index) {
+      const target = folder ? project.rel(folder.file) : 'its spec.md';
+      error(ctx, doc, line.line, 'open-question', `${id} is an index row, so its open questions live in ${target}.`, `move the question into ## Open questions of ${target}, without the "${id}: " prefix.`);
+    } else if (other) {
+      error(ctx, doc, line.line, 'open-question', `${id} is a row of ${other.initiative}, not of ${initiative.id}.`, `move the question to ## Open questions of the ${other.initiative} plan.md, or tag it with a row of ${initiative.id}.`);
+    } else if (!row) {
+      error(ctx, doc, line.line, 'open-question', `${id} has no row in ## Milestones of ${project.rel(initiative.file)}.`, 'tag the question with the ID of a full row, or decide it.');
+    }
+  }
+}
+
 // Each milestone folder has a row in the plan.md of its initiative.
 function checkFolderRow(ctx: Context, milestone: Unit): void {
   const { project } = ctx;
@@ -522,7 +547,10 @@ export function runCheck(argv: string[], cwd: string): CheckResult {
   }
   for (const unit of scope) {
     checkUnit(ctx, unitFiles(project, unit));
-    if (unit.type === 'I') checkRows(ctx, unit);
+    if (unit.type === 'I') {
+      checkRows(ctx, unit);
+      checkOpenQuestions(ctx, unit);
+    }
     if (unit.type === 'M') checkFolderRow(ctx, unit);
   }
   checkAcTests(ctx, scope, withGit);

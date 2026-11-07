@@ -269,3 +269,18 @@ test('explored: R-001 on its explore branch while main moved on, with plan next'
   clean(root);
   assert.equal(next(root), 'Next: /specstral:plan');
 });
+
+test('plan-draft: an uncommitted I-001 draft on its branch, with no rows and no project files, with plan next', () => {
+  const root = sample('plan-draft');
+  assert.equal(sh(root, 'branch', '--show-current').trim(), 'i-001-bookmarks-cli');
+  assert.equal(sh(root, 'log', '--format=%s', 'main..HEAD').trim(), '');
+  assert.equal(sh(root, 'status', '--porcelain', '-uall').trim(), `?? ${PLAN}`);
+  const plan = readFileSync(join(root, PLAN), 'utf8');
+  assert.match(plan, /## Summary\n\n\S/);
+  assert.match(plan, /\| D-01 \| TypeScript[^\n]*\n\| D-02 \| One JSON file/);
+  assert.match(plan, /## Open questions\n\n- Are tags case-sensitive\?\n/);
+  assert.match(plan, /\|---\|---\|---\|---\|---\|---\|\n\n## Open questions/, 'no rows');
+  assert.equal(existsSync(join(root, '.specstral/constitution.md')), false);
+  clean(root);
+  assert.equal(next(root), 'Next: /specstral:plan');
+});

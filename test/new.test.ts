@@ -70,6 +70,46 @@ test('new M-### keeps CRLF line endings in plan.md', () => {
   assert.match(read(root, PLAN), /\r\n\| M-001 \| cart \| \| \| → spec\.md \| \|\r\n\r\n## Decisions\r\n$/);
 });
 
+// An active initiative with two rows and these lines in ## Open questions.
+function withQuestions(...questions: string[]): string {
+  const root = withRows('| M-001 | cart | feature | lean | A cart | add |', '| M-002 | tags | feature | lean | Tags | tag |');
+  write(root, PLAN, read(root, PLAN).replace('## Decisions\n', `## Open questions\n\n<!-- A comment. -->\n\n${questions.join('\n')}\n\n## Decisions\n`));
+  return root;
+}
+
+const SPEC1 = '.specstral/initiatives/I-001-shop/milestones/M-001-cart/spec.md';
+
+test('new M-### moves only its own open questions into spec.md, in order, without the prefix', () => {
+  const root = withQuestions('- M-001: Which currency?', '- M-002: Case-sensitive tags?', '- M-001: Round half up?', '- Who hosts it?');
+  ok(root, 'M-001');
+  assert.match(read(root, SPEC1), /## Open questions\n\n<!--.*-->\n\n- Which currency\?\n- Round half up\?\n\n## Amendments\n/);
+  assert.match(read(root, PLAN), /## Open questions\n\n<!-- A comment\. -->\n\n- M-002: Case-sensitive tags\?\n- Who hosts it\?\n\n## Decisions\n/);
+});
+
+test('new M-### removes the plan section when no line is left, and keeps CRLF', () => {
+  const root = withQuestions('- M-001: Which currency?');
+  write(root, PLAN, read(root, PLAN).replaceAll('\n', '\r\n'));
+  ok(root, 'M-001');
+  assert.match(read(root, SPEC1), /\n- Which currency\?\n\n## Amendments\n/);
+  const plan = read(root, PLAN);
+  assert.doesNotMatch(plan, /Open questions|A comment/);
+  assert.match(plan, /\r\n\| M-002 \| tags \| feature \| lean \| Tags \| tag \|\r\n\r\n## Decisions\r\n$/);
+});
+
+test('new M-### removes a plan section that was already empty', () => {
+  const root = withQuestions();
+  ok(root, 'M-001');
+  assert.doesNotMatch(read(root, PLAN), /Open questions|A comment/);
+});
+
+test('new M-### without open questions keeps only the comment in the spec section', () => {
+  const root = withQuestions('- M-002: Case-sensitive tags?');
+  ok(root, 'M-001');
+  assert.match(read(root, SPEC1), /## Open questions\n\n<!--[^\n]*-->\n\n## Amendments\n/);
+  assert.match(read(root, PLAN), /- M-002: Case-sensitive tags\?/);
+  assert.equal(run(['check'], root).stdout.trim(), 'check: 0 errors, 0 warnings');
+});
+
 test('new M-### refuses: no row, an index row, a folder, an initiative that is not active, and a bad row', () => {
   const root = withRows('| M-001 | cart | feature | lean | A cart | add |', '| M-002 | tags | | | → spec.md | |', '| M-003 | Bad_Slug | epic | lean | g | s |', '| M-004 | half | feature | | g | s |');
   refused(root, ['M-009'], 1, /^milestone-row: M-009 has no row in ## Milestones of an initiative plan\.md in this working tree\./);

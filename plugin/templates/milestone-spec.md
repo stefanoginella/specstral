@@ -39,6 +39,8 @@ status: {{status}}
 
 <!-- One "- <question>" line each. Remove the section when no question is open. -->
 
+{{questions}}
+
 ## Amendments
 
 <!-- Approved changes after approval. Example: - D-03: AC-02 also covers an empty list. -->

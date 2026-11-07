@@ -639,3 +639,20 @@ test('milestone-row: a full row whose ID is a folder of another initiative is a 
   assert.match(found, /I-001-shop\/plan\.md:17 duplicate-id: M-005 is also the folder \.specstral\/initiatives\/I-002-blog\/milestones\/M-005-posts of another initiative\./);
   assert.doesNotMatch(found, /has a folder, but its row is still a full row/);
 });
+
+test('open-question: a "- M-###:" line names a full row of this initiative; an untagged line passes', () => {
+  const root = base();
+  const questions = (...lines: string[]) => edit(root, `${I}/plan.md`, /\n## Decisions\n/, `\n## Open questions\n\n${lines.join('\n')}\n\n## Decisions\n`);
+  edit(root, `${I}/plan.md`, ROWS, `${ROWS}| M-005 | tags | feature | lean | g | s |\n`);
+  questions('- M-005: Case-sensitive tags?', '- Who hosts it?');
+  assert.deepEqual(issues(root), []);
+  write(root, '.specstral/initiatives/I-002-blog/plan.md', '---\nid: I-002\ntitle: blog\nstatus: released\n---\n\n## Milestones\n\n| ID | Slug | Type | Rigor | Goal | Scope sketch |\n|---|---|---|---|---|---|\n| M-006 | posts | feature | lean | g | s |\n');
+  edit(root, `${I}/plan.md`, '- Who hosts it?', '- M-001: Which currency?\n- M-009: Dark mode?\n- M-006: Drafts?\n- Bad line');
+  const found = issues(root).filter((i) => i.includes(' open-question: '));
+  assert.equal(found.length, 3, found.join('\n'));
+  assert.match(found[0] ?? '', /I-001-shop\/plan\.md:\d+ open-question: M-001 is an index row, so its open questions live in \.specstral\/initiatives\/I-001-shop\/milestones\/M-001-cart\/spec\.md\. Next: move the question/);
+  assert.match(found[1] ?? '', /open-question: M-009 has no row in ## Milestones of \.specstral\/initiatives\/I-001-shop\/plan\.md\./);
+  assert.match(found[2] ?? '', /open-question: M-006 is a row of I-002, not of I-001\./);
+  edit(root, `${I}/plan.md`, '- Bad line', 'Not a list line');
+  assert.match(issues(root).join('\n'), /plan\.md:\d+ section: ## Open questions line does not match "- <question>"/);
+});

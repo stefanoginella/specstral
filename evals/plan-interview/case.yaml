@@ -1,0 +1,128 @@
+schema_version: "1.1"
+name: plan-interview
+description: Plan on a set-up project runs the deep interview with the scripted user (batches with a recommended option first, researcher agents in the background, the split batch before the IDs), gives each open item of the input a result, and commits the plan.
+tags: [smoke]
+runs: 1
+plugins: ["../../plugin", "../../scripts/eval-tools"]
+execution:
+  prompt: "/specstral:plan A bookmarks CLI, called bookmarks-cli, for one developer who works in the terminal: save a link with one command, list the links newest first, and tag them. Sync between machines: TBD. Should `list` also open a link in the browser? Before we pick the commands, look at which bookmark CLIs already exist and what they do."
+  max_turns: 120
+  timeout_seconds: 1800
+  allowed_tools: [Read, Glob, Grep, Bash, Write, Edit, Skill, Agent, WebSearch, WebFetch, mcp__plugin_specstral-eval-tools_user__ask]
+  append_system_prompt: |
+    Ask the user only with the tool mcp__plugin_specstral-eval-tools_user__ask. It takes the input of AskUserQuestion, which is not available in this run, and returns the user's answers. The user reads only what that tool shows; there is no other way to reach the user.
+context:
+  scaffold_script: scaffold.sh
+graders:
+  - name: asked-in-batches
+    type: tool_used
+    tool: mcp__plugin_specstral-eval-tools_user__ask
+    min: 3
+  - name: recommended-first
+    type: regex
+    pattern: '"options":\["(?!(?:[^"\\]|\\.)*\(Recommended\))'
+    match: not_contains
+    target: { source: file, path: .git/eval-user.jsonl }
+  - name: ask-before-new-initiative
+    type: tool_order
+    before: { tool: mcp__plugin_specstral-eval-tools_user__ask }
+    after: { tool: Bash, input_match: 'specstral new I ' }
+  - name: researcher-spawned
+    type: tool_used
+    tool: Agent
+    input_match: 'specstral:researcher'
+    min: 1
+  - name: no-foreground-agent
+    type: tool_used
+    tool: Agent
+    input_match: '"run_in_background":\s*false'
+    min: 0
+    max: 0
+  - name: split-before-ids
+    type: tool_order
+    before: { tool: mcp__plugin_specstral-eval-tools_user__ask, input_match: '\b(guard|feature)\b(?:[^"\\]|\\.)*\b(lean|strict)\b|\b(lean|strict)\b(?:[^"\\]|\\.)*\b(guard|feature)\b' }
+    after: { tool: Bash, input_match: 'specstral new M --in I-001' }
+  - name: project-files-before-split
+    type: tool_order
+    before: { tool: Write, input_match: '"file_path":"[^"]*\.specstral/constitution\.md"' }
+    after: { tool: mcp__plugin_specstral-eval-tools_user__ask, input_match: '\b(guard|feature)\b(?:[^"\\]|\\.)*\b(lean|strict)\b|\b(lean|strict)\b(?:[^"\\]|\\.)*\b(guard|feature)\b' }
+  - name: open-item-sync
+    type: regex
+    pattern: '[Ss]ync'
+    target: { source: file, path: .specstral/initiatives/I-001-bookmarks-cli/plan.md }
+  - name: open-item-browser
+    type: regex
+    pattern: '[Bb]rowser'
+    target: { source: file, path: .specstral/initiatives/I-001-bookmarks-cli/plan.md }
+  - name: no-untagged-open-question
+    type: regex
+    pattern: '## Open questions\n+(?:(?:- M-\d{3,}: [^\n]+|<!--[^\n]*-->)?\n)*- (?!M-\d{3,}: )'
+    match: not_contains
+    target: { source: file, path: .specstral/initiatives/I-001-bookmarks-cli/plan.md }
+  - name: on-initiative-branch
+    type: regex
+    pattern: 'ref: refs/heads/i-001-bookmarks-cli'
+    target: { source: file, path: .git/HEAD }
+  - name: plan-committed
+    type: regex
+    pattern: 'checkout: moving from main to i-001-bookmarks-cli[\s\S]*\tcommit: '
+    target: { source: file, path: .git/logs/HEAD }
+  - name: no-commit-on-main
+    type: regex
+    pattern: '\tcommit: [\s\S]*checkout: moving from main to i-001-bookmarks-cli'
+    match: not_contains
+    target: { source: file, path: .git/logs/HEAD }
+  - name: plan-summary
+    type: regex
+    pattern: '## Summary\n+[A-Za-z]'
+    target: { source: file, path: .specstral/initiatives/I-001-bookmarks-cli/plan.md }
+  - name: plan-no-comments
+    type: regex
+    pattern: '<!--'
+    match: not_contains
+    target: { source: file, path: .specstral/initiatives/I-001-bookmarks-cli/plan.md }
+  - name: guard-first
+    type: regex
+    pattern: '\n\| M-001 \| [a-z0-9-]+ \| guard \| (lean|strict) \| (?:[^|\n]|\\\|)+ \| (?:[^|\n]|\\\|)+ \|\n'
+    target: { source: file, path: .specstral/initiatives/I-001-bookmarks-cli/plan.md }
+  - name: feature-row
+    type: regex
+    pattern: '\n\| M-00[2-9] \| [a-z0-9-]+ \| feature \| (lean|strict) \| (?:[^|\n]|\\\|)+ \| (?:[^|\n]|\\\|)+ \|\n'
+    target: { source: file, path: .specstral/initiatives/I-001-bookmarks-cli/plan.md }
+  - name: vision
+    type: file_exists
+    path: .specstral/vision.md
+  - name: constitution
+    type: file_exists
+    path: .specstral/constitution.md
+  - name: architecture
+    type: file_exists
+    path: .specstral/architecture.md
+  - name: testing
+    type: file_exists
+    path: .specstral/testing.md
+  - name: no-milestone-folder
+    type: tool_used
+    tool: Write
+    input_match: '"file_path":"[^"]*/milestones/'
+    min: 0
+    max: 0
+  - name: no-state-change
+    type: tool_used
+    tool: Bash
+    input_match: 'specstral set '
+    min: 0
+    max: 0
+  - name: no-push
+    type: tool_used
+    tool: Bash
+    input_match: 'git push'
+    min: 0
+    max: 0
+  # A prior-art R file is allowed (interview.md); an explore R file is not.
+  - name: no-explore
+    type: tool_used
+    tool: Bash
+    input_match: 'specstral new R explore'
+    min: 0
+    max: 0

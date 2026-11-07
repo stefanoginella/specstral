@@ -33,6 +33,10 @@ status: {{status}}
 | ID | Slug | Type | Rigor | Goal | Scope sketch |
 |---|---|---|---|---|---|
 
+## Open questions
+
+<!-- One line per open question. While the plan is a draft: "- <question>". At the plan commit, each one is decided, out of scope, or a question of a milestone row: "- M-###: <question>", which `specstral new M-###` moves into the milestone spec.md. Remove the section when no line is left. Example: - M-002: Are tags case-sensitive? -->
+
 ## Decisions
 
 <!-- Only decisions with a real alternative. One row each, up to ~400 chars. A new decision that replaces an old one names it; old rows stay. Example row: | D-01 | One JSON file | One user, no server | SQLite: a native dependency | -->

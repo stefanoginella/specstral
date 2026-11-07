@@ -1,6 +1,6 @@
 ---
 name: define
-description: Define one milestone (goal, scope, acceptance criteria) and get the user's approval. Usage: /specstral:define M-###
+description: Define one milestone (goal, scope, acceptance criteria) and get the user's approval. Usage: /specstral:define M-### [focus]
 disable-model-invocation: true
 ---
 
@@ -15,14 +15,15 @@ Good looks like: acceptance criteria that a test can check from outside, with th
 ## Read first
 
 - `${CLAUDE_PLUGIN_ROOT}/references/start.md`, and run it with the milestone ID. Without an ID, use the milestone in the `Next:` line.
+- `${CLAUDE_PLUGIN_ROOT}/references/interview.md`
 - `${CLAUDE_PLUGIN_ROOT}/references/close.md`
 - The milestone row in `## Milestones` of the initiative `plan.md` (or the milestone `spec.md`, when the folder exists), the `## Summary` of that `plan.md`, `constitution.md`, `architecture.md`, `testing.md`, and `glossary.md` and `design.md` when they exist.
 - `strict`: `${CLAUDE_PLUGIN_ROOT}/templates/milestone-plan.md` and `${CLAUDE_PLUGIN_ROOT}/references/test-quality.md`, before you write `plan.md`.
 
 ## Invariants
 
-- A milestone that is only a full row: run `specstral new M-###` first, before any other write. The CLI creates the folder and a `planned` `spec.md` from the row (title, type, rigor, goal, scope sketch), and turns the row into its index row. When the folder exists, continue from its `spec.md`. Never create the folder or write the index row yourself, except as a `specstral` message names. Why: a milestone fact lives in one place, and the CLI moves it in one step.
-- Interview for what `spec.md` and the project files cannot show: behavior at the edges, error cases, limits, and what the user checks by hand. Ask in batches. The depth follows the `rigor:` line: `lean` keeps it short; `strict` goes deep (failure modes, data at its limits, the risks of `testing.md`, the sensitive paths it touches) and researches prior art yourself, with today's date, for facts that may have changed. Why: each question costs the user's attention, a missing edge case comes back as an amendment, and `strict` work is where a defect costs most.
+- A milestone that is only a full row: run `specstral new M-###` first, before any other write. The CLI creates the folder and a `planned` `spec.md` from the row (title, type, rigor, goal, scope sketch, and the row's open questions from the initiative `plan.md`), and turns the row into its index row. When the folder exists, continue from its `spec.md`. Never create the folder or write the index row yourself, except as a `specstral` message names. Why: a milestone fact lives in one place, and the CLI moves it in one step.
+- Interview by `interview.md`, for what `spec.md` and the project files cannot show: behavior at the edges, error cases, limits, and what the user checks by hand. Start with the questions in `## Open questions`: each ends decided, or out of scope with the later milestone that takes it. The draft is `spec.md`. The depth follows the `rigor:` line: `lean`, a small tree (usually 2-4 batches); `strict`, a deeper one (failure modes, data at its limits, the risks of `testing.md`, the sensitive paths it touches), with prior art. Why: each question costs the user's attention, a missing edge case comes back as an amendment, the approval refuses an open question, and `strict` work is where a defect costs most.
 - Write `spec.md`:
   - `## Goal`: one paragraph, what and why: the problem and who it is for.
   - `## Scope` and `## Out of scope`.

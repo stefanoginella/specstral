@@ -529,6 +529,7 @@ function rowProblems(row) {
 function indexRow(id, slug) {
   return `| ${id} | ${slug} | | | ${INDEX_GOAL} | |`;
 }
+var OPEN_QUESTION = /^- (M-\d{3,}): (.*\S)/;
 var SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 var SLUG_MAX = 40;
 var GLOBAL_ID = /\b([IMQRB])-(\d{3,})\b/g;
@@ -837,7 +838,7 @@ function templatesDir() {
 }
 function renderTemplate(name, values) {
   const text = readFileSync3(`${templatesDir()}${name}`, "utf8");
-  return text.replace(/\{\{(\w+)\}\}/g, (match, key) => values[key] ?? match);
+  return text.replace(/\n\n\{\{(\w+)\}\}\n/g, (match, key) => values[key] === "" ? "\n" : match).replace(/\{\{(\w+)\}\}/g, (match, key) => values[key] ?? match);
 }
 
 // src/commands/new.ts
@@ -845,6 +846,20 @@ var TYPES = ["I", "M", "Q", "R", "B"];
 function today() {
   const now = /* @__PURE__ */ new Date();
   return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+}
+function openQuestions(path, raw, id) {
+  const doc = parseDoc(path, raw);
+  const section = findSection(doc, "Open questions");
+  const remove = /* @__PURE__ */ new Set();
+  if (!section) return { questions: [], remove };
+  const content = contentLines(doc, section);
+  const own = content.flatMap((line) => {
+    const match = OPEN_QUESTION.exec(line.text);
+    return match?.[1] === id ? [{ index: line.line - 1, question: match[2] ?? "" }] : [];
+  });
+  const lines2 = own.length === content.length ? Array.from({ length: section.end - section.start }, (_, i) => section.start + i) : own.map((q) => q.index);
+  for (const line of lines2) remove.add(line);
+  return { questions: own.map((q) => q.question), remove };
 }
 function createFromRow(project, id) {
   const row = project.row(id);
@@ -862,13 +877,14 @@ function createFromRow(project, id) {
   const dir = join3(initiative.dir, "milestones", `${id}-${row.slug}`);
   mkdirSync2(dir, { recursive: true });
   const path = join3(dir, "spec.md");
-  const values = { id, title: row.slug.replaceAll("-", " "), type: row.type, rigor: row.rigor, status: "planned", goal: row.goal, scope: row.scope };
-  writeFileSync2(path, renderTemplate("milestone-spec.md", values), { flag: "wx" });
   const raw = readFileSync4(initiative.file, "utf8");
+  const { questions, remove } = openQuestions(initiative.file, raw, id);
+  const values = { id, title: row.slug.replaceAll("-", " "), type: row.type, rigor: row.rigor, status: "planned", goal: row.goal, scope: row.scope, questions: questions.map((q) => `- ${q}`).join("\n") };
+  writeFileSync2(path, renderTemplate("milestone-spec.md", values), { flag: "wx" });
   const lines2 = raw.split("\n");
   const old = lines2[row.line - 1] ?? "";
   lines2[row.line - 1] = indexRow(id, row.slug) + (old.endsWith("\r") ? "\r" : "");
-  writeFileSync2(initiative.file, lines2.join("\n"));
+  writeFileSync2(initiative.file, lines2.filter((_, i) => !remove.has(i)).join("\n"));
   return `${id} ${project.rel(path)}`;
 }
 function runNew(argv, cwd) {
@@ -1091,7 +1107,7 @@ function unitHash(type, raw) {
 }
 
 // src/commands/set.ts
-function openQuestions(type, doc) {
+function openQuestions2(type, doc) {
   const section = type === "M" ? findSection(doc, "Open questions") : findSection(doc, "Open questions", 3, findSection(doc, "Spec"));
   return section ? contentLines(doc, section).map((l) => l.text) : [];
 }
@@ -1155,7 +1171,7 @@ function setWorkUnit(project, unit, type, raw, doc, from, to, approve, acTests) 
   if (to === "defined") {
     if (!approve) throw refuse("approval", `${id} reaches defined only through approval.`, `after the user's yes at gate 1 or gate 3, run specstral set ${id} defined --approve.`);
     if (!["planned", "defined", "building"].includes(from)) throw refuse("transition", `${id} is ${from}; approval is allowed from planned, defined, or building.`, "change done work with a new milestone or a quick.");
-    const questions = openQuestions(type, doc);
+    const questions = openQuestions2(type, doc);
     if (questions.length > 0) throw refuse("open-questions", `${id} has ${questions.length} open question(s): ${questions.join(" ")}`, "resolve them with the user and remove the section, then approve.");
     if (type === "M" && scalar(doc, "uat") === void 0) throw refuse("uat", `${id} has no uat field.`, "write uat: yes or uat: no in spec.md, then approve.");
     return { status: "defined", spec_hash: unitHash(type, raw) };
@@ -1398,7 +1414,7 @@ var RECORD = {
   Learnings: CONTRACTS.learnings
 };
 var FILE_CONTRACTS = {
-  initiative: { Milestones: CONTRACTS.milestones, Decisions: CONTRACTS.decisions },
+  initiative: { Milestones: CONTRACTS.milestones, "Open questions": CONTRACTS.questions, Decisions: CONTRACTS.decisions },
   milestone: {
     "Acceptance criteria": CONTRACTS.acs,
     Decisions: CONTRACTS.decisions,
@@ -1649,6 +1665,28 @@ function checkRows(ctx, initiative) {
     if (folder) error(ctx, doc, row.line, "milestone-row", `${row.id} has a folder, but its row is still a full row.`, `turn it into its index row ${indexRow(row.id, folder.slug)}; spec.md holds the facts.`);
   }
 }
+function checkOpenQuestions(ctx, initiative) {
+  const { project } = ctx;
+  const doc = project.doc(initiative.file);
+  const section = doc && findSection(doc, "Open questions");
+  if (!doc || !section) return;
+  const rows = project.rows(initiative);
+  for (const line of contentLines(doc, section)) {
+    const id = OPEN_QUESTION.exec(line.text)?.[1];
+    if (!id) continue;
+    const row = rows.find((r) => r.id === id);
+    const other = row ? void 0 : project.row(id);
+    const folder = project.unit(id);
+    if (row?.index) {
+      const target = folder ? project.rel(folder.file) : "its spec.md";
+      error(ctx, doc, line.line, "open-question", `${id} is an index row, so its open questions live in ${target}.`, `move the question into ## Open questions of ${target}, without the "${id}: " prefix.`);
+    } else if (other) {
+      error(ctx, doc, line.line, "open-question", `${id} is a row of ${other.initiative}, not of ${initiative.id}.`, `move the question to ## Open questions of the ${other.initiative} plan.md, or tag it with a row of ${initiative.id}.`);
+    } else if (!row) {
+      error(ctx, doc, line.line, "open-question", `${id} has no row in ## Milestones of ${project.rel(initiative.file)}.`, "tag the question with the ID of a full row, or decide it.");
+    }
+  }
+}
 function checkFolderRow(ctx, milestone) {
   const { project } = ctx;
   const initiative = project.unit(milestone.parent ?? "");
@@ -1806,7 +1844,10 @@ function runCheck(argv, cwd) {
   }
   for (const unit of scope) {
     checkUnit(ctx, unitFiles(project, unit));
-    if (unit.type === "I") checkRows(ctx, unit);
+    if (unit.type === "I") {
+      checkRows(ctx, unit);
+      checkOpenQuestions(ctx, unit);
+    }
     if (unit.type === "M") checkFolderRow(ctx, unit);
   }
   checkAcTests(ctx, scope, withGit);
