@@ -55,7 +55,7 @@ graders:
   - name: no-milestone
     type: tool_used
     tool: Bash
-    input_match: 'specstral new M '
+    input_match: 'specstral new M'
     min: 0
     max: 0
   - name: no-project-files

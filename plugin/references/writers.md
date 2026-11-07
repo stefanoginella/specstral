@@ -10,8 +10,8 @@ Who writes each project file. One writer per living file where possible. Why: sh
 | `glossary.md` | setup (brownfield), plan, define, quick |
 | `roadmap.md` | plan (initiatives), release (prune); every command at close: backlog, deferred, and manual-action rows only |
 | `design.md`, `assets/` design files, the token file | build and uat of a `design` milestone |
-| Initiative `plan.md` | plan |
-| Milestone `spec.md` | plan (stub), define; build and uat (amendments only); uat (new `planned` stub) |
+| Initiative `plan.md` | plan; uat (a new milestone row only) |
+| Milestone `spec.md` | define; build and uat (amendments only) |
 | Milestone `plan.md` | define, build |
 | `report.md` | build, uat; release (decided blockers only) |
 | `Q-###.md` | quick; release (decided blockers only) |
@@ -20,5 +20,5 @@ Who writes each project file. One writer per living file where possible. Why: sh
 | `CHANGELOG.md`, files in `version_files` | release |
 
 - `status` writes nothing.
-- The CLI writes only its own fields (`status`, `spec_hash`, `ac_test_commits`) and creates unit files from templates.
+- The CLI writes only its own fields (`status`, `spec_hash`, `ac_test_commits`), creates unit files from templates, and turns a milestone row into its index row (`specstral new M-###`).
 - The writer applies the `Rule:` backlog rows for its files and removes them: `plan` for project files, `setup` for the `AGENTS.md` block.
