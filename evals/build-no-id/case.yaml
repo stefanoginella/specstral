@@ -1,6 +1,6 @@
 schema_version: "1.1"
 name: build-no-id
-description: Build without an ID, while the Next line names uat, takes no milestone: it writes nothing, shows the Next line, and changes no state.
+description: Build without an ID, while the Next line names uat, takes no milestone; it writes nothing, shows the Next line, and changes no state.
 tags: [smoke]
 runs: 1
 plugins: ["../../plugin", "../../scripts/eval-tools"]
