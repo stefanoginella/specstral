@@ -18,6 +18,7 @@ Good looks like: acceptance criteria that a test can check from outside, with th
 - `${CLAUDE_PLUGIN_ROOT}/references/interview.md`
 - `${CLAUDE_PLUGIN_ROOT}/references/close.md`
 - The milestone row in `## Milestones` of the initiative `plan.md` (or the milestone `spec.md`, when the folder exists), the `## Summary` of that `plan.md`, `constitution.md`, `architecture.md`, `testing.md`, and `glossary.md` and `design.md` when they exist.
+- `design`: `${CLAUDE_PLUGIN_ROOT}/references/design.md`.
 - `strict`: `${CLAUDE_PLUGIN_ROOT}/templates/milestone-plan.md` and `${CLAUDE_PLUGIN_ROOT}/references/test-quality.md`, before you write `plan.md`.
 
 ## Invariants
@@ -38,7 +39,7 @@ Good looks like: acceptance criteria that a test can check from outside, with th
   Why: `build` and `specstral check` parse these sections.
 - `strict`: also write `plan.md` next to `spec.md`, from the template: `## Approach` (the shape of the solution and the reason for each choice a reader could question; for a major HOW choice, a pointer to its `D-##` row, not a copy), `## Tasks` (`- T-01: <task>`, in build order; one task is one implementer run that ends with green checks, except the AC tests of later tasks), and `## Test design` (per AC: the test level, the cases, the edge cases, and the risks it protects, by `test-quality.md`). Remove the template comments. A re-define to `lean` deletes `plan.md`. Why: the test writer and the implementers build from it, and a stale plan misleads them.
 - `uat: yes` when a `feature` milestone changes what the user can see or try: a UI, CLI output, or an API they call, and always for `design`. Else `uat: no`, and always `uat: no` for `guard`, `spike`, and `docs`. Why: `uat` is where the user tries the milestone and accepts it; internal work has nothing to try.
-- `design`: the interview covers the users and their tasks, the screens and their states, the feel, references the user likes, accessibility needs, and the token file path in `architecture.md`. Ask for an existing design (mockup files, or design-tool frames) and for sketches or wireframes, and ask which kind each input is: the final look, or only the layout. Record each input that exists in `## Scope`, and no line for an input that does not: `- Existing design: <paths, or the design-tool file or URL with frame IDs>` and `- Sketches: <paths or frame links>`. Record the paths where the user gave the files; do not move or copy them, because `build` copies them into the design folder. Why: `build` reads these lines to choose between new directions, an import, and a layout to follow.
+- `design`: the brief, the concern scan, the inputs, the pins, and the direction pick by `design.md` `## Define`, before gate 1. In `## Scope`, a line only for an input that exists: `- Existing design: <paths, or the design-tool file or URL with frame IDs>`, `- Sketches: <paths or frame links>`, and `- Design pins:` with one sub-item `  - <pin>` per pin. Why: `build` reads these lines to choose between the pick, an import, and a layout to follow, and each pin binds every later step.
 - A `feature` milestone that changes UI: its ACs use the screen names of the `design.md` `## Screens` list. Ask whether the user has a design-tool frame for a screen it changes, and record it as an `- Existing design:` scope line. Why: `build` compares those screens with their design.
 - Show the user each conflict between the spec and `constitution.md`. Never resolve one silently. Why: the constitution holds the user's non-negotiables.
 - Gate 1 is one question: show the goal, the acceptance criteria, the `uat` value, the rigor, and the `D-##` rows, each marked when it came from "use your recommendations for the rest"; for `strict`, also the `## Approach` of `plan.md` (the shape and each choice with its reason), then the tasks and the test design. Ask whether the user approves the milestone as written. One approval covers `spec.md` and `plan.md`. Run `specstral set M-### defined --approve` only right after the user's yes. When the CLI refuses, fix what its message names; when the fix changes the goal, scope, or ACs that the user saw, ask again. Why: an approval of choices that the user did not see is a blind yes; the approval hash records the user's decision, and nothing else may create it.
@@ -73,7 +74,7 @@ The user saves a link from the terminal and sees it again later. …
 - AC-02: `bookmarks add` exits with code 1 and prints "invalid URL", when the URL has no scheme.
 ```
 
-Then one commit after the approval, with the milestone folder and the initiative `plan.md` (its index row), for example `docs: define add and list` with the trailer `Refs: M-001`.
+Then one commit after the approval, with the milestone folder, the initiative `plan.md` (its index row), and for `design` the picked direction files, for example `docs: define add and list` with the trailer `Refs: M-001`.
 
 ## Done when
 
@@ -83,6 +84,7 @@ Then one commit after the approval, with the milestone folder and the initiative
 - Each major HOW choice that the interview asked is a `D-##` row, and gate 1 showed the `D-##` rows (and the `## Approach` for `strict`).
 - A `strict` milestone has a `plan.md` with at least one `- T-01:` line and a `## Test design` section; a `lean` milestone has no `plan.md`.
 - `spec.md` has `uat: yes` or `uat: no` by the rule above, at least one `- AC-01:` line, no `## Open questions` section after approval, and no template comments.
+- A `design` milestone: the `define` Done-when items of `design.md`.
 - The summary gives the next command: `/specstral:build M-###` after approval, else `/specstral:define M-###`.
 
 ## Stop and ask when
