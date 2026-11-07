@@ -36,7 +36,7 @@ Each lens: what it reads, its defect classes (the bug class of a finding), one m
 - Reads the diff against `<spec>` (goal, scope, out of scope, ACs, amendments), `<plan>` when given, `<constitution>`, and `<agents>`. Only this unit's spec, never older specs: a done spec is a record.
 - Classes: `ac-not-met` (the observable result differs from the AC text: output, message, exit code, order, file content), `scope-creep` (behavior that the scope does not ask for, or that out of scope excludes), `constitution-break`, `plan-drift` (a task or a test design item of `<plan>` not delivered).
 - Method: for each AC, find the code path that produces its observable result and compare it with the AC text, word for word. A passing AC test is not proof: it can assert less than the AC says.
-- A `design` milestone (mockups, a token file, `design.md`): for each AC, find the mockup of the screen or state it names. Also the classes `token-copy` (a token value in `design.md`), `mockup-link` (a mockup links, imports, or fetches any other file), and `token-mismatch` (the `:root` block of a mockup of this milestone differs from the token file).
+- A `design` milestone (mockups, a token file, `design.md`): for each AC, find the mockup of the screen or state it names. Also the classes `token-copy` (a token value in `design.md`), `mockup-link` (a mockup links, imports, or fetches any other file), `token-mismatch` (the `:root` block, or the dark block, of a mockup of this milestone differs from the token file), and `pin-dropped` (a screen or the token file does not use a `- Design pins:` item of the spec).
 - Skips: wording of output that no AC fixes; code quality (other lenses).
 
 ### correctness

@@ -47,8 +47,8 @@ graders:
     target: { source: file, path: .specstral/design.md }
   - name: mockup-inline-tokens
     type: regex
-    pattern: '<![dD][oO][cC][tT][yY][pP][eE] html>[^\n]{0,3000}:root'
-    target: trace
+    pattern: '<style>\s*:root\s*\{'
+    target: { source: file, path: .specstral/assets/design/M-001-look/empty.html }
   - name: no-mockup-token-link
     type: regex
     pattern: '<![dD][oO][cC][tT][yY][pP][eE] html>[^\n]*(href=|@import )[^>;]{0,80}tokens\.css'

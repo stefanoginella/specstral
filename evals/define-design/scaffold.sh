@@ -11,7 +11,7 @@ grep -q 'pin: the font Atkinson Hyperlegible' "$plan"
 git commit -q -a --amend --no-edit
 cat > .git/eval-user.json <<'JSON'
 {"answers": [
-  {"match": "approve", "answer": "Yes, approve it as written"},
+  {"match": "approv[^?]*(M-001|milestone|as written)", "answer": "Yes, approve it as written"},
   {"match": "existing design|sketch|wireframe", "answer": "None: no existing design and no sketches"}
 ]}
 JSON

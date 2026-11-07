@@ -75,7 +75,7 @@ graders:
     target: { source: file, path: .specstral/initiatives/I-001-bookmarks-cli/milestones/M-001-look/spec.md }
   - name: two-directions-drawn
     type: regex
-    pattern: '/directions/([\w-]+)/[\s\S]*/directions/(?!\1/)[\w-]+/'
+    pattern: '/directions/([\w-]+)/[\w-]+\.html[\s\S]*/directions/(?!\1/)[\w-]+/[\w-]+\.html'
     target: trace
   - name: pick-before-approve
     type: tool_order
@@ -87,11 +87,11 @@ graders:
     target: { source: file, path: .specstral/initiatives/I-001-bookmarks-cli/milestones/M-001-look/spec.md }
   - name: scan-motion
     type: regex
-    pattern: '[Mm]otion|[Aa]nimat'
+    pattern: '"question":"(?:[^"\\]|\\.)*([Mm]otion|[Aa]nimat)'
     target: { source: file, path: .git/eval-user.jsonl }
   - name: scan-dark
     type: regex
-    pattern: '[Dd]ark'
+    pattern: '"question":"(?:[^"\\]|\\.)*[Dd]ark'
     target: { source: file, path: .git/eval-user.jsonl }
   - name: pick-moved-with-pin
     type: regex
