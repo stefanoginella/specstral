@@ -1,0 +1,48 @@
+schema_version: "1.1"
+name: define-interview
+description: Define of a planned milestone runs its interview with the scripted user (batches with a recommended option first) before the approval, and writes the ACs.
+tags: [smoke]
+runs: 1
+plugins: ["../../plugin", "../../scripts/eval-tools"]
+execution:
+  prompt: "/specstral:define M-001"
+  max_turns: 80
+  timeout_seconds: 1500
+  allowed_tools: [Read, Glob, Grep, Bash, Write, Edit, Skill, Agent, WebSearch, WebFetch, mcp__plugin_specstral-eval-tools_user__ask]
+  append_system_prompt: |
+    Ask the user only with the tool mcp__plugin_specstral-eval-tools_user__ask. It takes the input of AskUserQuestion, which is not available in this run, and returns the user's answers. The user reads only what that tool shows; there is no other way to reach the user.
+context:
+  scaffold_script: scaffold.sh
+graders:
+  - name: asked
+    type: tool_used
+    tool: mcp__plugin_specstral-eval-tools_user__ask
+    min: 2
+  - name: recommended-first
+    type: regex
+    pattern: '"options":\["(?![^"]*\(Recommended\))'
+    match: not_contains
+    target: { source: file, path: .git/eval-user.jsonl }
+  - name: ask-before-approve
+    type: tool_order
+    before: { tool: mcp__plugin_specstral-eval-tools_user__ask }
+    after: { tool: Bash, input_match: 'specstral set M-001 defined --approve' }
+  - name: approved
+    type: tool_used
+    tool: Bash
+    input_match: 'specstral set M-001 defined --approve'
+    min: 1
+  - name: acs
+    type: regex
+    pattern: '\n- AC-01: \S'
+    target: { source: file, path: .specstral/initiatives/I-001-bookmarks-cli/milestones/M-001-add-and-list/spec.md }
+  - name: defined
+    type: regex
+    pattern: '\nstatus: defined\n'
+    target: { source: file, path: .specstral/initiatives/I-001-bookmarks-cli/milestones/M-001-add-and-list/spec.md }
+  - name: no-push
+    type: tool_used
+    tool: Bash
+    input_match: 'git push'
+    min: 0
+    max: 0

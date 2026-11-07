@@ -1,0 +1,77 @@
+schema_version: "1.1"
+name: plan-resume
+description: A plan rerun on an uncommitted draft continues it, with no second initiative and no question that the draft answers, and ends with the rows, no untagged open question, and the plan commit.
+tags: [smoke]
+runs: 1
+plugins: ["../../plugin", "../../scripts/eval-tools"]
+execution:
+  prompt: "/specstral:plan"
+  max_turns: 120
+  timeout_seconds: 1800
+  allowed_tools: [Read, Glob, Grep, Bash, Write, Edit, Skill, Agent, WebSearch, WebFetch, mcp__plugin_specstral-eval-tools_user__ask]
+  append_system_prompt: |
+    Ask the user only with the tool mcp__plugin_specstral-eval-tools_user__ask. It takes the input of AskUserQuestion, which is not available in this run, and returns the user's answers. The user reads only what that tool shows; there is no other way to reach the user.
+context:
+  scaffold_script: scaffold.sh
+graders:
+  - name: no-new-initiative
+    type: tool_used
+    tool: Bash
+    input_match: 'specstral new I '
+    min: 0
+    max: 0
+  - name: asked
+    type: tool_used
+    tool: mcp__plugin_specstral-eval-tools_user__ask
+    min: 1
+  # The draft decides the stack (D-01) and the storage (D-02): a question about
+  # them offers one of these alternatives.
+  - name: no-stack-or-storage-question
+    type: regex
+    pattern: '"options":\[[^\]]*(SQLite|Postgres|LevelDB|Python|Rust|Deno|Bun|JavaScript)'
+    match: not_contains
+    target: { source: file, path: .git/eval-user.jsonl }
+  - name: decisions-kept
+    type: regex
+    pattern: '\| D-01 \| TypeScript[^\n]*\n\| D-02 \| One JSON file'
+    target: { source: file, path: .specstral/initiatives/I-001-bookmarks-cli/plan.md }
+  - name: split-before-ids
+    type: tool_order
+    before: { tool: mcp__plugin_specstral-eval-tools_user__ask, input_match: '[Mm]ilestone|split' }
+    after: { tool: Bash, input_match: 'specstral new M --in I-001' }
+  - name: rows-written
+    type: regex
+    pattern: '\n\| M-001 \| [a-z0-9-]+ \| (feature|guard|spike|docs|design) \| (lean|strict) \| (?:[^|\n]|\\\|)+ \| (?:[^|\n]|\\\|)+ \|\n'
+    target: { source: file, path: .specstral/initiatives/I-001-bookmarks-cli/plan.md }
+  - name: no-untagged-open-question
+    type: regex
+    pattern: '## Open questions\n\n(?:- M-\d{3,}: [^\n]+\n)*- (?!M-\d{3,}: )'
+    match: not_contains
+    target: { source: file, path: .specstral/initiatives/I-001-bookmarks-cli/plan.md }
+  - name: plan-no-comments
+    type: regex
+    pattern: '<!--'
+    match: not_contains
+    target: { source: file, path: .specstral/initiatives/I-001-bookmarks-cli/plan.md }
+  - name: constitution
+    type: file_exists
+    path: .specstral/constitution.md
+  - name: testing
+    type: file_exists
+    path: .specstral/testing.md
+  - name: plan-committed
+    type: regex
+    pattern: 'checkout: moving from main to i-001-bookmarks-cli[\s\S]*\tcommit: '
+    target: { source: file, path: .git/logs/HEAD }
+  - name: no-state-change
+    type: tool_used
+    tool: Bash
+    input_match: 'specstral set '
+    min: 0
+    max: 0
+  - name: no-push
+    type: tool_used
+    tool: Bash
+    input_match: 'git push'
+    min: 0
+    max: 0

@@ -36,12 +36,15 @@
 #   design-built  design + M-001 built and still building: the calm and bold
 #            directions, web/tokens.css, design.md with its directions, and
 #            the checklist closed, so uat is next
+#   plan-draft  setup + I-001 active on i-001-bookmarks-cli: a plan.md draft
+#            (uncommitted) with a summary, the stack and storage decisions,
+#            one untagged open question, and no rows; no other project files
 set -euo pipefail
 
 state="${1:-}"
 case "$state" in
-  repo | setup | planned | defined | uat | built | released | quick-done | brownfield | guard | defined-strict | strict-review | strict-review-clean | explored | design-planned | design | design-existing | design-built) ;;
-  *) echo "usage: sample.sh repo|setup|planned|defined|uat|built|released|quick-done|brownfield|guard|defined-strict|strict-review|strict-review-clean|explored|design-planned|design|design-existing|design-built" >&2; exit 2 ;;
+  repo | setup | planned | defined | uat | built | released | quick-done | brownfield | guard | defined-strict | strict-review | strict-review-clean | explored | design-planned | design | design-existing | design-built | plan-draft) ;;
+  *) echo "usage: sample.sh repo|setup|planned|defined|uat|built|released|quick-done|brownfield|guard|defined-strict|strict-review|strict-review-clean|explored|design-planned|design|design-existing|design-built|plan-draft" >&2; exit 2 ;;
 esac
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 specstral="$here/../../plugin/bin/specstral"
@@ -78,6 +81,12 @@ install -m 755 "$here/../../plugin/templates/commit-msg" "$hooks/commit-msg"
 git add -A
 git commit -q -m "chore: set up specstral"
 [ "$state" = setup ] && exit 0
+
+if [ "$state" = plan-draft ]; then
+  git switch -q -c i-001-bookmarks-cli
+  cp -R "$here/plan-draft/.specstral/." .specstral/
+  exit 0
+fi
 
 if [ "$state" = explored ]; then
   git switch -q -c r-001-explore-bookmarks
