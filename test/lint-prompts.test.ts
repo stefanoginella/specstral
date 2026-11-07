@@ -92,14 +92,14 @@ test('caps warn at the cap and fail over 1.5x', () => {
   const flags = 'disable-model-invocation: true';
   assert.deepEqual(rules({ 'skills/demo/SKILL.md': skill(outline(), `name: demo\ndescription: ${long(251)}\n${flags}`) }), ['warn cap']);
   assert.deepEqual(rules({ 'skills/demo/SKILL.md': skill(outline(), `name: demo\ndescription: ${long(376)}\n${flags}`) }), ['error cap']);
-  assert.deepEqual(rules({ 'skills/demo/SKILL.md': skill(outline(long(10_001))) }), ['warn cap']);
-  assert.deepEqual(rules({ 'skills/demo/SKILL.md': skill(outline(long(15_001))) }), ['error cap']);
-  assert.deepEqual(rules({ 'references/start.md': long(3_001) }), ['warn cap']);
-  assert.deepEqual(rules({ 'references/start.md': long(4_501) }), ['error cap']);
+  assert.deepEqual(rules({ 'skills/demo/SKILL.md': skill(outline(long(12_001))) }), ['warn cap']);
+  assert.deepEqual(rules({ 'skills/demo/SKILL.md': skill(outline(long(18_001))) }), ['error cap']);
+  assert.deepEqual(rules({ 'references/start.md': long(5_001) }), ['warn cap']);
+  assert.deepEqual(rules({ 'references/start.md': long(7_501) }), ['error cap']);
 });
 
 test('caps count code points, not UTF-16 units', () => {
-  assert.deepEqual(rules({ 'references/start.md': '😀'.repeat(3_000) }), []);
+  assert.deepEqual(rules({ 'references/start.md': '😀'.repeat(5_000) }), []);
 });
 
 test('a skill without the openai.yaml user-only flag fails', () => {

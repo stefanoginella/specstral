@@ -54,7 +54,7 @@ Good looks like: a guard milestone first when the project lacks guardrails, then
 
 ## Output
 
-- `.specstral/initiatives/I-###-<slug>/plan.md`: every section filled or removed, `## Summary` up to 1,200 chars, no template comments.
+- `.specstral/initiatives/I-###-<slug>/plan.md`: every section filled or removed, `## Summary` up to 2,000 chars, no template comments.
 - One `milestones/M-###-<slug>/spec.md` stub per milestone.
 - The project files above, each from its template, with the comments of the filled sections removed and empty sections removed. (Milestone stubs keep their comments, see above.)
 - A commit such as:

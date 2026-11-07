@@ -36,11 +36,11 @@ test('the config template holds the start values of every agent role, and versio
   assert.doesNotMatch(config, /^version_files:/m);
 });
 
-test('the AGENTS.md block has both markers and fits its 2,000-char cap', () => {
+test('the AGENTS.md block has both markers and fits its cap from the caps table', () => {
   const block = template('agents-block.md').trimEnd();
   assert.ok(block.startsWith('<!-- specstral:start -->\n'));
   assert.ok(block.endsWith('\n<!-- specstral:end -->'));
-  assert.ok([...block].length <= 2_000, `${[...block].length} chars`);
+  assert.ok([...block].length <= CAPS.agentsBlock.chars, `${[...block].length} chars`);
 });
 
 test('each capped template starts with its cap from the caps table; the AGENTS.md block has no cap comment', () => {

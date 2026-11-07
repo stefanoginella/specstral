@@ -1,6 +1,6 @@
 # Architecture
 
-<!-- Cap: 8,000 chars (≈ 100 lines). The current state only: rewrite a line when it changes, never append history. Remove each comment when you fill its section, and remove sections that stay empty. -->
+<!-- Cap: 12,000 chars (≈ 150 lines). The current state only: rewrite a line when it changes, never append history. Remove each comment when you fill its section, and remove sections that stay empty. -->
 
 ## Stack
 

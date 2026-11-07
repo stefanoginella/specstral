@@ -4,11 +4,11 @@ title: {{title}}
 status: {{status}}
 ---
 
-<!-- Cap: 8,000 chars (≈ 100 lines). The plan of one initiative. Milestones are listed by `specstral status`, not here. Remove each comment when you fill its section, and remove sections that stay empty. -->
+<!-- Cap: 30,000 chars (≈ 375 lines). The plan of one initiative. Milestones are listed by `specstral status`, not here. Remove each comment when you fill its section, and remove sections that stay empty. -->
 
 ## Summary
 
-<!-- Up to 1,200 chars: what this initiative delivers, for whom, and why now. The next session reads only this section. Example: A local CLI to save, list, and tag bookmarks in one JSON file, for a developer who works in the terminal. First release: add and list; tags come in the second milestone. -->
+<!-- Up to 2,000 chars: what this initiative delivers, for whom, and why now. The next session reads only this section. Example: A local CLI to save, list, and tag bookmarks in one JSON file, for a developer who works in the terminal. First release: add and list; tags come in the second milestone. -->
 
 ## Problem
 

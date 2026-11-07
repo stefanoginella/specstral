@@ -41,7 +41,7 @@ A `defined` milestone turned into its checked work on the initiative branch (tes
 
 ## Output
 
-- `report.md`: a closed `## Checklist`; one `## AC tests` line per AC-test commit; `## Findings`, `## Blockers`, `## Decisions`, and `## Learnings` when they have content; `## Summary` when the file is over 4,000 chars; no template comments.
+- `report.md`: a closed `## Checklist`; one `## AC tests` line per AC-test commit; `## Findings`, `## Blockers`, `## Decisions`, and `## Learnings` when they have content; `## Summary` when the file is over 6,000 chars; no template comments.
 - At close, the frontmatter `changelog:` list: one `"<Type>: <one line>"` item per user-visible change, written for the user, not from commit subjects; no list when nothing changed for the user (often a `guard`, a `spike`, or a `design`). Type is one of `Added`, `Changed`, `Deprecated`, `Removed`, `Fixed`, `Security`; a breaking change starts its text with `**Breaking:**`.
 - The draft PR body: the `## Summary` of the initiative `plan.md`, then `## Testing` (the checks that ran), `## Risk`, and `## How to revert`.
 - With `uat: no` and the checklist closed: `specstral set M-### done`, then the close routine. With `uat: yes`: the close routine without `set done`; the next command is `/specstral:uat M-###`.

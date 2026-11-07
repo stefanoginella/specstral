@@ -1199,26 +1199,26 @@ import { join as join5, relative as relative3 } from "node:path";
 
 // src/caps.ts
 var CAPS = {
-  agentsBlock: { what: "the AGENTS.md managed block", chars: 2e3, lines: 25, hard: true, template: "agents-block.md" },
-  constitution: { what: "constitution.md", chars: 4e3, lines: 50, hard: true, template: "constitution.md" },
-  vision: { what: "vision.md", chars: 3e3, lines: 40, hard: false, template: "vision.md" },
-  architecture: { what: "architecture.md", chars: 8e3, lines: 100, hard: false, template: "architecture.md" },
-  design: { what: "design.md", chars: 8e3, lines: 100, hard: false, template: "design.md" },
-  testing: { what: "testing.md", chars: 5e3, lines: 60, hard: false, template: "testing.md" },
-  roadmap: { what: "roadmap.md", chars: 6e3, lines: 75, hard: false, template: "roadmap.md" },
-  glossary: { what: "glossary.md", chars: 5e3, lines: 60, hard: false, template: "glossary.md" },
-  initiativePlan: { what: "the initiative plan.md", chars: 8e3, lines: 100, hard: false, template: "initiative-plan.md" },
-  milestoneSpec: { what: "the milestone spec.md", chars: 6e3, lines: 75, hard: false, template: "milestone-spec.md" },
-  milestonePlan: { what: "the milestone plan.md", chars: 8e3, lines: 100, hard: false, template: "milestone-plan.md" },
-  report: { what: "report.md", chars: 1e4, lines: 125, hard: false, template: "report.md" },
-  quick: { what: "the quick file", chars: 4e3, lines: 50, hard: false, template: "quick.md" },
-  research: { what: "the research file", chars: 1e4, lines: 125, hard: false, template: "research.md" },
-  skillBody: { what: "skill body", chars: 1e4, lines: 125, hard: true },
-  startMd: { what: "start.md", chars: 3e3, lines: 40, hard: true },
+  agentsBlock: { what: "the AGENTS.md managed block", chars: 4e3, lines: 50, hard: true, template: "agents-block.md" },
+  constitution: { what: "constitution.md", chars: 1e4, lines: 125, hard: true, template: "constitution.md" },
+  vision: { what: "vision.md", chars: 5e3, lines: 60, hard: false, template: "vision.md" },
+  architecture: { what: "architecture.md", chars: 12e3, lines: 150, hard: false, template: "architecture.md" },
+  design: { what: "design.md", chars: 12e3, lines: 150, hard: false, template: "design.md" },
+  testing: { what: "testing.md", chars: 1e4, lines: 125, hard: false, template: "testing.md" },
+  roadmap: { what: "roadmap.md", chars: 1e4, lines: 125, hard: false, template: "roadmap.md" },
+  glossary: { what: "glossary.md", chars: 8e3, lines: 100, hard: false, template: "glossary.md" },
+  initiativePlan: { what: "the initiative plan.md", chars: 3e4, lines: 375, hard: false, template: "initiative-plan.md" },
+  milestoneSpec: { what: "the milestone spec.md", chars: 3e4, lines: 375, hard: false, template: "milestone-spec.md" },
+  milestonePlan: { what: "the milestone plan.md", chars: 3e4, lines: 375, hard: false, template: "milestone-plan.md" },
+  report: { what: "report.md", chars: 3e4, lines: 375, hard: false, template: "report.md" },
+  quick: { what: "the quick file", chars: 8e3, lines: 100, hard: false, template: "quick.md" },
+  research: { what: "the research file", chars: 3e4, lines: 375, hard: false, template: "research.md" },
+  skillBody: { what: "skill body", chars: 12e3, lines: 150, hard: true },
+  startMd: { what: "start.md", chars: 5e3, lines: 60, hard: true },
   skillDescription: { what: "skill description", chars: 250, lines: 3, hard: true }
 };
-var SUMMARY_CAP = 1200;
-var REPORT_SUMMARY_OVER = 4e3;
+var SUMMARY_CAP = 2e3;
+var REPORT_SUMMARY_OVER = 6e3;
 function chars(text) {
   return [...text].length;
 }

@@ -326,45 +326,45 @@ function sized(n: number): string {
 }
 
 test('cap: a hard cap warns over the cap and fails over 1.5×', () => {
-  const root = base({ '.specstral/constitution.md': sized(4_000) });
+  const root = base({ '.specstral/constitution.md': sized(10_000) });
   assert.deepEqual(issues(root), []);
-  write(root, '.specstral/constitution.md', sized(4_001));
-  only(root, /^warn \.specstral\/constitution\.md cap: constitution\.md is 4,001 chars, over the hard cap of 4,000\. Next: split the file or link/);
+  write(root, '.specstral/constitution.md', sized(10_001));
+  only(root, /^warn \.specstral\/constitution\.md cap: constitution\.md is 10,001 chars, over the hard cap of 10,000\. Next: split the file or link/);
   assert.equal(check(root).status, 0);
-  write(root, '.specstral/constitution.md', sized(6_001));
-  only(root, /^error \.specstral\/constitution\.md cap: constitution\.md is 6,001 chars, over 1\.5× the hard cap of 4,000\./);
+  write(root, '.specstral/constitution.md', sized(15_001));
+  only(root, /^error \.specstral\/constitution\.md cap: constitution\.md is 15,001 chars, over 1\.5× the hard cap of 10,000\./);
   assert.equal(check(root).status, 1);
 });
 
 test('cap: the AGENTS.md cap counts the managed block with its markers', () => {
   const block = (n: number) => `<!-- specstral:start -->\n${'b'.repeat(n - 48)}\n<!-- specstral:end -->`;
-  assert.equal([...block(2_000)].length, 2_000);
-  const root = base({ 'AGENTS.md': `# Agents\n\n${'c'.repeat(5_000)}\n\n${block(2_000)}\n` });
+  assert.equal([...block(4_000)].length, 4_000);
+  const root = base({ 'AGENTS.md': `# Agents\n\n${'c'.repeat(5_000)}\n\n${block(4_000)}\n` });
   assert.deepEqual(issues(root), [], 'text outside the block does not count');
-  write(root, 'AGENTS.md', `# Agents\n\n${block(2_001)}\n`);
-  only(root, /^warn AGENTS\.md:3 cap: the AGENTS\.md managed block is 2,001 chars, over the hard cap of 2,000\./);
-  write(root, 'AGENTS.md', `# Agents\n\n${block(3_001)}\n`);
-  only(root, /^error AGENTS\.md:3 cap: the AGENTS\.md managed block is 3,001 chars, over 1\.5× the hard cap/);
+  write(root, 'AGENTS.md', `# Agents\n\n${block(4_001)}\n`);
+  only(root, /^warn AGENTS\.md:3 cap: the AGENTS\.md managed block is 4,001 chars, over the hard cap of 4,000\./);
+  write(root, 'AGENTS.md', `# Agents\n\n${block(6_001)}\n`);
+  only(root, /^error AGENTS\.md:3 cap: the AGENTS\.md managed block is 6,001 chars, over 1\.5× the hard cap/);
 });
 
 test('cap: a soft cap only warns, also over 1.5×', () => {
-  const root = base({ '.specstral/vision.md': sized(4_501) });
-  only(root, /^warn \.specstral\/vision\.md cap: vision\.md is 4,501 chars, over the soft cap of 3,000\./);
+  const root = base({ '.specstral/vision.md': sized(7_501) });
+  only(root, /^warn \.specstral\/vision\.md cap: vision\.md is 7,501 chars, over the soft cap of 5,000\./);
   assert.equal(check(root).status, 0);
-  edit(root, SPEC, '## Goal\n\nA cart', `## Goal\n\n${'d'.repeat(9_000)} A cart`);
-  assert.match(issues(root, 'M-001').join('\n'), /^warn \S+M-001-cart\/spec\.md cap: the milestone spec\.md is [\d,]+ chars, over the soft cap of 6,000\./);
+  edit(root, SPEC, '## Goal\n\nA cart', `## Goal\n\n${'d'.repeat(45_000)} A cart`);
+  assert.match(issues(root, 'M-001').join('\n'), /^warn \S+M-001-cart\/spec\.md cap: the milestone spec\.md is [\d,]+ chars, over the soft cap of 30,000\./);
   assert.equal(check(root, 'M-001').status, 0);
   assert.doesNotMatch(issues(root, 'M-001').join('\n'), /vision\.md/, 'check <ID> measures only that unit');
 });
 
-test('summary: a summary over 1,200 chars, and a long report.md without one, warn', () => {
+test('summary: a summary over 2,000 chars, and a long report.md without one, warn', () => {
   const root = base();
-  edit(root, `${I}/plan.md`, 'A shop.', 'e'.repeat(1_201));
-  only(root, /^warn \S+I-001-shop\/plan\.md:7 summary: ## Summary is 1,201 chars, over the soft cap of 1,200\./);
-  edit(root, `${I}/plan.md`, 'e'.repeat(1_201), 'e'.repeat(1_200));
+  edit(root, `${I}/plan.md`, 'A shop.', 'e'.repeat(2_001));
+  only(root, /^warn \S+I-001-shop\/plan\.md:7 summary: ## Summary is 2,001 chars, over the soft cap of 2,000\./);
+  edit(root, `${I}/plan.md`, 'e'.repeat(2_001), 'e'.repeat(2_000));
   assert.deepEqual(issues(root), []);
-  edit(root, REPORT, '- Prices are integers in cents.', `- ${'f'.repeat(4_000)}`);
-  only(root, /^warn \S+M-001-cart\/report\.md summary: report\.md is over 4,000 chars and has no ## Summary\./);
+  edit(root, REPORT, '- Prices are integers in cents.', `- ${'f'.repeat(6_000)}`);
+  only(root, /^warn \S+M-001-cart\/report\.md summary: report\.md is over 6,000 chars and has no ## Summary\./);
   edit(root, REPORT, '---\n\n## Checklist', '---\n\n## Summary\n\nA cart.\n\n## Checklist');
   assert.deepEqual(issues(root), []);
   assert.equal(check(root).status, 0);

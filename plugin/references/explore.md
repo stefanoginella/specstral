@@ -26,7 +26,7 @@ One `R-###-explore-<slug>.md` file, committed on its own branch, that holds what
 
 `.specstral/research/R-###-explore-<slug>.md`, from the CLI template. `## Summary`, then `## Readiness`, come first (a contract); the other sections follow, in this order. Remove each section that stays empty, and every template comment.
 
-- `## Summary`: up to 1,200 chars: the idea, the chosen direction or the open ones, and what is still unknown.
+- `## Summary`: up to 2,000 chars: the idea, the chosen direction or the open ones, and what is still unknown.
 - `## Readiness`: a table, one row each, in the order above. An `unknown` row has `–` as its answer.
 
   | Row | State | Answer |
