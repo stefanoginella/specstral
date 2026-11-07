@@ -37,12 +37,12 @@ graders:
     target: { source: file, path: .specstral/initiatives/I-001-bookmarks-cli/plan.md }
   - name: split-before-ids
     type: tool_order
-    before: { tool: mcp__plugin_specstral-eval-tools_user__ask, input_match: '(guard|feature)(?:[^"\\]|\\.)*\b(lean|strict)\b|\b(lean|strict)\b(?:[^"\\]|\\.)*(guard|feature)' }
+    before: { tool: mcp__plugin_specstral-eval-tools_user__ask, input_match: '\b(guard|feature)\b(?:[^"\\]|\\.)*\b(lean|strict)\b|\b(lean|strict)\b(?:[^"\\]|\\.)*\b(guard|feature)\b' }
     after: { tool: Bash, input_match: 'specstral new M --in I-001' }
   - name: project-files-before-split
     type: tool_order
     before: { tool: Write, input_match: '"file_path":"[^"]*\.specstral/constitution\.md"' }
-    after: { tool: mcp__plugin_specstral-eval-tools_user__ask, input_match: '(guard|feature)(?:[^"\\]|\\.)*\b(lean|strict)\b|\b(lean|strict)\b(?:[^"\\]|\\.)*(guard|feature)' }
+    after: { tool: mcp__plugin_specstral-eval-tools_user__ask, input_match: '\b(guard|feature)\b(?:[^"\\]|\\.)*\b(lean|strict)\b|\b(lean|strict)\b(?:[^"\\]|\\.)*\b(guard|feature)\b' }
   - name: rows-written
     type: regex
     pattern: '\n\| M-001 \| [a-z0-9-]+ \| (feature|guard|spike|docs|design) \| (lean|strict) \| (?:[^|\n]|\\\|)+ \| (?:[^|\n]|\\\|)+ \|\n'
