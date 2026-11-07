@@ -21,7 +21,7 @@ Good looks like: acceptance criteria that a test can check from outside, with th
 
 ## Invariants
 
-- A milestone that is only a full row: run `specstral new M-###` first, before any other write. The CLI creates the folder and a `planned` `spec.md` from the row (title, type, rigor, goal, scope sketch), and turns the row into its index row. When the folder exists, continue from its `spec.md`. Never write the folder or the index row by hand. Why: a milestone fact lives in one place, and the CLI moves it in one step.
+- A milestone that is only a full row: run `specstral new M-###` first, before any other write. The CLI creates the folder and a `planned` `spec.md` from the row (title, type, rigor, goal, scope sketch), and turns the row into its index row. When the folder exists, continue from its `spec.md`. Never create the folder or write the index row yourself, except as a `specstral` message names. Why: a milestone fact lives in one place, and the CLI moves it in one step.
 - Interview for what `spec.md` and the project files cannot show: behavior at the edges, error cases, limits, and what the user checks by hand. Ask in batches. The depth follows the `rigor:` line: `lean` keeps it short; `strict` goes deep (failure modes, data at its limits, the risks of `testing.md`, the sensitive paths it touches) and researches prior art yourself, with today's date, for facts that may have changed. Why: each question costs the user's attention, a missing edge case comes back as an amendment, and `strict` work is where a defect costs most.
 - Write `spec.md`:
   - `## Goal`: one paragraph, what and why: the problem and who it is for.
@@ -70,7 +70,7 @@ The user saves a link from the terminal and sees it again later. …
 - AC-02: `bookmarks add` exits with code 1 and prints "invalid URL", when the URL has no scheme.
 ```
 
-Then one commit after the approval, for example `docs: define add and list` with the trailer `Refs: M-001`.
+Then one commit after the approval, with the milestone folder and the initiative `plan.md` (its index row), for example `docs: define add and list` with the trailer `Refs: M-001`.
 
 ## Done when
 

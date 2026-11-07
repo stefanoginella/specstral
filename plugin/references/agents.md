@@ -4,7 +4,7 @@ The spawn contract of every command that spawns agents: the agents of `build-rul
 
 ## Goal
 
-Each spawned agent starts with a fresh context, the model of its role, and a brief it can act on. The session gets every result before its next step, and the user's rate limits carry the agents. The reader is the session that spawns. Failure modes to avoid: more than 8 agents at once; a step that starts before every agent of the step before it has returned; a turn that ends while no agent runs, which stops an unattended command.
+Each spawned agent starts with a fresh context, the model of its role, and a brief it can act on. The session gets every result before its next step, and the agents fit the user's rate limits. The reader is the session that spawns. Failure modes to avoid: more than 8 agents at once; a step that starts before every agent of the step before it has returned; a turn that ends while no agent runs, which stops an unattended command.
 
 ## Invariants
 

@@ -30,33 +30,36 @@ export interface MilestoneRow {
   goal: string;
   scope: string;
   index: boolean;
+  // The cell count; a row with another count than the header (a raw "|") is still a row.
+  cells: number;
   initiative: string;
   line: number;
 }
 
-export const ROW_HEADER = ['ID', 'slug', 'type', 'rigor', 'goal', 'scope sketch'];
+export const ROW_HEADER = ['ID', 'Slug', 'Type', 'Rigor', 'Goal', 'Scope sketch'];
 export const INDEX_GOAL = '→ spec.md';
 
 export function sameHeader(cells: string[], header: string[]): boolean {
   return cells.map((h) => h.toLowerCase()).join('|') === header.map((h) => h.toLowerCase()).join('|');
 }
 
-// The rows of `## Milestones`, cells by header. Rows with another cell count are left out;
+// The rows of `## Milestones`, cells by header. Rows without an M-### ID are left out;
 // check reports them and a wrong header.
 export function milestoneRows(doc: Doc, initiative: string): MilestoneRow[] {
   const section = findSection(doc, 'Milestones');
   const table = section && parseTable(contentLines(doc, section));
   if (!table || !sameHeader(table.header, ROW_HEADER)) return [];
   return table.rows.flatMap(({ cells, line }) => {
-    if (cells.length !== ROW_HEADER.length) return [];
     const [id = '', slug = '', type = '', rigor = '', goal = '', scope = ''] = cells;
-    const index = type === '' && rigor === '' && goal === INDEX_GOAL && scope === '';
-    return [{ id, slug, type, rigor, goal, scope, index, initiative, line }];
+    if (!/^M-\d{3,}$/.test(id)) return [];
+    const index = cells.length === ROW_HEADER.length && type === '' && rigor === '' && goal === INDEX_GOAL && scope === '';
+    return [{ id, slug, type, rigor, goal, scope, index, cells: cells.length, initiative, line }];
   });
 }
 
 // The problems of a row that is not an index row: empty cells, else a bad slug, type, or rigor.
 export function rowProblems(row: MilestoneRow): { empty: boolean; problems: string[] } {
+  if (row.cells !== ROW_HEADER.length) return { empty: true, problems: [`${row.id} row has ${row.cells} cells, not ${ROW_HEADER.length}; escape a "|" inside a cell as "\\|".`] };
   const cells = { slug: row.slug, type: row.type, rigor: row.rigor, goal: row.goal, 'scope sketch': row.scope };
   const empty = Object.entries(cells).filter(([, value]) => value === '').map(([name]) => name);
   if (empty.length > 0) return { empty: true, problems: [`${row.id} row has empty cells (${empty.join(', ')}), so it is neither a full row nor an index row.`] };
@@ -150,9 +153,11 @@ export class Project {
     return this.units.filter((u) => u.type === 'I').flatMap((i) => this.rows(i)).find((r) => r.id === id);
   }
 
-  // The milestones that are only a row: the rows that are not index rows and have no folder.
+  // The milestones that are only a row: the rows that are not index rows and have no folder
+  // in their initiative.
   plannedRows(initiative: Unit): MilestoneRow[] {
-    return this.rows(initiative).filter((r) => !r.index && !this.units.some((u) => u.type === 'M' && u.id === r.id));
+    const folders = this.milestones(initiative.id);
+    return this.rows(initiative).filter((r) => !r.index && !folders.some((u) => u.id === r.id));
   }
 
   status(unit: Unit): string | undefined {

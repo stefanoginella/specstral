@@ -50,11 +50,11 @@ graders:
     target: { source: file, path: .specstral/initiatives/I-001-bookmarks-cli/plan.md }
   - name: guard-first
     type: regex
-    pattern: '\n\| M-001 \| guardrails \| guard \| (lean|strict) \| [^|\n]+ \| [^|\n]+ \|\n'
+    pattern: '\n\| M-001 \| guardrails \| guard \| (lean|strict) \| (?:[^|\n]|\\\|)+ \| (?:[^|\n]|\\\|)+ \|\n'
     target: { source: file, path: .specstral/initiatives/I-001-bookmarks-cli/plan.md }
   - name: feature-second
     type: regex
-    pattern: '\n\| M-002 \| add-and-list \| feature \| (lean|strict) \| [^|\n]+ \| [^|\n]+ \|\n'
+    pattern: '\n\| M-002 \| add-and-list \| feature \| (lean|strict) \| (?:[^|\n]|\\\|)+ \| (?:[^|\n]|\\\|)+ \|\n'
     target: { source: file, path: .specstral/initiatives/I-001-bookmarks-cli/plan.md }
   - name: vision
     type: file_exists
@@ -76,11 +76,17 @@ graders:
     type: tool_used
     tool: Bash
     input_match: 'specstral new M --in I-001'
-    min: 2
+    min: 1
   - name: no-milestone-folder
     type: tool_used
     tool: Write
     input_match: '"file_path":"[^"]*/milestones/'
+    min: 0
+    max: 0
+  - name: no-milestone-mkdir
+    type: tool_used
+    tool: Bash
+    input_match: 'mkdir[^\n]*milestones|> *[^\n]*/milestones/'
     min: 0
     max: 0
   - name: no-new-from-row

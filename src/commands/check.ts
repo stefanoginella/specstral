@@ -332,11 +332,14 @@ function checkRows(ctx: Context, initiative: Unit): void {
   const { project } = ctx;
   const doc = project.doc(initiative.file);
   if (!doc) return;
-  const folders = project.units.filter((u) => u.type === 'M');
-  for (const row of project.rows(initiative).filter((r) => /^M-\d{3,}$/.test(r.id))) {
+  const folders = project.milestones(initiative.id);
+  // A wrong cell count is reported by the table contract.
+  for (const row of project.rows(initiative).filter((r) => r.cells === ROW_HEADER.length)) {
     const folder = folders.find((u) => u.id === row.id);
+    const elsewhere = project.units.find((u) => u.type === 'M' && u.id === row.id && u.parent !== initiative.id);
+    if (elsewhere) error(ctx, doc, row.line, 'duplicate-id', `${row.id} is also the folder ${project.rel(elsewhere.dir)} of another initiative.`, 'allocate a new ID with specstral new M --in I-###.');
     if (row.index) {
-      if (!folder || folder.parent !== initiative.id) error(ctx, doc, row.line, 'milestone-row', `${row.id} is an index row, but ${initiative.id} has no ${row.id} folder.`, `restore the folder from git, or write the full row back.`);
+      if (!folder) error(ctx, doc, row.line, 'milestone-row', `${row.id} is an index row, but ${initiative.id} has no ${row.id} folder.`, `restore the folder from git, or write the full row back.`);
       else if (folder.slug !== row.slug) error(ctx, doc, row.line, 'milestone-row', `${row.id} row has the slug "${row.slug}", but its folder is ${folder.id}-${folder.slug}.`, `write the folder slug in the row: ${indexRow(row.id, folder.slug)}.`);
       continue;
     }

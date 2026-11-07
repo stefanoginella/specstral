@@ -384,7 +384,7 @@ test('section: an empty open questions section fails, except on a planned unit',
   edit(root, SPEC, '## Decisions', '## Open questions\n\n<!-- One "- <question>" line each. -->\n\n## Decisions');
   only(root, /^error \S+M-001-cart\/spec\.md:\d+ section: ## Open questions is empty, and M-001 is building\. Next: remove the section/);
   edit(root, DESIGN, '## Goal', '## Open questions\n\n## Goal');
-  assert.equal(issues(root).length, 1, 'a planned stub keeps the template section');
+  assert.equal(issues(root).length, 1, 'a planned milestone file keeps the template section');
   const q = base();
   edit(q, Q, '### Amendments', '### Open questions\n\n### Amendments');
   only(q, /Q-003-footer\.md:\d+ section: ### Open questions is empty, and Q-003 is building\./);
@@ -572,7 +572,7 @@ const ROWS = '| M-001 | cart | | | → spec.md | |\n| M-002 | look | | | → spe
 test('milestone-row: the ## Milestones header, cell count, and ID form', () => {
   const root = base();
   edit(root, `${I}/plan.md`, '| ID | Slug | Type | Rigor | Goal | Scope sketch |', '| ID | Slug | Type | Goal |');
-  assert.match(issues(root).join('\n'), /plan\.md:13 section: ## Milestones must be a table with the header \| ID \| slug \| type \| rigor \| goal \| scope sketch \|\./);
+  assert.match(issues(root).join('\n'), /plan\.md:13 section: ## Milestones must be a table with the header \| ID \| Slug \| Type \| Rigor \| Goal \| Scope sketch \|\./);
   const ok = base();
   edit(ok, `${I}/plan.md`, ROWS, `${ROWS}| M-005 | tags | feature | lean | Tag \\| label links | --tag |\n| M-006 | x | feature |\n| X-7 | y | feature | lean | g | s |\n`);
   const found = issues(ok).join('\n');
@@ -628,4 +628,14 @@ test('milestone-row: a row ID is a known ID, here and on another branch; check <
   edit(root, `${I}/plan.md`, '| M-005 | tags | feature | lean |', '| M-005 | tags | feature | slow |');
   only(root, /plan\.md:17 milestone-row: M-005 rigor "slow"/, 'M-005');
   assert.equal(check(root, 'M-005').status, 1);
+});
+
+test('milestone-row: a full row whose ID is a folder of another initiative is a duplicate ID', () => {
+  const root = base();
+  edit(root, `${I}/plan.md`, ROWS, `${ROWS}| M-005 | tags | feature | lean | g | s |\n`);
+  write(root, '.specstral/initiatives/I-002-blog/plan.md', '---\nid: I-002\ntitle: blog\nstatus: released\n---\n\n## Milestones\n\n| ID | Slug | Type | Rigor | Goal | Scope sketch |\n|---|---|---|---|---|---|\n| M-005 | posts | | | → spec.md | |\n');
+  write(root, '.specstral/initiatives/I-002-blog/milestones/M-005-posts/spec.md', '---\nid: M-005\ntitle: posts\ntype: feature\nrigor: lean\nstatus: planned\n---\n');
+  const found = issues(root).join('\n');
+  assert.match(found, /I-001-shop\/plan\.md:17 duplicate-id: M-005 is also the folder \.specstral\/initiatives\/I-002-blog\/milestones\/M-005-posts of another initiative\./);
+  assert.doesNotMatch(found, /has a folder, but its row is still a full row/);
 });

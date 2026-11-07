@@ -13,6 +13,13 @@ export function git(cwd: string, args: string[], input?: string): GitResult {
   return { ok: result.status === 0, stdout: result.stdout ?? '' };
 }
 
+// The raw stdout bytes, for output with byte counts (cat-file --batch).
+export function gitBytes(cwd: string, args: string[], input: string): Buffer {
+  const result = spawnSync('git', args, { cwd, input, maxBuffer: 256 * 1024 * 1024 });
+  if (result.error) throw refuse('git', `git ${args[0]} failed: ${result.error.message}.`, 'check that git works in this folder.');
+  return result.status === 0 ? result.stdout : Buffer.alloc(0);
+}
+
 export function gitLines(cwd: string, args: string[]): string[] {
   const result = git(cwd, args);
   return result.ok ? result.stdout.split('\n').filter((l) => l !== '') : [];

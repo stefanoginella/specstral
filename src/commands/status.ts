@@ -95,7 +95,7 @@ function rowLine(row: MilestoneRow): string {
 }
 
 function milestoneLine(project: Project, m: Milestone): string {
-  return m.unit ? unitLine(project, m.unit) : m.row ? rowLine(m.row) : m.id;
+  return m.unit ? unitLine(project, m.unit) : rowLine(m.row as MilestoneRow);
 }
 
 function unitLine(project: Project, unit: Unit): string {

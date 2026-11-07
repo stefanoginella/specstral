@@ -4,7 +4,7 @@ title: {{title}}
 status: {{status}}
 ---
 
-<!-- Cap: 30,000 chars (≈ 375 lines). The plan of one initiative. Remove each comment when you fill its section, and remove sections that stay empty. -->
+<!-- Cap: 30,000 chars (≈ 375 lines). The plan of one initiative. Remove each comment when you fill its section, and remove sections that stay empty, except `## Milestones`. -->
 
 ## Summary
 

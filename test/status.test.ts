@@ -213,3 +213,15 @@ test('rows: no release while a full row is left, and status <row ID> prints its 
   assert.equal(next(root), 'Next: /specstral:release I-001', 'an index row without a folder is not a milestone (check reports it)');
   assert.equal(run(['status', 'M-009'], root).status, 1);
 });
+
+test('rows: a row with a raw "|" stays a planned row, and a row without an M-### ID is left out', () => {
+  const root = project();
+  rows(root, '| M-001 | cart | feature | lean | A cart | add | list |', '| M-1 | bad | feature | lean | g | s |');
+  const out = run(['status'], root).stdout;
+  assert.match(out, /\n {2}M-001 planned "cart" row\nNext: \/specstral:define M-001\n$/);
+  assert.doesNotMatch(out, /M-1 /);
+  const created = run(['new', 'M-001'], root);
+  assert.equal(created.status, 1);
+  assert.match(created.stderr, /^milestone-row: M-001 row has 7 cells, not 6; escape a "\|" inside a cell as "\\\|"\. Next: fix the row in /);
+  assert.equal(run(['set', 'M-001', 'building'], root).status, 1);
+});

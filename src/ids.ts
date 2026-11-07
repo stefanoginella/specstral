@@ -1,6 +1,6 @@
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmdirSync, statSync, writeFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
-import { git, gitLines, worktrees, commonDir } from './git.ts';
+import { git, gitBytes, gitLines, worktrees, commonDir } from './git.ts';
 import { refuse } from './issues.ts';
 import { parseDoc } from './markdown.ts';
 import { GLOBAL_ID, milestoneRows, parseUnitName } from './project.ts';
@@ -41,7 +41,7 @@ export function withLock<T>(gitCommonDir: string, fn: () => T, timeoutMs = 10_00
   }
 }
 
-// HTML comments hold sample IDs (template guidance in planned stubs), so they do not count.
+// HTML comments hold sample IDs (template guidance in planned milestone files), so they do not count.
 // A patch can cut a multi-line comment at a hunk edge, so history drops only one-line comments:
 // an ID counted by mistake skips a number, an ID dropped by mistake can be reused.
 const COMMENT = /<!--[\s\S]*?-->/g;
@@ -153,7 +153,7 @@ function rowIds(path: string, text: string, ids: Set<string>): void {
 // The contents of git blobs, from one `cat-file --batch` call.
 function blobs(root: string, shas: string[]): string[] {
   if (shas.length === 0) return [];
-  const out = Buffer.from(git(root, ['cat-file', '--batch'], `${shas.join('\n')}\n`).stdout, 'utf8');
+  const out = gitBytes(root, ['cat-file', '--batch'], `${shas.join('\n')}\n`);
   const texts: string[] = [];
   for (let at = 0; at < out.length; ) {
     const eol = out.indexOf(0x0a, at);

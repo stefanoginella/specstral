@@ -5,7 +5,7 @@ import { writableProject } from '../context.ts';
 import { defaultBranch, unmergedBranches } from '../git.ts';
 import { allocate, type IdType } from '../ids.ts';
 import { refuse, usage } from '../issues.ts';
-import { SLUG, SLUG_MAX, indexRow, rowProblems, type Project } from '../project.ts';
+import { SLUG, SLUG_MAX, indexRow, rowProblems, type Project, type Unit } from '../project.ts';
 import { renderTemplate } from '../templates.ts';
 
 const TYPES = ['I', 'M', 'Q', 'R', 'B'];
@@ -20,11 +20,10 @@ function today(): string {
 function createFromRow(project: Project, id: string): string {
   const row = project.row(id);
   if (!row) throw refuse('milestone-row', `${id} has no row in ## Milestones of an initiative plan.md in this working tree.`, 'add the row with /specstral:plan, or switch to the initiative branch.');
-  const initiative = project.unit(row.initiative);
   const folder = project.unit(id);
   if (row.index) throw refuse('milestone-row', `${id} is already an index row${folder ? `; its folder is ${project.rel(folder.dir)}` : ''}.`, folder ? `edit ${project.rel(folder.file)}.` : 'restore the folder from git (specstral check names the problem).');
   if (folder) throw refuse('milestone-row', `${id} already has the folder ${project.rel(folder.dir)}.`, `turn its row into the index row ${indexRow(id, folder.slug)}, and edit ${project.rel(folder.file)}.`);
-  if (!initiative) throw refuse('unknown-unit', `${row.initiative} is not in this working tree.`, 'run specstral status.');
+  const initiative = project.unit(row.initiative) as Unit;
   const status = project.status(initiative);
   if (status !== 'active') throw refuse('initiative-not-active', `${initiative.id} is ${status ?? 'without a status'}; only an active initiative starts milestones.`, 'add the milestone to the active initiative with /specstral:plan.');
   const { problems } = rowProblems(row);
