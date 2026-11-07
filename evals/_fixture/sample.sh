@@ -30,9 +30,12 @@
 #   design-planned  setup + the bookmarks code on main; then I-001 (a local
 #            web page) on i-001-bookmarks-cli with the M-001 look design row
 #            and the M-002 web-list feature row; token file web/tokens.css
-#   design   design-planned + M-001 defined and approved (uat: yes)
-#   design-existing  design, with the mockups docs/mockups/list.html and
-#            empty.html (raw CSS values) on main, named in the M-001 scope
+#   design   design-planned + M-001 defined and approved (uat: yes), with
+#            the 120ms hover pin and the picked calm direction (tile.html and
+#            list.html in the design folder, the D-01 pick)
+#   design-existing  design-planned + M-001 defined and approved, with the
+#            mockups docs/mockups/list.html and empty.html (raw CSS values) on
+#            main, named in the M-001 scope; no pick
 #   design-built  design + M-001 built and still building: the calm and bold
 #            directions, web/tokens.css, design.md with its directions, and
 #            the checklist closed, so uat is next
@@ -150,7 +153,11 @@ Refs: I-001
 MSG
     [ "$state" = design-planned ] && exit 0
     cp -R "$here/design/.specstral/." .specstral/
-    [ "$state" = design-existing ] && cp -R "$here/design-existing/.specstral/." .specstral/
+    if [ "$state" = design-existing ]; then
+      cp -R "$here/design-existing/.specstral/." .specstral/
+    else
+      cp -R "$here/design-picked/.specstral/." .specstral/
+    fi
     "$specstral" set M-001 defined --approve >/dev/null
     git add -A
     git commit -q -F - <<'MSG'

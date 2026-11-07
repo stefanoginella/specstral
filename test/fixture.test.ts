@@ -214,13 +214,18 @@ test('design-planned: the bookmarks code on main, then the M-001 design row and 
   assert.equal(next(root), 'Next: /specstral:define M-001');
 });
 
-test('design and design-existing: M-001 design approved with uat: yes; design-existing names its mockups in the scope', () => {
+test('design and design-existing: M-001 design approved with uat: yes; design has the pick and a pin, design-existing names its mockups in the scope', () => {
   for (const state of ['design', 'design-existing']) {
     const root = sample(state);
     const spec = readFileSync(join(root, LOOK, 'spec.md'), 'utf8');
     assert.match(spec, /\ntype: design\nrigor: lean\nuat: yes\nstatus: defined\n/);
     assert.equal(spec.includes('- Existing design: `docs/mockups/list.html`'), state === 'design-existing', state);
     assert.equal(existsSync(join(root, 'docs/mockups/empty.html')), state === 'design-existing', state);
+    assert.equal(/\n- Design pins:\n  - [^\n]*120ms/.test(spec), state === 'design', state);
+    assert.equal(/\n\| D-01 \| The calm direction/.test(spec), state === 'design', state);
+    for (const screen of ['tile', 'list']) {
+      assert.equal(existsSync(join(root, '.specstral/assets/design/M-001-look', `${screen}.html`)), state === 'design', `${state} ${screen}`);
+    }
     assert.equal(sh(root, 'status', '--porcelain'), '');
     clean(root);
     assert.equal(next(root), 'Next: /specstral:build M-001');
