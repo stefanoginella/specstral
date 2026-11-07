@@ -1866,13 +1866,21 @@ import { join as join7 } from "node:path";
 var MAX_CONTINUATIONS = 3;
 var COUNTER = ".local/stop-hook.json";
 var BLOCKER = /^- (F-\d{2,}|Gate 3): \S/;
+function agentRuns(tasks) {
+  if (!Array.isArray(tasks)) return false;
+  return tasks.some((task) => {
+    if (typeof task !== "object" || task === null) return false;
+    const { type, status } = task;
+    return type === "subagent" && status === "running";
+  });
+}
 function parseInput2(raw, cwd) {
   const data = JSON.parse(raw);
   if (typeof data !== "object" || data === null) return void 0;
-  const { session_id: session, cwd: dir, stop_hook_active: active } = data;
+  const { session_id: session, cwd: dir, stop_hook_active: active, background_tasks: tasks } = data;
   if (typeof session !== "string" || typeof active !== "boolean") return void 0;
   if (dir !== void 0 && typeof dir !== "string") return void 0;
-  return { session, cwd: dir ?? cwd, active };
+  return { session, cwd: dir ?? cwd, active, agentRuns: agentRuns(tasks) };
 }
 function count(path, input) {
   if (!input.active) return 0;
@@ -1891,7 +1899,7 @@ function openWork(project, unit) {
 }
 function decide2(raw, cwd) {
   const input = parseInput2(raw, cwd);
-  if (!input) return "";
+  if (!input || input.agentRuns) return "";
   const project = new Project(findRoot(input.cwd));
   const reason = project.units.map((unit) => openWork(project, unit)).find((r) => r !== void 0);
   if (reason === void 0) return "";

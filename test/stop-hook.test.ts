@@ -139,3 +139,27 @@ test('hook takes only a known name, and a wrong name exits 1, so it never blocks
     assert.match(result.stderr, /^hook: hook takes one name: stop or pre-tool-use\. Next: /);
   }
 });
+
+function withTasks(root: string, tasks: unknown, active = false): Stop {
+  return hookRaw(JSON.stringify({ session_id: 's1', cwd: root, stop_hook_active: active, hook_event_name: 'Stop', background_tasks: tasks }));
+}
+
+const agent = (status: string) => ({ id: 'a1', type: 'subagent', status, description: 'review M-001', agent_type: 'specstral:reviewer' });
+
+test('a running spawned agent allows the stop, and the stop is not counted', () => {
+  const root = building();
+  const counter = join(root, '.specstral/.local/stop-hook.json');
+  allows(withTasks(root, [{ id: 'b1', type: 'shell', status: 'running' }, agent('running')]));
+  assert.equal(existsSync(counter), false, 'no counter write');
+  blocks(withTasks(root, [agent('completed')]), /^M-001: 2 open/);
+  allows(withTasks(root, [agent('running')], true));
+  assert.equal(read(root, '.specstral/.local/stop-hook.json'), '{"session":"s1","count":1}\n', 'the count stays');
+});
+
+test('a running shell task, an ended agent, or a bad background_tasks shape keeps the checklist rule', () => {
+  const root = building();
+  for (const tasks of [[{ id: 'b1', type: 'shell', status: 'running' }], [agent('completed'), agent('failed')], 'subagent', { type: 'subagent', status: 'running' }, [null, 7, 'running'], []]) {
+    rmSync(join(root, '.specstral/.local'), { recursive: true, force: true });
+    blocks(withTasks(root, tasks), /^M-001: 2 open/);
+  }
+});
