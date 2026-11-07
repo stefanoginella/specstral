@@ -1,0 +1,57 @@
+---
+name: handoff
+description: Move the work of this session into a new session with nothing lost: write a single-use handoff file and the command to start it. Usage: /specstral:handoff [focus]
+disable-model-invocation: true
+---
+
+# Handoff
+
+## Goal
+
+One handoff file that lets a new session, with a fresh context, continue the work of this one without asking the user again. A rerun of a command continues from the unit's files; the handoff carries what lives only in the chat. The readers are the new session, which reads the file first and knows only what it says, and the user, who types one command to start it. Failure modes to avoid: a copy of a unit file (it drifts from the file); a file that needs this chat to make sense; a result of research that still runs, presented as known; a tracked file changed.
+
+## Read first
+
+- `${CLAUDE_PLUGIN_ROOT}/references/start.md`, and run it, with the unit ID of the current work when there is one. The `status` output names the unit and its command. The focus argument is the focus of the new session, not of this one.
+
+## Invariants
+
+- The file holds only the state that the files do not hold: the user's preferences that are not decisions yet, the answers of the current batch that are not in the draft, the next question or the next step, the research that still runs (as a question to ask again), and the focus. Why: a rerun already gets everything that is in the unit files.
+- Point to the unit files by path; never copy their content. Why: one fact lives in one place, and a copy drifts.
+- The file is a self-contained prompt for the new session: it states the goal of the work and what to do first, in plain sentences, with no reference to "the chat" or "above". Why: the new session has no other context.
+- When the work belongs to a command, line 1 of the file is the exact command for the user to type, with the file path as its argument: `/specstral:<command> [<unit ID>] <file path>`. Take the command from the work the session was doing, else from the `Next:` line of `specstral status`. Why: commands are user-only, so only the user can start one.
+- The last line of the file says to delete it with `rm <file path>` as the last step of the work it starts, after the command's commit. Why: the file is single-use, and a session that stops early can resume from it.
+- Write only the handoff file. No other file, no `specstral set` or `specstral new`, no commit, no branch switch, and no close routine. Why: the handoff moves the work; it does not do it.
+
+## Output
+
+`.specstral/.local/handoff/<YYYY-MM-DD-HHMM>-<unit ID or a short slug>.md`, for example:
+
+```markdown
+/specstral:plan .specstral/.local/handoff/2026-11-07-1530-i-001.md
+
+Continue the plan of I-001 (a bookmarks CLI) on branch i-001-bookmarks-cli. The draft is .specstral/initiatives/I-001-bookmarks-cli/plan.md: read it first; its decisions are answered.
+
+Not in the files yet:
+- The user prefers a guard milestone named `checks`, before the first feature.
+- The user wants no network access in tests (said, not yet asked as a question).
+
+Next: ask the batch about the test levels, then write the project files, then ask the milestone split.
+Research to ask again: which Node versions the `node:test` snapshot API needs.
+Focus: the storage format.
+
+When this work is done, after the plan commit, delete this file: rm .specstral/.local/handoff/2026-11-07-1530-i-001.md
+```
+
+Then a summary for the user: the file path and the command to type in a new session (or, with no command, to point the new session to the file).
+
+## Done when
+
+- The handoff file exists in `.specstral/.local/handoff/`, with the chat-only state, the pointers, the focus, the next step, and the delete line.
+- Line 1 is the exact command with the file path, when the work belongs to a command.
+- No tracked file changed, and no state, commit, or branch changed.
+- The summary gives the file path and the command to type.
+
+## Stop and ask when
+
+- `specstral` is missing or its version differs from the plugin (`start.md`).
