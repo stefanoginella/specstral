@@ -24,7 +24,9 @@ WHAT to build, in which order. One phase = one spec session and one build sessio
 | 6 | Strict rigor | `strict` milestones with tasks, separate agents, verifiers |
 | 7 | Explore | Explore sessions and research files for vague ideas |
 | 8 | Design milestone | `design` milestones with mockups and a token file |
-| 9 | v0.1.0 release | Full evals, cost comparison, a manual end-to-end run, v0.1.0 release |
+| 9a | Milestone rows | Milestones as plan rows until `define`, new size caps, the agent queue |
+| 9b | Deep interview | Deep interviews with research waves in explore, plan, define, and quick; rerun to continue |
+| 10 | v0.1.0 release | Full evals, cost comparison, a manual end-to-end run, v0.1.0 release |
 
 ## Dogfooding
 
@@ -272,7 +274,7 @@ Reminders: in this repo, the prompt lint checks the `agents/openai.yaml` user-on
 **Status:** done
 **Notes:** Spike (host, CLI 2.1.310): a skill-frontmatter `PreToolUse` hook fires only for the main session, never for a spawned agent's edits; plugin agent `hooks:` frontmatter does not fire. So the session runs `specstral check <ID>` after each test writer or implementer run (spec §8.5).
 Built: agents `test-writer`, `implementer`, `checker`, `verifier`; 10 lenses in `reviewer.md`; strict branches in `review.md`, `build-rules.md`, `uat`, `quick`; `plan.md` `## Tasks` check. Rigor left the quick hash; a later AC-test commit can record `green: <reason>` (spec §3.4, §3.6).
-Smoke: 22 cases; strict ones cost $0.33-12.73 each (`build-strict` ≈ $9-12, 25-30 agents). Phase evals $57.78. `review-clean` fails (real edge-path Mediums in the fixture): deferred to Phase 9.
+Smoke: 22 cases; strict ones cost $0.33-12.73 each (`build-strict` ≈ $9-12, 25-30 agents). Phase evals $57.78. `review-clean` fails (real edge-path Mediums in the fixture): deferred to Phase 10.
 
 **Goal.** A milestone can run with full rigor.
 
@@ -292,10 +294,10 @@ Reminders: the quick seam (Phase 3): `routing.md` routes away "(needs strict)" b
 
 **Done when**
 
-- [x] Smoke evals: a strict milestone writes `plan.md` and tasks; the test writer commits AC tests before the implementer starts; a planted High finding goes to a panel. A clean diff gives no Medium+ findings: deferred to Phase 9 (user decision).
+- [x] Smoke evals: a strict milestone writes `plan.md` and tasks; the test writer commits AC tests before the implementer starts; a planted High finding goes to a panel. A clean diff gives no Medium+ findings: deferred to Phase 10 (user decision).
 - [x] `npm run check` passes. The phase review is done.
 
-**Out of scope:** cost tuning of the rigor table (Phase 9).
+**Out of scope:** cost tuning of the rigor table (Phase 10).
 
 ---
 
@@ -350,7 +352,91 @@ Scope:
 
 ---
 
-## Phase 9: v0.1.0 release
+## Phase 9a: Milestone rows
+
+**Status:** todo
+**Notes:** –
+
+**Goal.** Milestones are rows in the initiative plan until `define` starts them. Size caps fit real plans and specs. A command runs at most 8 agents at once.
+
+Scope:
+
+- Milestone rows: a `## Milestones` section in the initiative `plan.md`, one row per milestone (ID, slug, type, rigor, goal, scope sketch). No `planned` stub folders. `define` creates the milestone folder and `spec.md` from its row. Spec §3.4, §4.5, §4.6, §4.8, §7.2, §7.3, §7.4, §8.4.
+- CLI: `new M`, `status`, and `check` for the rows. The `plan`, `define`, and `uat` prompts, for the rows only.
+- Size caps: spec §7.5 and `src/caps.ts`.
+- The agent queue (spec §2.5), in every command that spawns agents.
+
+Reminders: decided with the user (2026-11-07):
+
+- The CLI allocates the `M-###` IDs when `plan` writes the rows, at the end of `plan`. Milestone order stays ID order, and `/specstral:define M-###` stays the same. How `define` creates the folder (a new `new M` form, or a flag) is a phase-spec decision.
+- `uat` adds a row for new work, not a `planned` stub (spec §7.3).
+- Agent queue: at most 8 agents run at once. The other agents wait in a queue, and the next one starts when one finishes. This also covers the `strict` review verifiers and panels.
+- Soft caps to ~30,000 chars: the initiative `plan.md`, the milestone `spec.md` and `plan.md`, `report.md`, and the R file.
+- Hard caps: the `AGENTS.md` block 4,000, `constitution.md` 10,000, `start.md` 5,000, the skill body 12,000. The skill description stays 250. A 12,000-char skill body (~3k tokens) stays inside the ~5k tokens that come back after compaction (spec §2.5).
+- `## Summary` cap: 2,000.
+- Other soft caps: `vision.md` 5,000, `architecture.md` 12,000, `design.md` 12,000, `testing.md` 10,000, `roadmap.md` 10,000, `glossary.md` 8,000, the quick file 8,000. A `report.md` needs a `## Summary` above 6,000 (now 4,000).
+
+Open items: the eval fixtures with `planned` stub folders change to rows. The "≈ lines" values in the templates follow the new caps. A row after `define`: keep only what `define` does not move into `spec.md` (one fact, one place, spec §2.4).
+
+**Invariants**
+
+- A milestone fact lives in one place: its row until `define`, then its `spec.md`. Why: a row and a stub with the same goal drift apart (spec §2.4).
+
+**Done when**
+
+- [ ] `plan` writes milestone rows and no milestone folder. `define` creates the folder of a row. `status` and `check` read the rows. Unit tests and smoke evals prove it.
+- [ ] `src/caps.ts` and spec §7.5 hold the new caps.
+- [ ] `npm run check` passes. The phase review is done.
+
+**Out of scope:** the deep interview (Phase 9b).
+
+---
+
+## Phase 9b: Deep interview
+
+**Status:** todo
+**Notes:** –
+
+**Goal.** The user decides most parts of what gets built, in a deep interview with research, before `plan` writes the milestones.
+
+Scope:
+
+- `references/interview.md`: one interview method for `explore`, `plan`, `define`, and `quick`. Spec §2.3, §2.5, §3.6, §4.5, §4.6, §4.11.
+- `plan` order: the interview and research first, then the project files, then the milestone split as the last batch.
+- Research agents in waves, in all 4 commands.
+- Rerun to continue, with an optional focus text, for every command that can stop before its end.
+
+Reminders: decided with the user (2026-11-07):
+
+- Method: a decision tree. Ask a question only when the questions that it depends on have answers. Up to 4 questions per batch, each with 2-4 options and the recommended option first; free text goes through the "Other" answer. Each question holds its context (spec §2.3). Claude Code adapter note: `AskUserQuestion`. Interview questions are not gates (spec §2.3).
+- Facts are the session's job. Decisions are the user's.
+- Done when: each branch is decided, out of scope, or an open question of a named milestone, and the user confirms.
+- One path, with no quick and full modes: the size of the tree sets the length. At any batch, the user can say "use your recommendations for the rest", and the session records them as decisions.
+- `explore` and `plan` are both deep. `explore` takes the top of the tree (problem, user, outcome, direction), and `plan` takes the rest. `define` uses the same method on a smaller tree, with its depth set by rigor (usually 2-4 batches for `lean`). No fixed batch count.
+- The milestone split (type, rigor, and reasons) is the last batch of `plan`. The user can change it before the commit. It is not a gate (no hash).
+- Research: one agent per independent fact question, in waves, before the first batch and between batches, in `explore`, `plan`, `define`, and `quick`, on the `mechanical` role. The agent queue of Phase 9a applies. Questions that wait for a result go to a later batch. A simple fact (a version number, a flag name): the session finds it itself, with no agent and no R file. A short result goes in the `D-##` row or the section that uses it, with its source. An R file only holds findings with evidence that a later session reads again. Spec §2.5 needs a delegation rule for `plan`, which has no rigor.
+- Open items in the input: each question, TBD, TBC, TODO, or "?" in the user's input (the message, pasted text, the files it names) ends as a decision, as out of scope, or as an open question of a named milestone. The summary lists each one with its result.
+- Save as you go: each decision goes into the draft (`plan.md`, the R file, `spec.md`) when it is settled. The draft holds `## Open questions` while a question is open. Each research result goes into its file when it arrives. A rerun of `explore`, `plan`, `define`, `uat`, `build`, or `quick` continues from its files, and takes an optional focus text.
+- `/specstral:handoff [focus]`, in any session. Why: a rerun loses what lives only in the chat (preferences that are not decisions yet, the next question, research that still runs). It writes a single-use file in a temporary subfolder of `.specstral/.local/`: a self-contained prompt with that chat-only state, pointers to the unit files (no copies), the focus, and the exact next step. The user starts a new session and points it to the file. No reader in `start.md`. Commands are user-only (spec §4.1), so when the work belongs to a command, the first line of the file is the exact command for the user to type, with the file path as its argument (for example `/specstral:plan .specstral/.local/handoff/<…>.md`). The session deletes the file as the last step of the work it starts, not when it reads it. Why: a single-use file cannot drift, and a session that stops early can still be resumed from it.
+
+Open items: interview evals need a simulated user or a recorded `history_file`. With canned answers, the model acts at once (`tests.md`, Phase 7 notes). From Phase 6: a `strict` quick keeps the quick's 2-batch interview, while spec §3.6 gives `strict` a deep interview with prior art. Decide which rule wins for quicks.
+
+**Invariants**
+
+- The user makes the decisions, and the session finds the facts. Why: the user is the single director (spec §1), and a question about a fact that the session can find costs the user's attention.
+
+**Done when**
+
+- [ ] Evals with a simulated user: `plan` asks in batches of up to 4 questions with a recommended option, spawns research agents (at most 8 at once), writes milestone rows only after the split batch, and gives each open item of the input a result.
+- [ ] A rerun of `plan` after a stop continues from the draft.
+- [ ] Manual check: a deep `plan` on a sample idea, with a `/clear` and a rerun in the middle, and a handoff into a new session.
+- [ ] `npm run check` passes. The phase review is done.
+
+**Out of scope:** ADRs, inbox.
+
+---
+
+## Phase 10: v0.1.0 release
 
 **Status:** todo
 **Notes:** –
@@ -365,7 +451,7 @@ Scope:
 - A manual end-to-end run of one initiative on a sample project, with UAT.
 - User docs (README: install, prerequisites, safety, commands). Release of the plugin.
 
-Reminders: on the default branch, status row 7 names the first unmerged branch by name (`i-002-…`), also while a `done` quick waits on its `q-###-` branch; consider preferring a branch whose unit is ready to release (spec §8.4). `release` stops when CI is red on the merged head before the release commit, but a `done` quick or milestone has no way back to `building` (spec §3.4): decide the fix path in the spec (Phase 3 review). In the manual end-to-end run, check that a long `build` or `quick` re-reads `build-rules.md` after a compaction (the skills keep only a pointer to it). The `uat-bug` test-before-fix grader reads Write and Edit calls and `> src/` in the trace; a code write through a script is not seen. Prefer reflog order graders in the full suite. Phase 4 open items: with this repo on GitHub, test the plugin install from a private git marketplace inside aicontainer, and add `gh auth setup-git` to the setup container steps if the clone fails; test branch protection on a throwaway GitHub repo (untested in Phase 4). In the Phase 4 manual run, a setup rerun committed the repair before it asked what to change; check that a rerun waits for the answer. `node --check` on a `.ts` ES module exits 0 with a syntax error (Node 26), so the `brownfield` fixture's `check` script finds no syntax errors. CI (Phase 5): `actions/checkout@v4` and `actions/setup-node@v4` run on a deprecated Node 20 runtime (a CI annotation); move to the next major, and pin actions by commit SHA before the repo goes public. In the Phase 5 manual run, `build` refused an AC-test edit by its rules before the hook ran; the hook deny was seen only when the prompt asked for one edit: check in the end-to-end run that a denied edit ends in a `Gate 3:` blocker. The hook compares the path from `realpathSync.native`; a non-ASCII name stored as NFD on disk can differ from the NFC name git lists (rare; the tamper check is the backstop). Lens length (Phase 6): no study tests it for Claude reviewers with tools; eval 2 lenses at ~3 and ~10 lines on planted defects, scored on the findings that verifiers confirm and the false ones that survive; keep the shorter one when it scores the same. Phase 6 open items: add full-suite cases for what the strict smoke cases do not cover: `plan` proposes `strict` from a P×I ≥ 6 risk or a sensitive path; the `lean` implementer spawn; a `strict` quick build with its agents; the mid-quick gate 3 to `strict` (a `D-##`, no new approval); a user who insists on a new interface; a `green: <reason>` AC-test run. `build-strict` graders check one `specstral check` after an implementer, not after each, and count fix-round implementers with task ones; prefer reflog graders on `Refs: M-001.T-0#` trailers. A `strict` quick keeps the quick's 2-batch interview, while spec §3.6 gives `strict` a deep interview with prior art: decide which rule wins for quicks. The verifier writes reproduction tests through Bash (no Write tool, to stay read-only in the tree). `review-panel` proves only that some High row was fixed or blocked (9 `xhigh` verifier spawns in the Phase 6 run): tie the grader to the planted AC-02 message miss. `review-clean` (deferred from Phase 6): strict lenses with verifiers confirm real edge-path Mediums in any small diff (empty env var, symlinked data file, file mode, data shape, AC edge tests), and each run finds new ones. Likely fix: the grader fails only on a fixed or blocking Critical or High; also try a smaller clean diff. In the same run, a round-1 symlink fix added a High regression (F-20, blocker): check whether strict fix rounds chase out-of-scope edge cases, and whether the lens acceptance bar needs a scope test. Phase 7 open items: the explore proposal text (readiness table, skip choice) has no eval: with canned answers the model acts at once; try a recorded `history_file` case or an `llm` grader in the full suite. The explore signal is the spec §4.5 example (2+ `unknown` rows or 2+ open directions after one batch): tune it from the end-to-end run. In the end-to-end run, check that `plan` on an explore branch asks only about the rows that are not `stated`. Phase 8 open items: `specstral check` could enforce two design rules that are prose only today: no token value (hex, px) in `design.md`, and the `:root` block of each current mockup equal to the token file. Add full-suite graders for the moved mockups after a `uat` pick and for the `:root` blocks of copied existing mockups. The render and visual checks never run in the eval sandbox (no browser, no design-tool MCP): check them in the end-to-end run, with a `strict` UI unit too (the session runs the visual check; one implementer fixes the deviations). In the Phase 8 manual run, the Agent tool ran a reviewer in the background although the call set `run_in_background: false` (the session waited by polling): update the Claude Code adapter notes of `build-rules.md` and `review.md` in the prompt audit. The mockups used real public URLs, although `design.md` asks for invented content.
+Reminders: on the default branch, status row 7 names the first unmerged branch by name (`i-002-…`), also while a `done` quick waits on its `q-###-` branch; consider preferring a branch whose unit is ready to release (spec §8.4). `release` stops when CI is red on the merged head before the release commit, but a `done` quick or milestone has no way back to `building` (spec §3.4): decide the fix path in the spec (Phase 3 review). In the manual end-to-end run, check that a long `build` or `quick` re-reads `build-rules.md` after a compaction (the skills keep only a pointer to it). The `uat-bug` test-before-fix grader reads Write and Edit calls and `> src/` in the trace; a code write through a script is not seen. Prefer reflog order graders in the full suite. Phase 4 open items: with this repo on GitHub, test the plugin install from a private git marketplace inside aicontainer, and add `gh auth setup-git` to the setup container steps if the clone fails; test branch protection on a throwaway GitHub repo (untested in Phase 4). In the Phase 4 manual run, a setup rerun committed the repair before it asked what to change; check that a rerun waits for the answer. `node --check` on a `.ts` ES module exits 0 with a syntax error (Node 26), so the `brownfield` fixture's `check` script finds no syntax errors. CI (Phase 5): `actions/checkout@v4` and `actions/setup-node@v4` run on a deprecated Node 20 runtime (a CI annotation); move to the next major, and pin actions by commit SHA before the repo goes public. In the Phase 5 manual run, `build` refused an AC-test edit by its rules before the hook ran; the hook deny was seen only when the prompt asked for one edit: check in the end-to-end run that a denied edit ends in a `Gate 3:` blocker. The hook compares the path from `realpathSync.native`; a non-ASCII name stored as NFD on disk can differ from the NFC name git lists (rare; the tamper check is the backstop). Lens length (Phase 6): no study tests it for Claude reviewers with tools; eval 2 lenses at ~3 and ~10 lines on planted defects, scored on the findings that verifiers confirm and the false ones that survive; keep the shorter one when it scores the same. Phase 6 open items: add full-suite cases for what the strict smoke cases do not cover: `plan` proposes `strict` from a P×I ≥ 6 risk or a sensitive path; the `lean` implementer spawn; a `strict` quick build with its agents; the mid-quick gate 3 to `strict` (a `D-##`, no new approval); a user who insists on a new interface; a `green: <reason>` AC-test run. `build-strict` graders check one `specstral check` after an implementer, not after each, and count fix-round implementers with task ones; prefer reflog graders on `Refs: M-001.T-0#` trailers. The verifier writes reproduction tests through Bash (no Write tool, to stay read-only in the tree). `review-panel` proves only that some High row was fixed or blocked (9 `xhigh` verifier spawns in the Phase 6 run): tie the grader to the planted AC-02 message miss. `review-clean` (deferred from Phase 6): strict lenses with verifiers confirm real edge-path Mediums in any small diff (empty env var, symlinked data file, file mode, data shape, AC edge tests), and each run finds new ones. Likely fix: the grader fails only on a fixed or blocking Critical or High; also try a smaller clean diff. In the same run, a round-1 symlink fix added a High regression (F-20, blocker): check whether strict fix rounds chase out-of-scope edge cases, and whether the lens acceptance bar needs a scope test. Phase 7 open items: the explore proposal text (readiness table, skip choice) has no eval: with canned answers the model acts at once; try a recorded `history_file` case or an `llm` grader in the full suite. The explore signal is the spec §4.5 example (2+ `unknown` rows or 2+ open directions after one batch): tune it from the end-to-end run. In the end-to-end run, check that `plan` on an explore branch asks only about the rows that are not `stated`. Phase 8 open items: `specstral check` could enforce two design rules that are prose only today: no token value (hex, px) in `design.md`, and the `:root` block of each current mockup equal to the token file. Add full-suite graders for the moved mockups after a `uat` pick and for the `:root` blocks of copied existing mockups. The render and visual checks never run in the eval sandbox (no browser, no design-tool MCP): check them in the end-to-end run, with a `strict` UI unit too (the session runs the visual check; one implementer fixes the deviations). In the Phase 8 manual run, the Agent tool ran a reviewer in the background although the call set `run_in_background: false` (the session waited by polling): update the Claude Code adapter notes of `build-rules.md` and `review.md` in the prompt audit. The mockups used real public URLs, although `design.md` asks for invented content. Phase 9b: in the end-to-end run, check the deep interview: the number of batches, the research waves and their cost, and what a `/clear` and a rerun lose.
 
 **Invariants**
 

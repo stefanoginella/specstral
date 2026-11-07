@@ -33,7 +33,7 @@ Behavior tests of the skills on a sample project.
 - Grader facts: no grader runs a command, so git state is read from files: `regex` with `target: {source: file, path: .git/HEAD}` (current branch) and `.git/logs/HEAD` (reflog: branch switches and commit subjects). `file_exists` globs see only files the agent created. `tool_used` with `input_match` matches Bash commands; `max: 0` makes it a negative grader.
 - Models: pin full model IDs with `--model` and `--judge-model`. Why: results and costs must be comparable across runs, and an alias changes silently.
 - Smoke suite (`--tag smoke`): judge-free graders, `--ablation none`, 1 run, threshold 0.8, `--no-publish`, `--max-cost-usd`. A phase that adds behavior to a skill adds smoke cases for it. Every phase that touches `plugin/` runs the whole smoke suite at the end.
-- Full suite (`--tag full`): `llm` graders, 3 runs, threshold 0.8. Runs in Phase 9 and before each release.
+- Full suite (`--tag full`): `llm` graders, 3 runs, threshold 0.8. Runs in Phase 10 and before each release.
 - Cost: each build session asks the user for the cost cap before its first eval run.
 - If `claude plugin eval` is unavailable, report it and stop and ask. The free checks still apply.
 - `/skill-doctor` is a usage report after a release, not a test.
