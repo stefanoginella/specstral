@@ -26,13 +26,68 @@ test('new I creates an active initiative plan.md from the template', () => {
   assert.match(text, /\n## Decisions\n/);
 });
 
-test('new M creates a planned milestone with the config default rigor', () => {
-  const root = project('default_branch: main\ndefault_rigor: strict\n');
-  ok(root, 'I', 'shop');
-  assert.equal(ok(root, 'M', 'guest-checkout', '--in', 'I-001'), 'M-001 .specstral/initiatives/I-001-shop/milestones/M-001-guest-checkout/spec.md');
-  const text = read(root, '.specstral/initiatives/I-001-shop/milestones/M-001-guest-checkout/spec.md');
-  assert.match(text, /^---\nid: M-001\ntitle: guest checkout\ntype: feature\nrigor: strict\nstatus: planned\n---\n/);
+const PLAN = '.specstral/initiatives/I-001-shop/plan.md';
+
+// An active initiative whose plan.md holds these milestone rows.
+function withRows(...rows: string[]): string {
+  const root = project();
+  write(root, PLAN, `---\nid: I-001\ntitle: shop\nstatus: active\n---\n\n## Milestones\n\n| ID | Slug | Type | Rigor | Goal | Scope sketch |\n|---|---|---|---|---|---|\n${rows.join('\n')}\n\n## Decisions\n`);
+  return root;
+}
+
+test('new M --in prints the next milestone ID and writes nothing', () => {
+  const root = withRows('| M-001 | cart | feature | lean | A cart | add |');
+  commitAll(root);
+  assert.equal(ok(root, 'M', '--in', 'I-001'), 'M-002');
+  assert.equal(ok(root, 'M', '--in', 'I-001'), 'M-003', 'the high-water file holds a printed ID');
+  assert.equal(sh(root, 'status', '--porcelain'), '');
+});
+
+test('parallel new M --in calls get unique IDs', async () => {
+  const root = withRows();
+  const results = await Promise.all(Array.from({ length: 8 }, () => runAsync(['new', 'M', '--in', 'I-001'], root)));
+  for (const r of results) assert.equal(r.status, 0, r.stderr);
+  assert.deepEqual(results.map((r) => r.stdout.trim()).sort(), ['M-001', 'M-002', 'M-003', 'M-004', 'M-005', 'M-006', 'M-007', 'M-008']);
+});
+
+test('new M-### creates the folder and a planned spec.md from the row, and turns the row into its index row', () => {
+  const root = withRows('| M-001 | guest-checkout | design | strict | Guests pay \\| leave | Pay without an account; `email` only |', '| M-002 | tags | feature | lean | Tags | tag |');
+  const spec = '.specstral/initiatives/I-001-shop/milestones/M-001-guest-checkout/spec.md';
+  assert.equal(ok(root, 'M-001'), `M-001 ${spec}`);
+  const text = read(root, spec);
+  assert.match(text, /^---\nid: M-001\ntitle: guest checkout\ntype: design\nrigor: strict\nstatus: planned\n---\n/);
   assert.doesNotMatch(text, /uat:|spec_hash:/);
+  assert.match(text, /## Goal\n\n<!--.*-->\n\nGuests pay \| leave\n\n## Scope\n\n<!--.*-->\n\nPay without an account; `email` only\n/);
+  assert.match(read(root, PLAN), /\n\| M-001 \| guest-checkout \| \| \| → spec\.md \| \|\n\| M-002 \| tags \| feature \| lean \| Tags \| tag \|\n\n## Decisions\n$/);
+  const check = run(['check'], root);
+  assert.equal(check.stdout.trim(), 'check: 0 errors, 0 warnings');
+});
+
+test('new M-### keeps CRLF line endings in plan.md', () => {
+  const root = withRows('| M-001 | cart | feature | lean | A cart | add |');
+  write(root, PLAN, read(root, PLAN).replaceAll('\n', '\r\n'));
+  ok(root, 'M-001');
+  assert.match(read(root, PLAN), /\r\n\| M-001 \| cart \| \| \| → spec\.md \| \|\r\n\r\n## Decisions\r\n$/);
+});
+
+test('new M-### refuses: no row, an index row, a folder, an initiative that is not active, and a bad row', () => {
+  const root = withRows('| M-001 | cart | feature | lean | A cart | add |', '| M-002 | tags | | | → spec.md | |', '| M-003 | Bad_Slug | epic | lean | g | s |', '| M-004 | half | feature | | g | s |');
+  refused(root, ['M-009'], 1, /^milestone-row: M-009 has no row in ## Milestones of an initiative plan\.md in this working tree\./);
+  refused(root, ['M-002'], 1, /^milestone-row: M-002 is already an index row\./);
+  refused(root, ['M-003'], 1, /^milestone-row: M-003 slug "Bad_Slug" must match .* M-003 type "epic" is not one of /);
+  refused(root, ['M-004'], 1, /^milestone-row: M-004 row has empty cells \(rigor\)/);
+  write(root, '.specstral/initiatives/I-001-shop/milestones/M-001-cart/spec.md', '---\nid: M-001\ntitle: cart\ntype: feature\nrigor: lean\nstatus: planned\n---\n');
+  refused(root, ['M-001'], 1, /^milestone-row: M-001 already has the folder \.specstral\/initiatives\/I-001-shop\/milestones\/M-001-cart\./);
+  write(root, PLAN, read(root, PLAN).replace('status: active', 'status: released').replace('| M-001 | cart | feature | lean | A cart | add |', '| M-005 | late | feature | lean | g | s |'));
+  refused(root, ['M-005'], 1, /^initiative-not-active: I-001 is released;/);
+  assert.equal(existsSync(join(root, '.specstral/initiatives/I-001-shop/milestones/M-005-late')), false);
+});
+
+test('new M takes no slug, and new M-### takes no slug or --in', () => {
+  const root = withRows('| M-001 | cart | feature | lean | A cart | add |');
+  refused(root, ['M', 'cart', '--in', 'I-001'], 2, /^usage: M takes no slug: plan writes the milestone row with the ID from specstral new M --in I-###, and specstral new M-### creates its folder in define\./);
+  refused(root, ['M-001', 'cart'], 2, /^usage: unexpected argument "cart"/);
+  refused(root, ['M-001', '--in', 'I-001'], 2, /^usage: M-001 takes no --in/);
 });
 
 test('new Q and new R create their files; R gets today\'s date', () => {
@@ -63,13 +118,12 @@ test('a backlog ID is not reused after its row leaves roadmap.md', () => {
 });
 
 test('IDs in HTML comments do not count, in the working tree and in history', () => {
-  const root = project();
-  ok(root, 'I', 'shop');
-  const stub = ok(root, 'M', 'cart', '--in', 'I-001').split(' ')[1] ?? '';
+  const root = withRows('| M-001 | cart | feature | lean | A cart | add |');
+  const stub = ok(root, 'M-001').split(' ')[1] ?? '';
   write(root, stub, `${read(root, stub)}\n<!-- Example: - Tags: M-007. -->\n`);
   commitAll(root);
   write(root, '.specstral/roadmap.md', '## Deferred\n\n<!--\nExample: (due M-008)\n-->\n');
-  assert.equal(ok(root, 'M', 'tags', '--in', 'I-001').split(' ')[0], 'M-002');
+  assert.equal(ok(root, 'M', '--in', 'I-001'), 'M-002');
 });
 
 test('a multi-line comment in history still counts, so a cut comment never hides an ID', () => {
@@ -98,7 +152,7 @@ test('each type has its own sequence, and IDs outside .specstral/ do not count',
   const root = project();
   write(root, 'README.md', 'Example: M-999 and Q-500.\n');
   ok(root, 'I', 'a');
-  assert.equal(ok(root, 'M', 'm', '--in', 'I-001').split(' ')[0], 'M-001');
+  assert.equal(ok(root, 'M', '--in', 'I-001'), 'M-001');
   assert.equal(ok(root, 'Q', 'q').split(' ')[0], 'Q-001');
   assert.equal(ok(root, 'B'), 'B-001');
 });
@@ -186,18 +240,18 @@ test('new I works on an unmerged explore branch, and refuses when an initiative 
 
 test('new M refuses a bad --in', () => {
   const root = project();
-  refused(root, ['M', 'm'], 2, /^usage: M needs --in I-###\./);
-  refused(root, ['M', 'm', '--in', 'M-001'], 2, /^usage: --in needs an initiative ID/);
-  refused(root, ['M', 'm', '--in', 'I-009'], 1, /^unknown-unit: I-009 is not in this working tree\./);
+  refused(root, ['M'], 2, /^usage: M needs --in I-###\./);
+  refused(root, ['M', '--in', 'M-001'], 2, /^usage: --in needs an initiative ID/);
+  refused(root, ['M', '--in', 'I-009'], 1, /^unknown-unit: I-009 is not in this working tree\./);
   write(root, '.specstral/initiatives/I-001-old/plan.md', '---\nid: I-001\ntitle: old\nstatus: released\n---\n');
-  refused(root, ['M', 'm', '--in', 'I-001'], 1, /^initiative-not-active: I-001 is released;/);
+  refused(root, ['M', '--in', 'I-001'], 1, /^initiative-not-active: I-001 is released;/);
   refused(root, ['Q', 'q', '--in', 'I-001'], 2, /^usage: only M takes --in\./);
 });
 
 test('new refuses bad types and slugs as usage errors', () => {
   const root = project();
   refused(root, ['X', 'a'], 2, /^usage: the type must be one of/);
-  refused(root, ['q', 'a'], 2, /^usage: the type must be one of I, M, Q, R, B\./);
+  refused(root, ['q', 'a'], 2, /^usage: the type must be one of I, M, Q, R, B, or a milestone ID \(M-###\)\./);
   refused(root, ['Q'], 2, /^usage: Q needs a slug/);
   refused(root, ['Q', 'Bad_Slug'], 2, /^usage: the slug "Bad_Slug" must match/);
   refused(root, ['Q', 'a'.repeat(41)], 2, /at most 40 chars/);
@@ -217,4 +271,12 @@ test('an unexpected error names a next action and exits 1, without a stack trace
   assert.equal(result.status, 1);
   assert.match(result.stderr, /^internal: .* Next: run specstral check/);
   assert.doesNotMatch(result.stderr, /\n\s+at /);
+});
+
+test('new M-### refuses a row whose ID is a folder of another initiative', () => {
+  const root = withRows('| M-005 | tags | feature | lean | Tags | tag |');
+  write(root, '.specstral/initiatives/I-002-blog/plan.md', '---\nid: I-002\ntitle: blog\nstatus: released\n---\n');
+  write(root, '.specstral/initiatives/I-002-blog/milestones/M-005-posts/spec.md', '---\nid: M-005\ntitle: posts\ntype: feature\nrigor: lean\nstatus: done\n---\n');
+  refused(root, ['M-005'], 1, /^duplicate-id: M-005 is also the folder \.specstral\/initiatives\/I-002-blog\/milestones\/M-005-posts of another initiative\. Next: allocate a new ID with specstral new M --in I-001/);
+  assert.match(read(root, PLAN), /\| M-005 \| tags \| feature \| lean \| Tags \| tag \|/);
 });

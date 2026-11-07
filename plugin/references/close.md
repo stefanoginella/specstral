@@ -30,7 +30,7 @@ The `commit-msg` hook and the `AGENTS.md` block hold the format rules. Trace the
 ```
 docs: plan the bookmarks CLI
 
-Add the initiative plan, the vision, and two milestone stubs.
+Add the initiative plan, the vision, and two milestone rows.
 
 Refs: I-001
 ```

@@ -350,3 +350,17 @@ test('done refuses a feature unit without test paths, and allows a guard unit wi
   write(guard, REPORT, '## Checklist\n\n- [x] AC-01: npm run lint passes\n');
   assert.equal(ok(guard, 'M-001', 'done'), 'M-001: building → done');
 });
+
+test('set refuses a milestone that is only a row, and an initiative release with a full row left', () => {
+  const root = project();
+  const plan = (...lines: string[]) =>
+    write(root, '.specstral/initiatives/I-001-shop/plan.md', `---\nid: I-001\ntitle: shop\nstatus: active\n---\n\n## Milestones\n\n| ID | Slug | Type | Rigor | Goal | Scope sketch |\n|---|---|---|---|---|---|\n${lines.join('\n')}\n`);
+  plan('| M-001 | cart | | | → spec.md | |', '| M-002 | tags | feature | lean | Tag links | `--tag` |');
+  write(root, M, '---\nid: M-001\ntitle: cart\ntype: feature\nrigor: lean\nstatus: done\n---\n');
+  const row = set(root, 'M-002', 'defined', '--approve');
+  assert.equal(row.status, 1);
+  assert.match(row.stderr, /^milestone-row: M-002 is a milestone row in \.specstral\/initiatives\/I-001-shop\/plan\.md, with no folder yet\. Next: run \/specstral:define M-002;/);
+  assert.match(refused(root, ['I-001', 'released'], 'initiative-release'), /only a row: M-002\./);
+  plan('| M-001 | cart | | | → spec.md | |');
+  assert.equal(ok(root, 'I-001', 'released'), 'I-001: active → released');
+});

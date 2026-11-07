@@ -8,7 +8,7 @@ import { unitHash } from '../hash.ts';
 import { knownUnitIds } from '../ids.ts';
 import { formatIssue, refuse, usage, type Issue } from '../issues.ts';
 import { contentLines, findSection, parseTable, scalar, sections, withoutComments, type Doc, type Line, type Section } from '../markdown.ts';
-import { Project, findRoot, parseUnitName, type Unit } from '../project.ts';
+import { Project, ROW_HEADER, findRoot, indexRow, parseUnitName, rowProblems, sameHeader, type Unit } from '../project.ts';
 import { validateFrontmatter, type FileKind } from '../schema.ts';
 
 // The lint of spec §8.4: frontmatter, states and hash, references, duplicate IDs,
@@ -40,6 +40,7 @@ const CONTRACTS = {
   deferred: lines(/^- .+ \(due .+\)$/, '- <text> (due <date or M-###>)'),
   manual: lines(/^- ([IMQR]-\d{3,}|setup): \S/, '- <unit ID or setup>: <action>'),
   tasks: lines(/^- T-\d{2,}: \S/, '- T-01: <task>'),
+  milestones: table(...ROW_HEADER),
 };
 
 const RECORD: Record<string, LineRule> = {
@@ -52,7 +53,7 @@ const RECORD: Record<string, LineRule> = {
 };
 
 const FILE_CONTRACTS: Record<string, Record<string, LineRule>> = {
-  initiative: { Decisions: CONTRACTS.decisions },
+  initiative: { Milestones: CONTRACTS.milestones, Decisions: CONTRACTS.decisions },
   milestone: {
     'Acceptance criteria': CONTRACTS.acs,
     Decisions: CONTRACTS.decisions,
@@ -151,7 +152,7 @@ function checkTable(ctx: Context, doc: Doc, section: Section, header: string[]):
   if (content.length === 0) return [];
   const parsed = parseTable(content);
   const expected = `| ${header.join(' | ')} |`;
-  if (!parsed || parsed.header.map((h) => h.toLowerCase()).join('|') !== header.map((h) => h.toLowerCase()).join('|')) {
+  if (!parsed || !sameHeader(parsed.header, header)) {
     error(ctx, doc, content[0]?.line, 'section', `## ${section.title} must be a table with the header ${expected}.`, 'write the table header of the template.');
     return undefined;
   }
@@ -169,9 +170,9 @@ function checkTable(ctx: Context, doc: Doc, section: Section, header: string[]):
 function checkSection(ctx: Context, doc: Doc, section: Section, rule: LineRule): void {
   if (rule.kind === 'table') {
     const rows = checkTable(ctx, doc, section, rule.header) ?? [];
-    const idFormat = section.title === 'Findings' ? /^F-\d{2,}$/ : /^D-\d{2,}$/;
+    const [idFormat, idForm] = section.title === 'Findings' ? [/^F-\d{2,}$/, 'F-##'] : section.title === 'Milestones' ? [/^M-\d{3,}$/, 'M-###'] : [/^D-\d{2,}$/, 'D-##'];
     for (const [id, severity] of rows) {
-      if (id && !idFormat.test(id.text)) error(ctx, doc, id.line, 'section', `## ${section.title} ID "${id.text}" is not ${section.title === 'Findings' ? 'F-##' : 'D-##'}.`, 'use the local ID form of spec §3.5.');
+      if (id && !idFormat.test(id.text)) error(ctx, doc, id.line, 'section', `## ${section.title} ID "${id.text}" is not ${idForm}.`, section.title === 'Milestones' ? 'use the ID from specstral new M --in I-###.' : 'use the local ID form of spec §3.5.');
       if (section.title === 'Findings' && severity && !/^(critical|high|medium|low)$/i.test(severity.text)) {
         error(ctx, doc, severity.line, 'section', `severity "${severity.text}" is not Critical, High, Medium, or Low.`, 'use a severity of spec §5.3.');
       }
@@ -325,6 +326,39 @@ function checkUnit(ctx: Context, files: UnitFiles): void {
   }
 }
 
+// Milestone rows (spec §8.4): a full row has a valid slug, type, and rigor, and no folder;
+// an index row has a folder with the same slug.
+function checkRows(ctx: Context, initiative: Unit): void {
+  const { project } = ctx;
+  const doc = project.doc(initiative.file);
+  if (!doc) return;
+  const folders = project.milestones(initiative.id);
+  // A wrong cell count is reported by the table contract.
+  for (const row of project.rows(initiative).filter((r) => r.cells === ROW_HEADER.length)) {
+    const folder = folders.find((u) => u.id === row.id);
+    const elsewhere = project.units.find((u) => u.type === 'M' && u.id === row.id && u.parent !== initiative.id);
+    if (elsewhere) error(ctx, doc, row.line, 'duplicate-id', `${row.id} is also the folder ${project.rel(elsewhere.dir)} of another initiative.`, 'allocate a new ID with specstral new M --in I-###.');
+    if (row.index) {
+      if (!folder) error(ctx, doc, row.line, 'milestone-row', `${row.id} is an index row, but ${initiative.id} has no ${row.id} folder.`, `restore the folder from git, or write the full row back.`);
+      else if (folder.slug !== row.slug) error(ctx, doc, row.line, 'milestone-row', `${row.id} row has the slug "${row.slug}", but its folder is ${folder.id}-${folder.slug}.`, `write the folder slug in the row: ${indexRow(row.id, folder.slug)}.`);
+      continue;
+    }
+    const { empty, problems } = rowProblems(row);
+    const next = empty ? `fill every cell, or write the index row ${indexRow(row.id, row.slug)} when the folder exists.` : 'fix the cell.';
+    for (const problem of problems) error(ctx, doc, row.line, 'milestone-row', problem, next);
+    if (empty) continue;
+    if (folder) error(ctx, doc, row.line, 'milestone-row', `${row.id} has a folder, but its row is still a full row.`, `turn it into its index row ${indexRow(row.id, folder.slug)}; spec.md holds the facts.`);
+  }
+}
+
+// Each milestone folder has a row in the plan.md of its initiative.
+function checkFolderRow(ctx: Context, milestone: Unit): void {
+  const { project } = ctx;
+  const initiative = project.unit(milestone.parent ?? '');
+  if (!initiative || project.rows(initiative).some((r) => r.id === milestone.id)) return;
+  error(ctx, milestone.dir, undefined, 'milestone-row', `${milestone.id} has no row in ## Milestones of ${project.rel(initiative.file)}.`, `add its index row: ${indexRow(milestone.id, milestone.slug)}.`);
+}
+
 function definitionsOf(project: Project, unit: Unit): Set<string> {
   return new Set(unitFiles(project, unit).docs.flatMap(({ doc, kind }) => localDefinitions(doc, kind).map((d) => d.id)));
 }
@@ -421,15 +455,24 @@ function globalDuplicates(ctx: Context): void {
     if (first) error(ctx, unit.dir, undefined, 'duplicate-id', `${unit.id} is also ${project.rel(first.dir)}.`, 'IDs come only from specstral new; allocate a new ID for one of them.');
     else seen.set(unit.id, unit);
   }
+  const rows = new Map<string, string>();
+  for (const initiative of project.units.filter((u) => u.type === 'I')) {
+    const doc = project.doc(initiative.file);
+    for (const row of project.rows(initiative)) {
+      const first = rows.get(row.id);
+      if (doc && first) error(ctx, doc, row.line, 'duplicate-id', `the ${row.id} row is also at ${first}.`, 'allocate a new ID with specstral new M --in I-###.');
+      else rows.set(row.id, `${project.rel(initiative.file)}:${row.line}`);
+    }
+  }
   const roadmap = project.doc(join(project.dir, 'roadmap.md'));
   const backlog = roadmap && findSection(roadmap, 'Backlog');
   if (!roadmap || !backlog) return;
-  const rows = new Map<string, number>();
+  const backlogRows = new Map<string, number>();
   for (const line of contentLines(roadmap, backlog)) {
     const id = /^- (B-\d{3,}):/.exec(line.text)?.[1];
     if (!id) continue;
-    if (rows.has(id)) error(ctx, roadmap, line.line, 'duplicate-id', `${id} is also at line ${rows.get(id)}.`, 'allocate a new ID with specstral new B.');
-    else rows.set(id, line.line);
+    if (backlogRows.has(id)) error(ctx, roadmap, line.line, 'duplicate-id', `${id} is also at line ${backlogRows.get(id)}.`, 'allocate a new ID with specstral new B.');
+    else backlogRows.set(id, line.line);
   }
 }
 
@@ -460,7 +503,9 @@ export function runCheck(argv: string[], cwd: string): CheckResult {
   let scope: Unit[];
   let refDocs: string[];
   if (id !== undefined) {
-    const unit = project.unit(id);
+    const row = project.unit(id) ? undefined : project.row(id);
+    // A milestone that is only a row is checked in the initiative plan.md that holds it.
+    const unit = project.unit(row?.initiative ?? id);
     if (!unit) throw refuse('unknown-unit', `${id} is not in this working tree.`, 'run specstral status, or switch to its branch.');
     scope = [unit];
     refDocs = project.unitFiles(unit);
@@ -475,7 +520,11 @@ export function runCheck(argv: string[], cwd: string): CheckResult {
     checkProjectCaps(ctx);
     strays(ctx);
   }
-  for (const unit of scope) checkUnit(ctx, unitFiles(project, unit));
+  for (const unit of scope) {
+    checkUnit(ctx, unitFiles(project, unit));
+    if (unit.type === 'I') checkRows(ctx, unit);
+    if (unit.type === 'M') checkFolderRow(ctx, unit);
+  }
   checkAcTests(ctx, scope, withGit);
   for (const path of refDocs) {
     const doc = project.doc(path);

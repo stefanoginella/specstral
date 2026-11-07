@@ -1,6 +1,6 @@
 # Constitution
 
-<!-- Cap: 4,000 chars (≈ 50 lines), hard: the file loads before every code change. Only rules that hold for the whole project. Remove each comment when you fill its section, and remove sections that stay empty. -->
+<!-- Cap: 10,000 chars (≈ 125 lines), hard: the file loads before every code change. Only rules that hold for the whole project. Remove each comment when you fill its section, and remove sections that stay empty. -->
 
 ## Non-negotiables
 

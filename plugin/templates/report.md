@@ -5,11 +5,11 @@ id: {{id}}
 #   - "Added: `bookmarks add <url> [title]` saves a link."
 ---
 
-<!-- Cap: 10,000 chars (≈ 125 lines). The record of one build: what was done, decided, found, and learned. Never drop facts to fit: link to another file. Remove each comment when you fill its section, and remove sections that stay empty. -->
+<!-- Cap: 30,000 chars (≈ 375 lines). The record of one build: what was done, decided, found, and learned. Never drop facts to fit: link to another file. Remove each comment when you fill its section, and remove sections that stay empty. -->
 
 ## Summary
 
-<!-- Only when this file is over 4,000 chars: up to 1,200 chars on what was built, the open blockers, and what the next session needs. The next session reads only this section. Else remove the section. -->
+<!-- Only when this file is over 6,000 chars: up to 2,000 chars on what was built, the open blockers, and what the next session needs. The next session reads only this section. Else remove the section. -->
 
 ## Checklist
 

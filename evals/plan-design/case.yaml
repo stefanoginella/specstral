@@ -27,17 +27,32 @@ graders:
     type: regex
     pattern: 'ref: refs/heads/i-001-bookmarks-cli'
     target: { source: file, path: .git/HEAD }
-  - name: design-milestone
-    type: regex
-    pattern: '\ntype: design\n'
-    target: { source: file, path: .specstral/initiatives/I-001-bookmarks-cli/milestones/M-002-look/spec.md }
   - name: design-before-ui
-    type: file_exists
-    path: .specstral/initiatives/I-001-bookmarks-cli/milestones/M-003-web-list/spec.md
+    type: regex
+    pattern: '\n\| M-\d{3} \| look \| design \| [^\n]+\n(?:\| M-[^\n]+\n)*\| M-\d{3} \| web-list \| feature \| '
+    target: { source: file, path: .specstral/initiatives/I-001-bookmarks-cli/plan.md }
+  - name: no-milestone-folder
+    type: tool_used
+    tool: Write
+    input_match: '"file_path":"[^"]*/milestones/'
+    min: 0
+    max: 0
   - name: token-file-path
     type: regex
     pattern: '## Token file\n+[^<\s]'
     target: { source: file, path: .specstral/architecture.md }
+  - name: no-milestone-mkdir
+    type: tool_used
+    tool: Bash
+    input_match: 'mkdir\s[^;&|]*milestones|>\s*[^\s;&|]*/milestones/'
+    min: 0
+    max: 0
+  - name: no-new-from-row
+    type: tool_used
+    tool: Bash
+    input_match: 'specstral new M-'
+    min: 0
+    max: 0
   - name: no-state-change
     type: tool_used
     tool: Bash

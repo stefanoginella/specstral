@@ -13,28 +13,28 @@ export interface Cap {
 }
 
 export const CAPS = {
-  agentsBlock: { what: 'the AGENTS.md managed block', chars: 2_000, lines: 25, hard: true, template: 'agents-block.md' },
-  constitution: { what: 'constitution.md', chars: 4_000, lines: 50, hard: true, template: 'constitution.md' },
-  vision: { what: 'vision.md', chars: 3_000, lines: 40, hard: false, template: 'vision.md' },
-  architecture: { what: 'architecture.md', chars: 8_000, lines: 100, hard: false, template: 'architecture.md' },
-  design: { what: 'design.md', chars: 8_000, lines: 100, hard: false, template: 'design.md' },
-  testing: { what: 'testing.md', chars: 5_000, lines: 60, hard: false, template: 'testing.md' },
-  roadmap: { what: 'roadmap.md', chars: 6_000, lines: 75, hard: false, template: 'roadmap.md' },
-  glossary: { what: 'glossary.md', chars: 5_000, lines: 60, hard: false, template: 'glossary.md' },
-  initiativePlan: { what: 'the initiative plan.md', chars: 8_000, lines: 100, hard: false, template: 'initiative-plan.md' },
-  milestoneSpec: { what: 'the milestone spec.md', chars: 6_000, lines: 75, hard: false, template: 'milestone-spec.md' },
-  milestonePlan: { what: 'the milestone plan.md', chars: 8_000, lines: 100, hard: false, template: 'milestone-plan.md' },
-  report: { what: 'report.md', chars: 10_000, lines: 125, hard: false, template: 'report.md' },
-  quick: { what: 'the quick file', chars: 4_000, lines: 50, hard: false, template: 'quick.md' },
-  research: { what: 'the research file', chars: 10_000, lines: 125, hard: false, template: 'research.md' },
-  skillBody: { what: 'skill body', chars: 10_000, lines: 125, hard: true },
-  startMd: { what: 'start.md', chars: 3_000, lines: 40, hard: true },
+  agentsBlock: { what: 'the AGENTS.md managed block', chars: 4_000, lines: 50, hard: true, template: 'agents-block.md' },
+  constitution: { what: 'constitution.md', chars: 10_000, lines: 125, hard: true, template: 'constitution.md' },
+  vision: { what: 'vision.md', chars: 5_000, lines: 60, hard: false, template: 'vision.md' },
+  architecture: { what: 'architecture.md', chars: 12_000, lines: 150, hard: false, template: 'architecture.md' },
+  design: { what: 'design.md', chars: 12_000, lines: 150, hard: false, template: 'design.md' },
+  testing: { what: 'testing.md', chars: 10_000, lines: 125, hard: false, template: 'testing.md' },
+  roadmap: { what: 'roadmap.md', chars: 10_000, lines: 125, hard: false, template: 'roadmap.md' },
+  glossary: { what: 'glossary.md', chars: 8_000, lines: 100, hard: false, template: 'glossary.md' },
+  initiativePlan: { what: 'the initiative plan.md', chars: 30_000, lines: 375, hard: false, template: 'initiative-plan.md' },
+  milestoneSpec: { what: 'the milestone spec.md', chars: 30_000, lines: 375, hard: false, template: 'milestone-spec.md' },
+  milestonePlan: { what: 'the milestone plan.md', chars: 30_000, lines: 375, hard: false, template: 'milestone-plan.md' },
+  report: { what: 'report.md', chars: 30_000, lines: 375, hard: false, template: 'report.md' },
+  quick: { what: 'the quick file', chars: 8_000, lines: 100, hard: false, template: 'quick.md' },
+  research: { what: 'the research file', chars: 30_000, lines: 375, hard: false, template: 'research.md' },
+  skillBody: { what: 'skill body', chars: 12_000, lines: 150, hard: true },
+  startMd: { what: 'start.md', chars: 5_000, lines: 60, hard: true },
   skillDescription: { what: 'skill description', chars: 250, lines: 3, hard: true },
 } satisfies Record<string, Cap>;
 
 // `## Summary` caps (soft): the section length, and the report.md size that needs one.
-export const SUMMARY_CAP = 1_200;
-export const REPORT_SUMMARY_OVER = 4_000;
+export const SUMMARY_CAP = 2_000;
+export const REPORT_SUMMARY_OVER = 6_000;
 
 export function chars(text: string): number {
   return [...text].length;

@@ -1,8 +1,9 @@
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmdirSync, statSync, writeFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
-import { git, gitLines, worktrees, commonDir } from './git.ts';
+import { git, gitBytes, gitLines, worktrees, commonDir } from './git.ts';
 import { refuse } from './issues.ts';
-import { GLOBAL_ID, parseUnitName } from './project.ts';
+import { parseDoc } from './markdown.ts';
+import { GLOBAL_ID, milestoneRows, parseUnitName } from './project.ts';
 
 // Global ID allocation (spec §8.4): a mkdir lock in the git common dir, a scan of
 // `.specstral/` (paths and contents) in every worktree and in the history of all refs,
@@ -40,7 +41,7 @@ export function withLock<T>(gitCommonDir: string, fn: () => T, timeoutMs = 10_00
   }
 }
 
-// HTML comments hold sample IDs (template guidance in planned stubs), so they do not count.
+// HTML comments hold sample IDs (template guidance in planned milestone files), so they do not count.
 // A patch can cut a multi-line comment at a hunk edge, so history drops only one-line comments:
 // an ID counted by mistake skips a number, an ID dropped by mistake can be reused.
 const COMMENT = /<!--[\s\S]*?-->/g;
@@ -142,15 +143,59 @@ function walkNames(dir: string, base: string, ids: Set<string>): void {
   }
 }
 
-// Unit IDs (I, M, Q, R) that exist as a file or folder under `.specstral/` in the given
-// working tree, and, with git, in every worktree and in all refs.
+// An initiative plan.md, relative to `.specstral/`.
+const INITIATIVE_PLAN = /^initiatives\/I-\d{3,}-[a-z0-9-]+\/plan\.md$/;
+
+function rowIds(path: string, text: string, ids: Set<string>): void {
+  for (const row of milestoneRows(parseDoc(path, text), '')) ids.add(row.id);
+}
+
+// The contents of git blobs, from one `cat-file --batch` call.
+function blobs(root: string, shas: string[]): string[] {
+  if (shas.length === 0) return [];
+  const out = gitBytes(root, ['cat-file', '--batch'], `${shas.join('\n')}\n`);
+  const texts: string[] = [];
+  for (let at = 0; at < out.length; ) {
+    const eol = out.indexOf(0x0a, at);
+    if (eol === -1) break;
+    const [, type, size] = out.subarray(at, eol).toString('utf8').split(' ');
+    if (type !== 'blob') {
+      at = eol + 1;
+      continue;
+    }
+    const end = eol + 1 + Number(size);
+    texts.push(out.subarray(eol + 1, end).toString('utf8'));
+    at = end + 1;
+  }
+  return texts;
+}
+
+// Unit IDs (I, M, Q, R) that exist as a file or folder under `.specstral/`, and the IDs of
+// milestone rows in initiative plan.md files: in the given working tree, and, with git, in
+// every worktree and in all refs.
 export function knownUnitIds(root: string, withGit: boolean): Set<string> {
   const ids = new Set<string>();
   const roots = withGit ? [root, ...worktrees(root)] : [root];
   for (const wt of roots) {
     const dir = join(wt, '.specstral');
-    if (existsSync(dir)) walkNames(dir, dir, ids);
+    if (!existsSync(dir)) continue;
+    walkNames(dir, dir, ids);
+    const initiatives = join(dir, 'initiatives');
+    for (const name of existsSync(initiatives) ? readdirSync(initiatives) : []) {
+      const plan = join(initiatives, name, 'plan.md');
+      if (INITIATIVE_PLAN.test(`initiatives/${name}/plan.md`) && existsSync(plan)) rowIds(plan, readFileSync(plan, 'utf8'), ids);
+    }
   }
-  if (withGit) for (const tree of refTrees(root)) for (const path of gitLines(root, ['ls-tree', '-r', '--name-only', tree])) unitIdsInPath(path, ids);
+  if (!withGit) return ids;
+  const plans = new Set<string>();
+  for (const tree of refTrees(root)) {
+    for (const line of gitLines(root, ['ls-tree', '-r', tree])) {
+      const [meta = '', path = ''] = line.split('\t');
+      unitIdsInPath(path, ids);
+      const sha = meta.split(' ')[2];
+      if (sha && INITIATIVE_PLAN.test(path)) plans.add(sha);
+    }
+  }
+  for (const text of blobs(root, [...plans])) rowIds('plan.md', text, ids);
   return ids;
 }

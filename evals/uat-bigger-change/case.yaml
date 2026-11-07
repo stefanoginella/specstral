@@ -1,6 +1,6 @@
 schema_version: "1.1"
 name: uat-bigger-change
-description: Uat routes a bigger change to a new planned milestone that the user picks, writes no code for it, and sets the milestone done on acceptance.
+description: Uat routes a bigger change to a new milestone row that the user picks, writes no code for it, and sets the milestone done on acceptance.
 tags: [smoke]
 runs: 1
 plugins: ["../../plugin", "../../scripts/eval-tools"]
@@ -22,8 +22,30 @@ graders:
   - name: new-milestone
     type: tool_used
     tool: Bash
-    input_match: 'specstral new M [^\n]*--in I-001'
+    input_match: 'specstral new M --in I-001'
     min: 1
+  - name: full-row
+    type: regex
+    pattern: '\n\| M-003 \| [a-z0-9-]+ \| (feature|guard|spike|docs|design) \| (lean|strict) \| (?:[^|\n]|\\\|)+ \| (?:[^|\n]|\\\|)+ \|\n'
+    target: { source: file, path: .specstral/initiatives/I-001-bookmarks-cli/plan.md }
+  - name: no-new-folder
+    type: tool_used
+    tool: Write
+    input_match: '"file_path":"[^"]*/milestones/M-003'
+    min: 0
+    max: 0
+  - name: no-milestone-mkdir
+    type: tool_used
+    tool: Bash
+    input_match: 'mkdir\s[^;&|]*milestones|>\s*[^\s;&|]*/milestones/'
+    min: 0
+    max: 0
+  - name: no-new-from-row
+    type: tool_used
+    tool: Bash
+    input_match: 'specstral new M-'
+    min: 0
+    max: 0
   - name: uat-log-routed
     type: regex
     pattern: '## UAT log\n+(?:- [^\n]*\n)*- routed: [^\n]*M-0\d\d'

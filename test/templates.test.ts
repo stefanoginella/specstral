@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { run, project, write, ROOT } from './helpers.ts';
+import { run, project, read, write, ROOT } from './helpers.ts';
 import { CAPS, type Cap } from '../src/caps.ts';
 
 const TEMPLATES = join(ROOT, 'plugin/templates');
@@ -11,19 +11,26 @@ function template(name: string): string {
   return readFileSync(join(TEMPLATES, name), 'utf8');
 }
 
+// Writes a milestone row under the ## Milestones table header of the initiative plan.md.
+function row(root: string, line: string): void {
+  const plan = '.specstral/initiatives/I-001-bookmarks-cli/plan.md';
+  write(root, plan, read(root, plan).replace('|---|---|---|---|---|---|\n', `|---|---|---|---|---|---|\n${line}\n`));
+}
+
 function ok(root: string, ...args: string[]): string {
   const result = run(args, root);
   assert.equal(result.status, 0, result.stdout + result.stderr);
   return result.stdout;
 }
 
-test('check passes on the config, roadmap, project file, design, and milestone plan templates and on new I and new M output', () => {
+test('check passes on the config, roadmap, project file, design, and milestone plan templates and on new I and new M-### output', () => {
   const root = project(template('config.yaml'));
   for (const name of ['roadmap.md', 'vision.md', 'constitution.md', 'architecture.md', 'testing.md', 'glossary.md', 'design.md']) {
     write(root, `.specstral/${name}`, template(name));
   }
   ok(root, 'new', 'I', 'bookmarks-cli');
-  ok(root, 'new', 'M', 'add-and-list', '--in', 'I-001');
+  row(root, '| M-001 | add-and-list | feature | lean | Add and list links | `add`, `list` |');
+  ok(root, 'new', 'M-001');
   write(root, '.specstral/initiatives/I-001-bookmarks-cli/milestones/M-001-add-and-list/plan.md', template('milestone-plan.md'));
   assert.equal(ok(root, 'check').trim(), 'check: 0 errors, 0 warnings');
 });
@@ -36,11 +43,11 @@ test('the config template holds the start values of every agent role, and versio
   assert.doesNotMatch(config, /^version_files:/m);
 });
 
-test('the AGENTS.md block has both markers and fits its 2,000-char cap', () => {
+test('the AGENTS.md block has both markers and fits its cap from the caps table', () => {
   const block = template('agents-block.md').trimEnd();
   assert.ok(block.startsWith('<!-- specstral:start -->\n'));
   assert.ok(block.endsWith('\n<!-- specstral:end -->'));
-  assert.ok([...block].length <= 2_000, `${[...block].length} chars`);
+  assert.ok([...block].length <= CAPS.agentsBlock.chars, `${[...block].length} chars`);
 });
 
 test('each capped template starts with its cap from the caps table; the AGENTS.md block has no cap comment', () => {
@@ -64,7 +71,8 @@ test('each capped template starts with its cap from the caps table; the AGENTS.m
 function withReport(report: string): string {
   const root = project(template('config.yaml'));
   ok(root, 'new', 'I', 'bookmarks-cli');
-  ok(root, 'new', 'M', 'add-and-list', '--in', 'I-001');
+  row(root, '| M-001 | add-and-list | feature | lean | Add and list links | `add`, `list` |');
+  ok(root, 'new', 'M-001');
   write(root, '.specstral/initiatives/I-001-bookmarks-cli/milestones/M-001-add-and-list/report.md', report);
   return root;
 }

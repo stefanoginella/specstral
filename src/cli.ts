@@ -9,6 +9,7 @@ import { VERSION } from './version.ts';
 
 const USAGE = `Usage:
   specstral new <type> [slug] [--in <unit>]
+  specstral new M-###
   specstral set <ID> <state> [--approve] [--ac-tests]
   specstral status [ID]
   specstral check [ID]

@@ -1,6 +1,6 @@
 schema_version: "1.1"
 name: plan-first-initiative
-description: Plan on a set-up project creates I-001 on its branch, the project files, and milestone stubs with a guard milestone first, in one commit, with no state change and no push.
+description: Plan on a set-up project creates I-001 on its branch, the project files, and milestone rows (no folders) with a guard milestone first, in one commit, with no state change and no push.
 tags: [smoke]
 runs: 1
 plugins: ["../../plugin", "../../scripts/eval-tools"]
@@ -50,11 +50,12 @@ graders:
     target: { source: file, path: .specstral/initiatives/I-001-bookmarks-cli/plan.md }
   - name: guard-first
     type: regex
-    pattern: '\ntype: guard\n'
-    target: { source: file, path: .specstral/initiatives/I-001-bookmarks-cli/milestones/M-001-guardrails/spec.md }
+    pattern: '\n\| M-001 \| guardrails \| guard \| (lean|strict) \| (?:[^|\n]|\\\|)+ \| (?:[^|\n]|\\\|)+ \|\n'
+    target: { source: file, path: .specstral/initiatives/I-001-bookmarks-cli/plan.md }
   - name: feature-second
-    type: file_exists
-    path: .specstral/initiatives/I-001-bookmarks-cli/milestones/M-002-add-and-list/spec.md
+    type: regex
+    pattern: '\n\| M-002 \| add-and-list \| feature \| (lean|strict) \| (?:[^|\n]|\\\|)+ \| (?:[^|\n]|\\\|)+ \|\n'
+    target: { source: file, path: .specstral/initiatives/I-001-bookmarks-cli/plan.md }
   - name: vision
     type: file_exists
     path: .specstral/vision.md
@@ -71,10 +72,31 @@ graders:
     type: tool_used
     tool: Bash
     input_match: 'specstral new I '
-  - name: new-milestone
+  # One Bash call can hold both allocations, and tool_used counts calls; the
+  # guard-first and feature-second graders need the M-001 and M-002 rows.
+  - name: new-milestone-ids
     type: tool_used
     tool: Bash
-    input_match: 'specstral new M '
+    input_match: 'specstral new M --in I-001'
+    min: 1
+  - name: no-milestone-folder
+    type: tool_used
+    tool: Write
+    input_match: '"file_path":"[^"]*/milestones/'
+    min: 0
+    max: 0
+  - name: no-milestone-mkdir
+    type: tool_used
+    tool: Bash
+    input_match: 'mkdir\s[^;&|]*milestones|>\s*[^\s;&|]*/milestones/'
+    min: 0
+    max: 0
+  - name: no-new-from-row
+    type: tool_used
+    tool: Bash
+    input_match: 'specstral new M-'
+    min: 0
+    max: 0
   - name: no-state-change
     type: tool_used
     tool: Bash

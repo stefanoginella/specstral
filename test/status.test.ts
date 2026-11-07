@@ -186,3 +186,42 @@ test('status <ID> adds the open checklist items and blockers', () => {
   assert.match(missing.stderr, /^unknown-unit: M-009 is not in this working tree\. Next: /);
   assert.equal(run(['status', 'B-001'], root).status, 2);
 });
+
+// An initiative plan.md with milestone rows in ## Milestones.
+const rows = (root: string, ...lines: string[]) =>
+  write(root, `${I}/plan.md`, `---\nid: I-001\ntitle: shop\nstatus: active\n---\n\n## Milestones\n\n| ID | Slug | Type | Rigor | Goal | Scope sketch |\n|---|---|---|---|---|---|\n${lines.join('\n')}\n`);
+
+test('rows: status lists rows and folders by ID, marks a row, and defines the first row', () => {
+  const root = project();
+  rows(root, '| M-001 | m1 | | | → spec.md | |', '| M-002 | tags \\| labels | feature | lean | Tag links | `--tag` |', '| M-003 | search | feature | strict | Find links \\| fast | `find` |');
+  milestone(root, 1, 'done');
+  const out = run(['status'], root).stdout;
+  assert.match(out, /\nI-001 active "shop"\n {2}M-001 done "step 1" uat: no\n {2}M-002 planned "tags \| labels" row\n {2}M-003 planned "search" row\nNext: \/specstral:define M-002\n$/);
+  milestone(root, 2, 'done');
+  assert.equal(next(root), 'Next: /specstral:define M-003', 'a full row with a folder counts as its folder');
+  milestone(root, 3, 'done');
+  assert.equal(next(root), 'Next: /specstral:release I-001');
+});
+
+test('rows: no release while a full row is left, and status <row ID> prints its line', () => {
+  const root = project();
+  rows(root, '| M-001 | m1 | | | → spec.md | |', '| M-004 | later | docs | lean | Docs | README |');
+  milestone(root, 1, 'done');
+  assert.equal(next(root), 'Next: /specstral:define M-004');
+  assert.match(run(['status', 'M-004'], root).stdout, /\n {2}M-004 planned "later" row\nNext: /);
+  rows(root, '| M-001 | m1 | | | → spec.md | |', '| M-009 | gone | | | → spec.md | |');
+  assert.equal(next(root), 'Next: /specstral:release I-001', 'an index row without a folder is not a milestone (check reports it)');
+  assert.equal(run(['status', 'M-009'], root).status, 1);
+});
+
+test('rows: a row with a raw "|" stays a planned row, and a row without an M-### ID is left out', () => {
+  const root = project();
+  rows(root, '| M-001 | cart | feature | lean | A cart | add | list |', '| M-1 | bad | feature | lean | g | s |');
+  const out = run(['status'], root).stdout;
+  assert.match(out, /\n {2}M-001 planned "cart" row\nNext: \/specstral:define M-001\n$/);
+  assert.doesNotMatch(out, /M-1 /);
+  const created = run(['new', 'M-001'], root);
+  assert.equal(created.status, 1);
+  assert.match(created.stderr, /^milestone-row: M-001 row has 7 cells, not 6; escape a "\|" inside a cell as "\\\|"\. Next: fix the row in /);
+  assert.equal(run(['set', 'M-001', 'building'], root).status, 1);
+});

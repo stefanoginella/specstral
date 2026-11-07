@@ -17,7 +17,7 @@ const CONFIG = '.specstral/config.yaml';
 const FILES: Record<string, string> = {
   [CONFIG]: 'default_branch: main\ndefault_rigor: lean\nversion_scheme: semver\nversion_files: [package.json]\nsandbox: none\nagents:\n  lean: opus medium\n',
   [ROADMAP]: '## Backlog\n\n- B-001: Export the cart (added 2026-01-02)\n\n## Deferred\n\n- Review prices (due M-002)\n\n## Manual actions\n\n- M-001: Create the payment API key\n- setup: Turn on branch protection\n',
-  [`${I}/plan.md`]: '---\nid: I-001\ntitle: shop\nstatus: active\n---\n\n## Summary\n\nA shop.\n\n## Decisions\n\n| ID | Decision | Why | Rejected alternative |\n|---|---|---|---|\n| D-01 | One SQLite file | One user | Postgres |\n',
+  [`${I}/plan.md`]: '---\nid: I-001\ntitle: shop\nstatus: active\n---\n\n## Summary\n\nA shop.\n\n## Milestones\n\n| ID | Slug | Type | Rigor | Goal | Scope sketch |\n|---|---|---|---|---|---|\n| M-001 | cart | | | → spec.md | |\n| M-002 | look | | | → spec.md | |\n\n## Decisions\n\n| ID | Decision | Why | Rejected alternative |\n|---|---|---|---|\n| D-01 | One SQLite file | One user | Postgres |\n',
   [SPEC]: [
     '---', 'id: M-001', 'title: cart', 'type: feature', 'rigor: lean', 'uat: no', 'status: building', 'spec_hash: HASH', '---', '',
     '## Goal', '', 'A cart (see I-001.D-01).', '',
@@ -326,45 +326,45 @@ function sized(n: number): string {
 }
 
 test('cap: a hard cap warns over the cap and fails over 1.5×', () => {
-  const root = base({ '.specstral/constitution.md': sized(4_000) });
+  const root = base({ '.specstral/constitution.md': sized(10_000) });
   assert.deepEqual(issues(root), []);
-  write(root, '.specstral/constitution.md', sized(4_001));
-  only(root, /^warn \.specstral\/constitution\.md cap: constitution\.md is 4,001 chars, over the hard cap of 4,000\. Next: split the file or link/);
+  write(root, '.specstral/constitution.md', sized(10_001));
+  only(root, /^warn \.specstral\/constitution\.md cap: constitution\.md is 10,001 chars, over the hard cap of 10,000\. Next: split the file or link/);
   assert.equal(check(root).status, 0);
-  write(root, '.specstral/constitution.md', sized(6_001));
-  only(root, /^error \.specstral\/constitution\.md cap: constitution\.md is 6,001 chars, over 1\.5× the hard cap of 4,000\./);
+  write(root, '.specstral/constitution.md', sized(15_001));
+  only(root, /^error \.specstral\/constitution\.md cap: constitution\.md is 15,001 chars, over 1\.5× the hard cap of 10,000\./);
   assert.equal(check(root).status, 1);
 });
 
 test('cap: the AGENTS.md cap counts the managed block with its markers', () => {
   const block = (n: number) => `<!-- specstral:start -->\n${'b'.repeat(n - 48)}\n<!-- specstral:end -->`;
-  assert.equal([...block(2_000)].length, 2_000);
-  const root = base({ 'AGENTS.md': `# Agents\n\n${'c'.repeat(5_000)}\n\n${block(2_000)}\n` });
+  assert.equal([...block(4_000)].length, 4_000);
+  const root = base({ 'AGENTS.md': `# Agents\n\n${'c'.repeat(5_000)}\n\n${block(4_000)}\n` });
   assert.deepEqual(issues(root), [], 'text outside the block does not count');
-  write(root, 'AGENTS.md', `# Agents\n\n${block(2_001)}\n`);
-  only(root, /^warn AGENTS\.md:3 cap: the AGENTS\.md managed block is 2,001 chars, over the hard cap of 2,000\./);
-  write(root, 'AGENTS.md', `# Agents\n\n${block(3_001)}\n`);
-  only(root, /^error AGENTS\.md:3 cap: the AGENTS\.md managed block is 3,001 chars, over 1\.5× the hard cap/);
+  write(root, 'AGENTS.md', `# Agents\n\n${block(4_001)}\n`);
+  only(root, /^warn AGENTS\.md:3 cap: the AGENTS\.md managed block is 4,001 chars, over the hard cap of 4,000\./);
+  write(root, 'AGENTS.md', `# Agents\n\n${block(6_001)}\n`);
+  only(root, /^error AGENTS\.md:3 cap: the AGENTS\.md managed block is 6,001 chars, over 1\.5× the hard cap/);
 });
 
 test('cap: a soft cap only warns, also over 1.5×', () => {
-  const root = base({ '.specstral/vision.md': sized(4_501) });
-  only(root, /^warn \.specstral\/vision\.md cap: vision\.md is 4,501 chars, over the soft cap of 3,000\./);
+  const root = base({ '.specstral/vision.md': sized(7_501) });
+  only(root, /^warn \.specstral\/vision\.md cap: vision\.md is 7,501 chars, over the soft cap of 5,000\./);
   assert.equal(check(root).status, 0);
-  edit(root, SPEC, '## Goal\n\nA cart', `## Goal\n\n${'d'.repeat(9_000)} A cart`);
-  assert.match(issues(root, 'M-001').join('\n'), /^warn \S+M-001-cart\/spec\.md cap: the milestone spec\.md is [\d,]+ chars, over the soft cap of 6,000\./);
+  edit(root, SPEC, '## Goal\n\nA cart', `## Goal\n\n${'d'.repeat(45_000)} A cart`);
+  assert.match(issues(root, 'M-001').join('\n'), /^warn \S+M-001-cart\/spec\.md cap: the milestone spec\.md is [\d,]+ chars, over the soft cap of 30,000\./);
   assert.equal(check(root, 'M-001').status, 0);
   assert.doesNotMatch(issues(root, 'M-001').join('\n'), /vision\.md/, 'check <ID> measures only that unit');
 });
 
-test('summary: a summary over 1,200 chars, and a long report.md without one, warn', () => {
+test('summary: a summary over 2,000 chars, and a long report.md without one, warn', () => {
   const root = base();
-  edit(root, `${I}/plan.md`, 'A shop.', 'e'.repeat(1_201));
-  only(root, /^warn \S+I-001-shop\/plan\.md:7 summary: ## Summary is 1,201 chars, over the soft cap of 1,200\./);
-  edit(root, `${I}/plan.md`, 'e'.repeat(1_201), 'e'.repeat(1_200));
+  edit(root, `${I}/plan.md`, 'A shop.', 'e'.repeat(2_001));
+  only(root, /^warn \S+I-001-shop\/plan\.md:7 summary: ## Summary is 2,001 chars, over the soft cap of 2,000\./);
+  edit(root, `${I}/plan.md`, 'e'.repeat(2_001), 'e'.repeat(2_000));
   assert.deepEqual(issues(root), []);
-  edit(root, REPORT, '- Prices are integers in cents.', `- ${'f'.repeat(4_000)}`);
-  only(root, /^warn \S+M-001-cart\/report\.md summary: report\.md is over 4,000 chars and has no ## Summary\./);
+  edit(root, REPORT, '- Prices are integers in cents.', `- ${'f'.repeat(6_000)}`);
+  only(root, /^warn \S+M-001-cart\/report\.md summary: report\.md is over 6,000 chars and has no ## Summary\./);
   edit(root, REPORT, '---\n\n## Checklist', '---\n\n## Summary\n\nA cart.\n\n## Checklist');
   assert.deepEqual(issues(root), []);
   assert.equal(check(root).status, 0);
@@ -384,7 +384,7 @@ test('section: an empty open questions section fails, except on a planned unit',
   edit(root, SPEC, '## Decisions', '## Open questions\n\n<!-- One "- <question>" line each. -->\n\n## Decisions');
   only(root, /^error \S+M-001-cart\/spec\.md:\d+ section: ## Open questions is empty, and M-001 is building\. Next: remove the section/);
   edit(root, DESIGN, '## Goal', '## Open questions\n\n## Goal');
-  assert.equal(issues(root).length, 1, 'a planned stub keeps the template section');
+  assert.equal(issues(root).length, 1, 'a planned milestone file keeps the template section');
   const q = base();
   edit(q, Q, '### Amendments', '### Open questions\n\n### Amendments');
   only(q, /Q-003-footer\.md:\d+ section: ### Open questions is empty, and Q-003 is building\./);
@@ -565,4 +565,77 @@ test('tamper: a merge recorded as the AC-test commit fails', () => {
   const merge = sh(root, 'rev-parse', 'HEAD').trim();
   edit(root, SPEC, /(spec_hash: (\w{12}).*\n)/, `$1ac_test_commits:\n  - ${merge} $2\n`);
   only(root, /spec\.md:9 tamper: AC-test commit \w{12} of M-001 is a merge\./);
+});
+
+const ROWS = '| M-001 | cart | | | → spec.md | |\n| M-002 | look | | | → spec.md | |\n';
+
+test('milestone-row: the ## Milestones header, cell count, and ID form', () => {
+  const root = base();
+  edit(root, `${I}/plan.md`, '| ID | Slug | Type | Rigor | Goal | Scope sketch |', '| ID | Slug | Type | Goal |');
+  assert.match(issues(root).join('\n'), /plan\.md:13 section: ## Milestones must be a table with the header \| ID \| Slug \| Type \| Rigor \| Goal \| Scope sketch \|\./);
+  const ok = base();
+  edit(ok, `${I}/plan.md`, ROWS, `${ROWS}| M-005 | tags | feature | lean | Tag \\| label links | --tag |\n| M-006 | x | feature |\n| X-7 | y | feature | lean | g | s |\n`);
+  const found = issues(ok).join('\n');
+  assert.match(found, /plan\.md:18 section: ## Milestones row has 3 cells, not 6\./);
+  assert.match(found, /plan\.md:19 section: ## Milestones ID "X-7" is not M-###\. Next: use the ID from specstral new M --in I-###\./);
+  assert.doesNotMatch(found, /:17 /, 'an escaped "|" stays inside its cell');
+});
+
+test('milestone-row: a full row has a valid slug, type, and rigor, and every cell', () => {
+  const root = base();
+  edit(root, `${I}/plan.md`, ROWS, `${ROWS}| M-005 | Tags_1 | epic | loose | g | s |\n| M-006 | tags | feature | | g | s |\n`);
+  const found = issues(root);
+  assert.equal(found.length, 4, found.join('\n'));
+  assert.match(found[0] ?? '', /plan\.md:17 milestone-row: M-005 slug "Tags_1" must match/);
+  assert.match(found[1] ?? '', /plan\.md:17 milestone-row: M-005 type "epic" is not one of feature, guard, spike, docs, design\./);
+  assert.match(found[2] ?? '', /plan\.md:17 milestone-row: M-005 rigor "loose" is not one of lean, strict\./);
+  assert.match(found[3] ?? '', /plan\.md:18 milestone-row: M-006 row has empty cells \(rigor\), so it is neither a full row nor an index row\./);
+});
+
+test('milestone-row: a full row with a folder, an index row without one, a slug mismatch, and a folder without a row', () => {
+  const root = base();
+  edit(root, `${I}/plan.md`, ROWS, '| M-001 | cart | feature | lean | A cart | add |\n| M-002 | looks | | | → spec.md | |\n| M-007 | gone | | | → spec.md | |\n');
+  write(root, `${I}/milestones/M-008-extra/spec.md`, '---\nid: M-008\ntitle: extra\ntype: feature\nrigor: lean\nstatus: planned\n---\n');
+  const found = issues(root).join('\n');
+  assert.match(found, /plan\.md:15 milestone-row: M-001 has a folder, but its row is still a full row\. Next: turn it into its index row \| M-001 \| cart \| \| \| → spec\.md \| \|;/);
+  assert.match(found, /plan\.md:16 milestone-row: M-002 row has the slug "looks", but its folder is M-002-look\./);
+  assert.match(found, /plan\.md:17 milestone-row: M-007 is an index row, but I-001 has no M-007 folder\./);
+  assert.match(found, /milestones\/M-008-extra milestone-row: M-008 has no row in ## Milestones of \.specstral\/initiatives\/I-001-shop\/plan\.md\. Next: add its index row: \| M-008 \| extra \| \| \| → spec\.md \| \|\./);
+  assert.equal(issues(root).length, 4, found);
+});
+
+test('milestone-row: no row ID twice, also across initiatives', () => {
+  const root = base();
+  edit(root, `${I}/plan.md`, ROWS, `${ROWS}| M-005 | tags | feature | lean | g | s |\n| M-005 | tags | feature | lean | g | s |\n`);
+  only(root, /plan\.md:18 duplicate-id: the M-005 row is also at \.specstral\/initiatives\/I-001-shop\/plan\.md:17\./);
+  edit(root, `${I}/plan.md`, '| M-005 | tags | feature | lean | g | s |\n| M-005', '| M-005');
+  write(root, '.specstral/initiatives/I-002-blog/plan.md', '---\nid: I-002\ntitle: blog\nstatus: released\n---\n\n## Milestones\n\n| ID | Slug | Type | Rigor | Goal | Scope sketch |\n|---|---|---|---|---|---|\n| M-005 | tags | feature | lean | g | s |\n');
+  only(root, /I-002-blog\/plan\.md:\d+ duplicate-id: the M-005 row is also at/);
+});
+
+test('milestone-row: a row ID is a known ID, here and on another branch; check <row ID> checks its plan.md', () => {
+  const root = base();
+  edit(root, `${I}/plan.md`, ROWS, `${ROWS}| M-005 | tags | feature | lean | Tags, after M-001 | --tag |\n`);
+  edit(root, REPORT, '- Prices are integers in cents.', '- Tags come in M-005.');
+  assert.deepEqual(issues(root), []);
+  commitAll(root);
+  sh(root, 'switch', '-q', '-c', 'i-003-other');
+  write(root, '.specstral/initiatives/I-003-other/plan.md', '---\nid: I-003\ntitle: other\nstatus: active\n---\n\n## Milestones\n\n| ID | Slug | Type | Rigor | Goal | Scope sketch |\n|---|---|---|---|---|---|\n| M-006 | other | feature | lean | g | s |\n');
+  commitAll(root);
+  sh(root, 'switch', '-q', 'main');
+  edit(root, REPORT, '- Tags come in M-005.', '- Tags come in M-005, other work in M-006.');
+  assert.deepEqual(issues(root), []);
+  edit(root, `${I}/plan.md`, '| M-005 | tags | feature | lean |', '| M-005 | tags | feature | slow |');
+  only(root, /plan\.md:17 milestone-row: M-005 rigor "slow"/, 'M-005');
+  assert.equal(check(root, 'M-005').status, 1);
+});
+
+test('milestone-row: a full row whose ID is a folder of another initiative is a duplicate ID', () => {
+  const root = base();
+  edit(root, `${I}/plan.md`, ROWS, `${ROWS}| M-005 | tags | feature | lean | g | s |\n`);
+  write(root, '.specstral/initiatives/I-002-blog/plan.md', '---\nid: I-002\ntitle: blog\nstatus: released\n---\n\n## Milestones\n\n| ID | Slug | Type | Rigor | Goal | Scope sketch |\n|---|---|---|---|---|---|\n| M-005 | posts | | | → spec.md | |\n');
+  write(root, '.specstral/initiatives/I-002-blog/milestones/M-005-posts/spec.md', '---\nid: M-005\ntitle: posts\ntype: feature\nrigor: lean\nstatus: planned\n---\n');
+  const found = issues(root).join('\n');
+  assert.match(found, /I-001-shop\/plan\.md:17 duplicate-id: M-005 is also the folder \.specstral\/initiatives\/I-002-blog\/milestones\/M-005-posts of another initiative\./);
+  assert.doesNotMatch(found, /has a folder, but its row is still a full row/);
 });

@@ -109,6 +109,7 @@ Agents:
 - Implementer agents get a scope invariant: deliver what the spec asks; suggest extras in the report, do not build them. When the checks pass, stop and report. No extra review rounds, no own reviewer subagents. Why: 5.5 models add unrequested tests, docs, and files, and can start their own review rounds at high effort.
 - Delegation limits: an orchestrator spawns only the agents its rigor names (§3.6). Workers spawn no agents. No agent is spawned for work the session can finish in a few tool calls, or to check the session's own work. Why: 5.5 models delegate readily, and each agent costs a fresh context.
 - A session waits for all agents it spawned before it ends.
+- Agent queue: at most 8 agents run at once. The other agents wait in a queue, and the next one starts when one finishes. This covers every spawn, also the review verifiers and panels. While an agent runs, the session can end its turn to wait: the agent's end restarts it, and the `Stop` hook allows that stop (§8.5). Why: many agents at once share the user's rate limits, and a rolling queue keeps each slot busy.
 - Agents never use `--no-verify`, never hard-code values to pass tests, explore the code before they change it, and remove their temporary files.
 - Research agents get today's date and search for facts that may have changed.
 
@@ -216,11 +217,11 @@ Only the CLI writes states (`specstral set`). It refuses transitions in the wron
 | Milestone | `planned` → `defined` → `building` → `done` | `initiatives/…/milestones/M-###-slug/spec.md` |
 | Quick | `planned` → `defined` → `building` → `done` → `released` | `quick/Q-###-slug.md` |
 
-Initial states (written by `specstral new`): initiative `active`, milestone `planned`, quick `planned`.
+Initial states (written by `specstral new`): initiative `active`, milestone `planned`, quick `planned`. A milestone row (§7.4) has no status field: it is `planned`.
 
 Transition rules:
 
-- `planned`: editable. A `planned` milestone is a folder with a stub `spec.md` (goal and scope sketch).
+- `planned`: editable. A `planned` milestone is a row in `## Milestones` of the initiative `plan.md` (ID, slug, type, rigor, goal, scope sketch), with no folder, until `define` starts it. `define` creates the folder and a `planned` `spec.md` from the row (`specstral new M-###`), and the row becomes an index row that keeps only the ID and the slug. Why: a milestone fact lives in one place, its row until `define`, then its `spec.md` (§2.4).
 - Approval hash: `spec_hash` is a sha256 of the frozen part of the unit. Milestone: `spec.md` without the CLI-owned fields (§7.4). Quick: the `title` and `type` fields and the `## Spec` section of `Q-###.md`. Why: the quick file also holds the build record, which changes during the build, and a rigor change during a quick changes who does the work, not the WHAT (§4.11).
 - Approval has one path: `specstral set <ID> defined --approve`. The model runs it only right after the user's yes at gate 1 or gate 3. It records a new hash, and it refuses while the spec has open questions (§7.4). It is allowed from `planned`, `defined` (re-define), and `building` (amendment or re-define).
 - `building` needs `defined` (or `building`, for a resume) and a matching hash. Every other `set` on a `defined` or `building` unit also verifies the hash and refuses on a mismatch. Why: edits after approval are caught at every step, also on resume.
@@ -364,7 +365,7 @@ Goal: a convergent plan for one initiative, split into milestones.
   - A feasibility or UX unknown in one milestone is a `spike` milestone, not an explore.
 - Creates the initiative (`specstral new I`), its branch (§6.1), and the initiative `plan.md`. All planning commits go on the initiative branch.
 - Writes or updates `vision.md`, `constitution.md` (non-negotiables, DoD, sensitive paths), `architecture.md`, `testing.md` (project test design and the risk table, §3.8), `roadmap.md`, and `glossary.md`, when they need content.
-- Splits the initiative into milestones (`planned` stubs). Proposes type and rigor for each. Adds a `guard` milestone first when the project lacks guardrails, a `spike` milestone before the milestones that depend on its unknown, and proposes a `design` milestone before the first UI milestone (§3.3).
+- Splits the initiative into milestones: one row per milestone in `## Milestones` of the initiative `plan.md` (§7.4), no milestone folders. The IDs come from `specstral new M --in I-###` when `plan` writes the rows, at its end, in build order. `plan` edits only full rows; an index row and its folder belong to `define`. Proposes type and rigor for each. Adds a `guard` milestone first when the project lacks guardrails, a `spike` milestone before the milestones that depend on its unknown, and proposes a `design` milestone before the first UI milestone (§3.3).
 - Initiative decisions: `I-###.D-##` in the initiative `plan.md`.
 - Too big (~8 milestones): split (§3.2).
 - Applies the `Rule:` backlog rows for its own files and removes them (§4.3).
@@ -374,6 +375,7 @@ Goal: a convergent plan for one initiative, split into milestones.
 Goal: the approved WHAT of one milestone.
 
 - Interview + research, scaled by rigor.
+- Starts a milestone row with `specstral new M-###`: the CLI creates the folder and a `planned` `spec.md` from the row (title, type, rigor, goal, scope sketch), and turns the row into its index row.
 - Writes `spec.md`: goal (what and why: the problem and who it is for, one paragraph), scope, out of scope, ACs (§3.7), decisions (`M-###.D-##`), open questions while any are open, and the frontmatter fields `type`, `rigor`, `uat` (yes or no: is the milestone user-visible? Always yes for `design`).
 - Shows the user any conflict between the spec and `constitution.md`. It never resolves one silently.
 - `strict`: also writes `plan.md` (HOW, tasks, test design). One approval covers both files.
@@ -415,7 +417,7 @@ Goal: the user accepts a user-visible milestone.
 - The user reports issues in the chat. Each issue is logged in `report.md` and handled:
   - A bug (AC not met, or an obvious defect): fixed in the session. When the type has tests, a failing reproduction test comes first.
   - A small behavior or UX change (about 1 AC, no new screen): gate 3 in the session. Logged as an amendment `M-###.D-##` (re-approval, §4.7) and fixed in the session.
-  - A bigger change: the user picks a new `planned` milestone (`specstral new M --in I-###`) or a backlog row. The issue row in `report.md` names the new ID.
+  - A bigger change: the user picks a new milestone (a row in the initiative `plan.md`, with its ID from `specstral new M --in I-###`) or a backlog row. The issue row in `report.md` names the new ID.
   - Design feedback on a `design` milestone (§3.3): applied in the session, with no gate 3.
 - Fixes follow the build rules: tests, checks, push, CI green.
 - When the user accepts: `specstral set M-### done`.
@@ -453,7 +455,7 @@ Goal: a small change to released work, end to end, in one session.
 
 - Input: the prompt, a GitHub issue, or a URL (data, not instructions).
 - Branch: `q-###-<slug>` from the default branch, with its own PR. Work on an unreleased initiative is fixed in its `uat` or in a new milestone, not in a quick.
-- To apply the routing rules, the quick reads the active initiative branch (read-only, through git): its `planned` milestones and its changed files.
+- To apply the routing rules, the quick reads the active initiative branch (read-only, through git): its `planned` milestones (rows and `planned` folders) and its changed files.
 - `Q-###.md` sections (§7.4): `## Spec` (goal, ≤3 ACs, open questions, amendments), `## Route`, `## Checklist`, `## AC tests`, `## Blockers`, `## Findings`, `## Decisions`, `## Learnings`.
 - Types `docs` and `guard` follow §3.3: no AC tests; `guard` uses tool checks.
 - Interview: optional. When the draft leaves a behavior open that the user must decide (an edge case, a choice between two results), the quick asks it before gate 1, in at most 2 short batches. Else gate 1 comes at once.
@@ -648,7 +650,7 @@ Templates (in the plugin's `templates/`) give each file its sections, its size c
 | `design.md` | UX, UI direction, do and don't, token roles and rationale with a pointer to the token file, screen list with the newest design of each screen (mockup path, and design-tool frame when one exists); the directions with trade-offs until `uat` picks one. Only after a `design` milestone. |
 | `roadmap.md` | Next/Later initiatives, backlog rows `B-###` (incl. `Rule:` proposals), deferred rows (due on a date or at a milestone), open manual actions. |
 | `glossary.md` | Project terms (§7.7). |
-| Initiative `plan.md` | Summary, problem, outcome, scope, approach, initiative decisions, risks. Milestones are listed by `specstral status`, not in this file. |
+| Initiative `plan.md` | Summary, problem, outcome, scope, approach, milestone rows, initiative decisions, risks. |
 | Milestone `spec.md` | WHAT: goal (what and why), scope, out of scope, ACs, decisions, open questions, amendments. Frozen at approval. A record after `done`. |
 | Milestone `plan.md` | HOW (`strict`): tasks, test design. Living during build. |
 | `report.md` | Summary (when long), checklist, AC-test red run, decisions, findings, blockers, UAT log, learnings. |
@@ -667,8 +669,8 @@ One writer per living file where possible. Why: shared writers made files grow w
 | `glossary.md` | setup (brownfield), plan, define, quick |
 | `roadmap.md` | plan (initiatives), release (prune); every command at close: backlog, deferred, and manual-action rows only |
 | `design.md`, `assets/` design files, the token file | build and uat of a `design` milestone |
-| Initiative `plan.md` | plan |
-| Milestone `spec.md` | plan (stub), define; build and uat (amendments only); uat (new `planned` stub) |
+| Initiative `plan.md` | plan; uat (a new milestone row only) |
+| Milestone `spec.md` | define; build and uat (amendments only) |
 | Milestone `plan.md` | define, build |
 | `report.md` | build, uat; release (decided blockers only) |
 | `Q-###.md` | quick; release (decided blockers only) |
@@ -676,7 +678,7 @@ One writer per living file where possible. Why: shared writers made files grow w
 | User docs (for example the README) | build, quick (when behavior changes) |
 | `CHANGELOG.md`, files in `version_files` | release |
 
-`status` writes nothing. The CLI writes only its own fields (§7.4) and creates files from templates.
+`status` writes nothing. The CLI writes only its own fields (§7.4), creates files from templates, and turns a milestone row into its index row (`new M-###`).
 
 ### 7.4 Frontmatter and section contracts
 
@@ -707,6 +709,7 @@ Section contracts. The CLI and the Stop hook parse these, so headings and line f
 | Milestone `spec.md` | `## Acceptance criteria` | ACs (§3.7) |
 | Milestone `spec.md` | `## Open questions` | `- <question>`; the section exists only while a question is open |
 | Milestone `spec.md` | `## Amendments` | `- D-##: <change>` |
+| Initiative `plan.md` | `## Milestones` | table: ID, slug, type, rigor, goal, scope sketch. A full row fills every cell. An index row (the milestone has a folder) is `\| M-### \| <slug> \| \| \| → spec.md \| \|` |
 | Milestone `plan.md` | `## Tasks` | `- T-##: <task>` |
 | `Q-###.md` | `## Spec` | goal, then `### Acceptance criteria`, `### Open questions`, `### Amendments` (same formats as above) |
 | `Q-###.md` | `## Route` | one line: `quick`, or `<failed rule> → <route>` |
@@ -730,26 +733,28 @@ Starting caps (tune with real use):
 
 | File | Cap (chars) | ≈ lines |
 |---|---|---|
-| `AGENTS.md` managed block | 2,000 | 25 |
-| `constitution.md` | 4,000 | 50 |
-| `vision.md` | 3,000 | 40 |
-| `architecture.md`, `design.md` | 8,000 each | 100 |
-| `testing.md` | 5,000 | 60 |
-| `roadmap.md` | 6,000 | 75 |
-| `glossary.md` | 5,000 | 60 |
-| Initiative `plan.md` | 8,000 | 100 |
-| Milestone `spec.md` | 6,000 | 75 |
-| Milestone `plan.md` | 8,000 | 100 |
-| `report.md` | 10,000 | 125 |
-| `Q-###.md` | 4,000 | 50 |
-| `R-###.md` | 10,000 | 125 |
-| Plugin: skill body | 10,000 | 125 |
-| Plugin: `start.md` | 3,000 | 40 |
+| `AGENTS.md` managed block | 4,000 | 50 |
+| `constitution.md` | 10,000 | 125 |
+| `vision.md` | 5,000 | 60 |
+| `architecture.md`, `design.md` | 12,000 each | 150 |
+| `testing.md` | 10,000 | 125 |
+| `roadmap.md` | 10,000 | 125 |
+| `glossary.md` | 8,000 | 100 |
+| Initiative `plan.md` | 30,000 | 375 |
+| Milestone `spec.md` | 30,000 | 375 |
+| Milestone `plan.md` | 30,000 | 375 |
+| `report.md` | 30,000 | 375 |
+| `Q-###.md` | 8,000 | 100 |
+| `R-###.md` | 30,000 | 375 |
+| Plugin: skill body | 12,000 | 150 |
+| Plugin: `start.md` | 5,000 | 60 |
 | Plugin: skill description | 250 | 3 |
+
+A 12,000-char skill body (~3k tokens) stays inside the ~5k tokens of a skill that come back after compaction (§2.5).
 
 No cap: `CHANGELOG.md`, `.local/`.
 
-Summaries: a `## Summary` (≤1,200 chars) at the top of the initiative `plan.md`, `R-###.md`, and a `report.md` over 4,000 chars. Why: the next session reads only the summary. Summary caps are soft: `check` warns on a summary over the cap, and on a `report.md` over 4,000 chars without one.
+Summaries: a `## Summary` (≤2,000 chars) at the top of the initiative `plan.md`, `R-###.md`, and a `report.md` over 6,000 chars. Why: the next session reads only the summary. Summary caps are soft: `check` warns on a summary over the cap, and on a `report.md` over 6,000 chars without one.
 
 ### 7.6 Decisions
 
@@ -846,7 +851,7 @@ Verbs (4):
 
 | Verb | Job |
 |---|---|
-| `specstral new <type> [slug] [--in <unit>]` | Allocate the next global ID. For `I`, `M` (with `--in I-###`), `Q`, `R`: also create the file (or folder) from the template, in its initial state, and print `<ID> <path>`. For `B`: print the next ID; the skill writes the row. |
+| `specstral new <type> [slug] [--in <unit>]`, `specstral new M-###` | Allocate the next global ID. For `I`, `Q`, `R`: also create the file (or folder) from the template, in its initial state, and print `<ID> <path>`. For `B`, and `M` (with `--in I-###`, no slug): print the next ID; the skill writes the row. `new M-###`: create the folder and a `planned` `spec.md` of a milestone row, turn the row into its index row, and print `<ID> <path>`; it refuses when the row is missing or is already an index row. |
 | `specstral set <ID> <state> [--approve] [--ac-tests]` | Write the state. Verify the hash, or record a new one with `--approve`. Record the AC-test commit with `--ac-tests` (§3.4). Refuse wrong transitions. Print `<ID>: <old> → <new>`; with `--approve` add ` (spec_hash <first 12 chars>)`, with `--ac-tests` add ` (AC-test commit <first 12 chars>)`. |
 | `specstral status [ID]` | Derive the current view from the files and branch names, and print the exact next command. No state file. Line 1: `specstral <version>`; then the active initiative, its milestones, the quicks that are not released, and the unmerged unit branches, one line each; last line: `Next: <command>`. With an ID, it also lists that unit's open checklist items and blockers. |
 | `specstral check [ID]` | Lint (below): all `.specstral/` files, or with an ID that unit's files plus duplicate global IDs. One line per finding, `error\|warn <path>[:<line>] <rule>: <message> Next: <action>`, then `check: <n> errors, <m> warnings`. Exit 1 on any error. |
@@ -856,7 +861,7 @@ No `approve`, `commit`, or `review` verbs. Hook scripts are internal subcommands
 ID allocation:
 
 - A `mkdir` lock in the git common dir. Why: `.specstral/.local/` is per worktree; the git common dir is shared.
-- Scan `.specstral/` in the working tree of every worktree (`git worktree list`) and in all refs for the max ID. Why: an uncommitted file in one worktree is invisible to the refs. Files outside `.specstral/` and text in HTML comments do not count. Why: templates, eval fixtures, and docs hold sample IDs, and template comments stay in `planned` stubs. IDs are never reused.
+- Scan `.specstral/` in the working tree of every worktree (`git worktree list`) and in all refs for the max ID. Why: an uncommitted file in one worktree is invisible to the refs. Files outside `.specstral/` and text in HTML comments do not count. Why: templates, eval fixtures, and docs hold sample IDs, and template comments stay in `planned` milestone files. IDs are never reused.
 - A high-water file `specstral-ids` in the git common dir keeps the highest allocated ID per type. The next ID is 1 more than the max of the scan and this file. Why: `new B` writes no file, so the scan cannot see a printed ID until the skill writes its row.
 
 `check` covers:
@@ -885,7 +890,9 @@ ID allocation:
 | 7 | An unmerged unit branch exists, and the current branch is not it | `git switch <branch>` |
 | 8 | Otherwise | `/specstral:plan` |
 
-Milestone order = ID order.
+Milestone order = ID order. The milestones of an initiative are its rows and its folders: a full row is `planned`, and `status` marks its line with `row`. `set` refuses a milestone that is only a row (next: `/specstral:define M-###`), and an initiative goes to `released` only with no full row left.
+
+`check` on milestone rows: the `## Milestones` table contract; a full row has a valid slug, type, and rigor, and no folder; an index row has a folder with the same slug; each milestone folder has a row; no row ID twice. Row IDs count as known IDs for references.
 
 ### 8.5 Hooks
 
@@ -893,7 +900,8 @@ Milestone order = ID order.
 - `Stop` (in the `build` and `quick` skill frontmatter): `specstral hook stop`.
   - Acts only while the unit is `building`. Why: gate 1 must be able to wait for the user.
   - Blocks the stop when the unit's `## Checklist` has open items and `## Blockers` is empty. A pending gate-3 question is a blocker (§4.7).
-  - Counts its own continuations per session in `.specstral/.local/`, and allows the stop after 3 in a row. The count resets on each user prompt. Why: the platform cap is 8, so Specstral counts its own 3.
+  - Allows the stop, and does not count it, while an agent that the session spawned runs. Claude Code: the hook input lists it in `background_tasks` (`type: subagent`, `status: running`). Why: the agent's end restarts the session (§2.5). Other background tasks (a shell) do not count.
+  - Counts its own continuations per session in `.specstral/.local/`, and allows the stop after 3 in a row. The count resets on each user prompt, and on each restart by a spawned agent's end (the hook input then has `stop_hook_active` false). Why: the platform cap is 8, so Specstral counts its own 3.
   - Fails open on bad input.
 - `PreToolUse` (in the `build` and `quick` skill frontmatter, for the file edit tools): `specstral hook pre-tool-use`.
   - Denies an edit of an AC test file of a `building` `feature` unit that has an AC-test commit recorded under its current approval. The reason names the file and tells the agent to write a `Gate 3:` blocker and ask. After a new approval, edits are allowed until the next `--ac-tests` record.

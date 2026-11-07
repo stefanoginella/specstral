@@ -6,15 +6,19 @@ rigor: {{rigor}}
 status: {{status}}
 ---
 
-<!-- Cap: 6,000 chars (≈ 75 lines). The WHAT of one milestone, frozen at approval. Never drop facts to fit: link to another file. Remove each comment when you fill its section, and remove sections that stay empty. -->
+<!-- Cap: 30,000 chars (≈ 375 lines). The WHAT of one milestone, frozen at approval. Never drop facts to fit: link to another file. Remove each comment when you fill its section, and remove sections that stay empty. -->
 
 ## Goal
 
 <!-- One paragraph: what and why, the problem and who it is for. Example: The user saves a link from the terminal and sees it again later. This is the thin end-to-end slice: one command in, one command out, real storage. -->
 
+{{goal}}
+
 ## Scope
 
 <!-- What this milestone delivers. Example: - `add <url> [title]` saves a bookmark. - `list` prints all bookmarks, newest first. -->
+
+{{scope}}
 
 ## Out of scope
 

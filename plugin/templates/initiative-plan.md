@@ -4,11 +4,11 @@ title: {{title}}
 status: {{status}}
 ---
 
-<!-- Cap: 8,000 chars (≈ 100 lines). The plan of one initiative. Milestones are listed by `specstral status`, not here. Remove each comment when you fill its section, and remove sections that stay empty. -->
+<!-- Cap: 30,000 chars (≈ 375 lines). The plan of one initiative. Remove each comment when you fill its section, and remove sections that stay empty, except `## Milestones`. -->
 
 ## Summary
 
-<!-- Up to 1,200 chars: what this initiative delivers, for whom, and why now. The next session reads only this section. Example: A local CLI to save, list, and tag bookmarks in one JSON file, for a developer who works in the terminal. First release: add and list; tags come in the second milestone. -->
+<!-- Up to 2,000 chars: what this initiative delivers, for whom, and why now. The next session reads only this section. Example: A local CLI to save, list, and tag bookmarks in one JSON file, for a developer who works in the terminal. First release: add and list; tags come in the second milestone. -->
 
 ## Problem
 
@@ -25,6 +25,13 @@ status: {{status}}
 ## Approach
 
 <!-- The direction of the solution, at the level of the architecture. Example: One Node CLI with no runtime dependencies; one JSON file in the user's data folder. -->
+
+## Milestones
+
+<!-- One row per milestone, in build order, IDs from `specstral new M --in I-###`. A full row fills every cell; escape a "|" in a cell as "\|". `specstral new M-###` (in `define`) turns the row into its index row: | M-001 | add-and-list | | | → spec.md | |. Example row: | M-002 | tags | feature | lean | The user lists only the bookmarks of one topic | `add --tag`, `list --tag` | -->
+
+| ID | Slug | Type | Rigor | Goal | Scope sketch |
+|---|---|---|---|---|---|
 
 ## Decisions
 

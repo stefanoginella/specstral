@@ -1,6 +1,6 @@
 # Design
 
-<!-- Cap: 8,000 chars (≈ 100 lines). The current UX and UI direction that every unit that changes UI reads. Never copy a token value here: the token file holds the values, and two copies drift. Remove each comment when you fill its section, and remove sections that stay empty. -->
+<!-- Cap: 12,000 chars (≈ 150 lines). The current UX and UI direction that every unit that changes UI reads. Never copy a token value here: the token file holds the values, and two copies drift. Remove each comment when you fill its section, and remove sections that stay empty. -->
 
 ## UX
 

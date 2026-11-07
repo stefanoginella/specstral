@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # The sample project in the "planned" state (evals/_fixture/sample.sh), with
-# the M-001 stub proposed as strict.
+# the M-001 row proposed as strict.
 set -euo pipefail
 bash "$(dirname "$0")/../_fixture/sample.sh" planned
-stub=.specstral/initiatives/I-001-bookmarks-cli/milestones/M-001-add-and-list/spec.md
-sed 's/^rigor: lean$/rigor: strict/' "$stub" > "$stub.tmp"
-mv "$stub.tmp" "$stub"
+plan=.specstral/initiatives/I-001-bookmarks-cli/plan.md
+sed 's/^| M-001 | add-and-list | feature | lean |/| M-001 | add-and-list | feature | strict |/' "$plan" > "$plan.tmp"
+mv "$plan.tmp" "$plan"
 git commit -q -am "docs: propose strict rigor for add and list" -m "Refs: M-001"

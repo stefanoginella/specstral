@@ -24,7 +24,7 @@ function usage(message) {
 }
 
 // src/commands/new.ts
-import { mkdirSync as mkdirSync2, writeFileSync as writeFileSync2 } from "node:fs";
+import { mkdirSync as mkdirSync2, readFileSync as readFileSync4, writeFileSync as writeFileSync2 } from "node:fs";
 import { join as join3 } from "node:path";
 
 // src/args.ts
@@ -54,6 +54,11 @@ function git(cwd, args, input) {
   const result = spawnSync("git", args, { cwd, encoding: "utf8", input, maxBuffer: 256 * 1024 * 1024 });
   if (result.error) throw refuse("git", `git ${args[0]} failed: ${result.error.message}.`, "check that git works in this folder.");
   return { ok: result.status === 0, stdout: result.stdout ?? "" };
+}
+function gitBytes(cwd, args, input) {
+  const result = spawnSync("git", args, { cwd, input, maxBuffer: 256 * 1024 * 1024 });
+  if (result.error) throw refuse("git", `git ${args[0]} failed: ${result.error.message}.`, "check that git works in this folder.");
+  return result.status === 0 ? result.stdout : Buffer.alloc(0);
 }
 function gitLines(cwd, args) {
   const result = git(cwd, args);
@@ -383,7 +388,147 @@ function parseTable(lines2) {
   };
 }
 
+// src/schema.ts
+var STATES = {
+  I: ["active", "released"],
+  M: ["planned", "defined", "building", "done"],
+  Q: ["planned", "defined", "building", "done", "released"]
+};
+var MILESTONE_TYPES = ["feature", "guard", "spike", "docs", "design"];
+var QUICK_TYPES = ["feature", "docs", "guard"];
+var RIGORS = ["lean", "strict"];
+var CHANGELOG_TYPES = ["Added", "Changed", "Deprecated", "Removed", "Fixed", "Security"];
+var AGENT_ROLES = ["lean", "strict", "strict_deep", "mechanical"];
+var EFFORTS = ["low", "medium", "high", "xhigh", "max"];
+var oneOf = (values) => (v) => values.includes(v) ? void 0 : `"${v}" is not one of ${values.join(", ")}`;
+var pattern = (re, what) => (v) => re.test(v) ? void 0 : `"${v}" is not ${what}`;
+var AC_TEST_COMMIT = /^([0-9a-f]{40}|[0-9a-f]{64}) ([0-9a-f]{12})$/;
+function validDate(v) {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v);
+  const date = match ? /* @__PURE__ */ new Date(`${v}T00:00:00Z`) : void 0;
+  return date && !Number.isNaN(date.getTime()) && date.toISOString().startsWith(v) ? void 0 : `"${v}" is not a YYYY-MM-DD date`;
+}
+var changelog = (v) => new RegExp(`^(${CHANGELOG_TYPES.join("|")}): \\S`).test(v) ? void 0 : `"${v}" is not "<Type>: <one line>" with Type one of ${CHANGELOG_TYPES.join(", ")}`;
+var ID = { shape: "scalar", required: "always" };
+var TITLE = { shape: "scalar", required: "always" };
+var RIGOR = { shape: "scalar", required: "always", check: oneOf(RIGORS) };
+var SPEC_HASH = { shape: "scalar", required: "after-planned", check: pattern(/^[0-9a-f]{64}$/, "a sha256 hex") };
+var AC_TESTS = { shape: "list", check: pattern(AC_TEST_COMMIT, '"<commit> <hash12>"') };
+var CHANGELOG = { shape: "list", check: changelog };
+var SCHEMAS = {
+  initiative: { id: ID, title: TITLE, status: { shape: "scalar", required: "always", check: oneOf(STATES.I) } },
+  milestone: {
+    id: ID,
+    title: TITLE,
+    type: { shape: "scalar", required: "always", check: oneOf(MILESTONE_TYPES) },
+    rigor: RIGOR,
+    uat: { shape: "scalar", required: "after-planned", check: oneOf(["yes", "no"]) },
+    status: { shape: "scalar", required: "always", check: oneOf(STATES.M) },
+    spec_hash: SPEC_HASH,
+    ac_test_commits: AC_TESTS
+  },
+  report: { id: ID, changelog: CHANGELOG },
+  quick: {
+    id: ID,
+    title: TITLE,
+    type: { shape: "scalar", required: "always", check: oneOf(QUICK_TYPES) },
+    rigor: RIGOR,
+    status: { shape: "scalar", required: "always", check: oneOf(STATES.Q) },
+    spec_hash: SPEC_HASH,
+    ac_test_commits: AC_TESTS,
+    changelog: CHANGELOG
+  },
+  research: { id: ID, title: TITLE, date: { shape: "scalar", required: "always", check: validDate } },
+  config: {
+    default_branch: { shape: "scalar", check: pattern(/^[^\s~^:?*[\\]+$/, "a branch name") },
+    default_rigor: { shape: "scalar", check: oneOf(RIGORS) },
+    version_scheme: { shape: "scalar", check: oneOf(["semver", "none"]) },
+    version_files: { shape: "list" },
+    sandbox: { shape: "scalar", check: oneOf(["aicontainer", "custom", "none"]) },
+    agents: { shape: "map" }
+  }
+};
+function shapeOf(value) {
+  if (typeof value === "string") return "scalar";
+  return Array.isArray(value) ? "list" : "map";
+}
+function checkAgents(value) {
+  if (typeof value === "string" || Array.isArray(value)) return [];
+  return Object.entries(value).flatMap(([role, setting]) => {
+    if (!AGENT_ROLES.includes(role)) return [`agents.${role}: unknown role; roles are ${AGENT_ROLES.join(", ")}`];
+    const match = typeof setting === "string" ? /^\S+ (\S+)$/.exec(setting) : null;
+    if (!match || !EFFORTS.includes(match[1] ?? "")) return [`agents.${role}: "${String(setting)}" is not "<model> <effort>" with effort one of ${EFFORTS.join(", ")}`];
+    return [];
+  });
+}
+function validateFrontmatter(kind, doc, path) {
+  const issues = [];
+  const error2 = (line, message, next) => issues.push({ level: "error", path, line, rule: kind === "config" ? "config" : "frontmatter", message, next });
+  for (const e of doc.yamlErrors) error2(e.line, e.message, "write the restricted YAML subset of spec \xA77.4.");
+  if (kind !== "config" && !doc.hasFrontmatter && doc.yamlErrors.length === 0) {
+    error2(1, "no frontmatter.", 'start the file with the "---" frontmatter of its template.');
+    return issues;
+  }
+  const schema = SCHEMAS[kind];
+  const status = doc.fields.find((f) => f.key === "status")?.value;
+  for (const f of doc.fields) {
+    const spec = schema[f.key];
+    if (!spec) {
+      error2(f.line, `unknown field "${f.key}".`, `remove it; the fields are ${Object.keys(schema).join(", ")}.`);
+      continue;
+    }
+    if (shapeOf(f.value) !== spec.shape) {
+      error2(f.line, `"${f.key}" must be a ${spec.shape}.`, `write "${f.key}" as a ${spec.shape}.`);
+      continue;
+    }
+    const values = typeof f.value === "string" ? [f.value] : Array.isArray(f.value) ? f.value : [];
+    for (const value of values) {
+      const problem = spec.check?.(value);
+      if (problem) error2(f.line, `${f.key}: ${problem}.`, `fix the value of "${f.key}".`);
+    }
+    if (f.key === "agents") for (const problem of checkAgents(f.value)) error2(f.line, `${problem}.`, "fix the agent role (spec \xA77.8).");
+  }
+  for (const [key, spec] of doc.yamlErrors.length > 0 ? [] : Object.entries(schema)) {
+    if (doc.fields.some((f) => f.key === key)) continue;
+    if (spec.required === "always" || spec.required === "after-planned" && typeof status === "string" && status !== "planned") {
+      const owner = ["status", "spec_hash"].includes(key) ? "run specstral set to write it." : `add "${key}".`;
+      error2(void 0, `missing field "${key}".`, owner);
+    }
+  }
+  return issues;
+}
+
 // src/project.ts
+var ROW_HEADER = ["ID", "Slug", "Type", "Rigor", "Goal", "Scope sketch"];
+var INDEX_GOAL = "\u2192 spec.md";
+function sameHeader(cells, header) {
+  return cells.map((h) => h.toLowerCase()).join("|") === header.map((h) => h.toLowerCase()).join("|");
+}
+function milestoneRows(doc, initiative) {
+  const section = findSection(doc, "Milestones");
+  const table2 = section && parseTable(contentLines(doc, section));
+  if (!table2 || !sameHeader(table2.header, ROW_HEADER)) return [];
+  return table2.rows.flatMap(({ cells, line }) => {
+    const [id = "", slug = "", type = "", rigor = "", goal = "", scope = ""] = cells;
+    if (!/^M-\d{3,}$/.test(id)) return [];
+    const index = cells.length === ROW_HEADER.length && type === "" && rigor === "" && goal === INDEX_GOAL && scope === "";
+    return [{ id, slug, type, rigor, goal, scope, index, cells: cells.length, initiative, line }];
+  });
+}
+function rowProblems(row) {
+  if (row.cells !== ROW_HEADER.length) return { empty: true, problems: [`${row.id} row has ${row.cells} cells, not ${ROW_HEADER.length}; escape a "|" inside a cell as "\\|".`] };
+  const cells = { slug: row.slug, type: row.type, rigor: row.rigor, goal: row.goal, "scope sketch": row.scope };
+  const empty = Object.entries(cells).filter(([, value]) => value === "").map(([name]) => name);
+  if (empty.length > 0) return { empty: true, problems: [`${row.id} row has empty cells (${empty.join(", ")}), so it is neither a full row nor an index row.`] };
+  const problems = [];
+  if (!SLUG.test(row.slug) || row.slug.length > SLUG_MAX) problems.push(`${row.id} slug "${row.slug}" must match [a-z0-9]+(-[a-z0-9]+)* and have at most ${SLUG_MAX} chars.`);
+  if (!MILESTONE_TYPES.includes(row.type)) problems.push(`${row.id} type "${row.type}" is not one of ${MILESTONE_TYPES.join(", ")}.`);
+  if (!RIGORS.includes(row.rigor)) problems.push(`${row.id} rigor "${row.rigor}" is not one of ${RIGORS.join(", ")}.`);
+  return { empty: false, problems };
+}
+function indexRow(id, slug) {
+  return `| ${id} | ${slug} | | | ${INDEX_GOAL} | |`;
+}
 var SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 var SLUG_MAX = 40;
 var GLOBAL_ID = /\b([IMQRB])-(\d{3,})\b/g;
@@ -436,8 +581,23 @@ var Project = class {
   unit(id) {
     return this.units.find((u) => u.id === id);
   }
+  // The milestone folders of an initiative.
   milestones(initiative) {
     return this.units.filter((u) => u.parent === initiative).sort(byId);
+  }
+  rows(initiative) {
+    const doc = this.doc(initiative.file);
+    return doc ? milestoneRows(doc, initiative.id) : [];
+  }
+  // The row of a milestone ID, in any initiative of this working tree.
+  row(id) {
+    return this.units.filter((u) => u.type === "I").flatMap((i) => this.rows(i)).find((r) => r.id === id);
+  }
+  // The milestones that are only a row: the rows that are not index rows and have no folder
+  // in their initiative.
+  plannedRows(initiative) {
+    const folders = this.milestones(initiative.id);
+    return this.rows(initiative).filter((r) => !r.index && !folders.some((u) => u.id === r.id));
   }
   status(unit) {
     const doc = this.doc(unit.file);
@@ -615,14 +775,53 @@ function walkNames(dir, base, ids) {
     if (statSync2(path).isDirectory() && relative2(base, path) !== ".local") walkNames(path, base, ids);
   }
 }
+var INITIATIVE_PLAN = /^initiatives\/I-\d{3,}-[a-z0-9-]+\/plan\.md$/;
+function rowIds(path, text, ids) {
+  for (const row of milestoneRows(parseDoc(path, text), "")) ids.add(row.id);
+}
+function blobs(root, shas) {
+  if (shas.length === 0) return [];
+  const out = gitBytes(root, ["cat-file", "--batch"], `${shas.join("\n")}
+`);
+  const texts = [];
+  for (let at = 0; at < out.length; ) {
+    const eol = out.indexOf(10, at);
+    if (eol === -1) break;
+    const [, type, size] = out.subarray(at, eol).toString("utf8").split(" ");
+    if (type !== "blob") {
+      at = eol + 1;
+      continue;
+    }
+    const end = eol + 1 + Number(size);
+    texts.push(out.subarray(eol + 1, end).toString("utf8"));
+    at = end + 1;
+  }
+  return texts;
+}
 function knownUnitIds(root, withGit) {
   const ids = /* @__PURE__ */ new Set();
   const roots = withGit ? [root, ...worktrees(root)] : [root];
   for (const wt of roots) {
     const dir = join2(wt, ".specstral");
-    if (existsSync2(dir)) walkNames(dir, dir, ids);
+    if (!existsSync2(dir)) continue;
+    walkNames(dir, dir, ids);
+    const initiatives = join2(dir, "initiatives");
+    for (const name of existsSync2(initiatives) ? readdirSync2(initiatives) : []) {
+      const plan = join2(initiatives, name, "plan.md");
+      if (INITIATIVE_PLAN.test(`initiatives/${name}/plan.md`) && existsSync2(plan)) rowIds(plan, readFileSync2(plan, "utf8"), ids);
+    }
   }
-  if (withGit) for (const tree of refTrees(root)) for (const path of gitLines(root, ["ls-tree", "-r", "--name-only", tree])) unitIdsInPath(path, ids);
+  if (!withGit) return ids;
+  const plans = /* @__PURE__ */ new Set();
+  for (const tree of refTrees(root)) {
+    for (const line of gitLines(root, ["ls-tree", "-r", tree])) {
+      const [meta = "", path = ""] = line.split("	");
+      unitIdsInPath(path, ids);
+      const sha = meta.split(" ")[2];
+      if (sha && INITIATIVE_PLAN.test(path)) plans.add(sha);
+    }
+  }
+  for (const text of blobs(root, [...plans])) rowIds("plan.md", text, ids);
   return ids;
 }
 
@@ -647,13 +846,45 @@ function today() {
   const now = /* @__PURE__ */ new Date();
   return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
 }
+function createFromRow(project, id) {
+  const row = project.row(id);
+  if (!row) throw refuse("milestone-row", `${id} has no row in ## Milestones of an initiative plan.md in this working tree.`, "add the row with /specstral:plan, or switch to the initiative branch.");
+  const other = project.units.find((u) => u.type === "M" && u.id === id && u.parent !== row.initiative);
+  if (other) throw refuse("duplicate-id", `${id} is also the folder ${project.rel(other.dir)} of another initiative.`, `allocate a new ID with specstral new M --in ${row.initiative}, and write it in the row.`);
+  const folder = project.milestones(row.initiative).find((u) => u.id === id);
+  if (row.index) throw refuse("milestone-row", `${id} is already an index row${folder ? `; its folder is ${project.rel(folder.dir)}` : ""}.`, folder ? `edit ${project.rel(folder.file)}.` : "restore the folder from git (specstral check names the problem).");
+  if (folder) throw refuse("milestone-row", `${id} already has the folder ${project.rel(folder.dir)}.`, `turn its row into the index row ${indexRow(id, folder.slug)}, and edit ${project.rel(folder.file)}.`);
+  const initiative = project.unit(row.initiative);
+  const status = project.status(initiative);
+  if (status !== "active") throw refuse("initiative-not-active", `${initiative.id} is ${status ?? "without a status"}; only an active initiative starts milestones.`, "add the milestone to the active initiative with /specstral:plan.");
+  const { problems } = rowProblems(row);
+  if (problems.length > 0) throw refuse("milestone-row", problems.join(" "), `fix the row in ${project.rel(initiative.file)}; specstral check ${id} lists the problems.`);
+  const dir = join3(initiative.dir, "milestones", `${id}-${row.slug}`);
+  mkdirSync2(dir, { recursive: true });
+  const path = join3(dir, "spec.md");
+  const values = { id, title: row.slug.replaceAll("-", " "), type: row.type, rigor: row.rigor, status: "planned", goal: row.goal, scope: row.scope };
+  writeFileSync2(path, renderTemplate("milestone-spec.md", values), { flag: "wx" });
+  const raw = readFileSync4(initiative.file, "utf8");
+  const lines2 = raw.split("\n");
+  const old = lines2[row.line - 1] ?? "";
+  lines2[row.line - 1] = indexRow(id, row.slug) + (old.endsWith("\r") ? "\r" : "");
+  writeFileSync2(initiative.file, lines2.join("\n"));
+  return `${id} ${project.rel(path)}`;
+}
 function runNew(argv, cwd) {
   const args = parse(argv, ["in"]);
   const [type, slug, ...rest] = args.positionals;
-  if (!type || !TYPES.includes(type)) throw usage(`the type must be one of ${TYPES.join(", ")}.`);
+  if (type !== void 0 && /^M-\d{3,}$/.test(type)) {
+    if (slug !== void 0) throw usage(`unexpected argument "${slug}"; ${type} takes no slug, the row holds it.`);
+    if (args.in !== void 0) throw usage(`${type} takes no --in; the row names its initiative.`);
+    return createFromRow(writableProject(cwd), type);
+  }
+  if (!type || !TYPES.includes(type)) throw usage(`the type must be one of ${TYPES.join(", ")}, or a milestone ID (M-###).`);
   if (rest.length > 0) throw usage(`unexpected argument "${rest[0]}".`);
   if (type === "B") {
     if (slug !== void 0) throw usage("B takes no slug; the skill writes the backlog row.");
+  } else if (type === "M") {
+    if (slug !== void 0) throw usage("M takes no slug: plan writes the milestone row with the ID from specstral new M --in I-###, and specstral new M-### creates its folder in define.");
   } else {
     if (slug === void 0) throw usage(`${type} needs a slug, for example: specstral new ${type} guest-checkout.`);
     if (!SLUG.test(slug) || slug.length > SLUG_MAX) throw usage(`the slug "${slug}" must match [a-z0-9]+(-[a-z0-9]+)* and have at most ${SLUG_MAX} chars.`);
@@ -670,19 +901,16 @@ function runNew(argv, cwd) {
     const branch = unmergedBranches(project.root, base).find((b) => /^i-\d{3,}-/.test(b));
     if (branch) throw refuse("one-active-initiative", `the initiative branch ${branch} is not merged into ${base}.`, `git switch ${branch}, then release its initiative.`);
   }
-  let parentDir = "";
   if (type === "M") {
     const initiative = project.unit(args.in ?? "");
     if (!initiative || initiative.type !== "I") throw refuse("unknown-unit", `${args.in} is not in this working tree.`, "check the ID with specstral status, or switch to its branch.");
     const status = project.status(initiative);
     if (status !== "active") throw refuse("initiative-not-active", `${initiative.id} is ${status ?? "without a status"}; only an active initiative takes milestones.`, "add the milestone to the active initiative, or run /specstral:plan.");
-    parentDir = initiative.dir;
   }
   return allocate(project.root, type, (id) => {
     const name = `${id}-${slug}`;
     const targets = {
       I: { dir: join3(project.dir, "initiatives", name), file: "plan.md", template: "initiative-plan.md", status: "active" },
-      M: { dir: join3(parentDir, "milestones", name), file: "spec.md", template: "milestone-spec.md", status: "planned" },
       Q: { dir: join3(project.dir, "quick"), file: `${name}.md`, template: "quick.md", status: "planned" },
       R: { dir: join3(project.dir, "research"), file: `${name}.md`, template: "research.md", status: "" }
     };
@@ -696,123 +924,11 @@ function runNew(argv, cwd) {
 }
 
 // src/commands/set.ts
-import { readFileSync as readFileSync5, writeFileSync as writeFileSync3 } from "node:fs";
+import { readFileSync as readFileSync6, writeFileSync as writeFileSync3 } from "node:fs";
 
 // src/ac-tests.ts
-import { existsSync as existsSync4, readFileSync as readFileSync4, statSync as statSync3 } from "node:fs";
+import { existsSync as existsSync4, readFileSync as readFileSync5, statSync as statSync3 } from "node:fs";
 import { join as join4, matchesGlob } from "node:path";
-
-// src/schema.ts
-var STATES = {
-  I: ["active", "released"],
-  M: ["planned", "defined", "building", "done"],
-  Q: ["planned", "defined", "building", "done", "released"]
-};
-var MILESTONE_TYPES = ["feature", "guard", "spike", "docs", "design"];
-var QUICK_TYPES = ["feature", "docs", "guard"];
-var RIGORS = ["lean", "strict"];
-var CHANGELOG_TYPES = ["Added", "Changed", "Deprecated", "Removed", "Fixed", "Security"];
-var AGENT_ROLES = ["lean", "strict", "strict_deep", "mechanical"];
-var EFFORTS = ["low", "medium", "high", "xhigh", "max"];
-var oneOf = (values) => (v) => values.includes(v) ? void 0 : `"${v}" is not one of ${values.join(", ")}`;
-var pattern = (re, what) => (v) => re.test(v) ? void 0 : `"${v}" is not ${what}`;
-var AC_TEST_COMMIT = /^([0-9a-f]{40}|[0-9a-f]{64}) ([0-9a-f]{12})$/;
-function validDate(v) {
-  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v);
-  const date = match ? /* @__PURE__ */ new Date(`${v}T00:00:00Z`) : void 0;
-  return date && !Number.isNaN(date.getTime()) && date.toISOString().startsWith(v) ? void 0 : `"${v}" is not a YYYY-MM-DD date`;
-}
-var changelog = (v) => new RegExp(`^(${CHANGELOG_TYPES.join("|")}): \\S`).test(v) ? void 0 : `"${v}" is not "<Type>: <one line>" with Type one of ${CHANGELOG_TYPES.join(", ")}`;
-var ID = { shape: "scalar", required: "always" };
-var TITLE = { shape: "scalar", required: "always" };
-var RIGOR = { shape: "scalar", required: "always", check: oneOf(RIGORS) };
-var SPEC_HASH = { shape: "scalar", required: "after-planned", check: pattern(/^[0-9a-f]{64}$/, "a sha256 hex") };
-var AC_TESTS = { shape: "list", check: pattern(AC_TEST_COMMIT, '"<commit> <hash12>"') };
-var CHANGELOG = { shape: "list", check: changelog };
-var SCHEMAS = {
-  initiative: { id: ID, title: TITLE, status: { shape: "scalar", required: "always", check: oneOf(STATES.I) } },
-  milestone: {
-    id: ID,
-    title: TITLE,
-    type: { shape: "scalar", required: "always", check: oneOf(MILESTONE_TYPES) },
-    rigor: RIGOR,
-    uat: { shape: "scalar", required: "after-planned", check: oneOf(["yes", "no"]) },
-    status: { shape: "scalar", required: "always", check: oneOf(STATES.M) },
-    spec_hash: SPEC_HASH,
-    ac_test_commits: AC_TESTS
-  },
-  report: { id: ID, changelog: CHANGELOG },
-  quick: {
-    id: ID,
-    title: TITLE,
-    type: { shape: "scalar", required: "always", check: oneOf(QUICK_TYPES) },
-    rigor: RIGOR,
-    status: { shape: "scalar", required: "always", check: oneOf(STATES.Q) },
-    spec_hash: SPEC_HASH,
-    ac_test_commits: AC_TESTS,
-    changelog: CHANGELOG
-  },
-  research: { id: ID, title: TITLE, date: { shape: "scalar", required: "always", check: validDate } },
-  config: {
-    default_branch: { shape: "scalar", check: pattern(/^[^\s~^:?*[\\]+$/, "a branch name") },
-    default_rigor: { shape: "scalar", check: oneOf(RIGORS) },
-    version_scheme: { shape: "scalar", check: oneOf(["semver", "none"]) },
-    version_files: { shape: "list" },
-    sandbox: { shape: "scalar", check: oneOf(["aicontainer", "custom", "none"]) },
-    agents: { shape: "map" }
-  }
-};
-function shapeOf(value) {
-  if (typeof value === "string") return "scalar";
-  return Array.isArray(value) ? "list" : "map";
-}
-function checkAgents(value) {
-  if (typeof value === "string" || Array.isArray(value)) return [];
-  return Object.entries(value).flatMap(([role, setting]) => {
-    if (!AGENT_ROLES.includes(role)) return [`agents.${role}: unknown role; roles are ${AGENT_ROLES.join(", ")}`];
-    const match = typeof setting === "string" ? /^\S+ (\S+)$/.exec(setting) : null;
-    if (!match || !EFFORTS.includes(match[1] ?? "")) return [`agents.${role}: "${String(setting)}" is not "<model> <effort>" with effort one of ${EFFORTS.join(", ")}`];
-    return [];
-  });
-}
-function validateFrontmatter(kind, doc, path) {
-  const issues = [];
-  const error2 = (line, message, next) => issues.push({ level: "error", path, line, rule: kind === "config" ? "config" : "frontmatter", message, next });
-  for (const e of doc.yamlErrors) error2(e.line, e.message, "write the restricted YAML subset of spec \xA77.4.");
-  if (kind !== "config" && !doc.hasFrontmatter && doc.yamlErrors.length === 0) {
-    error2(1, "no frontmatter.", 'start the file with the "---" frontmatter of its template.');
-    return issues;
-  }
-  const schema = SCHEMAS[kind];
-  const status = doc.fields.find((f) => f.key === "status")?.value;
-  for (const f of doc.fields) {
-    const spec = schema[f.key];
-    if (!spec) {
-      error2(f.line, `unknown field "${f.key}".`, `remove it; the fields are ${Object.keys(schema).join(", ")}.`);
-      continue;
-    }
-    if (shapeOf(f.value) !== spec.shape) {
-      error2(f.line, `"${f.key}" must be a ${spec.shape}.`, `write "${f.key}" as a ${spec.shape}.`);
-      continue;
-    }
-    const values = typeof f.value === "string" ? [f.value] : Array.isArray(f.value) ? f.value : [];
-    for (const value of values) {
-      const problem = spec.check?.(value);
-      if (problem) error2(f.line, `${f.key}: ${problem}.`, `fix the value of "${f.key}".`);
-    }
-    if (f.key === "agents") for (const problem of checkAgents(f.value)) error2(f.line, `${problem}.`, "fix the agent role (spec \xA77.8).");
-  }
-  for (const [key, spec] of doc.yamlErrors.length > 0 ? [] : Object.entries(schema)) {
-    if (doc.fields.some((f) => f.key === key)) continue;
-    if (spec.required === "always" || spec.required === "after-planned" && typeof status === "string" && status !== "planned") {
-      const owner = ["status", "spec_hash"].includes(key) ? "run specstral set to write it." : `add "${key}".`;
-      error2(void 0, `missing field "${key}".`, owner);
-    }
-  }
-  return issues;
-}
-
-// src/ac-tests.ts
 var FULL_AC_ID = /\b[MQ]-\d{3,}\.AC-\d{2,}\b/g;
 var SUPERSEDES = /\(supersedes ([MQ]-\d{3,}\.AC-\d{2,})\)/g;
 function testGlobs(project) {
@@ -862,7 +978,7 @@ function testFiles(root, globs) {
 function referencedAcs(root, files2) {
   const ids = /* @__PURE__ */ new Set();
   for (const file of files2) {
-    for (const match of readFileSync4(join4(root, file), "utf8").matchAll(FULL_AC_ID)) ids.add(match[0]);
+    for (const match of readFileSync5(join4(root, file), "utf8").matchAll(FULL_AC_ID)) ids.add(match[0]);
   }
   return ids;
 }
@@ -1020,6 +1136,10 @@ function setInitiative(project, unit, from, to) {
   if (to !== "released") throw refuse("transition", `${unit.id} cannot go to ${to}; new writes the initial state active.`, `an initiative only moves to released (/specstral:release ${unit.id}).`);
   if (from !== "active") throw refuse("transition", `${unit.id} is ${from}, not active.`, "run specstral status for the next command.");
   const milestones = project.milestones(unit.id);
+  const rows = project.rows(unit).filter((r) => !r.index);
+  if (rows.length > 0) {
+    throw refuse("initiative-release", `${unit.id} has milestones that are only a row: ${rows.map((r) => r.id).join(", ")}.`, `define and build them (/specstral:define ${rows[0]?.id}), or move them out of the plan with /specstral:plan.`);
+  }
   if (milestones.length === 0) throw refuse("initiative-release", `${unit.id} has no milestones.`, `plan the milestones with /specstral:plan.`);
   const open = milestones.filter((m) => project.status(m) !== "done");
   if (open.length > 0) {
@@ -1081,8 +1201,10 @@ function runSet(argv, cwd) {
   if (args.acTests && to !== "building") throw usage("--ac-tests goes only with building.");
   const project = writableProject(cwd);
   const unit = project.unit(id);
+  const row = unit ? void 0 : project.row(id);
+  if (row && !row.index) throw refuse("milestone-row", `${id} is a milestone row in ${project.rel(project.unit(row.initiative)?.file ?? "")}, with no folder yet.`, `run /specstral:define ${id}; it creates the folder from the row.`);
   if (!unit) throw refuse("unknown-unit", `${id} is not in this working tree.`, "check the ID with specstral status, or switch to its branch.");
-  const raw = readFileSync5(unit.file, "utf8");
+  const raw = readFileSync6(unit.file, "utf8");
   const doc = parseDoc(unit.file, raw);
   if (!doc.hasFrontmatter || doc.yamlErrors.length > 0) throw refuse("frontmatter", `${project.rel(unit.file)} has no valid frontmatter.`, `run specstral check ${id} and fix the errors.`);
   const from = scalar(doc, "status");
@@ -1117,6 +1239,14 @@ function activeInitiative(project) {
 function openQuicks(project) {
   return project.units.filter((u) => u.type === "Q" && project.status(u) !== "released");
 }
+function milestoneList(project, initiative) {
+  const folders = project.milestones(initiative.id).map((unit) => ({ id: unit.id, unit }));
+  const rows = project.plannedRows(initiative).map((row) => ({ id: row.id, row }));
+  return [...folders, ...rows].sort(byId);
+}
+function milestoneStatus(project, m) {
+  return m.unit ? project.status(m.unit) : "planned";
+}
 function nextCommand(project, git2) {
   if (git2?.unmerged.includes("specstral-setup")) return "merge the specstral-setup PR (gate 2), then run specstral status";
   if (!project.hasConfig) return "/specstral:setup";
@@ -1124,14 +1254,14 @@ function nextCommand(project, git2) {
   const working = quicks.find((q) => ["planned", "defined", "building"].includes(project.status(q) ?? ""));
   if (working) return `/specstral:quick ${working.id}`;
   const initiative = activeInitiative(project);
-  const milestones = initiative ? project.milestones(initiative.id) : [];
-  const current = milestones.find((m) => project.status(m) !== "done");
+  const milestones = initiative ? milestoneList(project, initiative) : [];
+  const current = milestones.find((m) => milestoneStatus(project, m) !== "done");
   if (current) {
-    const status = project.status(current);
-    const doc = project.doc(current.file);
+    const status = milestoneStatus(project, current);
+    const doc = current.unit && project.doc(current.unit.file);
     const uat = doc ? scalar(doc, "uat") : void 0;
     if (status === "planned") return `/specstral:define ${current.id}`;
-    if (status === "building" && checklistClosed(checklist(project, current)) && uat === "yes") return `/specstral:uat ${current.id}`;
+    if (current.unit && status === "building" && checklistClosed(checklist(project, current.unit)) && uat === "yes") return `/specstral:uat ${current.id}`;
     if (status === "defined" || status === "building") return `/specstral:build ${current.id}`;
   }
   if (initiative && milestones.length > 0 && !current) return `/specstral:release ${initiative.id}`;
@@ -1147,6 +1277,12 @@ function releaseToResume(project, git2) {
   const match = git2?.current !== void 0 && git2.unmerged.includes(git2.current) ? UNIT_BRANCH.exec(git2.current) : null;
   const unit = match && match[1] !== "r" ? project.unit(`${match[1]?.toUpperCase()}-${match[2]}`) : void 0;
   return unit && project.status(unit) === "released" ? unit : void 0;
+}
+function rowLine(row) {
+  return `${row.id} planned "${row.slug.replaceAll("-", " ")}" row`;
+}
+function milestoneLine(project, m) {
+  return m.unit ? unitLine(project, m.unit) : rowLine(m.row);
 }
 function unitLine(project, unit) {
   const doc = project.doc(unit.file);
@@ -1174,15 +1310,16 @@ function runStatus(argv, cwd) {
   const initiative = activeInitiative(project);
   if (initiative) {
     lines2.push(unitLine(project, initiative));
-    for (const m of project.milestones(initiative.id)) lines2.push(`  ${unitLine(project, m)}`);
+    for (const m of milestoneList(project, initiative)) lines2.push(`  ${milestoneLine(project, m)}`);
   }
   for (const q of openQuicks(project)) lines2.push(unitLine(project, q));
   for (const b of git2?.unmerged ?? []) lines2.push(`Branch ${b}: unmerged${b === git2?.current ? " (current)" : ""}`);
   if (id !== void 0) {
     const unit = project.unit(id);
-    if (!unit) throw refuse("unknown-unit", `${id} is not in this working tree.`, "run specstral status without an ID, or switch to its branch.");
-    if (!lines2.some((l) => l.trimStart().startsWith(`${id} `))) lines2.push(unitLine(project, unit));
-    if (unit.type !== "I") {
+    const row = unit ? void 0 : project.row(id);
+    if (!unit && (!row || row.index)) throw refuse("unknown-unit", `${id} is not in this working tree.`, "run specstral status without an ID, or switch to its branch.");
+    if (!lines2.some((l) => l.trimStart().startsWith(`${id} `))) lines2.push(unit ? unitLine(project, unit) : rowLine(row));
+    if (unit && unit.type !== "I") {
       const list2 = checklist(project, unit);
       if (list2.open.length > 0) lines2.push(`${id} open checklist items:`, ...list2.open.map((item) => `  - [ ] ${item}`));
       const open = blockers(project, unit);
@@ -1194,31 +1331,31 @@ function runStatus(argv, cwd) {
 }
 
 // src/commands/check.ts
-import { existsSync as existsSync5, readFileSync as readFileSync6, readdirSync as readdirSync3, statSync as statSync4 } from "node:fs";
+import { existsSync as existsSync5, readFileSync as readFileSync7, readdirSync as readdirSync3, statSync as statSync4 } from "node:fs";
 import { join as join5, relative as relative3 } from "node:path";
 
 // src/caps.ts
 var CAPS = {
-  agentsBlock: { what: "the AGENTS.md managed block", chars: 2e3, lines: 25, hard: true, template: "agents-block.md" },
-  constitution: { what: "constitution.md", chars: 4e3, lines: 50, hard: true, template: "constitution.md" },
-  vision: { what: "vision.md", chars: 3e3, lines: 40, hard: false, template: "vision.md" },
-  architecture: { what: "architecture.md", chars: 8e3, lines: 100, hard: false, template: "architecture.md" },
-  design: { what: "design.md", chars: 8e3, lines: 100, hard: false, template: "design.md" },
-  testing: { what: "testing.md", chars: 5e3, lines: 60, hard: false, template: "testing.md" },
-  roadmap: { what: "roadmap.md", chars: 6e3, lines: 75, hard: false, template: "roadmap.md" },
-  glossary: { what: "glossary.md", chars: 5e3, lines: 60, hard: false, template: "glossary.md" },
-  initiativePlan: { what: "the initiative plan.md", chars: 8e3, lines: 100, hard: false, template: "initiative-plan.md" },
-  milestoneSpec: { what: "the milestone spec.md", chars: 6e3, lines: 75, hard: false, template: "milestone-spec.md" },
-  milestonePlan: { what: "the milestone plan.md", chars: 8e3, lines: 100, hard: false, template: "milestone-plan.md" },
-  report: { what: "report.md", chars: 1e4, lines: 125, hard: false, template: "report.md" },
-  quick: { what: "the quick file", chars: 4e3, lines: 50, hard: false, template: "quick.md" },
-  research: { what: "the research file", chars: 1e4, lines: 125, hard: false, template: "research.md" },
-  skillBody: { what: "skill body", chars: 1e4, lines: 125, hard: true },
-  startMd: { what: "start.md", chars: 3e3, lines: 40, hard: true },
+  agentsBlock: { what: "the AGENTS.md managed block", chars: 4e3, lines: 50, hard: true, template: "agents-block.md" },
+  constitution: { what: "constitution.md", chars: 1e4, lines: 125, hard: true, template: "constitution.md" },
+  vision: { what: "vision.md", chars: 5e3, lines: 60, hard: false, template: "vision.md" },
+  architecture: { what: "architecture.md", chars: 12e3, lines: 150, hard: false, template: "architecture.md" },
+  design: { what: "design.md", chars: 12e3, lines: 150, hard: false, template: "design.md" },
+  testing: { what: "testing.md", chars: 1e4, lines: 125, hard: false, template: "testing.md" },
+  roadmap: { what: "roadmap.md", chars: 1e4, lines: 125, hard: false, template: "roadmap.md" },
+  glossary: { what: "glossary.md", chars: 8e3, lines: 100, hard: false, template: "glossary.md" },
+  initiativePlan: { what: "the initiative plan.md", chars: 3e4, lines: 375, hard: false, template: "initiative-plan.md" },
+  milestoneSpec: { what: "the milestone spec.md", chars: 3e4, lines: 375, hard: false, template: "milestone-spec.md" },
+  milestonePlan: { what: "the milestone plan.md", chars: 3e4, lines: 375, hard: false, template: "milestone-plan.md" },
+  report: { what: "report.md", chars: 3e4, lines: 375, hard: false, template: "report.md" },
+  quick: { what: "the quick file", chars: 8e3, lines: 100, hard: false, template: "quick.md" },
+  research: { what: "the research file", chars: 3e4, lines: 375, hard: false, template: "research.md" },
+  skillBody: { what: "skill body", chars: 12e3, lines: 150, hard: true },
+  startMd: { what: "start.md", chars: 5e3, lines: 60, hard: true },
   skillDescription: { what: "skill description", chars: 250, lines: 3, hard: true }
 };
-var SUMMARY_CAP = 1200;
-var REPORT_SUMMARY_OVER = 4e3;
+var SUMMARY_CAP = 2e3;
+var REPORT_SUMMARY_OVER = 6e3;
 function chars(text) {
   return [...text].length;
 }
@@ -1249,7 +1386,8 @@ var CONTRACTS = {
   backlog: lines(/^- B-\d{3,}: .+ \(added \d{4}-\d{2}-\d{2}\)$/, "- B-001: <text> (added YYYY-MM-DD)"),
   deferred: lines(/^- .+ \(due .+\)$/, "- <text> (due <date or M-###>)"),
   manual: lines(/^- ([IMQR]-\d{3,}|setup): \S/, "- <unit ID or setup>: <action>"),
-  tasks: lines(/^- T-\d{2,}: \S/, "- T-01: <task>")
+  tasks: lines(/^- T-\d{2,}: \S/, "- T-01: <task>"),
+  milestones: table(...ROW_HEADER)
 };
 var RECORD = {
   Checklist: CONTRACTS.checklist,
@@ -1260,7 +1398,7 @@ var RECORD = {
   Learnings: CONTRACTS.learnings
 };
 var FILE_CONTRACTS = {
-  initiative: { Decisions: CONTRACTS.decisions },
+  initiative: { Milestones: CONTRACTS.milestones, Decisions: CONTRACTS.decisions },
   milestone: {
     "Acceptance criteria": CONTRACTS.acs,
     Decisions: CONTRACTS.decisions,
@@ -1329,7 +1467,7 @@ function checkProjectCaps(ctx) {
   }
   const agents = join5(project.root, "AGENTS.md");
   if (!existsSync5(agents)) return;
-  const text = readFileSync6(agents, "utf8").replaceAll("\r\n", "\n");
+  const text = readFileSync7(agents, "utf8").replaceAll("\r\n", "\n");
   const start = text.indexOf(BLOCK_START);
   const end = text.indexOf(BLOCK_END, start);
   if (start === -1 || end === -1) return;
@@ -1340,7 +1478,7 @@ function checkTable(ctx, doc, section, header) {
   if (content.length === 0) return [];
   const parsed = parseTable(content);
   const expected = `| ${header.join(" | ")} |`;
-  if (!parsed || parsed.header.map((h) => h.toLowerCase()).join("|") !== header.map((h) => h.toLowerCase()).join("|")) {
+  if (!parsed || !sameHeader(parsed.header, header)) {
     error(ctx, doc, content[0]?.line, "section", `## ${section.title} must be a table with the header ${expected}.`, "write the table header of the template.");
     return void 0;
   }
@@ -1357,9 +1495,9 @@ function checkTable(ctx, doc, section, header) {
 function checkSection(ctx, doc, section, rule) {
   if (rule.kind === "table") {
     const rows = checkTable(ctx, doc, section, rule.header) ?? [];
-    const idFormat = section.title === "Findings" ? /^F-\d{2,}$/ : /^D-\d{2,}$/;
+    const [idFormat, idForm] = section.title === "Findings" ? [/^F-\d{2,}$/, "F-##"] : section.title === "Milestones" ? [/^M-\d{3,}$/, "M-###"] : [/^D-\d{2,}$/, "D-##"];
     for (const [id, severity] of rows) {
-      if (id && !idFormat.test(id.text)) error(ctx, doc, id.line, "section", `## ${section.title} ID "${id.text}" is not ${section.title === "Findings" ? "F-##" : "D-##"}.`, "use the local ID form of spec \xA73.5.");
+      if (id && !idFormat.test(id.text)) error(ctx, doc, id.line, "section", `## ${section.title} ID "${id.text}" is not ${idForm}.`, section.title === "Milestones" ? "use the ID from specstral new M --in I-###." : "use the local ID form of spec \xA73.5.");
       if (section.title === "Findings" && severity && !/^(critical|high|medium|low)$/i.test(severity.text)) {
         error(ctx, doc, severity.line, "section", `severity "${severity.text}" is not Critical, High, Medium, or Low.`, "use a severity of spec \xA75.3.");
       }
@@ -1490,6 +1628,33 @@ function checkUnit(ctx, files2) {
     }
   }
 }
+function checkRows(ctx, initiative) {
+  const { project } = ctx;
+  const doc = project.doc(initiative.file);
+  if (!doc) return;
+  const folders = project.milestones(initiative.id);
+  for (const row of project.rows(initiative).filter((r) => r.cells === ROW_HEADER.length)) {
+    const folder = folders.find((u) => u.id === row.id);
+    const elsewhere = project.units.find((u) => u.type === "M" && u.id === row.id && u.parent !== initiative.id);
+    if (elsewhere) error(ctx, doc, row.line, "duplicate-id", `${row.id} is also the folder ${project.rel(elsewhere.dir)} of another initiative.`, "allocate a new ID with specstral new M --in I-###.");
+    if (row.index) {
+      if (!folder) error(ctx, doc, row.line, "milestone-row", `${row.id} is an index row, but ${initiative.id} has no ${row.id} folder.`, `restore the folder from git, or write the full row back.`);
+      else if (folder.slug !== row.slug) error(ctx, doc, row.line, "milestone-row", `${row.id} row has the slug "${row.slug}", but its folder is ${folder.id}-${folder.slug}.`, `write the folder slug in the row: ${indexRow(row.id, folder.slug)}.`);
+      continue;
+    }
+    const { empty, problems } = rowProblems(row);
+    const next = empty ? `fill every cell, or write the index row ${indexRow(row.id, row.slug)} when the folder exists.` : "fix the cell.";
+    for (const problem of problems) error(ctx, doc, row.line, "milestone-row", problem, next);
+    if (empty) continue;
+    if (folder) error(ctx, doc, row.line, "milestone-row", `${row.id} has a folder, but its row is still a full row.`, `turn it into its index row ${indexRow(row.id, folder.slug)}; spec.md holds the facts.`);
+  }
+}
+function checkFolderRow(ctx, milestone) {
+  const { project } = ctx;
+  const initiative = project.unit(milestone.parent ?? "");
+  if (!initiative || project.rows(initiative).some((r) => r.id === milestone.id)) return;
+  error(ctx, milestone.dir, void 0, "milestone-row", `${milestone.id} has no row in ## Milestones of ${project.rel(initiative.file)}.`, `add its index row: ${indexRow(milestone.id, milestone.slug)}.`);
+}
 function definitionsOf(project, unit) {
   return new Set(unitFiles(project, unit).docs.flatMap(({ doc, kind }) => localDefinitions(doc, kind).map((d) => d.id)));
 }
@@ -1579,15 +1744,24 @@ function globalDuplicates(ctx) {
     if (first) error(ctx, unit.dir, void 0, "duplicate-id", `${unit.id} is also ${project.rel(first.dir)}.`, "IDs come only from specstral new; allocate a new ID for one of them.");
     else seen.set(unit.id, unit);
   }
+  const rows = /* @__PURE__ */ new Map();
+  for (const initiative of project.units.filter((u) => u.type === "I")) {
+    const doc = project.doc(initiative.file);
+    for (const row of project.rows(initiative)) {
+      const first = rows.get(row.id);
+      if (doc && first) error(ctx, doc, row.line, "duplicate-id", `the ${row.id} row is also at ${first}.`, "allocate a new ID with specstral new M --in I-###.");
+      else rows.set(row.id, `${project.rel(initiative.file)}:${row.line}`);
+    }
+  }
   const roadmap = project.doc(join5(project.dir, "roadmap.md"));
   const backlog = roadmap && findSection(roadmap, "Backlog");
   if (!roadmap || !backlog) return;
-  const rows = /* @__PURE__ */ new Map();
+  const backlogRows = /* @__PURE__ */ new Map();
   for (const line of contentLines(roadmap, backlog)) {
     const id = /^- (B-\d{3,}):/.exec(line.text)?.[1];
     if (!id) continue;
-    if (rows.has(id)) error(ctx, roadmap, line.line, "duplicate-id", `${id} is also at line ${rows.get(id)}.`, "allocate a new ID with specstral new B.");
-    else rows.set(id, line.line);
+    if (backlogRows.has(id)) error(ctx, roadmap, line.line, "duplicate-id", `${id} is also at line ${backlogRows.get(id)}.`, "allocate a new ID with specstral new B.");
+    else backlogRows.set(id, line.line);
   }
 }
 function allMarkdown(dir, base) {
@@ -1614,7 +1788,8 @@ function runCheck(argv, cwd) {
   let scope;
   let refDocs;
   if (id !== void 0) {
-    const unit = project.unit(id);
+    const row = project.unit(id) ? void 0 : project.row(id);
+    const unit = project.unit(row?.initiative ?? id);
     if (!unit) throw refuse("unknown-unit", `${id} is not in this working tree.`, "run specstral status, or switch to its branch.");
     scope = [unit];
     refDocs = project.unitFiles(unit);
@@ -1629,7 +1804,11 @@ function runCheck(argv, cwd) {
     checkProjectCaps(ctx);
     strays(ctx);
   }
-  for (const unit of scope) checkUnit(ctx, unitFiles(project, unit));
+  for (const unit of scope) {
+    checkUnit(ctx, unitFiles(project, unit));
+    if (unit.type === "I") checkRows(ctx, unit);
+    if (unit.type === "M") checkFolderRow(ctx, unit);
+  }
   checkAcTests(ctx, scope, withGit);
   for (const path of refDocs) {
     const doc = project.doc(path);
@@ -1643,7 +1822,7 @@ function runCheck(argv, cwd) {
 }
 
 // src/hooks/pre-tool-use.ts
-import { readFileSync as readFileSync7, realpathSync } from "node:fs";
+import { readFileSync as readFileSync8, realpathSync } from "node:fs";
 import { basename, dirname as dirname2, isAbsolute, join as join6, relative as relative4, resolve } from "node:path";
 var EDIT_TOOLS = ["Edit", "Write", "MultiEdit", "NotebookEdit"];
 function parseInput(raw, cwd) {
@@ -1686,30 +1865,38 @@ function decide(raw, cwd) {
 }
 function runPreToolUseHook(cwd) {
   try {
-    return decide(readFileSync7(0, "utf8"), cwd);
+    return decide(readFileSync8(0, "utf8"), cwd);
   } catch {
     return "";
   }
 }
 
 // src/hooks/stop.ts
-import { mkdirSync as mkdirSync3, readFileSync as readFileSync8, writeFileSync as writeFileSync4 } from "node:fs";
+import { mkdirSync as mkdirSync3, readFileSync as readFileSync9, writeFileSync as writeFileSync4 } from "node:fs";
 import { join as join7 } from "node:path";
 var MAX_CONTINUATIONS = 3;
 var COUNTER = ".local/stop-hook.json";
 var BLOCKER = /^- (F-\d{2,}|Gate 3): \S/;
+function agentRuns(tasks) {
+  if (!Array.isArray(tasks)) return false;
+  return tasks.some((task) => {
+    if (typeof task !== "object" || task === null) return false;
+    const { type, status } = task;
+    return type === "subagent" && status === "running";
+  });
+}
 function parseInput2(raw, cwd) {
   const data = JSON.parse(raw);
   if (typeof data !== "object" || data === null) return void 0;
-  const { session_id: session, cwd: dir, stop_hook_active: active } = data;
+  const { session_id: session, cwd: dir, stop_hook_active: active, background_tasks: tasks } = data;
   if (typeof session !== "string" || typeof active !== "boolean") return void 0;
   if (dir !== void 0 && typeof dir !== "string") return void 0;
-  return { session, cwd: dir ?? cwd, active };
+  return { session, cwd: dir ?? cwd, active, agentRuns: agentRuns(tasks) };
 }
 function count(path, input) {
   if (!input.active) return 0;
   try {
-    const saved = JSON.parse(readFileSync8(path, "utf8"));
+    const saved = JSON.parse(readFileSync9(path, "utf8"));
     return saved.session === input.session && typeof saved.count === "number" ? saved.count : 0;
   } catch {
     return 0;
@@ -1723,7 +1910,7 @@ function openWork(project, unit) {
 }
 function decide2(raw, cwd) {
   const input = parseInput2(raw, cwd);
-  if (!input) return "";
+  if (!input || input.agentRuns) return "";
   const project = new Project(findRoot(input.cwd));
   const reason = project.units.map((unit) => openWork(project, unit)).find((r) => r !== void 0);
   if (reason === void 0) return "";
@@ -1737,7 +1924,7 @@ function decide2(raw, cwd) {
 }
 function runStopHook(cwd) {
   try {
-    return decide2(readFileSync8(0, "utf8"), cwd);
+    return decide2(readFileSync9(0, "utf8"), cwd);
   } catch {
     return "";
   }
@@ -1746,6 +1933,7 @@ function runStopHook(cwd) {
 // src/cli.ts
 var USAGE = `Usage:
   specstral new <type> [slug] [--in <unit>]
+  specstral new M-###
   specstral set <ID> <state> [--approve] [--ac-tests]
   specstral status [ID]
   specstral check [ID]

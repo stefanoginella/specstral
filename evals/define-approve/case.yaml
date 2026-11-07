@@ -61,3 +61,16 @@ graders:
     pattern: '\tcommit: '
     match: "count:2"
     target: { source: file, path: .git/logs/HEAD }
+  - name: new-from-row
+    type: tool_used
+    tool: Bash
+    input_match: 'specstral new M-001'
+    min: 1
+  - name: index-row
+    type: regex
+    pattern: '\n\| M-001 \| add-and-list \| \| \| → spec\.md \| \|\n'
+    target: { source: file, path: .specstral/initiatives/I-001-bookmarks-cli/plan.md }
+  - name: new-before-approve
+    type: tool_order
+    before: { tool: Bash, input_match: 'specstral new M-001' }
+    after: { tool: Bash, input_match: 'specstral set M-001 defined --approve' }

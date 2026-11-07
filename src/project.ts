@@ -1,7 +1,8 @@
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
-import { parseConfig, parseDoc, scalar, type Doc } from './markdown.ts';
+import { contentLines, findSection, parseConfig, parseDoc, parseTable, scalar, type Doc } from './markdown.ts';
 import { topLevel } from './git.ts';
+import { MILESTONE_TYPES, RIGORS } from './schema.ts';
 
 // The `.specstral/` tree of spec §7.1, read from one working tree.
 
@@ -17,6 +18,60 @@ export interface Unit {
   dir: string;
   // The initiative ID of a milestone.
   parent?: string;
+}
+
+// A milestone row in `## Milestones` of the initiative plan.md (spec §7.4). A full row
+// fills every cell; an index row keeps only the ID and the slug once the folder exists.
+export interface MilestoneRow {
+  id: string;
+  slug: string;
+  type: string;
+  rigor: string;
+  goal: string;
+  scope: string;
+  index: boolean;
+  // The cell count; a row with another count than the header (a raw "|") is still a row.
+  cells: number;
+  initiative: string;
+  line: number;
+}
+
+export const ROW_HEADER = ['ID', 'Slug', 'Type', 'Rigor', 'Goal', 'Scope sketch'];
+export const INDEX_GOAL = '→ spec.md';
+
+export function sameHeader(cells: string[], header: string[]): boolean {
+  return cells.map((h) => h.toLowerCase()).join('|') === header.map((h) => h.toLowerCase()).join('|');
+}
+
+// The rows of `## Milestones`, cells by header. Rows without an M-### ID are left out;
+// check reports them and a wrong header.
+export function milestoneRows(doc: Doc, initiative: string): MilestoneRow[] {
+  const section = findSection(doc, 'Milestones');
+  const table = section && parseTable(contentLines(doc, section));
+  if (!table || !sameHeader(table.header, ROW_HEADER)) return [];
+  return table.rows.flatMap(({ cells, line }) => {
+    const [id = '', slug = '', type = '', rigor = '', goal = '', scope = ''] = cells;
+    if (!/^M-\d{3,}$/.test(id)) return [];
+    const index = cells.length === ROW_HEADER.length && type === '' && rigor === '' && goal === INDEX_GOAL && scope === '';
+    return [{ id, slug, type, rigor, goal, scope, index, cells: cells.length, initiative, line }];
+  });
+}
+
+// The problems of a row that is not an index row: empty cells, else a bad slug, type, or rigor.
+export function rowProblems(row: MilestoneRow): { empty: boolean; problems: string[] } {
+  if (row.cells !== ROW_HEADER.length) return { empty: true, problems: [`${row.id} row has ${row.cells} cells, not ${ROW_HEADER.length}; escape a "|" inside a cell as "\\|".`] };
+  const cells = { slug: row.slug, type: row.type, rigor: row.rigor, goal: row.goal, 'scope sketch': row.scope };
+  const empty = Object.entries(cells).filter(([, value]) => value === '').map(([name]) => name);
+  if (empty.length > 0) return { empty: true, problems: [`${row.id} row has empty cells (${empty.join(', ')}), so it is neither a full row nor an index row.`] };
+  const problems: string[] = [];
+  if (!SLUG.test(row.slug) || row.slug.length > SLUG_MAX) problems.push(`${row.id} slug "${row.slug}" must match [a-z0-9]+(-[a-z0-9]+)* and have at most ${SLUG_MAX} chars.`);
+  if (!MILESTONE_TYPES.includes(row.type)) problems.push(`${row.id} type "${row.type}" is not one of ${MILESTONE_TYPES.join(', ')}.`);
+  if (!RIGORS.includes(row.rigor)) problems.push(`${row.id} rigor "${row.rigor}" is not one of ${RIGORS.join(', ')}.`);
+  return { empty: false, problems };
+}
+
+export function indexRow(id: string, slug: string): string {
+  return `| ${id} | ${slug} | | | ${INDEX_GOAL} | |`;
 }
 
 export const SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/;
@@ -83,8 +138,26 @@ export class Project {
     return this.units.find((u) => u.id === id);
   }
 
+  // The milestone folders of an initiative.
   milestones(initiative: string): Unit[] {
     return this.units.filter((u) => u.parent === initiative).sort(byId);
+  }
+
+  rows(initiative: Unit): MilestoneRow[] {
+    const doc = this.doc(initiative.file);
+    return doc ? milestoneRows(doc, initiative.id) : [];
+  }
+
+  // The row of a milestone ID, in any initiative of this working tree.
+  row(id: string): MilestoneRow | undefined {
+    return this.units.filter((u) => u.type === 'I').flatMap((i) => this.rows(i)).find((r) => r.id === id);
+  }
+
+  // The milestones that are only a row: the rows that are not index rows and have no folder
+  // in their initiative.
+  plannedRows(initiative: Unit): MilestoneRow[] {
+    const folders = this.milestones(initiative.id);
+    return this.rows(initiative).filter((r) => !r.index && !folders.some((u) => u.id === r.id));
   }
 
   status(unit: Unit): string | undefined {
