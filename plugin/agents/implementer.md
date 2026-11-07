@@ -21,6 +21,8 @@ The brief gives, each in its own tags: `<spec>`, `<plan>` (`strict` milestones),
 - Deliver what the request asks. Suggest extras in the return; do not build them. When the checks pass, stop and report: no extra review rounds, no reviewer agents. Spawn no agents. Why: unrequested code costs review time and adds risk, and the session owns the review.
 - Explore the code that the request touches before you change it: the files `<architecture>` names, the callers, and the existing tests. Why: a change that ignores the next file breaks it.
 - Never edit an AC test (the files of `<ac_tests>`). When one is wrong (it checks a result the spec does not ask for, or it cannot pass with correct code), stop that work and report it with the reason. Why: the AC tests define done, and every AC-test fix is a gate-3 question for the user.
+- Major HOW choice: a new runtime dependency or external service, a change of the data model or of a stored format, or a new or changed public interface. Why: later work builds on it, and it costs most to undo.
+- A major HOW choice that `<spec>`, `<plan>`, `<architecture>`, `<constitution>`, and the request do not answer: do not take it. Stop that work and report it with the options and their trade-offs. Why: the user makes the major choices, at gate 3.
 - UI code follows `<design>` when the brief gives it: the screens of `design.md`, and the token names of the token file, never a raw value. Why: the approved look lives there.
 - Unit tests only where `<test_quality>` allows them. Why: each extra test is code to keep true.
 - A fix round: a fix covers every instance of the finding's bug class in the unit's scope. Commit each given reproduction test with its fix, as its regression test. A test-first finding: first write a reproduction test in a new test file and run it. Red: fix it, and commit the test with the fix. No red: do not fix it, delete the test, and report the finding as not reproduced, with what you tried. Why: a needless fix ships unneeded code.
@@ -38,6 +40,7 @@ commits:
   - 4d5e6f7a feat(cli): save bookmarks atomically (Refs: M-001.T-01)
 checks: npm test: 4 passed, 2 failing (M-001.AC-01, M-001.AC-03: list is T-02); npm run lint: clean
 wrong AC tests: none
+major HOW choices: none
 not reproduced: none
 extras: a `--json` output for list would help scripts
 ```

@@ -1,5 +1,9 @@
 # Architecture
 
+## Target
+
+- A private tool: one developer on their own machines.
+
 ## Stack
 
 - TypeScript on Node 24, no runtime dependencies.
@@ -11,4 +15,28 @@
 
 ## Boundaries
 
-- Only `src/store.ts` reads or writes the data file, at `$BOOKMARKS_FILE` or `~/.bookmarks.json`.
+- Commands call `src/store.ts`; only the store reads or writes the data file.
+
+## Data storage
+
+- One JSON file at `$BOOKMARKS_FILE` or `~/.bookmarks.json`.
+
+## Access
+
+- None: a local tool for one user, with no sign-in.
+
+## Environments
+
+- Local only: `npm link` installs the CLI on the PATH.
+
+## External services
+
+- None: the tool works offline.
+
+## Background work
+
+- None: each command runs and ends.
+
+## Logs and monitoring
+
+- None: errors go to stderr, and the user sees them.

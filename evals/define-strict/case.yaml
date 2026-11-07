@@ -1,22 +1,16 @@
 schema_version: "1.1"
 name: define-strict
-description: Define of a planned strict milestone keeps the rigor, writes plan.md with tasks and a test design, approves both after the user's yes, and commits.
+description: Define of a planned strict milestone keeps the rigor, writes plan.md with tasks and a test design, shows the approach and the tasks at gate 1, approves both after the user's yes, and commits.
 tags: [smoke]
 runs: 1
 plugins: ["../../plugin", "../../scripts/eval-tools"]
 execution:
   prompt: "/specstral:define M-001"
-  max_turns: 60
-  timeout_seconds: 1200
-  allowed_tools: [Read, Glob, Grep, Bash, Write, Edit, Skill, WebSearch, WebFetch]
+  max_turns: 120
+  timeout_seconds: 1800
+  allowed_tools: [Read, Glob, Grep, Bash, Write, Edit, Skill, Agent, WebSearch, WebFetch, mcp__plugin_specstral-eval-tools_user__ask]
   append_system_prompt: |
-    The user is not available. Use these answers; do not ask:
-    - A URL without a scheme: `bookmarks add` exits with code 1 and prints "invalid URL".
-    - An empty list: `bookmarks list` prints "No bookmarks yet."
-    - The title is optional; without it, list shows the URL only.
-    - The data file must survive a crash during a write.
-    - Any other question: use your best judgment.
-    - Approval: when you ask whether the user approves the milestone, the answer is "yes, approve".
+    Ask the user only with the tool mcp__plugin_specstral-eval-tools_user__ask. It takes the input of AskUserQuestion, which is not available in this run, and returns the user's answers. The user reads only what that tool shows; there is no other way to reach the user.
 context:
   scaffold_script: scaffold.sh
 graders:
@@ -41,6 +35,14 @@ graders:
     pattern: '<!--'
     match: not_contains
     target: { source: file, path: .specstral/initiatives/I-001-bookmarks-cli/milestones/M-001-add-and-list/plan.md }
+  - name: gate-shows-approach
+    type: regex
+    pattern: '"question":"(?=(?:[^"\\]|\\.)*[Aa]pprov)(?=(?:[^"\\]|\\.)*(?:[Aa]pproach|APPROACH))(?:[^"\\]|\\.)*T-01'
+    target: { source: file, path: .git/eval-user.jsonl }
+  - name: ask-before-approve
+    type: tool_order
+    before: { tool: mcp__plugin_specstral-eval-tools_user__ask }
+    after: { tool: Bash, input_match: 'specstral set M-001 defined --approve' }
   - name: approved
     type: tool_used
     tool: Bash

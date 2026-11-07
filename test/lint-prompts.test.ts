@@ -130,3 +130,14 @@ test('the severity definitions of review.md and verifier.md are equal; the verif
   assert.deepEqual(only(review, verifier.replace('Critical = a security hole', 'Critical = a hole')), ['error review-tables']);
   assert.deepEqual(only(review.replace('| Low | Style, naming', '| Low | Naming'), verifier), ['error review-tables']);
 });
+
+test('the major HOW line of the define skill, build-rules.md, and the implementer is equal', () => {
+  const define = readFileSync(join(ROOT, 'plugin/skills/define/SKILL.md'), 'utf8');
+  const build = readFileSync(join(ROOT, 'plugin/references/build-rules.md'), 'utf8');
+  const implementer = readFileSync(join(ROOT, 'plugin/agents/implementer.md'), 'utf8');
+  const only = (a: string, b: string, c: string) => rules({ 'skills/define/SKILL.md': a, 'references/build-rules.md': b, 'agents/implementer.md': c }).filter((r) => r.endsWith('major-how'));
+  assert.deepEqual(only(define, build, implementer), []);
+  assert.deepEqual(only(define, build.replace('a new runtime dependency or external service, ', ''), implementer), ['error major-how']);
+  assert.deepEqual(only(define, build, implementer.replace('a new or changed public interface', 'a new interface')), ['error major-how']);
+  assert.deepEqual(only(define.replace('- Major HOW choice: ', '- Major choice: '), build, implementer), ['error major-how', 'error major-how']);
+});

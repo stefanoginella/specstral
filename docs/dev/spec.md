@@ -57,7 +57,7 @@ The session stops and waits for the user only at these 3 gates:
 |---|---|---|
 | 1 | Approve the WHAT: a milestone spec (and its plan in `strict`), or a quick | `define`, `quick` |
 | 2 | Merge to the default branch, push of the default branch, tags, releases, deploys | `release`; `setup` (its own commit) |
-| 3 | A change of scope or ACs after approval (amendment) | `build`, `uat`, `quick` |
+| 3 | A change of scope, ACs, or a spec decision after approval (amendment); a major HOW choice that the approved unit does not answer (§4.6) | `build`, `uat`, `quick` |
 
 - All other checks are automatic: `specstral check`, tests, CI green, state transition rules. They need no user attention.
 - A gate asks one question. Gate 2 in `release` is one list of all the actions and choices, with one confirmation.
@@ -324,6 +324,7 @@ Any time: quick (on released work), status, handoff
 - Runs `specstral status [ID]`. Its header line holds the CLI version. If it differs from the plugin version: stop and tell the user. Why: a stale CLI on the user's PATH can shadow the plugin's copy.
 - Loads only: `config.yaml`, the `status` output, and the current unit's files.
 - A handoff file as the argument (§4.12): the session reads it first, and deletes it as the last step of the work it starts. A focus text: the session starts with that part (§4.1).
+- No milestone ID (`define`, `build`, `uat`): the session takes the milestone of the `Next:` line only when that line names the same command. Else (another command, or no milestone) it writes nothing, shows the `Next:` line, and tells the user to run it, or to run the command again with an ID. Why: a command on the wrong milestone does harm, for example a re-define that breaks the approval hash of a milestone that waits for `build`.
 
 **`interview.md`** (`plan` with its explore, `define`, `quick`)
 
@@ -381,6 +382,7 @@ Goal: a convergent plan for one initiative, split into milestones.
   - The explore session commits on a branch named like the R file, in lowercase (`r-###-explore-<slug>`), from the default branch, and creates no initiative. It commits once, at its end. The next command is `/specstral:plan`, which reads the R file, rebases the branch on the default branch, and renames it to the initiative branch. On an `r-###-` branch with no commit of its own yet, `plan` continues the explore instead (§4.1). Why: the default branch can move during the explore (a released quick); the branch holds only local docs commits, so the rebase rewrites nothing pushed.
   - A feasibility or UX unknown in one milestone is a `spike` milestone, not an explore.
 - Creates the initiative (`specstral new I`), its branch (§6.1), and the initiative `plan.md`. All planning commits go on the initiative branch.
+- Architecture topics: target (a private tool, an open-source project, a SaaS, a company app), stack, structure and boundaries, data storage, access (auth), environments (hosting and deploy), external services (integrations), background work (sync or async: jobs, schedules, queues), logs and monitoring. Each topic is a `##` section of `architecture.md` (§7.2); structure and boundaries are 2 sections, so the file has 10 topic sections. For each topic that `architecture.md` does not answer, or that this initiative changes, the user decides in the interview, or the session writes `None: <reason>` when the input shows that it does not apply. The summary lists the `None` topics. Why: an architecture choice that the session takes alone is a guess that each later session builds on.
 - Writes or updates `vision.md`, `constitution.md` (non-negotiables, DoD, sensitive paths), `architecture.md`, `testing.md` (project test design and the risk table, §3.8), `roadmap.md`, and `glossary.md`, when they need content.
 - Splits the initiative into milestones: one row per milestone in `## Milestones` of the initiative `plan.md` (§7.4), no milestone folders. The IDs come from `specstral new M --in I-###` when `plan` writes the rows, at its end, in build order. `plan` edits only full rows; an index row and its folder belong to `define`. Proposes type and rigor for each. Adds a `guard` milestone first when the project lacks guardrails, a `spike` milestone before the milestones that depend on its unknown, and proposes a `design` milestone before the first UI milestone (§3.3).
 - Initiative decisions: `I-###.D-##` in the initiative `plan.md`.
@@ -393,11 +395,12 @@ Goal: a convergent plan for one initiative, split into milestones.
 Goal: the approved WHAT of one milestone.
 
 - Interview + research (§4.3), scaled by rigor (§3.6).
+- Major HOW choices, at both rigors: the interview asks each one that has a real alternative and that `architecture.md`, `constitution.md`, and the initiative decisions do not answer. Major: a new runtime dependency or external service, a change of the data model or of a stored format, a new or changed public interface. The answer is an `M-###.D-##` row in `spec.md`. Smaller choices stay with `build`. Why: a choice in `report.md` after the build is a record, not a decision of the user.
 - Starts a milestone row with `specstral new M-###`: the CLI creates the folder and a `planned` `spec.md` from the row (title, type, rigor, goal, scope sketch, and its open questions from the initiative `plan.md`), and turns the row into its index row.
 - Writes `spec.md`: goal (what and why: the problem and who it is for, one paragraph), scope, out of scope, ACs (§3.7), decisions (`M-###.D-##`), open questions while any are open, and the frontmatter fields `type`, `rigor`, `uat` (yes or no: is the milestone user-visible? Always yes for `design`).
 - Shows the user any conflict between the spec and `constitution.md`. It never resolves one silently.
 - `strict`: also writes `plan.md` (HOW, tasks, test design). One approval covers both files.
-- Gate 1: one question. On yes, the model runs `specstral set M-### defined --approve`.
+- Gate 1: one question. It shows the goal, the ACs, the `uat` value, the rigor, and the `D-##` decisions (marked when taken from "use your recommendations for the rest"); `strict` also shows the `## Approach` of `plan.md` (the shape and each choice with its reason), the tasks, and the test design. Why: an approval of choices that the user did not see is a blind yes (§2.3). On yes, the model runs `specstral set M-### defined --approve`.
 - A `defined` milestone can be re-defined: run `define` again and approve again.
 
 ### 4.7 `/specstral:build <M-###>`
@@ -418,8 +421,8 @@ Invariants (for `feature` milestones; other types follow §3.3):
 Other rules:
 
 - `report.md` keeps a checklist: one item per AC (`lean`) or per task (`strict`), plus review and verify. The `Stop` hook continues the session when items are open and no blocker is stated (§8.5). Why: a model can end a turn with a progress report, and the work stops there.
-- Build-time decisions: the `report.md` Decisions table, same `M-###.D-##` series.
-- Gate 3: a scope or AC change stops the build with one question. Before it asks, the build writes the question as a blocker (`Gate 3: <question>`), so the Stop hook lets the session wait. On yes: the change goes into `spec.md` under `## Amendments` with a `D-##`, then `specstral set M-### defined --approve` and `specstral set M-### building`. On a big change: stop, and the user re-runs `define`.
+- Build-time decisions: the `report.md` Decisions table, same `M-###.D-##` series. Build follows the `D-##` decisions of the approved spec: a departure from one is a gate-3 change, the same as a scope or AC change. A major HOW choice (§4.6) that the spec, the initiative decisions, `architecture.md`, and `constitution.md` do not answer is a gate-3 question: the build writes it as a `Gate 3:` blocker and asks; the answer is a `D-##` in `report.md`, with no new approval, because the spec does not change. Smaller choices: the build decides and records them when they had a real alternative. Why: the user makes the major choices (§4.3).
+- Gate 3: a change of scope, ACs, or a spec `D-##` stops the build with one question. Before it asks, the build writes the question as a blocker (`Gate 3: <question>`), so the Stop hook lets the session wait. On yes: the change goes into `spec.md` under `## Amendments` with a `D-##`, then `specstral set M-### defined --approve` and `specstral set M-### building`. On a big change: stop, and the user re-runs `define`.
 - Unresolved review findings become blockers in `report.md` (§5.4). Build finishes all other work and ends. The user decides each blocker: in `uat` for a milestone with UAT (fix, accept with a reason, or a backlog row), else at gate 2 in `release` (§4.9).
 - User docs (for example the README) are updated in the build that changes the behavior they describe.
 - A unit that changes UI reads `design.md` and uses the token file, when they exist. When a high-fidelity design of the current initiative exists for a screen it changes (a design-tool frame from one of its design milestones, or one the user gives for it) and the session can reach that design-tool MCP: verify exports the frame as an image, renders the built screen in a headless browser at the same size, compares the two, and fixes the deviations. HTML mockups are a guide, never compared. An older design is a record: the code is the truth (§2.4), so a later change is not a deviation. The session runs this visual check, also in `strict`. Without a reachable high-fidelity design or a browser, the checklist item records `visual check skipped: <reason>`. Why: a build drifts from the approved design, and a reviewer that reads code does not see it.
@@ -431,7 +434,7 @@ Other rules:
 Goal: the user accepts a user-visible milestone.
 
 - Gives a short list of human actions (how to run it, what to try, what to look at).
-- Shows the open blockers from `build`. The user decides each one (fix, accept with a reason, or a backlog row).
+- Shows the open blockers from `build`. The user decides each one (fix, accept with a reason, or a backlog row). A `Gate 3:` blocker for a major HOW choice (§4.7) is asked as that question: the answer is a `D-##` in `report.md`, with no new approval.
 - The user reports issues in the chat. Each issue is logged in `report.md` and handled:
   - A bug (AC not met, or an obvious defect): fixed in the session. When the type has tests, a failing reproduction test comes first.
   - A small behavior or UX change (about 1 AC, no new screen): gate 3 in the session. Logged as an amendment `M-###.D-##` (re-approval, §4.7) and fixed in the session.
@@ -673,7 +676,7 @@ Templates (in the plugin's `templates/`) give each file its sections, its size c
 | `config.yaml` | Knobs (§7.8). The record of setup choices. |
 | `vision.md` | High-level overview: problem, users, outcome. |
 | `constitution.md` | Non-negotiables, Definition of Done, sensitive paths. |
-| `architecture.md` | Stack, structure, boundaries, environments, external services, token file path. Current state. |
+| `architecture.md` | One section per architecture topic (§4.5): target, stack, structure, boundaries, data storage, access, environments, external services, background work, logs and monitoring; then the token file path. A topic that does not apply: `None: <reason>`. Current state. |
 | `testing.md` | Project test design: test levels, what to test at each level, what not to test, test commands, test paths, mutation tool (if any), risk table (P×I, 1-3 each). |
 | `design.md` | UX, UI direction, do and don't, token roles and rationale with a pointer to the token file, screen list with the newest design of each screen (mockup path, and design-tool frame when one exists); the directions with trade-offs until `uat` picks one. Only after a `design` milestone. |
 | `roadmap.md` | Next/Later initiatives, backlog rows `B-###` (incl. `Rule:` proposals), deferred rows (due on a date or at a milestone), open manual actions. |

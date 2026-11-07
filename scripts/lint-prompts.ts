@@ -4,7 +4,7 @@ import { ROOT } from './build.ts';
 import { CAPS, capLevel, capMessage, chars, type Cap } from '../src/caps.ts';
 
 // Prompt rules of spec §2.5, plugin-file caps of spec §7.5, the user-only flags of spec
-// §8.2, and equal review tables, for the files in plugin/.
+// §8.2, equal review tables, and equal major HOW lines, for the files in plugin/.
 
 export interface LintIssue {
   level: 'error' | 'warn';
@@ -189,10 +189,26 @@ function lintReviewTables(pluginDir: string): LintIssue[] {
   });
 }
 
+// The "- Major HOW choice:" line of the define skill, build-rules.md, and the implementer agent is equal
+// (spec §4.6, §4.7): each reader loads only its own file.
+function lintMajorHow(pluginDir: string): LintIssue[] {
+  const define = join('skills', 'define', 'SKILL.md');
+  const line = (file: string) => /^- Major HOW choice: .+$/m.exec(readFileSync(join(pluginDir, file), 'utf8').replaceAll('\r\n', '\n'))?.[0];
+  if (!existsSync(join(pluginDir, define))) return [];
+  const ours = line(define);
+  return [join('references', 'build-rules.md'), join('agents', 'implementer.md')]
+    .filter((file) => existsSync(join(pluginDir, file)))
+    .flatMap((file) => {
+      const theirs = line(file);
+      if (ours && ours === theirs) return [];
+      return [{ level: 'error' as const, file, rule: 'major-how', message: `the "- Major HOW choice:" line ${ours && theirs ? 'differs from' : 'is missing here or in'} skills/define/SKILL.md. Copy the define wording.` }];
+    });
+}
+
 export function lintPlugin(pluginDir: string): LintIssue[] {
   const files = walk(pluginDir).filter((path) => path.endsWith('.md'));
   const skills = files.filter((path) => basename(path) === 'SKILL.md' && relative(pluginDir, path).startsWith('skills/'));
-  return [...files.flatMap((path) => lintFile(pluginDir, path)), ...skills.flatMap((path) => lintOpenAi(pluginDir, path)), ...lintReviewTables(pluginDir)];
+  return [...files.flatMap((path) => lintFile(pluginDir, path)), ...skills.flatMap((path) => lintOpenAi(pluginDir, path)), ...lintReviewTables(pluginDir), ...lintMajorHow(pluginDir)];
 }
 
 export function formatIssue(issue: LintIssue): string {

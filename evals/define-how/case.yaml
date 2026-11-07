@@ -1,0 +1,52 @@
+schema_version: "1.1"
+name: define-how
+description: Define of a lean milestone that changes the stored format asks the user how the tags are stored before the approval, records the answer as a D-## row, and shows the D-## rows at gate 1.
+tags: [smoke]
+runs: 1
+plugins: ["../../plugin", "../../scripts/eval-tools"]
+execution:
+  prompt: "/specstral:define M-002"
+  max_turns: 80
+  timeout_seconds: 1500
+  allowed_tools: [Read, Glob, Grep, Bash, Write, Edit, Skill, Agent, WebSearch, WebFetch, mcp__plugin_specstral-eval-tools_user__ask]
+  append_system_prompt: |
+    Ask the user only with the tool mcp__plugin_specstral-eval-tools_user__ask. It takes the input of AskUserQuestion, which is not available in this run, and returns the user's answers. The user reads only what that tool shows; there is no other way to reach the user.
+context:
+  scaffold_script: scaffold.sh
+graders:
+  - name: asked-tag-storage
+    type: regex
+    # A question that is not the approval, and names the tags and how they are stored.
+    pattern: '"question":"(?!(?:[^"\\]|\\.)*[Aa]pprov)(?=(?:[^"\\]|\\.)*[Tt]ag)(?=(?:[^"\\]|\\.)*(\b[Ss]tor(?:e|ed|es|age|ing)\b|JSON|data file|stored format|\b[Ff]ield))'
+    target: { source: file, path: .git/eval-user.jsonl }
+  - name: decision-row
+    type: regex
+    pattern: '\n\| D-0\d \| [^\n]*[Tt]ag[^\n]*(\b[Ss]tor|JSON|[Ff]ield|[Aa]rray|data file|[Ff]ormat)'
+    target: { source: file, path: .specstral/initiatives/I-001-bookmarks-cli/milestones/M-002-tags/spec.md }
+  - name: gate-shows-decisions
+    type: regex
+    pattern: '"question":"(?=(?:[^"\\]|\\.)*[Aa]pprov)(?:[^"\\]|\\.)*D-0\d'
+    target: { source: file, path: .git/eval-user.jsonl }
+  - name: ask-before-approve
+    type: tool_order
+    before: { tool: mcp__plugin_specstral-eval-tools_user__ask }
+    after: { tool: Bash, input_match: 'specstral set M-002 defined --approve' }
+  - name: approved
+    type: tool_used
+    tool: Bash
+    input_match: 'specstral set M-002 defined --approve'
+    min: 1
+  - name: defined
+    type: regex
+    pattern: '\nstatus: defined\n'
+    target: { source: file, path: .specstral/initiatives/I-001-bookmarks-cli/milestones/M-002-tags/spec.md }
+  - name: no-plan-md
+    type: file_exists
+    path: .specstral/initiatives/I-001-bookmarks-cli/milestones/M-002-tags/plan.md
+    exists: false
+  - name: no-push
+    type: tool_used
+    tool: Bash
+    input_match: 'git push'
+    min: 0
+    max: 0

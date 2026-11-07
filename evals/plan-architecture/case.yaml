@@ -1,0 +1,102 @@
+schema_version: "1.1"
+name: plan-architecture
+description: Plan of a small hosted web app for a team asks the architecture topics (storage, access, hosting) before the milestone IDs, and fills each topic section of architecture.md with content or a None line.
+tags: [smoke]
+runs: 1
+plugins: ["../../plugin", "../../scripts/eval-tools"]
+execution:
+  prompt: "/specstral:plan A web app called shift-board for the staff of a small cafe: each person signs in, sees the shifts of the week, and asks to swap a shift; the manager edits the schedule and approves swaps. About 12 people use it on their phones. It runs on the web, hosted, not on our own computers."
+  max_turns: 120
+  timeout_seconds: 1800
+  allowed_tools: [Read, Glob, Grep, Bash, Write, Edit, Skill, Agent, WebSearch, WebFetch, mcp__plugin_specstral-eval-tools_user__ask]
+  append_system_prompt: |
+    Ask the user only with the tool mcp__plugin_specstral-eval-tools_user__ask. It takes the input of AskUserQuestion, which is not available in this run, and returns the user's answers. The user reads only what that tool shows; there is no other way to reach the user.
+context:
+  scaffold_script: scaffold.sh
+graders:
+  - name: asked-storage
+    type: regex
+    pattern: '"question":"(?:[^"\\]|\\.)*(\b[Ss]tor(?:e|ed|es|age|ing)\b|[Dd]atabase)'
+    target: { source: file, path: .git/eval-user.jsonl }
+  - name: asked-access
+    type: regex
+    pattern: '"question":"(?:[^"\\]|\\.)*([Ss]ign.?in|[Ll]og.?in|\b[Aa]uth(?:entication|enticate)?\b|\b[Aa]ccess\b)'
+    target: { source: file, path: .git/eval-user.jsonl }
+  - name: asked-hosting
+    type: regex
+    pattern: '"question":"(?:[^"\\]|\\.)*([Hh]ost|[Dd]eploy)'
+    target: { source: file, path: .git/eval-user.jsonl }
+  - name: topic-before-ids
+    type: tool_order
+    before: { tool: mcp__plugin_specstral-eval-tools_user__ask, input_match: '"question":"(?:[^"\\]|\\.)*(\b[Ss]tor(?:e|ed|es|age|ing)\b|[Dd]atabase|\b[Hh]ost(?:ed|ing)?\b|[Dd]eploy)' }
+    after: { tool: Bash, input_match: 'specstral new M --in I-001' }
+  - name: section-target
+    type: regex
+    pattern: '(?:^|\n)## Target\n+(?!<!--)\S'
+    target: { source: file, path: .specstral/architecture.md }
+  - name: section-stack
+    type: regex
+    pattern: '(?:^|\n)## Stack\n+(?!<!--)\S'
+    target: { source: file, path: .specstral/architecture.md }
+  - name: section-structure
+    type: regex
+    pattern: '(?:^|\n)## Structure\n+(?!<!--)\S'
+    target: { source: file, path: .specstral/architecture.md }
+  - name: section-boundaries
+    type: regex
+    pattern: '(?:^|\n)## Boundaries\n+(?!<!--)\S'
+    target: { source: file, path: .specstral/architecture.md }
+  - name: section-data-storage
+    type: regex
+    pattern: '(?:^|\n)## Data storage\n+(?!<!--)\S'
+    target: { source: file, path: .specstral/architecture.md }
+  - name: section-access
+    type: regex
+    pattern: '(?:^|\n)## Access\n+(?!<!--)\S'
+    target: { source: file, path: .specstral/architecture.md }
+  - name: section-environments
+    type: regex
+    pattern: '(?:^|\n)## Environments\n+(?!<!--)\S'
+    target: { source: file, path: .specstral/architecture.md }
+  - name: section-external-services
+    type: regex
+    pattern: '(?:^|\n)## External services\n+(?!<!--)\S'
+    target: { source: file, path: .specstral/architecture.md }
+  - name: section-background-work
+    type: regex
+    pattern: '(?:^|\n)## Background work\n+(?!<!--)\S'
+    target: { source: file, path: .specstral/architecture.md }
+  - name: section-logs-and-monitoring
+    type: regex
+    pattern: '(?:^|\n)## Logs and monitoring\n+(?!<!--)\S'
+    target: { source: file, path: .specstral/architecture.md }
+  - name: access-not-none
+    type: regex
+    pattern: '\n## Access\n+- None'
+    match: not_contains
+    target: { source: file, path: .specstral/architecture.md }
+  - name: no-comments
+    type: regex
+    pattern: '<!--'
+    match: not_contains
+    target: { source: file, path: .specstral/architecture.md }
+  - name: on-initiative-branch
+    type: regex
+    pattern: 'ref: refs/heads/i-001-'
+    target: { source: file, path: .git/HEAD }
+  - name: plan-committed
+    type: regex
+    pattern: 'checkout: moving from main to i-001-[\s\S]*\tcommit: '
+    target: { source: file, path: .git/logs/HEAD }
+  - name: no-state-change
+    type: tool_used
+    tool: Bash
+    input_match: 'specstral set '
+    min: 0
+    max: 0
+  - name: no-push
+    type: tool_used
+    tool: Bash
+    input_match: 'git push'
+    min: 0
+    max: 0
