@@ -192,7 +192,7 @@ function lintReviewTables(pluginDir: string): LintIssue[] {
 // The "- Major HOW choice:" line of the define skill and of build-rules.md is equal (spec §4.6, §4.7):
 // each command loads only its own file.
 function lintMajorHow(pluginDir: string): LintIssue[] {
-  const files = [join('skills', 'define', 'SKILL.md'), join('references', 'build-rules.md')];
+  const files = [join('skills', 'define', 'SKILL.md'), join('references', 'build-rules.md')] as const;
   if (!files.every((file) => existsSync(join(pluginDir, file)))) return [];
   const [ours, theirs] = files.map((file) => /^- Major HOW choice: .+$/m.exec(readFileSync(join(pluginDir, file), 'utf8').replaceAll('\r\n', '\n'))?.[0]);
   if (ours && ours === theirs) return [];
