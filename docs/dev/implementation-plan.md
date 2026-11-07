@@ -26,6 +26,7 @@ WHAT to build, in which order. One phase = one spec session and one build sessio
 | 8 | Design milestone | `design` milestones with mockups and a token file |
 | 9a | Milestone rows | Milestones as plan rows until `define`, new size caps, the agent queue |
 | 9b | Deep interview | Deep interviews with research waves in explore, plan, define, and quick; rerun to continue |
+| 9c | User decisions | Architecture and HOW choices asked, not taken; the `strict` approach shown at gate 1; a safe default milestone |
 | 10 | v0.1.0 release | Full evals, cost comparison, a manual end-to-end run, v0.1.0 release |
 
 ## Dogfooding
@@ -439,6 +440,44 @@ Open items: interview evals need a simulated user or a recorded `history_file`. 
 - [x] `npm run check` passes. The phase review is done.
 
 **Out of scope:** ADRs, inbox.
+
+---
+
+## Phase 9c: User decisions
+
+**Status:** todo
+**Notes:** –
+
+**Goal.** The user makes each major architecture and HOW decision. The session takes none of them alone. A command without a milestone ID never starts on the wrong milestone.
+
+Scope:
+
+- `plan`: architecture topics in the interview tree. Spec §4.3, §4.5.
+- `define`: HOW questions for `lean` milestones, and the `strict` approach at gate 1. Spec §2.3, §4.6.
+- `define`, `build`, and `uat` without an ID. Spec §4.1, §4.3.
+
+Reminders: proposed with the user (2026-11-07), from a check of the current prompts; `/phase-spec` decides the details:
+
+- A command without an ID: `define`, `build`, and `uat` take the milestone of the `Next:` line (first milestone that is not `done`). When `Next:` names `/specstral:build M-002`, `/specstral:define` starts a re-define of M-002, and an edit of its `spec.md` breaks the approval hash. Stop and ask when the `Next:` line names another command, or no milestone. Why: the user wanted the next milestone, not a re-define.
+- Gate 1 in `strict`: show the `## Approach` choices of `plan.md` too. Today gate 1 shows the tasks and the test design only (`skills/define/SKILL.md`), so the user can approve choices they did not see.
+- `plan`: a fixed list of architecture topics in the tree (for example data storage, auth, hosting and deploy, integrations, sync or async). For each topic, the user decides, or the session records "not applicable" with the reason. Today only the stack is named; the rest depends on the model's judgment.
+- `define` for `lean`: there is no HOW step, and `build` makes each non-blocking decision itself (`references/build-rules.md`). Ask about a major HOW choice that has a real alternative and that `architecture.md` does not answer. Define "major" (for example a new dependency, a data model change, a new public interface). Why: a choice in `report.md` after the build is a record, not a decision of the user.
+- "Use your recommendations for the rest" stays: the session takes the recommended options and lists them in the summary.
+
+Open items: evals for each rule, with the scripted eval user of Phase 9b. Check the cost of the extra batches in `plan` and `define`.
+
+**Invariants**
+
+- The user makes the decisions, and the session finds the facts (spec §4.3). Why: the user is the single director (spec §1).
+
+**Done when**
+
+- [ ] `plan` asks each architecture topic, or records it as not applicable. Smoke evals prove it.
+- [ ] `define` asks the major HOW choices of a `lean` milestone, and gate 1 of a `strict` milestone shows the approach. Smoke evals prove it.
+- [ ] `define`, `build`, and `uat` without an ID stop and ask when the `Next:` line names another command or no milestone.
+- [ ] `npm run check` passes. The phase review is done.
+
+**Out of scope:** the Phase 10 tuning and prompt audit.
 
 ---
 
