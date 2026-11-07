@@ -63,6 +63,7 @@ The session stops and waits for the user only at these 3 gates:
 - A gate asks one question. Gate 2 in `release` is one list of all the actions and choices, with one confirmation.
 - Every question to the user holds what the user needs to answer it (the draft, the list, the choices and their effects), in the message or in the question itself. Why: the user sees only what the session writes, never its reasoning, and a question that points to an unseen list asks for a blind yes.
 - One exception: a merge conflict in code during `release`. The session asks the user how to resolve it.
+- Interview questions (§4.3) are not gates: the session records each answer and goes on, with no hash and no state change.
 - The agent pushes unit branches and opens draft PRs by itself (§6.1). Branch protection on the default branch stops direct and forced pushes to it. It does not stop a PR merge with the user's login, so gate 2 alone guards the merge.
 - The initiative plan is not a gate. `plan` ends with a summary; the user replies only to change something.
 - Every command ends with a summary and the exact next command. The user replies only if something must change.
@@ -107,7 +108,7 @@ Agents:
 
 - Reviewers report all findings. A separate triage step filters them.
 - Implementer agents get a scope invariant: deliver what the spec asks; suggest extras in the report, do not build them. When the checks pass, stop and report. No extra review rounds, no own reviewer subagents. Why: 5.5 models add unrequested tests, docs, and files, and can start their own review rounds at high effort.
-- Delegation limits: an orchestrator spawns only the agents its rigor names (§3.6). Workers spawn no agents. No agent is spawned for work the session can finish in a few tool calls, or to check the session's own work. Why: 5.5 models delegate readily, and each agent costs a fresh context.
+- Delegation limits: an orchestrator spawns only the agents its rigor names (§3.6). `plan` (with its explore), `define`, and `quick` also spawn `researcher` agents for the interview (§4.3), at any rigor. Workers spawn no agents. No agent is spawned for work the session can finish in a few tool calls, or to check the session's own work. Why: 5.5 models delegate readily, and each agent costs a fresh context.
 - A session waits for all agents it spawned before it ends.
 - Agent queue: at most 8 agents run at once. The other agents wait in a queue, and the next one starts when one finishes. This covers every spawn, also the review verifiers and panels. While an agent runs, the session can end its turn to wait: the agent's end restarts it, and the `Stop` hook allows that stop (§8.5). Why: many agents at once share the user's rate limits, and a rolling queue keeps each slot busy.
 - Agents never use `--no-verify`, never hard-code values to pass tests, explore the code before they change it, and remove their temporary files.
@@ -248,7 +249,7 @@ Rigor sets how much process a milestone gets. It changes who does the work (mode
 
 | Setting | `lean` | `strict` |
 |---|---|---|
-| Interview + research | minimal | deep + prior art |
+| Interview + research (§4.3) | a smaller tree (`define`: usually 2-4 batches) | a deeper tree: failure modes, limits, risks, sensitive paths; + prior art |
 | Artifacts | `spec.md`, `report.md` | + `plan.md` with a test design section; approved with the spec |
 | Tasks | none | `T-##` |
 | Who builds | the session itself; one implementer agent only when the work does not fit its context | the session orchestrates: test writer, implementer, verify agent (agent `checker`) |
@@ -260,7 +261,7 @@ Rigor sets how much process a milestone gets. It changes who does the work (mode
 
 Why `lean` has no orchestrator: when the work is one chain that fits one context, a single session does better than delegation. The review stays a separate agent, because a fresh context finds what the author missed.
 
-A `strict` quick gets the `strict` column, except `plan.md` and tasks: its checklist has one item per AC. Why: a quick has at most 3 ACs, and `strict` has one meaning.
+A `strict` quick gets the `strict` column, except `plan.md` and tasks: its checklist has one item per AC. Its interview keeps the quick's batch cap (§4.11). Why: a quick has at most 3 ACs, and `strict` has one meaning.
 
 The `strict` verify agent also re-runs the AC tests at each recorded AC-test commit and sees them fail. A later AC-test commit whose tests pass with the code already there (for example an approved AC-test fix) records `green: <reason>` as its failure summary; only then the verify agent accepts a green run. Why: an AC test that passes before the code proves nothing, and a fix of a wrong test can meet correct code.
 
@@ -301,7 +302,8 @@ After a unit is done, its tests are the truth for its behavior (§2.4). So each 
 
 ### 4.1 Conventions
 
-- v0.1.0 commands: `setup`, `plan`, `define`, `build`, `uat`, `release`, `quick`, `status`. Claude Code: `/specstral:<command>`. Codex: `$specstral:<command>`.
+- v0.1.0 commands: `setup`, `plan`, `define`, `build`, `uat`, `release`, `quick`, `status`, `handoff`. Claude Code: `/specstral:<command>`. Codex: `$specstral:<command>`.
+- Rerun to continue: `plan` (also an explore), `define`, `build`, `uat`, and `quick` can stop before their end. Run again, the command continues from its files, and asks nothing that the files already answer. Its argument can end with a focus text (`/specstral:define M-002 the error cases`): the session starts with that part of the work, inside the command's goal. Or the argument is a handoff file (§4.12). Why: one command is one session, and a session can end early (a `/clear`, a crash, the user's stop).
 - Commands are user-only. The model cannot invoke them.
 - All commands run in the main session, never as a forked subagent. Only the agents they spawn are subagents. Why: subagents cannot ask the user, and every command except `status` can reach a gate.
 - Planner and research agents never edit source code.
@@ -315,12 +317,26 @@ Milestone loop (per M-###): define → build (review inside) → uat (if needed)
 Any time: quick (on released work), status
 ```
 
-### 4.3 Start and close routines
+### 4.3 Start, interview, and close routines
 
 **`start.md`** (every command)
 
 - Runs `specstral status [ID]`. Its header line holds the CLI version. If it differs from the plugin version: stop and tell the user. Why: a stale CLI on the user's PATH can shadow the plugin's copy.
 - Loads only: `config.yaml`, the `status` output, and the current unit's files.
+- A handoff file as the argument (§4.12): the session reads it first, and deletes it as the last step of the work it starts. A focus text: the session starts with that part (§4.1).
+
+**`interview.md`** (`plan` with its explore, `define`, `quick`)
+
+One method: a decision tree. The user makes the decisions; the session finds the facts. Why: the user is the single director (§1), and a question about a fact that the session can find costs the user's attention.
+
+- A question is asked only when the questions it depends on have answers. Batches of up to 4 questions, each with 2-4 options and the recommended option first; free text goes through an "Other" answer. Each question holds its context (§2.3). Claude Code: `AskUserQuestion`.
+- One path, no quick and full modes: the size of the tree sets the length. At any batch, the user can say "use your recommendations for the rest": the session records them as decisions, and asks no more interview questions.
+- The tree by command: an explore takes the top (problem, user, outcome, direction); `plan` takes the rest, and its last batch is the milestone split (§4.5); `define` takes one milestone, with its depth set by rigor (§3.6); `quick` asks at most 4 batches, usually 2 or fewer, at both rigors (§4.11). No fixed batch count.
+- Facts: the session finds a simple fact itself (a version number, a flag name). A fact question that takes more than a few tool calls goes to one `researcher` agent (role `mechanical`), one agent per independent question, in waves: before the first batch and between batches. The agent queue applies (§2.5). A question that waits for a result goes to a later batch. Research agents get today's date and search for facts that may have changed.
+- A short research result goes in the `D-##` row or the section that uses it, with its source. An `R-###` file holds only findings with evidence that a later session reads again.
+- Open items in the input: each question, TBD, TBC, TODO, or "?" in the user's input (the message, pasted text, the files it names) ends as a decision, as out of scope, or as an open question of a named milestone. The summary lists each one with its result.
+- Save as you go: each decision goes into the draft (the initiative `plan.md`, the R file, the milestone `spec.md`, or `Q-###.md`) when it is settled, and each research result when it arrives. The draft holds `## Open questions` while a question is open. Drafts stay uncommitted until the command's end, except a quick without a yes at gate 1 (§4.11). Why: a rerun continues from the files (§4.1), and a commit marks a finished step.
+- Done when: each branch of the tree is decided, out of scope, or an open question of a named milestone, and the user confirms.
 
 **`close.md`** (every command that writes tracked files; all except `status`)
 
@@ -358,15 +374,17 @@ Goal: configure Specstral for the project. Rerun to reconfigure.
 
 Goal: a convergent plan for one initiative, split into milestones.
 
-- Interview + research. Research prior art when it helps, especially for the first initiative.
+- Interview + research (§4.3). Research prior art when it helps, especially for the first initiative. Order: the interview and research first (the initiative, then the facts of the project files), then the project files, then the milestone split as the last batch: each milestone with its type, rigor, and reasons, the recommended split first. The split batch is asked also after "use your recommendations for the rest". The user can change the split before the commit; it is not a gate (no hash). Why: the split sets the next sessions, and it is the user's only view of the result before the commit.
+- A new initiative: `specstral new I` comes after the first batch (and the explore proposal), so the answers have a draft to go into. On an explore branch, the rebase, `specstral new I`, and the rename come first.
 - When the idea for a new initiative is too vague to plan, `plan` proposes an explore session. The user can ask for an explore or skip it at any time. While an initiative is in flight (`active`, or an unmerged `i-*` branch), there is no explore: a new idea is a `roadmap.md` row. Why: `specstral new I` refuses in that state, so the explore could not continue.
   - Explore output: `R-###-explore-<slug>.md`. After its `## Summary`, a `## Readiness` table: problem, user, outcome, scope edge, constraints, direction, each stated, inferable, or unknown. Example signal for "too vague": after one question batch, 2+ rows are unknown, or 2+ directions are still open.
-  - The explore session commits on a branch named like the R file, in lowercase (`r-###-explore-<slug>`), from the default branch, and creates no initiative. The next command is `/specstral:plan`, which reads the R file, rebases the branch on the default branch, and renames it to the initiative branch. Why: the default branch can move during the explore (a released quick); the branch holds only local docs commits, so the rebase rewrites nothing pushed.
+  - The explore session commits on a branch named like the R file, in lowercase (`r-###-explore-<slug>`), from the default branch, and creates no initiative. It commits once, at its end. The next command is `/specstral:plan`, which reads the R file, rebases the branch on the default branch, and renames it to the initiative branch. On an `r-###-` branch with no commit of its own yet, `plan` continues the explore instead (§4.1). Why: the default branch can move during the explore (a released quick); the branch holds only local docs commits, so the rebase rewrites nothing pushed.
   - A feasibility or UX unknown in one milestone is a `spike` milestone, not an explore.
 - Creates the initiative (`specstral new I`), its branch (§6.1), and the initiative `plan.md`. All planning commits go on the initiative branch.
 - Writes or updates `vision.md`, `constitution.md` (non-negotiables, DoD, sensitive paths), `architecture.md`, `testing.md` (project test design and the risk table, §3.8), `roadmap.md`, and `glossary.md`, when they need content.
 - Splits the initiative into milestones: one row per milestone in `## Milestones` of the initiative `plan.md` (§7.4), no milestone folders. The IDs come from `specstral new M --in I-###` when `plan` writes the rows, at its end, in build order. `plan` edits only full rows; an index row and its folder belong to `define`. Proposes type and rigor for each. Adds a `guard` milestone first when the project lacks guardrails, a `spike` milestone before the milestones that depend on its unknown, and proposes a `design` milestone before the first UI milestone (§3.3).
 - Initiative decisions: `I-###.D-##` in the initiative `plan.md`.
+- An open question of a named milestone: a `- M-###: <question>` line in `## Open questions` of the initiative `plan.md`. `specstral new M-###` moves it into the milestone `spec.md` (§8.4). At the plan commit, no other line is left in that section.
 - Too big (~8 milestones): split (§3.2).
 - Applies the `Rule:` backlog rows for its own files and removes them (§4.3).
 
@@ -374,8 +392,8 @@ Goal: a convergent plan for one initiative, split into milestones.
 
 Goal: the approved WHAT of one milestone.
 
-- Interview + research, scaled by rigor.
-- Starts a milestone row with `specstral new M-###`: the CLI creates the folder and a `planned` `spec.md` from the row (title, type, rigor, goal, scope sketch), and turns the row into its index row.
+- Interview + research (§4.3), scaled by rigor (§3.6).
+- Starts a milestone row with `specstral new M-###`: the CLI creates the folder and a `planned` `spec.md` from the row (title, type, rigor, goal, scope sketch, and its open questions from the initiative `plan.md`), and turns the row into its index row.
 - Writes `spec.md`: goal (what and why: the problem and who it is for, one paragraph), scope, out of scope, ACs (§3.7), decisions (`M-###.D-##`), open questions while any are open, and the frontmatter fields `type`, `rigor`, `uat` (yes or no: is the milestone user-visible? Always yes for `design`).
 - Shows the user any conflict between the spec and `constitution.md`. It never resolves one silently.
 - `strict`: also writes `plan.md` (HOW, tasks, test design). One approval covers both files.
@@ -458,7 +476,7 @@ Goal: a small change to released work, end to end, in one session.
 - To apply the routing rules, the quick reads the active initiative branch (read-only, through git): its `planned` milestones (rows and `planned` folders) and its changed files.
 - `Q-###.md` sections (§7.4): `## Spec` (goal, ≤3 ACs, open questions, amendments), `## Route`, `## Checklist`, `## AC tests`, `## Blockers`, `## Findings`, `## Decisions`, `## Learnings`.
 - Types `docs` and `guard` follow §3.3: no AC tests; `guard` uses tool checks.
-- Interview: optional. When the draft leaves a behavior open that the user must decide (an edge case, a choice between two results), the quick asks it before gate 1, in at most 2 short batches. Else gate 1 comes at once.
+- Interview (§4.3): optional. When the draft leaves a behavior open that the user must decide (an edge case, a choice between two results), the quick asks it before gate 1, in at most 4 batches (usually 2 or fewer), at both rigors. Else gate 1 comes at once. Why: a quick has at most 3 ACs; a tree that needs more batches does not fit a quick.
 - Gate 1 (one question) → `specstral set Q-### defined --approve` → then the build rules of §4.7 → `done`. A bug fix starts with a failing reproduction test.
 - Never releases by itself.
 
@@ -481,6 +499,16 @@ Routing rules (the full table lives in the quick reference file; `## Route` reco
 - "Route away" = the quick proposes a route: a new milestone in the active initiative (through its `uat` or `plan`), a Next row in `roadmap.md` (through `plan`), or `plan` (when no initiative is active). The quick itself writes only a backlog row for it, committed on the active initiative branch. With no active initiative, it writes nothing, and the next command is `/specstral:plan` with the idea. No line-count limits.
 - If a hard rule fails during the quick: stop and propose the route (gate 3). On a yes, the quick writes the backlog row, then deletes its branch (local and remote) and closes its draft PR. Why: a routed-away quick has no end state.
 - If a `lean` quick touches a sensitive path during the work: gate 3 to change its rigor to `strict`. The yes is recorded as a `Q-###.D-##` decision; rigor is outside the quick's approval hash (§3.4), so the approval and the AC-test commits stay. The work goes on with the `strict` agents. Why: the user decides the rigor, and the WHAT did not change.
+
+### 4.12 `/specstral:handoff [focus]`
+
+Goal: move the work of one session into a new session, with nothing lost. Runs in any session, also outside a command.
+
+- Why: a rerun (§4.1) continues from the files, and loses what lives only in the chat: preferences that are not decisions yet, the next question, research that still runs.
+- Writes one single-use file in `.specstral/.local/handoff/`: a self-contained prompt with that chat-only state, pointers to the unit files (no copies), the focus, and the exact next step. Research that still runs is a question to ask again, not a result.
+- When the work belongs to a command, the first line of the file is the exact command for the user to type, with the file path as its argument (for example `/specstral:plan .specstral/.local/handoff/<…>.md`). Else the user points the new session to the file. Why: commands are user-only (§4.1).
+- No reader in `start.md` beyond the argument rule (§4.3). The session that the file starts deletes it as the last step of that work, not when it reads it. Why: a single-use file cannot drift, and a session that stops early can still be resumed from it.
+- Writes no tracked file: no close routine and no commit. The summary gives the file path and the command to type.
 
 ## 5. Review
 
@@ -607,7 +635,7 @@ lenses → dedup → verifiers → triage → fix rounds
 
 ```
 .specstral/
-├── .local/                     # gitignored: tmp/, hook counters
+├── .local/                     # gitignored: tmp/, handoff/, hook counters
 ├── config.yaml
 ├── vision.md
 ├── constitution.md
@@ -678,7 +706,7 @@ One writer per living file where possible. Why: shared writers made files grow w
 | User docs (for example the README) | build, quick (when behavior changes) |
 | `CHANGELOG.md`, files in `version_files` | release |
 
-`status` writes nothing. The CLI writes only its own fields (§7.4), creates files from templates, and turns a milestone row into its index row (`new M-###`).
+`status` writes nothing. `handoff` writes only in `.specstral/.local/`. The CLI writes only its own fields (§7.4), creates files from templates, and turns a milestone row into its index row (`new M-###`), with its open questions moved into the new `spec.md`.
 
 ### 7.4 Frontmatter and section contracts
 
@@ -710,6 +738,7 @@ Section contracts. The CLI and the Stop hook parse these, so headings and line f
 | Milestone `spec.md` | `## Open questions` | `- <question>`; the section exists only while a question is open |
 | Milestone `spec.md` | `## Amendments` | `- D-##: <change>` |
 | Initiative `plan.md` | `## Milestones` | table: ID, slug, type, rigor, goal, scope sketch. A full row fills every cell. An index row (the milestone has a folder) is `\| M-### \| <slug> \| \| \| → spec.md \| \|` |
+| Initiative `plan.md` | `## Open questions` | `- M-###: <question>` for a full row of this initiative; `- <question>` only in a draft (§4.3). The section exists only while a line is left |
 | Milestone `plan.md` | `## Tasks` | `- T-##: <task>` |
 | `Q-###.md` | `## Spec` | goal, then `### Acceptance criteria`, `### Open questions`, `### Amendments` (same formats as above) |
 | `Q-###.md` | `## Route` | one line: `quick`, or `<failed rule> → <route>` |
@@ -788,7 +817,7 @@ Agent roles and start values (tune with real use):
 | `lean` | `opus medium` |
 | `strict` | `opus high` |
 | `strict_deep` (security lens, High/Critical panels) | `opus xhigh` |
-| `mechanical` (code exploration and other mechanical work) | `sonnet medium` |
+| `mechanical` (code exploration, research, and other mechanical work) | `sonnet medium` |
 
 - Models are family aliases (`opus`, `sonnet`, `haiku`). Claude Code resolves them to the latest model of the family. Why: no change at each model release. On providers where an alias maps to an older model, the user sets full model IDs. Aliases that can change family are not used.
 - Effort is always set explicitly per spawned agent. Why: 5.5 models default to `medium`.
@@ -851,7 +880,7 @@ Verbs (4):
 
 | Verb | Job |
 |---|---|
-| `specstral new <type> [slug] [--in <unit>]`, `specstral new M-###` | Allocate the next global ID. For `I`, `Q`, `R`: also create the file (or folder) from the template, in its initial state, and print `<ID> <path>`. For `B`, and `M` (with `--in I-###`, no slug): print the next ID; the skill writes the row. `new M-###`: create the folder and a `planned` `spec.md` of a milestone row, turn the row into its index row, and print `<ID> <path>`; it refuses when the row is missing or is already an index row. |
+| `specstral new <type> [slug] [--in <unit>]`, `specstral new M-###` | Allocate the next global ID. For `I`, `Q`, `R`: also create the file (or folder) from the template, in its initial state, and print `<ID> <path>`. For `B`, and `M` (with `--in I-###`, no slug): print the next ID; the skill writes the row. `new M-###`: create the folder and a `planned` `spec.md` of a milestone row, move the row's `- M-###:` lines from `## Open questions` of the initiative `plan.md` into the `## Open questions` of the new `spec.md` (without the prefix; the plan section goes when it is empty), turn the row into its index row, and print `<ID> <path>`; it refuses when the row is missing or is already an index row. |
 | `specstral set <ID> <state> [--approve] [--ac-tests]` | Write the state. Verify the hash, or record a new one with `--approve`. Record the AC-test commit with `--ac-tests` (§3.4). Refuse wrong transitions. Print `<ID>: <old> → <new>`; with `--approve` add ` (spec_hash <first 12 chars>)`, with `--ac-tests` add ` (AC-test commit <first 12 chars>)`. |
 | `specstral status [ID]` | Derive the current view from the files and branch names, and print the exact next command. No state file. Line 1: `specstral <version>`; then the active initiative, its milestones, the quicks that are not released, and the unmerged unit branches, one line each; last line: `Next: <command>`. With an ID, it also lists that unit's open checklist items and blockers. |
 | `specstral check [ID]` | Lint (below): all `.specstral/` files, or with an ID that unit's files plus duplicate global IDs. One line per finding, `error\|warn <path>[:<line>] <rule>: <message> Next: <action>`, then `check: <n> errors, <m> warnings`. Exit 1 on any error. |
@@ -892,7 +921,7 @@ ID allocation:
 
 Milestone order = ID order. The milestones of an initiative are its rows and its folders: a full row is `planned`, and `status` marks its line with `row`. `set` refuses a milestone that is only a row (next: `/specstral:define M-###`), and an initiative goes to `released` only with no full row left.
 
-`check` on milestone rows: the `## Milestones` table contract; a full row has a valid slug, type, and rigor, and no folder; an index row has a folder with the same slug; each milestone folder has a row; no row ID twice. Row IDs count as known IDs for references.
+`check` on milestone rows: the `## Milestones` table contract; a full row has a valid slug, type, and rigor, and no folder; an index row has a folder with the same slug; each milestone folder has a row; no row ID twice; a `- M-###:` line in `## Open questions` names a full row of the same initiative. Row IDs count as known IDs for references.
 
 ### 8.5 Hooks
 
