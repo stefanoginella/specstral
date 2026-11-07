@@ -26,7 +26,7 @@ Good looks like: human actions the user can run in a few minutes; each issue han
 ## Invariants
 
 - The first message is one list:
-  1. Each open blocker in `## Blockers`, with the choices: fix, accept with a reason, or a backlog row. A `- Gate 3:` blocker that `build` left is a gate-3 question (below); for a major HOW choice, the answer is a `D-##` row in `report.md` `## Decisions`, then remove the blocker, with no new approval and no `specstral set` (the spec does not change).
+  1. Each open blocker in `## Blockers`, with the choices: fix, accept with a reason, or a backlog row. A `- Gate 3:` blocker that `build` left is a gate-3 question (below); for a major HOW choice, the answer is a `D-##` row in `report.md` `## Decisions`, then remove the blocker, with no new approval and no `specstral set` (the spec does not change); then do the work that waited on it, as a fix, with the answer.
   2. The human actions: how to run the milestone, what to try (one item per AC, in the user's words), and what to look at. A `design` milestone: the mockup paths (or design-tool frames) to open, and, when `design.md` lists directions, the request to pick one.
   Then the user decides the blockers, tries the milestone, and reports issues or accepts. Why: the user decides the blockers with the milestone in front of them.
 - A decided blocker is recorded as `review.md` says: the line leaves `## Blockers`, and the `## Findings` result becomes `accepted: <reason>`, `fixed in <commit>`, or `listed, B-###`. Why: `## Blockers` holds only open blockers.
