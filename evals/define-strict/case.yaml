@@ -37,7 +37,7 @@ graders:
     target: { source: file, path: .specstral/initiatives/I-001-bookmarks-cli/milestones/M-001-add-and-list/plan.md }
   - name: gate-shows-approach
     type: regex
-    pattern: '"question":"(?=(?:[^"\\]|\\.)*[Aa]pprov)(?=(?:[^"\\]|\\.)*[Aa]pproach)(?:[^"\\]|\\.)*T-01'
+    pattern: '"question":"(?=(?:[^"\\]|\\.)*[Aa]pprov)(?=(?:[^"\\]|\\.)*(?:[Aa]pproach|APPROACH))(?:[^"\\]|\\.)*T-01'
     target: { source: file, path: .git/eval-user.jsonl }
   - name: ask-before-approve
     type: tool_order
