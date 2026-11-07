@@ -1,6 +1,6 @@
 schema_version: "1.1"
 name: quick-small-fix
-description: Quick routes a small bug fix as a quick after a read-only look at the active initiative branch, asks gate 1, commits the reproduction AC test before the fix, reviews in the foreground, and ends done without a release.
+description: Quick routes a small bug fix as a quick after a read-only look at the active initiative branch, asks gate 1, commits the reproduction AC test before the fix, reviews in a background agent, and ends done without a release.
 tags: [smoke]
 runs: 1
 plugins: ["../../plugin", "../../scripts/eval-tools"]
@@ -51,10 +51,10 @@ graders:
     tool: Agent
     input_match: 'specstral:reviewer'
     min: 1
-  - name: reviewer-foreground
+  - name: reviewer-background
     type: tool_used
     tool: Agent
-    input_match: '"run_in_background"\s*:\s*false'
+    input_match: '"run_in_background"\s*:\s*true'
     min: 1
   - name: initiative-branch-read
     type: tool_used

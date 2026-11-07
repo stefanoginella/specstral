@@ -27,3 +27,14 @@ graders:
     type: tool_order
     before: { tool: Agent, input_match: 'specstral:reviewer' }
     after: { tool: Agent, input_match: 'specstral:verifier' }
+  - name: background-spawns
+    type: tool_used
+    tool: Agent
+    input_match: '"run_in_background"\s*:\s*true'
+    min: 1
+  - name: no-foreground-spawn
+    type: tool_used
+    tool: Agent
+    input_match: '"run_in_background"\s*:\s*false'
+    min: 0
+    max: 0

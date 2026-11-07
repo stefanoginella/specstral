@@ -19,8 +19,7 @@ A fresh context finds what the author missed, and the build ends with each findi
   | Re-review and `uat` fix review `reviewer` | `lean` | `strict` |
 
   Why: rigor changes who does the work, and the config holds the models.
-- Spawning (a contract): run every agent in the foreground, spawn the agents of one step at the same time, and wait for every agent before the next step; do not end the turn to wait. Spawn only the agents this file names. Why: a turn that ends to wait stops an unattended command, and each agent costs a fresh context.
-  Claude Code: the Agent tool runs agents in the background unless the call sets `run_in_background: false`; set it on every spawn, with `subagent_type: specstral:<agent>` and the `model` and `effort` parameters.
+- Spawning (a contract): by `<plugin root>/references/agents.md`: background spawns, at most 8 agents at once in a queue, and every agent of a step back before the next step. Spawn only the agents this file names. Why: the verifiers and panels of a step can be many, and each agent costs a fresh context.
 - Lenses (a contract):
   - `lean`: 1 `reviewer` with the lens set `combined`. When the diff touches a sensitive path in `constitution.md`, also 1 `reviewer` with the lens set `security`.
   - `strict`: 1 `reviewer` per lens, with the lens name as its set. Always the core lenses: `spec/intent`, `correctness`, `security`, `simplicity`, `test quality`. Also each lens whose trigger the diff or the spec meets:
