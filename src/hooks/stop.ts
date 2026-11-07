@@ -41,7 +41,7 @@ function parseInput(raw: string, cwd: string): Input | undefined {
   return { session, cwd: dir ?? cwd, active, agentRuns: agentRuns(tasks) };
 }
 
-// The continuations already made in this session. A new user prompt (stop_hook_active
+// The continuations already made in this session. A new user prompt or an agent restart (stop_hook_active
 // false) or another session counts as 0.
 function count(path: string, input: Input): number {
   if (!input.active) return 0;

@@ -901,7 +901,7 @@ Milestone order = ID order. The milestones of an initiative are its rows and its
   - Acts only while the unit is `building`. Why: gate 1 must be able to wait for the user.
   - Blocks the stop when the unit's `## Checklist` has open items and `## Blockers` is empty. A pending gate-3 question is a blocker (§4.7).
   - Allows the stop, and does not count it, while an agent that the session spawned runs. Claude Code: the hook input lists it in `background_tasks` (`type: subagent`, `status: running`). Why: the agent's end restarts the session (§2.5). Other background tasks (a shell) do not count.
-  - Counts its own continuations per session in `.specstral/.local/`, and allows the stop after 3 in a row. The count resets on each user prompt. Why: the platform cap is 8, so Specstral counts its own 3.
+  - Counts its own continuations per session in `.specstral/.local/`, and allows the stop after 3 in a row. The count resets on each user prompt, and on each restart by a spawned agent's end (the hook input then has `stop_hook_active` false). Why: the platform cap is 8, so Specstral counts its own 3.
   - Fails open on bad input.
 - `PreToolUse` (in the `build` and `quick` skill frontmatter, for the file edit tools): `specstral hook pre-tool-use`.
   - Denies an edit of an AC test file of a `building` `feature` unit that has an AC-test commit recorded under its current approval. The reason names the file and tells the agent to write a `Gate 3:` blocker and ask. After a new approval, edits are allowed until the next `--ac-tests` record.
