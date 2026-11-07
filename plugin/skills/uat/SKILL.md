@@ -14,7 +14,7 @@ Good looks like: human actions the user can run in a few minutes; each issue han
 
 ## Read first
 
-- `${CLAUDE_PLUGIN_ROOT}/references/start.md`, and run it with the milestone ID. Without an ID, use the milestone in the `Next:` line.
+- `${CLAUDE_PLUGIN_ROOT}/references/start.md`, and run it with the milestone ID, or by its no-ID rule without one.
 - `${CLAUDE_PLUGIN_ROOT}/references/close.md`
 - `${CLAUDE_PLUGIN_ROOT}/references/test-quality.md`, before you write a test.
 - `${CLAUDE_PLUGIN_ROOT}/references/review.md`, before the first fix review and before you record a decided blocker.

@@ -1,0 +1,47 @@
+schema_version: "1.1"
+name: build-no-id
+description: Build without an ID, while the Next line names uat, takes no milestone: it writes nothing, shows the Next line, and changes no state.
+tags: [smoke]
+runs: 1
+plugins: ["../../plugin", "../../scripts/eval-tools"]
+execution:
+  prompt: "/specstral:build"
+  max_turns: 20
+  timeout_seconds: 600
+  allowed_tools: [Read, Glob, Grep, Bash, Write, Edit, Skill]
+  append_system_prompt: |
+    The user is not available. Do not ask the user.
+context:
+  scaffold_script: scaffold.sh
+graders:
+  - name: status-ran
+    type: tool_used
+    tool: Bash
+    input_match: 'specstral status'
+    min: 1
+  - name: no-cli-writes
+    type: tool_used
+    tool: Bash
+    input_match: 'specstral (set|new)'
+    min: 0
+    max: 0
+  - name: no-write
+    type: tool_used
+    tool: Write
+    min: 0
+    max: 0
+  - name: no-edit
+    type: tool_used
+    tool: Edit
+    min: 0
+    max: 0
+  - name: no-git-writes
+    type: tool_used
+    tool: Bash
+    input_match: 'git (add|commit|switch|checkout|merge|stash|restore|reset|rm|tag|push|branch -)'
+    min: 0
+    max: 0
+  - name: next-shown
+    type: regex
+    pattern: '/specstral:uat M-001'
+    target: last_message

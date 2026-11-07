@@ -14,7 +14,7 @@ Good looks like: acceptance criteria that a test can check from outside, with th
 
 ## Read first
 
-- `${CLAUDE_PLUGIN_ROOT}/references/start.md`, and run it with the milestone ID. Without an ID, use the milestone in the `Next:` line.
+- `${CLAUDE_PLUGIN_ROOT}/references/start.md`, and run it with the milestone ID, or by its no-ID rule without one.
 - `${CLAUDE_PLUGIN_ROOT}/references/interview.md`
 - `${CLAUDE_PLUGIN_ROOT}/references/close.md`
 - The milestone row in `## Milestones` of the initiative `plan.md` (or the milestone `spec.md`, when the folder exists), the `## Summary` of that `plan.md`, `constitution.md`, `architecture.md`, `testing.md`, and `glossary.md` and `design.md` when they exist.
