@@ -36,9 +36,9 @@
 #   design-existing  design-planned + M-001 defined and approved, with the
 #            mockups docs/mockups/list.html and empty.html (raw CSS values) on
 #            main, named in the M-001 scope; no pick
-#   design-built  design + M-001 built and still building: the calm and bold
-#            directions, web/tokens.css, design.md with its directions, and
-#            the checklist closed, so uat is next
+#   design-built  design + M-001 built and still building: the calm mockups
+#            (tile.html, list.html, empty.html) in the design folder,
+#            web/tokens.css, design.md, and the checklist closed, so uat is next
 #   plan-draft  setup + I-001 active on i-001-bookmarks-cli: a plan.md draft
 #            (uncommitted) with a summary, the stack and storage decisions,
 #            one untagged open question, and no rows; no other project files
@@ -170,10 +170,10 @@ MSG
     cp -R "$here/design-built/." .
     git add -A
     git commit -q -F - <<'MSG'
-feat(web): add the look directions and the design tokens
+feat(web): add the calm look and the design tokens
 
-Add the calm and bold directions as mockups, web/tokens.css with the
-calm values, design.md, and the build report.
+Add the empty state mockup, web/tokens.css with the calm values,
+design.md, and the build report.
 
 Refs: M-001
 MSG

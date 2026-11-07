@@ -11,7 +11,7 @@ Good looks like: each AC proven by a test that failed before the code and passes
 ## Invariants
 
 - The order is a contract:
-  1. `specstral set <ID> building`. When the unit is already `building`, resume from the open items of the record's `## Checklist`, and skip the steps that are done.
+  1. `specstral set <ID> building`. When the unit is already `building`, resume from the open items of the record's `## Checklist`, and skip the steps that are done; a `design` unit first runs the manual-change check of `<plugin root>/references/design.md`.
   2. The record's `## Checklist`: one item per AC (`lean`, and a `strict` quick) or one per task of `plan.md` (`- [ ] T-01: <task>`, a `strict` milestone), then `review` (not for a `spike`) and `verify`.
   3. AC tests: one or more per AC, written from the spec, run, and seen red for the right reason: the AC is not met (`<plugin root>/references/test-quality.md`). A missing entry point or module is the right reason; write no stub. `strict`: the `test-writer` agent writes them, from the spec and the `plan.md` test design.
   4. The AC-test commit: only the AC test files, one commit, before any production code. When the project has no test runner yet, a harness commit (the test runner and the minimum scaffold to run it) comes first. `strict`: the test writer commits them.

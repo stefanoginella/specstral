@@ -51,35 +51,10 @@ The inputs: the pick in the design folder root (its `tile.html` and key screens,
 - Mockups: self-contained HTML, one file per screen or state, named by it (`list.html`, `empty.html`), with the quality floor and the real copy of `## Against generic looks`. Each `<style>` starts with one `:root` block of CSS custom properties: the token names and values, in the order of the token file; the rules use the names wherever a token holds the value. A custom animation is shown in the mockup that uses it. A mockup links, imports, and fetches no other file. Why: a mockup is a record of its milestone; one that loaded the token file would change after it, and the `:root` block lets a reader compare it with the token file at a glance.
 - The token file: in the stack's format (CSS custom properties by default), only the tokens that the mockups use, one role name each. Motion tokens (durations, easing curves) for each animation. Light and dark values when the concern scan asked for them (CSS: the dark values in a `prefers-color-scheme: dark` block, with the same names). At the end of `build`, the `:root` block (and the dark block) of each mockup of this milestone equals the token file. Why: the token file is the one source of the values.
 - `design.md` from `<plugin root>/templates/design.md`. `## Direction` describes the picked look and names its tile. `## Voice` holds the copy rules; `## Motion` names each motion token and each custom animation (what moves, when, and why). `## Tokens` names the token file and the role of each token. `## Screens` points to the newest design of each screen: its mockup, and the design-tool file or URL with the frame when one exists. No section holds a value: no color, size, font, or duration. Why: copied values drift from the token file.
-- Commits: the mockups, the token file, `design.md`, and the design-tool file, with the trailer `Refs: <ID>`. Why: the history traces the design to its milestone, and the manual-change check of `## UAT` starts from the last such commit.
-- Verify (build-rules step 8): read each mockup, compare its `:root` block with the token file, and check each pin. Render each HTML mockup in a headless browser (the browser order of `<plugin root>/references/visual-check.md`), at a phone width and a desktop width, and look at each screenshot: a broken layout, a horizontal scroll, text over text, low contrast, a missing state. Fix what you find. No browser: the `verify` item records `render check skipped: <reason>`. The render check sees still images, so the user judges motion in `uat`. Why: a mockup that looks broken costs a `uat` round, and code review does not see it.
+- Commits: the mockups, the token file, `design.md`, and the design-tool file, with the trailer `Refs: <ID>`. Why: the history traces the design to its milestone, and the manual-change check of `## UAT
 
-## UAT
+Design feedback is applied in the session, with no gate 3 and no test (the `uat` skill). There is no pick in `uat`:
 
-Design feedback is applied in the session, with no gate 3 and no test (the `uat` skill).
-
-- The pick (first time): a `D-##` row in the report's `## Decisions`: the chosen direction, why, and the other directions as the rejected alternative. Then the token file takes the values of the chosen direction; its mockups move from `directions/<slug>/` to the design folder (`git mv`); the other directions are deleted (`git rm -r`; git keeps them), and so are their frames in the design tool; in `design.md`, `## Direction` describes the chosen one, `## Directions` is removed, and `## Screens` points to the moved mockups. Why: one direction is the approved look, and leftover directions mislead later units.
-- A token change: the token file first, then the `:root` block of each mockup of this milestone, then the design-tool variables. Never a mockup of an older milestone: it is a record. Before the pick, a change to one direction changes only its mockups (and the token file when it is the recommended one). Why: the token file is the one source of the values.
-- A screen change: the mockup of that screen, and its design-tool frame when one exists. Why: the two designs of a screen must agree.
-- After each round of feedback: the render check of `## Build` on the changed mockups. Why: a fix can break the layout.
-
-## Done when
-
-`define`:
-
-- The interview asked the brief and the concern scan, and no question asked for a value. Each pin is a sub-item of `- Design pins:`.
-- First time: before gate 1, 2-3 direction folders, each with `tile.html` and 1-3 key screens that use every pin; the render check ran on each, or the pick question said why not; the pick was asked, and it is a `D-##` row.
-- After the yes: the picked files in the design folder root, no `directions/` folder, and one commit.
-
-`build`:
-
-- First time: a mockup of every screen and state that the ACs name in the design folder root, in the picked direction, and no `directions/` folder; or the `Gate 3:` blocker when there is no pick. Existing design: the copies in the design folder.
-- The token file exists at the path in `architecture.md`, with a motion token for each animation (and light and dark values when the concern scan asked for them); the `:root` block of each mockup of this milestone equals it.
-- Each pin is in the token file or the mockups.
-- `design.md` names the token file and the tile, has `## Voice` (and `## Motion` when the design moves), holds no token value, and lists each screen in `## Screens`.
-- The render check ran, or the `verify` item records why it was skipped.
-
-`uat`:
-
-- After a pick: no `directions/` folder, no `## Directions` section in `design.md`, and a `D-##` row for the pick.
+- The manual-change check ran at the start of each round; each manual change is synced, or its conflict was asked.
 - The `:root` block of each mockup of this milestone equals the token file, and the design-tool variables follow it.
+- Each new pin is in `design.md` and in a `## UAT log` line.

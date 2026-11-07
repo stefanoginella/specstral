@@ -14,7 +14,7 @@ id: M-001
 
 | ID | Severity | Confidence | Pre-existing | Lens | Location | Text | Result |
 |---|---|---|---|---|---|---|---|
-| F-01 | Low | medium | no | UI/a11y | assets/design/M-001-look/directions/calm/list.html:24 | focus: the calm links have no visible focus style beyond the browser default | rejected: the browser default focus ring is visible on both backgrounds |
+| F-01 | Low | medium | no | UI/a11y | assets/design/M-001-look/list.html:32 | focus: the focus ring uses the link color, not a separate focus token | rejected: the link color has AA contrast on the page, and a second token adds no role |
 
 ## Learnings
 
