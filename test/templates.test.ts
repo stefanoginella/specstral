@@ -35,12 +35,14 @@ test('check passes on the config, roadmap, project file, design, and milestone p
   assert.equal(ok(root, 'check').trim(), 'check: 0 errors, 0 warnings');
 });
 
-test('the config template holds the start values of every agent role, and version_files only as a comment', () => {
+test('the config template holds the start values of every agent role, and version_files and kept_docs only as comments', () => {
   const config = template('config.yaml');
   for (const line of ['default_rigor: lean', 'version_scheme: semver', 'sandbox: none', 'lean: opus medium', 'strict: opus high', 'strict_deep: opus xhigh', 'mechanical: sonnet medium']) {
     assert.match(config, new RegExp(`^\\s*${line}$`, 'm'), line);
   }
   assert.doesNotMatch(config, /^version_files:/m);
+  assert.doesNotMatch(config, /^kept_docs:/m);
+  assert.match(config, /^# kept_docs:$/m);
 });
 
 test('the AGENTS.md block has both markers and fits its cap from the caps table', () => {
@@ -112,4 +114,11 @@ test('the changelog template has the Keep a Changelog preamble and no Unreleased
   assert.ok(changelog.startsWith('# Changelog\n'));
   assert.match(changelog, /\[Keep a Changelog\]\(https:\/\/keepachangelog\.com\/en\/2\.0\.0\/\)/);
   assert.doesNotMatch(changelog.replace(/<!--[\s\S]*?-->/g, ''), /Unreleased|^## /m);
+});
+
+test('check is clean on the area template as a linked area file', () => {
+  const root = project(template('config.yaml'));
+  write(root, '.specstral/architecture.md', template('architecture.md').replace('## Data storage\n', '## Data storage\n\n- Records: [data model](architecture/data-model.md)\n'));
+  write(root, '.specstral/architecture/data-model.md', template('architecture-area.md'));
+  assert.equal(ok(root, 'check').trim(), 'check: 0 errors, 0 warnings');
 });

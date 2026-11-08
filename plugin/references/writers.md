@@ -6,7 +6,7 @@ Who writes each project file. One writer per living file where possible. Why: sh
 |---|---|
 | `config.yaml`, `AGENTS.md` block, `CLAUDE.md`, `.gitignore` entry | setup |
 | `vision.md`, `constitution.md` | setup (brownfield), plan |
-| `architecture.md`, `testing.md` | setup, plan, define; build and quick at close (current-state facts) |
+| `architecture.md` and its area files, `testing.md` | setup, plan, define; build and quick at close (current-state facts) |
 | `glossary.md` | setup (brownfield), plan, define, quick |
 | `roadmap.md` | plan (initiatives), release (prune); every command at close: backlog, deferred, and manual-action rows only |
 | `design.md`, the token file | build and uat of a `design` milestone |

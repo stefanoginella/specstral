@@ -17,6 +17,10 @@ version_scheme: semver
 # The sandbox for bypass mode: aicontainer, custom (your own), or none.
 sandbox: none
 
+# The docs that stay after the brownfield doc fates. A setup rerun asks only about the others.
+# kept_docs:
+#   - README.md
+
 # Model and effort per agent role: "<model family alias> <effort>".
 agents:
   lean: opus medium

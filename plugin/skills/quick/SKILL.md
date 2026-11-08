@@ -32,7 +32,7 @@ Good looks like: a spec of one paragraph and at most 3 ACs that a test checks fr
 - `${CLAUDE_PLUGIN_ROOT}/references/test-quality.md`, before you write tests.
 - `${CLAUDE_PLUGIN_ROOT}/references/review.md`, before the review.
 - `${CLAUDE_PLUGIN_ROOT}/references/agents.md`, before the first spawn.
-- `constitution.md`, `architecture.md`, `testing.md`, `AGENTS.md`, and `glossary.md` when it exists.
+- `constitution.md`, `architecture.md` (its area files only for the areas that this quick touches), `testing.md`, `AGENTS.md`, and `glossary.md` when it exists.
 - Explore the code that the change touches before you draft the ACs.
 
 ## Invariants

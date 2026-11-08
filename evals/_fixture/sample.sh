@@ -16,6 +16,9 @@
 # Side states:
 #   brownfield  repo + the bookmarks code at version 1.4.0, a README, and a
 #            husky hook manager (core.hooksPath), 1 commit, no .specstral/
+#   brownfield-docs  brownfield + old docs in the same commit: a stale
+#            docs/architecture.md (SQLite storage), docs/research/storage-options.md,
+#            docs/plan-v1.md (all done), and a README link to the architecture doc
 #   guard    setup + the bookmarks code on main; then I-001 on
 #            i-001-bookmarks-cli with M-001 guard defined and approved
 #            (uat: no) and the M-002 feature row
@@ -59,8 +62,8 @@ set -euo pipefail
 
 state="${1:-}"
 case "$state" in
-  repo | setup | planned | defined | uat | built | released | quick-done | brownfield | guard | guard-strict-review | docs-built | landing-defined | hosting-defined | defined-strict | strict-review | strict-review-clean | explored | design-planned | design | design-existing | design-built | plan-draft) ;;
-  *) echo "usage: sample.sh repo|setup|planned|defined|uat|built|released|quick-done|brownfield|guard|guard-strict-review|docs-built|landing-defined|hosting-defined|defined-strict|strict-review|strict-review-clean|explored|design-planned|design|design-existing|design-built|plan-draft" >&2; exit 2 ;;
+  repo | setup | planned | defined | uat | built | released | quick-done | brownfield | brownfield-docs | guard | guard-strict-review | docs-built | landing-defined | hosting-defined | defined-strict | strict-review | strict-review-clean | explored | design-planned | design | design-existing | design-built | plan-draft) ;;
+  *) echo "usage: sample.sh repo|setup|planned|defined|uat|built|released|quick-done|brownfield|brownfield-docs|guard|guard-strict-review|docs-built|landing-defined|hosting-defined|defined-strict|strict-review|strict-review-clean|explored|design-planned|design|design-existing|design-built|plan-draft" >&2; exit 2 ;;
 esac
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 specstral="$here/../../plugin/bin/specstral"
@@ -97,9 +100,13 @@ git config user.email "sample@example.com"
 git config commit.gpgsign false
 [ "$state" = repo ] && exit 0
 
-if [ "$state" = brownfield ]; then
+if [ "$state" = brownfield ] || [ "$state" = brownfield-docs ]; then
   code
   cp -R "$here/brownfield/." .
+  if [ "$state" = brownfield-docs ]; then
+    cp -R "$here/brownfield-docs/." .
+    printf '\nDesign notes: [docs/architecture.md](docs/architecture.md)\n' >> README.md
+  fi
   git add -A
   git commit -q -m "feat: add and list bookmarks"
   git config core.hooksPath .husky/_

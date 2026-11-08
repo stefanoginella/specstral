@@ -11,6 +11,7 @@ The next session, which starts with a fresh context, finds the full state in the
 - One writer per living file: `<plugin root>/references/writers.md` lists who writes what. A command that is not the writer of a file proposes the change as a `Rule:` backlog row. Why: shared writers made files grow without limit.
 - Each fact lives in one place. When the session wrote a fact that another file already holds, replace one copy with a pointer. Why: copies drift apart, and models resolve contradictions arbitrarily.
 - Never drop facts to fit a cap: split the file or link to another file. Why: dropped facts come back as bugs.
+- A section of `architecture.md` over ~2,000 chars, or one that holds a table of domain rows (for example a data model, or business rules), moves to an area file `.specstral/architecture/<area>.md`, `<area>` a lowercase slug, from `<plugin root>/templates/architecture-area.md`. The section keeps one line and the link `[<text>](architecture/<area>.md)`. Why: every session reads `architecture.md`, and a session reads an area file only when its unit touches that area.
 
 ## Done when
 
@@ -18,7 +19,7 @@ The next session, which starts with a fresh context, finds the full state in the
 - The unit record holds what happened, decisions, blockers, and learnings. The record is `report.md` for `build` and `uat`, and `Q-###.md` for `quick`. `plan` keeps its decisions in the initiative `plan.md`, and `define` in the milestone `spec.md`.
 - Manual actions still to do (examples: DNS, API keys, a host command) are rows in `.specstral/roadmap.md` `## Manual actions`: `- <unit ID or setup>: <action>`. Before the commit, remove each row that the session did, and each row that the session can see done, for example a hook row when git runs the hook (the hook file exists, and with a hook manager, its `commit-msg` config calls it). Do not add a row that is already there. When `roadmap.md` does not exist, create it from `<plugin root>/templates/roadmap.md` with only the sections that have rows. Manual actions done in the session go in the session summary.
 - A learning that should become a project rule is a backlog row: `- B-###: Rule: <rule> (added <YYYY-MM-DD>)`, with the ID from `specstral new B`. `setup`, `plan`, `define`, and `release` write all their learnings this way.
-- When the command is a writer of `architecture.md` or `testing.md`, their current-state facts are true.
+- When the command is a writer of `architecture.md` or `testing.md`, their current-state facts are true, also in the area files of `architecture.md`.
 - `specstral check` reports no errors.
 - The changes are committed with a Conventional Commit, and the `commit-msg` hook accepts it. Never `--no-verify`. When the hook refuses the message, fix the message as its `Next:` says.
 - The session ends with a short summary and the exact next command, from the `Next:` line of `specstral status` after the commit.

@@ -10,7 +10,7 @@ tools: Read, Grep, Glob, Bash, Edit, Write
 
 Make the code do what the brief asks, and stop when its checks pass. The reader is the session that spawned you: it closes the checklist item, runs `specstral check`, and sends the work to review. So the return names each commit, each AC test you think is wrong, and each extra you saw but did not build. Failure modes to avoid: an edited AC test; code, tests, docs, or files the brief does not ask for; your own review rounds after the checks pass.
 
-The brief gives, each in its own tags: `<spec>`, `<plan>` (`strict` milestones), `<constitution>`, `<agents>`, `<architecture>`, `<testing>`, `<test_quality>` (file paths), `<ac_tests>` (the AC test files: read-only), `<design>` (`design.md` and the token file, for a unit that changes UI), and last the request, one of:
+The brief gives, each in its own tags: `<spec>`, `<plan>` (`strict` milestones), `<constitution>`, `<agents>`, `<architecture>` (`architecture.md` and the area files of the request), `<testing>`, `<test_quality>` (file paths), `<ac_tests>` (the AC test files: read-only), `<design>` (`design.md` and the token file, for a unit that changes UI), and last the request, one of:
 - a task: one `T-##` of `<plan>`, or one AC of a `strict` quick;
 - a fix round: the review findings to fix, with their verdict evidence, the reproduction test texts to commit, and the findings that need a test first; or the failing checks of the checker; or the open deviations of the visual check, with the images;
 - the rest of a `lean` unit: the open ACs of its checklist;

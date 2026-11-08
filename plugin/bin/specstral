@@ -445,6 +445,7 @@ var SCHEMAS = {
     version_scheme: { shape: "scalar", check: oneOf(["semver", "none"]) },
     version_files: { shape: "list" },
     sandbox: { shape: "scalar", check: oneOf(["aicontainer", "custom", "none"]) },
+    kept_docs: { shape: "list" },
     agents: { shape: "map" }
   }
 };
@@ -1356,6 +1357,7 @@ var CAPS = {
   constitution: { what: "constitution.md", chars: 1e4, lines: 125, hard: true, template: "constitution.md" },
   vision: { what: "vision.md", chars: 5e3, lines: 60, hard: false, template: "vision.md" },
   architecture: { what: "architecture.md", chars: 12e3, lines: 150, hard: false, template: "architecture.md" },
+  area: { what: "an area file", chars: 12e3, lines: 150, hard: false, template: "architecture-area.md" },
   design: { what: "design.md", chars: 12e3, lines: 150, hard: false, template: "design.md" },
   testing: { what: "testing.md", chars: 1e4, lines: 125, hard: false, template: "testing.md" },
   roadmap: { what: "roadmap.md", chars: 1e4, lines: 125, hard: false, template: "roadmap.md" },
@@ -1488,6 +1490,38 @@ function checkProjectCaps(ctx) {
   const end = text.indexOf(BLOCK_END, start);
   if (start === -1 || end === -1) return;
   checkCap(ctx, agents, CAPS.agentsBlock, text.slice(start, end + BLOCK_END.length), text.slice(0, start).split("\n").length);
+}
+var AREA_FILES = [["architecture.md", "architecture"]];
+var AREA_NAME = /^[a-z0-9]+(-[a-z0-9]+)*\.md$/;
+function checkAreaFiles(ctx) {
+  const { project } = ctx;
+  for (const [base, folder] of AREA_FILES) {
+    const dir = join5(project.dir, folder);
+    const isDir = existsSync5(dir) && statSync4(dir).isDirectory();
+    if (existsSync5(dir) && !isDir) warn(ctx, dir, "area-name", `.specstral/${folder} is a file, not the folder of the area files.`, "move it to .specstral/assets/.");
+    const files2 = isDir ? readdirSync3(dir).filter((n) => !n.startsWith(".")) : [];
+    const basePath = join5(project.dir, base);
+    const doc = project.doc(basePath);
+    const linked = /* @__PURE__ */ new Set();
+    const link = new RegExp(`\\]\\((?:\\./)?${folder}/([^)\\s#]+)[^)]*\\)`, "g");
+    for (const line of doc ? refLines(doc) : []) {
+      for (const match of line.text.replace(/`[^`]*`/g, "").matchAll(link)) {
+        const name = match[1] ?? "";
+        const path = join5(dir, name);
+        linked.add(name);
+        if (!AREA_NAME.test(name)) error(ctx, basePath, line.line, "area-link", `the link to ${folder}/${name} is not an area file link (<slug>.md).`, `link an area file as [<text>](${folder}/<slug>.md).`);
+        else if (!(existsSync5(path) && statSync4(path).isFile())) error(ctx, basePath, line.line, "area-link", `the link to ${folder}/${name} names no file.`, `restore the area file from git, or remove the link and keep its facts in ${base}.`);
+      }
+    }
+    for (const name of files2) {
+      const path = join5(dir, name);
+      const isFile2 = statSync4(path).isFile();
+      if (!isFile2 || !AREA_NAME.test(name)) warn(ctx, path, "area-name", `"${name}" is not an area file name (<slug>.md).`, `name area files <slug>.md directly in .specstral/${folder}/; move other files to .specstral/assets/.`);
+      if (!isFile2 || !name.endsWith(".md")) continue;
+      checkCap(ctx, path, CAPS.area, readFileSync7(path, "utf8").replaceAll("\r\n", "\n"));
+      if (!linked.has(name)) warn(ctx, path, "area-link", `${base} does not link ${folder}/${name}, so no session reads it.`, `link it from the section of ${base} that it details: [<text>](${folder}/${name}).`);
+    }
+  }
 }
 function checkTable(ctx, doc, section, header) {
   const content = contentLines(doc, section);
@@ -1840,6 +1874,7 @@ function runCheck(argv, cwd) {
     const roadmap = project.doc(join5(project.dir, "roadmap.md"));
     if (roadmap) checkContracts(ctx, roadmap, FILE_CONTRACTS.roadmap ?? {}, "roadmap");
     checkProjectCaps(ctx);
+    checkAreaFiles(ctx);
     strays(ctx);
   }
   for (const unit of scope) {

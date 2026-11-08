@@ -80,6 +80,7 @@ export const SCHEMAS: Record<FileKind, Record<string, Spec>> = {
     version_scheme: { shape: 'scalar', check: oneOf(['semver', 'none']) },
     version_files: { shape: 'list' },
     sandbox: { shape: 'scalar', check: oneOf(['aicontainer', 'custom', 'none']) },
+    kept_docs: { shape: 'list' },
     agents: { shape: 'map' },
   },
 };

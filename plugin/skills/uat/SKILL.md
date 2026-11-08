@@ -20,7 +20,7 @@ Good looks like: human actions the user can run in a few minutes; each issue han
 - `${CLAUDE_PLUGIN_ROOT}/references/review.md`, before the first fix review and before you record a decided blocker.
 - `${CLAUDE_PLUGIN_ROOT}/references/agents.md`, before the first spawn.
 - `${CLAUDE_PLUGIN_ROOT}/references/design.md`, only for a `design` milestone.
-- The milestone `spec.md` and `report.md`, the `## Summary` of the initiative `plan.md`, `constitution.md`, `architecture.md`, `testing.md`, and `AGENTS.md`.
+- The milestone `spec.md` and `report.md`, the `## Summary` of the initiative `plan.md`, `constitution.md`, `architecture.md` (its area files only for the areas that this milestone touches), `testing.md`, and `AGENTS.md`.
 - Explore the code that a fix changes before you change it.
 
 ## Invariants
