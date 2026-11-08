@@ -1,6 +1,6 @@
 # Architecture
 
-<!-- Cap: 12,000 chars (≈ 150 lines). The current state only: rewrite a line when it changes, never append history. Remove each comment when you fill its section. Each section before `## Token file` is an architecture topic: fill it, or write `- None: <reason>` when it does not apply. A missing topic section means the next plan asks it. Remove `## Token file` while it stays empty. -->
+<!-- Cap: 12,000 chars (≈ 150 lines). The current state only: rewrite a line when it changes, never append history. Remove each comment when you fill its section. Each section before `## Token file` is an architecture topic: fill it, or write `- None: <reason>` when it does not apply. A missing topic section means the next plan asks it. Remove `## Token file` while it stays empty. A section over ~2,000 chars, or a table of domain rows, moves to an area file by the close routine (`references/close.md`). -->
 
 ## Target
 

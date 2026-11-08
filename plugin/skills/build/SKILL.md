@@ -30,7 +30,7 @@ A `defined` milestone turned into its checked work on the initiative branch (tes
 - `${CLAUDE_PLUGIN_ROOT}/references/agents.md`, before the first spawn.
 - `${CLAUDE_PLUGIN_ROOT}/references/design.md`, only for a `design` milestone.
 - `${CLAUDE_PLUGIN_ROOT}/references/visual-check.md`, only for a milestone that changes UI, before verify.
-- The milestone `spec.md`, `plan.md` (`strict`), and `report.md` (on a resume), the `## Summary` and `## Decisions` of the initiative `plan.md`, `constitution.md`, `architecture.md`, `testing.md`, and `AGENTS.md`.
+- The milestone `spec.md`, `plan.md` (`strict`), and `report.md` (on a resume), the `## Summary` and `## Decisions` of the initiative `plan.md`, `constitution.md`, `architecture.md` (its area files only for the areas that this milestone touches), `testing.md`, and `AGENTS.md`.
 - Explore the code that the milestone changes before you change it.
 
 ## Invariants
