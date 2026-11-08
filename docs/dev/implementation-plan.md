@@ -536,8 +536,8 @@ Open items: smoke evals for the pick in `define` (scripted eval user), the pins,
 
 ## Phase 9e: Type rules
 
-**Status:** todo
-**Notes:** –
+**Status:** in progress
+**Notes:** No spikes (prompts, fixtures, and evals only). The user chose: a live write asks at once as a `Gate 3:` blocker and waits, also in an unattended `build` (spec §2.2, §2.3).
 
 **Goal.** A `docs` or `guard` unit gets the lenses that can check it. AC tests do not check copy wording. No unit writes to a live external service without the user's yes.
 
@@ -610,7 +610,7 @@ Decided in spec §9, built after v0.1.0:
 - Ad-hoc `/specstral:review`.
 - Branching modes `per-milestone` and `trunk`.
 - CalVer.
-- Core types `content` and `ops`.
+- Core types `content` (marketing sites, landing pages, etc) and `ops` (e.g. Stripe/Shopify config via CLI/MCP/human actions, or other sites/dashboard that needs to be configured, etc).
 - Packs: client work (with workspace mode), open-source maintainer, game dev, published package. Knowledge packs. More than one pack at a time.
 - Codex plugin: vendored CLI with sha256 lock, Codex agent files, model mapping, Codex evals.
 
