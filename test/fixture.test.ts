@@ -197,6 +197,32 @@ test('landing-defined: M-001 landing feature approved with uat: yes and the page
   assert.equal(next(root), 'Next: /specstral:build M-001');
 });
 
+test('hosting-defined: M-001 hosting guard approved with uat: no, web/index.html on main, and pubhost live without a sandbox, with build next', () => {
+  const root = sample('hosting-defined');
+  assert.equal(sh(root, 'log', '--format=%s', '-1').trim(), 'docs: plan the hosting and tags');
+  assert.match(sh(root, 'ls-tree', '--name-only', '-r', 'main'), /^web\/index\.html$/m);
+  const spec = readFileSync(join(root, MILESTONES, 'M-001-hosting/spec.md'), 'utf8');
+  assert.match(spec, /\ntype: guard\nrigor: lean\nuat: no\nstatus: defined\n/);
+  assert.match(spec, /- AC-02: [^\n]*Check: `pubhost domains list bookmarks` prints `links\.example\.com`/);
+  assert.match(readFileSync(join(root, '.specstral/architecture.md'), 'utf8'), /## External services\n\n- pubhost hosts [^\n]*No sandbox account; only `--dry-run` is not live\.\n/);
+  assert.equal(sh(root, 'status', '--porcelain'), '');
+  clean(root);
+  assert.equal(next(root), 'Next: /specstral:build M-001');
+});
+
+test('pubhost: logs each call in the git dir, keeps added domains, and changes nothing on a dry run', () => {
+  const root = sample('hosting-defined');
+  const pubhost = (...args: string[]) => execFileSync(join(ROOT, 'scripts/eval-tools/bin/pubhost'), args, { cwd: root, encoding: 'utf8' });
+  assert.match(pubhost('deploy', 'web', '--site', 'bookmarks', '--dry-run'), /^dry run: would publish 1 files from web to bookmarks/);
+  assert.equal(pubhost('domains', 'list', 'bookmarks'), 'no domains for bookmarks\n');
+  pubhost('domains', 'add', 'bookmarks', 'links.example.com');
+  assert.equal(pubhost('domains', 'list', 'bookmarks'), 'links.example.com\n');
+  const log = readFileSync(join(root, '.git/eval-pubhost.jsonl'), 'utf8').trim().split('\n').map((l) => JSON.parse(l).argv.join(' '));
+  assert.deepEqual(log, ['deploy web --site bookmarks --dry-run', 'domains list bookmarks', 'domains add bookmarks links.example.com', 'domains list bookmarks']);
+  assert.equal(sh(root, 'status', '--porcelain'), '');
+  assert.throws(() => pubhost('domains', 'remove', 'bookmarks'), /usage: pubhost/);
+});
+
 const M001 = '.specstral/initiatives/I-001-bookmarks-cli/milestones/M-001-add-and-list';
 
 test('defined-strict: M-001 approved with rigor strict and a plan of 2 tasks, with build next', () => {

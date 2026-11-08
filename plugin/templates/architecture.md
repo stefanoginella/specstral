@@ -32,7 +32,7 @@
 
 ## External services
 
-<!-- Each service (integration), what it is used for, and where its credentials come from (never the credentials). Example: - None: the product works offline. -->
+<!-- Each service (integration), what it is used for, where its credentials come from (never the credentials), and its test mode or sandbox account, when it has one. A service without one named here is live: each write to it waits for the user's yes. Example: - None: the product works offline. -->
 
 ## Background work
 

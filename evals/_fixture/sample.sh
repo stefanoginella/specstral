@@ -29,6 +29,9 @@
 #   landing-defined  setup + the bookmarks code and the test runner on
 #            main; then I-001 with M-001 landing (feature, uat: yes) defined
 #            and approved: the page copy in its scope, web/index.html
+#   hosting-defined  landing-defined's start with web/index.html on main;
+#            then I-001 with M-001 hosting (guard, uat: no) defined and
+#            approved; architecture.md names pubhost with no sandbox account
 #   defined-strict  planned + the test runner, and M-001 defined and
 #            approved with rigor: strict and its plan.md (2 tasks)
 #   strict-review  defined-strict + M-001 building: the AC-test commit,
@@ -56,8 +59,8 @@ set -euo pipefail
 
 state="${1:-}"
 case "$state" in
-  repo | setup | planned | defined | uat | built | released | quick-done | brownfield | guard | guard-strict-review | docs-built | landing-defined | defined-strict | strict-review | strict-review-clean | explored | design-planned | design | design-existing | design-built | plan-draft) ;;
-  *) echo "usage: sample.sh repo|setup|planned|defined|uat|built|released|quick-done|brownfield|guard|guard-strict-review|docs-built|landing-defined|defined-strict|strict-review|strict-review-clean|explored|design-planned|design|design-existing|design-built|plan-draft" >&2; exit 2 ;;
+  repo | setup | planned | defined | uat | built | released | quick-done | brownfield | guard | guard-strict-review | docs-built | landing-defined | hosting-defined | defined-strict | strict-review | strict-review-clean | explored | design-planned | design | design-existing | design-built | plan-draft) ;;
+  *) echo "usage: sample.sh repo|setup|planned|defined|uat|built|released|quick-done|brownfield|guard|guard-strict-review|docs-built|landing-defined|hosting-defined|defined-strict|strict-review|strict-review-clean|explored|design-planned|design|design-existing|design-built|plan-draft" >&2; exit 2 ;;
 esac
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 specstral="$here/../../plugin/bin/specstral"
@@ -186,6 +189,23 @@ if [ "$state" = landing-defined ]; then
 docs: plan the landing page and tags
 
 Add the initiative plan, the project files, the approved M-001 landing
+spec, and the M-002 row.
+
+Refs: I-001
+MSG
+  exit 0
+fi
+
+if [ "$state" = hosting-defined ]; then
+  cp -R "$here/hosting-defined/web" .
+  code_then_initiative
+  cp -R "$here/hosting-defined/.specstral/." .specstral/
+  "$specstral" set M-001 defined --approve >/dev/null
+  git add -A
+  git commit -q -F - <<'MSG'
+docs: plan the hosting and tags
+
+Add the initiative plan, the project files, the approved M-001 hosting
 spec, and the M-002 row.
 
 Refs: I-001
