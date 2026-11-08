@@ -709,3 +709,11 @@ test('area files: an unknown ID fails as a reference; check <ID> runs no area ru
   write(root, ARCH, '- [gone](architecture/gone.md)\n');
   assert.deepEqual(issues(root, 'M-001'), []);
 });
+
+test('config: kept_docs is a list; a scalar fails', () => {
+  const root = base();
+  edit(root, CONFIG, 'sandbox: none', 'sandbox: none\nkept_docs:\n  - README.md\n  - docs/plan-v1.md');
+  assert.deepEqual(issues(root), []);
+  edit(root, CONFIG, /kept_docs:[\s\S]*plan-v1\.md/, 'kept_docs: README.md');
+  assert.match(issues(root).join('\n'), /^error \.specstral\/config\.yaml:6 config: /);
+});

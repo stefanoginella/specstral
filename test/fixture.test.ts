@@ -132,6 +132,19 @@ test('brownfield: the bookmarks code at 1.4.0 with a hook manager and no .specst
   execFileSync('npm', ['run', 'check'], { cwd: root, stdio: 'pipe' });
 });
 
+test('brownfield-docs: brownfield with a stale architecture doc, a research doc, an old plan, and a README link, in one commit', () => {
+  const root = sample('brownfield-docs');
+  assert.equal(sh(root, 'log', '--format=%s', 'main').trim(), 'feat: add and list bookmarks');
+  assert.equal(existsSync(join(root, '.specstral')), false);
+  const docs = sh(root, 'ls-files', 'docs').trim().split('\n');
+  assert.deepEqual(docs, ['docs/architecture.md', 'docs/plan-v1.md', 'docs/research/storage-options.md']);
+  assert.match(readFileSync(join(root, 'docs/architecture.md'), 'utf8'), /~\/\.bookmarks\.db/);
+  assert.match(readFileSync(join(root, 'docs/research/storage-options.md'), 'utf8'), /Date: 2025-03-02[\s\S]*## Answer\n\nA JSON file with a temp file and a rename/);
+  assert.match(readFileSync(join(root, 'README.md'), 'utf8'), /bookmarks add [\s\S]*\nDesign notes: \[docs\/architecture\.md\]\(docs\/architecture\.md\)\n$/);
+  assert.equal(sh(root, 'status', '--porcelain'), '');
+  assert.equal(next(root), 'Next: /specstral:setup');
+});
+
 test('guard: M-001 guard approved with uat: no on the initiative branch, with build next', () => {
   const root = sample('guard');
   assert.equal(sh(root, 'branch', '--show-current').trim(), 'i-001-bookmarks-cli');

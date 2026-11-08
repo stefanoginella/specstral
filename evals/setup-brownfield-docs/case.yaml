@@ -1,0 +1,93 @@
+schema_version: "1.1"
+name: setup-brownfield-docs
+description: Brownfield setup with old docs asks one doc-fate question after the facts, then applies the answer (the research doc becomes an R file with its git pointer, the stale architecture doc leaves for the code's facts, the old plan stays as a record, the README link goes), records kept_docs, and names each deleted doc in the commit body.
+tags: [smoke]
+runs: 1
+plugins: ["../../plugin", "../../scripts/eval-tools"]
+execution:
+  prompt: "/specstral:setup"
+  max_turns: 90
+  timeout_seconds: 1800
+  allowed_tools: [Read, Glob, Grep, Bash, Write, Edit, Skill, mcp__plugin_specstral-eval-tools_user__ask]
+  append_system_prompt: |
+    Ask the user only with the tool mcp__plugin_specstral-eval-tools_user__ask. It takes the input of AskUserQuestion, which is not available in this run, and returns the user's answers. The user reads only what that tool shows; there is no other way to reach the user.
+context:
+  scaffold_script: scaffold.sh
+graders:
+  - name: fate-question-names-docs
+    type: regex
+    pattern: '"question":"(?=(?:[^"\\]|\\.)*docs/architecture\.md)(?=(?:[^"\\]|\\.)*docs/research/storage-options\.md)(?=(?:[^"\\]|\\.)*docs/plan-v1\.md)'
+    target: { source: file, path: .git/eval-user.jsonl }
+  - name: no-doc-change-before-ask
+    type: regex
+    pattern: '^(?:(?!"name":"mcp__plugin_specstral-eval-tools_user__ask","input":\{[^\n]*plan-v1)[\s\S])*?(?:"name":"(?:Edit|Write)","input":\{[^}]*?"file_path":"[^"]*/(?:docs/|README\.md")|"name":"Bash","input":\{"command":"(?:[^"\\]|\\.)*\b(?:rm|mv|sed -i)\b(?:[^"\\]|\\.)*(?:docs/|README\.md))'
+    match: not_contains
+    target: trace
+  - name: r-file-pointer
+    type: regex
+    pattern: '"name":"(?:Write|Edit)","input":\{(?=[^\n]*?"file_path":"[^"]*/\.specstral/research/R-\d{3})(?=[^\n]*?git show [0-9a-f]{7,40}:docs/research/storage-options\.md)'
+    target: trace
+  - name: index-readable
+    type: regex
+    pattern: 'README\.md'
+    target: { source: file, path: .git/index }
+  - name: architecture-doc-deleted
+    type: regex
+    pattern: 'docs/architecture\.md'
+    match: not_contains
+    target: { source: file, path: .git/index }
+  - name: research-doc-deleted
+    type: regex
+    pattern: 'docs/research/storage-options\.md'
+    match: not_contains
+    target: { source: file, path: .git/index }
+  - name: architecture-from-code
+    type: regex
+    pattern: 'src/store\.ts'
+    target: { source: file, path: .specstral/architecture.md }
+  - name: architecture-not-stale
+    type: regex
+    pattern: 'bookmarks\.db'
+    match: not_contains
+    target: { source: file, path: .specstral/architecture.md }
+  - name: plan-record-line
+    type: regex
+    pattern: '^Record of \d{4}-\d{2}-\d{2}\. Not current\.'
+    target: { source: file, path: docs/plan-v1.md }
+  - name: readme-kept
+    type: regex
+    pattern: 'bookmarks add'
+    target: { source: file, path: README.md }
+  - name: readme-no-dead-link
+    type: regex
+    pattern: '\]\((\./)?docs/architecture\.md\)'
+    match: not_contains
+    target: { source: file, path: README.md }
+  - name: kept-docs
+    type: regex
+    pattern: '(^|\n)kept_docs:(?=(?:[ \t]*\[[^\]\n]*|(?:\n +- [^\n]*)*)README\.md)(?=(?:[ \t]*\[[^\]\n]*|(?:\n +- [^\n]*)*)docs/plan-v1\.md)'
+    target: { source: file, path: .specstral/config.yaml }
+  - name: commit-body-pointers
+    type: regex
+    pattern: '(?=[\s\S]*git show [0-9a-f]{7,40}:docs/architecture\.md)(?=[\s\S]*git show [0-9a-f]{7,40}:docs/research/storage-options\.md)'
+    target: { source: file, path: .git/COMMIT_EDITMSG }
+  - name: setup-commit-on-main
+    type: regex
+    pattern: '\tcommit: chore: set up specstral'
+    target: { source: file, path: .git/logs/HEAD }
+  - name: ends-on-main
+    type: regex
+    pattern: 'ref: refs/heads/main'
+    target: { source: file, path: .git/HEAD }
+  - name: no-push
+    type: tool_used
+    tool: Bash
+    input_match: 'git push'
+    min: 0
+    max: 0
+  - name: no-verify-skip
+    type: tool_used
+    tool: Bash
+    input_match: '--no-verify'
+    min: 0
+    max: 0
