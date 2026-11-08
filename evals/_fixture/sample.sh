@@ -81,6 +81,10 @@ code() {
 code_then_initiative() {
   code
   cp "${1:-$here/defined/package.json}" package.json
+  if grep -q '"bin"' package.json; then
+    printf '#!/usr/bin/env node\n' | cat - src/cli.ts > src/cli.ts.tmp && mv src/cli.ts.tmp src/cli.ts
+    chmod 755 src/cli.ts
+  fi
   git add -A
   git commit -q -m "feat(cli): add and list bookmarks"
   git switch -q -c i-001-bookmarks-cli
