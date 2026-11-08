@@ -375,7 +375,7 @@ Goal: configure Specstral for the project. Rerun to reconfigure.
   - No fate keeps a second copy of a fact. An ID in an old doc that has the form of a Specstral ID (`M-012`) does not go into `.specstral/`. Why: `check` reads it as a reference.
   - When each doc stays as it is (user docs, design files), setup asks nothing; the summary lists the docs.
   - The setup commit body lists each deleted doc with `git show <commit>:<path>` (the last commit that holds it). Links to a deleted doc in the other files (also `CLAUDE.md` and `AGENTS.md` outside the managed block) are removed or point to its `R-###` file, in the same commit; the fate question names each one. Why: a user doc must not link to a missing file.
-  - `kept_docs` in `config.yaml` lists each doc that stays. A rerun asks only about the docs that are not in it, and removes the paths that no longer exist. Why: a rerun repairs; it does not ask again about a doc the user kept.
+  - `kept_docs` in `config.yaml` lists each committed doc that stays. A rerun asks only about the docs that are not in it, and removes the paths that no longer exist. Why: a rerun repairs; it does not ask again about a doc the user kept.
 - Default branch: the remote's default branch, else the current branch. The interview confirms it in a brownfield repo. When the current branch is not the default branch, setup stops and asks.
 - Writes `config.yaml`, the `AGENTS.md` managed block (§7.9), `CLAUDE.md` (`@AGENTS.md`), and the `.gitignore` entry for `.specstral/.local/`.
 - Installs a self-contained `commit-msg` script in `.git/hooks/`. Why: hook files in the worktree are agent-writable code that runs on the host.
@@ -834,7 +834,7 @@ Summaries: a `## Summary` (≤2,000 chars) at the top of the initiative `plan.md
 | `version_scheme` | `semver`, `none` | `semver` |
 | `version_files` | list of files that hold the version | detected |
 | `sandbox` | `aicontainer`, `custom`, `none` | asked |
-| `kept_docs` | list of the docs that stay after the brownfield doc fates (§4.4) | brownfield setup |
+| `kept_docs` | list of the committed docs that stay after the brownfield doc fates (§4.4) | brownfield setup |
 | `agents` | map: role → `"<model> <effort>"` | see below |
 
 Agent roles and start values (tune with real use):
