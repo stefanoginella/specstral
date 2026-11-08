@@ -30,7 +30,11 @@ WHAT to build, in which order. One phase = one spec session and one build sessio
 | 9d | Design direction | The direction picked in `define`, a full design in `build`, user steering, manual changes kept, fewer generic looks |
 | 9e | Type rules | Lens sets for `docs` and `guard` units, no copy-wording tests, no live write without a yes |
 | 9f | Brownfield docs | Area files linked from `architecture.md`; a fate for each old doc in brownfield setup |
-| 10 | v0.1.0 release | Full evals, cost comparison, a manual end-to-end run, v0.1.0 release |
+| 10a | Review rules | Quote-checked findings, the open spec decisions of earlier phases, new lint and `check` rules |
+| 10b | Prompt audit | Every plugin prompt audited against spec §2.5 and the model's prompting guide |
+| 10c | End-to-end run | README, a manual initiative end to end from the README, the aicontainer and GitHub checks |
+| 10d | Full suite | Full-suite cases and `llm` graders; the 3-run suite passes |
+| 10e | v0.1.0 release | Cost comparison, tuned roles, v0.1.0 release |
 
 ## Dogfooding
 
@@ -602,22 +606,114 @@ Open items: smoke evals: brownfield setup on a fixture with a stale doc, an old 
 
 ---
 
-## Phase 10: v0.1.0 release
+## Phase 10a: Review rules
+
+**Status:** in progress
+**Notes:** No spikes. The user chose (spec §2.3, §2.5, §3.3, §4.3, §4.7, §4.9, §5.1-§5.4, §6.2, §8.4): status row 7 names a `q-###-` branch first; red CI after the merge-in is asked like a code merge conflict; a departure from a spec `D-##` is a report `D-##`, no new approval; `guard` reviews drop test quality; an open live write is a yes-or-no item at gate 2; build moves in-repo mockups and sketches; the hook passes one-token and `git show` lines; 2 design warnings in `check`.
+
+**Goal.** The rules of the pre-Phase-10 review and the open spec decisions of earlier phases are in the spec, the prompts, and the CLI, before the prompt audit and the evals measure them.
+
+Scope:
+
+- Review evidence (spec §5.1, §5.3): the quote check, the threat model of a security finding, the `Checked:` line, the `HOME` check.
+- Agents (spec §2.5): one more spawn on a result without its return shape. Interview (spec §4.3): the recommended option says why.
+- The open decisions: status row 7, red CI in `release`, a `D-##` departure, the `guard` lens set, a live write at gate 2, existing mockups moved, hook pointer lines, design warnings in `check`.
+- Prompt lint: section references and odd backticks. `check`: dangling symlinks.
+
+Reminders: from the pre-Phase-10 review (2026-11-08), decided with the user: the interview why clause; the quote check (an open issue of the Cloudflare `security-audit-skill` shows made-up findings that cite a real file and line); the threat model; the `Checked:` line; the `HOME` check (an issue of the same skill: an agent wiped a real user profile); the return-shape respawn. Status row 7 (Phase 3). Red CI on the merged head before the release commit (Phase 3 review). A gate-3 amendment that changes no AC needs a new AC-test commit (9c). A `strict` `guard` re-review runs test quality (9e). An open live-write blocker on a `uat: no` unit or a quick (9e). The original files of a copied existing design (9f). The `git show` body line over 72 chars (9f). The 2 design rules that `check` could enforce (8). The lint rule for a dangling `## <Section>` reference and an odd count of backticks (9d). A dangling symlink under `.specstral/` crashes `check` (9f). Not taken, with a result in the brief: the NFD path of the hook (5), the `renderTemplate` CRLF pass (9b), the 9f review Lows of `check`, an uncommitted doc named only in the setup summary (9f).
+
+**Invariants**
+
+- Contracts follow the spec text of this branch. Why: the audit and the evals of 10b-10d measure it.
+
+**Done when**
+
+- [ ] Each rule and decision of the scope is in `spec.md`, the prompts, and the CLI, with its test, eval, or manual check.
+- [ ] `npm run check` passes; the smoke suite passes the threshold; the phase review is done.
+
+**Out of scope:** the prompt audit (10b); new full-suite cases (10d).
+
+---
+
+## Phase 10b: Prompt audit
 
 **Status:** todo
 **Notes:** –
 
-**Goal.** v0.1.0 is measured, tried end to end, and released.
+**Goal.** Each plugin prompt follows spec §2.5 and the current model's prompting guide, before the full evals measure it.
 
 Scope:
 
-- The full eval suite (`tests.md`).
-- The lean-vs-strict cost comparison on the same fixture, and a check of the `mechanical` role on its tasks. Tune the agent roles in spec §7.8 from the results.
-- A prompt audit of all plugin prompts against spec §2.5 and the current model's prompting guide.
-- A manual end-to-end run of one initiative on a sample project, with UAT.
-- User docs (README: install, prerequisites, safety, commands). Release of the plugin.
+- An audit of all plugin skills, agents, references, and templates against spec §2.5 and the current model's prompting guide.
+- Each prompt that asks the model to run a tool that code or CI could run: move the rule to code, or remove it (pre-Phase-10 review: a published harness saw agents call a named scanner 0 times in a month).
+- The audit items below.
 
-Reminders: on the default branch, status row 7 names the first unmerged branch by name (`i-002-…`), also while a `done` quick waits on its `q-###-` branch; consider preferring a branch whose unit is ready to release (spec §8.4). `release` stops when CI is red on the merged head before the release commit, but a `done` quick or milestone has no way back to `building` (spec §3.4): decide the fix path in the spec (Phase 3 review). In the manual end-to-end run, check that a long `build` or `quick` re-reads `build-rules.md` after a compaction (the skills keep only a pointer to it). The `uat-bug` test-before-fix grader reads Write and Edit calls and `> src/` in the trace; a code write through a script is not seen. Prefer reflog order graders in the full suite. Phase 4 open items: with this repo on GitHub, test the plugin install from a private git marketplace inside aicontainer, and add `gh auth setup-git` to the setup container steps if the clone fails; test branch protection on a throwaway GitHub repo (untested in Phase 4). In the Phase 4 manual run, a setup rerun committed the repair before it asked what to change; check that a rerun waits for the answer. `node --check` on a `.ts` ES module exits 0 with a syntax error (Node 26), so the `brownfield` fixture's `check` script finds no syntax errors. CI (Phase 5): `actions/checkout@v4` and `actions/setup-node@v4` run on a deprecated Node 20 runtime (a CI annotation); move to the next major, and pin actions by commit SHA before the repo goes public. In the Phase 5 manual run, `build` refused an AC-test edit by its rules before the hook ran; the hook deny was seen only when the prompt asked for one edit: check in the end-to-end run that a denied edit ends in a `Gate 3:` blocker. The hook compares the path from `realpathSync.native`; a non-ASCII name stored as NFD on disk can differ from the NFC name git lists (rare; the tamper check is the backstop). Lens length (Phase 6): no study tests it for Claude reviewers with tools; eval 2 lenses at ~3 and ~10 lines on planted defects, scored on the findings that verifiers confirm and the false ones that survive; keep the shorter one when it scores the same. Phase 6 open items: add full-suite cases for what the strict smoke cases do not cover: `plan` proposes `strict` from a P×I ≥ 6 risk or a sensitive path; the `lean` implementer spawn; a `strict` quick build with its agents; the mid-quick gate 3 to `strict` (a `D-##`, no new approval); a user who insists on a new interface; a `green: <reason>` AC-test run. `build-strict` graders check one `specstral check` after an implementer, not after each, and count fix-round implementers with task ones; prefer reflog graders on `Refs: M-001.T-0#` trailers. The verifier writes reproduction tests through Bash (no Write tool, to stay read-only in the tree). `review-panel` proves only that some High row was fixed or blocked (9 `xhigh` verifier spawns in the Phase 6 run): tie the grader to the planted AC-02 message miss. `review-clean` (deferred from Phase 6): strict lenses with verifiers confirm real edge-path Mediums in any small diff (empty env var, symlinked data file, file mode, data shape, AC edge tests), and each run finds new ones. Likely fix: the grader fails only on a fixed or blocking Critical or High; also try a smaller clean diff. In the same run, a round-1 symlink fix added a High regression (F-20, blocker): check whether strict fix rounds chase out-of-scope edge cases, and whether the lens acceptance bar needs a scope test. Phase 7 open items: the explore proposal text (readiness table, skip choice) has no eval: with canned answers the model acts at once; try a recorded `history_file` case or an `llm` grader in the full suite. The explore signal is the spec §4.5 example (2+ `unknown` rows or 2+ open directions after one batch): tune it from the end-to-end run. In the end-to-end run, check that `plan` on an explore branch asks only about the rows that are not `stated`. Phase 8 open items: `specstral check` could enforce two design rules that are prose only today: no token value (hex, px) in `design.md`, and the `:root` block of each current mockup equal to the token file. Add full-suite graders for the moved mockups after a `uat` pick and for the `:root` blocks of copied existing mockups. The render and visual checks never run in the eval sandbox (no browser, no design-tool MCP): check them in the end-to-end run, with a `strict` UI unit too (the session runs the visual check; one implementer fixes the deviations). In the Phase 8 manual run, the Agent tool ran a reviewer in the background although the call set `run_in_background: false` (the session waited by polling): check the Claude Code adapter note of `references/agents.md` (Phase 9a: background spawns) in the prompt audit. The mockups used real public URLs, although `design.md` asks for invented content. Phase 9a open items: no grader checks the queue of 8; add a full-suite check from the trace events `task_started` and `task_notification` (the most agents at once), on `review-panel` and `build-strict`. In the smoke run, `build-guard` once ended with an open checklist item and `uat-bug` once wrote no reproduction test through Write; both passed on a rerun: watch them in the 3-run full suite. The `new M --in` grader counts Bash calls, not commands; the no-folder graders read Write calls and simple `mkdir` or `>` Bash commands only. In the end-to-end run, check that the Stop hook count (it resets on each agent restart) still ends a loop of continuations. Phase 9b: in the end-to-end run, check the deep interview: the number of batches, the research waves and their cost, and what a `/clear` and a rerun lose. The scripted eval user (`scripts/eval-tools/`) logs each question batch: use it for the Phase 7 explore-proposal item. Phase 9b open items: the open-item graders of `plan-interview` are word-based; add an `llm` grader in the full suite: the summary gives each open item of the input its result. In the first smoke run, `plan-interview` once logged a batch whose first option had no `(Recommended)` (trace not kept): watch it in the 3-run full suite. In the manual run, a multi-select question had no recommended option; decide in the prompt audit whether one needs it. A researcher spawn once left out `run_in_background` (the agents still ran in the background): check it with the Phase 8 adapter-note item. No run used more than 2 researchers at once, so the queue of 8 is untested for research. Review Lows left: skills write `/specstral:` (Claude Code syntax) in core text (prompt audit, Codex port); the `renderTemplate` empty-placeholder pass does not handle CRLF templates or two adjacent empty placeholders (no template has them). From Phase 9c: the gate-3 HOW question of `build` (a new major HOW choice, spec §4.7) has no smoke case; add a full-suite case. A gate-3 amendment that changes no AC still needs a new AC-test commit to reach `done` (spec §3.4); decide whether a decision-only amendment needs one. A quick asks no major HOW choices, and its `## Decisions` from before gate 1 are outside the approval hash; check both in the prompt audit. Phase 9c open items: no eval covers the implementer's major-HOW stop or the `uat` path for a HOW blocker (the answer as a `D-##`, then the waiting work "as a fix"); add full-suite cases, and check that "as a fix" does not make a model write a reproduction test for work that is not a bug. The gate-1 mark of a `D-##` taken from "use your recommendations for the rest" is not stored in the draft, so a `define` rerun after a stop cannot show it; decide in the prompt audit whether the row records it. In the first manual run (`claude -p`, no ask tool), `plan` took every recommended option itself and said so only in the summary; decide in the prompt audit whether a session without a way to ask stops instead. The `plan-architecture` and `define-how` graders are word-based; add `llm` graders in the full suite (each topic asked or `None` with a reason; the HOW question is about the stored format). From Phase 9d: the prompt lint passed a `references/design.md` that 2 scripted edits had cut at an inline section name (no `## Done when`, dangling `## UAT` references); add a lint rule for a reference to a `## <Section>` of a plugin file that does not exist, and for a line with an odd count of backticks. Phase 9d open items: the define drafts downloaded the pinned font from a font CDN to embed it; check in the prompt audit that a session asks before a network fetch for a mockup. A define AC named a pixel width (390px); check whether ACs keep values out. The design-tool save step (pen.dev keeps edits in the editor) stopped `build` and `uat` once each in the manual run: check in the end-to-end run whether a save request in the first message saves a turn. Watch `plan-first-initiative` (guard-first and feature-second graders) and `plan-resume` (no project-file Write before the split) in the 3-run full suite. From Phase 9e: `review-guard-strict` missed the `- [x] review (skipped: … test quality …)` line in 2 of 4 runs, and the traces were not kept: capture a failing run in the full suite, and widen the grader only when the line holds the skip in another form. A `strict` `guard` re-review uses the set `combined` (spec §5.4), so it runs test quality: in one run it raised a test quality finding and a fix round added a test file to the guard unit; decide whether a guard re-review drops test quality. A `- Gate 3: live write:` blocker that stays open on a `uat: no` unit or a quick has no yes or no path after the session ends (`uat` refuses `uat: no`; `release` offers accept, backlog, or stop): decide the path in spec §4.8. In the Phase 9e manual run, an empty `## Blockers` heading stayed in `report.md` after the last blocker left (spec §2.4): check the close routine in the prompt audit. Phase 9e open items: full-suite cases for the yes path of a live write (manual only), a live write in `uat` and in a quick, a `strict` `docs` unit (1 reviewer per lens), and the `implementer` `live writes:` stop. The host's auto mode can refuse a live write after the user's yes; the session kept the blocker and offered `!` or a permission rule: check the wording in the end-to-end run. From the pre-Phase-10 review (2026-11-08), decided with the user; add each rule to `spec.md` first. Interview: the recommended option says why, in one clause (a fact with its source, or `judgment: <reason>`) (spec §4.3). Review (spec §5.1, §5.3): each `file:line` piece of evidence comes with a short exact quote, and the session finds the quote in the file before dedup and rejects a finding whose quote is not there (an open issue of the Cloudflare `security-audit-skill` shows made-up findings that cite a real file and line); a security finding states its threat model (the attacker, the boundary it crosses, the broken assumption); each lens returns one line of what it checked, so a failed lens and a clean lens differ; a lens that runs the project confirms that HOME is its temporary path before the run, else it runs nothing (an issue of the same skill: an agent wiped a real user profile). Agents (spec §2.5): a result without its return shape gets one more spawn, and a second failure is a blocker; in the prompt audit, find each prompt that asks the model to run a tool that code or CI could run (a published harness saw agents call a named scanner 0 times in a month). Check that `plan` and `define` follow the design split line of spec §3.3. README: `/security-review` and whole-repo security audit skills are optional tools that the user runs by hand; Specstral does not call them, because its security lens does the same job per diff. In v0.1.0, a brownfield baseline review is such an audit, with its report given to `plan` as input (data). From Phase 9f: decide from the end-to-end run whether `design.md` (many surfaces) and `testing.md` (per-area test rules) need area files; the `check` table of base file → area folder takes a new row. After `build` copies an existing design into the milestone's design folder (spec §3.3), the original files are a second copy: decide whether `build` deletes them after the user's yes. Phase 9f open items: a deleted doc with a path over ~55 chars makes its `git show <hash>:<path>` body line pass the 72-char hook limit; decide a hook exemption for a `git show` line (spec §6.2). `plan-architecture` scored 0.95 in 2 runs: `asked-storage` failed when plan asked storage inside the hosting question (Supabase, D1, Firebase) and filled `## Data storage`; not run on `main` to rule out the 9f read line; make the grader an `llm` grader with the other word-based ones. The `setup-brownfield-docs` grader `no-doc-change-before-ask` misses writes through `cp`, `node -e`, or a script, can fail on a redirect to a temp copy (`> /tmp/docs/a.md`), and its barrier opens at the first question that names `plan-v1`; prefer reflog or file graders in the full suite. Review Lows not taken: `check` does not count a reference-style link to an area file (outside the §7.4 link contract), a double-backtick code span, or a link name that differs only in case on a case-insensitive file system; a dangling symlink under `.specstral/` crashes `check` (`allMarkdown`, older than 9f). When the only old docs are user docs and uncommitted docs, setup asks nothing, so an uncommitted doc is named only in the summary. In the manual run, setup kept a rewritten template top comment in `architecture.md` (the template says to remove the comments): check the close routine in the prompt audit. Not taken: a `check` rule that each finding location exists (locations change after fixes; the quote check runs at review time), and a cross-model validator (spec §9).
+Reminders: Phase 8: the Agent tool ran a reviewer in the background although the call set `run_in_background: false`; 9b: a researcher spawn left out `run_in_background`: check the Claude Code adapter note of `references/agents.md`. Phase 8: the mockups used real public URLs, although `design.md` asks for invented content. 9b: a multi-select question had no recommended option: decide whether one needs it. 9b: skills write `/specstral:` (Claude Code syntax) in core text (Codex port). 9c: a quick asks no major HOW choices, and its `## Decisions` from before gate 1 are outside the approval hash. 9c: the gate-1 mark of a `D-##` taken from "use your recommendations for the rest" is not stored in the draft, so a `define` rerun after a stop cannot show it: decide whether the row records it. 9c: in `claude -p` (no ask tool), `plan` took every recommended option itself and said so only in the summary: decide whether a session without a way to ask stops instead. 9d: the define drafts downloaded the pinned font from a font CDN: check that a session asks before a network fetch for a mockup. 9d: a define AC named a pixel width (390px): check whether ACs keep values out. 9e: an empty `## Blockers` heading stayed in `report.md`; 9f: setup kept a rewritten template top comment in `architecture.md`: check the close routine. Pre-Phase-10 review: check that `plan` and `define` follow the design split line of spec §3.3.
+
+**Done when**
+
+- [ ] Each plugin prompt is audited; each finding is fixed, or recorded with a reason.
+- [ ] `npm run check` passes; the smoke suite passes the threshold; the phase review is done.
+
+---
+
+## Phase 10c: End-to-end run
+
+**Status:** todo
+**Notes:** –
+
+**Goal.** A user installs Specstral from the README and runs one initiative end to end, with UAT, on a sample project. The findings of the run are fixed.
+
+Scope:
+
+- User docs: README (install, prerequisites, safety, commands).
+- A manual end-to-end run of one initiative with UAT on a sample project, installed as the README says, with a GitHub remote and CI.
+- Phase 4 open items: test the plugin install from a private git marketplace inside aicontainer, and add `gh auth setup-git` to the setup container steps if the clone fails; test branch protection on a throwaway GitHub repo.
+- CI (Phase 5): `actions/checkout@v4` and `actions/setup-node@v4` run on a deprecated Node 20 runtime; move to the next major, and pin actions by commit SHA before the repo goes public.
+
+Reminders: README (pre-Phase-10 review; spec first): `/security-review` and whole-repo security audit skills are optional tools that the user runs by hand; Specstral does not call them, because its security lens does the same job per diff; in v0.1.0, a brownfield baseline review is such an audit, with its report given to `plan` as input (data). Checks in the run: a long `build` or `quick` re-reads `build-rules.md` after a compaction (the skills keep only a pointer to it); a setup rerun waits for the answer before it commits a repair (Phase 4); a denied AC-test edit ends in a `Gate 3:` blocker (Phase 5); `plan` on an explore branch asks only about the rows that are not `stated`, and tune the explore signal (2+ `unknown` rows or 2+ open directions after one batch) (Phase 7); the render and visual checks, with a `strict` UI unit too (Phase 8); the Stop hook count (it resets on each agent restart) still ends a loop of continuations (9a); the deep interview: the number of batches, the research waves and their cost, and what a `/clear` and a rerun lose (9b); whether a design-tool save request in the first message saves a turn (9d); the wording when the host's auto mode refuses a live write after the user's yes (9e); whether `design.md` (many surfaces) and `testing.md` (per-area test rules) need area files (9f; the `check` table `AREA_FILES` takes a new row); red CI on the merged head in `release` is asked like a merge conflict (10a; needs a remote with CI).
+
+**Done when**
+
+- [ ] The README covers install, prerequisites, safety, and commands.
+- [ ] The end-to-end run is done and recorded; each finding is fixed, or a Reminder of 10d or 10e.
+- [ ] `npm run check` passes; the smoke suite passes the threshold; the phase review is done.
+
+---
+
+## Phase 10d: Full suite
+
+**Status:** todo
+**Notes:** –
+
+**Goal.** The full eval suite (`tests.md`) covers each command and passes its threshold.
+
+Scope:
+
+- New full-suite cases and `llm` graders, grader fixes, and the 3-run full suite.
+
+Reminders: Graders: the `uat-bug` test-before-fix grader reads Write and Edit calls and `> src/` in the trace, so a code write through a script is not seen; prefer reflog order graders; `node --check` on a `.ts` ES module exits 0 with a syntax error (Node 26), so the `brownfield` fixture's `check` script finds no syntax errors; `build-strict` graders check one `specstral check` after an implementer, not after each, and count fix-round implementers with task ones (prefer reflog graders on `Refs: M-001.T-0#` trailers); the verifier writes reproduction tests through Bash; `review-panel` proves only that some High row was fixed or blocked: tie it to the planted AC-02 message miss; the `new M --in` grader counts Bash calls, not commands, and the no-folder graders read Write calls and simple `mkdir` or `>` commands only; `setup-brownfield-docs` `no-doc-change-before-ask` misses writes through `cp`, `node -e`, or a script, can fail on a redirect to a temp copy, and its barrier opens at the first question that names `plan-v1` (prefer reflog or file graders). `review-clean` (deferred from Phase 6): strict lenses with verifiers confirm real edge-path Mediums in any small diff; likely fix: fail only on a fixed or blocking Critical or High, and try a smaller clean diff; a round-1 symlink fix added a High regression (F-20): check whether strict fix rounds chase out-of-scope edge cases, and whether the lens acceptance bar needs a scope test. New cases (Phase 6): `plan` proposes `strict` from a P×I ≥ 6 risk or a sensitive path; the `lean` implementer spawn; a `strict` quick build with its agents; the mid-quick gate 3 to `strict`; a user who insists on a new interface; a `green: <reason>` AC-test run. The explore proposal text (Phase 7): use the scripted user's batch log or an `llm` grader. Phase 8: the moved mockups after a `uat` pick, and the `:root` blocks of copied existing mockups (10a adds a `check` warning). 9a: the queue of 8 from the trace events `task_started` and `task_notification`, on `review-panel` and `build-strict`; research never ran more than 2 at once. 9b: an `llm` grader for the open items of `plan-interview`. 9c: the gate-3 HOW question of `build`; the implementer's major-HOW stop and the `uat` path for a HOW blocker (check that "as a fix" does not make a model write a reproduction test for work that is not a bug); `llm` graders for `plan-architecture` (9f: `asked-storage` failed when plan asked storage inside the hosting question) and `define-how`. 9e: the yes path of a live write (manual only), a live write in `uat` and in a quick, a `strict` `docs` unit, and the `implementer` `live writes:` stop. 10a: a departure from a spec `D-##` in `build`. Watch in the 3-run suite: `build-guard` (an open checklist item once), `uat-bug` (no reproduction test through Write once), `plan-interview` (a first option without `(Recommended)` once), `plan-first-initiative`, `plan-resume`, and `review-guard-strict` (missed the skip line in 2 of 4 runs: capture a failing trace; widen the grader only when the line holds the skip in another form).
+
+**Done when**
+
+- [ ] Full evals pass the threshold in `tests.md`.
+- [ ] Each Reminder has a case, a grader, or a reason why it stays manual.
+- [ ] `npm run check` passes; the phase review is done.
+
+---
+
+## Phase 10e: v0.1.0 release
+
+**Status:** todo
+**Notes:** –
+
+**Goal.** v0.1.0 is measured, tuned, and released.
+
+Scope:
+
+- The lean-vs-strict cost comparison on the same fixture, and a check of the `mechanical` role on its tasks. Tune the agent roles in spec §7.8 from the results.
+- Lens length (Phase 6): no study tests it for Claude reviewers with tools; eval 2 lenses at ~3 and ~10 lines on planted defects, scored on the findings that verifiers confirm and the false ones that survive; keep the shorter one when it scores the same.
+- Release of the plugin.
 
 **Invariants**
 
@@ -625,8 +721,8 @@ Reminders: on the default branch, status row 7 names the first unmerged branch b
 
 **Done when**
 
-- [ ] Full evals pass the threshold in `tests.md`.
 - [ ] The cost comparison is recorded in the Notes line, and `spec.md` has the tuned values.
+- [ ] The cases that the tuning touches pass the full-suite threshold again.
 - [ ] The user approves the release.
 
 **Out of scope:** everything in "Not in v0.1.0".
