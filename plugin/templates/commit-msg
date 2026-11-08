@@ -8,6 +8,7 @@ var SCISSORS = "# ------------------------ >8 ------------------------";
 var TEMPLATE = "# Please enter the commit message";
 var GIT_HEADER = /^(?:Merge (?:branch|remote-tracking branch|pull request|tag|commit|branches) |Revert "|Reapply ")/;
 var HEADER = /^([A-Za-z]+)(?:\(([^()]*)\))?(!)?: (.*)$/;
+var POINTER = /^(?:\S+|git show [0-9a-f]{7,40}:\S+)$/;
 var ID = /(?:^|[^A-Za-z0-9])(?:[IMQRB]-\d{3,}|(?:D|T|AC|F)-\d{2,})(?![A-Za-z0-9])/i;
 function clean(raw) {
   const lines = raw.replace(/\r\n?/g, "\n").split("\n");
@@ -50,7 +51,7 @@ function check(raw) {
   }
   for (let i = 2; i < lines.length; i++) {
     const size = length(lines[i]);
-    if (size > MAX) return `line ${i + 1} is ${size} chars, max ${MAX}. Next: wrap the line.`;
+    if (size > MAX && !POINTER.test(lines[i])) return `line ${i + 1} is ${size} chars, max ${MAX}. Next: wrap the line.`;
   }
   return null;
 }

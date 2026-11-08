@@ -9,6 +9,9 @@ const SCISSORS = '# ------------------------ >8 ------------------------';
 const TEMPLATE = '# Please enter the commit message';
 const GIT_HEADER = /^(?:Merge (?:branch|remote-tracking branch|pull request|tag|commit|branches) |Revert "|Reapply ")/;
 const HEADER = /^([A-Za-z]+)(?:\(([^()]*)\))?(!)?: (.*)$/;
+// A body or footer line that is one token (a URL or a path) or one `git show` pointer may pass
+// the cap: a pointer that wraps cannot be copied.
+const POINTER = /^(?:\S+|git show [0-9a-f]{7,40}:\S+)$/;
 const ID = /(?:^|[^A-Za-z0-9])(?:[IMQRB]-\d{3,}|(?:D|T|AC|F)-\d{2,})(?![A-Za-z0-9])/i;
 
 // Returns the message lines that git keeps: no scissors part, no trailing blanks, and no
@@ -61,7 +64,7 @@ function check(raw: string): string | null {
   }
   for (let i = 2; i < lines.length; i++) {
     const size = length(lines[i]!);
-    if (size > MAX) return `line ${i + 1} is ${size} chars, max ${MAX}. Next: wrap the line.`;
+    if (size > MAX && !POINTER.test(lines[i]!)) return `line ${i + 1} is ${size} chars, max ${MAX}. Next: wrap the line.`;
   }
   return null;
 }
