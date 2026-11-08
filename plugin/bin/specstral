@@ -1287,7 +1287,8 @@ function nextCommand(project, git2) {
   const resume = releaseToResume(project, git2);
   if (resume) return `/specstral:release ${resume.id}`;
   const unitBranches = git2?.unmerged.filter((b) => b !== "specstral-setup") ?? [];
-  if (unitBranches.length > 0 && !unitBranches.includes(git2?.current ?? "")) return `git switch ${unitBranches[0]}`;
+  const target = unitBranches.find((b) => b.startsWith("q-")) ?? unitBranches[0];
+  if (target && !unitBranches.includes(git2?.current ?? "")) return `git switch ${target}`;
   return "/specstral:plan";
 }
 function releaseToResume(project, git2) {
