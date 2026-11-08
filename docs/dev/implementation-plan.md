@@ -28,6 +28,7 @@ WHAT to build, in which order. One phase = one spec session and one build sessio
 | 9b | Deep interview | Deep interviews with research waves in explore, plan, define, and quick; rerun to continue |
 | 9c | User decisions | Architecture and HOW choices asked, not taken; the `strict` approach shown at gate 1; a safe default milestone |
 | 9d | Design direction | The direction picked in `define`, a full design in `build`, user steering, manual changes kept, fewer generic looks |
+| 9e | Type rules | Lens sets for `docs` and `guard` units, no copy-wording tests, no live write without a yes |
 | 10 | v0.1.0 release | Full evals, cost comparison, a manual end-to-end run, v0.1.0 release |
 
 ## Dogfooding
@@ -533,6 +534,39 @@ Open items: smoke evals for the pick in `define` (scripted eval user), the pins,
 
 ---
 
+## Phase 9e: Type rules
+
+**Status:** todo
+**Notes:** –
+
+**Goal.** A `docs` or `guard` unit gets the lenses that can check it. AC tests do not check copy wording. No unit writes to a live external service without the user's yes.
+
+Scope:
+
+- Lens sets for `docs` and `guard` units: `references/review.md`, the `reviewer` agent (a `docs` lens set), and the quick review. Spec §3.3, §5.2.
+- The documentation quality lens checks that the doc's claims match the code. Spec §5.1.
+- Copy wording that no AC names is not tested: `references/test-quality.md` (a new finding class), and the AC-test rules of the builder and the test writer. Spec §3.8.
+- The live-write safety rule: the `AGENTS.md` managed block template, `references/build-rules.md`, and the skills that build or fix (`build`, `quick`, `uat`). Spec §2.2, §7.9.
+
+Reminders: decided with the user (2026-11-08). The `content` and `ops` types come after v0.1.0 (spec §9); this phase builds only the v0.1.0 rules. Decide how a session asks for a live write in a `build` that runs autonomously (a question at once, or a manual action and go on), and how it knows that a mode is live (a test key prefix, a sandbox account named in `architecture.md`, or ask). Check the prompt caps after the new text.
+
+Open items: smoke evals: a `docs` milestone review spawns the `docs` lens set; a `strict` `guard` review has no test quality lens; a `feature` landing page whose AC tests check no copy wording; a build with a fake live-service CLI that asks or records a manual action before a write.
+
+**Invariants**
+
+- The rules are additive: no lens or gate of a `feature` or `design` unit changes. Why: Phase 10 measures the product as it is.
+
+**Done when**
+
+- [ ] A `docs` and a `guard` unit get the lens sets of spec §5.2. Smoke evals prove it.
+- [ ] A `feature` AC test of a page checks no copy wording that no AC names. A smoke eval proves it.
+- [ ] A build asks, or records a manual action, before a live write. A smoke eval proves it.
+- [ ] `npm run check` passes. The phase review is done.
+
+**Out of scope:** the `content` and `ops` types (spec §9).
+
+---
+
 ## Phase 10: v0.1.0 release
 
 **Status:** todo
@@ -576,6 +610,7 @@ Decided in spec §9, built after v0.1.0:
 - Ad-hoc `/specstral:review`.
 - Branching modes `per-milestone` and `trunk`.
 - CalVer.
+- Core types `content` and `ops`.
 - Packs: client work (with workspace mode), open-source maintainer, game dev, published package. Knowledge packs. More than one pack at a time.
 - Codex plugin: vendored CLI with sha256 lock, Codex agent files, model mapping, Codex evals.
 
