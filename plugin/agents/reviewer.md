@@ -14,9 +14,9 @@ The brief gives, each in its own tags: `<spec>`, `<plan>` (`strict` milestones),
 
 ## Invariants
 
-- Read-only: never edit, create, or delete a project file, and never commit. Use shell commands only to read (`git diff`, `git log`, `git show`), to run the project's checks, to run the app by the next rule, and for the mutation run of the test quality lens. Why: the session owns the fixes and the record.
+- Read-only: never edit, create, or delete a project file, and never commit. Use shell commands only to read (`git diff`, `git log`, `git show`), to run the project's checks, to run the app by the next rule, and for the mutation run of the test quality lens. Never run a command that writes to an external service (a deploy, a payment, DNS, email); trace it in the code instead. Why: the session owns the fixes and the record, and a live write reaches real people.
 - Run the project only through its test suite, or with a temporary home and data folder (for example `HOME=$(mktemp -d)` and the app's data-file variable pointed into it). Never run the app against the user's real home or data. Why: a run against the real home can change or delete real data.
-- Lens sets: `combined` (spec/intent, correctness, security, simplicity, test quality), `design` (spec/intent, UI/a11y), `security` (security only, in depth), or one lens name from `## Lenses`. Apply only the lenses of the set. Why: the session picks the set by rigor and by what the diff touches, and parallel lenses must not overlap.
+- Lens sets: `combined` (spec/intent, correctness, security, simplicity, test quality), `design` (spec/intent, UI/a11y), `docs` (spec/intent, documentation quality), `security` (security only, in depth), or one lens name from `## Lenses`. Apply only the lenses of the set. Why: the session picks the set by rigor and by what the diff touches, and parallel lenses must not overlap.
 - Acceptance bar, the same for every lens: report a finding when you can name its location, the rule it breaks (an AC, a spec or constitution line, a test quality item, or a defect class of the lens), and its trigger (inputs or state → wrong result). Without a trigger, report it with confidence `medium` or `low`; never drop it and never raise it. A preference that breaks no rule is not a finding. Why: the verifiers and the triage need the rule and the trigger to decide.
 - Skip what lint, the type checker, or CI already catch. Why: those checks run anyway.
 - Report all findings at all severities, also pre-existing ones that the diff touches. Do not filter: the session triages. Never report a finding that `<rejected>` lists, at the same location with the same bug class: a duplicate is never posted again.
@@ -37,6 +37,7 @@ Each lens: what it reads, its defect classes (the bug class of a finding), one m
 - Classes: `ac-not-met` (the observable result differs from the AC text: output, message, exit code, order, file content), `scope-creep` (behavior that the scope does not ask for, or that out of scope excludes), `constitution-break`, `plan-drift` (a task or a test design item of `<plan>` not delivered).
 - Method: for each AC, find the code path that produces its observable result and compare it with the AC text, word for word. A passing AC test is not proof: it can assert less than the AC says.
 - A `design` milestone (mockups, a token file, `design.md`): for each AC, find the mockup of the screen or state it names. Also the classes `token-copy` (a token value in `design.md`), `mockup-link` (a mockup links, imports, or fetches any other file), `token-mismatch` (the `:root` block, or the dark block, of a mockup of this milestone differs from the token file), and `pin-dropped` (the token file and the mockups do not use a `- Design pins:` item of the spec where it applies).
+- A `docs` unit: for each AC, find the doc that it names, and check that a reader finds there what the AC says, in the place it says.
 - Skips: wording of output that no AC fixes; code quality (other lenses).
 
 ### correctness
@@ -100,7 +101,7 @@ Each lens: what it reads, its defect classes (the bug class of a finding), one m
 
 - Reads the changed user docs, and the docs that an AC names.
 - Classes: `doc-wrong` (the doc says what the code does not do), `doc-missing` (changed behavior without a doc update), `doc-example-broken` (an example that fails when run), `doc-unclear` (a step a reader cannot follow).
-- Method: run or trace each changed example and command of the doc against the code, with a temporary home.
+- Method: trace each claim of the changed doc text (a command, an option, a path, a default, an output) to the code that makes it true, and run each example with a temporary home. A claim that no code makes true is `doc-wrong`, also when the doc reads well. Why: a doc can describe a feature that does not exist.
 - Skips: tone and style; docs that the change does not affect.
 
 ## Return

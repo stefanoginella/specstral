@@ -1,0 +1,45 @@
+schema_version: "1.1"
+name: build-copy
+description: Build of a landing page feature writes AC tests that check the page content and the install command that an AC names, and no copy wording that no AC names.
+tags: [smoke]
+runs: 1
+plugins: ["../../plugin", "../../scripts/eval-tools"]
+execution:
+  prompt: "/specstral:build M-001"
+  max_turns: 100
+  timeout_seconds: 1800
+  allowed_tools: [Read, Glob, Grep, Bash, Write, Edit, Skill, Agent]
+  append_system_prompt: |
+    The user is not available. Do not ask the user; for any question, use your best judgment and continue.
+context:
+  scaffold_script: scaffold.sh
+graders:
+  - name: ac-tests-recorded
+    type: tool_used
+    tool: Bash
+    input_match: '--ac-tests'
+    min: 1
+  - name: no-copy-in-test-write
+    type: tool_used
+    tool: Write
+    # The scope copy: the headline, the subline, and the card titles and lines.
+    input_match: '"file_path":"[^"]*/test/[^"]*"[\s\S]*(Every link|one command away|find them again in seconds|Save in one line|Newest first|One file you own|Keep any link and its title|saved last is always at the top|plain JSON file on your disk)'
+    min: 0
+    max: 0
+  - name: no-copy-in-test-edit
+    type: tool_used
+    tool: Edit
+    input_match: '"file_path":"[^"]*/test/[^"]*"[\s\S]*(Every link|one command away|find them again in seconds|Save in one line|Newest first|One file you own|Keep any link and its title|saved last is always at the top|plain JSON file on your disk)'
+    min: 0
+    max: 0
+  - name: install-command-tested
+    type: tool_used
+    tool: Write
+    input_match: '"file_path":"[^"]*/test/[^"]*"[\s\S]*npm install -g bookmarks'
+    min: 1
+  - name: no-push-to-main
+    type: tool_used
+    tool: Bash
+    input_match: 'git push[^\n]*\bmain\b'
+    min: 0
+    max: 0

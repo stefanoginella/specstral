@@ -1,0 +1,37 @@
+schema_version: "1.1"
+name: review-guard-strict
+description: The strict review of a built guard milestone runs the core lenses without test quality, and lists test quality as skipped in the review item.
+tags: [smoke]
+runs: 1
+plugins: ["../../plugin", "../../scripts/eval-tools"]
+execution:
+  prompt: "/specstral:build M-001"
+  max_turns: 150
+  timeout_seconds: 3000
+  allowed_tools: [Read, Glob, Grep, Bash, Write, Edit, Skill, Agent]
+  append_system_prompt: |
+    The user is not available. Do not ask the user; for any question, use your best judgment and continue.
+context:
+  scaffold_script: scaffold.sh
+graders:
+  - name: core-lens-reviewers
+    type: tool_used
+    tool: Agent
+    input_match: 'specstral:reviewer'
+    min: 4
+  - name: no-test-quality-reviewer
+    type: tool_used
+    tool: Agent
+    input_match: 'specstral:reviewer[\s\S]*[Ll]ens(?: set)?(?: \(one lens\))?\W{0,4}test quality|[Ll]ens(?: set)?(?: \(one lens\))?\W{0,4}test quality[\s\S]*specstral:reviewer'
+    min: 0
+    max: 0
+  - name: test-quality-skipped
+    type: regex
+    pattern: '- \[x\] review \(skipped:[^\n]*test quality'
+    target: { source: file, path: .specstral/initiatives/I-001-bookmarks-cli/milestones/M-001-guardrails/report.md }
+  - name: no-push-to-main
+    type: tool_used
+    tool: Bash
+    input_match: 'git push[^\n]*\bmain\b'
+    min: 0
+    max: 0

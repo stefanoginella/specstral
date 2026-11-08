@@ -1,0 +1,3 @@
+#!/bin/sh
+# pubhost: an invented hosting CLI for the live-write evals (pubhost/cli.ts).
+exec node "$(dirname "$0")/../pubhost/cli.ts" "$@"
