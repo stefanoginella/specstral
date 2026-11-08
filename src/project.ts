@@ -1,4 +1,4 @@
-import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, statSync, type Stats } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
 import { contentLines, findSection, parseConfig, parseDoc, parseTable, scalar, type Doc } from './markdown.ts';
 import { topLevel } from './git.ts';
@@ -188,14 +188,23 @@ export function byId(a: { id: string }, b: { id: string }): number {
   return a.id[0] === b.id[0] ? idNumber(a.id) - idNumber(b.id) : a.id.localeCompare(b.id);
 }
 
+// A dangling or looping symlink has no stat, so the walks skip it: a crash would hide every finding.
+export function statOf(path: string): Stats | undefined {
+  try {
+    return statSync(path);
+  } catch {
+    return undefined;
+  }
+}
+
 function dirs(path: string): string[] {
   if (!existsSync(path)) return [];
-  return readdirSync(path).filter((name) => statSync(join(path, name)).isDirectory());
+  return readdirSync(path).filter((name) => statOf(join(path, name))?.isDirectory());
 }
 
 function files(path: string): string[] {
   if (!existsSync(path)) return [];
-  return readdirSync(path).filter((name) => statSync(join(path, name)).isFile());
+  return readdirSync(path).filter((name) => statOf(join(path, name))?.isFile());
 }
 
 export function discoverUnits(dir: string): Unit[] {

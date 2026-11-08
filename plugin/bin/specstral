@@ -621,13 +621,20 @@ function idNumber(id) {
 function byId(a, b) {
   return a.id[0] === b.id[0] ? idNumber(a.id) - idNumber(b.id) : a.id.localeCompare(b.id);
 }
+function statOf(path) {
+  try {
+    return statSync(path);
+  } catch {
+    return void 0;
+  }
+}
 function dirs(path) {
   if (!existsSync(path)) return [];
-  return readdirSync(path).filter((name) => statSync(join(path, name)).isDirectory());
+  return readdirSync(path).filter((name) => statOf(join(path, name))?.isDirectory());
 }
 function files(path) {
   if (!existsSync(path)) return [];
-  return readdirSync(path).filter((name) => statSync(join(path, name)).isFile());
+  return readdirSync(path).filter((name) => statOf(join(path, name))?.isFile());
 }
 function discoverUnits(dir) {
   const units = [];
@@ -664,7 +671,7 @@ function writableProject(cwd) {
 }
 
 // src/ids.ts
-import { existsSync as existsSync2, mkdirSync, readFileSync as readFileSync2, readdirSync as readdirSync2, rmdirSync, statSync as statSync2, writeFileSync } from "node:fs";
+import { existsSync as existsSync2, mkdirSync, readFileSync as readFileSync2, readdirSync as readdirSync2, rmdirSync, writeFileSync } from "node:fs";
 import { join as join2, relative as relative2 } from "node:path";
 var LOCK_NAME = "specstral-id.lock";
 var HIGH_WATER_NAME = "specstral-ids";
@@ -706,8 +713,9 @@ function scanDir(dir, base, max) {
     const path = join2(dir, name);
     if (relative2(base, path) === ".local") continue;
     collect(name, max);
-    if (statSync2(path).isDirectory()) scanDir(path, base, max);
-    else collect(readFileSync2(path, "utf8"), max);
+    const stat = statOf(path);
+    if (stat?.isDirectory()) scanDir(path, base, max);
+    else if (stat?.isFile()) collect(readFileSync2(path, "utf8"), max);
   }
 }
 function refTrees(root) {
@@ -774,7 +782,7 @@ function walkNames(dir, base, ids) {
   for (const name of readdirSync2(dir)) {
     const path = join2(dir, name);
     unitIdsInPath(relative2(base, path), ids);
-    if (statSync2(path).isDirectory() && relative2(base, path) !== ".local") walkNames(path, base, ids);
+    if (statOf(path)?.isDirectory() && relative2(base, path) !== ".local") walkNames(path, base, ids);
   }
 }
 var INITIATIVE_PLAN = /^initiatives\/I-\d{3,}-[a-z0-9-]+\/plan\.md$/;
@@ -944,7 +952,7 @@ function runNew(argv, cwd) {
 import { readFileSync as readFileSync6, writeFileSync as writeFileSync3 } from "node:fs";
 
 // src/ac-tests.ts
-import { existsSync as existsSync4, readFileSync as readFileSync5, statSync as statSync3 } from "node:fs";
+import { existsSync as existsSync4, readFileSync as readFileSync5, statSync as statSync2 } from "node:fs";
 import { join as join4, matchesGlob } from "node:path";
 var FULL_AC_ID = /\b[MQ]-\d{3,}\.AC-\d{2,}\b/g;
 var SUPERSEDES = /\(supersedes ([MQ]-\d{3,}\.AC-\d{2,})\)/g;
@@ -1005,7 +1013,7 @@ function paths(root, args) {
 }
 function isFile(path) {
   try {
-    return statSync3(path).isFile();
+    return statSync2(path).isFile();
   } catch {
     return false;
   }
@@ -1349,7 +1357,7 @@ function runStatus(argv, cwd) {
 }
 
 // src/commands/check.ts
-import { existsSync as existsSync5, readFileSync as readFileSync7, readdirSync as readdirSync3, statSync as statSync4 } from "node:fs";
+import { existsSync as existsSync5, readFileSync as readFileSync7, readdirSync as readdirSync3, statSync as statSync3 } from "node:fs";
 import { join as join5, relative as relative3 } from "node:path";
 
 // src/caps.ts
@@ -1498,7 +1506,7 @@ function checkAreaFiles(ctx) {
   const { project } = ctx;
   for (const [base, folder] of AREA_FILES) {
     const dir = join5(project.dir, folder);
-    const isDir = existsSync5(dir) && statSync4(dir).isDirectory();
+    const isDir = existsSync5(dir) && statSync3(dir).isDirectory();
     if (existsSync5(dir) && !isDir) warn(ctx, dir, "area-name", `.specstral/${folder} is a file, not the folder of the area files.`, "move it to .specstral/assets/.");
     const files2 = isDir ? readdirSync3(dir).filter((n) => !n.startsWith(".")) : [];
     const basePath = join5(project.dir, base);
@@ -1511,12 +1519,14 @@ function checkAreaFiles(ctx) {
         const path = join5(dir, name);
         linked.add(name);
         if (!AREA_NAME.test(name)) error(ctx, basePath, line.line, "area-link", `the link to ${folder}/${name} is not an area file link (<slug>.md).`, `link an area file as [<text>](${folder}/<slug>.md).`);
-        else if (!(existsSync5(path) && statSync4(path).isFile())) error(ctx, basePath, line.line, "area-link", `the link to ${folder}/${name} names no file.`, `restore the area file from git, or remove the link and keep its facts in ${base}.`);
+        else if (!(existsSync5(path) && statSync3(path).isFile())) error(ctx, basePath, line.line, "area-link", `the link to ${folder}/${name} names no file.`, `restore the area file from git, or remove the link and keep its facts in ${base}.`);
       }
     }
     for (const name of files2) {
       const path = join5(dir, name);
-      const isFile2 = statSync4(path).isFile();
+      const stat = statOf(path);
+      if (!stat) continue;
+      const isFile2 = stat.isFile();
       if (!isFile2 || !AREA_NAME.test(name)) warn(ctx, path, "area-name", `"${name}" is not an area file name (<slug>.md).`, `name area files <slug>.md directly in .specstral/${folder}/; move other files to .specstral/assets/.`);
       if (!isFile2 || !name.endsWith(".md")) continue;
       checkCap(ctx, path, CAPS.area, readFileSync7(path, "utf8").replaceAll("\r\n", "\n"));
@@ -1798,7 +1808,9 @@ function strays(ctx) {
     for (const name of readdirSync3(dir).filter((n) => !n.startsWith("."))) {
       const path = join5(dir, name);
       const parsed = parseUnitName(name);
-      const isDir = statSync4(path).isDirectory();
+      const stat = statOf(path);
+      if (!stat) continue;
+      const isDir = stat.isDirectory();
       if (!parsed || !types.includes(parsed.type) || isDir !== wantDir || parsed.file === wantDir) {
         warn(ctx, path, "unit-name", `"${name}" is not a unit name, so specstral ignores it.`, "create units with specstral new; move other files to .specstral/assets/.");
       }
@@ -1842,8 +1854,9 @@ function allMarkdown(dir, base) {
   return readdirSync3(dir).flatMap((name) => {
     const path = join5(dir, name);
     if (relative3(base, path) === ".local") return [];
-    if (statSync4(path).isDirectory()) return allMarkdown(path, base);
-    return name.endsWith(".md") ? [path] : [];
+    const stat = statOf(path);
+    if (stat?.isDirectory()) return allMarkdown(path, base);
+    return stat?.isFile() && name.endsWith(".md") ? [path] : [];
   });
 }
 function runCheck(argv, cwd) {

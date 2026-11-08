@@ -1,9 +1,9 @@
-import { existsSync, mkdirSync, readFileSync, readdirSync, rmdirSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, readdirSync, rmdirSync, writeFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { git, gitBytes, gitLines, worktrees, commonDir } from './git.ts';
 import { refuse } from './issues.ts';
 import { parseDoc } from './markdown.ts';
-import { GLOBAL_ID, milestoneRows, parseUnitName } from './project.ts';
+import { GLOBAL_ID, milestoneRows, parseUnitName, statOf } from './project.ts';
 
 // Global ID allocation (spec §8.4): a mkdir lock in the git common dir, a scan of
 // `.specstral/` (paths and contents) in every worktree and in the history of all refs,
@@ -60,8 +60,9 @@ function scanDir(dir: string, base: string, max: Map<string, number>): void {
     const path = join(dir, name);
     if (relative(base, path) === '.local') continue;
     collect(name, max);
-    if (statSync(path).isDirectory()) scanDir(path, base, max);
-    else collect(readFileSync(path, 'utf8'), max);
+    const stat = statOf(path);
+    if (stat?.isDirectory()) scanDir(path, base, max);
+    else if (stat?.isFile()) collect(readFileSync(path, 'utf8'), max);
   }
 }
 
@@ -139,7 +140,7 @@ function walkNames(dir: string, base: string, ids: Set<string>): void {
   for (const name of readdirSync(dir)) {
     const path = join(dir, name);
     unitIdsInPath(relative(base, path), ids);
-    if (statSync(path).isDirectory() && relative(base, path) !== '.local') walkNames(path, base, ids);
+    if (statOf(path)?.isDirectory() && relative(base, path) !== '.local') walkNames(path, base, ids);
   }
 }
 

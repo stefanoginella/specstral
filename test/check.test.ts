@@ -732,3 +732,17 @@ test('config: kept_docs is a list; a scalar fails', () => {
   edit(root, CONFIG, /kept_docs:[\s\S]*plan-v1\.md/, 'kept_docs: README.md');
   assert.match(issues(root).join('\n'), /^error \.specstral\/config\.yaml:6 config: /);
 });
+
+test('a dangling symlink under .specstral/ is skipped with no finding, in each walk, also by status and new', () => {
+  const root = base({ [ARCH]: LINKED, [AREA]: '# Data model\n' });
+  for (const path of ['initiatives/I-009-gone', 'initiatives/I-001-shop/milestones/M-009-gone', 'quick/Q-009-gone.md', 'research/R-009-gone.md', 'architecture/gone.md', 'notes/gone.md']) {
+    write(root, `.specstral/${path.replace(/[^/]+$/, '.keep')}`, '');
+    symlinkSync('/nonexistent/specstral-target', join(root, '.specstral', path));
+  }
+  const result = check(root);
+  assert.equal(result.stdout, 'check: 0 errors, 0 warnings\n', result.stderr);
+  assert.equal(result.status, 0);
+  assert.equal(run(['status'], root).status, 0);
+  const created = run(['new', 'Q', 'other'], root);
+  assert.equal(created.status, 0, created.stderr);
+});

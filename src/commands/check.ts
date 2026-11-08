@@ -8,7 +8,7 @@ import { unitHash } from '../hash.ts';
 import { knownUnitIds } from '../ids.ts';
 import { formatIssue, refuse, usage, type Issue } from '../issues.ts';
 import { contentLines, findSection, parseTable, scalar, sections, withoutComments, type Doc, type Line, type Section } from '../markdown.ts';
-import { OPEN_QUESTION, Project, ROW_HEADER, findRoot, indexRow, parseUnitName, rowProblems, sameHeader, type Unit } from '../project.ts';
+import { OPEN_QUESTION, Project, ROW_HEADER, findRoot, indexRow, parseUnitName, rowProblems, sameHeader, statOf, type Unit } from '../project.ts';
 import { validateFrontmatter, type FileKind } from '../schema.ts';
 
 // The lint of spec §8.4: frontmatter, states and hash, references, duplicate IDs,
@@ -175,7 +175,9 @@ function checkAreaFiles(ctx: Context): void {
     }
     for (const name of files) {
       const path = join(dir, name);
-      const isFile = statSync(path).isFile();
+      const stat = statOf(path);
+      if (!stat) continue;
+      const isFile = stat.isFile();
       if (!isFile || !AREA_NAME.test(name)) warn(ctx, path, 'area-name', `"${name}" is not an area file name (<slug>.md).`, `name area files <slug>.md directly in .specstral/${folder}/; move other files to .specstral/assets/.`);
       if (!isFile || !name.endsWith('.md')) continue;
       checkCap(ctx, path, CAPS.area, readFileSync(path, 'utf8').replaceAll('\r\n', '\n'));
@@ -498,7 +500,9 @@ function strays(ctx: Context): void {
     for (const name of readdirSync(dir).filter((n) => !n.startsWith('.'))) {
       const path = join(dir, name);
       const parsed = parseUnitName(name);
-      const isDir = statSync(path).isDirectory();
+      const stat = statOf(path);
+      if (!stat) continue;
+      const isDir = stat.isDirectory();
       if (!parsed || !types.includes(parsed.type) || isDir !== wantDir || parsed.file === wantDir) {
         warn(ctx, path, 'unit-name', `"${name}" is not a unit name, so specstral ignores it.`, 'create units with specstral new; move other files to .specstral/assets/.');
       }
@@ -544,8 +548,9 @@ function allMarkdown(dir: string, base: string): string[] {
   return readdirSync(dir).flatMap((name) => {
     const path = join(dir, name);
     if (relative(base, path) === '.local') return [];
-    if (statSync(path).isDirectory()) return allMarkdown(path, base);
-    return name.endsWith('.md') ? [path] : [];
+    const stat = statOf(path);
+    if (stat?.isDirectory()) return allMarkdown(path, base);
+    return stat?.isFile() && name.endsWith('.md') ? [path] : [];
   });
 }
 
