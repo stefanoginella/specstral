@@ -26,6 +26,9 @@
 #            usage-docs (docs, uat: no) building: a README commit with a
 #            planted wrong claim (list --json), and the report with review
 #            and verify open, so review is next
+#   landing-defined  setup + the bookmarks code and the test runner on
+#            main; then I-001 with M-001 landing (feature, uat: yes) defined
+#            and approved: the page copy in its scope, web/index.html
 #   defined-strict  planned + the test runner, and M-001 defined and
 #            approved with rigor: strict and its plan.md (2 tasks)
 #   strict-review  defined-strict + M-001 building: the AC-test commit,
@@ -53,8 +56,8 @@ set -euo pipefail
 
 state="${1:-}"
 case "$state" in
-  repo | setup | planned | defined | uat | built | released | quick-done | brownfield | guard | guard-strict-review | docs-built | defined-strict | strict-review | strict-review-clean | explored | design-planned | design | design-existing | design-built | plan-draft) ;;
-  *) echo "usage: sample.sh repo|setup|planned|defined|uat|built|released|quick-done|brownfield|guard|guard-strict-review|docs-built|defined-strict|strict-review|strict-review-clean|explored|design-planned|design|design-existing|design-built|plan-draft" >&2; exit 2 ;;
+  repo | setup | planned | defined | uat | built | released | quick-done | brownfield | guard | guard-strict-review | docs-built | landing-defined | defined-strict | strict-review | strict-review-clean | explored | design-planned | design | design-existing | design-built | plan-draft) ;;
+  *) echo "usage: sample.sh repo|setup|planned|defined|uat|built|released|quick-done|brownfield|guard|guard-strict-review|docs-built|landing-defined|defined-strict|strict-review|strict-review-clean|explored|design-planned|design|design-existing|design-built|plan-draft" >&2; exit 2 ;;
 esac
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 specstral="$here/../../plugin/bin/specstral"
@@ -67,6 +70,17 @@ code() {
   cp -R "$here/uat/src" .
   mkdir -p test
   sed 's/M-001\.AC-0[0-9]: //' "$here/uat/test/add-and-list.test.ts" > test/add-and-list.test.ts
+}
+
+# The bookmarks code and the test runner on main, then the I-001 branch with the
+# project files of "planned" (no plan yet).
+code_then_initiative() {
+  code
+  cp "$here/defined/package.json" .
+  git add -A
+  git commit -q -m "feat(cli): add and list bookmarks"
+  git switch -q -c i-001-bookmarks-cli
+  cp "$here"/planned/.specstral/*.md .specstral/
 }
 
 git init -q -b main
@@ -119,12 +133,7 @@ MSG
 fi
 
 if [ "$state" = guard ] || [ "$state" = guard-strict-review ]; then
-  code
-  cp "$here/defined/package.json" .
-  git add -A
-  git commit -q -m "feat(cli): add and list bookmarks"
-  git switch -q -c i-001-bookmarks-cli
-  cp "$here"/planned/.specstral/*.md .specstral/
+  code_then_initiative
   cp -R "$here/guard/.specstral/." .specstral/
   guardrails=.specstral/initiatives/I-001-bookmarks-cli/milestones/M-001-guardrails
   if [ "$state" = guard-strict-review ]; then
@@ -168,13 +177,24 @@ MSG
   exit 0
 fi
 
-if [ "$state" = docs-built ]; then
-  code
-  cp "$here/defined/package.json" .
+if [ "$state" = landing-defined ]; then
+  code_then_initiative
+  cp -R "$here/landing-defined/.specstral/." .specstral/
+  "$specstral" set M-001 defined --approve >/dev/null
   git add -A
-  git commit -q -m "feat(cli): add and list bookmarks"
-  git switch -q -c i-001-bookmarks-cli
-  cp "$here"/planned/.specstral/*.md .specstral/
+  git commit -q -F - <<'MSG'
+docs: plan the landing page and tags
+
+Add the initiative plan, the project files, the approved M-001 landing
+spec, and the M-002 row.
+
+Refs: I-001
+MSG
+  exit 0
+fi
+
+if [ "$state" = docs-built ]; then
+  code_then_initiative
   usage=.specstral/initiatives/I-001-bookmarks-cli/milestones/M-001-usage-docs
   mkdir -p "$usage"
   cp "$here/docs-built/.specstral/initiatives/I-001-bookmarks-cli/plan.md" .specstral/initiatives/I-001-bookmarks-cli/plan.md

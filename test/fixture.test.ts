@@ -183,6 +183,20 @@ test('docs-built: M-001 docs building with a README that claims a --json option 
   assert.equal(next(root), 'Next: /specstral:build M-001');
 });
 
+test('landing-defined: M-001 landing feature approved with uat: yes and the page copy in its scope, with build next', () => {
+  const root = sample('landing-defined');
+  assert.equal(sh(root, 'log', '--format=%s', '-1').trim(), 'docs: plan the landing page and tags');
+  const spec = readFileSync(join(root, MILESTONES, 'M-001-landing/spec.md'), 'utf8');
+  assert.match(spec, /\ntype: feature\nrigor: lean\nuat: yes\nstatus: defined\n/);
+  assert.match(spec, /## Scope\n[\s\S]*Headline: "Every link, one command away"[\s\S]*(\n {2}- Card "[^"]+": "[^"]+"){3}[\s\S]*## Out of scope/);
+  assert.deepEqual(spec.match(/^- AC-0\d: /gm), ['- AC-01: ', '- AC-02: ', '- AC-03: ']);
+  assert.match(spec, /- AC-03: [^\n]*`npm install -g bookmarks`/);
+  assert.equal(existsSync(join(root, 'web')), false);
+  assert.equal(sh(root, 'status', '--porcelain'), '');
+  clean(root);
+  assert.equal(next(root), 'Next: /specstral:build M-001');
+});
+
 const M001 = '.specstral/initiatives/I-001-bookmarks-cli/milestones/M-001-add-and-list';
 
 test('defined-strict: M-001 approved with rigor strict and a plan of 2 tasks, with build next', () => {
