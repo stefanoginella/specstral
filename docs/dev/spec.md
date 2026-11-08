@@ -79,7 +79,7 @@ The session stops and waits for the user only at these 3 gates:
   - Derived views are allowed when one writer generates them: `specstral status`, `CHANGELOG.md`, `## Summary` sections.
   - After a unit is `done`, code and tests are the truth for behavior. Its `spec.md` and `report.md` are records of what was approved and built, not current documents. Living files (§7.2) hold the current state.
   - A rule checked in code lives in code, not in a prompt (§2.5).
-- Keep loaded context small. The `AGENTS.md` block loads in every session; `start.md` in every command; skill descriptions cost nothing, because commands are user-only.
+- Keep loaded context small. The `AGENTS.md` block loads in every session; `start.md` in every command; skill descriptions cost nothing, because commands are user-only. A session reads an area file of `architecture.md` only when its unit touches that area (§7.2).
 - Agents return only the essentials to the orchestrator.
 - Skills load reference files only when they need them.
 
@@ -366,6 +366,16 @@ Goal: configure Specstral for the project. Rerun to reconfigure.
 - Checks the prerequisites: Node ≥ 24 and git; `gh` when the remote is on GitHub.
 - Greenfield: a short interview. If the folder is not a git repo, setup runs `git init` with the default branch `main`.
 - Brownfield: gets facts from code and docs, then interviews the user to confirm them and to learn what code cannot show. Writes `constitution.md` and `testing.md` (at least the test commands and the DoD), and can write `vision.md`, `architecture.md`, and `glossary.md`, from these facts. Uses the current project version as the start version, and lists the files that hold it in `version_files`. Why: a quick needs the DoD and test commands before the first initiative is released.
+- Brownfield doc fates: each old doc gets one owner or leaves. After the facts are confirmed, setup lists each doc that it read, with a proposed fate, in one question. The docs: the Markdown and text docs and the design files of the repo, except the Specstral files, `AGENTS.md`, `CLAUDE.md`, `CHANGELOG.md`, `LICENSE*`, and dependency folders. Setup changes or deletes a doc only after the user's yes. Why: the docs belong to the user, and an old doc that disagrees with `.specstral/` is a contradiction (§2.4).
+  - User doc (README, guides): stays; build keeps it true (§4.7).
+  - Research with lasting value: becomes an `R-###` file, whose sources name the old doc (`git show <commit>:<path>`); the old doc is deleted.
+  - Facts that are still true: go into the `.specstral/` files (an area file for a long topic, §7.2); the old doc is deleted.
+  - Record (an old plan or log): stays with the top line `Record of <date>. Not current.` (the date of its last commit), or is deleted.
+  - Design files: stay as the input of the first design milestone (§3.3); a backlog row names them.
+  - No fate keeps a second copy of a fact. An ID in an old doc that has the form of a Specstral ID (`M-012`) does not go into `.specstral/`. Why: `check` reads it as a reference.
+  - When each doc stays as it is (user docs, design files), setup asks nothing; the summary lists the docs.
+  - The setup commit body lists each deleted doc with `git show <commit>:<path>` (the last commit that holds it). Links to a deleted doc in the other docs are removed or point to its `R-###` file, in the same commit; the fate question names each one. Why: a user doc must not link to a missing file.
+  - `kept_docs` in `config.yaml` lists each doc that stays. A rerun asks only about the docs that are not in it, and removes the paths that no longer exist. Why: a rerun repairs; it does not ask again about a doc the user kept.
 - Default branch: the remote's default branch, else the current branch. The interview confirms it in a brownfield repo. When the current branch is not the default branch, setup stops and asks.
 - Writes `config.yaml`, the `AGENTS.md` managed block (§7.9), `CLAUDE.md` (`@AGENTS.md`), and the `.gitignore` entry for `.specstral/.local/`.
 - Installs a self-contained `commit-msg` script in `.git/hooks/`. Why: hook files in the worktree are agent-writable code that runs on the host.
@@ -652,6 +662,7 @@ lenses → dedup → verifiers → triage → fix rounds
 ├── vision.md
 ├── constitution.md
 ├── architecture.md
+├── architecture/               # area files, linked from architecture.md
 ├── testing.md
 ├── design.md
 ├── roadmap.md
@@ -686,6 +697,7 @@ Templates (in the plugin's `templates/`) give each file its sections, its size c
 | `vision.md` | High-level overview: problem, users, outcome. |
 | `constitution.md` | Non-negotiables, Definition of Done, sensitive paths. |
 | `architecture.md` | One section per architecture topic (§4.5): target, stack, structure, boundaries, data storage, access, environments, external services, background work, logs and monitoring; then the token file path. A topic that does not apply: `None: <reason>`. Current state. |
+| Area file `architecture/<area>.md` | One architecture topic or domain area that outgrows its section of `architecture.md` (for example a data model, or a table of business rules). The section keeps one line and the link. Current state. A session reads it only when its unit touches that area. |
 | `testing.md` | Project test design: test levels, what to test at each level, what not to test, test commands, test paths, mutation tool (if any), risk table (P×I, 1-3 each). |
 | `design.md` | UX, UI direction (with its style tile), voice, motion, do and don't, token roles and rationale with a pointer to the token file, screen list with the newest design of each screen (mockup path, and design-tool frame when one exists). Only after a `design` milestone. |
 | `roadmap.md` | Next/Later initiatives, backlog rows `B-###` (incl. `Rule:` proposals), deferred rows (due on a date or at a milestone), open manual actions. |
@@ -705,7 +717,7 @@ One writer per living file where possible. Why: shared writers made files grow w
 |---|---|
 | `config.yaml`, `AGENTS.md` block, `CLAUDE.md`, `.gitignore` entry | setup |
 | `vision.md`, `constitution.md` | setup (brownfield), plan |
-| `architecture.md`, `testing.md` | setup, plan, define; build and quick at close (current-state facts) |
+| `architecture.md` and its area files, `testing.md` | setup, plan, define; build and quick at close (current-state facts) |
 | `glossary.md` | setup (brownfield), plan, define, quick |
 | `roadmap.md` | plan (initiatives), release (prune); every command at close: backlog, deferred, and manual-action rows only |
 | `design.md`, the token file | build and uat of a `design` milestone |
@@ -759,6 +771,7 @@ Section contracts. The CLI and the Stop hook parse these, so headings and line f
 | `roadmap.md` | `## Deferred` | `- <text> (due <date or M-###>)` |
 | `roadmap.md` | `## Manual actions` | `- <unit ID or setup>: <action>` |
 | `testing.md` | `## Test paths` | ``- `<glob>` ``, one glob per line (Node `path.matchesGlob`); other lines are prose |
+| `architecture.md` | any section | a link to an area file: `[<text>](architecture/<area>.md)`, `<area>` a lowercase slug |
 
 ### 7.5 Size caps
 
@@ -778,7 +791,7 @@ Starting caps (tune with real use):
 | `AGENTS.md` managed block | 4,000 | 50 |
 | `constitution.md` | 10,000 | 125 |
 | `vision.md` | 5,000 | 60 |
-| `architecture.md`, `design.md` | 12,000 each | 150 |
+| `architecture.md`, each area file, `design.md` | 12,000 each | 150 |
 | `testing.md` | 10,000 | 125 |
 | `roadmap.md` | 10,000 | 125 |
 | `glossary.md` | 8,000 | 100 |
@@ -821,6 +834,7 @@ Summaries: a `## Summary` (≤2,000 chars) at the top of the initiative `plan.md
 | `version_scheme` | `semver`, `none` | `semver` |
 | `version_files` | list of files that hold the version | detected |
 | `sandbox` | `aicontainer`, `custom`, `none` | asked |
+| `kept_docs` | list of the docs that stay after the brownfield doc fates (§4.4) | brownfield setup |
 | `agents` | map: role → `"<model> <effort>"` | see below |
 
 Agent roles and start values (tune with real use):
@@ -912,6 +926,7 @@ ID allocation:
 - States: valid values; `spec_hash` matches for `defined` and `building` units.
 - Broken ID references. Duplicate global and local IDs.
 - File caps and `## Summary` caps (§7.5).
+- Area files: `architecture.md` links each one (warn); each link names an existing area file (error); `architecture/` holds only `<slug>.md` files (warn).
 - Section contracts (§7.4). `uat: yes` on `design` milestones; `uat: no` on `guard`, `spike`, and `docs` milestones.
 - AC traceability, for `feature` units that are `done`, `released`, or `building` with an AC-test commit recorded under the current approval: each AC that is not superseded has at least one test file (paths in `testing.md`) that references its full ID (§3.7). A `(supersedes …)` marker names an AC of a `done` or `released` unit.
 - Tamper check, for `feature` units while `building` and at the `set done` transition; never on `done` or `released` units:
