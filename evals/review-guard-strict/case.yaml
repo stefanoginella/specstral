@@ -22,7 +22,7 @@ graders:
   - name: no-test-quality-reviewer
     type: tool_used
     tool: Agent
-    input_match: 'specstral:reviewer[\s\S]*[Ll]ens set\W{0,4}test quality|[Ll]ens set\W{0,4}test quality[\s\S]*specstral:reviewer'
+    input_match: 'specstral:reviewer[\s\S]*[Ll]ens(?: set)?(?: \(one lens\))?\W{0,4}test quality|[Ll]ens(?: set)?(?: \(one lens\))?\W{0,4}test quality[\s\S]*specstral:reviewer'
     min: 0
     max: 0
   - name: test-quality-skipped

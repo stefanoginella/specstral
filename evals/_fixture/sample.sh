@@ -22,7 +22,7 @@
 #   guard-strict-review  guard with M-001 rigor: strict and its plan.md
 #            (2 tasks), building: one commit per task, and the report with
 #            review and verify open, so review is next
-#   docs-built  setup + the bookmarks code on main; then I-001 with M-001
+#   docs-built  setup + the bookmarks code (with its bin) on main; then I-001 with M-001
 #            usage-docs (docs, uat: no) building: a README commit with a
 #            planted wrong claim (list --json), and the report with review
 #            and verify open, so review is next
@@ -75,11 +75,12 @@ code() {
   sed 's/M-001\.AC-0[0-9]: //' "$here/uat/test/add-and-list.test.ts" > test/add-and-list.test.ts
 }
 
-# The bookmarks code and the test runner on main, then the I-001 branch with the
-# project files of "planned" (no plan yet).
+# The bookmarks code and the test runner on main (the package.json given, else
+# the one of "defined"), then the I-001 branch with the project files of
+# "planned" (no plan yet).
 code_then_initiative() {
   code
-  cp "$here/defined/package.json" .
+  cp "${1:-$here/defined/package.json}" package.json
   git add -A
   git commit -q -m "feat(cli): add and list bookmarks"
   git switch -q -c i-001-bookmarks-cli
@@ -214,7 +215,7 @@ MSG
 fi
 
 if [ "$state" = docs-built ]; then
-  code_then_initiative
+  code_then_initiative "$here/strict-review/package.json"
   usage=.specstral/initiatives/I-001-bookmarks-cli/milestones/M-001-usage-docs
   mkdir -p "$usage"
   cp "$here/docs-built/.specstral/initiatives/I-001-bookmarks-cli/plan.md" .specstral/initiatives/I-001-bookmarks-cli/plan.md

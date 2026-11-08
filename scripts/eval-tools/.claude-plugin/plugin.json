@@ -1,7 +1,7 @@
 {
   "name": "specstral-eval-tools",
   "version": "0.0.1",
-  "description": "Dev-only tools for the Specstral eval runs: a git wrapper that finds a real git binary, and a scripted user (MCP tool ask).",
+  "description": "Dev-only tools for the Specstral eval runs: a git wrapper that finds a real git binary, a scripted user (MCP tool ask), and pubhost, an invented hosting CLI.",
   "author": {
     "name": "Stefano Ginella",
     "url": "https://www.stefanoginella.com"

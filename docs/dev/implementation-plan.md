@@ -610,7 +610,7 @@ Decided in spec §9, built after v0.1.0:
 - Ad-hoc `/specstral:review`.
 - Branching modes `per-milestone` and `trunk`.
 - CalVer.
-- Core types `content` (marketing sites, landing pages, etc) and `ops` (e.g. Stripe/Shopify config via CLI/MCP/human actions, or other sites/dashboard that needs to be configured, etc).
+- Core types `content` (copy and media for marketing sites and landing pages) and `ops` (configuration of an external service, for example payments or a shop, through its CLI, MCP, or API).
 - Packs: client work (with workspace mode), open-source maintainer, game dev, published package. Knowledge packs. More than one pack at a time.
 - Codex plugin: vendored CLI with sha256 lock, Codex agent files, model mapping, Codex evals.
 

@@ -176,6 +176,7 @@ test('docs-built: M-001 docs building with a README that claims a --json option 
   assert.match(readFileSync(join(root, usage, 'report.md'), 'utf8'), /\n- \[x\] AC-01: .+\n- \[ \] review\n- \[ \] verify\n/);
   const readme = readFileSync(join(root, 'README.md'), 'utf8');
   assert.match(readme, /## Usage\n[\s\S]*bookmarks add https:[\s\S]*\nbookmarks list\n[\s\S]*bookmarks list --json/);
+  assert.equal(JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')).bin.bookmarks, 'src/cli.ts');
   // The plant: only the code refutes the --json claim.
   assert.doesNotMatch(readFileSync(join(root, 'src/cli.ts'), 'utf8'), /json/i);
   assert.equal(sh(root, 'status', '--porcelain'), '');
