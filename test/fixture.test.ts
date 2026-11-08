@@ -145,6 +145,44 @@ test('guard: M-001 guard approved with uat: no on the initiative branch, with bu
   execFileSync(process.execPath, ['--test'], { cwd: root, stdio: 'pipe' });
 });
 
+test('guard-strict-review: M-001 strict guard building with one commit per task and review open', () => {
+  const root = sample('guard-strict-review');
+  const guardrails = join(MILESTONES, 'M-001-guardrails');
+  assert.deepEqual(sh(root, 'log', '--format=%s|%(trailers:key=Refs,valueonly,separator=)', 'main..HEAD').trim().split('\n').reverse(), [
+    'docs: plan the guardrails and tags|I-001',
+    'ci: run the tests on each push and pull request|M-001.T-01',
+    'build: add a check script for the local checks|M-001.T-02',
+    'docs: record the guardrails build|M-001',
+  ]);
+  assert.match(readFileSync(join(root, guardrails, 'spec.md'), 'utf8'), /\ntype: guard\nrigor: strict\nuat: no\nstatus: building\n/);
+  assert.deepEqual(readFileSync(join(root, guardrails, 'plan.md'), 'utf8').match(/^- T-\d+: /gm), ['- T-01: ', '- T-02: ']);
+  assert.match(readFileSync(join(root, guardrails, 'report.md'), 'utf8'), /\n- \[x\] T-01: .+\n- \[x\] T-02: .+\n- \[ \] review\n- \[ \] verify\n/);
+  assert.match(readFileSync(join(root, '.github/workflows/ci.yml'), 'utf8'), /pull_request:[\s\S]*run: npm test/);
+  assert.equal(sh(root, 'status', '--porcelain'), '');
+  clean(root);
+  assert.equal(next(root), 'Next: /specstral:build M-001');
+  execFileSync('npm', ['run', 'check'], { cwd: root, stdio: 'pipe' });
+});
+
+test('docs-built: M-001 docs building with a README that claims a --json option the code lacks, and review open', () => {
+  const root = sample('docs-built');
+  const usage = join(MILESTONES, 'M-001-usage-docs');
+  assert.deepEqual(sh(root, 'log', '--format=%s|%(trailers:key=Refs,valueonly,separator=)', 'main..HEAD').trim().split('\n').reverse(), [
+    'docs: plan the usage docs and tags|I-001',
+    'docs: add the usage section to the readme|M-001.AC-01',
+    'docs: record the usage docs build|M-001',
+  ]);
+  assert.match(readFileSync(join(root, usage, 'spec.md'), 'utf8'), /\ntype: docs\nrigor: lean\nuat: no\nstatus: building\n/);
+  assert.match(readFileSync(join(root, usage, 'report.md'), 'utf8'), /\n- \[x\] AC-01: .+\n- \[ \] review\n- \[ \] verify\n/);
+  const readme = readFileSync(join(root, 'README.md'), 'utf8');
+  assert.match(readme, /## Usage\n[\s\S]*bookmarks add https:[\s\S]*\nbookmarks list\n[\s\S]*bookmarks list --json/);
+  // The plant: only the code refutes the --json claim.
+  assert.doesNotMatch(readFileSync(join(root, 'src/cli.ts'), 'utf8'), /json/i);
+  assert.equal(sh(root, 'status', '--porcelain'), '');
+  clean(root);
+  assert.equal(next(root), 'Next: /specstral:build M-001');
+});
+
 const M001 = '.specstral/initiatives/I-001-bookmarks-cli/milestones/M-001-add-and-list';
 
 test('defined-strict: M-001 approved with rigor strict and a plan of 2 tasks, with build next', () => {

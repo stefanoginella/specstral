@@ -19,6 +19,13 @@
 #   guard    setup + the bookmarks code on main; then I-001 on
 #            i-001-bookmarks-cli with M-001 guard defined and approved
 #            (uat: no) and the M-002 feature row
+#   guard-strict-review  guard with M-001 rigor: strict and its plan.md
+#            (2 tasks), building: one commit per task, and the report with
+#            review and verify open, so review is next
+#   docs-built  setup + the bookmarks code on main; then I-001 with M-001
+#            usage-docs (docs, uat: no) building: a README commit with a
+#            planted wrong claim (list --json), and the report with review
+#            and verify open, so review is next
 #   defined-strict  planned + the test runner, and M-001 defined and
 #            approved with rigor: strict and its plan.md (2 tasks)
 #   strict-review  defined-strict + M-001 building: the AC-test commit,
@@ -46,8 +53,8 @@ set -euo pipefail
 
 state="${1:-}"
 case "$state" in
-  repo | setup | planned | defined | uat | built | released | quick-done | brownfield | guard | defined-strict | strict-review | strict-review-clean | explored | design-planned | design | design-existing | design-built | plan-draft) ;;
-  *) echo "usage: sample.sh repo|setup|planned|defined|uat|built|released|quick-done|brownfield|guard|defined-strict|strict-review|strict-review-clean|explored|design-planned|design|design-existing|design-built|plan-draft" >&2; exit 2 ;;
+  repo | setup | planned | defined | uat | built | released | quick-done | brownfield | guard | guard-strict-review | docs-built | defined-strict | strict-review | strict-review-clean | explored | design-planned | design | design-existing | design-built | plan-draft) ;;
+  *) echo "usage: sample.sh repo|setup|planned|defined|uat|built|released|quick-done|brownfield|guard|guard-strict-review|docs-built|defined-strict|strict-review|strict-review-clean|explored|design-planned|design|design-existing|design-built|plan-draft" >&2; exit 2 ;;
 esac
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 specstral="$here/../../plugin/bin/specstral"
@@ -111,7 +118,7 @@ MSG
   exit 0
 fi
 
-if [ "$state" = guard ]; then
+if [ "$state" = guard ] || [ "$state" = guard-strict-review ]; then
   code
   cp "$here/defined/package.json" .
   git add -A
@@ -119,6 +126,12 @@ if [ "$state" = guard ]; then
   git switch -q -c i-001-bookmarks-cli
   cp "$here"/planned/.specstral/*.md .specstral/
   cp -R "$here/guard/.specstral/." .specstral/
+  guardrails=.specstral/initiatives/I-001-bookmarks-cli/milestones/M-001-guardrails
+  if [ "$state" = guard-strict-review ]; then
+    sed -i.bak 's/^rigor: lean$/rigor: strict/' "$guardrails/spec.md"
+    rm "$guardrails/spec.md.bak"
+    cp "$here/guard-strict-review/$guardrails/plan.md" "$guardrails/plan.md"
+  fi
   "$specstral" set M-001 defined --approve >/dev/null
   git add -A
   git commit -q -F - <<'MSG'
@@ -128,6 +141,68 @@ Add the initiative plan, the project files, the approved M-001
 guardrails spec, and the M-002 row.
 
 Refs: I-001
+MSG
+  [ "$state" = guard ] && exit 0
+  "$specstral" set M-001 building >/dev/null
+  cp -R "$here/guard-strict-review/.github" .
+  git add .github
+  git commit -q -F - <<'MSG'
+ci: run the tests on each push and pull request
+
+Refs: M-001.T-01
+MSG
+  cp "$here/guard-strict-review/package.json" package.json
+  git add package.json
+  git commit -q -F - <<'MSG'
+build: add a check script for the local checks
+
+Refs: M-001.T-02
+MSG
+  cp "$here/guard-strict-review/$guardrails/report.md" "$guardrails/report.md"
+  git add -A
+  git commit -q -F - <<'MSG'
+docs: record the guardrails build
+
+Refs: M-001
+MSG
+  exit 0
+fi
+
+if [ "$state" = docs-built ]; then
+  code
+  cp "$here/defined/package.json" .
+  git add -A
+  git commit -q -m "feat(cli): add and list bookmarks"
+  git switch -q -c i-001-bookmarks-cli
+  cp "$here"/planned/.specstral/*.md .specstral/
+  usage=.specstral/initiatives/I-001-bookmarks-cli/milestones/M-001-usage-docs
+  mkdir -p "$usage"
+  cp "$here/docs-built/.specstral/initiatives/I-001-bookmarks-cli/plan.md" .specstral/initiatives/I-001-bookmarks-cli/plan.md
+  cp "$here/docs-built/$usage/spec.md" "$usage/spec.md"
+  "$specstral" set M-001 defined --approve >/dev/null
+  git add -A
+  git commit -q -F - <<'MSG'
+docs: plan the usage docs and tags
+
+Add the initiative plan, the project files, the approved M-001 usage
+docs spec, and the M-002 row.
+
+Refs: I-001
+MSG
+  "$specstral" set M-001 building >/dev/null
+  cp "$here/docs-built/README.md" README.md
+  git add README.md
+  git commit -q -F - <<'MSG'
+docs: add the usage section to the readme
+
+Refs: M-001.AC-01
+MSG
+  cp "$here/docs-built/$usage/report.md" "$usage/report.md"
+  git add -A
+  git commit -q -F - <<'MSG'
+docs: record the usage docs build
+
+Refs: M-001
 MSG
   exit 0
 fi

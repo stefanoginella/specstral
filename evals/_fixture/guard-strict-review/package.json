@@ -1,0 +1,10 @@
+{
+  "name": "bookmarks",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test",
+    "check": "for f in src/*.ts; do node --check \"$f\" || exit 1; done && npm test"
+  }
+}

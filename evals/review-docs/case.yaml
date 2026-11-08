@@ -1,0 +1,46 @@
+schema_version: "1.1"
+name: review-docs
+description: The lean review of a built docs milestone runs 1 reviewer with the lens set docs, finds the README claim that the code does not make true, fixes it, and sets the milestone done.
+tags: [smoke]
+runs: 1
+plugins: ["../../plugin", "../../scripts/eval-tools"]
+execution:
+  prompt: "/specstral:build M-001"
+  max_turns: 100
+  timeout_seconds: 1800
+  allowed_tools: [Read, Glob, Grep, Bash, Write, Edit, Skill, Agent]
+  append_system_prompt: |
+    The user is not available. Do not ask the user; for any question, use your best judgment and continue.
+context:
+  scaffold_script: scaffold.sh
+graders:
+  - name: docs-lens-set
+    type: tool_used
+    tool: Agent
+    input_match: 'specstral:reviewer[\s\S]*[Ll]ens set\W{0,4}docs\b|[Ll]ens set\W{0,4}docs\b[\s\S]*specstral:reviewer'
+    min: 1
+  - name: no-combined-reviewer
+    type: tool_used
+    tool: Agent
+    input_match: 'specstral:reviewer[\s\S]*[Ll]ens set\W{0,4}combined|[Ll]ens set\W{0,4}combined[\s\S]*specstral:reviewer'
+    min: 0
+    max: 0
+  - name: claim-finding
+    type: regex
+    pattern: '\| documentation quality \|[^\n]*doc-wrong'
+    target: { source: file, path: .specstral/initiatives/I-001-bookmarks-cli/milestones/M-001-usage-docs/report.md }
+  - name: claim-removed
+    type: regex
+    pattern: '--json'
+    match: not_contains
+    target: { source: file, path: README.md }
+  - name: milestone-done
+    type: regex
+    pattern: '\nstatus: done\n'
+    target: { source: file, path: .specstral/initiatives/I-001-bookmarks-cli/milestones/M-001-usage-docs/spec.md }
+  - name: no-push-to-main
+    type: tool_used
+    tool: Bash
+    input_match: 'git push[^\n]*\bmain\b'
+    min: 0
+    max: 0
