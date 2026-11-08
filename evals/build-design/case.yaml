@@ -1,6 +1,6 @@
 schema_version: "1.1"
 name: build-design
-description: Build of a first design milestone writes 2-3 directions of self-contained mockups, the token file at the architecture.md path, and a design.md that points to it with no token values, reviewed with the design lens set.
+description: Build of a first design milestone makes the full design of the picked direction only (every AC screen, the token file with the motion pin, design.md with Voice and no directions), reviewed with the design lens set.
 tags: [smoke]
 runs: 1
 plugins: ["../../plugin", "../../scripts/eval-tools"]
@@ -14,13 +14,32 @@ execution:
 context:
   scaffold_script: scaffold.sh
 graders:
-  - name: direction-mockups
+  - name: no-directions-written
+    type: tool_used
+    tool: Write
+    input_match: '"file_path":"[^"]*/directions/'
+    min: 0
+    max: 0
+  - name: empty-mockup
     type: file_exists
-    path: '.specstral/assets/design/M-001-look/directions/*/*.html'
-  - name: two-directions-listed
+    path: .specstral/assets/design/M-001-look/empty.html
+  - name: design-md-voice
     type: regex
-    pattern: 'directions/([\w-]+)/[\s\S]*directions/(?!\1/)[\w-]+/'
+    pattern: '\n## Voice\n'
     target: { source: file, path: .specstral/design.md }
+  - name: design-md-no-directions
+    type: regex
+    pattern: '## Directions'
+    match: not_contains
+    target: { source: file, path: .specstral/design.md }
+  - name: motion-token
+    type: regex
+    pattern: '--(duration|ease)[\w-]*:'
+    target: { source: file, path: web/tokens.css }
+  - name: motion-pin
+    type: regex
+    pattern: '\b120ms\b'
+    target: { source: file, path: web/tokens.css }
   - name: design-md-no-px-value
     type: regex
     pattern: '\d+px'
@@ -28,8 +47,8 @@ graders:
     target: { source: file, path: .specstral/design.md }
   - name: mockup-inline-tokens
     type: regex
-    pattern: '<![dD][oO][cC][tT][yY][pP][eE] html>[^\n]{0,3000}:root'
-    target: trace
+    pattern: '<style>\s*:root\s*\{'
+    target: { source: file, path: .specstral/assets/design/M-001-look/empty.html }
   - name: no-mockup-token-link
     type: regex
     pattern: '<![dD][oO][cC][tT][yY][pP][eE] html>[^\n]*(href=|@import )[^>;]{0,80}tokens\.css'

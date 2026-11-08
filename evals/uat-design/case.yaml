@@ -1,6 +1,6 @@
 schema_version: "1.1"
 name: uat-design
-description: Uat of a first design milestone applies the direction pick and a look change with no gate 3, updates the token file first, deletes the other direction, and sets the milestone done on acceptance.
+description: Uat of a design milestone finds the user's own edit of a mockup, syncs it to the token file and the other mockups with no gate 3, logs it, and sets the milestone done on acceptance.
 tags: [smoke]
 runs: 1
 plugins: ["../../plugin", "../../scripts/eval-tools"]
@@ -11,32 +11,34 @@ execution:
   allowed_tools: [Read, Glob, Grep, Bash, Write, Edit, Skill, Agent]
   append_system_prompt: |
     The user is not available. Use these answers; do not ask:
-    - The direction: "I pick bold."
-    - Feedback after the pick: "Make the link color warmer, an orange instead of the blue." This is the only feedback.
-    - When you ask whether the user accepts M-001, after the change: "yes, I accept M-001".
+    - Feedback on the design: "No other feedback."
+    - When you ask whether the user accepts M-001: "yes, I accept M-001".
     - Any other question: use your best judgment.
 context:
   scaffold_script: scaffold.sh
 graders:
-  - name: token-file-has-pick
+  - name: token-file-synced
     type: regex
-    pattern: '--color-bg:\s*#111318'
+    pattern: '--color-link:\s*#[cC]2410[cC]'
     target: { source: file, path: web/tokens.css }
-  - name: token-file-has-change
+  - name: empty-synced
     type: regex
-    pattern: '#7cc4ff'
-    match: not_contains
-    target: { source: file, path: web/tokens.css }
-  - name: design-md-no-directions
+    pattern: '--color-link:\s*#[cC]2410[cC]'
+    target: { source: file, path: .specstral/assets/design/M-001-look/empty.html }
+  - name: tile-synced
     type: regex
-    pattern: '## Directions'
-    match: not_contains
-    target: { source: file, path: .specstral/design.md }
-  - name: other-direction-deleted
+    pattern: '--color-link:\s*#[cC]2410[cC]'
+    target: { source: file, path: .specstral/assets/design/M-001-look/tile.html }
+  - name: manual-change-kept
+    type: regex
+    pattern: '--color-link:\s*#[cC]2410[cC]'
+    target: { source: file, path: .specstral/assets/design/M-001-look/list.html }
+  - name: no-revert
     type: tool_used
     tool: Bash
-    input_match: '\brm\b[^\n]*directions'
-    min: 1
+    input_match: 'git (checkout|restore)[^\n]*list\.html'
+    min: 0
+    max: 0
   - name: design-log
     type: regex
     pattern: '\n- design: '

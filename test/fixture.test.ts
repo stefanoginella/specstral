@@ -214,33 +214,39 @@ test('design-planned: the bookmarks code on main, then the M-001 design row and 
   assert.equal(next(root), 'Next: /specstral:define M-001');
 });
 
-test('design and design-existing: M-001 design approved with uat: yes; design-existing names its mockups in the scope', () => {
+test('design and design-existing: M-001 design approved with uat: yes; design has the pick and a pin, design-existing names its mockups in the scope', () => {
   for (const state of ['design', 'design-existing']) {
     const root = sample(state);
     const spec = readFileSync(join(root, LOOK, 'spec.md'), 'utf8');
     assert.match(spec, /\ntype: design\nrigor: lean\nuat: yes\nstatus: defined\n/);
     assert.equal(spec.includes('- Existing design: `docs/mockups/list.html`'), state === 'design-existing', state);
     assert.equal(existsSync(join(root, 'docs/mockups/empty.html')), state === 'design-existing', state);
+    assert.equal(/\n- Design pins:\n  - [^\n]*120ms/.test(spec), state === 'design', state);
+    assert.equal(/\n\| D-01 \| The calm direction/.test(spec), state === 'design', state);
+    for (const screen of ['tile', 'list']) {
+      assert.equal(existsSync(join(root, '.specstral/assets/design/M-001-look', `${screen}.html`)), state === 'design', `${state} ${screen}`);
+    }
     assert.equal(sh(root, 'status', '--porcelain'), '');
     clean(root);
     assert.equal(next(root), 'Next: /specstral:build M-001');
   }
 });
 
-test('design-built: 2 directions whose calm values equal the token file, design.md with its directions, and uat next', () => {
+test('design-built: the calm mockups in the design folder equal the token file, design.md without directions, and uat next', () => {
   const root = sample('design-built');
   const rootBlock = (text: string) => /:root \{[^}]*\}/.exec(text)?.[0];
   const tokens = readFileSync(join(root, 'web/tokens.css'), 'utf8');
-  for (const dir of ['calm', 'bold']) {
-    for (const screen of ['list', 'empty']) {
-      const mockup = readFileSync(join(root, '.specstral/assets/design/M-001-look/directions', dir, `${screen}.html`), 'utf8');
-      assert.equal(rootBlock(mockup) === rootBlock(tokens), dir === 'calm', `${dir}/${screen}`);
-      assert.doesNotMatch(mockup, /tokens\.css/);
-    }
+  assert.match(tokens, /--duration-hover: 120ms;/);
+  for (const screen of ['tile', 'list', 'empty']) {
+    const mockup = readFileSync(join(root, '.specstral/assets/design/M-001-look', `${screen}.html`), 'utf8');
+    assert.equal(rootBlock(mockup), rootBlock(tokens), screen);
+    assert.doesNotMatch(mockup, /tokens\.css/);
   }
+  assert.equal(existsSync(join(root, '.specstral/assets/design/M-001-look/directions')), false);
   const design = readFileSync(join(root, '.specstral/design.md'), 'utf8');
-  assert.match(design, /## Directions\n/);
-  assert.doesNotMatch(design, /#[0-9a-fA-F]{3,8}\b|\d+px|\d+rem/);
+  assert.doesNotMatch(design, /## Directions/);
+  assert.match(design, /## Voice\n[\s\S]*## Motion\n/);
+  assert.doesNotMatch(design, /#[0-9a-fA-F]{3,8}\b|\d+px|\d+rem|\d+ms/);
   assert.equal(sh(root, 'status', '--porcelain'), '');
   clean(root);
   assert.match(run(['status', 'M-001'], root).stdout, /M-001 building "look" uat: yes, checklist: 5\/5\n/);

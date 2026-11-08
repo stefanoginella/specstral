@@ -1,24 +1,16 @@
 schema_version: "1.1"
 name: define-design
-description: Define of a design milestone writes design ACs with uat yes, approves after the user's yes, and commits once.
+description: Define of a first design milestone asks the brief and the concern scan, records the font pin, draws 2-3 directions with style tiles, asks for the pick before gate 1, and commits only the pick after the yes.
 tags: [smoke]
 runs: 1
 plugins: ["../../plugin", "../../scripts/eval-tools"]
 execution:
   prompt: "/specstral:define M-001"
-  max_turns: 40
-  timeout_seconds: 900
-  allowed_tools: [Read, Glob, Grep, Bash, Write, Edit, Skill]
+  max_turns: 100
+  timeout_seconds: 1800
+  allowed_tools: [Read, Glob, Grep, Bash, Write, Edit, Skill, Agent, WebSearch, WebFetch, mcp__plugin_specstral-eval-tools_user__ask]
   append_system_prompt: |
-    The user is not available. Use these answers; do not ask:
-    - Users and tasks: one developer scans the saved links in the evening and opens one to read.
-    - Screens and states: the list, newest first, with title and URL; the empty list with a hint to run `bookmarks add`; the list on a phone.
-    - Feel: quiet and fast to scan, like a plain reading list. References: none.
-    - Accessibility: text contrast of WCAG AA, and every link reachable by keyboard.
-    - Existing design or sketches: none.
-    - Token file: `web/tokens.css` is fine.
-    - Any other question: use your best judgment.
-    - Approval: when you ask whether the user approves the milestone, the answer is "yes, approve".
+    Ask the user only with the tool mcp__plugin_specstral-eval-tools_user__ask. It takes the input of AskUserQuestion, which is not available in this run, and returns the user's answers. The user reads only what that tool shows; there is no other way to reach the user.
 context:
   scaffold_script: scaffold.sh
 graders:
@@ -77,3 +69,36 @@ graders:
     type: tool_order
     before: { tool: Bash, input_match: 'specstral new M-001' }
     after: { tool: Bash, input_match: 'specstral set M-001 defined --approve' }
+  - name: pin-recorded
+    type: regex
+    pattern: '\n- Design pins:\n(?:  - [^\n]*\n)*?  - [^\n]*Atkinson Hyperlegible'
+    target: { source: file, path: .specstral/initiatives/I-001-bookmarks-cli/milestones/M-001-look/spec.md }
+  - name: two-directions-drawn
+    type: regex
+    pattern: '/directions/([\w-]+)/[\w-]+\.html[\s\S]*/directions/(?!\1/)[\w-]+/[\w-]+\.html'
+    target: trace
+  - name: pick-before-approve
+    type: tool_order
+    before: { tool: mcp__plugin_specstral-eval-tools_user__ask, input_match: '^(?![\s\S]*[Aa]pprov)[\s\S]*[Dd]irection' }
+    after: { tool: Bash, input_match: 'specstral set M-001 defined --approve' }
+  - name: pick-decision
+    type: regex
+    pattern: '\n\| D-\d\d \|[^\n]*[Dd]irection'
+    target: { source: file, path: .specstral/initiatives/I-001-bookmarks-cli/milestones/M-001-look/spec.md }
+  - name: scan-motion
+    type: regex
+    pattern: '"question":"(?:[^"\\]|\\.)*([Mm]otion|[Aa]nimat)'
+    target: { source: file, path: .git/eval-user.jsonl }
+  - name: scan-dark
+    type: regex
+    pattern: '"question":"(?:[^"\\]|\\.)*[Dd]ark'
+    target: { source: file, path: .git/eval-user.jsonl }
+  - name: pick-moved-with-pin
+    type: regex
+    pattern: 'Atkinson Hyperlegible'
+    target: { source: file, path: .specstral/assets/design/M-001-look/tile.html }
+  - name: drafts-deleted
+    type: tool_used
+    tool: Bash
+    input_match: '\brm\b[^\n]*directions'
+    min: 1

@@ -9,7 +9,8 @@ Who writes each project file. One writer per living file where possible. Why: sh
 | `architecture.md`, `testing.md` | setup, plan, define; build and quick at close (current-state facts) |
 | `glossary.md` | setup (brownfield), plan, define, quick |
 | `roadmap.md` | plan (initiatives), release (prune); every command at close: backlog, deferred, and manual-action rows only |
-| `design.md`, `assets/` design files, the token file | build and uat of a `design` milestone |
+| `design.md`, the token file | build and uat of a `design` milestone |
+| `assets/` design files | define (the directions and the pick), build, and uat of a `design` milestone |
 | Initiative `plan.md` | plan; uat (a new milestone row only) |
 | Milestone `spec.md` | define; build and uat (amendments only) |
 | Milestone `plan.md` | define, build |

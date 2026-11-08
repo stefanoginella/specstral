@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Calm: style tile</title>
+<style>
+  :root {
+  --color-bg: #fbfbf9;
+  --color-text: #22252a;
+  --color-muted: #6b7079;
+  --color-link: #2f5d8a;
+  --color-line: #e3e4e0;
+  --color-selection: #dbe6f0;
+  --font-body: Georgia, "Times New Roman", serif;
+  --font-mono: Menlo, Consolas, monospace;
+  --size-body: 1.0625rem;
+  --size-title: 1.75rem;
+  --space: 1rem;
+  --width-page: 40rem;
+  --duration-hover: 120ms;
+  --ease-hover: ease-out;
+}
+  body { margin: 0; background: var(--color-bg); color: var(--color-text); font: var(--size-body)/1.5 var(--font-body); }
+  ::selection { background: var(--color-selection); }
+  main { max-width: var(--width-page); margin: 0 auto; padding: calc(var(--space) * 2) var(--space); }
+  h1 { font-size: var(--size-title); margin: 0 0 var(--space); }
+  ol { list-style: none; margin: 0; padding: 0; }
+  li { padding: calc(var(--space) * 0.75) 0; border-bottom: 1px solid var(--color-line); }
+  a { color: var(--color-link); text-decoration-color: transparent; transition: text-decoration-color var(--duration-hover) var(--ease-hover); }
+  a:hover { text-decoration-color: currentColor; }
+  a:focus-visible { outline: 2px solid var(--color-link); outline-offset: 2px; }
+  @media (prefers-reduced-motion: reduce) { a { transition: none; } }
+  .url { display: block; color: var(--color-muted); font: 0.875rem/1.4 var(--font-mono); overflow-wrap: anywhere; }
+  p { color: var(--color-muted); }
+  .swatches { display: flex; flex-wrap: wrap; gap: var(--space); padding: 0; }
+  .swatches li { border: 0; padding: 0; width: 7rem; font-size: 0.875rem; }
+  .swatches span { display: block; height: 3rem; border: 1px solid var(--color-line); }
+  button { font: inherit; color: var(--color-bg); background: var(--color-link); border: 0; padding: calc(var(--space) * 0.5) var(--space); }
+  button:focus-visible { outline: 2px solid var(--color-link); outline-offset: 2px; }
+  section { margin-bottom: calc(var(--space) * 2); }
+</style>
+</head>
+<body>
+<main>
+  <h1>Calm</h1>
+  <p>Idea: a plain reading list, one dense column, like the index of a notebook. Bold element: the URL in a small mono line under each title, so the user sees where a link goes.</p>
+  <section>
+    <h2>Colors</h2>
+    <ol class="swatches">
+      <li><span style="background: var(--color-bg)"></span>Paper: the page</li>
+      <li><span style="background: var(--color-text)"></span>Ink: titles and text</li>
+      <li><span style="background: var(--color-muted)"></span>Slate: URLs and hints</li>
+      <li><span style="background: var(--color-link)"></span>Harbor: links only</li>
+      <li><span style="background: var(--color-line)"></span>Rule: separators</li>
+    </ol>
+  </section>
+  <section>
+    <h2>Type</h2>
+    <p style="font: var(--size-title)/1.2 var(--font-body); color: var(--color-text)">Title: A guide to HTTP caching</p>
+    <p style="color: var(--color-text)">Body: one developer scans the saved links in the evening and opens one to read.</p>
+    <span class="url">URL: https://example.com/caching</span>
+  </section>
+  <section>
+    <h2>Components and motion</h2>
+    <ol>
+      <li><a href="https://example.org/regex">Regular expressions, explained</a> (hover: the underline fades in over the hover duration, ease-out; none with reduced motion)<span class="url">https://example.org/regex</span></li>
+    </ol>
+    <p><button type="button">Copy the add command</button></p>
+  </section>
+</main>
+</body>
+</html>

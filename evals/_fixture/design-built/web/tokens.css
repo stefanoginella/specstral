@@ -5,10 +5,13 @@
   --color-muted: #6b7079;
   --color-link: #2f5d8a;
   --color-line: #e3e4e0;
+  --color-selection: #dbe6f0;
   --font-body: Georgia, "Times New Roman", serif;
   --font-mono: Menlo, Consolas, monospace;
   --size-body: 1.0625rem;
   --size-title: 1.75rem;
   --space: 1rem;
   --width-page: 40rem;
+  --duration-hover: 120ms;
+  --ease-hover: ease-out;
 }

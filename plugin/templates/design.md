@@ -8,11 +8,15 @@
 
 ## Direction
 
-<!-- The chosen look in 2-3 lines: layout, type, color, and feel. Example: Calm and dense: one column, a serif for titles, muted colors, a single accent for links. -->
+<!-- The chosen look in 2-3 lines: layout, type, color, and feel; then the path of its style tile. Example: Calm and dense: one column, a serif for titles, muted colors, a single accent for links. Tile: `assets/design/M-001-look/tile.html`. -->
 
-## Directions
+## Voice
 
-<!-- The first design milestone only, until uat picks one; then remove this section. One line per direction: the folder, the idea, the trade-off. The recommended one first. Example: - `assets/design/M-001-look/directions/calm/`: one dense column, muted colors (recommended); reads fast, less brand feel. -->
+<!-- How the screens talk: one name per action through the flow, the tone, and how errors and empty states read. Example: - The action is "Save" on every screen, never "Add" or "Bookmark". - An empty state says what to do next: "No bookmarks yet. Save one with `bookmarks add <url>`." -->
+
+## Motion
+
+<!-- Each motion token and each custom animation: what moves, when, and why, with no value. Example: - `--duration-hover`, `--ease-hover`: the link underline fades in on hover, so the pointer target is clear; no motion under reduced motion. -->
 
 ## Do and don't
 

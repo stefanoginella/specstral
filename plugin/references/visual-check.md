@@ -1,0 +1,24 @@
+# Visual check
+
+The visual check of a unit that changes UI (`build-rules.md` step 8), not of a `design` milestone, and the browser order that the render check of `design.md` uses too. `<plugin root>` is the folder that holds this `references/` folder.
+
+## Goal
+
+A built screen that looks like its approved high-fidelity design. The reader is the user, who approved the design and then sees the build in `uat`. Failure modes to avoid: a compare against an HTML mockup or an older design; a fix with a raw value instead of a token name; a skipped check that the `verify` item does not record.
+
+## Browser order
+
+Use the first that works: a browser MCP of the session, the project's Playwright, then a Chrome, Chromium, or Edge binary (`"<binary>" --headless --window-size=<w>,<h> --screenshot=<png> file://<page>`; this flag does not go below a width of 500, so a phone width needs device emulation through the DevTools protocol or Playwright). Never install a browser. Images go in `.specstral/.local/tmp/`. Why: each session reaches a different browser, and an install changes the user's machine.
+
+## Invariants
+
+- Which screens: each screen the unit changes that has a high-fidelity design of the current initiative: a design-tool frame on its `design.md` `## Screens` line from a design milestone of this initiative, or a frame on an `Existing design:` line of this unit's spec. HTML mockups are a guide, never compared. An older design is a record: the code is the truth, so a later change is not a deviation. Why: only an approved design of this initiative says what the screen must look like now.
+- Compare each screen: export its frame as an image through the design-tool MCP; render the built screen in a headless browser (the browser order above) at the frame's width and height, with the frame's data (the same texts, the same number of items, the same state), running the app only with a temporary home and data folder; then look at both images and list each deviation in layout, spacing, type, and color, and each missing or extra element. Fix each deviation in the code with the token names, never a raw value (`strict`: one `implementer` gets the deviation list and the images), then render and compare again; at most 2 rounds. Why: a build drifts from the approved design, and a reviewer that reads code does not see it.
+- A deviation still open after round 2 is a finding (severity Medium, confidence high, lens `visual check`, the screen as the location, `design-deviation: <text>`) with the result `blocker`, and a `- F-##:` line in `## Blockers`. Why: the user decides between the design and the build.
+- The `verify` item records the result: `visual check: <screens compared>` or `visual check skipped: <reason>` (no frame of this initiative, the design-tool MCP not reachable, or no browser). Why: a skipped check must be visible to the user.
+
+Design-tool adapter: pen.dev exports a frame with its `execute` tool and `Export(<frame ids>, "png", <dir>)`; Figma with its image export tool.
+
+## Done when
+
+- Each screen with a high-fidelity design of the current initiative was compared, and its deviations fixed or stated as a blocker; or the `verify` item records `visual check skipped: <reason>`.
