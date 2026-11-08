@@ -113,3 +113,10 @@ test('the changelog template has the Keep a Changelog preamble and no Unreleased
   assert.match(changelog, /\[Keep a Changelog\]\(https:\/\/keepachangelog\.com\/en\/2\.0\.0\/\)/);
   assert.doesNotMatch(changelog.replace(/<!--[\s\S]*?-->/g, ''), /Unreleased|^## /m);
 });
+
+test('check is clean on the area template as a linked area file', () => {
+  const root = project(template('config.yaml'));
+  write(root, '.specstral/architecture.md', template('architecture.md').replace('## Data storage\n', '## Data storage\n\n- Records: [data model](architecture/data-model.md)\n'));
+  write(root, '.specstral/architecture/data-model.md', template('architecture-area.md'));
+  assert.equal(ok(root, 'check').trim(), 'check: 0 errors, 0 warnings');
+});

@@ -13,7 +13,7 @@ import { validateFrontmatter, type FileKind } from '../schema.ts';
 
 // The lint of spec §8.4: frontmatter, states and hash, references, duplicate IDs,
 // section contracts, uat by milestone type, config.yaml keys, file and summary caps,
-// AC traceability, and the tamper check.
+// area files, AC traceability, and the tamper check.
 
 export interface CheckResult {
   text: string;
@@ -144,6 +144,40 @@ function checkProjectCaps(ctx: Context): void {
   const end = text.indexOf(BLOCK_END, start);
   if (start === -1 || end === -1) return;
   checkCap(ctx, agents, CAPS.agentsBlock, text.slice(start, end + BLOCK_END.length), text.slice(0, start).split('\n').length);
+}
+
+// Area files (spec §7.2, §8.4): a base file of .specstral/ and the folder of its area files.
+const AREA_FILES: Array<[string, string]> = [['architecture.md', 'architecture']];
+
+const AREA_NAME = /^[a-z0-9]+(-[a-z0-9]+)*\.md$/;
+
+// Each area file is under its cap and linked from the base file; each link names an area
+// file that exists; the folder holds only `<slug>.md` files. Links in comments and fences do not count.
+function checkAreaFiles(ctx: Context): void {
+  const { project } = ctx;
+  for (const [base, folder] of AREA_FILES) {
+    const dir = join(project.dir, folder);
+    const files = existsSync(dir) ? readdirSync(dir).filter((n) => !n.startsWith('.')) : [];
+    const doc = project.doc(join(project.dir, base));
+    const linked = new Set<string>();
+    const link = new RegExp(`\\]\\((?:\\./)?${folder}/([^)\\s#]+)[^)]*\\)`, 'g');
+    for (const line of doc ? refLines(doc) : []) {
+      for (const match of line.text.matchAll(link)) {
+        const name = match[1] ?? '';
+        linked.add(name);
+        const path = join(dir, name);
+        if (doc && !(existsSync(path) && statSync(path).isFile())) error(ctx, doc, line.line, 'area-link', `the link to ${folder}/${name} names no file.`, `restore the area file from git, or remove the link and keep its facts in ${base}.`);
+      }
+    }
+    for (const name of files) {
+      const path = join(dir, name);
+      const isFile = statSync(path).isFile();
+      if (!isFile || !AREA_NAME.test(name)) warn(ctx, path, 'area-name', `"${name}" is not an area file name (<slug>.md).`, `name area files <slug>.md directly in .specstral/${folder}/; move other files to .specstral/assets/.`);
+      if (!isFile || !name.endsWith('.md')) continue;
+      checkCap(ctx, path, CAPS.area, readFileSync(path, 'utf8').replaceAll('\r\n', '\n'));
+      if (!linked.has(name)) warn(ctx, path, 'area-link', `${base} does not link ${folder}/${name}, so no session reads it.`, `link it from the section of ${base} that it details: [<text>](${folder}/${name}).`);
+    }
+  }
 }
 
 // Table rows, or undefined (with an error) when the section is not the contract table.
@@ -543,6 +577,7 @@ export function runCheck(argv: string[], cwd: string): CheckResult {
     const roadmap = project.doc(join(project.dir, 'roadmap.md'));
     if (roadmap) checkContracts(ctx, roadmap, FILE_CONTRACTS.roadmap ?? {}, 'roadmap');
     checkProjectCaps(ctx);
+    checkAreaFiles(ctx);
     strays(ctx);
   }
   for (const unit of scope) {

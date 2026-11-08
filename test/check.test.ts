@@ -656,3 +656,56 @@ test('open-question: a "- M-###:" line names a full row of this initiative; an u
   edit(root, `${I}/plan.md`, '- Bad line', 'Not a list line');
   assert.match(issues(root).join('\n'), /plan\.md:\d+ section: ## Open questions line does not match "- <question>"/);
 });
+
+const ARCH = '.specstral/architecture.md';
+const AREA = '.specstral/architecture/data-model.md';
+const LINKED = '# Architecture\n\n## Data storage\n\n- Records: [data model](architecture/data-model.md)\n';
+
+test('area-link and cap: a linked area file is clean; an unlinked one warns; one over 12,000 chars warns', () => {
+  const root = base({ [ARCH]: LINKED, [AREA]: '# Data model\n\n- A cart holds items.\n' });
+  assert.deepEqual(issues(root), []);
+  edit(root, ARCH, '](architecture/', '](./architecture/');
+  assert.deepEqual(issues(root), [], 'a ./ prefix is the same link');
+  write(root, AREA, sized(12_001));
+  only(root, /^warn \.specstral\/architecture\/data-model\.md cap: an area file is 12,001 chars, over the soft cap of 12,000\./);
+  assert.equal(check(root).status, 0);
+  write(root, AREA, '# Data model\n');
+  write(root, '.specstral/architecture/prices.md', '# Prices\n');
+  only(root, /^warn \.specstral\/architecture\/prices\.md area-link: architecture\.md does not link architecture\/prices\.md, so no session reads it\./);
+  assert.equal(check(root).status, 0);
+});
+
+test('area-link: a link to a missing area file fails; a link in a comment or a fence does not count', () => {
+  const root = base({ [ARCH]: `${LINKED}- Prices: [prices](architecture/prices.md)\n`, [AREA]: '# Data model\n' });
+  only(root, /^error \.specstral\/architecture\.md:6 area-link: the link to architecture\/prices\.md names no file\./);
+  assert.equal(check(root).status, 1);
+  write(root, ARCH, '# Architecture\n\n<!-- [data model](architecture/data-model.md) -->\n\n```\n[data model](architecture/data-model.md)\n[gone](architecture/gone.md)\n```\n');
+  only(root, /^warn \S+data-model\.md area-link: /);
+});
+
+test('area-name: other files, subfolders, and names that are not a slug warn', () => {
+  const root = base({
+    [ARCH]: `${LINKED}- [x](architecture/Data_Model.md)\n`,
+    [AREA]: '# Data model\n',
+    '.specstral/architecture/notes.txt': 'x',
+    '.specstral/architecture/sub/a.md': '# A\n',
+    '.specstral/architecture/Data_Model.md': '# B\n',
+  });
+  const found = issues(root);
+  assert.equal(found.length, 3, found.join('\n'));
+  for (const name of ['notes.txt', 'sub', 'Data_Model.md']) {
+    assert.ok(found.some((l) => new RegExp(`^warn \\S+architecture/${name.replace('.', '\\.')} area-name: "${name.replace('.', '\\.')}" is not an area file name`).test(l)), name);
+  }
+  assert.equal(check(root).status, 0);
+});
+
+test('area files: an unknown ID fails as a reference; check <ID> runs no area rule', () => {
+  const root = base({ [ARCH]: '# Architecture\n', [AREA]: '# Data model\n\nSee M-099.\n' });
+  const found = issues(root);
+  assert.equal(found.length, 2, found.join('\n'));
+  assert.match(found.join('\n'), /^error \S+data-model\.md:3 reference: M-099 does not exist/m);
+  assert.match(found.join('\n'), /^warn \S+data-model\.md area-link: /m);
+  write(root, AREA, sized(12_001));
+  write(root, ARCH, '- [gone](architecture/gone.md)\n');
+  assert.deepEqual(issues(root, 'M-001'), []);
+});

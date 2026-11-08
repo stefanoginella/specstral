@@ -1,0 +1,3 @@
+# <Area>
+
+<!-- Cap: 12,000 chars (≈ 150 lines). One architecture topic or domain area that outgrew its section of `architecture.md`, for example a data model or a table of business rules. The current state only: rewrite a line when it changes, never append history. The file name is `<area>.md`, a lowercase slug, directly in `.specstral/architecture/`. Its section in `architecture.md` keeps one line and the link back: `- <one line>: [<text>](architecture/<area>.md)`. Example: the `## Data storage` section of a bookmarks CLI keeps `- Bookmark, tag, and folder records:` and the link to `architecture/data-model.md`. A session reads this file only when its unit touches this area. Remove this comment when you fill the file. -->
