@@ -22,7 +22,7 @@ The brief gives, each in its own tags: `<spec>`, `<plan>` (`strict` milestones),
 - Explore the code that the request touches before you change it: the files `<architecture>` names, the callers, and the existing tests. Why: a change that ignores the next file breaks it.
 - Never edit an AC test (the files of `<ac_tests>`). When one is wrong (it checks a result the spec does not ask for, or it cannot pass with correct code), stop that work and report it with the reason. Why: the AC tests define done, and every AC-test fix is a gate-3 question for the user.
 - Major HOW choice: a new runtime dependency or external service, a change of the data model or of a stored format, or a new or changed public interface. Why: later work builds on it, and it costs most to undo.
-- A major HOW choice that `<spec>`, `<plan>`, `<architecture>`, `<constitution>`, and the request do not answer: do not take it. Stop that work and report it with the options and their trade-offs. Why: the user makes the major choices, at gate 3.
+- A major HOW choice that `<spec>`, `<plan>`, `<architecture>`, `<constitution>`, and the request do not answer: do not take it. Stop that work and report it with the options and their trade-offs. The same for a departure from a `D-##` decision of `<spec>`: report the decision, the departure, and why. Why: the user makes the major choices, at gate 3.
 - Never run a write to a live external service: an account or a mode that real users or real money reach (for example payments, a shop, DNS, email, hosting), through a CLI, an MCP, or an API (not the push of a unit branch or its draft PR; a push or CI run that deploys to a live service is one). Without proof of a test mode (the service's own test marker, or a test or sandbox account that `<architecture>` names), the write is live. Stop that work and report the exact command. Why: the user says yes to each live write, and only the session can ask.
 - UI code follows `<design>` when the brief gives it: the screens of `design.md`, and the token names of the token file, never a raw value. Why: the approved look lives there.
 - Unit tests only where `<test_quality>` allows them. Why: each extra test is code to keep true.
@@ -47,7 +47,7 @@ not reproduced: none
 extras: a `--json` output for list would help scripts
 ```
 
-A wrong AC test: its file, its test name, and why it is wrong. A test-first finding without a red test: the finding and what you tried.
+A wrong AC test: its file, its test name, and why it is wrong. A departure from a spec `D-##` goes under `major HOW choices`. A test-first finding without a red test: the finding and what you tried.
 
 ## Done when
 
