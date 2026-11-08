@@ -1396,6 +1396,41 @@ function capMessage(cap, size) {
   return `${cap.what} is ${size.toLocaleString("en-US")} chars, ${over} ${kind} of ${cap.chars.toLocaleString("en-US")}.`;
 }
 
+// src/css.ts
+function rootTokens(css) {
+  const tokens = /* @__PURE__ */ new Map();
+  const text = css.replace(/\/\*[\s\S]*?\*\//g, "");
+  const context = [];
+  let start = 0;
+  for (let i = 0; i < text.length; i++) {
+    const char = text[i];
+    if (char === "{") {
+      const prelude = collapse(text.slice(start, i).split(";").at(-1) ?? "");
+      context.push(prelude);
+      start = i + 1;
+    } else if (char === "}") {
+      const selector = context.pop() ?? "";
+      if (/^:root\b/.test(selector)) {
+        const scope = [...context, selector].join(" ");
+        for (const declaration of text.slice(start, i).split(";")) {
+          const match = /^\s*(--[\w-]+)\s*:([\s\S]*)$/.exec(declaration);
+          if (match) tokens.set(`${scope} ${match[1]}`, { scope, name: match[1] ?? "", value: collapse(match[2] ?? "") });
+        }
+      }
+      start = i + 1;
+    } else if (char === ";" && context.length === 0) {
+      start = i + 1;
+    }
+  }
+  return tokens;
+}
+function styleBlocks(html) {
+  return [...html.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/gi)].map((m) => m[1]).join("\n");
+}
+function collapse(text) {
+  return text.trim().replace(/\s+/g, " ");
+}
+
 // src/commands/check.ts
 var lines = (format, example) => ({ kind: "lines", format, example });
 var table = (...header) => ({ kind: "table", header });
@@ -1689,6 +1724,37 @@ function checkUnit(ctx, files2) {
     }
   }
 }
+var DESIGN_VALUE = /#[0-9a-fA-F]{3,8}\b|\d+(?:\.\d+)?px\b/;
+function checkDesignValues(ctx) {
+  const doc = ctx.project.doc(join5(ctx.project.dir, "design.md"));
+  if (!doc) return;
+  for (const line of withoutComments(doc, doc.bodyStart, doc.lines.length)) {
+    const value = DESIGN_VALUE.exec(line.text)?.[0];
+    if (value) warn(ctx, doc.path, "design-value", `design.md holds the token value ${value}.`, "name the token instead; its value lives only in the token file.", line.line);
+  }
+}
+function tokenFile(project) {
+  const doc = project.doc(join5(project.dir, "architecture.md"));
+  const section = doc && findSection(doc, "Token file");
+  const path = section && contentLines(doc, section).map((l) => /`([^`]+)`/.exec(l.text)?.[1]).find((p) => p !== void 0);
+  return path?.endsWith(".css") ? join5(project.root, path) : void 0;
+}
+function checkMockupTokens(ctx, milestone) {
+  const { project } = ctx;
+  const doc = project.doc(milestone.file);
+  if (!doc || scalar(doc, "type") !== "design" || scalar(doc, "status") !== "building") return;
+  const file = tokenFile(project);
+  const dir = join5(project.dir, "assets/design", `${milestone.id}-${milestone.slug}`);
+  if (!file || !statOf(file)?.isFile() || !statOf(dir)?.isDirectory()) return;
+  const tokens = rootTokens(readFileSync7(file, "utf8"));
+  for (const name of readdirSync3(dir).filter((n) => n.endsWith(".html")).sort()) {
+    const path = join5(dir, name);
+    if (!statOf(path)?.isFile()) continue;
+    const mockup = rootTokens(styleBlocks(readFileSync7(path, "utf8")));
+    const drift = [...tokens].filter(([key, token]) => mockup.get(key)?.value !== token.value).map(([, t]) => t.scope === ":root" ? t.name : `${t.name} (${t.scope})`);
+    if (drift.length > 0) warn(ctx, path, "mockup-tokens", `the :root values of ${drift.join(", ")} are missing or differ from ${project.rel(file)}.`, `copy each value from ${project.rel(file)} into the mockup's :root block.`);
+  }
+}
 function checkRows(ctx, initiative) {
   const { project } = ctx;
   const doc = project.doc(initiative.file);
@@ -1879,6 +1945,8 @@ function runCheck(argv, cwd) {
     if (!unit) throw refuse("unknown-unit", `${id} is not in this working tree.`, "run specstral status, or switch to its branch.");
     scope = [unit];
     refDocs = project.unitFiles(unit);
+    const doc = project.doc(unit.file);
+    if (unit.type === "M" && doc && scalar(doc, "type") === "design") checkDesignValues(ctx);
   } else {
     scope = project.units;
     refDocs = allMarkdown(project.dir, project.dir);
@@ -1889,6 +1957,7 @@ function runCheck(argv, cwd) {
     if (roadmap) checkContracts(ctx, roadmap, FILE_CONTRACTS.roadmap ?? {}, "roadmap");
     checkProjectCaps(ctx);
     checkAreaFiles(ctx);
+    checkDesignValues(ctx);
     strays(ctx);
   }
   for (const unit of scope) {
@@ -1897,7 +1966,10 @@ function runCheck(argv, cwd) {
       checkRows(ctx, unit);
       checkOpenQuestions(ctx, unit);
     }
-    if (unit.type === "M") checkFolderRow(ctx, unit);
+    if (unit.type === "M") {
+      checkFolderRow(ctx, unit);
+      checkMockupTokens(ctx, unit);
+    }
   }
   checkAcTests(ctx, scope, withGit);
   for (const path of refDocs) {

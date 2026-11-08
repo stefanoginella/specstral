@@ -746,3 +746,50 @@ test('a dangling symlink under .specstral/ is skipped with no finding, in each w
   const created = run(['new', 'Q', 'other'], root);
   assert.equal(created.status, 0, created.stderr);
 });
+
+test('design-value: a hex color or a px value in design.md warns; in a comment it does not; check of a design milestone runs it', () => {
+  const root = base({ '.specstral/design.md': '# Design\n\n## Tokens\n\n- The accent is #1a2b3c.\n- Rows are 12px apart.\n- Ticket #12 and 1.5rem stay.\n\n<!-- Example: #ffffff and 4px. -->\n' });
+  const found = issues(root).filter((l) => l.includes('design-value'));
+  assert.deepEqual(found.map((l) => l.replace(/ Next: .*/, '')), [
+    'warn .specstral/design.md:5 design-value: design.md holds the token value #1a2b3c.',
+    'warn .specstral/design.md:6 design-value: design.md holds the token value 12px.',
+  ]);
+  assert.equal(check(root).status, 0);
+  assert.equal(issues(root, 'M-002').filter((l) => l.includes('design-value')).length, 2);
+  assert.equal(issues(root, 'M-001').filter((l) => l.includes('design-value')).length, 0);
+});
+
+const TOKENS = '/* tokens */\n:root {\n  --color-bg: #fbfbf9;\n  --space: 1rem;\n}\n@media (prefers-color-scheme: dark) {\n  :root { --color-bg: #111111; }\n}\n';
+const mockup = (css: string) => `<!doctype html>\n<html><head><style>\n${css}\nbody { margin: 0; }\n</style></head><body></body></html>\n`;
+const LOOK = '.specstral/assets/design/M-002-look';
+
+function designProject(status: string, tokenPath = 'web/tokens.css'): string {
+  const root = base({
+    [ARCH]: `# Architecture\n\n## Token file\n\n- \`${tokenPath}\`\n`,
+    [tokenPath]: TOKENS,
+    [`${LOOK}/same.html`]: mockup(':root {\n  --color-bg:   #fbfbf9;\n  --space: 1rem;\n}\n@media (prefers-color-scheme:   dark) { :root { --color-bg: #111111; } }'),
+    [`${LOOK}/missing.html`]: mockup(':root { --color-bg: #fbfbf9; }\n@media (prefers-color-scheme: dark) { :root { --color-bg: #111111; } }'),
+    [`${LOOK}/dark.html`]: mockup(':root { --color-bg: #fbfbf9; --space: 1rem; }\n@media (prefers-color-scheme: dark) { :root { --color-bg: #222222; } }'),
+    [`${LOOK}/directions/calm/list.html`]: mockup(':root { --color-bg: red; }'),
+  });
+  edit(root, DESIGN, 'status: planned', `status: ${status}`, false);
+  return root;
+}
+
+const tokenIssues = (root: string, ...args: string[]) => issues(root, ...args).filter((l) => l.includes('mockup-tokens')).map((l) => l.replace(/ Next: .*/, ''));
+
+test('mockup-tokens: a building design milestone mockup that misses a token or differs, in light or dark, warns; an equal one is clean', () => {
+  const root = designProject('building');
+  const expected = [
+    `warn ${LOOK}/dark.html mockup-tokens: the :root values of --color-bg (@media (prefers-color-scheme: dark) :root) are missing or differ from web/tokens.css.`,
+    `warn ${LOOK}/missing.html mockup-tokens: the :root values of --space are missing or differ from web/tokens.css.`,
+  ];
+  assert.deepEqual(tokenIssues(root), expected);
+  assert.deepEqual(tokenIssues(root, 'M-002'), expected);
+  assert.deepEqual(tokenIssues(root, 'M-001'), []);
+});
+
+test('mockup-tokens: a done design milestone is not checked, nor a token file that is not .css', () => {
+  assert.deepEqual(tokenIssues(designProject('done')), []);
+  assert.deepEqual(tokenIssues(designProject('building', 'web/tokens.json')), []);
+});
