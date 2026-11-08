@@ -683,20 +683,35 @@ test('area-link: a link to a missing area file fails; a link in a comment or a f
   only(root, /^warn \S+data-model\.md area-link: /);
 });
 
-test('area-name: other files, subfolders, and names that are not a slug warn', () => {
+test('area-name: other files, subfolders, names that are not a slug, and a file in place of the folder warn', () => {
   const root = base({
-    [ARCH]: `${LINKED}- [x](architecture/Data_Model.md)\n`,
+    [ARCH]: LINKED,
     [AREA]: '# Data model\n',
     '.specstral/architecture/notes.txt': 'x',
     '.specstral/architecture/sub/a.md': '# A\n',
     '.specstral/architecture/Data_Model.md': '# B\n',
   });
   const found = issues(root);
-  assert.equal(found.length, 3, found.join('\n'));
+  assert.equal(found.length, 4, found.join('\n'));
   for (const name of ['notes.txt', 'sub', 'Data_Model.md']) {
-    assert.ok(found.some((l) => new RegExp(`^warn \\S+architecture/${name.replace('.', '\\.')} area-name: "${name.replace('.', '\\.')}" is not an area file name`).test(l)), name);
+    assert.ok(found.some((l) => l.startsWith(`warn .specstral/architecture/${name} area-name: "${name}" is not an area file name`)), name);
   }
+  assert.ok(found.some((l) => l.startsWith('warn .specstral/architecture/Data_Model.md area-link: ')));
   assert.equal(check(root).status, 0);
+  const file = base({ [ARCH]: '# Architecture\n', '.specstral/architecture': 'x' });
+  only(file, /^warn \.specstral\/architecture area-name: \.specstral\/architecture is a file, not the folder of the area files\./);
+});
+
+test('area-link: a link name that is not a slug fails; a link in inline code does not count', () => {
+  const root = base({
+    [ARCH]: `${LINKED}- [a](architecture/Data_Model.md)\n- [b](architecture/../constitution.md)\n- Format: \`[<text>](architecture/<area>.md)\`\n`,
+    [AREA]: '# Data model\n',
+    '.specstral/constitution.md': '# Constitution\n',
+  });
+  assert.deepEqual(issues(root).map((l) => l.replace(/ Next.*/, '')), [
+    'error .specstral/architecture.md:6 area-link: the link to architecture/Data_Model.md is not an area file link (<slug>.md).',
+    'error .specstral/architecture.md:7 area-link: the link to architecture/../constitution.md is not an area file link (<slug>.md).',
+  ]);
 });
 
 test('area files: an unknown ID fails as a reference; check <ID> runs no area rule', () => {

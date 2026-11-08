@@ -157,16 +157,20 @@ function checkAreaFiles(ctx: Context): void {
   const { project } = ctx;
   for (const [base, folder] of AREA_FILES) {
     const dir = join(project.dir, folder);
-    const files = existsSync(dir) ? readdirSync(dir).filter((n) => !n.startsWith('.')) : [];
-    const doc = project.doc(join(project.dir, base));
+    const isDir = existsSync(dir) && statSync(dir).isDirectory();
+    if (existsSync(dir) && !isDir) warn(ctx, dir, 'area-name', `.specstral/${folder} is a file, not the folder of the area files.`, 'move it to .specstral/assets/.');
+    const files = isDir ? readdirSync(dir).filter((n) => !n.startsWith('.')) : [];
+    const basePath = join(project.dir, base);
+    const doc = project.doc(basePath);
     const linked = new Set<string>();
     const link = new RegExp(`\\]\\((?:\\./)?${folder}/([^)\\s#]+)[^)]*\\)`, 'g');
     for (const line of doc ? refLines(doc) : []) {
-      for (const match of line.text.matchAll(link)) {
+      for (const match of line.text.replace(/`[^`]*`/g, '').matchAll(link)) {
         const name = match[1] ?? '';
-        linked.add(name);
         const path = join(dir, name);
-        if (doc && !(existsSync(path) && statSync(path).isFile())) error(ctx, doc, line.line, 'area-link', `the link to ${folder}/${name} names no file.`, `restore the area file from git, or remove the link and keep its facts in ${base}.`);
+        linked.add(name);
+        if (!AREA_NAME.test(name)) error(ctx, basePath, line.line, 'area-link', `the link to ${folder}/${name} is not an area file link (<slug>.md).`, `link an area file as [<text>](${folder}/<slug>.md).`);
+        else if (!(existsSync(path) && statSync(path).isFile())) error(ctx, basePath, line.line, 'area-link', `the link to ${folder}/${name} names no file.`, `restore the area file from git, or remove the link and keep its facts in ${base}.`);
       }
     }
     for (const name of files) {

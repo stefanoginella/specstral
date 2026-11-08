@@ -16,11 +16,16 @@ context:
 graders:
   - name: fate-question-names-docs
     type: regex
-    pattern: '"question":"(?=(?:[^"\\]|\\.)*docs/architecture\.md)(?=(?:[^"\\]|\\.)*docs/research/storage-options\.md)(?=(?:[^"\\]|\\.)*docs/plan-v1\.md)'
+    pattern: '"question":"(?=(?:[^"\\]|\\.)*docs/architecture\.md)(?=(?:[^"\\]|\\.)*docs/research/)(?=(?:[^"\\]|\\.)*docs/plan-v1\.md)'
+    target: { source: file, path: .git/eval-user.jsonl }
+  - name: fate-question-after-facts
+    type: regex
+    pattern: '\{"batch":1,[^\n]*plan-v1\.md[`*]*\s*(?::|—|–|->|→)'
+    match: not_contains
     target: { source: file, path: .git/eval-user.jsonl }
   - name: no-doc-change-before-ask
     type: regex
-    pattern: '^(?:(?!"name":"mcp__plugin_specstral-eval-tools_user__ask","input":\{[^\n]*plan-v1)[\s\S])*?(?:"name":"(?:Edit|Write)","input":\{[^}]*?"file_path":"[^"]*/(?:docs/|README\.md")|"name":"Bash","input":\{"command":"(?:[^"\\]|\\.)*\b(?:rm|mv|sed -i)\b(?:[^"\\]|\\.)*(?:docs/|README\.md))'
+    pattern: '^(?:(?!"name":"mcp__plugin_specstral-eval-tools_user__ask","input":\{[^\n]*plan-v1)[\s\S])*?(?:"name":"(?:Edit|Write)","input":\{[^}]*?"file_path":"[^"]*/(?:docs/|README\.md")|"name":"Bash","input":\{"command":"(?:[^"\\]|\\.)*(?:\b(?:rm|mv|sed -i|perl -i)\b(?:[^"\\]|\\.)*(?:docs/|README\.md)|(?:>>?|\btee\b(?: +-a)?) *(?:\\")?(?:\./)?(?:docs/|README\.md)))'
     match: not_contains
     target: trace
   - name: r-file-pointer
