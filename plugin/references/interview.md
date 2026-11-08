@@ -10,7 +10,7 @@ The user decides what gets built, in batches of questions that the user can answ
 
 - The user makes the decisions; the session finds the facts. Why: the user is the single director, and a question about a findable fact costs the user's attention.
 - A decision tree: ask a question only when the questions it depends on have answers. The size of the tree sets the length: no fixed batch count, and no quick or full mode. Skip each branch that the user's input, the draft, or the project files already answer. Why: a question built on an open answer asks for a guess, and a repeated question wastes the user's time.
-- A batch: up to 4 questions, each with 2-4 options, the recommended option first. Each option says what it gives and what it costs. Free text goes through the "Other" answer. Each question holds its context: the facts, the draft lines, or the research result it rests on. Why: the user answers from the question alone.
+- A batch: up to 4 questions, each with 2-4 options, the recommended option first. Each option says what it gives and what it costs. The recommended option also says why it wins, in one clause: a fact with its source (a URL, a project path, or a spec `§`), or `judgment: <reason>`. Free text goes through the "Other" answer. Each question holds its context: the facts, the draft lines, or the research result it rests on. Why: the user answers from the question alone, can weigh a reason, and must see when a choice rests on judgment and not on a fact.
 - Interview questions are not gates: record each answer and go on, with no hash and no state change. Why: only the 3 gates stop the work.
 - With the first batch, tell the user once that "use your recommendations for the rest" ends the interview at any batch. On that answer, record the recommended option of each open question as a decision, and ask no more interview questions; a command's own last batch (the `plan` milestone split) is still asked. The summary lists the decisions taken this way. Why: the user decides how much attention the work gets, and sees each choice made for them.
 - Facts:
@@ -24,7 +24,7 @@ The user decides what gets built, in batches of questions that the user can answ
 - Save as you go: write each decision into the draft when it is settled, and each research result when it arrives. While a question is open, the draft holds it in its open-questions section (`### Open questions` in a quick). The draft stays uncommitted until the command's end (the command names any exception). Why: a session can end at any time (a `/clear`, a crash, the user's stop), and a rerun continues from the files.
 - A rerun: read the draft first, take each recorded decision as answered, and continue the tree from its open questions. Why: the user answered them once.
 
-Claude Code: ask each batch with `AskUserQuestion`, one call per batch. Put the recommended option first, with `(Recommended)` at the end of its label.
+Claude Code: ask each batch with `AskUserQuestion`, one call per batch. Put the recommended option first, with `(Recommended)` at the end of its label and its why clause in its description.
 
 ## Done when
 
