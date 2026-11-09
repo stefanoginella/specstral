@@ -114,7 +114,7 @@ Agents:
 - Agent queue: at most 8 agents run at once. The other agents wait in a queue, and the next one starts when one finishes. This covers every spawn, also the review verifiers and panels. While an agent runs, the session can end its turn to wait: the agent's end restarts it, and the `Stop` hook allows that stop (§8.5). Why: many agents at once share the user's rate limits, and a rolling queue keeps each slot busy.
 - Agents never use `--no-verify`, never hard-code values to pass tests, explore the code before they change it, and remove their temporary files.
 - Research agents get today's date and search for facts that may have changed.
-- Return shape: a result that lacks the shape of the agent's `## Return` gets one more spawn with the same brief. A second such result is a blocker in the unit record; in an interview (no record yet), its fact question goes to the user in a later batch. Why: a malformed result looks like an empty one, and a silent empty review passes the unit.
+- Return shape: a result that lacks the shape of the agent's `## Return` gets one more spawn with the same brief. For an agent that commits (`implementer`, `test-writer`), the second brief also names the commits of the first run (from `git log`) and asks only for the rest and the return. Why: the same brief would do the work twice. A second such result is a blocker in the unit record: `- Agent: <agent> (<step>): no result in its return shape`; in an interview (no record yet), its fact question goes to the user in a later batch. The user decides an `Agent:` blocker like a finding blocker (§4.8, §4.9), and `uat` can also run the step again. Why: a malformed result looks like an empty one, and a silent empty review passes the unit.
 
 Unattended commands (`build`, `quick` after gate 1):
 
@@ -452,7 +452,7 @@ Other rules:
 Goal: the user accepts a user-visible milestone.
 
 - Gives a short list of human actions (how to run it, what to try, what to look at).
-- Shows the open blockers from `build`. The user decides each one (fix, accept with a reason, or a backlog row). A `Gate 3:` blocker for a major HOW choice (§4.7) is asked as that question: the answer is a `D-##` in `report.md`, with no new approval. A `Gate 3:` blocker for a live write (§2.2) is asked as that question too: on yes the session runs the write, on no it becomes a manual action.
+- Shows the open blockers from `build`. The user decides each one (fix, accept with a reason, or a backlog row; for an `Agent:` blocker (§2.5), fix means: run the step again). A `Gate 3:` blocker for a major HOW choice (§4.7) is asked as that question: the answer is a `D-##` in `report.md`, with no new approval. A `Gate 3:` blocker for a live write (§2.2) is asked as that question too: on yes the session runs the write, on no it becomes a manual action.
 - The user reports issues in the chat. Each issue is logged in `report.md` and handled:
   - A bug (AC not met, or an obvious defect): fixed in the session. When the type has tests, a failing reproduction test comes first.
   - A small behavior or UX change (about 1 AC, no new screen): gate 3 in the session. Logged as an amendment `M-###.D-##` (re-approval, §4.7) and fixed in the session.
@@ -467,7 +467,7 @@ Goal: release one unit: the active initiative (all milestones `done`) or one `do
 
 - Refuses an initiative with a milestone that is not `done`.
 - Gate 2: one list with the version, the changelog, the merge, the tag, the GitHub release, the deploy, the unit's open blockers, and the backlog rows added before the previous release. The user confirms once, or edits the list. Each blocker: accept with a reason, a backlog row, or stop the release (the fix then comes as a new milestone through `plan`). Why: `release` does not fix findings. A `Gate 3: live write:` blocker (§2.2) is a yes-or-no item with its exact command instead: on yes, the write runs after the merge, with the deploy; on no, it becomes a manual action. Why: a unit with `uat: no` and a quick have no `uat` to ask it in. Each old backlog row: keep, reject, or promote.
-- On the unit branch: merges the default branch in, pushes, and waits for CI on that head. Why: a red merge result then leaves nothing released. Red CI on that head is a conflict of the two branches: the session shows the failure and asks the user how to fix it (§2.3). The fix is a normal commit on the unit branch, by the build rules (§4.7: the real checks green, push, CI green); then the release goes on. Why: the unit is `done`, and the CLI has no transition back to `building`.
+- On the unit branch: merges the default branch in, pushes, and waits for CI on that head. Why: a red merge result then leaves nothing released. Red CI on that head is a conflict of the two branches: the session shows the failure and asks the user how to fix it (§2.3). The fix is a normal commit on the unit branch, by the build rules (§4.7: the real checks green, push, CI green); then the release goes on. A fix that changes an AC test, an AC, or the scope stops the release instead: nothing is released, and the fix comes as a new milestone through `plan`, or a quick. Why: the unit is `done`, the CLI has no transition back to `building`, and an AC-test change needs gate 3.
 - Then one release commit with `CHANGELOG.md`, the version in `version_files`, the pruned `roadmap.md` (done rows leave; backlog rows follow the gate-2 choices), the decided blockers moved to `## Findings` (§7.4), and the `released` state (`specstral set <ID> released`). Pushes and waits for CI. Why: every release change reaches the default branch through the merge, never by a direct commit.
 - Then merges the unit branch into the default branch with a merge commit: through the PR with a GitHub remote, else locally. No squash. Why: a protected default branch accepts only PR merges, and the AC-test-first commit stays in history.
 - CI red or a failed merge after the release commit: stop and show the failure. The unit stays `released` on its unmerged branch. After the fix, `release <ID>` resumes: it shows the remaining gate-2 actions, asks once, and goes on from the push. `status` names it (§8.4). Why: the CLI has no transition back from `released`.
@@ -758,7 +758,7 @@ Section contracts. The CLI and the Stop hook parse these, so headings and line f
 | File | Section | Line format |
 |---|---|---|
 | `report.md`, `Q-###.md` | `## Checklist` | `- [ ] <item>` open, `- [x] <item>` closed |
-| `report.md`, `Q-###.md` | `## Blockers` | `- <F-## or Gate 3>: <text>` (only open blockers; a decided blocker moves to Findings or Decisions) |
+| `report.md`, `Q-###.md` | `## Blockers` | `- <F-##, Gate 3, or Agent>: <text>` (only open blockers; a decided blocker moves to Findings or Decisions: an `Agent:` blocker (§2.5) to a `D-##` row) |
 | `report.md`, `Q-###.md` | `## Findings` | table: ID, severity, confidence, pre-existing, lens, location, text, result |
 | `report.md`, `Q-###.md`, initiative `plan.md`, milestone `spec.md` | `## Decisions` | table: ID, decision, why, rejected alternative |
 | `report.md`, `Q-###.md` | `## AC tests` | `- <commit>: <red-run command> → <failure summary>`, one line per AC-test commit |
