@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { run, project, read, write, ROOT } from './helpers.ts';
+import { run, project, read, write, ROOT, onlyLeftovers } from './helpers.ts';
 import { CAPS, type Cap } from '../src/caps.ts';
 
 const TEMPLATES = join(ROOT, 'plugin/templates');
@@ -32,7 +32,7 @@ test('check passes on the config, roadmap, project file, design, and milestone p
   row(root, '| M-001 | add-and-list | feature | lean | Add and list links | `add`, `list` |');
   ok(root, 'new', 'M-001');
   write(root, '.specstral/initiatives/I-001-bookmarks-cli/milestones/M-001-add-and-list/plan.md', template('milestone-plan.md'));
-  assert.equal(ok(root, 'check').trim(), 'check: 0 errors, 0 warnings');
+  onlyLeftovers(ok(root, 'check'));
 });
 
 test('the config template holds the start values of every agent role, and version_files and kept_docs only as comments', () => {
@@ -120,5 +120,5 @@ test('check is clean on the area template as a linked area file', () => {
   const root = project(template('config.yaml'));
   write(root, '.specstral/architecture.md', template('architecture.md').replace('## Data storage\n', '## Data storage\n\n- Records: [data model](architecture/data-model.md)\n'));
   write(root, '.specstral/architecture/data-model.md', template('architecture-area.md'));
-  assert.equal(ok(root, 'check').trim(), 'check: 0 errors, 0 warnings');
+  onlyLeftovers(ok(root, 'check'));
 });

@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { chmodSync, existsSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { run, runAsync, project, write, read, sh, commitAll, tempDir } from './helpers.ts';
+import { run, runAsync, project, write, read, sh, commitAll, tempDir, onlyLeftovers } from './helpers.ts';
 import { withLock } from '../src/ids.ts';
 
 function ok(root: string, ...args: string[]): string {
@@ -59,8 +59,7 @@ test('new M-### creates the folder and a planned spec.md from the row, and turns
   assert.doesNotMatch(text, /uat:|spec_hash:/);
   assert.match(text, /## Goal\n\n<!--.*-->\n\nGuests pay \| leave\n\n## Scope\n\n<!--.*-->\n\nPay without an account; `email` only\n/);
   assert.match(read(root, PLAN), /\n\| M-001 \| guest-checkout \| \| \| → spec\.md \| \|\n\| M-002 \| tags \| feature \| lean \| Tags \| tag \|\n\n## Decisions\n$/);
-  const check = run(['check'], root);
-  assert.equal(check.stdout.trim(), 'check: 0 errors, 0 warnings');
+  onlyLeftovers(run(['check'], root).stdout);
 });
 
 test('new M-### keeps CRLF line endings in plan.md', () => {
@@ -107,7 +106,7 @@ test('new M-### without open questions keeps only the comment in the spec sectio
   ok(root, 'M-001');
   assert.match(read(root, SPEC1), /## Open questions\n\n<!--[^\n]*-->\n\n## Amendments\n/);
   assert.match(read(root, PLAN), /- M-002: Case-sensitive tags\?/);
-  assert.equal(run(['check'], root).stdout.trim(), 'check: 0 errors, 0 warnings');
+  onlyLeftovers(run(['check'], root).stdout);
 });
 
 test('new M-### refuses: no row, an index row, a folder, an initiative that is not active, and a bad row', () => {

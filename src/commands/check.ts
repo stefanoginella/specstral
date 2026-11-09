@@ -14,7 +14,7 @@ import { validateFrontmatter, type FileKind } from '../schema.ts';
 
 // The lint of spec §8.4: frontmatter, states and hash, references, duplicate IDs,
 // section contracts, uat by milestone type, config.yaml keys, file and summary caps,
-// area files, AC traceability, and the tamper check.
+// area files, AC traceability, the tamper check, empty sections, and template comments.
 
 export interface CheckResult {
   text: string;
@@ -406,6 +406,40 @@ function checkMockupTokens(ctx: Context, milestone: Unit): void {
   }
 }
 
+// Empty sections and left template comments (spec §7.1, §8.4), in project files and in unit
+// files that are not `planned`. Comments are not content; a table with only its header is empty.
+function checkLeftovers(ctx: Context, doc: Doc): void {
+  for (const section of sections(doc).filter((s) => s.level === 2)) {
+    const content = contentLines(doc, section, { subsections: true });
+    if (content.length === 0 || parseTable(content)?.rows.length === 0) {
+      warn(ctx, doc.path, 'empty-section', `## ${section.title} has no content.`, 'fill the section, or remove it; a file has no empty section.', section.start + 1);
+    }
+  }
+  let fenced = false;
+  let inComment = false;
+  for (let i = doc.bodyStart; i < doc.lines.length; i++) {
+    const text = doc.lines[i] ?? '';
+    if (!inComment && /^\s*(```|~~~)/.test(text)) fenced = !fenced;
+    if (fenced) continue;
+    // Inline code can name a comment marker; it is not a comment.
+    let rest = inComment ? text : text.replace(/`[^`]*`/g, '');
+    while (rest !== '') {
+      const marker = rest.indexOf(inComment ? '-->' : '<!--');
+      if (marker === -1) break;
+      if (!inComment) warn(ctx, doc.path, 'template-comment', 'a template comment is left in the file.', 'remove the comment once its section or file is filled; never rewrite it (spec §7.1).', i + 1);
+      rest = rest.slice(marker + (inComment ? 3 : 4));
+      inComment = !inComment;
+    }
+  }
+}
+
+// The files of checkLeftovers: unit files and project files, without planned units and assets.
+function leftoverFiles(project: Project, scope: Unit[], all: boolean): string[] {
+  const planned = new Set(project.units.filter((u) => project.status(u) === 'planned').flatMap((u) => project.unitFiles(u)));
+  const files = all ? allMarkdown(project.dir, project.dir).filter((p) => !relative(project.dir, p).startsWith('assets/')) : scope.flatMap((u) => project.unitFiles(u));
+  return files.filter((p) => !planned.has(p));
+}
+
 // Milestone rows (spec §8.4): a full row has a valid slug, type, and rigor, and no folder;
 // an index row has a folder with the same slug.
 function checkRows(ctx: Context, initiative: Unit): void {
@@ -644,6 +678,10 @@ export function runCheck(argv: string[], cwd: string): CheckResult {
     }
   }
   checkAcTests(ctx, scope, withGit);
+  for (const path of leftoverFiles(project, scope, id === undefined)) {
+    const doc = project.doc(path);
+    if (doc) checkLeftovers(ctx, doc);
+  }
   for (const path of refDocs) {
     const doc = project.doc(path);
     if (doc) checkRefs(ctx, doc, known, cache);
