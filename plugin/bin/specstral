@@ -1983,9 +1983,55 @@ function runCheck(argv, cwd) {
   return { text: out.join("\n"), code: errors > 0 ? 1 : 0 };
 }
 
+// src/commands/quote.ts
+import { readFileSync as readFileSync8 } from "node:fs";
+import { join as join6 } from "node:path";
+var LINE = /^(?:([0-9a-f]{7,40}):)?(.+?):(\d+) (.+)$/;
+var WINDOW = 5;
+function parseLines(input) {
+  const quotes = [];
+  for (const [i, raw] of input.split("\n").entries()) {
+    const text = raw.replace(/\r$/, "");
+    if (text.trim() === "") continue;
+    const m = LINE.exec(text);
+    if (!m) throw usage(`stdin line ${i + 1} is not "[<base>:]<file>:<line> <quote>": ${text}`);
+    const [, base, file = "", line = "0", quote = ""] = m;
+    quotes.push({ at: text.slice(0, text.length - quote.length - 1), base, file, line: Number(line), text: quote });
+  }
+  if (quotes.length === 0) throw usage('quote reads lines "[<base>:]<file>:<line> <quote>" on stdin; none given.');
+  return quotes;
+}
+function fileLines(root, base, file) {
+  if (base !== void 0) {
+    const result = git(root, ["show", `${base}:${file}`]);
+    return result.ok ? result.stdout.split("\n") : void 0;
+  }
+  try {
+    return readFileSync8(join6(root, file), "utf8").split("\n");
+  } catch {
+    return void 0;
+  }
+}
+function runQuote(argv, cwd) {
+  if (parse(argv, []).positionals.length > 0) throw usage("quote takes no arguments; it reads its lines on stdin.");
+  const quotes = parseLines(readFileSync8(0, "utf8"));
+  const root = topLevel(cwd) ?? cwd;
+  const files2 = /* @__PURE__ */ new Map();
+  const misses = [];
+  for (const q of quotes) {
+    const key = `${q.base ?? ""}:${q.file}`;
+    if (!files2.has(key)) files2.set(key, fileLines(root, q.base, q.file));
+    const lines2 = files2.get(key);
+    const near = lines2?.slice(Math.max(0, q.line - 1 - WINDOW), q.line + WINDOW) ?? [];
+    if (!near.some((l) => l.includes(q.text))) misses.push(`quote not found: ${q.at}`);
+  }
+  const summary = `quote: ${quotes.length - misses.length} found, ${misses.length} not found`;
+  return { text: [...misses, summary].join("\n"), code: misses.length > 0 ? 1 : 0 };
+}
+
 // src/hooks/pre-tool-use.ts
-import { readFileSync as readFileSync8, realpathSync } from "node:fs";
-import { basename, dirname as dirname2, isAbsolute, join as join6, relative as relative4, resolve } from "node:path";
+import { readFileSync as readFileSync9, realpathSync } from "node:fs";
+import { basename, dirname as dirname2, isAbsolute, join as join7, relative as relative4, resolve } from "node:path";
 var EDIT_TOOLS = ["Edit", "Write", "MultiEdit", "NotebookEdit"];
 function parseInput(raw, cwd) {
   const data = JSON.parse(raw);
@@ -2002,7 +2048,7 @@ function realPath(path) {
     return realpathSync.native(path);
   } catch {
     try {
-      return join6(realpathSync.native(dirname2(path)), basename(path));
+      return join7(realpathSync.native(dirname2(path)), basename(path));
     } catch {
       return path;
     }
@@ -2027,15 +2073,15 @@ function decide(raw, cwd) {
 }
 function runPreToolUseHook(cwd) {
   try {
-    return decide(readFileSync8(0, "utf8"), cwd);
+    return decide(readFileSync9(0, "utf8"), cwd);
   } catch {
     return "";
   }
 }
 
 // src/hooks/stop.ts
-import { mkdirSync as mkdirSync3, readFileSync as readFileSync9, writeFileSync as writeFileSync4 } from "node:fs";
-import { join as join7 } from "node:path";
+import { mkdirSync as mkdirSync3, readFileSync as readFileSync10, writeFileSync as writeFileSync4 } from "node:fs";
+import { join as join8 } from "node:path";
 var MAX_CONTINUATIONS = 3;
 var COUNTER = ".local/stop-hook.json";
 var BLOCKER = /^- (F-\d{2,}|Gate 3|Agent): \S/;
@@ -2058,7 +2104,7 @@ function parseInput2(raw, cwd) {
 function count(path, input) {
   if (!input.active) return 0;
   try {
-    const saved = JSON.parse(readFileSync9(path, "utf8"));
+    const saved = JSON.parse(readFileSync10(path, "utf8"));
     return saved.session === input.session && typeof saved.count === "number" ? saved.count : 0;
   } catch {
     return 0;
@@ -2076,17 +2122,17 @@ function decide2(raw, cwd) {
   const project = new Project(findRoot(input.cwd));
   const reason = project.units.map((unit) => openWork(project, unit)).find((r) => r !== void 0);
   if (reason === void 0) return "";
-  const path = join7(project.dir, COUNTER);
+  const path = join8(project.dir, COUNTER);
   const done = count(path, input);
   if (done >= MAX_CONTINUATIONS) return "";
-  mkdirSync3(join7(project.dir, ".local"), { recursive: true });
+  mkdirSync3(join8(project.dir, ".local"), { recursive: true });
   writeFileSync4(path, `${JSON.stringify({ session: input.session, count: done + 1 })}
 `);
   return JSON.stringify({ decision: "block", reason });
 }
 function runStopHook(cwd) {
   try {
-    return decide2(readFileSync9(0, "utf8"), cwd);
+    return decide2(readFileSync10(0, "utf8"), cwd);
   } catch {
     return "";
   }
@@ -2099,6 +2145,7 @@ var USAGE = `Usage:
   specstral set <ID> <state> [--approve] [--ac-tests]
   specstral status [ID]
   specstral check [ID]
+  specstral quote < lines "[<base>:]<file>:<line> <quote>"
   specstral --version`;
 var HOOKS = {
   stop: runStopHook,
@@ -2114,6 +2161,7 @@ var VERBS = {
   set: runSet,
   status: runStatus,
   check: runCheck,
+  quote: runQuote,
   hook: runHook
 };
 function main(argv, cwd) {

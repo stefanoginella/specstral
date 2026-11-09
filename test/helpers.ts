@@ -13,8 +13,8 @@ export interface RunResult {
   stderr: string;
 }
 
-export function run(args: string[], cwd = ROOT, env: Record<string, string> = {}): RunResult {
-  const result = spawnSync(process.execPath, [CLI, ...args], { cwd, encoding: 'utf8', env: { ...process.env, ...env } });
+export function run(args: string[], cwd = ROOT, env: Record<string, string> = {}, input = ''): RunResult {
+  const result = spawnSync(process.execPath, [CLI, ...args], { cwd, encoding: 'utf8', env: { ...process.env, ...env }, input });
   return { status: result.status, stdout: result.stdout, stderr: result.stderr };
 }
 
