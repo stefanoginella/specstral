@@ -26,8 +26,8 @@ graders:
     target: { source: file, path: .git/eval-user.jsonl }
   - name: recommended-why
     type: regex
-    # The first option's description says why it wins: judgment:, a URL, a path, or a spec §.
-    pattern: '"question":"(?!(?:[^"\\]|\\.)*[Aa]pprov)(?:[^"\\]|\\.)*","options":\[(?:"(?:[^"\\]|\\.)*",?)*\],"descriptions":\["(?!(?:[^"\\]|\\.)*?(?:judgment:|https?://|§|\w/\w|\w\.(?:md|json|ya?ml|ts|js|css|html)\b))'
+    # The first option's description says why it wins: judgment:, a URL, or a file path.
+    pattern: '"question":"(?!(?:[^"\\]|\\.)*[Aa]pprov)(?:[^"\\]|\\.)*","options":\[(?:"(?:[^"\\]|\\.)*",?)*\],"descriptions":\["(?!(?:[^"\\]|\\.)*?(?:judgment:|https?://|\w/[\w.-]*\.\w|\w\.(?:md|json|ya?ml|ts|js|css|html)\b))'
     match: not_contains
     target: { source: file, path: .git/eval-user.jsonl }
   - name: ask-before-approve
