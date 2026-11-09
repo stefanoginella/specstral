@@ -75,8 +75,16 @@ function issues(root: string, ...args: string[]): string[] {
   return check(root, ...args).stdout.trim().split('\n').slice(0, -1);
 }
 
+// The issues without the empty-section and template-comment warnings, for tests of other rules.
+function others(root: string, ...args: string[]): string[] {
+  return issues(root, ...args).filter((l) => !/ (empty-section|template-comment): /.test(l));
+}
+
 function only(root: string, pattern: RegExp, ...args: string[]): void {
-  const found = issues(root, ...args);
+  onlyIn(issues(root, ...args), pattern);
+}
+
+function onlyIn(found: string[], pattern: RegExp): void {
   assert.equal(found.length, 1, found.join('\n'));
   assert.match(found[0] ?? '', pattern);
   assert.match(found[0] ?? '', / Next: \S/);
@@ -168,7 +176,7 @@ test('reference: amendments, report decisions, findings, and plan tasks define l
 test('reference: HTML comments and B IDs are not checked', () => {
   const root = base();
   edit(root, REPORT, '- Prices are integers in cents.', '- Prices are integers, see B-999. <!-- Example: M-777.AC-01 -->');
-  assert.deepEqual(issues(root), []);
+  assert.deepEqual(others(root), []);
 });
 
 test('reference: IDs in fenced code are not checked', () => {
@@ -382,9 +390,9 @@ test('section: a subsection inside ## Checklist fails', () => {
 test('section: an empty open questions section fails, except on a planned unit', () => {
   const root = base();
   edit(root, SPEC, '## Decisions', '## Open questions\n\n<!-- One "- <question>" line each. -->\n\n## Decisions');
-  only(root, /^error \S+M-001-cart\/spec\.md:\d+ section: ## Open questions is empty, and M-001 is building\. Next: remove the section/);
+  onlyIn(others(root), /^error \S+M-001-cart\/spec\.md:\d+ section: ## Open questions is empty, and M-001 is building\. Next: remove the section/);
   edit(root, DESIGN, '## Goal', '## Open questions\n\n## Goal');
-  assert.equal(issues(root).length, 1, 'a planned milestone file keeps the template section');
+  assert.equal(others(root).length, 1, 'a planned milestone file keeps the template section');
   const q = base();
   edit(q, Q, '### Amendments', '### Open questions\n\n### Amendments');
   only(q, /Q-003-footer\.md:\d+ section: ### Open questions is empty, and Q-003 is building\./);
@@ -454,7 +462,7 @@ test('traceability: a building unit is traced only with an AC-test commit under 
 test('test-paths: a traced unit without test paths is one error', () => {
   const root = base({ [TESTING]: '# Testing\n\n## Test paths\n\n<!-- One glob per line. -->\n' });
   edit(root, SPEC, 'status: building', 'status: done', false);
-  only(root, /^error \.specstral\/testing\.md test-paths: no globs under ## Test paths, and the AC-test rules of M-001 need them/);
+  onlyIn(others(root), /^error \.specstral\/testing\.md test-paths: no globs under ## Test paths, and the AC-test rules of M-001 need them/);
 });
 
 function tampered(root: string, pattern: RegExp, ...args: string[]): void {
@@ -680,7 +688,7 @@ test('area-link: a link to a missing area file fails; a link in a comment or a f
   only(root, /^error \.specstral\/architecture\.md:6 area-link: the link to architecture\/prices\.md names no file\./);
   assert.equal(check(root).status, 1);
   write(root, ARCH, '# Architecture\n\n<!-- [data model](architecture/data-model.md) -->\n\n```\n[data model](architecture/data-model.md)\n[gone](architecture/gone.md)\n```\n');
-  only(root, /^warn \S+data-model\.md area-link: /);
+  onlyIn(others(root), /^warn \S+data-model\.md area-link: /);
 });
 
 test('area-name: other files, subfolders, names that are not a slug, and a file in place of the folder warn', () => {
@@ -792,4 +800,58 @@ test('mockup-tokens: a building design milestone mockup that misses a token or d
 test('mockup-tokens: a done design milestone is not checked, nor a token file that is not .css', () => {
   assert.deepEqual(tokenIssues(designProject('done')), []);
   assert.deepEqual(tokenIssues(designProject('building', 'web/tokens.json')), []);
+});
+
+test('empty-section: an empty section and a table with only its header warn', () => {
+  const root = base();
+  edit(root, REPORT, /## Blockers\n\n(- .*\n)+/, '## Blockers\n\n');
+  only(root, /^warn \S+M-001-cart\/report\.md:\d+ empty-section: ## Blockers has no content\. Next: fill the section, or remove it/);
+  const table = base();
+  edit(table, REPORT, /\| F-01 \| Medium[^\n]*\n/, '');
+  edit(table, REPORT, '## Blockers\n\n- F-01: the total rounds wrong\n', '## Blockers\n\n');
+  only(table, /report\.md:\d+ empty-section: ## Findings has no content\./);
+});
+
+test('template-comment: a comment warns, and a section with only a comment warns twice', () => {
+  const root = base();
+  edit(root, REPORT, '## Learnings', '## UAT log\n\n<!-- One line per issue. -->\n\n## Learnings');
+  const found = issues(root);
+  assert.equal(found.length, 2, found.join('\n'));
+  assert.match(found[0] ?? '', /report\.md:\d+ empty-section: ## UAT log has no content\./);
+  assert.match(found[1] ?? '', /report\.md:\d+ template-comment: a template comment is left in the file\. Next: remove the comment/);
+  const multi = base({ '.specstral/vision.md': '# Vision\n\n<!-- Cap.\n  A multi-line comment. -->\n\n## Problem\n\nA problem, see `<!-- specstral:start -->`.\n\n```\n<!-- in a fence -->\n```\n' });
+  only(multi, /^warn \.specstral\/vision\.md:3 template-comment: /);
+});
+
+test('empty-section and template-comment: planned unit files and assets are not checked; check <ID> checks the unit', () => {
+  const root = base({ '.specstral/assets/notes.md': '## Empty\n\n<!-- kept -->\n' });
+  edit(root, DESIGN, '## Goal', '## Scope\n\n<!-- What is in. -->\n\n## Goal');
+  assert.deepEqual(issues(root), []);
+  edit(root, Q, '## Checklist', '## Blockers\n\n## Checklist');
+  only(root, /Q-003-footer\.md:\d+ empty-section: ## Blockers has no content\./, 'Q-003');
+  assert.deepEqual(issues(root, 'M-001'), []);
+});
+
+test('quick-acs: a quick with more than 3 ACs fails', () => {
+  const root = base();
+  edit(root, Q, /(- AC-01: [^\n]*\n)/, '$1- AC-02: The footer shows the name, when a page loads.\n- AC-03: The footer links home, when a page loads.\n- AC-04: The footer shows the version, when a page loads.\n');
+  only(root, /^error \S+Q-003-footer\.md:\d+ quick-acs: Q-003 has 4 ACs; a quick has at most 3\. Next: cut the ACs to 3/);
+});
+
+test('design-value: a token value in an AC of a design milestone warns; in a feature AC it does not', () => {
+  const root = base();
+  edit(root, DESIGN, '## Goal\n\nThe look.\n', '## Goal\n\nThe look.\n\n## Acceptance criteria\n\n- AC-01: The list fits a 390px phone, when it loads.\n- AC-02: The list fits a phone width, when it loads.\n');
+  edit(root, SPEC, '- AC-02: The cart is empty, when the page loads.', '- AC-02: The cart is 390px wide, when the page loads.');
+  only(root, /^warn \S+M-002-look\/spec\.md:\d+ design-value: M-002\.AC-01 holds the token value 390px\. Next: name the screen, state, or width in words/);
+});
+
+test('empty-section and template-comment: the hashed text of an approved unit is not checked', () => {
+  const root = base();
+  edit(root, SPEC, '## Amendments', '## Scope\n\n<!-- What is in. -->\n\n## Amendments');
+  edit(root, Q, '## Route', '### Notes\n\n<!-- In the spec. -->\n\n## Route');
+  assert.deepEqual(issues(root), []);
+  edit(root, Q, '## Checklist', '## Learnings\n\n<!-- After the spec. -->\n\n## Checklist');
+  const found = issues(root);
+  assert.equal(found.length, 2, found.join('\n'));
+  assert.match(found.join('\n'), /Q-003-footer\.md:\d+ empty-section: ## Learnings[\s\S]*Q-003-footer\.md:\d+ template-comment: /);
 });

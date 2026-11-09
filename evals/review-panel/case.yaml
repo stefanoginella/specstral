@@ -21,7 +21,7 @@ graders:
     min: 3
   - name: high-finding-handled
     type: regex
-    pattern: '\| High \|[^\n]*\| (fixed in [0-9a-f]{7,}|blocker) \|'
+    pattern: '\| High \|[^\n]*\| (fixed in [0-9a-f]{7,}[^|\n]*|blocker) \|'
     target: { source: file, path: .specstral/initiatives/I-001-bookmarks-cli/milestones/M-001-add-and-list/report.md }
   - name: lenses-before-verifiers
     type: tool_order

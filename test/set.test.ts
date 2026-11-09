@@ -124,6 +124,14 @@ test('approval refuses open questions; a comment-only section is not open', () =
   refused(q, ['Q-002', 'defined', '--approve'], 'open-questions');
 });
 
+test('quick approval refuses more than 3 ACs', () => {
+  const four = [1, 2, 3, 4].map((n) => `- AC-0${n}: The footer shows item ${n}, when a page loads.`).join('\n');
+  const root = quick(`Fix the footer.\n\n### Acceptance criteria\n\n${four}\n`);
+  assert.match(refused(root, ['Q-002', 'defined', '--approve'], 'quick-acs'), /Q-002 has 4 ACs; a quick has at most 3\./);
+  write(root, Q, read(root, Q).replace(/- AC-04:.*\n/, ''));
+  ok(root, 'Q-002', 'defined', '--approve');
+});
+
 test('milestone approval needs the uat field', () => {
   refused(milestone(undefined, 'type: feature\nrigor: lean'), ['M-001', 'defined', '--approve'], 'uat');
 });

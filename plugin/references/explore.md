@@ -25,7 +25,7 @@ One `R-###-explore-<slug>.md` file, committed on its own branch, that holds what
 
 ## Output
 
-`.specstral/research/R-###-explore-<slug>.md`, from the CLI template. `## Summary`, then `## Readiness`, come first (a contract); the other sections follow, in this order. Remove each section that stays empty, and every template comment.
+`.specstral/research/R-###-explore-<slug>.md`, from the CLI template. `## Summary`, then `## Readiness`, come first (a contract); the other sections follow, in this order.
 
 - `## Summary`: up to 2,000 chars: the idea, the chosen direction or the open ones, and what is still unknown.
 - `## Readiness`: a table, one row each, in the order above. An `unknown` row has `–` as its answer.
@@ -51,10 +51,18 @@ questions.
 Refs: R-001
 ```
 
+## Plan after an explore
+
+`plan` reads this section on an `r-###-explore-` branch.
+
+- With no commit of its own on the branch (`git log <default branch>..HEAD` is empty), the explore is not finished: continue it by this file from its R file. Why: the explore commits once, at its end.
+- With its explore commit, plan builds on the explore: take the `stated` rows and the chosen direction of the R file as answered, and ask only about the other rows, with no second explore. The initiative `plan.md` points to `R-###` and copies nothing from it. Why: the default branch can move during an explore, and the explore commits were never pushed; a rebase before `specstral new I` leaves no initiative behind when it fails; one fact lives in one place.
+- Done when: the initiative branch is the renamed `r-###-` branch, and `plan.md` points to `R-###`.
+
 ## Done when
 
 - The close routine is done.
 - The current branch is the `r-###-explore-<slug>` branch, and the explore commit is on it.
-- The R file has a `## Summary` and a `## Readiness` table with the 6 rows, and no template comments.
+- The R file has a `## Summary` and a `## Readiness` table with the 6 rows.
 - No initiative or milestone was created, and no project file other than `roadmap.md` changed.
 - The session summary gives the direction (or the open ones), the rows that are still `unknown`, the next command `/specstral:plan` (from the `Next:` line), and how to drop the explore: `git switch <default branch>`, then `git branch -D <the r-branch>`.

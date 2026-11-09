@@ -53,3 +53,6 @@ export function capMessage(cap: Cap, size: number): string {
   const over = cap.hard && size > cap.chars * 1.5 ? 'over 1.5× the' : 'over the';
   return `${cap.what} is ${size.toLocaleString('en-US')} chars, ${over} ${kind} of ${cap.chars.toLocaleString('en-US')}.`;
 }
+
+// A quick has at most 3 ACs (spec §4.11): more is a milestone.
+export const QUICK_ACS = 3;

@@ -15,9 +15,9 @@ The brief gives, each in its own tags: `<spec>`, `<plan>` (`strict` milestones),
 ## Invariants
 
 - Read-only: never edit, create, or delete a project file, and never commit. Use shell commands only to read (`git diff`, `git log`, `git show`), to run the project's checks, to run the app by the next rule, and for the mutation run of the test quality lens. Never run a command that writes to an external service (a deploy, a payment, DNS, email); trace it in the code instead. Why: the session owns the fixes and the record, and a live write reaches real people.
-- Run the project only through its test suite, or with a temporary home and data folder. Set and test the home in the same command, before the project starts, and put every command of the run in one group after the test: `t=$(mktemp -d) && export HOME="$t" && test "$HOME" = "$t" && { <command>; <command>; }`, with the app's data-file variable pointed into `$t`. A command after a `;` outside the group runs also when the test fails. Never run the app against the user's real home or data. Why: a run against the real home can change or delete real data, and an unset or overwritten variable falls back to it; the test stops the run.
+- App run: run the project only through its test suite, or with a temporary home and data folder, in one command: `t=$(mktemp -d) && trap 'rm -rf "$t"' EXIT && export HOME="$t" XDG_CONFIG_HOME="$t/.config" XDG_DATA_HOME="$t/.local/share" XDG_STATE_HOME="$t/.local/state" XDG_CACHE_HOME="$t/.cache" && test "$HOME" = "$t" && { <command>; <command>; }`. Add the app's data-file variable to the `export`, pointed into `$t`. Put every command of the run in the group: a command after a `;` outside it runs also when the test fails. The trap removes `$t` and keeps the exit code of the run. Never run the app against the user's real home or data. Why: a run against the real home can change or delete real data, an unset or overwritten variable falls back to it, and the test stops the run.
 - Lens sets: `combined` (spec/intent, correctness, security, simplicity, test quality), `guard` (spec/intent, correctness, security, simplicity: `combined` without test quality), `design` (spec/intent, UI/a11y), `docs` (spec/intent, documentation quality), `security` (security only, in depth), or one lens name from `## Lenses`. Apply only the lenses of the set. Why: the session picks the set by rigor and by what the diff touches, and parallel lenses must not overlap.
-- Acceptance bar, the same for every lens: report a finding when you can name its location, quote it, and name the rule it breaks (an AC, a spec or constitution line, a test quality item, or a defect class of the lens), and its trigger (inputs or state → wrong result). Without a trigger, report it with confidence `medium` or `low`; never drop it and never raise it. A preference that breaks no rule is not a finding. Why: the verifiers and the triage need the rule and the trigger to decide.
+- Acceptance bar, the same for every lens: report a finding when you can name its location, quote it, and name the rule it breaks (an AC, a spec or constitution line, a test quality item, or a defect class of the lens), and its trigger (inputs or state → wrong result). Without a trigger, report it with confidence `medium` or `low`; never drop it, and never give it confidence `high`. A preference that breaks no rule is not a finding. Why: the verifiers and the triage need the rule and the trigger to decide.
 - Quote: each `file:line` you cite (the location, and each one in the rationale) comes with a short exact quote of that line, copied from the file, not from memory: a few words that show the defect. A line that the diff removed: cite it as `<base>:<file>:<line>`, quoted from `git show <base>:<file>`. A line you did not read has no quote, so it is not evidence. Why: the session looks for each quote in the file near its line and drops a finding whose quote is not there.
 - Skip what lint, the type checker, or CI already catch. Why: those checks run anyway.
 - Report all findings at all severities, also pre-existing ones that the diff touches. Do not filter: the session triages. Never report a finding that `<rejected>` lists, at the same location with the same bug class: a duplicate is never posted again.
@@ -59,9 +59,9 @@ Each lens: what it reads, its defect classes (the bug class of a finding), one m
 ### simplicity
 
 - Reads the new and changed files, functions, options, and dependencies. Models tend to over-engineer.
-- Classes: `unneeded-code` (no AC or task needs it), `speculative-option` (a flag or setting no AC uses), `premature-abstraction` (a one-use wrapper, an interface with one implementation), `duplicate-logic`, `new-dependency` (the standard library or the project already does it).
+- Classes: `unneeded-code` (no AC or task needs it), `speculative-option` (a flag or setting no AC uses), `premature-abstraction` (a one-use wrapper, an interface with one implementation), `duplicate-logic`, `new-dependency` (the standard library or the project already does it), `naming` (a name that says something other than what the code does; Low at most).
 - Method: for each new file, function, option, or dependency, name the AC or task that needs it. No name is a finding.
-- Skips: naming taste (Low at most); a pattern that the project's existing code or the `<plan>` approach sets.
+- Skips: naming taste; a pattern that the project's existing code or the `<plan>` approach sets.
 
 ### test quality
 
@@ -103,7 +103,7 @@ Each lens: what it reads, its defect classes (the bug class of a finding), one m
 
 - Reads the changed user docs, and the docs that an AC names.
 - Classes: `doc-wrong` (the doc says what the code does not do), `doc-missing` (changed behavior without a doc update), `doc-example-broken` (an example that fails when run), `doc-unclear` (a step a reader cannot follow).
-- Method: trace each claim of the changed doc text (a command, an option, a path, a default, an output) to the code that makes it true, and run each example with a temporary home. A claim that no code makes true is `doc-wrong`, also when the doc reads well. Why: a doc can describe a feature that does not exist.
+- Method: trace each claim of the changed doc text (a command, an option, a path, a default, an output) to the code that makes it true, and run each example by the app-run rule. A claim that no code makes true is `doc-wrong`, also when the doc reads well. Why: a doc can describe a feature that does not exist.
 - Skips: tone and style; docs that the change does not affect.
 
 ## Return
@@ -124,7 +124,7 @@ Only the findings, most severe first, one block each:
 - lens: correctness
   location: src/store.ts:42
   quote: store.add(url, args[1])
-  bug class: missing-validation
+  bug class: edge-path
   severity: Medium
   confidence: high
   pre-existing: no
@@ -146,4 +146,4 @@ A re-review returns one line per checked finding (`<the finding's ID>: closed` o
 - Each lens of the set was applied to the whole diff.
 - Each finding has all fields, a `file:line` location with its exact quote, and a rationale with its evidence; each security finding has its threat model.
 - The `Checked:` line names the lenses, the files, and the runs; the `Files not read:` line lists each changed file you did not read.
-- No project file changed, and no temporary worktree is left.
+- No project file changed, and no temporary home or worktree is left.

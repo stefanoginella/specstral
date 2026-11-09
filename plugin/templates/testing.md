@@ -1,6 +1,6 @@
 # Testing
 
-<!-- Cap: 10,000 chars (≈ 125 lines). The project test design. A test protects an acceptance criterion, a risk in the table below, or a bug that happened; other tests are not written. Remove each comment when you fill its section, and remove sections that stay empty. -->
+<!-- Cap: 10,000 chars (≈ 125 lines). The project test design. A test protects an acceptance criterion, a risk in the table below, or a bug that happened; other tests are not written. Remove each comment when you fill its section, and remove sections that stay empty. Remove this comment when you fill the file. -->
 
 ## Test levels
 

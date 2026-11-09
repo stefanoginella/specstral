@@ -142,6 +142,18 @@ test('the major HOW line of the define skill, build-rules.md, and the implemente
   assert.deepEqual(only(define.replace('- Major HOW choice: ', '- Major choice: '), build, implementer), ['error major-how', 'error major-how']);
 });
 
+test('the app-run line of the reviewer is equal in the verifier, checker, implementer, test writer, visual check, and build rules', () => {
+  const files = ['agents/reviewer.md', 'agents/verifier.md', 'agents/checker.md', 'agents/implementer.md', 'agents/test-writer.md', 'references/visual-check.md', 'references/build-rules.md'];
+  const real = Object.fromEntries(files.map((f) => [f, readFileSync(join(ROOT, 'plugin', f), 'utf8')]));
+  const only = (files: Record<string, string>) => rules(files).filter((r) => r.endsWith('app-run'));
+  assert.deepEqual(only(real), []);
+  assert.match(real['agents/reviewer.md'] ?? '', /^- App run: .*t=\$\(mktemp -d\) && trap 'rm -rf "\$t"' EXIT && export HOME="\$t" XDG_CONFIG_HOME="\$t\/\.config".*test "\$HOME" = "\$t" && \{ <command>; <command>; \}/m);
+  const changed = { ...real, 'agents/checker.md': (real['agents/checker.md'] ?? '').replace('XDG_CACHE_HOME="$t/.cache" ', '') };
+  assert.deepEqual(only(changed), ['error app-run']);
+  const master = { ...real, 'agents/reviewer.md': (real['agents/reviewer.md'] ?? '').replace('- App run: ', '- Run: ') };
+  assert.deepEqual(only(master), files.slice(1).map(() => 'error app-run'));
+});
+
 test('a section reference must name a section of its plugin file; a project file with no plugin candidate is skipped', () => {
   const ok = plugin({
     'skills/demo/SKILL.md': skill(outline('Read `references/rules.md` `## Gates`, `## Scope` of `spec.md`, and `notes.md` `## Any`.\n')),

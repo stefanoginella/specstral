@@ -379,6 +379,7 @@ test('plan-draft: an uncommitted I-001 draft on its branch, with no rows and no 
   assert.match(plan, /## Open questions\n\n- Are tags case-sensitive\?\n/);
   assert.match(plan, /\|---\|---\|---\|---\|---\|---\|\n\n## Open questions/, 'no rows');
   assert.equal(existsSync(join(root, '.specstral/constitution.md')), false);
-  clean(root);
+  // A draft with no rows yet: its empty table and the table comment warn.
+  assert.deepEqual(run(['check'], root).stdout.trim().split('\n').map((l) => / (\S+): /.exec(l)?.[1] ?? l), ['empty-section', 'template-comment', 'check: 0 errors, 2 warnings']);
   assert.equal(next(root), 'Next: /specstral:plan');
 });

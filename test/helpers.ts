@@ -1,3 +1,4 @@
+import assert from 'node:assert/strict';
 import { spawn, spawnSync, execFileSync } from 'node:child_process';
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, realpathSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -13,8 +14,8 @@ export interface RunResult {
   stderr: string;
 }
 
-export function run(args: string[], cwd = ROOT, env: Record<string, string> = {}): RunResult {
-  const result = spawnSync(process.execPath, [CLI, ...args], { cwd, encoding: 'utf8', env: { ...process.env, ...env } });
+export function run(args: string[], cwd = ROOT, env: Record<string, string> = {}, input = ''): RunResult {
+  const result = spawnSync(process.execPath, [CLI, ...args], { cwd, encoding: 'utf8', env: { ...process.env, ...env }, input });
   return { status: result.status, stdout: result.stdout, stderr: result.stderr };
 }
 
@@ -58,6 +59,14 @@ export function project(config = 'default_branch: main\ndefault_rigor: lean\n', 
   sh(root, 'add', '-A');
   sh(root, 'commit', '-q', '--allow-empty', '-m', 'chore: init');
   return root;
+}
+
+// A check output with no error, and no warning other than the empty sections and template
+// comments of an unfilled template or a draft.
+export function onlyLeftovers(stdout: string): void {
+  const lines = stdout.trim().split('\n');
+  assert.match(lines.at(-1) ?? '', /^check: 0 errors, \d+ warnings$/, stdout);
+  for (const line of lines.slice(0, -1)) assert.match(line, /^warn \S+ (empty-section|template-comment): /, stdout);
 }
 
 export function commitAll(root: string, message = 'chore: update'): void {

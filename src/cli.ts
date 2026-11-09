@@ -3,6 +3,7 @@ import { runNew } from './commands/new.ts';
 import { runSet } from './commands/set.ts';
 import { runStatus } from './commands/status.ts';
 import { runCheck, type CheckResult } from './commands/check.ts';
+import { runQuote } from './commands/quote.ts';
 import { runPreToolUseHook } from './hooks/pre-tool-use.ts';
 import { runStopHook } from './hooks/stop.ts';
 import { VERSION } from './version.ts';
@@ -13,6 +14,7 @@ const USAGE = `Usage:
   specstral set <ID> <state> [--approve] [--ac-tests]
   specstral status [ID]
   specstral check [ID]
+  specstral quote < lines "[<base>:]<file>:<line> <quote>"
   specstral --version`;
 
 // Hook scripts are internal subcommands, one per event, so USAGE leaves them out (spec §8.4).
@@ -34,6 +36,7 @@ const VERBS: Record<string, (argv: string[], cwd: string) => string | CheckResul
   set: runSet,
   status: runStatus,
   check: runCheck,
+  quote: runQuote,
   hook: runHook,
 };
 

@@ -47,11 +47,11 @@ Good looks like: a spec of one paragraph and at most 3 ACs that a test checks fr
   3. The input, then the routing rules of `routing.md` on a draft goal and ACs, read from the released code. When an idea is routed away, follow `routing.md` and end: no unit, no branch.
   4. `specstral new Q <slug>`, then `git switch -c q-###-<slug>`.
   5. `Q-###.md`: `title`, `type`, `rigor` (by `routing.md`); `## Spec` (the goal in one paragraph, `### Acceptance criteria`, `### Open questions` only while one is open); `## Route` `quick`. Remove the other template sections and all comments; `build-rules.md` adds the record sections.
-  6. Optional interview, by `interview.md`, with `Q-###.md` as the draft: when the draft leaves a behavior open that the user must decide (an edge case, a choice between two results), ask it in at most 4 batches, usually 2 or fewer, at both rigors. When nothing is open, go on at once.
-  7. Gate 1: one question that shows the goal, the ACs, the type, and the rigor (for `strict`, the reason: the sensitive path or the user's insistence).
+  6. Optional interview, by `interview.md`, with `Q-###.md` as the draft: when the draft leaves a behavior open that the user must decide (an edge case, a choice between two results), or a major HOW choice with a real alternative that the project files do not answer (in a quick: a new runtime dependency or external service; the other kinds route away), ask it in at most 4 batches, usually 2 or fewer, at both rigors. Each answer is a `D-##` row in `## Decisions` (full ID `Q-###.D-##`), with the table header of the template. When nothing is open, go on at once.
+  7. Gate 1: one question that shows the goal, the ACs, the type, the rigor (for `strict`, the reason: the sensitive path or the user's insistence), and the `## Decisions` rows. The rows stay outside the approval hash, because the build adds rows to the same table; a later departure from one is a gate-3 question, like a departure from a spec `D-##` (`build-rules.md`). With no way to ask (`interview.md`), write the gate-1 question as text, commit nothing, and end: a rerun with the `Q-###` shows it again.
   8. On yes: `specstral set Q-### defined --approve`, then commit `docs: define <title>` with the trailer `Refs: Q-###`. Then `build-rules.md`, with the record `Q-###.md`.
   9. Close: the Output items, `specstral set Q-### done`, the close routine, and a push of the close commit when a remote exists.
-  Without a yes: commit the `planned` file on the quick branch (`docs: draft <title>`), and the next command is `/specstral:quick Q-###`. Why: the routing rules run before the ID, so a routed-away idea leaves nothing; a decision the user did not see comes back as a finding; the commit is the resume point.
+  Without a yes: commit the `planned` file on the quick branch (`docs: draft <title>`), and the next command is `/specstral:quick Q-###`. Why: the routing rules run before the ID, so a routed-away idea leaves nothing; the committed `planned` file is the resume point, and its rerun shows gate 1 again.
 - The quick branch starts from the default branch, and the quick changes only released work. Why: the default branch stays releasable, and unreleased initiative work is fixed in its own `uat` or a new milestone.
 - ACs: at most 3, one line each, `- AC-01: <observable result>, when <condition>.`, observable from outside, no implementation words. A one-sentence change gets only the goal and the ACs. Why: the AC tests define done.
 - An AC that changes the result of an AC of a `done` milestone or a `done` or `released` quick ends with `(supersedes <ID>.AC-##)`, the full ID of the old AC. Why: old specs are records, so traceability skips the old AC, and the build re-tags its tests.
@@ -67,7 +67,7 @@ Good looks like: a spec of one paragraph and at most 3 ACs that a test checks fr
 
 ## Output
 
-- `Q-###.md`: `## Spec`, `## Route`; then a closed `## Checklist` (one item per AC, `review`, `verify`), one `## AC tests` line per AC-test commit (`feature` only), and `## Findings`, `## Blockers`, `## Decisions`, `## Learnings` when they have content; no template comments.
+- `Q-###.md`: `## Spec`, `## Route`; then a closed `## Checklist` (one item per AC, `review`, `verify`), one `## AC tests` line per AC-test commit (`feature` only), and `## Findings`, `## Blockers`, `## Decisions`, `## Learnings` when they have content.
 - At close, the frontmatter `changelog:` list: one `"<Type>: <one line>"` item, written for the user. Type is one of `Added`, `Changed`, `Deprecated`, `Removed`, `Fixed`, `Security`; a breaking change is routed away, never released as a quick.
 - The draft PR body: the goal, then `## Testing` (the checks that ran), `## Risk`, and `## How to revert`.
 
@@ -114,7 +114,7 @@ quick
 
 - A routed-away idea: the `Done when` items of `routing.md` are true, and the summary gives the route and the next command.
 - A quick: `specstral set Q-### defined --approve` ran only after the user's yes, the `Done when` items of `build-rules.md` are true, the `changelog:` list is written, `specstral set Q-### done` succeeded, and the close routine is done. The quick is not released.
-- The summary lists what changed, the open blockers, and the suggested extras, and gives the next command from `specstral status`.
+- The summary gives the outcome first, then one line per change, open blocker, and suggested extra, without the record's text again, and the next command from `specstral status`.
 
 ## Stop and ask when
 

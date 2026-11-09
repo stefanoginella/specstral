@@ -8,7 +8,7 @@ disable-model-invocation: true
 
 ## Goal
 
-One handoff file that lets a new session, with a fresh context, continue the work of this one without asking the user again. A rerun of a command continues from the unit's files; the handoff carries what lives only in the chat. The readers are the new session, which reads the file first and knows only what it says, and the user, who types one command to start it. Failure modes to avoid: a copy of a unit file (it drifts from the file); a file that needs this chat to make sense; a result of research that still runs, presented as known; a tracked file changed.
+One handoff file that lets a new session, with a fresh context, continue the work of this one without asking the user again. A rerun of a command continues from the unit's files; the handoff carries what lives only in the chat. The readers are the new session, which reads the file first and knows only what it says, and the user, who types one command to start it. Failure modes to avoid: a copy of a unit file (it drifts from the file); a file that needs this chat to make sense; a result of a running agent lost because the session did not wait for it; a tracked file changed.
 
 ## Read first
 
@@ -16,7 +16,7 @@ One handoff file that lets a new session, with a fresh context, continue the wor
 
 ## Invariants
 
-- The file holds only the state that the files do not hold: the user's preferences that are not decisions yet, the answers of the current batch that are not in the draft, the next question or the next step, the research that still runs (as a question to ask again), and the focus. Why: a rerun already gets everything that is in the unit files.
+- The file holds only the state that the files do not hold: the user's preferences that are not decisions yet, the answers of the current batch that are not in the draft, the next question or the next step, the results of agents that still run, and the focus. Wait for each agent that this session spawned and that still runs, and write its result into the file. Why: a rerun already gets everything that is in the unit files, and a running agent's result lives only in this chat.
 - Point to the unit files by path; never copy their content. Why: one fact lives in one place, and a copy drifts.
 - The file is a self-contained prompt for the new session: it states the goal of the work and what to do first, in plain sentences, with no reference to "the chat" or "above". Why: the new session has no other context.
 - When the work belongs to a command, line 1 of the file is the exact command for the user to type, with the file path as its argument: `/specstral:<command> <file path>`, with the unit ID before the path only for a command that takes one (`define`, `build`, `uat`, `quick`). Take the command from the work the session was doing, else from the `Next:` line of `specstral status`. Why: commands are user-only, so only the user can start one.
