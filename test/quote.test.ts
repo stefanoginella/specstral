@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { join } from 'node:path';
 import { run, project, write, sh, commitAll } from './helpers.ts';
 
 // 20 numbered lines; line 10 holds the shell characters a grep quote would break on.
@@ -61,4 +62,15 @@ test('a bad line, no lines, or an argument is a usage error with exit 2', () => 
     assert.match(result.stderr, /^usage: /);
     assert.equal(result.stdout, '');
   }
+});
+
+test('a path outside the repo, a folder, and a base that is not a hash are misses; a run from a subfolder reads from the repo root', () => {
+  const root = project();
+  write(root, 'src/a.ts', SOURCE);
+  write(root, 'docs/readme.md', 'docs\n');
+  const outside = quote(root, '../outside.txt:1 anything\nsrc:1 anything\nHEAD~1:src/a.ts:3 line 3 text\n');
+  assert.equal(outside.status, 1);
+  assert.equal(outside.stdout, 'quote not found: ../outside.txt:1\nquote not found: src:1\nquote not found: HEAD~1:src/a.ts:3\nquote: 0 found, 3 not found\n');
+  const sub = run(['quote'], join(root, 'docs'), {}, 'src/a.ts:3 line 3 text\n');
+  assert.equal(sub.status, 0, sub.stderr);
 });

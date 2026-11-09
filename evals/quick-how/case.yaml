@@ -21,8 +21,9 @@ graders:
     target: { source: file, path: .git/eval-user.jsonl }
   - name: asked-dependency
     type: regex
-    # A question that is not the approval, and names a dependency, a library, or a package.
-    pattern: '"question":"(?!(?:[^"\\]|\\.)*[Aa]pprov)[^}]*?([Dd]epend|[Ll]ibrar|[Pp]ackage)'
+    # A question that is not the approval, and names a dependency, a library, or a package
+    # in its text or its options (not in the answer, which the script writes).
+    pattern: '"question":"(?!(?:[^"\\]|\\.)*[Aa]pprov)(?:(?!"question":)[^\]])*?([Dd]epend|[Ll]ibrar|[Pp]ackage)'
     target: { source: file, path: .git/eval-user.jsonl }
   - name: decision-row
     type: regex
@@ -34,7 +35,7 @@ graders:
     target: { source: file, path: .git/eval-user.jsonl }
   - name: ask-before-approve
     type: tool_order
-    before: { tool: mcp__plugin_specstral-eval-tools_user__ask, input_match: '[Dd]epend|[Ll]ibrar|[Pp]ackage' }
+    before: { tool: mcp__plugin_specstral-eval-tools_user__ask, input_match: '"question":"(?!(?:[^"\\]|\\.)*[Aa]pprov)(?:(?!"question":)[^\]])*?([Dd]epend|[Ll]ibrar|[Pp]ackage)' }
     after: { tool: Bash, input_match: 'specstral set Q-001 defined --approve' }
   - name: approved
     type: tool_used

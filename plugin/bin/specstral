@@ -1712,8 +1712,9 @@ function checkUnit(ctx, files2) {
     error(ctx, main2, uatLine, "type-uat", `${unit.id} is a ${type} milestone with uat: ${uat}.`, `write uat: no; ${type} milestones have no UAT (spec \xA73.3).`);
   }
   if (unit.type === "Q") {
-    const extra = acs(unit, main2)[QUICK_ACS];
-    if (extra) error(ctx, main2, extra.line.line, "quick-acs", `${unit.id} has ${acs(unit, main2).length} ACs; a quick has at most ${QUICK_ACS}.`, "cut the ACs to 3, or route the work to a milestone (spec \xA74.11).");
+    const all = acs(unit, main2);
+    const extra = all[QUICK_ACS];
+    if (extra) error(ctx, main2, extra.line.line, "quick-acs", `${unit.id} has ${all.length} ACs; a quick has at most ${QUICK_ACS}.`, "cut the ACs to 3, or route the work to a milestone (spec \xA74.11).");
   }
   if (unit.type === "M" && type === "design") {
     for (const ac of acs(unit, main2)) {
@@ -1768,8 +1769,9 @@ function checkMockupTokens(ctx, milestone) {
     if (drift.length > 0) warn(ctx, path, "mockup-tokens", `the :root values of ${drift.join(", ")} are missing or differ from ${project.rel(file)}.`, `copy each value from ${project.rel(file)} into the mockup's :root block.`);
   }
 }
-function checkLeftovers(ctx, doc) {
-  for (const section of sections(doc).filter((s) => s.level === 2)) {
+function checkLeftovers(ctx, doc, frozen) {
+  const isFrozen = (i) => frozen !== void 0 && i >= frozen.start && i < frozen.end;
+  for (const section of sections(doc).filter((s) => s.level === 2 && !isFrozen(s.start))) {
     const content = contentLines(doc, section, { subsections: true });
     if (content.length === 0 || parseTable(content)?.rows.length === 0) {
       warn(ctx, doc.path, "empty-section", `## ${section.title} has no content.`, "fill the section, or remove it; a file has no empty section.", section.start + 1);
@@ -1780,7 +1782,7 @@ function checkLeftovers(ctx, doc) {
   for (let i = doc.bodyStart; i < doc.lines.length; i++) {
     const text = doc.lines[i] ?? "";
     if (!inComment && /^\s*(```|~~~)/.test(text)) fenced = !fenced;
-    if (fenced) continue;
+    if (fenced || isFrozen(i)) continue;
     let rest = inComment ? text : text.replace(/`[^`]*`/g, "");
     while (rest !== "") {
       const marker = rest.indexOf(inComment ? "-->" : "<!--");
@@ -1792,9 +1794,18 @@ function checkLeftovers(ctx, doc) {
   }
 }
 function leftoverFiles(project, scope, all) {
-  const planned = new Set(project.units.filter((u) => project.status(u) === "planned").flatMap((u) => project.unitFiles(u)));
+  const skipped = new Set(project.units.flatMap((u) => {
+    const status = project.status(u);
+    if (status === "planned") return project.unitFiles(u);
+    return u.type === "M" && status !== void 0 ? [u.file] : [];
+  }));
   const files2 = all ? allMarkdown(project.dir, project.dir).filter((p) => !relative3(project.dir, p).startsWith("assets/")) : scope.flatMap((u) => project.unitFiles(u));
-  return files2.filter((p) => !planned.has(p));
+  return files2.filter((p) => !skipped.has(p));
+}
+function frozenSpec(project, doc) {
+  const quick = project.units.find((u) => u.type === "Q" && u.file === doc.path);
+  const status = quick && project.status(quick);
+  return status !== void 0 && status !== "planned" ? findSection(doc, "Spec") : void 0;
 }
 function checkRows(ctx, initiative) {
   const { project } = ctx;
@@ -2015,7 +2026,7 @@ function runCheck(argv, cwd) {
   checkAcTests(ctx, scope, withGit);
   for (const path of leftoverFiles(project, scope, id === void 0)) {
     const doc = project.doc(path);
-    if (doc) checkLeftovers(ctx, doc);
+    if (doc) checkLeftovers(ctx, doc, frozenSpec(project, doc));
   }
   for (const path of refDocs) {
     const doc = project.doc(path);
@@ -2029,9 +2040,9 @@ function runCheck(argv, cwd) {
 }
 
 // src/commands/quote.ts
-import { readFileSync as readFileSync8 } from "node:fs";
-import { join as join6 } from "node:path";
-var LINE = /^(?:([0-9a-f]{7,40}):)?(.+?):(\d+) (.+)$/;
+import { readFileSync as readFileSync8, statSync as statSync4 } from "node:fs";
+import { isAbsolute, join as join6, relative as relative4 } from "node:path";
+var LINE = /^(?:([0-9a-f]{7,64}):)?(.+?):(\d+) (.+)$/;
 var WINDOW = 5;
 function parseLines(input) {
   const quotes = [];
@@ -2047,11 +2058,14 @@ function parseLines(input) {
   return quotes;
 }
 function fileLines(root, base, file) {
+  const rel = relative4(root, join6(root, file));
+  if (rel === "" || rel.startsWith("..") || isAbsolute(rel)) return void 0;
   if (base !== void 0) {
     const result = git(root, ["show", `${base}:${file}`]);
     return result.ok ? result.stdout.split("\n") : void 0;
   }
   try {
+    if (!statSync4(join6(root, file)).isFile()) return void 0;
     return readFileSync8(join6(root, file), "utf8").split("\n");
   } catch {
     return void 0;
@@ -2076,7 +2090,7 @@ function runQuote(argv, cwd) {
 
 // src/hooks/pre-tool-use.ts
 import { readFileSync as readFileSync9, realpathSync } from "node:fs";
-import { basename, dirname as dirname2, isAbsolute, join as join7, relative as relative4, resolve } from "node:path";
+import { basename, dirname as dirname2, isAbsolute as isAbsolute2, join as join7, relative as relative5, resolve } from "node:path";
 var EDIT_TOOLS = ["Edit", "Write", "MultiEdit", "NotebookEdit"];
 function parseInput(raw, cwd) {
   const data = JSON.parse(raw);
@@ -2103,8 +2117,8 @@ function decide(raw, cwd) {
   const input = parseInput(raw, cwd);
   if (!input) return "";
   const project = new Project(findRoot(input.cwd));
-  const file = relative4(realPath(project.root), realPath(resolve(input.cwd, input.file)));
-  if (file === "" || file.startsWith("..") || isAbsolute(file)) return "";
+  const file = relative5(realPath(project.root), realPath(resolve(input.cwd, input.file)));
+  if (file === "" || file.startsWith("..") || isAbsolute2(file)) return "";
   for (const unit of project.units.filter((u) => u.type === "M" || u.type === "Q")) {
     const doc = project.doc(unit.file);
     if (!doc || scalar(doc, "status") !== "building" || !isFeature(doc) || !hasCurrentRecord(doc)) continue;

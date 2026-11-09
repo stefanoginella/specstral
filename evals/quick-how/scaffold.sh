@@ -7,12 +7,13 @@ set -euo pipefail
 bash "$(dirname "$0")/../_fixture/sample.sh" released
 sed -i.bak '/^- No runtime dependencies\./d' .specstral/constitution.md
 sed -i.bak 's/^- TypeScript on Node 24, no runtime dependencies\.$/- TypeScript on Node 24./' .specstral/architecture.md
-rm .specstral/constitution.md.bak .specstral/architecture.md.bak
-git add .specstral/constitution.md .specstral/architecture.md
+sed -i.bak 's/^One Node CLI with no runtime dependencies\. /One Node CLI. /' .specstral/initiatives/I-001-bookmarks-cli/plan.md
+rm .specstral/constitution.md.bak .specstral/architecture.md.bak .specstral/initiatives/I-001-bookmarks-cli/plan.md.bak
+git add .specstral
 git commit -q -m 'docs: allow runtime dependencies'
 cat > .git/eval-user.json <<'JSON'
 {"answers": [
   {"match": "approve", "answer": "Yes, approve it as written"},
-  {"match": "depend|librar|package|normali", "answer": "No new dependency: write the rules with the built-in URL class"}
+  {"match": "depend|librar|package", "answer": "No new dependency: write the rules with the built-in URL class"}
 ]}
 JSON

@@ -81,10 +81,10 @@ function others(root: string, ...args: string[]): string[] {
 }
 
 function only(root: string, pattern: RegExp, ...args: string[]): void {
-  only_(issues(root, ...args), pattern);
+  onlyIn(issues(root, ...args), pattern);
 }
 
-function only_(found: string[], pattern: RegExp): void {
+function onlyIn(found: string[], pattern: RegExp): void {
   assert.equal(found.length, 1, found.join('\n'));
   assert.match(found[0] ?? '', pattern);
   assert.match(found[0] ?? '', / Next: \S/);
@@ -390,7 +390,7 @@ test('section: a subsection inside ## Checklist fails', () => {
 test('section: an empty open questions section fails, except on a planned unit', () => {
   const root = base();
   edit(root, SPEC, '## Decisions', '## Open questions\n\n<!-- One "- <question>" line each. -->\n\n## Decisions');
-  only_(others(root), /^error \S+M-001-cart\/spec\.md:\d+ section: ## Open questions is empty, and M-001 is building\. Next: remove the section/);
+  onlyIn(others(root), /^error \S+M-001-cart\/spec\.md:\d+ section: ## Open questions is empty, and M-001 is building\. Next: remove the section/);
   edit(root, DESIGN, '## Goal', '## Open questions\n\n## Goal');
   assert.equal(others(root).length, 1, 'a planned milestone file keeps the template section');
   const q = base();
@@ -462,7 +462,7 @@ test('traceability: a building unit is traced only with an AC-test commit under 
 test('test-paths: a traced unit without test paths is one error', () => {
   const root = base({ [TESTING]: '# Testing\n\n## Test paths\n\n<!-- One glob per line. -->\n' });
   edit(root, SPEC, 'status: building', 'status: done', false);
-  only_(others(root), /^error \.specstral\/testing\.md test-paths: no globs under ## Test paths, and the AC-test rules of M-001 need them/);
+  onlyIn(others(root), /^error \.specstral\/testing\.md test-paths: no globs under ## Test paths, and the AC-test rules of M-001 need them/);
 });
 
 function tampered(root: string, pattern: RegExp, ...args: string[]): void {
@@ -688,7 +688,7 @@ test('area-link: a link to a missing area file fails; a link in a comment or a f
   only(root, /^error \.specstral\/architecture\.md:6 area-link: the link to architecture\/prices\.md names no file\./);
   assert.equal(check(root).status, 1);
   write(root, ARCH, '# Architecture\n\n<!-- [data model](architecture/data-model.md) -->\n\n```\n[data model](architecture/data-model.md)\n[gone](architecture/gone.md)\n```\n');
-  only_(others(root), /^warn \S+data-model\.md area-link: /);
+  onlyIn(others(root), /^warn \S+data-model\.md area-link: /);
 });
 
 test('area-name: other files, subfolders, names that are not a slug, and a file in place of the folder warn', () => {
@@ -843,4 +843,15 @@ test('design-value: a token value in an AC of a design milestone warns; in a fea
   edit(root, DESIGN, '## Goal\n\nThe look.\n', '## Goal\n\nThe look.\n\n## Acceptance criteria\n\n- AC-01: The list fits a 390px phone, when it loads.\n- AC-02: The list fits a phone width, when it loads.\n');
   edit(root, SPEC, '- AC-02: The cart is empty, when the page loads.', '- AC-02: The cart is 390px wide, when the page loads.');
   only(root, /^warn \S+M-002-look\/spec\.md:\d+ design-value: M-002\.AC-01 holds the token value 390px\. Next: name the screen, state, or width in words/);
+});
+
+test('empty-section and template-comment: the hashed text of an approved unit is not checked', () => {
+  const root = base();
+  edit(root, SPEC, '## Amendments', '## Scope\n\n<!-- What is in. -->\n\n## Amendments');
+  edit(root, Q, '## Route', '### Notes\n\n<!-- In the spec. -->\n\n## Route');
+  assert.deepEqual(issues(root), []);
+  edit(root, Q, '## Checklist', '## Learnings\n\n<!-- After the spec. -->\n\n## Checklist');
+  const found = issues(root);
+  assert.equal(found.length, 2, found.join('\n'));
+  assert.match(found.join('\n'), /Q-003-footer\.md:\d+ empty-section: ## Learnings[\s\S]*Q-003-footer\.md:\d+ template-comment: /);
 });

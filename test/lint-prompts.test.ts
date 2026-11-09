@@ -142,12 +142,12 @@ test('the major HOW line of the define skill, build-rules.md, and the implemente
   assert.deepEqual(only(define.replace('- Major HOW choice: ', '- Major choice: '), build, implementer), ['error major-how', 'error major-how']);
 });
 
-test('the app-run line of the reviewer is equal in the verifier, checker, implementer, test writer, and visual check', () => {
-  const files = ['agents/reviewer.md', 'agents/verifier.md', 'agents/checker.md', 'agents/implementer.md', 'agents/test-writer.md', 'references/visual-check.md'];
+test('the app-run line of the reviewer is equal in the verifier, checker, implementer, test writer, visual check, and build rules', () => {
+  const files = ['agents/reviewer.md', 'agents/verifier.md', 'agents/checker.md', 'agents/implementer.md', 'agents/test-writer.md', 'references/visual-check.md', 'references/build-rules.md'];
   const real = Object.fromEntries(files.map((f) => [f, readFileSync(join(ROOT, 'plugin', f), 'utf8')]));
   const only = (files: Record<string, string>) => rules(files).filter((r) => r.endsWith('app-run'));
   assert.deepEqual(only(real), []);
-  assert.match(real['agents/reviewer.md'] ?? '', /^- App run: .*XDG_CONFIG_HOME="\$t\/\.config".*test "\$HOME" = "\$t" && \{ <command>; <command>; rm -rf "\$t"; \}/m);
+  assert.match(real['agents/reviewer.md'] ?? '', /^- App run: .*t=\$\(mktemp -d\) && trap 'rm -rf "\$t"' EXIT && export HOME="\$t" XDG_CONFIG_HOME="\$t\/\.config".*test "\$HOME" = "\$t" && \{ <command>; <command>; \}/m);
   const changed = { ...real, 'agents/checker.md': (real['agents/checker.md'] ?? '').replace('XDG_CACHE_HOME="$t/.cache" ', '') };
   assert.deepEqual(only(changed), ['error app-run']);
   const master = { ...real, 'agents/reviewer.md': (real['agents/reviewer.md'] ?? '').replace('- App run: ', '- Run: ') };

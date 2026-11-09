@@ -350,8 +350,9 @@ function checkUnit(ctx: Context, files: UnitFiles): void {
     error(ctx, main, uatLine, 'type-uat', `${unit.id} is a ${type} milestone with uat: ${uat}.`, `write uat: no; ${type} milestones have no UAT (spec §3.3).`);
   }
   if (unit.type === 'Q') {
-    const extra = acs(unit, main)[QUICK_ACS];
-    if (extra) error(ctx, main, extra.line.line, 'quick-acs', `${unit.id} has ${acs(unit, main).length} ACs; a quick has at most ${QUICK_ACS}.`, 'cut the ACs to 3, or route the work to a milestone (spec §4.11).');
+    const all = acs(unit, main);
+    const extra = all[QUICK_ACS];
+    if (extra) error(ctx, main, extra.line.line, 'quick-acs', `${unit.id} has ${all.length} ACs; a quick has at most ${QUICK_ACS}.`, 'cut the ACs to 3, or route the work to a milestone (spec §4.11).');
   }
   if (unit.type === 'M' && type === 'design') {
     for (const ac of acs(unit, main)) {
@@ -418,8 +419,10 @@ function checkMockupTokens(ctx: Context, milestone: Unit): void {
 
 // Empty sections and left template comments (spec §7.1, §8.4), in project files and in unit
 // files that are not `planned`. Comments are not content; a table with only its header is empty.
-function checkLeftovers(ctx: Context, doc: Doc): void {
-  for (const section of sections(doc).filter((s) => s.level === 2)) {
+// `frozen` (0-based, end excluded) is hashed text, which only a new approval can change.
+function checkLeftovers(ctx: Context, doc: Doc, frozen?: Section): void {
+  const isFrozen = (i: number) => frozen !== undefined && i >= frozen.start && i < frozen.end;
+  for (const section of sections(doc).filter((s) => s.level === 2 && !isFrozen(s.start))) {
     const content = contentLines(doc, section, { subsections: true });
     if (content.length === 0 || parseTable(content)?.rows.length === 0) {
       warn(ctx, doc.path, 'empty-section', `## ${section.title} has no content.`, 'fill the section, or remove it; a file has no empty section.', section.start + 1);
@@ -430,7 +433,7 @@ function checkLeftovers(ctx: Context, doc: Doc): void {
   for (let i = doc.bodyStart; i < doc.lines.length; i++) {
     const text = doc.lines[i] ?? '';
     if (!inComment && /^\s*(```|~~~)/.test(text)) fenced = !fenced;
-    if (fenced) continue;
+    if (fenced || isFrozen(i)) continue;
     // Inline code can name a comment marker; it is not a comment.
     let rest = inComment ? text : text.replace(/`[^`]*`/g, '');
     while (rest !== '') {
@@ -443,11 +446,23 @@ function checkLeftovers(ctx: Context, doc: Doc): void {
   }
 }
 
-// The files of checkLeftovers: unit files and project files, without planned units and assets.
+// The files of checkLeftovers: unit files and project files, without planned units, assets,
+// and the spec.md of a milestone past planned (the whole file is hashed).
 function leftoverFiles(project: Project, scope: Unit[], all: boolean): string[] {
-  const planned = new Set(project.units.filter((u) => project.status(u) === 'planned').flatMap((u) => project.unitFiles(u)));
+  const skipped = new Set(project.units.flatMap((u) => {
+    const status = project.status(u);
+    if (status === 'planned') return project.unitFiles(u);
+    return u.type === 'M' && status !== undefined ? [u.file] : [];
+  }));
   const files = all ? allMarkdown(project.dir, project.dir).filter((p) => !relative(project.dir, p).startsWith('assets/')) : scope.flatMap((u) => project.unitFiles(u));
-  return files.filter((p) => !planned.has(p));
+  return files.filter((p) => !skipped.has(p));
+}
+
+// The hashed `## Spec` of a quick past planned.
+function frozenSpec(project: Project, doc: Doc): Section | undefined {
+  const quick = project.units.find((u) => u.type === 'Q' && u.file === doc.path);
+  const status = quick && project.status(quick);
+  return status !== undefined && status !== 'planned' ? findSection(doc, 'Spec') : undefined;
 }
 
 // Milestone rows (spec §8.4): a full row has a valid slug, type, and rigor, and no folder;
@@ -690,7 +705,7 @@ export function runCheck(argv: string[], cwd: string): CheckResult {
   checkAcTests(ctx, scope, withGit);
   for (const path of leftoverFiles(project, scope, id === undefined)) {
     const doc = project.doc(path);
-    if (doc) checkLeftovers(ctx, doc);
+    if (doc) checkLeftovers(ctx, doc, frozenSpec(project, doc));
   }
   for (const path of refDocs) {
     const doc = project.doc(path);

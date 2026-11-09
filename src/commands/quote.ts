@@ -1,5 +1,5 @@
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { readFileSync, statSync } from 'node:fs';
+import { isAbsolute, join, relative } from 'node:path';
 import { parse } from '../args.ts';
 import { git, topLevel } from '../git.ts';
 import { usage } from '../issues.ts';
@@ -8,7 +8,7 @@ import type { CheckResult } from './check.ts';
 // The quote check of a review (spec §5.3, §8.4). Stdin keeps quotes with `'` or `$(` out of
 // the shell. Paths are from the repo root, as a diff prints them.
 
-const LINE = /^(?:([0-9a-f]{7,40}):)?(.+?):(\d+) (.+)$/;
+const LINE = /^(?:([0-9a-f]{7,64}):)?(.+?):(\d+) (.+)$/;
 const WINDOW = 5;
 
 interface Quote {
@@ -33,13 +33,17 @@ function parseLines(input: string): Quote[] {
   return quotes;
 }
 
-// A file of the working tree, or of a commit for a line that the diff removed.
+// A file of the working tree, or of a commit for a line that the diff removed. A path that
+// leaves the repo, or that is not a file, is no evidence.
 function fileLines(root: string, base: string | undefined, file: string): string[] | undefined {
+  const rel = relative(root, join(root, file));
+  if (rel === '' || rel.startsWith('..') || isAbsolute(rel)) return undefined;
   if (base !== undefined) {
     const result = git(root, ['show', `${base}:${file}`]);
     return result.ok ? result.stdout.split('\n') : undefined;
   }
   try {
+    if (!statSync(join(root, file)).isFile()) return undefined;
     return readFileSync(join(root, file), 'utf8').split('\n');
   } catch {
     return undefined;
