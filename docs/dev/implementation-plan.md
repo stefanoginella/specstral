@@ -637,8 +637,8 @@ Reminders: from the pre-Phase-10 review (2026-11-08), decided with the user: the
 
 ## Phase 10b: Prompt audit
 
-**Status:** todo
-**Notes:** –
+**Status:** in progress
+**Notes:** Spikes in the spec session: the 5.x prompting guide (no generic verify asks, named checks with a not-run line, done/open returns, length calibration); subagents run in the background by default, and plain `claude -p` has no answer path for `AskUserQuestion`; the audit itself (4 Opus audits, ~95 findings, the fix list in `docs/dev/phases/phase-10b-audit.md`). The `plan` body is 11,982 of 12,000. The user chose (spec §2.2, §2.5, §3.3, §4.3, §4.11, §4.12, §5.3, §5.4, §7.1, §8.2, §8.4): `/specstral:` stays a contract; one temporary-home rule with XDG for every project run; no commit rewrites, temp files in `.specstral/.local/tmp/`; no ask tool → batch as text and end; quick asks major HOW; `check` warns on empty sections and template comments; remote mockup assets only from hosts allowed in `define`; `specstral quote`; `Recommended, not asked:`; multi-select marks; handoff waits; one-commit reproduction tests.
 
 **Goal.** Each plugin prompt follows spec §2.5 and the current model's prompting guide, before the full evals measure it.
 
