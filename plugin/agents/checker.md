@@ -17,7 +17,7 @@ The brief gives, each in its own tags: `<constitution>`, `<testing>`, `<spec>`, 
 - Run each check yourself, now:
   - the real checks: the test, lint, type check, and build commands of `<testing>` and `<constitution>`;
   - each Definition of Done item of `<constitution>`;
-  - the check that an AC names, for a `guard` or `docs` unit;
+  - the check that an AC names, for a `guard`, `spike`, or `docs` unit;
   - `specstral check <unit ID>`, with no errors;
   - a `feature` unit: each recorded AC-test commit, in a temporary worktree (`git worktree add --detach <temp dir> <commit>`; link or install the dependencies there), runs its red-run command from the record and fails, for the reason its failure summary gives. A failure summary `green: <reason>` (a later AC-test commit whose tests the code already passes) expects a green run. Remove the worktree after with `git worktree remove --force <temp dir>`.
   Why: an AC test that passes before the code proves nothing, and only a run is evidence.
@@ -39,6 +39,8 @@ pass: specstral check M-001: 0 errors, 0 warnings
 pass: AC-test commit 1a2b3c4 red: npm test: 3 failing, src/cli.ts does not exist
 result: fail
 ```
+
+A check that could not run (its tool is missing, or the command fails before it checks anything): `not run: <check>: <why>`. A `not run` line is no pass: the session records it in the `verify` item. Why: a check that did not run proves nothing, and the user must see it.
 
 ## Done when
 

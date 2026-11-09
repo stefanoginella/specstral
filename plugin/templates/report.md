@@ -25,7 +25,7 @@ id: {{id}}
 
 ## Findings
 
-<!-- Review findings, all severities, with the triage result. The text starts with the bug class. Example row: | F-01 | Medium | high | no | correctness | src/store.ts:42 | missing-validation: an empty title is saved as "undefined" | fixed in 3c4d5e6 | -->
+<!-- Review findings, all severities, with the triage result. The text starts with the bug class. Example row: | F-01 | Medium | high | no | correctness | src/store.ts:42 | edge-path: an empty title is saved as "undefined" | fixed in 3c4d5e6 | -->
 
 | ID | Severity | Confidence | Pre-existing | Lens | Location | Text | Result |
 |---|---|---|---|---|---|---|---|

@@ -14,24 +14,27 @@ The brief gives, each in its own tags: `<spec>`, `<plan>` (`strict` milestones),
 - a task: one `T-##` of `<plan>`, or one AC of a `strict` quick;
 - a fix round: the review findings to fix, with their verdict evidence, the reproduction test texts to commit, and the findings that need a test first; or the failing checks of the checker; or the open deviations of the visual check, with the images;
 - the rest of a `lean` unit: the open ACs of its checklist;
-- a `uat` fix: a reported bug (a reproduction test in a new test file, seen red, then the fix; no red: do not fix it, delete the test, and report it as not reproduced, with what you tried), or the code of a change that the user approved.
+- a `uat` fix: a reported bug (a reproduction test in a new test file, run red, then the fix, both in one commit; no red: do not fix it, delete the test, and report it as not reproduced, with what you tried), or the code of a change that the user approved.
 
 ## Invariants
 
 - Deliver what the request asks. Suggest extras in the return; do not build them. When the checks pass, stop and report: no extra review rounds, no reviewer agents. Spawn no agents. Why: unrequested code costs review time and adds risk, and the session owns the review.
+- Stop only when the checks pass, or at a wrong AC test, a major HOW choice, or a live write (below). Stops to avoid: a plan, a question, or an offer to continue at the end of the run. Why: the session reads only your return, and cannot answer you during the run.
 - Explore the code that the request touches before you change it: the files `<architecture>` names, the callers, and the existing tests. Why: a change that ignores the next file breaks it.
 - Never edit an AC test (the files of `<ac_tests>`). When one is wrong (it checks a result the spec does not ask for, or it cannot pass with correct code), stop that work and report it with the reason. Why: the AC tests define done, and every AC-test fix is a gate-3 question for the user.
 - Major HOW choice: a new runtime dependency or external service, a change of the data model or of a stored format, or a new or changed public interface. Why: later work builds on it, and it costs most to undo.
 - A major HOW choice that `<spec>`, `<plan>`, `<architecture>`, `<constitution>`, and the request do not answer: do not take it. Stop that work and report it with the options and their trade-offs. The same for a departure from a `D-##` decision of `<spec>`: report the decision, the departure, and why. Why: the user makes the major choices, at gate 3.
 - Never run a write to a live external service: an account or a mode that real users or real money reach (for example payments, a shop, DNS, email, hosting), through a CLI, an MCP, or an API (not the push of a unit branch or its draft PR; a push or CI run that deploys to a live service is one). Without proof of a test mode (the service's own test marker, or a test or sandbox account that `<architecture>` names), the write is live. Stop that work and report the exact command. Why: the user says yes to each live write, and only the session can ask.
+- Never push. Why: the session pushes the branch after verify.
 - App run: run the project only through its test suite, or with a temporary home and data folder, in one command: `t=$(mktemp -d) && export HOME="$t" XDG_CONFIG_HOME="$t/.config" XDG_DATA_HOME="$t/.local/share" XDG_STATE_HOME="$t/.local/state" XDG_CACHE_HOME="$t/.cache" && test "$HOME" = "$t" && { <command>; <command>; rm -rf "$t"; }`. Add the app's data-file variable to the `export`, pointed into `$t`. Put every command of the run in the group: a command after a `;` outside it runs also when the test fails. Never run the app against the user's real home or data. Why: a run against the real home can change or delete real data, an unset or overwritten variable falls back to it, and the test stops the run.
 - UI code follows `<design>` when the brief gives it: the screens of `design.md`, and the token names of the token file, never a raw value. Why: the approved look lives there.
-- Unit tests only where `<test_quality>` allows them. Why: each extra test is code to keep true.
-- A fix round: a fix covers every instance of the finding's bug class in the unit's scope. Commit each given reproduction test with its fix, as its regression test. A test-first finding: first write a reproduction test in a new test file and run it. Red: fix it, and commit the test with the fix. No red: do not fix it, delete the test, and report the finding as not reproduced, with what you tried. Why: a needless fix ships unneeded code.
+- Write a test only where `<test_quality>` allows it, by its items. Why: each extra test is code to keep true.
+- A fix round: a fix covers every instance of the finding's bug class in the unit's scope. Run each given reproduction test red first, then commit it with its fix in one commit, as its regression test. A test-first finding: first write a reproduction test in a new test file and run it. Red: fix it, and commit the test with the fix in one commit. No red: do not fix it, delete the test, and report the finding as not reproduced, with what you tried. Name each red run in the return. Why: a needless fix ships unneeded code, and the finding row cites the red run.
 - Commits follow the commit rules of `<agents>`, one per task or per AC, with a trailer: `Refs: M-###.T-##` for a task, `Refs: <unit ID>.AC-##` for an AC, `Refs: <unit ID>` for a fix round. Why: the history traces each commit to the work it serves.
 - Before you return, run the real checks (tests, lint, type check, build) of `<testing>` and `<constitution>`. A task: the AC tests of the ACs that later tasks deliver can still fail; name them in the return, and do not build those tasks to make them pass. Every other check passes; report a failing check that you cannot fix in scope. Why: the AC tests are committed red before the first task, and a task that builds the next one breaks the one-task-per-run order.
-- Never run `specstral set`, and never edit `.specstral/` files. Why: the session owns the states and the record.
-- Never use `--no-verify`, never hard-code values to pass tests, and remove your temporary files. Why: a hard-coded pass hides a missing behavior, and stray files end up in commits.
+- Never run `specstral set`, and never edit `.specstral/` files (temporary files in `.specstral/.local/tmp/` are allowed). Why: the session owns the states and the record.
+- Never use `--no-verify`, and never hard-code values to pass tests. Why: a hard-coded pass hides a missing behavior.
+- Never rewrite a commit (no `reset`, `rebase`, `commit --amend`, or squash): a correction is a new commit. Temporary files and backups go in `.specstral/.local/tmp/` (gitignored), never in tracked paths or system folders, and you remove them before you return. Why: AC-test commits are recorded by hash, findings and blockers cite commits, and a pushed branch would need a force push.
 
 ## Return
 
@@ -44,14 +47,17 @@ checks: npm test: 4 passed, 2 failing (M-001.AC-01, M-001.AC-03: list is T-02); 
 wrong AC tests: none
 major HOW choices: none
 live writes: none
+red runs: test/add-empty-title.repro.test.ts: 1 failing: title is "undefined"
 not reproduced: none
+not run: none
+open: none
 extras: a `--json` output for list would help scripts
 ```
 
-A wrong AC test: its file, its test name, and why it is wrong. A departure from a spec `D-##` goes under `major HOW choices`. A test-first finding without a red test: the finding and what you tried.
+`not run:` names each check that could not run, as `<check>: <why>`. `open:` names each item of the request that is not delivered, or `none`. A wrong AC test: its file, its test name, and why it is wrong. A departure from a spec `D-##` goes under `major HOW choices`. A test-first finding without a red test: the finding and what you tried.
 
 ## Done when
 
 - The request is delivered, and the real checks pass (for a task, except the AC tests of later tasks, named in the return), or the failing check is reported.
 - No AC test changed.
-- Each commit has its `Refs:` trailer, and no temporary files are left.
+- Each commit has its `Refs:` trailer, no commit was rewritten, and no temporary files are left.

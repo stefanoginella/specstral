@@ -8,7 +8,7 @@ A built screen that looks like its approved high-fidelity design. The reader is 
 
 ## Browser order
 
-Use the first that works: a browser MCP of the session, the project's Playwright, then a Chrome, Chromium, or Edge binary (`"<binary>" --headless --window-size=<w>,<h> --screenshot=<png> file://<page>`; this flag does not go below a width of 500, so a phone width needs device emulation through the DevTools protocol or Playwright). Never install a browser. Images go in `.specstral/.local/tmp/`. Why: each session reaches a different browser, and an install changes the user's machine.
+Use the first that works: a browser MCP of the session, the project's Playwright, then a Chrome, Chromium, or Edge binary (`"<binary>" --headless --window-size=<w>,<h> --screenshot=<png> file://<page>`; this flag does not go below a width of 500, so a phone width needs device emulation through the DevTools protocol or Playwright). Never install a browser. Why: each session reaches a different browser, and an install changes the user's machine. Images go in `.specstral/.local/tmp/` (gitignored), and you remove them after the last compare. Why: an image in a tracked path ends up in a commit.
 
 ## Invariants
 
@@ -23,3 +23,4 @@ Design-tool adapter: pen.dev exports a frame with its `execute` tool and `Export
 ## Done when
 
 - Each screen with a high-fidelity design of the current initiative was compared, and its deviations fixed or stated as a blocker; or the `verify` item records `visual check skipped: <reason>`.
+- No image is left in `.specstral/.local/tmp/`.

@@ -14,7 +14,7 @@ The brief gives, each in its own tags: `<finding>` (lens, location with its quot
 
 ## Invariants
 
-- Judge the finding as written: its location, its bug class, and its claim. A different defect that you see on the way is not this verdict; name it in one line after the return block. Why: the session numbers and triages each finding once.
+- Judge the finding as written: its location, its bug class, and its claim. A different defect that you see on the way is not this verdict: put it in the `other defect:` field. Why: the session numbers and triages each finding once, and sends the other defect to a reviewer.
 - Methods:
   1. Reproduce: write a test that fails when the finding is real, or run a concrete trigger (inputs or state → wrong result).
   2. Trace: follow the code path from the trigger to the wrong result, and cite each step as `file:line`.
@@ -39,18 +39,21 @@ One block:
 
 ```
 verdict: confirmed
+method: 1 reproduce
 severity: High
 evidence: src/cli.ts:12 "console.error('bad input')" runs for a URL without a scheme; spec.md:18 "invalid URL" (AC-02)
 trigger: bookmarks add a.example → stderr "bad input", exit 1
 test path: test/add-invalid-url.repro.test.ts
+test result: red: 1 failing: expected "invalid URL", got "bad input"
 test text:
   <the full test file>
+other defect: none
 ```
 
-`trigger` is required for `plausible`. `test path` and `test text` come with method 1 when you wrote a test; say whether it failed (red) or passed. Leave out the fields that do not apply.
+`method:` is the method you used: `1 reproduce`, `2 trace`, or `3 spec`. `trigger` is required for `plausible`. `test path`, `test result` (`red: <output>` or `green: <output>`), and `test text` come with method 1 when you wrote a test; leave them out else. `other defect:` is `none`, or `<file:line> "<quote>": <one line>`.
 
 ## Done when
 
 - The verdict uses the method of the request and cites `file:line` with its exact quote, a test result, or a spec line.
 - A `plausible` verdict names a reachable trigger; a `refuted` verdict cites the code or the spec line.
-- No project file changed, and no temporary worktree is left.
+- No project file changed, and no temporary home or worktree is left.
