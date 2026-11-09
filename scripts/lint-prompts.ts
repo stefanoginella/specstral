@@ -4,7 +4,7 @@ import { ROOT } from './build.ts';
 import { CAPS, capLevel, capMessage, chars, type Cap } from '../src/caps.ts';
 
 // Prompt rules of spec §2.5, plugin-file caps of spec §7.5, the user-only flags of spec
-// §8.2, equal review tables, and equal major HOW lines, for the files in plugin/.
+// §8.2, equal review tables, and equal major HOW and app-run lines, for the files in plugin/.
 
 export interface LintIssue {
   level: 'error' | 'warn';
@@ -230,26 +230,34 @@ function lintReviewTables(pluginDir: string): LintIssue[] {
   });
 }
 
-// The "- Major HOW choice:" line of the define skill, build-rules.md, and the implementer agent is equal
-// (spec §4.6, §4.7): each reader loads only its own file.
-function lintMajorHow(pluginDir: string): LintIssue[] {
-  const define = join('skills', 'define', 'SKILL.md');
-  const line = (file: string) => /^- Major HOW choice: .+$/m.exec(readFileSync(join(pluginDir, file), 'utf8').replaceAll('\r\n', '\n'))?.[0];
-  if (!existsSync(join(pluginDir, define))) return [];
-  const ours = line(define);
-  return [join('references', 'build-rules.md'), join('agents', 'implementer.md')]
+// One rule line that each reader loads in its own file stays equal to the line of a master file.
+function lintEqualLine(pluginDir: string, prefix: string, master: string, copies: string[], rule: string): LintIssue[] {
+  const re = new RegExp(`^${prefix} .+$`, 'm');
+  const line = (file: string) => re.exec(readFileSync(join(pluginDir, file), 'utf8').replaceAll('\r\n', '\n'))?.[0];
+  if (!existsSync(join(pluginDir, master))) return [];
+  const ours = line(master);
+  return copies
     .filter((file) => existsSync(join(pluginDir, file)))
     .flatMap((file) => {
       const theirs = line(file);
       if (ours && ours === theirs) return [];
-      return [{ level: 'error' as const, file, rule: 'major-how', message: `the "- Major HOW choice:" line ${ours && theirs ? 'differs from' : 'is missing here or in'} skills/define/SKILL.md. Copy the define wording.` }];
+      return [{ level: 'error' as const, file, rule, message: `the "${prefix}" line ${ours && theirs ? 'differs from' : 'is missing here or in'} ${master}. Copy the ${master} wording.` }];
     });
+}
+
+// The "- Major HOW choice:" line of the define skill, build-rules.md, and the implementer agent (spec §4.6, §4.7),
+// and the "- App run:" line of every prompt that runs the project outside its test suite (spec §2.2).
+function lintEqualLines(pluginDir: string): LintIssue[] {
+  return [
+    ...lintEqualLine(pluginDir, '- Major HOW choice:', join('skills', 'define', 'SKILL.md'), [join('references', 'build-rules.md'), join('agents', 'implementer.md')], 'major-how'),
+    ...lintEqualLine(pluginDir, '- App run:', join('agents', 'reviewer.md'), ['verifier.md', 'checker.md', 'implementer.md', 'test-writer.md'].map((n) => join('agents', n)).concat(join('references', 'visual-check.md')), 'app-run'),
+  ];
 }
 
 export function lintPlugin(pluginDir: string): LintIssue[] {
   const files = walk(pluginDir).filter((path) => path.endsWith('.md'));
   const skills = files.filter((path) => basename(path) === 'SKILL.md' && relative(pluginDir, path).startsWith('skills/'));
-  return [...files.flatMap((path) => lintFile(pluginDir, path)), ...skills.flatMap((path) => lintOpenAi(pluginDir, path)), ...lintReviewTables(pluginDir), ...lintMajorHow(pluginDir)];
+  return [...files.flatMap((path) => lintFile(pluginDir, path)), ...skills.flatMap((path) => lintOpenAi(pluginDir, path)), ...lintReviewTables(pluginDir), ...lintEqualLines(pluginDir)];
 }
 
 export function formatIssue(issue: LintIssue): string {
