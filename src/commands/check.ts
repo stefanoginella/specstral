@@ -28,7 +28,7 @@ const table = (...header: string[]): LineRule => ({ kind: 'table', header });
 
 const CONTRACTS = {
   checklist: lines(/^- \[[ xX]\] \S/, '- [ ] <item>'),
-  blockers: lines(/^- (F-\d{2,}|Gate 3): \S/, '- F-01: <text>'),
+  blockers: lines(/^- (F-\d{2,}|Gate 3|Agent): \S/, '- F-01: <text>'),
   findings: table('ID', 'severity', 'confidence', 'pre-existing', 'lens', 'location', 'text', 'result'),
   decisions: table('ID', 'decision', 'why', 'rejected alternative'),
   acTests: lines(/^- [0-9a-f]{7,64}: .+ → .+$/, '- <commit>: <red-run command> → <failure summary>'),

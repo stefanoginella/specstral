@@ -29,7 +29,7 @@ const FILES: Record<string, string> = {
     '---', 'id: M-001', 'changelog:', '  - "Added: a cart"', '---', '',
     '## Checklist', '', '- [x] M-001.AC-01', '- [ ] review', '',
     '## AC tests', '', '- 1a2b3c4: npm test → 2 failing: no cart', '',
-    '## Blockers', '', '- F-01: the total rounds wrong', '- Gate 3: drop AC-02?', '',
+    '## Blockers', '', '- F-01: the total rounds wrong', '- Gate 3: drop AC-02?', '- Agent: reviewer (review): no result in its return shape', '',
     '## Findings', '', '| ID | Severity | Confidence | Pre-existing | Lens | Location | Text | Result |', '|---|---|---|---|---|---|---|---|',
     '| F-01 | Medium | high | no | combined | src/cart.ts:12 | rounding | open |', '',
     '## Decisions', '', '| ID | Decision | Why | Rejected alternative |', '|---|---|---|---|', '| D-03 | Round half up | Matches the shop | Banker\'s rounding |', '',

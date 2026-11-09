@@ -56,9 +56,10 @@ test('open checklist items and no blocker: blocks with a short reason', () => {
   blocks(hook(building(`${OPEN}\n## Blockers\n\n<!-- Open blockers only. -->\n`)), /^M-001: 2 open/);
 });
 
-test('a stated blocker allows the stop: a gate-3 question or a finding', () => {
+test('a stated blocker allows the stop: a gate-3 question, a finding, or an agent without its return shape', () => {
   allows(hook(building(`${OPEN}\n## Blockers\n\n- Gate 3: AC-02 says exit 1, the test expects 2. Which one is right?\n`)));
   allows(hook(building(`${OPEN}\n## Blockers\n\n- F-02: the fix changes the data format\n`)));
+  allows(hook(building(`${OPEN}\n## Blockers\n\n- Agent: checker (verify): no result in its return shape\n`)));
 });
 
 test('a line that is not a blocker does not allow the stop', () => {
