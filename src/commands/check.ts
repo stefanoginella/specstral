@@ -368,7 +368,7 @@ function checkUnit(ctx: Context, files: UnitFiles): void {
 }
 
 // A token value in design.md, outside comments (spec §3.3): the values live in the token file.
-const DESIGN_VALUE = /#[0-9a-fA-F]{3,8}\b|\d+(?:\.\d+)?px\b/;
+const DESIGN_VALUE = /(?<![\w&])#(?:[0-9a-fA-F]{3,4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})(?![\w-])|\d+(?:\.\d+)?px\b/;
 
 function checkDesignValues(ctx: Context): void {
   const doc = ctx.project.doc(join(ctx.project.dir, 'design.md'));

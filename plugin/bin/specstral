@@ -1724,7 +1724,7 @@ function checkUnit(ctx, files2) {
     }
   }
 }
-var DESIGN_VALUE = /#[0-9a-fA-F]{3,8}\b|\d+(?:\.\d+)?px\b/;
+var DESIGN_VALUE = /(?<![\w&])#(?:[0-9a-fA-F]{3,4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})(?![\w-])|\d+(?:\.\d+)?px\b/;
 function checkDesignValues(ctx) {
   const doc = ctx.project.doc(join5(ctx.project.dir, "design.md"));
   if (!doc) return;

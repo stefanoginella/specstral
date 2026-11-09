@@ -748,7 +748,7 @@ test('a dangling symlink under .specstral/ is skipped with no finding, in each w
 });
 
 test('design-value: a hex color or a px value in design.md warns; in a comment it does not; check of a design milestone runs it', () => {
-  const root = base({ '.specstral/design.md': '# Design\n\n## Tokens\n\n- The accent is #1a2b3c.\n- Rows are 12px apart.\n- Ticket #12 and 1.5rem stay.\n\n<!-- Example: #ffffff and 4px. -->\n' });
+  const root = base({ '.specstral/design.md': '# Design\n\n## Tokens\n\n- The accent is #1a2b3c.\n- Rows are 12px apart.\n- Ticket #12345, the #add-form anchor, and 1.5rem stay.\n\n<!-- Example: #ffffff and 4px. -->\n' });
   const found = issues(root).filter((l) => l.includes('design-value'));
   assert.deepEqual(found.map((l) => l.replace(/ Next: .*/, '')), [
     'warn .specstral/design.md:5 design-value: design.md holds the token value #1a2b3c.',
