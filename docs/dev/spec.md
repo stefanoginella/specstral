@@ -49,6 +49,7 @@ When this file and an artifact or prompt disagree, this file wins. Change this f
 - Nothing is written outside the project directory, except temporary and scratchpad locations and `.specstral/.local/`.
 - No PII, passwords, or secrets in any file.
 - A run of the project outside its test suite (a lens, a verifier, the checker, a worker agent, the session in `build`, `quick`, and `uat`, the visual check) uses a temporary home and data folder. The same command sets the home and confirms it before the project starts, else it runs nothing; it points the XDG folder variables and the app's data-file variable into the temporary folder, and a trap removes the folder when the command ends, with the exit code of the run kept: `t=$(mktemp -d) && trap 'rm -rf "$t"' EXIT && export HOME="$t" XDG_CONFIG_HOME="$t/.config" XDG_DATA_HOME="$t/.local/share" XDG_STATE_HOME="$t/.local/state" XDG_CACHE_HOME="$t/.cache" && test "$HOME" = "$t" && { <command>; <command>; }`. The prompt lint keeps this rule equal in every prompt that holds it. Why: a run against the user's real home can change or delete real data, and an unset or overwritten variable falls back to it.
+  - One variable points into the real home: `PLAYWRIGHT_BROWSERS_PATH`, for a render with Playwright. The session reads the real browser folder before the group (this variable, else the default folder of the OS), and adds it to the `export`. Playwright only reads that folder. Why: Playwright finds its browsers through the home folder, and a session never installs a browser.
 - No write to a live external service without the user's yes for that write. Live: an account or a mode that real users or real money reach (for example payments, a shop, DNS, email, hosting), through a CLI, an MCP, or an API. A test mode or a sandbox account is not live. The push of a unit branch and its draft PR (§6.1) are not live writes; a push or a CI run that deploys to a live service is. Proof of a test mode: the service's own test marker (a test key prefix, a test or sandbox flag or endpoint), or a test or sandbox account that `architecture.md` `## External services` names. Without proof, the write is live. Before a live write, the session asks one gate-3 question with the exact command (§2.3), also in an unattended `build` or `quick`, and waits. On no, the write becomes a manual action with the exact command, and the work goes on. Why: a live write can be hard to undo, and it reaches real people.
 
 ### 2.3 Human gates
@@ -541,6 +542,8 @@ Goal: move the work of one session into a new session, with nothing lost. Runs i
 
 `build`, `uat` fixes, and `quick` use the review reference file. An ad-hoc review command comes after v0.1.0 (§9).
 
+- Security audit tools of the host (for example `/security-review`, or a whole-repo security audit skill) are optional. The user runs them by hand; Specstral never calls them. Why: the security lens does the same job on each diff (§5.1). In v0.1.0, the baseline review of a brownfield project is such an audit: the user gives its report to `plan` as input, and `plan` reads it as data (§2.2).
+
 ### 5.1 Lenses
 
 All lenses are read-only. They run the project only through its test suite, or by the temporary-home rule of §2.2. Verifiers follow the same rules.
@@ -906,6 +909,7 @@ The Codex port comes after v0.1.0. v0.1.0 keeps it cheap:
 | `evals/` | Plugin eval suite and the sample project fixture. Each case loads the plugin with `plugins: ["../../plugin", "../../scripts/eval-tools"]` (the second for its `bin/git`). Why: `--eval-dir` cannot leave the plugin root, and `plugin/` ships to users |
 | `scripts/` | Build, prompt lint, budget checks; `eval-tools/`, a dev-only plugin that the eval cases load for its `bin/` |
 | `docs/dev/` | Documents for building Specstral |
+| `README.md` | The user docs: install (host and aicontainer), prerequisites, safety, commands. The prompt lint checks that it names each command. Not in `plugin/`. Why: GitHub shows the root README, and a second copy drifts |
 
 ### 8.4 CLI
 

@@ -660,8 +660,9 @@ Reminders: Phase 8: the Agent tool ran a reviewer in the background although the
 
 ## Phase 10c: End-to-end run
 
-**Status:** todo
-**Notes:** –
+**Status:** in progress
+**Notes:** Spikes: in aicontainer (aic 0.12.1) a private git marketplace installs through the container's `gh` credential helper (no `gh auth setup-git`); aic copies `extraKnownMarketplaces` and `enabledPlugins` from the host settings, so a host local-folder source breaks the container add. `marketplace add owner/repo#<ref>` works. The user's GitHub plan refuses protection on a private repo (403), so the run uses a public throwaway repo.
+Playwright in a temporary home finds no browser without `PLAYWRIGHT_BROWSERS_PATH` (spec §2.2, user). CI actions: `checkout` v7.0.1, `setup-node` v7.1.0, both node24. The user chose a hybrid run: the user runs the main initiative from the README; the session runs the side checks.
 
 **Goal.** A user installs Specstral from the README and runs one initiative end to end, with UAT, on a sample project. The findings of the run are fixed.
 
