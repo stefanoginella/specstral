@@ -1,5 +1,6 @@
 import { readFileSync, writeFileSync } from 'node:fs';
-import { hasCurrentRecord, isFeature, tamperIssues, testGlobs } from '../ac-tests.ts';
+import { acs, hasCurrentRecord, isFeature, tamperIssues, testGlobs } from '../ac-tests.ts';
+import { QUICK_ACS } from '../caps.ts';
 import { parse } from '../args.ts';
 import { writableProject } from '../context.ts';
 import { setFields } from '../frontmatter-edit.ts';
@@ -96,6 +97,8 @@ function setWorkUnit(project: Project, unit: Unit, type: 'M' | 'Q', raw: string,
     if (!['planned', 'defined', 'building'].includes(from)) throw refuse('transition', `${id} is ${from}; approval is allowed from planned, defined, or building.`, 'change done work with a new milestone or a quick.');
     const questions = openQuestions(type, doc);
     if (questions.length > 0) throw refuse('open-questions', `${id} has ${questions.length} open question(s): ${questions.join(' ')}`, 'resolve them with the user and remove the section, then approve.');
+    const count = acs(unit, doc).length;
+    if (type === 'Q' && count > QUICK_ACS) throw refuse('quick-acs', `${id} has ${count} ACs; a quick has at most ${QUICK_ACS}.`, 'cut the ACs to 3 with the user, or route the work to a milestone (spec §4.11).');
     if (type === 'M' && scalar(doc, 'uat') === undefined) throw refuse('uat', `${id} has no uat field.`, 'write uat: yes or uat: no in spec.md, then approve.');
     return { status: 'defined', spec_hash: unitHash(type, raw) };
   }

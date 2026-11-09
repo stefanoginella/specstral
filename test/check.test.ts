@@ -831,3 +831,16 @@ test('empty-section and template-comment: planned unit files and assets are not 
   only(root, /Q-003-footer\.md:\d+ empty-section: ## Blockers has no content\./, 'Q-003');
   assert.deepEqual(issues(root, 'M-001'), []);
 });
+
+test('quick-acs: a quick with more than 3 ACs fails', () => {
+  const root = base();
+  edit(root, Q, /(- AC-01: [^\n]*\n)/, '$1- AC-02: The footer shows the name, when a page loads.\n- AC-03: The footer links home, when a page loads.\n- AC-04: The footer shows the version, when a page loads.\n');
+  only(root, /^error \S+Q-003-footer\.md:\d+ quick-acs: Q-003 has 4 ACs; a quick has at most 3\. Next: cut the ACs to 3/);
+});
+
+test('design-value: a token value in an AC of a design milestone warns; in a feature AC it does not', () => {
+  const root = base();
+  edit(root, DESIGN, '## Goal\n\nThe look.\n', '## Goal\n\nThe look.\n\n## Acceptance criteria\n\n- AC-01: The list fits a 390px phone, when it loads.\n- AC-02: The list fits a phone width, when it loads.\n');
+  edit(root, SPEC, '- AC-02: The cart is empty, when the page loads.', '- AC-02: The cart is 390px wide, when the page loads.');
+  only(root, /^warn \S+M-002-look\/spec\.md:\d+ design-value: M-002\.AC-01 holds the token value 390px\. Next: name the screen, state, or width in words/);
+});

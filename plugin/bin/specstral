@@ -1063,6 +1063,43 @@ function tamperIssues(project, unit, doc, globs) {
   return issues;
 }
 
+// src/caps.ts
+var CAPS = {
+  agentsBlock: { what: "the AGENTS.md managed block", chars: 4e3, lines: 50, hard: true, template: "agents-block.md" },
+  constitution: { what: "constitution.md", chars: 1e4, lines: 125, hard: true, template: "constitution.md" },
+  vision: { what: "vision.md", chars: 5e3, lines: 60, hard: false, template: "vision.md" },
+  architecture: { what: "architecture.md", chars: 12e3, lines: 150, hard: false, template: "architecture.md" },
+  area: { what: "an area file", chars: 12e3, lines: 150, hard: false, template: "architecture-area.md" },
+  design: { what: "design.md", chars: 12e3, lines: 150, hard: false, template: "design.md" },
+  testing: { what: "testing.md", chars: 1e4, lines: 125, hard: false, template: "testing.md" },
+  roadmap: { what: "roadmap.md", chars: 1e4, lines: 125, hard: false, template: "roadmap.md" },
+  glossary: { what: "glossary.md", chars: 8e3, lines: 100, hard: false, template: "glossary.md" },
+  initiativePlan: { what: "the initiative plan.md", chars: 3e4, lines: 375, hard: false, template: "initiative-plan.md" },
+  milestoneSpec: { what: "the milestone spec.md", chars: 3e4, lines: 375, hard: false, template: "milestone-spec.md" },
+  milestonePlan: { what: "the milestone plan.md", chars: 3e4, lines: 375, hard: false, template: "milestone-plan.md" },
+  report: { what: "report.md", chars: 3e4, lines: 375, hard: false, template: "report.md" },
+  quick: { what: "the quick file", chars: 8e3, lines: 100, hard: false, template: "quick.md" },
+  research: { what: "the research file", chars: 3e4, lines: 375, hard: false, template: "research.md" },
+  skillBody: { what: "skill body", chars: 12e3, lines: 150, hard: true },
+  startMd: { what: "start.md", chars: 5e3, lines: 60, hard: true },
+  skillDescription: { what: "skill description", chars: 250, lines: 3, hard: true }
+};
+var SUMMARY_CAP = 2e3;
+var REPORT_SUMMARY_OVER = 6e3;
+function chars(text) {
+  return [...text].length;
+}
+function capLevel(cap, size) {
+  if (cap.hard && size > cap.chars * 1.5) return "error";
+  return size > cap.chars ? "warn" : void 0;
+}
+function capMessage(cap, size) {
+  const kind = cap.hard ? "hard cap" : "soft cap";
+  const over = cap.hard && size > cap.chars * 1.5 ? "over 1.5\xD7 the" : "over the";
+  return `${cap.what} is ${size.toLocaleString("en-US")} chars, ${over} ${kind} of ${cap.chars.toLocaleString("en-US")}.`;
+}
+var QUICK_ACS = 3;
+
 // src/frontmatter-edit.ts
 function setFields(raw, updates) {
   const doc = parseDoc("file.md", raw);
@@ -1182,6 +1219,8 @@ function setWorkUnit(project, unit, type, raw, doc, from, to, approve, acTests) 
     if (!["planned", "defined", "building"].includes(from)) throw refuse("transition", `${id} is ${from}; approval is allowed from planned, defined, or building.`, "change done work with a new milestone or a quick.");
     const questions = openQuestions2(type, doc);
     if (questions.length > 0) throw refuse("open-questions", `${id} has ${questions.length} open question(s): ${questions.join(" ")}`, "resolve them with the user and remove the section, then approve.");
+    const count2 = acs(unit, doc).length;
+    if (type === "Q" && count2 > QUICK_ACS) throw refuse("quick-acs", `${id} has ${count2} ACs; a quick has at most ${QUICK_ACS}.`, "cut the ACs to 3 with the user, or route the work to a milestone (spec \xA74.11).");
     if (type === "M" && scalar(doc, "uat") === void 0) throw refuse("uat", `${id} has no uat field.`, "write uat: yes or uat: no in spec.md, then approve.");
     return { status: "defined", spec_hash: unitHash(type, raw) };
   }
@@ -1359,42 +1398,6 @@ function runStatus(argv, cwd) {
 // src/commands/check.ts
 import { existsSync as existsSync5, readFileSync as readFileSync7, readdirSync as readdirSync3, statSync as statSync3 } from "node:fs";
 import { join as join5, relative as relative3 } from "node:path";
-
-// src/caps.ts
-var CAPS = {
-  agentsBlock: { what: "the AGENTS.md managed block", chars: 4e3, lines: 50, hard: true, template: "agents-block.md" },
-  constitution: { what: "constitution.md", chars: 1e4, lines: 125, hard: true, template: "constitution.md" },
-  vision: { what: "vision.md", chars: 5e3, lines: 60, hard: false, template: "vision.md" },
-  architecture: { what: "architecture.md", chars: 12e3, lines: 150, hard: false, template: "architecture.md" },
-  area: { what: "an area file", chars: 12e3, lines: 150, hard: false, template: "architecture-area.md" },
-  design: { what: "design.md", chars: 12e3, lines: 150, hard: false, template: "design.md" },
-  testing: { what: "testing.md", chars: 1e4, lines: 125, hard: false, template: "testing.md" },
-  roadmap: { what: "roadmap.md", chars: 1e4, lines: 125, hard: false, template: "roadmap.md" },
-  glossary: { what: "glossary.md", chars: 8e3, lines: 100, hard: false, template: "glossary.md" },
-  initiativePlan: { what: "the initiative plan.md", chars: 3e4, lines: 375, hard: false, template: "initiative-plan.md" },
-  milestoneSpec: { what: "the milestone spec.md", chars: 3e4, lines: 375, hard: false, template: "milestone-spec.md" },
-  milestonePlan: { what: "the milestone plan.md", chars: 3e4, lines: 375, hard: false, template: "milestone-plan.md" },
-  report: { what: "report.md", chars: 3e4, lines: 375, hard: false, template: "report.md" },
-  quick: { what: "the quick file", chars: 8e3, lines: 100, hard: false, template: "quick.md" },
-  research: { what: "the research file", chars: 3e4, lines: 375, hard: false, template: "research.md" },
-  skillBody: { what: "skill body", chars: 12e3, lines: 150, hard: true },
-  startMd: { what: "start.md", chars: 5e3, lines: 60, hard: true },
-  skillDescription: { what: "skill description", chars: 250, lines: 3, hard: true }
-};
-var SUMMARY_CAP = 2e3;
-var REPORT_SUMMARY_OVER = 6e3;
-function chars(text) {
-  return [...text].length;
-}
-function capLevel(cap, size) {
-  if (cap.hard && size > cap.chars * 1.5) return "error";
-  return size > cap.chars ? "warn" : void 0;
-}
-function capMessage(cap, size) {
-  const kind = cap.hard ? "hard cap" : "soft cap";
-  const over = cap.hard && size > cap.chars * 1.5 ? "over 1.5\xD7 the" : "over the";
-  return `${cap.what} is ${size.toLocaleString("en-US")} chars, ${over} ${kind} of ${cap.chars.toLocaleString("en-US")}.`;
-}
 
 // src/css.ts
 function rootTokens(css) {
@@ -1707,6 +1710,16 @@ function checkUnit(ctx, files2) {
   }
   if (unit.type === "M" && ["guard", "spike", "docs"].includes(type ?? "") && uat !== void 0 && uat !== "no") {
     error(ctx, main2, uatLine, "type-uat", `${unit.id} is a ${type} milestone with uat: ${uat}.`, `write uat: no; ${type} milestones have no UAT (spec \xA73.3).`);
+  }
+  if (unit.type === "Q") {
+    const extra = acs(unit, main2)[QUICK_ACS];
+    if (extra) error(ctx, main2, extra.line.line, "quick-acs", `${unit.id} has ${acs(unit, main2).length} ACs; a quick has at most ${QUICK_ACS}.`, "cut the ACs to 3, or route the work to a milestone (spec \xA74.11).");
+  }
+  if (unit.type === "M" && type === "design") {
+    for (const ac of acs(unit, main2)) {
+      const value = DESIGN_VALUE.exec(ac.line.text)?.[0];
+      if (value) warn(ctx, main2.path, "design-value", `${ac.id} holds the token value ${value}.`, "name the screen, state, or width in words (phone width, dark mode); a value the user gives is a pin (spec \xA73.3).", ac.line.line);
+    }
   }
   if ((unit.type === "M" || unit.type === "Q") && status !== void 0 && status !== "planned") {
     const questions = unit.type === "M" ? findSection(main2, "Open questions") : findSection(main2, "Open questions", 3, findSection(main2, "Spec"));

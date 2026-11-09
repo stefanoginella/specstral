@@ -2,7 +2,7 @@ import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { acTestCommits, acs, isFeature, referencedAcs, tamperIssues, testFiles, testGlobs, traced } from '../ac-tests.ts';
 import { parse } from '../args.ts';
-import { CAPS, REPORT_SUMMARY_OVER, SUMMARY_CAP, capLevel, capMessage, chars, type Cap } from '../caps.ts';
+import { CAPS, QUICK_ACS, REPORT_SUMMARY_OVER, SUMMARY_CAP, capLevel, capMessage, chars, type Cap } from '../caps.ts';
 import { isRepo } from '../git.ts';
 import { unitHash } from '../hash.ts';
 import { knownUnitIds } from '../ids.ts';
@@ -348,6 +348,16 @@ function checkUnit(ctx: Context, files: UnitFiles): void {
   }
   if (unit.type === 'M' && ['guard', 'spike', 'docs'].includes(type ?? '') && uat !== undefined && uat !== 'no') {
     error(ctx, main, uatLine, 'type-uat', `${unit.id} is a ${type} milestone with uat: ${uat}.`, `write uat: no; ${type} milestones have no UAT (spec §3.3).`);
+  }
+  if (unit.type === 'Q') {
+    const extra = acs(unit, main)[QUICK_ACS];
+    if (extra) error(ctx, main, extra.line.line, 'quick-acs', `${unit.id} has ${acs(unit, main).length} ACs; a quick has at most ${QUICK_ACS}.`, 'cut the ACs to 3, or route the work to a milestone (spec §4.11).');
+  }
+  if (unit.type === 'M' && type === 'design') {
+    for (const ac of acs(unit, main)) {
+      const value = DESIGN_VALUE.exec(ac.line.text)?.[0];
+      if (value) warn(ctx, main.path, 'design-value', `${ac.id} holds the token value ${value}.`, 'name the screen, state, or width in words (phone width, dark mode); a value the user gives is a pin (spec §3.3).', ac.line.line);
+    }
   }
   if ((unit.type === 'M' || unit.type === 'Q') && status !== undefined && status !== 'planned') {
     const questions = unit.type === 'M' ? findSection(main, 'Open questions') : findSection(main, 'Open questions', 3, findSection(main, 'Spec'));
