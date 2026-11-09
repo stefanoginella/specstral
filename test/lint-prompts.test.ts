@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
-import { lintPlugin } from '../scripts/lint-prompts.ts';
+import { lintPlugin, lintReadme, formatIssue } from '../scripts/lint-prompts.ts';
 import { ROOT } from './helpers.ts';
 
 const OUTLINE = ['Goal', 'Read first', 'Invariants', 'Output', 'Done when', 'Stop and ask when'];
@@ -172,4 +172,22 @@ test('a section reference must name a section of its plugin file; a project file
 test('a line with an odd count of backticks fails; a fence line and fenced text do not', () => {
   const bad = lintPlugin(plugin({ 'skills/demo/SKILL.md': skill(outline('Run `specstral check and stop.\n\n```sh\necho `x\n```\n')) }));
   assert.deepEqual(bad.map((i) => `${i.rule} ${i.line}`), ['backticks 32']);
+});
+
+test('the README names each command; a missing README or command fails', () => {
+  const dir = plugin({ 'skills/plan/SKILL.md': skill(outline()), 'skills/uat/SKILL.md': skill(outline()) });
+  const readme = join(dir, '..', `${dir.split('/').pop()}-README.md`);
+  const missing = lintReadme(dir, readme);
+  assert.deepEqual(missing.map((i) => `${i.level} ${i.rule}`), ['error readme-commands']);
+  writeFileSync(readme, 'Run `/specstral:plan`, then `/specstral:uat-later`.\n');
+  assert.deepEqual(lintReadme(dir, readme).map((i) => i.message), ['the README does not name /specstral:uat; add it to the command list.']);
+  writeFileSync(readme, 'Run `/specstral:plan`, then `/specstral:uat M-001`.\n');
+  assert.deepEqual(lintReadme(dir, readme), []);
+});
+
+test('the real README names all 9 commands, and its issues print the root path', () => {
+  assert.deepEqual(lintReadme(join(ROOT, 'plugin'), join(ROOT, 'README.md')), []);
+  const issue = lintReadme(join(ROOT, 'plugin'), join(ROOT, 'NO-README.md'))[0];
+  assert.ok(issue);
+  assert.match(formatIssue(issue), /^error NO-README\.md readme-commands: /);
 });
