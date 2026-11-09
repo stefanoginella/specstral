@@ -51,6 +51,14 @@ questions.
 Refs: R-001
 ```
 
+## Plan after an explore
+
+`plan` reads this section on an `r-###-explore-` branch.
+
+- With no commit of its own on the branch (`git log <default branch>..HEAD` is empty), the explore is not finished: continue it by this file from its R file. Why: the explore commits once, at its end.
+- With its explore commit, plan builds on the explore: take the `stated` rows and the chosen direction of the R file as answered, and ask only about the other rows, with no second explore. The initiative `plan.md` points to `R-###` and copies nothing from it. Why: the default branch can move during an explore, and the explore commits were never pushed; a rebase before `specstral new I` leaves no initiative behind when it fails; one fact lives in one place.
+- Done when: the initiative branch is the renamed `r-###-` branch, and `plan.md` points to `R-###`.
+
 ## Done when
 
 - The close routine is done.
