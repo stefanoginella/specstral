@@ -34,7 +34,9 @@ Good looks like: one gate-2 list that shows every action and choice, so the user
   - the merge (the unit branch into the default branch, through the PR with a GitHub remote, else a local merge commit), the push of the default branch and the tag (with a remote), the tag `v<version>`, the GitHub release (with a GitHub remote), and the deploy (when the project has a deploy script or a CI deploy);
   - for a quick, when an initiative is active (an unmerged `i-###-` branch in the `specstral status` output): the merge of the default branch into the initiative branch, and its push with a remote;
   - each open blocker in the unit's `## Blockers`: accept with a reason, a backlog row, or stop the release (the fix then comes as a new milestone through `/specstral:plan`). Offer only these three: `release` changes no code, and a quick never fixes unreleased work. A decided `- Agent:` blocker becomes a `D-##` row in the record's `## Decisions`;
-  - each open `- Gate 3: live write: <command>` blocker instead: yes or no, with its exact command. Yes: the write runs once, after the merge, with the deploy (step 6). No: `- <ID>: Run \`<command>\` (declined live write)` in `roadmap.md` `## Manual actions`, in the release commit. Either way the blocker leaves `## Blockers` in the release commit; a yes becomes a `D-##` row in the record's `## Decisions`: `live write after the merge: \`<command>\``. Why: a resumed release reads it there, and a table row has no line cap. Why: a unit with `uat: no` and a quick have no `uat` to ask it in;
+  - each open `- Gate 3: live write: <command>` blocker instead: yes or no, with its exact command; the blocker leaves `## Blockers` in the release commit either way. Why: a unit with `uat: no` and a quick have no `uat` to ask it in, and a resumed release reads the yes from its row (a table row has no line cap):
+    - Yes: the write runs once, after the merge, with the deploy (step 6), and is a `D-##` row in the record's `## Decisions`: `live write after the merge: \`<command>\``.
+    - No: `- <ID>: Run \`<command>\` (declined live write)` in `roadmap.md` `## Manual actions`, in the release commit;
   - each backlog row added before the previous release: keep, reject, or promote.
   Write "none" for an empty item. Show the list before any release action, also when the prompt already holds a yes: a yes given before the user saw the list does not count. The user confirms once or edits the list; an edit is the decision, so run the edited list. Ask again only when an edit leaves an item unclear. Why: one confirmation keeps the user's attention for what matters.
 - Without a yes (changes declined, "not yet", or no answer): nothing changes, and the summary says what is open. Why: the next `release` starts from the same state.
@@ -82,7 +84,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - With the user's yes: the release commit is on the unit branch, the unit is `released`, the default branch has the merge commit, the tag `v<version>` points to it (with semver), and with a remote the default branch, the tag, and the GitHub release are pushed. After a quick, the active initiative branch has the default branch merged in. The current branch is the default branch.
 - Without a yes: no file, state, branch, or tag changed.
-- The summary gives the version, what was merged and tagged, the decided blockers and backlog rows, each live write that ran or became a manual action, and the next command from `specstral status`.
+- The summary gives the outcome first (the version, or what is open), then one line per merge and tag, decided blocker, backlog row, and live write that ran or became a manual action, without the record's text again, and the next command from `specstral status`.
 
 ## Stop and ask when
 

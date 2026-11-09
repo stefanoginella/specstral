@@ -39,7 +39,7 @@ id: {{id}}
 
 ## UAT log
 
-<!-- Written by uat: one line per issue the user reports, "- <bug|change|routed>: <issue> → <result>". Result: "fixed in <commit>" (bug), "D-##, fixed in <commit>" (change), or the new M-### or B-### (routed). Last line on acceptance: "- accepted: <YYYY-MM-DD>". Example: - bug: list crashes on an empty data file → fixed in 4d5e6f7 -->
+<!-- Written by uat: one line per issue the user reports, "- <bug|change|routed|design>: <issue> → <result>". Result: "fixed in <commit> (red: <failure summary>)" (bug), "D-##, fixed in <commit>" (change), the new M-### or B-### (routed), or the commit (design). Last line on acceptance: "- accepted: <YYYY-MM-DD>". Example: - bug: list crashes on an empty data file → fixed in 4d5e6f7 (red: 1 failing: list exits 1 on an empty file) -->
 
 ## Learnings
 

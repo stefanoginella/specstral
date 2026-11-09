@@ -38,7 +38,7 @@ A `defined` milestone turned into its checked work on the initiative branch (tes
 - The rigor in the `spec.md` frontmatter decides who does the work (`build-rules.md`). `strict`: the checklist has one item per task of `plan.md`, and the session orchestrates the agents. `plan.md` is living: a task the build adds or splits gets the next `T-##`. Why: the user approved the rigor with the spec.
 - The record is `report.md`, from `${CLAUDE_PLUGIN_ROOT}/templates/report.md` (write the `id`), next to `spec.md`. Why: one record per milestone.
 - Gate 3 (`build-rules.md`): the amendment goes in `spec.md` `## Amendments`, after the last `D-##` of the milestone. A big change is a re-define: the user re-runs `/specstral:define M-###`. Why: `spec.md` holds the approved WHAT.
-- After step 9 of `build-rules.md`, close: the Output items below, `specstral set M-### done` (only with `uat: no`), and the close routine; then push the close commit when a remote exists. Why: with `uat: yes` the user accepts the milestone in `uat`.
+- After step 9 of `build-rules.md`, close: the Output items below, `specstral set M-### done` (only with `uat: no` and the checklist closed), and the close routine; then push the close commit when a remote exists. With `uat: yes`, the next command is `/specstral:uat M-###`. Why: with `uat: yes` the user accepts the milestone in `uat`.
 - Open blockers wait for the user: in `uat` with `uat: yes`, else at release. Why: `build` does not decide for the user.
 
 ## Output
@@ -46,7 +46,6 @@ A `defined` milestone turned into its checked work on the initiative branch (tes
 - `report.md`: a closed `## Checklist`; one `## AC tests` line per AC-test commit; `## Findings`, `## Blockers`, `## Decisions`, and `## Learnings` when they have content; `## Summary` when the file is over 6,000 chars; no template comments.
 - At close, the frontmatter `changelog:` list: one `"<Type>: <one line>"` item per user-visible change, written for the user, not from commit subjects; no list when nothing changed for the user (often a `guard`, a `spike`, or a `design`). Type is one of `Added`, `Changed`, `Deprecated`, `Removed`, `Fixed`, `Security`; a breaking change starts its text with `**Breaking:**`.
 - The draft PR body: the `## Summary` of the initiative `plan.md`, then `## Testing` (the checks that ran), `## Risk`, and `## How to revert`.
-- With `uat: no` and the checklist closed: `specstral set M-### done`, then the close routine. With `uat: yes`: the close routine without `set done`; the next command is `/specstral:uat M-###`.
 
 `report.md` for example:
 
@@ -82,7 +81,7 @@ Refs: M-001
 
 - The `Done when` items of `build-rules.md` are true.
 - The `changelog:` list is written (when a change is user-visible), and the close routine is done. The milestone is `done` with `uat: no`, and stays `building` with `uat: yes`.
-- The summary lists what was built, the open blockers, and the suggested extras, and gives the next command.
+- The summary gives the outcome first, then one line per built item, open blocker, and suggested extra, without the record's text again, and the next command.
 
 ## Stop and ask when
 
