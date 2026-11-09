@@ -86,7 +86,7 @@ Then one commit after the approval, with the milestone folder, the initiative `p
 - Without a yes: the state is unchanged, nothing is committed, and the summary says what is still open.
 - Each major HOW choice that the interview asked is a `D-##` row, and gate 1 showed the `D-##` rows (and the `## Approach` for `strict`).
 - A `strict` milestone has a `plan.md` with at least one `- T-01:` line and a `## Test design` section; a `lean` milestone has no `plan.md`.
-- `spec.md` has its `uat` value by the rule above, at least one `- AC-01:` line, and no template comments.
+- `spec.md` has its `uat` value by the rule above, and at least one `- AC-01:` line.
 - A `design` milestone: the `define` Done-when items of `references/design.md`.
 - The summary gives the next command: `/specstral:build M-###` after approval, else `/specstral:define M-###`.
 

@@ -5,7 +5,7 @@ id: {{id}}
 #   - "Added: `bookmarks add <url> [title]` saves a link."
 ---
 
-<!-- Cap: 30,000 chars (≈ 375 lines). The record of one build: what was done, decided, found, and learned. Never drop facts to fit: link to another file. Remove each comment when you fill its section, and remove sections that stay empty. -->
+<!-- Cap: 30,000 chars (≈ 375 lines). The record of one build: what was done, decided, found, and learned. Never drop facts to fit: link to another file. Remove each comment when you fill its section, and remove sections that stay empty. Remove this comment when you fill the file. -->
 
 ## Summary
 
@@ -21,7 +21,7 @@ id: {{id}}
 
 ## Blockers
 
-<!-- Open blockers only: an unresolved finding, or a pending gate-3 question. A decided blocker moves to Findings or Decisions. Example: - Gate 3: AC-02 says exit code 1, but the AC test expects 2. Which one is right? -->
+<!-- Open blockers only: an unresolved finding (- F-##:), a pending gate-3 question (- Gate 3:), or an agent with no result in its return shape (- Agent: <agent> (<step>): …). A decided blocker moves to Findings or Decisions. Example: - Gate 3: AC-02 says exit code 1, but the AC test expects 2. Which one is right? -->
 
 ## Findings
 

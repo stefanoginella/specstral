@@ -25,7 +25,7 @@ One `R-###-explore-<slug>.md` file, committed on its own branch, that holds what
 
 ## Output
 
-`.specstral/research/R-###-explore-<slug>.md`, from the CLI template. `## Summary`, then `## Readiness`, come first (a contract); the other sections follow, in this order. Remove each section that stays empty, and every template comment.
+`.specstral/research/R-###-explore-<slug>.md`, from the CLI template. `## Summary`, then `## Readiness`, come first (a contract); the other sections follow, in this order.
 
 - `## Summary`: up to 2,000 chars: the idea, the chosen direction or the open ones, and what is still unknown.
 - `## Readiness`: a table, one row each, in the order above. An `unknown` row has `–` as its answer.
@@ -63,6 +63,6 @@ Refs: R-001
 
 - The close routine is done.
 - The current branch is the `r-###-explore-<slug>` branch, and the explore commit is on it.
-- The R file has a `## Summary` and a `## Readiness` table with the 6 rows, and no template comments.
+- The R file has a `## Summary` and a `## Readiness` table with the 6 rows.
 - No initiative or milestone was created, and no project file other than `roadmap.md` changed.
 - The session summary gives the direction (or the open ones), the rows that are still `unknown`, the next command `/specstral:plan` (from the `Next:` line), and how to drop the explore: `git switch <default branch>`, then `git branch -D <the r-branch>`.

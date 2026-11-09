@@ -1,6 +1,6 @@
 # Vision
 
-<!-- Cap: 5,000 chars (≈ 60 lines). The high-level overview that every planning session reads. Never drop facts to fit: link to another file. Remove each comment when you fill its section, and remove sections that stay empty. -->
+<!-- Cap: 5,000 chars (≈ 60 lines). The high-level overview that every planning session reads. Never drop facts to fit: link to another file. Remove each comment when you fill its section, and remove sections that stay empty. Remove this comment when you fill the file. -->
 
 ## Problem
 

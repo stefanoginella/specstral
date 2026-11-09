@@ -59,7 +59,7 @@ Good looks like: a guard milestone first when the project lacks guardrails, then
 ## Output
 
 - `.specstral/initiatives/I-###-<slug>/plan.md`: every section filled or removed, `## Summary` up to 2,000 chars.
-- The project files above, each from its template, with no template comments and no empty sections.
+- The project files above, each from its template.
 - One commit, for example `docs: plan the bookmarks CLI`, with the trailer `Refs: I-###`.
 
 ## Done when
@@ -67,7 +67,7 @@ Good looks like: a guard milestone first when the project lacks guardrails, then
 - The close routine is done.
 - When this session ran an explore: the `explore.md` Done-when list instead of the items below.
 - The current branch is the initiative branch, and the plan commit is on it.
-- The initiative `plan.md` has a `## Summary`, no template comments, and no `## Open questions` line without an `M-###:` tag.
+- The initiative `plan.md` has a `## Summary`, and no `## Open questions` line without an `M-###:` tag.
 - The split batch came after the project files, before `specstral new M --in`.
 - Each new milestone is a full row with an ID that `specstral new M --in I-###` printed, and no milestone folder exists for it.
 - A new initiative in a project that lacks guardrails: its first milestone is type `guard`.
