@@ -60,6 +60,45 @@ function proseLines(body: string): string[] {
   });
 }
 
+// A section reference: `<path>.md` `## X`, or `## X` of `<path>.md`.
+const SECTION_REFS = [/`(?:\$\{CLAUDE_PLUGIN_ROOT\}\/|<plugin root>\/)?([^`\s]+\.md)` `## ([^`]+)`/g, /`## ([^`]+)` of `(?:\$\{CLAUDE_PLUGIN_ROOT\}\/|<plugin root>\/)?([^`\s]+\.md)`/g];
+
+// The plugin files a reference can name: the file at that path, else the reference file or
+// the template of that name. None: a project file, so the reference is skipped.
+function sectionCandidates(pluginDir: string, target: string): string[] {
+  const exact = join(pluginDir, target);
+  if (existsSync(exact)) return [exact];
+  return [join(pluginDir, 'references', basename(target)), join(pluginDir, 'templates', basename(target))].filter((p) => existsSync(p));
+}
+
+function hasSection(path: string, title: string): boolean {
+  return readFileSync(path, 'utf8').replaceAll('\r\n', '\n').split('\n').some((l) => l.trimEnd() === `## ${title}`);
+}
+
+// Section references that name no section, and lines outside fences with an odd count of backticks.
+function lintCode(pluginDir: string, file: string, body: string, bodyStart: number): LintIssue[] {
+  const issues: LintIssue[] = [];
+  let fenced = false;
+  body.split('\n').forEach((line, i) => {
+    if (/^\s*(```|~~~)/.test(line)) {
+      fenced = !fenced;
+      return;
+    }
+    if (fenced) return;
+    if ((line.match(/`/g)?.length ?? 0) % 2 === 1) {
+      issues.push({ level: 'error', file, line: bodyStart + i, rule: 'backticks', message: 'an odd count of backticks. Close the code span.' });
+    }
+    const refs = [...line.matchAll(SECTION_REFS[0]!)].map((m) => [m[1], m[2]]).concat([...line.matchAll(SECTION_REFS[1]!)].map((m) => [m[2], m[1]]));
+    for (const [target = '', title = ''] of refs) {
+      const candidates = sectionCandidates(pluginDir, target);
+      if (candidates.length > 0 && !candidates.some((p) => hasSection(p, title))) {
+        issues.push({ level: 'error', file, line: bodyStart + i, rule: 'section-ref', message: `${target} has no "## ${title}" (${candidates.map((p) => relative(pluginDir, p)).join(', ')}). Fix the reference or add the section.` });
+      }
+    }
+  });
+  return issues;
+}
+
 // Plugin caps are hard: warn at the cap, fail at 1.5× (spec §7.5).
 function capIssue(file: string, cap: Cap, size: number): LintIssue | undefined {
   const level = capLevel(cap, size);
@@ -106,6 +145,8 @@ function lintFile(pluginDir: string, path: string): LintIssue[] {
       }
     }
   });
+
+  issues.push(...lintCode(pluginDir, file, body, bodyStart));
 
   const isAgent = dirname(file) === 'agents' && file.endsWith('.md');
   if (isSkill || isAgent) {

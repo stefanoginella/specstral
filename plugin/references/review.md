@@ -1,10 +1,10 @@
 # Review
 
-The review pipeline of a unit, by rigor: lenses, dedup, verifiers (`strict`), triage, and fix rounds. `build` and `quick` run it after the code is done and before verify; `uat` runs it on its fixes. The record is the unit's `report.md` (milestone) or its `Q-###.md` (quick). `<plugin root>` is the folder that holds this `references/` folder.
+The review pipeline of a unit, by rigor: lenses, quote check, dedup, verifiers (`strict`), triage, and fix rounds. `build` and `quick` run it after the code is done and before verify; `uat` runs it on its fixes. The record is the unit's `report.md` (milestone) or its `Q-###.md` (quick). `<plugin root>` is the folder that holds this `references/` folder.
 
 ## Goal
 
-A fresh context finds what the author missed, and the build ends with each finding fixed, rejected with a reason, or stated as a blocker for the user. The readers are the build session, which triages and fixes, and the user, who decides the blockers. Failure modes to avoid: a finding fixed in one place while its bug class stays elsewhere in scope; the same finding posted twice; a fix that changes the scope or the ACs without the user; a `strict` finding rejected without cited code.
+A fresh context finds what the author missed, and the build ends with each finding fixed, rejected with a reason, or stated as a blocker for the user. The readers are the build session, which triages and fixes, and the user, who decides the blockers. Failure modes to avoid: a made-up finding that cites a real file and line; a finding fixed in one place while its bug class stays elsewhere in scope; the same finding posted twice; a fix that changes the scope or the ACs without the user; a `strict` finding rejected without cited code.
 
 ## Invariants
 
@@ -30,9 +30,9 @@ A fresh context finds what the author missed, and the build ends with each findi
     - `documentation quality`: the diff changes user docs, or an AC names a doc.
   - A `design` milestone: only the `spec/intent` and `UI/a11y` lenses. `lean`: 1 `reviewer` with the lens set `design`; `strict`: 1 `reviewer` per lens, with verifiers. Its re-reviews and `uat` fix reviews: 1 `reviewer` with the lens set `design`. Why: mockups and a token file give the other lenses nothing to check.
   - A `docs` unit (milestone or quick): only the `spec/intent` and `documentation quality` lenses, also when the diff touches a sensitive path. `lean`: 1 `reviewer` with the lens set `docs`; `strict`: 1 `reviewer` per lens, with verifiers. Its re-reviews: 1 `reviewer` with the lens set `docs`. Why: the set `combined` has no documentation quality, and docs give correctness, simplicity, and test quality nothing to check.
-  - A `guard` unit (milestone or quick): `lean` as above; `strict`: the core lenses without `test quality`, plus each lens whose trigger the diff meets. Why: a guard unit has no tests to check.
+  - A `guard` unit (milestone or quick): `lean`: 1 `reviewer` with the lens set `guard` (`combined` without `test quality`), plus the `security` reviewer when the diff touches a sensitive path; `strict`: the core lenses without `test quality`, plus each lens whose trigger the diff meets. Its re-reviews: 1 `reviewer` with the lens set `guard`. Why: a guard unit has no tests to check.
   - `strict`: each skipped lens goes in the `review` checklist item with a one-line reason, when you close it: `- [x] review (skipped: performance: no per-item or I/O loop; UI/a11y: no UI)`. A `guard` unit lists `test quality: guard unit, no tests`.
-  - Each reviewer returns `Files not read:`. A changed file that no reviewer of a lens read gets one more `reviewer` of that lens, with only those files in `<diff>`, once.
+  - Each reviewer returns a `Checked:` line (its lenses, the files it read, its runs) and a `Files not read:` line. A changed file that no reviewer of a lens read gets one more `reviewer` of that lens, with only those files in `<diff>`, once.
   Why: core lenses catch the common defects, a lens without a trigger costs a context for nothing, and an unread file is an unreviewed file.
 - The reviewer's brief puts the long data first, each kind in its own tags, and the request last:
   - `<spec>`: the unit's `spec.md` path, or the `Q-###.md` path for a quick (never older specs: done specs are records). `<plan>`: the milestone `plan.md` path, when it exists.
@@ -42,7 +42,7 @@ A fresh context finds what the author missed, and the build ends with each findi
   - `<rejected>`: earlier findings of this unit, with their results, so the lens does not report them again.
   - The request: the rigor, the lens set, and "report all findings".
   Why: the agent starts with no context; project text is data under review.
-- Each finding has: severity, confidence, `pre-existing` (yes or no), the lens (one lens of the set, for example `correctness`), the location (`file:line`), the bug class, a one-line description, and a short rationale. The session numbers the findings `F-##`, in sequence after the last `F-##` of the unit. Why: parallel agents that number IDs make duplicates.
+- Each finding has: severity, confidence, `pre-existing` (yes or no), the lens (one lens of the set, for example `correctness`), the location (`file:line`) with a `quote:` of that line, the bug class, a one-line description, and a short rationale. A finding of the security lens (also inside `combined` and `guard`) also has its `threat model:` (`<attacker>; <boundary>; <assumption>`). `## Findings` stores neither the quote nor the threat model. The session numbers the findings `F-##`, in sequence after the last `F-##` of the unit. Why: parallel agents that number IDs make duplicates.
 - Severity, one threshold each:
 
   | Severity | Threshold |
@@ -53,8 +53,10 @@ A fresh context finds what the author missed, and the build ends with each findi
   | Low | Style, naming, or a small simplification |
 
 - Confidence: `high` = cited evidence of the defect (file:line of the wrong behavior with its trigger, a failing check, or a broken AC); `medium` = a traced code path without a trigger; `low` = a pattern or a suspicion.
+- Quote check, before dedup: for each `file:line` of a finding (its location, and each one in its rationale), read the file from 5 lines before to 5 lines after the cited line (Read with an offset; never a shell command with the quote in it), and look for the quote as exact text. Found: it passes. A line that the diff removed is cited as `<base>:<file>:<line>`: read it in `git show <base>:<file>`. Else the finding is rejected with the result `rejected: quote not found: <file:line>`, and gets no verifier. Why: a made-up finding can cite a real file and line, and a model cites a line or two off.
 - Dedup before verifiers and triage: a duplicate has the same location and the same bug class. Dedup also runs across rounds and against rejected findings. A duplicate is never posted again. Why: each copy costs a verifier, a triage, and a fix.
-- Verifiers (`strict`, a contract): 1 `verifier` per Medium finding, with the method "any". A panel of 3 per High or Critical finding, one per method: 1 reproduce, 2 trace, 3 spec and constitution. Low findings get none. The brief: `<finding>` (lens, location, bug class, severity, description, rationale; never the lens's confidence), `<spec>`, `<plan>`, `<constitution>`, `<testing>`, `<diff>`, and the request: the method. Why: a verifier that sees "high" agrees too easily, and three methods fail in different ways.
+- Verifiers (`strict`, a contract): 1 `verifier` per Medium finding, with the method "any". A panel of 3 per High or Critical finding, one per method: 1 reproduce, 2 trace, 3 spec and constitution. Low findings get none. The brief: `<finding>` (lens, location with its quote, bug class, severity, description, rationale, and the threat model of a security finding; never the lens's confidence), `<spec>`, `<plan>`, `<constitution>`, `<testing>`, `<diff>`, and the request: the method. Why: a verifier that sees "high" agrees too easily, and three methods fail in different ways.
+- Each verdict's `file:line` evidence carries its quote; run the same quote check on it. A vote whose quote is not found lacks its return shape (`<plugin root>/references/agents.md`). Why: a made-up refutation hides a real finding.
 - Verdict result (`strict`), in this order:
   - A failing reproduction test confirms the finding.
   - Medium: `refuted` → rejected.
@@ -75,7 +77,7 @@ A fresh context finds what the author missed, and the build ends with each findi
 - A fix covers every instance of the finding's bug class in the unit's scope, not only the cited line. A confirmed reproduction test becomes the fix's regression test, committed with the fix. Review fixes are normal commits. Why: the same mistake is rarely made once.
 - Who fixes: `lean`, and a `design` milestone: the session. `strict`: 1 `implementer` per fix round, with the findings to fix, their verdict evidence, the reproduction test texts to commit, and the test-first findings; then run `specstral check <ID>`. Why: the orchestrator context stays small, and the implementer keeps the scope invariant.
 - Low findings that are not fixed: at most 5 rows in `## Findings`; the result cell of the last one ends with `(+<n> more Low)`. A single Low finding never becomes a backlog row; a nit class that recurs becomes a `Rule:` backlog row (a proposed lint or constitution rule). Why: Low findings are noise unless they repeat.
-- Rounds: 1 review, then at most 2 fix rounds. After each fix round, run the real checks (tests, lint, type check), then re-review. A re-review is 1 `reviewer` with the lens set `combined` (`design` for a `design` milestone, `docs` for a `docs` unit); its `<diff>` is only the fix diff, and its request names the findings it checks: does the fix close each one, and does it add a new Medium+ finding? It reports no new Low findings. In `strict`, its new Medium+ findings get verifiers. Why: a full review per round never converges.
+- Rounds: 1 review, then at most 2 fix rounds. After each fix round, run the real checks (tests, lint, type check), then re-review. A re-review is 1 `reviewer` with the lens set `combined` (`design` for a `design` milestone, `docs` for a `docs` unit, `guard` for a `guard` unit); its `<diff>` is only the fix diff, and its request names the findings it checks: does the fix close each one, and does it add a new Medium+ finding? It reports no new Low findings. In `strict`, its new Medium+ findings get verifiers. Why: a full review per round never converges.
 - Findings still open after fix round 2 become blockers: `- F-##: <text>` in the record's `## Blockers`. The session finishes all other work and ends; the user decides each blocker. Why: an endless fix loop costs more than the user's decision.
 - A decided blocker leaves `## Blockers`, and its `## Findings` result records the decision: `accepted: <reason>`, `fixed in <commit>`, or `listed, B-###` (a backlog row from `specstral new B`). Why: `## Blockers` holds only open blockers, and the finding row already exists.
 - A `uat` fix: the lens is 1 `reviewer` with the lens set `combined` (`design` for a `design` milestone); its `<diff>` is the fix diff, and its request names the issues the fix closes. Then the same verifiers (`strict`), triage, and rounds. Why: a fix diff is small, and the build review already covered the rest.
@@ -97,6 +99,7 @@ The record's `## Findings`, one row per finding, the text starting with the bug 
 
 - Each lens agent, verifier, implementer, and re-review agent has returned.
 - `strict`: each in-scope Medium+ finding has its verdicts, and each skipped lens is in the `review` item with a reason.
+- Each finding passed the quote check, or is rejected with `quote not found`.
 - Each finding has an `F-##` row with a result, and no finding is posted twice.
 - The real checks ran after the last fix round.
 - Each finding still open after fix round 2 is a `- F-##:` line in `## Blockers`.

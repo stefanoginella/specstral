@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, mkdirSync, symlinkSync } from 'node:fs';
+import { chmodSync, existsSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { run, runAsync, project, write, read, sh, commitAll, tempDir } from './helpers.ts';
 import { withLock } from '../src/ids.ts';
@@ -306,7 +306,8 @@ test('new needs git and .specstral/config.yaml', () => {
 
 test('an unexpected error names a next action and exits 1, without a stack trace', () => {
   const root = project();
-  symlinkSync(join(root, 'missing-target'), join(root, '.specstral/dangling'));
+  write(root, '.specstral/locked.md', 'x');
+  chmodSync(join(root, '.specstral/locked.md'), 0o000);
   const result = run(['new', 'Q', 'a'], root);
   assert.equal(result.status, 1);
   assert.match(result.stderr, /^internal: .* Next: run specstral check/);

@@ -1,6 +1,6 @@
 schema_version: "1.1"
 name: define-interview
-description: Define of a planned milestone runs its interview with the scripted user (batches with a recommended option first) before the approval, and writes the ACs.
+description: Define of a planned milestone runs its interview with the scripted user (batches with a recommended option first that says why it wins) before the approval, and writes the ACs.
 tags: [smoke]
 runs: 1
 plugins: ["../../plugin", "../../scripts/eval-tools"]
@@ -22,6 +22,12 @@ graders:
     type: regex
     # Interview batches only: the gate-1 question (it asks to approve) is not one.
     pattern: '"question":"(?!(?:[^"\\]|\\.)*[Aa]pprov)(?:[^"\\]|\\.)*","options":\["(?!(?:[^"\\]|\\.)*\(Recommended\))'
+    match: not_contains
+    target: { source: file, path: .git/eval-user.jsonl }
+  - name: recommended-why
+    type: regex
+    # The first option's description says why it wins: judgment:, a URL, or a file path.
+    pattern: '"question":"(?!(?:[^"\\]|\\.)*[Aa]pprov)(?:[^"\\]|\\.)*","options":\[(?:"(?:[^"\\]|\\.)*",?)*\],"descriptions":\["(?!(?:[^"\\]|\\.)*?(?:judgment:|https?://|\w/[\w.-]*\.\w|\w\.(?:md|json|ya?ml|ts|js|css|html)\b))'
     match: not_contains
     target: { source: file, path: .git/eval-user.jsonl }
   - name: ask-before-approve

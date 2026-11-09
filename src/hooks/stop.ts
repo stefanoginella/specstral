@@ -12,7 +12,7 @@ import { Project, findRoot, type Unit } from '../project.ts';
 const MAX_CONTINUATIONS = 3;
 const COUNTER = '.local/stop-hook.json';
 // A stated blocker, in the `## Blockers` line format of spec §7.4.
-const BLOCKER = /^- (F-\d{2,}|Gate 3): \S/;
+const BLOCKER = /^- (F-\d{2,}|Gate 3|Agent): \S/;
 
 interface Input {
   session: string;

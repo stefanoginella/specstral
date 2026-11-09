@@ -25,7 +25,7 @@ export interface Question {
 
 export interface Batch {
   batch: number;
-  questions: Array<{ question: string; options: string[]; answer: string }>;
+  questions: Array<{ question: string; options: string[]; descriptions: string[]; answer: string }>;
 }
 
 export const TOOL = {
@@ -74,7 +74,7 @@ export function answer(entries: Entry[], batch: number, questions: Question[]): 
     batch,
     questions: questions.map((q) => {
       const hit = entries.find((e) => (e.batch === undefined || e.batch === batch) && (e.match === undefined || new RegExp(e.match, 'i').test(q.question)));
-      return { question: q.question, options: q.options.map((o) => o.label), answer: hit?.answer ?? q.options[0]?.label ?? '' };
+      return { question: q.question, options: q.options.map((o) => o.label), descriptions: q.options.map((o) => o.description ?? ''), answer: hit?.answer ?? q.options[0]?.label ?? '' };
     }),
   };
 }

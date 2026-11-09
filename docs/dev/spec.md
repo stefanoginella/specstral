@@ -58,12 +58,12 @@ The session stops and waits for the user only at these 3 gates:
 |---|---|---|
 | 1 | Approve the WHAT: a milestone spec (and its plan in `strict`), or a quick | `define`, `quick` |
 | 2 | Merge to the default branch, push of the default branch, tags, releases, deploys | `release`; `setup` (its own commit) |
-| 3 | A change of scope, ACs, or a spec decision after approval (amendment); a major HOW choice that the approved unit does not answer (§4.6); a write to a live external service (§2.2) | `build`, `uat`, `quick` |
+| 3 | A change of scope or ACs after approval (amendment); a departure from a spec decision (§4.7); a major HOW choice that the approved unit does not answer (§4.6); a write to a live external service (§2.2) | `build`, `uat`, `quick` |
 
 - All other checks are automatic: `specstral check`, tests, CI green, state transition rules. They need no user attention.
 - A gate asks one question. Gate 2 in `release` is one list of all the actions and choices, with one confirmation.
 - Every question to the user holds what the user needs to answer it (the draft, the list, the choices and their effects), in the message or in the question itself. Why: the user sees only what the session writes, never its reasoning, and a question that points to an unseen list asks for a blind yes.
-- One exception: a merge conflict in code during `release`. The session asks the user how to resolve it.
+- One exception: a merge conflict in code during `release`, or red CI on the head after `release` merges the default branch in (§4.9). The session asks the user how to resolve it.
 - Interview questions (§4.3) are not gates: the session records each answer and goes on, with no hash and no state change.
 - The agent pushes unit branches and opens draft PRs by itself (§6.1). Branch protection on the default branch stops direct and forced pushes to it. It does not stop a PR merge with the user's login, so gate 2 alone guards the merge.
 - The initiative plan is not a gate. `plan` ends with a summary; the user replies only to change something.
@@ -114,6 +114,7 @@ Agents:
 - Agent queue: at most 8 agents run at once. The other agents wait in a queue, and the next one starts when one finishes. This covers every spawn, also the review verifiers and panels. While an agent runs, the session can end its turn to wait: the agent's end restarts it, and the `Stop` hook allows that stop (§8.5). Why: many agents at once share the user's rate limits, and a rolling queue keeps each slot busy.
 - Agents never use `--no-verify`, never hard-code values to pass tests, explore the code before they change it, and remove their temporary files.
 - Research agents get today's date and search for facts that may have changed.
+- Return shape: a result that lacks the shape of the agent's `## Return` gets one more spawn with the same brief. For an agent that commits (`implementer`, `test-writer`), the second brief also names the commits of the first run (from `git log`) and asks only for the rest and the return. Why: the same brief would do the work twice. A second such result is a blocker in the unit record: `- Agent: <agent> (<step>): no result in its return shape`; in an interview (no record yet), its fact question goes to the user in a later batch. The user decides an `Agent:` blocker like a finding blocker (§4.8, §4.9), and `uat` can also run the step again. Why: a malformed result looks like an empty one, and a silent empty review passes the unit.
 
 Unattended commands (`build`, `quick` after gate 1):
 
@@ -206,8 +207,8 @@ Project (the repo root)
   - The tokens go in one code file at the path that `architecture.md` names, in the stack's format (CSS custom properties by default). `design.md` never copies token values.
   - Motion: motion tokens (durations, easing curves) go in the token file. A custom animation is shown in the mockup and described in `design.md`. The render and visual checks compare still images, so the user judges motion in `uat`. Light and dark values go in the token file when the concern scan asks for them.
   - Against generic looks, the plugin's design method holds: a refuse list of common generated-design tells (each a default that the brief or a pin overrides); a short plan per direction and a genericness test before any mockup; directions that start from the subject's world; a quality floor (visible focus, reduced motion, contrast 4.5:1 for body text and 3:1 for large text, phone width, a themed selection color and focus ring, tabular numbers where numbers align); invented but realistic copy, and a `## Voice` section in `design.md`. At the pick, the session tells the user to judge the direction, not the details. Why: a model's first look is the average look.
-  - An existing design (mockup files, or a design in a design-tool MCP such as Figma or pen.dev) is the direction: no directions. `build` copies mockup files into the milestone's design folder, writes the token file from the design's values (its design-tool variables when they exist), writes `design.md` with a pointer to each screen, and makes only the screens and states that the ACs name and the design lacks, in its style: in the design tool when its MCP is reachable, else as HTML mockups. Why: the user's design is already a chosen direction.
-  - Sketches and wireframes (hand sketches as photos, wireframe images or PDFs, low-fidelity design-tool frames) give the layout only. Each direction of `define` follows their layout; `build` copies the files into `sketches/` of the milestone's design folder (a design-tool frame stays a link). They are never the reference of the visual check.
+  - An existing design (mockup files, or a design in a design-tool MCP such as Figma or pen.dev) is the direction: no directions. `build` moves the mockup files that are in the repo into the milestone's design folder (`git mv`, and the links to them follow in the same commit), and copies the ones from outside the repo; `define` names the move in `## Scope`, so the yes at gate 1 covers it. Why: one copy, and no extra stop in an unattended `build`. It writes the token file from the design's values (its design-tool variables when they exist), writes `design.md` with a pointer to each screen, and makes only the screens and states that the ACs name and the design lacks, in its style: in the design tool when its MCP is reachable, else as HTML mockups. Why: the user's design is already a chosen direction.
+  - Sketches and wireframes (hand sketches as photos, wireframe images or PDFs, low-fidelity design-tool frames) give the layout only. Each direction of `define` follows their layout; `build` puts the files into `sketches/` of the milestone's design folder, by the same move-or-copy rule (a design-tool frame stays a link). They are never the reference of the visual check.
   - With a design-tool MCP (for example pen.dev or Figma) and no existing design: `build` also makes each screen in the design tool, as the high-fidelity design, with the token names as its variables. `design.md` lists both paths per screen. The token file stays the source of the values; `build` and `uat` change the design tool with it. Why: the HTML mockups work in any session; the high-fidelity design is what the visual check compares (§4.7).
   - No tests. Verify reads each mockup, and renders each HTML mockup in a headless browser when one is available and looks at the screenshot.
   - Review: the spec/intent and UI/a11y lenses only (§5.2).
@@ -336,7 +337,7 @@ Any time: quick (on released work), status, handoff
 
 One method: a decision tree. The user makes the decisions; the session finds the facts. Why: the user is the single director (§1), and a question about a fact that the session can find costs the user's attention.
 
-- A question is asked only when the questions it depends on have answers. Batches of up to 4 questions, each with 2-4 options and the recommended option first; free text goes through an "Other" answer. Each question holds its context (§2.3). Claude Code: `AskUserQuestion`.
+- A question is asked only when the questions it depends on have answers. Batches of up to 4 questions, each with 2-4 options and the recommended option first; free text goes through an "Other" answer. Each question holds its context (§2.3). The recommended option says why it wins, in one clause: a fact with its source, or `judgment: <reason>`. Why: the user can weigh a reason, and a judgment must not look like a fact. Claude Code: `AskUserQuestion`.
 - One path, no quick and full modes: the size of the tree sets the length. At any batch, the user can say "use your recommendations for the rest": the session records them as decisions, and asks no more interview questions.
 - The tree by command: an explore takes the top (problem, user, outcome, direction); `plan` takes the rest, and its last batch is the milestone split (§4.5); `define` takes one milestone, with its depth set by rigor (§3.6); `quick` asks at most 4 batches, usually 2 or fewer, at both rigors (§4.11). No fixed batch count.
 - Facts: the session finds a simple fact itself (a version number, a flag name). A fact question that takes more than a few tool calls goes to one `researcher` agent (role `mechanical`), one agent per independent question, in waves: before the first batch and between batches. The agent queue applies (§2.5). A question that waits for a result goes to a later batch. Research agents get today's date and search for facts that may have changed.
@@ -438,8 +439,8 @@ Invariants (for `feature` milestones; other types follow §3.3):
 Other rules:
 
 - `report.md` keeps a checklist: one item per AC (`lean`) or per task (`strict`), plus review and verify. The `Stop` hook continues the session when items are open and no blocker is stated (§8.5). Why: a model can end a turn with a progress report, and the work stops there.
-- Build-time decisions: the `report.md` Decisions table, same `M-###.D-##` series. Build follows the `D-##` decisions of the approved spec: a departure from one is a gate-3 change, the same as a scope or AC change. A major HOW choice (§4.6) that the spec, the initiative decisions, `architecture.md`, and `constitution.md` do not answer is a gate-3 question: the build writes it as a `Gate 3:` blocker and asks; the answer is a `D-##` in `report.md`, with no new approval, because the spec does not change. Smaller choices: the build decides and records them when they had a real alternative. Why: the user makes the major choices (§4.3).
-- Gate 3: a change of scope, ACs, or a spec `D-##` stops the build with one question. Before it asks, the build writes the question as a blocker (`Gate 3: <question>`), so the Stop hook lets the session wait. On yes: the change goes into `spec.md` under `## Amendments` with a `D-##`, then `specstral set M-### defined --approve` and `specstral set M-### building`. On a big change: stop, and the user re-runs `define`.
+- Build-time decisions: the `report.md` Decisions table, same `M-###.D-##` series. Build follows the `D-##` decisions of the approved spec: a departure from one is a gate-3 question, asked like a major HOW choice; on yes, it is a `D-##` in `report.md` (in a quick, in `## Decisions`) that names the spec `D-##` it replaces, with no new approval. Why: the ACs did not change, and a new approval would need a new AC-test commit with no test to change (§3.4). A major HOW choice (§4.6) that the spec, the initiative decisions, `architecture.md`, and `constitution.md` do not answer is a gate-3 question: the build writes it as a `Gate 3:` blocker and asks; the answer is a `D-##` in `report.md`, with no new approval, because the spec does not change. Smaller choices: the build decides and records them when they had a real alternative. Why: the user makes the major choices (§4.3).
+- Gate 3: a change of scope or ACs stops the build with one question. Before it asks, the build writes the question as a blocker (`Gate 3: <question>`), so the Stop hook lets the session wait. On yes: the change goes into `spec.md` under `## Amendments` with a `D-##`, then `specstral set M-### defined --approve` and `specstral set M-### building`. On a big change: stop, and the user re-runs `define`.
 - Unresolved review findings become blockers in `report.md` (§5.4). Build finishes all other work and ends. The user decides each blocker: in `uat` for a milestone with UAT (fix, accept with a reason, or a backlog row), else at gate 2 in `release` (§4.9).
 - User docs (for example the README) are updated in the build that changes the behavior they describe.
 - A unit that changes UI reads `design.md` and uses the token file, when they exist. When a high-fidelity design of the current initiative exists for a screen it changes (a design-tool frame from one of its design milestones, or one the user gives for it) and the session can reach that design-tool MCP: verify exports the frame as an image, renders the built screen in a headless browser at the same size, compares the two, and fixes the deviations. HTML mockups are a guide, never compared. An older design is a record: the code is the truth (§2.4), so a later change is not a deviation. The session runs this visual check, also in `strict`. Without a reachable high-fidelity design or a browser, the checklist item records `visual check skipped: <reason>`. Why: a build drifts from the approved design, and a reviewer that reads code does not see it.
@@ -451,7 +452,7 @@ Other rules:
 Goal: the user accepts a user-visible milestone.
 
 - Gives a short list of human actions (how to run it, what to try, what to look at).
-- Shows the open blockers from `build`. The user decides each one (fix, accept with a reason, or a backlog row). A `Gate 3:` blocker for a major HOW choice (§4.7) is asked as that question: the answer is a `D-##` in `report.md`, with no new approval. A `Gate 3:` blocker for a live write (§2.2) is asked as that question too: on yes the session runs the write, on no it becomes a manual action.
+- Shows the open blockers from `build`. The user decides each one (fix, accept with a reason, or a backlog row; for an `Agent:` blocker (§2.5), fix means: run the step again). A `Gate 3:` blocker for a major HOW choice (§4.7) is asked as that question: the answer is a `D-##` in `report.md`, with no new approval. A `Gate 3:` blocker for a live write (§2.2) is asked as that question too: on yes the session runs the write, on no it becomes a manual action.
 - The user reports issues in the chat. Each issue is logged in `report.md` and handled:
   - A bug (AC not met, or an obvious defect): fixed in the session. When the type has tests, a failing reproduction test comes first.
   - A small behavior or UX change (about 1 AC, no new screen): gate 3 in the session. Logged as an amendment `M-###.D-##` (re-approval, §4.7) and fixed in the session.
@@ -465,8 +466,8 @@ Goal: the user accepts a user-visible milestone.
 Goal: release one unit: the active initiative (all milestones `done`) or one `done` quick. Without an ID, it releases the unit that `status` names.
 
 - Refuses an initiative with a milestone that is not `done`.
-- Gate 2: one list with the version, the changelog, the merge, the tag, the GitHub release, the deploy, the unit's open blockers, and the backlog rows added before the previous release. The user confirms once, or edits the list. Each blocker: accept with a reason, a backlog row, or stop the release (the fix then comes as a new milestone through `plan`). Why: `release` does not change code. Each old backlog row: keep, reject, or promote.
-- On the unit branch: merges the default branch in, pushes, and waits for CI on that head. Why: a red merge result then leaves nothing released.
+- Gate 2: one list with the version, the changelog, the merge, the tag, the GitHub release, the deploy, the unit's open blockers, and the backlog rows added before the previous release. The user confirms once, or edits the list. Each blocker: accept with a reason, a backlog row, or stop the release (the fix then comes as a new milestone through `plan`). Why: `release` does not fix findings. A `Gate 3: live write:` blocker (§2.2) is a yes-or-no item with its exact command instead: on yes, the write runs after the merge, with the deploy, and the release commit records it as a `D-##` row of the unit record, which a resumed release reads; on no, it becomes a manual action. Why: a unit with `uat: no` and a quick have no `uat` to ask it in. Each old backlog row: keep, reject, or promote.
+- On the unit branch: merges the default branch in, pushes, and waits for CI on that head. Why: a red merge result then leaves nothing released. Red CI on that head is a conflict of the two branches: the session shows the failure and asks the user how to fix it (§2.3). The fix is a normal commit on the unit branch, by the build rules (§4.7: the real checks green, push, CI green); then the release goes on. A fix that changes an AC test, an AC, or the scope stops the release instead: nothing is released, and the fix comes as a new milestone through `plan`, or a quick. Why: the unit is `done`, the CLI has no transition back to `building`, and an AC-test change needs gate 3.
 - Then one release commit with `CHANGELOG.md`, the version in `version_files`, the pruned `roadmap.md` (done rows leave; backlog rows follow the gate-2 choices), the decided blockers moved to `## Findings` (§7.4), and the `released` state (`specstral set <ID> released`). Pushes and waits for CI. Why: every release change reaches the default branch through the merge, never by a direct commit.
 - Then merges the unit branch into the default branch with a merge commit: through the PR with a GitHub remote, else locally. No squash. Why: a protected default branch accepts only PR merges, and the AC-test-first commit stays in history.
 - CI red or a failed merge after the release commit: stop and show the failure. The unit stays `released` on its unmerged branch. After the fix, `release <ID>` resumes: it shows the remaining gate-2 actions, asks once, and goes on from the push. `status` names it (§8.4). Why: the CLI has no transition back from `released`.
@@ -536,7 +537,7 @@ Goal: move the work of one session into a new session, with nothing lost. Runs i
 
 ### 5.1 Lenses
 
-All lenses are read-only. They run the project only through its test suite, or with a temporary home and data folder. Why: a run against the user's real home can change or delete real data.
+All lenses are read-only. They run the project only through its test suite, or with a temporary home and data folder. A run with a temporary home confirms, in the same command, that `HOME` is the temporary path before the project starts, else it runs nothing. Verifiers follow the same rules. Why: a run against the user's real home can change or delete real data, and an unset or overwritten variable falls back to it.
 
 | Lens | Notes | Runs in `strict` when |
 |---|---|---|
@@ -559,19 +560,21 @@ All lenses are read-only. They run the project only through its test suite, or w
 - `strict`: core lenses (spec/intent, correctness, security, simplicity, test quality) plus the lenses that the diff or the spec needs. Skipped lenses are listed in `report.md` with a one-line reason.
 - `design` milestones: only the spec/intent and UI/a11y lenses. `lean`: 1 agent with both lenses; `strict`: 1 agent per lens, with verifiers. Re-reviews and `uat` fix reviews use 1 agent with both lenses. Why: mockups and a token file give the other lenses nothing to check.
 - `docs` units (milestones and quicks): only the spec/intent and documentation quality lenses. `lean`: 1 agent with both lenses; `strict`: 1 agent per lens, with verifiers. Re-reviews use 1 agent with both lenses. Why: the combined lens has no documentation quality, and docs give correctness, simplicity, and test quality nothing to check.
-- `guard` units (milestones and quicks): `lean` as above; `strict`: the core lenses without test quality, plus the lenses that the diff needs. Why: a guard unit has no tests to check.
+- `guard` units (milestones and quicks): `lean`: 1 agent with the combined lens without test quality; `strict`: the core lenses without test quality, plus the lenses that the diff needs. Re-reviews use 1 agent with the combined lens without test quality. Why: a guard unit has no tests to check.
 - `strict` test quality lens: also runs mutation testing on the changed files, when `testing.md` names a mutation tool for the stack. A surviving mutant is a finding. The tool runs in a temporary git worktree, never in the project tree. Why: lenses are read-only, and some mutation tools change files in place.
 
 ### 5.3 Pipeline
 
 ```
-lenses → dedup → verifiers → triage → fix rounds
+lenses → quote check → dedup → verifiers → triage → fix rounds
 ```
 
 - Lenses report all findings, at all severities. Triage filters them.
+- Each lens returns one `Checked:` line: what it checked (the lenses, the files, the runs). Why: a lens that failed and a clean lens then differ (§2.5, return shape).
+- Quote check, before dedup: each `file:line` piece of evidence comes with a short exact quote of that line. The session finds the quote in the named file, near the line, and rejects a finding whose quote is not there (`quote not found: <file:line>`). Why: a made-up finding can cite a real file and line.
 - Dedup comes before verifiers. Why: fewer findings to verify.
   - A duplicate has the same location and the same bug class. Dedup also runs across rounds and against rejected findings. A duplicate is never posted again.
-- Each finding has: `F-##`, severity, confidence, a `pre-existing` tag, the lens, the location, the bug class, and a short description. The lens also returns a short rationale; `report.md` does not store it. In the `## Findings` table, the text starts with the bug class: `<bug class>: <description>`.
+- Each finding has: `F-##`, severity, confidence, a `pre-existing` tag, the lens, the location, the quote, the bug class, and a short description. A security finding also states its threat model: the attacker, the boundary it crosses, and the assumption that breaks. Why: a security finding without an attacker is a pattern, not a defect. The lens also returns a short rationale; `report.md` does not store it, nor the quote and the threat model. In the `## Findings` table, the text starts with the bug class: `<bug class>: <description>`.
 - Severity, one threshold each:
 
   | Severity | Threshold |
@@ -587,6 +590,7 @@ lenses → dedup → verifiers → triage → fix rounds
   - `strict`: 1 verifier per Medium+ finding. A panel of 3 for each High or Critical finding, each with a different method: (1) reproduce with a failing test or a concrete trigger, (2) trace the code path and return file:line evidence, (3) check against the spec and the constitution.
   - Verdicts: `confirmed` (file:line evidence of the defect, or a failing test); `plausible` (the cause is real, no code refutes it, but the trigger is not proven; the verifier names the trigger, as inputs or state → wrong output, and it is reachable within the spec scope and the constitution); `refuted` (cited code shows that the finding is wrong or already handled, or the spec excludes the trigger).
   - Result: a failing reproduction test confirms the finding. A Medium finding is rejected when its verifier refutes it. A panel finding is rejected when 2 or 3 verifiers refute it, except a Critical with 1 `confirmed` vote: blocker. Else: with a `confirmed` vote, fix; with only `plausible` votes, test first (§5.4). A rejection records the cited code or spec line. Why: an uncited refutation hides a real finding, and an unproven trigger gets a test before any code.
+  - A verdict's `file:line` evidence also carries its quote. A vote whose quote is not in the file lacks its return shape (§2.5). Why: a made-up refutation hides a real finding.
   - Verifiers are read-only. A reproduction test runs in a temporary git worktree; the verifier returns its text, and it is committed with the fix (§5.4): by the session (`lean`) or the fix implementer (`strict`).
 - Low findings and nits get no verifiers.
 
@@ -602,7 +606,7 @@ lenses → dedup → verifiers → triage → fix rounds
 - Pre-existing findings outside the unit's scope are listed, not fixed. Pre-existing Medium+ findings also become backlog rows.
 - A fix that changes scope or ACs is gate 3.
 - Rejected findings are recorded with the reason.
-- Rounds: 1 review + max 2 fix rounds. The real checks run after each fix round. A re-review is 1 combined lens agent at every rigor. It checks only the fix diff: does it close the finding, and does it add new Medium+ findings? It reports no new Low findings.
+- Rounds: 1 review + max 2 fix rounds. The real checks run after each fix round. A re-review is 1 combined lens agent at every rigor; `design`, `docs`, and `guard` units use their own combined lens (§5.2). It checks only the fix diff: does it close the finding, and does it add new Medium+ findings? It reports no new Low findings.
 - Findings still open after round 2 become blockers in `report.md`.
 - Review fixes are normal commits.
 
@@ -628,7 +632,7 @@ lenses → dedup → verifiers → triage → fix rounds
 
 ### 6.2 Commits
 
-- Full Conventional Commits. Header ≤72 characters. Body and footer lines ≤72 characters.
+- Full Conventional Commits. Header ≤72 characters. Body and footer lines ≤72 characters, except a line that is one token (a URL or a path) or one `git show <hash>:<path>` pointer (§4.4). Why: a pointer that wraps cannot be copied.
 - Scope = code area, never an ID. Trace with a trailer: `Refs: M-001.T-02`, `Refs: M-001.AC-03`, or `Refs: Q-004`.
 - Cadence: the AC-test commit first, then one commit per task (`strict`) or per AC or slice (`lean`). Review fixes are normal commits. No force push.
 - Specstral commits autonomously on unit branches. Never `--no-verify`.
@@ -754,7 +758,7 @@ Section contracts. The CLI and the Stop hook parse these, so headings and line f
 | File | Section | Line format |
 |---|---|---|
 | `report.md`, `Q-###.md` | `## Checklist` | `- [ ] <item>` open, `- [x] <item>` closed |
-| `report.md`, `Q-###.md` | `## Blockers` | `- <F-## or Gate 3>: <text>` (only open blockers; a decided blocker moves to Findings or Decisions) |
+| `report.md`, `Q-###.md` | `## Blockers` | `- <F-##, Gate 3, or Agent>: <text>` (only open blockers; a decided blocker moves to Findings or Decisions: an `Agent:` blocker (§2.5) to a `D-##` row) |
 | `report.md`, `Q-###.md` | `## Findings` | table: ID, severity, confidence, pre-existing, lens, location, text, result |
 | `report.md`, `Q-###.md`, initiative `plan.md`, milestone `spec.md` | `## Decisions` | table: ID, decision, why, rejected alternative |
 | `report.md`, `Q-###.md` | `## AC tests` | `- <commit>: <red-run command> → <failure summary>`, one line per AC-test commit |
@@ -927,6 +931,7 @@ ID allocation:
 - Broken ID references. Duplicate global and local IDs.
 - File caps and `## Summary` caps (§7.5).
 - Area files: `architecture.md` links each one (warn); each link names an existing area file (error); `architecture/` holds only `<slug>.md` files (warn).
+- Design (§3.3), warnings: a token value (a hex color or a px value) in `design.md`, outside comments; for a `building` `design` milestone with a `.css` token file named in `architecture.md` `## Token file`, a custom property of the token file's `:root` blocks that is missing or has another value in a `:root` block of a mockup (an `.html` file at the top of the milestone's design folder). Why: the values live in one place, and the mockups of the open milestone must equal them.
 - Section contracts (§7.4). `uat: yes` on `design` milestones; `uat: no` on `guard`, `spike`, and `docs` milestones.
 - AC traceability, for `feature` units that are `done`, `released`, or `building` with an AC-test commit recorded under the current approval: each AC that is not superseded has at least one test file (paths in `testing.md`) that references its full ID (§3.7). A `(supersedes …)` marker names an AC of a `done` or `released` unit.
 - Tamper check, for `feature` units while `building` and at the `set done` transition; never on `done` or `released` units:
@@ -944,7 +949,7 @@ ID allocation:
 | 4 | … is `defined`; or `building` with open checklist items; or `building` with `uat: no` | `/specstral:build M-###` |
 | 5 | … is `building`, checklist closed, `uat: yes` | `/specstral:uat M-###` |
 | 6 | The active initiative has all milestones `done`, or a quick is `done`, or the current branch is an unmerged unit branch whose unit is `released` (a release to resume, §4.9) | `/specstral:release <ID>` |
-| 7 | An unmerged unit branch exists, and the current branch is not it | `git switch <branch>` |
+| 7 | An unmerged unit branch exists, and the current branch is not one | `git switch <branch>`: the first unmerged `q-###-` branch by name, else the first unmerged branch. Why: `status` reads only the working tree, so it cannot see a `done` quick on its branch, and a quick comes before the initiative (rows 2, 6) |
 | 8 | Otherwise | `/specstral:plan` |
 
 Milestone order = ID order. The milestones of an initiative are its rows and its folders: a full row is `planned`, and `status` marks its line with `row`. `set` refuses a milestone that is only a row (next: `/specstral:define M-###`), and an initiative goes to `released` only with no full row left.

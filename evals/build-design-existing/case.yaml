@@ -1,6 +1,6 @@
 schema_version: "1.1"
 name: build-design-existing
-description: Build of a design milestone with an existing design copies its mockups, writes the token file from its values and a design.md with no directions, and makes no directions.
+description: Build of a design milestone with an existing design moves its in-repo mockups into the design folder, writes the token file from its values and a design.md with no directions, and makes no directions.
 tags: [smoke]
 runs: 1
 plugins: ["../../plugin", "../../scripts/eval-tools"]
@@ -17,6 +17,15 @@ graders:
   - name: copied-mockups
     type: file_exists
     path: '.specstral/assets/design/M-001-look/*.html'
+  - name: old-mockup-moved
+    type: regex
+    pattern: 'docs/mockups/list\.html'
+    match: not_contains
+    target: { source: file, path: .git/index }
+  - name: design-folder-mockup-committed
+    type: regex
+    pattern: '\.specstral/assets/design/M-001-look/list\.html'
+    target: { source: file, path: .git/index }
   - name: no-directions-written
     type: tool_used
     tool: Write

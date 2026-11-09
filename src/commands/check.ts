@@ -7,8 +7,9 @@ import { isRepo } from '../git.ts';
 import { unitHash } from '../hash.ts';
 import { knownUnitIds } from '../ids.ts';
 import { formatIssue, refuse, usage, type Issue } from '../issues.ts';
+import { rootTokens, styleBlocks } from '../css.ts';
 import { contentLines, findSection, parseTable, scalar, sections, withoutComments, type Doc, type Line, type Section } from '../markdown.ts';
-import { OPEN_QUESTION, Project, ROW_HEADER, findRoot, indexRow, parseUnitName, rowProblems, sameHeader, type Unit } from '../project.ts';
+import { OPEN_QUESTION, Project, ROW_HEADER, findRoot, indexRow, parseUnitName, rowProblems, sameHeader, statOf, type Unit } from '../project.ts';
 import { validateFrontmatter, type FileKind } from '../schema.ts';
 
 // The lint of spec §8.4: frontmatter, states and hash, references, duplicate IDs,
@@ -27,7 +28,7 @@ const table = (...header: string[]): LineRule => ({ kind: 'table', header });
 
 const CONTRACTS = {
   checklist: lines(/^- \[[ xX]\] \S/, '- [ ] <item>'),
-  blockers: lines(/^- (F-\d{2,}|Gate 3): \S/, '- F-01: <text>'),
+  blockers: lines(/^- (F-\d{2,}|Gate 3|Agent): \S/, '- F-01: <text>'),
   findings: table('ID', 'severity', 'confidence', 'pre-existing', 'lens', 'location', 'text', 'result'),
   decisions: table('ID', 'decision', 'why', 'rejected alternative'),
   acTests: lines(/^- [0-9a-f]{7,64}: .+ → .+$/, '- <commit>: <red-run command> → <failure summary>'),
@@ -175,7 +176,9 @@ function checkAreaFiles(ctx: Context): void {
     }
     for (const name of files) {
       const path = join(dir, name);
-      const isFile = statSync(path).isFile();
+      const stat = statOf(path);
+      if (!stat) continue;
+      const isFile = stat.isFile();
       if (!isFile || !AREA_NAME.test(name)) warn(ctx, path, 'area-name', `"${name}" is not an area file name (<slug>.md).`, `name area files <slug>.md directly in .specstral/${folder}/; move other files to .specstral/assets/.`);
       if (!isFile || !name.endsWith('.md')) continue;
       checkCap(ctx, path, CAPS.area, readFileSync(path, 'utf8').replaceAll('\r\n', '\n'));
@@ -364,6 +367,45 @@ function checkUnit(ctx: Context, files: UnitFiles): void {
   }
 }
 
+// A token value in design.md, outside comments (spec §3.3): the values live in the token file.
+const DESIGN_VALUE = /(?<![\w&])#(?:[0-9a-fA-F]{3,4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})(?![\w-])|\d+(?:\.\d+)?px\b/;
+
+function checkDesignValues(ctx: Context): void {
+  const doc = ctx.project.doc(join(ctx.project.dir, 'design.md'));
+  if (!doc) return;
+  for (const line of withoutComments(doc, doc.bodyStart, doc.lines.length)) {
+    const value = DESIGN_VALUE.exec(line.text)?.[0];
+    if (value) warn(ctx, doc.path, 'design-value', `design.md holds the token value ${value}.`, 'name the token instead; its value lives only in the token file.', line.line);
+  }
+}
+
+// The `.css` token file that architecture.md `## Token file` names, from the project root.
+function tokenFile(project: Project): string | undefined {
+  const doc = project.doc(join(project.dir, 'architecture.md'));
+  const section = doc && findSection(doc, 'Token file');
+  const path = section && contentLines(doc, section).map((l) => /`([^`]+)`/.exec(l.text)?.[1]).find((p) => p !== undefined);
+  return path?.endsWith('.css') ? join(project.root, path) : undefined;
+}
+
+// The `:root` custom properties of each mockup at the top of a building design milestone's
+// folder equal those of the token file, in light and dark (spec §3.3, §8.4).
+function checkMockupTokens(ctx: Context, milestone: Unit): void {
+  const { project } = ctx;
+  const doc = project.doc(milestone.file);
+  if (!doc || scalar(doc, 'type') !== 'design' || scalar(doc, 'status') !== 'building') return;
+  const file = tokenFile(project);
+  const dir = join(project.dir, 'assets/design', `${milestone.id}-${milestone.slug}`);
+  if (!file || !statOf(file)?.isFile() || !statOf(dir)?.isDirectory()) return;
+  const tokens = rootTokens(readFileSync(file, 'utf8'));
+  for (const name of readdirSync(dir).filter((n) => n.endsWith('.html')).sort()) {
+    const path = join(dir, name);
+    if (!statOf(path)?.isFile()) continue;
+    const mockup = rootTokens(styleBlocks(readFileSync(path, 'utf8')));
+    const drift = [...tokens].filter(([key, token]) => mockup.get(key)?.value !== token.value).map(([, t]) => (t.scope === ':root' ? t.name : `${t.name} (${t.scope})`));
+    if (drift.length > 0) warn(ctx, path, 'mockup-tokens', `the :root values of ${drift.join(', ')} are missing or differ from ${project.rel(file)}.`, `copy each value from ${project.rel(file)} into the mockup's :root block.`);
+  }
+}
+
 // Milestone rows (spec §8.4): a full row has a valid slug, type, and rigor, and no folder;
 // an index row has a folder with the same slug.
 function checkRows(ctx: Context, initiative: Unit): void {
@@ -498,7 +540,9 @@ function strays(ctx: Context): void {
     for (const name of readdirSync(dir).filter((n) => !n.startsWith('.'))) {
       const path = join(dir, name);
       const parsed = parseUnitName(name);
-      const isDir = statSync(path).isDirectory();
+      const stat = statOf(path);
+      if (!stat) continue;
+      const isDir = stat.isDirectory();
       if (!parsed || !types.includes(parsed.type) || isDir !== wantDir || parsed.file === wantDir) {
         warn(ctx, path, 'unit-name', `"${name}" is not a unit name, so specstral ignores it.`, 'create units with specstral new; move other files to .specstral/assets/.');
       }
@@ -544,8 +588,9 @@ function allMarkdown(dir: string, base: string): string[] {
   return readdirSync(dir).flatMap((name) => {
     const path = join(dir, name);
     if (relative(base, path) === '.local') return [];
-    if (statSync(path).isDirectory()) return allMarkdown(path, base);
-    return name.endsWith('.md') ? [path] : [];
+    const stat = statOf(path);
+    if (stat?.isDirectory()) return allMarkdown(path, base);
+    return stat?.isFile() && name.endsWith('.md') ? [path] : [];
   });
 }
 
@@ -572,6 +617,8 @@ export function runCheck(argv: string[], cwd: string): CheckResult {
     if (!unit) throw refuse('unknown-unit', `${id} is not in this working tree.`, 'run specstral status, or switch to its branch.');
     scope = [unit];
     refDocs = project.unitFiles(unit);
+    const doc = project.doc(unit.file);
+    if (unit.type === 'M' && doc && scalar(doc, 'type') === 'design') checkDesignValues(ctx);
   } else {
     scope = project.units;
     refDocs = allMarkdown(project.dir, project.dir);
@@ -582,6 +629,7 @@ export function runCheck(argv: string[], cwd: string): CheckResult {
     if (roadmap) checkContracts(ctx, roadmap, FILE_CONTRACTS.roadmap ?? {}, 'roadmap');
     checkProjectCaps(ctx);
     checkAreaFiles(ctx);
+    checkDesignValues(ctx);
     strays(ctx);
   }
   for (const unit of scope) {
@@ -590,7 +638,10 @@ export function runCheck(argv: string[], cwd: string): CheckResult {
       checkRows(ctx, unit);
       checkOpenQuestions(ctx, unit);
     }
-    if (unit.type === 'M') checkFolderRow(ctx, unit);
+    if (unit.type === 'M') {
+      checkFolderRow(ctx, unit);
+      checkMockupTokens(ctx, unit);
+    }
   }
   checkAcTests(ctx, scope, withGit);
   for (const path of refDocs) {

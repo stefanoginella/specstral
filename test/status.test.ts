@@ -136,6 +136,24 @@ test('row 7: an unmerged unit branch that is not the current branch', () => {
   assert.equal(next(root), 'Next: /specstral:define M-001');
 });
 
+test('row 7: a quick branch comes first, and no switch from one unit branch to another', () => {
+  const root = project();
+  sh(root, 'switch', '-q', '-c', 'i-001-shop');
+  initiative(root);
+  milestone(root, 1, 'planned');
+  commitAll(root);
+  sh(root, 'switch', '-q', 'main');
+  sh(root, 'switch', '-q', '-c', 'q-002-fix');
+  quick(root, 2, 'done');
+  commitAll(root);
+  sh(root, 'switch', '-q', 'main');
+  assert.equal(next(root), 'Next: git switch q-002-fix', 'i-001-shop sorts first');
+  sh(root, 'switch', '-q', 'i-001-shop');
+  assert.equal(next(root), 'Next: /specstral:define M-001', 'the current branch is a unit branch');
+  sh(root, 'switch', '-q', 'q-002-fix');
+  assert.equal(next(root), 'Next: /specstral:release Q-002');
+});
+
 test('row 8: otherwise plan; also on the current unmerged branch', () => {
   const root = project();
   golden('row-8-plan', root);

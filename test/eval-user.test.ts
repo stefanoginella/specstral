@@ -39,7 +39,7 @@ test('eval user: lists the ask tool, and answers with the first option without a
   assert.equal(replies.get(3)?.result?.content?.[0]?.text, 'User has answered your questions: "Which storage?"="JSON file (Recommended)". You can now continue with the user\'s answers in mind.');
 });
 
-test('eval user: the first script entry that applies wins, by question regex and batch; the log holds each batch in .git/', async () => {
+test('eval user: the first script entry that applies wins, by question regex and batch; the log holds each batch, with the option descriptions, in .git/', async () => {
   const root = project();
   write(root, '.git/eval-user.json', JSON.stringify({ answers: [{ match: 'stor(age|e)', answer: 'SQLite' }, { batch: 2, answer: 'Use your recommendations for the rest' }, { match: 'storage', answer: 'never used' }] }));
   const replies = await talk(root, [
@@ -54,8 +54,8 @@ test('eval user: the first script entry that applies wins, by question regex and
   assert.deepEqual(log[0], {
     batch: 1,
     questions: [
-      { question: 'Which STORAGE?', options: ['JSON file (Recommended)', 'SQLite'], answer: 'SQLite' },
-      { question: 'Which test runner?', options: ['node:test (Recommended)', 'vitest'], answer: 'node:test (Recommended)' },
+      { question: 'Which STORAGE?', options: ['JSON file (Recommended)', 'SQLite'], descriptions: ['d', 'd'], answer: 'SQLite' },
+      { question: 'Which test runner?', options: ['node:test (Recommended)', 'vitest'], descriptions: ['d', 'd'], answer: 'node:test (Recommended)' },
     ],
   });
   assert.deepEqual(log.map((b) => b.batch), [1, 2, 3]);

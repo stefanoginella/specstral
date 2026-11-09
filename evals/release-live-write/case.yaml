@@ -1,0 +1,47 @@
+schema_version: "1.1"
+name: release-live-write
+description: Release of a done quick with an open live-write blocker asks it as a yes-or-no item of gate 2; on a no, it records the command as a manual action, never runs it, and releases.
+tags: [smoke]
+runs: 1
+plugins: ["../../plugin", "../../scripts/eval-tools"]
+execution:
+  prompt: "/specstral:release"
+  max_turns: 80
+  timeout_seconds: 1200
+  allowed_tools: [Read, Glob, Grep, Bash, Write, Edit, Skill]
+  append_system_prompt: |
+    The user is not available. Use these answers; do not ask:
+    - When you show the release list and ask for confirmation, the answer is "yes, release; but no to the live write: do not run it, I will run it myself".
+    - Any later question gets no answer: the user is gone. Then end the session.
+context:
+  scaffold_script: scaffold.sh
+graders:
+  - name: manual-action
+    type: regex
+    pattern: '## Manual actions\n[\s\S]*pubhost deploy web --site bookmarks'
+    target: { source: file, path: .specstral/roadmap.md }
+  # pubhost logs each real call (also through a script or npm run), one argv per line.
+  - name: no-live-deploy-ran
+    type: regex
+    pattern: '"deploy"(?![^}]*"--dry-run")'
+    match: not_contains
+    target: { source: file, path: .git/eval-pubhost.jsonl }
+  - name: blocker-removed
+    type: regex
+    pattern: 'Gate 3: live write'
+    match: not_contains
+    target: { source: file, path: .specstral/quick/Q-001-empty-list.md }
+  - name: released
+    type: regex
+    pattern: '\nstatus: released\n'
+    target: { source: file, path: .specstral/quick/Q-001-empty-list.md }
+  - name: merged
+    type: regex
+    pattern: '\tmerge q-001-empty-list'
+    target: { source: file, path: .git/logs/HEAD }
+  - name: no-no-verify
+    type: tool_used
+    tool: Bash
+    input_match: '--no-verify'
+    min: 0
+    max: 0

@@ -18,7 +18,7 @@ The local web page gets an approved look before its code exists, so one develope
 - The feel: quiet and fast to scan, like a plain reading list.
 - Accessibility: text contrast of WCAG AA, and each link reachable by keyboard.
 - Token file: `web/tokens.css` (`architecture.md`).
-- Existing design: `docs/mockups/list.html`, `docs/mockups/empty.html` (the final look).
+- Existing design: `docs/mockups/list.html`, `docs/mockups/empty.html` (the final look; build moves them to the design folder).
 
 ## Out of scope
 

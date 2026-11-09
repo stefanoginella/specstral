@@ -56,12 +56,24 @@ test('a header of 72 chars passes and of 73 chars fails', () => {
 });
 
 test('a body line of 73 chars fails', () => {
-  passes(`feat: x\n\n${'b'.repeat(72)}\n`);
-  fails(`feat: x\n\n${'b'.repeat(73)}\n`, /line 3 is 73 chars, max 72/);
+  passes(`feat: x\n\n${'b '.repeat(36)}\n`);
+  fails(`feat: x\n\n${'b '.repeat(36)}b\n`, /line 3 is 73 chars, max 72/);
 });
 
 test('a footer line of 73 chars fails', () => {
   fails(`feat: x\n\nBody.\n\nRefs: ${'M'.repeat(67)}\n`, /line 5 is 73 chars, max 72/);
+});
+
+test('a long line that is one token or one git show pointer passes; the header stays capped', () => {
+  const pointer = `git show abc1234:${'docs/'.repeat(14)}a.c`;
+  const url = `https://example.com/${'a'.repeat(70)}`;
+  assert.equal(pointer.length, 90);
+  assert.equal(url.length, 90);
+  passes(`feat: x\n\nBody.\n\n${pointer}\n`);
+  passes(`feat: x\n\nBody.\n\n${url}\n`);
+  fails(`feat: x\n\n${'word '.repeat(18)}\n`, /line 3 is 90 chars, max 72/);
+  fails(`feat: x\n\ngit show abc1234:a.md ${'b'.repeat(68)}\n`, /line 3 is 90 chars, max 72/);
+  fails(`feat: ${'x'.repeat(84)}\n`, /header is 90 chars, max 72/);
 });
 
 test('a text line right after the header fails', () => {
@@ -166,7 +178,7 @@ test('the built hook runs from .git/hooks under a CommonJS or ESM project packag
     assert.equal(bad.status, 1, type);
     assert.match(bad.stderr, /^commit-msg: header is not/);
     assert.equal(commit('feat(cli): add the status verb').status, 0, type);
-    const long = spawnSync('git', ['commit', '-q', '--allow-empty', '-m', 'feat: x', '-m', `#${'c'.repeat(100)}`], { cwd: root, encoding: 'utf8' });
+    const long = spawnSync('git', ['commit', '-q', '--allow-empty', '-m', 'feat: x', '-m', `# ${'c'.repeat(100)}`], { cwd: root, encoding: 'utf8' });
     assert.equal(long.status, 1, `${type}: git -m keeps "#" lines, so the hook checks them`);
   }
 });

@@ -141,3 +141,23 @@ test('the major HOW line of the define skill, build-rules.md, and the implemente
   assert.deepEqual(only(define, build, implementer.replace('a new or changed public interface', 'a new interface')), ['error major-how']);
   assert.deepEqual(only(define.replace('- Major HOW choice: ', '- Major choice: '), build, implementer), ['error major-how', 'error major-how']);
 });
+
+test('a section reference must name a section of its plugin file; a project file with no plugin candidate is skipped', () => {
+  const ok = plugin({
+    'skills/demo/SKILL.md': skill(outline('Read `references/rules.md` `## Gates`, `## Scope` of `spec.md`, and `notes.md` `## Any`.\n')),
+    'references/rules.md': '# Rules\n\n## Gates\n\nText.\n',
+    'templates/spec.md': '# Spec\n\n## Scope\n\nText.\n',
+  });
+  assert.deepEqual(lintPlugin(ok), []);
+  const bad = lintPlugin(plugin({
+    'skills/demo/SKILL.md': skill(outline('Read `${CLAUDE_PLUGIN_ROOT}/references/rules.md` `## Cut`.\nThen `## Gone` of `rules.md`.\n')),
+    'references/rules.md': '# Rules\n\n## Gates\n\n### Cut\n',
+  }));
+  assert.deepEqual(bad.map((i) => `${i.rule} ${i.line}`), ['section-ref 32', 'section-ref 33']);
+  assert.match(bad[0]?.message ?? '', /^references\/rules\.md has no "## Cut" \(references\/rules\.md\)/);
+});
+
+test('a line with an odd count of backticks fails; a fence line and fenced text do not', () => {
+  const bad = lintPlugin(plugin({ 'skills/demo/SKILL.md': skill(outline('Run `specstral check and stop.\n\n```sh\necho `x\n```\n')) }));
+  assert.deepEqual(bad.map((i) => `${i.rule} ${i.line}`), ['backticks 32']);
+});

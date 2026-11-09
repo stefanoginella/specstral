@@ -79,7 +79,9 @@ export function nextCommand(project: Project, git: Branches | undefined): string
   const resume = releaseToResume(project, git);
   if (resume) return `/specstral:release ${resume.id}`;
   const unitBranches = git?.unmerged.filter((b) => b !== 'specstral-setup') ?? [];
-  if (unitBranches.length > 0 && !unitBranches.includes(git?.current ?? '')) return `git switch ${unitBranches[0]}`;
+  // A quick comes before the initiative (rows 2, 6), and `status` cannot see a `done` quick on its branch.
+  const target = unitBranches.find((b) => b.startsWith('q-')) ?? unitBranches[0];
+  if (target && !unitBranches.includes(git?.current ?? '')) return `git switch ${target}`;
   return '/specstral:plan';
 }
 
