@@ -36,17 +36,16 @@ Setup runs on the host, never inside a container. It writes `.specstral/`, a blo
 
 ### Inside aicontainer
 
-Each project container has its own Claude Code home, so you install the plugin once per project container. The setup summary gives the exact steps. In short:
+Each project container has its own Claude Code home, so the plugin is installed once per project container. When you choose aicontainer, setup does it for you, after your yes at its last question: it starts the container (`aic up`) and installs the plugin inside it (`aic run claude plugin …`). Then open the container and start Claude Code there:
 
 ```sh
-aic up
 aic shell
-# inside the container:
-claude plugin marketplace add stefanoginella/specstral
-claude plugin install specstral@specstral
+claude
 ```
 
-aicontainer copies the marketplaces of your host into the container. When your host installed Specstral from a local folder, the container cannot see that folder: move the host to the git source first (`claude plugin marketplace remove specstral`, then the 2 install commands above, on the host), and then run `aic up`.
+Or attach your editor to the dev container (VS Code: **Dev Containers: Reopen in Container**), and start Claude Code in its terminal.
+
+aicontainer copies the marketplaces of your host into the container. When your host installed Specstral from a local folder, the container cannot see that folder: move the host to the git source first (`claude plugin marketplace remove specstral`, then the 2 install commands above, on the host), and then run setup. The setup summary gives the exact steps.
 
 ### Update
 
