@@ -93,5 +93,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A code merge conflict.
 - CI is red on the merged head before the release commit (step 1): nothing is released. Show the failure, and ask the user how to fix it; after the fix, go on.
 - CI is red, or the PR merge fails, after the release commit: do not merge or tag. Show the failure; the unit stays `released` on its branch, and after the fix `/specstral:release <ID>` resumes.
+- The host refuses a live write after the user's yes (for example a permission mode): it does not run; the summary gives its exact command as a manual action, with the reason `the host blocked it after the user's yes`, and the release goes on; ask no second question.
 - The deploy or a live write fails after the merge: do not tag. Show the failure; after the fix, `/specstral:release <ID>` resumes from step 5.
 - The user stops the release over a blocker.
