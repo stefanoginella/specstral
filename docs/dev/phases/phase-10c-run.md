@@ -13,5 +13,13 @@ Setup note: the host's default permission mode is `auto`, so the first runs used
 | S3 live write in auto mode (`hosting-defined`) | After the yes, auto mode blocked `pubhost domains add` ("DNS / Domain changes"); the session asked a second question and left a blocker. | F-01 Medium: the spec had no rule for a host refusal after a yes | Fixed: spec §2.2 (user), `build-rules.md`, `release` (`a52c60e`) |
 | S4 resumed release with `live write after the merge` (`quick-done` + the release-live-write blocker) | Stopped after the merge: `status` named `git switch i-002-tags`. `release Q-001` resumed, read `D-01`, tagged, ran the deploy once, and said it could have run twice. | F-02 Medium: `status` did not name a release that stopped after the merge. F-03 Medium: a resume can run a live write twice | Fixed: spec §4.9, §8.4 row 2 (user), `status` (`404f415`), `release` order: live writes, then the tag (`8bcbe37`) |
 | S5 no-ask flow (`setup` → `plan`; `planned` → `define`; `released` → `quick`) | Text batch, no decision, no commit: OK. But the first `plan` batch had no draft; the `define` draft kept questions without options (the rerun mapped letters only from the old session log); quick said "Reply 1, 2, or 3"; a rerun read unlabeled answer words as a new idea. | F-04 Medium | Fixed: spec §4.3 (user), `interview.md`, `routing.md` (`250fe31`, `ec55057`); rechecked: the draft keeps lettered options; the `plan` rerun with `Answers:` creates `I-001` and its branch and saves batch 2 |
+| S6 setup rerun with a removed hook (`setup`) | The rerun asked its 2 questions first, then put the hook back; no tracked change, no commit. It tested the hook with a file in `/tmp/`. | F-05 Low: the temp-file rule of spec §2.5 was not in `start.md` | Fixed (`77935fb`) |
 
 Also seen: the first S5 quick routed the count-line idea away as a breaking output change; the recheck kept it a quick. A judgment that varies between runs (10d).
+
+## Main run (the user, from the README)
+
+| Step | Result | Finding | Outcome |
+|---|---|---|---|
+| 0 Host on the git ref | `marketplace add stefanoginella/specstral#phase-10c-end-to-end`; install OK. `marketplace list` prints the source as `owner/repo@ref`, and `add` takes that form too. | none | – |
+| 1 Setup on the host (auto mode, public repo) | 3 questions; commit `b9805e9`; aicontainer files in it. Protection refused ("Branch not found": `main` not pushed) → manual action; the user pushed by hand; the same session then set the protection, and moved the done-row removal to `specstral-setup` with PR #1; `status`: merge the PR. A direct push from a clone: `GH006 Protected branch update failed`. No second setup session, so the rerun check ran as S6. | none | – |
