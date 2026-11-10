@@ -389,10 +389,15 @@ Goal: configure Specstral for the project. Rerun to reconfigure.
   - With a hook manager (`core.hooksPath` is set, or a `commit-msg` hook exists that is not Specstral's): setup copies the script to `<git common dir>/hooks/specstral-commit-msg`, and records a manual action with the exact line that the manager's `commit-msg` config must call. It never edits the manager's config. Why: that config belongs to the user and its tool.
   - When setup cannot write the hook (the host refuses the write, or `.git/` is read-only), it continues and records a manual action with the exact host command: the copy and `chmod` command, or "rerun `/specstral:setup` on the host". Why: the hook is a backstop; the other setup files do not depend on it.
 - Offers aicontainer setup and records `sandbox: aicontainer | custom | none` in `config.yaml`. With `none`, setup warns that bypass mode needs a sandbox.
-  - `aicontainer`, with `aic` on the PATH and no `.devcontainer/`: setup runs `aic init` for Claude Code, and the setup commit holds `.devcontainer/`. Without `aic`: a manual action to install it and rerun setup. The summary gives the steps to start the container and to install the plugin inside it, once per project. Why: each project container has its own Claude Code home.
+  - `aicontainer`, with `aic` on the PATH and no `.devcontainer/`: setup runs `aic init` for Claude Code, and the setup commit holds `.devcontainer/`. Without `aic`: a manual action to install it and rerun setup. Gate 2 (below) starts the container and installs the plugin inside it, once per project; the summary gives the steps that stay with the user (`aic shell`, then Claude Code in the container). Why: each project container has its own Claude Code home.
   - An existing `.devcontainer/` makes `custom` the proposed value; setup never runs `aic init` over it.
 - Proposes branch protection on the default branch (GitHub, with `gh`): a PR is required (no review count), admins included, no force push, no deletion, no required status checks. Why: the agent uses the user's GitHub login, so a rule that admins skip does not stop it. If setup cannot set it, it records a manual action.
-- Commits on the default branch (the first commit, in a new repo). Pushing it is gate 2. When the default branch is protected, setup commits on a `specstral-setup` branch and opens a PR; the merge is gate 2.
+- Commits on the default branch (the first commit, in a new repo); on a `specstral-setup` branch when the default branch is protected.
+- Gate 2, before the commit: one list of the actions after it, with one confirmation, run in this order on yes:
+  1. With a remote: the push of the default branch; or, when it is protected, the push of `specstral-setup`, its PR, the PR merge with a merge commit, and the update of the local default branch.
+  2. With `aicontainer`: `aic up`, and the plugin install inside the container through `aic run` (the marketplace add and the install). Skipped when the host source of the plugin is a local folder: the summary gives the steps.
+  3. Branch protection, when the user said yes. Why: GitHub protects only a branch that it has.
+  - Each declined action is a manual action in the setup commit. An action that fails: the summary gives its exact command; a failed protection also adds its manual action in a second commit on the default branch, pushed under the same yes. Why: the user answers once, and the pushed branch gets its protection in the same run.
 
 ### 4.5 `/specstral:plan`
 
