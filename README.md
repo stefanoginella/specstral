@@ -52,9 +52,10 @@ aicontainer copies the marketplaces of your host into the container. When your h
 
 ```sh
 claude plugin marketplace update specstral
+claude plugin update specstral@specstral
 ```
 
-Then rerun `/specstral:setup` once per project, on the host, so the `commit-msg` hook gets the new rules.
+Do the same inside each project container (`aic run claude plugin …`). Then rerun `/specstral:setup` once per project, on the host, so the `commit-msg` hook gets the new rules.
 
 ## Commands
 
