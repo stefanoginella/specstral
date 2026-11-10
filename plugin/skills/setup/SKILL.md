@@ -50,7 +50,7 @@ Good looks like: in an existing project, the facts come from the code and the do
 - `AGENTS.md`: replace the text between `<!-- specstral:start -->` and `<!-- specstral:end -->` with the template block, or append the block when it is missing. Create the file when it does not exist. Never change text outside the markers, except an approved link fix of the doc fates. Why: the rest of the file belongs to the user.
 - `CLAUDE.md` contains the line `@AGENTS.md`; add it when it is missing. `.gitignore` contains `.specstral/.local/`. Why: the host reads `CLAUDE.md`, and `.local/` holds per-machine counters.
 - Install the hook, set up the sandbox, and protect the branch by `setup-host.md`. Why: these backstops work also outside agent sessions.
-- Commit `chore: set up specstral`, with only the files that setup wrote and the approved doc fates, on the default branch; on `specstral-setup` when the default branch is protected (`setup-host.md`). Never push the default branch. Why: pushing the default branch needs the user's yes.
+- Gate 2 comes before the commit, and the commit, the push or merge, the container, and the protection come after it, by `${CLAUDE_PLUGIN_ROOT}/references/setup-host.md` `## Gate 2` (a contract). The commit is `chore: set up specstral`, with only the files that setup wrote and the approved doc fates. Why: the push, the merge, and the container change the user's remote and machine, and the user answers once.
 
 ## Output
 
@@ -86,8 +86,8 @@ Good looks like: in an existing project, the facts come from the code and the do
 - The `Done when` items of `setup-host.md` are true.
 - Brownfield: each doc that setup read has its approved fate, is in `kept_docs`, or is named in the summary as uncommitted; each deleted doc is gone, its true facts live only in `.specstral/`, and no link points to it.
 - No file outside the Specstral files changed, except by an approved doc fate.
-- The setup commit is on the default branch, or on `specstral-setup` with an open PR; the default branch is not pushed.
-- The summary names the version scheme, each doc with its fate, the sandbox (with `none`: the bypass-mode warning; with `aicontainer`: the container steps), the hook result, branch protection, the manual actions, and the next command: `/specstral:plan`, after the PR merge when there is one.
+- The setup commit is on the default branch, or merged from `specstral-setup`; the push, the merge, the container, and the protection ran only after the gate-2 yes, and each one that did not run is a manual action or a summary step.
+- The summary names the version scheme, each doc with its fate, the sandbox (with `none`: the bypass-mode warning; with `aicontainer`: what gate 2 ran, and the steps that stay with the user), the hook result, branch protection, the manual actions, and the next command: `/specstral:plan` (in the container with `aicontainer`), after the PR merge when it is still open.
 
 ## Stop and ask when
 
