@@ -42,36 +42,54 @@ test('row 1: no config.yaml, also in an empty folder without git', () => {
   assert.equal(next(project('')), 'Next: /specstral:setup');
 });
 
-test('row 2: a quick in progress comes before the initiative', () => {
+test('row 2: a release commit without its tag comes before other work, with the ID of its Refs trailer', () => {
+  const root = project();
+  initiative(root);
+  milestone(root, 1, 'planned');
+  quick(root, 2, 'released');
+  commitAll(root, 'chore: release v0.2.0\n\nRefs: Q-002');
+  golden('row-2-release-untagged', root);
+  sh(root, 'tag', '-a', 'v0.2.0', '-m', 'v0.2.0');
+  assert.equal(next(root), 'Next: /specstral:define M-001', 'a tagged release is done');
+  commitAll(root, 'chore: release 2026-11-10\n\nRefs: Q-002');
+  assert.equal(next(root), 'Next: /specstral:define M-001', 'a dated release (version_scheme: none) has no tag');
+  commitAll(root, 'docs: note that chore: release v9.9.9 is next\n\nchore: release v9.9.9\nRefs: Q-002');
+  assert.equal(next(root), 'Next: /specstral:define M-001', 'only a subject marks a release commit');
+  commitAll(root, 'chore: release v0.3.0\n\nRefs: I-001');
+  commitAll(root, 'docs: quote chore: release v9.9.9\n\nchore: release v9.9.9');
+  assert.equal(next(root), 'Next: /specstral:release I-001', 'a body quote does not hide an older release commit');
+});
+
+test('row 3: a quick in progress comes before the initiative', () => {
   const root = project();
   initiative(root);
   milestone(root, 1, 'planned');
   quick(root, 2, 'building');
   quick(root, 3, 'done');
-  golden('row-2-quick', root);
+  golden('row-3-quick', root);
   for (const status of ['planned', 'defined']) {
     quick(root, 2, status);
     assert.equal(next(root), 'Next: /specstral:quick Q-002');
   }
 });
 
-test('row 3: the first not-done milestone is planned', () => {
+test('row 4: the first not-done milestone is planned', () => {
   const root = project();
   initiative(root);
   milestone(root, 1, 'done');
   milestone(root, 2, 'planned');
   milestone(root, 3, 'defined');
-  golden('row-3-define', root);
+  golden('row-4-define', root);
 });
 
-test('row 4: defined, building with open items, or building with uat: no', () => {
+test('row 5: defined, building with open items, or building with uat: no', () => {
   const root = project();
   initiative(root);
   milestone(root, 1, 'defined');
   assert.equal(next(root), 'Next: /specstral:build M-001');
   milestone(root, 1, 'building', 'yes');
   report(root, 1, '## Checklist\n\n- [x] AC-01\n- [ ] review\n\n## Blockers\n\n- F-02: needs a decision\n');
-  golden('row-4-build', root);
+  golden('row-5-build', root);
   milestone(root, 1, 'building', 'yes');
   report(root, 1, '');
   assert.equal(next(root), 'Next: /specstral:build M-001', 'no checklist counts as open');
@@ -80,33 +98,33 @@ test('row 4: defined, building with open items, or building with uat: no', () =>
   assert.equal(next(root), 'Next: /specstral:build M-001');
 });
 
-test('row 5: building, checklist closed, uat: yes', () => {
+test('row 6: building, checklist closed, uat: yes', () => {
   const root = project();
   initiative(root);
   milestone(root, 1, 'building', 'yes');
   report(root, 1, '## Checklist\n\n- [x] AC-01\n- [x] review\n');
-  golden('row-5-uat', root);
+  golden('row-6-uat', root);
 });
 
-test('row 6: all milestones done, or a quick done', () => {
+test('row 7: all milestones done, or a quick done', () => {
   const root = project();
   initiative(root);
   milestone(root, 1, 'done');
   milestone(root, 2, 'done');
-  golden('row-6-release-initiative', root);
+  golden('row-7-release-initiative', root);
   const q = project();
   quick(q, 1, 'done');
   quick(q, 2, 'released');
-  golden('row-6-release-quick', q);
+  golden('row-7-release-quick', q);
 });
 
-test('row 6: a released unit on its current unmerged branch is a release to resume', () => {
+test('row 7: a released unit on its current unmerged branch is a release to resume', () => {
   const root = project();
   sh(root, 'switch', '-q', '-c', 'i-001-shop');
   initiative(root, 'released');
   milestone(root, 1, 'done');
   commitAll(root);
-  golden('row-6-release-resume', root);
+  golden('row-7-release-resume', root);
   sh(root, 'switch', '-q', 'main');
   sh(root, 'switch', '-q', '-c', 'q-002-fix');
   quick(root, 2, 'released');
@@ -118,25 +136,25 @@ test('row 6: a released unit on its current unmerged branch is a release to resu
   assert.equal(next(root), 'Next: git switch q-002-fix', 'a merged branch is not a release to resume');
 });
 
-test('row 6 needs at least one milestone', () => {
+test('row 7 needs at least one milestone', () => {
   const root = project();
   initiative(root);
   assert.equal(next(root), 'Next: /specstral:plan');
 });
 
-test('row 7: an unmerged unit branch that is not the current branch', () => {
+test('row 8: an unmerged unit branch that is not the current branch', () => {
   const root = project();
   sh(root, 'switch', '-q', '-c', 'i-001-shop');
   initiative(root);
   milestone(root, 1, 'planned');
   commitAll(root);
   sh(root, 'switch', '-q', 'main');
-  golden('row-7-switch', root);
+  golden('row-8-switch', root);
   sh(root, 'switch', '-q', 'i-001-shop');
   assert.equal(next(root), 'Next: /specstral:define M-001');
 });
 
-test('row 7: a quick branch comes first, and no switch from one unit branch to another', () => {
+test('row 8: a quick branch comes first, and no switch from one unit branch to another', () => {
   const root = project();
   sh(root, 'switch', '-q', '-c', 'i-001-shop');
   initiative(root);
@@ -154,16 +172,16 @@ test('row 7: a quick branch comes first, and no switch from one unit branch to a
   assert.equal(next(root), 'Next: /specstral:release Q-002');
 });
 
-test('row 8: otherwise plan; also on the current unmerged branch', () => {
+test('row 9: otherwise plan; also on the current unmerged branch', () => {
   const root = project();
-  golden('row-8-plan', root);
+  golden('row-9-plan', root);
   sh(root, 'switch', '-q', '-c', 'r-001-explore-idea');
   write(root, '.specstral/research/R-001-explore-idea.md', '---\nid: R-001\ntitle: explore idea\ndate: 2026-01-01\n---\n');
   commitAll(root);
   assert.equal(next(root), 'Next: /specstral:plan');
 });
 
-test('row 7 and 8 for an explore branch: switch to it from the default branch, then plan on it', () => {
+test('row 8 and 9 for an explore branch: switch to it from the default branch, then plan on it', () => {
   const root = project();
   sh(root, 'switch', '-q', '-c', 'r-001-explore-idea');
   write(root, '.specstral/research/R-001-explore-idea.md', '---\nid: R-001\ntitle: explore idea\ndate: 2026-01-01\n---\n');

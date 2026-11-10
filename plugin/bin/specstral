@@ -1314,6 +1314,8 @@ function milestoneStatus(project, m) {
 function nextCommand(project, git2) {
   if (git2?.unmerged.includes("specstral-setup")) return "merge the specstral-setup PR (gate 2), then run specstral status";
   if (!project.hasConfig) return "/specstral:setup";
+  const untagged = git2 ? untaggedRelease(project) : void 0;
+  if (untagged) return `/specstral:release ${untagged}`;
   const quicks = openQuicks(project);
   const working = quicks.find((q) => ["planned", "defined", "building"].includes(project.status(q) ?? ""));
   if (working) return `/specstral:quick ${working.id}`;
@@ -1337,6 +1339,13 @@ function nextCommand(project, git2) {
   const target = unitBranches.find((b) => b.startsWith("q-")) ?? unitBranches[0];
   if (target && !unitBranches.includes(git2?.current ?? "")) return `git switch ${target}`;
   return "/specstral:plan";
+}
+function untaggedRelease(project) {
+  const log = git(project.root, ["log", "-E", "--grep=^chore: release v[0-9]", "--format=%s%n%b%x00", "HEAD"]);
+  const latest = (log.ok ? log.stdout.split("\0") : []).map((c) => c.trimStart()).find((c) => /^chore: release v\S+\n/.test(c));
+  const version = latest && /^chore: release (v\S+)/.exec(latest)?.[1];
+  if (!latest || !version || git(project.root, ["rev-parse", "-q", "--verify", `refs/tags/${version}`]).ok) return void 0;
+  return /^Refs: ([IQ]-\d{3,})$/m.exec(latest)?.[1];
 }
 function releaseToResume(project, git2) {
   const match = git2?.current !== void 0 && git2.unmerged.includes(git2.current) ? UNIT_BRANCH.exec(git2.current) : null;
