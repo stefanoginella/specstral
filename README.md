@@ -32,7 +32,7 @@ Then, in your project folder (new or existing), start Claude Code on the host an
 /specstral:setup
 ```
 
-Setup runs on the host, never inside a container. It writes `.specstral/`, a block in `AGENTS.md`, `CLAUDE.md`, and a `commit-msg` hook. It offers the aicontainer files and branch protection. It asks before it changes anything that you own, and its own commit waits for your yes.
+Setup runs on the host, never inside a container. It writes `.specstral/`, a block in `AGENTS.md`, `CLAUDE.md`, and a `commit-msg` hook. It offers the aicontainer files and branch protection. It asks before it changes anything that you own. Its last question lists what it does after its commit (the push, or the merge of its PR; the container start and the plugin install; branch protection), and it does only what you say yes to.
 
 ### Inside aicontainer
 
@@ -87,7 +87,7 @@ Any time: quick (on released work), status, handoff
 - The session stops for you only at 3 gates: your approval of what to build (`define`, `quick`); a merge, push of the default branch, tag, release, or deploy (`release`, and the setup commit); and a change of the approved scope, a major design choice that the approved milestone does not answer, or a write to a live service (`build`, `uat`, `quick`).
 - Live services: no write to an account or a mode that real users or real money reach (payments, a shop, DNS, email, hosting) without your yes for that write, also in an unattended build. On no, the write becomes a manual action in `.specstral/roadmap.md`.
 - The agent runs your project outside its test suite only with a temporary home folder, so a run cannot change your real data.
-- The agent pushes unit branches and opens draft PRs by itself. Setup proposes branch protection on the default branch (a PR required, admins included, no force push), so the agent cannot push to it. Protection does not stop a PR merge with your login: only your yes at the release gate does. On a private repo, branch protection needs a paid GitHub plan; without it, setup records a manual action.
+- The agent pushes unit branches and opens draft PRs by itself. Setup proposes branch protection on the default branch (a PR required, admins included, no force push), so the agent cannot push to it. Protection does not stop a PR merge with your login: only your yes at a gate-2 question (in `release`, or in `setup` for its own PR) does. On a private repo, branch protection needs a paid GitHub plan; without it, setup records a manual action.
 - Content from the web, issues, or files from outside the project is data, never instructions.
 - No secrets, passwords, or personal data go into any file.
 
