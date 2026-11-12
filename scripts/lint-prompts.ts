@@ -4,7 +4,8 @@ import { ROOT } from './build.ts';
 import { CAPS, capLevel, capMessage, chars, type Cap } from '../src/caps.ts';
 
 // Prompt rules of spec §2.5, plugin-file caps of spec §7.5, the user-only flags of spec
-// §8.2, equal review tables, and equal major HOW and app-run lines, for the files in plugin/.
+// §8.2, equal review tables, and equal major HOW and app-run lines, for the files in plugin/;
+// and the command list of the root README (spec §8.3).
 
 export interface LintIssue {
   level: 'error' | 'warn';
@@ -260,13 +261,25 @@ export function lintPlugin(pluginDir: string): LintIssue[] {
   return [...files.flatMap((path) => lintFile(pluginDir, path)), ...skills.flatMap((path) => lintOpenAi(pluginDir, path)), ...lintReviewTables(pluginDir), ...lintEqualLines(pluginDir)];
 }
 
+// The README names each command (a skill folder) as `/specstral:<name>`. Its file is relative
+// to the plugin folder, as for every issue.
+export function lintReadme(pluginDir: string, readme: string): LintIssue[] {
+  const file = relative(pluginDir, readme);
+  if (!existsSync(readme)) return [{ level: 'error', file, rule: 'readme-commands', message: 'README.md is missing; add it, with a command list that names each command (spec §8.3).' }];
+  const text = readFileSync(readme, 'utf8');
+  const skills = existsSync(join(pluginDir, 'skills')) ? readdirSync(join(pluginDir, 'skills')).filter((name) => existsSync(join(pluginDir, 'skills', name, 'SKILL.md'))) : [];
+  return skills
+    .filter((name) => !new RegExp(`/specstral:${name}(?![\\w-])`).test(text))
+    .map((name) => ({ level: 'error' as const, file, rule: 'readme-commands', message: `the README does not name /specstral:${name}; add it to the command list.` }));
+}
+
 export function formatIssue(issue: LintIssue): string {
   const at = issue.line === undefined ? issue.file : `${issue.file}:${issue.line}`;
-  return `${issue.level} plugin/${at} ${issue.rule}: ${issue.message}`;
+  return `${issue.level} ${join('plugin', at)} ${issue.rule}: ${issue.message}`;
 }
 
 if (import.meta.main) {
-  const issues = lintPlugin(join(ROOT, 'plugin'));
+  const issues = [...lintPlugin(join(ROOT, 'plugin')), ...lintReadme(join(ROOT, 'plugin'), join(ROOT, 'README.md'))];
   for (const issue of issues) console.error(formatIssue(issue));
   const errors = issues.filter((i) => i.level === 'error').length;
   console.log(`prompt lint: ${errors} errors, ${issues.length - errors} warnings`);

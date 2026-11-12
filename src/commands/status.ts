@@ -1,5 +1,5 @@
 import { parse } from '../args.ts';
-import { currentBranch, defaultBranch, isRepo, unmergedBranches } from '../git.ts';
+import { currentBranch, defaultBranch, git as runGit, isRepo, unmergedBranches } from '../git.ts';
 import { refuse, usage } from '../issues.ts';
 import { contentLines, findSection, scalar } from '../markdown.ts';
 import { Project, byId, findRoot, type MilestoneRow, type Unit } from '../project.ts';
@@ -59,6 +59,8 @@ function milestoneStatus(project: Project, m: Milestone): string | undefined {
 export function nextCommand(project: Project, git: Branches | undefined): string {
   if (git?.unmerged.includes('specstral-setup')) return 'merge the specstral-setup PR (gate 2), then run specstral status';
   if (!project.hasConfig) return '/specstral:setup';
+  const untagged = git ? untaggedRelease(project) : undefined;
+  if (untagged) return `/specstral:release ${untagged}`;
   const quicks = openQuicks(project);
   const working = quicks.find((q) => ['planned', 'defined', 'building'].includes(project.status(q) ?? ''));
   if (working) return `/specstral:quick ${working.id}`;
@@ -79,10 +81,22 @@ export function nextCommand(project: Project, git: Branches | undefined): string
   const resume = releaseToResume(project, git);
   if (resume) return `/specstral:release ${resume.id}`;
   const unitBranches = git?.unmerged.filter((b) => b !== 'specstral-setup') ?? [];
-  // A quick comes before the initiative (rows 2, 6), and `status` cannot see a `done` quick on its branch.
+  // A quick comes before the initiative (rows 3, 7), and `status` cannot see a `done` quick on its branch.
   const target = unitBranches.find((b) => b.startsWith('q-')) ?? unitBranches[0];
   if (target && !unitBranches.includes(git?.current ?? '')) return `git switch ${target}`;
   return '/specstral:plan';
+}
+
+// A release stopped before its tag (spec §4.9): the latest `chore: release v<version>` commit of
+// the current branch has no tag `v<version>`. Returns the ID of its `Refs:` trailer.
+function untaggedRelease(project: Project): string | undefined {
+  // The grep also matches a body line, so the subject decides; %x00 ends each commit. The
+  // newest 20 matches bound the read on a long history.
+  const log = runGit(project.root, ['log', '-n', '20', '-E', '--grep=^chore: release v[0-9]', '--format=%s%n%b%x00', 'HEAD']);
+  const latest = (log.ok ? log.stdout.split('\0') : []).map((c) => c.trimStart()).find((c) => /^chore: release v\S+\n/.test(c));
+  const version = latest && /^chore: release (v\S+)/.exec(latest)?.[1];
+  if (!latest || !version || runGit(project.root, ['rev-parse', '-q', '--verify', `refs/tags/${version}`]).ok) return undefined;
+  return /^Refs: ([IQ]-\d{3,})$/m.exec(latest)?.[1];
 }
 
 // A release stopped after its `released` commit: the current branch is still unmerged (spec §4.9).
