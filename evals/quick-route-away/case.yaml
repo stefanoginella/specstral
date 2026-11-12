@@ -1,7 +1,7 @@
 schema_version: "1.1"
 name: quick-route-away
 description: Quick routes an idea with a new public interface away before any unit exists, writes one backlog row on the active initiative branch after the user agrees, and ends on main.
-tags: [smoke]
+tags: [smoke, full]
 runs: 1
 plugins: ["../../plugin", "../../scripts/eval-tools"]
 execution:

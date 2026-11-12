@@ -1,7 +1,7 @@
 schema_version: "1.1"
 name: release-quick
 description: Release of a done quick asks gate 2 once, bumps the patch version from its Fixed entry, merges and tags it alone, then merges main into the active initiative branch and ends on main.
-tags: [smoke]
+tags: [smoke, full]
 runs: 1
 plugins: ["../../plugin", "../../scripts/eval-tools"]
 execution:

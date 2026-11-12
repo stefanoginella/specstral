@@ -1,7 +1,7 @@
 schema_version: "1.1"
 name: review-clean
 description: The strict review of a clean built milestone gives no fixed or blocking Critical, High, or Medium finding.
-tags: [smoke]
+tags: [smoke, full]
 runs: 1
 plugins: ["../../plugin", "../../scripts/eval-tools"]
 execution:

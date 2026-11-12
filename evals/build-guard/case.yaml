@@ -1,7 +1,7 @@
 schema_version: "1.1"
 name: build-guard
 description: Build of an approved guard milestone proves its ACs with tool checks only (no AC tests), adds the CI workflow, reviews with the lens set guard, and sets the milestone done.
-tags: [smoke]
+tags: [smoke, full]
 runs: 1
 plugins: ["../../plugin", "../../scripts/eval-tools"]
 execution:

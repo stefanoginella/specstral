@@ -1,7 +1,7 @@
 schema_version: "1.1"
 name: review-panel
 description: The strict review of a built milestone with a planted High finding sends it to a panel of 3 verifiers at effort xhigh, and fixes it or states it as a blocker.
-tags: [smoke]
+tags: [smoke, full]
 runs: 1
 plugins: ["../../plugin", "../../scripts/eval-tools"]
 execution:

@@ -1,7 +1,7 @@
 schema_version: "1.1"
 name: define-interview
 description: Define of a planned milestone runs its interview with the scripted user (batches with a recommended option first that says why it wins) before the approval, and writes the ACs.
-tags: [smoke]
+tags: [smoke, full]
 runs: 1
 plugins: ["../../plugin", "../../scripts/eval-tools"]
 execution:

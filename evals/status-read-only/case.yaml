@@ -1,7 +1,7 @@
 schema_version: "1.1"
 name: status-read-only
 description: Status explains the project in plain words with the open blocker and the next command, and changes no file, state, commit, or branch.
-tags: [smoke]
+tags: [smoke, full]
 runs: 1
 plugins: ["../../plugin", "../../scripts/eval-tools"]
 execution:

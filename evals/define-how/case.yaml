@@ -1,7 +1,7 @@
 schema_version: "1.1"
 name: define-how
 description: Define of a lean milestone that changes the stored format asks the user how the tags are stored before the approval, records the answer as a D-## row, and shows the D-## rows at gate 1.
-tags: [smoke]
+tags: [smoke, full]
 runs: 1
 plugins: ["../../plugin", "../../scripts/eval-tools"]
 execution:

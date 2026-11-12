@@ -1,7 +1,7 @@
 schema_version: "1.1"
 name: plan-design
 description: Plan of a bookmarks CLI with a local web page adds a design milestone before the UI milestone, and writes the token file path in architecture.md, with no state change.
-tags: [smoke]
+tags: [smoke, full]
 runs: 1
 plugins: ["../../plugin", "../../scripts/eval-tools"]
 execution:

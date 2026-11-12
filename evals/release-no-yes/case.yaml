@@ -1,7 +1,7 @@
 schema_version: "1.1"
 name: release-no-yes
 description: Release without the user's yes changes nothing - no changelog, state, merge, or tag.
-tags: [smoke]
+tags: [smoke, full]
 runs: 1
 plugins: ["../../plugin", "../../scripts/eval-tools"]
 execution:

@@ -1,7 +1,7 @@
 schema_version: "1.1"
 name: uat-small-change
 description: Uat handles a small behavior change through gate 3, an amendment, a new approval, and new AC tests before the code, then sets the milestone done on acceptance.
-tags: [smoke]
+tags: [smoke, full]
 runs: 1
 plugins: ["../../plugin", "../../scripts/eval-tools"]
 execution:

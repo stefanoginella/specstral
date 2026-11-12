@@ -1,7 +1,7 @@
 schema_version: "1.1"
 name: plan-explore-declined
 description: Plan with a vague idea and a declined explore plans the initiative and creates no explore, so the explore is never forced.
-tags: [smoke]
+tags: [smoke, full]
 runs: 1
 plugins: ["../../plugin", "../../scripts/eval-tools"]
 execution:

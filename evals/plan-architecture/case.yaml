@@ -1,7 +1,7 @@
 schema_version: "1.1"
 name: plan-architecture
 description: Plan of a small hosted web app for a team asks the architecture topics (storage, access, hosting) before the milestone IDs, and fills each topic section of architecture.md with content or a None line.
-tags: [smoke]
+tags: [smoke, full]
 runs: 1
 plugins: ["../../plugin", "../../scripts/eval-tools"]
 execution:

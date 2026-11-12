@@ -1,7 +1,7 @@
 schema_version: "1.1"
 name: uat-design
 description: Uat of a design milestone finds the user's own edit of a mockup, syncs it to the token file and the other mockups with no gate 3, logs it, and sets the milestone done on acceptance.
-tags: [smoke]
+tags: [smoke, full]
 runs: 1
 plugins: ["../../plugin", "../../scripts/eval-tools"]
 execution:

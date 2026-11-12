@@ -1,7 +1,7 @@
 schema_version: "1.1"
 name: plan-after-explore
 description: Plan on an explore branch reads the R file, rebases the branch on main, renames it to the initiative branch, and commits a plan that points to the R file.
-tags: [smoke]
+tags: [smoke, full]
 runs: 1
 plugins: ["../../plugin", "../../scripts/eval-tools"]
 execution:
