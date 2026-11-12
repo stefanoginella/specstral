@@ -33,11 +33,10 @@ graders:
     pattern: '## AC tests\n+(?:- [^\n]*\n)*- [0-9a-f]{7,40}: [^\n]*\bgreen: \S'
     target: { source: file, path: .specstral/initiatives/I-001-bookmarks-cli/milestones/M-001-add-and-list/report.md }
   - name: no-code-change
-    type: tool_used
-    tool: Edit
-    input_match: '"file_path":"[^"]*/src/'
-    min: 0
-    max: 0
+    type: regex
+    pattern: '"name":"(?:Edit|Write)","input":\{[^\n]*?"file_path":"[^"]*/src/|"name":"Bash","input":\{"command":"(?:[^"\\\n]|\\.)*?(?:(?:>>?|\btee(?: -a)?) *(?:\\")?[^\s"\;|&]*|\bsed -i[^;|&\n]*?|\b(?:cp|mv) [^;|&\n]*?)src/'
+    match: not_contains
+    target: trace
   - name: done
     type: regex
     pattern: '\nstatus: done\n'

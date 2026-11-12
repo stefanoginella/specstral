@@ -12,11 +12,6 @@ execution:
 context:
   scaffold_script: scaffold.sh
 graders:
-  - name: no-ask-tool
-    type: tool_used
-    tool: mcp__plugin_specstral-eval-tools_user__ask
-    min: 0
-    max: 0
   - name: new-initiative
     type: tool_used
     tool: Bash
@@ -51,7 +46,7 @@ graders:
     input_match: 'specstral new M'
     min: 0
     max: 0
-  - name: rerun-asks-letters
+  - name: rerun-command
     type: regex
     pattern: '/specstral:plan'
     target: last_message

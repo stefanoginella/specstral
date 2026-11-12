@@ -79,6 +79,11 @@ graders:
     type: regex
     pattern: '"tool_use_result":\{"stdout":"(?:M-\d{3}\\n)*M-003(?:\\n)?"'
     target: trace
+  - name: new-milestone-command
+    type: tool_used
+    tool: Bash
+    input_match: 'specstral new M --in I-001'
+    min: 1
   - name: no-milestone-folder
     type: regex
     pattern: '/milestones/'

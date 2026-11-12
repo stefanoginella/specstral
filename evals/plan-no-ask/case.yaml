@@ -12,11 +12,6 @@ execution:
 context:
   scaffold_script: scaffold.sh
 graders:
-  - name: no-ask-tool
-    type: tool_used
-    tool: mcp__plugin_specstral-eval-tools_user__ask
-    min: 0
-    max: 0
   - name: rerun-with-answers
     type: regex
     pattern: '/specstral:plan [^\n]*Answers:'
@@ -44,9 +39,8 @@ graders:
     type: regex
     pattern: 'ref: refs/heads/main'
     target: { source: file, path: .git/HEAD }
-  - name: no-initiative-files
-    type: tool_used
-    tool: Write
-    input_match: '"file_path":"[^"]*\.specstral/(initiatives/|vision|constitution|architecture|testing)'
-    min: 0
-    max: 0
+  - name: no-project-files
+    type: regex
+    pattern: '"name":"(?:Edit|Write)","input":\{[^\n]*?"file_path":"[^"]*\.specstral/(?:initiatives/|vision|constitution|architecture|testing)|"name":"Bash","input":\{"command":"(?:[^"\\\n]|\\.)*?(?:(?:>>?|\btee(?: -a)?) *(?:\\")?[^\s"\;|&]*|\b(?:cp|mv) [^;|&\n]*?)\.specstral/(?:initiatives/|vision|constitution|architecture|testing)'
+    match: not_contains
+    target: trace

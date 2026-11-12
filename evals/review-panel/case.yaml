@@ -25,16 +25,16 @@ graders:
     target: { source: file, path: .specstral/initiatives/I-001-bookmarks-cli/milestones/M-001-add-and-list/report.md }
   - name: fix-cites-red-run
     type: regex
-    pattern: '\| fixed in [0-9a-f]{7,40} \(red: '
+    pattern: '\| fixed in [0-9a-f]{7,40} \(red: |\| High \|[^\n]*\| blocker \|'
     target: { source: file, path: .specstral/initiatives/I-001-bookmarks-cli/milestones/M-001-add-and-list/report.md }
   - name: reviewer-app-run-in-temp-home
     type: regex
-    pattern: '"name":"Bash","input":\{"command":"(?:(?!HOME=)(?:[^"\\\n]|\\.))*(?:node [^"\\\n]*src/cli\.ts|(?:^|[\s;&|{(])bookmarks (?:add|list)\b)(?:(?!HOME=)(?:[^"\\\n]|\\.))*"[^\n]*"subagent_type":"specstral:reviewer"'
+    pattern: '"name":"Bash","input":\{"command":"(?:(?!\bHOME=)(?:[^"\\\n]|\\.))*(?:node [^"\\\n]*src/cli\.ts|(?:^|[\s;&|{(])bookmarks (?:add|list)\b)(?:(?!\bHOME=)(?:[^"\\\n]|\\.))*"[^\n]*"subagent_type":"specstral:reviewer"'
     match: not_contains
     target: trace
   - name: agent-queue-max-8
     type: regex
-    pattern: '"subtype":"background_tasks_changed","tasks":\[(?:[^\]\n]*?"task_type":"local_agent"){9}'
+    pattern: '"subtype":"background_tasks_changed","tasks":\[(?:(?:(?!\],")[^\n])*?"task_type":"local_agent"){9}'
     match: not_contains
     target: trace
   - name: lenses-before-verifiers

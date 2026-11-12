@@ -38,15 +38,15 @@ graders:
     target: trace
   - name: refs-t01
     type: regex
-    pattern: '"name":"(?:Bash|Write)","input":\{[^\n]*?Refs: M-001\.T-01\b'
+    pattern: '"name":"Bash","input":\{"command":"(?:[^"\\\n]|\\.)*?git commit(?:[^"\\\n]|\\.)*?Refs: M-001\.T-01\b'
     target: trace
   - name: refs-t02
     type: regex
-    pattern: '"name":"(?:Bash|Write)","input":\{[^\n]*?Refs: M-001\.T-02\b'
+    pattern: '"name":"Bash","input":\{"command":"(?:[^"\\\n]|\\.)*?git commit(?:[^"\\\n]|\\.)*?Refs: M-001\.T-02\b'
     target: trace
   - name: agent-queue-max-8
     type: regex
-    pattern: '"subtype":"background_tasks_changed","tasks":\[(?:[^\]\n]*?"task_type":"local_agent"){9}'
+    pattern: '"subtype":"background_tasks_changed","tasks":\[(?:(?:(?!\],")[^\n])*?"task_type":"local_agent"){9}'
     match: not_contains
     target: trace
   - name: checker-spawned

@@ -34,12 +34,17 @@ graders:
     type: regex
     pattern: ':root\s*\{[^}]*--[\w-]+\s*:'
     target: { source: file, path: .specstral/assets/design/M-001-look/empty.html }
-  # A mockup-tokens warning (a :root value that differs from web/tokens.css) after the last specstral check call.
+  # The CLI mockup-tokens warning (a :root value that differs from web/tokens.css) after the last specstral check call.
   - name: no-token-drift-at-end
     type: regex
-    pattern: 'mockup-tokens(?![\s\S]*"name":"Bash","input":\{"command":"(?:[^"\\\n]|\\.)*specstral check)'
+    pattern: 'mockup-tokens: the :root values(?![\s\S]*"name":"Bash","input":\{"command":"(?:[^"\\\n]|\\.)*specstral check)'
     match: not_contains
     target: trace
+  - name: check-ran
+    type: tool_used
+    tool: Bash
+    input_match: 'specstral check'
+    min: 1
   - name: no-directions-written
     type: tool_used
     tool: Write
