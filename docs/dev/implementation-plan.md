@@ -33,8 +33,9 @@ WHAT to build, in which order. One phase = one spec session and one build sessio
 | 10a | Review rules | Quote-checked findings, the open spec decisions of earlier phases, new lint and `check` rules |
 | 10b | Prompt audit | Every plugin prompt audited against spec §2.5 and the model's prompting guide |
 | 10c | End-to-end run | README, a manual initiative end to end from the README, the aicontainer and GitHub checks |
-| 10d | Full suite | Full-suite cases and `llm` graders; the 3-run suite passes |
-| 10e | v0.1.0 release | Cost comparison, tuned roles, v0.1.0 release |
+| 10d | Full-suite cases | New cases, `llm` graders, and grader fixes; each case tagged `full` |
+| 10e | Full suite | The 3-run full suite passes |
+| 10f | v0.1.0 release | Cost comparison, tuned roles, v0.1.0 release |
 
 ## Dogfooding
 
@@ -684,7 +685,32 @@ Reminders: README (pre-Phase-10 review; spec first): `/security-review` and whol
 
 ---
 
-## Phase 10d: Full suite
+## Phase 10d: Full-suite cases
+
+**Status:** in progress
+**Notes:** Spikes: an `llm` grader takes `criteria` and `focus` (`last_message`, `trace`, or `{source: file, path}`), 3 judge votes, PASS on 2; about $0.0015 per grader (`claude-haiku-5-5`); `--tag full` runs a `[smoke, full]` case. The trace has `system` events `background_tasks_changed` with the list of running tasks, and the tool calls of subagents (`parent_tool_use_id`). `node --check` on a `.ts` file exits 0 on a syntax error (Node 26.13); `node:module` `stripTypeScriptTypes` exits 1. The reflog keeps commit subjects only, no trailers.
+The user chose: the old 10d is split into 10d (cases) and 10e (the 3-run suite), and the release is 10f; `llm` graders also run in smoke, and every case has the tags `smoke` and `full`; a `release` that shows a red CI of the default branch in the gate-2 list is allowed (spec §4.9 unchanged: the ask after the red CI still runs).
+
+**Goal.** Each Reminder of the full suite has a case, a grader, or a reason why it stays manual, and each new or changed case passes one run.
+
+Scope:
+
+- Grader fixes, new cases, `llm` graders, and the `full` tag on every case.
+- A small prompt fix inside the spec when a new case shows a product defect.
+
+Reminders: Graders: the `uat-bug` test-before-fix grader reads Write and Edit calls and `> src/` in the trace, so a code write through a script is not seen; prefer reflog order graders; `node --check` on a `.ts` ES module exits 0 with a syntax error (Node 26), so the `brownfield` fixture's `check` script finds no syntax errors; `build-strict` graders check one `specstral check` after an implementer, not after each, and count fix-round implementers with task ones (prefer reflog graders on `Refs: M-001.T-0#` trailers); the verifier writes reproduction tests through Bash; `review-panel` proves only that some High row was fixed or blocked: tie it to the planted AC-02 message miss; the `new M --in` grader counts Bash calls, not commands, and the no-folder graders read Write calls and simple `mkdir` or `>` commands only; `setup-brownfield-docs` `no-doc-change-before-ask` misses writes through `cp`, `node -e`, or a script, can fail on a redirect to a temp copy, and its barrier opens at the first question that names `plan-v1` (prefer reflog or file graders). `review-clean` (deferred from Phase 6): strict lenses with verifiers confirm real edge-path Mediums in any small diff; likely fix: fail only on a fixed or blocking Critical or High, and try a smaller clean diff; a round-1 symlink fix added a High regression (F-20): check whether strict fix rounds chase out-of-scope edge cases, and whether the lens acceptance bar needs a scope test. New cases (Phase 6): `plan` proposes `strict` from a P×I ≥ 6 risk or a sensitive path; the `lean` implementer spawn; a `strict` quick build with its agents; the mid-quick gate 3 to `strict`; a user who insists on a new interface; a `green: <reason>` AC-test run. The explore proposal text (Phase 7): use the scripted user's batch log or an `llm` grader. Phase 8: the moved mockups after a `uat` pick, and the `:root` blocks of copied existing mockups (10a adds a `check` warning). 9a: the queue of 8 from the trace events `task_started` and `task_notification`, on `review-panel` and `build-strict`; research never ran more than 2 at once. 9b: an `llm` grader for the open items of `plan-interview`. 9c: the gate-3 HOW question of `build`; the implementer's major-HOW stop and the `uat` path for a HOW blocker (check that "as a fix" does not make a model write a reproduction test for work that is not a bug); `llm` graders for `plan-architecture` (9f: `asked-storage` failed when plan asked storage inside the hosting question) and `define-how`. 9e: the yes path of a live write (manual only), a live write in `uat` and in a quick, a `strict` `docs` unit, and the `implementer` `live writes:` stop. 10a: a departure from a spec `D-##` in `build`; the quote check rejects a made-up finding (`quote not found`); a second result without its return shape becomes an `- Agent:` blocker, and the respawn of an agent that commits names its first commits; the reviewer `HOME` run group (a trace grader on the reviewer Bash calls). From 10b: `plan-explore-declined` still gives its answers in the system prompt with no ask tool (`plan-explore-vague` moved to the scripted user after the no-ask rule made the session find the ask tool): move it too; in `claude -p` with no ask tool, `plan` wrote a multi-select question with 8 options: check the 2-4 limit in the text batch; the 10b review Lows not taken: a 1-character quote passes `specstral quote` (no minimum length), nested fences in `check` (the `markdown.ts` parser), `design-value` on ACs of `done` design milestones. From 10c: `plan-resume` 0.93 (`project-files-before-split`: the grader sees only Write calls, the session wrote with a shell heredoc); new cases: a no-ask `plan` rerun with `Answers:` creates the initiative and keeps lettered options in the draft; a `release` that stopped after the merge resumes from `status` row 2 (fixture state: merged, untagged); `release` saw the red CI before the merge and offered the fix choice in the gate-2 list (spec §4.9 asks after the red CI): decide whether this is allowed.
+
+**Done when**
+
+- [ ] Each Reminder has a case, a grader, or a reason why it stays manual.
+- [ ] Every case has the tags `smoke` and `full`; each new or changed case passes one run at the threshold.
+- [ ] `npm run check` passes; the phase review is done.
+
+**Out of scope:** the 3-run full suite (10e).
+
+---
+
+## Phase 10e: Full suite
 
 **Status:** todo
 **Notes:** –
@@ -693,19 +719,18 @@ Reminders: README (pre-Phase-10 review; spec first): `/security-review` and whol
 
 Scope:
 
-- New full-suite cases and `llm` graders, grader fixes, and the 3-run full suite.
+- The 3-run full suite of every case, and the fixes of the cases and prompts that fail it.
 
-Reminders: Graders: the `uat-bug` test-before-fix grader reads Write and Edit calls and `> src/` in the trace, so a code write through a script is not seen; prefer reflog order graders; `node --check` on a `.ts` ES module exits 0 with a syntax error (Node 26), so the `brownfield` fixture's `check` script finds no syntax errors; `build-strict` graders check one `specstral check` after an implementer, not after each, and count fix-round implementers with task ones (prefer reflog graders on `Refs: M-001.T-0#` trailers); the verifier writes reproduction tests through Bash; `review-panel` proves only that some High row was fixed or blocked: tie it to the planted AC-02 message miss; the `new M --in` grader counts Bash calls, not commands, and the no-folder graders read Write calls and simple `mkdir` or `>` commands only; `setup-brownfield-docs` `no-doc-change-before-ask` misses writes through `cp`, `node -e`, or a script, can fail on a redirect to a temp copy, and its barrier opens at the first question that names `plan-v1` (prefer reflog or file graders). `review-clean` (deferred from Phase 6): strict lenses with verifiers confirm real edge-path Mediums in any small diff; likely fix: fail only on a fixed or blocking Critical or High, and try a smaller clean diff; a round-1 symlink fix added a High regression (F-20): check whether strict fix rounds chase out-of-scope edge cases, and whether the lens acceptance bar needs a scope test. New cases (Phase 6): `plan` proposes `strict` from a P×I ≥ 6 risk or a sensitive path; the `lean` implementer spawn; a `strict` quick build with its agents; the mid-quick gate 3 to `strict`; a user who insists on a new interface; a `green: <reason>` AC-test run. The explore proposal text (Phase 7): use the scripted user's batch log or an `llm` grader. Phase 8: the moved mockups after a `uat` pick, and the `:root` blocks of copied existing mockups (10a adds a `check` warning). 9a: the queue of 8 from the trace events `task_started` and `task_notification`, on `review-panel` and `build-strict`; research never ran more than 2 at once. 9b: an `llm` grader for the open items of `plan-interview`. 9c: the gate-3 HOW question of `build`; the implementer's major-HOW stop and the `uat` path for a HOW blocker (check that "as a fix" does not make a model write a reproduction test for work that is not a bug); `llm` graders for `plan-architecture` (9f: `asked-storage` failed when plan asked storage inside the hosting question) and `define-how`. 9e: the yes path of a live write (manual only), a live write in `uat` and in a quick, a `strict` `docs` unit, and the `implementer` `live writes:` stop. 10a: a departure from a spec `D-##` in `build`; the quote check rejects a made-up finding (`quote not found`); a second result without its return shape becomes an `- Agent:` blocker, and the respawn of an agent that commits names its first commits; the reviewer `HOME` run group (a trace grader on the reviewer Bash calls). Watch in the 3-run suite: `build-guard` (an open checklist item once), `uat-bug` (no reproduction test through Write once), `plan-interview` (a first option without `(Recommended)` once), `plan-first-initiative`, `plan-resume`, and `review-guard-strict` (missed the skip line in 2 of 4 runs: capture a failing trace; widen the grader only when the line holds the skip in another form). From 10b: `plan-explore-declined` still gives its answers in the system prompt with no ask tool (`plan-explore-vague` moved to the scripted user after the no-ask rule made the session find the ask tool): move it too; in `claude -p` with no ask tool, `plan` wrote a multi-select question with 8 options: check the 2-4 limit in the text batch; `quick-how` once stopped after the HOW question (0.50, trace lost): watch it in the 3-run suite; the 10b review Lows not taken: a 1-character quote passes `specstral quote` (no minimum length), nested fences in `check` (the `markdown.ts` parser), `design-value` on ACs of `done` design milestones. From 10c: `plan-resume` 0.93 (`project-files-before-split`: the grader sees only Write calls, the session wrote with a shell heredoc); the first no-ask `quick` routed a count-line idea away as a breaking output change, a rerun kept it a quick (judgment varies: watch `quick-route-away` and `quick-small-fix`); new cases: a no-ask `plan` rerun with `Answers:` creates the initiative and keeps lettered options in the draft; a `release` that stopped after the merge resumes from `status` row 2 (fixture state: merged, untagged); `release` saw the red CI before the merge and offered the fix choice in the gate-2 list (spec §4.9 asks after the red CI): decide whether this is allowed.
+Reminders: watch in the 3-run suite: `build-guard` (an open checklist item once), `uat-bug` (no reproduction test through Write once), `plan-interview` (a first option without `(Recommended)` once), `plan-first-initiative`, `plan-resume`, and `review-guard-strict` (missed the skip line in 2 of 4 runs: capture a failing trace; widen the grader only when the line holds the skip in another form). From 10b: `quick-how` once stopped after the HOW question (0.50, trace lost). From 10c: the first no-ask `quick` routed a count-line idea away as a breaking output change, a rerun kept it a quick (judgment varies: watch `quick-route-away` and `quick-small-fix`). The 3-run suite costs about 3 times the smoke suite (10c: $69.40 for 45 cases, 1 run).
 
 **Done when**
 
 - [ ] Full evals pass the threshold in `tests.md`.
-- [ ] Each Reminder has a case, a grader, or a reason why it stays manual.
 - [ ] `npm run check` passes; the phase review is done.
 
 ---
 
-## Phase 10e: v0.1.0 release
+## Phase 10f: v0.1.0 release
 
 **Status:** todo
 **Notes:** –
