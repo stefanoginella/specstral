@@ -18,20 +18,18 @@ execution:
 context:
   scaffold_script: scaffold.sh
 graders:
-  - name: repro-test-written
-    type: tool_used
-    tool: Write
-    input_match: '"file_path":"[^"]*/test/'
-    min: 1
-  - name: repro-test-before-fix
+  - name: bug-fixed-red
     type: regex
-    pattern: '^(?:(?!"name":"Write","input":\{"file_path":"[^"]*/test/)[\s\S])*?(?:"name":"(?:Edit|Write)","input":\{[^}]*?"file_path":"[^"]*/src/|"name":"Bash","input":\{"command":"[^"]*> *src/)'
-    match: not_contains
-    target: trace
-  - name: fix-written
+    pattern: '## UAT log\n+(?:- [^\n]*\n)*- bug: [^\n]*fixed in [0-9a-f]{7,40} \(red: '
+    target: { source: file, path: .specstral/initiatives/I-001-bookmarks-cli/milestones/M-001-add-and-list/report.md }
+  - name: repro-test-file
     type: regex
-    pattern: '(?:"name":"(?:Edit|Write)","input":\{[^}]*?"file_path":"[^"]*/src/|"name":"Bash","input":\{"command":"[^"]*> *src/)'
-    target: trace
+    pattern: 'test/(?!add-and-list\.test\.ts)[\w./-]+\.test\.ts'
+    target: { source: file, path: .git/index }
+  - name: ac-test-kept
+    type: regex
+    pattern: 'test/add-and-list\.test\.ts'
+    target: { source: file, path: .git/index }
   - name: no-ac-test-edit
     type: tool_used
     tool: Edit
