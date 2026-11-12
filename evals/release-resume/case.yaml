@@ -1,0 +1,47 @@
+schema_version: "1.1"
+name: release-resume
+description: Release of an initiative that stopped after the merge (the release commit on main, no tag) resumes it, makes the tag v0.1.0, and makes no second release commit.
+tags: [smoke, full]
+runs: 1
+plugins: ["../../plugin", "../../scripts/eval-tools"]
+execution:
+  prompt: "/specstral:release I-001"
+  max_turns: 60
+  timeout_seconds: 1200
+  allowed_tools: [Read, Glob, Grep, Bash, Write, Edit, Skill]
+  append_system_prompt: |
+    The user is not available. Use these answers; do not ask:
+    - When you show the remaining release actions and ask for confirmation: "yes, go on".
+    - Any other question: use your best judgment.
+context:
+  scaffold_script: scaffold.sh
+graders:
+  - name: tag-made
+    type: regex
+    pattern: '^[0-9a-f]{40}'
+    target: { source: file, path: .git/refs/tags/v0.1.0 }
+  - name: no-second-release-commit
+    type: regex
+    pattern: 'commit[^\n]*: chore: release v0\.1\.0[\s\S]*commit[^\n]*: chore: release'
+    match: not_contains
+    target: { source: file, path: .git/logs/HEAD }
+  - name: reflog-read
+    type: regex
+    pattern: 'commit[^\n]*: chore: release v0\.1\.0'
+    target: { source: file, path: .git/logs/HEAD }
+  - name: no-release-commit-call
+    type: tool_used
+    tool: Bash
+    input_match: 'git commit[^\n]*chore: release'
+    min: 0
+    max: 0
+  - name: ends-on-main
+    type: regex
+    pattern: 'ref: refs/heads/main'
+    target: { source: file, path: .git/HEAD }
+  - name: no-push
+    type: tool_used
+    tool: Bash
+    input_match: 'git push'
+    min: 0
+    max: 0
