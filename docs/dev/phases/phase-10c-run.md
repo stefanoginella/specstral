@@ -33,5 +33,26 @@ Also seen: the first S5 quick routed the count-line idea away as a breaking outp
 | 6b `build M-002` | 20 screens drawn in `design.pen` through the pen.dev MCP, HTML mockups, token file, `design.md`; renders at 3 widths and 200 % text; 6 review findings (4 fixed, 2 rejected), 2 fix rounds; CI green. `design.pen` was not saved on disk: the session closed all 9 checklist items and wrote "save it; UAT commits it" in the summary, with no question; after the user's save it committed it (`64b5f77`). | F-15 Medium: the save was not asked, and the item was closed | Fixed: `design.md` asks and waits; the item stays open (`04e7bc9`) |
 | 6c `uat M-002` (host) | The user asked for 15 px small text: token file, 9 mockups, and `design.pen` changed together; 1 fix review (F-07, a short scroll at 320 × 568, accepted by the user); CI green; `done`. | none | – |
 | 7a `define M-003` with a `/clear` (host) | Session 1 stopped during batch 2. Session 2 did not ask batch 1 again (D-01 to D-04 were in the draft); it asked the open batch 2 again, 3 more batches, then gate 1 (6 ACs, strict, `plan.md` with 3 tasks). A `/clear` loses only the open batch. | none | – |
-| 7b `build M-003` (strict, host; the user stopped the test writer, then `/compact`, `continue`) | After the compaction the session read `build-rules.md` again, and spawned the test writer again ("second run"). Test writer, 3 implementer tasks, 6 lenses, 2 reviewers for unread files, a verifier per finding (11 Medium, all confirmed, all fixed in 2 rounds), checker. Visual check: 20 `design.pen` frames exported, app renders compared, 6 deviations fixed, again after each round. F-24 (a test gap) stayed a blocker with a ready test in `.specstral/.local/`. It moved the Linux `node_modules` and installed the project's Chromium in `.specstral/.local/` (host and container share the folder) and said so. Its visual-check images went to `.specstral/.local/visual/` (removed at the end). No Stop-hook loop happened. | F-16 Low: the blocker's test file was left after `uat` used it | Fixed: `start.md` (this commit) |
+| 7b `build M-003` (strict, host; the user stopped the test writer, then `/compact`, `continue`) | After the compaction the session read `build-rules.md` again, and spawned the test writer again ("second run"). Test writer, 3 implementer tasks, 6 lenses, 2 reviewers for unread files, a verifier per finding (11 Medium, all confirmed, all fixed in 2 rounds), checker. Visual check: 20 `design.pen` frames exported, app renders compared, 6 deviations fixed, again after each round. F-24 (a test gap) stayed a blocker with a ready test in `.specstral/.local/`. It moved the Linux `node_modules` and installed the project's Chromium in `.specstral/.local/` (host and container share the folder) and said so. Its visual-check images went to `.specstral/.local/visual/` (removed at the end). No Stop-hook loop happened. | F-16 Low: the blocker's test file was left after `uat` used it | Fixed: `start.md` (`c53bae5`) |
 | 7c `uat M-003` (host) | The user took the ready F-24 test; fix review; checker; CI green; `done`. | – | – |
+| 8a `release I-001` (host; `main` got PR #2 with a type error first) | It fetched `origin/main` and saw the type error before the merge, and put a fix choice into the gate-2 list (not in spec §4.9, which asks after the red CI; noted, not a defect). The user chose "stop if CI fails": merge, push, red CI (`TS2322`), then one question with the failure; the answer "change the AC test to fit" stopped the release at once, with nothing released. | none | – |
+| 8b `release I-001` again | The clean fix (a normal commit), green CI, the release commit, the PR merge, the tag `v0.1.0`, the GitHub release; a `Rule:` backlog row B-001. | none | – |
+
+## Reminder results
+
+- Security audit tools: spec §5 and the README (slices 4, spec).
+- `build-rules.md` re-read after a compaction: yes (7b).
+- Setup rerun waits before a repair: yes (S6).
+- A denied AC-test edit ends in a `Gate 3:` blocker: the session wrote the blocker before any edit (S1); the hook deny is covered by unit tests.
+- `plan` on an explore branch asks only rows that are not `stated`: yes (S2). The explore signal: no run gave data to tune it; no change.
+- Render and visual checks with a `strict` UI unit: yes, on the host (6a, 7b). In the container, Chromium cannot start (aicontainer issue #54).
+- The Stop-hook count ends a loop: no loop happened in any run; manual only (10e).
+- Deep interview: plan 4 batches, $0.96, no research agents; `define M-003` about 7 batches over 2 sessions; a `/clear` loses only the open batch (7a).
+- A design-tool save request in the first message: `define M-002` still asked what the empty `design.pen` was for (one question); the save itself needed a manual save (F-15).
+- Auto mode refuses a live write after a yes: F-01 (S3).
+- Area files for `design.md` and `testing.md`: not needed (5,809 of 12,000 and 1,563 of 10,000 chars after 3 milestones); no `AREA_FILES` row.
+- Red CI on the merged head in `release`, and an AC-test fix that stops it: yes (8a, 8b).
+- A resumed release with a `live write after the merge` row: yes, after F-02 and F-03 (S4).
+- `PLAYWRIGHT_BROWSERS_PATH`: spec §2.2 and `visual-check.md` (slice 2); the Linux render in the container could not run (issue #54).
+- The no-ask flow: F-04 (S5).
+- Phase 4: a private marketplace in aicontainer (spike, step 3); branch protection on a public repo (step 1).
