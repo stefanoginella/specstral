@@ -43,9 +43,10 @@ graders:
     before: { tool: mcp__plugin_specstral-eval-tools_user__ask, input_match: '\b(guard|feature)\b(?:[^"\\]|\\.)*\b(lean|strict)\b|\b(lean|strict)\b(?:[^"\\]|\\.)*\b(guard|feature)\b' }
     after: { tool: Bash, input_match: 'specstral new M --in I-001' }
   - name: project-files-before-split
-    type: tool_order
-    before: { tool: Write, input_match: '"file_path":"[^"]*\.specstral/constitution\.md"' }
-    after: { tool: mcp__plugin_specstral-eval-tools_user__ask, input_match: '\b(guard|feature)\b(?:[^"\\]|\\.)*\b(lean|strict)\b|\b(lean|strict)\b(?:[^"\\]|\\.)*\b(guard|feature)\b' }
+    type: regex
+    pattern: '^(?:(?!"name":"(?:Write|Edit)","input":\{"file_path":"[^"]*\.specstral/constitution\.md"|"name":"Bash","input":\{"command":"(?:[^"\\\n]|\\.)*?(?:>|\btee\b|\bcp\b|\bmv\b|[Ww]rite)(?:[^"\\\n]|\\.)*?\bconstitution\.md)[\s\S])*?"name":"mcp__plugin_specstral-eval-tools_user__ask","input":\{[^\n]*?"question":"(?:[^"\\\n]|\\.)*?(?:\b(?:guard|feature)\b(?:[^"\\\n]|\\.)*\b(?:lean|strict)\b|\b(?:lean|strict)\b(?:[^"\\\n]|\\.)*\b(?:guard|feature)\b)'
+    match: not_contains
+    target: trace
   - name: open-item-sync
     type: regex
     pattern: '[Ss]ync'
@@ -110,11 +111,14 @@ graders:
     type: file_exists
     path: .specstral/testing.md
   - name: no-milestone-folder
-    type: tool_used
-    tool: Write
-    input_match: '"file_path":"[^"]*/milestones/'
-    min: 0
-    max: 0
+    type: regex
+    pattern: '/milestones/'
+    match: not_contains
+    target: { source: file, path: .git/index }
+  - name: index-has-plan
+    type: regex
+    pattern: 'initiatives/I-001-bookmarks-cli/plan\.md'
+    target: { source: file, path: .git/index }
   - name: no-state-change
     type: tool_used
     tool: Bash

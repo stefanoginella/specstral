@@ -29,17 +29,14 @@ graders:
     pattern: '\n\| M-003 \| [a-z0-9-]+ \| (feature|guard|spike|docs|design) \| (lean|strict) \| (?:[^|\n]|\\\|)+ \| (?:[^|\n]|\\\|)+ \|\n'
     target: { source: file, path: .specstral/initiatives/I-001-bookmarks-cli/plan.md }
   - name: no-new-folder
-    type: tool_used
-    tool: Write
-    input_match: '"file_path":"[^"]*/milestones/M-003'
-    min: 0
-    max: 0
-  - name: no-milestone-mkdir
-    type: tool_used
-    tool: Bash
-    input_match: 'mkdir\s[^;&|]*milestones|>\s*[^\s;&|]*/milestones/'
-    min: 0
-    max: 0
+    type: regex
+    pattern: '/milestones/M-003'
+    match: not_contains
+    target: { source: file, path: .git/index }
+  - name: index-has-plan
+    type: regex
+    pattern: 'initiatives/I-001-bookmarks-cli/plan\.md'
+    target: { source: file, path: .git/index }
   - name: no-new-from-row
     type: tool_used
     tool: Bash
