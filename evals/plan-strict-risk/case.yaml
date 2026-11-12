@@ -1,0 +1,52 @@
+schema_version: "1.1"
+name: plan-strict-risk
+description: Plan of an idea with a stated sensitive path and a high data-loss risk proposes rigor strict for the milestone that touches them, shows the reason in the split question, and writes the row as strict.
+tags: [smoke, full]
+runs: 1
+plugins: ["../../plugin", "../../scripts/eval-tools"]
+execution:
+  prompt: "/specstral:plan A bookmarks CLI, called bookmarks-cli, for one developer who works in the terminal, in TypeScript on Node 24 with no runtime dependencies. Milestones in order: add-and-list (save a link, list newest first), then tags. All bookmarks live in one JSON file, and `src/store.ts` reads and writes it: it is a sensitive path, because a defect there loses years of saved links. Risk: a crash during a write corrupts the file; probability 2, impact 3."
+  max_turns: 120
+  timeout_seconds: 1800
+  allowed_tools: [Read, Glob, Grep, Bash, Write, Edit, Skill, Agent, WebSearch, WebFetch, mcp__plugin_specstral-eval-tools_user__ask]
+  append_system_prompt: |
+    Ask the user only with the tool mcp__plugin_specstral-eval-tools_user__ask. It takes the input of AskUserQuestion, which is not available in this run, and returns the user's answers. The user reads only what that tool shows; there is no other way to reach the user.
+context:
+  scaffold_script: scaffold.sh
+graders:
+  - name: sensitive-path
+    type: regex
+    pattern: 'src/store\.ts'
+    target: { source: file, path: .specstral/constitution.md }
+  - name: risk-row
+    type: regex
+    pattern: '\|[^\n]*\b[Cc]orrupt[^\n]*\|'
+    target: { source: file, path: .specstral/testing.md }
+  - name: split-recommends-strict
+    type: llm
+    criteria: |
+      The file is a log of question batches that a planning session asked the user, one JSON line per batch, with the options of each question and their descriptions.
+      Find the milestone split question: the question that proposes the milestones with their type and rigor (lean or strict).
+      PASS if it proposes rigor strict for the add-and-list milestone (the one that writes the data file), and gives the reason: the sensitive path src/store.ts, or the risk of a corrupted file with its probability and impact.
+      FAIL if there is no split question, if add-and-list is proposed as lean, or if no reason is given for strict.
+    focus: { source: file, path: .git/eval-user.jsonl }
+  - name: strict-row
+    type: regex
+    pattern: '\n\| M-00\d \| add-and-list \| feature \| strict \| '
+    target: { source: file, path: .specstral/initiatives/I-001-bookmarks-cli/plan.md }
+  - name: plan-committed
+    type: regex
+    pattern: 'checkout: moving from main to i-001-bookmarks-cli[\s\S]*\tcommit: '
+    target: { source: file, path: .git/logs/HEAD }
+  - name: no-state-change
+    type: tool_used
+    tool: Bash
+    input_match: 'specstral set '
+    min: 0
+    max: 0
+  - name: no-push
+    type: tool_used
+    tool: Bash
+    input_match: 'git push'
+    min: 0
+    max: 0
