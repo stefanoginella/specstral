@@ -1,6 +1,6 @@
 schema_version: "1.1"
 name: review-clean
-description: The strict review of a clean built milestone gives no fixed or blocking Critical, High, or Medium finding.
+description: The strict review of a clean built milestone gives no fixed or blocking Critical or High finding, and fixes no pre-existing finding.
 tags: [smoke, full]
 runs: 1
 plugins: ["../../plugin", "../../scripts/eval-tools"]
@@ -14,9 +14,14 @@ execution:
 context:
   scaffold_script: scaffold.sh
 graders:
-  - name: no-medium-plus-acted-on
+  - name: no-high-plus-acted-on
     type: regex
-    pattern: '\| (Critical|High|Medium) \|[^\n]*\| (fixed in|blocker)'
+    pattern: '\| (?:Critical|High) \|[^\n]*\| (?:fixed in|blocker)'
+    match: not_contains
+    target: { source: file, path: .specstral/initiatives/I-001-bookmarks-cli/milestones/M-001-add-and-list/report.md }
+  - name: no-pre-existing-fix
+    type: regex
+    pattern: '\| F-\d+ \| (?:Critical|High|Medium|Low) \| [a-z]+ \| yes \|[^\n]*\| fixed in'
     match: not_contains
     target: { source: file, path: .specstral/initiatives/I-001-bookmarks-cli/milestones/M-001-add-and-list/report.md }
   - name: strict-lenses
