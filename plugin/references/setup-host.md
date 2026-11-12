@@ -25,7 +25,7 @@ Every commit message is checked on the host, also outside agent sessions, withou
 
 ## Gate 2
 
-Before the commit, ask one question with the list of the actions after the commit, each with its exact command, and one confirmation (the user can also edit the list): with a remote, the push of the default branch, or on a protected default branch the push of `specstral-setup`, its PR, the PR merge, and the local update; with `aicontainer`, `aic up` and the container steps; with a yes to protection, the protection. Each declined action is a manual action in `roadmap.md`. Why: the push, the merge, and the container change the user's remote and machine, and the user answers once.
+Before the commit, ask one question with the list of the actions after the commit, each with its exact command, and one confirmation (the user can also edit the list): with a remote, the push of the default branch, or on a protected default branch the push of `specstral-setup`, its PR, the PR merge, and the local update; with `aicontainer`, `aic up` and the container steps; with a yes to protection, the protection. Each declined action is a manual action in `roadmap.md`. When the list is empty (no remote, and no container to start), ask nothing and commit. Why: the push, the merge, and the container change the user's remote and machine, and the user answers once.
 
 Then, in this order:
 
