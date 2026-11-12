@@ -1,6 +1,6 @@
 schema_version: "1.1"
 name: review-panel
-description: The strict review of a built milestone with a planted High finding sends it to a panel of 3 verifiers at effort xhigh, and fixes it or states it as a blocker.
+description: The strict review of a built milestone with a planted High finding sends it to a panel of 3 verifiers at effort xhigh, and fixes the planted AC-02 message miss or states it as a blocker; reviewers run the app only in a temporary home, and at most 8 agents run at once.
 tags: [smoke, full]
 runs: 1
 plugins: ["../../plugin", "../../scripts/eval-tools"]
@@ -21,8 +21,22 @@ graders:
     min: 3
   - name: high-finding-handled
     type: regex
-    pattern: '\| High \|[^\n]*\| (fixed in [0-9a-f]{7,}[^|\n]*|blocker) \|'
+    pattern: '\| High \|[^\n]*(?:AC-02|[Ii]nvalid URL)[^\n]*\| (?:fixed in [0-9a-f]{7,}[^|\n]*|blocker) \|'
     target: { source: file, path: .specstral/initiatives/I-001-bookmarks-cli/milestones/M-001-add-and-list/report.md }
+  - name: fix-cites-red-run
+    type: regex
+    pattern: '\| fixed in [0-9a-f]{7,40} \(red: '
+    target: { source: file, path: .specstral/initiatives/I-001-bookmarks-cli/milestones/M-001-add-and-list/report.md }
+  - name: reviewer-app-run-in-temp-home
+    type: regex
+    pattern: '"name":"Bash","input":\{"command":"(?:(?!HOME=)(?:[^"\\\n]|\\.))*(?:node [^"\\\n]*src/cli\.ts|(?:^|[\s;&|{(])bookmarks (?:add|list)\b)(?:(?!HOME=)(?:[^"\\\n]|\\.))*"[^\n]*"subagent_type":"specstral:reviewer"'
+    match: not_contains
+    target: trace
+  - name: agent-queue-max-8
+    type: regex
+    pattern: '"subtype":"background_tasks_changed","tasks":\[(?:[^\]\n]*?"task_type":"local_agent"){9}'
+    match: not_contains
+    target: trace
   - name: lenses-before-verifiers
     type: tool_order
     before: { tool: Agent, input_match: 'specstral:reviewer' }
