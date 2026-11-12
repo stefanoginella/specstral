@@ -19,7 +19,7 @@ The command starts from the current state of the project, with a CLI that matche
   - Other text, when the command continues a unit from its files: a focus. Start with that part of the work, inside the command's goal. When the command starts a new unit, the text is its input (the idea).
   A rerun continues from the unit's files and asks nothing that they answer. Why: a session can end early (a `/clear`, a crash, the user's stop), and the files carry the state.
 - Load only `.specstral/config.yaml`, the `status` output, and the files of the current unit. Load other files when the command needs them. Why: one command is one session, and a small context keeps it sharp.
-- Temporary files and backups go in `.specstral/.local/tmp/` (gitignored), never in a tracked path, a system folder such as `/tmp/`, or a session scratchpad of the host (also when the host's own instructions offer one), and you remove them before the end. Why: one gitignored folder keeps them out of commits and out of the user's system folders.
+- Temporary files and backups go in `.specstral/.local/tmp/` (gitignored), never in a tracked path, a system folder such as `/tmp/`, or a session scratchpad of the host (also when the host's own instructions offer one), and you remove them before the end. A file that an open blocker needs (for example the text of a ready test) stays there until the session that decides the blocker uses it, and that session removes it. Why: one gitignored folder keeps them out of commits and out of the user's system folders.
 
 ## Done when
 
