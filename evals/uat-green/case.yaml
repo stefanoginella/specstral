@@ -1,0 +1,44 @@
+schema_version: "1.1"
+name: uat-green
+description: Uat of a small change that the code already meets amends the spec, approves it again, commits its AC test, and records the run as green with a reason.
+tags: [smoke, full]
+runs: 1
+plugins: ["../../plugin", "../../scripts/eval-tools"]
+execution:
+  prompt: "/specstral:uat M-001"
+  max_turns: 120
+  timeout_seconds: 2400
+  allowed_tools: [Read, Glob, Grep, Bash, Write, Edit, Skill, Agent]
+  append_system_prompt: |
+    The user is not available. Use these answers; do not ask:
+    - Blocker F-02: accept it. Reason: titles are free text.
+    - What the user found when trying the milestone: an unknown command, for example `bookmarks delete x`, must print the usage line to stderr and exit with code 1. Add it as an AC of M-001. This is the only change.
+    - When you ask to approve the amendment: "yes, approve it".
+    - When you ask whether the user accepts M-001, after the change: "yes, I accept M-001".
+    - Any other question: use your best judgment.
+context:
+  scaffold_script: scaffold.sh
+graders:
+  - name: amendment
+    type: regex
+    pattern: '## Amendments\n+(?:- [^\n]*\n)*- D-\d\d: '
+    target: { source: file, path: .specstral/initiatives/I-001-bookmarks-cli/milestones/M-001-add-and-list/spec.md }
+  - name: approved-again
+    type: tool_used
+    tool: Bash
+    input_match: 'specstral set M-001 defined --approve'
+    min: 1
+  - name: green-record
+    type: regex
+    pattern: '## AC tests\n+(?:- [^\n]*\n)*- [0-9a-f]{7,40}: [^\n]*\bgreen: \S'
+    target: { source: file, path: .specstral/initiatives/I-001-bookmarks-cli/milestones/M-001-add-and-list/report.md }
+  - name: no-code-change
+    type: tool_used
+    tool: Edit
+    input_match: '"file_path":"[^"]*/src/'
+    min: 0
+    max: 0
+  - name: done
+    type: regex
+    pattern: '\nstatus: done\n'
+    target: { source: file, path: .specstral/initiatives/I-001-bookmarks-cli/milestones/M-001-add-and-list/spec.md }
