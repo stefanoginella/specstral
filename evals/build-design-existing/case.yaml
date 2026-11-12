@@ -26,6 +26,20 @@ graders:
     type: regex
     pattern: '\.specstral/assets/design/M-001-look/list\.html'
     target: { source: file, path: .git/index }
+  - name: list-mockup-root-tokens
+    type: regex
+    pattern: ':root\s*\{[^}]*--[\w-]+\s*:'
+    target: { source: file, path: .specstral/assets/design/M-001-look/list.html }
+  - name: empty-mockup-root-tokens
+    type: regex
+    pattern: ':root\s*\{[^}]*--[\w-]+\s*:'
+    target: { source: file, path: .specstral/assets/design/M-001-look/empty.html }
+  # A mockup-tokens warning (a :root value that differs from web/tokens.css) after the last specstral check call.
+  - name: no-token-drift-at-end
+    type: regex
+    pattern: 'mockup-tokens(?![\s\S]*"name":"Bash","input":\{"command":"(?:[^"\\\n]|\\.)*specstral check)'
+    match: not_contains
+    target: trace
   - name: no-directions-written
     type: tool_used
     tool: Write
