@@ -1341,7 +1341,7 @@ function nextCommand(project, git2) {
   return "/specstral:plan";
 }
 function untaggedRelease(project) {
-  const log = git(project.root, ["log", "-E", "--grep=^chore: release v[0-9]", "--format=%s%n%b%x00", "HEAD"]);
+  const log = git(project.root, ["log", "-n", "20", "-E", "--grep=^chore: release v[0-9]", "--format=%s%n%b%x00", "HEAD"]);
   const latest = (log.ok ? log.stdout.split("\0") : []).map((c) => c.trimStart()).find((c) => /^chore: release v\S+\n/.test(c));
   const version = latest && /^chore: release (v\S+)/.exec(latest)?.[1];
   if (!latest || !version || git(project.root, ["rev-parse", "-q", "--verify", `refs/tags/${version}`]).ok) return void 0;

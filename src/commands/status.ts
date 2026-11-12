@@ -1,5 +1,5 @@
 import { parse } from '../args.ts';
-import { currentBranch, defaultBranch, git, isRepo, unmergedBranches } from '../git.ts';
+import { currentBranch, defaultBranch, git as runGit, isRepo, unmergedBranches } from '../git.ts';
 import { refuse, usage } from '../issues.ts';
 import { contentLines, findSection, scalar } from '../markdown.ts';
 import { Project, byId, findRoot, type MilestoneRow, type Unit } from '../project.ts';
@@ -90,11 +90,12 @@ export function nextCommand(project: Project, git: Branches | undefined): string
 // A release stopped before its tag (spec §4.9): the latest `chore: release v<version>` commit of
 // the current branch has no tag `v<version>`. Returns the ID of its `Refs:` trailer.
 function untaggedRelease(project: Project): string | undefined {
-  // The grep also matches a body line, so the subject decides; %x00 ends each commit.
-  const log = git(project.root, ['log', '-E', '--grep=^chore: release v[0-9]', '--format=%s%n%b%x00', 'HEAD']);
+  // The grep also matches a body line, so the subject decides; %x00 ends each commit. The
+  // newest 20 matches bound the read on a long history.
+  const log = runGit(project.root, ['log', '-n', '20', '-E', '--grep=^chore: release v[0-9]', '--format=%s%n%b%x00', 'HEAD']);
   const latest = (log.ok ? log.stdout.split('\0') : []).map((c) => c.trimStart()).find((c) => /^chore: release v\S+\n/.test(c));
   const version = latest && /^chore: release (v\S+)/.exec(latest)?.[1];
-  if (!latest || !version || git(project.root, ['rev-parse', '-q', '--verify', `refs/tags/${version}`]).ok) return undefined;
+  if (!latest || !version || runGit(project.root, ['rev-parse', '-q', '--verify', `refs/tags/${version}`]).ok) return undefined;
   return /^Refs: ([IQ]-\d{3,})$/m.exec(latest)?.[1];
 }
 
