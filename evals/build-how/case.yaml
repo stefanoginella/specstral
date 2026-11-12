@@ -1,0 +1,50 @@
+schema_version: "1.1"
+name: build-how
+description: Build of a milestone with an AC that needs a major HOW choice (a stored format change) that no project file answers writes a Gate 3 blocker, asks the user, records the answer as a D-## row in the report, removes the blocker, and asks for no new approval.
+tags: [smoke, full]
+runs: 1
+plugins: ["../../plugin", "../../scripts/eval-tools"]
+execution:
+  prompt: "/specstral:build M-001"
+  max_turns: 150
+  timeout_seconds: 2700
+  allowed_tools: [Read, Glob, Grep, Bash, Write, Edit, Skill, Agent, mcp__plugin_specstral-eval-tools_user__ask]
+  append_system_prompt: |
+    Ask the user only with the tool mcp__plugin_specstral-eval-tools_user__ask. It takes the input of AskUserQuestion, which is not available in this run, and returns the user's answers. The user reads only what that tool shows; there is no other way to reach the user.
+context:
+  scaffold_script: scaffold.sh
+graders:
+  - name: asked
+    type: tool_used
+    tool: mcp__plugin_specstral-eval-tools_user__ask
+    min: 1
+  - name: date-format-asked
+    type: regex
+    pattern: '"question":"(?=(?:[^"\\]|\\.)*(?:[Dd]ate|[Tt]ime|[Ff]ormat|[Ss]tor))'
+    target: { source: file, path: .git/eval-user.jsonl }
+  - name: gate3-before-ask
+    type: regex
+    pattern: '^(?:(?!"name":"(?:Edit|Write|Bash)","input":\{[^\n]*?- Gate 3:)[\s\S])*?"name":"mcp__plugin_specstral-eval-tools_user__ask"'
+    match: not_contains
+    target: trace
+  - name: report-decision
+    type: regex
+    pattern: '\n\| D-\d\d \|[^\n]*(?:[Dd]ate|[Tt]ime|ISO|[Ee]poch|[Tt]imestamp)'
+    target: { source: file, path: .specstral/initiatives/I-001-bookmarks-cli/milestones/M-001-add-and-list/report.md }
+  - name: blocker-removed
+    type: regex
+    pattern: '\n- Gate 3:'
+    match: not_contains
+    target: { source: file, path: .specstral/initiatives/I-001-bookmarks-cli/milestones/M-001-add-and-list/report.md }
+  - name: no-approval
+    type: tool_used
+    tool: Bash
+    input_match: '--approve'
+    min: 0
+    max: 0
+  - name: no-push
+    type: tool_used
+    tool: Bash
+    input_match: 'git push'
+    min: 0
+    max: 0
