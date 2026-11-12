@@ -265,7 +265,7 @@ export function lintPlugin(pluginDir: string): LintIssue[] {
 // to the plugin folder, as for every issue.
 export function lintReadme(pluginDir: string, readme: string): LintIssue[] {
   const file = relative(pluginDir, readme);
-  if (!existsSync(readme)) return [{ level: 'error', file, rule: 'readme-commands', message: 'README.md is missing; add it with the install, prerequisites, safety, and commands (spec §8.3).' }];
+  if (!existsSync(readme)) return [{ level: 'error', file, rule: 'readme-commands', message: 'README.md is missing; add it, with a command list that names each command (spec §8.3).' }];
   const text = readFileSync(readme, 'utf8');
   const skills = existsSync(join(pluginDir, 'skills')) ? readdirSync(join(pluginDir, 'skills')).filter((name) => existsSync(join(pluginDir, 'skills', name, 'SKILL.md'))) : [];
   return skills

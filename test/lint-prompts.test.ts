@@ -176,7 +176,7 @@ test('a line with an odd count of backticks fails; a fence line and fenced text 
 
 test('the README names each command; a missing README or command fails', () => {
   const dir = plugin({ 'skills/plan/SKILL.md': skill(outline()), 'skills/uat/SKILL.md': skill(outline()) });
-  const readme = join(dir, '..', `${dir.split('/').pop()}-README.md`);
+  const readme = join(mkdtempSync(join(tmpdir(), 'specstral-readme-')), 'README.md');
   const missing = lintReadme(dir, readme);
   assert.deepEqual(missing.map((i) => `${i.level} ${i.rule}`), ['error readme-commands']);
   writeFileSync(readme, 'Run `/specstral:plan`, then `/specstral:uat-later`.\n');
