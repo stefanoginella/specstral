@@ -32,7 +32,7 @@ Small changes to released work run as quicks, and everything bigger goes to the 
   - Without an active initiative, the last two hard rules pass.
 - The sensitive-path rule never routes away: the quick gets rigor `strict`, and gate 1 shows it with the path. A new interface that the user insists on also gets rigor `strict`. Else the quick's rigor is `default_rigor` of `config.yaml`. Why: a defect on a sensitive path costs most, and the strict agents cost less than a plan.
 - A routed-away idea creates no unit and no branch: the rules run before `specstral new Q`. Why: a routed-away idea has no end state.
-- The route proposal is one question: the failed rule, the route, and the backlog row text. Why: the user decides the route once, with the facts in front of them. With no way to ask (`interview.md`): write the proposal as text, write nothing, and give the exact rerun command for each answer, with the answer in words as its focus text. Why: a rerun is a new session, and no file holds the proposal. Routes:
+- The route proposal is one question: the failed rule, the route, and the backlog row text. Why: the user decides the route once, with the facts in front of them. With no way to ask (`interview.md`): write the proposal as text, write nothing, and give the exact rerun command for each answer, with the answer in words after `Answers:` in its focus text. Why: a rerun is a new session, and no file holds the proposal. Routes:
   - With an active initiative: a new milestone in it (through its `uat` or `/specstral:plan`), or a Next row in `roadmap.md` (through `/specstral:plan`).
   - Without an active initiative: `/specstral:plan` with the idea.
   - A covered `planned` milestone: `/specstral:define M-###` on the initiative branch, with the idea. No row.

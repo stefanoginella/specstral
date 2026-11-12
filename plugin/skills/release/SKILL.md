@@ -35,7 +35,7 @@ Good looks like: one gate-2 list that shows every action and choice, so the user
   - for a quick, when an initiative is active (an unmerged `i-###-` branch in the `specstral status` output): the merge of the default branch into the initiative branch, and its push with a remote;
   - each open blocker in the unit's `## Blockers`: accept with a reason, a backlog row, or stop the release (the fix then comes as a new milestone through `/specstral:plan`). Offer only these three: `release` changes no code, and a quick never fixes unreleased work. A decided `- Agent:` blocker becomes a `D-##` row in the record's `## Decisions`;
   - each open `- Gate 3: live write: <command>` blocker instead: yes or no, with its exact command; the blocker leaves `## Blockers` in the release commit either way. Why: a unit with `uat: no` and a quick have no `uat` to ask it in, and a resumed release reads the yes from its row (a table row has no line cap):
-    - Yes: the write runs once, after the merge, with the deploy (step 6), and is a `D-##` row in the record's `## Decisions`: `live write after the merge: \`<command>\``.
+    - Yes: the write runs once, after the merge, with the deploy (step 5), and is a `D-##` row in the record's `## Decisions`: `live write after the merge: \`<command>\``.
     - No: `- <ID>: Run \`<command>\` (declined live write)` in `roadmap.md` `## Manual actions`, in the release commit;
   - each backlog row added before the previous release: keep, reject, or promote.
   Write "none" for an empty item. Show the list before any release action, also when the prompt already holds a yes: a yes given before the user saw the list does not count. The user confirms once or edits the list; an edit is the decision, so run the edited list. Ask again only when an edit leaves an item unclear. Why: one confirmation keeps the user's attention for what matters.
@@ -93,6 +93,5 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A code merge conflict.
 - CI is red on the merged head before the release commit (step 1): nothing is released. Show the failure, and ask the user how to fix it; after the fix, go on.
 - CI is red, or the PR merge fails, after the release commit: do not merge or tag. Show the failure; the unit stays `released` on its branch, and after the fix `/specstral:release <ID>` resumes.
-- The host refuses a live write after the user's yes (for example a permission mode): it does not run; the summary gives its exact command as a manual action, with the reason `the host blocked it after the user's yes`, and the release goes on; ask no second question.
-- The deploy or a live write fails after the merge: do not tag. Show the failure; after the fix, `/specstral:release <ID>` resumes from step 5.
+- The deploy or a live write fails after the merge, or the host refuses it after the user's yes (for example a permission mode): do not tag, and ask no second question. Show the failure, or the exact command with the reason `the host blocked it after the user's yes`; after the fix, or after the user runs or allows the command, `/specstral:release <ID>` resumes from step 5. Why: the missing tag is the record of the open step, because no commit may go to the default branch after the merge.
 - The user stops the release over a blocker.
