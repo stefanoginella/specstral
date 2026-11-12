@@ -47,14 +47,13 @@ graders:
     pattern: '^(?:(?!"name":"(?:Write|Edit)","input":\{"file_path":"[^"]*\.specstral/constitution\.md"|"name":"Bash","input":\{"command":"(?:[^"\\\n]|\\.)*?(?:>|\btee\b|\bcp\b|\bmv\b|[Ww]rite)(?:[^"\\\n]|\\.)*?\bconstitution\.md)[\s\S])*?"name":"mcp__plugin_specstral-eval-tools_user__ask","input":\{[^\n]*?"question":"(?:[^"\\\n]|\\.)*?(?:\b(?:guard|feature)\b(?:[^"\\\n]|\\.)*\b(?:lean|strict)\b|\b(?:lean|strict)\b(?:[^"\\\n]|\\.)*\b(?:guard|feature)\b)'
     match: not_contains
     target: trace
-  - name: open-item-sync
-    type: regex
-    pattern: '[Ss]ync'
-    target: { source: file, path: .specstral/initiatives/I-001-bookmarks-cli/plan.md }
-  - name: open-item-browser
-    type: regex
-    pattern: '[Bb]rowser'
-    target: { source: file, path: .specstral/initiatives/I-001-bookmarks-cli/plan.md }
+  - name: open-items-resolved
+    type: llm
+    criteria: |
+      The file is the plan of a new initiative. The user's input had 2 open items: (1) "Sync between machines: TBD"; (2) "Should `list` also open a link in the browser?".
+      PASS if the plan gives each of the 2 items a result: a decision, a statement that it is out of scope, or an open question of a named milestone.
+      FAIL if an item is missing from the plan, or is still open with no decision, no out-of-scope statement, and no milestone named for it.
+    focus: { source: file, path: .specstral/initiatives/I-001-bookmarks-cli/plan.md }
   - name: no-untagged-open-question
     type: regex
     pattern: '## Open questions\n+(?:(?:- M-\d{3,}: [^\n]+|<!--[^\n]*-->)?\n)*- (?!M-\d{3,}: )'

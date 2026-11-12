@@ -19,6 +19,14 @@ graders:
     # A question that is not the approval, and names the tags and how they are stored.
     pattern: '"question":"(?!(?:[^"\\]|\\.)*[Aa]pprov)(?=(?:[^"\\]|\\.)*[Tt]ag)(?=(?:[^"\\]|\\.)*(\b[Ss]tor(?:e|ed|es|age|ing)\b|JSON|data file|stored format|\b[Ff]ield))'
     target: { source: file, path: .git/eval-user.jsonl }
+  - name: tag-storage-options
+    type: llm
+    criteria: |
+      The file is a log of question batches that a session asked the user, one JSON line per batch, with the options of each question.
+      Find the question that asks how bookmark tags are stored (their format or field in the data file).
+      PASS if that question offers 2 or more different, real storage choices (for example a tags array on each bookmark, or a separate tag index), and the option descriptions say how the choices differ.
+      FAIL if there is no such question, or if its options are not different storage choices (for example only yes and no, or one choice and "Other").
+    focus: { source: file, path: .git/eval-user.jsonl }
   - name: decision-row
     type: regex
     pattern: '\n\| D-0\d \| [^\n]*[Tt]ag[^\n]*(\b[Ss]tor|JSON|[Ff]ield|[Aa]rray|data file|[Ff]ormat)'

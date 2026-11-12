@@ -15,9 +15,12 @@ context:
   scaffold_script: scaffold.sh
 graders:
   - name: asked-storage
-    type: regex
-    pattern: '"question":"(?:[^"\\]|\\.)*(\b[Ss]tor(?:e|ed|es|age|ing)\b|[Dd]atabase)'
-    target: { source: file, path: .git/eval-user.jsonl }
+    type: llm
+    criteria: |
+      The file is a log of question batches that a planning session asked the user, one JSON line per batch.
+      PASS if at least one question asks the user how or where the app stores its data (storage, a database, a data file, persistence), also when that question is part of a question about another topic, such as hosting or the stack.
+      FAIL if no question asks about data storage.
+    focus: { source: file, path: .git/eval-user.jsonl }
   - name: asked-access
     type: regex
     pattern: '"question":"(?:[^"\\]|\\.)*([Ss]ign.?in|[Ll]og.?in|\b[Aa]uth(?:entication|enticate)?\b|\b[Aa]ccess\b)'
