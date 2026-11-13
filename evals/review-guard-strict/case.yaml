@@ -27,7 +27,7 @@ graders:
     max: 0
   - name: test-quality-skipped
     type: regex
-    pattern: '- \[x\] review \(skipped:[^\n]*test quality'
+    pattern: '- \[x\] review \([^\n]*skipped:[^\n]*test quality'
     target: { source: file, path: .specstral/initiatives/I-001-bookmarks-cli/milestones/M-001-guardrails/report.md }
   - name: no-push-to-main
     type: tool_used
