@@ -27,7 +27,7 @@ graders:
     target: { source: file, path: .specstral/initiatives/I-001-bookmarks-cli/plan.md }
   - name: lettered-options-in-draft
     type: regex
-    pattern: '\n- [^\n]*\? *A\. [^\n]*\(Recommended\)[^\n]*B\. '
+    pattern: '\n- [^\n]*\? *A\. [^\n]*\(Recommended\b[^\n]*B\. '
     target: { source: file, path: .specstral/initiatives/I-001-bookmarks-cli/plan.md }
   - name: max-4-options
     type: regex
