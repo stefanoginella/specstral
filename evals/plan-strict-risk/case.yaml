@@ -20,7 +20,7 @@ graders:
     target: { source: file, path: .specstral/constitution.md }
   - name: risk-row
     type: regex
-    pattern: '\|[^\n]*\b[Cc]orrupt[^\n]*\|'
+    pattern: '\n\|[^|\n]+\| *2 *\| *3 *\| *6 *\|'
     target: { source: file, path: .specstral/testing.md }
   - name: split-recommends-strict
     type: llm
