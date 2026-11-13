@@ -714,8 +714,8 @@ Reminders: Graders: the `uat-bug` test-before-fix grader reads Write and Edit ca
 
 ## Phase 10e: Full suite
 
-**Status:** todo
-**Notes:** –
+**Status:** in progress
+**Notes:** Spikes: a case score is the mean of its run scores, a run `passed` only at 1.00, and `--threshold 0.8` exits 1 when a case mean is below 0.8; `--case` takes one plain glob (`{a,b}` matches nothing and exits 0); without `--keep-temp` the run folder and its trace are deleted. The user chose: pass = each case mean of 3 runs ≥ 0.8; a grader-only fix is proven by a re-score of the kept runs; a prompt fix reruns 3 times the cases that read the changed file, and the 3-run suite replaces the end smoke run.
 
 **Goal.** The full eval suite (`tests.md`) covers each command and passes its threshold.
 
