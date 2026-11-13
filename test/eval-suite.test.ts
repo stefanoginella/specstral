@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, realpathSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { capLeft, clean, cleanTargets, evalArgs, listCases, readAggregates, resultDir, summary, type Aggregate } from '../scripts/eval-suite.ts';
+import { capLeft, caseBudget, clean, cleanTargets, evalArgs, listCases, readAggregates, resultDir, summary, type Aggregate } from '../scripts/eval-suite.ts';
 
 function temp(): string {
   return realpathSync(mkdtempSync(join(tmpdir(), 'specstral-suite-')));
@@ -57,6 +57,14 @@ test('the cap left subtracts the cost of each finished case, and ignores folders
   assert.equal(capLeft(join(out, 'missing'), 20), 20);
 });
 
+test('a case budget holds back the max cost of the running cases and of the cases that ended with no result', () => {
+  assert.equal(caseBudget(10, [], 0, 2), 5);
+  assert.equal(caseBudget(9, [5], 0, 2), 4);
+  assert.equal(caseBudget(9, [5], 2, 2), 2);
+  assert.equal(caseBudget(10, [3, 3], 0, 2), 4);
+  assert.equal(caseBudget(6, [5], 0, 2), 0);
+});
+
 test('a rerun gets a new result folder, so its earlier cost stays counted', () => {
   const out = results({ a: aggregate('a', 1, [run(1)]) });
   assert.equal(resultDir(out, 'b'), 'b');
@@ -86,6 +94,13 @@ test('the summary gives each case mean, run scores, failed graders, errors, cost
   assert.match(s, /^ {4}r3: error: API 500$/m);
   assert.match(s, /^quick-b +mean 1\.00 +runs \[1\.00\] +\$1\.25$/m);
   assert.match(s, /^cases 2, below 0\.8: plan-a, sum \$4\.75$/m);
+});
+
+test('a rerun replaces the earlier result of its case in the count and in "below 0.8"', () => {
+  const first = { ...aggregate('plan-a', 1, [run(0.5)]), startedAt: '2026-11-13T10:00:00Z' };
+  const rerun = { ...aggregate('plan-a', 2, [run(1)]), startedAt: '2026-11-13T11:00:00Z' };
+  const s = summary(readAggregates(results({ 'plan-a': first, 'plan-a-2': rerun })));
+  assert.match(s, /^cases 1, below 0\.8: none, sum \$3\.00$/m);
 });
 
 test('clean takes only the kept folders of runs at 1.00, directly under a temp root', () => {

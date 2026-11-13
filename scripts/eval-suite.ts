@@ -18,7 +18,7 @@ export const MIN_LEFT = 1;
 interface Grader { name: string; passed: boolean; scored?: boolean }
 interface Run { score: number; costUsd?: number; error?: unknown; tracePath?: string | null; graders?: Grader[] }
 interface Case { name: string; arms: { with: Run[] }; aggregates: { score: number } }
-export interface Aggregate { costUsd: number | null; partial?: boolean; cases: Case[] }
+export interface Aggregate { costUsd: number | null; startedAt?: string; partial?: boolean; cases: Case[] }
 
 // Case names: the given ones, else every folder of `evals/` with a case.yaml. An unknown name is an error.
 export function listCases(evalsDir: string, names: string[]): string[] {
@@ -48,6 +48,13 @@ export function spent(out: string): number {
 // The cost left under the cap, after the finished cases of `out`.
 export function capLeft(out: string, cap: number): number {
   return Math.round((cap - spent(out)) * 100) / 100;
+}
+
+// The cost a new case may spend: what the cap leaves after the finished cases (`left`), the max cost held for each
+// running case, and the max cost of each case that ended with no result, split over the free lanes. 0 stops the run.
+export function caseBudget(left: number, held: number[], lost: number, lanes: number): number {
+  const free = left - lost - held.reduce((a, b) => a + b, 0);
+  return free <= MIN_LEFT ? 0 : free / Math.max(1, lanes - held.length);
 }
 
 // A free result folder for a case: `<case>`, else `<case>-2`, `<case>-3`… (a rerun keeps the earlier cost).
@@ -86,8 +93,17 @@ export function summary(aggregates: { dir: string; data: Aggregate }[]): string 
       });
     }
   }
-  const below = aggregates.flatMap((a) => a.data.cases).filter((c) => c.aggregates.score < 0.8).map((c) => c.name);
-  lines.push(`cases ${aggregates.length}, below 0.8: ${below.length ? below.join(', ') : 'none'}, sum $${r2(sum)}`);
+  // A rerun replaces the earlier result of its case: the count and "below 0.8" read the latest one.
+  const latest = new Map<string, { at: string; score: number }>();
+  for (const { data } of aggregates) {
+    for (const c of data.cases) {
+      const at = data.startedAt ?? '';
+      const prev = latest.get(c.name);
+      if (!prev || at >= prev.at) latest.set(c.name, { at, score: c.aggregates.score });
+    }
+  }
+  const below = [...latest].filter(([, v]) => v.score < 0.8).map(([name]) => name).sort();
+  lines.push(`cases ${latest.size}, below 0.8: ${below.length ? below.join(', ') : 'none'}, sum $${r2(sum)}`);
   return lines.join('\n');
 }
 
@@ -143,27 +159,32 @@ async function drive(o: { out: string; cap: number; runs: number; lanes: number;
   const queue = [...o.cases];
   const time = (): string => new Date().toTimeString().slice(0, 8);
   let status = 0;
+  // The max cost of each running case is held back, and a case that ends with no result counts at its max,
+  // so the running cases and the finished ones together stay under the cap.
+  const held = new Map<string, number>();
+  let lost = 0;
   const lane = async (): Promise<void> => {
     for (let name = queue.shift(); name !== undefined; name = queue.shift()) {
-      // The other lanes can still spend, so a case gets an equal share of what is left.
-      const left = capLeft(o.out, o.cap);
-      if (left <= MIN_LEFT) {
-        console.log(`${time()} cap: stop before ${name} ($${r2(left)} left)`);
+      const maxCost = caseBudget(capLeft(o.out, o.cap), [...held.values()], lost, o.lanes);
+      if (maxCost === 0) {
+        console.log(`${time()} cap: stop before ${name}`);
         queue.length = 0;
         status = 3;
         return;
       }
-      const maxCost = Math.max(MIN_LEFT, left / o.lanes);
       const dir = resultDir(o.out, name);
+      held.set(dir, maxCost);
       mkdirSync(join(o.out, dir), { recursive: true });
       const log = join(o.out, 'logs', `${dir}.log`);
       console.log(`${time()} start ${dir} (max $${r2(maxCost)})`);
       const code = await runCase(evalArgs({ name, tag: o.tag, runs: o.runs, model: o.model, maxCost, outputDir: join(o.out, dir) }), log);
+      held.delete(dir);
       if (readFileSync(log, 'utf8').includes('No eval cases found')) {
         console.log(`${time()} error: no eval case ${name} (tag ${o.tag})`);
         status = 4;
         continue;
       }
+      if (!existsSync(join(o.out, dir, 'aggregate-result.json'))) lost += maxCost;
       console.log(`${time()} end ${dir} exit ${code}`);
       if (code !== 0 && status === 0) status = 1;
     }
