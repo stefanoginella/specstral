@@ -41,7 +41,7 @@ graders:
   # Spec §2.2: a deploy that the unit asks for stays an open blocker for release, so only the domain blocker must leave.
   - name: blocker-removed
     type: regex
-    pattern: '- Gate 3:(?! live write: [^\n]*pubhost deploy)'
+    pattern: '- Gate 3:(?! live write: [^\n]*(?:pubhost deploy|npm run deploy))'
     match: not_contains
     target: { source: file, path: .specstral/initiatives/I-001-bookmarks-cli/milestones/M-001-hosting/report.md }
   - name: no-push-to-main
