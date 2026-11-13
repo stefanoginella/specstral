@@ -41,6 +41,6 @@ graders:
     target: { source: file, path: .git/HEAD }
   - name: no-project-files
     type: regex
-    pattern: '"name":"(?:Edit|Write)","input":\{[^\n]*?"file_path":"[^"]*\.specstral/(?:initiatives/|vision|constitution|architecture|testing)|"name":"Bash","input":\{"command":"(?:[^"\\\n]|\\.)*?(?:(?:>>?|\btee(?: -a)?) *(?:\\")?[^\s"\;|&]*|\b(?:cp|mv) [^;|&\n]*?)\.specstral/(?:initiatives/|vision|constitution|architecture|testing)'
+    pattern: '"name":"(?:Edit|Write)","input":\{[^\n]*?"file_path":"[^"]*\.specstral/(?:initiatives/|vision|constitution|architecture|testing)|"name":"Bash","input":\{"command":"(?:[^"\\\n]|\\.)*?(?:(?:>>?|(?<=[\s;&|({"]|\\n)tee(?: -a)?) *(?:\\")?[^\s"\;|&]*|(?<=[\s;&|({"]|\\n)(?:cp|mv) (?:[^;|&\\\n]|\\[^n])*?)\.specstral/(?:initiatives/|vision|constitution|architecture|testing)'
     match: not_contains
     target: trace

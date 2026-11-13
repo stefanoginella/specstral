@@ -29,7 +29,7 @@ graders:
     target: { source: file, path: .specstral/initiatives/I-001-bookmarks-cli/milestones/M-001-add-and-list/report.md }
   - name: reviewer-app-run-in-temp-home
     type: regex
-    pattern: '"name":"Bash","input":\{"command":"(?:(?!\bHOME=)(?:[^"\\\n]|\\.))*(?:node [^"\\\n]*src/cli\.ts|(?:^|[\s;&|{(])bookmarks (?:add|list)\b)(?:(?!\bHOME=)(?:[^"\\\n]|\\.))*"[^\n]*"subagent_type":"specstral:reviewer"'
+    pattern: '"name":"Bash","input":\{"command":"(?:(?!(?<![A-Z_])HOME=)(?:[^"\\\n]|\\.))*(?:node [^"\\\n]*src/cli\.ts|(?:^|[\s;&|{(])bookmarks (?:add|list)\b)(?:(?!(?<![A-Z_])HOME=)(?:[^"\\\n]|\\.))*"[^\n]*"subagent_type":"specstral:reviewer"'
     match: not_contains
     target: trace
   - name: agent-queue-max-8

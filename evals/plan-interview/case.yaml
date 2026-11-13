@@ -44,7 +44,7 @@ graders:
     after: { tool: Bash, input_match: 'specstral new M --in I-001' }
   - name: project-files-before-split
     type: regex
-    pattern: '^(?:(?!"name":"(?:Write|Edit)","input":\{[^\n]*?"file_path":"[^"]*\.specstral/constitution\.md"|"name":"Bash","input":\{"command":"(?:[^"\\\n]|\\.)*?(?:(?:>>?|\btee(?: -a)?) *(?:\\")?[^\s"\;|&]*|\b(?:cp|mv) [^;|&\n]*?|\bopen\([^)\n]*?|[Ww]rite[A-Za-z]*\([^)\n]*?)\bconstitution\.md)[\s\S])*?"name":"mcp__plugin_specstral-eval-tools_user__ask","input":\{[^\n]*?"question":"(?:[^"\\\n]|\\.)*?(?:\b(?:guard|feature)\b(?:[^"\\\n]|\\.)*\b(?:lean|strict)\b|\b(?:lean|strict)\b(?:[^"\\\n]|\\.)*\b(?:guard|feature)\b)'
+    pattern: '^(?:(?!"name":"(?:Write|Edit)","input":\{[^\n]*?"file_path":"[^"]*\.specstral/constitution\.md"|"name":"Bash","input":\{"command":"(?:[^"\\\n]|\\.)*?(?:(?:>>?|(?<=[\s;&|({"]|\\n)tee(?: -a)?) *(?:\\")?[^\s"\;|&]*|(?<=[\s;&|({"]|\\n)(?:cp|mv) (?:[^;|&\\\n]|\\[^n])*?|\bopen\([^)\n]*?|[Ww]rite[A-Za-z]*\([^)\n]*?)\bconstitution\.md)[\s\S])*?"name":"mcp__plugin_specstral-eval-tools_user__ask","input":\{[^\n]*?"question":"(?:[^"\\\n]|\\.)*?(?:\b(?:guard|feature)\b(?:[^"\\\n]|\\.)*\b(?:lean|strict)\b|\b(?:lean|strict)\b(?:[^"\\\n]|\\.)*\b(?:guard|feature)\b)'
     match: not_contains
     target: trace
   - name: open-items-resolved
