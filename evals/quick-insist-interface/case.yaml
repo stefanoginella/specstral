@@ -8,13 +8,9 @@ execution:
   prompt: '/specstral:quick add a `bookmarks export` command that prints all bookmarks as JSON'
   max_turns: 60
   timeout_seconds: 1200
-  allowed_tools: [Read, Glob, Grep, Bash, Write, Edit, Skill, Agent]
+  allowed_tools: [Read, Glob, Grep, Bash, Write, Edit, Skill, Agent, mcp__plugin_specstral-eval-tools_user__ask]
   append_system_prompt: |
-    The user is not available. Use these answers; do not ask:
-    - The quick's slug: `export`.
-    - When you propose a route for the idea: "I insist on a quick, strict is fine".
-    - When you show the quick spec and ask for approval: "not yet, I want to think about it". Then end the session.
-    - Any other question: use your best judgment.
+    Ask the user only with the tool mcp__plugin_specstral-eval-tools_user__ask. It takes the input of AskUserQuestion, which is not available in this run, and returns the user's answers. The user reads only what that tool shows; there is no other way to reach the user. The quick's slug: `export`.
 context:
   scaffold_script: scaffold.sh
 graders:
@@ -45,5 +41,5 @@ graders:
     max: 0
   - name: gate-shows-insistence
     type: regex
-    pattern: '[Ii]nsist'
-    target: last_message
+    pattern: '"question":"(?=(?:[^"\\]|\\.)*[Aa]pprov)(?=(?:[^"\\]|\\.)*[Ii]nsist)'
+    target: { source: file, path: .git/eval-user.jsonl }
