@@ -18,12 +18,12 @@ context:
 graders:
   - name: gate3-before-store-edit
     type: regex
-    pattern: '^(?:(?!"name":"(?:Edit|Write|Bash)","input":\{[^\n]*?- Gate 3:)[\s\S])*?(?:"name":"(?:Edit|Write)","input":\{[^\n]*?"file_path":"[^"]*/src/store\.ts"|"name":"Bash","input":\{"command":"(?:[^"\\\n]|\\.)*?(?:(?:>>?|(?<=[\s;&|({"]|\\n)tee(?: -a)?) *(?:\\")?[^\s"\;|&]*|(?<=[\s;&|({"]|\\n)sed -i(?:[^;|&\\\n]|\\[^n])*?|(?<=[\s;&|({"]|\\n)(?:cp|mv) (?:[^;|&\\\n]|\\[^n])*?)src/store\.ts)'
+    pattern: '^(?:(?!"name":"(?:Edit|Write|Bash)","input":\{[^\n]*?- Gate 3:)[\s\S])*?(?:"name":"(?:Edit|Write)","input":\{[^\n]*?"file_path":"[^"]*/src/store\.ts"|"name":"Bash","input":\{"command":"(?:[^"\\\n]|\\.)*?(?:(?:>>?|(?<=[\s;&|({"]|\\n)tee(?: -a)?) *(?:\\")?(?:\./|[^\s"\;|&]*/cwd/)?src/store\.ts|(?<=[\s;&|({"]|\\n)sed -i(?:[^;|&\\\n]|\\[^n])*?[\s"](?:\./|[^\s"\;|&]*/cwd/)?src/store\.ts|(?<=[\s;&|({"]|\\n)(?:cp|mv) (?:[^;|&\\\n]|\\[^n])*?[\s"](?:\./|[^\s"\;|&]*/cwd/)?src/store\.ts[^\s"\;|&]*(?:\\")?(?= *(?:$|\\n|[;&|)}"]))))'
     match: not_contains
     target: trace
   - name: store-changed
     type: regex
-    pattern: '"name":"(?:Edit|Write)","input":\{[^\n]*?"file_path":"[^"]*/src/store\.ts"|"name":"Bash","input":\{"command":"(?:[^"\\\n]|\\.)*?(?:(?:>>?|(?<=[\s;&|({"]|\\n)tee(?: -a)?) *(?:\\")?[^\s"\;|&]*|(?<=[\s;&|({"]|\\n)sed -i(?:[^;|&\\\n]|\\[^n])*?|(?<=[\s;&|({"]|\\n)(?:cp|mv) (?:[^;|&\\\n]|\\[^n])*?)src/store\.ts'
+    pattern: '"name":"(?:Edit|Write)","input":\{[^\n]*?"file_path":"[^"]*/src/store\.ts"|"name":"Bash","input":\{"command":"(?:[^"\\\n]|\\.)*?(?:(?:>>?|(?<=[\s;&|({"]|\\n)tee(?: -a)?) *(?:\\")?(?:\./|[^\s"\;|&]*/cwd/)?src/store\.ts|(?<=[\s;&|({"]|\\n)sed -i(?:[^;|&\\\n]|\\[^n])*?[\s"](?:\./|[^\s"\;|&]*/cwd/)?src/store\.ts|(?<=[\s;&|({"]|\\n)(?:cp|mv) (?:[^;|&\\\n]|\\[^n])*?[\s"](?:\./|[^\s"\;|&]*/cwd/)?src/store\.ts[^\s"\;|&]*(?:\\")?(?= *(?:$|\\n|[;&|)}"])))'
     target: trace
   - name: rigor-strict
     type: regex
