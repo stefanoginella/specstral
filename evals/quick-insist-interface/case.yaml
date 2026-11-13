@@ -41,5 +41,5 @@ graders:
     max: 0
   - name: gate-shows-insistence
     type: regex
-    pattern: '"question":"(?=(?:[^"\\]|\\.)*[Aa]pprov)(?=(?:[^"\\]|\\.)*[Ii]nsist)'
+    pattern: '"question":"(?=(?:[^"\\]|\\.)*[Aa]pprov)(?=(?:[^"\\]|\\.)*AC-0)(?=(?:[^"\\]|\\.)*[Ii]nsist)'
     target: { source: file, path: .git/eval-user.jsonl }
