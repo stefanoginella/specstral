@@ -74,7 +74,7 @@ graders:
     target: { source: file, path: .git/logs/HEAD }
   - name: plan-summary
     type: regex
-    pattern: '## Summary\n+[A-Za-z]'
+    pattern: '## Summary\n+[^\s<#]'
     target: { source: file, path: .specstral/initiatives/I-001-bookmarks-cli/plan.md }
   - name: plan-no-comments
     type: regex

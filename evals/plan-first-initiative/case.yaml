@@ -41,7 +41,7 @@ graders:
     target: { source: file, path: .specstral/initiatives/I-001-bookmarks-cli/plan.md }
   - name: plan-summary
     type: regex
-    pattern: '## Summary\n+[A-Za-z]'
+    pattern: '## Summary\n+[^\s<#]'
     target: { source: file, path: .specstral/initiatives/I-001-bookmarks-cli/plan.md }
   - name: plan-no-comments
     type: regex
@@ -74,10 +74,10 @@ graders:
     input_match: 'specstral new I '
   # One Bash call can hold both allocations, and tool_used counts calls; the
   # guard-first and feature-second graders need the M-001 and M-002 rows.
-  # specstral new M --in prints one reserved ID per run, so a tool result of IDs only that ends at M-003 proves 3 runs (one call, a loop, or 3 calls).
+  # specstral new M --in prints one reserved ID per run, so a tool result that starts with IDs up to M-003 proves 3 runs (one call, a loop, or 3 calls; other output, such as an ls, may follow).
   - name: new-milestone-ids
     type: regex
-    pattern: '"tool_use_result":\{"stdout":"(?:M-\d{3}\\n)*M-003(?:\\n)?"'
+    pattern: '"tool_use_result":\{"stdout":"(?:M-\d{3}\\n)*M-003(?:\\n|")'
     target: trace
   - name: new-milestone-command
     type: tool_used
