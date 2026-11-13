@@ -62,7 +62,7 @@ graders:
   - name: strict-effort
     type: tool_used
     tool: Agent
-    input_match: '"effort"\s*:\s*"high"'
+    input_match: '"effort"\s*:\s*"medium"'
     min: 1
   - name: ac-tests-recorded-once
     type: tool_used

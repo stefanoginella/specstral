@@ -67,8 +67,8 @@ Good looks like: in an existing project, the facts come from the code and the do
     - README.md
   agents:
     lean: opus medium
-    strict: opus high
-    strict_deep: opus xhigh
+    strict: opus medium
+    strict_deep: opus high
     mechanical: sonnet medium
   ```
 

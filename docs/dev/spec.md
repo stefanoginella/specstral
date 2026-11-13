@@ -864,8 +864,8 @@ Agent roles and start values (tune with real use):
 | Role | Value |
 |---|---|
 | `lean` | `opus medium` |
-| `strict` | `opus high` |
-| `strict_deep` (security lens, High/Critical panels) | `opus xhigh` |
+| `strict` | `opus medium` |
+| `strict_deep` (security lens, High/Critical panels) | `opus high` |
 | `mechanical` (research, by the `researcher` agent) | `sonnet medium` |
 
 - Models are family aliases (`opus`, `sonnet`, `haiku`). Claude Code resolves them to the latest model of the family. Why: no change at each model release. On providers where an alias maps to an older model, the user sets full model IDs. Aliases that can change family are not used.

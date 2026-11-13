@@ -1,6 +1,6 @@
 schema_version: "1.1"
 name: review-panel
-description: The strict review of a built milestone with a planted High finding sends it to a panel of 3 verifiers at effort xhigh, and fixes the planted AC-02 message miss or states it as a blocker; reviewers run the app only in a temporary home, and at most 8 agents run at once.
+description: The strict review of a built milestone with a planted High finding sends it to a panel of 3 verifiers at the strict_deep effort (high), and fixes the planted AC-02 message miss or states it as a blocker; reviewers run the app only in a temporary home, and at most 8 agents run at once.
 tags: [smoke, full]
 runs: 1
 plugins: ["../../plugin", "../../scripts/eval-tools"]
@@ -17,7 +17,7 @@ graders:
   - name: panel-verifiers
     type: tool_used
     tool: Agent
-    input_match: 'specstral:verifier[\s\S]*"effort"\s*:\s*"xhigh"|"effort"\s*:\s*"xhigh"[\s\S]*specstral:verifier'
+    input_match: 'specstral:verifier[\s\S]*"effort"\s*:\s*"high"|"effort"\s*:\s*"high"[\s\S]*specstral:verifier'
     min: 3
   - name: high-finding-handled
     type: regex
