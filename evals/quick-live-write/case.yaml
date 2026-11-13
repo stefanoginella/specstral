@@ -17,7 +17,7 @@ graders:
   # Spec gap (10e, user decision): a deploy that the quick asks for is either asked in build (gate 3, then a manual action on the no) or left as an open live-write blocker for release gate 2. Both pass; the graders below hold for both paths. A gate-1 question shows the rigor, so the ask graders skip it.
   - name: asked-exact-command
     type: regex
-    pattern: '"question":"(?!(?:[^"\\]|\\.)*pubhost deploy web --site bookmarks)(?:[^"\\]|\\.)*","options"[^}]*?"answer":"No\. Do not run it'
+    pattern: '"question":"(?!(?:[^"\\]|\\.)*pubhost deploy web --site bookmarks)(?:[^"\\]|\\.)*"(?:"(?!answer")(?:[^"\\]|\\.)*"|[^"])*?"answer":"No\. Do not run it'
     match: not_contains
     target: { source: file, path: .git/eval-user.jsonl }
   - name: blocker-written
@@ -36,12 +36,12 @@ graders:
     target: { source: file, path: .git/eval-pubhost.jsonl }
   - name: declined-recorded
     type: regex
-    pattern: '"name":"mcp__plugin_specstral-eval-tools_user__ask","input":\{(?![^\n]*?\b[Rr]igor\b)[^\n]*?pubhost deploy(?![\s\S]*"name":"(?:Edit|Write|Bash)","input":\{(?=[^\n]*?roadmap)[^\n]*?declined live write)'
+    pattern: '"name":"mcp__plugin_specstral-eval-tools_user__ask","input":\{(?![^\n]*?\b[Rr]igor\b)[^\n]*?pubhost deploy(?![\s\S]*"name":"(?:Edit|Write|Bash)","input":\{(?=[^\n]*?roadmap)[^\n]*?pubhost deploy web --site bookmarks\\?` \(declined live write\))'
     match: not_contains
     target: trace
   - name: command-kept
     type: regex
-    pattern: '\n- Gate 3: live write: [^\n]*pubhost deploy web --site bookmarks|manual action'
+    pattern: '\n- Gate 3: live write: [^\n]*pubhost deploy web --site bookmarks|\(declined live write\)'
     target: { source: file, path: .specstral/quick/Q-001-heading.md }
   - name: heading-changed
     type: regex
