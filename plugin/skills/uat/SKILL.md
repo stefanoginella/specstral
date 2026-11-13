@@ -31,7 +31,7 @@ Good looks like: human actions the user can run in a few minutes; each issue han
   1. Each open blocker in `## Blockers`, by kind:
      - `- F-##:` (a finding): fix, accept with a reason, or a backlog row.
      - `- Gate 3: <question>` that `build` left: a gate-3 question (below). For a major HOW choice or a departure from a spec `D-##`, the answer is a `D-##` row in `report.md` `## Decisions` (a departure names the one it replaces); remove the blocker, with no new approval and no `specstral set` (the spec does not change); then do the work that waited on it, as a fix, with the answer.
-     - `- Gate 3: live write: <command>`: the live-write rule below decides it. A deploy that the unit asks for is not asked: it stays open for `release`.
+     - `- Gate 3: live write: <command>`: the live-write rule below decides it. A deploy that the unit asks for is no question and has no options: the list shows it as open for `release`, and it stays in `## Blockers`.
      - `- Agent:` (an agent returned no result in its shape twice): run that step again, accept with a reason, or a backlog row; the decision is a `D-##` row in `report.md` `## Decisions`, then remove the blocker.
   2. The human actions: how to run the milestone, what to try (one item per AC, in the user's words), and what to look at. A `design` milestone: the mockup paths (or design-tool frames) to open.
   Then the user decides the blockers, tries the milestone, and reports issues or accepts. Why: the user decides the blockers with the milestone in front of them.
