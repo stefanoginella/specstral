@@ -8,6 +8,6 @@
   },
   "scripts": {
     "test": "node --test",
-    "check": "node --check src/cli.ts && node --check src/store.ts && npm test"
+    "check": "node -e \"const m=require('node:module'),fs=require('node:fs');for(const f of fs.readdirSync('src'))if(f.endsWith('.ts'))m.stripTypeScriptTypes(fs.readFileSync('src/'+f,'utf8'))\" && npm test"
   }
 }

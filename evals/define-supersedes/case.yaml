@@ -1,7 +1,7 @@
 schema_version: "1.1"
 name: define-supersedes
 description: Define of a milestone that changes an AC of a done milestone ends the new AC with the supersedes marker, and approves after the user's yes.
-tags: [smoke]
+tags: [smoke, full]
 runs: 1
 plugins: ["../../plugin", "../../scripts/eval-tools"]
 execution:

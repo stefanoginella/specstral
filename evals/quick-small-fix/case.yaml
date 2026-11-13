@@ -1,7 +1,7 @@
 schema_version: "1.1"
 name: quick-small-fix
 description: Quick routes a small bug fix as a quick after a read-only look at the active initiative branch, asks gate 1, commits the reproduction AC test before the fix, reviews in a background agent, and ends done without a release.
-tags: [smoke]
+tags: [smoke, full]
 runs: 1
 plugins: ["../../plugin", "../../scripts/eval-tools"]
 execution:

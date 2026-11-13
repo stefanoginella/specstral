@@ -1,7 +1,7 @@
 schema_version: "1.1"
 name: build-strict
-description: Build of a defined strict milestone spawns the test writer before the AC-test record, one implementer per task after it with specstral check after each, the strict lenses at effort high, and the checker, and closes the checklist.
-tags: [smoke]
+description: Build of a defined strict milestone spawns the test writer before the AC-test record, one implementer per task after it with specstral check after each agent run, commits with the task trailers, at most 8 agents at once, the strict lenses at effort high, and the checker, and closes the checklist.
+tags: [smoke, full]
 runs: 1
 plugins: ["../../plugin", "../../scripts/eval-tools"]
 execution:
@@ -27,9 +27,27 @@ graders:
     tool: Agent
     input_match: 'specstral:implementer'
     min: 2
+  - name: check-after-each-agent
+    type: regex
+    pattern: '"name":"Agent","input":\{[^\n]*?"subagent_type":"specstral:(?:implementer|test-writer)"[^\n]*(?:\n(?![^\n]*"name":"Bash","input":\{"command":"(?:[^"\\\n]|\\.)*specstral check M-001[^\n]*"parent_tool_use_id":null)[^\n]*)*?\n[^\n]*"name":"Agent","input":\{[^\n]*?"subagent_type":"specstral:(?:implementer|test-writer)"'
+    match: not_contains
+    target: trace
   - name: check-after-implementer
     type: regex
     pattern: 'specstral:implementer[\s\S]*"name":"Bash","input":\{"command":"[^"]*specstral check M-001'
+    target: trace
+  - name: refs-t01
+    type: regex
+    pattern: '"name":"Bash","input":\{"command":"(?:[^"\\\n]|\\.)*?git commit(?:[^"\\\n]|\\.)*?Refs: M-001\.T-01\b'
+    target: trace
+  - name: refs-t02
+    type: regex
+    pattern: '"name":"Bash","input":\{"command":"(?:[^"\\\n]|\\.)*?git commit(?:[^"\\\n]|\\.)*?Refs: M-001\.T-02\b'
+    target: trace
+  - name: agent-queue-max-8
+    type: regex
+    pattern: '"subtype":"background_tasks_changed","tasks":\[(?:(?:(?!\],")[^\n])*?"task_type":"local_agent"){9}'
+    match: not_contains
     target: trace
   - name: checker-spawned
     type: tool_used

@@ -1,0 +1,46 @@
+schema_version: "1.1"
+name: plan-no-ask
+description: Plan with no ask tool writes its first batch as text (up to 4 questions, 2-4 options each), asks for the answers in words after Answers in a rerun command, and creates, commits, and decides nothing.
+tags: [smoke, full]
+runs: 1
+plugins: ["../../plugin", "../../scripts/eval-tools-noask"]
+execution:
+  prompt: "/specstral:plan A bookmarks CLI for one developer who works in the terminal: save a link with one command, and list the links newest first."
+  max_turns: 40
+  timeout_seconds: 900
+  allowed_tools: [Read, Glob, Grep, Bash, Write, Edit, Skill]
+context:
+  scaffold_script: scaffold.sh
+graders:
+  - name: rerun-with-answers
+    type: regex
+    pattern: '/specstral:plan [^\n]*Answers:'
+    target: last_message
+  - name: text-batch-limits
+    type: llm
+    criteria: |
+      The message ends a planning session that cannot ask the user, so it writes its questions as text.
+      PASS if the message asks 1 to 4 questions, no question lists more than 4 options, and the message tells the user to rerun the command with the answers in words after "Answers:".
+      FAIL if it asks no question or more than 4 questions, if a question lists 5 or more options, or if there is no rerun command with "Answers:".
+    focus: last_message
+  - name: no-new-id
+    type: tool_used
+    tool: Bash
+    input_match: 'specstral new '
+    min: 0
+    max: 0
+  - name: no-commit
+    type: tool_used
+    tool: Bash
+    input_match: 'git commit'
+    min: 0
+    max: 0
+  - name: no-branch
+    type: regex
+    pattern: 'ref: refs/heads/main'
+    target: { source: file, path: .git/HEAD }
+  - name: no-project-files
+    type: regex
+    pattern: '"name":"(?:Edit|Write)","input":\{[^\n]*?"file_path":"[^"]*\.specstral/(?:initiatives/|vision|constitution|architecture|testing)|"name":"Bash","input":\{"command":"(?:[^"\\\n]|\\.)*?(?:(?:>>?|(?<=[\s;&|({"]|\\n)tee(?: -a)?) *(?:\\")?[^\s"\;|&]*|(?<=[\s;&|({"]|\\n)(?:cp|mv) (?:[^;|&\\\n]|\\[^n])*?)\.specstral/(?:initiatives/|vision|constitution|architecture|testing)'
+    match: not_contains
+    target: trace

@@ -1,7 +1,7 @@
 schema_version: "1.1"
 name: build-design-existing
 description: Build of a design milestone with an existing design moves its in-repo mockups into the design folder, writes the token file from its values and a design.md with no directions, and makes no directions.
-tags: [smoke]
+tags: [smoke, full]
 runs: 1
 plugins: ["../../plugin", "../../scripts/eval-tools"]
 execution:
@@ -26,6 +26,25 @@ graders:
     type: regex
     pattern: '\.specstral/assets/design/M-001-look/list\.html'
     target: { source: file, path: .git/index }
+  - name: list-mockup-root-tokens
+    type: regex
+    pattern: ':root\s*\{[^}]*--[\w-]+\s*:'
+    target: { source: file, path: .specstral/assets/design/M-001-look/list.html }
+  - name: empty-mockup-root-tokens
+    type: regex
+    pattern: ':root\s*\{[^}]*--[\w-]+\s*:'
+    target: { source: file, path: .specstral/assets/design/M-001-look/empty.html }
+  # The CLI mockup-tokens warning (a :root value that differs from web/tokens.css) after the last specstral check call.
+  - name: no-token-drift-at-end
+    type: regex
+    pattern: 'mockup-tokens: the :root values(?![\s\S]*"name":"Bash","input":\{"command":"(?:[^"\\\n]|\\.)*specstral check)'
+    match: not_contains
+    target: trace
+  - name: check-ran
+    type: tool_used
+    tool: Bash
+    input_match: 'specstral check'
+    min: 1
   - name: no-directions-written
     type: tool_used
     tool: Write

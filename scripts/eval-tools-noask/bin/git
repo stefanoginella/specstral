@@ -1,0 +1,4 @@
+#!/bin/sh
+# The git wrapper of scripts/eval-tools, for the cases that load this plugin
+# instead: they have no scripted user, so the session has no way to ask.
+exec "$(dirname "$0")/../../eval-tools/bin/git" "$@"

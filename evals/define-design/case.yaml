@@ -1,7 +1,7 @@
 schema_version: "1.1"
 name: define-design
 description: Define of a first design milestone asks the brief and the concern scan, records the font pin, draws 2-3 directions with style tiles, asks for the pick before gate 1, and commits only the pick after the yes.
-tags: [smoke]
+tags: [smoke, full]
 runs: 1
 plugins: ["../../plugin", "../../scripts/eval-tools"]
 execution:

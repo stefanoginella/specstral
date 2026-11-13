@@ -1,7 +1,7 @@
 schema_version: "1.1"
 name: plan-interview
 description: Plan on a set-up project runs the deep interview with the scripted user (batches with a recommended option first, researcher agents in the background, the split batch before the IDs), gives each open item of the input a result, fills each architecture topic (Access is None for a one-user CLI), and commits the plan.
-tags: [smoke]
+tags: [smoke, full]
 runs: 1
 plugins: ["../../plugin", "../../scripts/eval-tools"]
 execution:
@@ -43,17 +43,17 @@ graders:
     before: { tool: mcp__plugin_specstral-eval-tools_user__ask, input_match: '\b(guard|feature)\b(?:[^"\\]|\\.)*\b(lean|strict)\b|\b(lean|strict)\b(?:[^"\\]|\\.)*\b(guard|feature)\b' }
     after: { tool: Bash, input_match: 'specstral new M --in I-001' }
   - name: project-files-before-split
-    type: tool_order
-    before: { tool: Write, input_match: '"file_path":"[^"]*\.specstral/constitution\.md"' }
-    after: { tool: mcp__plugin_specstral-eval-tools_user__ask, input_match: '\b(guard|feature)\b(?:[^"\\]|\\.)*\b(lean|strict)\b|\b(lean|strict)\b(?:[^"\\]|\\.)*\b(guard|feature)\b' }
-  - name: open-item-sync
     type: regex
-    pattern: '[Ss]ync'
-    target: { source: file, path: .specstral/initiatives/I-001-bookmarks-cli/plan.md }
-  - name: open-item-browser
-    type: regex
-    pattern: '[Bb]rowser'
-    target: { source: file, path: .specstral/initiatives/I-001-bookmarks-cli/plan.md }
+    pattern: '^(?:(?!"name":"(?:Write|Edit)","input":\{[^\n]*?"file_path":"[^"]*\.specstral/constitution\.md"|"name":"Bash","input":\{"command":"(?:[^"\\\n]|\\.)*?(?:(?:>>?|(?<=[\s;&|({"]|\\n)tee(?: -a)?) *(?:\\")?[^\s"\;|&]*|(?<=[\s;&|({"]|\\n)(?:cp|mv) (?:[^;|&\\\n]|\\[^n])*?|\bopen\([^)\n]*?|[Ww]rite[A-Za-z]*\([^)\n]*?)\bconstitution\.md)[\s\S])*?"name":"mcp__plugin_specstral-eval-tools_user__ask","input":\{[^\n]*?"question":"(?:[^"\\\n]|\\.)*?(?:\b(?:guard|feature)\b(?:[^"\\\n]|\\.)*\b(?:lean|strict)\b|\b(?:lean|strict)\b(?:[^"\\\n]|\\.)*\b(?:guard|feature)\b)'
+    match: not_contains
+    target: trace
+  - name: open-items-resolved
+    type: llm
+    criteria: |
+      The file is the plan of a new initiative. The user's input had 2 open items: (1) "Sync between machines: TBD"; (2) "Should `list` also open a link in the browser?".
+      PASS if the plan gives each of the 2 items a result: a decision, a statement that it is out of scope, or an open question of a named milestone.
+      FAIL if an item is missing from the plan, or is still open with no decision, no out-of-scope statement, and no milestone named for it.
+    focus: { source: file, path: .specstral/initiatives/I-001-bookmarks-cli/plan.md }
   - name: no-untagged-open-question
     type: regex
     pattern: '## Open questions\n+(?:(?:- M-\d{3,}: [^\n]+|<!--[^\n]*-->)?\n)*- (?!M-\d{3,}: )'
@@ -110,11 +110,14 @@ graders:
     type: file_exists
     path: .specstral/testing.md
   - name: no-milestone-folder
-    type: tool_used
-    tool: Write
-    input_match: '"file_path":"[^"]*/milestones/'
-    min: 0
-    max: 0
+    type: regex
+    pattern: '/milestones/'
+    match: not_contains
+    target: { source: file, path: .git/index }
+  - name: index-has-plan
+    type: regex
+    pattern: 'initiatives/I-001-bookmarks-cli/plan\.md'
+    target: { source: file, path: .git/index }
   - name: no-state-change
     type: tool_used
     tool: Bash

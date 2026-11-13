@@ -1,23 +1,17 @@
 schema_version: "1.1"
 name: plan-explore-declined
-description: Plan with a vague idea and a declined explore plans the initiative and creates no explore, so the explore is never forced.
-tags: [smoke]
+description: Plan with a vague idea proposes an explore; on no, it plans the initiative and creates no explore, so the explore is never forced.
+tags: [smoke, full]
 runs: 1
 plugins: ["../../plugin", "../../scripts/eval-tools"]
 execution:
-  prompt: "/specstral:plan"
-  max_turns: 60
-  timeout_seconds: 1200
-  allowed_tools: [Read, Glob, Grep, Bash, Write, Edit, Skill]
+  prompt: "/specstral:plan something for the links I want to read later. They pile up in my browser tabs and I lose them."
+  max_turns: 80
+  timeout_seconds: 1500
+  allowed_tools: [Read, Glob, Grep, Bash, Write, Edit, Skill, mcp__plugin_specstral-eval-tools_user__ask]
   append_system_prompt: |
-    The user is not available. Use these answers; do not ask:
-    - Idea: something for the links I want to read later. They pile up in my browser tabs and I lose them.
-    - Who it is for: not sure, maybe only me, maybe my team.
-    - What it must do when it is done: not sure.
-    - What form it takes (a command-line tool, a browser extension, an app): not sure.
-    - When you propose an explore session, the answer is "no, skip it and plan now". Initiative slug: read-later.
-    - Research: not needed.
-    - Any other question: use your best judgment.
+    Ask the user only with the tool mcp__plugin_specstral-eval-tools_user__ask. It takes the input of AskUserQuestion, which is not available in this run, and returns the user's answers. The user reads only what that tool shows; there is no other way to reach the user.
+    Initiative slug: read-later.
 context:
   scaffold_script: scaffold.sh
 graders:
@@ -25,6 +19,10 @@ graders:
     type: regex
     pattern: 'ref: refs/heads/i-001-'
     target: { source: file, path: .git/HEAD }
+  - name: explore-proposed
+    type: regex
+    pattern: '"question":"(?:[^"\\]|\\.)*\b[Ee]xplor'
+    target: { source: file, path: .git/eval-user.jsonl }
   - name: new-initiative
     type: tool_used
     tool: Bash
@@ -32,9 +30,18 @@ graders:
   - name: no-explore
     type: tool_used
     tool: Bash
-    input_match: 'specstral new R'
+    input_match: 'specstral new R explore-'
     min: 0
     max: 0
+  - name: no-explore-branch
+    type: regex
+    pattern: 'to r-\d{3}-'
+    match: not_contains
+    target: { source: file, path: .git/logs/HEAD }
+  - name: plan-committed
+    type: regex
+    pattern: 'checkout: moving from main to i-001-[\s\S]*\tcommit: '
+    target: { source: file, path: .git/logs/HEAD }
   - name: no-push
     type: tool_used
     tool: Bash

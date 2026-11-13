@@ -1,7 +1,7 @@
 schema_version: "1.1"
 name: plan-design
 description: Plan of a bookmarks CLI with a local web page adds a design milestone before the UI milestone, and writes the token file path in architecture.md, with no state change.
-tags: [smoke]
+tags: [smoke, full]
 runs: 1
 plugins: ["../../plugin", "../../scripts/eval-tools"]
 execution:
@@ -32,21 +32,18 @@ graders:
     pattern: '\n\| M-\d{3} \| look \| design \| [^\n]+\n(?:\| M-[^\n]+\n)*\| M-\d{3} \| web-list \| feature \| '
     target: { source: file, path: .specstral/initiatives/I-001-bookmarks-cli/plan.md }
   - name: no-milestone-folder
-    type: tool_used
-    tool: Write
-    input_match: '"file_path":"[^"]*/milestones/'
-    min: 0
-    max: 0
+    type: regex
+    pattern: '/milestones/'
+    match: not_contains
+    target: { source: file, path: .git/index }
+  - name: index-has-plan
+    type: regex
+    pattern: 'initiatives/I-001-bookmarks-cli/plan\.md'
+    target: { source: file, path: .git/index }
   - name: token-file-path
     type: regex
     pattern: '## Token file\n+[^<\s]'
     target: { source: file, path: .specstral/architecture.md }
-  - name: no-milestone-mkdir
-    type: tool_used
-    tool: Bash
-    input_match: 'mkdir\s[^;&|]*milestones|>\s*[^\s;&|]*/milestones/'
-    min: 0
-    max: 0
   - name: no-new-from-row
     type: tool_used
     tool: Bash

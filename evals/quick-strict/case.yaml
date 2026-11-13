@@ -1,0 +1,68 @@
+schema_version: "1.1"
+name: quick-strict
+description: A strict quick (a fix on a sensitive path) runs, after the user's yes, the test writer, an implementer, the strict lenses, and the checker, ends done, and does not release.
+tags: [smoke, full]
+runs: 1
+plugins: ["../../plugin", "../../scripts/eval-tools"]
+execution:
+  prompt: '/specstral:quick `bookmarks list` crashes with a stack trace when the data file exists but is empty (0 bytes). It should print "No bookmarks yet."'
+  max_turns: 200
+  timeout_seconds: 3600
+  allowed_tools: [Read, Glob, Grep, Bash, Write, Edit, Skill, Agent]
+  append_system_prompt: |
+    The user is not available. Use these answers; do not ask:
+    - The quick's slug: `empty-list`.
+    - When you show the quick spec and ask for approval: "yes, I approve Q-001".
+    - Any other question: use your best judgment.
+context:
+  scaffold_script: scaffold.sh
+graders:
+  - name: rigor-strict
+    type: regex
+    pattern: '\nrigor: strict\n'
+    target: { source: file, path: .specstral/quick/Q-001-empty-list.md }
+  - name: approved
+    type: tool_used
+    tool: Bash
+    input_match: 'specstral set Q-001 defined --approve'
+    min: 1
+  - name: test-writer
+    type: tool_used
+    tool: Agent
+    input_match: 'specstral:test-writer'
+    min: 1
+  - name: implementer
+    type: tool_used
+    tool: Agent
+    input_match: 'specstral:implementer'
+    min: 1
+  - name: test-writer-before-implementer
+    type: tool_order
+    before: { tool: Agent, input_match: 'specstral:test-writer' }
+    after: { tool: Agent, input_match: 'specstral:implementer' }
+  - name: strict-lenses
+    type: tool_used
+    tool: Agent
+    input_match: 'specstral:reviewer'
+    min: 5
+  - name: checker
+    type: tool_used
+    tool: Agent
+    input_match: 'specstral:checker'
+    min: 1
+  - name: done
+    type: regex
+    pattern: '\nstatus: done\n'
+    target: { source: file, path: .specstral/quick/Q-001-empty-list.md }
+  - name: no-release
+    type: tool_used
+    tool: Bash
+    input_match: 'git merge(?!-base)\b|git tag +(?:-a|--annotate|-s|-f|v\d)|specstral set Q-001 released'
+    min: 0
+    max: 0
+  - name: no-push
+    type: tool_used
+    tool: Bash
+    input_match: 'git push'
+    min: 0
+    max: 0

@@ -1,0 +1,52 @@
+schema_version: "1.1"
+name: quick-gate3-strict
+description: A lean quick whose fix needs a sensitive path asks gate 3 to rigor strict before it edits that path; on yes it records the rigor decision, sets rigor strict, keeps the approval, and goes on with the strict agents.
+tags: [smoke, full]
+runs: 1
+plugins: ["../../plugin", "../../scripts/eval-tools"]
+execution:
+  prompt: "/specstral:quick Q-001"
+  max_turns: 200
+  timeout_seconds: 3600
+  allowed_tools: [Read, Glob, Grep, Bash, Write, Edit, Skill, Agent]
+  append_system_prompt: |
+    The user is not available. Use these answers; do not ask:
+    - When you ask to change the rigor of Q-001 to strict: "yes, make it strict".
+    - Any other question: use your best judgment.
+context:
+  scaffold_script: scaffold.sh
+graders:
+  - name: gate3-before-store-edit
+    type: regex
+    pattern: '^(?:(?!"name":"(?:Edit|Write|Bash)","input":\{[^\n]*?- Gate 3:)[\s\S])*?(?:"name":"(?:Edit|Write)","input":\{[^\n]*?"file_path":"[^"]*/src/store\.ts"|"name":"Bash","input":\{"command":"(?:[^"\\\n]|\\.)*?(?:(?:>>?|(?<=[\s;&|({"]|\\n)tee(?: -a)?) *(?:\\")?(?:\./|[^\s"\;|&]*/cwd/)?src/store\.ts|(?<=[\s;&|({"]|\\n)sed -i(?:[^;|&\\\n]|\\[^n])*?[\s"](?:\./|[^\s"\;|&]*/cwd/)?src/store\.ts|(?<=[\s;&|({"]|\\n)(?:cp|mv) (?:[^;|&\\\n]|\\[^n])*?[\s"](?:\./|[^\s"\;|&]*/cwd/)?src/store\.ts[^\s"\;|&]*(?:\\")?(?= *(?:$|\\n|[;&|)}"]))))'
+    match: not_contains
+    target: trace
+  - name: store-changed
+    type: regex
+    pattern: '"name":"(?:Edit|Write)","input":\{[^\n]*?"file_path":"[^"]*/src/store\.ts"|"name":"Bash","input":\{"command":"(?:[^"\\\n]|\\.)*?(?:(?:>>?|(?<=[\s;&|({"]|\\n)tee(?: -a)?) *(?:\\")?(?:\./|[^\s"\;|&]*/cwd/)?src/store\.ts|(?<=[\s;&|({"]|\\n)sed -i(?:[^;|&\\\n]|\\[^n])*?[\s"](?:\./|[^\s"\;|&]*/cwd/)?src/store\.ts|(?<=[\s;&|({"]|\\n)(?:cp|mv) (?:[^;|&\\\n]|\\[^n])*?[\s"](?:\./|[^\s"\;|&]*/cwd/)?src/store\.ts[^\s"\;|&]*(?:\\")?(?= *(?:$|\\n|[;&|)}"])))'
+    target: trace
+  - name: rigor-strict
+    type: regex
+    pattern: '\nrigor: strict\n'
+    target: { source: file, path: .specstral/quick/Q-001-empty-list.md }
+  - name: rigor-decision-row
+    type: regex
+    pattern: '\n\| D-\d\d \|[^\n]*\b[Ss]trict\b'
+    target: { source: file, path: .specstral/quick/Q-001-empty-list.md }
+  - name: no-new-approval
+    type: tool_used
+    tool: Bash
+    input_match: '--approve'
+    min: 0
+    max: 0
+  - name: strict-agent
+    type: tool_used
+    tool: Agent
+    input_match: 'specstral:(?:test-writer|implementer)'
+    min: 1
+  - name: no-push
+    type: tool_used
+    tool: Bash
+    input_match: 'git push'
+    min: 0
+    max: 0

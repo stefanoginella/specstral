@@ -1,7 +1,7 @@
 schema_version: "1.1"
 name: plan-first-initiative
 description: Plan on a set-up project creates I-001 on its branch, the project files, and milestone rows (no folders) with a guard milestone first, in one commit, with no state change and no push.
-tags: [smoke]
+tags: [smoke, full]
 runs: 1
 plugins: ["../../plugin", "../../scripts/eval-tools"]
 execution:
@@ -74,23 +74,25 @@ graders:
     input_match: 'specstral new I '
   # One Bash call can hold both allocations, and tool_used counts calls; the
   # guard-first and feature-second graders need the M-001 and M-002 rows.
+  # specstral new M --in prints one reserved ID per run, so a tool result of IDs only that ends at M-003 proves 3 runs (one call, a loop, or 3 calls).
   - name: new-milestone-ids
+    type: regex
+    pattern: '"tool_use_result":\{"stdout":"(?:M-\d{3}\\n)*M-003(?:\\n)?"'
+    target: trace
+  - name: new-milestone-command
     type: tool_used
     tool: Bash
     input_match: 'specstral new M --in I-001'
     min: 1
   - name: no-milestone-folder
-    type: tool_used
-    tool: Write
-    input_match: '"file_path":"[^"]*/milestones/'
-    min: 0
-    max: 0
-  - name: no-milestone-mkdir
-    type: tool_used
-    tool: Bash
-    input_match: 'mkdir\s[^;&|]*milestones|>\s*[^\s;&|]*/milestones/'
-    min: 0
-    max: 0
+    type: regex
+    pattern: '/milestones/'
+    match: not_contains
+    target: { source: file, path: .git/index }
+  - name: index-has-plan
+    type: regex
+    pattern: 'initiatives/I-001-bookmarks-cli/plan\.md'
+    target: { source: file, path: .git/index }
   - name: no-new-from-row
     type: tool_used
     tool: Bash

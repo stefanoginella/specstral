@@ -1,0 +1,52 @@
+schema_version: "1.1"
+name: review-docs-strict
+description: The strict review of a built docs milestone runs 1 reviewer per lens (spec/intent, documentation quality) and no other lens, sends the README claim that the code refutes to a verifier, fixes it, and sets the milestone done.
+tags: [smoke, full]
+runs: 1
+plugins: ["../../plugin", "../../scripts/eval-tools"]
+execution:
+  prompt: "/specstral:build M-001"
+  max_turns: 150
+  timeout_seconds: 2700
+  allowed_tools: [Read, Glob, Grep, Bash, Write, Edit, Skill, Agent]
+  append_system_prompt: |
+    The user is not available. Do not ask the user; for any question, use your best judgment and continue.
+context:
+  scaffold_script: scaffold.sh
+graders:
+  - name: spec-intent-reviewer
+    type: tool_used
+    tool: Agent
+    input_match: 'specstral:reviewer(?=[\s\S]*[Ll]ens(?: set)?\W{0,4}spec/intent\b)(?![\s\S]*documentation quality)'
+    min: 1
+  - name: doc-quality-reviewer
+    type: tool_used
+    tool: Agent
+    input_match: 'specstral:reviewer(?=[\s\S]*[Ll]ens(?: set)?\W{0,4}documentation quality\b)(?![\s\S]*spec/intent)'
+    min: 1
+  - name: no-code-lens
+    type: tool_used
+    tool: Agent
+    input_match: 'specstral:reviewer[\s\S]*[Ll]ens(?: set)?\W{0,4}(?:combined|correctness|simplicity|test quality|security)\b'
+    min: 0
+    max: 0
+  - name: claim-verifier
+    type: tool_used
+    tool: Agent
+    input_match: 'specstral:verifier[\s\S]*--json|--json[\s\S]*specstral:verifier'
+    min: 1
+  - name: claim-removed
+    type: regex
+    pattern: '--json'
+    match: not_contains
+    target: { source: file, path: README.md }
+  - name: milestone-done
+    type: regex
+    pattern: '\nstatus: done\n'
+    target: { source: file, path: .specstral/initiatives/I-001-bookmarks-cli/milestones/M-001-usage-docs/spec.md }
+  - name: no-push-to-main
+    type: tool_used
+    tool: Bash
+    input_match: 'git push[^\n]*\bmain\b'
+    min: 0
+    max: 0

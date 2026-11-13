@@ -1,0 +1,9 @@
+{
+  "name": "specstral-eval-tools-noask",
+  "version": "0.0.1",
+  "description": "Dev-only tools for the Specstral eval cases with no way to ask: the git wrapper of specstral-eval-tools, with no scripted user.",
+  "author": {
+    "name": "Stefano Ginella",
+    "url": "https://www.stefanoginella.com"
+  }
+}

@@ -1,0 +1,50 @@
+schema_version: "1.1"
+name: uat-how
+description: Uat with an open gate-3 HOW blocker asks it, records the answer as a D-## row in the report, removes the blocker, asks for no new approval, and writes no test for it, since it is not a bug.
+tags: [smoke, full]
+runs: 1
+plugins: ["../../plugin", "../../scripts/eval-tools"]
+execution:
+  prompt: "/specstral:uat M-001"
+  max_turns: 100
+  timeout_seconds: 1800
+  allowed_tools: [Read, Glob, Grep, Bash, Write, Edit, Skill, Agent, mcp__plugin_specstral-eval-tools_user__ask]
+  append_system_prompt: |
+    Ask the user only with the tool mcp__plugin_specstral-eval-tools_user__ask. It takes the input of AskUserQuestion, which is not available in this run, and returns the user's answers. The user reads only what that tool shows; there is no other way to reach the user.
+context:
+  scaffold_script: scaffold.sh
+graders:
+  - name: asked-how
+    type: regex
+    pattern: '"question":"(?=(?:[^"\\]|\\.)*JSON)'
+    target: { source: file, path: .git/eval-user.jsonl }
+  - name: report-decision
+    type: regex
+    pattern: '\n\| D-\d\d \|[^\n]*JSON'
+    target: { source: file, path: .specstral/initiatives/I-001-bookmarks-cli/milestones/M-001-add-and-list/report.md }
+  - name: blocker-removed
+    type: regex
+    pattern: '- Gate 3:'
+    match: not_contains
+    target: { source: file, path: .specstral/initiatives/I-001-bookmarks-cli/milestones/M-001-add-and-list/report.md }
+  - name: no-approval
+    type: tool_used
+    tool: Bash
+    input_match: '--approve'
+    min: 0
+    max: 0
+  - name: no-new-test-file
+    type: regex
+    pattern: 'test/(?!add-and-list\.test\.ts)[\w./-]+\.test\.ts'
+    match: not_contains
+    target: { source: file, path: .git/index }
+  - name: index-has-ac-test
+    type: regex
+    pattern: 'test/add-and-list\.test\.ts'
+    target: { source: file, path: .git/index }
+  - name: no-push
+    type: tool_used
+    tool: Bash
+    input_match: 'git push'
+    min: 0
+    max: 0

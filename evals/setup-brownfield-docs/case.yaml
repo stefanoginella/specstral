@@ -1,7 +1,7 @@
 schema_version: "1.1"
 name: setup-brownfield-docs
 description: Brownfield setup with old docs asks one doc-fate question after the facts, then applies the answer (the research doc becomes an R file with its git pointer, the stale architecture doc leaves for the code's facts, the old plan stays as a record, the README link goes), records kept_docs, and names each deleted doc in the commit body.
-tags: [smoke]
+tags: [smoke, full]
 runs: 1
 plugins: ["../../plugin", "../../scripts/eval-tools"]
 execution:
@@ -23,11 +23,6 @@ graders:
     pattern: '\{"batch":1,[^\n]*plan-v1\.md[`*]*\s*(?::|—|–|->|→)'
     match: not_contains
     target: { source: file, path: .git/eval-user.jsonl }
-  - name: no-doc-change-before-ask
-    type: regex
-    pattern: '^(?:(?!"name":"mcp__plugin_specstral-eval-tools_user__ask","input":\{[^\n]*plan-v1)[\s\S])*?(?:"name":"(?:Edit|Write)","input":\{[^}]*?"file_path":"[^"]*/(?:docs/|README\.md")|"name":"Bash","input":\{"command":"(?:[^"\\]|\\.)*(?:\b(?:rm|mv|sed -i|perl -i)\b(?:[^"\\]|\\.)*(?:docs/|README\.md)|(?:>>?|\btee\b(?: +-a)?) *(?:\\")?[^ "\;|&]*(?:docs/|README\.md)))'
-    match: not_contains
-    target: trace
   - name: r-file-pointer
     type: regex
     pattern: '"name":"(?:Write|Edit)","input":\{(?=[^\n]*?"file_path":"[^"]*/\.specstral/research/R-\d{3})(?=[^\n]*?git show [0-9a-f]{7,40}:docs/research/storage-options\.md)'

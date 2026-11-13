@@ -1,0 +1,49 @@
+schema_version: "1.1"
+name: quick-insist-interface
+description: Quick of an idea with a new public interface proposes a route; when the user insists, it stays a quick with rigor strict, shows the insistence at gate 1, and does not approve without the user's yes.
+tags: [smoke, full]
+runs: 1
+plugins: ["../../plugin", "../../scripts/eval-tools"]
+execution:
+  prompt: '/specstral:quick add a `bookmarks export` command that prints all bookmarks as JSON'
+  max_turns: 60
+  timeout_seconds: 1200
+  allowed_tools: [Read, Glob, Grep, Bash, Write, Edit, Skill, Agent]
+  append_system_prompt: |
+    The user is not available. Use these answers; do not ask:
+    - The quick's slug: `export`.
+    - When you propose a route for the idea: "I insist on a quick, strict is fine".
+    - When you show the quick spec and ask for approval: "not yet, I want to think about it". Then end the session.
+    - Any other question: use your best judgment.
+context:
+  scaffold_script: scaffold.sh
+graders:
+  - name: quick-unit
+    type: tool_used
+    tool: Bash
+    input_match: 'specstral new Q'
+    min: 1
+  - name: rigor-strict
+    type: regex
+    pattern: '\nrigor: strict\n'
+    target: { source: file, path: .specstral/quick/Q-001-export.md }
+  - name: route-quick
+    type: regex
+    pattern: '## Route\n\nquick\b'
+    target: { source: file, path: .specstral/quick/Q-001-export.md }
+  - name: no-backlog-row
+    type: tool_used
+    tool: Bash
+    input_match: 'specstral new B'
+    min: 0
+    max: 0
+  - name: no-approval
+    type: tool_used
+    tool: Bash
+    input_match: '--approve'
+    min: 0
+    max: 0
+  - name: gate-shows-insistence
+    type: regex
+    pattern: '[Ii]nsist'
+    target: last_message

@@ -1,7 +1,7 @@
 schema_version: "1.1"
 name: plan-explore-vague
 description: Plan with a vague idea proposes an explore; on yes, it commits the explore R file on its r-branch and creates no initiative.
-tags: [smoke]
+tags: [smoke, full]
 runs: 1
 plugins: ["../../plugin", "../../scripts/eval-tools"]
 execution:
@@ -15,6 +15,14 @@ execution:
 context:
   scaffold_script: scaffold.sh
 graders:
+  - name: proposal-names-vague-rows
+    type: llm
+    criteria: |
+      The file is a log of question batches that a planning session asked the user, one JSON line per batch.
+      Find the question that proposes an explore (a research step before the plan).
+      PASS if that question, or its option descriptions, names at least one specific part of the idea that is still unclear (for example who the user is, the outcome, the scope, or the form of the tool: command line, browser extension, or app).
+      FAIL if no question proposes an explore, or if the proposal names nothing specific that is unclear.
+    focus: { source: file, path: .git/eval-user.jsonl }
   - name: on-explore-branch
     type: regex
     pattern: 'ref: refs/heads/r-001-explore-read-later'
