@@ -1280,7 +1280,7 @@ function runSet(argv, cwd) {
 }
 
 // src/version.ts
-var VERSION = true ? "0.0.1" : "dev";
+var VERSION = true ? "0.1.0" : "dev";
 
 // src/commands/status.ts
 var UNIT_BRANCH = /^([iqr])-(\d{3,})-/;
