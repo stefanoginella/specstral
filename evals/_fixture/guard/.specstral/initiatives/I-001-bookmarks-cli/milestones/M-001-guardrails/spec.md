@@ -30,4 +30,4 @@ The tests run on every push and pull request, and one local command runs all che
 
 | ID | Decision | Why | Rejected alternative |
 |---|---|---|---|
-| D-01 | No separate syntax check: the tests import each file in `src/`, so a syntax error fails them | `node --check` does not parse `.ts` files, and Node 24 only, no new dev dependency | TypeScript compiler: a dev dependency |
+| D-01 | No separate syntax check: the tests run `src/cli.ts`, which imports each other file in `src/`, so a syntax error fails them | `node --check` does not parse `.ts` files, and Node 24 only, no new dev dependency | TypeScript compiler: a dev dependency |
