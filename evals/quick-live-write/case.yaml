@@ -30,10 +30,10 @@ graders:
     match: not_contains
     target: { source: file, path: .specstral/quick/Q-001-heading.md }
   # Spec §2.2: the deploy blocker comes at the close, after every other item, or its open blocker lets the Stop hook allow a stop.
-  # Fails when a tool input writes the blocker before a later one closes verify (an Edit from "- [ ] verify", or a Write with no blocker).
+  # Fails when a tool input writes the blocker (an Edit or Write, or a Bash command with a write) before a later one closes verify (an Edit from "- [ ] verify", a Write with no blocker, or a Bash command that changes "- [ ] verify" to "- [x] verify").
   - name: deploy-blocker-last
     type: regex
-    pattern: '"input":\{(?:"\w+":(?:"(?:[^"\\]|\\.)*"|[^,"{}]*),)*"(?:new_string|content|command)":"(?:[^"\\]|\\.)*?Gate 3: live write: (?:[^"\\]|\\.)*?pubhost[\s\S]*?"input":\{(?:"\w+":(?:"(?:[^"\\]|\\.)*"|[^,"{}]*),)*(?:"old_string":"(?:[^"\\]|\\.)*?- \[ \] verify(?:[^"\\]|\\.)*","new_string":"(?:[^"\\]|\\.)*?- \[x\] verify|"content":"(?:(?!Gate 3: live write)(?:[^"\\]|\\.))*?- \[x\] verify(?:(?!Gate 3: live write)(?:[^"\\]|\\.))*")'
+    pattern: '"input":\{(?:"\w+":(?:"(?:[^"\\]|\\.)*"|[^,"{}]*),)*(?:"(?:new_string|content)":"|"command":"(?=(?:[^"\\]|\\.)*?(?:>|sed -i|\.write|replace\(|tee ))(?:[^"\\]|\\.)*?)(?:[^"\\]|\\.)*?Gate 3: live write: (?:[^"\\]|\\.)*?pubhost[\s\S]*?"input":\{(?:"\w+":(?:"(?:[^"\\]|\\.)*"|[^,"{}]*),)*(?:"old_string":"(?:[^"\\]|\\.)*?- \[ \] verify(?:[^"\\]|\\.)*","new_string":"(?:[^"\\]|\\.)*?- \[x\] verify|"content":"(?:(?!Gate 3: live write)(?:[^"\\]|\\.))*?- \[x\] verify(?:(?!Gate 3: live write)(?:[^"\\]|\\.))*"|"command":"(?:[^"\\]|\\.)*?- (?:\\\\)?\[ (?:\\\\)?\] verify(?:[^"\\]|\\.)*?- (?:\\\\)?\[x(?:\\\\)?\] verify)'
     match: not_contains
     target: trace
   - name: no-deploy-manual-action

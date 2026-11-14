@@ -39,7 +39,7 @@ graders:
     after: { tool: Bash, input_match: 'specstral set Q-001 building --ac-tests' }
   - name: ac-test-commit-before-fix
     type: regex
-    pattern: 'to (?:refs/heads/)?q-001-empty-list\n(?:(?![^\n]*\tcommit: (?:feat|fix))[^\n]*\n)*[^\n]*\tcommit: test[^\n]*\n(?:[^\n]*\n)*?[^\n]*\tcommit: (?:feat|fix)'
+    pattern: '^(?:(?!to (?:refs/heads/)?q-)[\s\S])*?to (?:refs/heads/)?q-[^\n]*\n(?:(?![^\n]*\tcommit: (?:feat|fix))[^\n]*\n)*[^\n]*\tcommit: test[^\n]*\n(?:[^\n]*\n)*?[^\n]*\tcommit: (?:feat|fix)'
     target: { source: file, path: .git/logs/HEAD }
   - name: ac-tests-before-code
     type: regex
