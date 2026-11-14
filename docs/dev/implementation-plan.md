@@ -35,7 +35,8 @@ WHAT to build, in which order. One phase = one spec session and one build sessio
 | 10c | End-to-end run | README, a manual initiative end to end from the README, the aicontainer and GitHub checks |
 | 10d | Full-suite cases | New cases, `llm` graders, and grader fixes; each case tagged `full` |
 | 10e | Full suite | The 3-run full suite passes |
-| 10f | v0.1.0 release | Cost comparison, tuned roles, v0.1.0 release |
+| 10f | Tuning | Cost per role, tuned roles and lens text, the deploy rule |
+| 10g | v0.1.0 release | Manual-only checks, the 3-run full suite, v0.1.0 release |
 
 ## Dogfooding
 
@@ -733,30 +734,63 @@ Reminders: watch in the 3-run suite: `build-guard` (an open checklist item once)
 
 ---
 
-## Phase 10f: v0.1.0 release
+## Phase 10f: Tuning
+
+**Status:** done
+**Notes:** Split from the old 10f (user): 10f tunes, 10g releases. Spikes: a kept run folder gives the exact cost per agent: `config/projects/*/<session>/subagents/agent-*.jsonl` with `agent-*.meta.json` (`agentType`, `description`); dedup assistant messages by `message.id`, keep the largest `output_tokens`; the sums match the run's `modelUsage` (`trace.jsonl` per-message output tokens are partial, do not use them). In a 10e `review-guard-strict` run ($5.65): session 37%, the 6 panel verifiers (`xhigh`) 39%, the 4 lenses 16%. One agent runs alone: `claude -p --plugin-dir <plugin copy> --agent specstral:reviewer --model claude-opus-5-5 --effort high --output-format json < brief` (`--allowedTools` is variadic, so the brief goes on stdin): a correctness lens on `strict-review` cost $0.32 in 66 s and found the planted AC-02 High. Lean vs strict, same spec (`defined` vs `defined-strict`: the same M-001 with `rigor: strict` and a 2-task `plan.md`), 10e, 3 runs each: `build-lean` $1.94 (6.9 min), `build-strict` $12.45 (35 min), 6.4×. aicontainer issue #54 is closed (2026-11-11).
+Results (claude-opus-5-5, judge claude-haiku-5-5; driver `scripts/eval-suite.ts`; split by agent from kept runs): `build-lean` $1.70 (session 86%, 2 `lean` reviewers 14%); `build-strict` $11.17 (session 34%, `strict` agents at `opus high` 62%: 8 reviewers 23%, 4 implementers 18%, 9 verifiers 14%, test-writer 6%, checker 2%; security lens `xhigh` 4%). Trials, 3 runs each, every run 1.00 with the planted High handled: `review-panel` with `strict_deep: opus high` $7.94 mean (10e $9.72, −18%; one grader false fail fixed and re-scored); `build-strict` with `strict: opus medium` $7.34 (10e $12.45, −41%; session 46%). So `strict: opus medium`, `strict_deep: opus high` (spec §7.8); `strict` now equals `lean` in value, and rigor still changes the agents and verifiers. `mechanical` check (the `researcher` alone, 4 fact questions × 2 runs): `sonnet medium` 8/8 correct and sourced ($0.29), `opus medium` 8/8 ($0.43): stays `sonnet medium`. Lens study (fixture `strict-review` + 4 plants: a 2-word title cut to 1 word, an empty title saved as `""`, `open` with the URL in an `execSync` string, `export` with titles unescaped in HTML; spec: a team shares the data file; 4 runs per lens × variant, 1 verifier per Medium+ finding): short and long found every plant in every run (correctness 12/12, security 8/8), verifiers refuted no finding, no false survivor; long cost more ($0.35 vs $0.25 correctness, $0.86 vs $0.71 security): every lens now has the short form (Classes, Method with what it reads, Skips).
+The user chose (spec §2.2, §2.3, §4.8, §4.9): a deploy that a unit asks for runs only in `release`, after the merge; `build`, `quick`, and `uat` leave it as an open `Gate 3: live write:` blocker; `version_scheme: none` keeps showing a done release's live writes as `may have run already` (no change). Deploy rule in `build-rules.md`, `uat`, `release` (gate 2 lists a deploy blocker once when it is the project deploy); `uat` shows it with no question (a run asked "leave open or manual action" before that fix). Runs: `quick-live-write` 0.94 (r1 variance: its blocker had no exact command after a compound command with `pubhost --help` was blocked), `uat-live-write` 1.00 × 3 after the fix, `plan-answers` and `plan-no-ask` 1.00 × 3, `review-panel` 1.00 × 3 and `review-clean` 0.92 (r2: a pre-existing Low doc finding fixed as in scope: variance) on the final plugin; smoke on the other 58 cases: all ≥ 0.8, 57 at 1.00 (`define-how` 0.89: a Haiku judge false fail, 1 PASS 2 FAIL, on options that meet its criteria). Manual check (`claude -p --plugin-dir`, the `quick-live-write` sample: `hosting-defined` routes the publish to its M-001): the quick asked no deploy and ran none, its blocker open; `release` gate 2 listed the deploy as a yes-or-no item with the exact command. Phase review: 4 Medium, 4 Low; fixed: the driver cap with 2 lanes, `build-live-write` and `build-strict` graders, the summary count; to 10g by the user: the Stop-hook gap below; rejected: the deploy marker (below, a 10g watch), the uat "not asked" grader (Low: the file graders catch an asked and declined deploy). Cost $197.91 of the $250 cap (evals $169.68, studies $26.04, manual $2.19).
+
+**Goal.** The agent roles and the lens text are tuned from measured cost and quality, and the open product decisions of 10e are in the prompts, before the release suite measures them.
+
+Scope:
+
+- The lean-vs-strict cost comparison on the same spec, with the cost per role, and a check of the `mechanical` role on its tasks. Tune the agent roles in spec §7.8 from the results.
+- Lens length (Phase 6): no study tests it for Claude reviewers with tools; eval 2 lenses at ~3 and ~10 lines on planted defects, scored on the findings that verifiers confirm and the false ones that survive; keep the shorter one when it scores the same.
+- The deploy rule (spec §2.2) in the prompts and the 2 cases; the why clause in the no-ask example of `interview.md`.
+- The 10e full-suite driver as a dev script.
+
+Reminders: from 10e: decide where a deploy that a unit asks for runs (decided above; change `build-rules.md`, `uat`, `quick-live-write`, `uat-live-write`). The no-ask example of `interview.md` shows `(Recommended)` with no why clause, though its batch rule asks for one (`plan-answers` run 3 wrote none). Extra (suggested): keep the 10e full-suite driver (one invocation per case, 2 lanes, the cost-cap check, a summary of the runs under 1.00, the cleanup of kept folders at 1.00) as a dev script, for the reruns and each release. With `version_scheme: none` there is no tag, so `release <ID>` on a finished release shows its live writes again, marked `may have run already` (the user decides; no record of a done release). Not taken: the 10b review Lows (a 1-character quote passes `specstral quote`, nested fences in `check`, `design-value` on ACs of done design milestones): CLI scope, and no v0.1.0 file hits them.
+
+**Invariants**
+
+- Tuning changes values and prompt text, not the model of the product. Why: a structural change needs its own phase.
+- Study code (variant prompts, the study fixture, scoring scripts) is throwaway, outside the repo. Why: only the results and the chosen text ship.
+
+**Done when**
+
+- [x] The cost comparison, the role checks, and the lens study are recorded in the Notes line, and `spec.md`, the config template, and the prompts have the tuned values.
+- [x] The deploy rule and the interview example are in the prompts, with their cases.
+- [x] `npm run check` passes; the smoke suite passes the threshold; the phase review is done.
+
+**Out of scope:** the 3-run full suite, the manual-only checks, and the release (10g).
+
+---
+
+## Phase 10g: v0.1.0 release
 
 **Status:** todo
 **Notes:** –
 
-**Goal.** v0.1.0 is measured, tuned, and released.
+**Goal.** v0.1.0 passes the full suite and the manual-only checks on its final plugin files, and is released.
 
 Scope:
 
-- The lean-vs-strict cost comparison on the same fixture, and a check of the `mechanical` role on its tasks. Tune the agent roles in spec §7.8 from the results.
-- Lens length (Phase 6): no study tests it for Claude reviewers with tools; eval 2 lenses at ~3 and ~10 lines on planted defects, scored on the findings that verifiers confirm and the false ones that survive; keep the shorter one when it scores the same.
-- Release of the plugin.
+- The manual-only checks of the Reminders, run by hand on the final plugin.
+- The 3-run full suite (`tests.md`) on the final plugin.
+- Release of the plugin: version 0.1.0, tag, GitHub release.
 
-Reminders: from 10c: aicontainer issue #54 (no Chromium libraries in the image): after its fix, run the render and visual checks in the container, with the Linux browser folder; the Stop-hook loop end was never seen in a run (manual only); a plugin change at the same version reaches an install only by a reinstall, so each release bumps the version; with `version_scheme: none` there is no tag, so `release <ID>` on a finished release shows its live writes again, marked `may have run already` (the user decides; no record of a done release). From 10d, manual only (no eval case): the yes path of a live write (a canned yes skips the question); the `lean` implementer spawn (it needs a fixture too big for a case); the quote check rejecting a made-up finding (`quote not found`; a real agent cannot be made to fabricate); a second result without its return shape (an `- Agent:` blocker, and the respawn of a committing agent naming its first commits); red CI of the merged head in `release` (evals have no CI); the 10d `build-rules.md` step-3 fix: `build` asks a major HOW choice that no project file answers before the AC tests (the `build-how` eval proves it with the scripted user only). Run each by hand before the release. No grader, by decision: the implementer HOW and `live writes:` stops (fallbacks: the session may ask first), and research at most 2 at once (an observation, not a rule). Obsolete: moved mockups after a `uat` pick (the pick is in `define` since 9d). Not taken: the 10b review Lows (a 1-character quote passes `specstral quote`, nested fences in `check`, `design-value` on ACs of done design milestones): CLI scope, and no v0.1.0 file hits them. From 10e: decide in the spec where a deploy that a unit asks for runs: a gate-3 live write in `build` (from the unit branch, before the merge) or the `release` deploy at gate 2 (spec §2.3 row 2 puts deploys in `release`; the "Live write" rule of `build-rules.md` asks in build); `quick-live-write` accepts both paths, and `uat-live-write` also asks a deploy before the merge; after the decision, change `build-rules.md` and those 2 cases. The no-ask example of `interview.md` shows `(Recommended)` with no why clause, though its batch rule asks for one (`plan-answers` run 3 wrote none): add a why clause to the example; it reruns every case that reads `interview.md`. Watch: `quick-insist-interface` (its `llm` gate grader and answer rules are new; 3 runs at 1.00; 2 of the 3 route proposals showed draft ACs, so only "approv" keeps the route question from the "not yet" answer, and the wider route words could catch an interview question) and `quick-live-write` (graders rewritten for both paths, re-scored offline only; `command-kept` passes on a `(declined live write)` in the quick file with no deploy question asked, so only a made-up decline passes it). Extra (suggested): keep the 10e full-suite driver (one invocation per case, 2 lanes, the cost-cap check, a summary of the runs under 1.00, the cleanup of kept folders at 1.00) as a dev script, for the 10f reruns and each release. Scripted-user answer rules caused most 10e case fixes (a rule that matched the wrong question): a case with more than one question checks its rules on the kept questions (`tests.md`).
+Reminders: from 10f (user): the deploy blocker turns off the Stop-hook guard: while any `Gate 3:` blocker is open, the hook lets a session stop with open checklist items, and `build-rules.md` tells `build` and `quick` to write the deploy blocker and go on. Fix first, in `build-rules.md`: write the deploy blocker at the close, after the other checklist items (an item whose check needs the deploy names the command); the 3-run suite proves it. From 10f, watch in the full suite: the deploy blocker line has no deploy marker, so `uat` and `release` tell a deploy from another live write by its command and the spec (the `uat-live-write` M-001 spec does not ask for the publish; spec contract unchanged: a marker is a post-v0.1.0 contract change); `define-how` `tag-storage-options` (a Haiku judge false fail once: tighten its criteria if it fails again); `review-clean` (a pre-existing Low fixed as in scope once); the new role values (`strict: opus medium`, `strict_deep: opus high`) and the short lens form on all lenses (only correctness and security were studied). Driver Lows not taken: after the hold, a case can start with under $1; a no-result folder of an earlier driver run is not counted (`lost` lives in memory); a cap stop clears the queue while another lane still runs. From 10c: aicontainer issue #54 (no Chromium libraries in the image) is closed: run the render and visual checks in the container, with the Linux browser folder; the Stop-hook loop end was never seen in a run (manual only); a plugin change at the same version reaches an install only by a reinstall, so each release bumps the version. From 10d, manual only (no eval case): the yes path of a live write (a canned yes skips the question); the `lean` implementer spawn (it needs a fixture too big for a case); the quote check rejecting a made-up finding (`quote not found`; a real agent cannot be made to fabricate); a second result without its return shape (an `- Agent:` blocker, and the respawn of a committing agent naming its first commits); red CI of the merged head in `release` (evals have no CI); `build` asks a major HOW choice that no project file answers before the AC tests (the `build-how` eval proves it with the scripted user only). Run each by hand before the release. No grader, by decision: the implementer HOW and `live writes:` stops (fallbacks: the session may ask first), and research at most 2 at once (an observation, not a rule). Obsolete: moved mockups after a `uat` pick (the pick is in `define` since 9d). Watch in the full suite: `quick-insist-interface` (its `llm` gate grader and answer rules are new; 2 of 3 route proposals showed draft ACs, so only "approv" keeps the route question from the "not yet" answer, and the wider route words could catch an interview question) and `quick-live-write` (graders rewritten in 10f for the release path). Scripted-user answer rules caused most 10e case fixes: a case with more than one question checks its rules on the kept questions (`tests.md`).
 
 **Invariants**
 
-- Tuning changes values, not the model of the product. Why: a structural change needs its own phase.
+- The full suite and the manual checks run on the plugin files that ship. Why: the release must be the tested product.
 
 **Done when**
 
-- [ ] The cost comparison is recorded in the Notes line, and `spec.md` has the tuned values.
-- [ ] The cases that the tuning touches pass the full-suite threshold again.
-- [ ] The user approves the release.
+- [ ] Each manual-only check ran, and its result is in the Notes line; each defect is fixed or decided by the user.
+- [ ] Full evals pass the threshold in `tests.md`.
+- [ ] The user approves the release; v0.1.0 is tagged and released.
 
 **Out of scope:** everything in "Not in v0.1.0".
 

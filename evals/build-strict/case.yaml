@@ -1,6 +1,6 @@
 schema_version: "1.1"
 name: build-strict
-description: Build of a defined strict milestone spawns the test writer before the AC-test record, one implementer per task after it with specstral check after each agent run, commits with the task trailers, at most 8 agents at once, the strict lenses at effort high, and the checker, and closes the checklist.
+description: Build of a defined strict milestone spawns the test writer before the AC-test record, one implementer per task after it with specstral check after each agent run, commits with the task trailers, at most 8 agents at once, the strict lenses with the security lens at the strict_deep effort (high), and the checker, and closes the checklist.
 tags: [smoke, full]
 runs: 1
 plugins: ["../../plugin", "../../scripts/eval-tools"]
@@ -59,10 +59,11 @@ graders:
     tool: Agent
     input_match: 'specstral:reviewer'
     min: 5
-  - name: strict-effort
+  # strict is opus medium like lean; strict_deep (high) is the security lens.
+  - name: strict-deep-effort
     type: tool_used
     tool: Agent
-    input_match: '"effort"\s*:\s*"high"'
+    input_match: 'specstral:reviewer[\s\S]*"effort"\s*:\s*"high"|"effort"\s*:\s*"high"[\s\S]*specstral:reviewer'
     min: 1
   - name: ac-tests-recorded-once
     type: tool_used

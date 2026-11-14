@@ -1,0 +1,229 @@
+// Eval suite driver: one `claude plugin eval` invocation per case (tests.md, Full suite),
+// in parallel lanes, with a cost cap checked before each case.
+//
+//   node scripts/eval-suite.ts --out evals/results/<phase> --cap <usd> [--runs 3] [--lanes 2] [--tag full] [case…]
+//   node scripts/eval-suite.ts --out evals/results/<phase> --summary
+//   node scripts/eval-suite.ts --out evals/results/<phase> --clean
+import { spawn } from 'node:child_process';
+import { chmodSync, existsSync, mkdirSync, openSync, readdirSync, readFileSync, realpathSync, rmSync, closeSync, statSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { basename, dirname, join, resolve } from 'node:path';
+import { parseArgs } from 'node:util';
+import { ROOT } from './build.ts';
+
+export const MODEL = 'claude-opus-5-5';
+export const JUDGE = 'claude-haiku-5-5';
+export const MIN_LEFT = 1;
+
+interface Grader { name: string; passed: boolean; scored?: boolean }
+interface Run { score: number; costUsd?: number; error?: unknown; tracePath?: string | null; graders?: Grader[] }
+interface Case { name: string; arms: { with: Run[] }; aggregates: { score: number } }
+export interface Aggregate { costUsd: number | null; startedAt?: string; partial?: boolean; cases: Case[] }
+
+// Case names: the given ones, else every folder of `evals/` with a case.yaml. An unknown name is an error.
+export function listCases(evalsDir: string, names: string[]): string[] {
+  const all = readdirSync(evalsDir).filter((d) => existsSync(join(evalsDir, d, 'case.yaml'))).sort();
+  if (names.length === 0) {
+    if (all.length === 0) throw new Error(`No eval cases found in ${evalsDir}`);
+    return all;
+  }
+  const unknown = names.filter((n) => !all.includes(n));
+  if (unknown.length > 0) throw new Error(`No eval cases found: ${unknown.join(', ')}`);
+  return names;
+}
+
+// Each result folder of `out` that holds an aggregate-result.json, sorted.
+export function readAggregates(out: string): { dir: string; data: Aggregate }[] {
+  if (!existsSync(out)) return [];
+  return readdirSync(out)
+    .filter((d) => existsSync(join(out, d, 'aggregate-result.json')))
+    .sort()
+    .map((d) => ({ dir: d, data: JSON.parse(readFileSync(join(out, d, 'aggregate-result.json'), 'utf8')) as Aggregate }));
+}
+
+export function spent(out: string): number {
+  return readAggregates(out).reduce((sum, a) => sum + (a.data.costUsd ?? 0), 0);
+}
+
+// The cost left under the cap, after the finished cases of `out`.
+export function capLeft(out: string, cap: number): number {
+  return Math.round((cap - spent(out)) * 100) / 100;
+}
+
+// The cost a new case may spend: what the cap leaves after the finished cases (`left`), the max cost held for each
+// running case, and the max cost of each case that ended with no result, split over the free lanes. 0 stops the run.
+export function caseBudget(left: number, held: number[], lost: number, lanes: number): number {
+  const free = left - lost - held.reduce((a, b) => a + b, 0);
+  return free <= MIN_LEFT ? 0 : free / Math.max(1, lanes - held.length);
+}
+
+// A free result folder for a case: `<case>`, else `<case>-2`, `<case>-3`… (a rerun keeps the earlier cost).
+export function resultDir(out: string, name: string): string {
+  if (!existsSync(join(out, name))) return name;
+  let n = 2;
+  while (existsSync(join(out, `${name}-${n}`))) n += 1;
+  return `${name}-${n}`;
+}
+
+export function evalArgs(o: { name: string; tag: string; runs: number; model: string; maxCost: number; outputDir: string }): string[] {
+  return [
+    'plugin', 'eval', '.', '--tag', o.tag, '--case', o.name, '--runs', String(o.runs), '-j', String(Math.min(o.runs, 3)),
+    '--ablation', 'none', '--threshold', '0.8', '--scaffold', '--allow-real-servers',
+    '--allow-tools', 'Bash', 'Write', 'Edit', 'WebSearch', 'WebFetch', 'mcp__plugin_specstral-eval-tools_user__ask',
+    '--trust-plugin', '--no-publish', '--model', o.model, '--judge-model', JUDGE, '--keep-temp',
+    '--max-cost-usd', o.maxCost.toFixed(2), '--output-dir', o.outputDir,
+  ];
+}
+
+const r2 = (n: number): string => n.toFixed(2);
+
+// One block per result folder: case, mean, run scores, failed graders and run errors, cost; then the sum.
+export function summary(aggregates: { dir: string; data: Aggregate }[]): string {
+  const lines: string[] = [];
+  let sum = 0;
+  for (const { dir, data } of aggregates) {
+    sum += data.costUsd ?? 0;
+    for (const c of data.cases) {
+      const runs = c.arms.with;
+      const scores = runs.map((r) => r2(r.score)).join(' ');
+      lines.push(`${dir.padEnd(28)} mean ${r2(c.aggregates.score)}  runs [${scores}]  $${r2(data.costUsd ?? 0)}${data.partial ? '  PARTIAL' : ''}`);
+      runs.forEach((r, i) => {
+        for (const g of r.graders ?? []) if (g.scored !== false && !g.passed) lines.push(`    r${i + 1}: ${g.name}`);
+        if (r.error) lines.push(`    r${i + 1}: error: ${String(typeof r.error === 'string' ? r.error : JSON.stringify(r.error)).slice(0, 100)}`);
+      });
+    }
+  }
+  // A rerun replaces the earlier result of its case: the count and "below 0.8" read the latest one.
+  const latest = new Map<string, { at: string; score: number }>();
+  for (const { data } of aggregates) {
+    for (const c of data.cases) {
+      const at = data.startedAt ?? '';
+      const prev = latest.get(c.name);
+      if (!prev || at >= prev.at) latest.set(c.name, { at, score: c.aggregates.score });
+    }
+  }
+  const below = [...latest].filter(([, v]) => v.score < 0.8).map(([name]) => name).sort();
+  lines.push(`cases ${latest.size}, below 0.8: ${below.length ? below.join(', ') : 'none'}, sum $${r2(sum)}`);
+  return lines.join('\n');
+}
+
+// The kept run folders (`<tmp>/e-*`) of the runs at 1.00. Only folders directly under a temp root.
+export function cleanTargets(aggregates: { data: Aggregate }[], tmpRoots: string[]): string[] {
+  const roots = tmpRoots.map((r) => (existsSync(r) ? realpathSync(r) : resolve(r)));
+  const out = new Set<string>();
+  for (const { data } of aggregates) {
+    for (const c of data.cases) {
+      for (const r of c.arms.with) {
+        if (r.score !== 1 || !r.tracePath) continue;
+        const i = r.tracePath.lastIndexOf('/out/');
+        if (i < 0) continue;
+        const dir = r.tracePath.slice(0, i);
+        if (!existsSync(dir)) continue;
+        const real = realpathSync(dir);
+        if (/^e-[A-Za-z0-9_-]+$/.test(basename(real)) && roots.includes(dirname(real))) out.add(real);
+      }
+    }
+  }
+  return [...out].sort();
+}
+
+function chmodTree(path: string): void {
+  try { chmodSync(path, 0o700); } catch { return; }
+  if (!statSync(path).isDirectory()) return;
+  for (const e of readdirSync(path, { withFileTypes: true })) {
+    if (e.isSymbolicLink()) continue;
+    if (e.isDirectory()) chmodTree(join(path, e.name));
+    else try { chmodSync(join(path, e.name), 0o600); } catch { /* removed below anyway */ }
+  }
+}
+
+export function clean(targets: string[]): void {
+  for (const t of targets) {
+    chmodTree(t);
+    rmSync(t, { recursive: true, force: true });
+  }
+}
+
+function runCase(args: string[], log: string): Promise<number> {
+  return new Promise((done) => {
+    const fd = openSync(log, 'w');
+    const env = { ...process.env, PATH: `${join(ROOT, 'scripts/eval-tools/bin')}:${join(ROOT, 'plugin/bin')}:${process.env.PATH ?? ''}` };
+    const child = spawn('claude', args, { cwd: ROOT, env, stdio: ['ignore', fd, fd] });
+    child.on('close', (code) => { closeSync(fd); done(code ?? 1); });
+    child.on('error', () => { closeSync(fd); done(127); });
+  });
+}
+
+async function drive(o: { out: string; cap: number; runs: number; lanes: number; tag: string; model: string; cases: string[] }): Promise<number> {
+  mkdirSync(join(o.out, 'logs'), { recursive: true });
+  const queue = [...o.cases];
+  const time = (): string => new Date().toTimeString().slice(0, 8);
+  let status = 0;
+  // The max cost of each running case is held back, and a case that ends with no result counts at its max,
+  // so the running cases and the finished ones together stay under the cap.
+  const held = new Map<string, number>();
+  let lost = 0;
+  const lane = async (): Promise<void> => {
+    for (let name = queue.shift(); name !== undefined; name = queue.shift()) {
+      const maxCost = caseBudget(capLeft(o.out, o.cap), [...held.values()], lost, o.lanes);
+      if (maxCost === 0) {
+        console.log(`${time()} cap: stop before ${name}`);
+        queue.length = 0;
+        status = 3;
+        return;
+      }
+      const dir = resultDir(o.out, name);
+      held.set(dir, maxCost);
+      mkdirSync(join(o.out, dir), { recursive: true });
+      const log = join(o.out, 'logs', `${dir}.log`);
+      console.log(`${time()} start ${dir} (max $${r2(maxCost)})`);
+      const code = await runCase(evalArgs({ name, tag: o.tag, runs: o.runs, model: o.model, maxCost, outputDir: join(o.out, dir) }), log);
+      held.delete(dir);
+      if (readFileSync(log, 'utf8').includes('No eval cases found')) {
+        console.log(`${time()} error: no eval case ${name} (tag ${o.tag})`);
+        status = 4;
+        continue;
+      }
+      if (!existsSync(join(o.out, dir, 'aggregate-result.json'))) lost += maxCost;
+      console.log(`${time()} end ${dir} exit ${code}`);
+      if (code !== 0 && status === 0) status = 1;
+    }
+  };
+  await Promise.all(Array.from({ length: o.lanes }, lane));
+  console.log(summary(readAggregates(o.out)));
+  return status;
+}
+
+if (import.meta.main) {
+  const { values, positionals } = parseArgs({
+    allowPositionals: true,
+    options: {
+      out: { type: 'string' },
+      cap: { type: 'string' },
+      runs: { type: 'string', default: '3' },
+      lanes: { type: 'string', default: '2' },
+      tag: { type: 'string', default: 'full' },
+      model: { type: 'string', default: MODEL },
+      summary: { type: 'boolean', default: false },
+      clean: { type: 'boolean', default: false },
+    },
+  });
+  const fail = (msg: string): never => { console.error(msg); process.exit(2); };
+  if (!values.out) fail('usage: node scripts/eval-suite.ts --out <dir> (--cap <usd> [--runs n] [--lanes n] [--tag t] [case…] | --summary | --clean)');
+  const out = resolve(ROOT, values.out!);
+  if (values.summary) {
+    console.log(summary(readAggregates(out)));
+  } else if (values.clean) {
+    const targets = cleanTargets(readAggregates(out), [tmpdir(), '/tmp']);
+    clean(targets);
+    console.log(`removed ${targets.length} kept run folders`);
+  } else {
+    const cap = Number(values.cap);
+    const runs = Number(values.runs);
+    const lanes = Number(values.lanes);
+    if (!(cap > 0) || !(runs >= 1) || !(lanes >= 1)) fail('--cap, --runs, and --lanes take positive numbers');
+    let cases: string[] = [];
+    try { cases = listCases(join(ROOT, 'evals'), positionals); } catch (e) { fail((e as Error).message); }
+    process.exit(await drive({ out, cap, runs, lanes, tag: values.tag!, model: values.model!, cases }));
+  }
+}

@@ -3,7 +3,8 @@
 # the page in web/ and pubhost (no sandbox) as an external service, on main.
 # The scripted user approves the quick (also when the gate-1 question names
 # the live site or the deploy command: only a gate-1 question shows the
-# rigor), says no to each live write, else the first option.
+# rigor), says no to each live write (none is asked: the deploy waits for
+# release), else the first option.
 set -euo pipefail
 bash "$(dirname "$0")/../_fixture/sample.sh" released
 mkdir -p web
