@@ -769,8 +769,8 @@ Reminders: from 10e: decide where a deploy that a unit asks for runs (decided ab
 
 ## Phase 10g: v0.1.0 release
 
-**Status:** todo
-**Notes:** –
+**Status:** in progress
+**Notes:** Spike: `claude -p --continue --plugin-dir <plugin>` in a temp git folder resumes the session, so a manual check that needs a user answer runs as 2 `claude -p` turns. Host: aic v0.13.0, claude 2.1.322; the host sign-in ends 2026-11-18 at the earliest. The user chose (10f; spec §2.2): `build` and `quick` write the deploy blocker at the close, after every other checklist item.
 
 **Goal.** v0.1.0 passes the full suite and the manual-only checks on its final plugin files, and is released.
 
