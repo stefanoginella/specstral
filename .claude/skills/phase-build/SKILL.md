@@ -24,7 +24,7 @@ Deliver Phase $ARGUMENTS of `docs/dev/implementation-plan.md` from its approved 
 - Build the slices of the brief in order, one commit each. Why: the user approved this plan.
 - When the code shows that the brief is wrong in a detail (a file name, a slice order), fix the brief in the next commit and list the change in the summary. When the fix touches scope, a decision, or the spec, stop and ask. Why: the user approved the scope, not the details.
 - Keep working until the "Done when" list is closed. Stop only at a stop-and-ask case. Stops to avoid: a progress summary with "next I will…", an offer to continue, a list of non-blocking decisions. Why: a turn that ends with a report stops the work.
-- Run the tests that `tests.md` and the brief's test plan name: the free checks before each commit; the smoke suite at the end when the phase touches `plugin/`; the manual check at the end when the phase changes a command.
+- Run the tests that `tests.md` and the brief's test plan name: the free checks before each commit; the smoke cases that the phase reaches (`tests.md` Reach) at the end when the phase touches `plugin/` or `evals/`; the manual check at the end when the phase changes a command.
 
 ## Review
 
@@ -37,7 +37,7 @@ Deliver Phase $ARGUMENTS of `docs/dev/implementation-plan.md` from its approved 
 
 - [ ] Every item of the phase's "Done when" list is true, and each reminder is handled.
 - [ ] `npm run check` passes.
-- [ ] The smoke suite passes the threshold (when the phase touches `plugin/`).
+- [ ] The reached smoke cases pass the threshold (when the phase touches `plugin/` or `evals/`).
 - [ ] The review findings are fixed, rejected with a reason, or decided by the user.
 - [ ] `spec.md` is true for everything the phase built.
 - [ ] The phase status is `done` in `implementation-plan.md`, and its Notes line has the facts that later phases need.

@@ -816,6 +816,8 @@ Also not in v0.1.0: native Windows (WSL only, spec §8.1).
 
 Changed after v0.1.0 (user): Specstral no longer sets up, asks for, or records a sandbox (spec §2.2). Setup lost its sandbox question, `aic init`, the container steps of gate 2, and its host-only guard; `config.yaml` lost `sandbox`. The README `## Sandbox` section lists the options.
 
+Changed after v0.1.0 (user): eval runs follow the reach rule of `tests.md`. A change runs only the smoke cases that it reaches, and a release runs the full suite only on the cases that its changes reach. Why: eval runs are expensive.
+
 Open after v0.1.0 (from 10g; move them to `roadmap.md` when dogfooding starts):
 
 - A deploy marker on the `Gate 3: live write:` line (a contract change): `uat` and `release` tell a deploy that the unit asks for only by the unit spec (`uat-live-write` r1 in 10g).
