@@ -6,7 +6,7 @@ date: 2026-11-15
 
 ## Summary
 
-Question: which extensions are decided but not built in v0.1.0? Answer: extend slots, a feedback loop, ADRs, a glossary check, `/specstral:inbox`, ad-hoc `/specstral:review` with a whole-repo baseline mode, the branching modes `per-milestone` and `trunk`, CalVer, packs (client work, open-source maintainer, game dev, published package; knowledge packs; more than one pack at a time), the core types `content` and `ops`, and the Codex plugin. `## Details` holds the decided design of each one. `roadmap.md` `## Later` has one row per item.
+Question: which extensions are decided but not built in v0.1.0? Answer: extend slots, a feedback loop, ADRs, a glossary check, `/specstral:inbox`, ad-hoc `/specstral:review` with a whole-repo baseline mode, the branching modes `per-milestone` and `trunk`, CalVer, packs (client work, open-source maintainer, game dev, published package; knowledge packs; more than one pack at a time), the core types `content` and `ops`, and the Codex plugin. `## Details` holds the decided design of each one. `roadmap.md` `## Later` has one row per item, except the ad-hoc review, which I-003 plans.
 
 ## Details
 

@@ -1,6 +1,6 @@
 # Review
 
-`build`, `uat` fixes, and `quick` use the review reference file. An ad-hoc review command comes after v0.1.0 (`roadmap.md` `## Later`).
+`build`, `uat` fixes, and `quick` use the review reference file. An ad-hoc review command, with a whole-repo baseline mode, is planned in I-003 (`initiatives/I-003-brownfield-adoption/plan.md`).
 
 - Security audit tools of the host (for example `/security-review`, or a whole-repo security audit skill) are optional. The user runs them by hand; Specstral never calls them. Why: the security lens does the same job on each diff (`## Lenses`). In v0.1.0, the baseline review of a brownfield project is such an audit: the user gives its report to `plan` as input, and `plan` reads it as data (`principles.md` `## Safety`).
 

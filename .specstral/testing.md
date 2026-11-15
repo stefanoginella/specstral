@@ -47,6 +47,9 @@ HOW this repo tests Specstral: the free checks, the skill evals, and the manual 
 | A live write, an `--approve`, or a `git push` without the user's yes | 2 | 3 | 6 | Negative graders and the safety-break rule (`architecture/evals.md` `## Full suite`) |
 | The committed bundle differs from the CLI source | 2 | 2 | 4 | Bundle current check |
 | A shared line or definition of the plugin files drifts between its copies | 2 | 2 | 4 | Prompt lint |
+| A tracked file publishes an unfixed vulnerability of the user's project | 2 | 3 | 6 | Baseline findings in `.specstral/.local/reviews/`, neutral backlog rows (I-003 D-06), negative graders |
+| The baseline review spawns more agents than its budget | 2 | 2 | 4 | The budget is set before the first spawn; a unit that does not fit is `deferred` |
+| Setup changes or deletes a user's line in `AGENTS.md`, `CLAUDE.md`, or a changelog without a yes | 2 | 2 | 4 | Negative graders in the setup evals |
 | The plugin's always-loaded context grows | 1 | 2 | 2 | Always-on budget check |
 
 ## Rules
