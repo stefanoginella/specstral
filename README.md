@@ -15,37 +15,24 @@ Specstral is a Claude Code plugin with a small CLI. It targets Claude 5.5 models
 - [Claude Code](https://code.claude.com/docs).
 - Node.js 24 or later, and git.
 - [GitHub CLI](https://cli.github.com/) (`gh`), logged in, for pushes, draft PRs, CI, and branch protection.
-- Recommended: [aicontainer](https://github.com/stefanoginella/aicontainer) (`aic`), a sandbox for bypass mode. See [Safety](#safety).
+- Recommended: a sandbox of your choice. See [Sandbox](#sandbox).
 
 ## Install
-
-On the host:
 
 ```sh
 claude plugin marketplace add stefanoginella/specstral
 claude plugin install specstral@specstral
 ```
 
-Then, in your project folder (new or existing), start Claude Code on the host and run:
+Install it where you run Claude Code: on your machine, or inside your sandbox (see [Sandbox](#sandbox)).
+
+Then, in your project folder (new or existing), start Claude Code and run:
 
 ```
 /specstral:setup
 ```
 
-Setup runs on the host, never inside a container. It writes `.specstral/`, a block in `AGENTS.md`, `CLAUDE.md`, and a `commit-msg` hook. It offers the aicontainer files and branch protection. It asks before it changes anything that you own. Its last question lists what it does after its commit (the push, or the merge of its PR; the container start and the plugin install; branch protection), and it does only what you say yes to.
-
-### Inside aicontainer
-
-Each project container has its own Claude Code home, so the plugin is installed once per project container. When you choose aicontainer, setup does it for you, after your yes at its last question: it starts the container (`aic up`) and installs the plugin inside it (`aic run claude plugin …`). Then open the container and start Claude Code there:
-
-```sh
-aic shell
-claude
-```
-
-Or attach your editor to the dev container (VS Code: **Dev Containers: Reopen in Container**), and start Claude Code in its terminal.
-
-aicontainer copies the marketplaces of your host into the container. When your host installed Specstral from a local folder, the container cannot see that folder: move the host to the git source first (`claude plugin marketplace remove specstral`, then the 2 install commands above, on the host), and then run setup. The setup summary gives the exact steps.
+Setup writes `.specstral/`, a block in `AGENTS.md`, `CLAUDE.md`, and a `commit-msg` hook. It offers branch protection. It asks before it changes anything that you own. Its last question lists what it does after its commit (the push, or the merge of its PR; branch protection), and it does only what you say yes to. When your sandbox makes `.git/hooks` read-only, setup records the hook as a manual action, with the command to run outside the sandbox.
 
 ### Update
 
@@ -54,7 +41,7 @@ claude plugin marketplace update specstral
 claude plugin update specstral@specstral
 ```
 
-Do the same inside each project container (`aic run claude plugin …`). Then rerun `/specstral:setup` once per project, on the host, so the `commit-msg` hook gets the new rules.
+Do this in each place where you installed the plugin. Then rerun `/specstral:setup` once per project, so the `commit-msg` hook gets the new rules.
 
 ## Commands
 
@@ -81,9 +68,22 @@ Any time: quick (on released work), status, handoff
 - The commands are yours to run: the model cannot start them by itself.
 - Without a way to ask (for example `claude -p`), a command writes its questions as text, commits nothing, and ends. Run it again with your answers.
 
+## Sandbox
+
+Specstral is not a sandbox, and it does not set one up. Its rules guide the agent, but only a sandbox stops a harmful command. Use bypass mode only inside a sandbox. Auto mode is a lighter option without one.
+
+Isolate the agent in the way that fits you:
+
+- **A dedicated machine** that holds only the work that the agent can touch. For example [devbox](https://github.com/stefanoginella/devbox): Ansible for a remote Fedora dev box.
+- **A hardened dev container.** For example [aicontainer](https://github.com/stefanoginella/aicontainer) (`aic`).
+- **A virtual machine.**
+- **Your own setup.**
+
+Install the plugin inside the sandbox, as in [Install](#install). A sandbox with its own Claude Code home needs its own install.
+
 ## Safety
 
-- Specstral is not a sandbox. Use bypass mode only inside a sandbox (aicontainer or your own). Auto mode is a lighter option on the host.
+- Specstral is not a sandbox. See [Sandbox](#sandbox).
 - The session stops for you only at 3 gates: your approval of what to build (`define`, `quick`); a merge, push of the default branch, tag, release, or deploy (`release`, and the setup commit); and a change of the approved scope, a major design choice that the approved milestone does not answer, or a write to a live service (`build`, `uat`, `quick`).
 - Live services: no write to an account or a mode that real users or real money reach (payments, a shop, DNS, email, hosting) without your yes for that write, also in an unattended build. On no, the write becomes a manual action in `.specstral/roadmap.md`.
 - The agent runs your project outside its test suite only with a temporary home folder, so a run cannot change your real data.
