@@ -9,7 +9,7 @@ This repo builds Specstral, a Claude Code plugin with a small CLI.
 
 ## Repo and privacy
 
-- Tracked files contain no names, URLs, paths, or details of the user's own or client projects. Only minor anonymized references ("a client e-commerce site"). No names of freelance platforms or marketplaces. One exception: aicontainer, a public sandbox tool that Specstral supports. Why: this repo will become public.
+- Tracked files contain no names, URLs, paths, or details of the user's own or client projects. Only minor anonymized references ("a client e-commerce site"). No names of freelance platforms or marketplaces. Exceptions: aicontainer and devbox, the author's sandbox tools that the README recommends. Why: this repo will become public.
 - The plugin and marketplace manifests name the author: name and website (www.stefanoginella.com), or the GitHub profile (github.com/stefanoginella). Never the author's email. Why: the manifests are public.
 - Eval fixtures and sample projects are generic and invented. Why: this repo will become public.
 - `.tmp/` is local and untracked. Do not reference it from tracked files.
@@ -44,7 +44,7 @@ This repo builds Specstral, a Claude Code plugin with a small CLI.
 Each release changes the version. Why: an installed plugin gets a change at the same version only by a reinstall.
 
 1. On the release branch, set the SemVer version in `plugin/.claude-plugin/plugin.json`, run `npm run build`, and commit both with `plugin/bin/specstral` in one commit (`chore(build): set the plugin version to <version>`). `plugin/bin/specstral --version` prints it. Do this before the release tests. Why: the bundle carries the version, and the tests must run on the files that ship.
-2. Run the manual checks of the release phase and the full suite (`tests.md`) on these final plugin files. A fix after the suite reruns the cases that its file reaches (`tests.md`).
+2. Run the manual checks of the release phase and the full suite of the cases that the release reaches (`tests.md`) on these final plugin files. A fix after the suite reruns the cases that its file reaches (`tests.md`).
 3. Merge the release branch into `main` with a merge commit, after the user approves.
 4. Tag the merge commit: `git tag -a v<version> -m "v<version>"`.
 5. With the user's yes: `git push origin main v<version>`.

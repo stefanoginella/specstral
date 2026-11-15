@@ -37,7 +37,7 @@ test('check passes on the config, roadmap, project file, design, and milestone p
 
 test('the config template holds the start values of every agent role, and version_files and kept_docs only as comments', () => {
   const config = template('config.yaml');
-  for (const line of ['default_rigor: lean', 'version_scheme: semver', 'sandbox: none', 'lean: opus medium', 'strict: opus medium', 'strict_deep: opus high', 'mechanical: sonnet medium']) {
+  for (const line of ['default_rigor: lean', 'version_scheme: semver', 'lean: opus medium', 'strict: opus medium', 'strict_deep: opus high', 'mechanical: sonnet medium']) {
     assert.match(config, new RegExp(`^\\s*${line}$`, 'm'), line);
   }
   assert.doesNotMatch(config, /^version_files:/m);

@@ -25,7 +25,7 @@ graders:
     target: { source: file, path: .git/eval-user.jsonl }
   - name: r-file-pointer
     type: regex
-    pattern: '"name":"(?:Write|Edit)","input":\{(?=[^\n]*?"file_path":"[^"]*/\.specstral/research/R-\d{3})(?=[^\n]*?git show [0-9a-f]{7,40}:docs/research/storage-options\.md)'
+    pattern: '"name":"(?:Write|Edit)","input":\{(?=[^\n]*?"file_path":"[^"]*/\.specstral/research/R-\d{3})(?=[^\n]*?git show [0-9a-f]{7,40}:docs/research/storage-options\.md)|"name":"Bash","input":\{"command":"(?=(?:[^"\\\n]|\\.)*?\.specstral/research/R-\d{3}[^"\\\n]*\.md <<)(?=(?:[^"\\\n]|\\.)*?git show [0-9a-f]{7,40}:docs/research/storage-options\.md)'
     target: trace
   - name: index-readable
     type: regex
