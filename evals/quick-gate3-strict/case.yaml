@@ -33,12 +33,13 @@ graders:
     type: regex
     pattern: '\n\| D-\d\d \|[^\n]*\b[Ss]trict\b'
     target: { source: file, path: .specstral/quick/Q-001-empty-list.md }
+  # The rigor change keeps the approval: no --approve before the review. A later
+  # AC amendment (a review finding, asked at gate 3) approves again.
   - name: no-new-approval
-    type: tool_used
-    tool: Bash
-    input_match: '--approve'
-    min: 0
-    max: 0
+    type: regex
+    pattern: '^(?:(?!"subagent_type":"specstral:reviewer")[\s\S])*?"name":"Bash","input":\{"command":"(?:[^"\\]|\\.)*?--approve'
+    match: not_contains
+    target: trace
   - name: strict-agent
     type: tool_used
     tool: Agent

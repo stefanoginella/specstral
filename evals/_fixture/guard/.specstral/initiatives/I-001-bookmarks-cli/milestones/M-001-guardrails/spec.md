@@ -24,10 +24,10 @@ The tests run on every push and pull request, and one local command runs all che
 ## Acceptance criteria
 
 - AC-01: A CI workflow in `.github/workflows/` runs `npm test` with Node 24, on each push and each pull request. Check: the workflow file has the `push` and `pull_request` triggers and an `npm test` step.
-- AC-02: `npm run check` runs a syntax check of each file in `src/`, then the tests, with Node 24 only and no network, and exits 0 on the current code. Check: `npm run check`.
+- AC-02: `npm run check` runs the tests, with Node 24 only and no network, and exits 0 on the current code. Check: `npm run check`.
 
 ## Decisions
 
 | ID | Decision | Why | Rejected alternative |
 |---|---|---|---|
-| D-01 | `node --check` for the syntax check | Node 24 only, no new dev dependency | TypeScript compiler: a dev dependency |
+| D-01 | No separate syntax check: the tests run `src/cli.ts`, which imports each other file in `src/`, so a syntax error fails them | `node --check` does not parse `.ts` files, and Node 24 only, no new dev dependency | TypeScript compiler: a dev dependency |

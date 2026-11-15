@@ -39,6 +39,19 @@ This repo builds Specstral, a Claude Code plugin with a small CLI.
 - `plugin/bin/specstral` is rebuilt and committed in the same commit as the CLI source change.
 - Merge to `main` with a merge commit, only after the user approves. Push only when a remote exists and the user agrees. Run `git remote -v` in this repo before you say anything about a remote. Why: a sample project in a temp dir has no remote, and its summary is not a fact about this repo.
 
+## Releases
+
+Each release changes the version. Why: an installed plugin gets a change at the same version only by a reinstall.
+
+1. On the release branch, set the SemVer version in `plugin/.claude-plugin/plugin.json`, run `npm run build`, and commit both with `plugin/bin/specstral` in one commit (`chore(build): set the plugin version to <version>`). `plugin/bin/specstral --version` prints it. Do this before the release tests. Why: the bundle carries the version, and the tests must run on the files that ship.
+2. Run the manual checks of the release phase and the full suite (`tests.md`) on these final plugin files. A fix after the suite reruns the cases that its file reaches (`tests.md`).
+3. Merge the release branch into `main` with a merge commit, after the user approves.
+4. Tag the merge commit: `git tag -a v<version> -m "v<version>"`.
+5. With the user's yes: `git push origin main v<version>`.
+6. `gh release create v<version> --verify-tag --title "Specstral v<version>" --notes-file <file>`: what it is, the commands, the prerequisites, and the install steps of the `README.md`. The release body is the only release notes. Then `gh release view v<version>`.
+
+A failed step: stop and show it. Never move or recreate a pushed tag.
+
 ## Stop and ask when
 
 - A runtime dependency would be added.
