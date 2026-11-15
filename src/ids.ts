@@ -5,7 +5,7 @@ import { refuse } from './issues.ts';
 import { parseDoc } from './markdown.ts';
 import { GLOBAL_ID, milestoneRows, parseUnitName, statOf } from './project.ts';
 
-// Global ID allocation (spec §8.4): a mkdir lock in the git common dir, a scan of
+// Global ID allocation (.specstral/architecture/cli.md ## CLI): a mkdir lock in the git common dir, a scan of
 // `.specstral/` (paths and contents) in every worktree and in the history of all refs,
 // and a high-water file in the git common dir. The history keeps the IDs of rows and
 // files that left, so IDs are never reused.

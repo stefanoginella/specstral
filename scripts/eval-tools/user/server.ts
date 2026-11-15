@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { createInterface } from 'node:readline';
 
 // The scripted eval user: a zero-dependency MCP server with one tool, `ask`, in the input
-// shape of AskUserQuestion. Eval runs have no AskUserQuestion and no user turns (tests.md).
+// shape of AskUserQuestion. Eval runs have no AskUserQuestion and no user turns (.specstral/architecture/evals.md).
 // It answers each question with the first script entry that applies, else the first option.
 // Script: .git/eval-user.json in the agent's cwd. Log: .git/eval-user.jsonl, one line per batch.
 // Both live in .git/: the agent does not read them, they are never committed, and graders read them.

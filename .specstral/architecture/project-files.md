@@ -1,0 +1,129 @@
+# Project files
+
+## Tree
+
+```
+.specstral/
+├── .local/                     # gitignored: tmp/, handoff/, hook counters
+├── config.yaml
+├── vision.md
+├── constitution.md
+├── architecture.md
+├── architecture/               # area files, linked from architecture.md
+├── testing.md
+├── design.md
+├── roadmap.md
+├── glossary.md
+├── initiatives/
+│   └── I-###-slug/
+│       ├── plan.md
+│       └── milestones/
+│           └── M-###-slug/
+│               ├── spec.md
+│               ├── plan.md     # strict only
+│               └── report.md
+├── quick/
+│   └── Q-###-slug.md
+├── research/
+│   └── R-###-slug.md
+└── assets/                     # other files, subfolders as needed
+CHANGELOG.md                    # project root
+AGENTS.md                       # managed block <!-- specstral:start --> … <!-- specstral:end -->
+CLAUDE.md                       # contains @AGENTS.md
+```
+
+v0.1.0 assumes one repo: code at the root, `.specstral/` in it. It also assumes one product look: one `design.md` and one token file.
+
+Templates (in the plugin's `templates/`) give each file its sections, its size cap, and guiding comments. A guiding comment says what the section is for and shows a short good example. Templates also give row limits as guidance (backlog row ~300 chars, decision row ~400, manual action ~200, glossary term ~300, max 10 open manual actions, max 5 learnings). The writer removes the comments when it fills the section, and the file-top comment when it fills the file; it never rewrites a comment. The `AGENTS.md` block template has no cap comment (the CLI measures the block). `check` warns on a left template comment and on an empty section (`cli.md` `## CLI`).
+
+## File jobs
+
+| File | Job |
+|---|---|
+| `config.yaml` | Knobs (`## config.yaml`). The record of setup choices. |
+| `vision.md` | High-level overview: problem, users, outcome. |
+| `constitution.md` | Non-negotiables, Definition of Done, sensitive paths. |
+| `architecture.md` | One section per architecture topic (`setup-and-plan.md` `## plan`): target, stack, structure, boundaries, data storage, access, environments, external services, background work, logs and monitoring; then the token file path. A topic that does not apply: `None: <reason>`. Current state. |
+| Area file `architecture/<area>.md` | One architecture topic or domain area that outgrows its section of `architecture.md` (for example a data model, or a table of business rules). The section keeps one line and the link. Current state. A session reads it only when its unit touches that area. |
+| `testing.md` | Project test design: test levels, what to test at each level, what not to test, test commands, test paths, mutation tool (if any), risk table (P×I, 1-3 each). |
+| `design.md` | UX, UI direction (with its style tile), voice, motion, do and don't, token roles and rationale with a pointer to the token file, screen list with the newest design of each screen (mockup path, and design-tool frame when one exists). Only after a `design` milestone. |
+| `roadmap.md` | Next/Later initiatives, backlog rows `B-###` (incl. `Rule:` proposals), deferred rows (due on a date or at a milestone), open manual actions. |
+| `glossary.md` | Project terms (`## Glossary`). |
+| Initiative `plan.md` | Summary, problem, outcome, scope, approach, milestone rows, initiative decisions, risks. |
+| Milestone `spec.md` | WHAT: goal (what and why), scope, out of scope, ACs, decisions, open questions, amendments. Frozen at approval. A record after `done`. |
+| Milestone `plan.md` | HOW (`strict`): tasks, test design. Living during build. |
+| `report.md` | Summary (when long), checklist, AC-test red run, decisions, findings, blockers, UAT log, learnings. |
+| `Q-###.md` | The whole quick (`release-and-quick.md` `## quick`). |
+| `R-###.md` | One research or explore result. |
+
+## Writers
+
+One writer per living file where possible. Why: shared writers made files grow without limit. Commands that are not writers propose changes as `Rule:` backlog rows (`commands.md` `## Start, interview, and close routines`). The plugin keeps this matrix in one reference file.
+
+| File | Writers |
+|---|---|
+| `config.yaml`, `AGENTS.md` block, `CLAUDE.md`, `.gitignore` entry | setup |
+| `vision.md`, `constitution.md` | setup (brownfield), plan |
+| `architecture.md` and its area files, `testing.md` | setup, plan, define; build and quick at close (current-state facts) |
+| `glossary.md` | setup (brownfield), plan, define, quick |
+| `roadmap.md` | plan (initiatives), release (prune); every command at close: backlog, deferred, and manual-action rows only |
+| `design.md`, the token file | build and uat of a `design` milestone |
+| `assets/` design files | define (the directions and the pick), build, and uat of a `design` milestone |
+| Initiative `plan.md` | plan; uat (a new milestone row only) |
+| Milestone `spec.md` | define; build and uat (amendments only) |
+| Milestone `plan.md` | define, build |
+| `report.md` | build, uat; release (decided blockers only) |
+| `Q-###.md` | quick; release (decided blockers only) |
+| `R-###.md` | setup, plan, define, uat, build, quick |
+| User docs (for example the README) | build, quick (when behavior changes) |
+| `CHANGELOG.md`, files in `version_files` | release |
+
+`status` writes nothing. `handoff` writes only in `.specstral/.local/`. The CLI writes only its own fields (`file-contracts.md` `## Frontmatter and section contracts`), creates files from templates, and turns a milestone row into its index row (`new M-###`), with its open questions moved into the new `spec.md`.
+
+## Decisions
+
+- A decision lives in the unit that makes it: `I-###.D-##` in the initiative `plan.md`; `M-###.D-##` and `Q-###.D-##` in spec, plan, or report.
+- Record a `D-##` only when there was a real alternative.
+- Decisions are superseded (the new ID points to the old one), never deleted.
+- Project-wide, durable choices: a current-state line in `constitution.md` or `architecture.md`. ADRs come after v0.1.0 (`roadmap.md` `## Later`).
+- Setup choices: `config.yaml` is the record. Review rejections: the finding's reason. Release choices: the changelog and the release commit.
+
+## Glossary
+
+- Add a term when all 3 are true: project-specific (not a general programming or stack term); used in a spec, AC, plan, or code identifier and in one more place; a risk of ambiguity (synonym, overloaded, easy to misread).
+- Also add a term when an AC uses a word that is not plain English.
+- Format: term, a definition of ≤300 chars, `_Avoid_:` aliases. Terms sorted, unique.
+
+## config.yaml
+
+| Key | Values | Default |
+|---|---|---|
+| `default_branch` | branch name | detected |
+| `default_rigor` | `lean`, `strict` | `lean` |
+| `version_scheme` | `semver`, `none` | `semver` |
+| `version_files` | list of files that hold the version | detected |
+| `kept_docs` | list of the committed docs that stay after the brownfield doc fates (`setup-and-plan.md` `## setup`) | brownfield setup |
+| `agents` | map: role → `"<model> <effort>"` | see below |
+
+Agent roles and start values (tune with real use):
+
+| Role | Value |
+|---|---|
+| `lean` | `opus medium` |
+| `strict` | `opus medium` |
+| `strict_deep` (security lens, High/Critical panels) | `opus high` |
+| `mechanical` (research, by the `researcher` agent) | `sonnet medium` |
+
+- Models are family aliases (`opus`, `sonnet`, `haiku`). Claude Code resolves them to the latest model of the family. Why: no change at each model release. On providers where an alias maps to an older model, the user sets full model IDs. Aliases that can change family are not used.
+- Effort is always set explicitly per spawned agent. Why: 5.5 models default to `medium`.
+- The orchestrator is the user's session model.
+
+## AGENTS.md managed block
+
+Between `<!-- specstral:start -->` and `<!-- specstral:end -->`, within its cap (`file-contracts.md` `## Size caps`). It tells every agent, also outside Specstral commands:
+
+- This project uses Specstral. `specstral status` shows where the work is.
+- Read `.specstral/constitution.md` before you change code.
+- States and IDs change only through the `specstral` CLI. Do not edit `status:`, `spec_hash:`, or `ac_test_commits:` lines.
+- Commit rules (`git.md` `## Commits`). Never `--no-verify`.
+- The safety rules (`principles.md` `## Safety`), except the sandbox rule. Why: an agent cannot choose its own sandbox.

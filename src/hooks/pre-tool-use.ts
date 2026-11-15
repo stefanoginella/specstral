@@ -4,7 +4,7 @@ import { acTestCommits, acTestFiles, hasCurrentRecord, isFeature, testGlobs } fr
 import { scalar } from '../markdown.ts';
 import { Project, findRoot } from '../project.ts';
 
-// The PreToolUse hook of spec §8.5. It denies a file edit of an AC test file of a
+// The PreToolUse hook of .specstral/architecture/cli.md ## Hooks. It denies a file edit of an AC test file of a
 // `building` feature unit that has an AC-test commit under its current approval. Edits
 // through Bash are not seen; the tamper check is the backstop. It fails open: any error
 // or bad input allows the edit.

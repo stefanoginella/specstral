@@ -4,7 +4,7 @@ import { contentLines, findSection, parseConfig, parseDoc, parseTable, scalar, t
 import { topLevel } from './git.ts';
 import { MILESTONE_TYPES, RIGORS } from './schema.ts';
 
-// The `.specstral/` tree of spec §7.1, read from one working tree.
+// The `.specstral/` tree of .specstral/architecture/project-files.md ## Tree, read from one working tree.
 
 export type UnitType = 'I' | 'M' | 'Q' | 'R';
 
@@ -20,7 +20,7 @@ export interface Unit {
   parent?: string;
 }
 
-// A milestone row in `## Milestones` of the initiative plan.md (spec §7.4). A full row
+// A milestone row in `## Milestones` of the initiative plan.md (.specstral/architecture/file-contracts.md ## Frontmatter and section contracts). A full row
 // fills every cell; an index row keeps only the ID and the slug once the folder exists.
 export interface MilestoneRow {
   id: string;
@@ -74,7 +74,7 @@ export function indexRow(id: string, slug: string): string {
   return `| ${id} | ${slug} | | | ${INDEX_GOAL} | |`;
 }
 
-// An open question of a milestone row in `## Open questions` of the initiative plan.md (spec §7.4).
+// An open question of a milestone row in `## Open questions` of the initiative plan.md (.specstral/architecture/file-contracts.md ## Frontmatter and section contracts).
 export const OPEN_QUESTION = /^- (M-\d{3,}): (.*\S)/;
 
 export const SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/;

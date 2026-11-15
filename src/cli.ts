@@ -17,7 +17,7 @@ const USAGE = `Usage:
   specstral quote < lines "[<base>:]<file>:<line> <quote>"
   specstral --version`;
 
-// Hook scripts are internal subcommands, one per event, so USAGE leaves them out (spec §8.4).
+// Hook scripts are internal subcommands, one per event, so USAGE leaves them out (.specstral/architecture/cli.md ## CLI).
 // A wrong hook command exits 1, not 2: exit 2 would block the stop or the tool call, and a
 // hook fails open.
 const HOOKS: Record<string, (cwd: string) => string> = {

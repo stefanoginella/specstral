@@ -6,7 +6,7 @@ import { Project, byId, findRoot, type MilestoneRow, type Unit } from '../projec
 import { VERSION } from '../version.ts';
 import { checklist, checklistClosed } from './set.ts';
 
-// The derived view of spec §8.4: line 1 is the version, then the units, then `Next: <command>`.
+// The derived view of .specstral/architecture/cli.md ## CLI: line 1 is the version, then the units, then `Next: <command>`.
 
 const UNIT_BRANCH = /^([iqr])-(\d{3,})-/;
 
@@ -38,7 +38,7 @@ function openQuicks(project: Project): Unit[] {
   return project.units.filter((u) => u.type === 'Q' && project.status(u) !== 'released');
 }
 
-// The milestones of an initiative in ID order (spec §8.4): its folders, and its rows
+// The milestones of an initiative in ID order (.specstral/architecture/cli.md ## CLI): its folders, and its rows
 // without a folder, which are `planned`.
 interface Milestone {
   id: string;
@@ -87,7 +87,7 @@ export function nextCommand(project: Project, git: Branches | undefined): string
   return '/specstral:plan';
 }
 
-// A release stopped before its tag (spec §4.9): the latest `chore: release v<version>` commit of
+// A release stopped before its tag (.specstral/architecture/release-and-quick.md ## release): the latest `chore: release v<version>` commit of
 // the current branch has no tag `v<version>`. Returns the ID of its `Refs:` trailer.
 function untaggedRelease(project: Project): string | undefined {
   // The grep also matches a body line, so the subject decides; %x00 ends each commit. The
@@ -99,7 +99,7 @@ function untaggedRelease(project: Project): string | undefined {
   return /^Refs: ([IQ]-\d{3,})$/m.exec(latest)?.[1];
 }
 
-// A release stopped after its `released` commit: the current branch is still unmerged (spec §4.9).
+// A release stopped after its `released` commit: the current branch is still unmerged (.specstral/architecture/release-and-quick.md ## release).
 function releaseToResume(project: Project, git: Branches | undefined): Unit | undefined {
   const match = git?.current !== undefined && git.unmerged.includes(git.current) ? UNIT_BRANCH.exec(git.current) : null;
   const unit = match && match[1] !== 'r' ? project.unit(`${match[1]?.toUpperCase()}-${match[2]}`) : undefined;

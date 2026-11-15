@@ -1,0 +1,106 @@
+# Work units
+
+## Hierarchy
+
+```
+Project (the repo root)
+├── Initiative I-###
+│   └── Milestone M-###
+│       └── Task T-##   (strict only)
+└── Quick Q-###
+```
+
+## Units
+
+**Initiative `I-###`**
+
+- A releasable effort: a full feature or a full first implementation.
+- SemVer bump: minor or major (`git.md` `## Versioning`).
+- 1 milestone is fine. Soft warn at ~8 milestones: offer a split. The extra milestones become a new initiative in `roadmap.md` (Next or Later). This is the only overflow method.
+- One initiative is `active` at a time. `specstral new I` refuses while another initiative is `active`, or while an unmerged `i-*` branch exists.
+
+**Milestone `M-###`**
+
+- A significant step of an initiative. One `build` session builds it.
+- Soft warn at ~8 ACs or ~10 tasks.
+- The first `feature` milestone of an initiative is a thin end-to-end slice: the main path end to end, plus only the edge cases without which it is not usable. About 5 ACs at most; other edge cases go to a later milestone.
+- Has a type (`milestone-types.md`) and a rigor (`## Rigor`). The two fields are separate.
+
+**Task `T-##`**
+
+- A unit of work in a `strict` milestone. `lean` milestones have no tasks: the session plans the work itself and `report.md` lists what it did. Why: Claude 5.5 models do long multistep work well when they get the full spec up front.
+
+**Quick `Q-###`**
+
+- A small change to released work: a minor feature, a fix, an issue. Too small for an initiative.
+- SemVer bump: patch or minor. Default rigor: `lean`.
+- Type: `feature` (default), `docs`, or `guard` (same meaning as for milestones, `milestone-types.md`).
+- Routing rules: `release-and-quick.md` `## quick`.
+
+## States
+
+Only the CLI writes states (`specstral set`). It refuses transitions in the wrong order.
+
+| Unit | States | Main file (holds the status) |
+|---|---|---|
+| Initiative | `active` → `released` | `initiatives/I-###-slug/plan.md` |
+| Milestone | `planned` → `defined` → `building` → `done` | `initiatives/…/milestones/M-###-slug/spec.md` |
+| Quick | `planned` → `defined` → `building` → `done` → `released` | `quick/Q-###-slug.md` |
+
+Initial states (written by `specstral new`): initiative `active`, milestone `planned`, quick `planned`. A milestone row (`file-contracts.md` `## Frontmatter and section contracts`) has no status field: it is `planned`.
+
+Transition rules:
+
+- `planned`: editable. A `planned` milestone is a row in `## Milestones` of the initiative `plan.md` (ID, slug, type, rigor, goal, scope sketch), with no folder, until `define` starts it. `define` creates the folder and a `planned` `spec.md` from the row (`specstral new M-###`), and the row becomes an index row that keeps only the ID and the slug. Why: a milestone fact lives in one place, its row until `define`, then its `spec.md` (`principles.md` `## Artifacts and context`).
+- Approval hash: `spec_hash` is a sha256 of the frozen part of the unit. Milestone: `spec.md` without the CLI-owned fields (`file-contracts.md` `## Frontmatter and section contracts`). Quick: the `title` and `type` fields and the `## Spec` section of `Q-###.md`. Why: the quick file also holds the build record, which changes during the build, and a rigor change during a quick changes who does the work, not the WHAT (`release-and-quick.md` `## quick`).
+- Approval has one path: `specstral set <ID> defined --approve`. The model runs it only right after the user's yes at gate 1 or gate 3. It records a new hash, and it refuses while the spec has open questions (`file-contracts.md` `## Frontmatter and section contracts`). It is allowed from `planned`, `defined` (re-define), and `building` (amendment or re-define).
+- `building` needs `defined` (or `building`, for a resume) and a matching hash. Every other `set` on a `defined` or `building` unit also verifies the hash and refuses on a mismatch. Why: edits after approval are caught at every step, also on resume.
+- `--ac-tests` (with `building`) adds the current commit to the unit's AC-test commits. It is allowed once per approval. Why: the agent that the tamper check watches cannot move the pointer (`define-build-uat.md` `## build`).
+- Milestone or quick `done` needs no open checklist items and a passing tamper check. A `feature` unit also needs an AC-test commit recorded under its current approval. Why: an amendment needs new AC tests (`define-build-uat.md` `## build`), and a build that skips the AC-test commit passes a tamper check with no commits. Open blockers are allowed; they are decided in `uat` or at gate 2 (`define-build-uat.md` `## build`).
+- Initiative `released` needs all its milestones `done`. Quick `released` needs `done`.
+- Roadmap Next and Later items are rows, not folders, until `plan` starts them.
+
+## IDs
+
+- Global IDs, unique in the project, 3 digits (they grow past 3 digits when needed): `I-###`, `M-###`, `Q-###`, `R-###` (research), `B-###` (backlog row).
+- Local IDs, unique in their unit, 2 digits: `D-##` (decision), `T-##` (task), `AC-##` (acceptance criterion), `F-##` (review finding).
+- Full form: `M-###.T-01`, `Q-###.F-02`. Initiatives have only local `D-##`: `I-###.D-03`.
+- The CLI allocates global IDs (`specstral new`). Why: branches and worktrees can allocate at the same time.
+- The session numbers local IDs in sequence. Parallel subagents never number IDs. Why: parallel numbering gives duplicates. `check` fails on duplicate global and local IDs.
+- No other ID schemes.
+
+## Rigor
+
+Rigor sets how much process a milestone gets. It changes who does the work (models, number of agents, lenses, artifacts). It does not make prompts longer.
+
+- Levels: `lean` and `strict`. Default `lean` (in `config.yaml`). Set per milestone or quick in its frontmatter. No rigor per initiative.
+- `plan` proposes a rigor for each milestone. It proposes `strict` when the milestone touches a high risk in the `testing.md` risk table (P×I ≥ 6) or a sensitive path in `constitution.md`. The user approves the rigor with the spec in `define`.
+
+| Setting | `lean` | `strict` |
+|---|---|---|
+| Interview + research (`commands.md` `## Start, interview, and close routines`) | a smaller tree (`define`: usually 2-4 batches) | a deeper tree: failure modes, limits, risks, sensitive paths; + prior art |
+| Artifacts | `spec.md`, `report.md` | + `plan.md` with a test design section; approved with the spec |
+| Tasks | none | `T-##` |
+| Who builds | the session itself; one implementer agent only when the work does not fit its context | the session orchestrates: test writer, implementer, verify agent (agent `checker`) |
+| AC tests | the builder, first | the test writer, first |
+| Verify | the builder runs the checks | the verify agent |
+| Review lenses | 1 combined lens agent; + a security lens on sensitive paths (`review.md` `## Lens selection`) | core + relevant lens agents (`review.md` `## Lens selection`) |
+| Verifiers | none | 1 per Medium+ finding; panel of 3 for High and Critical |
+| Agent role (`project-files.md` `## config.yaml`) | `lean` | `strict`; `strict_deep` for the security lens and the panels |
+
+Why `lean` has no orchestrator: when the work is one chain that fits one context, a single session does better than delegation. The review stays a separate agent, because a fresh context finds what the author missed.
+
+A `strict` quick gets the `strict` column, except `plan.md` and tasks: its checklist has one item per AC. Its interview keeps the quick's batch cap (`release-and-quick.md` `## quick`). Why: a quick has at most 3 ACs, and `strict` has one meaning.
+
+The `strict` verify agent also re-runs the AC tests at each recorded AC-test commit and sees them fail. A later AC-test commit whose tests pass with the code already there (for example an approved AC-test fix) records `green: <reason>` as its failure summary; only then the verify agent accepts a green run. Why: an AC test that passes before the code proves nothing, and a fix of a wrong test can meet correct code.
+
+Invariants at both levels:
+
+- Constitution and safety rules apply.
+- The user approves the WHAT (goal + ACs).
+- Feature code has at least one test per AC. A real check (tests, build, or type check) runs before work is done.
+- CI green. No secrets.
+- IDs and states only through the CLI.
+
+Unit-test TDD is optional. Unit tests are written where `acceptance-and-tests.md` `## Test design` allows them. No forced red-green ritual. Why: forced TDD in agent loops costs much more tokens with no measured quality gain. The AC tests written first are the part that works.
+

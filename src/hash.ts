@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { findSection, normalize, parseDoc, sectionText } from './markdown.ts';
 
-// The approval hash (spec §3.4): sha256 hex of the frozen part of the unit, as LF text.
+// The approval hash (.specstral/architecture/work-units.md ## States): sha256 hex of the frozen part of the unit, as LF text.
 
 export const CLI_FIELDS = ['status', 'spec_hash', 'ac_test_commits'];
 

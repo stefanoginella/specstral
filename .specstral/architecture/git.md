@@ -1,0 +1,44 @@
+# Git and versioning
+
+## Branching
+
+- One mode in v0.1.0: `per-initiative`.
+- Branch names:
+
+  | Branch | Created by | Holds |
+  |---|---|---|
+  | `i-###-<slug>` | `plan` | planning artifacts, project-file changes, all milestone work |
+  | `q-###-<slug>` | `quick` | one quick |
+  | `r-###-<slug>` | an explore in `plan` | the explore result; rebased and renamed to the initiative branch by the next `plan` |
+  | `specstral-setup` | `setup`, when the default branch is protected | the setup commit |
+
+- Unit branches start from the default branch. Their work reaches the default branch at release.
+- The default branch gets commits only from `setup` (`setup-and-plan.md` `## setup`) and through merges at release.
+- The agent pushes unit branches and opens draft PRs by itself (when a remote exists), and waits for CI. Merges, pushes of the default branch, tags, releases, and deploys need the user (gate 2).
+- The default branch stays releasable. Why: hotfix = quick + release never ships half an initiative.
+- `specstral status` lists unmerged unit branches by name, and tells the user which branch to check out.
+
+## Commits
+
+- Full Conventional Commits. Header ≤72 characters. Body and footer lines ≤72 characters, except a line that is one token (a URL or a path) or one `git show <hash>:<path>` pointer (`setup-and-plan.md` `## setup`). Why: a pointer that wraps cannot be copied.
+- Scope = code area, never an ID. Trace with a trailer: `Refs: M-###.T-##`, `Refs: M-###.AC-##`, or `Refs: Q-###`.
+- Cadence: the AC-test commit first, then one commit per task (`strict`) or per AC or slice (`lean`). Review fixes are normal commits. No force push.
+- Specstral commits autonomously on unit branches. Never `--no-verify`.
+- The `commit-msg` hook (`setup-and-plan.md` `## setup`) checks the format and the length limits. It lets through the merge and revert messages that git writes.
+
+## Versioning
+
+- Schemes: `semver` (default) and `none`.
+- `semver`:
+  - Start at 0.1.0, or at the existing version of a brownfield project.
+  - Pre-1.0: a major bump becomes a minor bump. This is a tool convention, not part of the SemVer spec. Going to 1.0 is the user's choice.
+  - Bump derived from the unit's changelog entries: an entry marked breaking → major; `Added`, `Changed`, `Deprecated`, or `Removed` → minor; only `Fixed` or `Security` → patch. An initiative bumps at least minor.
+  - Current version: the latest `v*` tag, else the brownfield version. The next version is the current version plus the bump. When there is neither (greenfield), the first release is 0.1.0, with no bump.
+- `none`: for deploy-only projects. `release` deploys and writes a dated changelog heading. No tag.
+
+## Changelog
+
+- Format: Keep a Changelog 2.0.0 (the same format as 1.1.0).
+- `CHANGELOG.md` lives in the project root. Only `release` writes it.
+- Each unit writes its entries at close in its record's frontmatter `changelog:` list (`file-contracts.md` `## Frontmatter and section contracts`): each milestone in its `report.md`, each quick in its `Q-###.md`. One item per entry: `"<Type>: <one line>"`. Type is one of `Added`, `Changed`, `Deprecated`, `Removed`, `Fixed`, `Security`. A breaking entry starts its text with `**Breaking:**`.
+- No release tools (release-please, changesets, semantic-release). Why: Specstral derives bumps from units, not from commits.

@@ -1,0 +1,71 @@
+# Glossary
+
+**AC test**: a test that checks one acceptance criterion and references its full AC ID (`M-###.AC-##`) in its name or a comment. Written first, seen red, and committed before any production code. The builder never edits one; a fix is a gate-3 question.
+
+**AC-test commit**: the commit that holds the AC tests of a `feature` unit for one approval, before any production code. `specstral set <ID> building --ac-tests` records it in `ac_test_commits`, once per approval. _Avoid_: test commit.
+
+**Acceptance criterion**: one line, `AC-##: <observable result>, when <condition>.`, observable from outside (UI, API, CLI output, or a file), with no implementation words. A `guard`, `docs`, `spike`, or `design` AC names its check.
+
+**Amendment**: a change of scope or ACs after approval. A gate-3 question; on yes, a `- D-##: <change>` line in `## Amendments`, a new approval, and, in a `feature` unit, a new AC-test commit. A big change re-runs `define` instead.
+
+**Approval hash**: `spec_hash`, a sha256 of the frozen part of a unit (milestone: `spec.md` without the CLI-owned fields; quick: `title`, `type`, and `## Spec`). `specstral set <ID> defined --approve` records it after the user's yes; every later `set` verifies it.
+
+**Area file**: `architecture/<area>.md`: one architecture topic or domain area that outgrows its section of `architecture.md`. The section keeps one line and the link. Current state. A session reads it only when its unit touches that area.
+
+**Backlog row**: a `- B-###: <text> (added <YYYY-MM-DD>)` line in `roadmap.md` `## Backlog`. A row that starts with `Rule:` proposes a project rule (`architecture/commands.md` `## Start, interview, and close routines`). _Avoid_: issue, ticket.
+
+**Blocker**: an open line in `## Blockers` of `report.md` or `Q-###.md`: `- <F-##, Gate 3, or Agent>: <text>`. In `uat` the user decides each one: fix, accept with a reason, or a backlog row; at gate 2 of `release`: accept with a reason, a backlog row, or stop the release.
+
+**Checker**: the `strict` verify agent. It runs the real checks, the Definition of Done, and `specstral check`, and re-runs the AC tests at each recorded AC-test commit and sees them fail. _Avoid_: verifier.
+
+**Design pin**: a value or effect that the user gives (a font, a color, an easing curve, a reference link), recorded under `- Design pins:` in `## Scope`. A fixed choice: every direction and later step uses it, and no default of the design method overrides it.
+
+**Direction**: one of 2-3 distinct looks that `define` drafts for a first `design` milestone: 1-3 key screens and a style tile, as HTML mockups. The user picks one; the pick is a `D-##` row. Not the direction topic of an explore.
+
+**Explore**: a `plan` session for an idea too vague to plan. It writes `R-###-explore-<slug>.md` with a `## Readiness` table on an `r-###-explore-<slug>` branch and creates no initiative. A feasibility unknown in one milestone is a `spike`, not an explore.
+
+**Finding**: one review result, with an `F-##` ID; its fields are in `architecture/review.md` `## Pipeline`. Triage filters findings; one still open after fix round 2 becomes a blocker.
+
+**Full suite**: the eval run with `--tag full`: the smoke cases, 3 runs each, threshold 0.8. Before each release, it runs each case that the changes since the last release tag reach.
+
+**Gate**: one of the 3 points where the session stops and waits for the user: 1 approve the WHAT; 2 merge, push of the default branch, tags, releases, deploys; 3 a change after approval, a departure from a decision, a major HOW choice, or a live write other than a deploy. One question each. _Avoid_: interview question.
+
+**Handoff file**: a single-use file in `.specstral/.local/handoff/`: a self-contained prompt with the chat-only state, pointers to the unit files, the focus, and the exact next step. The session that it starts deletes it as the last step of that work.
+
+**Initiative**: `I-###`: a releasable effort, a full feature or a full first implementation, split into milestones. Minor or major bump. One is `active` at a time, on its `i-###-<slug>` branch. _Avoid_: epic, project.
+
+**Lens**: one read-only review view. Core: spec/intent, correctness, security, simplicity, test quality. Others run in `strict` when the diff or the spec needs them: performance, UI/a11y, data/API contract, agent instructions, documentation quality.
+
+**Live write**: a write to a service that real users or real money reach (payments, a shop, DNS, email, hosting). A test mode or a sandbox account is not live; without proof, the write is live. It needs the user's yes; a deploy that a unit asks for runs only in `release`.
+
+**Living file**: a file that holds the current state only. It is rewritten, not appended; done items leave; git is the archive. A milestone `spec.md` and `report.md` are records after `done`, not living files. _Avoid_: log.
+
+**Manual action**: a step that waits for the user (examples: DNS, API keys), a `- <unit ID or setup>: <action>` row in `roadmap.md` `## Manual actions`. Done rows leave. A declined live write becomes one, with its exact command.
+
+**Milestone**: `M-###`: a significant step of an initiative, built in one `build` session. It has a type and a rigor, two separate fields. States: `planned` → `defined` → `building` → `done`. _Avoid_: phase, sprint.
+
+**Milestone row**: a row in `## Milestones` of the initiative `plan.md`. A full row (ID, slug, type, rigor, goal, scope sketch) is a `planned` milestone with no folder. `specstral new M-###` creates the folder and turns it into an index row (ID and slug only).
+
+**Milestone type**: `feature` (default), `guard`, `spike`, `docs`, or `design`. It sets the tests, the UAT, and the review lenses. Only `feature` units have AC tests. _Avoid_: rigor.
+
+**Quick**: `Q-###`: a small change to released work (a minor feature, a fix, an issue), at most 3 ACs, end to end in one session on a `q-###-<slug>` branch. Patch or minor bump. It never releases by itself.
+
+**Reach**: a change reaches an eval case when the case's command skill reads a changed file (directly, or through a named reference, agent, or template), or when the case's own files change. A fixture change reaches each case whose state uses it.
+
+**Research file**: `R-###-slug.md`: one research or explore result, with findings and evidence that a later session reads again.
+
+**Rigor**: `lean` (default) or `strict`, set per milestone or quick, never per initiative. It changes who does the work (models, agents, lenses, artifacts), not the prompt length. _Avoid_: milestone type.
+
+**Sensitive path**: a path that `constitution.md` names. A milestone that touches one gets a proposed `strict` rigor; a `lean` review of it adds a separate security lens; a quick that touches one goes `strict`.
+
+**Smoke suite**: the eval run with `--tag smoke`: 1 run, threshold 0.8. A change to `plugin/` or `evals/` runs the smoke cases that it reaches at the end.
+
+**Tamper check**: a `check` rule for `feature` units while `building` and at `set done`: each AC-test commit is in the history of `HEAD` and touches only test files, and each AC test file was last changed in a recorded AC-test commit, with no uncommitted change.
+
+**Token file**: the one code file with the design tokens, at the path that `architecture.md` names. The source of the values: `design.md` never copies them, and mockups hold them inline.
+
+**Unit**: a work unit with an ID and a state: an initiative, a milestone, or a quick. A task `T-##` is a part of a `strict` milestone, with no state.
+
+**Verifier**: a read-only `strict` review agent that tries to refute one finding: 1 per Medium+ finding, a panel of 3 for High and Critical. Verdicts: `confirmed`, `plausible`, `refuted`. `lean` has no verifiers. _Avoid_: checker, verify agent.
+
+**Writer**: a command allowed to write a living file, from the writers matrix. A command that is not a writer proposes a change as a `Rule:` backlog row.

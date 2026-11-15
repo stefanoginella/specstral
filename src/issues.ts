@@ -1,4 +1,4 @@
-// A check finding or a refusal. Each one names the rule and the next action (spec §8.4).
+// A check finding or a refusal. Each one names the rule and the next action (.specstral/architecture/cli.md ## CLI).
 
 export interface Issue {
   level: 'error' | 'warn';

@@ -12,7 +12,7 @@ import { contentLines, findSection, parseTable, scalar, sections, withoutComment
 import { OPEN_QUESTION, Project, ROW_HEADER, findRoot, indexRow, parseUnitName, rowProblems, sameHeader, statOf, type Unit } from '../project.ts';
 import { validateFrontmatter, type FileKind } from '../schema.ts';
 
-// The lint of spec §8.4: frontmatter, states and hash, references, duplicate IDs,
+// The lint of .specstral/architecture/cli.md ## CLI: frontmatter, states and hash, references, duplicate IDs,
 // section contracts, uat by milestone type, config.yaml keys, file and summary caps,
 // area files, AC traceability, the tamper check, empty sections, and template comments.
 
@@ -87,7 +87,7 @@ function warn(ctx: Context, path: string, rule: string, message: string, next: s
   ctx.issues.push({ level: 'warn', path: ctx.project.rel(path), line, rule, message, next });
 }
 
-const CAP_NEXT = 'split the file or link to another file; never drop facts to fit (spec §7.5).';
+const CAP_NEXT = 'split the file or link to another file; never drop facts to fit.';
 
 function checkCap(ctx: Context, path: string, cap: Cap, text: string, line?: number): void {
   const size = chars(text);
@@ -104,7 +104,7 @@ const DOC_CAPS: Record<string, Cap> = {
   research: CAPS.research,
 };
 
-// The file cap, and the `## Summary` cap of the files that have a summary (spec §7.5).
+// The file cap, and the `## Summary` cap of the files that have a summary (.specstral/architecture/file-contracts.md ## Size caps).
 function checkSizes(ctx: Context, doc: Doc, kind: string): void {
   const cap = DOC_CAPS[kind];
   if (cap) checkCap(ctx, doc.path, cap, doc.text);
@@ -147,7 +147,7 @@ function checkProjectCaps(ctx: Context): void {
   checkCap(ctx, agents, CAPS.agentsBlock, text.slice(start, end + BLOCK_END.length), text.slice(0, start).split('\n').length);
 }
 
-// Area files (spec §7.2, §8.4): a base file of .specstral/ and the folder of its area files.
+// Area files (.specstral/architecture/project-files.md ## File jobs, .specstral/architecture/cli.md ## CLI): a base file of .specstral/ and the folder of its area files.
 const AREA_FILES: Array<[string, string]> = [['architecture.md', 'architecture']];
 
 const AREA_NAME = /^[a-z0-9]+(-[a-z0-9]+)*\.md$/;
@@ -213,9 +213,9 @@ function checkSection(ctx: Context, doc: Doc, section: Section, rule: LineRule):
     const rows = checkTable(ctx, doc, section, rule.header) ?? [];
     const [idFormat, idForm] = section.title === 'Findings' ? [/^F-\d{2,}$/, 'F-##'] : section.title === 'Milestones' ? [/^M-\d{3,}$/, 'M-###'] : [/^D-\d{2,}$/, 'D-##'];
     for (const [id, severity] of rows) {
-      if (id && !idFormat.test(id.text)) error(ctx, doc, id.line, 'section', `## ${section.title} ID "${id.text}" is not ${idForm}.`, section.title === 'Milestones' ? 'use the ID from specstral new M --in I-###.' : 'use the local ID form of spec §3.5.');
+      if (id && !idFormat.test(id.text)) error(ctx, doc, id.line, 'section', `## ${section.title} ID "${id.text}" is not ${idForm}.`, section.title === 'Milestones' ? 'use the ID from specstral new M --in I-###.' : 'use the local ID form.');
       if (section.title === 'Findings' && severity && !/^(critical|high|medium|low)$/i.test(severity.text)) {
-        error(ctx, doc, severity.line, 'section', `severity "${severity.text}" is not Critical, High, Medium, or Low.`, 'use a severity of spec §5.3.');
+        error(ctx, doc, severity.line, 'section', `severity "${severity.text}" is not Critical, High, Medium, or Low.`, 'use one of those severities.');
       }
     }
     return;
@@ -228,7 +228,7 @@ function checkSection(ctx: Context, doc: Doc, section: Section, rule: LineRule):
     return;
   }
   for (const line of content) {
-    if (!rule.format.test(line.text)) error(ctx, doc, line.line, 'section', `## ${section.title} line does not match "${rule.example}".`, 'fix the line format (spec §7.4).');
+    if (!rule.format.test(line.text)) error(ctx, doc, line.line, 'section', `## ${section.title} line does not match "${rule.example}".`, 'fix the line format.');
   }
 }
 
@@ -239,7 +239,7 @@ function checkContracts(ctx: Context, doc: Doc, contracts: Record<string, LineRu
     if (found.length > 1) error(ctx, doc, (found[1]?.start ?? 0) + 1, 'section', `## ${title} appears ${found.length} times.`, 'merge the sections into one.');
     for (const section of found) checkSection(ctx, doc, section, rule);
   }
-  // The CLI and the Stop hook read the checklist as one flat list (spec §7.4).
+  // The CLI and the Stop hook read the checklist as one flat list (.specstral/architecture/file-contracts.md ## Frontmatter and section contracts).
   const checklists = 'Checklist' in contracts ? all.filter((s) => s.level === 2 && s.title === 'Checklist') : [];
   for (const sub of all.filter((s) => checklists.some((c) => s.start > c.start && s.start < c.end))) {
     error(ctx, doc, sub.start + 1, 'section', `## Checklist has the subsection "${'#'.repeat(sub.level)} ${sub.title}".`, 'remove the subsection heading; write all items as one flat "- [ ] <item>" list.');
@@ -254,7 +254,7 @@ function checkContracts(ctx: Context, doc: Doc, contracts: Record<string, LineRu
   }
 }
 
-// Local definitions (spec §3.5): AC lines, Decisions and Findings ID cells, Amendments and Tasks lines.
+// Local definitions (.specstral/architecture/work-units.md ## IDs): AC lines, Decisions and Findings ID cells, Amendments and Tasks lines.
 interface Definition {
   id: string;
   doc: Doc;
@@ -347,24 +347,24 @@ function checkUnit(ctx: Context, files: UnitFiles): void {
     error(ctx, main, uatLine, 'design-uat', `${unit.id} is a design milestone with uat: ${uat}.`, 'write uat: yes; design milestones always end with UAT.');
   }
   if (unit.type === 'M' && ['guard', 'spike', 'docs'].includes(type ?? '') && uat !== undefined && uat !== 'no') {
-    error(ctx, main, uatLine, 'type-uat', `${unit.id} is a ${type} milestone with uat: ${uat}.`, `write uat: no; ${type} milestones have no UAT (spec §3.3).`);
+    error(ctx, main, uatLine, 'type-uat', `${unit.id} is a ${type} milestone with uat: ${uat}.`, `write uat: no; ${type} milestones have no UAT.`);
   }
   if (unit.type === 'Q') {
     const all = acs(unit, main);
     const extra = all[QUICK_ACS];
-    if (extra) error(ctx, main, extra.line.line, 'quick-acs', `${unit.id} has ${all.length} ACs; a quick has at most ${QUICK_ACS}.`, 'cut the ACs to 3, or route the work to a milestone (spec §4.11).');
+    if (extra) error(ctx, main, extra.line.line, 'quick-acs', `${unit.id} has ${all.length} ACs; a quick has at most ${QUICK_ACS}.`, 'cut the ACs to 3, or route the work to a milestone.');
   }
   if (unit.type === 'M' && type === 'design') {
     for (const ac of acs(unit, main)) {
       const value = DESIGN_VALUE.exec(ac.line.text)?.[0];
-      if (value) warn(ctx, main.path, 'design-value', `${ac.id} holds the token value ${value}.`, 'name the screen, state, or width in words (phone width, dark mode); a value the user gives is a pin (spec §3.3).', ac.line.line);
+      if (value) warn(ctx, main.path, 'design-value', `${ac.id} holds the token value ${value}.`, 'name the screen, state, or width in words (phone width, dark mode); a value the user gives is a pin.', ac.line.line);
     }
   }
   if ((unit.type === 'M' || unit.type === 'Q') && status !== undefined && status !== 'planned') {
     const questions = unit.type === 'M' ? findSection(main, 'Open questions') : findSection(main, 'Open questions', 3, findSection(main, 'Spec'));
     if (questions && contentLines(main, questions).length === 0) {
       const heading = unit.type === 'M' ? '## Open questions' : '### Open questions';
-      error(ctx, main, questions.start + 1, 'section', `${heading} is empty, and ${unit.id} is ${status}.`, `remove the section; it exists only while a question is open (spec §7.4).`);
+      error(ctx, main, questions.start + 1, 'section', `${heading} is empty, and ${unit.id} is ${status}.`, `remove the section; it exists only while a question is open.`);
     }
   }
 
@@ -378,7 +378,7 @@ function checkUnit(ctx: Context, files: UnitFiles): void {
   }
 }
 
-// A token value in design.md, outside comments (spec §3.3): the values live in the token file.
+// A token value in design.md, outside comments (.specstral/architecture/milestone-types.md): the values live in the token file.
 const DESIGN_VALUE = /(?<![\w&])#(?:[0-9a-fA-F]{3,4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})(?![\w-])|\d+(?:\.\d+)?px\b/;
 
 function checkDesignValues(ctx: Context): void {
@@ -399,7 +399,7 @@ function tokenFile(project: Project): string | undefined {
 }
 
 // The `:root` custom properties of each mockup at the top of a building design milestone's
-// folder equal those of the token file, in light and dark (spec §3.3, §8.4).
+// folder equal those of the token file, in light and dark (.specstral/architecture/milestone-types.md, .specstral/architecture/cli.md ## CLI).
 function checkMockupTokens(ctx: Context, milestone: Unit): void {
   const { project } = ctx;
   const doc = project.doc(milestone.file);
@@ -417,7 +417,7 @@ function checkMockupTokens(ctx: Context, milestone: Unit): void {
   }
 }
 
-// Empty sections and left template comments (spec §7.1, §8.4), in project files and in unit
+// Empty sections and left template comments (.specstral/architecture/project-files.md ## Tree, .specstral/architecture/cli.md ## CLI), in project files and in unit
 // files that are not `planned`. Comments are not content; a table with only its header is empty.
 // `frozen` (0-based, end excluded) is hashed text, which only a new approval can change.
 function checkLeftovers(ctx: Context, doc: Doc, frozen?: Section): void {
@@ -439,7 +439,7 @@ function checkLeftovers(ctx: Context, doc: Doc, frozen?: Section): void {
     while (rest !== '') {
       const marker = rest.indexOf(inComment ? '-->' : '<!--');
       if (marker === -1) break;
-      if (!inComment) warn(ctx, doc.path, 'template-comment', 'a template comment is left in the file.', 'remove the comment once its section or file is filled; never rewrite it (spec §7.1).', i + 1);
+      if (!inComment) warn(ctx, doc.path, 'template-comment', 'a template comment is left in the file.', 'remove the comment once its section or file is filled; never rewrite it.', i + 1);
       rest = rest.slice(marker + (inComment ? 3 : 4));
       inComment = !inComment;
     }
@@ -465,7 +465,7 @@ function frozenSpec(project: Project, doc: Doc): Section | undefined {
   return status !== undefined && status !== 'planned' ? findSection(doc, 'Spec') : undefined;
 }
 
-// Milestone rows (spec §8.4): a full row has a valid slug, type, and rigor, and no folder;
+// Milestone rows (.specstral/architecture/cli.md ## CLI): a full row has a valid slug, type, and rigor, and no folder;
 // an index row has a folder with the same slug.
 function checkRows(ctx: Context, initiative: Unit): void {
   const { project } = ctx;
@@ -491,7 +491,7 @@ function checkRows(ctx: Context, initiative: Unit): void {
 }
 
 // A `- M-###:` line in `## Open questions` of the initiative plan.md names a full row of
-// this initiative (spec §7.4); `- <question>` lines are a draft's and pass.
+// this initiative (.specstral/architecture/file-contracts.md ## Frontmatter and section contracts); `- <question>` lines are a draft's and pass.
 function checkOpenQuestions(ctx: Context, initiative: Unit): void {
   const { project } = ctx;
   const doc = project.doc(initiative.file);
@@ -551,7 +551,7 @@ function checkRefs(ctx: Context, doc: Doc, known: () => Set<string>, cache: Map<
   }
 }
 
-// AC traceability (spec §3.7, §8.4): each AC of a traced unit that is not superseded
+// AC traceability (.specstral/architecture/acceptance-and-tests.md ## Acceptance criteria, .specstral/architecture/cli.md ## CLI): each AC of a traced unit that is not superseded
 // has a test file that names its full ID. A supersede marker names an AC of finished work.
 // Tamper check: the AC tests of a building feature unit are as its AC-test commits left them.
 function checkAcTests(ctx: Context, scope: Unit[], withGit: boolean): void {

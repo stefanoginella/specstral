@@ -1,5 +1,5 @@
 // The custom properties of the `:root` blocks of a stylesheet, for the mockup-tokens rule of
-// `check` (spec §8.4). Key: the enclosing at-rules and the selector, then the property name,
+// `check` (.specstral/architecture/cli.md ## CLI). Key: the enclosing at-rules and the selector, then the property name,
 // so the light and dark blocks keep their own values. Values have their whitespace collapsed.
 export interface Token {
   scope: string;

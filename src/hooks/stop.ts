@@ -4,14 +4,14 @@ import { checklist } from '../commands/set.ts';
 import { blockers } from '../commands/status.ts';
 import { Project, findRoot, type Unit } from '../project.ts';
 
-// The Stop hook of spec §8.5. It continues the session while a `building` unit has open
+// The Stop hook of .specstral/architecture/cli.md ## Hooks. It continues the session while a `building` unit has open
 // checklist items and no blocker, up to 3 times in a row. While a spawned agent runs, it
 // allows the stop and does not count it: the agent's end restarts the session. It fails
 // open: any error or bad input allows the stop.
 
 const MAX_CONTINUATIONS = 3;
 const COUNTER = '.local/stop-hook.json';
-// A stated blocker, in the `## Blockers` line format of spec §7.4.
+// A stated blocker, in the `## Blockers` line format of .specstral/architecture/file-contracts.md ## Frontmatter and section contracts.
 const BLOCKER = /^- (F-\d{2,}|Gate 3|Agent): \S/;
 
 interface Input {

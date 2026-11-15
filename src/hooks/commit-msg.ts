@@ -1,4 +1,4 @@
-// Git commit-msg hook: checks the commit rules of spec §6.2.
+// Git commit-msg hook: checks the commit rules of .specstral/architecture/git.md ## Commits.
 // Git runs it from .git/hooks/, where the project's package.json decides between
 // ESM and CommonJS. It has no import or require, so it runs as either.
 const { readFileSync } = process.getBuiltinModule('node:fs');

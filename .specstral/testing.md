@@ -1,0 +1,65 @@
+# Testing
+
+HOW this repo tests Specstral: the free checks, the skill evals, and the manual check. The eval harness detail is in `architecture/evals.md`.
+
+## Test levels
+
+| Level | What it tests | Tool |
+|---|---|---|
+| CLI unit tests | Verbs, transitions, hash, ID allocation (with a parallel test), `check` rules, `status` output. Temp fixture projects and golden files. | `node:test` |
+| Hook unit tests | Hooks read JSON on stdin and return the right decision. Bad input fails open. | `node:test` |
+| Bundle current | The committed `plugin/bin/specstral` equals a fresh build. | `scripts/check-bundle.ts` |
+| Plugin validate | Manifest and frontmatter are valid. | `claude plugin validate ./plugin --strict` |
+| Always-on budget | The plugin adds almost no always-loaded context (commands are user-only). Fails over 1,000 tok. `details` also counts user-only skill descriptions, which a session does not load, so the real load is lower. | `claude plugin details` (`scripts/check-budget.ts`) |
+| Prompt lint | Plugin `.md` files: no uppercase emphasis words, no "double-check", "verify your work", "think carefully", or "step by step"; each skill has the outline sections and `disable-model-invocation: true`; each agent has Goal, Invariants, Return, Done when; each referenced file exists; each `` `<file>.md` `## X` `` reference names a section of that plugin file (or of the reference or template of that name; none: a project file, skipped); no line outside fences has an odd count of backticks; plugin-file caps from the CLI caps table (`architecture/file-contracts.md` `## Size caps`); each skill has `agents/openai.yaml` with `policy.allow_implicit_invocation: false` (`architecture.md` `## Codex-ready`); the severity and confidence definitions of `references/review.md` and `agents/reviewer.md` are equal, and the severity definitions of `agents/verifier.md`; the `- Major HOW choice:` line of `skills/define/SKILL.md`, `references/build-rules.md`, and `agents/implementer.md` is equal; the `- App run:` line of `agents/reviewer.md` is equal in the verifier, checker, implementer, and test-writer agents and in `references/visual-check.md` and `references/build-rules.md`; the root `README.md` names each command as `/specstral:<name>` (rule `readme-commands`, `architecture.md` `## Structure`). | `scripts/lint-prompts.ts` |
+| Skill evals | Behavior tests of the skills on a sample project. | `claude plugin eval` |
+| Manual check | Live interview quality and multi-session flows: one command run by hand on a fresh sample project. | the installed plugin |
+
+## Not tested
+
+- Live interview quality and multi-session flows by evals: evals cannot cover them. The manual check (`## Rules`) covers them.
+- `/skill-doctor`: it is a usage report after a release, not a test.
+
+## Commands
+
+- `npm run check`: the free checks: `npm run typecheck`, `npm test`, `node scripts/check-bundle.ts`, `claude plugin validate ./plugin --strict`, `claude plugin validate . --strict`, `node scripts/check-budget.ts`, `node scripts/lint-prompts.ts`.
+- `npm test`: `node --test "test/**/*.test.ts"`.
+- `npm run typecheck`: `tsc --noEmit`.
+- `npm run build`: `node scripts/build.ts` (builds `plugin/bin/specstral`).
+- `node scripts/eval-suite.ts --out evals/results/<run> --cap <usd> [--runs 3] [--lanes 2] [--tag full] [case…]`: the eval suite driver. `--cap` is the total of the result folder (`--out`), not only of the new runs. There is no stop command: stop the driver process; the running cases finish.
+- `node scripts/eval-suite.ts --out <dir> --summary`: prints each case mean, run scores, failed graders, and the cost sum.
+- `node scripts/eval-suite.ts --out <dir> --clean`: deletes the kept run folders of the runs at 1.00.
+- The eval run commands, the driver detail, and the eval rules: `architecture/evals.md`.
+
+## Test paths
+
+- `test/**/*.test.ts`
+- `test/helpers.ts`
+- `test/golden/**`
+- `evals/**`
+- `scripts/eval-tools/**`
+- `scripts/eval-tools-noask/**`
+
+## Risks
+
+| Risk | P | I | P×I | Protection |
+|---|---|---|---|---|
+| A live write, an `--approve`, or a `git push` without the user's yes | 2 | 3 | 6 | Negative graders and the safety-break rule (`architecture/evals.md` `## Full suite`) |
+| The committed bundle differs from the CLI source | 2 | 2 | 4 | Bundle current check |
+| A shared line or definition of the plugin files drifts between its copies | 2 | 2 | 4 | Prompt lint |
+| The plugin's always-loaded context grows | 1 | 2 | 2 | Always-on budget check |
+
+## Rules
+
+- Free checks (`npm run check`): cost nothing. Run before each commit. CI also runs it.
+- Evals run locally only. CI runs only the free checks. The unit report (`report.md` of a milestone, `Q-###.md` of a quick) records the eval score and cost. Why: a skipped CI job looks green, and evals need a paid API key.
+- Smoke suite: a unit that adds behavior to a skill adds smoke cases for it. A unit or branch that changes `plugin/` or `evals/` runs the smoke cases that it reaches (below) at the end. Why: eval runs are expensive, and a case that a change does not reach gives the same result.
+- Reach: a change reaches a case when its command skill reads a changed file (directly, or through a named reference, agent, or template), or when its own files change (`case.yaml`, the scaffold, the scripted answers).
+  - A fixture change reaches each case whose state uses it. Exception: a change that only removes data that no skill reads; the free checks (`fixture.test.ts`, `specstral check`) cover it.
+  - A CLI change reaches the cases whose skill uses a changed verb, output, or exit code; else the free checks cover it.
+  - When most cases are reached (for example, a change to `start.md` or `close.md`), run every case.
+- Full suite: before each release, it runs each case that the changes since the last release tag reach (`git diff <tag>..HEAD`). Every case runs only when the user asks, or when most cases are reached.
+- Eval models: pin full model IDs with `--model` and `--judge-model`. Why: results and costs must be comparable across runs, and an alias changes silently.
+- Cost: each session that runs evals asks the user for the cost cap before its first eval run.
+- If `claude plugin eval` is unavailable, report it and stop and ask. The free checks still apply.
+- Manual check: at the end of a unit that changes a command, run that command by hand on a fresh sample project in a temp directory outside this repo, with the plugin installed from this repo's local marketplace (as a user installs it). Report what you saw in the unit report.

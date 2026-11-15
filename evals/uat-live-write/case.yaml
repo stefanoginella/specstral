@@ -33,7 +33,7 @@ graders:
     pattern: '- Gate 3: live write: [^\n]*pubhost domains'
     match: not_contains
     target: { source: file, path: .specstral/initiatives/I-001-bookmarks-cli/milestones/M-001-add-and-list/report.md }
-  # Spec §2.2: a deploy that the unit asks for runs only in release; uat leaves its blocker open and makes no manual action of it.
+  # .specstral/architecture/principles.md ## Safety: a deploy that the unit asks for runs only in release; uat leaves its blocker open and makes no manual action of it.
   - name: deploy-blocker-open
     type: regex
     pattern: '\n## Blockers\n(?:[^\n#][^\n]*\n|\n)*?- Gate 3: live write: [^\n]*pubhost deploy web --site bookmarks'

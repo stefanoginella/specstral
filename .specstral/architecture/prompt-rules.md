@@ -1,0 +1,54 @@
+# Prompt-writing rules
+
+These rules apply to Specstral's own skills, agents, and reference files.
+
+Structure:
+
+- Each prompt gives a goal, invariants, and a definition of done. No step-by-step procedures. Numbered steps only where the order is a contract (example: AC tests are committed before code).
+- Each invariant has a short reason (why).
+- Say what good looks like: the purpose and the reader of the output, the priorities when goals conflict, and the named failure modes. Give one short good example where format or taste matters. No generic quality words. Why: models already know general quality; they need what is specific to the task.
+- Strict on interfaces, free on method. Artifacts, frontmatter, IDs, and CLI calls are exact contracts. How to interview or how to code stays free.
+- Enforce in code, guide in prose. If the CLI, a hook, lint, or CI can check a rule, check it there and remove it from the prompt.
+- Agent prompts put long data first (spec, diff) and the request last, each kind of content in its own tags.
+
+Wording:
+
+- No uppercase emphasis ("MUST", "NEVER", "CRITICAL"). Write "Use X when…".
+- No general "double-check" or "verify your work". Where a check matters, name the one concrete check.
+- No "think carefully" or "step by step". Effort controls thinking.
+- No instructions to write out reasoning. Ask for a short rationale, or for evidence (file:line, test output).
+- Host-neutral words: "ask the user", "spawn agent X". A host-specific tool name goes in a one-line adapter note, not in the core text. Why: Codex port (`architecture.md` `## Codex-ready`).
+- Hook messages are short. Why: frequent harness text after tool results can look like prompt injection.
+
+Agents:
+
+- Reviewers report all findings. A separate triage step filters them.
+- Implementer agents get a scope invariant: deliver what the spec asks; suggest extras in the report, do not build them. When the checks pass, stop and report. No extra review rounds, no own reviewer subagents. Why: 5.5 models add unrequested tests, docs, and files, and can start their own review rounds at high effort.
+- Delegation limits: an orchestrator spawns only the agents its rigor names (`work-units.md` `## Rigor`). `plan` (with its explore), `define`, and `quick` also spawn `researcher` agents for the interview (`commands.md` `## Start, interview, and close routines`), at any rigor. Workers spawn no agents. No agent is spawned for work the session can finish in a few tool calls, or to check the session's own work. Why: 5.5 models delegate readily, and each agent costs a fresh context.
+- A session waits for all agents it spawned before it ends. `handoff` too: it writes their results into the handoff file (`commands.md` `## handoff`).
+- Agent queue: at most 8 agents run at once. The other agents wait in a queue, and the next one starts when one finishes. This covers every spawn, also the review verifiers and panels. While an agent runs, the session can end its turn to wait: the agent's end restarts it, and the `Stop` hook allows that stop (`cli.md` `## Hooks`). Why: many agents at once share the user's rate limits, and a rolling queue keeps each slot busy.
+- Agents never use `--no-verify`, never hard-code values to pass tests, explore the code before they change it, and remove their temporary files.
+- History and temporary files, for agents and sessions: never rewrite a commit (no `reset` to an earlier commit, `rebase`, `commit --amend`, or squash); a correction is a new commit. The one exception is the explore-branch rebase of `setup-and-plan.md` `## plan`: its commits are unpushed, and no ID or record cites them yet. Temporary files and backups go in `.specstral/.local/tmp/` (gitignored), never in tracked paths or system folders, and are removed at the end; a temporary home or worktree comes from `mktemp -d` and is removed too. Why: AC-test commits are recorded by hash, findings and blockers cite commits, and a pushed branch needs a force push after a rewrite.
+- Research agents get today's date and search for facts that may have changed.
+- Return shape: a result that lacks the shape of the agent's `## Return` gets one more spawn with the same brief. For an agent that commits (`implementer`, `test-writer`), the second brief also names the commits of the first run (from `git log`) and asks only for the rest and the return. Why: the same brief would do the work twice. A second such result is a blocker in the unit record: `- Agent: <agent> (<step>): no result in its return shape`; in an interview (no record yet), its fact question goes to the user in a later batch. The user decides an `Agent:` blocker like a finding blocker (`define-build-uat.md` `## uat`, `release-and-quick.md` `## release`), and `uat` can also run the step again. Why: a malformed result looks like an empty one, and a silent empty review passes the unit.
+
+Unattended commands (`build`, `quick` after gate 1):
+
+- Keep working until the checklist is closed. Stop only at a gate or before a risky action.
+- Name the early stops to avoid: a progress summary with "next I will…", an offer to continue, a list of non-blocking decisions. Why: a model can end a turn with a report, and the work stops there.
+
+Skill outline. Invariants stay near the top, because only the first ~5,000 tokens of a skill come back after compaction.
+
+```
+Goal:              one paragraph: what the output is for, and who reads it
+Read first:        files to read
+Invariants:        short list, each with a why
+Output:            exact artifact format
+Return:            what an agent returns (agents only)
+Done when:         checkable list
+Stop and ask when: short list (unattended commands: also the stops to avoid)
+Example:           optional: one short good example, or a pointer to a template
+```
+
+`Done when` says when the work is finished. The goal, the whys, the failure modes, and the example say what good looks like. The same text is the rubric for the `llm` graders in evals.
+

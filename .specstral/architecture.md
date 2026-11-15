@@ -1,0 +1,92 @@
+# Architecture
+
+## Target
+
+- Specstral: a Claude Code plugin with a small CLI, for solo developers ([vision](vision.md)).
+- v0.1.0: Claude Code plugin only. Target models: Claude 5.5 and later.
+- Distribution: a git marketplace (`.claude-plugin/marketplace.json`, `source: "./plugin"`). Private first, public later.
+
+## Stack
+
+- TypeScript on Node ≥ 24 (`package.json` `engines`), type check with `tsc --noEmit`.
+- The CLI bundle `plugin/bin/specstral`, built by `scripts/build.ts`: [CLI](architecture/cli.md).
+
+## Structure
+
+| Path | Content |
+|---|---|
+| `plugin/` | Everything shipped to users: `.claude-plugin/plugin.json`, `skills/`, `agents/`, `references/`, `templates/`, `bin/` |
+| `plugin/bin/specstral` | The built CLI bundle, committed |
+| `.claude-plugin/marketplace.json` | Marketplace entry, `source: "./plugin"` |
+| `src/` | CLI source (TypeScript) |
+| `test/` | CLI and hook unit tests |
+| `evals/` | Plugin eval suite and the sample project fixture ([evals](architecture/evals.md)). Why here: `--eval-dir` cannot leave the plugin root, and `plugin/` ships to users |
+| `scripts/` | Build, prompt lint, budget checks; `eval-tools/`, a dev-only plugin that the eval cases load for its `bin/`, and `eval-tools-noask/`, its `bin/git` alone |
+| `.specstral/` | The Specstral files of this repo: the product contracts in `architecture/`, the plans, and the tests |
+| `README.md` | The user docs: install, prerequisites, sandbox options, safety, commands. The prompt lint checks that it names each command. Not in `plugin/`. Why: GitHub shows the root README, and a second copy drifts |
+
+- Plugin layout: commands are skills, `skills/<command>/SKILL.md`; the folder name is the command name. Agents ship in `agents/`. Shared reference files ship in `references/`; skills read them through `${CLAUDE_PLUGIN_ROOT}/references/…`. Templates ship in `templates/`.
+- The plugin version (SemVer, in `plugin.json` only) is the CLI version.
+
+## Boundaries
+
+- Skills, agents, and references call the CLI (`specstral`, on the PATH from `plugin/bin/`) for every state change; they never import `src/`.
+- `src/` reaches users only through the bundle.
+
+## Data storage
+
+- None of its own: the CLI reads and writes the `.specstral/` files and the git state of the user's project: [project files](architecture/project-files.md).
+
+## Access
+
+- None: a local plugin and CLI for one user, with no sign-in.
+
+## Environments
+
+- Platforms: macOS and Linux. Windows only through WSL.
+- Prerequisites on the user's machine: Node ≥ 24, git. `gh` for PRs and CI.
+- Users install the plugin from the marketplace (`README.md` `## Install`).
+
+## External services
+
+- GitHub, through `gh` and git, with the user's login: the remote, PRs, releases, CI. No test mode: a push to `main`, a tag, or a release waits for the user's yes.
+- Claude Code (`claude plugin eval`, `claude plugin validate`, `claude plugin details`): the eval runs use the paid API with the user's login. No test mode: each eval run waits for the user's cost cap.
+
+## Background work
+
+- CI (`.github/workflows/check.yml`) runs `npm run check` on each push and on each PR to `main`, on Node 24.
+
+## Logs and monitoring
+
+- None: CLI errors go to stderr, and the session reads them. CI results show on GitHub.
+
+## Codex-ready
+
+The Codex port comes after v0.1.0. v0.1.0 keeps it cheap:
+
+- Commands live in `skills/`, never in `commands/`.
+- Each command ships both user-only flags: `disable-model-invocation: true` in `SKILL.md`, and `agents/openai.yaml` with `policy.allow_implicit_invocation: false`.
+- Core skill frontmatter: `name`, `description`. Claude-only keys are additions, not requirements.
+- No Claude-only logic in prompts without a fallback (host-neutral words: [prompt rules](architecture/prompt-rules.md)).
+- Command names: `/specstral:<command>` is the v0.1.0 name of a command, in prompts and in CLI output (`Next:` lines, refusals). It is a contract, not a tool name; the Codex port maps it in one pass. Why: the session reads the CLI output, so prose and output must name a command the same way.
+- Model names live in `config.yaml`, never in skill text.
+
+## Product contracts
+
+WHAT Specstral is and how it behaves. These files are the source of truth for the product: when one of them and an artifact or prompt disagree, the file wins. Change the file first, then the code.
+
+- Quality, safety, human gates, artifacts and context, extensibility: [principles](architecture/principles.md)
+- The prompt-writing rules of every plugin prompt: [prompt rules](architecture/prompt-rules.md)
+- Hierarchy, units, states, IDs, rigor: [work units](architecture/work-units.md)
+- The milestone types and their rules: [milestone types](architecture/milestone-types.md)
+- Acceptance criteria and test design: [acceptance and tests](architecture/acceptance-and-tests.md)
+- Command conventions, flow, the start, interview, and close routines, `status`, `handoff`: [commands](architecture/commands.md)
+- `setup` and `plan`: [setup and plan](architecture/setup-and-plan.md)
+- `define`, `build`, and `uat`: [define, build, and uat](architecture/define-build-uat.md)
+- `release` and `quick`: [release and quick](architecture/release-and-quick.md)
+- Review lenses, selection, pipeline, fixes and rounds: [review](architecture/review.md)
+- Branching, commits, versioning, changelog: [git](architecture/git.md)
+- The project tree, file jobs, writers, decisions, glossary, `config.yaml`, the `AGENTS.md` block: [project files](architecture/project-files.md)
+- Frontmatter and section contracts, size caps: [file contracts](architecture/file-contracts.md)
+- The CLI and the hooks: [CLI](architecture/cli.md)
+- The eval harness of this repo: [evals](architecture/evals.md)

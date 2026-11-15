@@ -1,0 +1,76 @@
+# CLI and hooks
+
+## CLI
+
+- Thin. TypeScript with erasable syntax only. Node ≥ 24. One zero-dependency ESM bundle built with esbuild and committed. CI checks that the bundle is current.
+- Ships as the extensionless `plugin/bin/specstral` (shebang, exec bit) with a sibling `plugin/bin/package.json` `{"type":"module"}`. Claude Code puts the plugin `bin/` on the Bash tool's PATH. Hooks call `${CLAUDE_PLUGIN_ROOT}/bin/specstral` explicitly.
+- Version = `plugin.json` version, injected at build. `specstral --version` prints it, and the `status` header shows it.
+- Tests: `node:test`.
+- Exit codes: 0 = ok, 1 = check failure or refused transition, 2 = usage error. Each refusal or failure message names the rule and the next action. Why: agents learn the rule from the error.
+
+Verbs (5):
+
+| Verb | Job |
+|---|---|
+| `specstral new <type> [slug] [--in <unit>]`, `specstral new M-###` | Allocate the next global ID. For `I`, `Q`, `R`: also create the file (or folder) from the template, in its initial state, and print `<ID> <path>`. For `B`, and `M` (with `--in I-###`, no slug): print the next ID; the skill writes the row. `new M-###`: create the folder and a `planned` `spec.md` of a milestone row, move the row's `- M-###:` lines from `## Open questions` of the initiative `plan.md` into the `## Open questions` of the new `spec.md` (without the prefix; the plan section goes when it is empty), turn the row into its index row, and print `<ID> <path>`; it refuses when the row is missing or is already an index row. |
+| `specstral set <ID> <state> [--approve] [--ac-tests]` | Write the state. Verify the hash, or record a new one with `--approve`. Record the AC-test commit with `--ac-tests` (`work-units.md` `## States`). Refuse wrong transitions. Print `<ID>: <old> → <new>`; with `--approve` add ` (spec_hash <first 12 chars>)`, with `--ac-tests` add ` (AC-test commit <first 12 chars>)`. |
+| `specstral status [ID]` | Derive the current view from the files, the branch names, and the release commits and tags, and print the exact next command. No state file. Line 1: `specstral <version>`; then the active initiative, its milestones, the quicks that are not released, and the unmerged unit branches, one line each; last line: `Next: <command>`. With an ID, it also lists that unit's open checklist items and blockers. |
+| `specstral quote` | The quote check of a review (`review.md` `## Pipeline`). Reads lines `<file>:<line> <quote>` on stdin (`<base>:<file>:<line>` for a line that the diff removed: the file at that commit), and finds each quote as an exact substring within ±5 lines of the line. Prints `quote not found: <file:line>` for each miss, then `quote: <n> found, <m> not found`. Exit 1 on any miss. Why: stdin keeps quotes with `'` or `$(` out of the shell. |
+| `specstral check [ID]` | Lint (below): all `.specstral/` files, or with an ID that unit's files plus duplicate global IDs. One line per finding, `error\|warn <path>[:<line>] <rule>: <message> Next: <action>`, then `check: <n> errors, <m> warnings`. Exit 1 on any error. |
+
+No `approve`, `commit`, or `review` verbs. Hook scripts are internal subcommands (`specstral hook <name>`), not user verbs.
+
+ID allocation:
+
+- A `mkdir` lock in the git common dir. Why: `.specstral/.local/` is per worktree; the git common dir is shared.
+- Scan `.specstral/` in the working tree of every worktree (`git worktree list`) and in all refs for the max ID. Why: an uncommitted file in one worktree is invisible to the refs. Files outside `.specstral/` and text in HTML comments do not count. Why: templates, eval fixtures, and docs hold sample IDs, and template comments stay in `planned` milestone files. IDs are never reused.
+- A high-water file `specstral-ids` in the git common dir keeps the highest allocated ID per type. The next ID is 1 more than the max of the scan and this file. Why: `new B` writes no file, so the scan cannot see a printed ID until the skill writes its row.
+
+`check` covers:
+
+- Frontmatter: YAML subset, required and unknown fields, valid values.
+- States: valid values; `spec_hash` matches for `defined` and `building` units.
+- Broken ID references. Duplicate global and local IDs.
+- File caps and `## Summary` caps (`file-contracts.md` `## Size caps`).
+- Area files: `architecture.md` links each one (warn); each link names an existing area file (error); `architecture/` holds only `<slug>.md` files (warn).
+- Design (`milestone-types.md`), warnings: a token value (a hex color or a px value) in `design.md`, outside comments, or in an AC of a `design` milestone; for a `building` `design` milestone with a `.css` token file named in `architecture.md` `## Token file`, a custom property of the token file's `:root` blocks that is missing or has another value in a `:root` block of a mockup (an `.html` file at the top of the milestone's design folder). Why: the values live in one place, and the mockups of the open milestone must equal them.
+- Empty sections and template comments, warnings: a `## ` section with no content (a table with only its header is empty), and an HTML comment, in a project file or in a unit file that is not `planned`, except in the hashed text of a unit past `planned` (a milestone `spec.md`, a quick's `## Spec`). Why: the rule lives in a template comment, which is gone before `uat` or `release` empties a section; a fix of hashed text needs a new approval.
+- Quick ACs: a quick with more than 3 ACs is an error (`release-and-quick.md` `## quick`); `set Q-### defined --approve` refuses it.
+- Section contracts (`file-contracts.md` `## Frontmatter and section contracts`). `uat: yes` on `design` milestones; `uat: no` on `guard`, `spike`, and `docs` milestones.
+- AC traceability, for `feature` units that are `done`, `released`, or `building` with an AC-test commit recorded under the current approval: each AC that is not superseded has at least one test file (paths in `testing.md`) that references its full ID (`acceptance-and-tests.md` `## Acceptance criteria`). A `(supersedes …)` marker names an AC of a `done` or `released` unit.
+- Tamper check, for `feature` units while `building` and at the `set done` transition; never on `done` or `released` units:
+  - each recorded AC-test commit is in the history of `HEAD`, and touches only test files (paths in `testing.md`);
+  - each AC test file (a test file in those commits) was last changed in a recorded AC-test commit, and has no uncommitted change. It still exists, unless a recorded AC-test commit deleted it. Why: an approved AC-test fix can remove a test.
+
+`status` next command. The rows are ordered: the first match wins.
+
+| # | Situation | Next command |
+|---|---|---|
+| 0 | An unmerged `specstral-setup` branch exists | merge its PR (gate 2), then run `status` again |
+| 1 | No `.specstral/config.yaml` | `/specstral:setup` |
+| 2 | The latest `chore: release v<version>` commit in the history of the current branch has no tag `v<version>` (a release stopped after its release commit, `release-and-quick.md` `## release`) | `/specstral:release <ID>`, the ID of its `Refs:` trailer |
+| 3 | A quick is `planned`, `defined`, or `building` | `/specstral:quick Q-###` (resume) |
+| 4 | The first not-done milestone of the active initiative is `planned` | `/specstral:define M-###` |
+| 5 | … is `defined`; or `building` with open checklist items; or `building` with `uat: no` | `/specstral:build M-###` |
+| 6 | … is `building`, checklist closed, `uat: yes` | `/specstral:uat M-###` |
+| 7 | The active initiative has all milestones `done`, or a quick is `done`, or the current branch is an unmerged unit branch whose unit is `released` (a release to resume, `release-and-quick.md` `## release`) | `/specstral:release <ID>` |
+| 8 | An unmerged unit branch exists, and the current branch is not one | `git switch <branch>`: the first unmerged `q-###-` branch by name, else the first unmerged branch. Why: `status` reads only the working tree, so it cannot see a `done` quick on its branch, and a quick comes before the initiative (rows 3, 7) |
+| 9 | Otherwise | `/specstral:plan` |
+
+Milestone order = ID order. The milestones of an initiative are its rows and its folders: a full row is `planned`, and `status` marks its line with `row`. `set` refuses a milestone that is only a row (next: `/specstral:define M-###`), and an initiative goes to `released` only with no full row left.
+
+`check` on milestone rows: the `## Milestones` table contract; a full row has a valid slug, type, and rigor, and no folder; an index row has a folder with the same slug; each milestone folder has a row; no row ID twice; a `- M-###:` line in `## Open questions` names a full row of the same initiative. Row IDs count as known IDs for references.
+
+## Hooks
+
+- `commit-msg`: a self-contained script (no CLI call), installed by setup into `.git/hooks/` or the project's hook manager. Checks `git.md` `## Commits`. Why: git runs it outside Claude Code, where the plugin `bin/` is not on PATH.
+- `Stop` (in the `build` and `quick` skill frontmatter): `specstral hook stop`.
+  - Acts only while the unit is `building`. Why: gate 1 must be able to wait for the user.
+  - Blocks the stop when the unit's `## Checklist` has open items and `## Blockers` is empty. A pending gate-3 question is a blocker (`define-build-uat.md` `## build`).
+  - Allows the stop, and does not count it, while an agent that the session spawned runs. Claude Code: the hook input lists it in `background_tasks` (`type: subagent`, `status: running`). Why: the agent's end restarts the session (`prompt-rules.md`). Other background tasks (a shell) do not count.
+  - Counts its own continuations per session in `.specstral/.local/`, and allows the stop after 3 in a row. The count resets on each user prompt, and on each restart by a spawned agent's end (the hook input then has `stop_hook_active` false). Why: the platform cap is 8, so Specstral counts its own 3.
+  - Fails open on bad input.
+- `PreToolUse` (in the `build` and `quick` skill frontmatter, for the file edit tools): `specstral hook pre-tool-use`.
+  - Denies an edit of an AC test file of a `building` `feature` unit that has an AC-test commit recorded under its current approval. The reason names the file and tells the agent to write a `Gate 3:` blocker and ask. After a new approval, edits are allowed until the next `--ac-tests` record.
+  - Edits through Bash are not seen. Edits by spawned agents are not seen either: a skill hook fires only for the main session. So the session runs `specstral check <ID>` after each test writer or implementer run, and the tamper check is the backstop.
+  - Fails open: any error or bad input allows the edit. Why: a broken hook must never trap a session.

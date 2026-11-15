@@ -1,4 +1,4 @@
-// The restricted YAML subset of spec §7.4: `key: value` with string scalars,
+// The restricted YAML subset of .specstral/architecture/file-contracts.md ## Frontmatter and section contracts: `key: value` with string scalars,
 // lists of strings (inline `[a, b]` or block `- a`), and one level of nested
 // maps (only where `maps` is allowed). Full-line comments and blank lines are
 // skipped. Anything else is an error.

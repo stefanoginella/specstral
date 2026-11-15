@@ -73,7 +73,7 @@ test('a rerun gets a new result folder, so its earlier cost stays counted', () =
   assert.equal(resultDir(out, 'a'), 'a-3');
 });
 
-test('the eval command is the tests.md one, with the case, the runs, and the cost left', () => {
+test('the eval command is the testing.md one, with the case, the runs, and the cost left', () => {
   const args = evalArgs({ name: 'build-lean', tag: 'full', runs: 3, model: 'claude-opus-5-5', maxCost: 12.345, outputDir: '/o/build-lean' });
   const s = args.join(' ');
   assert.match(s, /^plugin eval \. --tag full --case build-lean --runs 3 -j 3 --ablation none --threshold 0\.8 --scaffold --allow-real-servers/);

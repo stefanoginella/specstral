@@ -1,4 +1,4 @@
-// Eval suite driver: one `claude plugin eval` invocation per case (tests.md, Full suite),
+// Eval suite driver: one `claude plugin eval` invocation per case (.specstral/architecture/evals.md ## Full suite),
 // in parallel lanes, with a cost cap checked before each case.
 //
 //   node scripts/eval-suite.ts --out evals/results/<run> --cap <usd> [--runs 3] [--lanes 2] [--tag full] [case…]

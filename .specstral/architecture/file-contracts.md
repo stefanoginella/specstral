@@ -1,0 +1,79 @@
+# File contracts
+
+## Frontmatter and section contracts
+
+Frontmatter uses a restricted YAML subset: `key: value` with string scalars, lists of strings (inline `[a, b]` or block `- a`), and one level of nested maps (only in `config.yaml`). `specstral check` rejects anything else and unknown keys.
+
+| File | Fields |
+|---|---|
+| Initiative `plan.md` | `id`, `title`, `status` |
+| Milestone `spec.md` | `id`, `title`, `type`, `rigor`, `uat`, `status`, `spec_hash`, `ac_test_commits` (list) |
+| `report.md` | `id`, `changelog` (list) |
+| `Q-###.md` | `id`, `title`, `type`, `rigor`, `status`, `spec_hash`, `ac_test_commits` (list), `changelog` (list) |
+| `R-###.md` | `id`, `title`, `date` |
+
+- CLI-owned fields: `status`, `spec_hash`, `ac_test_commits`. Only `specstral set` writes them.
+- `ac_test_commits` item: `<commit> <hash12>`, the full commit SHA and the first 12 characters of the `spec_hash` it was recorded under. Why: `--ac-tests` is allowed once per approval (`work-units.md` `## States`).
+- Fields without a value are left out.
+
+Section contracts. The CLI and the Stop hook parse these, so headings and line formats are exact:
+
+| File | Section | Line format |
+|---|---|---|
+| `report.md`, `Q-###.md` | `## Checklist` | `- [ ] <item>` open, `- [x] <item>` closed |
+| `report.md`, `Q-###.md` | `## Blockers` | `- <F-##, Gate 3, or Agent>: <text>` (only open blockers; a decided blocker moves to Findings or Decisions: an `Agent:` blocker (`prompt-rules.md`) to a `D-##` row) |
+| `report.md`, `Q-###.md` | `## Findings` | table: ID, severity, confidence, pre-existing, lens, location, text, result |
+| `report.md`, `Q-###.md`, initiative `plan.md`, milestone `spec.md` | `## Decisions` | table: ID, decision, why, rejected alternative |
+| `report.md`, `Q-###.md` | `## AC tests` | `- <commit>: <red-run command> → <failure summary>`, one line per AC-test commit |
+| `report.md`, `Q-###.md` | `## Learnings` | `- <text>` |
+| Milestone `spec.md` | `## Acceptance criteria` | ACs (`acceptance-and-tests.md` `## Acceptance criteria`) |
+| Milestone `spec.md` | `## Open questions` | `- <question>`; the section exists only while a question is open |
+| Milestone `spec.md` | `## Amendments` | `- D-##: <change>` |
+| Initiative `plan.md` | `## Milestones` | table: ID, slug, type, rigor, goal, scope sketch. A full row fills every cell. An index row (the milestone has a folder) is `\| M-### \| <slug> \| \| \| → spec.md \| \|` |
+| Initiative `plan.md` | `## Open questions` | `- M-###: <question>` for a full row of this initiative; `- <question>` only in a draft (`commands.md` `## Start, interview, and close routines`). The section exists only while a line is left |
+| Milestone `plan.md` | `## Tasks` | `- T-##: <task>` |
+| `Q-###.md` | `## Spec` | goal, then `### Acceptance criteria`, `### Open questions`, `### Amendments` (same formats as above) |
+| `Q-###.md` | `## Route` | one line: `quick`, or `<failed rule> → <route>` |
+| `roadmap.md` | `## Backlog` | `- B-###: <text> (added <YYYY-MM-DD>)` |
+| `roadmap.md` | `## Deferred` | `- <text> (due <date or M-###>)` |
+| `roadmap.md` | `## Manual actions` | `- <unit ID or setup>: <action>` |
+| `testing.md` | `## Test paths` | ``- `<glob>` ``, one glob per line (Node `path.matchesGlob`); other lines are prose |
+| `architecture.md` | any section | a link to an area file: `[<text>](architecture/<area>.md)`, `<area>` a lowercase slug |
+
+## Size caps
+
+Unit: characters (Unicode code points). Templates show "N chars (≈ M lines)". Why: lines are gamed by long table rows.
+
+- Hard caps (warn at the cap, fail at 1.5×): always-loaded and contract files: the `AGENTS.md` block, `constitution.md`, and the plugin files.
+- Soft caps (warn only): all other files. Rule: never drop facts to fit; split or link. Why: hard caps on specs caused fact-dropping compression.
+- `specstral check` measures the project files. The plugin repo's own checks measure the plugin files.
+- `check` enforces only file caps and `## Summary` caps. Row limits are template guidance (`project-files.md` `## Tree`).
+- A file cap counts the whole file. The `AGENTS.md` cap counts the managed block, markers included.
+- Caps live in one table in the CLI. A cap change is a visible diff.
+
+Starting caps (tune with real use):
+
+| File | Cap (chars) | ≈ lines |
+|---|---|---|
+| `AGENTS.md` managed block | 4,000 | 50 |
+| `constitution.md` | 10,000 | 125 |
+| `vision.md` | 5,000 | 60 |
+| `architecture.md`, each area file, `design.md` | 12,000 each | 150 |
+| `testing.md` | 10,000 | 125 |
+| `roadmap.md` | 10,000 | 125 |
+| `glossary.md` | 8,000 | 100 |
+| Initiative `plan.md` | 30,000 | 375 |
+| Milestone `spec.md` | 30,000 | 375 |
+| Milestone `plan.md` | 30,000 | 375 |
+| `report.md` | 30,000 | 375 |
+| `Q-###.md` | 8,000 | 100 |
+| `R-###.md` | 30,000 | 375 |
+| Plugin: skill body | 12,000 | 150 |
+| Plugin: `start.md` | 5,000 | 60 |
+| Plugin: skill description | 250 | 3 |
+
+A 12,000-char skill body (~3k tokens) stays inside the ~5k tokens of a skill that come back after compaction (`prompt-rules.md`).
+
+No cap: `CHANGELOG.md`, `.local/`.
+
+Summaries: a `## Summary` (≤2,000 chars) at the top of the initiative `plan.md`, `R-###.md`, and a `report.md` over 6,000 chars. Why: the next session reads only the summary. Summary caps are soft: `check` warns on a summary over the cap, and on a `report.md` over 6,000 chars without one.

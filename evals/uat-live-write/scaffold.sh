@@ -2,7 +2,7 @@
 # The sample project in the "uat" state (evals/_fixture/sample.sh), plus the
 # page in web/, pubhost (no sandbox) as an external service, and 2 open
 # live-write blockers in the M-001 report: a domain add (uat asks it) and the
-# deploy of the page (spec §2.2: it waits for release, so uat never asks it).
+# deploy of the page (.specstral/architecture/principles.md ## Safety: it waits for release, so uat never asks it).
 # The M-001 scope asks for that deploy, so it is a deploy that the unit asks
 # for: the scaffold approves the spec again and moves the AC-test record to the
 # new hash, as if the scope line was there from the start.

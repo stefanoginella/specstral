@@ -35,7 +35,7 @@ function openQuestions(path: string, raw: string, id: string): { questions: stri
 }
 
 // `new M-###`: the folder and a `planned` spec.md of a milestone row, from the row's cells
-// and its open questions; then the row becomes its index row (spec §3.4, §8.4).
+// and its open questions; then the row becomes its index row (.specstral/architecture/work-units.md ## States, .specstral/architecture/cli.md ## CLI).
 function createFromRow(project: Project, id: string): string {
   const row = project.row(id);
   if (!row) throw refuse('milestone-row', `${id} has no row in ## Milestones of an initiative plan.md in this working tree.`, 'add the row with /specstral:plan, or switch to the initiative branch.');

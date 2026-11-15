@@ -6,7 +6,7 @@ import { contentLines, findSection, list, scalar, type Doc, type Line } from './
 import type { Project, Unit } from './project.ts';
 import { AC_TEST_COMMIT } from './schema.ts';
 
-// AC tests (spec §3.7, §8.4): the test paths of testing.md, the AC lines of a unit,
+// AC tests (.specstral/architecture/acceptance-and-tests.md ## Acceptance criteria, .specstral/architecture/cli.md ## CLI): the test paths of testing.md, the AC lines of a unit,
 // the test files that reference full AC IDs, the AC test files, and the tamper check.
 // `check`, `set done`, and the PreToolUse hook share these definitions.
 
@@ -72,7 +72,7 @@ export function isFeature(doc: Doc): boolean {
   return scalar(doc, 'type') === 'feature';
 }
 
-// Traceability scope (spec §8.4): a feature unit that is done or released, or building
+// Traceability scope (.specstral/architecture/cli.md ## CLI): a feature unit that is done or released, or building
 // with an AC-test commit under its current approval.
 export function traced(doc: Doc): boolean {
   const status = scalar(doc, 'status');
@@ -123,9 +123,9 @@ export function acTestFiles(root: string, globs: string[], commits: string[]): s
   return [...new Set(commits.flatMap((commit) => touched(root, commit)))].filter((file) => isTestPath(globs, file)).sort();
 }
 
-const FIX = 'an AC-test fix is a gate-3 question; after the new approval, commit the fix and record it with --ac-tests (spec §4.7).';
+const FIX = 'an AC-test fix is a gate-3 question; after the new approval, commit the fix and record it with --ac-tests.';
 
-// Tamper check (spec §8.4) of a feature unit with recorded AC-test commits. The
+// Tamper check (.specstral/architecture/cli.md ## CLI) of a feature unit with recorded AC-test commits. The
 // caller decides the scope (building, or the set done transition).
 export function tamperIssues(project: Project, unit: Unit, doc: Doc, globs: string[]): Issue[] {
   const { root } = project;
@@ -141,7 +141,7 @@ export function tamperIssues(project: Project, unit: Unit, doc: Doc, globs: stri
       continue;
     }
     if (isMerge(root, commit)) {
-      issues.push(issue(spec, `AC-test commit ${short} of ${unit.id} is a merge.`, `the AC-test commit is one plain commit of test files (spec §4.7); ${FIX}`, line));
+      issues.push(issue(spec, `AC-test commit ${short} of ${unit.id} is a merge.`, `the AC-test commit is one plain commit of test files; ${FIX}`, line));
       continue;
     }
     for (const file of touched(root, commit).filter((f) => !isTestPath(globs, f))) {

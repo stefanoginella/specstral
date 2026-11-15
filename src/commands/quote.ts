@@ -5,7 +5,7 @@ import { git, topLevel } from '../git.ts';
 import { usage } from '../issues.ts';
 import type { CheckResult } from './check.ts';
 
-// The quote check of a review (spec §5.3, §8.4). Stdin keeps quotes with `'` or `$(` out of
+// The quote check of a review (.specstral/architecture/review.md ## Pipeline, .specstral/architecture/cli.md ## CLI). Stdin keeps quotes with `'` or `$(` out of
 // the shell. Paths are from the repo root, as a diff prints them.
 
 const LINE = /^(?:([0-9a-f]{7,64}):)?(.+?):(\d+) (.+)$/;

@@ -1,0 +1,78 @@
+# Commands
+
+## Conventions
+
+- v0.1.0 commands: `setup`, `plan`, `define`, `build`, `uat`, `release`, `quick`, `status`, `handoff`. Claude Code: `/specstral:<command>`. Codex: `$specstral:<command>`.
+- Rerun to continue: `plan` (also an explore), `define`, `build`, `uat`, and `quick` can stop before their end. Run again, the command continues from its files, and asks nothing that the files already answer. Its argument can end with a focus text (`/specstral:define M-### the error cases`): the session starts with that part of the work, inside the command's goal. Or the argument is a handoff file (`## handoff`). Why: one command is one session, and a session can end early (a `/clear`, a crash, the user's stop).
+- Commands are user-only. The model cannot invoke them.
+- All commands run in the main session, never as a forked subagent. Only the agents they spawn are subagents. Why: subagents cannot ask the user, and every command except `status` and `handoff` can reach a gate.
+- Planner and research agents never edit source code.
+- Shared routines and the review pipeline live in plugin reference files. Commands point to them. Why: one source of truth.
+
+## Flow
+
+```
+setup → plan → milestone loop → release
+Milestone loop (per M-###): define → build (review inside) → uat (if needed)
+Any time: quick (on released work), status, handoff
+```
+
+## Start, interview, and close routines
+
+**`start.md`** (every command)
+
+- Runs `specstral status [ID]`. Its header line holds the CLI version. If it differs from the plugin version: stop and tell the user. Why: a stale CLI on the user's PATH can shadow the plugin's copy.
+- Loads only: `config.yaml`, the `status` output, and the current unit's files.
+- A handoff file as the argument (`## handoff`): the session reads it first, and deletes it as the last step of the work it starts. A focus text: the session starts with that part (`## Conventions`).
+- No milestone ID (`define`, `build`, `uat`): the session takes the milestone of the `Next:` line only when that line names the same command. Else (another command, or no milestone) it writes nothing, shows the `Next:` line, and tells the user to run it, or to run the command again with an ID. Why: a command on the wrong milestone does harm, for example a re-define that breaks the approval hash of a milestone that waits for `build`.
+
+**`interview.md`** (`plan` with its explore, `define`, `quick`)
+
+One method: a decision tree. The user makes the decisions; the session finds the facts. Why: the user is the single director (`vision.md`), and a question about a fact that the session can find costs the user's attention.
+
+- A question is asked only when the questions it depends on have answers. Batches of up to 4 questions, each with 2-4 options and the recommended option first; free text goes through an "Other" answer. Each question holds its context (`principles.md` `## Human gates`). The recommended option says why it wins, in one clause: a fact with its source, or `judgment: <reason>`. Why: the user can weigh a reason, and a judgment must not look like a fact. A multi-select question puts each recommended option first, each marked, each with its why clause. Claude Code: `AskUserQuestion`.
+- No way to ask (for example `claude -p`, or a host without an ask tool): the session writes the batch as text in its last message, keeps the questions in the draft's open questions, takes no decision for the user, commits nothing, and ends. Each open question in the draft keeps its lettered options, the recommended option first and marked, so a rerun with letter answers in its focus text maps them. When no draft exists yet (the first `plan` batch, a quick routing choice), the text asks for the answers in words, and gives the exact rerun command with them after `Answers:` in its focus text; the rerun takes them as the answered batch, and creates the draft (in `plan`: the initiative after the first batch). A rerun continues from the draft. Why: the user decides; a session that answers itself makes the user's decisions unseen; a rerun is a new session, and it reads only the files.
+- One path, no quick and full modes: the size of the tree sets the length. At any batch, the user can say "use your recommendations for the rest": the session records them as decisions, and asks no more interview questions. The Why cell of each such `D-##` row starts with `Recommended, not asked:`, so gate 1, a rerun, and the summary can show it. Why: the mark must survive a stop, and a new column would break the table contract (`project-files.md` `## Decisions`).
+- The tree by command: an explore takes the top (problem, user, outcome, direction); `plan` takes the rest, and its last batch is the milestone split (`setup-and-plan.md` `## plan`); `define` takes one milestone, with its depth set by rigor (`work-units.md` `## Rigor`); `quick` asks at most 4 batches, usually 2 or fewer, at both rigors (`release-and-quick.md` `## quick`). No fixed batch count.
+- Facts: the session finds a simple fact itself (a version number, a flag name). A fact question that takes more than a few tool calls goes to one `researcher` agent (role `mechanical`), one agent per independent question, in waves: before the first batch and between batches. The agent queue applies (`prompt-rules.md`). A question that waits for a result goes to a later batch. Research agents get today's date and search for facts that may have changed.
+- A short research result goes in the `D-##` row or the section that uses it, with its source. An `R-###` file holds only findings with evidence that a later session reads again.
+- Open items in the input: each question, TBD, TBC, TODO, or "?" in the user's input (the message, pasted text, the files it names) ends as a decision, as out of scope, or (in `plan`) as an open question of a named milestone. The summary lists each one with its result.
+- Save as you go: each decision goes into the draft (the initiative `plan.md`, the R file, the milestone `spec.md`, or `Q-###.md`) when it is settled, and each research result when it arrives. The draft holds its open questions (`## Open questions`; `### Open questions` in a quick) while one is open. Drafts stay uncommitted until the command's end, except a quick without a yes at gate 1 (`release-and-quick.md` `## quick`). Why: a rerun continues from the files (`## Conventions`), and a commit marks a finished step.
+- Done when: each branch of the tree is decided, out of scope, or (in `plan`) an open question of a named milestone, and the user confirms.
+
+**`close.md`** (every command that writes tracked files; all except `status` and `handoff`)
+
+Done when:
+
+- States are set through the CLI, before the commit.
+- The unit record is updated: what happened, decisions, blockers, learnings. The record is `report.md` for `build` and `uat`, and `Q-###.md` for `quick`. `plan` and `define` keep their decisions in the initiative `plan.md` and the milestone `spec.md`.
+- Manual actions still to do (examples: DNS, API keys) are rows in `roadmap.md` `## Manual actions`. Done rows leave. Manual actions done in the session go in the session summary. Why: one place shows what waits for the user.
+- A learning that should become a project rule is a backlog row that starts with `Rule:`. Commands without a record (`setup`, `plan`, `define`, `release`) also write their learnings this way. The writer of the target file applies the row and removes it: `plan` for project files, `setup` for the `AGENTS.md` block (`project-files.md` `## Writers`).
+- One-fact check: each new fact lives in one place. Copies are replaced with a pointer.
+- Current-state facts in `architecture.md` and `testing.md` are updated (when the command is a writer of these files).
+- `.specstral/` changes are committed (Conventional Commit).
+- The session prints a short summary and the exact next command (from `specstral status`).
+
+## status
+
+`/specstral:status [ID]`
+
+Goal: a plain-language view of where the project is.
+
+- Runs `specstral status [ID]` and reads the current unit's files.
+- Explains where we are, what is done, what is waiting (blockers, manual actions, open findings), and the exact next command.
+- Read-only: writes no tracked file, so no close routine and no commit.
+
+The raw view is always available with `! specstral status`.
+
+## handoff
+
+`/specstral:handoff [focus]`
+
+Goal: move the work of one session into a new session, with nothing lost. Runs in any session, also outside a command.
+
+- Why: a rerun (`## Conventions`) continues from the files, and loses what lives only in the chat: preferences that are not decisions yet, the next question, the results of research that still runs.
+- Writes one single-use file in `.specstral/.local/handoff/`: a self-contained prompt with that chat-only state, pointers to the unit files (no copies), the focus, and the exact next step. Research that still runs: `handoff` waits for it (`prompt-rules.md`) and writes its result into the file.
+- When the work belongs to a command, the first line of the file is the exact command for the user to type, with the file path as its argument (for example `/specstral:plan .specstral/.local/handoff/<…>.md`). Else the user points the new session to the file. Why: commands are user-only (`## Conventions`).
+- No reader in `start.md` beyond the argument rule (`## Start, interview, and close routines`). The session that the file starts deletes it as the last step of that work, not when it reads it. Why: a single-use file cannot drift, and a session that stops early can still be resumed from it.
+- Writes no tracked file: no close routine and no commit. The summary gives the file path and the command to type.

@@ -1,4 +1,4 @@
-// The size caps of spec §7.5, in one table. Unit: characters (Unicode code points).
+// The size caps of .specstral/architecture/file-contracts.md ## Size caps, in one table. Unit: characters (Unicode code points).
 // Hard caps warn at the cap and fail at 1.5×; soft caps only warn. A cap change is a visible diff.
 
 export interface Cap {
@@ -54,5 +54,5 @@ export function capMessage(cap: Cap, size: number): string {
   return `${cap.what} is ${size.toLocaleString('en-US')} chars, ${over} ${kind} of ${cap.chars.toLocaleString('en-US')}.`;
 }
 
-// A quick has at most 3 ACs (spec §4.11): more is a milestone.
+// A quick has at most 3 ACs (.specstral/architecture/release-and-quick.md ## quick): more is a milestone.
 export const QUICK_ACS = 3;

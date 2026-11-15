@@ -464,7 +464,7 @@ function checkAgents(value) {
 function validateFrontmatter(kind, doc, path) {
   const issues = [];
   const error2 = (line, message, next) => issues.push({ level: "error", path, line, rule: kind === "config" ? "config" : "frontmatter", message, next });
-  for (const e of doc.yamlErrors) error2(e.line, e.message, "write the restricted YAML subset of spec \xA77.4.");
+  for (const e of doc.yamlErrors) error2(e.line, e.message, "write the restricted YAML subset.");
   if (kind !== "config" && !doc.hasFrontmatter && doc.yamlErrors.length === 0) {
     error2(1, "no frontmatter.", 'start the file with the "---" frontmatter of its template.');
     return issues;
@@ -486,7 +486,7 @@ function validateFrontmatter(kind, doc, path) {
       const problem = spec.check?.(value);
       if (problem) error2(f.line, `${f.key}: ${problem}.`, `fix the value of "${f.key}".`);
     }
-    if (f.key === "agents") for (const problem of checkAgents(f.value)) error2(f.line, `${problem}.`, "fix the agent role (spec \xA77.8).");
+    if (f.key === "agents") for (const problem of checkAgents(f.value)) error2(f.line, `${problem}.`, "fix the agent role.");
   }
   for (const [key, spec] of doc.yamlErrors.length > 0 ? [] : Object.entries(schema)) {
     if (doc.fields.some((f) => f.key === key)) continue;
@@ -1026,7 +1026,7 @@ function isMerge(root, commit) {
 function acTestFiles(root, globs, commits) {
   return [...new Set(commits.flatMap((commit) => touched(root, commit)))].filter((file) => isTestPath(globs, file)).sort();
 }
-var FIX = "an AC-test fix is a gate-3 question; after the new approval, commit the fix and record it with --ac-tests (spec \xA74.7).";
+var FIX = "an AC-test fix is a gate-3 question; after the new approval, commit the fix and record it with --ac-tests.";
 function tamperIssues(project, unit, doc, globs) {
   const { root } = project;
   const commits = acTestCommits(doc);
@@ -1041,7 +1041,7 @@ function tamperIssues(project, unit, doc, globs) {
       continue;
     }
     if (isMerge(root, commit)) {
-      issues.push(issue(spec, `AC-test commit ${short} of ${unit.id} is a merge.`, `the AC-test commit is one plain commit of test files (spec \xA74.7); ${FIX}`, line));
+      issues.push(issue(spec, `AC-test commit ${short} of ${unit.id} is a merge.`, `the AC-test commit is one plain commit of test files; ${FIX}`, line));
       continue;
     }
     for (const file of touched(root, commit).filter((f) => !isTestPath(globs, f))) {
@@ -1185,7 +1185,7 @@ function verifyHash(unit, type, raw, doc) {
 function acTestsDone(project, unit, doc) {
   const id = unit.id;
   if (!hasCurrentRecord(doc)) {
-    throw refuse("ac-tests", `${id} has no AC-test commit recorded under its current approval (${(scalar(doc, "spec_hash") ?? "").slice(0, 12)}).`, `commit the AC tests, see them fail, and run specstral set ${id} building --ac-tests; after an amendment, the new approval needs a new AC-test commit (spec \xA74.7).`);
+    throw refuse("ac-tests", `${id} has no AC-test commit recorded under its current approval (${(scalar(doc, "spec_hash") ?? "").slice(0, 12)}).`, `commit the AC tests, see them fail, and run specstral set ${id} building --ac-tests; after an amendment, the new approval needs a new AC-test commit.`);
   }
   const globs = testGlobs(project);
   if (globs.length === 0) throw refuse("test-paths", `no globs under ## Test paths in .specstral/testing.md, and the tamper check of ${id} needs them.`, 'add one "- `<glob>`" line per test location under ## Test paths.');
@@ -1219,7 +1219,7 @@ function setWorkUnit(project, unit, type, raw, doc, from, to, approve, acTests) 
     const questions = openQuestions2(type, doc);
     if (questions.length > 0) throw refuse("open-questions", `${id} has ${questions.length} open question(s): ${questions.join(" ")}`, "resolve them with the user and remove the section, then approve.");
     const count2 = acs(unit, doc).length;
-    if (type === "Q" && count2 > QUICK_ACS) throw refuse("quick-acs", `${id} has ${count2} ACs; a quick has at most ${QUICK_ACS}.`, "cut the ACs to 3 with the user, or route the work to a milestone (spec \xA74.11).");
+    if (type === "Q" && count2 > QUICK_ACS) throw refuse("quick-acs", `${id} has ${count2} ACs; a quick has at most ${QUICK_ACS}.`, "cut the ACs to 3 with the user, or route the work to a milestone.");
     if (type === "M" && scalar(doc, "uat") === void 0) throw refuse("uat", `${id} has no uat field.`, "write uat: yes or uat: no in spec.md, then approve.");
     return { status: "defined", spec_hash: unitHash(type, raw) };
   }
@@ -1495,7 +1495,7 @@ function error(ctx, doc, line, rule, message, next) {
 function warn(ctx, path, rule, message, next, line) {
   ctx.issues.push({ level: "warn", path: ctx.project.rel(path), line, rule, message, next });
 }
-var CAP_NEXT = "split the file or link to another file; never drop facts to fit (spec \xA77.5).";
+var CAP_NEXT = "split the file or link to another file; never drop facts to fit.";
 function checkCap(ctx, path, cap, text, line) {
   const size = chars(text);
   const level = capLevel(cap, size);
@@ -1604,9 +1604,9 @@ function checkSection(ctx, doc, section, rule) {
     const rows = checkTable(ctx, doc, section, rule.header) ?? [];
     const [idFormat, idForm] = section.title === "Findings" ? [/^F-\d{2,}$/, "F-##"] : section.title === "Milestones" ? [/^M-\d{3,}$/, "M-###"] : [/^D-\d{2,}$/, "D-##"];
     for (const [id, severity] of rows) {
-      if (id && !idFormat.test(id.text)) error(ctx, doc, id.line, "section", `## ${section.title} ID "${id.text}" is not ${idForm}.`, section.title === "Milestones" ? "use the ID from specstral new M --in I-###." : "use the local ID form of spec \xA73.5.");
+      if (id && !idFormat.test(id.text)) error(ctx, doc, id.line, "section", `## ${section.title} ID "${id.text}" is not ${idForm}.`, section.title === "Milestones" ? "use the ID from specstral new M --in I-###." : "use the local ID form.");
       if (section.title === "Findings" && severity && !/^(critical|high|medium|low)$/i.test(severity.text)) {
-        error(ctx, doc, severity.line, "section", `severity "${severity.text}" is not Critical, High, Medium, or Low.`, "use a severity of spec \xA75.3.");
+        error(ctx, doc, severity.line, "section", `severity "${severity.text}" is not Critical, High, Medium, or Low.`, "use one of those severities.");
       }
     }
     return;
@@ -1619,7 +1619,7 @@ function checkSection(ctx, doc, section, rule) {
     return;
   }
   for (const line of content) {
-    if (!rule.format.test(line.text)) error(ctx, doc, line.line, "section", `## ${section.title} line does not match "${rule.example}".`, "fix the line format (spec \xA77.4).");
+    if (!rule.format.test(line.text)) error(ctx, doc, line.line, "section", `## ${section.title} line does not match "${rule.example}".`, "fix the line format.");
   }
 }
 function checkContracts(ctx, doc, contracts, kind) {
@@ -1717,24 +1717,24 @@ function checkUnit(ctx, files2) {
     error(ctx, main2, uatLine, "design-uat", `${unit.id} is a design milestone with uat: ${uat}.`, "write uat: yes; design milestones always end with UAT.");
   }
   if (unit.type === "M" && ["guard", "spike", "docs"].includes(type ?? "") && uat !== void 0 && uat !== "no") {
-    error(ctx, main2, uatLine, "type-uat", `${unit.id} is a ${type} milestone with uat: ${uat}.`, `write uat: no; ${type} milestones have no UAT (spec \xA73.3).`);
+    error(ctx, main2, uatLine, "type-uat", `${unit.id} is a ${type} milestone with uat: ${uat}.`, `write uat: no; ${type} milestones have no UAT.`);
   }
   if (unit.type === "Q") {
     const all = acs(unit, main2);
     const extra = all[QUICK_ACS];
-    if (extra) error(ctx, main2, extra.line.line, "quick-acs", `${unit.id} has ${all.length} ACs; a quick has at most ${QUICK_ACS}.`, "cut the ACs to 3, or route the work to a milestone (spec \xA74.11).");
+    if (extra) error(ctx, main2, extra.line.line, "quick-acs", `${unit.id} has ${all.length} ACs; a quick has at most ${QUICK_ACS}.`, "cut the ACs to 3, or route the work to a milestone.");
   }
   if (unit.type === "M" && type === "design") {
     for (const ac of acs(unit, main2)) {
       const value = DESIGN_VALUE.exec(ac.line.text)?.[0];
-      if (value) warn(ctx, main2.path, "design-value", `${ac.id} holds the token value ${value}.`, "name the screen, state, or width in words (phone width, dark mode); a value the user gives is a pin (spec \xA73.3).", ac.line.line);
+      if (value) warn(ctx, main2.path, "design-value", `${ac.id} holds the token value ${value}.`, "name the screen, state, or width in words (phone width, dark mode); a value the user gives is a pin.", ac.line.line);
     }
   }
   if ((unit.type === "M" || unit.type === "Q") && status !== void 0 && status !== "planned") {
     const questions = unit.type === "M" ? findSection(main2, "Open questions") : findSection(main2, "Open questions", 3, findSection(main2, "Spec"));
     if (questions && contentLines(main2, questions).length === 0) {
       const heading = unit.type === "M" ? "## Open questions" : "### Open questions";
-      error(ctx, main2, questions.start + 1, "section", `${heading} is empty, and ${unit.id} is ${status}.`, `remove the section; it exists only while a question is open (spec \xA77.4).`);
+      error(ctx, main2, questions.start + 1, "section", `${heading} is empty, and ${unit.id} is ${status}.`, `remove the section; it exists only while a question is open.`);
     }
   }
   const seen = /* @__PURE__ */ new Map();
@@ -1795,7 +1795,7 @@ function checkLeftovers(ctx, doc, frozen) {
     while (rest !== "") {
       const marker = rest.indexOf(inComment ? "-->" : "<!--");
       if (marker === -1) break;
-      if (!inComment) warn(ctx, doc.path, "template-comment", "a template comment is left in the file.", "remove the comment once its section or file is filled; never rewrite it (spec \xA77.1).", i + 1);
+      if (!inComment) warn(ctx, doc.path, "template-comment", "a template comment is left in the file.", "remove the comment once its section or file is filled; never rewrite it.", i + 1);
       rest = rest.slice(marker + (inComment ? 3 : 4));
       inComment = !inComment;
     }

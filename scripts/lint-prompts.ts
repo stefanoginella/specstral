@@ -3,9 +3,10 @@ import { join, relative, dirname, basename } from 'node:path';
 import { ROOT } from './build.ts';
 import { CAPS, capLevel, capMessage, chars, type Cap } from '../src/caps.ts';
 
-// Prompt rules of spec §2.5, plugin-file caps of spec §7.5, the user-only flags of spec
-// §8.2, equal review tables, and equal major HOW and app-run lines, for the files in plugin/;
-// and the command list of the root README (spec §8.3).
+// Prompt rules of .specstral/architecture/prompt-rules.md, plugin-file caps of
+// .specstral/architecture/file-contracts.md ## Size caps, the user-only flags of
+// .specstral/architecture.md ## Codex-ready, equal review tables, and equal major HOW and app-run lines, for the files in plugin/;
+// and the command list of the root README (.specstral/architecture.md ## Structure).
 
 export interface LintIssue {
   level: 'error' | 'warn';
@@ -100,7 +101,7 @@ function lintCode(pluginDir: string, file: string, body: string, bodyStart: numb
   return issues;
 }
 
-// Plugin caps are hard: warn at the cap, fail at 1.5× (spec §7.5).
+// Plugin caps are hard: warn at the cap, fail at 1.5× (.specstral/architecture/file-contracts.md ## Size caps).
 function capIssue(file: string, cap: Cap, size: number): LintIssue | undefined {
   const level = capLevel(cap, size);
   return level && { level, file, rule: 'cap', message: `${capMessage(cap, size)} Split it or move text to a reference file.` };
@@ -156,7 +157,7 @@ function lintFile(pluginDir: string, path: string): LintIssue[] {
     const found = outline.filter((h) => headings.includes(h));
     const missing = outline.filter((h) => !headings.includes(h));
     if (missing.length > 0) {
-      issues.push({ level: 'error', file, rule: 'outline', message: `missing sections: ${missing.join(', ')}. Use the outline of spec §2.5.` });
+      issues.push({ level: 'error', file, rule: 'outline', message: `missing sections: ${missing.join(', ')}. Use the outline of .specstral/architecture/prompt-rules.md.` });
     }
     const order = found.map((h) => headings.indexOf(h));
     if (order.some((pos, i) => i > 0 && pos < (order[i - 1] ?? 0))) {
@@ -166,7 +167,7 @@ function lintFile(pluginDir: string, path: string): LintIssue[] {
 
   if (isSkill) {
     if (field(frontmatter, 'disable-model-invocation') !== 'true') {
-      issues.push({ level: 'error', file, rule: 'user-only', message: 'no "disable-model-invocation: true". Commands are user-only (spec §4.1).' });
+      issues.push({ level: 'error', file, rule: 'user-only', message: 'no "disable-model-invocation: true". Commands are user-only (.specstral/architecture/commands.md ## Conventions).' });
     }
     const description = field(frontmatter, 'description');
     if (description === undefined) {
@@ -186,13 +187,13 @@ function lintFile(pluginDir: string, path: string): LintIssue[] {
   return issues;
 }
 
-// The Codex user-only flag next to each skill (spec §8.2).
+// The Codex user-only flag next to each skill (.specstral/architecture.md ## Codex-ready).
 function lintOpenAi(pluginDir: string, skill: string): LintIssue[] {
   const file = join(dirname(relative(pluginDir, skill)), 'agents', 'openai.yaml');
   const path = join(pluginDir, file);
   const text = existsSync(path) ? readFileSync(path, 'utf8').replaceAll('\r\n', '\n') : '';
   if (/^policy:[ \t]*\n(?:[ \t]+\S.*\n)*?[ \t]+allow_implicit_invocation:[ \t]*false[ \t]*$/m.test(text)) return [];
-  return [{ level: 'error', file, rule: 'user-only', message: `${existsSync(path) ? 'no' : 'missing file with'} "policy: allow_implicit_invocation: false". Each command ships both user-only flags (spec §8.2).` }];
+  return [{ level: 'error', file, rule: 'user-only', message: `${existsSync(path) ? 'no' : 'missing file with'} "policy: allow_implicit_invocation: false". Each command ships both user-only flags (.specstral/architecture.md ## Codex-ready).` }];
 }
 
 // One definition per key: the text after "<key> =" (or in a "| <key> | <text> |" row), up to ";" or the end.
@@ -246,8 +247,8 @@ function lintEqualLine(pluginDir: string, prefix: string, master: string, copies
     });
 }
 
-// The "- Major HOW choice:" line of the define skill, build-rules.md, and the implementer agent (spec §4.6, §4.7),
-// and the "- App run:" line of every prompt that runs the project outside its test suite (spec §2.2).
+// The "- Major HOW choice:" line of the define skill, build-rules.md, and the implementer agent (.specstral/architecture/define-build-uat.md ## define, .specstral/architecture/define-build-uat.md ## build),
+// and the "- App run:" line of every prompt that runs the project outside its test suite (.specstral/architecture/principles.md ## Safety).
 function lintEqualLines(pluginDir: string): LintIssue[] {
   return [
     ...lintEqualLine(pluginDir, '- Major HOW choice:', join('skills', 'define', 'SKILL.md'), [join('references', 'build-rules.md'), join('agents', 'implementer.md')], 'major-how'),
@@ -265,7 +266,7 @@ export function lintPlugin(pluginDir: string): LintIssue[] {
 // to the plugin folder, as for every issue.
 export function lintReadme(pluginDir: string, readme: string): LintIssue[] {
   const file = relative(pluginDir, readme);
-  if (!existsSync(readme)) return [{ level: 'error', file, rule: 'readme-commands', message: 'README.md is missing; add it, with a command list that names each command (spec §8.3).' }];
+  if (!existsSync(readme)) return [{ level: 'error', file, rule: 'readme-commands', message: 'README.md is missing; add it, with a command list that names each command (.specstral/architecture.md ## Structure).' }];
   const text = readFileSync(readme, 'utf8');
   const skills = existsSync(join(pluginDir, 'skills')) ? readdirSync(join(pluginDir, 'skills')).filter((name) => existsSync(join(pluginDir, 'skills', name, 'SKILL.md'))) : [];
   return skills

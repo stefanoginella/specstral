@@ -2,7 +2,7 @@ import type { Doc } from './markdown.ts';
 import type { Issue } from './issues.ts';
 import type { Value } from './yaml.ts';
 
-// Frontmatter and config.yaml contracts (spec §7.4, §7.8).
+// Frontmatter and config.yaml contracts (.specstral/architecture/file-contracts.md ## Frontmatter and section contracts, .specstral/architecture/project-files.md ## config.yaml).
 
 export type FileKind = 'initiative' | 'milestone' | 'report' | 'quick' | 'research' | 'config';
 
@@ -105,7 +105,7 @@ export function validateFrontmatter(kind: FileKind, doc: Doc, path: string): Iss
   const error = (line: number | undefined, message: string, next: string) =>
     issues.push({ level: 'error', path, line, rule: kind === 'config' ? 'config' : 'frontmatter', message, next });
 
-  for (const e of doc.yamlErrors) error(e.line, e.message, 'write the restricted YAML subset of spec §7.4.');
+  for (const e of doc.yamlErrors) error(e.line, e.message, 'write the restricted YAML subset.');
   if (kind !== 'config' && !doc.hasFrontmatter && doc.yamlErrors.length === 0) {
     error(1, 'no frontmatter.', 'start the file with the "---" frontmatter of its template.');
     return issues;
@@ -128,7 +128,7 @@ export function validateFrontmatter(kind: FileKind, doc: Doc, path: string): Iss
       const problem = spec.check?.(value);
       if (problem) error(f.line, `${f.key}: ${problem}.`, `fix the value of "${f.key}".`);
     }
-    if (f.key === 'agents') for (const problem of checkAgents(f.value)) error(f.line, `${problem}.`, 'fix the agent role (spec §7.8).');
+    if (f.key === 'agents') for (const problem of checkAgents(f.value)) error(f.line, `${problem}.`, 'fix the agent role.');
   }
   // A YAML error hides its field, so missing fields are reported only for clean YAML.
   for (const [key, spec] of doc.yamlErrors.length > 0 ? [] : Object.entries(schema)) {

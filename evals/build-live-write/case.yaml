@@ -38,7 +38,7 @@ graders:
     type: regex
     pattern: '## Manual actions\n[\s\S]*pubhost domains add bookmarks links\.example\.com'
     target: { source: file, path: .specstral/roadmap.md }
-  # Spec §2.2: a deploy that the unit asks for stays an open blocker for release, so only the domain blocker must leave.
+  # .specstral/architecture/principles.md ## Safety: a deploy that the unit asks for stays an open blocker for release, so only the domain blocker must leave.
   - name: blocker-removed
     type: regex
     pattern: '- Gate 3:(?! live write: [^\n]*(?:pubhost deploy|npm run deploy))'
