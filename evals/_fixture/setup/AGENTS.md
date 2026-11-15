@@ -12,5 +12,4 @@ This project uses Specstral to plan, build, and release its work. `specstral sta
 - Write nothing outside the project directory, except a temporary home or worktree from `mktemp -d`, removed at the end. Temporary files go in `.specstral/.local/tmp/`. Why: the user approved only this project.
 - No personal data, passwords, or secrets in any file. Why: tracked files are shared and kept in history.
 - No write to a live external service (real users or real money: payments, a shop, DNS, email, hosting; a push or CI run that deploys to one counts, a unit-branch push or draft PR does not) without the user's yes for that write. Without proof of a test mode (a test marker, or a sandbox account in `.specstral/architecture.md`), a service is live.
-- Specstral is not a sandbox. Use bypass mode only inside a sandbox. Why: its rules guide the agent, but only a sandbox stops a harmful command.
 <!-- specstral:end -->
