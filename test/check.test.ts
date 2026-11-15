@@ -15,7 +15,7 @@ const ROADMAP = '.specstral/roadmap.md';
 const CONFIG = '.specstral/config.yaml';
 
 const FILES: Record<string, string> = {
-  [CONFIG]: 'default_branch: main\ndefault_rigor: lean\nversion_scheme: semver\nversion_files: [package.json]\nsandbox: none\nagents:\n  lean: opus medium\n',
+  [CONFIG]: 'default_branch: main\ndefault_rigor: lean\nversion_scheme: semver\nversion_files: [package.json]\nagents:\n  lean: opus medium\n',
   [ROADMAP]: '## Backlog\n\n- B-001: Export the cart (added 2026-01-02)\n\n## Deferred\n\n- Review prices (due M-002)\n\n## Manual actions\n\n- M-001: Create the payment API key\n- setup: Turn on branch protection\n',
   [`${I}/plan.md`]: '---\nid: I-001\ntitle: shop\nstatus: active\n---\n\n## Summary\n\nA shop.\n\n## Milestones\n\n| ID | Slug | Type | Rigor | Goal | Scope sketch |\n|---|---|---|---|---|---|\n| M-001 | cart | | | → spec.md | |\n| M-002 | look | | | → spec.md | |\n\n## Decisions\n\n| ID | Decision | Why | Rejected alternative |\n|---|---|---|---|\n| D-01 | One SQLite file | One user | Postgres |\n',
   [SPEC]: [
@@ -284,10 +284,11 @@ test('section: a contract section appears once', () => {
 
 test('config: keys, values, and a missing file', () => {
   let root = base();
-  edit(root, CONFIG, 'sandbox: none', 'sandbox: docker\ncolour: blue');
+  edit(root, CONFIG, 'version_scheme: semver', 'version_scheme: calver');
+  edit(root, CONFIG, 'version_files: [package.json]', 'version_files: [package.json]\nsandbox: none');
   assert.deepEqual(issues(root).map((l) => l.replace(/ Next.*/, '')), [
-    'error .specstral/config.yaml:5 config: sandbox: "docker" is not one of aicontainer, custom, none.',
-    'error .specstral/config.yaml:6 config: unknown field "colour".',
+    'error .specstral/config.yaml:3 config: version_scheme: "calver" is not one of semver, none.',
+    'error .specstral/config.yaml:5 config: unknown field "sandbox".',
   ]);
   root = base();
   rmSync(join(root, CONFIG));
@@ -311,7 +312,7 @@ test('missing-file and unit-name: a milestone without spec.md, and stray files',
 test('check <ID> covers that unit\'s files and global duplicates only', () => {
   const root = base();
   edit(root, Q, 'quick\n', 'maybe\n');
-  edit(root, CONFIG, 'sandbox: none', 'sandbox: docker');
+  edit(root, CONFIG, 'version_scheme: semver', 'version_scheme: calver');
   write(root, '.specstral/research/R-004-again.md', read(root, '.specstral/research/R-004-prices.md'));
   assert.deepEqual(issues(root, 'M-001'), [issues(root).find((l) => l.includes('R-004-again')) ?? 'missing']);
   assert.equal(issues(root, 'Q-003').length, 2);
@@ -735,10 +736,10 @@ test('area files: an unknown ID fails as a reference; check <ID> runs no area ru
 
 test('config: kept_docs is a list; a scalar fails', () => {
   const root = base();
-  edit(root, CONFIG, 'sandbox: none', 'sandbox: none\nkept_docs:\n  - README.md\n  - docs/plan-v1.md');
+  edit(root, CONFIG, 'version_files: [package.json]', 'version_files: [package.json]\nkept_docs:\n  - README.md\n  - docs/plan-v1.md');
   assert.deepEqual(issues(root), []);
   edit(root, CONFIG, /kept_docs:[\s\S]*plan-v1\.md/, 'kept_docs: README.md');
-  assert.match(issues(root).join('\n'), /^error \.specstral\/config\.yaml:6 config: /);
+  assert.match(issues(root).join('\n'), /^error \.specstral\/config\.yaml:5 config: /);
 });
 
 test('a dangling symlink under .specstral/ is skipped with no finding, in each walk, also by status and new', () => {

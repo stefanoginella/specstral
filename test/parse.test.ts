@@ -148,7 +148,7 @@ test('the schema rejects unknown fields, missing fields, wrong shapes, and bad v
 
 test('the config schema checks keys, values, and agent roles', () => {
   const check = (text: string) => validateFrontmatter('config', parseConfig('config.yaml', text), 'config.yaml').map((i) => i.message);
-  assert.deepEqual(check('default_branch: main\ndefault_rigor: lean\nversion_scheme: semver\nversion_files: [package.json]\nsandbox: none\nagents:\n  lean: opus medium\n  strict_deep: claude-opus-5-5 xhigh'), []);
+  assert.deepEqual(check('default_branch: main\ndefault_rigor: lean\nversion_scheme: semver\nversion_files: [package.json]\nagents:\n  lean: opus medium\n  strict_deep: claude-opus-5-5 xhigh'), []);
   assert.deepEqual(check('colour: blue\nagents:\n  boss: opus high\n  lean: opus turbo'), [
     'unknown field "colour".',
     'agents.boss: unknown role; roles are lean, strict, strict_deep, mechanical.',

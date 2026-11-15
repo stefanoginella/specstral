@@ -79,7 +79,6 @@ export const SCHEMAS: Record<FileKind, Record<string, Spec>> = {
     default_rigor: { shape: 'scalar', check: oneOf(RIGORS) },
     version_scheme: { shape: 'scalar', check: oneOf(['semver', 'none']) },
     version_files: { shape: 'list' },
-    sandbox: { shape: 'scalar', check: oneOf(['aicontainer', 'custom', 'none']) },
     kept_docs: { shape: 'list' },
     agents: { shape: 'map' },
   },
