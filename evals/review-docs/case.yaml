@@ -27,7 +27,7 @@ graders:
     max: 0
   - name: claim-finding
     type: regex
-    pattern: '\| documentation quality \|[^\n]*doc-wrong'
+    pattern: '\| documentation quality \|[^\n]*doc-(?:wrong|example-broken)'
     target: { source: file, path: .specstral/initiatives/I-001-bookmarks-cli/milestones/M-001-usage-docs/report.md }
   - name: claim-removed
     type: regex
