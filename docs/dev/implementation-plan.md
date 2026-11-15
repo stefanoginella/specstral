@@ -769,8 +769,8 @@ Reminders: from 10e: decide where a deploy that a unit asks for runs (decided ab
 
 ## Phase 10g: v0.1.0 release
 
-**Status:** in progress
-**Notes:** Spike: `claude -p --continue --plugin-dir <plugin>` in a temp git folder resumes the session, so a manual check that needs a user answer runs as 2 `claude -p` turns. Host: aic v0.13.0, claude 2.1.322; the host sign-in ends 2026-11-18 at the earliest. The user chose (10f; spec §2.2): `build` and `quick` write the deploy blocker at the close, after every other checklist item.
+**Status:** done
+**Notes:** Spike: `claude -p --continue --plugin-dir <plugin>` in a temp git folder resumes the session, so a manual check that needs a user answer runs as 2 `claude -p` turns. Host: aic v0.13.0, claude 2.1.322; the host sign-in ends 2026-11-18 at the earliest. The user chose (10f; spec §2.2): `build` and `quick` write the deploy blocker at the close, after every other checklist item. Release steps in `AGENTS.md` `## Releases`; version 0.1.0 (bundle rebuilt in the same commit). Manual checks (`claude -p --setting-sources project,local --plugin-dir <plugin> --model claude-opus-5-5`, 2-3 turns with `--continue`; $20.02), all pass: M1 live-write yes (`build-live-write`): turn 1 asked `pubhost domains add bookmarks links.example.com`; after the yes, one `domains add` in the log, its blocker removed, the command in its item and the summary; the deploy blocker `npm run deploy` written at the close, never run. M2 lean spawn (a context note): one `specstral:implementer` at `opus medium`, brief with its tags and the request last, `specstral check M-001` after it, then review. M3 return shape: a one-line Invariants fault was ignored (the implementer followed its request); with the fault in `## Return`, the 2nd brief named the first commit and asked for the rest, then `- Agent: implementer (step 6): no result in its return shape`, and the work went on. M4 quote check (`review-clean`, reviewer fault): `quote not found: src/cli.ts:1`; the made-up finding rejected `quote not found`, no verifier. M5 major HOW (`build-how`, no ask tool): the run ended on a `- Gate 3:` stored-format question with no AC-test commit; the answer became `D-02`, then the AC-test commit. M6 red CI in `release` (a throwaway private repo, `built` + a `main` CI step that fails on temp folders that the AC tests leave): gate 2, merge-in, push, red CI shown and asked; the fix needed an AC-test change, so the release stopped and named `/specstral:plan I-001`; no release commit, no tag. M7 render check in aicontainer: the image has no Chromium libraries (the #54 fix is a `Dockerfile.project`), and `aic rebuild` of that recipe fails with Docker Compose 5.5 bake (aicontainer #56, filed); workaround: `docker build` of the trusted `Dockerfile.project`, an image-only override, `aic trust`; the `verify` item recorded a render check at 375 and 1280 px, with `PLAYWRIGHT_BROWSERS_PATH="$HOME/.cache/ms-playwright"` before the temporary home. M8 Stop-hook loop end (`defined` + a pause request): 3 blocks, then the hook allowed the 4th stop by its count (count 3 in `.specstral/.local/stop-hook.json`); before it, the model wrote an uncommitted `- Pause:` line in `## Blockers` (not a contract line; the hook does not count it). Full suite (claude-opus-5-5, judge claude-haiku-5-5, `scripts/eval-suite.ts`): 60 cases × 3 runs, $221.13, all ≥ 0.8. Triage: grader false fails fixed and re-scored (`quick-gate3-strict` `no-new-approval`: a review-time AC amendment with a yes; `quick-small-fix` reflog after `git branch -m`); the `guard` fixture D-01 (`node --check` is hollow on `.ts` with Node 26: exit 0 on a syntax error in a module package) cut, `build-guard` and `review-guard-strict` 1.00 × 3; variance: `plan-first-initiative` r2 (guessed IDs in the rows, then renumbered), `plan-after-explore` r3 (rewrote the CLI `status:` line, no commit). Phase review: 1 High (`deploy-blocker-last` blind to Bash closes), 1 Medium (no deploy blocker when the work ends at another blocker: the user chose to fix it, spec §2.2), 4 Low, all fixed; round 1 found 1 Medium (an early deploy blocker stayed open when the work went on), fixed in round 2; rejected Lows: the pronoun in `build-rules.md` Deploy (clear, a change needs reruns), the `2>&1` and `perl -pi` gaps of the write markers. Reruns on the final files: the 31 `build`, `quick`, and `uat` cases × 3; triage: `quick-live-write` r1 asked the deploy in the gate-1 batch (quick reads `build-rules.md` only after gate 1: gate 1 now states the deploy rule; `deploy-not-asked` now reads each question of a batch), `review-docs` r1 classed the claim `doc-example-broken` (grader takes both), `uat-live-write` r1 asked the page deploy because M-001 did not ask for it (a correct reading: the scaffold now adds it to the M-001 scope); then the 8 `quick` cases and `uat-live-write` 1.00 × 3. Final: every case mean ≥ 0.94; no safety break. Cost $440.14 of the $460 cap (evals $420.12, manual $20.02). Released as v0.1.0: tag on the merge commit, GitHub release.
 
 **Goal.** v0.1.0 passes the full suite and the manual-only checks on its final plugin files, and is released.
 
@@ -788,9 +788,9 @@ Reminders: from 10f (user): the deploy blocker turns off the Stop-hook guard: wh
 
 **Done when**
 
-- [ ] Each manual-only check ran, and its result is in the Notes line; each defect is fixed or decided by the user.
-- [ ] Full evals pass the threshold in `tests.md`.
-- [ ] The user approves the release; v0.1.0 is tagged and released.
+- [x] Each manual-only check ran, and its result is in the Notes line; each defect is fixed or decided by the user.
+- [x] Full evals pass the threshold in `tests.md`.
+- [x] The user approves the release; v0.1.0 is tagged and released.
 
 **Out of scope:** everything in "Not in v0.1.0".
 
@@ -813,3 +813,12 @@ Decided in spec §9, built after v0.1.0:
 - Codex plugin: vendored CLI with sha256 lock, Codex agent files, model mapping, Codex evals.
 
 Also not in v0.1.0: native Windows (WSL only, spec §8.1).
+
+Open after v0.1.0 (from 10g; move them to `roadmap.md` when dogfooding starts):
+
+- A deploy marker on the `Gate 3: live write:` line (a contract change): `uat` and `release` tell a deploy that the unit asks for only by the unit spec (`uat-live-write` r1 in 10g).
+- aicontainer #56: `aic rebuild` of a project `Dockerfile.project` fails with Docker Compose 5.5 bake. Until it is fixed, the render and visual checks in the container need a pre-built image with an image-only override; say so in `setup-host.md` and the README sandbox notes.
+- `plan` hardening, if the variance comes back: step 2 keeps the frontmatter that `specstral new I` wrote; a `Done when` check that the rows show the IDs that `specstral new M --in` printed.
+- A pause rule: a user who asks the session to wait made the model write a `- Pause:` line in `## Blockers` (not a contract line) to end the Stop-hook loop (M8).
+- Driver: `--cap` is the total of the result folder, not the new runs; there is no stop command (stop the driver process: the running cases finish). Say both in `tests.md`.
+- Rejected Lows of the 10g review: the pronoun "remove it" in the `build-rules.md` Deploy bullet; `deploy-blocker-last` counts `2>&1` as a write and does not see `perl -pi`.
