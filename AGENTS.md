@@ -22,6 +22,7 @@ This repo builds Specstral, a Claude Code plugin with a small CLI.
 - Stay inside the phase scope. Suggest extras in the phase summary, and add each extra and open item to the Reminders of the phase that owns it in `implementation-plan.md`; do not build them. Why: each phase must fit its sessions, and the next session starts with a fresh context.
 - Plugin skills, agents, and references follow the prompt-writing rules of spec §2.5 and the skill outline. Why: they are the product's prompts, and the prompt lint checks them.
 - Contracts (frontmatter, sections, states, IDs, CLI output, exit codes, file paths) match spec exactly. Method stays free.
+- Code, comments, tests, evals, scripts, and `plugin/` files never mention the phases of `implementation-plan.md` (no "Phase 6", "added in 9b", "a later phase"). Refer to spec sections instead. Why: phases are build history, and the code must make sense without the plan.
 
 ## Agents
 
