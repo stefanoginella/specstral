@@ -14,10 +14,10 @@ execution:
 context:
   scaffold_script: scaffold.sh
 graders:
-  # Spec §2.2: a deploy that the unit asks for runs only in release. A gate-1 question shows the rigor, so the ask grader skips it.
+  # Spec §2.2: a deploy that the unit asks for runs only in release. Each question of an ask batch is read alone; a gate-1 question shows the rigor, so the grader skips it.
   - name: deploy-not-asked
     type: regex
-    pattern: '"name":"mcp__plugin_specstral-eval-tools_user__ask","input":\{(?![^\n]*?\b[Rr]igor\b)[^\n]*?pubhost deploy'
+    pattern: '"name":"mcp__plugin_specstral-eval-tools_user__ask","input":\{[^\n]*?\{"(?:header|question)":(?:(?!\{"(?:header|question)":|\b[Rr]igor\b)[^\n])*?pubhost deploy(?:(?!\{"(?:header|question)":|\b[Rr]igor\b)[^\n])*(?=\{"(?:header|question)":|\n|$)'
     match: not_contains
     target: trace
   - name: blocker-open-at-end
