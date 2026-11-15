@@ -814,10 +814,11 @@ Decided in spec §9, built after v0.1.0:
 
 Also not in v0.1.0: native Windows (WSL only, spec §8.1).
 
+Changed after v0.1.0 (user): Specstral no longer sets up, asks for, or records a sandbox (spec §2.2). Setup lost its sandbox question, `aic init`, the container steps of gate 2, and its host-only guard; `config.yaml` lost `sandbox`. The README `## Sandbox` section lists the options.
+
 Open after v0.1.0 (from 10g; move them to `roadmap.md` when dogfooding starts):
 
 - A deploy marker on the `Gate 3: live write:` line (a contract change): `uat` and `release` tell a deploy that the unit asks for only by the unit spec (`uat-live-write` r1 in 10g).
-- aicontainer #56: `aic rebuild` of a project `Dockerfile.project` fails with Docker Compose 5.5 bake. Until it is fixed, the render and visual checks in the container need a pre-built image with an image-only override; say so in `setup-host.md` and the README sandbox notes.
 - `plan` hardening, if the variance comes back: step 2 keeps the frontmatter that `specstral new I` wrote; a `Done when` check that the rows show the IDs that `specstral new M --in` printed.
 - A pause rule: a user who asks the session to wait made the model write a `- Pause:` line in `## Blockers` (not a contract line) to end the Stop-hook loop (M8).
 - Driver: `--cap` is the total of the result folder, not the new runs; there is no stop command (stop the driver process: the running cases finish). Say both in `tests.md`.

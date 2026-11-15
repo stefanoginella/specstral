@@ -9,7 +9,7 @@ This repo builds Specstral, a Claude Code plugin with a small CLI.
 
 ## Repo and privacy
 
-- Tracked files contain no names, URLs, paths, or details of the user's own or client projects. Only minor anonymized references ("a client e-commerce site"). No names of freelance platforms or marketplaces. One exception: aicontainer, a public sandbox tool that Specstral supports. Why: this repo will become public.
+- Tracked files contain no names, URLs, paths, or details of the user's own or client projects. Only minor anonymized references ("a client e-commerce site"). No names of freelance platforms or marketplaces. Exceptions: aicontainer and devbox, the author's sandbox tools that the README recommends. Why: this repo will become public.
 - The plugin and marketplace manifests name the author: name and website (www.stefanoginella.com), or the GitHub profile (github.com/stefanoginella). Never the author's email. Why: the manifests are public.
 - Eval fixtures and sample projects are generic and invented. Why: this repo will become public.
 - `.tmp/` is local and untracked. Do not reference it from tracked files.
