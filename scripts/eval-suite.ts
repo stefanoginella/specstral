@@ -1,9 +1,9 @@
 // Eval suite driver: one `claude plugin eval` invocation per case (tests.md, Full suite),
 // in parallel lanes, with a cost cap checked before each case.
 //
-//   node scripts/eval-suite.ts --out evals/results/<phase> --cap <usd> [--runs 3] [--lanes 2] [--tag full] [case…]
-//   node scripts/eval-suite.ts --out evals/results/<phase> --summary
-//   node scripts/eval-suite.ts --out evals/results/<phase> --clean
+//   node scripts/eval-suite.ts --out evals/results/<run> --cap <usd> [--runs 3] [--lanes 2] [--tag full] [case…]
+//   node scripts/eval-suite.ts --out evals/results/<run> --summary
+//   node scripts/eval-suite.ts --out evals/results/<run> --clean
 import { spawn } from 'node:child_process';
 import { chmodSync, existsSync, mkdirSync, openSync, readdirSync, readFileSync, realpathSync, rmSync, closeSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
