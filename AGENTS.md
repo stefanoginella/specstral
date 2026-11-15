@@ -36,7 +36,7 @@ This repo builds Specstral, a Claude Code plugin with a small CLI.
 - One branch per phase: `phase-<n>-<slug>`, from `main`. `/phase-spec` creates it.
 - Full Conventional Commits: `<type>(<scope>): <description>`, header ≤72 characters, body and footer lines ≤72. Scope = code area: `cli`, `skills`, `agents`, `references`, `templates`, `hooks`, `evals`, `build`, `docs`.
 - One commit per logical slice. Tests can go in the same commit as their code. Review fixes are normal commits. No force push.
-- Run `npm run check` before each commit, once Phase 1a has added it. Never `--no-verify`.
+- Run `npm run check` before each commit. Never `--no-verify`.
 - `plugin/bin/specstral` is rebuilt and committed in the same commit as the CLI source change.
 - Merge to `main` with a merge commit, only after the user approves. Push only when a remote exists and the user agrees. Run `git remote -v` in this repo before you say anything about a remote. Why: a sample project in a temp dir has no remote, and its summary is not a fact about this repo.
 
