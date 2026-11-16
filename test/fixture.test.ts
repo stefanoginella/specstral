@@ -348,7 +348,10 @@ test('design-built: the calm mockups in the design folder equal the token file, 
 test('the setup files of the fixture equal the plugin templates', () => {
   const fixture = (path: string) => readFileSync(join(ROOT, 'evals/_fixture/setup', path), 'utf8');
   const template = (name: string) => readFileSync(join(ROOT, 'plugin/templates', name), 'utf8');
-  assert.equal(fixture('.specstral/config.yaml'), template('config.yaml'));
+  // The fixture config is from before the role comments of the template, so a setup rerun on it
+  // must add them (M-003.AC-05); its keys and values equal the template.
+  const uncommented = (text: string) => text.split('\n').filter((l) => !l.startsWith('#')).join('\n');
+  assert.equal(uncommented(fixture('.specstral/config.yaml')), uncommented(template('config.yaml')));
   assert.ok(fixture('AGENTS.md').endsWith(template('agents-block.md')));
 });
 
@@ -381,5 +384,14 @@ test('plan-draft: an uncommitted I-001 draft on its branch, with no rows and no 
   assert.equal(existsSync(join(root, '.specstral/constitution.md')), false);
   // A draft with no rows yet: its empty table and the table comment warn.
   assert.deepEqual(run(['check'], root).stdout.trim().split('\n').map((l) => / (\S+): /.exec(l)?.[1] ?? l), ['empty-section', 'template-comment', 'check: 0 errors, 2 warnings']);
+  assert.equal(next(root), 'Next: /specstral:plan');
+});
+
+test('doc-conflicts: setup with agent-file lines committed, then a dirty, an untracked, and an ignored agent file', () => {
+  const root = sample('doc-conflicts');
+  assert.deepEqual(sh(root, 'log', '--format=%s', 'main').trim().split('\n'), ['docs: add the agent notes and the project rules', 'chore: set up specstral']);
+  assert.equal(sh(root, 'status', '--porcelain', '-uall', '--ignored').trimEnd(), ' M docs/CLAUDE.md\n?? .claude/CLAUDE.md\n!! scratch/CLAUDE.md');
+  assert.match(readFileSync(join(root, 'AGENTS.md'), 'utf8'), /^# Agent instructions\n\n(- [^\n]+\n){5}\n<!-- specstral:start -->/);
+  clean(root);
   assert.equal(next(root), 'Next: /specstral:plan');
 });

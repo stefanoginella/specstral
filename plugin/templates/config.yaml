@@ -19,6 +19,14 @@ version_scheme: semver
 #   - README.md
 
 # Model and effort per agent role: "<model family alias> <effort>".
+# Efforts: low, medium, high, xhigh, max. The session uses your own model.
+#   lean:        the agents of a lean unit: the reviewers, and an
+#                implementer when the work does not fit the session.
+#   strict:      the agents of a strict unit: test writer, implementers,
+#                checker, reviewers, and the verifier of a Medium finding.
+#   strict_deep: in a strict unit: the security lens, and the panel
+#                verifiers of High and Critical findings.
+#   mechanical:  the research agents of the interviews.
 agents:
   lean: opus medium
   strict: opus medium
