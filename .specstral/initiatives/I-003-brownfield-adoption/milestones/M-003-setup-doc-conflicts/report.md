@@ -18,7 +18,7 @@ Built: each setup run checks the lines of `AGENTS.md` (outside the block), `CLAU
 - [x] AC-04: untracked, ignored, or dirty checked files stay unchanged and the summary names them
 - [x] AC-05: `config.yaml` has the role and effort comments and keeps each value
 - [x] review (1 combined reviewer, 2 fix rounds with re-reviews; F-01 to F-10 closed)
-- [x] verify: `npm run check` passes (278 tests, bundle, validate, budget ~839 tok, prompt lint 0); `specstral check` 0 errors, 0 warnings; smoke run of the 7 setup cases on the final plugin state, all 1.00 (`evals/results/m003`, folders setup-doc-conflicts-4, setup-doc-conflicts-keep-4, setup-greenfield-copies-4, setup-brownfield-copies-4, setup-greenfield-2, setup-brownfield-2, setup-brownfield-docs-2; build total $10.84 of the $15 cap); bundle skipped: no `src/` change; manual check skipped: it needs an interactive session with the installed plugin, and the user runs setup in `uat`; visual check skipped: no UI
+- [x] verify: `npm run check` passes (278 tests, bundle, validate, budget ~839 tok, prompt lint 0); `specstral check` 0 errors, 0 warnings; smoke run of the 7 setup cases on the final plugin state, all 1.00 (`evals/results/m003`, folders setup-doc-conflicts-4, setup-doc-conflicts-keep-4, setup-greenfield-copies-4, setup-brownfield-copies-4, setup-greenfield-2, setup-brownfield-2, setup-brownfield-docs-2; build total $10.84 of the $15 cap); bundle skipped: no `src/` change; manual check skipped: it needs an interactive session with the installed plugin, and the user runs setup in `uat`; visual check skipped: no UI; draft PR #1 open, CI `check` green on the push and the PR
 
 ## AC tests
 
