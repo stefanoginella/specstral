@@ -20,7 +20,7 @@
 
 ## Commits
 
-- Full Conventional Commits. Header ≤72 characters. Body and footer lines ≤72 characters, except a line that is one token (a URL or a path) or one `git show <hash>:<path>` pointer (`setup-and-plan.md` `## setup`). Why: a pointer that wraps cannot be copied.
+- Full Conventional Commits. Header ≤72 characters. Body and footer lines ≤72 characters, except a line that is one token (a URL or a path) or one `git show <hash>:<path>` pointer (`doc-fates.md`). Why: a pointer that wraps cannot be copied.
 - Scope = code area, never an ID. Trace with a trailer: `Refs: M-###.T-##`, `Refs: M-###.AC-##`, or `Refs: Q-###`.
 - Cadence: the AC-test commit first, then one commit per task (`strict`) or per AC or slice (`lean`). Review fixes are normal commits. No force push.
 - Specstral commits autonomously on unit branches. Never `--no-verify`.
