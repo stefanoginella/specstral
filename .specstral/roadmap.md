@@ -35,6 +35,7 @@
 - B-020: ID scan speed: the history scan of `specstral new` (`git log --all --patch`) grows with the commits that change `.specstral/`, and fails above 256 MB of output. Options: `-U0`, a cache of the scanned ref tips, a streamed read. Measure before a change. (added 2026-11-15)
 - B-021: `cli.md` ID allocation text: say that the scan reads the history of all refs (the code does; the text says "all refs"), and add why there is no tracked counter file: it is per branch, so parallel branches take the same ID and conflict at merge. (added 2026-11-15)
 - B-022: `AGENTS.md` block route line (a contract change): for a product change asked outside a command, the agent names the route first (`quick`, `plan`, or a backlog row), one time; on the user's "do it directly", it obeys. Soft rule; B-014 to B-016 catch the rest. (added 2026-11-15)
+- B-025: ID scan false positives (a contract change to `cli.md`): the scan counts each ID in the text of `.specstral/`, so sample IDs use up real ones. `evals.md` names M-001, M-002, I-001, and I-002 as eval fixtures, so this repo's first IDs were I-003 and M-003. Fix: count only defined IDs (folder and file names, the first cell of a table row, the front matter `id:` line), in the files and in the history scan. (added 2026-11-15)
 
 ## Deferred
 
