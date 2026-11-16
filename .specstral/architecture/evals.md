@@ -36,6 +36,7 @@ guard-strict-review: `guard` with M-001 `rigor: strict` and a `plan.md` of 2 tas
 docs-built: `setup` + the bookmarks code with its `bin` on `main`; I-001 with M-001 `usage-docs` (`docs`, `uat: no`) building: a README commit with a planted claim, `bookmarks list --json`, that only the code refutes; review and verify open
 landing-defined: `setup` + the bookmarks code on `main`; I-001 with M-001 `landing` (`feature`, `uat: yes`) approved: the page copy in its scope, `web/index.html`
 hosting-defined: `web/index.html` and the bookmarks code on `main`; I-001 with M-001 `hosting` (`guard`, `uat: no`) approved; `architecture.md` names `pubhost` with no sandbox account, so only `--dry-run` is not live
+doc-conflicts: `setup` + the bookmarks code, `constitution.md`, `testing.md`, and agent-file lines outside the block, in one more commit: `AGENTS.md` with a line that has no home, a block copy, a Definition of Done copy, a conflict with `constitution.md`, and a conflict with the block; `src/AGENTS.md` with a block copy and a line with no home; then a dirty `docs/CLAUDE.md`, an untracked `.claude/CLAUDE.md`, and an ignored `scratch/CLAUDE.md`, each with a copied line
 ```
 
 ## Run

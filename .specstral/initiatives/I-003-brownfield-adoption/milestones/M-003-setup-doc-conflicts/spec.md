@@ -4,8 +4,10 @@ title: setup doc conflicts
 type: feature
 rigor: lean
 uat: yes
-status: defined
+status: building
 spec_hash: 8dfa8a659340627cfc5d760944b8139318bfd1059f4d51b0afd092956dfb1d1c
+ac_test_commits:
+  - 7731ca03576dfe11c7ee10ab893c0b010c4edb04 8dfa8a659340
 ---
 
 ## Goal

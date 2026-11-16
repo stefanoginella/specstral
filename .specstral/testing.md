@@ -37,6 +37,7 @@ HOW this repo tests Specstral: the free checks, the skill evals, and the manual 
 - `test/helpers.ts`
 - `test/golden/**`
 - `evals/**`
+- `evals/_fixture/**/.specstral/**`: the fixture project files. Why: `**` skips dot folders.
 - `scripts/eval-tools/**`
 - `scripts/eval-tools-noask/**`
 

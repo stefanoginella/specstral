@@ -109,13 +109,14 @@ Agent roles and start values (tune with real use):
 
 | Role | Value |
 |---|---|
-| `lean` | `opus medium` |
-| `strict` | `opus medium` |
-| `strict_deep` (security lens, High/Critical panels) | `opus high` |
+| `lean` (a `lean` unit: the reviewers, and an implementer when the work does not fit the session) | `opus medium` |
+| `strict` (a `strict` unit: the test writer, implementers, checker, reviewers, and the verifier of a Medium finding) | `opus medium` |
+| `strict_deep` (a `strict` unit: the security lens, High/Critical panels) | `opus high` |
 | `mechanical` (research, by the `researcher` agent) | `sonnet medium` |
 
 - Models are family aliases (`opus`, `sonnet`, `haiku`). Claude Code resolves them to the latest model of the family. Why: no change at each model release. On providers where an alias maps to an older model, the user sets full model IDs. Aliases that can change family are not used.
 - Effort is always set explicitly per spawned agent. Why: 5.5 models default to `medium`.
+- The template names, in comments, the agents of each role and the allowed efforts (`low`, `medium`, `high`, `xhigh`, `max`). A setup rerun writes these comments into an existing `config.yaml` and keeps each value. Why: a user must know what a value changes before changing it.
 - The orchestrator is the user's session model.
 
 ## AGENTS.md managed block
