@@ -5,9 +5,10 @@ type: feature
 rigor: lean
 uat: yes
 status: building
-spec_hash: 8dfa8a659340627cfc5d760944b8139318bfd1059f4d51b0afd092956dfb1d1c
+spec_hash: 6dbf3894af1873f881bea72a7438c7090aea2b79d8fce8b9266b4b9975054bc6
 ac_test_commits:
   - 7731ca03576dfe11c7ee10ab893c0b010c4edb04 8dfa8a659340
+  - 50270a31889c0fed52a34ec26f3f0d07952955cc 6dbf3894af18
 ---
 
 ## Goal
@@ -54,3 +55,7 @@ A project often has rules in `AGENTS.md` and `CLAUDE.md` before Specstral comes.
 | D-06 | A line with a rule that has no home in `.specstral/` is not listed | The user's pick: one home means no drift; the first setup already moves the facts it takes from these files, and then the copy check removes the line; session rules belong in `AGENTS.md`; by D-03 each kept line would come back on each rerun | List it with move or keep (first run only, or each run) |
 | D-07 | A rerun writes the role and effort comments into an existing `config.yaml` and keeps each value | The user's pick: setup is the only writer of `config.yaml`, and the comments help each user | Only a new `config.yaml` gets the comments |
 | D-08 | A line is compared with the managed block and the current-state `.specstral/` files, not with specs, plans, reports, or R files | The user's pick: those are records, and a rule has its home in a current-state file (`architecture/project-files.md` `## File jobs`) | Every `.specstral/` file |
+
+## Amendments
+
+- D-12: The AC-05 rerun test starts from a `config.yaml` with one value that differs from the template, so it fails when setup resets the file to the template (F-02).
