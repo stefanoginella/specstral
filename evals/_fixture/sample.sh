@@ -59,6 +59,7 @@
 #            (uncommitted) with a summary, the stack and storage decisions,
 #            one untagged open question, and no rows; no other project files
 #   doc-conflicts  setup + the bookmarks code, constitution.md, testing.md,
+#            a config.yaml with lean: opus high (not the template value),
 #            and agent notes outside the block, 1 more commit: AGENTS.md and
 #            src/AGENTS.md with copied, conflicting, and other lines; then a
 #            dirty docs/CLAUDE.md, an untracked .claude/CLAUDE.md, and an
