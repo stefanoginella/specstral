@@ -4,7 +4,7 @@ The rules of `setup` for the old docs and the agent files of the project: the do
 
 ## Goal
 
-After setup, each fact and each rule has one home: each old doc has one owner or leaves, and no line of an agent file repeats or contradicts `.specstral/`. The readers are the user, who answers batch 2, and every later agent session, which reads the agent files and `.specstral/` together. Failure modes to avoid: a doc or a line changed or deleted before the yes; a moved fact that also stays in its old place; a session rule listed although `.specstral/` has no home for it; a change to a file whose current text no commit holds.
+After setup, each fact and each rule has one home: each old doc has one owner or leaves, and no line of an agent file repeats or contradicts `.specstral/`. The readers are the user, who answers batch 2, and every later agent session, which reads the agent files and `.specstral/` together. Failure modes to avoid: a doc or a line changed or deleted before the yes; a moved fact that also stays in its old place; a question that names a line with no copy and no conflict, also to say that it stays; a change to a file whose current text no commit holds.
 
 ## Invariants
 
@@ -17,7 +17,7 @@ After setup, each fact and each rule has one home: each old doc has one owner or
   - Compare each line with the managed block and the current-state `.specstral/` files, as this run writes them: `config.yaml`, `constitution.md`, `architecture.md` and its area files, `testing.md`, `glossary.md`, `vision.md`, and `design.md`. Never with specs, plans, reports, or R files. Why: those are records, and a rule has its home in a current-state file.
   - A copy (the line says what a rule already says): the fix is delete; name the file that holds the rule.
   - A conflict (the line contradicts a rule): the choices are delete, move, and keep; propose one of them. Move: the line's text replaces the conflicting fact in its `.specstral/` file (in `config.yaml`, the line's value replaces the key's value), and the line is deleted. Offer move only into a file that setup writes (`<plugin root>/references/writers.md`), so a conflict with the managed block or with `design.md` offers only delete or keep. Why: setup rewrites the block on each run, and the design milestones own `design.md`.
-  - List no other line, and name no other line in the question, also when it holds a rule that has no home in `.specstral/` (for example a rule on the answer style). Why: session rules belong in the agent files.
+  - List only the copies and the conflicts. A line with a rule that has no home in `.specstral/` is not listed, and the question says nothing about the other lines, also not that they stay. Why: session rules belong in the agent files, and a line that stays needs no answer.
   - A line that the user kept in an earlier run is listed again; no config key records it. Why: a kept conflict is still a contradiction, and a new key changes a stored format.
 - Batch 2, after the batch-1 answers: one question. Why: "still true" and "copy" depend on the confirmed facts, and one question costs the least attention.
   - One line per doc, `<path>: <fate> — <why>`, and for each doc to delete, each link to it in the other files (also `CLAUDE.md` and `AGENTS.md` outside the block), with its fix: removed, or pointed to the R file. A folder of like docs can share one line.
