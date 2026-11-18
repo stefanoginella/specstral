@@ -1,6 +1,6 @@
 # Changelog
 
-<!-- No cap. release writes this file, in the format of Keep a Changelog 2.0.0; brownfield setup writes it once, with the old release history or a baseline line (the last line). Newest release first, above the older sections and the baseline line. Each release: "## [<version>] - <YYYY-MM-DD>" (with version_scheme none: "## <YYYY-MM-DD>"), then only the types that have entries, in this order: Added, Changed, Deprecated, Removed, Fixed, Security. A breaking entry starts with **Breaking:**. With a GitHub remote, add one link reference per version at the end of the file; else no links. With version_scheme none, remove the Semantic Versioning clause of the preamble. Remove this comment when you fill the file. Example:
+<!-- No cap. release writes this file, in the format of Keep a Changelog 2.0.0; brownfield setup writes it once, with the old release history or a baseline line (below the version sections, above the link references). Newest release first, above the older sections and the baseline line. Each release: "## [<version>] - <YYYY-MM-DD>" (with version_scheme none: "## <YYYY-MM-DD>"), then only the types that have entries, in this order: Added, Changed, Deprecated, Removed, Fixed, Security. A breaking entry starts with **Breaking:**. With a GitHub remote, add one link reference per version at the end of the file; else no links. With version_scheme none, remove the Semantic Versioning clause of the preamble. Remove this comment when you fill the file. Example:
 
 ## [0.1.0] - 2026-03-02
 
