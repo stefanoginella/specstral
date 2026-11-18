@@ -48,6 +48,10 @@ Built: each setup run checks the lines of `AGENTS.md` (outside the block), `CLAU
 | D-10 | The doc fates skip every `AGENTS.md` and `CLAUDE.md`, also in a subfolder | The red run deleted `src/AGENTS.md` as an old doc; the line fixes cover these files | Only the root files, as before |
 | D-11 | The fixture config of the `setup` state keeps the old comments, and the fixture test compares only keys and values with the template | The doc-conflicts rerun must find a config without the role comments (AC-05), and a fixture change would reach most eval cases | Update the fixture config and add an old config to the doc-conflicts state |
 
+## UAT log
+
+- accepted: 2026-11-18
+
 ## Learnings
 
 - `node:path` `matchesGlob` with `**` skips dot folders, so fixture `.specstral/` files need their own test-path glob.
