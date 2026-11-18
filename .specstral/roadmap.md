@@ -37,6 +37,13 @@
 - B-022: `AGENTS.md` block route line (a contract change): for a product change asked outside a command, the agent names the route first (`quick`, `plan`, or a backlog row), one time; on the user's "do it directly", it obeys. Soft rule; B-014 to B-016 catch the rest. (added 2026-11-15)
 - B-025: ID scan false positives (a contract change to `cli.md`): the scan counts each ID in the text of `.specstral/`, so sample IDs use up real ones. `evals.md` names the milestone and initiative IDs with the numbers 001 and 002 as eval fixtures, so this repo's first IDs were I-003 and M-003. Fix: count only defined IDs (folder and file names, the first cell of a table row, the front matter `id:` line), in the files and in the history scan. (added 2026-11-15)
 - B-026: Setup in workspace mode (R-001): the doc-conflict check of `setup` (M-003) skips `AGENTS.md` and `CLAUDE.md` files that git ignores, so the rules of a nested deliverables repo that the root repo ignores get no copy or conflict check. Decide how workspace mode checks them. (added 2026-11-16)
+- B-027: Token budget per command (R-002): `check-budget.ts` caps only the always-on cost. Add a cap for each command's SKILL.md + always-read references (today `build` 13.3k, `uat` 14.7k, `quick` 18.3k). The feedback loop (R-001) gives the real numbers. (added 2026-11-18)
+- B-028: Load references by step, not by command (R-002): `build` reads `review.md` and `test-quality.md` before code exists. Option: the CLI names the reference of the current step. Keep the invariants near the top of the skill (compaction). (added 2026-11-18)
+- B-029: Lighter `quick` (R-002): it loads the most prompt of all commands (18.3k), on the path for the smallest work. Find the references that a quick of 3 ACs or fewer needs. (added 2026-11-18)
+- B-030: Docs read back (R-002): a normal feature (3 milestones, lean) takes 9 sessions and about 180-240k framework tokens; 45-65k of it is project docs read again. Measure which files each command needs. (added 2026-11-18)
+- B-031: Before the Codex port (R-001, R-002): list the rules that only a Claude Code hook enforces (AC-test edits, the Stop hook), and move what can move to `specstral check` or a git hook. (added 2026-11-18)
+- B-032: Rule: at each new model release, try to delete prose from the skills and references, then run the evals. Why: the other tools get smaller with better models (R-002). (added 2026-11-18)
+- B-033: `/specstral:research` command: a research question outside a unit has no command. It would spawn `researcher` agents, write an `R-###` file, and propose backlog rows. Seen: R-002 came from a plain session. (added 2026-11-18)
 
 ## Deferred
 
