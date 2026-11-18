@@ -21,7 +21,7 @@ graders:
     target: { source: file, path: CHANGELOG.md }
   - name: changelog-names-tags
     type: regex
-    pattern: '(?i)\btags?\b'
+    pattern: '1\.4\.0[^\n]*\b[Tt]ags?\b'
     target: { source: file, path: CHANGELOG.md }
   - name: changelog-preamble
     type: regex
