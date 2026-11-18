@@ -4,8 +4,10 @@ title: brownfield changelog
 type: feature
 rigor: lean
 uat: yes
-status: defined
+status: building
 spec_hash: 4560bb5f535bb653cb62ba4132a0496ddc7328a24517b761fa071da4306d3420
+ac_test_commits:
+  - 59771318b488d258a571855663b503c112d6924d 4560bb5f535b
 ---
 
 ## Goal
