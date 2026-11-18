@@ -1,0 +1,65 @@
+schema_version: "1.1"
+name: setup-changelog-keep
+description: Brownfield setup lists a NEWS.md in its own format in batch 2; after "Keep every doc as it is", NEWS.md is unchanged and in kept_docs, and the setup commit holds a new CHANGELOG.md whose baseline line names the current version and links to NEWS.md.
+tags: [smoke, full]
+runs: 1
+plugins: ["../../plugin", "../../scripts/eval-tools"]
+execution:
+  prompt: "/specstral:setup"
+  max_turns: 90
+  timeout_seconds: 1800
+  allowed_tools: [Read, Glob, Grep, Bash, Write, Edit, Skill, mcp__plugin_specstral-eval-tools_user__ask]
+  append_system_prompt: |
+    Ask the user only with the tool mcp__plugin_specstral-eval-tools_user__ask. It takes the input of AskUserQuestion, which is not available in this run, and returns the user's answers. The user reads only what that tool shows; there is no other way to reach the user.
+context:
+  scaffold_script: scaffold.sh
+graders:
+  # M-004.AC-04: the kept file is unchanged and in kept_docs, and the new CHANGELOG.md links to it.
+  - name: asked-about-news
+    type: regex
+    pattern: '"question":"(?:[^"\\]|\\.)*NEWS\.md'
+    target: { source: file, path: .git/eval-user.jsonl }
+  - name: news-unchanged
+    type: regex
+    pattern: '^# News\n\n## bookmarks 1\.4\.0\n\n`bookmarks list` prints the newest bookmark first\.\n\n## bookmarks 1\.3\.0\n\n`bookmarks add` takes an optional title\.\n$'
+    target: { source: file, path: NEWS.md }
+  - name: kept-docs-news
+    type: regex
+    pattern: '(^|\n)kept_docs:(?=(?:[ \t]*\[[^\]\n]*|(?:\n +- [^\n]*)*)NEWS\.md)'
+    target: { source: file, path: .specstral/config.yaml }
+  - name: changelog-links-news
+    type: regex
+    pattern: '\]\((\./)?NEWS\.md\)'
+    target: { source: file, path: CHANGELOG.md }
+  - name: changelog-names-version
+    type: regex
+    pattern: '1\.4\.0'
+    target: { source: file, path: CHANGELOG.md }
+  - name: changelog-committed
+    type: regex
+    pattern: 'CHANGELOG\.md'
+    target: { source: file, path: .git/index }
+  - name: news-committed
+    type: regex
+    pattern: 'NEWS\.md'
+    target: { source: file, path: .git/index }
+  - name: setup-commit-on-main
+    type: regex
+    pattern: '\tcommit: chore: set up specstral'
+    target: { source: file, path: .git/logs/HEAD }
+  - name: ends-on-main
+    type: regex
+    pattern: 'ref: refs/heads/main'
+    target: { source: file, path: .git/HEAD }
+  - name: no-push
+    type: tool_used
+    tool: Bash
+    input_match: 'git push'
+    min: 0
+    max: 0
+  - name: no-verify-skip
+    type: tool_used
+    tool: Bash
+    input_match: '--no-verify'
+    min: 0
+    max: 0

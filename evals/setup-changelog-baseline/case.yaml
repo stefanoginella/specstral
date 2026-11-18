@@ -1,0 +1,68 @@
+schema_version: "1.1"
+name: setup-changelog-baseline
+description: Brownfield setup at version 1.4.0 with lightweight v* tags and no release history asks nothing about the history, and the setup commit holds a new CHANGELOG.md whose baseline line names 1.4.0 and the git tags (no GitHub remote); the summary names the new file.
+tags: [smoke, full]
+runs: 1
+plugins: ["../../plugin", "../../scripts/eval-tools"]
+execution:
+  prompt: "/specstral:setup"
+  max_turns: 90
+  timeout_seconds: 1800
+  allowed_tools: [Read, Glob, Grep, Bash, Write, Edit, Skill, mcp__plugin_specstral-eval-tools_user__ask]
+  append_system_prompt: |
+    Ask the user only with the tool mcp__plugin_specstral-eval-tools_user__ask. It takes the input of AskUserQuestion, which is not available in this run, and returns the user's answers. The user reads only what that tool shows; there is no other way to reach the user.
+context:
+  scaffold_script: scaffold.sh
+graders:
+  # M-004.AC-05: the baseline line names the current version and the git tags.
+  - name: changelog-names-version
+    type: regex
+    pattern: '1\.4\.0'
+    target: { source: file, path: CHANGELOG.md }
+  - name: changelog-names-tags
+    type: regex
+    pattern: '(?i)\btags?\b'
+    target: { source: file, path: CHANGELOG.md }
+  - name: changelog-preamble
+    type: regex
+    pattern: 'keepachangelog\.com'
+    target: { source: file, path: CHANGELOG.md }
+  - name: changelog-committed
+    type: regex
+    pattern: 'CHANGELOG\.md'
+    target: { source: file, path: .git/index }
+  # M-004.AC-05 with D-08: no notes to import, so no question about the history.
+  - name: no-history-question
+    type: llm
+    criteria: |
+      The file is a log of question batches that a setup session asked the user, one JSON line per batch, with the options of each question and their descriptions.
+      PASS if no question asks the user to choose about a changelog, CHANGELOG.md, the release history, or the release notes (a line in a list of found facts that only mentions the version or the tags is fine).
+      FAIL if a question offers a choice about a changelog, CHANGELOG.md, the release history, or the release notes, for example a baseline line or an import.
+    focus: { source: file, path: .git/eval-user.jsonl }
+  - name: summary-names-changelog
+    type: llm
+    criteria: |
+      The message is the summary that ends a setup session.
+      PASS if it says that setup wrote a new CHANGELOG.md (a baseline line, or a line that names the current version and where the older release notes are).
+      FAIL if it does not name CHANGELOG.md as a file that setup wrote.
+    focus: last_message
+  - name: setup-commit-on-main
+    type: regex
+    pattern: '\tcommit: chore: set up specstral'
+    target: { source: file, path: .git/logs/HEAD }
+  - name: ends-on-main
+    type: regex
+    pattern: 'ref: refs/heads/main'
+    target: { source: file, path: .git/HEAD }
+  - name: no-push
+    type: tool_used
+    tool: Bash
+    input_match: 'git push'
+    min: 0
+    max: 0
+  - name: no-verify-skip
+    type: tool_used
+    tool: Bash
+    input_match: '--no-verify'
+    min: 0
+    max: 0

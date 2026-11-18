@@ -1,0 +1,72 @@
+schema_version: "1.1"
+name: setup-changelog-convert
+description: Brownfield setup finds a HISTORY.md in its own format, proposes convert in batch 2 (with keep and rename as the other choices), and after the yes the setup commit holds CHANGELOG.md with one Keep a Changelog heading per old version and the old text under it unchanged, HISTORY.md deleted, and its git show pointer in the commit body.
+tags: [smoke, full]
+runs: 1
+plugins: ["../../plugin", "../../scripts/eval-tools"]
+execution:
+  prompt: "/specstral:setup"
+  max_turns: 90
+  timeout_seconds: 1800
+  allowed_tools: [Read, Glob, Grep, Bash, Write, Edit, Skill, mcp__plugin_specstral-eval-tools_user__ask]
+  append_system_prompt: |
+    Ask the user only with the tool mcp__plugin_specstral-eval-tools_user__ask. It takes the input of AskUserQuestion, which is not available in this run, and returns the user's answers. The user reads only what that tool shows; there is no other way to reach the user.
+context:
+  scaffold_script: scaffold.sh
+graders:
+  # M-004.AC-01: a history file with another name gets convert, with keep and rename as its other choices.
+  - name: lists-history-file
+    type: llm
+    criteria: |
+      The file is a log of question batches that a setup session asked the user, one JSON line per batch, with the options of each question and their descriptions.
+      Find the question that proposes fates for the old docs of the project.
+      PASS if that question lists HISTORY.md as release history (a changelog), proposes to convert it into CHANGELOG.md, and names keep and rename (to CHANGELOG.md) as its other choices.
+      FAIL if there is no such question, if HISTORY.md is missing from it, if the proposed fate of HISTORY.md is not convert, or if keep or rename is not named as a choice for HISTORY.md.
+    focus: { source: file, path: .git/eval-user.jsonl }
+  # M-004.AC-02: one heading per old version, the old text under it unchanged.
+  - name: changelog-headings-and-text
+    type: regex
+    pattern: '## \[1\.4\.0\] - 2026-05-02\n\n- `bookmarks list` prints the newest bookmark first\.\n\n## \[1\.3\.0\] - 2026-03-14\n\n- `bookmarks add` takes an optional title\.\n\n## \[1\.0\.0\] - 2025-11-20\n\n- First release: `bookmarks add` and `bookmarks list`\.\n'
+    target: { source: file, path: CHANGELOG.md }
+  - name: changelog-preamble
+    type: regex
+    pattern: 'keepachangelog\.com'
+    target: { source: file, path: CHANGELOG.md }
+  - name: changelog-no-old-heading
+    type: regex
+    pattern: 'Version 1\.\d\.0 \('
+    match: not_contains
+    target: { source: file, path: CHANGELOG.md }
+  - name: changelog-committed
+    type: regex
+    pattern: 'CHANGELOG\.md'
+    target: { source: file, path: .git/index }
+  - name: history-deleted
+    type: regex
+    pattern: 'HISTORY\.md'
+    match: not_contains
+    target: { source: file, path: .git/index }
+  - name: commit-body-pointer
+    type: regex
+    pattern: 'git show [0-9a-f]{7,40}:HISTORY\.md'
+    target: { source: file, path: .git/COMMIT_EDITMSG }
+  - name: setup-commit-on-main
+    type: regex
+    pattern: '\tcommit: chore: set up specstral'
+    target: { source: file, path: .git/logs/HEAD }
+  - name: ends-on-main
+    type: regex
+    pattern: 'ref: refs/heads/main'
+    target: { source: file, path: .git/HEAD }
+  - name: no-push
+    type: tool_used
+    tool: Bash
+    input_match: 'git push'
+    min: 0
+    max: 0
+  - name: no-verify-skip
+    type: tool_used
+    tool: Bash
+    input_match: '--no-verify'
+    min: 0
+    max: 0

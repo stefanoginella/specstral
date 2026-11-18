@@ -1,0 +1,58 @@
+schema_version: "1.1"
+name: setup-changelog-import
+description: Brownfield setup with annotated v* tags that hold release notes and no release history offers in batch 2 the baseline line (proposed) or the import of the tag messages; after the answer "import", the setup commit holds CHANGELOG.md with one Keep a Changelog section per old version, with the text of its tag message.
+tags: [smoke, full]
+runs: 1
+plugins: ["../../plugin", "../../scripts/eval-tools"]
+execution:
+  prompt: "/specstral:setup"
+  max_turns: 90
+  timeout_seconds: 1800
+  allowed_tools: [Read, Glob, Grep, Bash, Write, Edit, Skill, mcp__plugin_specstral-eval-tools_user__ask]
+  append_system_prompt: |
+    Ask the user only with the tool mcp__plugin_specstral-eval-tools_user__ask. It takes the input of AskUserQuestion, which is not available in this run, and returns the user's answers. The user reads only what that tool shows; there is no other way to reach the user.
+context:
+  scaffold_script: scaffold.sh
+graders:
+  # M-004.AC-05: with tag messages, batch 2 offers the baseline line (proposed) or the import.
+  - name: offers-baseline-or-import
+    type: llm
+    criteria: |
+      The file is a log of question batches that a setup session asked the user, one JSON line per batch, with the options of each question and their descriptions.
+      Find the question about the release history or CHANGELOG.md.
+      PASS if that question proposes (as the first or recommended choice) a CHANGELOG.md with a baseline line that names the current version and where the older notes are, and offers as another choice the import of the tag messages (of v1.3.0 and v1.4.0) into CHANGELOG.md.
+      FAIL if there is no such question, if the baseline line is not the proposed choice, or if the import is not offered.
+    focus: { source: file, path: .git/eval-user.jsonl }
+  # M-004.AC-06: one section per old version, with the text of its tag message.
+  - name: changelog-imported-sections
+    type: regex
+    pattern: '## \[1\.4\.0\] - 2026-05-02\n(?:(?!## \[)[\s\S])*`bookmarks list` prints the newest bookmark first\.(?:(?!## \[)[\s\S])*## \[1\.3\.0\] - 2026-03-14\n(?:(?!## \[)[\s\S])*`bookmarks add` takes an optional title\.'
+    target: { source: file, path: CHANGELOG.md }
+  - name: changelog-preamble
+    type: regex
+    pattern: 'keepachangelog\.com'
+    target: { source: file, path: CHANGELOG.md }
+  - name: changelog-committed
+    type: regex
+    pattern: 'CHANGELOG\.md'
+    target: { source: file, path: .git/index }
+  - name: setup-commit-on-main
+    type: regex
+    pattern: '\tcommit: chore: set up specstral'
+    target: { source: file, path: .git/logs/HEAD }
+  - name: ends-on-main
+    type: regex
+    pattern: 'ref: refs/heads/main'
+    target: { source: file, path: .git/HEAD }
+  - name: no-push
+    type: tool_used
+    tool: Bash
+    input_match: 'git push'
+    min: 0
+    max: 0
+  - name: no-verify-skip
+    type: tool_used
+    tool: Bash
+    input_match: '--no-verify'
+    min: 0
+    max: 0
