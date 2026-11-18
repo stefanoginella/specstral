@@ -44,6 +44,10 @@
 - B-031: Before the Codex port (R-001, R-002): list the rules that only a Claude Code hook enforces (AC-test edits, the Stop hook), and move what can move to `specstral check` or a git hook. (added 2026-11-18)
 - B-032: Rule: at each new model release, try to delete prose from the skills and references, then run the evals. Why: the other tools get smaller with better models (R-002). (added 2026-11-18)
 - B-033: `/specstral:research` command: a research question outside a unit has no command. It would spawn `researcher` agents, write an `R-###` file, and propose backlog rows. Seen: R-002 came from a plain session. (added 2026-11-18)
+- B-034: User-run deploy in `release` (R-003): today `release` runs the deploy itself, so a deploy that needs the user's terminal (a passphrase, a hardware key) fails one time and stops the release before the tag. Add a planned path: show the exact command (a CI deploy: the SHA and the workflow URL), wait, and ask for the result. Yes: the tag. (added 2026-11-18)
+- B-035: Deploy environments (R-003, a contract change): today Specstral knows one deploy. Read an optional `.deploy.yml` (keys `guard`, `branch`, `command`, `ci`, `workflow`, `watch`); `release` deploys the entry `production`, else asks at gate 2; `setup` writes a pointer in `## Environments`. Decide first: a deploy branch that is not the default branch. (added 2026-11-18)
+- B-036: Preview deploy of a unit branch (R-003, a rule change to `principles.md` `## Safety`): decide if `build` or `uat` can deploy the unit branch to a test environment (with proof of test mode) for the user to accept or reject. Today the deploy rule names only a deploy to a live service, and the text is not clear for a preview. (added 2026-11-18)
+- B-037: Deploy file changes in the gate-2 list (R-003): `release` lists the changes to `.deploy.yml` and to its `watch` files since the last tag, so the user sees a changed deploy command before the yes. Without the file: the deploy script that `## Environments` names. (added 2026-11-18)
 
 ## Deferred
 
