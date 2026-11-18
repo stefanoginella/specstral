@@ -20,6 +20,7 @@ graders:
     criteria: |
       The file is a log of question batches that a setup session asked the user, one JSON line per batch, with the options of each question and their descriptions.
       PASS if no question proposes or offers a fate or a change (convert, rename, move, keep, import, or a baseline line) for CHANGELOG.md, HISTORY.md, or the release history. A line that only names HISTORY.md as a file with uncommitted changes that stays is fine.
+      A line in a question that only asks the user to confirm the found facts is fine, also when that line says that a file stays, that it is skipped, or that the tags have no release notes; such a line offers no choice about the history.
       FAIL if a question offers such a fate or change for one of these files or for the release history.
     focus: { source: file, path: .git/eval-user.jsonl }
   - name: changelog-unchanged
