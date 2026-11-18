@@ -8,19 +8,20 @@ disable-model-invocation: true
 
 ## Goal
 
-Configure Specstral for a new or an existing project, so that every later command and every agent session finds the same settings and rules, and the host has its backstops. The readers are the next commands (through `.specstral/config.yaml` and, in an existing project, `constitution.md` and `testing.md`), every agent session (through the `AGENTS.md` block), git (through the `commit-msg` hook), and GitHub (through branch protection). The user answers one interview message (and, when old docs or agent-file lines need a fix, one batch-2 question) and then runs `/specstral:plan`.
+Configure Specstral for a new or an existing project, so that every later command and every agent session finds the same settings and rules, and the host has its backstops. The readers are the next commands (through `.specstral/config.yaml` and, in an existing project, `constitution.md` and `testing.md`), every agent session (through the `AGENTS.md` block), git (through the `commit-msg` hook), and GitHub (through branch protection). The user answers one interview message (and, when old docs, the release history, or agent-file lines need a fix, one batch-2 question) and then runs `/specstral:plan`.
 
-Good looks like: in an existing project, the facts come from the code and the docs, and the user only confirms them; each old doc gets one owner or leaves; nothing else outside the Specstral files changes. Failure modes to avoid: a question that the code already answers; an edit to the user's own config, hooks, or version; a project file with guessed facts; a doc or a line deleted or changed before the yes; a moved fact that also stays in its old doc; a rule in `AGENTS.md` or `CLAUDE.md` that repeats or contradicts `.specstral/`.
+Good looks like: in an existing project, the facts come from the code and the docs, and the user only confirms them; each old doc gets one owner or leaves; the old release history gets one home in `CHANGELOG.md`; nothing else outside the Specstral files changes. Failure modes to avoid: a question that the code already answers; an edit to the user's own config, hooks, or version; a project file with guessed facts; a doc or a line deleted or changed before the yes; a moved fact that also stays in its old doc; a rule in `AGENTS.md` or `CLAUDE.md` that repeats or contradicts `.specstral/`.
 
 ## Read first
 
 - `${CLAUDE_PLUGIN_ROOT}/references/start.md`, and run it.
 - `${CLAUDE_PLUGIN_ROOT}/references/close.md`
 - `${CLAUDE_PLUGIN_ROOT}/references/setup-host.md`: the hook and branch protection.
-- `${CLAUDE_PLUGIN_ROOT}/references/setup-docs.md`: the doc fates, the line fixes, and batch 2.
+- `${CLAUDE_PLUGIN_ROOT}/references/setup-docs.md`: the doc fates, the release history, the line fixes, and batch 2.
 - `${CLAUDE_PLUGIN_ROOT}/templates/config.yaml`
 - `${CLAUDE_PLUGIN_ROOT}/templates/agents-block.md`
 - In an existing project, before you create a project file, its template: `${CLAUDE_PLUGIN_ROOT}/templates/<file>.md` (`constitution`, `testing`, `vision`, `architecture`, `glossary`).
+- In an existing project: `${CLAUDE_PLUGIN_ROOT}/templates/changelog.md`.
 - In an existing project with old docs: `${CLAUDE_PLUGIN_ROOT}/templates/research.md` and `${CLAUDE_PLUGIN_ROOT}/templates/architecture-area.md`.
 
 ## Invariants
@@ -38,8 +39,8 @@ Good looks like: in an existing project, the facts come from the code and the do
 - Write `config.yaml` from its template: `default_branch`, `default_rigor: lean`, the chosen `version_scheme`, `version_files` (brownfield with a version: each file that holds it), `kept_docs` (brownfield: each committed doc that stays), and the `agents` start values.
 - Never change the project version or a file in `version_files`. Why: the existing version is the start version, and `release` is the writer of these files.
 - Brownfield: write `constitution.md` (the Definition of Done with the exact check commands; non-negotiables and sensitive paths only when the docs state them) and `testing.md` (at least the test levels, the commands, and the test paths), from the confirmed facts. Write `vision.md`, `architecture.md`, and `glossary.md` only when the code and the docs give their facts. Fill each from its template; remove every template comment (also the one at the top of the file) and each empty section. Why: a quick needs the Definition of Done and the test commands before the first initiative is released; `plan` adds the rest.
-- The doc fates (brownfield), the line fixes (each run), and batch 2: `${CLAUDE_PLUGIN_ROOT}/references/setup-docs.md` (a contract). Why: each fact and each rule needs one home, and the docs and agent files belong to the user.
-- Change only the Specstral files: `.specstral/`, the `AGENTS.md` block, `CLAUDE.md`, the `.gitignore` entry, the hook in the git folder; and the doc fates and line fixes that the user approved. Why: an existing project has its own conventions, and the user approved only these files.
+- The doc fates and the release history (brownfield), the line fixes (each run), and batch 2: `${CLAUDE_PLUGIN_ROOT}/references/setup-docs.md` (a contract). Why: each fact and each rule needs one home, and the docs and agent files belong to the user.
+- Change only the Specstral files: `.specstral/`, the `AGENTS.md` block, `CLAUDE.md`, the `.gitignore` entry, the hook in the git folder, a new `CHANGELOG.md` with the baseline line (brownfield); and the doc fates, history fates, and line fixes that the user approved. Why: an existing project has its own conventions, and the user approved only these files.
 - `AGENTS.md`: replace the text between `<!-- specstral:start -->` and `<!-- specstral:end -->` with the template block, or append the block when it is missing. Create the file when it does not exist. Never change text outside the markers, except an approved doc-fate link fix or line fix. Why: the rest of the file belongs to the user.
 - `CLAUDE.md` contains the line `@AGENTS.md`; add it when it is missing. `.gitignore` contains `.specstral/.local/`. Why: the host reads `CLAUDE.md`, and `.local/` holds per-machine counters.
 - Install the hook and protect the branch by `setup-host.md`. Why: these backstops work also outside agent sessions.
@@ -68,6 +69,7 @@ Good looks like: in an existing project, the facts come from the code and the do
 - `AGENTS.md` with the managed block, `CLAUDE.md`, `.gitignore`.
 - Brownfield: `constitution.md` and `testing.md`, and the other project files that the facts support.
 - Brownfield with old docs: the approved fates, and the commit body lines of the deleted docs.
+- Brownfield: `CHANGELOG.md` with the approved history fates, or the baseline line.
 - The approved line fixes.
 - The hook, branch protection, or a manual-action row in `.specstral/roadmap.md` for each one that setup could not do (`setup-host.md`).
 
@@ -80,7 +82,7 @@ Good looks like: in an existing project, the facts come from the code and the do
 - The `Done when` items of `setup-docs.md` are true.
 - No file outside the Specstral files changed, except by an approved doc fate or line fix.
 - The setup commit is on the default branch, or merged from `specstral-setup`; the push, the merge, and the protection ran only after the gate-2 yes, and each one that did not run is a manual action or a summary step.
-- The summary names the version scheme, each doc with its fate, the line fixes, each agent file that setup did not check with its reason, the hook result, branch protection, the manual actions, and the next command: `/specstral:plan`, after the PR merge when it is still open.
+- The summary names the version scheme, each doc with its fate, the release history with its fate (or the baseline line), the line fixes, each agent file that setup did not check with its reason, the hook result, branch protection, the manual actions, and the next command: `/specstral:plan`, after the PR merge when it is still open.
 
 ## Stop and ask when
 
