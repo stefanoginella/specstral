@@ -19,7 +19,7 @@ Decided by the user on 2026-11-18: Specstral shows only the project command and 
 
 No change: `guard: none` does not mean "not live" (the live-write rule already holds), and no Specstral file calls Specstral a "harness".
 
-Open: a deploy branch that is not the default branch (B-035), and the preview rule (B-036).
+Open: what `release` does when the deploy branch is not the default branch (B-035; devbox does not require such a branch), and the preview rule (B-036; devbox does not forbid a preview, but an agent cannot always run it).
 
 ## Details
 
@@ -59,9 +59,30 @@ A devbox session wrote a note for Specstral on 2026-11-17. Its facts:
 1. User-run deploy (B-034). The path for a deploy that the session cannot run is a failure path: one failed try, a stopped release, and a second run. A resume cannot see the result, so it shows the deploy again as `may have run already`. Missing: a path that is known before the try. The session shows the exact command, waits in the same session, and asks "Did the deploy succeed?". Yes: the tag. No: stop before the tag. With `version_scheme: none` there is no tag, so the record of the result needs a decision.
 2. CI deploy that the session cannot start (B-034). The same path: show the full commit SHA and the URL of the workflow page. The user starts the workflow.
 3. Many environments (B-035). `release` must know which environment is production, and must not deploy the others. The list of environments must have one home.
-4. Deploy branch (B-035, open). In `.deploy.yml`, the `branch` of production can differ from the default branch. Specstral merges only into the default branch. A project with a separate production branch thus needs a promote step, or `release` must refuse or ask.
+4. Deploy branch (B-035, open). In `.deploy.yml`, the `branch` of production can differ from the default branch. Specstral merges only into the default branch. A project with a separate production branch thus needs a promote step, or `release` must refuse or ask. See `### Answers from devbox`: the simple case needs no change.
 5. Preview deploy (B-036, open). The user asked on 2026-11-18: are deploys part of Specstral, is there a rule for many environments, and can a feature branch be approved or rejected? Answers today: yes, but only in `release`; no; yes, in `uat`, but not on a deployed preview. The deploy rule names a deploy "to a live service", so a preview on a proven test environment is not clearly forbidden and not clearly allowed. The reason of the rule (the code is not merged, and CI has not seen the merged head) holds for production, not for a preview. Open: who asks for the preview (`build` or `uat`), what happens to the preview after a reject, and where the proof of test mode lives.
 6. Deploy file changes (B-037). A change to the deploy command or to a script that it runs is a risk at the release. The gate-2 list does not show it today.
+
+### Answers from devbox (2026-11-18)
+
+A devbox session answered the two open points. The user pasted the answers.
+
+Deploy branch:
+
+- A production branch that differs from the default branch is not required. It is only an example. `branch` can be any branch, also the default branch.
+- The devbox guard checks only that the current branch is `branch`. For `ci: github` it also checks that the branch on GitHub is at the same commit.
+- Thus the simple case works with the `release` order of today: after the merge the checkout is on the default branch, and step 5 pushes it before the deploy.
+- Still open, but smaller: `branch` is set and is not the default branch. Specstral has no promote step. Proposal: `release` does not deploy then. It says so in the gate-2 list, and the deploy becomes a manual action.
+- The devbox workflow template has a fixed deploy branch name. A project that deploys from the default branch must change it. This is a task of the project, not of Specstral.
+
+Preview deploy:
+
+- A `guard: none` entry can deploy any branch. `branch` is required only for `guard: prod`, and nothing checks it for `guard: none`.
+- The command of an entry is fixed. A preview of a unit branch thus needs a project script that reads the current branch itself.
+- One entry is one place. A preview of a second unit branch (a quick, when an initiative is active) replaces the first one.
+- An agent cannot always run the command. On devbox the user must first load a key for a limited time, plain `ssh` does not work in the sandbox of the agent, and a remote-control session has no key agent. In general: a host can block a preview deploy too.
+- Thus B-036 needs the path of B-034 as its fallback: when the session cannot run the preview deploy, it shows the command, and the user runs it. A blocked preview must not stop the work: `uat` on the user's machine stays possible.
+- `.deploy.yml` has no key for "test mode". The proof stays in `architecture.md`.
 
 ### Decisions (the user, 2026-11-18)
 
@@ -85,4 +106,5 @@ A devbox session wrote a note for Specstral on 2026-11-17. Its facts:
 
 - The note of a devbox session for Specstral, 2026-11-17, pasted by the user in a plain session on 2026-11-18.
 - The devbox repo at commit `3ce2638` (2026-11-17), read on 2026-11-18: `docs/deploy-yml.md`, `docs/templates/deploy.yml.example`, `docs/templates/github-deploy-production.yml.example`, `docs/phase-8-deploy-guard.md`.
+- The answers of a devbox session to the two open points, pasted by the user on 2026-11-18.
 - This repo at commit `26829ef`: `.specstral/architecture/principles.md`, `release-and-quick.md`, `define-build-uat.md`, `git.md`; `plugin/skills/release/SKILL.md`; `plugin/references/build-rules.md`.
