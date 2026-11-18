@@ -32,7 +32,7 @@ Then, in your project folder (new or existing), start Claude Code and run:
 /specstral:setup
 ```
 
-Setup writes `.specstral/`, a block in `AGENTS.md`, `CLAUDE.md`, and a `commit-msg` hook. It offers branch protection. It asks before it changes anything that you own. In each run, it lists the lines of your `AGENTS.md` and `CLAUDE.md` files that repeat or contradict a Specstral rule, and offers to delete them or to move them into `.specstral/`, so each rule has one home. Its last question lists what it does after its commit (the push, or the merge of its PR; branch protection), and it does only what you say yes to. When your sandbox makes `.git/hooks` read-only, setup records the hook as a manual action, with the command to run outside the sandbox.
+Setup writes `.specstral/`, a block in `AGENTS.md`, `CLAUDE.md`, and a `commit-msg` hook. It offers branch protection. It asks before it changes anything that you own. In each run, it lists the lines of your `AGENTS.md` and `CLAUDE.md` files that repeat or contradict a Specstral rule, and offers to delete them or to move them into `.specstral/`, so each rule has one home. In an existing project, it finds your old release history (a changelog with any name or format, a changelog section of another doc, tag messages, GitHub release notes) and, after your yes, gives it one home in `CHANGELOG.md`: converted to the Keep a Changelog headings with your text unchanged, renamed, or kept with a link. Its last question lists what it does after its commit (the push, or the merge of its PR; branch protection), and it does only what you say yes to. When your sandbox makes `.git/hooks` read-only, setup records the hook as a manual action, with the command to run outside the sandbox.
 
 ### Update
 
