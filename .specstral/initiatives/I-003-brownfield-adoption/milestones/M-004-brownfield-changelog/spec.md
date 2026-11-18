@@ -5,10 +5,11 @@ type: feature
 rigor: lean
 uat: yes
 status: building
-spec_hash: f409a1564f0011658ae08427fe0ab853ad18d67d2981c23398a7e7b9a26e0fa1
+spec_hash: cada99c34c9d6dc3ec7502960d6cd9c81a9b8c42918508b69cae7aea7e82b327
 ac_test_commits:
   - 59771318b488d258a571855663b503c112d6924d 4560bb5f535b
   - 452d4a38c5de0e60ae82420bfbd4f6022702b782 f409a1564f00
+  - a4b72cfd9881c00546eb2e297acb183093627d26 cada99c34c9d
 ---
 
 ## Goal
@@ -62,3 +63,4 @@ Most users start Specstral in a project that already has releases. Today brownfi
 
 - D-12: The AC test `changelog-names-tags` of `evals/setup-changelog-baseline` checks the version and the tags on one line (`1\.4\.0[^\n]*\b[Tt]ags?\b`), in place of `(?i)\btags?\b`, which JavaScript regex refuses (F-13, F-12). The user's yes at gate 3.
 - D-13: AC-05: no baseline line at version 0.0.0 with no `v*` tags (an npm placeholder, no release), and with no GitHub remote and no tags the line names only the version (report D-09, D-10; F-05, F-06). The user's yes at gate 3.
+- D-14: The `llm` grader `no-history-question` of the baseline, kac, and unchanged cases accepts a found-fact line in a question that asks to confirm the facts, and fails only on a question that offers a choice about the history; the keep case answers its NEWS.md rule only in batch 2. The user's yes at gate 3, after 3 judge false fails in the final smoke run.
