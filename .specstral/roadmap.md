@@ -50,6 +50,7 @@
 - B-037: Deploy file changes in the gate-2 list (R-003): `release` lists the changes to `.deploy.yml` and to its `watch` files since the last tag, so the user sees a changed deploy command before the yes. Without the file: the deploy script that `## Environments` names. (added 2026-11-18)
 - B-038: Learnings read by later milestones: no command reads the `## Learnings` of an earlier `report.md`, so a later milestone of the same initiative can repeat a mistake (a `Rule:` row is applied only at the next `plan`). `build` reads the `## Learnings` of each earlier milestone report of its initiative; also `define` for `strict`, which writes the task plan. (added 2026-11-18)
 - B-039: Learnings triage in `release`: `release` reads only the `changelog:` list, `## Blockers`, and `## Findings` of a unit record, so a learning that is not a `Rule:` row is never read after its unit. `release` reads the `## Learnings` of the unit and writes each one that is a project rule as a `Rule:` row, which `plan` applies. No initiative report: it would be a second place for these facts. Decide: a gate-2 item, or the session's own choice shown in the list. (added 2026-11-18)
+- B-040: Rule: test each new eval grader pattern with `node -e "new RegExp('<pattern>')"` before the AC-test commit (`testing.md` `## Rules`); JavaScript refuses inline flags such as `(?i)`, and such a grader fails in every run (M-004 F-13). (added 2026-11-18)
 
 ## Deferred
 

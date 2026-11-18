@@ -21,7 +21,7 @@ Open blocker for `uat`: the `no-history-question` grader of setup-changelog-base
 - [x] AC-06: the import writes one `## [<version>] - <date>` section per old version from its notes
 - [x] AC-07: nothing is asked or changed for history in Keep a Changelog format, in `kept_docs`, or untracked or dirty (the summary names it)
 - [x] review (1 combined reviewer, 2 fix rounds with re-reviews; 17 findings: 11 fixed, 2 rejected, 3 listed, 1 fixed by the gate-3 amendment)
-- [x] verify: `npm run check` passes (278 tests, plugin and marketplace validate, budget ~839 tok, prompt lint 0); `specstral check M-004` 0 errors; smoke run of the 15 setup cases on the final plugin state (bfc6c81), all at 0.8 or more (`evals/results/m004`: the `-3` folders, keep-4 after an infra error, and the D-14 `--runs 3` folders), total $23.48 of the $25 cap; bundle skipped: no `src/` change; manual check skipped: it needs an interactive setup run with the installed plugin, and the user runs it in `uat`; visual check skipped: no UI; draft PR #1, CI below
+- [x] verify: `npm run check` passes (278 tests, plugin and marketplace validate, budget ~839 tok, prompt lint 0); `specstral check M-004` 0 errors; smoke run of the 15 setup cases on the final plugin state (bfc6c81), all at 0.8 or more (`evals/results/m004`: the `-3` folders, keep-4 after an infra error, and the D-14 `--runs 3` folders), total $23.48 of the $25 cap; bundle skipped: no `src/` change; manual check skipped: it needs an interactive setup run with the installed plugin, and the user runs it in `uat`; visual check skipped: no UI; draft PR #1 updated, CI `check` green on the push and the PR
 
 ## AC tests
 
@@ -66,6 +66,6 @@ Open blocker for `uat`: the `no-history-question` grader of setup-changelog-base
 
 ## Learnings
 
-- JavaScript regex refuses inline flags such as `(?i)`; a grader with one fails in every run, so test each new grader pattern with `node -e` before the AC-test commit.
+- JavaScript regex refuses inline flags such as `(?i)`: B-040.
 - `git tag --format='%(contents)'` prints the commit message for a lightweight tag; only the object type `tag` has a message of its own.
 - A planned file named in a batch-1 fact list reads as a question to an `llm` judge (and to a user); a "no question" rule must also name the fact list.
