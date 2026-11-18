@@ -5,9 +5,10 @@ type: feature
 rigor: lean
 uat: yes
 status: building
-spec_hash: 4560bb5f535bb653cb62ba4132a0496ddc7328a24517b761fa071da4306d3420
+spec_hash: f409a1564f0011658ae08427fe0ab853ad18d67d2981c23398a7e7b9a26e0fa1
 ac_test_commits:
   - 59771318b488d258a571855663b503c112d6924d 4560bb5f535b
+  - 452d4a38c5de0e60ae82420bfbd4f6022702b782 f409a1564f00
 ---
 
 ## Goal
@@ -40,7 +41,7 @@ Most users start Specstral in a project that already has releases. Today brownfi
 - AC-02: After the yes to convert (or move), the setup commit holds `CHANGELOG.md` with a heading `## [<version>] - <date>` for each old version and the old text under it unchanged, the old file deleted (or the section removed from its doc), and a `git show <commit>:<path>` line in the commit body, when setup listed that history.
 - AC-03: After the yes to rename, the setup commit holds the history file as `CHANGELOG.md` with its text unchanged, and the old path gone, when the file had another name.
 - AC-04: After keep (also "Keep every doc as it is"), each history file and doc is unchanged, `kept_docs` lists each kept file, and a kept file with another name is linked from the baseline line of a new `CHANGELOG.md`, when setup listed that history.
-- AC-05: The setup commit holds `CHANGELOG.md` with a baseline line that names the current version and where the older notes are (the GitHub releases page with a GitHub remote, else the git tags), when the project has a version or `v*` tags and no release history; with tag messages or GitHub release bodies, batch 2 first offers this line (proposed) or the import.
+- AC-05: The setup commit holds `CHANGELOG.md` with a baseline line that names the current version and where the older notes are (the GitHub releases page with a GitHub remote, else the git tags), when the project has a version above 0.0.0 or `v*` tags and no release history (with no GitHub remote and no tags, the line names only the version); with tag messages or GitHub release bodies, batch 2 first offers this line (proposed) or the import.
 - AC-06: After the yes to the import, the setup commit holds `CHANGELOG.md` with one `## [<version>] - <date>` section per old version, with the text of its tag message or GitHub release body, when setup offered the import.
 - AC-07: Setup asks nothing about release history and changes no history file, when the history is in Keep a Changelog format, when the history file is in `kept_docs`, or when git does not track the file or it has uncommitted changes (the summary names such a file with its reason).
 
@@ -56,3 +57,8 @@ Most users start Specstral in a project that already has releases. Today brownfi
 | D-06 | Keep for a file with another name: setup writes `CHANGELOG.md` with the baseline line, which links to the kept file, and the file goes into `kept_docs` | The user's pick: a reader of `CHANGELOG.md` finds the old history in one click, and a rerun does not ask again | No `CHANGELOG.md` now: two history files that do not know each other |
 | D-07 | A release-history section of another doc gets move (into `CHANGELOG.md`, converted, and removed from the doc) or keep; setup proposes move | The user's pick: one home for the history, as the fact fate of the doc fates | Only whole files count: the history lives in two places after the first release |
 | D-08 | With a version or tags, no history, and no notes to import, setup writes the baseline line without a question and names it in the summary | Recommended, not asked: no user text changes, and a question with one real choice costs attention; setup writes its other new files (`AGENTS.md`, `CLAUDE.md`) the same way | Ask in batch 2 in every such project |
+
+## Amendments
+
+- D-12: The AC test `changelog-names-tags` of `evals/setup-changelog-baseline` checks the version and the tags on one line (`1\.4\.0[^\n]*\b[Tt]ags?\b`), in place of `(?i)\btags?\b`, which JavaScript regex refuses (F-13, F-12). The user's yes at gate 3.
+- D-13: AC-05: no baseline line at version 0.0.0 with no `v*` tags (an npm placeholder, no release), and with no GitHub remote and no tags the line names only the version (report D-09, D-10; F-05, F-06). The user's yes at gate 3.
