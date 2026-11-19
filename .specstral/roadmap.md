@@ -37,6 +37,7 @@
 - B-022: `AGENTS.md` block route line (a contract change): for a product change asked outside a command, the agent names the route first (`quick`, `plan`, or a backlog row), one time; on the user's "do it directly", it obeys. Soft rule; B-014 to B-016 catch the rest. (added 2026-11-15)
 - B-023: Brownfield `setup`, also a rerun, compares `AGENTS.md` outside the block and `CLAUDE.md` with the block and the `.specstral/` files. The doc-fate question lists each line that repeats or contradicts them, with a fix: delete, move to `constitution.md`, or keep; setup changes a line only on the user's yes. Today setup fixes only links there, so copies and conflicts stay (seen in this repo's setup: about 10 copies, 3 conflicts). (added 2026-11-15)
 - B-024: The `config.yaml` template names, in comments, the agents that each role covers (`lean`, `strict`, `strict_deep`, `mechanical`) and the allowed efforts, so a user knows what a value changes. Today only the plugin references say it. This repo's `config.yaml` has the text already. (added 2026-11-15)
+- B-042: Rule: tests create temp folders only through `tempDir()` of `test/helpers.ts`, never with a direct `mkdtempSync`; a lint or a test could check it. Why: a direct one leaks folders on each run (Q-003). (added 2026-11-19)
 
 ## Manual actions
 
