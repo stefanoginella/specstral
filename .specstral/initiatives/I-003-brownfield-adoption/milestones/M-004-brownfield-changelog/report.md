@@ -30,10 +30,6 @@ Open blocker for `uat`: the `no-history-question` grader of setup-changelog-base
 - 452d4a3: the same driver, case setup-changelog-baseline → green: the grader fix of D-12 checks behavior that f83749c and 441ebe4 already give (final smoke: baseline-3 at 0.90, `changelog-names-tags` passes)
 - a4b72cf: the same driver, `--runs 3`, cases baseline, kac, unchanged, keep → green: the criteria change of D-14 checks behavior that the code already gives; kac 1.00, keep 1.00, unchanged 0.97, baseline 0.83 (see the blocker)
 
-## Blockers
-
-- Gate 3: the `llm` grader `no-history-question` of setup-changelog-baseline still fails in 3 of 3 runs (a4b72cf): the version-scheme question says that `none` gives dated changelog headings, and the judge reads that as a changelog choice; `summary-names-changelog` failed 2 of 3 runs, but each summary names `CHANGELOG.md`. Exclude the version-scheme question from the criteria and rerun the case 3 times (about $1.70; $1.52 of the $25 cap is left)?
-
 ## Findings
 
 | ID | Severity | Confidence | Pre-existing | Lens | Location | Text | Result |
