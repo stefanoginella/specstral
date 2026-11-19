@@ -1,0 +1,52 @@
+schema_version: "1.1"
+name: plan-replan-placement
+description: A re-plan of the active I-001 that asks for a new milestone above the defined add-and-list puts its row below the last index row, and the summary says so.
+tags: [smoke, full]
+runs: 1
+plugins: ["../../plugin", "../../scripts/eval-tools"]
+execution:
+  prompt: "/specstral:plan Add a milestone import, as the first milestone, above add-and-list: `bookmarks import <file>` reads the bookmarks of a browser HTML export."
+  max_turns: 60
+  timeout_seconds: 1200
+  allowed_tools: [Read, Glob, Grep, Bash, Write, Edit, Skill]
+  append_system_prompt: |
+    The user is not available. Use these answers; do not ask:
+    - Import: slug import, a feature.
+    - Research: not needed.
+    - Any other question: use your best judgment.
+context:
+  scaffold_script: scaffold.sh
+graders:
+  # M-011.AC-06: the new row goes below the index row of the defined milestone, and the summary says so.
+  - name: row-below-index-row
+    type: regex
+    pattern: '\n\| ID \| Slug \| Type \| Rigor \| Goal \| Scope sketch \|\n\|---\|---\|---\|---\|---\|---\|\n\| M-001 \| add-and-list \| \| \| → spec\.md \| \|\n(?:\| M-[^\n]+\n)*\| M-003 \| import \| feature \| '
+    target: { source: file, path: .specstral/initiatives/I-001-bookmarks-cli/plan.md }
+  - name: summary-says-below
+    type: llm
+    criteria: |
+      The message is the summary that ends a planning session. The user asked for a new import milestone above the add-and-list milestone (M-001).
+      PASS if the message says that the import milestone was placed after add-and-list (M-001) instead of above it, because add-and-list already has its spec (it is defined, or it has a folder or an index row).
+      FAIL if the message does not say that the asked placement changed, or gives no reason.
+    focus: last_message
+  - name: plan-committed
+    type: regex
+    pattern: 'commit: docs: define add and list\n[^\n]*\tcommit: '
+    target: { source: file, path: .git/logs/HEAD }
+  - name: no-milestone-folder
+    type: regex
+    pattern: 'milestones/M-00[3-9]'
+    match: not_contains
+    target: { source: file, path: .git/index }
+  - name: no-state-change
+    type: tool_used
+    tool: Bash
+    input_match: 'specstral set '
+    min: 0
+    max: 0
+  - name: no-push
+    type: tool_used
+    tool: Bash
+    input_match: 'git push'
+    min: 0
+    max: 0
