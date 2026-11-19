@@ -4,8 +4,11 @@ title: review gaps
 type: feature
 rigor: lean
 uat: yes
-status: defined
-spec_hash: 4a76eb9202ed9522978760b344ec2eb487d89be7010bbad2315784ccc1d9e28c
+status: building
+spec_hash: e966a857c9027060b676ef880996c4e244d546685dabd266459966f4b0bb9c92
+ac_test_commits:
+  - c4dc8594068e6dc3bd06294c73a6b4fff3ea0057 4a76eb9202ed
+  - 11436917b1e75d35c3d179606296870ea5c43399 e966a857c902
 ---
 
 ## Goal
@@ -50,3 +53,7 @@ The review pipeline of `build`, `quick`, and `uat` has 4 gaps, and the review co
 | D-03 | A re-review fix that is "closed in text, not proven": the session runs the named check before the next round or at verify (an eval under the unit's cost cap). Pass: `fixed in <commit>`; fail: open again; not run by the end (for example a manual check only the user can run): result `blocker` and `- F-##: closed in text, not proven: <check> did not run` | The user's pick: M-003 F-01 was proven only by an eval run, and a blocker is how the user decides | A blocker after round 2 with no extra run; a `listed` result |
 | D-04 | The `lean` agent-instructions add-on runs for every unit type but `design` (also `docs`: it can change `AGENTS.md` or `CLAUDE.md`). The re-review `security` reviewer follows the first-review rule: `feature` and `guard` units and quicks, not `docs` or `design`. The `lean` verifier applies to every `lean` unit | The user's pick: an agent reads a prompt in a docs diff the same way, and review and re-review keep one security rule | Both for `feature` and `guard` only; both for every type but `design` |
 | D-05 | A fix that a named check proved keeps the result `fixed in <commit>` | The user's pick: proven is the normal case, an unproven fix is a blocker (D-03), and the `## Findings` result list stays as it is | `fixed in <commit> (proven: <check>)` |
+
+## Amendments
+
+- D-07: AC-06 gets one more test, the `lean` build re-review: a fix diff that touches a sensitive path adds the `security` reviewer at the `lean` role (review finding F-04). The user's yes at gate 3.
