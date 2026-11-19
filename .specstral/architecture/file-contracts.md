@@ -60,7 +60,7 @@ Starting caps (tune with real use):
 | `vision.md` | 5,000 | 60 |
 | `architecture.md`, each area file, `design.md` | 12,000 each | 150 |
 | `testing.md` | 10,000 | 125 |
-| `roadmap.md` | 10,000 | 125 |
+| `roadmap.md` | 15,000 | 190 |
 | `glossary.md` | 8,000 | 100 |
 | Initiative `plan.md` | 30,000 | 375 |
 | Milestone `spec.md` | 30,000 | 375 |

@@ -1,6 +1,6 @@
 # Roadmap
 
-<!-- Cap: 10,000 chars (≈ 125 lines). Open work only: a done row leaves the file, and git keeps the history. Remove each comment when you fill its section, and remove sections that stay empty. Remove this comment when you fill the file. -->
+<!-- Cap: 15,000 chars (≈ 190 lines). Open work only: a done row leaves the file, and git keeps the history. Remove each comment when you fill its section, and remove sections that stay empty. Remove this comment when you fill the file. -->
 
 ## Next
 

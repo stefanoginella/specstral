@@ -20,7 +20,7 @@ export const CAPS = {
   area: { what: 'an area file', chars: 12_000, lines: 150, hard: false, template: 'architecture-area.md' },
   design: { what: 'design.md', chars: 12_000, lines: 150, hard: false, template: 'design.md' },
   testing: { what: 'testing.md', chars: 10_000, lines: 125, hard: false, template: 'testing.md' },
-  roadmap: { what: 'roadmap.md', chars: 10_000, lines: 125, hard: false, template: 'roadmap.md' },
+  roadmap: { what: 'roadmap.md', chars: 15_000, lines: 190, hard: false, template: 'roadmap.md' },
   glossary: { what: 'glossary.md', chars: 8_000, lines: 100, hard: false, template: 'glossary.md' },
   initiativePlan: { what: 'the initiative plan.md', chars: 30_000, lines: 375, hard: false, template: 'initiative-plan.md' },
   milestoneSpec: { what: 'the milestone spec.md', chars: 30_000, lines: 375, hard: false, template: 'milestone-spec.md' },
