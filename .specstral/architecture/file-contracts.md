@@ -29,7 +29,7 @@ Section contracts. The CLI and the Stop hook parse these, so headings and line f
 | Milestone `spec.md` | `## Acceptance criteria` | ACs (`acceptance-and-tests.md` `## Acceptance criteria`) |
 | Milestone `spec.md` | `## Open questions` | `- <question>`; the section exists only while a question is open |
 | Milestone `spec.md` | `## Amendments` | `- D-##: <change>` |
-| Initiative `plan.md` | `## Milestones` | table: ID, slug, type, rigor, goal, scope sketch. A full row fills every cell. An index row (the milestone has a folder) is `\| M-### \| <slug> \| \| \| → spec.md \| \|` |
+| Initiative `plan.md` | `## Milestones` | table: ID, slug, type, rigor, goal, scope sketch, in build order (`cli.md` `## CLI`). A full row fills every cell. An index row (the milestone has a folder) is `\| M-### \| <slug> \| \| \| → spec.md \| \|` |
 | Initiative `plan.md` | `## Open questions` | `- M-###: <question>` for a full row of this initiative; `- <question>` only in a draft (`commands.md` `## Start, interview, and close routines`). The section exists only while a line is left |
 | Milestone `plan.md` | `## Tasks` | `- T-##: <task>` |
 | `Q-###.md` | `## Spec` | goal, then `### Acceptance criteria`, `### Open questions`, `### Amendments` (same formats as above) |

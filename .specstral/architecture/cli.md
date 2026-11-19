@@ -30,7 +30,7 @@ ID allocation:
 
 - Frontmatter: YAML subset, required and unknown fields, valid values.
 - States: valid values; `spec_hash` matches for `defined` and `building` units.
-- Broken ID references. Duplicate global and local IDs.
+- Broken ID references. Duplicate global and local IDs. A known ID is the ID of a unit file or folder, or of a milestone row of an initiative `plan.md`, in the working tree, in each worktree, or in any commit of the history of all refs. A reference to a retired ID (a removed row, file, or folder) gets no finding. An ID that only text names is not known. Why: a decision that removes a row names its ID, and the record stays correct.
 - File caps and `## Summary` caps (`file-contracts.md` `## Size caps`).
 - Area files: `architecture.md` links each one (warn); each link names an existing area file (error); `architecture/` holds only `<slug>.md` files (warn).
 - Design (`milestone-types.md`), warnings: a token value (a hex color or a px value) in `design.md`, outside comments, or in an AC of a `design` milestone; for a `building` `design` milestone with a `.css` token file named in `architecture.md` `## Token file`, a custom property of the token file's `:root` blocks that is missing or has another value in a `:root` block of a mockup (an `.html` file at the top of the milestone's design folder). Why: the values live in one place, and the mockups of the open milestone must equal them.
@@ -57,9 +57,9 @@ ID allocation:
 | 8 | An unmerged unit branch exists, and the current branch is not one | `git switch <branch>`: the first unmerged `q-###-` branch by name, else the first unmerged branch. Why: `status` reads only the working tree, so it cannot see a `done` quick on its branch, and a quick comes before the initiative (rows 3, 7) |
 | 9 | Otherwise | `/specstral:plan` |
 
-Milestone order = ID order. The milestones of an initiative are its rows and its folders: a full row is `planned`, and `status` marks its line with `row`. `set` refuses a milestone that is only a row (next: `/specstral:define M-###`), and an initiative goes to `released` only with no full row left.
+Milestone order = the row order of the initiative's `## Milestones` table: `status` lists the milestones in it, and its first not-done milestone (rows 4 to 6) is the first in it. A milestone folder with no row (a `check` error) follows the rows, in ID order. Why: a re-plan puts a new milestone where it belongs, and no milestone is renumbered. The milestones of an initiative are its rows and its folders: a full row is `planned`, and `status` marks its line with `row`. `set` refuses a milestone that is only a row (next: `/specstral:define M-###`), and an initiative goes to `released` only with no full row left.
 
-`check` on milestone rows: the `## Milestones` table contract; a full row has a valid slug, type, and rigor, and no folder; an index row has a folder with the same slug; each milestone folder has a row; no row ID twice; a `- M-###:` line in `## Open questions` names a full row of the same initiative. Row IDs count as known IDs for references.
+`check` on milestone rows: the `## Milestones` table contract; a full row has a valid slug, type, and rigor, and no folder; an index row has a folder with the same slug; each milestone folder has a row; no row ID twice; a `- M-###:` line in `## Open questions` names a full row of the same initiative.
 
 ## Hooks
 
