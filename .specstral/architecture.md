@@ -82,7 +82,7 @@ WHAT Specstral is and how it behaves. These files are the source of truth for th
 - Acceptance criteria and test design: [acceptance and tests](architecture/acceptance-and-tests.md)
 - Command conventions, flow, the start, interview, and close routines, `status`, `handoff`: [commands](architecture/commands.md)
 - `setup` and `plan`: [setup and plan](architecture/setup-and-plan.md)
-- The brownfield doc fates of `setup`: [doc fates](architecture/doc-fates.md)
+- The brownfield doc fates and the line fixes of `setup`: [doc fates](architecture/doc-fates.md)
 - `define`, `build`, and `uat`: [define, build, and uat](architecture/define-build-uat.md)
 - `release` and `quick`: [release and quick](architecture/release-and-quick.md)
 - Review lenses, selection, pipeline, fixes and rounds: [review](architecture/review.md)
