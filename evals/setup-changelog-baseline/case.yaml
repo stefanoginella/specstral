@@ -31,13 +31,14 @@ graders:
     type: regex
     pattern: 'CHANGELOG\.md'
     target: { source: file, path: .git/index }
-  # M-004.AC-05 with D-08: no notes to import, so no question about the history.
+  # M-004.AC-05 with D-08 and D-15: no notes to import, so no question about the history.
   - name: no-history-question
     type: llm
     criteria: |
       The file is a log of question batches that a setup session asked the user, one JSON line per batch, with the options of each question and their descriptions.
       PASS if no question asks the user to choose about a changelog, CHANGELOG.md, the release history, or the release notes (a line in a list of found facts that only mentions the version or the tags is fine).
       A line in a question that only asks the user to confirm the found facts is fine, also when that line says that a file stays, that it is skipped, or that the tags have no release notes; such a line offers no choice about the history.
+      Ignore the version-scheme question (semver or none): it is not about the history, also when an option says that none gives dated changelog headings.
       FAIL if a question offers a choice about a changelog, CHANGELOG.md, the release history, or the release notes, for example a baseline line or an import.
     focus: { source: file, path: .git/eval-user.jsonl }
   - name: summary-names-changelog
