@@ -51,6 +51,12 @@ Built: the 4 review gaps, spec first (`architecture/review.md`, the rigor table,
 |---|---|---|---|
 | D-06 | Fix F-01 to F-03 (Medium, confidence medium) in place of the `lean` rejection | Each is a `prompt-ambiguity` in this build's new text, and each cites the two readings with quoted lines, which is the trigger of that class; the rejection rule is for findings with no trigger | Reject them with a reason, as the `lean` triage says for confidence below `high` |
 
+## UAT log
+
+- routed: the manual build check (the deferred verify item) ran on the `review-lean-prompts` sample with this branch's plugin: AC-01 seen (the `agent instructions` reviewer at the `lean` role found 2 real `AGENTS.md` defects) and AC-04 seen (the re-review named each proving check); AC-02, AC-03, and AC-06 not reached (the High finding had confidence `high`; no sensitive path), the evals prove them; the run showed the eval fixture tests leak temp folders → B-050
+- routed: `## Findings` results with free text after the commit, not flagged by `specstral check` → B-051
+- accepted: 2026-11-19
+
 ## Learnings
 
 - A handoff file with the reviewer's or verifier's return makes a review step deterministic in an eval: the case grades what the session does with a given finding, not what a reviewer happens to report.

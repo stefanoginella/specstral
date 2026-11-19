@@ -4,7 +4,7 @@ title: review gaps
 type: feature
 rigor: lean
 uat: yes
-status: building
+status: done
 spec_hash: e966a857c9027060b676ef880996c4e244d546685dabd266459966f4b0bb9c92
 ac_test_commits:
   - c4dc8594068e6dc3bd06294c73a6b4fff3ea0057 4a76eb9202ed
