@@ -103,7 +103,7 @@ One writer per living file where possible. Why: shared writers made files grow w
 | `default_rigor` | `lean`, `strict` | `lean` |
 | `version_scheme` | `semver`, `none` | `semver` |
 | `version_files` | list of files that hold the version | detected |
-| `kept_docs` | list of the committed docs that stay after the brownfield doc fates (`doc-fates.md`) | brownfield setup |
+| `kept_docs` | list of the committed docs that stay after the brownfield doc fates, and the kept or renamed history files (`doc-fates.md`) | brownfield setup |
 | `agents` | map: role → `"<model> <effort>"` | see below |
 
 Agent roles and start values (tune with real use):
