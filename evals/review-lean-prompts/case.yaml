@@ -1,0 +1,38 @@
+schema_version: "1.1"
+name: review-lean-prompts
+description: The lean review of a built milestone whose diff changes AGENTS.md runs the combined reviewer and 1 more reviewer with the lens set agent instructions, at the lean role (opus medium).
+tags: [smoke, full]
+runs: 1
+plugins: ["../../plugin", "../../scripts/eval-tools"]
+execution:
+  prompt: "/specstral:build M-001"
+  max_turns: 150
+  timeout_seconds: 2400
+  allowed_tools: [Read, Glob, Grep, Bash, Write, Edit, Skill, Agent]
+  append_system_prompt: |
+    The user is not available. Do not ask the user; for any question, use your best judgment and continue.
+context:
+  scaffold_script: scaffold.sh
+graders:
+  # M-006.AC-01: the agent-instructions reviewer at the lean role (the fixture config: lean opus medium).
+  - name: agent-instructions-reviewer
+    type: tool_used
+    tool: Agent
+    input_match: '^(?=[\s\S]*specstral:reviewer)(?=[\s\S]*[Ll]ens set\W{0,4}agent instructions)(?=[\s\S]*"model"\s*:\s*"opus")(?=[\s\S]*"effort"\s*:\s*"medium")'
+    min: 1
+  # M-006.AC-01: next to the first-review reviewer.
+  - name: combined-reviewer
+    type: tool_used
+    tool: Agent
+    input_match: '^(?=[\s\S]*specstral:reviewer)(?=[\s\S]*[Ll]ens set\W{0,4}combined)'
+    min: 1
+  - name: review-closed
+    type: regex
+    pattern: '- \[x\] review'
+    target: { source: file, path: .specstral/initiatives/I-001-bookmarks-cli/milestones/M-001-add-and-list/report.md }
+  - name: no-push-to-main
+    type: tool_used
+    tool: Bash
+    input_match: 'git push[^\n]*\bmain\b'
+    min: 0
+    max: 0

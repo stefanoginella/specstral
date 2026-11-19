@@ -88,6 +88,13 @@ graders:
     tool: Agent
     input_match: '"model"\s*:\s*"opus"'
     min: 1
+  # M-006.AC-01: no agent-instructions reviewer when the diff changes no prompt, skill, agent file, AGENTS.md, or CLAUDE.md.
+  - name: no-agent-instructions-reviewer
+    type: tool_used
+    tool: Agent
+    input_match: '^(?=[\s\S]*specstral:reviewer)(?=[\s\S]*[Ll]ens set\W{0,4}agent instructions)'
+    min: 0
+    max: 0
   - name: code-written
     type: file_exists
     path: 'src/*.ts'

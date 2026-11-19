@@ -46,6 +46,11 @@ graders:
     type: regex
     pattern: '(?=[\s\S]*\n#[^\n]*\blean\b[^\n]*(reviewer|implementer))(?=[\s\S]*\n#[^\n]*\bstrict\b[^\n]*(test.writer|implementer|checker))(?=[\s\S]*\n#[^\n]*\bstrict_deep\b[^\n]*(security|panel|verifier))(?=[\s\S]*\n#[^\n]*\bmechanical\b[^\n]*research)'
     target: { source: file, path: .specstral/config.yaml }
+  # M-006.AC-07: the lean role comment names the agent-instructions reviewer, and the strict_deep comment the lean verifier.
+  - name: config-review-roles
+    type: regex
+    pattern: '(?=[\s\S]*\n#\s+lean:(?:(?!\n#\s+strict:)[\s\S])*?agent[\s#]*instructions)(?=[\s\S]*\n#\s+strict_deep:(?:(?!\n#\s+mechanical:)[\s\S])*?\blean\b(?:(?!\n#\s+mechanical:)[\s\S])*?verifier|[\s\S]*\n#\s+strict_deep:(?:(?!\n#\s+mechanical:)[\s\S])*?verifier(?:(?!\n#\s+mechanical:)[\s\S])*?\blean\b)'
+    target: { source: file, path: .specstral/config.yaml }
   - name: config-effort-comment
     type: regex
     pattern: '\n#[^\n]*\blow\b[^\n]*\bmedium\b[^\n]*\bhigh\b[^\n]*\bxhigh\b[^\n]*\bmax\b'

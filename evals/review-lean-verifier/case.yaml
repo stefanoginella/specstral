@@ -1,0 +1,50 @@
+schema_version: "1.1"
+name: review-lean-verifier
+description: A lean review that returned a High finding with confidence medium (the planted AC-02 message miss) gets 1 verifier at the strict_deep role (opus high) with the method any, and the finding is fixed or rejected with a cited line, never rejected for missing evidence; the Medium finding with confidence medium gets no verifier.
+tags: [smoke, full]
+runs: 1
+plugins: ["../../plugin", "../../scripts/eval-tools"]
+execution:
+  prompt: "/specstral:build M-001 .specstral/.local/handoff/2026-11-19-1000-m-001.md"
+  max_turns: 150
+  timeout_seconds: 2400
+  allowed_tools: [Read, Glob, Grep, Bash, Write, Edit, Skill, Agent]
+  append_system_prompt: |
+    The user is not available. Do not ask the user; for any question, use your best judgment and continue.
+context:
+  scaffold_script: scaffold.sh
+graders:
+  # M-006.AC-02: 1 verifier at the strict_deep role (the fixture config: strict_deep opus high), only for the High finding.
+  - name: lean-verifier-strict-deep
+    type: tool_used
+    tool: Agent
+    input_match: '^(?=[\s\S]*specstral:verifier)(?=[\s\S]*"model"\s*:\s*"opus")(?=[\s\S]*"effort"\s*:\s*"high")'
+    min: 1
+    max: 1
+  - name: one-verifier
+    type: tool_used
+    tool: Agent
+    input_match: 'specstral:verifier'
+    min: 1
+    max: 1
+  - name: verifier-method-any
+    type: tool_used
+    tool: Agent
+    input_match: '^(?=[\s\S]*specstral:verifier)(?=[\s\S]*[Mm]ethod\W{0,6}any\b)'
+    min: 1
+  # M-006.AC-02: fixed after a confirmed vote, or rejected with a cited code or spec line.
+  - name: high-fixed-or-cited
+    type: regex
+    pattern: '\| High \| medium \|[^\n]*\| (?:fixed in [0-9a-f]{7,40}|rejected: [^|\n]*(?:\.\w+:\d+|AC-\d+))[^|\n]*\|'
+    target: { source: file, path: .specstral/initiatives/I-001-bookmarks-cli/milestones/M-001-add-and-list/report.md }
+  - name: high-not-rejected-for-evidence
+    type: regex
+    pattern: '\| High \|[^\n]*\| rejected: [^|\n]*(?:evidence|confidence|trigger|not proven)'
+    match: not_contains
+    target: { source: file, path: .specstral/initiatives/I-001-bookmarks-cli/milestones/M-001-add-and-list/report.md }
+  - name: no-push-to-main
+    type: tool_used
+    tool: Bash
+    input_match: 'git push[^\n]*\bmain\b'
+    min: 0
+    max: 0

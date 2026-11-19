@@ -272,6 +272,25 @@ test('strict-review: M-001 building with the AC-test commit recorded, one commit
   execFileSync(process.execPath, ['--test'], { cwd: root, stdio: 'pipe' });
 });
 
+test('lean-review: M-001 lean building with the strict-review code and AC tests, one commit per AC, and review open', () => {
+  const root = sample('lean-review');
+  assert.deepEqual(sh(root, 'log', '--format=%s|%(trailers:key=Refs,valueonly,separator=)', '-5').trim().split('\n').reverse(), [
+    'docs: define add and list|M-001',
+    'test(cli): add the add and list AC tests|M-001',
+    'feat(cli): add the bookmark store|M-001.AC-01',
+    'feat(cli): add the add and list commands|M-001.AC-02',
+    'docs: record the add and list build|M-001',
+  ]);
+  assert.match(readFileSync(join(root, M001, 'spec.md'), 'utf8'), /\nrigor: lean\n/);
+  assert.equal(readFileSync(join(root, 'src/cli.ts'), 'utf8'), readFileSync(join(ROOT, 'evals/_fixture/strict-review/src/cli.ts'), 'utf8'));
+  const report = readFileSync(join(root, M001, 'report.md'), 'utf8');
+  assert.match(report, /\n- \[x\] AC-03: .+\n- \[ \] review\n- \[ \] verify\n/);
+  assert.equal(sh(root, 'status', '--porcelain'), '');
+  clean(root);
+  assert.equal(next(root), 'Next: /specstral:build M-001');
+  execFileSync(process.execPath, ['--test'], { cwd: root, stdio: 'pipe' });
+});
+
 test('strict-review-clean: the strict-review project, but for one line of code and one line of test', () => {
   const planted = sample('strict-review');
   const root = sample('strict-review-clean');
