@@ -1,6 +1,6 @@
 # Agents
 
-The spawn contract of every command that spawns agents: the agents of `build-rules.md` and the review of `review.md`, in `build`, `quick`, and `uat`; the `researcher` agents of `interview.md`, in `plan` (with its explore), `define`, and `quick`. `<plugin root>` is the folder that holds this `references/` folder.
+The spawn contract of every command that spawns agents: the agents of `build-rules.md` and the review of `review.md`, in `build`, `quick`, and `uat`; the `researcher` agents of `interview.md`, in `plan` (with its explore), `define`, and `quick`; the `explorer` agents of `setup` in a big repo. `<plugin root>` is the folder that holds this `references/` folder.
 
 ## Goal
 
@@ -9,13 +9,13 @@ Each spawned agent starts with a fresh context, the model of its role, and a bri
 ## Invariants
 
 - Roles: model and effort come from `agents.<role>` in `.specstral/config.yaml` (`"<model> <effort>"`); set both on each spawn. The file that names an agent gives its role. Why: the config holds the models, and rigor changes who does the work.
-- Spawn only the agents that `build-rules.md`, `review.md`, and `interview.md` name. Workers spawn no agents. No agent for work the session can finish in a few tool calls, or to check its own work. Why: each agent costs a fresh context.
+- Spawn only the agents that `build-rules.md`, `review.md`, `interview.md`, and the `setup` skill name. Workers spawn no agents. No agent for work the session can finish in a few tool calls, or to check its own work. Why: each agent costs a fresh context.
 - Spawning (a contract):
   1. Every spawn runs in the background, also a single agent.
   2. A queue: at most 8 agents run at once. Start the agents of a step together, up to 8; the others wait, and the next one starts when one ends.
   3. Wait for every agent of a step before the next step, and for every agent before the session ends.
   Why: many agents at once share the user's rate limits, a rolling queue keeps each slot busy, and the next step needs all the results.
-- Return shape (a contract): when an agent returns, check its result against the `## Return` format of its agent file (`<plugin root>/agents/<agent>.md`) before you use it: each field of the format, and its last lines (a reviewer's `Checked:` and `Files not read:`, a checker's `result:`). The reading file adds its own checks: a verifier vote whose quote fails the quote check of `review.md` lacks its shape. A result without its shape, or no result, gets one more spawn of that agent with the same brief. For an agent that commits (`implementer`, `test-writer`), read `git log` first: the second brief also names the commits of the first run, and asks only for the rest of the work and the return. A second result without its shape is a blocker in the unit record's `## Blockers`: `- Agent: <agent> (<step>): no result in its return shape`; go on with the work that does not need that result. In an interview, `interview.md` says what to do. Why: a malformed result looks like an empty one, and a silent empty review passes the unit.
+- Return shape (a contract): when an agent returns, check its result against the `## Return` format of its agent file (`<plugin root>/agents/<agent>.md`) before you use it: each field of the format, and its last lines (a reviewer's `Checked:` and `Files not read:`, a checker's `result:`). The reading file adds its own checks: a verifier vote whose quote fails the quote check of `review.md` lacks its shape. A result without its shape, or no result, gets one more spawn of that agent with the same brief. For an agent that commits (`implementer`, `test-writer`), read `git log` first: the second brief also names the commits of the first run, and asks only for the rest of the work and the return. A second result without its shape is a blocker in the unit record's `## Blockers`: `- Agent: <agent> (<step>): no result in its return shape`; go on with the work that does not need that result. In an interview, `interview.md` says what to do; in `setup`, the `setup` skill. Why: a malformed result looks like an empty one, and a silent empty review passes the unit.
 - The interview is one step, so its research agents run while it goes on: ask the batches that need no result, and ask a question that needs a result only after its agent has returned. All of them return before the interview ends. Why: the user's time is the scarce part, and a question built on a missing fact asks for a guess.
 - While an agent runs, end the turn to wait: the agent's end restarts the session, and the Stop hook allows that stop. With no agent running, keep working. Why: a background agent's result arrives as a new turn; a turn that ends with no agent running stops the work.
 

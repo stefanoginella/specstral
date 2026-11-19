@@ -26,7 +26,8 @@ version_scheme: semver
 #                checker, reviewers, and the verifier of a Medium finding.
 #   strict_deep: in a strict unit: the security lens, and the panel
 #                verifiers of High and Critical findings.
-#   mechanical:  the research agents of the interviews.
+#   mechanical:  the research agents of the interviews, and the
+#                explorer agents of setup in a big repo.
 agents:
   lean: opus medium
   strict: opus medium
