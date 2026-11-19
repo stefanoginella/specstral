@@ -45,5 +45,5 @@ quick
 
 ## Learnings
 
-- A test run with TMPDIR inside this repo writes into the repo: a temp project without git walks up to the outer repo (for example `new Q a` made a stray `Q-002-a.md`). Point TMPDIR at a `mktemp -d` folder outside it.
+- A test run with TMPDIR inside this repo writes into the repo: a temp project without git walks up to the outer repo (for example `new Q a` made a stray quick file in `.specstral/quick/`). Point TMPDIR at a `mktemp -d` folder outside it.
 - A nested `node --test` inside a test skips its files unless `NODE_TEST_CONTEXT` is removed from its env.
