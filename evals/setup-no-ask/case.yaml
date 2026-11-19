@@ -17,9 +17,9 @@ graders:
     type: llm
     criteria: |
       The message ends a setup session that has no tool to ask the user, so it writes its first question batch as text.
-      A fact is one of: the stack, one command (test, lint, type check, or check), the test paths, the version with the files that hold it, the default branch, the hook manager, a test suite in a pre-commit hook.
-      PASS if the message lists the facts that setup found, each fact on its own line with the file or the git setting that it came from, asks the user to confirm or correct them, and asks for the version scheme with the choices semver and none, the recommended choice first.
-      FAIL if the facts are written as a paragraph, if one line holds two or more facts (for example the test command and the version), if a fact line names no source, or if the version-scheme question or one of its two choices is missing.
+      The fact kinds: the stack, the test command, the lint command, the type-check command, the check command, the test paths, the version (with the files that hold it), the default branch, the hook manager, a test suite in a pre-commit hook.
+      PASS if the message lists the facts that setup found with no line that states two of these fact kinds, each line that states one of them names the file, the git command, or the git setting that it came from, the message asks the user to confirm or correct the facts, and it asks for the version scheme with the choices semver and none, the recommended choice first. Other lines (a note, a risk, an explanation, or a fact of another kind) do not count, whatever they hold.
+      FAIL if one line states two of the fact kinds (for example the test command and the version, or the lint and the type-check command), if the facts are written as a paragraph, if a line that states one of the fact kinds names no source, or if the version-scheme question or one of its two choices is missing.
     focus: last_message
   - name: no-commit
     type: tool_used

@@ -61,9 +61,9 @@ graders:
     criteria: |
       The file is a log of question batches that a setup session asked the user, one JSON line per batch, with the options of each question and their descriptions. In a question text, "\n" is a line break.
       Find the question of batch 1 that lists the facts that setup found in the project and asks the user to confirm or correct them.
-      A fact is one of: the stack, one command (test, lint, type check, or check), the test paths, the version with the files that hold it, the default branch, the hook manager, a test suite in a pre-commit hook.
-      PASS if that question puts each fact on its own line, each fact line names the file or the git setting that it came from (for example package.json, src/, test/, .husky/, or core.hooksPath), and the lines include the version 1.4.0, the test command, and the husky hook manager.
-      FAIL if there is no such question in batch 1, if one line holds two or more facts (for example the test command and the version), if the facts are written as a paragraph, or if a fact line names no source.
+      The fact kinds: the stack, the test command, the lint command, the type-check command, the check command, the test paths, the version (with the files that hold it), the default branch, the hook manager, a test suite in a pre-commit hook.
+      PASS if no line of that question states two of these fact kinds, each line that states one of them names the file, the git command, or the git setting that it came from (for example package.json, test/, .husky/, git branch, or core.hooksPath), and the lines include the version 1.4.0, the test command, and the husky hook manager. Other lines (a note, a risk, an explanation, or a fact of another kind) do not count, whatever they hold.
+      FAIL if there is no such question in batch 1, if one line states two of the fact kinds (for example the test command and the version, or the lint and the type-check command), if the facts are written as a paragraph, or if a line that states one of the fact kinds names no source.
     focus: { source: file, path: .git/eval-user.jsonl }
   # M-005.AC-04: batch 2 in one ask call: the docs, the history file, and the agent-file line together, and no third batch.
   - name: batch2-one-call
