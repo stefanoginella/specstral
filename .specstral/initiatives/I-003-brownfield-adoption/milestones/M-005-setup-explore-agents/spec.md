@@ -4,8 +4,11 @@ title: setup explore agents
 type: feature
 rigor: lean
 uat: yes
-status: defined
-spec_hash: b820e1225d939be425127bcbc324948a297cf486917dba16003bc83ea18153d2
+status: building
+spec_hash: 8b9b2328816a5741022bcacac02cf32c0a35fd417fc3907b6c84ad056d776745
+ac_test_commits:
+  - 66e44a5b0935a8a3d966deea3eafb54aa75f5cae b820e1225d93
+  - 72fe317f52e6c3761d7992f0093c5914bf280905 8b9b2328816a
 ---
 
 ## Goal
@@ -43,3 +46,7 @@ A brownfield `setup` reads the code in the main session, and in a big repo that 
 | D-01 | A new read-only `explorer` agent (Read, Grep, Glob, Bash; no web), role `mechanical`, gathers the code facts and returns one fact per line with its source path | The user's pick: the `researcher` contract (one web question, ≤15 lines, dated sources) does not fit a fact list from the project | The existing `researcher`, one per fact group; the host's built-in Explore agent (Claude-only, no config role, free-form return) |
 | D-02 | When an `explorer` agent has no result in its return shape after its one extra spawn, the main session finds its facts itself, as below the limit, and the summary names the failed agent | The user's pick: no fact is dropped, and the user is not asked what the code shows | Ask the missing facts in batch 1; stop setup |
 | D-03 | The size check: tracked text tokens (bytes of git-text tracked files ÷ 4, binaries skipped), agents above 100k | The user's pick: the context fills by tokens, not files (this repo: 392 files, ~345k tokens); an overcount (lockfiles) only spawns agents that were not needed | Always agents in a brownfield setup; tracked files above 1,000; lines of code above 50,000 |
+
+## Amendments
+
+- D-04: The batch-1 `llm` graders (`facts-one-per-line` of setup-explore-agents and setup-brownfield-docs, `text-batch-1` of setup-no-ask) fail only a line that states two of the listed fact kinds (the lint and the type-check command are two), a paragraph, or a fact line with no source; a note, a risk, or another line does not count. The user's yes at gate 3, after the old criteria failed text with one fact per line and a source on each line, with no judge reason.
