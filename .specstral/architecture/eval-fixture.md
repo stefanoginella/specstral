@@ -24,7 +24,7 @@ guard: I-001 with M-001 `guard` approved and the M-002 row
 defined-strict: M-001 approved with `rigor: strict` and a `plan.md` of 2 tasks
 strict-review: M-001 `strict` built, review and verify open; a planted High defect: AC-02 prints the wrong message, and its AC test checks only the exit code
 strict-review-clean: the same, without the plant
-lean-review: `defined` + M-001 `lean` building with the strict-review AC tests and code (the planted AC-02 miss), one commit per AC; review and verify open
+lean-review: `defined` + M-001 `lean` building with the strict-review AC tests and code (the planted AC-02 miss), the store and the commands commits with the AC-01 and AC-02 trailers; review and verify open
 explored: `setup` + R-001, the bookmarks explore, on `r-001-explore-bookmarks`; then a readme commit on `main`, so a `plan` must rebase
 design-planned: `setup` + the bookmarks code on `main`; I-001, a local web page, on `i-001-bookmarks-cli` with the M-001 `look` design row and the M-002 `web-list` feature row; token file `web/tokens.css`
 design: M-001 approved, with a 120ms hover pin and the picked `calm` direction: `tile.html`, `list.html`, and the `D-01` pick
