@@ -53,6 +53,10 @@
 - B-040: Rule: test each new eval grader pattern with `node -e "new RegExp('<pattern>')"` before the AC-test commit (`testing.md` `## Rules`); JavaScript refuses inline flags such as `(?i)`, and such a grader fails in every run (M-004 F-13). (added 2026-11-18)
 - B-041: The `no-history-question` judge of setup-changelog-unchanged and setup-changelog-kac reads the version-scheme `none` option ("dated changelog headings") as a history question: add the D-15 line of setup-changelog-baseline (M-004 uat: unchanged-5 failed 2 of 3 runs on it, case mean 0.94) (added 2026-11-19)
 - B-042: Rule: tests create temp folders only through `tempDir()` of `test/helpers.ts`, never with a direct `mkdtempSync`; a lint or a test could check it. Why: a direct one leaks folders on each run (Q-003). (added 2026-11-19)
+- B-043: Copilot CLI port, after Codex (R-004): Copilot CLI reads the Claude Code plugin layout and its `agentStop` and `preToolUse` hooks follow the Claude Code rules. Work: plugin-wide hooks (B-046), the vendored CLI (R-001), a model and effort map, evals through `copilot -p`. Check first: does `${CLAUDE_PLUGIN_ROOT}` expand in skill text? (added 2026-11-19)
+- B-044: OpenCode spike (R-004): test on an installed version how a TypeScript plugin can force a continuation at the end of a turn (V2 has no `Stop` hook), if parallel spawns work, and how the commands look without a `specstral:` namespace. Then decide on a port. (added 2026-11-19)
+- B-045: Antigravity CLI spike (R-004): run `agy plugin import claude` on the released plugin and list what is lost (skill hooks, `bin/`, model profiles); test if hooks fire inside agents. An agent can choose only a model tier, so decide if a two-tier map is good enough for `strict`. (added 2026-11-19)
+- B-046: Host-neutral hooks (R-004, extends B-031): only Claude Code scopes a hook to one skill. On other hosts `specstral hook stop` and `specstral hook pre-tool-use` are plugin-wide, so they need to know if `build` or `quick` runs (for example a marker in `.specstral/.local/`) and if an agent runs (a host input per host). (added 2026-11-19)
 
 ## Deferred
 
