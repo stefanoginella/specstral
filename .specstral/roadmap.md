@@ -2,6 +2,7 @@
 
 ## Next
 
+- Whole-repo review: review an existing app (the target case: a client's AI-built app) and keep the client's repo free of Specstral files. In order: workspace mode (with B-026), the ad-hoc `/specstral:review`, the baseline whole-repo review with the external findings import and its markdown report, the baseline rerun, the AI-built-app checklist (R-001 `## Details`, R-005). The old M-007 to M-009, `strict` (I-003 D-08).
 - Outside work and clones: work outside a command stays traced and safe. `status` and `release` find outside commits, `quick` adopts a PR, duplicate IDs are found and repaired (B-014 to B-016, B-018 to B-022).
 
 ## Later
@@ -13,7 +14,7 @@
 - Inbox, `/specstral:inbox` (R-001).
 - Branching modes `per-milestone` and `trunk` (R-001).
 - CalVer (R-001).
-- Packs (R-001).
+- Packs (R-001); workspace mode is in the whole-repo review row.
 - Core types `content` and `ops` (R-001).
 - Codex plugin (R-001).
 
@@ -58,6 +59,8 @@
 - B-045: Antigravity CLI spike (R-004): run `agy plugin import claude` on the released plugin and list what is lost (skill hooks, `bin/`, model profiles); test if hooks fire inside agents. An agent can choose only a model tier, so decide if a two-tier map is good enough for `strict`. (added 2026-11-19)
 - B-046: Host-neutral hooks (R-004, extends B-031): only Claude Code scopes a hook to one skill. On other hosts `specstral hook stop` and `specstral hook pre-tool-use` are plugin-wide, so they need to know if `build` or `quick` runs (for example a marker in `.specstral/.local/`) and if an agent runs (a host input per host). (added 2026-11-19)
 - B-047: The `text-batch-2` judge of setup-no-ask-docs votes FAIL 3 times in each of 3 runs on batch-2 text that meets its criteria, while `claude -p --model claude-haiku-5-5` with the same criteria and text gives PASS: find what the harness judge sees differently (M-005 uat: case mean 0.80, `evals/results/m005/setup-no-ask-docs-3`) (added 2026-11-19)
+- B-048: Characterization tests before a rewrite: tests that pin an app's current behavior, so a cleanup or rewrite of an untested app (for example an AI-built client app) can show that it changed nothing by accident. Today AC tests describe only new behavior. They belong to `define` and `build` (a rewrite unit), not to the whole-repo review (I-003 D-08). (added 2026-11-19)
+- B-049: `plan` row removal (a contract change): `architecture/setup-and-plan.md` `## plan` and the plan skill name only a dropped `design` milestone as a row removal. Say how a re-plan removes a `planned` full row of any type: delete it with an initiative `D-##`, and never reuse its ID (the scan counts history). Seen: I-003 D-08 removed M-007 to M-009. (added 2026-11-19)
 
 ## Deferred
 
