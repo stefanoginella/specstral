@@ -1,13 +1,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { chmodSync, copyFileSync, mkdtempSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { chmodSync, copyFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { ROOT, project } from './helpers.ts';
+import { ROOT, project, tempDir } from './helpers.ts';
 
 const HOOK = join(ROOT, 'src/hooks/commit-msg.ts');
-const DIR = mkdtempSync(join(tmpdir(), 'specstral-commit-msg-'));
+const DIR = tempDir('specstral-commit-msg-');
 let count = 0;
 
 function hook(message: string): { status: number | null; stderr: string } {
