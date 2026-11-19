@@ -4,7 +4,7 @@ title: setup explore agents
 type: feature
 rigor: lean
 uat: yes
-status: building
+status: done
 spec_hash: 8b9b2328816a5741022bcacac02cf32c0a35fd417fc3907b6c84ad056d776745
 ac_test_commits:
   - 66e44a5b0935a8a3d966deea3eafb54aa75f5cae b820e1225d93

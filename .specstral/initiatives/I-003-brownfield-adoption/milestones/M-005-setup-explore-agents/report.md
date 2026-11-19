@@ -9,7 +9,7 @@ changelog:
 
 Built: brownfield `setup` estimates the tracked text (`git grep -I` bytes ÷ 4) and, above 100k tokens, spawns read-only `explorer` agents (new agent, role `mechanical`) for the code facts; it reads the docs and agent files itself, finds a failed agent's facts itself (D-02), and its summary names the agents and the size. Batch 1 and batch 2 go through the ask tool, one call each, one fact, doc, history item, or agent-file line per line, each fact with its source; with no ask tool, the same lines as text. The spec first: `setup-and-plan.md`, `prompt-rules.md`, `project-files.md`; the line fixes moved to `doc-fates.md` `## Line fixes` (D-05). 3 new eval cases, graders in 4 others. Review: 4 findings, 3 fixed, 1 rejected. Gate 3: D-04 (batch-1 judge criteria by fact kind), after 2 prompt fixes the user chose first.
 
-Open for `uat`: the manual check (an interactive setup with the installed plugin, above and below the limit), and the 3-run rerun of the 15 other setup cases after the batch-1 line fixes (skipped, see verify). No open blocker.
+In `uat`: the 3-run rerun of the 15 other setup cases passed (each mean 0.8 or more, $24.31; the M-005 total $57.01 of the $60 cap); setup-no-ask-docs at 0.80, `text-batch-2` failed in all 3 runs on text that meets its criteria (B-047). The manual check (this branch's plugin through `claude --plugin-dir`, the setup-explore-agents sample project, about 150k tokens): 4 `explorer` agents at the `mechanical` role, no code read in the main session, batch 1 and batch 2 one ask-tool call each with one item per line, and the setup commit held each moved fact; the user found the long questions cramped in the ask tool (M-010).
 
 ## Checklist
 
@@ -41,6 +41,12 @@ Open for `uat`: the manual check (an interactive setup with the installed plugin
 | ID | Decision | Why | Rejected alternative |
 |---|---|---|---|
 | D-05 | The line-fixes block of `setup-and-plan.md` `## setup` moves to `doc-fates.md` `## Line fixes`, with a one-line link left behind | The new setup rules put `setup-and-plan.md` over its 12,000-char cap; the line fixes feed the same batch-2 question as the doc fates | Move `## setup` to its own area file: many references to `setup-and-plan.md` `## setup` would change |
+
+## UAT log
+
+- routed: long questions (the 19-line fact list of batch 1, the batch-2 doc fates) are cramped in the ask-tool popup; write a batch with long content as markdown text → M-010
+- routed: the `text-batch-2` judge of setup-no-ask-docs fails batch-2 text that meets its criteria → B-047
+- accepted: 2026-11-19
 
 ## Learnings
 

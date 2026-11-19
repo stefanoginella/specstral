@@ -57,6 +57,7 @@
 - B-044: OpenCode spike (R-004): test on an installed version how a TypeScript plugin can force a continuation at the end of a turn (V2 has no `Stop` hook), if parallel spawns work, and how the commands look without a `specstral:` namespace. Then decide on a port. (added 2026-11-19)
 - B-045: Antigravity CLI spike (R-004): run `agy plugin import claude` on the released plugin and list what is lost (skill hooks, `bin/`, model profiles); test if hooks fire inside agents. An agent can choose only a model tier, so decide if a two-tier map is good enough for `strict`. (added 2026-11-19)
 - B-046: Host-neutral hooks (R-004, extends B-031): only Claude Code scopes a hook to one skill. On other hosts `specstral hook stop` and `specstral hook pre-tool-use` are plugin-wide, so they need to know if `build` or `quick` runs (for example a marker in `.specstral/.local/`) and if an agent runs (a host input per host). (added 2026-11-19)
+- B-047: The `text-batch-2` judge of setup-no-ask-docs votes FAIL 3 times in each of 3 runs on batch-2 text that meets its criteria, while `claude -p --model claude-haiku-5-5` with the same criteria and text gives PASS: find what the harness judge sees differently (M-005 uat: case mean 0.80, `evals/results/m005/setup-no-ask-docs-3`) (added 2026-11-19)
 
 ## Deferred
 
