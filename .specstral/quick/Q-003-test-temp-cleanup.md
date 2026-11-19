@@ -3,7 +3,7 @@ id: Q-003
 title: test temp cleanup
 type: feature
 rigor: lean
-status: done
+status: released
 changelog:
   - "Fixed: the test suite no longer leaves temp folders in the OS temp dir."
 spec_hash: a885be404263e26d5cf3e08943e7f897ee7bb08dfa4b11cfffe0f53214950456
