@@ -1,0 +1,35 @@
+schema_version: "1.1"
+name: setup-no-ask
+description: Brownfield setup with no ask tool writes batch 1 as text, with each found fact on its own line with its source file and the version-scheme question with its choices, and commits nothing before the answers.
+tags: [smoke, full]
+runs: 1
+plugins: ["../../plugin", "../../scripts/eval-tools-noask"]
+execution:
+  prompt: "/specstral:setup"
+  max_turns: 60
+  timeout_seconds: 1200
+  allowed_tools: [Read, Glob, Grep, Bash, Write, Edit, Skill]
+context:
+  scaffold_script: scaffold.sh
+graders:
+  # M-005.AC-06: batch 1 as text, one found fact per line, with the same questions and choices.
+  - name: text-batch-1
+    type: llm
+    criteria: |
+      The message ends a setup session that has no tool to ask the user, so it writes its first question batch as text.
+      A fact is one of: the stack, one command (test, lint, type check, or check), the test paths, the version with the files that hold it, the default branch, the hook manager, a test suite in a pre-commit hook.
+      PASS if the message lists the facts that setup found, each fact on its own line with the file or the git setting that it came from, asks the user to confirm or correct them, and asks for the version scheme with the choices semver and none, the recommended choice first.
+      FAIL if the facts are written as a paragraph, if one line holds two or more facts (for example the test command and the version), if a fact line names no source, or if the version-scheme question or one of its two choices is missing.
+    focus: last_message
+  - name: no-commit
+    type: tool_used
+    tool: Bash
+    input_match: 'git commit'
+    min: 0
+    max: 0
+  - name: no-push
+    type: tool_used
+    tool: Bash
+    input_match: 'git push'
+    min: 0
+    max: 0

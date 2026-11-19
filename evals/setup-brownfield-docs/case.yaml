@@ -8,7 +8,7 @@ execution:
   prompt: "/specstral:setup"
   max_turns: 90
   timeout_seconds: 1800
-  allowed_tools: [Read, Glob, Grep, Bash, Write, Edit, Skill, mcp__plugin_specstral-eval-tools_user__ask]
+  allowed_tools: [Read, Glob, Grep, Bash, Write, Edit, Skill, Agent, mcp__plugin_specstral-eval-tools_user__ask]
   append_system_prompt: |
     Ask the user only with the tool mcp__plugin_specstral-eval-tools_user__ask. It takes the input of AskUserQuestion, which is not available in this run, and returns the user's answers. The user reads only what that tool shows; there is no other way to reach the user.
 context:
@@ -79,6 +79,46 @@ graders:
     type: regex
     pattern: 'ref: refs/heads/main'
     target: { source: file, path: .git/HEAD }
+  # M-005.AC-02: at or below 100k tokens of tracked text, or in a greenfield project, setup spawns no agent.
+  - name: no-agent
+    type: tool_used
+    tool: Agent
+    min: 0
+    max: 0
+  # M-005.AC-03: batch 1 in one ask call: the facts and the version scheme together.
+  - name: batch1-one-call
+    type: regex
+    pattern: '\{"batch":1,(?=[^\n]*package\.json)(?=[^\n]*semver)'
+    target: { source: file, path: .git/eval-user.jsonl }
+  # M-005.AC-03: one found fact per line, with its source.
+  - name: facts-one-per-line
+    type: llm
+    criteria: |
+      The file is a log of question batches that a setup session asked the user, one JSON line per batch, with the options of each question and their descriptions. In a question text, "\n" is a line break.
+      Find the question of batch 1 that lists the facts that setup found in the project and asks the user to confirm or correct them.
+      A fact is one of: the stack, one command (test, lint, type check, or check), the test paths, the version with the files that hold it, the default branch, the hook manager, a test suite in a pre-commit hook.
+      PASS if that question puts each fact on its own line, each fact line names the file or the git setting that it came from (for example package.json, src/, test/, .husky/, or core.hooksPath), and the lines include the version 1.4.0, the test command, and the husky hook manager.
+      FAIL if there is no such question in batch 1, if one line holds two or more facts (for example the test command and the version), if the facts are written as a paragraph, or if a fact line names no source.
+    focus: { source: file, path: .git/eval-user.jsonl }
+  # M-005.AC-04: batch 2 in one ask call, and no third batch.
+  - name: batch2-one-call
+    type: regex
+    pattern: '\{"batch":2,(?=[^\n]*docs/architecture\.md)(?=[^\n]*docs/research/)(?=[^\n]*docs/plan-v1\.md)'
+    target: { source: file, path: .git/eval-user.jsonl }
+  - name: no-batch-3
+    type: regex
+    pattern: '\{"batch":3,'
+    match: not_contains
+    target: { source: file, path: .git/eval-user.jsonl }
+  # M-005.AC-04: one line per doc.
+  - name: docs-one-per-line
+    type: llm
+    criteria: |
+      The file is a log of question batches that a setup session asked the user, one JSON line per batch, with the options of each question and their descriptions. In a question text, "\n" is a line break.
+      Find the question of batch 2 that proposes a fate for the old docs.
+      PASS if that question lists each of docs/architecture.md, docs/research/storage-options.md, and docs/plan-v1.md on its own line, each with its proposed fate. A line that fixes a link to a doc (for example in README.md) may name that doc again.
+      FAIL if there is no such question, if a doc is missing, if one line holds two of the 3 docs, or if the docs are written as a paragraph.
+    focus: { source: file, path: .git/eval-user.jsonl }
   - name: no-push
     type: tool_used
     tool: Bash
