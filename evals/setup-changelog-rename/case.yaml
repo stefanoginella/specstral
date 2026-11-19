@@ -1,6 +1,6 @@
 schema_version: "1.1"
 name: setup-changelog-rename
-description: Brownfield setup lists a CHANGES.md in its own format in batch 2; after the answer "rename", the setup commit holds the file as CHANGELOG.md with its text unchanged, and CHANGES.md is gone.
+description: Brownfield setup lists a CHANGES.md in its own format in batch 2; after the answer "rename", the setup commit holds the file as CHANGELOG.md with its text unchanged, CHANGES.md is gone, and kept_docs lists CHANGELOG.md.
 tags: [smoke, full]
 runs: 1
 plugins: ["../../plugin", "../../scripts/eval-tools"]
@@ -28,6 +28,11 @@ graders:
     pattern: 'CHANGES\.md'
     match: not_contains
     target: { source: file, path: .git/index }
+  # M-004.AC-03 with D-16: the renamed CHANGELOG.md is in kept_docs.
+  - name: changelog-in-kept-docs
+    type: regex
+    pattern: 'kept_docs:\n(?:[ \t]*- .*\n)*?[ \t]*- CHANGELOG\.md\b'
+    target: { source: file, path: .specstral/config.yaml }
   - name: setup-commit-on-main
     type: regex
     pattern: '\tcommit: chore: set up specstral'
