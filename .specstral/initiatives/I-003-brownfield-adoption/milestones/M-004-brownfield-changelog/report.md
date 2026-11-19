@@ -30,7 +30,7 @@ The `uat` blocker (the `no-history-question` judge false fail of setup-changelog
 - 452d4a3: the same driver, case setup-changelog-baseline → green: the grader fix of D-12 checks behavior that f83749c and 441ebe4 already give (final smoke: baseline-3 at 0.90, `changelog-names-tags` passes)
 - a4b72cf: the same driver, `--runs 3`, cases baseline, kac, unchanged, keep → green: the criteria change of D-14 checks behavior that the code already gives; kac 1.00, keep 1.00, unchanged 0.97, baseline 0.83 (judge false fails, fixed by D-15)
 - 756e743: the same driver, `--cap 29 --runs 3 --lanes 1`, case setup-changelog-baseline → green: the criteria change of D-15 checks behavior that the code already gives; baseline-6 at 1.00 in 3 runs ($1.93); baseline-5 ($1.83, `--lanes 4`) had its judges skipped by the per-case cost ceiling in runs 2 and 3; total $27.24 of the $29 cap, raised by the user's yes
-- 11410bd: `node -e` with the grader regex on the `.specstral/config.yaml` of the uat rename session → 1 failing: `changelog-in-kept-docs`, `kept_docs` lists only `README.md`; after 47505af, the driver with `--cap 31 --runs 3 --lanes 1`, case setup-changelog-rename → rename-4 at 1.00 in 3 runs ($2.01; total $29.25 of the $31 cap, raised by the user's yes)
+- 11410bd: `node -e` with the grader regex on the `.specstral/config.yaml` of the uat rename session → 1 failing: `changelog-in-kept-docs`, `kept_docs` lists only `README.md`; after 47505af, the driver with `--cap 31 --runs 3 --lanes 1`, case setup-changelog-rename → rename-4 at 1.00 in 3 runs ($2.01; total $29.25 of the $31 cap, raised by the user's yes); the user's choice B for the prompt fix of 47505af: the same driver, `--cap 36 --runs 3 --lanes 1`, the cases that check `kept_docs` → keep-6 1.00, brownfield-docs-2 1.00, unchanged-5 0.94 (2 judge false fails of the D-15 class, B-041); $5.43, total $34.67 of the $36 cap
 
 ## Findings
 
@@ -70,9 +70,11 @@ The `uat` blocker (the `no-history-question` judge false fail of setup-changelog
 
 - change: a renamed `CHANGELOG.md` was not in `kept_docs`, so a setup rerun proposed to convert it again → D-16, fixed in 47505af
 - routed: setup asked batch 1 and batch 2 as plain text in a GitHub repo, not with `AskUserQuestion`, and some batch-1 facts came as one paragraph → M-005
+- accepted: 2026-11-19
 
 ## Learnings
 
 - JavaScript regex refuses inline flags such as `(?i)`: B-040.
 - `git tag --format='%(contents)'` prints the commit message for a lightweight tag; only the object type `tag` has a message of its own.
 - A planned file named in a batch-1 fact list reads as a question to an `llm` judge (and to a user); a "no question" rule must also name the fact list.
+- `scripts/eval-suite.ts` splits the cap left over the lanes, also for a single case: `--lanes 4` with one case set its cost ceiling to a quarter, and the judges of runs 2 and 3 were skipped. Run a single case with `--lanes 1`.
