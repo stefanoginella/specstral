@@ -23,6 +23,7 @@ Good looks like: in an existing project, the facts come from the code and the do
 - In an existing project, before you create a project file, its template: `${CLAUDE_PLUGIN_ROOT}/templates/<file>.md` (`constitution`, `testing`, `vision`, `architecture`, `glossary`).
 - In an existing project: `${CLAUDE_PLUGIN_ROOT}/templates/changelog.md`.
 - In an existing project with old docs: `${CLAUDE_PLUGIN_ROOT}/templates/research.md` and `${CLAUDE_PLUGIN_ROOT}/templates/architecture-area.md`.
+- Above the size limit (below): `${CLAUDE_PLUGIN_ROOT}/references/agents.md`.
 
 ## Invariants
 
@@ -31,11 +32,12 @@ Good looks like: in an existing project, the facts come from the code and the do
 - When `.specstral/config.yaml` exists, this is a rerun: show the current values, ask what to change, and change only that. Ask also for each value that this setup asks and the config lacks. Rewrite the `AGENTS.md` block, reinstall the Specstral hook, write the comments of the `config.yaml` template into the file with each value kept, and run the doc fates and the line fixes in any case. Why: a rerun repairs, it does not reset the user's choices.
 - When the folder is not a git repo, run `git init -b main`. In an existing repo, the default branch is the remote's default branch (`git symbolic-ref --short refs/remotes/origin/HEAD`, without the `origin/` part), else the current branch. When the current branch is not the default branch, stop and ask. Why: Specstral needs git for IDs, branches, and the hook, and setup commits on the default branch.
 - Brownfield facts come from the code and the docs first: the stack, the test, lint, and type-check commands, the test paths, the current version and each file that holds it, the default branch, the hook manager (`core.hooksPath`, or a `commit-msg` hook that is not Specstral's), and a test suite that runs in a pre-commit hook (show it as a risk: the AC-test commit is red by design, so `plan` proposes a guard milestone that moves it). Why: questions cost the user's attention.
-- The interview is one message (batch 1); the question of `setup-docs.md` is batch 2. Brownfield: first the facts found, each with its source file, then the questions. The questions, each with its choices and what each one does, the recommended choice first with its why clause (a fact with its source, or `judgment: <reason>`):
+- Code facts, brownfield (a contract): first estimate the tracked text as tokens: `git grep -I -l -z -e '' | xargs -0 cat | wc -c` (the bytes of the tracked files that git counts as text), divided by 4. Above 100k tokens, spawn `explorer` agents (role `mechanical`: its `config.yaml` value, else the template value) by `agents.md`, one per fact group (for example: the stack and the commands; the version, the hooks, and CI; the architecture; the domain terms), and read no code yourself. The brief gives `<context>` (the root, the size, what the facts are for) and last `<facts>`. Read the docs and the agent files yourself while they run. An agent with no result in its return shape after its one more spawn: find its facts yourself. At or below the limit, gather the facts yourself and spawn no agent. Why: in a big repo the code fills your context before the interview; an overcount only spawns agents that were not needed.
+- The interview is batch 1; the question of `setup-docs.md` is batch 2. Ask each batch with the ask tool, in one call. Brownfield: the fact question lists each found fact on its own line with its source file, never two facts on a line, never a paragraph. With no ask tool, write the batch as text with the same questions, choices, and one item per line, end the turn, and commit nothing before the answers. The questions, each with its choices and what each one does, the recommended choice first with its why clause (a fact with its source, or `judgment: <reason>`):
   - Brownfield only: confirm or correct the facts.
   - The version scheme: `semver` (default): tagged releases, from the current version or from 0.1.0; `none`: for deploy-only projects, with dated changelog headings and no tags.
   - Only when the remote is on GitHub: protect the default branch (yes or no), with the rules of `setup-host.md`.
-  Do not ask for other values. Why: one batch costs the least attention, and the defaults fit.
+  Do not ask for other values. Why: one batch costs the least attention, the defaults fit, and a fact on its own line is easy to check.
 - Write `config.yaml` from its template: `default_branch`, `default_rigor: lean`, the chosen `version_scheme`, `version_files` (brownfield with a version: each file that holds it), `kept_docs` (brownfield: each committed doc that stays, and each kept or renamed history file), and the `agents` start values.
 - Never change the project version or a file in `version_files`. Why: the existing version is the start version, and `release` is the writer of these files.
 - Brownfield: write `constitution.md` (the Definition of Done with the exact check commands; non-negotiables and sensitive paths only when the docs state them) and `testing.md` (at least the test levels, the commands, and the test paths), from the confirmed facts. Write `vision.md`, `architecture.md`, and `glossary.md` only when the code and the docs give their facts. Fill each from its template; remove every template comment (also the one at the top of the file) and each empty section. Why: a quick needs the Definition of Done and the test commands before the first initiative is released; `plan` adds the rest.
@@ -45,6 +47,8 @@ Good looks like: in an existing project, the facts come from the code and the do
 - `CLAUDE.md` contains the line `@AGENTS.md`; add it when it is missing. `.gitignore` contains `.specstral/.local/`. Why: the host reads `CLAUDE.md`, and `.local/` holds per-machine counters.
 - Install the hook and protect the branch by `setup-host.md`. Why: these backstops work also outside agent sessions.
 - Gate 2 comes before the commit, and the commit, the push or merge, and the protection come after it, by `${CLAUDE_PLUGIN_ROOT}/references/setup-host.md` `## Gate 2` (a contract). The commit is `chore: set up specstral`, with only the files that setup wrote and the approved doc fates and line fixes. Why: the push and the merge change the user's remote, and the user answers once.
+
+Claude Code: the ask tool is `AskUserQuestion`. The facts and the batch-2 lines go in the question text, one per line; the recommended option comes first, with `(Recommended)` at the end of its label.
 
 ## Output
 
@@ -82,7 +86,7 @@ Good looks like: in an existing project, the facts come from the code and the do
 - The `Done when` items of `setup-docs.md` are true.
 - No file outside the Specstral files changed, except by an approved doc fate or line fix.
 - The setup commit is on the default branch, or merged from `specstral-setup`; the push, the merge, and the protection ran only after the gate-2 yes, and each one that did not run is a manual action or a summary step.
-- The summary names the version scheme, each doc with its fate, the release history with its fate (or the baseline line), the line fixes, each agent file that setup did not check with its reason, the hook result, branch protection, the manual actions, and the next command: `/specstral:plan`, after the PR merge when it is still open.
+- The summary names the source of the code facts above the size limit (the `explorer` agents, the measured size, and each agent that failed), the version scheme, each doc with its fate, the release history with its fate (or the baseline line), the line fixes, each agent file that setup did not check with its reason, the hook result, branch protection, the manual actions, and the next command: `/specstral:plan`, after the PR merge when it is still open.
 
 ## Stop and ask when
 
