@@ -9,7 +9,7 @@ changelog:
 
 Built: brownfield `setup` finds the old release history by content (a history file with any name, a history section of another doc, annotated tag messages, GitHub release bodies) and, after the batch-2 yes, gives it one home in `CHANGELOG.md`: convert (Keep a Changelog headings, text word for word), rename, move, keep (with a baseline line that links to the kept file), or the import of the notes. With a version and no history, `CHANGELOG.md` gets a baseline line with no question. The rules live in `plugin/references/setup-docs.md` (D-11); the spec files and the writer tables name setup as a `CHANGELOG.md` writer. 8 new eval cases. Review: 17 findings, 2 fix rounds. Gate 3 amendments: D-12 (grader regex), D-13 (AC-05 edges), D-14 (judge criteria).
 
-Open blocker for `uat`: the `no-history-question` grader of setup-changelog-baseline still fails falsely (the version-scheme question names changelog headings); the fix needs about $1.70 of new eval cost. Next: `/specstral:uat M-004` (uat: yes), with the manual setup check.
+The `uat` blocker (the `no-history-question` judge false fail of setup-changelog-baseline) was decided at gate 3: D-15, AC-test commit 756e743, baseline 1.00 in 3 runs.
 
 ## Checklist
 
@@ -28,7 +28,8 @@ Open blocker for `uat`: the `no-history-question` grader of setup-changelog-base
 - 5977131: `node scripts/eval-suite.ts --out evals/results/m004 --cap 25 --runs 1 --lanes 4 --tag smoke <the 7 setup-changelog cases>` → 5 cases red ($4.51): no CHANGELOG.md in keep, baseline, and import; headings not converted in convert and move; README section kept in move; a history question in baseline; no import offer. green: rename (the current setup renames on the user's free-text answer; the convert case's AC-01 grader proves that rename is offered) and unchanged (AC-07 is a no-change guard: the current setup skips `CHANGELOG.md` and the `kept_docs` files already)
 
 - 452d4a3: the same driver, case setup-changelog-baseline → green: the grader fix of D-12 checks behavior that f83749c and 441ebe4 already give (final smoke: baseline-3 at 0.90, `changelog-names-tags` passes)
-- a4b72cf: the same driver, `--runs 3`, cases baseline, kac, unchanged, keep → green: the criteria change of D-14 checks behavior that the code already gives; kac 1.00, keep 1.00, unchanged 0.97, baseline 0.83 (see the blocker)
+- a4b72cf: the same driver, `--runs 3`, cases baseline, kac, unchanged, keep → green: the criteria change of D-14 checks behavior that the code already gives; kac 1.00, keep 1.00, unchanged 0.97, baseline 0.83 (judge false fails, fixed by D-15)
+- 756e743: the same driver, `--cap 29 --runs 3 --lanes 1`, case setup-changelog-baseline → green: the criteria change of D-15 checks behavior that the code already gives; baseline-6 at 1.00 in 3 runs ($1.93); baseline-5 ($1.83, `--lanes 4`) had its judges skipped by the per-case cost ceiling in runs 2 and 3; total $27.24 of the $29 cap, raised by the user's yes
 
 ## Findings
 
@@ -51,6 +52,8 @@ Open blocker for `uat`: the `no-history-question` grader of setup-changelog-base
 | F-15 | Medium | high | no | spec/intent | plugin/references/setup-docs.md:20 | ac-not-met: the sections go into a `CHANGELOG.md` that was skipped as untracked or dirty | fixed in bfc6c81 |
 | F-16 | Medium | medium | no | test quality | evals/setup-changelog-kac/case.yaml:31 | weak-assertion: the graders read the dirty `HISTORY.md` in the working tree, not the committed blob | rejected: graders run no git command and cannot read a blob (`architecture/evals.md` `## Graders`) |
 | F-17 | Medium | medium | no | correctness | plugin/references/setup-docs.md:17 | edge-path: date-only headings count as Keep a Changelog format also under semver | fixed in bfc6c81 |
+| F-18 | Medium | medium | no | test quality | evals/setup-changelog-baseline/case.yaml:41 | weak-assertion: the judge ignores the whole version-scheme question, so a history choice inside it would pass | rejected: no trigger cited; the version-scheme question offers only semver and none (`plugin/skills/setup/SKILL.md:36`) |
+| F-19 | Low | medium | no | spec/intent | report.md:31 | plan-drift: the blocker left the report before the rerun of the new criteria was recorded | fixed in the uat close commit (the 756e743 `## AC tests` line) |
 
 ## Decisions
 
