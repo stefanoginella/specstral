@@ -10,6 +10,7 @@ A rule lives in one file, and this file holds only how a session works in this r
 
 ## Product
 
+- In this repo, the product spec and the project are one repo. `.specstral/architecture.md` and its area files describe the plugin in all projects, and `plugin/` implements it. `constitution.md`, `testing.md`, and `config.yaml` are the rules of this repo only. Why: a change to Specstral's behavior needs the spec and `plugin/`; a rule for this repo needs neither.
 - `.specstral/architecture.md` and its area files are the source of truth. Build what they say. When code shows that they are wrong or unclear, stop and ask; after the user decides, change them first, in the same branch. Why: they must stay true for later units.
 - Plugin skills, agents, and references follow the prompt-writing rules of `.specstral/architecture/prompt-rules.md` and the skill outline. Why: they are the product's prompts, and the prompt lint checks them.
 
