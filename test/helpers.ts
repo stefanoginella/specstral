@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawn, spawnSync, execFileSync } from 'node:child_process';
-import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, realpathSync, rmSync } from 'node:fs';
+import { chmodSync, mkdtempSync, mkdirSync, readdirSync, writeFileSync, readFileSync, realpathSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -38,8 +38,23 @@ export function sh(cwd: string, ...args: string[]): string {
 // failed test, so a run leaves nothing in the OS temp dir.
 const created: string[] = [];
 process.on('exit', () => {
-  for (const dir of created) rmSync(dir, { recursive: true, force: true });
+  for (const dir of created) {
+    try {
+      rmSync(dir, { recursive: true, force: true });
+    } catch {
+      // A test sealed a folder at mode 000: make each folder writable again, then retry.
+      unseal(dir);
+      rmSync(dir, { recursive: true, force: true });
+    }
+  }
 });
+
+function unseal(dir: string): void {
+  chmodSync(dir, 0o700);
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    if (entry.isDirectory()) unseal(join(dir, entry.name));
+  }
+}
 
 export function tempDir(prefix = 'specstral-test-'): string {
   const dir = realpathSync(mkdtempSync(join(tmpdir(), prefix)));
