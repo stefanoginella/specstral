@@ -67,3 +67,6 @@ HOW this repo tests Specstral: the free checks, the skill evals, and the manual 
 - Cost: each session that runs evals asks the user for the cost cap before its first eval run.
 - If `claude plugin eval` is unavailable, report it and stop and ask. The free checks still apply.
 - Manual check: at the end of a unit that changes a command, run that command by hand on a fresh sample project in a temp directory outside this repo, with the plugin installed from this repo's local marketplace (as a user installs it). Report what you saw in the unit report.
+- Temp folders: tests create them only through `tempDir()` of `test/helpers.ts`, never with a direct `mkdtempSync`. Why: a direct one leaks folders on each run (Q-003).
+- Eval grader patterns: test each new pattern with `node -e "new RegExp('<pattern>')"` before the AC-test commit. Why: JavaScript refuses inline flags such as `(?i)`, and such a grader fails in every run (M-004 F-13).
+- At each new model release, try to delete prose from the skills and references, then run the evals. Why: the other tools get smaller with better models (R-002).
