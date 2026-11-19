@@ -9,7 +9,7 @@ changelog:
 
 Built: brownfield `setup` finds the old release history by content (a history file with any name, a history section of another doc, annotated tag messages, GitHub release bodies) and, after the batch-2 yes, gives it one home in `CHANGELOG.md`: convert (Keep a Changelog headings, text word for word), rename, move, keep (with a baseline line that links to the kept file), or the import of the notes. With a version and no history, `CHANGELOG.md` gets a baseline line with no question. The rules live in `plugin/references/setup-docs.md` (D-11); the spec files and the writer tables name setup as a `CHANGELOG.md` writer. 8 new eval cases. Review: 17 findings, 2 fix rounds. Gate 3 amendments: D-12 (grader regex), D-13 (AC-05 edges), D-14 (judge criteria).
 
-The `uat` blocker (the `no-history-question` judge false fail of setup-changelog-baseline) was decided at gate 3: D-15, AC-test commit 756e743, baseline 1.00 in 3 runs.
+The `uat` blocker (the `no-history-question` judge false fail of setup-changelog-baseline) was decided at gate 3: D-15, AC-test commit 756e743, baseline 1.00 in 3 runs. Manual check in `uat` (this branch's plugin through `claude --plugin-dir`, on the eval sample projects): convert, rename, keep, move, baseline, import, and Keep a Changelog with a dirty history file each did what the ACs say; in a GitHub repo, its Keep a Changelog `CHANGELOG.md` was left unchanged with no question. The GitHub release-notes path (an import offer of release bodies, the releases-page baseline line) was not tried by hand or in evals (F-10).
 
 ## Checklist
 
@@ -30,6 +30,7 @@ The `uat` blocker (the `no-history-question` judge false fail of setup-changelog
 - 452d4a3: the same driver, case setup-changelog-baseline → green: the grader fix of D-12 checks behavior that f83749c and 441ebe4 already give (final smoke: baseline-3 at 0.90, `changelog-names-tags` passes)
 - a4b72cf: the same driver, `--runs 3`, cases baseline, kac, unchanged, keep → green: the criteria change of D-14 checks behavior that the code already gives; kac 1.00, keep 1.00, unchanged 0.97, baseline 0.83 (judge false fails, fixed by D-15)
 - 756e743: the same driver, `--cap 29 --runs 3 --lanes 1`, case setup-changelog-baseline → green: the criteria change of D-15 checks behavior that the code already gives; baseline-6 at 1.00 in 3 runs ($1.93); baseline-5 ($1.83, `--lanes 4`) had its judges skipped by the per-case cost ceiling in runs 2 and 3; total $27.24 of the $29 cap, raised by the user's yes
+- 11410bd: `node -e` with the grader regex on the `.specstral/config.yaml` of the uat rename session → 1 failing: `changelog-in-kept-docs`, `kept_docs` lists only `README.md`; after 47505af, the driver with `--cap 31 --runs 3 --lanes 1`, case setup-changelog-rename → rename-4 at 1.00 in 3 runs ($2.01; total $29.25 of the $31 cap, raised by the user's yes)
 
 ## Findings
 
@@ -54,6 +55,8 @@ The `uat` blocker (the `no-history-question` judge false fail of setup-changelog
 | F-17 | Medium | medium | no | correctness | plugin/references/setup-docs.md:17 | edge-path: date-only headings count as Keep a Changelog format also under semver | fixed in bfc6c81 |
 | F-18 | Medium | medium | no | test quality | evals/setup-changelog-baseline/case.yaml:41 | weak-assertion: the judge ignores the whole version-scheme question, so a history choice inside it would pass | rejected: no trigger cited; the version-scheme question offers only semver and none (`plugin/skills/setup/SKILL.md:36`) |
 | F-19 | Low | medium | no | spec/intent | report.md:31 | plan-drift: the blocker left the report before the rerun of the new criteria was recorded | fixed in the uat close commit (the 756e743 `## AC tests` line) |
+| F-20 | Low | high | no | test quality | evals/setup-changelog-rename/case.yaml:34 | missing-ac-test: the `changelog-in-kept-docs` regex accepts only a block list, not a flow list or a quoted entry | listed: the template and the setup skill write the block form; an AC-test change needs gate 3 |
+| F-21 | Low | medium | no | test quality | evals/setup-changelog-rename/case.yaml:31 | missing-ac-test: no eval case reruns setup with a renamed `CHANGELOG.md` in `kept_docs` | listed: AC-03 names only the setup commit; the skip is the AC-07 `kept_docs` rule |
 
 ## Decisions
 
@@ -62,6 +65,11 @@ The `uat` blocker (the `no-history-question` judge false fail of setup-changelog
 | D-09 | A version of 0.0.0 is not a version for the baseline line: with no other history and no `v*` tags, setup writes no `CHANGELOG.md` | 0.0.0 is the npm placeholder of a project with no release; "Releases up to 0.0.0" tells a reader nothing | Write the baseline line for each version, also 0.0.0 |
 | D-10 | With a version, no GitHub remote, and no `v*` tags, the baseline line names only the version | There are no older notes, so a pointer to the git tags would be false | Point to the git tags also when there are none |
 | D-11 | The history rules live in `plugin/references/setup-docs.md`, next to the doc fates | They feed the same batch-2 question and use the same tracked, dirty, and `kept_docs` rules | A new reference file: a second place for the batch-2 rules |
+
+## UAT log
+
+- change: a renamed `CHANGELOG.md` was not in `kept_docs`, so a setup rerun proposed to convert it again → D-16, fixed in 47505af
+- routed: setup asked batch 1 and batch 2 as plain text in a GitHub repo, not with `AskUserQuestion`, and some batch-1 facts came as one paragraph → M-005
 
 ## Learnings
 
