@@ -1,12 +1,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, realpathSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { chmodSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { capLeft, caseBudget, clean, cleanTargets, evalArgs, listCases, readAggregates, resultDir, summary, type Aggregate } from '../scripts/eval-suite.ts';
+import { tempDir } from './helpers.ts';
 
 function temp(): string {
-  return realpathSync(mkdtempSync(join(tmpdir(), 'specstral-suite-')));
+  return tempDir('specstral-suite-');
 }
 
 function evals(cases: string[], other: string[] = []): string {

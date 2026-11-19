@@ -1,12 +1,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, mkdirSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { parseYaml, formatScalar } from '../src/yaml.ts';
 import { parseDoc, parseConfig, findSection, contentLines, parseTable } from '../src/markdown.ts';
 import { validateFrontmatter } from '../src/schema.ts';
 import { discoverUnits } from '../src/project.ts';
+import { tempDir } from './helpers.ts';
 
 const values = (text: string, maps = false) => Object.fromEntries(parseYaml(text, { maps }).fields.map((f) => [f.key, f.value]));
 const errors = (text: string, maps = false) => parseYaml(text, { maps }).errors.map((e) => e.line);
@@ -157,7 +157,7 @@ test('the config schema checks keys, values, and agent roles', () => {
 });
 
 test('discovery finds units by folder and file names, and skips others', () => {
-  const dir = mkdtempSync(join(tmpdir(), 'specstral-discover-'));
+  const dir = tempDir('specstral-discover-');
   const touch = (path: string) => {
     mkdirSync(join(dir, path, '..'), { recursive: true });
     writeFileSync(join(dir, path), '');

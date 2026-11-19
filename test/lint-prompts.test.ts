@@ -1,10 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { lintPlugin, lintReadme, formatIssue } from '../scripts/lint-prompts.ts';
-import { ROOT } from './helpers.ts';
+import { ROOT, tempDir } from './helpers.ts';
 
 const OUTLINE = ['Goal', 'Read first', 'Invariants', 'Output', 'Done when', 'Stop and ask when'];
 
@@ -20,7 +19,7 @@ const OPENAI = 'policy:\n  allow_implicit_invocation: false\n';
 
 // A plugin folder. Each skill gets its openai.yaml unless the files give one (null: no file).
 function plugin(files: Record<string, string | null>): string {
-  const dir = mkdtempSync(join(tmpdir(), 'specstral-lint-'));
+  const dir = tempDir('specstral-lint-');
   const flags = Object.fromEntries(Object.keys(files).filter((p) => p.endsWith('/SKILL.md')).map((p) => [p.replace('SKILL.md', 'agents/openai.yaml'), OPENAI]));
   for (const [path, content] of Object.entries({ ...flags, ...files })) {
     if (content === null) continue;
@@ -176,7 +175,7 @@ test('a line with an odd count of backticks fails; a fence line and fenced text 
 
 test('the README names each command; a missing README or command fails', () => {
   const dir = plugin({ 'skills/plan/SKILL.md': skill(outline()), 'skills/uat/SKILL.md': skill(outline()) });
-  const readme = join(mkdtempSync(join(tmpdir(), 'specstral-readme-')), 'README.md');
+  const readme = join(tempDir('specstral-readme-'), 'README.md');
   const missing = lintReadme(dir, readme);
   assert.deepEqual(missing.map((i) => `${i.level} ${i.rule}`), ['error readme-commands']);
   writeFileSync(readme, 'Run `/specstral:plan`, then `/specstral:uat-later`.\n');
