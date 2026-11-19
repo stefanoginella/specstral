@@ -110,9 +110,9 @@ Agent roles and start values (tune with real use):
 
 | Role | Value |
 |---|---|
-| `lean` (a `lean` unit: the reviewers, and an implementer when the work does not fit the session) | `opus medium` |
+| `lean` (a `lean` unit: the reviewers, also the agent instructions reviewer, and an implementer when the work does not fit the session) | `opus medium` |
 | `strict` (a `strict` unit: the test writer, implementers, checker, reviewers, and the verifier of a Medium finding) | `opus medium` |
-| `strict_deep` (a `strict` unit: the security lens, High/Critical panels) | `opus high` |
+| `strict_deep` (a `strict` unit: the security lens, High/Critical panels; a `lean` unit: the verifier of a High or Critical finding) | `opus high` |
 | `mechanical` (research, by the `researcher` agent; the code facts of a big repo in `setup`, by the `explorer` agent) | `sonnet medium` |
 
 - Models are family aliases (`opus`, `sonnet`, `haiku`). Claude Code resolves them to the latest model of the family. Why: no change at each model release. On providers where an alias maps to an older model, the user sets full model IDs. Aliases that can change family are not used.

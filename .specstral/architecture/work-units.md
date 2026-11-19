@@ -84,9 +84,9 @@ Rigor sets how much process a milestone gets. It changes who does the work (mode
 | Who builds | the session itself; one implementer agent only when the work does not fit its context | the session orchestrates: test writer, implementer, verify agent (agent `checker`) |
 | AC tests | the builder, first | the test writer, first |
 | Verify | the builder runs the checks | the verify agent |
-| Review lenses | 1 combined lens agent; + a security lens on sensitive paths (`review.md` `## Lens selection`) | core + relevant lens agents (`review.md` `## Lens selection`) |
-| Verifiers | none | 1 per Medium+ finding; panel of 3 for High and Critical |
-| Agent role (`project-files.md` `## config.yaml`) | `lean` | `strict`; `strict_deep` for the security lens and the panels |
+| Review lenses | 1 combined lens agent; + a security lens on sensitive paths; + an agent instructions lens on a diff of prompts (`review.md` `## Lens selection`) | core + relevant lens agents (`review.md` `## Lens selection`) |
+| Verifiers | 1 per High or Critical finding without confidence `high` | 1 per Medium+ finding; panel of 3 for High and Critical |
+| Agent role (`project-files.md` `## config.yaml`) | `lean`; `strict_deep` for the verifiers | `strict`; `strict_deep` for the security lens and the panels |
 
 Why `lean` has no orchestrator: when the work is one chain that fits one context, a single session does better than delegation. The review stays a separate agent, because a fresh context finds what the author missed.
 
