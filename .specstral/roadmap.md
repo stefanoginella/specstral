@@ -17,6 +17,7 @@
 - Packs (R-001); workspace mode is in the whole-repo review row.
 - Core types `content` and `ops` (R-001).
 - Codex plugin (R-001).
+- Interface design for projects without a UI: the shape of a CLI or an API (verbs, flags, output and error formats, exit codes; resources, errors, versioning), picked and reviewed like a look; likely a new milestone type, working name `interface` (R-006).
 
 ## Backlog
 
@@ -64,6 +65,11 @@
 - B-056: Whole-repo review design inputs from deepsec (Vercel, open source): a free regex candidate scan before AI investigation, resumable stages with state in one folder, a cost and time cap, a `revalidate` stage that checks git history for fixes (compare the baseline rerun), and its `--output jsonl` as a format of the external findings import. (added 2026-11-20)
 - B-057: The `no-code-change` grader of `evals/uat-green` reads a copy out of `src/` (`cp -R src test "$t/m"`, a run in a temp folder) as a write to `src/`, a false fail (M-010 smoke run). Match only a `cp` or `mv` whose last argument is under `src/`. (added 2026-11-20)
 - B-058: Harden the Stop hook counter write in `src/hooks/stop.ts` (security, Medium, pre-existing; M-012 F-06). (added 2026-11-20)
+- B-059: Model roles (R-006, a contract change): split the review roles from the implement roles (`lean` reviewers run at medium), measure a Sonnet `checker`, and allow the `fable` alias (the user's yes, 2026-11-20): Fable 5.2 for a `strict` build session, or the High and Critical verifiers. (added 2026-11-20)
+- B-060: Model matrix (R-006): run the smoke suite on each session model Specstral supports at each model or Claude Code release (the evals pin one `--model`), and audit the prompts against the known host rules: web-page reports, commit-only-when-asked, absolute "never" on Fable. (added 2026-11-20)
+- B-061: `handoff` outside a Specstral project writes `.specstral/.local/handoff/` that no `.gitignore` covers (R-006): refuse there, or add the entry first. Also let the focus scope what the file holds, not only where the new session starts. (added 2026-11-20)
+- B-062: Combined lens yield (R-006): in I-003 it gave no security finding and 4 simplicity ones, and on M-010's big diff it only grep-checked some files. Decide a split (by lens, or by files) only on the findings per lens from the feedback loop (R-001). (added 2026-11-20)
+- B-063: Research validity (R-006, with B-033): facts age at different speeds; an `R-###` field such as `stale_after`, and a warning when a session reads a file past it, so a plan does not rest on an old answer. (added 2026-11-20)
 
 ## Deferred
 
