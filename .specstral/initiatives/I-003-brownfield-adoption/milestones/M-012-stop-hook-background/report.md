@@ -8,7 +8,7 @@ id: M-012
 - [x] T-02: Change `src/hooks/stop.ts` to allow the stop, uncounted, while `background_tasks` lists any object entry; rebuild `plugin/bin/specstral`; `npm run check` green
 - [x] T-03: Update `plugin/references/agents.md` and `plugin/references/build-rules.md` (wait by ending the turn, no foreground poll, start a background command only to wait for it, stop one you no longer wait for); prompt lint green
 - [ ] T-04: Run the build, quick, and uat smoke cases under the user's cost cap (D-02), and the manual check (D-01, D-05); record both in `report.md`
-- [ ] review
+- [x] review (1 round, 6 lenses: spec/intent, correctness, security, simplicity, test quality, agent instructions; 1 fix round, re-review and security re-review clean; skipped: performance: no per-item or I/O loop; UI/a11y: no UI; data/API contract: no stored format, schema, or config key change; documentation quality: no user docs change)
 - [ ] verify
 
 ## AC tests
@@ -35,6 +35,7 @@ id: M-012
 | F-13 | Low | medium | no | simplicity | test/stop-hook.test.ts:158 | duplicate-logic: the `COUNTER` path also as a literal at :89 | listed: AC test file |
 | F-14 | Low | low | no | simplicity | test/stop-hook.test.ts:168 | unneeded-code: two allow cases add no coverage | listed: AC test file |
 | F-15 | Low | medium | yes | agent instructions | plugin/references/agents.md:20 | prompt-contradiction: "end the turn to wait" vs work while agents run | listed (+1 more Low) |
+| F-16 | Medium | low | no | correctness | plugin/references/agents.md:22 | edge-path: the `timeout` wrapper hint fails on a macOS with no `timeout` (re-review) | rejected: the verifier found `/usr/bin/timeout` on current macOS, and the line names the test runner's timeout option first |
 
 ## Decisions
 
