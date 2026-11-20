@@ -66,6 +66,7 @@ Any time: quick (on released work), status, handoff
 - Every command ends with a summary and the exact next command. Reply only when something must change.
 - One command is one session. When a session stops early (a `/clear`, a crash, your stop), run the same command again: it continues from its files. Add a focus text to start with one part of the work: `/specstral:define M-002 the error cases`.
 - The commands are yours to run: the model cannot start them by itself.
+- A question with long content (more than 5 lines of facts, list items, or rows, a table, or a code block) comes as markdown text in the chat, with numbered questions and lettered choices, and the rest of its batch with it. Reply in the same session: a letter per question (`1A 2B`), free text for a question, or "use your recommendations for the rest". A short batch comes in the question tool.
 - Without a way to ask (for example `claude -p`), a command writes its questions as text, commits nothing, and ends. Run it again with your answers.
 
 ## Sandbox
