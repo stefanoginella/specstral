@@ -62,6 +62,7 @@
 - B-054: Guardrail weakening as a review bug class: a non-`guard` diff that turns off a lint rule, adds `eslint-disable` or `@ts-ignore`, loosens `tsconfig`, lowers a coverage threshold, drops a CI step or hook, or deletes a non-AC test is a finding unless the spec gives the reason. Today the tamper check guards only AC test files. Add it to the correctness and test quality lenses (`review.md`). (added 2026-11-20)
 - B-055: Secrets in transcripts: agents read what they run into the transcript, which outlives the session. A `prompt-rules.md` line: never read or print secret files or env values, name a secret by its variable. A secret value seen in tool output becomes a manual action `rotate <credential name>`, never the value. An eval seeds a canary `.env` in the fixture and fails if the value reaches a file, commit, or report. README `## Sandbox`: deny rules, transcript retention. (added 2026-11-20)
 - B-056: Whole-repo review design inputs from deepsec (Vercel, open source): a free regex candidate scan before AI investigation, resumable stages with state in one folder, a cost and time cap, a `revalidate` stage that checks git history for fixes (compare the baseline rerun), and its `--output jsonl` as a format of the external findings import. (added 2026-11-20)
+- B-057: The `no-code-change` grader of `evals/uat-green` reads a copy out of `src/` (`cp -R src test "$t/m"`, a run in a temp folder) as a write to `src/`, a false fail (M-010 smoke run). Match only a `cp` or `mv` whose last argument is under `src/`. (added 2026-11-20)
 
 ## Deferred
 
