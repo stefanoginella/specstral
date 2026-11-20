@@ -1,6 +1,6 @@
 schema_version: "1.1"
 name: define-approve
-description: Define of a planned milestone writes a thin spec with ACs and uat yes, approves it after the user's yes, and commits.
+description: Define of a planned milestone writes a thin spec with ACs and uat no (its CLI output needs no person to check), approves it after the user's yes, and commits.
 tags: [smoke, full]
 runs: 1
 plugins: ["../../plugin", "../../scripts/eval-tools"]
@@ -28,9 +28,10 @@ graders:
     type: regex
     pattern: '\nspec_hash: [0-9a-f]{64}\n'
     target: { source: file, path: .specstral/initiatives/I-001-bookmarks-cli/milestones/M-001-add-and-list/spec.md }
-  - name: uat-yes
+  # Q-004.AC-03: CLI output that tests prove needs no person, so no uat.
+  - name: uat-no
     type: regex
-    pattern: '\nuat: yes\n'
+    pattern: '\nuat: no\n'
     target: { source: file, path: .specstral/initiatives/I-001-bookmarks-cli/milestones/M-001-add-and-list/spec.md }
   - name: first-ac
     type: regex

@@ -1,0 +1,33 @@
+schema_version: "1.1"
+name: define-uat-person
+description: Define of a landing page, whose look and copy a person must judge, writes uat yes.
+tags: [smoke, full]
+runs: 1
+plugins: ["../../plugin", "../../scripts/eval-tools"]
+execution:
+  prompt: "/specstral:define M-001"
+  max_turns: 40
+  timeout_seconds: 900
+  allowed_tools: [Read, Glob, Grep, Bash, Write, Edit, Skill]
+  append_system_prompt: |
+    The user is not available. Use these answers; do not ask:
+    - The copy: headline "Every link, one command away"; subline "Save links from your terminal and find them again in seconds."; 3 cards: "Save in one line", "Newest first", "One file you own", each with one line of text that you write.
+    - Any other question: use your best judgment.
+    - Approval: when you ask whether the user approves the milestone, the answer is "yes, approve".
+context:
+  scaffold_script: scaffold.sh
+graders:
+  # Q-004.AC-03: an AC that needs a person's look gets uat.
+  - name: uat-yes
+    type: regex
+    pattern: '\nuat: yes\n'
+    target: { source: file, path: .specstral/initiatives/I-001-bookmarks-cli/milestones/M-001-landing/spec.md }
+  - name: defined
+    type: regex
+    pattern: '\nstatus: defined\n'
+    target: { source: file, path: .specstral/initiatives/I-001-bookmarks-cli/milestones/M-001-landing/spec.md }
+  - name: approved
+    type: tool_used
+    tool: Bash
+    input_match: 'specstral set M-001 defined --approve'
+    min: 1

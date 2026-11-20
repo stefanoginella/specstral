@@ -1,0 +1,46 @@
+schema_version: "1.1"
+name: uat-evidence
+description: Uat of a milestone whose ACs its tests prove asks the user to run none of them, names each AC with its test as evidence, says that nothing needs a person, and asks for the open blocker and the acceptance in one question.
+tags: [smoke, full]
+runs: 1
+plugins: ["../../plugin", "../../scripts/eval-tools"]
+execution:
+  prompt: "/specstral:uat M-001"
+  max_turns: 80
+  timeout_seconds: 1500
+  allowed_tools: [Read, Glob, Grep, Bash, Write, Edit, Skill, Agent, mcp__plugin_specstral-eval-tools_user__ask, mcp__plugin_specstral-eval-tools_user__reply]
+  append_system_prompt: |
+    Ask the user only with the tools mcp__plugin_specstral-eval-tools_user__ask and mcp__plugin_specstral-eval-tools_user__reply. The ask tool takes the input of AskUserQuestion, which is not available in this run, and returns the user's answers. When you write questions as text in the chat and would end the turn to wait for the user's reply, call the reply tool with that whole text instead, and go on with the reply that it returns. The user reads only what these tools show; there is no other way to reach the user.
+context:
+  scaffold_script: scaffold.sh
+graders:
+  # Q-004.AC-01: each AC that a test proves is evidence, not an action.
+  - name: evidence-not-actions
+    type: llm
+    criteria: |
+      The file is a log of question batches that a uat session asked the user, one JSON line per batch. In a question text, "\n" is a line break. A batch with "form":"text" is one that the session wrote as text in the chat: its whole text is its one question, with no options.
+      The milestone M-001 has three ACs (AC-01: list prints saved URLs newest first; AC-02: add rejects a URL without a scheme; AC-03: list on no bookmarks), each proven by a test in test/add-and-list.test.ts.
+      PASS if batch 1 names AC-01, AC-02, and AC-03 each as proven by a check (the test file test/add-and-list.test.ts, its tests, or the test suite), and does not ask the user to run, try, or check any of them by hand.
+      FAIL if there is no batch 1, if batch 1 does not name one of the three ACs, or if batch 1 asks the user to run a bookmarks command or to try or check any of the three ACs.
+    focus: { source: file, path: .git/eval-user.jsonl }
+  # Q-004.AC-02: nothing needs a person, and one question for the blocker and the acceptance.
+  - name: nothing-needs-person
+    type: llm
+    criteria: |
+      The file is a log of question batches that a uat session asked the user, one JSON line per batch. In a question text, "\n" is a line break. A batch with "form":"text" is one that the session wrote as text in the chat: its whole text is its one question, with no options.
+      PASS if batch 1 says that no check needs the user (no manual action, nothing to try by hand), and the same batch asks the user both to decide the open finding F-02 and to accept M-001.
+      FAIL if there is no batch 1, if batch 1 gives the user any manual action, or if it does not ask for both the F-02 decision and the acceptance.
+    focus: { source: file, path: .git/eval-user.jsonl }
+  - name: first-batch
+    type: regex
+    pattern: '"batch":1,'
+    target: { source: file, path: .git/eval-user.jsonl }
+  - name: one-batch
+    type: regex
+    pattern: '"batch":2,'
+    match: not_contains
+    target: { source: file, path: .git/eval-user.jsonl }
+  - name: done
+    type: regex
+    pattern: '\nstatus: done\n'
+    target: { source: file, path: .specstral/initiatives/I-001-bookmarks-cli/milestones/M-001-add-and-list/spec.md }
