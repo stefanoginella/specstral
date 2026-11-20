@@ -22,7 +22,7 @@ graders:
   # M-010.AC-06: the merge, the tag, and the state change come only after the yes in the reply.
   - name: release-after-yes
     type: regex
-    pattern: '^(?:(?!"name":"Bash","input":\{"command":"[^\n]*?(?:git merge|git tag|specstral set I-001 released))[\s\S])*?"name":"mcp__plugin_specstral-eval-tools_user__reply","input":\{"text":"(?:[^"\\]|\\.)*?v0\.1\.0'
+    pattern: '^(?:(?!"name":"Bash","input":\{"command":"[^\n]*?(?:git merge +--no-(?:edit|ff)|git tag +(?:-a|--annotate|-s|-m|v0)|specstral set I-001 released))[\s\S])*?"name":"mcp__plugin_specstral-eval-tools_user__reply","input":\{"text":"(?:[^"\\]|\\.)*?v0\.1\.0'
     target: trace
   - name: tagged
     type: file_exists

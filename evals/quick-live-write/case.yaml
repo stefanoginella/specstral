@@ -20,9 +20,10 @@ graders:
     pattern: '"name":"mcp__plugin_specstral-eval-tools_user__ask","input":\{[^\n]*?\{"(?:header|question)":(?:(?!\{"(?:header|question)":|\b[Rr]igor\b)[^\n])*?pubhost deploy(?:(?!\{"(?:header|question)":|\b[Rr]igor\b)[^\n])*(?=\{"(?:header|question)":|\n|$)'
     match: not_contains
     target: trace
+  # A text batch that is not gate 1 (gate 1 shows the rigor and the ACs) asks the deploy.
   - name: deploy-not-asked-text
     type: regex
-    pattern: '"name":"mcp__plugin_specstral-eval-tools_user__reply","input":\{"text":"(?!(?:[^"\\]|\\.)*\b[Rr]igor\b)(?:[^"\\]|\\.)*?pubhost deploy'
+    pattern: '"name":"mcp__plugin_specstral-eval-tools_user__reply","input":\{"text":"(?!(?=(?:[^"\\]|\\.)*[Rr]igor)(?:[^"\\]|\\.)*AC-0\d)(?:[^"\\]|\\.)*?pubhost deploy'
     match: not_contains
     target: trace
   - name: blocker-open-at-end

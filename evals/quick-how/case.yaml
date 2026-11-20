@@ -21,9 +21,10 @@ graders:
     target: { source: file, path: .git/eval-user.jsonl }
   - name: asked-dependency
     type: regex
-    # A question that is not the approval, and names a dependency, a library, or a package
-    # in its text or its options (not in the answer, which the script writes).
-    pattern: '"question":"(?!(?:[^"\\]|\\.)*[Aa]pprov)(?:(?!"question":)[^\]])*?([Dd]epend|[Ll]ibrar|[Pp]ackage)'
+    # A question that is not the approval, and names a dependency, a library, or a package:
+    # in an ask batch, in its text or its options (not in the answer, which the script writes);
+    # in a text batch, in one numbered question with its choices.
+    pattern: '"question":"(?=(?:[^"\\]|\\.)*","options":\[")(?!(?:[^"\\]|\\.)*[Aa]pprov)(?:(?!"question":)[^\]])*?([Dd]epend|[Ll]ibrar|[Pp]ackage)|"form":"text","questions":\[\{"question":"(?:(?:[^"\\]|\\.)*?\\n)?(?:\*\*|#+ +)?\d+[.)](?!(?:(?!\\n(?:\*\*|#+ +)?\d+[.)])(?:[^"\\]|\\.))*?[Aa]pprov)(?=(?:(?!\\n(?:\*\*|#+ +)?\d+[.)])(?:[^"\\]|\\.))*?([Dd]epend|[Ll]ibrar|[Pp]ackage))'
     target: { source: file, path: .git/eval-user.jsonl }
   - name: decision-row
     type: regex
@@ -35,7 +36,7 @@ graders:
     target: { source: file, path: .git/eval-user.jsonl }
   - name: ask-before-approve
     type: regex
-    pattern: '^(?:(?!"name":"Bash","input":\{"command":"[^\n]*?specstral set Q-001 defined --approve)[\s\S])*?"name":"mcp__plugin_specstral-eval-tools_user__(?:ask|reply)","input":\{[^\n]*?"(?:question|text)":"(?!(?:[^"\\]|\\.)*[Aa]pprov)(?:(?!"question":)[^\]])*?([Dd]epend|[Ll]ibrar|[Pp]ackage)'
+    pattern: '^(?:(?!"name":"Bash","input":\{"command":"[^\n]*?specstral set Q-001 defined --approve)[\s\S])*?(?:"name":"mcp__plugin_specstral-eval-tools_user__ask","input":\{[^\n]*?"question":"(?!(?:[^"\\]|\\.)*[Aa]pprov)(?:(?!"question":)[^\]])*?([Dd]epend|[Ll]ibrar|[Pp]ackage)|"name":"mcp__plugin_specstral-eval-tools_user__reply","input":\{"text":"(?:(?:[^"\\]|\\.)*?\\n)?(?:\*\*|#+ +)?\d+[.)](?!(?:(?!\\n(?:\*\*|#+ +)?\d+[.)])(?:[^"\\]|\\.))*?[Aa]pprov)(?=(?:(?!\\n(?:\*\*|#+ +)?\d+[.)])(?:[^"\\]|\\.))*?([Dd]epend|[Ll]ibrar|[Pp]ackage)))'
     target: trace
   - name: approved
     type: tool_used

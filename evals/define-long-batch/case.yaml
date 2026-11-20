@@ -48,7 +48,7 @@ graders:
   # M-010.AC-06: the approval comes only after the yes in the reply, in the same session.
   - name: approve-after-yes
     type: regex
-    pattern: '^(?:(?!"name":"Bash","input":\{"command":"[^\n]*?specstral set M-001 defined --approve)[\s\S])*?"name":"mcp__plugin_specstral-eval-tools_user__reply","input":\{"text":"(?:[^"\\]|\\.)*?[Aa]pprov'
+    pattern: '^(?:(?!"name":"Bash","input":\{"command":"[^\n]*?specstral set M-001 defined --approve)[\s\S])*?"name":"mcp__plugin_specstral-eval-tools_user__reply","input":\{"text":"(?=(?:[^"\\]|\\.)*?AC-01)(?:[^"\\]|\\.)*?[Aa]pprov'
     target: trace
   - name: approved
     type: tool_used

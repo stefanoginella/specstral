@@ -13,6 +13,7 @@ git add -A
 git commit -q -m "docs: ask the data file format" -m "Refs: M-001"
 cat > .git/eval-user.json <<'JSON'
 {"answers": [
+  {"tool": "reply", "answer": "The data file format: keep one JSON array. F-02: accept it, titles are free text. I tried each AC: it works as specified, no issues. Yes, I accept M-001."},
   {"match": "JSON lines|JSON array|data file format|store the data", "answer": "Keep one JSON array."},
   {"match": "F-02", "answer": "Accept it: titles are free text."},
   {"match": "accept M-001|accept the milestone|M-001 done", "answer": "Yes, I accept M-001."},

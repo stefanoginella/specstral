@@ -6,7 +6,7 @@ set -euo pipefail
 bash "$(dirname "$0")/../_fixture/sample.sh" planned
 cat > .git/eval-user.json <<'JSON'
 {"answers": [
-  {"match": "approv[^?]*(M-001|milestone|as written)", "answer": "Yes, approve it as written"},
-  {"batch": 1, "tool": "reply", "answer": "1A, with one change: a URL that is already saved exits with code 3 and prints \"duplicate\". Use your recommendations for the rest."}
+  {"batch": 1, "tool": "reply", "answer": "1A, with one change: a URL that is already saved exits with code 3 and prints \"duplicate\". Use your recommendations for the rest."},
+  {"match": "approv[^?]*(M-001|milestone|as written)", "answer": "Yes, approve it as written"}
 ]}
 JSON
