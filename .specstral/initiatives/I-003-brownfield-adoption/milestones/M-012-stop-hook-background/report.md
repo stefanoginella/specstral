@@ -1,6 +1,13 @@
 ---
 id: M-012
+changelog:
+  - "Fixed: the `build` and `quick` Stop hook lets the session end its turn while a background command or monitor runs, not only a spawned agent, so an unattended build waits for a long check instead of polling it."
+  - "Changed: the build rules give a background command that can hang a time limit, stop background work the session no longer waits for, and never poll it in the foreground."
 ---
+
+## Summary
+
+The Stop hook (`src/hooks/stop.ts`, rebuilt bundle) allows the stop, uncounted, while `background_tasks` lists any object entry (D-03); a missing, empty, or malformed list keeps the checklist rule (an array entry too, F-01). `agents.md` and `build-rules.md` wait by ending the turn for an agent, a background command, or a monitor, never poll, give a command that can hang a time limit, and stop leftover work (D-04, F-03 to F-05). Gate 3 (D-05): AC-04 and AC-05 became the manual check, which passed. Review: 16 findings, 9 fixed, F-06 listed as B-058, F-16 rejected. No open blocker. Next: `/specstral:uat M-012`.
 
 ## Checklist
 
