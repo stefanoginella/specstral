@@ -3,8 +3,10 @@ id: Q-005
 title: setup takes settings text on a rerun
 type: feature
 rigor: strict
-status: defined
+status: building
 spec_hash: 25ca06e80c1991c2d8a0ebd8cdbabdd9e3ea448105fa7f5fb80b0bffdc9f71fa
+ac_test_commits:
+  - 0eb9bc7e34e6b062b6abbe8040816d3fb9097813 25ca06e80c19
 ---
 
 ## Spec
@@ -21,6 +23,18 @@ A user who wants to change one setting today reruns `/specstral:setup` and gets 
 
 quick
 
+## Checklist
+
+- [ ] AC-01: a rerun with clear settings text changes only the named settings, runs the repairs, and asks no batch-1 question
+- [ ] AC-02: a rerun with unclear or contradicting text asks one question and changes nothing before the answer
+- [ ] AC-03: batch 1 shows default_rigor and the agents roles as one optional item
+- [ ] review
+- [ ] verify
+
+## AC tests
+
+- 0eb9bc7: node scripts/eval-suite.ts --out evals/results/q005-red --cap 10 --runs 1 --lanes 4 setup-settings-text setup-settings-conflict setup-settings-unclear setup-settings-shown setup-settings-shown-rerun → 2 below 1.00: setup-settings-shown 0.50 and setup-settings-shown-rerun 0.50 (batch 1 has no item that shows default_rigor and the agents roles); green: setup-settings-text (AC-01), setup-settings-conflict and setup-settings-unclear (AC-02): the current skill already reads the text as a focus and asks on a contradiction; they guard the new rule ($2.51)
+
 ## Decisions
 
 | ID | Decision | Why | Rejected alternative |
@@ -28,3 +42,5 @@ quick
 | D-01 | The settings text may change each `config.yaml` value and the branch-protection choice | The user's answer; these are all the choices setup makes | `config.yaml` values only |
 | D-02 | On a first run, the text answers the batch-1 choices it names, and batch 1 asks only the rest | The user's answer; one rule for both runs | A first run ignores the text |
 | D-03 | The batch-1 item takes a free-text reply that changes a defaulted setting in the same batch, and also names the rerun form | The user's answer; no rerun for a change decided on the spot | The item names only the rerun form |
+| D-04 | The settings-text rule lives in the setup skill and the spec (`setup-and-plan.md` `## setup`); `start.md` and `commands.md` keep their argument rule | The user's answer: only setup takes settings text, and a `start.md` change reaches every eval case | Also name it in `start.md` (a full smoke run) |
+| D-05 | Eval cost cap of this quick: $50 | The user's answer (`testing.md` `## Rules`) | $25; $120 |
