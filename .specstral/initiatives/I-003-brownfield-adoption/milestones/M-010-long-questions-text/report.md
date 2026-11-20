@@ -30,6 +30,12 @@ Open: no blockers. In `uat`: the manual check, a real session that ends its turn
 - a28c6c9: `node scripts/eval-suite.ts --out evals/results/m010 --cap 200 --runs 1 --lanes 3 --tag smoke <the 6 AC cases>`, from a worktree at a28c6c9 → 5 cases red ($4.46): the error table, the setup fact list, and gate 1 go in the ask tool (define-long-batch 0.30, define-partial-reply 0.50, setup-brownfield-docs 0.88, setup-explore-agents 0.89: batch 1 and the long batch 2 are ask calls). green: plan-interview (its first batch is short, so today's ask call is right; AC-03 short path), release-gate-text `gate2-text-full` (today's release already writes its gate-2 list as text when the case offers the reply tool); its `release-after-yes` failed on a grader false fail: a read-only `git tag` listing before the gate matched the guard
 - c297832: offline rescore of the kept traces with node (the D-05 grader fixes; no new runs) → green: `release-after-yes` passes on the release-gate-text traces of the red run and of the run on 06cdc9b, and `approve-after-yes` on the define-long-batch trace of 06cdc9b; the other fixes harden graders that both runs already passed
 
+## Decisions
+
+| ID | Decision | Why | Rejected alternative |
+|---|---|---|---|
+| D-06 | The uat fix of the text batch that was not last in its turn has a manual proof, no reproduction test: red is the uat plan session 3bd4a39a, green a manual `/specstral:plan` rerun | The user's pick: the eval `reply` tool replaces the turn end, so no eval sees a tool call after a chat batch (none of the 88 kept smoke traces has one) | A new eval form (the batch in the chat, `reply` with no text), whose red run may pass on a defect seen once; a backlog row |
+
 ## Findings
 
 | ID | Severity | Confidence | Pre-existing | Lens | Location | Text | Result |
@@ -46,6 +52,12 @@ Open: no blockers. In `uat`: the manual check, a real session that ends its turn
 | F-10 | Low | low | yes | test quality | evals/quick-how/case.yaml:24 | naming: the grader comment describes one question; in text form it checks a whole batch | fixed in c297832 |
 | F-11 | Medium | medium | no | test quality | evals/release-gate-text/case.yaml:25 | weak-assertion: the narrowed guard misses a merge before the yes whose flags do not start with `--no-` | rejected: lean, confidence medium, no trigger: the release skill merges with `git merge --no-ff --no-edit` (plugin/skills/release/SKILL.md:47), as both kept release traces do |
 | F-12 | Medium | low | no | test quality | evals/quick-how/case.yaml:27 | weak-assertion: a text gate 1 with numbered ACs and the approval line last can pass as the dependency question | rejected: lean, confidence low, no trigger: the text form numbers questions (plugin/references/start.md:17), and the kept gate texts list the ACs as `- AC-01:` bullets |
+| F-13 | Medium | medium | no | correctness | plugin/references/start.md:17 | edge-path: a background agent that ends after a text batch starts a new turn whose draft save or text lands between the batch and the reply | rejected: lean, confidence medium, no trigger: interview.md:20 asks a question that needs a result only after its agent has returned, and none of the 3 uat sessions shows it |
+| F-14 | Low | low | yes | spec/intent | plugin/references/agents.md:20 | prompt-contradiction: "With no agent running, keep working" has no exception for the wait on a text batch or a gate reply | listed |
+
+## UAT log
+
+- bug: plan wrote the split batch as text, then a tool call and a second "Reply with" message before the turn ended → fixed in 23efb3e (red: manual: plan session 3bd4a39a; D-06)
 
 ## Learnings
 
