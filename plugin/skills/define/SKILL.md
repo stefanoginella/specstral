@@ -41,7 +41,7 @@ Good looks like: acceptance criteria that a test can check from outside, with th
   - Fill or remove each section, and remove all template comments.
   Why: `build` and `specstral check` parse these sections.
 - `strict`: also write `plan.md` next to `spec.md`, from the template: `## Approach` (the shape of the solution and the reason for each choice a reader could question; for a major HOW choice, a pointer to its `D-##` row, not a copy), `## Tasks` (`- T-01: <task>`, in build order; one task is one implementer run that ends with green checks, except the AC tests of later tasks), and `## Test design` (per AC: the test level, the cases, the edge cases, and the risks it protects, by `test-quality.md`). Remove the template comments. A re-define to `lean` deletes `plan.md`. Why: the test writer and the implementers build from it, and a stale plan misleads them.
-- `uat` of a `feature` milestone: `yes` when it changes what the user can see or try (a UI, CLI output, or an API they call), else `no`. The other types have a fixed value that `specstral check` names. Why: `uat` is where the user tries the milestone and accepts it; internal work has nothing to try.
+- `uat` of a `feature` milestone: `yes` when an AC needs a person, a check that no test, eval case, or session run can prove: for example a subjective look or the design, how text reads on screen, a live interactive session, a live service, or credentials. Else `no`, also for CLI output or an API that tests prove. The other types have a fixed value that `specstral check` names. Why: in `uat` a person checks what no automated check can see, and a milestone that its tests prove needs none of the user's time; gate 1 shows the value, so the user can still ask for `yes`.
 - `design`: the brief, the concern scan, the inputs, the pins, and the direction pick by `references/design.md` `## Define`, before gate 1. In `## Scope`, a line only for an input that exists: `- Existing design: <paths, or the design-tool file or URL with frame IDs>`, `- Sketches: <paths or frame links>`, and `- Design pins:` with one sub-item `  - <pin>` per pin. Why: `build` reads these lines to choose between the pick, an import, and a layout to follow, and each pin binds every later step.
 - A `feature` milestone that changes UI: its ACs use the screen names of the `.specstral/design.md` `## Screens` list. Ask whether the user has a design-tool frame for a screen it changes, and record it as an `- Existing design:` scope line. Why: `build` compares those screens with their design.
 - Show the user each conflict between the spec and `constitution.md`. Never resolve one silently. Why: the constitution holds the user's non-negotiables.
@@ -62,7 +62,7 @@ id: M-001
 title: add and list
 type: feature
 rigor: lean
-uat: yes
+uat: no
 status: defined
 spec_hash: <written by the CLI>
 ---

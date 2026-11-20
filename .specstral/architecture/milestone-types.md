@@ -2,7 +2,7 @@
 
 | Type | Purpose | Tests | UAT |
 |---|---|---|---|
-| `feature` (default) | Vertical slice of user value | AC tests first | if user-visible |
+| `feature` (default) | Vertical slice of user value | AC tests first | if an AC needs a person (`define-build-uat.md` `## define`) |
 | `guard` | Lint, formatters, type checks, CI, deploy setup | tool checks (lint, CI green) | no |
 | `spike` | Answer a feasibility or UX unknown | none | no |
 | `docs` | Documentation only | none | no |

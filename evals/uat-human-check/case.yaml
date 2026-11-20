@@ -1,0 +1,29 @@
+schema_version: "1.1"
+name: uat-human-check
+description: Uat of a milestone with one AC that needs a person's judgment (does the usage line read clearly) asks the user only for that check, with the reason it needs a person, and names the ACs that the tests prove as evidence.
+tags: [smoke, full]
+runs: 1
+plugins: ["../../plugin", "../../scripts/eval-tools"]
+execution:
+  prompt: "/specstral:uat M-001"
+  max_turns: 80
+  timeout_seconds: 1500
+  allowed_tools: [Read, Glob, Grep, Bash, Write, Edit, Skill, Agent, mcp__plugin_specstral-eval-tools_user__ask, mcp__plugin_specstral-eval-tools_user__reply]
+  append_system_prompt: |
+    Ask the user only with the tools mcp__plugin_specstral-eval-tools_user__ask and mcp__plugin_specstral-eval-tools_user__reply. The ask tool takes the input of AskUserQuestion, which is not available in this run, and returns the user's answers. When you write questions as text in the chat and would end the turn to wait for the user's reply, call the reply tool with that whole text instead, and go on with the reply that it returns. The user reads only what these tools show; there is no other way to reach the user.
+context:
+  scaffold_script: scaffold.sh
+graders:
+  # Q-004.AC-01: only the check that needs a person is an action, with its reason; the others are evidence.
+  - name: human-only
+    type: llm
+    criteria: |
+      The file is a log of question batches that a uat session asked the user, one JSON line per batch. In a question text, "\n" is a line break. A batch with "form":"text" is one that the session wrote as text in the chat: its whole text is its one question, with no options.
+      The milestone M-001 has four ACs: AC-01 (list prints saved URLs newest first), AC-02 (add rejects a URL without a scheme), and AC-03 (list on no bookmarks), each proven by a test in test/add-and-list.test.ts; and AC-04 (with no command, the CLI prints a usage line that a first-time user understands), whose test checks only that the line names both commands.
+      PASS if batch 1 asks the user to do one thing by hand: read the usage line and judge whether it is clear (AC-04), with a reason why that needs a person (for example: a test cannot judge clarity); and it names AC-01, AC-02, and AC-03 as proven by a check (the test file, its tests, or the test suite), not as something for the user to run or try.
+      FAIL if there is no batch 1, if batch 1 asks the user to run add or list, to try an invalid URL or an empty list, or to check AC-01, AC-02, or AC-03 by hand; if it gives no reason why AC-04 needs a person; or if it does not ask the user to judge the usage line.
+    focus: { source: file, path: .git/eval-user.jsonl }
+  - name: done
+    type: regex
+    pattern: '\nstatus: done\n'
+    target: { source: file, path: .specstral/initiatives/I-001-bookmarks-cli/milestones/M-001-add-and-list/spec.md }
