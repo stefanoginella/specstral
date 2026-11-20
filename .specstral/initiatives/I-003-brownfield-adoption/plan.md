@@ -41,12 +41,7 @@ Most users start Specstral in a project that already exists. The brownfield `set
 | M-006 | review-gaps | | | → spec.md | |
 | M-010 | long-questions-text | | | → spec.md | |
 | M-011 | milestone-id-lifecycle | | | → spec.md | |
-| M-012 | stop-hook-background | feature | strict | A session that waits for a background command or monitor ends its turn and its end restarts the session, as with a spawned agent, so the session never polls in the foreground. Evidence: the M-006 build, where the Stop hook blocked the stop twice during the 60-case eval run, and the session then polled for about 25 minutes. | The spec first (`cli.md` `## Hooks`, `prompt-rules.md`), then `src/hooks/stop.ts` with its unit tests, `plugin/references/agents.md`, and the rebuilt bundle: the Stop hook allows the stop, and does not count it, while a background command or monitor of the session runs; the prompts tell the session to end the turn to wait for it. Out: the hooks of other hosts (B-046). |
-
-## Open questions
-
-- M-012: Which `background_tasks` `type` values does Claude Code give a background shell command and a monitor, and does the end of each one restart the session?
-- M-012: Does a background process that runs for the whole session (a dev server for the visual check) also allow the stop, or only a command that the session waits for?
+| M-012 | stop-hook-background | | | → spec.md | |
 
 ## Decisions
 
