@@ -1303,9 +1303,16 @@ function openQuicks(project) {
   return project.units.filter((u) => u.type === "Q" && project.status(u) !== "released");
 }
 function milestoneList(project, initiative) {
-  const folders = project.milestones(initiative.id).map((unit) => ({ id: unit.id, unit }));
-  const rows = project.plannedRows(initiative).map((row) => ({ id: row.id, row }));
-  return [...folders, ...rows].sort(byId);
+  const folders = project.milestones(initiative.id);
+  const list2 = [];
+  for (const row of project.rows(initiative)) {
+    if (list2.some((m) => m.id === row.id)) continue;
+    const unit = folders.find((u) => u.id === row.id);
+    if (unit) list2.push({ id: row.id, unit });
+    else if (!row.index) list2.push({ id: row.id, row });
+  }
+  for (const unit of folders) if (!list2.some((m) => m.id === unit.id)) list2.push({ id: unit.id, unit });
+  return list2;
 }
 function milestoneStatus(project, m) {
   return m.unit ? project.status(m.unit) : "planned";
