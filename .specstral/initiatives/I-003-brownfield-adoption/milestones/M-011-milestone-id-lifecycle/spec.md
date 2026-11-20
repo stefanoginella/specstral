@@ -4,7 +4,7 @@ title: milestone id lifecycle
 type: feature
 rigor: lean
 uat: yes
-status: building
+status: done
 spec_hash: b674d07edefb25f05f0134711bd4c15e0c68e31149caccaa9fc3a1dcbc2abf09
 ac_test_commits:
   - 9d7584665530a25458b7a86f1de2c443fe45a9b2 e6693e5042ac

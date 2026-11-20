@@ -33,6 +33,10 @@ changelog:
 | F-03 | Low | high | no | simplicity | src/project.ts:161 | unneeded-code: `Project.plannedRows` had no caller after the status change | fixed in de14e5e |
 | F-04 | Low | low | yes | spec/intent | plugin/skills/plan/SKILL.md:57 | prompt-ambiguity: "a `D-##` only when there was a real alternative" can read against the always-`D-##` drop rule | listed: the drop rule is the specific one, and plan-replan-drop grades the `D-##` |
 
+## UAT log
+
+- accepted: 2026-11-20 (on the unit tests and the 3 plan-replan evals; the interactive plan check of `testing.md` was not run)
+
 ## Learnings
 
 - Under zsh, an unquoted `$cases` passes the whole list as one argument; the eval driver then finds no case. Run such a command through `bash -c`.
