@@ -69,7 +69,7 @@ export function evalArgs(o: { name: string; tag: string; runs: number; model: st
   return [
     'plugin', 'eval', '.', '--tag', o.tag, '--case', o.name, '--runs', String(o.runs), '-j', String(Math.min(o.runs, 3)),
     '--ablation', 'none', '--threshold', '0.8', '--scaffold', '--allow-real-servers',
-    '--allow-tools', 'Bash', 'Write', 'Edit', 'WebSearch', 'WebFetch', 'mcp__plugin_specstral-eval-tools_user__ask',
+    '--allow-tools', 'Bash', 'Write', 'Edit', 'WebSearch', 'WebFetch', 'mcp__plugin_specstral-eval-tools_user__ask', 'mcp__plugin_specstral-eval-tools_user__reply',
     '--trust-plugin', '--no-publish', '--model', o.model, '--judge-model', JUDGE, '--keep-temp',
     '--max-cost-usd', o.maxCost.toFixed(2), '--output-dir', o.outputDir,
   ];

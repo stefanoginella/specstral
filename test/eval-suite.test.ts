@@ -77,7 +77,7 @@ test('the eval command is the testing.md one, with the case, the runs, and the c
   const args = evalArgs({ name: 'build-lean', tag: 'full', runs: 3, model: 'claude-opus-5-5', maxCost: 12.345, outputDir: '/o/build-lean' });
   const s = args.join(' ');
   assert.match(s, /^plugin eval \. --tag full --case build-lean --runs 3 -j 3 --ablation none --threshold 0\.8 --scaffold --allow-real-servers/);
-  assert.match(s, /--allow-tools Bash Write Edit WebSearch WebFetch mcp__plugin_specstral-eval-tools_user__ask --trust-plugin --no-publish/);
+  assert.match(s, /--allow-tools Bash Write Edit WebSearch WebFetch mcp__plugin_specstral-eval-tools_user__ask mcp__plugin_specstral-eval-tools_user__reply --trust-plugin --no-publish/);
   assert.match(s, /--model claude-opus-5-5 --judge-model claude-haiku-5-5 --keep-temp --max-cost-usd 12\.35 --output-dir \/o\/build-lean$/);
   assert.match(evalArgs({ name: 'x', tag: 'smoke', runs: 1, model: 'm', maxCost: 5, outputDir: 'o' }).join(' '), /--runs 1 -j 1 /);
 });
