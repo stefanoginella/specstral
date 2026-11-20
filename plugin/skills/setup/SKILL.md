@@ -1,6 +1,6 @@
 ---
 name: setup
-description: Set up Specstral in this project (config, AGENTS.md block, commit-msg hook). Run once per project; rerun to repair, or with settings text to change only what it names. Usage: /specstral:setup [settings]
+description: Set up Specstral in this project (config, AGENTS.md block, commit-msg hook). Run once per project; rerun to reconfigure or repair, or with settings text to change only what it names. Usage: /specstral:setup [settings]
 disable-model-invocation: true
 ---
 

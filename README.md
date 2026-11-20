@@ -55,7 +55,7 @@ Any time: quick (on released work), status, handoff
 
 | Command | What it does |
 |---|---|
-| `/specstral:setup [settings]` | Set up Specstral in the project. Rerun to repair, or with settings text to change only what it names. |
+| `/specstral:setup [settings]` | Set up Specstral in the project. Rerun to reconfigure or repair, or with settings text to change only what it names. |
 | `/specstral:plan [idea \| focus]` | Plan one initiative: an interview, the project files, and the milestones. With a vague idea, it offers an explore first. |
 | `/specstral:define M-### [focus]` | Define one milestone (goal, scope, acceptance criteria). You approve it. |
 | `/specstral:build M-### [focus]` | Build one approved milestone: AC tests first, then code, review, and checks, until it is done. Runs without questions, except for the cases in [Safety](#safety). |
