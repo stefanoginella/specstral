@@ -16,7 +16,7 @@ The Stop hook (`src/hooks/stop.ts`, rebuilt bundle) allows the stop, uncounted, 
 - [x] T-03: Update `plugin/references/agents.md` and `plugin/references/build-rules.md` (wait by ending the turn, no foreground poll, start a background command only to wait for it, stop one you no longer wait for); prompt lint green
 - [x] T-04: Run the build, quick, and uat smoke cases under the user's cost cap (D-02), and the manual check (D-01, D-05); record both in `report.md`: the 27 build, quick, and uat smoke cases on 944f043 (`evals/results/m012-smoke`, `--runs 1 --lanes 3`): each at 1.00, $40.85 of the $60 cap; the manual check passed (`## Manual check`, $2.17); run after the review (D-06)
 - [x] review (1 round, 6 lenses: spec/intent, correctness, security, simplicity, test quality, agent instructions; 1 fix round, re-review and security re-review clean; skipped: performance: no per-item or I/O loop; UI/a11y: no UI; data/API contract: no stored format, schema, or config key change; documentation quality: no user docs change)
-- [ ] verify
+- [x] verify (checker, pass): `npm run check` passes (294 tests, bundle current, plugin and marketplace validate, budget ~895 tok, prompt lint 0); the bundle commits 5fb5528 and eb0400c hold the rebuilt `plugin/bin/specstral`; `specstral check M-012` and `plugin/bin/specstral check M-012` 0 errors; AC-test commit e47bb52 red: 3 failing (AC-01, AC-02); smoke cases and manual check by the session (T-04); visual check skipped: no UI
 
 ## AC tests
 
