@@ -42,3 +42,13 @@ id: M-012
 | ID | Decision | Why | Rejected alternative |
 |---|---|---|---|
 | D-06 | T-04 (the smoke run and the manual check) runs after the review and its fix rounds, not before the review | D-02 puts the eval run at the end, and a review fix to `plugin/` would need a second paid run | T-04 before the review, by the checklist order |
+
+## Manual check
+
+- Run (D-01, D-05): a fresh sample project (`evals/_fixture/sample.sh defined`, its lean add-and-list milestone) in a `mktemp -d` folder, with `npm test` slowed to about 3 minutes (`sleep 180 && node --test`) and that time named in its `testing.md`; `claude -p` running `/specstral:build` on it with `--plugin-dir` on this repo's `plugin/` at 944f043 (the built hook), Opus 5.5, stream-json transcript; $2.17, exit 0; the folder removed after.
+- Part 1, pass: the session ran both slow checks (the red run of the AC-test commit, the verify run) as background commands with a time limit (`timeout 400 npm test`), worked on in the meantime, and ended its turn while only the verify command ran ("The `npm test` verify run is still going, so I'm waiting for it."; transcript line 297, no Stop block). The task notification (line 301) restarted it, and it read the output once and closed verify. No sleep loop and no repeated read: 32 Bash calls, none with `sleep`, each output read once after its notification.
+- Part 2, pass: the last `background_tasks_changed` event lists no task before the final turn end, and no `sleep 180` process was left; the build ended `building` for uat (its next command: uat).
+
+## Learnings
+
+- This build reproduced B-052 live: the installed 0.2.0 Stop hook blocked the stop while only the smoke-run and manual-check shell tasks ran, until its 3-continuation cap. The fix reaches this repo's own sessions only after the release (`constitution.md`: the tool is the released plugin).
