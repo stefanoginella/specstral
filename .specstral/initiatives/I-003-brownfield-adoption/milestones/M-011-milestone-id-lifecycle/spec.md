@@ -4,8 +4,11 @@ title: milestone id lifecycle
 type: feature
 rigor: lean
 uat: yes
-status: defined
-spec_hash: e6693e5042acb601f0f2b542bc8d5987febfaf331329d01966de7a566947813a
+status: building
+spec_hash: b674d07edefb25f05f0134711bd4c15e0c68e31149caccaa9fc3a1dcbc2abf09
+ac_test_commits:
+  - 9d7584665530a25458b7a86f1de2c443fe45a9b2 e6693e5042ac
+  - 25e427a4a1de0b88abc1a9b54b65fb71d7297e66 b674d07edefb
 ---
 
 ## Goal
@@ -44,3 +47,7 @@ A milestone ID names one milestone for good, so a reference to it in a plan, a s
 | D-01 | A new row goes only among or after the `planned` full rows, never above an index row; `plan` can reorder full rows | The user's pick: an index row and its folder belong to `define`, and a new row above a defined milestone silently changes where `Next:` sends the user while an approved spec waits | Above any milestone not yet building; anywhere above a milestone that is not done |
 | D-02 | A reference to a retired ID gets no finding | The user's pick: a text such as I-003 D-08 is a correct record, and a warning would stay in every `check` run | A `warn` line per reference |
 | D-03 | No `check` rule for a renumbered milestone; the rule lives in the plan skill and `setup-and-plan.md` | The user's pick: this repo's history holds the IDs that the M-006 re-plan renumbered, so a history rule would flag them for good | A `check` rule with an allowlist or a cut-off |
+
+## Amendments
+
+- D-04: The AC-03 test checks an ID from the history of another ref with a report line that `main` holds; the first AC-test commit edited a line that only the side branch held, so the test failed whatever the code did.
