@@ -58,6 +58,7 @@ Open: no blockers. In `uat`: the manual check, a real session that ends its turn
 ## UAT log
 
 - bug: plan wrote the split batch as text, then a tool call and a second "Reply with" message before the turn ended → fixed in 23efb3e (red: manual: plan session 3bd4a39a; green: manual: plan session ec005642, the split table and its reply line last, every tool call before them; D-06)
+- accepted: 2026-11-20
 
 ## Learnings
 

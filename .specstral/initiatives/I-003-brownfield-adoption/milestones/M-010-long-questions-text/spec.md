@@ -4,7 +4,7 @@ title: long questions text
 type: feature
 rigor: lean
 uat: yes
-status: building
+status: done
 spec_hash: eaa8b6e21225b35c1fcdac5748f51899535f3bf3933da764aa3da8ae09b6fcfe
 ac_test_commits:
   - a28c6c98c7eab31d7dd6fd3518d72acedb1ac99c e2c7f6e22019
