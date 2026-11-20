@@ -4,7 +4,7 @@ title: long questions text
 type: feature
 rigor: lean
 uat: yes
-status: defined
+status: building
 spec_hash: e2c7f6e2201920e6e1b5217bbb3aeced780e427700765340f645aba7836def7c
 ---
 
