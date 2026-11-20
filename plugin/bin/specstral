@@ -2170,7 +2170,7 @@ var COUNTER = ".local/stop-hook.json";
 var BLOCKER = /^- (F-\d{2,}|Gate 3|Agent): \S/;
 function backgroundWork(tasks) {
   if (!Array.isArray(tasks)) return false;
-  return tasks.some((task) => typeof task === "object" && task !== null);
+  return tasks.some((task) => typeof task === "object" && task !== null && !Array.isArray(task));
 }
 function parseInput2(raw, cwd) {
   const data = JSON.parse(raw);

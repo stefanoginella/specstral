@@ -18,15 +18,15 @@ interface Input {
   session: string;
   cwd: string;
   active: boolean;
-  // The session has background work: `background_tasks` lists at least one task.
+  // The session has background work: `background_tasks` lists at least one object entry.
   backgroundWork: boolean;
 }
 
-// The list holds only in-flight work, so any object entry counts, whatever its type or status.
+// The list holds only in-flight work, so any object entry (not an array) counts, whatever its type or status.
 // An optional field: a bad shape counts as no background work, so the checklist rule applies.
 function backgroundWork(tasks: unknown): boolean {
   if (!Array.isArray(tasks)) return false;
-  return tasks.some((task: unknown) => typeof task === 'object' && task !== null);
+  return tasks.some((task: unknown) => typeof task === 'object' && task !== null && !Array.isArray(task));
 }
 
 function parseInput(raw: string, cwd: string): Input | undefined {
