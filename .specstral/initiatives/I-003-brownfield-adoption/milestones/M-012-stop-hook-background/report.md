@@ -20,16 +20,16 @@ id: M-012
 
 | ID | Severity | Confidence | Pre-existing | Lens | Location | Text | Result |
 |---|---|---|---|---|---|---|---|
-| F-01 | Medium | medium | no | correctness | src/hooks/stop.ts:29 | edge-path: an array entry (`[[]]`) counts as an object entry, so the hook allows a stop that AC-03 blocks (also spec/intent) | fix (verifier confirmed, red repro) |
-| F-02 | Medium | medium | no | test quality | test/stop-hook.test.ts:201 | missing-ac-test: no AC-03 case with an array entry | fix: the F-01 regression test in a new test file |
-| F-03 | Medium | medium | no | spec/intent | plugin/references/build-rules.md:69 | ac-not-met: the never-poll rule names only background commands; `agents.md` has none for agents and monitors (also agent instructions) | fix (verifier confirmed) |
-| F-04 | Medium | high | no | agent instructions | plugin/references/build-rules.md:69 | missing-stop: the stop rule names only commands, so a forgotten monitor turns the continuation off (also spec/intent) | fix (verifier confirmed) |
-| F-05 | Medium | medium | no | agent instructions | plugin/references/build-rules.md:69 | missing-stop: no time limit, so a hung background command stalls the build with no blocker | fix (verifier confirmed) |
+| F-01 | Medium | medium | no | correctness | src/hooks/stop.ts:29 | edge-path: an array entry (`[[]]`) counts as an object entry, so the hook allows a stop that AC-03 blocks (also spec/intent) | fixed in eb0400c (red: 2 failing: `[[]]` and `[[1,2]]` allowed the stop) |
+| F-02 | Medium | medium | no | test quality | test/stop-hook.test.ts:201 | missing-ac-test: no AC-03 case with an array entry | fixed in eb0400c: the regression test test/stop-hook-array-entry.repro.test.ts |
+| F-03 | Medium | medium | no | spec/intent | plugin/references/build-rules.md:69 | ac-not-met: the never-poll rule names only background commands; `agents.md` has none for agents and monitors (also agent instructions) | fixed in 3d052d8 (verifier confirmed) |
+| F-04 | Medium | high | no | agent instructions | plugin/references/build-rules.md:69 | missing-stop: the stop rule names only commands, so a forgotten monitor turns the continuation off (also spec/intent) | fixed in 3d052d8 (verifier confirmed) |
+| F-05 | Medium | medium | no | agent instructions | plugin/references/build-rules.md:69 | missing-stop: no time limit, so a hung background command stalls the build with no blocker | fixed in 3d052d8 (verifier confirmed) |
 | F-06 | Medium | medium | yes | security | src/hooks/stop.ts:72 | insecure-default: counter write hardening; the diff narrows its reach (verifier) | listed, B-058 |
-| F-08 | Low | low | no | simplicity | src/hooks/stop.ts:21 | naming: the field comment says "at least one task", the code counts object entries | fix |
-| F-09 | Low | medium | no | spec/intent | .specstral/architecture/cli.md:70 | plan-drift: "stop it when the wait ends" differs from D-04 | fixed in the fix-round spec commit |
-| F-10 | Low | medium | no | spec/intent | .specstral/architecture/prompt-rules.md:29 | constitution-break: the new wait rules sit under the agent-queue Why (also agent instructions) | fixed in the fix-round spec commit |
-| F-11 | Low | medium | no | agent instructions | plugin/references/agents.md:26 | missing-stop: no Done-when item for a leftover background command or monitor | fix |
+| F-08 | Low | low | no | simplicity | src/hooks/stop.ts:21 | naming: the field comment says "at least one task", the code counts object entries | fixed in eb0400c |
+| F-09 | Low | medium | no | spec/intent | .specstral/architecture/cli.md:70 | plan-drift: "stop it when the wait ends" differs from D-04 | fixed in b1b385e |
+| F-10 | Low | medium | no | spec/intent | .specstral/architecture/prompt-rules.md:29 | constitution-break: the new wait rules sit under the agent-queue Why (also agent instructions) | fixed in b1b385e |
+| F-11 | Low | medium | no | agent instructions | plugin/references/agents.md:26 | missing-stop: no Done-when item for a leftover background command or monitor | fixed in 3d052d8 |
 | F-07 | Low | high | no | spec/intent | report.md:10 | plan-drift: T-04 open while the review runs (verifier lowered it to Low) | listed: T-04 runs after the review fixes, D-06 |
 | F-12 | Low | medium | no | simplicity | test/stop-hook.test.ts:153 | duplicate-logic: `blocksWithReason` repeats the `blocks` reason check | listed: AC test file |
 | F-13 | Low | medium | no | simplicity | test/stop-hook.test.ts:158 | duplicate-logic: the `COUNTER` path also as a literal at :89 | listed: AC test file |
