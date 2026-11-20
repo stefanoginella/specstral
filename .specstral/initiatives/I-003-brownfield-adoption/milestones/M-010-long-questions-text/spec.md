@@ -5,7 +5,10 @@ type: feature
 rigor: lean
 uat: yes
 status: building
-spec_hash: e2c7f6e2201920e6e1b5217bbb3aeced780e427700765340f645aba7836def7c
+spec_hash: eaa8b6e21225b35c1fcdac5748f51899535f3bf3933da764aa3da8ae09b6fcfe
+ac_test_commits:
+  - a28c6c98c7eab31d7dd6fd3518d72acedb1ac99c e2c7f6e22019
+  - c2978322778d0a02038a2d46b39229961ef08295 eaa8b6e21225
 ---
 
 ## Goal
@@ -44,3 +47,7 @@ A question with long content is easy to read. When a question needs a long list,
 | D-02 | The rule also covers the gate questions, so it lives in `start.md`, which every command reads | The user's pick: gate 1 shows the whole spec and its D-rows | Interview and setup batches only (the M-010 plan row), with the gates unchanged |
 | D-03 | Evals: the scripted-user MCP server gets a `reply` tool. The case prompt tells the session to pass the text batch that it wrote. The tool logs the text to `.git/eval-user.jsonl` and returns the reply from the case's answer rules | The user's pick: graders keep reading the batch from one file. The manual check proves that the turn really ends | Canned replies in `append_system_prompt`, as gates do today; a `history_file` resume of a recorded session |
 | D-04 | Eval runs: the Definition of Done as written. Each smoke case that M-010 reaches (nearly all, since `start.md` changes) runs at its end, under the user's cost cap. There is no full suite at the end of M-010; the full suite runs before the I-003 release (`testing.md` `## Rules`) | The user's pick: no waiver of `constitution.md` `## Definition of Done` | Only the new and changed cases now, with the full suite before the release for the rest; a permanent DoD change to that effect |
+
+## Amendments
+
+- D-05: The AC tests read a text batch as one string, so each grader and answer script that read one ask question at a time checks a text batch by its question line or gives one reply for the whole batch: `release-after-yes` checks only the release writes; the uat answer scripts get one reply entry; the batch-1 entry comes before the gate entry; `approve-after-yes` needs `AC-01` in the gate text; `deploy-not-asked-text` skips only gate 1; the define-how judge accepts lettered choices; the quick-how, define-how, and plan-architecture word graders match one question line (F-01 to F-10). The user's yes at gate 3.
