@@ -27,7 +27,7 @@ quick
 
 - [x] AC-01: a rerun with clear settings text changes only the named settings, runs the repairs, and asks no batch-1 question (9b1475f, dc51d60)
 - [x] AC-02: a rerun with unclear or contradicting text asks one question and changes nothing before the answer (the settings-text rule of 9b1475f)
-- [ ] AC-03: batch 1 shows default_rigor and the agents roles as one optional item
+- [x] AC-03: batch 1 shows default_rigor and the agents roles as one optional item (55885f3, 257a9dc)
 - [ ] review
 - [ ] verify
 
