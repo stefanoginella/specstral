@@ -66,7 +66,7 @@ Good looks like: each AC proven by a test that failed before the code and passes
 - Commits follow the `AGENTS.md` rules, with a trailer: `Refs: <ID>` for the AC-test commit, `Refs: <ID>.AC-##` for code (`Refs: M-###.T-##` for a task). Never `--no-verify`. Why: the `commit-msg` hook and the history trace the work.
 - Open blockers do not stop the close. The user decides each one later. Why: a blocker waits for the user, and the other work does not.
 - Keep working until the checklist is closed. Stop only at gate 3, at a stop-and-ask case of the command, or before a risky action (a delete outside the unit's work, a force push; a history rewrite is never run, above). A Stop hook continues the turn while checklist items are open and `## Blockers` is empty, and allows the stop while a spawned agent, a background command, or a monitor runs (`agents.md`). Why: an unattended command that ends a turn with none of them running stops the work.
-- Background commands: start one only to wait for it, and stop one that you no longer wait for before you end the turn. Never poll one in the foreground (no sleep loop, no repeated read of its output or status): end the turn to wait (`agents.md`). Why: the Stop hook allows every stop while background work runs, so a forgotten command turns the continuation off, and a poll spends the session's context on waiting.
+- Background commands and monitors: start one only to wait for it, give a command that can hang (a test runner, a watch mode) a time limit when you start it, and stop one that you no longer wait for before you end the turn. Never poll one in the foreground: end the turn to wait (`agents.md`). Why: the Stop hook allows every stop while background work runs, so a forgotten or hung task turns the continuation off, and a poll spends the session's context on waiting.
 - Stops to avoid: a progress summary with "next I will…", an offer to continue, and a list of non-blocking decisions. Make each smaller choice (not a major HOW choice) yourself, record it when it had a real alternative, and continue. Why: each of these ends the turn, and the work stops there.
 
 ## Done when
@@ -77,3 +77,4 @@ Good looks like: each AC proven by a test that failed before the code and passes
 - The real checks, the Definition of Done, and `specstral check <ID>` pass; each check that could not run is named `<check> skipped: <reason>`.
 - With a remote: the branch is pushed, the draft PR is open, and CI is green.
 - The checklist is closed, or each open item waits on a stated blocker.
+- No background command or monitor that this session started still runs.
