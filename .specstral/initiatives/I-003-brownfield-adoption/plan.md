@@ -1,7 +1,7 @@
 ---
 id: I-003
 title: brownfield adoption
-status: active
+status: released
 ---
 
 ## Summary
