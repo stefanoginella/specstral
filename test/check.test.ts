@@ -213,7 +213,7 @@ test('reference: an ID that was a milestone row or a milestone folder in the his
   edit(root, plan, '| M-007 | dark | feature | lean | Dark mode | `--dark` |\n', '');
   commitAll(root);
   sh(root, 'switch', '-q', 'main');
-  edit(root, REPORT, '- M-005 and M-006 left the plan.', '- M-005, M-006, and M-007 left the plan.');
+  edit(root, REPORT, '- Prices are integers in cents.', '- M-005, M-006, and M-007 left the plan.');
   assert.deepEqual(issues(root), [], 'the history of another ref counts too');
 });
 
