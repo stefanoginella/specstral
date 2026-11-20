@@ -25,8 +25,8 @@ quick
 
 ## Checklist
 
-- [ ] AC-01: a rerun with clear settings text changes only the named settings, runs the repairs, and asks no batch-1 question
-- [ ] AC-02: a rerun with unclear or contradicting text asks one question and changes nothing before the answer
+- [x] AC-01: a rerun with clear settings text changes only the named settings, runs the repairs, and asks no batch-1 question (9b1475f, dc51d60)
+- [x] AC-02: a rerun with unclear or contradicting text asks one question and changes nothing before the answer (the settings-text rule of 9b1475f)
 - [ ] AC-03: batch 1 shows default_rigor and the agents roles as one optional item
 - [ ] review
 - [ ] verify
@@ -44,3 +44,5 @@ quick
 | D-03 | The batch-1 item takes a free-text reply that changes a defaulted setting in the same batch, and also names the rerun form | The user's answer; no rerun for a change decided on the spot | The item names only the rerun form |
 | D-04 | The settings-text rule lives in the setup skill and the spec (`setup-and-plan.md` `## setup`); `start.md` and `commands.md` keep their argument rule | The user's answer: only setup takes settings text, and a `start.md` change reaches every eval case | Also name it in `start.md` (a full smoke run) |
 | D-05 | Eval cost cap of this quick: $50 | The user's answer (`testing.md` `## Rules`) | $25; $120 |
+| D-06 | AC-02 is built by the AC-01 implementer, in the same settings-text rule (9b1475f); no second implementer | One sentence holds both the clear and the unclear case | A second implementer for one clause |
+| D-07 | A rerun with settings text still asks for a batch-1 value that the config lacks, as a repair | The old rerun rule asked it; a missing value is a found problem, like the other repairs | Fill it with the default without a question |
