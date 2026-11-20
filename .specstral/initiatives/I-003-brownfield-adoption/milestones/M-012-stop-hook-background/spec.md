@@ -4,7 +4,7 @@ title: stop hook background
 type: feature
 rigor: strict
 uat: yes
-status: building
+status: done
 spec_hash: a3c46ee2c51e3d3f84e8cbf0b7789b2d9c15b85c5f8f4d057b0a66d25df2e53f
 ac_test_commits:
   - e47bb52e5ab6390ac5d5a443ccf9e9888dd4c7c8 144292c74eeb

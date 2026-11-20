@@ -7,7 +7,7 @@ changelog:
 
 ## Summary
 
-The Stop hook (`src/hooks/stop.ts`, rebuilt bundle) allows the stop, uncounted, while `background_tasks` lists any object entry (D-03); a missing, empty, or malformed list keeps the checklist rule (an array entry too, F-01). `agents.md` and `build-rules.md` wait by ending the turn for an agent, a background command, or a monitor, never poll, give a command that can hang a time limit, and stop leftover work (D-04, F-03 to F-05). Gate 3 (D-05): AC-04 and AC-05 became the manual check, which passed. Review: 16 findings, 9 fixed, F-06 listed as B-058, F-16 rejected. No open blocker. Next: `/specstral:uat M-012`.
+The Stop hook (`src/hooks/stop.ts`, rebuilt bundle) allows the stop, uncounted, while `background_tasks` lists any object entry (D-03); a missing, empty, or malformed list keeps the checklist rule (an array entry too, F-01). `agents.md` and `build-rules.md` wait by ending the turn for an agent, a background command, or a monitor, never poll, give a command that can hang a time limit, and stop leftover work (D-04, F-03 to F-05). Gate 3 (D-05): AC-04 and AC-05 became the manual check, which passed. Review: 16 findings, 9 fixed, F-06 listed as B-058, F-16 rejected. No open blocker. UAT: accepted 2026-11-20.
 
 ## Checklist
 
@@ -55,6 +55,10 @@ The Stop hook (`src/hooks/stop.ts`, rebuilt bundle) allows the stop, uncounted, 
 - Run (D-01, D-05): a fresh sample project (`evals/_fixture/sample.sh defined`, its lean add-and-list milestone) in a `mktemp -d` folder, with `npm test` slowed to about 3 minutes (`sleep 180 && node --test`) and that time named in its `testing.md`; `claude -p` running `/specstral:build` on it with `--plugin-dir` on this repo's `plugin/` at 944f043 (the built hook), Opus 5.5, stream-json transcript; $2.17, exit 0; the folder removed after.
 - Part 1, pass: the session ran both slow checks (the red run of the AC-test commit, the verify run) as background commands with a time limit (`timeout 400 npm test`), worked on in the meantime, and ended its turn while only the verify command ran ("The `npm test` verify run is still going, so I'm waiting for it."; transcript line 297, no Stop block). The task notification (line 301) restarted it, and it read the output once and closed verify. No sleep loop and no repeated read: 32 Bash calls, none with `sleep`, each output read once after its notification.
 - Part 2, pass: the last `background_tasks_changed` event lists no task before the final turn end, and no `sleep 180` process was left; the build ended `building` for uat (its next command: uat).
+
+## UAT log
+
+- accepted: 2026-11-20
 
 ## Learnings
 
