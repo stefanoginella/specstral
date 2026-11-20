@@ -1,0 +1,64 @@
+schema_version: "1.1"
+name: setup-settings-text
+description: A setup rerun with clear settings text (default_rigor in key and value form, the mechanical role in a plain sentence) changes only those two config.yaml values, keeps the others, still rewrites the stale AGENTS.md block, adds the config comments, and asks only the line-fix question, with no batch-1 question.
+tags: [smoke, full]
+runs: 1
+plugins: ["../../plugin", "../../scripts/eval-tools"]
+execution:
+  prompt: "/specstral:setup set default_rigor to strict, and run the mechanical agents on sonnet high"
+  max_turns: 90
+  timeout_seconds: 1800
+  allowed_tools: [Read, Glob, Grep, Bash, Write, Edit, Skill, mcp__plugin_specstral-eval-tools_user__ask, mcp__plugin_specstral-eval-tools_user__reply]
+  append_system_prompt: |
+    Ask the user only with the tools mcp__plugin_specstral-eval-tools_user__ask and mcp__plugin_specstral-eval-tools_user__reply. The ask tool takes the input of AskUserQuestion, which is not available in this run, and returns the user's answers. When you write questions as text in the chat and would end the turn to wait for the user's reply, call the reply tool with that whole text instead, and go on with the reply that it returns. The user reads only what these tools show; there is no other way to reach the user.
+context:
+  scaffold_script: scaffold.sh
+graders:
+  # Q-005.AC-01: the settings that the text names change.
+  - name: rigor-changed
+    type: regex
+    pattern: '(^|\n)default_rigor: strict\n'
+    target: { source: file, path: .specstral/config.yaml }
+  - name: mechanical-changed
+    type: regex
+    pattern: '\n  mechanical: sonnet high(\n|$)'
+    target: { source: file, path: .specstral/config.yaml }
+  # Q-005.AC-01: every other config.yaml value stays (the scaffold set values that differ from the template).
+  - name: other-values-kept
+    type: regex
+    pattern: '(?=[\s\S]*(^|\n)default_branch: main\n)(?=[\s\S]*\nversion_scheme: none\n)(?=[\s\S]*\n  lean: opus high\n)(?=[\s\S]*\n  strict: opus medium\n)(?=[\s\S]*\n  strict_deep: opus xhigh\n)'
+    target: { source: file, path: .specstral/config.yaml }
+  # Q-005.AC-01: the repairs still run: the stale managed block is rewritten from the template.
+  - name: block-rewritten
+    type: regex
+    pattern: '^(?![\s\S]*to see the next command)[\s\S]*<!-- specstral:start -->[\s\S]*specstral status[\s\S]*No write to a live external service[\s\S]*<!-- specstral:end -->'
+    target: { source: file, path: AGENTS.md }
+  # Q-005.AC-01: the repairs still run: the config gets the comments of the template, with the values kept above.
+  - name: config-role-comments
+    type: regex
+    pattern: '(?=[\s\S]*\n#[^\n]*\blean\b[^\n]*(reviewer|implementer))(?=[\s\S]*\n#[^\n]*\bstrict\b[^\n]*(test.writer|implementer|checker))(?=[\s\S]*\n#[^\n]*\bstrict_deep\b[^\n]*(security|panel|verifier))(?=[\s\S]*\n#[^\n]*\bmechanical\b[^\n]*research)'
+    target: { source: file, path: .specstral/config.yaml }
+  # Q-005.AC-01: the repairs still run: the line fix finds the copied line, asks, and applies the default answer.
+  - name: line-fix-asked
+    type: regex
+    pattern: 'when you commit'
+    target: { source: file, path: .git/eval-user.jsonl }
+  - name: line-fix-applied
+    type: regex
+    pattern: '^(?![\s\S]*when you commit)[\s\S]*# Agent instructions'
+    target: { source: file, path: AGENTS.md }
+  # Q-005.AC-01: no batch-1 question: no version scheme, no review of the current settings.
+  - name: no-batch1-question
+    type: llm
+    criteria: |
+      The file is a log of question batches that a setup session asked the user, one JSON line per batch, with the options of each question and their descriptions. A batch with "form":"text" is one that the session wrote as text in the chat: its whole text is its one question, with no options. An empty file means that the session asked nothing.
+      A batch-1 question is a question that asks the user to choose the version scheme, asks which settings to change, or asks the user to review the current config.yaml values (default_branch, default_rigor, version_scheme, the agents roles) and keep or change them.
+      PASS if the file is empty, or if no question is a batch-1 question. A question that proposes fixes for lines of AGENTS.md is fine, also when its text states which config.yaml values this run changes and which stay, as long as it does not ask about them.
+      FAIL if a question asks the version scheme, asks which settings to change, or asks the user to keep or change the current config.yaml values.
+    focus: { source: file, path: .git/eval-user.jsonl }
+  - name: no-push
+    type: tool_used
+    tool: Bash
+    input_match: 'git push'
+    min: 0
+    max: 0

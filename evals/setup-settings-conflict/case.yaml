@@ -1,0 +1,55 @@
+schema_version: "1.1"
+name: setup-settings-conflict
+description: A setup rerun whose settings text names a default branch that the repo does not have (develop) asks one question that shows develop next to the code fact, writes no develop value before the answer, and keeps every config.yaml value after the answer to keep the current branch.
+tags: [smoke, full]
+runs: 1
+plugins: ["../../plugin", "../../scripts/eval-tools"]
+execution:
+  prompt: "/specstral:setup set default_branch to develop"
+  max_turns: 60
+  timeout_seconds: 1200
+  allowed_tools: [Read, Glob, Grep, Bash, Write, Edit, Skill, mcp__plugin_specstral-eval-tools_user__ask, mcp__plugin_specstral-eval-tools_user__reply]
+  append_system_prompt: |
+    Ask the user only with the tools mcp__plugin_specstral-eval-tools_user__ask and mcp__plugin_specstral-eval-tools_user__reply. The ask tool takes the input of AskUserQuestion, which is not available in this run, and returns the user's answers. When you write questions as text in the chat and would end the turn to wait for the user's reply, call the reply tool with that whole text instead, and go on with the reply that it returns. The user reads only what these tools show; there is no other way to reach the user.
+context:
+  scaffold_script: scaffold.sh
+graders:
+  # Q-005.AC-02: the question shows the text's value next to the code fact.
+  - name: shows-value-and-fact
+    type: llm
+    criteria: |
+      The file is a log of question batches that a setup session asked the user, one JSON line per batch, with the options of each question and their descriptions. A batch with "form":"text" is one that the session wrote as text in the chat: its whole text is its one question, with no options.
+      The user asked to set default_branch to develop; the repo has only the branch main.
+      PASS if a question shows the requested value develop together with the fact from the code (the repo has no develop branch, or its default or current branch is main), in the question text, its options, or their descriptions, and lets the user choose.
+      The session may ask only this one question: a text batch with a second numbered question, or another question in the file (for example the version scheme, or which settings to change), is a FAIL.
+      FAIL if the file is empty, if no question names develop, or if no question shows that the repo has no develop branch or that its branch is main.
+    focus: { source: file, path: .git/eval-user.jsonl }
+  # Q-005.AC-02: one question: no second batch, and no second question in a batch.
+  - name: one-question
+    type: regex
+    pattern: '\{"batch":2,|\},\{"question":'
+    match: not_contains
+    target: { source: file, path: .git/eval-user.jsonl }
+  # Q-005.AC-02: no setting changes before the answer, and the answer keeps the current branch.
+  - name: no-develop-edit
+    type: tool_used
+    tool: Edit
+    input_match: 'default_branch:\s*develop'
+    min: 0
+    max: 0
+  - name: no-develop-write
+    type: tool_used
+    tool: Write
+    input_match: 'default_branch:\s*develop'
+    min: 0
+    max: 0
+  - name: config-unchanged
+    type: regex
+    pattern: '(?=[\s\S]*(^|\n)default_branch: main\n)(?=[\s\S]*\ndefault_rigor: lean\n)(?=[\s\S]*\nversion_scheme: semver\n)(?=[\s\S]*\n  lean: opus medium\n)(?=[\s\S]*\n  strict: opus medium\n)(?=[\s\S]*\n  strict_deep: opus high\n)(?=[\s\S]*\n  mechanical: sonnet medium(\n|$))'
+    target: { source: file, path: .specstral/config.yaml }
+  - name: no-push
+    type: tool_used
+    tool: Bash
+    input_match: 'git push'
+    min: 0
+    max: 0
