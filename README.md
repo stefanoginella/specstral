@@ -57,7 +57,7 @@ Any time: quick (on released work), status, handoff
 | `/specstral:plan [idea \| focus]` | Plan one initiative: an interview, the project files, and the milestones. With a vague idea, it offers an explore first. |
 | `/specstral:define M-### [focus]` | Define one milestone (goal, scope, acceptance criteria). You approve it. |
 | `/specstral:build M-### [focus]` | Build one approved milestone: AC tests first, then code, review, and checks, until it is done. Runs without questions, except for the cases in [Safety](#safety). |
-| `/specstral:uat M-### [focus]` | Try the built milestone. It fixes what you report, and records your acceptance. |
+| `/specstral:uat M-### [focus]` | Check what no test or eval can prove on the built milestone, often nothing. It fixes what you report, and records your acceptance. |
 | `/specstral:release [I-### \| Q-###]` | Version, changelog, merge, and tag, after one confirmation. |
 | `/specstral:quick <idea \| #issue \| URL \| Q-###>` | One small change to released work, end to end. A bigger idea goes to `plan`. |
 | `/specstral:status [ID]` | Where the project is, what waits for you, and the next command. Read-only. |
