@@ -1,6 +1,6 @@
 ---
 name: uat
-description: Let the user try one built milestone, fix what they report, and record their acceptance. Usage: /specstral:uat M-### [focus]
+description: Let the user check what only a person can check on one built milestone, fix what they report, and record their acceptance. Usage: /specstral:uat M-### [focus]
 disable-model-invocation: true
 ---
 
@@ -8,7 +8,7 @@ disable-model-invocation: true
 
 ## Goal
 
-The user's acceptance of one user-visible milestone that `build` finished. The user checks what only a person can check, decides the open blockers, and reports issues in the chat; the session fixes bugs and small changes under the build rules, routes bigger changes, and sets the milestone `done` when the user accepts. The readers are the user, who wants to spend time only on what needs a person, and later sessions and `release`, which read the `## UAT log` and the decided findings in `report.md`.
+The user's acceptance of one milestone that `build` finished and that has a check only a person can make. The user checks what only a person can check, decides the open blockers, and reports issues in the chat; the session fixes bugs and small changes under the build rules, routes bigger changes, and sets the milestone `done` when the user accepts. The readers are the user, who wants to spend time only on what needs a person, and later sessions and `release`, which read the `## UAT log` and the decided findings in `report.md`.
 
 Good looks like: human actions only for what no automated check can see, often none; each issue handled in one pass, with one log line; each fix proven by a test that failed before it. Failure modes to avoid: a human action for an AC that a test, an eval case, or a session run already proves; a fix without a failing test first; an AC test edited to fit a fix; a behavior change without gate 3; a bigger change built in this session; `done` before the user accepts.
 
@@ -34,8 +34,8 @@ Good looks like: human actions only for what no automated check can see, often n
      - `- Gate 3: live write: <command>`: the live-write rule below decides it. A deploy that the unit asks for is no question and has no options: the list shows it as open for `release`, and it stays in `## Blockers`.
      - `- Agent:` (an agent returned no result in its shape twice): run that step again, accept with a reason, or a backlog row; the decision is a `D-##` row in `report.md` `## Decisions`, then remove the blocker.
   2. The human actions: only the checks that no test, eval case, or session run proves, for example a subjective look or the design, how text reads on screen, a live interactive session, a live service, or credentials. Each item says, in the user's words, what to run and what to try or look at, and why it needs a person. A `design` milestone: the mockup paths (or design-tool frames) to open.
-  3. The evidence: each other AC once, with the check that proves it (its test file, its eval case, or a command that you ran in this session, with the result), as a fact, never as a task.
-  When no check needs a person, say so, and ask one question: the decision on each open blocker, and the acceptance. Then the user decides the blockers, runs the human actions, and reports issues or accepts. Why: the user decides the blockers with the milestone in front of them; a check that a test already proved costs the user's time, and too many of them make the user give up the process.
+  3. The evidence: each other AC once, with the check that proves it (its test file, its eval case, or a check that a session ran, this one or the build in `report.md`, with its result), as a fact, never as a task.
+  When no check needs a person, say so, and ask one question: the decision on each open blocker that the list asks (never a deploy blocker), and the acceptance. The acceptance takes effect only after the fixes that the answer asks for, with their review and checks. Then the user decides the blockers, runs the human actions, and reports issues or accepts. Why: the user decides the blockers with the milestone in front of them; a check that a test already proved costs the user's time, and too many of them make the user give up the process.
 - A decided blocker is recorded as `review.md` says: the line leaves `## Blockers`, and the `## Findings` result becomes `accepted: <reason>`, `fixed in <commit>`, or `listed, B-###`. Why: `## Blockers` holds only open blockers.
 - Each reported issue gets one class and one `## UAT log` line in `report.md` (add the section before `## Learnings` when it is missing): `- <bug|change|routed|design>: <issue> → <result>`. Add no checklist items. Why: the closed checklist tells `status` and the Stop hook that the build is done.
   - Bug (an AC not met, or an obvious defect): first a reproduction test in a new test file, run and seen red for the right reason (`test-quality.md`); then the fix, in one commit with the test. A `design` milestone has no tests: fix the mockup directly. Result: `fixed in <commit> (red: <failure summary>)`, or `fixed in <commit>` for a mockup. Why: the test proves the bug and guards against its return; a new file keeps the AC test files as approved, and the tamper check refuses `done` when one changes.

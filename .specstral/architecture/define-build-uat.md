@@ -48,9 +48,9 @@ Other rules:
 
 `/specstral:uat <M-###>`
 
-Goal: the user accepts a user-visible milestone.
+Goal: the user accepts a milestone with a check that only a person can make.
 
-- Gives the human actions: only the checks that no test, eval case, or session run proves (the kinds of the `uat` value, `## define`), each with the reason it needs a person, how to run it, and what to look at. Each other AC is named once as evidence, with the check that proves it (a test file or an eval case). When no check needs a person, it says so and asks one question: the open blockers and the acceptance.
+- Gives the human actions: only the checks that no test, eval case, or session run proves (the kinds of the `uat` value, `## define`), each with the reason it needs a person, how to run it, and what to look at. Each other AC is named once as evidence, with the check that proves it (a test file or an eval case). When no check needs a person, it says so and asks one question: the open blockers that it asks (not a deploy blocker) and the acceptance, which takes effect after the fixes that the answer asks for.
 - Shows the open blockers from `build`. The user decides each one (fix, accept with a reason, or a backlog row; for an `Agent:` blocker (`prompt-rules.md`), fix means: run the step again). A `Gate 3:` blocker for a major HOW choice (`## build`) is asked as that question: the answer is a `D-##` in `report.md`, with no new approval. A `Gate 3:` blocker for a live write (`principles.md` `## Safety`) is asked as that question too: on yes the session runs the write, on no it becomes a manual action. A deploy blocker is not asked: it stays open for `release` (`principles.md` `## Safety`).
 - The user reports issues in the chat. Each issue is logged in `report.md` and handled:
   - A bug (AC not met, or an obvious defect): fixed in the session. When the type has tests, a failing reproduction test comes first (`review.md` `## Fixes and rounds`).

@@ -62,7 +62,7 @@ id: M-001
 title: add and list
 type: feature
 rigor: lean
-uat: yes
+uat: no
 status: defined
 spec_hash: <written by the CLI>
 ---
