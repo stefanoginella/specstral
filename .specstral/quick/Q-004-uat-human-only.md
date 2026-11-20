@@ -3,7 +3,7 @@ id: Q-004
 title: uat asks only for the checks that need a person
 type: feature
 rigor: lean
-status: done
+status: released
 spec_hash: 87316887feced7337e9685ac791a9186c4a2666bf36b05a22435984ce5ac5e6e
 ac_test_commits:
   - d5767b71c843772e86a378bda4e077a91bfbcdfe 87316887fece
