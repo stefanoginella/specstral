@@ -14,4 +14,4 @@ id: M-012
 ## AC tests
 
 - e47bb52: node --test test/stop-hook.test.ts → 3 failing: a listed shell task (any non-running-subagent entry) still gets the checklist block, so AC-01 and AC-02 are not met; AC-03 guards today's block and passes
-- e47bb52 (re-recorded under the D-05 approval, no new AC-test commit: AC-01 to AC-03 and their tests did not change): node --test test/stop-hook.test.ts → the same 3 failing
+- e47bb52: node --test test/stop-hook.test.ts → the same 3 failing, re-recorded under the D-05 approval (AC-01 to AC-03 and their tests did not change)
