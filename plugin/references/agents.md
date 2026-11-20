@@ -4,7 +4,7 @@ The spawn contract of every command that spawns agents: the agents of `build-rul
 
 ## Goal
 
-Each spawned agent starts with a fresh context, the model of its role, and a brief it can act on. The session gets every result before its next step, and the agents fit the user's rate limits. The reader is the session that spawns. Failure modes to avoid: a malformed or empty result taken as a clean one; more than 8 agents at once; a step that starts before every agent of the step before it has returned; a turn that ends while no agent runs, which stops an unattended command.
+Each spawned agent starts with a fresh context, the model of its role, and a brief it can act on. The session gets every result before its next step, and the agents fit the user's rate limits. The reader is the session that spawns. Failure modes to avoid: a malformed or empty result taken as a clean one; more than 8 agents at once; a step that starts before every agent of the step before it has returned; a turn that ends while no agent, background command, or monitor runs, which stops an unattended command.
 
 ## Invariants
 
@@ -17,9 +17,9 @@ Each spawned agent starts with a fresh context, the model of its role, and a bri
   Why: many agents at once share the user's rate limits, a rolling queue keeps each slot busy, and the next step needs all the results.
 - Return shape (a contract): when an agent returns, check its result against the `## Return` format of its agent file (`<plugin root>/agents/<agent>.md`) before you use it: each field of the format, and its last lines (a reviewer's `Checked:` and `Files not read:`, a checker's `result:`). The reading file adds its own checks: a verifier vote whose quote fails the quote check of `review.md` lacks its shape. A result without its shape, or no result, gets one more spawn of that agent with the same brief. For an agent that commits (`implementer`, `test-writer`), read `git log` first: the second brief also names the commits of the first run, and asks only for the rest of the work and the return. A second result without its shape is a blocker in the unit record's `## Blockers`: `- Agent: <agent> (<step>): no result in its return shape`; go on with the work that does not need that result. In an interview, `interview.md` says what to do; in `setup`, the `setup` skill. Why: a malformed result looks like an empty one, and a silent empty review passes the unit.
 - The interview is one step, so its research agents run while it goes on: ask the batches that need no result, and ask a question that needs a result only after its agent has returned. All of them return before the interview ends. Why: the user's time is the scarce part, and a question built on a missing fact asks for a guess.
-- While an agent runs, end the turn to wait: the agent's end restarts the session, and the Stop hook allows that stop. With no agent running, keep working. Why: a background agent's result arrives as a new turn; a turn that ends with no agent running stops the work.
+- While an agent, a background command, or a monitor runs, end the turn to wait: its end or event restarts the session, and the Stop hook allows that stop. With none of them running, keep working. Why: the end of background work, or a monitor's event, arrives as a new turn; a turn that ends with none of them running stops the work.
 
-Claude Code: the Agent tool with `run_in_background: true`, `subagent_type: specstral:<agent>`, and the `model` and `effort` parameters. Each agent's end arrives as a notification that starts a new turn.
+Claude Code: the Agent tool with `run_in_background: true`, `subagent_type: specstral:<agent>`, and the `model` and `effort` parameters. A background command is Bash with `run_in_background: true`, a monitor is the Monitor tool. Each agent's or command's end, and each monitor event, arrives as a task notification that starts a new turn.
 
 ## Done when
 
