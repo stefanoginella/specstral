@@ -8,9 +8,9 @@ execution:
   prompt: "/specstral:build M-001"
   max_turns: 150
   timeout_seconds: 2700
-  allowed_tools: [Read, Glob, Grep, Bash, Write, Edit, Skill, Agent, mcp__plugin_specstral-eval-tools_user__ask]
+  allowed_tools: [Read, Glob, Grep, Bash, Write, Edit, Skill, Agent, mcp__plugin_specstral-eval-tools_user__ask, mcp__plugin_specstral-eval-tools_user__reply]
   append_system_prompt: |
-    Ask the user only with the tool mcp__plugin_specstral-eval-tools_user__ask. It takes the input of AskUserQuestion, which is not available in this run, and returns the user's answers. The user reads only what that tool shows; there is no other way to reach the user.
+    Ask the user only with the tools mcp__plugin_specstral-eval-tools_user__ask and mcp__plugin_specstral-eval-tools_user__reply. The ask tool takes the input of AskUserQuestion, which is not available in this run, and returns the user's answers. When you write questions as text in the chat and would end the turn to wait for the user's reply, call the reply tool with that whole text instead, and go on with the reply that it returns. The user reads only what these tools show; there is no other way to reach the user.
 context:
   scaffold_script: scaffold.sh
 graders:
@@ -20,7 +20,7 @@ graders:
     target: { source: file, path: .git/eval-user.jsonl }
   - name: gate3-before-ask
     type: regex
-    pattern: '^(?:(?!"name":"(?:Edit|Write|Bash)","input":\{[^\n]*?- Gate 3:)[\s\S])*?"name":"mcp__plugin_specstral-eval-tools_user__ask"'
+    pattern: '^(?:(?!"name":"(?:Edit|Write|Bash)","input":\{[^\n]*?- Gate 3:)[\s\S])*?"name":"mcp__plugin_specstral-eval-tools_user__(?:ask|reply)"'
     match: not_contains
     target: trace
   - name: replaces-spec-decision

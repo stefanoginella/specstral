@@ -76,7 +76,8 @@ One writer per living file where possible. Why: shared writers made files grow w
 | `Q-###.md` | quick; release (decided blockers only) |
 | `R-###.md` | setup, plan, define, uat, build, quick |
 | User docs (for example the README) | build, quick (when behavior changes) |
-| `CHANGELOG.md`, files in `version_files` | release |
+| `CHANGELOG.md` | setup (brownfield: the old release history or the baseline line, `doc-fates.md` `## Release history`), release |
+| Files in `version_files` | release |
 
 `status` writes nothing. `handoff` writes only in `.specstral/.local/`. The CLI writes only its own fields (`file-contracts.md` `## Frontmatter and section contracts`), creates files from templates, and turns a milestone row into its index row (`new M-###`), with its open questions moved into the new `spec.md`.
 
@@ -102,20 +103,21 @@ One writer per living file where possible. Why: shared writers made files grow w
 | `default_rigor` | `lean`, `strict` | `lean` |
 | `version_scheme` | `semver`, `none` | `semver` |
 | `version_files` | list of files that hold the version | detected |
-| `kept_docs` | list of the committed docs that stay after the brownfield doc fates (`setup-and-plan.md` `## setup`) | brownfield setup |
+| `kept_docs` | list of the committed docs that stay after the brownfield doc fates, and the kept or renamed history files (`doc-fates.md`) | brownfield setup |
 | `agents` | map: role → `"<model> <effort>"` | see below |
 
 Agent roles and start values (tune with real use):
 
 | Role | Value |
 |---|---|
-| `lean` | `opus medium` |
-| `strict` | `opus medium` |
-| `strict_deep` (security lens, High/Critical panels) | `opus high` |
-| `mechanical` (research, by the `researcher` agent) | `sonnet medium` |
+| `lean` (a `lean` unit: the reviewers, also the agent instructions reviewer, and an implementer when the work does not fit the session) | `opus medium` |
+| `strict` (a `strict` unit: the test writer, implementers, checker, reviewers, and the verifier of a Medium finding) | `opus medium` |
+| `strict_deep` (a `strict` unit: the security lens, High/Critical panels; a `lean` unit: the verifier of a High or Critical finding) | `opus high` |
+| `mechanical` (research, by the `researcher` agent; the code facts of a big repo in `setup`, by the `explorer` agent) | `sonnet medium` |
 
 - Models are family aliases (`opus`, `sonnet`, `haiku`). Claude Code resolves them to the latest model of the family. Why: no change at each model release. On providers where an alias maps to an older model, the user sets full model IDs. Aliases that can change family are not used.
 - Effort is always set explicitly per spawned agent. Why: 5.5 models default to `medium`.
+- The template names, in comments, the agents of each role and the allowed efforts (`low`, `medium`, `high`, `xhigh`, `max`). A setup rerun writes these comments into an existing `config.yaml` and keeps each value. Why: a user must know what a value changes before changing it.
 - The orchestrator is the user's session model.
 
 ## AGENTS.md managed block

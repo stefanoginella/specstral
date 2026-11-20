@@ -594,12 +594,6 @@ var Project = class {
   row(id) {
     return this.units.filter((u) => u.type === "I").flatMap((i) => this.rows(i)).find((r) => r.id === id);
   }
-  // The milestones that are only a row: the rows that are not index rows and have no folder
-  // in their initiative.
-  plannedRows(initiative) {
-    const folders = this.milestones(initiative.id);
-    return this.rows(initiative).filter((r) => !r.index && !folders.some((u) => u.id === r.id));
-  }
   status(unit) {
     const doc = this.doc(unit.file);
     return doc ? scalar(doc, "status") : void 0;
@@ -807,6 +801,20 @@ function blobs(root, shas) {
   }
   return texts;
 }
+function historyIds(root, ids) {
+  const log = git(root, ["log", "--all", "--no-renames", "--raw", "--no-abbrev", "--format=", "--", ".specstral"]);
+  if (!log.ok) return;
+  const plans = /* @__PURE__ */ new Set();
+  for (const line of log.stdout.split("\n")) {
+    const [meta = "", path = ""] = line.split("	");
+    if (!meta.startsWith(":") || !path.startsWith(".specstral/")) continue;
+    const rel = path.slice(".specstral/".length);
+    unitIdsInPath(rel, ids);
+    if (!INITIATIVE_PLAN.test(rel)) continue;
+    for (const sha of meta.split(" ").slice(2, 4)) if (!/^0+$/.test(sha)) plans.add(sha);
+  }
+  for (const text of blobs(root, [...plans])) rowIds("plan.md", text, ids);
+}
 function knownUnitIds(root, withGit) {
   const ids = /* @__PURE__ */ new Set();
   const roots = withGit ? [root, ...worktrees(root)] : [root];
@@ -831,6 +839,7 @@ function knownUnitIds(root, withGit) {
     }
   }
   for (const text of blobs(root, [...plans])) rowIds("plan.md", text, ids);
+  historyIds(root, ids);
   return ids;
 }
 
@@ -1071,7 +1080,7 @@ var CAPS = {
   area: { what: "an area file", chars: 12e3, lines: 150, hard: false, template: "architecture-area.md" },
   design: { what: "design.md", chars: 12e3, lines: 150, hard: false, template: "design.md" },
   testing: { what: "testing.md", chars: 1e4, lines: 125, hard: false, template: "testing.md" },
-  roadmap: { what: "roadmap.md", chars: 1e4, lines: 125, hard: false, template: "roadmap.md" },
+  roadmap: { what: "roadmap.md", chars: 15e3, lines: 190, hard: false, template: "roadmap.md" },
   glossary: { what: "glossary.md", chars: 8e3, lines: 100, hard: false, template: "glossary.md" },
   initiativePlan: { what: "the initiative plan.md", chars: 3e4, lines: 375, hard: false, template: "initiative-plan.md" },
   milestoneSpec: { what: "the milestone spec.md", chars: 3e4, lines: 375, hard: false, template: "milestone-spec.md" },
@@ -1279,7 +1288,7 @@ function runSet(argv, cwd) {
 }
 
 // src/version.ts
-var VERSION = true ? "0.2.1" : "dev";
+var VERSION = true ? "0.3.0" : "dev";
 
 // src/commands/status.ts
 var UNIT_BRANCH = /^([iqr])-(\d{3,})-/;
@@ -1303,9 +1312,16 @@ function openQuicks(project) {
   return project.units.filter((u) => u.type === "Q" && project.status(u) !== "released");
 }
 function milestoneList(project, initiative) {
-  const folders = project.milestones(initiative.id).map((unit) => ({ id: unit.id, unit }));
-  const rows = project.plannedRows(initiative).map((row) => ({ id: row.id, row }));
-  return [...folders, ...rows].sort(byId);
+  const folders = project.milestones(initiative.id);
+  const list2 = [];
+  for (const row of project.rows(initiative)) {
+    if (list2.some((m) => m.id === row.id)) continue;
+    const unit = folders.find((u) => u.id === row.id);
+    if (unit) list2.push({ id: row.id, unit });
+    else if (!row.index) list2.push({ id: row.id, row });
+  }
+  for (const unit of folders) if (!list2.some((m) => m.id === unit.id)) list2.push({ id: unit.id, unit });
+  return list2;
 }
 function milestoneStatus(project, m) {
   return m.unit ? project.status(m.unit) : "planned";
@@ -2152,13 +2168,9 @@ import { join as join8 } from "node:path";
 var MAX_CONTINUATIONS = 3;
 var COUNTER = ".local/stop-hook.json";
 var BLOCKER = /^- (F-\d{2,}|Gate 3|Agent): \S/;
-function agentRuns(tasks) {
+function backgroundWork(tasks) {
   if (!Array.isArray(tasks)) return false;
-  return tasks.some((task) => {
-    if (typeof task !== "object" || task === null) return false;
-    const { type, status } = task;
-    return type === "subagent" && status === "running";
-  });
+  return tasks.some((task) => typeof task === "object" && task !== null && !Array.isArray(task));
 }
 function parseInput2(raw, cwd) {
   const data = JSON.parse(raw);
@@ -2166,7 +2178,7 @@ function parseInput2(raw, cwd) {
   const { session_id: session, cwd: dir, stop_hook_active: active, background_tasks: tasks } = data;
   if (typeof session !== "string" || typeof active !== "boolean") return void 0;
   if (dir !== void 0 && typeof dir !== "string") return void 0;
-  return { session, cwd: dir ?? cwd, active, agentRuns: agentRuns(tasks) };
+  return { session, cwd: dir ?? cwd, active, backgroundWork: backgroundWork(tasks) };
 }
 function count(path, input) {
   if (!input.active) return 0;
@@ -2185,7 +2197,7 @@ function openWork(project, unit) {
 }
 function decide2(raw, cwd) {
   const input = parseInput2(raw, cwd);
-  if (!input || input.agentRuns) return "";
+  if (!input || input.backgroundWork) return "";
   const project = new Project(findRoot(input.cwd));
   const reason = project.units.map((unit) => openWork(project, unit)).find((r) => r !== void 0);
   if (reason === void 0) return "";

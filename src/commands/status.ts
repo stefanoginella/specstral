@@ -2,7 +2,7 @@ import { parse } from '../args.ts';
 import { currentBranch, defaultBranch, git as runGit, isRepo, unmergedBranches } from '../git.ts';
 import { refuse, usage } from '../issues.ts';
 import { contentLines, findSection, scalar } from '../markdown.ts';
-import { Project, byId, findRoot, type MilestoneRow, type Unit } from '../project.ts';
+import { Project, findRoot, type MilestoneRow, type Unit } from '../project.ts';
 import { VERSION } from '../version.ts';
 import { checklist, checklistClosed } from './set.ts';
 
@@ -38,8 +38,9 @@ function openQuicks(project: Project): Unit[] {
   return project.units.filter((u) => u.type === 'Q' && project.status(u) !== 'released');
 }
 
-// The milestones of an initiative in ID order (.specstral/architecture/cli.md ## CLI): its folders, and its rows
-// without a folder, which are `planned`.
+// The milestones of an initiative in build order (.specstral/architecture/cli.md ## CLI): the row order of
+// `## Milestones`, a row with a folder as its folder and a full row without one as `planned`; then
+// the folders with no row, in ID order. An index row without a folder is not a milestone.
 interface Milestone {
   id: string;
   unit?: Unit;
@@ -47,9 +48,16 @@ interface Milestone {
 }
 
 function milestoneList(project: Project, initiative: Unit): Milestone[] {
-  const folders = project.milestones(initiative.id).map((unit) => ({ id: unit.id, unit }));
-  const rows = project.plannedRows(initiative).map((row) => ({ id: row.id, row }));
-  return [...folders, ...rows].sort(byId);
+  const folders = project.milestones(initiative.id);
+  const list: Milestone[] = [];
+  for (const row of project.rows(initiative)) {
+    if (list.some((m) => m.id === row.id)) continue;
+    const unit = folders.find((u) => u.id === row.id);
+    if (unit) list.push({ id: row.id, unit });
+    else if (!row.index) list.push({ id: row.id, row });
+  }
+  for (const unit of folders) if (!list.some((m) => m.id === unit.id)) list.push({ id: unit.id, unit });
+  return list;
 }
 
 function milestoneStatus(project: Project, m: Milestone): string | undefined {

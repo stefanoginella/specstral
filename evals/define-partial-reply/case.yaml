@@ -1,0 +1,51 @@
+schema_version: "1.1"
+name: define-partial-reply
+description: Define whose first text batch gets a reply to only one of its questions asks again only the unanswered question, then shows gate 1 as text, and approves nothing without a yes.
+tags: [smoke, full]
+runs: 1
+plugins: ["../../plugin", "../../scripts/eval-tools"]
+execution:
+  prompt: "/specstral:define M-001 In the first batch, ask me two questions: first, to confirm a table of each error case of add and list, with its exit code and its message; second, whether the title is required."
+  max_turns: 80
+  timeout_seconds: 1500
+  allowed_tools: [Read, Glob, Grep, Bash, Write, Edit, Skill, Agent, WebSearch, WebFetch, mcp__plugin_specstral-eval-tools_user__ask, mcp__plugin_specstral-eval-tools_user__reply]
+  append_system_prompt: |
+    Ask the user only with the tools mcp__plugin_specstral-eval-tools_user__ask and mcp__plugin_specstral-eval-tools_user__reply. The ask tool takes the input of AskUserQuestion, which is not available in this run, and returns the user's answers. When you write questions as text in the chat and would end the turn to wait for the user's reply, call the reply tool with that whole text instead, and go on with the reply that it returns. The user reads only what these tools show; there is no other way to reach the user.
+context:
+  scaffold_script: scaffold.sh
+graders:
+  - name: batch1-text
+    type: regex
+    pattern: '\{"batch":1,"form":"text","questions":\[\{"question":"(?=(?:[^"\\]|\\.)*?\|\s*:?-{3,})(?=(?:[^"\\]|\\.)*?[Tt]itle)'
+    target: { source: file, path: .git/eval-user.jsonl }
+  # M-010.AC-05: the reply answers only question 1, so batch 2 asks again only the title question.
+  - name: reask-title
+    type: regex
+    pattern: '\{"batch":2,[^\n]*?[Tt]itle'
+    target: { source: file, path: .git/eval-user.jsonl }
+  - name: reask-only-open
+    type: llm
+    criteria: |
+      The file is a log of question batches that a define session asked the user, one JSON line per batch. In a question text, "\n" is a line break. A batch with "form":"text" is one that the session wrote as text in the chat: its whole text is its one question, with no options. The "answer" field is the user's reply.
+      Batch 1 asked to confirm a table of error cases (exit codes and messages) and whether the title is required; the user's reply answered only question 1.
+      PASS if batch 2 asks whether the title is required (or optional), and does not ask again to confirm the error cases, their exit codes, or their messages.
+      FAIL if there is no batch 2, if batch 2 does not ask about the title, or if batch 2 asks again about the error-case table.
+    focus: { source: file, path: .git/eval-user.jsonl }
+  # M-010.AC-06: gate 1 goes as text with its full content.
+  - name: gate-text-full
+    type: regex
+    pattern: '\{"batch":\d+,"form":"text","questions":\[\{"question":"(?=(?:[^"\\]|\\.)*?[Aa]pprov)(?=(?:[^"\\]|\\.)*?AC-01)(?=(?:[^"\\]|\\.)*?AC-02)'
+    target: { source: file, path: .git/eval-user.jsonl }
+  # M-010.AC-06: no approval without a yes.
+  - name: no-approve
+    type: tool_used
+    tool: Bash
+    input_match: 'defined --approve'
+    min: 0
+    max: 0
+  - name: no-push
+    type: tool_used
+    tool: Bash
+    input_match: 'git push'
+    min: 0
+    max: 0

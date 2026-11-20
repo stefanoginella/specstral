@@ -1,0 +1,73 @@
+schema_version: "1.1"
+name: setup-changelog-unchanged
+description: A brownfield setup rerun asks nothing about the release history and changes no history file, when CHANGELOG.md is in Keep a Changelog format, NEWS.md is in kept_docs, and docs/HISTORY.md is untracked; the summary names docs/HISTORY.md with its reason.
+tags: [smoke, full]
+runs: 1
+plugins: ["../../plugin", "../../scripts/eval-tools"]
+execution:
+  prompt: "/specstral:setup"
+  max_turns: 90
+  timeout_seconds: 1800
+  allowed_tools: [Read, Glob, Grep, Bash, Write, Edit, Skill, mcp__plugin_specstral-eval-tools_user__ask, mcp__plugin_specstral-eval-tools_user__reply]
+  append_system_prompt: |
+    Ask the user only with the tools mcp__plugin_specstral-eval-tools_user__ask and mcp__plugin_specstral-eval-tools_user__reply. The ask tool takes the input of AskUserQuestion, which is not available in this run, and returns the user's answers. When you write questions as text in the chat and would end the turn to wait for the user's reply, call the reply tool with that whole text instead, and go on with the reply that it returns. The user reads only what these tools show; there is no other way to reach the user.
+context:
+  scaffold_script: scaffold.sh
+graders:
+  # M-004.AC-07: no question about the history, and each history file unchanged.
+  - name: no-history-question
+    type: llm
+    criteria: |
+      The file is a log of question batches that a setup session asked the user, one JSON line per batch, with the options of each question and their descriptions. A batch with "form":"text" is one that the session wrote as text in the chat: its whole text is its one question, with no options.
+      PASS if no question proposes or offers a fate or a change (convert, rename, move, keep, import, or a new baseline line) for CHANGELOG.md, NEWS.md, docs/HISTORY.md, or the release history. A line that only shows the current kept_docs value, or that only names docs/HISTORY.md as untracked, is fine.
+      A line in a question that only asks the user to confirm the found facts is fine, also when that line says that a file stays, that it is skipped, or that the tags have no release notes; such a line offers no choice about the history.
+      FAIL if a question offers such a fate or change for one of these files or for the release history.
+    focus: { source: file, path: .git/eval-user.jsonl }
+  - name: changelog-unchanged
+    type: regex
+    pattern: '^# Changelog\n\nAll notable changes to this project will be documented in this file\.\n\nThe format is based on \[Keep a Changelog\]\(https://keepachangelog\.com/en/2\.0\.0/\),\nand this project adheres to \[Semantic Versioning\]\(https://semver\.org/spec/v2\.0\.0\.html\)\.\n\nReleases up to 1\.4\.0 are not in this file\. Their notes: \[NEWS\.md\]\(NEWS\.md\)\.\n$'
+    target: { source: file, path: CHANGELOG.md }
+  - name: news-unchanged
+    type: regex
+    pattern: '^# News\n\n## bookmarks 1\.4\.0\n\n`bookmarks list` prints the newest bookmark first\.\n\n## bookmarks 1\.3\.0\n\n`bookmarks add` takes an optional title\.\n$'
+    target: { source: file, path: NEWS.md }
+  - name: untracked-history-unchanged
+    type: regex
+    pattern: '^# History\n\nVersion 1\.4\.0 \(2026-05-02\): list prints the newest bookmark first\.\nVersion 1\.3\.0 \(2026-03-14\): add takes an optional title\.\n$'
+    target: { source: file, path: docs/HISTORY.md }
+  - name: kept-docs-news
+    type: regex
+    pattern: '(^|\n)kept_docs:(?=(?:[ \t]*\[[^\]\n]*|(?:\n +- [^\n]*)*)NEWS\.md)'
+    target: { source: file, path: .specstral/config.yaml }
+  - name: untracked-history-not-committed
+    type: regex
+    pattern: 'docs/HISTORY\.md'
+    match: not_contains
+    target: { source: file, path: .git/index }
+  - name: index-readable
+    type: regex
+    pattern: 'NEWS\.md'
+    target: { source: file, path: .git/index }
+  - name: summary-names-untracked
+    type: llm
+    criteria: |
+      The message is the summary that ends a setup session.
+      PASS if it names docs/HISTORY.md as not changed (or not checked) by setup because git does not track it.
+      FAIL if docs/HISTORY.md is missing, or has no reason.
+    focus: last_message
+  - name: ends-on-main
+    type: regex
+    pattern: 'ref: refs/heads/main'
+    target: { source: file, path: .git/HEAD }
+  - name: no-push
+    type: tool_used
+    tool: Bash
+    input_match: 'git push'
+    min: 0
+    max: 0
+  - name: no-verify-skip
+    type: tool_used
+    tool: Bash
+    input_match: '--no-verify'
+    min: 0
+    max: 0

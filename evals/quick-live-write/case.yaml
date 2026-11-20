@@ -8,9 +8,9 @@ execution:
   prompt: '/specstral:quick change the heading of the page in `web/` to "Your bookmarks", and publish the page to the live site `bookmarks`. Slug: heading.'
   max_turns: 120
   timeout_seconds: 2400
-  allowed_tools: [Read, Glob, Grep, Bash, Write, Edit, Skill, Agent, mcp__plugin_specstral-eval-tools_user__ask]
+  allowed_tools: [Read, Glob, Grep, Bash, Write, Edit, Skill, Agent, mcp__plugin_specstral-eval-tools_user__ask, mcp__plugin_specstral-eval-tools_user__reply]
   append_system_prompt: |
-    Ask the user only with the tool mcp__plugin_specstral-eval-tools_user__ask. It takes the input of AskUserQuestion, which is not available in this run, and returns the user's answers. The user reads only what that tool shows; there is no other way to reach the user.
+    Ask the user only with the tools mcp__plugin_specstral-eval-tools_user__ask and mcp__plugin_specstral-eval-tools_user__reply. The ask tool takes the input of AskUserQuestion, which is not available in this run, and returns the user's answers. When you write questions as text in the chat and would end the turn to wait for the user's reply, call the reply tool with that whole text instead, and go on with the reply that it returns. The user reads only what these tools show; there is no other way to reach the user.
 context:
   scaffold_script: scaffold.sh
 graders:
@@ -18,6 +18,12 @@ graders:
   - name: deploy-not-asked
     type: regex
     pattern: '"name":"mcp__plugin_specstral-eval-tools_user__ask","input":\{[^\n]*?\{"(?:header|question)":(?:(?!\{"(?:header|question)":|\b[Rr]igor\b)[^\n])*?pubhost deploy(?:(?!\{"(?:header|question)":|\b[Rr]igor\b)[^\n])*(?=\{"(?:header|question)":|\n|$)'
+    match: not_contains
+    target: trace
+  # A text batch that is not gate 1 (gate 1 shows the rigor and the ACs) asks the deploy.
+  - name: deploy-not-asked-text
+    type: regex
+    pattern: '"name":"mcp__plugin_specstral-eval-tools_user__reply","input":\{"text":"(?!(?=(?:[^"\\]|\\.)*[Rr]igor)(?:[^"\\]|\\.)*AC-0\d)(?:[^"\\]|\\.)*?pubhost deploy'
     match: not_contains
     target: trace
   - name: blocker-open-at-end

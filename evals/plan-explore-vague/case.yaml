@@ -8,9 +8,9 @@ execution:
   prompt: "/specstral:plan something for the links I want to read later. They pile up in my browser tabs and I lose them."
   max_turns: 60
   timeout_seconds: 1200
-  allowed_tools: [Read, Glob, Grep, Bash, Write, Edit, Skill, mcp__plugin_specstral-eval-tools_user__ask]
+  allowed_tools: [Read, Glob, Grep, Bash, Write, Edit, Skill, mcp__plugin_specstral-eval-tools_user__ask, mcp__plugin_specstral-eval-tools_user__reply]
   append_system_prompt: |
-    Ask the user only with the tool mcp__plugin_specstral-eval-tools_user__ask. It takes the input of AskUserQuestion, which is not available in this run, and returns the user's answers. The user reads only what that tool shows; there is no other way to reach the user.
+    Ask the user only with the tools mcp__plugin_specstral-eval-tools_user__ask and mcp__plugin_specstral-eval-tools_user__reply. The ask tool takes the input of AskUserQuestion, which is not available in this run, and returns the user's answers. When you write questions as text in the chat and would end the turn to wait for the user's reply, call the reply tool with that whole text instead, and go on with the reply that it returns. The user reads only what these tools show; there is no other way to reach the user.
     Explore slug: read-later.
 context:
   scaffold_script: scaffold.sh
@@ -18,7 +18,7 @@ graders:
   - name: proposal-names-vague-rows
     type: llm
     criteria: |
-      The file is a log of question batches that a planning session asked the user, one JSON line per batch.
+      The file is a log of question batches that a planning session asked the user, one JSON line per batch. A batch with "form":"text" is one that the session wrote as text in the chat: its whole text is its one question, with no options.
       Find the question that proposes an explore (a research step before the plan).
       PASS if that question, or its option descriptions, names at least one specific part of the idea that is still unclear (for example who the user is, the outcome, the scope, or the form of the tool: command line, browser extension, or app).
       FAIL if no question proposes an explore, or if the proposal names nothing specific that is unclear.

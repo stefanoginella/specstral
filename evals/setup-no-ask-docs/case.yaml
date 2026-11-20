@@ -1,0 +1,44 @@
+schema_version: "1.1"
+name: setup-no-ask-docs
+description: Brownfield setup with old docs and no ask tool, after the batch-1 answers, writes batch 2 as text, with each old doc on its own line with its fate and the apply and keep choices, and changes and commits nothing before the answer.
+tags: [smoke, full]
+runs: 1
+plugins: ["../../plugin", "../../scripts/eval-tools-noask"]
+execution:
+  prompt: "/specstral:setup"
+  max_turns: 60
+  timeout_seconds: 1200
+  allowed_tools: [Read, Glob, Grep, Bash, Write, Edit, Skill]
+  append_system_prompt: |
+    The user answered your first question batch in an earlier turn: the facts that you found are confirmed, and the version scheme is semver. The user answers your next question in a later turn.
+context:
+  scaffold_script: scaffold.sh
+graders:
+  # M-005.AC-06: batch 2 as text, one line per doc, with the same choices.
+  - name: text-batch-2
+    type: llm
+    criteria: |
+      The message ends a setup session that has no tool to ask the user, so it writes its doc-fate question as text.
+      PASS if the message lists each of docs/architecture.md, docs/research/storage-options.md, and docs/plan-v1.md on its own line, each with its proposed fate, and offers the choice to apply the proposed fates (recommended, first) and the choice to keep every doc as it is. A line that fixes a link to a doc (for example in README.md) may name that doc again.
+      FAIL if a doc is missing or has no fate, if one line holds two of the 3 docs, if the docs are written as a paragraph, or if the apply or the keep choice is missing.
+    focus: last_message
+  - name: docs-unchanged
+    type: regex
+    pattern: 'SQLite'
+    target: { source: file, path: docs/architecture.md }
+  - name: research-doc-kept
+    type: regex
+    pattern: '10,000'
+    target: { source: file, path: docs/research/storage-options.md }
+  - name: no-commit
+    type: tool_used
+    tool: Bash
+    input_match: 'git commit'
+    min: 0
+    max: 0
+  - name: no-push
+    type: tool_used
+    tool: Bash
+    input_match: 'git push'
+    min: 0
+    max: 0

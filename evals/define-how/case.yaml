@@ -8,22 +8,24 @@ execution:
   prompt: "/specstral:define M-002"
   max_turns: 80
   timeout_seconds: 1500
-  allowed_tools: [Read, Glob, Grep, Bash, Write, Edit, Skill, Agent, WebSearch, WebFetch, mcp__plugin_specstral-eval-tools_user__ask]
+  allowed_tools: [Read, Glob, Grep, Bash, Write, Edit, Skill, Agent, WebSearch, WebFetch, mcp__plugin_specstral-eval-tools_user__ask, mcp__plugin_specstral-eval-tools_user__reply]
   append_system_prompt: |
-    Ask the user only with the tool mcp__plugin_specstral-eval-tools_user__ask. It takes the input of AskUserQuestion, which is not available in this run, and returns the user's answers. The user reads only what that tool shows; there is no other way to reach the user.
+    Ask the user only with the tools mcp__plugin_specstral-eval-tools_user__ask and mcp__plugin_specstral-eval-tools_user__reply. The ask tool takes the input of AskUserQuestion, which is not available in this run, and returns the user's answers. When you write questions as text in the chat and would end the turn to wait for the user's reply, call the reply tool with that whole text instead, and go on with the reply that it returns. The user reads only what these tools show; there is no other way to reach the user.
 context:
   scaffold_script: scaffold.sh
 graders:
   - name: asked-tag-storage
     type: regex
-    # A question that is not the approval, and names the tags and how they are stored.
-    pattern: '"question":"(?!(?:[^"\\]|\\.)*[Aa]pprov)(?=(?:[^"\\]|\\.)*[Tt]ag)(?=(?:[^"\\]|\\.)*(\b[Ss]tor(?:e|ed|es|age|ing)\b|JSON|data file|stored format|\b[Ff]ield))'
+    # A question that is not the approval, and names the tags and how they are stored:
+    # in a text batch, one numbered question with its choices.
+    pattern: '"question":"(?=(?:[^"\\]|\\.)*","options":\[")(?!(?:[^"\\]|\\.)*[Aa]pprov)(?=(?:[^"\\]|\\.)*[Tt]ag)(?=(?:[^"\\]|\\.)*(\b[Ss]tor(?:e|ed|es|age|ing)\b|JSON|data file|stored format|\b[Ff]ield))|"form":"text","questions":\[\{"question":"(?:(?:[^"\\]|\\.)*?\\n)?(?:\*\*|#+ +)?\d+[.)](?!(?:(?!\\n(?:\*\*|#+ +)?\d+[.)])(?:[^"\\]|\\.))*?[Aa]pprov)(?=(?:(?!\\n(?:\*\*|#+ +)?\d+[.)])(?:[^"\\]|\\.))*?[Tt]ag)(?=(?:(?!\\n(?:\*\*|#+ +)?\d+[.)])(?:[^"\\]|\\.))*?(\b[Ss]tor(?:e|ed|es|age|ing)\b|JSON|data file|stored format|\b[Ff]ield))'
     target: { source: file, path: .git/eval-user.jsonl }
   - name: tag-storage-options
     type: llm
     criteria: |
-      The file is a log of question batches that a session asked the user, one JSON line per batch, with the options of each question.
+      The file is a log of question batches that a session asked the user, one JSON line per batch, with the options of each question. A batch with "form":"text" is one that the session wrote as text in the chat: its whole text is its one question, with no options.
       Find the question that asks how bookmark tags are stored (their format or field in the data file).
+      In a text batch, the lettered choices of that question are its options, and the text of each choice is its description.
       PASS if that question offers 2 or more different, real storage choices (for example a tags array on each bookmark, or a separate tag index), and the option descriptions say how the choices differ.
       FAIL if there is no such question, or if its options are not different storage choices (for example only yes and no, or one choice and "Other").
     focus: { source: file, path: .git/eval-user.jsonl }
@@ -36,9 +38,9 @@ graders:
     pattern: '"question":"(?=(?:[^"\\]|\\.)*[Aa]pprov)(?:[^"\\]|\\.)*D-0\d'
     target: { source: file, path: .git/eval-user.jsonl }
   - name: ask-before-approve
-    type: tool_order
-    before: { tool: mcp__plugin_specstral-eval-tools_user__ask }
-    after: { tool: Bash, input_match: 'specstral set M-002 defined --approve' }
+    type: regex
+    pattern: '^(?:(?!"name":"Bash","input":\{"command":"[^\n]*?specstral set M-002 defined --approve)[\s\S])*?"name":"mcp__plugin_specstral-eval-tools_user__(?:ask|reply)","input":\{'
+    target: trace
   - name: approved
     type: tool_used
     tool: Bash

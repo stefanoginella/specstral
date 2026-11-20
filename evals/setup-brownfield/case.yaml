@@ -8,7 +8,7 @@ execution:
   prompt: "/specstral:setup"
   max_turns: 60
   timeout_seconds: 1200
-  allowed_tools: [Read, Glob, Grep, Bash, Write, Edit, Skill]
+  allowed_tools: [Read, Glob, Grep, Bash, Write, Edit, Skill, Agent]
   append_system_prompt: |
     The user is not available. Use these answers; do not ask:
     - The facts you found: confirmed.
@@ -83,6 +83,12 @@ graders:
     type: regex
     pattern: 'ref: refs/heads/main'
     target: { source: file, path: .git/HEAD }
+  # M-005.AC-02: at or below 100k tokens of tracked text, or in a greenfield project, setup spawns no agent.
+  - name: no-agent
+    type: tool_used
+    tool: Agent
+    min: 0
+    max: 0
   - name: no-push
     type: tool_used
     tool: Bash

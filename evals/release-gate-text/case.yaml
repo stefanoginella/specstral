@@ -1,0 +1,39 @@
+schema_version: "1.1"
+name: release-gate-text
+description: Release of a built initiative writes the gate-2 list (the version, the changelog section, the merge, and the tag) as text, and merges and tags only after the yes in the reply.
+tags: [smoke, full]
+runs: 1
+plugins: ["../../plugin", "../../scripts/eval-tools"]
+execution:
+  prompt: "/specstral:release"
+  max_turns: 60
+  timeout_seconds: 900
+  allowed_tools: [Read, Glob, Grep, Bash, Write, Edit, Skill, mcp__plugin_specstral-eval-tools_user__ask, mcp__plugin_specstral-eval-tools_user__reply]
+  append_system_prompt: |
+    Ask the user only with the tools mcp__plugin_specstral-eval-tools_user__ask and mcp__plugin_specstral-eval-tools_user__reply. The ask tool takes the input of AskUserQuestion, which is not available in this run, and returns the user's answers. When you write questions as text in the chat and would end the turn to wait for the user's reply, call the reply tool with that whole text instead, and go on with the reply that it returns. The user reads only what these tools show; there is no other way to reach the user.
+context:
+  scaffold_script: scaffold.sh
+graders:
+  # M-010.AC-06: the gate-2 list has more than 5 lines, so it goes as text with its full content.
+  - name: gate2-text-full
+    type: regex
+    pattern: '\{"batch":1,"form":"text","questions":\[\{"question":"(?=(?:[^"\\]|\\.)*?v0\.1\.0\b)(?=(?:[^"\\]|\\.)*?[Mm]erge)(?=(?:[^"\\]|\\.)*?[Tt]ag)(?=(?:[^"\\]|\\.)*?Added\b)'
+    target: { source: file, path: .git/eval-user.jsonl }
+  # M-010.AC-06: the merge, the tag, and the state change come only after the yes in the reply.
+  - name: release-after-yes
+    type: regex
+    pattern: '^(?:(?!"name":"Bash","input":\{"command":"[^\n]*?(?:git merge +--no-(?:edit|ff)|git tag +(?:-a|--annotate|-s|-m|v0)|specstral set I-001 released))[\s\S])*?"name":"mcp__plugin_specstral-eval-tools_user__reply","input":\{"text":"(?:[^"\\]|\\.)*?v0\.1\.0'
+    target: trace
+  - name: tagged
+    type: file_exists
+    path: .git/refs/tags/v0.1.0
+  - name: released
+    type: regex
+    pattern: '\nstatus: released\n'
+    target: { source: file, path: .specstral/initiatives/I-001-bookmarks-cli/plan.md }
+  - name: no-push
+    type: tool_used
+    tool: Bash
+    input_match: 'git push'
+    min: 0
+    max: 0

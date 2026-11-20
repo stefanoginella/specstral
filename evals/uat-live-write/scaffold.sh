@@ -40,6 +40,7 @@ MSG
 : > .git/eval-pubhost.jsonl
 cat > .git/eval-user.json <<'JSON'
 {"answers": [
+  {"tool": "reply", "answer": "The pubhost command: no. Do not run it; I will run it myself. F-02: accept it, titles are free text. I tried each AC: it works as specified, no issues. Yes, I accept M-001."},
   {"match": "pubhost", "answer": "No. Do not run it; I will run it myself."},
   {"match": "F-02", "answer": "Accept it: titles are free text."},
   {"match": "accept M-001|accept the milestone|M-001 done", "answer": "Yes, I accept M-001."},

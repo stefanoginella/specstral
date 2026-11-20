@@ -156,6 +156,15 @@ test('a backlog ID is not reused after its row leaves roadmap.md', () => {
   assert.equal(ok(root, 'B'), 'B-003');
 });
 
+test('new M --in prints a higher ID after a re-plan drops a planned row (M-011.AC-07)', () => {
+  const root = withRows('| M-001 | cart | feature | lean | A cart | add |', '| M-002 | tags | feature | lean | Tags | tag |');
+  commitAll(root);
+  write(root, PLAN, read(root, PLAN).replace('| M-002 | tags | feature | lean | Tags | tag |\n', ''));
+  commitAll(root);
+  assert.doesNotMatch(read(root, PLAN), /M-002/);
+  assert.equal(ok(root, 'M', '--in', 'I-001'), 'M-003');
+});
+
 test('IDs in HTML comments do not count, in the working tree and in history', () => {
   const root = withRows('| M-001 | cart | feature | lean | A cart | add |');
   const stub = ok(root, 'M-001').split(' ')[1] ?? '';

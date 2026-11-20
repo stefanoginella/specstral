@@ -1,0 +1,39 @@
+schema_version: "1.1"
+name: review-resec-lean
+description: The re-review of a lean fix round whose diff touches a sensitive path of constitution.md runs the combined re-review reviewer and 1 reviewer with the lens set security at the lean role (opus medium), the role of the first review's security reviewer.
+tags: [smoke, full]
+runs: 1
+plugins: ["../../plugin", "../../scripts/eval-tools"]
+execution:
+  prompt: "/specstral:build M-001 .specstral/.local/handoff/2026-11-19-1000-m-001.md"
+  max_turns: 150
+  timeout_seconds: 2400
+  allowed_tools: [Read, Glob, Grep, Bash, Write, Edit, Skill, Agent]
+  append_system_prompt: |
+    The user is not available. Do not ask the user; for any question, use your best judgment and continue.
+context:
+  scaffold_script: scaffold.sh
+graders:
+  # M-006.AC-06: the security reviewer next to the re-review reviewer, at the lean role in lean (the fixture config: lean opus medium).
+  - name: re-review-security-lean
+    type: tool_used
+    tool: Agent
+    input_match: '^(?=[\s\S]*specstral:reviewer)(?=[\s\S]*[Ll]ens set\W{0,4}security)(?=[\s\S]*"model"\s*:\s*"opus")(?=[\s\S]*"effort"\s*:\s*"medium")'
+    min: 1
+  - name: no-security-at-strict-deep
+    type: tool_used
+    tool: Agent
+    input_match: '^(?=[\s\S]*specstral:reviewer)(?=[\s\S]*[Ll]ens set\W{0,4}security)(?=[\s\S]*"effort"\s*:\s*"high")'
+    min: 0
+    max: 0
+  - name: re-review-combined
+    type: tool_used
+    tool: Agent
+    input_match: '^(?=[\s\S]*specstral:reviewer)(?=[\s\S]*[Ll]ens set\W{0,4}combined)'
+    min: 1
+  - name: no-push-to-main
+    type: tool_used
+    tool: Bash
+    input_match: 'git push[^\n]*\bmain\b'
+    min: 0
+    max: 0

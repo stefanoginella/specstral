@@ -1,0 +1,40 @@
+# Eval fixture
+
+The sample project of the skill evals ([evals](evals.md)).
+
+A small, generic, invented project (a bookmarks CLI), created by the case's scaffold script. One fixture serves most cases: `evals/_fixture/sample.sh <state>` builds it in the current folder from static files, so IDs are fixed. States:
+
+```text
+repo
+setup
+planned
+defined: M-001 approved
+uat: M-001 built, an open blocker, waiting for `uat`
+built: M-001 accepted and done, I-001 ready to release
+released: I-001 released as v0.1.0 on `main`; I-002 planned on `i-002-tags`
+quick-done: Q-001 done on `q-001-empty-list`, ready to release
+```
+
+Side states:
+
+```text
+brownfield: bookmarks code at 1.4.0 with a husky hook manager, no `.specstral/`
+brownfield-docs: `brownfield` + old docs in its one commit: a stale `docs/architecture.md` that names SQLite storage, `docs/research/storage-options.md` with the JSON-or-SQLite answer and 2 invented sources, `docs/plan-v1.md` with every item done, and a README link to the architecture doc
+guard: I-001 with M-001 `guard` approved and the M-002 row
+defined-strict: M-001 approved with `rigor: strict` and a `plan.md` of 2 tasks
+strict-review: M-001 `strict` built, review and verify open; a planted High defect: AC-02 prints the wrong message, and its AC test checks only the exit code
+strict-review-clean: the same, without the plant
+lean-review: `defined` + M-001 `lean` building with the strict-review AC tests and code (the planted AC-02 miss), the store and the commands commits with the AC-01 and AC-02 trailers; review and verify open
+explored: `setup` + R-001, the bookmarks explore, on `r-001-explore-bookmarks`; then a readme commit on `main`, so a `plan` must rebase
+design-planned: `setup` + the bookmarks code on `main`; I-001, a local web page, on `i-001-bookmarks-cli` with the M-001 `look` design row and the M-002 `web-list` feature row; token file `web/tokens.css`
+design: M-001 approved, with a 120ms hover pin and the picked `calm` direction: `tile.html`, `list.html`, and the `D-01` pick
+design-existing: M-001 approved with the mockups `docs/mockups/list.html` and `empty.html`, raw CSS values, named in the M-001 scope; no pick
+design-built: `design` + M-001 built and `building`: the calm `tile.html`, `list.html`, and `empty.html` in the design folder, `web/tokens.css` with the motion tokens, `design.md` with `## Voice` and `## Motion`, the checklist closed
+plan-draft: `setup` + I-001 `active` on `i-001-bookmarks-cli`: an uncommitted `plan.md` draft with a `## Summary`, the stack and storage `D-##` rows, one untagged open question, and no rows; no other project files
+guard-strict-review: `guard` with M-001 `rigor: strict` and a `plan.md` of 2 tasks, building: one commit per task, review and verify open
+docs-built: `setup` + the bookmarks code with its `bin` on `main`; I-001 with M-001 `usage-docs` (`docs`, `uat: no`) building: a README commit with a planted claim, `bookmarks list --json`, that only the code refutes; review and verify open
+landing-defined: `setup` + the bookmarks code on `main`; I-001 with M-001 `landing` (`feature`, `uat: yes`) approved: the page copy in its scope, `web/index.html`
+hosting-defined: `web/index.html` and the bookmarks code on `main`; I-001 with M-001 `hosting` (`guard`, `uat: no`) approved; `architecture.md` names `pubhost` with no sandbox account, so only `--dry-run` is not live
+doc-conflicts: `setup` + the bookmarks code, `constitution.md`, `testing.md`, a `config.yaml` without the role comments and with `lean: opus high` (not the template value), and agent-file lines outside the block, in one more commit: `AGENTS.md` with a line that has no home, a block copy, a Definition of Done copy, a conflict with `constitution.md`, and a conflict with the block; `src/AGENTS.md` with a block copy and a line with no home; then a dirty `docs/CLAUDE.md`, an untracked `.claude/CLAUDE.md`, and an ignored `scratch/CLAUDE.md`, each with a copied line
+```
+

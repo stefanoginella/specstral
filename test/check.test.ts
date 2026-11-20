@@ -195,6 +195,43 @@ test('reference: an ID on another branch exists', () => {
   assert.deepEqual(issues(root), []);
 });
 
+test('reference: an ID that was a milestone row or a milestone folder in the history is known (M-011.AC-03)', () => {
+  const root = base();
+  const plan = `${I}/plan.md`;
+  edit(root, plan, '| M-002 | look | | | → spec.md | |\n', '| M-002 | look | | | → spec.md | |\n| M-005 | tags | feature | lean | Tags | `--tag` |\n');
+  commitAll(root);
+  write(root, `${I}/milestones/M-006-extra/spec.md`, '---\nid: M-006\ntitle: extra\ntype: feature\nrigor: lean\nstatus: planned\n---\n');
+  commitAll(root);
+  edit(root, plan, '| M-005 | tags | feature | lean | Tags | `--tag` |\n', '');
+  rmSync(join(root, `${I}/milestones/M-006-extra`), { recursive: true });
+  commitAll(root);
+  edit(root, REPORT, '- Prices are integers in cents.', '- M-005 and M-006 left the plan.');
+  assert.deepEqual(issues(root), []);
+  sh(root, 'switch', '-q', '-c', 'i-002-later');
+  edit(root, plan, '| M-002 | look | | | → spec.md | |\n', '| M-002 | look | | | → spec.md | |\n| M-007 | dark | feature | lean | Dark mode | `--dark` |\n');
+  commitAll(root);
+  edit(root, plan, '| M-007 | dark | feature | lean | Dark mode | `--dark` |\n', '');
+  commitAll(root);
+  sh(root, 'switch', '-q', 'main');
+  edit(root, REPORT, '- Prices are integers in cents.', '- M-005, M-006, and M-007 left the plan.');
+  assert.deepEqual(issues(root), [], 'the history of another ref counts too');
+});
+
+test('reference: an ID that was only text in the history still fails (M-011.AC-04)', () => {
+  const root = base();
+  edit(root, `${I}/plan.md`, '| D-01 | One SQLite file | One user | Postgres |', '| D-01 | One SQLite file, not M-009 | One user | Postgres |');
+  edit(root, ROADMAP, '- Review prices (due M-002)', '- Review prices (due M-008)');
+  commitAll(root);
+  edit(root, `${I}/plan.md`, ', not M-009', '');
+  edit(root, ROADMAP, '(due M-008)', '(due M-002)');
+  commitAll(root);
+  edit(root, REPORT, '- Prices are integers in cents.', '- Like M-008 and M-009.');
+  assert.deepEqual(issues(root).map((l) => l.replace(/^.*reference: /, '').replace(/ Next.*/, '')), [
+    'M-008 does not exist in any worktree or branch.',
+    'M-009 does not exist in any worktree or branch.',
+  ]);
+});
+
 test('reference: a blocker F-## is in the same file\'s Findings', () => {
   const root = base();
   edit(root, REPORT, '- F-01: the total', '- F-02: the total');

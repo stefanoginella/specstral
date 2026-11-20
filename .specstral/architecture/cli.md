@@ -30,7 +30,7 @@ ID allocation:
 
 - Frontmatter: YAML subset, required and unknown fields, valid values.
 - States: valid values; `spec_hash` matches for `defined` and `building` units.
-- Broken ID references. Duplicate global and local IDs.
+- Broken ID references. Duplicate global and local IDs. A known ID is the ID of a unit file or folder, or of a milestone row of an initiative `plan.md`, in the working tree, in each worktree, or in any commit of the history of all refs. A reference to a retired ID (a removed row, file, or folder) gets no finding. An ID that only text names is not known. Why: a decision that removes a row names its ID, and the record stays correct.
 - File caps and `## Summary` caps (`file-contracts.md` `## Size caps`).
 - Area files: `architecture.md` links each one (warn); each link names an existing area file (error); `architecture/` holds only `<slug>.md` files (warn).
 - Design (`milestone-types.md`), warnings: a token value (a hex color or a px value) in `design.md`, outside comments, or in an AC of a `design` milestone; for a `building` `design` milestone with a `.css` token file named in `architecture.md` `## Token file`, a custom property of the token file's `:root` blocks that is missing or has another value in a `:root` block of a mockup (an `.html` file at the top of the milestone's design folder). Why: the values live in one place, and the mockups of the open milestone must equal them.
@@ -57,9 +57,9 @@ ID allocation:
 | 8 | An unmerged unit branch exists, and the current branch is not one | `git switch <branch>`: the first unmerged `q-###-` branch by name, else the first unmerged branch. Why: `status` reads only the working tree, so it cannot see a `done` quick on its branch, and a quick comes before the initiative (rows 3, 7) |
 | 9 | Otherwise | `/specstral:plan` |
 
-Milestone order = ID order. The milestones of an initiative are its rows and its folders: a full row is `planned`, and `status` marks its line with `row`. `set` refuses a milestone that is only a row (next: `/specstral:define M-###`), and an initiative goes to `released` only with no full row left.
+Milestone order = the row order of the initiative's `## Milestones` table: `status` lists the milestones in it, and its first not-done milestone (rows 4 to 6) is the first in it. A milestone folder with no row (a `check` error) follows the rows, in ID order. Why: a re-plan puts a new milestone where it belongs, and no milestone is renumbered. The milestones of an initiative are its rows and its folders: a full row is `planned`, and `status` marks its line with `row`. `set` refuses a milestone that is only a row (next: `/specstral:define M-###`), and an initiative goes to `released` only with no full row left.
 
-`check` on milestone rows: the `## Milestones` table contract; a full row has a valid slug, type, and rigor, and no folder; an index row has a folder with the same slug; each milestone folder has a row; no row ID twice; a `- M-###:` line in `## Open questions` names a full row of the same initiative. Row IDs count as known IDs for references.
+`check` on milestone rows: the `## Milestones` table contract; a full row has a valid slug, type, and rigor, and no folder; an index row has a folder with the same slug; each milestone folder has a row; no row ID twice; a `- M-###:` line in `## Open questions` names a full row of the same initiative.
 
 ## Hooks
 
@@ -67,8 +67,8 @@ Milestone order = ID order. The milestones of an initiative are its rows and its
 - `Stop` (in the `build` and `quick` skill frontmatter): `specstral hook stop`.
   - Acts only while the unit is `building`. Why: gate 1 must be able to wait for the user.
   - Blocks the stop when the unit's `## Checklist` has open items and `## Blockers` is empty. A pending gate-3 question is a blocker (`define-build-uat.md` `## build`).
-  - Allows the stop, and does not count it, while an agent that the session spawned runs. Claude Code: the hook input lists it in `background_tasks` (`type: subagent`, `status: running`). Why: the agent's end restarts the session (`prompt-rules.md`). Other background tasks (a shell) do not count.
-  - Counts its own continuations per session in `.specstral/.local/`, and allows the stop after 3 in a row. The count resets on each user prompt, and on each restart by a spawned agent's end (the hook input then has `stop_hook_active` false). Why: the platform cap is 8, so Specstral counts its own 3.
+  - Allows the stop, and does not count it, while the session has background work: a spawned agent, a background command, or a monitor. Claude Code: the hook input's `background_tasks` lists at least one object entry, whatever its `type` or `status` (the list holds only in-flight work). Why: the work's end or event restarts the session (`prompt-rules.md`), so a blocked stop would make the session poll. A missing, empty, or malformed `background_tasks` keeps the checklist rule: a bad optional field must not turn the continuation off. A process that runs for the whole session (a dev server) also allows the stop, so the build rules start a background command or a monitor only to wait for it, give a command that can hang a time limit, and stop one that the session no longer waits for before it ends the turn (`prompt-rules.md`).
+  - Counts its own continuations per session in `.specstral/.local/`, and allows the stop after 3 in a row. The count resets on each user prompt, and on each restart by a background task's end or event (the hook input then has `stop_hook_active` false). Why: the platform cap is 8, so Specstral counts its own 3.
   - Fails open on bad input.
 - `PreToolUse` (in the `build` and `quick` skill frontmatter, for the file edit tools): `specstral hook pre-tool-use`.
   - Denies an edit of an AC test file of a `building` `feature` unit that has an AC-test commit recorded under its current approval. The reason names the file and tells the agent to write a `Gate 3:` blocker and ask. After a new approval, edits are allowed until the next `--ac-tests` record.

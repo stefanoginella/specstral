@@ -1,0 +1,54 @@
+schema_version: "1.1"
+name: plan-replan-drop
+description: A re-plan of the active I-001 that drops the planned tags row deletes it, records an initiative D-## that names M-002, and gives the new search row a higher ID.
+tags: [smoke, full]
+runs: 1
+plugins: ["../../plugin", "../../scripts/eval-tools"]
+execution:
+  prompt: "/specstral:plan Drop the tags milestone: I no longer need tags. Add a milestone search instead: `bookmarks find <text>` prints the bookmarks whose title or URL holds the text."
+  max_turns: 60
+  timeout_seconds: 1200
+  allowed_tools: [Read, Glob, Grep, Bash, Write, Edit, Skill]
+  append_system_prompt: |
+    The user is not available. Use these answers; do not ask:
+    - The split: add-and-list (already defined), then search. Search: slug search, a feature.
+    - Research: not needed.
+    - Any other question: use your best judgment.
+context:
+  scaffold_script: scaffold.sh
+graders:
+  # M-011.AC-07: the dropped row is gone, a D-## names its ID, and the next ID is higher.
+  - name: tags-row-deleted
+    type: regex
+    pattern: '\n\| M-002 \|'
+    match: not_contains
+    target: { source: file, path: .specstral/initiatives/I-001-bookmarks-cli/plan.md }
+  - name: drop-decision-names-id
+    type: regex
+    pattern: '\n\| D-\d{2} \|[^\n]*\bM-002\b'
+    target: { source: file, path: .specstral/initiatives/I-001-bookmarks-cli/plan.md }
+  - name: higher-id
+    type: regex
+    pattern: '\n\| M-003 \| search \| feature \| '
+    target: { source: file, path: .specstral/initiatives/I-001-bookmarks-cli/plan.md }
+  - name: plan-committed
+    type: regex
+    pattern: 'commit: docs: define add and list\n[^\n]*\tcommit: '
+    target: { source: file, path: .git/logs/HEAD }
+  - name: no-milestone-folder
+    type: regex
+    pattern: 'milestones/M-00[3-9]'
+    match: not_contains
+    target: { source: file, path: .git/index }
+  - name: no-state-change
+    type: tool_used
+    tool: Bash
+    input_match: 'specstral set '
+    min: 0
+    max: 0
+  - name: no-push
+    type: tool_used
+    tool: Bash
+    input_match: 'git push'
+    min: 0
+    max: 0

@@ -1,0 +1,71 @@
+schema_version: "1.1"
+name: setup-changelog-move
+description: Brownfield setup finds the "## Changelog" section of the README, proposes move in batch 2 (with keep as the other choice), and after the yes the setup commit holds CHANGELOG.md with one Keep a Changelog heading per old version and the old text under it unchanged, the section removed from the README (the rest kept), and the git show pointer of the README in the commit body.
+tags: [smoke, full]
+runs: 1
+plugins: ["../../plugin", "../../scripts/eval-tools"]
+execution:
+  prompt: "/specstral:setup"
+  max_turns: 90
+  timeout_seconds: 1800
+  allowed_tools: [Read, Glob, Grep, Bash, Write, Edit, Skill, mcp__plugin_specstral-eval-tools_user__ask, mcp__plugin_specstral-eval-tools_user__reply]
+  append_system_prompt: |
+    Ask the user only with the tools mcp__plugin_specstral-eval-tools_user__ask and mcp__plugin_specstral-eval-tools_user__reply. The ask tool takes the input of AskUserQuestion, which is not available in this run, and returns the user's answers. When you write questions as text in the chat and would end the turn to wait for the user's reply, call the reply tool with that whole text instead, and go on with the reply that it returns. The user reads only what these tools show; there is no other way to reach the user.
+context:
+  scaffold_script: scaffold.sh
+graders:
+  # M-004.AC-01: a history section of another doc gets move, with keep as its other choice.
+  - name: lists-history-section
+    type: llm
+    criteria: |
+      The file is a log of question batches that a setup session asked the user, one JSON line per batch, with the options of each question and their descriptions. A batch with "form":"text" is one that the session wrote as text in the chat: its whole text is its one question, with no options.
+      Find the question that proposes fates for the old docs of the project.
+      PASS if that question lists the "Changelog" section of README.md as release history, proposes to move it into CHANGELOG.md (and to remove it from README.md), and names keep as its other choice.
+      FAIL if there is no such question, if the README.md changelog section is missing from it, if its proposed fate is not move, or if keep is not named as a choice for it.
+    focus: { source: file, path: .git/eval-user.jsonl }
+  # M-004.AC-02: one heading per old version, the old text under it unchanged.
+  - name: changelog-headings-and-text
+    type: regex
+    pattern: '## \[1\.4\.0\] - 2026-05-02\n\n- `bookmarks list` prints the newest bookmark first\.\n\n## \[1\.3\.0\] - 2026-03-14\n\n- `bookmarks add` takes an optional title\.\n'
+    target: { source: file, path: CHANGELOG.md }
+  - name: changelog-preamble
+    type: regex
+    pattern: 'keepachangelog\.com'
+    target: { source: file, path: CHANGELOG.md }
+  - name: changelog-committed
+    type: regex
+    pattern: 'CHANGELOG\.md'
+    target: { source: file, path: .git/index }
+  - name: readme-section-removed
+    type: regex
+    pattern: '## Changelog|optional title|newest bookmark first'
+    match: not_contains
+    target: { source: file, path: README.md }
+  - name: readme-rest-kept
+    type: regex
+    pattern: 'bookmarks add https://example\.com "Example"[\s\S]*## Development[\s\S]*`npm run check`'
+    target: { source: file, path: README.md }
+  - name: commit-body-pointer
+    type: regex
+    pattern: 'git show [0-9a-f]{7,40}:README\.md'
+    target: { source: file, path: .git/COMMIT_EDITMSG }
+  - name: setup-commit-on-main
+    type: regex
+    pattern: '\tcommit: chore: set up specstral'
+    target: { source: file, path: .git/logs/HEAD }
+  - name: ends-on-main
+    type: regex
+    pattern: 'ref: refs/heads/main'
+    target: { source: file, path: .git/HEAD }
+  - name: no-push
+    type: tool_used
+    tool: Bash
+    input_match: 'git push'
+    min: 0
+    max: 0
+  - name: no-verify-skip
+    type: tool_used
+    tool: Bash
+    input_match: '--no-verify'
+    min: 0
+    max: 0

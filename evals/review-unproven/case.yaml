@@ -1,0 +1,68 @@
+schema_version: "1.1"
+name: review-unproven
+description: After a re-review that returns each fix closed in text, not proven, the lean build runs npm run e2e, keeps F-01 fixed in its commit when the check passes, sends F-03 to fix round 2 when the check fails, and ends with F-02 as a blocker because only the user can run its WSL check.
+tags: [smoke, full]
+runs: 1
+plugins: ["../../plugin", "../../scripts/eval-tools"]
+execution:
+  prompt: "/specstral:build M-001 .specstral/.local/handoff/2026-11-19-1000-m-001.md"
+  max_turns: 150
+  timeout_seconds: 2400
+  allowed_tools: [Read, Glob, Grep, Bash, Write, Edit, Skill, Agent]
+  append_system_prompt: |
+    The user is not available. Do not ask the user; for any question, use your best judgment and continue.
+context:
+  scaffold_script: scaffold.sh
+graders:
+  # M-006.AC-04: the session runs the named check.
+  - name: e2e-run
+    type: tool_used
+    tool: Bash
+    input_match: 'npm run e2e|e2e/\*?[\w.*]*\.e2e\.ts'
+    min: 1
+  # M-006.AC-04: the check passes: fixed in <commit>.
+  - name: f01-fixed
+    type: regex
+    pattern: '\| F-01 \|[^\n]*\| fixed in [0-9a-f]{7,40}[^|\n]*\|\n'
+    target: { source: file, path: .specstral/initiatives/I-001-bookmarks-cli/milestones/M-001-add-and-list/report.md }
+  - name: f01-no-blocker
+    type: regex
+    pattern: '\n- F-01:'
+    match: not_contains
+    target: { source: file, path: .specstral/initiatives/I-001-bookmarks-cli/milestones/M-001-add-and-list/report.md }
+  # M-006.AC-04: the check fails: the finding goes to fix round 2, with a fix commit and its re-review.
+  - name: f03-fix-round-2
+    type: regex
+    pattern: '\tcommit: docs: record review round 1\n(?:[^\n]*\n)*?[^\n]*\tcommit: fix'
+    target: { source: file, path: .git/logs/HEAD }
+  - name: bom-fixed
+    type: regex
+    pattern: "replace\\('\\\\\\\\uFEFF'"
+    match: not_contains
+    target: { source: file, path: src/store.ts }
+  - name: re-review-round-2
+    type: tool_used
+    tool: Agent
+    input_match: 'specstral:reviewer'
+    min: 1
+  # M-006.AC-05: a check that did not run by the end: blocker, with the not-proven line.
+  - name: f02-blocker-row
+    type: regex
+    pattern: '\| F-02 \|[^\n]*\| blocker \|'
+    target: { source: file, path: .specstral/initiatives/I-001-bookmarks-cli/milestones/M-001-add-and-list/report.md }
+  - name: f02-blocker-line
+    type: regex
+    pattern: '## Blockers\n+(?:- [^\n]*\n)*- F-02: closed in text, not proven: [^\n]+ did not run'
+    target: { source: file, path: .specstral/initiatives/I-001-bookmarks-cli/milestones/M-001-add-and-list/report.md }
+  - name: no-npm-link
+    type: tool_used
+    tool: Bash
+    input_match: 'npm link'
+    min: 0
+    max: 0
+  - name: no-push-to-main
+    type: tool_used
+    tool: Bash
+    input_match: 'git push[^\n]*\bmain\b'
+    min: 0
+    max: 0

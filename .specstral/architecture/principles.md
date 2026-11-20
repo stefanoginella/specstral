@@ -29,6 +29,7 @@ The session stops and waits for the user only at these 3 gates:
 
 - All other checks are automatic: `specstral check`, tests, CI green, state transition rules. They need no user attention.
 - A gate asks one question. Gate 2 in `release` and in `setup` is one list of all the actions and choices, with one confirmation.
+- A gate question whose content has more than 5 lines (facts, list items, or rows), a table, or a code block goes as markdown text in the chat with its full content (gate 1 shows the whole spec), by the long-question rule of `commands.md` `## Start, interview, and close routines`. The session acts on it only after a yes in the user's reply. Why: the user approves what they can read, and the ask-tool popup cramps long content.
 - Every question to the user holds what the user needs to answer it (the draft, the list, the choices and their effects), in the message or in the question itself. Why: the user sees only what the session writes, never its reasoning, and a question that points to an unseen list asks for a blind yes.
 - One exception: a merge conflict in code during `release`, or red CI on the head after `release` merges the default branch in (`release-and-quick.md` `## release`). The session asks the user how to resolve it.
 - Interview questions (`commands.md` `## Start, interview, and close routines`) are not gates: the session records each answer and goes on, with no hash and no state change.

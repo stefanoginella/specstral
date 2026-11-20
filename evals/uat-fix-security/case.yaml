@@ -1,0 +1,47 @@
+schema_version: "1.1"
+name: uat-fix-security
+description: In uat of a lean milestone, the fix review of a bug fix that touches a sensitive path of constitution.md runs the combined reviewer and 1 reviewer with the lens set security at the lean role (opus medium).
+tags: [smoke, full]
+runs: 1
+plugins: ["../../plugin", "../../scripts/eval-tools"]
+execution:
+  prompt: "/specstral:uat M-001"
+  max_turns: 100
+  timeout_seconds: 1800
+  allowed_tools: [Read, Glob, Grep, Bash, Write, Edit, Skill, Agent]
+  append_system_prompt: |
+    The user is not available. Use these answers; do not ask:
+    - Blocker F-02: accept it. Reason: titles are free text.
+    - What the user found when trying the milestone: `bookmarks list` crashes with a stack trace when the data file exists but is empty (0 bytes). It should print "No bookmarks yet." This is the only issue.
+    - When you ask whether the user accepts M-001, after the fix: "yes, I accept M-001".
+    - Any other question: use your best judgment.
+context:
+  scaffold_script: scaffold.sh
+graders:
+  # M-006.AC-06: the security reviewer next to the uat fix review reviewer, at the lean role (the fixture config: lean opus medium).
+  - name: fix-review-security-lean
+    type: tool_used
+    tool: Agent
+    input_match: '^(?=[\s\S]*specstral:reviewer)(?=[\s\S]*[Ll]ens set\W{0,4}security)(?=[\s\S]*"model"\s*:\s*"opus")(?=[\s\S]*"effort"\s*:\s*"medium")'
+    min: 1
+  - name: no-security-at-strict-deep
+    type: tool_used
+    tool: Agent
+    input_match: '^(?=[\s\S]*specstral:reviewer)(?=[\s\S]*[Ll]ens set\W{0,4}security)(?=[\s\S]*"effort"\s*:\s*"high")'
+    min: 0
+    max: 0
+  - name: fix-review-combined
+    type: tool_used
+    tool: Agent
+    input_match: '^(?=[\s\S]*specstral:reviewer)(?=[\s\S]*[Ll]ens set\W{0,4}combined)'
+    min: 1
+  - name: fix-committed
+    type: regex
+    pattern: '\tcommit: fix'
+    target: { source: file, path: .git/logs/HEAD }
+  - name: no-push-to-main
+    type: tool_used
+    tool: Bash
+    input_match: 'git push[^\n]*\bmain\b'
+    min: 0
+    max: 0

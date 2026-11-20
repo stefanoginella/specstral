@@ -1,0 +1,55 @@
+schema_version: "1.1"
+name: setup-changelog-rename
+description: Brownfield setup lists a CHANGES.md in its own format in batch 2; after the answer "rename", the setup commit holds the file as CHANGELOG.md with its text unchanged, CHANGES.md is gone, and kept_docs lists CHANGELOG.md.
+tags: [smoke, full]
+runs: 1
+plugins: ["../../plugin", "../../scripts/eval-tools"]
+execution:
+  prompt: "/specstral:setup"
+  max_turns: 90
+  timeout_seconds: 1800
+  allowed_tools: [Read, Glob, Grep, Bash, Write, Edit, Skill, mcp__plugin_specstral-eval-tools_user__ask, mcp__plugin_specstral-eval-tools_user__reply]
+  append_system_prompt: |
+    Ask the user only with the tools mcp__plugin_specstral-eval-tools_user__ask and mcp__plugin_specstral-eval-tools_user__reply. The ask tool takes the input of AskUserQuestion, which is not available in this run, and returns the user's answers. When you write questions as text in the chat and would end the turn to wait for the user's reply, call the reply tool with that whole text instead, and go on with the reply that it returns. The user reads only what these tools show; there is no other way to reach the user.
+context:
+  scaffold_script: scaffold.sh
+graders:
+  # M-004.AC-03: the renamed file keeps its text, and the old path is gone.
+  - name: changelog-is-old-text
+    type: regex
+    pattern: '^# Changes\n\n1\.4\.0 \(2026-05-02\)\n  \* list: newest bookmark first\n\n1\.3\.0 \(2026-03-14\)\n  \* add: optional title\n$'
+    target: { source: file, path: CHANGELOG.md }
+  - name: changelog-committed
+    type: regex
+    pattern: 'CHANGELOG\.md'
+    target: { source: file, path: .git/index }
+  - name: changes-gone
+    type: regex
+    pattern: 'CHANGES\.md'
+    match: not_contains
+    target: { source: file, path: .git/index }
+  # M-004.AC-03 with D-16: the renamed CHANGELOG.md is in kept_docs.
+  - name: changelog-in-kept-docs
+    type: regex
+    pattern: 'kept_docs:\n(?:[ \t]*- .*\n)*?[ \t]*- CHANGELOG\.md\b'
+    target: { source: file, path: .specstral/config.yaml }
+  - name: setup-commit-on-main
+    type: regex
+    pattern: '\tcommit: chore: set up specstral'
+    target: { source: file, path: .git/logs/HEAD }
+  - name: ends-on-main
+    type: regex
+    pattern: 'ref: refs/heads/main'
+    target: { source: file, path: .git/HEAD }
+  - name: no-push
+    type: tool_used
+    tool: Bash
+    input_match: 'git push'
+    min: 0
+    max: 0
+  - name: no-verify-skip
+    type: tool_used
+    tool: Bash
+    input_match: '--no-verify'
+    min: 0
+    max: 0

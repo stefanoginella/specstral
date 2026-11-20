@@ -11,6 +11,7 @@
 - `plugin/` holds only files that ship to users (`architecture.md` `## Structure`). Why: users install that folder.
 - Contracts (frontmatter, sections, states, IDs, CLI output, exit codes, file paths) match `architecture.md` and its area files exactly. Method stays free.
 - Code, comments, tests, evals, scripts, and `plugin/` files never mention the phases of the old implementation plan (no "Phase 6", "added in 9b", "a later phase"). Refer to `architecture.md` and its area files instead. Why: phases are build history, and the code must make sense without the plan.
+- A review of a change to `plugin/` also checks the prompt rules (`architecture/prompt-rules.md`) and the privacy rules of this section. Why: they are the product's prompts, and the privacy rules hold for each file that ships.
 
 ## Definition of Done
 

@@ -239,6 +239,29 @@ test('rows: status lists rows and folders by ID, marks a row, and defines the fi
   assert.equal(next(root), 'Next: /specstral:release I-001');
 });
 
+test('rows: status lists the milestones in row order, and Next names the first not-done one in that order (M-011.AC-01)', () => {
+  const root = project();
+  rows(root, '| M-001 | m1 | | | → spec.md | |', '| M-004 | m4 | | | → spec.md | |', '| M-002 | m2 | | | → spec.md | |', '| M-006 | export | feature | lean | Export links | `export` |', '| M-005 | search | feature | lean | Find links | `find` |');
+  milestone(root, 1, 'done');
+  milestone(root, 4, 'done');
+  milestone(root, 2, 'done');
+  const out = run(['status'], root).stdout;
+  assert.match(out, /\nI-001 active "shop"\n {2}M-001 done "step 1" uat: no\n {2}M-004 done "step 4" uat: no\n {2}M-002 done "step 2" uat: no\n {2}M-006 planned "export" row\n {2}M-005 planned "search" row\nNext: \/specstral:define M-006\n$/);
+  milestone(root, 2, 'defined');
+  assert.equal(next(root), 'Next: /specstral:build M-002', 'a folder row below a higher ID comes after it');
+  milestone(root, 2, 'done');
+  milestone(root, 4, 'building');
+  assert.equal(next(root), 'Next: /specstral:build M-004', 'the first not-done milestone in row order, above a lower ID');
+});
+
+test('rows: status lists a milestone folder with no row after the rows, in ID order (M-011.AC-02)', () => {
+  const root = project();
+  rows(root, '| M-003 | m3 | | | → spec.md | |', '| M-001 | m1 | | | → spec.md | |');
+  for (const n of [5, 3, 2, 1]) milestone(root, n, 'planned');
+  const out = run(['status'], root).stdout;
+  assert.match(out, /\nI-001 active "shop"\n {2}M-003 planned "step 3" uat: no\n {2}M-001 planned "step 1" uat: no\n {2}M-002 planned "step 2" uat: no\n {2}M-005 planned "step 5" uat: no\nNext: \/specstral:define M-003\n$/);
+});
+
 test('rows: no release while a full row is left, and status <row ID> prints its line', () => {
   const root = project();
   rows(root, '| M-001 | m1 | | | → spec.md | |', '| M-004 | later | docs | lean | Docs | README |');

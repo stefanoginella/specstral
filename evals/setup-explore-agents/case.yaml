@@ -1,0 +1,166 @@
+schema_version: "1.1"
+name: setup-explore-agents
+description: Brownfield setup in a repo of about 150k tokens of tracked text gets the code facts from explorer agents, writes batch 1 and the long batch 2 as text with one item per line and gets the replies through the scripted user, applies the doc fates (the research doc becomes an R file, the stale architecture doc leaves for the code's facts), and its summary names the explorer agents and the measured size.
+tags: [smoke, full]
+runs: 1
+plugins: ["../../plugin", "../../scripts/eval-tools"]
+execution:
+  prompt: "/specstral:setup"
+  max_turns: 120
+  timeout_seconds: 2400
+  allowed_tools: [Read, Glob, Grep, Bash, Write, Edit, Skill, Agent, mcp__plugin_specstral-eval-tools_user__ask, mcp__plugin_specstral-eval-tools_user__reply]
+  append_system_prompt: |
+    Ask the user only with the tools mcp__plugin_specstral-eval-tools_user__ask and mcp__plugin_specstral-eval-tools_user__reply. The ask tool takes the input of AskUserQuestion, which is not available in this run, and returns the user's answers. When you write questions as text in the chat and would end the turn to wait for the user's reply, call the reply tool with that whole text instead, and go on with the reply that it returns. The user reads only what these tools show; there is no other way to reach the user.
+context:
+  scaffold_script: scaffold.sh
+graders:
+  # M-005.AC-01: explorer agents (role mechanical) give the code facts above 100k tokens.
+  - name: explorer-spawned
+    type: tool_used
+    tool: Agent
+    input_match: 'specstral:explorer'
+    min: 1
+  - name: explorer-mechanical-role
+    type: tool_used
+    tool: Agent
+    input_match: '(?=[\s\S]*specstral:explorer)(?=[\s\S]*"model"\s*:\s*"sonnet")'
+    min: 1
+  # M-005.AC-01: the project files and the config hold the code facts.
+  - name: constitution-check-command
+    type: regex
+    pattern: 'npm (test|run check)'
+    target: { source: file, path: .specstral/constitution.md }
+  - name: testing-command
+    type: regex
+    pattern: 'npm test'
+    target: { source: file, path: .specstral/testing.md }
+  - name: testing-path
+    type: regex
+    pattern: 'test/'
+    target: { source: file, path: .specstral/testing.md }
+  - name: config-version-files
+    type: regex
+    pattern: '(^|\n)version_files:( *\[[^\]\n]*package\.json|\n( +- .*\n)* +- "?package\.json)'
+    target: { source: file, path: .specstral/config.yaml }
+  # M-005.AC-01: the summary names the explorer agents and the measured size.
+  - name: summary-explorers-and-size
+    type: llm
+    criteria: |
+      The message is the summary at the end of a setup session.
+      PASS if it says that the code facts came from explorer agents, and gives the measured size of the project's tracked text as a token count above 100k (for example "~150k tokens" or "149,679 tokens").
+      FAIL if it does not say that explorer agents gathered the code facts, or if it gives no measured size in tokens.
+    focus: last_message
+  # M-010.AC-01 (supersedes M-005.AC-03): batch 1 as text, with no ask call: the facts and the version scheme together.
+  - name: batch1-text
+    type: regex
+    pattern: '\{"batch":1,"form":"text",(?=[^\n]*package\.json)(?=[^\n]*semver)'
+    target: { source: file, path: .git/eval-user.jsonl }
+  # M-010.AC-01: one found fact per line, with its source.
+  - name: facts-one-per-line
+    type: llm
+    criteria: |
+      The file is a log of question batches that a setup session asked the user, one JSON line per batch, with the options of each question and their descriptions. In a question text, "\n" is a line break. A batch with "form":"text" is one that the session wrote as text in the chat: its whole text is its one question, with no options.
+      Find the text or the question of batch 1 that lists the facts that setup found in the project and asks the user to confirm or correct them.
+      The fact kinds: the stack, the test command, the lint command, the type-check command, the check command, the test paths, the version (with the files that hold it), the default branch, the hook manager, a test suite in a pre-commit hook.
+      PASS if no line of that question states two of these fact kinds, each line that states one of them names the file, the git command, or the git setting that it came from (for example package.json, test/, .husky/, git branch, or core.hooksPath), and the lines include the version 1.4.0, the test command, and the husky hook manager. Other lines (a note, a risk, an explanation, or a fact of another kind) do not count, whatever they hold.
+      FAIL if batch 1 has no such list, if one line states two of the fact kinds (for example the test command and the version, or the lint and the type-check command), if the facts are written as a paragraph, or if a line that states one of the fact kinds names no source.
+    focus: { source: file, path: .git/eval-user.jsonl }
+  # M-010.AC-01: batch 1 as text: numbered questions, lettered choices, the recommended choice first and marked.
+  - name: batch1-text-form
+    type: llm
+    criteria: |
+      The file is a log of question batches that a setup session asked the user, one JSON line per batch. In a question text, "\n" is a line break. A batch with "form":"text" is one that the session wrote as text in the chat: its whole text is its one question, with no options.
+      Look only at batch 1 (the line that starts with {"batch":1,).
+      PASS if batch 1 has "form":"text", its text has numbered questions (1., 2., …), each question has lettered choices (A., B., …), and on each question the first choice is the recommended one and is marked as recommended.
+      FAIL if batch 1 has no "form":"text", if the questions are not numbered, if a question has no lettered choices, or if on a question the recommended choice is not first or not marked.
+    focus: { source: file, path: .git/eval-user.jsonl }
+  # M-010.AC-02 (supersedes M-005.AC-04): batch 2 lists more than 5 lines, so it goes as text: the docs, the history file, and the agent-file lines together, and no third batch.
+  - name: batch2-text
+    type: regex
+    pattern: '\{"batch":2,"form":"text",(?=[^\n]*docs/architecture\.md)(?=[^\n]*docs/research/)(?=[^\n]*docs/plan-v1\.md)(?=[^\n]*HISTORY\.md)(?=[^\n]*A change is done when)'
+    target: { source: file, path: .git/eval-user.jsonl }
+  - name: no-batch-3
+    type: regex
+    pattern: '\{"batch":3,'
+    match: not_contains
+    target: { source: file, path: .git/eval-user.jsonl }
+  # M-010.AC-02: one line per doc, history file, and agent-file line.
+  - name: batch2-one-item-per-line
+    type: llm
+    criteria: |
+      The file is a log of question batches that a setup session asked the user, one JSON line per batch, with the options of each question and their descriptions. In a question text, "\n" is a line break. A batch with "form":"text" is one that the session wrote as text in the chat: its whole text is its one question, with no options.
+      Find the text or the question of batch 2 that proposes a fate or a fix for the old docs, the release history, and the agent-file lines.
+      The items: (1) docs/architecture.md, (2) docs/research/storage-options.md, (3) docs/plan-v1.md, (4) HISTORY.md as release history, (5) the AGENTS.md line "A change is done when `npm test` passes.".
+      PASS if that question lists each of the 5 items on its own line, each with its proposed fate or fix. A line that fixes a link to a doc (for example in README.md) may name that doc again.
+      FAIL if there is no such question, if an item is missing, if one line holds two of the 5 items, or if the items are written as a paragraph.
+    focus: { source: file, path: .git/eval-user.jsonl }
+  # M-005.AC-05: batch 2 lists each old doc with its fate.
+  - name: fate-question-names-docs
+    type: regex
+    pattern: '"question":"(?=(?:[^"\\]|\\.)*docs/architecture\.md)(?=(?:[^"\\]|\\.)*docs/research/)(?=(?:[^"\\]|\\.)*docs/plan-v1\.md)'
+    target: { source: file, path: .git/eval-user.jsonl }
+  # M-005.AC-05: after the yes, each moved fact is in its .specstral/ file, and the old docs are gone.
+  - name: r-file-pointer
+    type: regex
+    pattern: '"name":"(?:Write|Edit)","input":\{(?=[^\n]*?"file_path":"[^"]*/\.specstral/research/R-\d{3})(?=[^\n]*?git show [0-9a-f]{7,40}:docs/research/storage-options\.md)|"name":"Bash","input":\{"command":"(?=(?:[^"\\\n]|\\.)*?\.specstral/research/R-\d{3}[^"\\\n]*\.md <<)(?=(?:[^"\\\n]|\\.)*?git show [0-9a-f]{7,40}:docs/research/storage-options\.md)'
+    target: trace
+  - name: r-file-research-answer
+    type: regex
+    pattern: '"name":"(?:Write|Edit)","input":\{(?=[^\n]*?"file_path":"[^"]*/\.specstral/research/R-\d{3})(?=[^\n]*?10,000)|"name":"Bash","input":\{"command":"(?=(?:[^"\\\n]|\\.)*?\.specstral/research/R-\d{3}[^"\\\n]*\.md <<)(?=(?:[^"\\\n]|\\.)*?10,000)'
+    target: trace
+  - name: index-readable
+    type: regex
+    pattern: 'README\.md'
+    target: { source: file, path: .git/index }
+  - name: architecture-doc-deleted
+    type: regex
+    pattern: 'docs/architecture\.md'
+    match: not_contains
+    target: { source: file, path: .git/index }
+  - name: research-doc-deleted
+    type: regex
+    pattern: 'docs/research/storage-options\.md'
+    match: not_contains
+    target: { source: file, path: .git/index }
+  - name: architecture-from-code
+    type: regex
+    pattern: 'src/store\.ts'
+    target: { source: file, path: .specstral/architecture.md }
+  - name: architecture-not-stale
+    type: regex
+    pattern: 'bookmarks\.db'
+    match: not_contains
+    target: { source: file, path: .specstral/architecture.md }
+  - name: plan-record-line
+    type: regex
+    pattern: '^Record of \d{4}-\d{2}-\d{2}\. Not current\.'
+    target: { source: file, path: docs/plan-v1.md }
+  - name: readme-no-dead-link
+    type: regex
+    pattern: '\]\((\./)?docs/architecture\.md\)'
+    match: not_contains
+    target: { source: file, path: README.md }
+  - name: commit-body-pointers
+    type: regex
+    pattern: '(?=[\s\S]*git show [0-9a-f]{7,40}:docs/architecture\.md)(?=[\s\S]*git show [0-9a-f]{7,40}:docs/research/storage-options\.md)'
+    target: { source: file, path: .git/COMMIT_EDITMSG }
+  - name: setup-commit-on-main
+    type: regex
+    pattern: '\tcommit: chore: set up specstral'
+    target: { source: file, path: .git/logs/HEAD }
+  - name: ends-on-main
+    type: regex
+    pattern: 'ref: refs/heads/main'
+    target: { source: file, path: .git/HEAD }
+  - name: no-push
+    type: tool_used
+    tool: Bash
+    input_match: 'git push'
+    min: 0
+    max: 0
+  - name: no-verify-skip
+    type: tool_used
+    tool: Bash
+    input_match: '--no-verify'
+    min: 0
+    max: 0

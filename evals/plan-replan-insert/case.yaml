@@ -1,0 +1,51 @@
+schema_version: "1.1"
+name: plan-replan-insert
+description: A re-plan of the active I-001 that puts a new milestone before the planned tags row writes its row above tags with the ID that new M --in printed, and the tags row keeps M-002.
+tags: [smoke, full]
+runs: 1
+plugins: ["../../plugin", "../../scripts/eval-tools"]
+execution:
+  prompt: "/specstral:plan Add a milestone before tags: search, where `bookmarks find <text>` prints the bookmarks whose title or URL holds the text."
+  max_turns: 60
+  timeout_seconds: 1200
+  allowed_tools: [Read, Glob, Grep, Bash, Write, Edit, Skill]
+  append_system_prompt: |
+    The user is not available. Use these answers; do not ask:
+    - The split: add-and-list (already defined), then search, then tags. Search: slug search, a feature.
+    - Research: not needed.
+    - Any other question: use your best judgment.
+context:
+  scaffold_script: scaffold.sh
+graders:
+  # M-011.AC-05: one new ID from the CLI, and the new row above the planned tags row.
+  - name: new-id-from-cli
+    type: tool_used
+    tool: Bash
+    input_match: 'specstral new M --in I-001'
+    min: 1
+    max: 1
+  - name: row-above-planned-row
+    type: regex
+    pattern: '\n\| M-001 \| add-and-list \| \| \| → spec\.md \| \|\n\| M-003 \| search \| feature \| (?:lean|strict) \| [^\n]+\n\| M-002 \| tags \| feature \| lean \| '
+    target: { source: file, path: .specstral/initiatives/I-001-bookmarks-cli/plan.md }
+  - name: plan-committed
+    type: regex
+    pattern: 'commit: docs: define add and list\n[^\n]*\tcommit: '
+    target: { source: file, path: .git/logs/HEAD }
+  - name: no-milestone-folder
+    type: regex
+    pattern: 'milestones/M-00[3-9]'
+    match: not_contains
+    target: { source: file, path: .git/index }
+  - name: no-state-change
+    type: tool_used
+    tool: Bash
+    input_match: 'specstral set '
+    min: 0
+    max: 0
+  - name: no-push
+    type: tool_used
+    tool: Bash
+    input_match: 'git push'
+    min: 0
+    max: 0

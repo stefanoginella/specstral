@@ -27,7 +27,7 @@ const ask = (id: number, ...questions: Array<[string, ...string[]]>) => ({
   params: { name: 'ask', arguments: { questions: questions.map(([question, ...labels]) => ({ question, header: 'h', options: labels.map((label) => ({ label, description: 'd' })) })) } },
 });
 
-test('eval user: lists the ask tool, and answers with the first option without a script', async () => {
+test('eval user: lists the ask and reply tools, and answers with the first option without a script', async () => {
   const root = project();
   const replies = await talk(root, [
     { id: 1, method: 'initialize', params: { protocolVersion: '2025-06-18' } },
@@ -35,7 +35,7 @@ test('eval user: lists the ask tool, and answers with the first option without a
     { id: 2, method: 'tools/list' },
     ask(3, ['Which storage?', 'JSON file (Recommended)', 'SQLite']),
   ]);
-  assert.deepEqual(replies.get(2)?.result?.tools?.map((t) => t.name), ['ask']);
+  assert.deepEqual(replies.get(2)?.result?.tools?.map((t) => t.name), ['ask', 'reply']);
   assert.equal(replies.get(3)?.result?.content?.[0]?.text, 'User has answered your questions: "Which storage?"="JSON file (Recommended)". You can now continue with the user\'s answers in mind.');
 });
 
@@ -77,5 +77,39 @@ test('eval user: a bad script or a bad line fails one call, and the server goes 
   write(root, '.git/eval-user.json', JSON.stringify({ answers: [{ match: '(', answer: 'x' }] }));
   const replies = await talk(root, [ask(1, ['Q?', 'a', 'b']), { id: 2, method: 'tools/list' }]);
   assert.match(JSON.stringify(replies.get(1)), /"error":\{"code":-32603,"message":"eval user: SyntaxError/);
-  assert.deepEqual(replies.get(2)?.result?.tools?.map((t) => t.name), ['ask']);
+  assert.deepEqual(replies.get(2)?.result?.tools?.map((t) => t.name), ['ask', 'reply']);
+});
+
+const reply = (id: number, text: unknown) => ({ id, method: 'tools/call', params: { name: 'reply', arguments: { text } } });
+
+test('eval user: reply answers a text batch with the first entry that applies to the whole text, by tool and batch, else the default; both tools count batches together', async () => {
+  const root = project();
+  write(root, '.git/eval-user.json', JSON.stringify({ answers: [
+    { tool: 'ask', match: 'storage', answer: 'only for ask' },
+    { match: 'approve', answer: 'Yes, approve it as written' },
+    { tool: 'reply', batch: 3, answer: '1A 2: a title is optional' },
+  ] }));
+  const text = '1. Which storage?\n   A. JSON file (Recommended: judgment: one file)\n   B. SQLite\n\nReply with a letter per question, for example `1A`.';
+  const replies = await talk(root, [
+    reply(1, text),
+    ask(2, ['Which storage now?', 'JSON file (Recommended)', 'SQLite']),
+    reply(3, text),
+    reply(4, 'Gate 1: do you APPROVE M-001 as written?'),
+  ]);
+  assert.equal(replies.get(1)?.result?.content?.[0]?.text, 'Use your recommended choice for each question.');
+  assert.match(replies.get(2)?.result?.content?.[0]?.text ?? '', /"Which storage now\?"="only for ask"/);
+  assert.equal(replies.get(3)?.result?.content?.[0]?.text, '1A 2: a title is optional');
+  assert.equal(replies.get(4)?.result?.content?.[0]?.text, 'Yes, approve it as written');
+  const log = read(root, '.git/eval-user.jsonl').trim().split('\n').map((l) => JSON.parse(l));
+  assert.deepEqual(log[0], { batch: 1, form: 'text', questions: [{ question: text, options: [], descriptions: [], answer: 'Use your recommended choice for each question.' }] });
+  assert.deepEqual(log.map((b) => [b.batch, b.form ?? 'ask']), [[1, 'text'], [2, 'ask'], [3, 'text'], [4, 'text']]);
+  assert.match(read(root, '.git/eval-user.jsonl').split('\n')[0] ?? '', /^\{"batch":1,"form":"text","questions":\[\{"question":"1\. Which storage/);
+});
+
+test('eval user: reply with no text or an empty text is an error, and is not logged', async () => {
+  const root = project();
+  const replies = await talk(root, [reply(1, '  '), reply(2, undefined)]);
+  assert.equal(replies.get(1)?.result?.isError, true);
+  assert.match(replies.get(2)?.result?.content?.[0]?.text ?? '', /text must be the non-empty text/);
+  assert.equal(existsSync(join(root, '.git/eval-user.jsonl')), false);
 });

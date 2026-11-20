@@ -32,7 +32,7 @@ Then, in your project folder (new or existing), start Claude Code and run:
 /specstral:setup
 ```
 
-Setup writes `.specstral/`, a block in `AGENTS.md`, `CLAUDE.md`, and a `commit-msg` hook. It offers branch protection. It asks before it changes anything that you own. Its last question lists what it does after its commit (the push, or the merge of its PR; branch protection), and it does only what you say yes to. When your sandbox makes `.git/hooks` read-only, setup records the hook as a manual action, with the command to run outside the sandbox.
+Setup writes `.specstral/`, a block in `AGENTS.md`, `CLAUDE.md`, and a `commit-msg` hook. It offers branch protection. It asks before it changes anything that you own. In an existing project, it finds the facts in your code and asks you only to confirm them, one fact per line; in a big repository (over about 100k tokens of tracked text), read-only explorer agents gather them, so your session keeps its context for the questions. In each run, it lists the lines of your `AGENTS.md` and `CLAUDE.md` files that repeat or contradict a Specstral rule, and offers to delete them or to move them into `.specstral/`, so each rule has one home. In an existing project, it finds your old release history (a changelog with any name or format, a changelog section of another doc, tag messages, GitHub release notes) and, after your yes, gives it one home in `CHANGELOG.md`: converted to the Keep a Changelog headings with your text unchanged, renamed, or kept with a link. Its last question lists what it does after its commit (the push, or the merge of its PR; branch protection), and it does only what you say yes to. When your sandbox makes `.git/hooks` read-only, setup records the hook as a manual action, with the command to run outside the sandbox.
 
 ### Update
 
@@ -66,6 +66,7 @@ Any time: quick (on released work), status, handoff
 - Every command ends with a summary and the exact next command. Reply only when something must change.
 - One command is one session. When a session stops early (a `/clear`, a crash, your stop), run the same command again: it continues from its files. Add a focus text to start with one part of the work: `/specstral:define M-002 the error cases`.
 - The commands are yours to run: the model cannot start them by itself.
+- A question with long content (more than 5 lines of facts, list items, or rows, a table, or a code block) comes as markdown text in the chat, with numbered questions and lettered choices, and the rest of its batch with it. Reply in the same session: a letter per question (`1A 2B`), free text for a question, or "use your recommendations for the rest". A short batch comes in the question tool.
 - Without a way to ask (for example `claude -p`), a command writes its questions as text, commits nothing, and ends. Run it again with your answers.
 
 ## Sandbox

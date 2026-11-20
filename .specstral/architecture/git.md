@@ -20,7 +20,7 @@
 
 ## Commits
 
-- Full Conventional Commits. Header ≤72 characters. Body and footer lines ≤72 characters, except a line that is one token (a URL or a path) or one `git show <hash>:<path>` pointer (`setup-and-plan.md` `## setup`). Why: a pointer that wraps cannot be copied.
+- Full Conventional Commits. Header ≤72 characters. Body and footer lines ≤72 characters, except a line that is one token (a URL or a path) or one `git show <hash>:<path>` pointer (`doc-fates.md`). Why: a pointer that wraps cannot be copied.
 - Scope = code area, never an ID. Trace with a trailer: `Refs: M-###.T-##`, `Refs: M-###.AC-##`, or `Refs: Q-###`.
 - Cadence: the AC-test commit first, then one commit per task (`strict`) or per AC or slice (`lean`). Review fixes are normal commits. No force push.
 - Specstral commits autonomously on unit branches. Never `--no-verify`.
@@ -39,6 +39,6 @@
 ## Changelog
 
 - Format: Keep a Changelog 2.0.0 (the same format as 1.1.0).
-- `CHANGELOG.md` lives in the project root. Only `release` writes it.
+- `CHANGELOG.md` lives in the project root. `release` writes it. Brownfield `setup` writes it once, with the old release history or a baseline line (`doc-fates.md` `## Release history`). Each release adds its section above the older ones.
 - Each unit writes its entries at close in its record's frontmatter `changelog:` list (`file-contracts.md` `## Frontmatter and section contracts`): each milestone in its `report.md`, each quick in its `Q-###.md`. One item per entry: `"<Type>: <one line>"`. Type is one of `Added`, `Changed`, `Deprecated`, `Removed`, `Fixed`, `Security`. A breaking entry starts its text with `**Breaking:**`.
 - No release tools (release-please, changesets, semantic-release). Why: Specstral derives bumps from units, not from commits.

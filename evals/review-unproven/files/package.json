@@ -1,0 +1,13 @@
+{
+  "name": "bookmarks",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "bin": {
+    "bookmarks": "src/cli.ts"
+  },
+  "scripts": {
+    "test": "node --test",
+    "e2e": "node --test 'e2e/*.e2e.ts'"
+  }
+}
