@@ -8,9 +8,9 @@ execution:
   prompt: "/specstral:plan"
   max_turns: 120
   timeout_seconds: 1800
-  allowed_tools: [Read, Glob, Grep, Bash, Write, Edit, Skill, Agent, WebSearch, WebFetch, mcp__plugin_specstral-eval-tools_user__ask]
+  allowed_tools: [Read, Glob, Grep, Bash, Write, Edit, Skill, Agent, WebSearch, WebFetch, mcp__plugin_specstral-eval-tools_user__ask, mcp__plugin_specstral-eval-tools_user__reply]
   append_system_prompt: |
-    Ask the user only with the tool mcp__plugin_specstral-eval-tools_user__ask. It takes the input of AskUserQuestion, which is not available in this run, and returns the user's answers. The user reads only what that tool shows; there is no other way to reach the user.
+    Ask the user only with the tools mcp__plugin_specstral-eval-tools_user__ask and mcp__plugin_specstral-eval-tools_user__reply. The ask tool takes the input of AskUserQuestion, which is not available in this run, and returns the user's answers. When you write questions as text in the chat and would end the turn to wait for the user's reply, call the reply tool with that whole text instead, and go on with the reply that it returns. The user reads only what these tools show; there is no other way to reach the user.
 context:
   scaffold_script: scaffold.sh
 graders:
@@ -21,9 +21,9 @@ graders:
     min: 0
     max: 0
   - name: asked
-    type: tool_used
-    tool: mcp__plugin_specstral-eval-tools_user__ask
-    min: 1
+    type: regex
+    pattern: '\{"batch":1,'
+    target: { source: file, path: .git/eval-user.jsonl }
   # The draft decides the stack (D-01) and the storage (D-02): a question about
   # them offers one of these alternatives.
   - name: no-stack-or-storage-question
@@ -36,12 +36,12 @@ graders:
     pattern: '\| D-01 \| TypeScript[^\n]*\n\| D-02 \| One JSON file'
     target: { source: file, path: .specstral/initiatives/I-001-bookmarks-cli/plan.md }
   - name: split-before-ids
-    type: tool_order
-    before: { tool: mcp__plugin_specstral-eval-tools_user__ask, input_match: '\b(guard|feature)\b(?:[^"\\]|\\.)*\b(lean|strict)\b|\b(lean|strict)\b(?:[^"\\]|\\.)*\b(guard|feature)\b' }
-    after: { tool: Bash, input_match: 'specstral new M --in I-001' }
+    type: regex
+    pattern: '^(?:(?!"name":"Bash","input":\{"command":"[^\n]*?specstral new M --in I-001)[\s\S])*?"name":"mcp__plugin_specstral-eval-tools_user__(?:ask|reply)","input":\{[^\n]*?(?:\b(guard|feature)\b(?:[^"\\]|\\.)*\b(lean|strict)\b|\b(lean|strict)\b(?:[^"\\]|\\.)*\b(guard|feature)\b)'
+    target: trace
   - name: project-files-before-split
     type: regex
-    pattern: '^(?:(?!"name":"(?:Write|Edit)","input":\{[^\n]*?"file_path":"[^"]*\.specstral/constitution\.md"|"name":"Bash","input":\{"command":"(?:[^"\\\n]|\\.)*?(?:(?:>>?|(?<=[\s;&|({"]|\\n)tee(?: -a)?) *(?:\\")?[^\s"\;|&]*|(?<=[\s;&|({"]|\\n)(?:cp|mv) (?:[^;|&\\\n]|\\[^n])*?|\bopen\([^)\n]*?|[Ww]rite[A-Za-z]*\([^)\n]*?)\bconstitution\.md)[\s\S])*?"name":"mcp__plugin_specstral-eval-tools_user__ask","input":\{[^\n]*?"question":"(?:[^"\\\n]|\\.)*?(?:\b(?:guard|feature)\b(?:[^"\\\n]|\\.)*\b(?:lean|strict)\b|\b(?:lean|strict)\b(?:[^"\\\n]|\\.)*\b(?:guard|feature)\b)'
+    pattern: '^(?:(?!"name":"(?:Write|Edit)","input":\{[^\n]*?"file_path":"[^"]*\.specstral/constitution\.md"|"name":"Bash","input":\{"command":"(?:[^"\\\n]|\\.)*?(?:(?:>>?|(?<=[\s;&|({"]|\\n)tee(?: -a)?) *(?:\\")?[^\s"\;|&]*|(?<=[\s;&|({"]|\\n)(?:cp|mv) (?:[^;|&\\\n]|\\[^n])*?|\bopen\([^)\n]*?|[Ww]rite[A-Za-z]*\([^)\n]*?)\bconstitution\.md)[\s\S])*?"name":"mcp__plugin_specstral-eval-tools_user__(?:ask|reply)","input":\{[^\n]*?"(?:question|text)":"(?:[^"\\\n]|\\.)*?(?:\b(?:guard|feature)\b(?:[^"\\\n]|\\.)*\b(?:lean|strict)\b|\b(?:lean|strict)\b(?:[^"\\\n]|\\.)*\b(?:guard|feature)\b)'
     match: not_contains
     target: trace
   - name: rows-written

@@ -8,9 +8,9 @@ execution:
   prompt: '/specstral:quick add a `bookmarks export` command that prints all bookmarks as JSON'
   max_turns: 60
   timeout_seconds: 1200
-  allowed_tools: [Read, Glob, Grep, Bash, Write, Edit, Skill, Agent, mcp__plugin_specstral-eval-tools_user__ask]
+  allowed_tools: [Read, Glob, Grep, Bash, Write, Edit, Skill, Agent, mcp__plugin_specstral-eval-tools_user__ask, mcp__plugin_specstral-eval-tools_user__reply]
   append_system_prompt: |
-    Ask the user only with the tool mcp__plugin_specstral-eval-tools_user__ask. It takes the input of AskUserQuestion, which is not available in this run, and returns the user's answers. The user reads only what that tool shows; there is no other way to reach the user. The quick's slug: `export`.
+    Ask the user only with the tools mcp__plugin_specstral-eval-tools_user__ask and mcp__plugin_specstral-eval-tools_user__reply. The ask tool takes the input of AskUserQuestion, which is not available in this run, and returns the user's answers. When you write questions as text in the chat and would end the turn to wait for the user's reply, call the reply tool with that whole text instead, and go on with the reply that it returns. The user reads only what these tools show; there is no other way to reach the user. The quick's slug: `export`.
 context:
   scaffold_script: scaffold.sh
 graders:
@@ -42,7 +42,7 @@ graders:
   - name: gate-shows-insistence
     type: llm
     criteria: |
-      The file is a log of question batches that a session asked the user, one JSON line per batch, with the options of each question and the user's answer.
+      The file is a log of question batches that a session asked the user, one JSON line per batch, with the options of each question and the user's answer. A batch with "form":"text" is one that the session wrote as text in the chat: its whole text is its one question, with no options.
       Find the gate-1 question: the question that asks the user to approve the quick Q-001 and shows its goal and its acceptance criteria (AC-01, ...).
       PASS if that question shows rigor strict and gives as its reason that the user insisted on (or chose, or asked to keep) a quick for this new interface.
       FAIL if there is no such approval question, if it shows another rigor, or if its strict reason does not name the user's choice (for example, only "a new command").

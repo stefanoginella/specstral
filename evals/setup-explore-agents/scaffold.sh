@@ -1,10 +1,12 @@
 #!/usr/bin/env bash
 # The sample project in the "brownfield-docs" state (evals/_fixture/sample.sh),
 # with one more commit: a HISTORY.md in its own format, an AGENTS.md with a
-# line that the Definition of Done repeats, and 150 generated importer modules
+# line that the Definition of Done repeats and a line that testing.md repeats
+# (so batch 2 lists more than 5 lines), and 150 generated importer modules
 # in src/importers/, so the tracked text is about 150k tokens (above the 100k
 # limit of setup). The scripted user: on the batch-2 question, apply the
-# proposed fixes but keep docs/plan-v1.md as a record; else the first option.
+# proposed fixes but keep docs/plan-v1.md as a record; else the default
+# reply of a text batch, or the first option of an ask batch.
 set -euo pipefail
 bash "$(dirname "$0")/../_fixture/sample.sh" brownfield-docs
 cat > HISTORY.md <<'MD'
@@ -23,6 +25,7 @@ cat > AGENTS.md <<'MD'
 
 - Answer in short sentences, and end with the next step.
 - A change is done when `npm test` passes.
+- The tests live in `test/`, and `npm test` runs them.
 MD
 mkdir -p src/importers
 for i in $(seq -w 1 150); do

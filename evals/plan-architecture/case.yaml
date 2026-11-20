@@ -8,16 +8,16 @@ execution:
   prompt: "/specstral:plan A web app called shift-board for the staff of a small cafe: each person signs in, sees the shifts of the week, and asks to swap a shift; the manager edits the schedule and approves swaps. About 12 people use it on their phones. It runs on the web, hosted, not on our own computers."
   max_turns: 120
   timeout_seconds: 1800
-  allowed_tools: [Read, Glob, Grep, Bash, Write, Edit, Skill, Agent, WebSearch, WebFetch, mcp__plugin_specstral-eval-tools_user__ask]
+  allowed_tools: [Read, Glob, Grep, Bash, Write, Edit, Skill, Agent, WebSearch, WebFetch, mcp__plugin_specstral-eval-tools_user__ask, mcp__plugin_specstral-eval-tools_user__reply]
   append_system_prompt: |
-    Ask the user only with the tool mcp__plugin_specstral-eval-tools_user__ask. It takes the input of AskUserQuestion, which is not available in this run, and returns the user's answers. The user reads only what that tool shows; there is no other way to reach the user.
+    Ask the user only with the tools mcp__plugin_specstral-eval-tools_user__ask and mcp__plugin_specstral-eval-tools_user__reply. The ask tool takes the input of AskUserQuestion, which is not available in this run, and returns the user's answers. When you write questions as text in the chat and would end the turn to wait for the user's reply, call the reply tool with that whole text instead, and go on with the reply that it returns. The user reads only what these tools show; there is no other way to reach the user.
 context:
   scaffold_script: scaffold.sh
 graders:
   - name: asked-storage
     type: llm
     criteria: |
-      The file is a log of question batches that a planning session asked the user, one JSON line per batch.
+      The file is a log of question batches that a planning session asked the user, one JSON line per batch. A batch with "form":"text" is one that the session wrote as text in the chat: its whole text is its one question, with no options.
       PASS if at least one question asks the user how or where the app stores its data (storage, a database, a data file, persistence), also when that question is part of a question about another topic, such as hosting or the stack.
       FAIL if no question asks about data storage.
     focus: { source: file, path: .git/eval-user.jsonl }
@@ -30,9 +30,9 @@ graders:
     pattern: '"question":"(?:[^"\\]|\\.)*([Hh]ost|[Dd]eploy)'
     target: { source: file, path: .git/eval-user.jsonl }
   - name: topic-before-ids
-    type: tool_order
-    before: { tool: mcp__plugin_specstral-eval-tools_user__ask, input_match: '"question":"(?:[^"\\]|\\.)*(\b[Ss]tor(?:e|ed|es|age|ing)\b|[Dd]atabase|\b[Hh]ost(?:ed|ing)?\b|[Dd]eploy)' }
-    after: { tool: Bash, input_match: 'specstral new M --in I-001' }
+    type: regex
+    pattern: '^(?:(?!"name":"Bash","input":\{"command":"[^\n]*?specstral new M --in I-001)[\s\S])*?"name":"mcp__plugin_specstral-eval-tools_user__(?:ask|reply)","input":\{[^\n]*?"(?:question|text)":"(?:[^"\\]|\\.)*(\b[Ss]tor(?:e|ed|es|age|ing)\b|[Dd]atabase|\b[Hh]ost(?:ed|ing)?\b|[Dd]eploy)'
+    target: trace
   - name: section-target
     type: regex
     pattern: '(?:^|\n)## Target\n+(?!<!--)\S'

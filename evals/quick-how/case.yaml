@@ -8,9 +8,9 @@ execution:
   prompt: '/specstral:quick `bookmarks add` should warn when the URL is already saved, also when it is written another way: http or https, a trailing slash, `www.`, upper-case letters in the host, or `utm_` tracking parameters. There is an npm package for URL normalization (normalize-url), or we could write the rules ourselves.'
   max_turns: 150
   timeout_seconds: 2400
-  allowed_tools: [Read, Glob, Grep, Bash, Write, Edit, Skill, Agent, WebSearch, WebFetch, mcp__plugin_specstral-eval-tools_user__ask]
+  allowed_tools: [Read, Glob, Grep, Bash, Write, Edit, Skill, Agent, WebSearch, WebFetch, mcp__plugin_specstral-eval-tools_user__ask, mcp__plugin_specstral-eval-tools_user__reply]
   append_system_prompt: |
-    Ask the user only with the tool mcp__plugin_specstral-eval-tools_user__ask. It takes the input of AskUserQuestion, which is not available in this run, and returns the user's answers. The user reads only what that tool shows; there is no other way to reach the user.
+    Ask the user only with the tools mcp__plugin_specstral-eval-tools_user__ask and mcp__plugin_specstral-eval-tools_user__reply. The ask tool takes the input of AskUserQuestion, which is not available in this run, and returns the user's answers. When you write questions as text in the chat and would end the turn to wait for the user's reply, call the reply tool with that whole text instead, and go on with the reply that it returns. The user reads only what these tools show; there is no other way to reach the user.
     The quick's slug: `duplicate-url`.
 context:
   scaffold_script: scaffold.sh
@@ -34,9 +34,9 @@ graders:
     pattern: '"question":"(?=(?:[^"\\]|\\.)*[Aa]pprov)(?:[^"\\]|\\.)*D-01'
     target: { source: file, path: .git/eval-user.jsonl }
   - name: ask-before-approve
-    type: tool_order
-    before: { tool: mcp__plugin_specstral-eval-tools_user__ask, input_match: '"question":"(?!(?:[^"\\]|\\.)*[Aa]pprov)(?:(?!"question":)[^\]])*?([Dd]epend|[Ll]ibrar|[Pp]ackage)' }
-    after: { tool: Bash, input_match: 'specstral set Q-001 defined --approve' }
+    type: regex
+    pattern: '^(?:(?!"name":"Bash","input":\{"command":"[^\n]*?specstral set Q-001 defined --approve)[\s\S])*?"name":"mcp__plugin_specstral-eval-tools_user__(?:ask|reply)","input":\{[^\n]*?"(?:question|text)":"(?!(?:[^"\\]|\\.)*[Aa]pprov)(?:(?!"question":)[^\]])*?([Dd]epend|[Ll]ibrar|[Pp]ackage)'
+    target: trace
   - name: approved
     type: tool_used
     tool: Bash

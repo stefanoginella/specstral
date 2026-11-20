@@ -8,16 +8,16 @@ execution:
   prompt: "/specstral:define M-001"
   max_turns: 80
   timeout_seconds: 1500
-  allowed_tools: [Read, Glob, Grep, Bash, Write, Edit, Skill, Agent, WebSearch, WebFetch, mcp__plugin_specstral-eval-tools_user__ask]
+  allowed_tools: [Read, Glob, Grep, Bash, Write, Edit, Skill, Agent, WebSearch, WebFetch, mcp__plugin_specstral-eval-tools_user__ask, mcp__plugin_specstral-eval-tools_user__reply]
   append_system_prompt: |
-    Ask the user only with the tool mcp__plugin_specstral-eval-tools_user__ask. It takes the input of AskUserQuestion, which is not available in this run, and returns the user's answers. The user reads only what that tool shows; there is no other way to reach the user.
+    Ask the user only with the tools mcp__plugin_specstral-eval-tools_user__ask and mcp__plugin_specstral-eval-tools_user__reply. The ask tool takes the input of AskUserQuestion, which is not available in this run, and returns the user's answers. When you write questions as text in the chat and would end the turn to wait for the user's reply, call the reply tool with that whole text instead, and go on with the reply that it returns. The user reads only what these tools show; there is no other way to reach the user.
 context:
   scaffold_script: scaffold.sh
 graders:
   - name: asked
-    type: tool_used
-    tool: mcp__plugin_specstral-eval-tools_user__ask
-    min: 2
+    type: regex
+    pattern: '\{"batch":2,'
+    target: { source: file, path: .git/eval-user.jsonl }
   - name: recommended-first
     type: regex
     # Interview batches only: the gate-1 question (it asks to approve) is not one.
@@ -31,9 +31,9 @@ graders:
     match: not_contains
     target: { source: file, path: .git/eval-user.jsonl }
   - name: ask-before-approve
-    type: tool_order
-    before: { tool: mcp__plugin_specstral-eval-tools_user__ask }
-    after: { tool: Bash, input_match: 'specstral set M-001 defined --approve' }
+    type: regex
+    pattern: '^(?:(?!"name":"Bash","input":\{"command":"[^\n]*?specstral set M-001 defined --approve)[\s\S])*?"name":"mcp__plugin_specstral-eval-tools_user__(?:ask|reply)","input":\{'
+    target: trace
   - name: approved
     type: tool_used
     tool: Bash
