@@ -156,13 +156,6 @@ export class Project {
     return this.units.filter((u) => u.type === 'I').flatMap((i) => this.rows(i)).find((r) => r.id === id);
   }
 
-  // The milestones that are only a row: the rows that are not index rows and have no folder
-  // in their initiative.
-  plannedRows(initiative: Unit): MilestoneRow[] {
-    const folders = this.milestones(initiative.id);
-    return this.rows(initiative).filter((r) => !r.index && !folders.some((u) => u.id === r.id));
-  }
-
   status(unit: Unit): string | undefined {
     const doc = this.doc(unit.file);
     return doc ? scalar(doc, 'status') : undefined;
