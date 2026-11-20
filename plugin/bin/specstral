@@ -807,6 +807,20 @@ function blobs(root, shas) {
   }
   return texts;
 }
+function historyIds(root, ids) {
+  const log = git(root, ["log", "--all", "--no-renames", "--raw", "--no-abbrev", "--format=", "--", ".specstral"]);
+  if (!log.ok) return;
+  const plans = /* @__PURE__ */ new Set();
+  for (const line of log.stdout.split("\n")) {
+    const [meta = "", path = ""] = line.split("	");
+    if (!meta.startsWith(":") || !path.startsWith(".specstral/")) continue;
+    const rel = path.slice(".specstral/".length);
+    unitIdsInPath(rel, ids);
+    if (!INITIATIVE_PLAN.test(rel)) continue;
+    for (const sha of meta.split(" ").slice(2, 4)) if (!/^0+$/.test(sha)) plans.add(sha);
+  }
+  for (const text of blobs(root, [...plans])) rowIds("plan.md", text, ids);
+}
 function knownUnitIds(root, withGit) {
   const ids = /* @__PURE__ */ new Set();
   const roots = withGit ? [root, ...worktrees(root)] : [root];
@@ -831,6 +845,7 @@ function knownUnitIds(root, withGit) {
     }
   }
   for (const text of blobs(root, [...plans])) rowIds("plan.md", text, ids);
+  historyIds(root, ids);
   return ids;
 }
 

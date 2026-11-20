@@ -171,9 +171,27 @@ function blobs(root: string, shas: string[]): string[] {
   return texts;
 }
 
+// The unit IDs of the paths, and the row IDs of each initiative plan.md version, that any commit of
+// the history of all refs changed under `.specstral/`: the retired IDs of removed rows, files,
+// and folders (.specstral/architecture/cli.md ## CLI). A merge that alone adds a row is not seen.
+function historyIds(root: string, ids: Set<string>): void {
+  const log = git(root, ['log', '--all', '--no-renames', '--raw', '--no-abbrev', '--format=', '--', '.specstral']);
+  if (!log.ok) return;
+  const plans = new Set<string>();
+  for (const line of log.stdout.split('\n')) {
+    const [meta = '', path = ''] = line.split('\t');
+    if (!meta.startsWith(':') || !path.startsWith('.specstral/')) continue;
+    const rel = path.slice('.specstral/'.length);
+    unitIdsInPath(rel, ids);
+    if (!INITIATIVE_PLAN.test(rel)) continue;
+    for (const sha of meta.split(' ').slice(2, 4)) if (!/^0+$/.test(sha)) plans.add(sha);
+  }
+  for (const text of blobs(root, [...plans])) rowIds('plan.md', text, ids);
+}
+
 // Unit IDs (I, M, Q, R) that exist as a file or folder under `.specstral/`, and the IDs of
 // milestone rows in initiative plan.md files: in the given working tree, and, with git, in
-// every worktree and in all refs.
+// every worktree, in all refs, and in any commit of their history.
 export function knownUnitIds(root: string, withGit: boolean): Set<string> {
   const ids = new Set<string>();
   const roots = withGit ? [root, ...worktrees(root)] : [root];
@@ -198,5 +216,6 @@ export function knownUnitIds(root: string, withGit: boolean): Set<string> {
     }
   }
   for (const text of blobs(root, [...plans])) rowIds('plan.md', text, ids);
+  historyIds(root, ids);
   return ids;
 }
