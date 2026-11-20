@@ -147,20 +147,59 @@ function withTasks(root: string, tasks: unknown, active = false): Stop {
 
 const agent = (status: string) => ({ id: 'a1', type: 'subagent', status, description: 'review M-001', agent_type: 'specstral:reviewer' });
 
-test('a running spawned agent allows the stop, and the stop is not counted', () => {
-  const root = building();
-  const counter = join(root, '.specstral/.local/stop-hook.json');
-  allows(withTasks(root, [{ id: 'b1', type: 'shell', status: 'running' }, agent('running')]));
-  assert.equal(existsSync(counter), false, 'no counter write');
-  blocks(withTasks(root, [agent('completed')]), /^M-001: 2 open/);
-  allows(withTasks(root, [agent('running')], true));
-  assert.equal(read(root, '.specstral/.local/stop-hook.json'), '{"session":"s1","count":1}\n', 'the count stays');
+// Today's block reason of the open checklist of M-001, word for word.
+const REASON = 'M-001: 2 open checklist items, no blocker. Continue, or write the blocker before you ask the user. When this session does not build M-001, end the turn.';
+
+function blocksWithReason(stop: Stop): void {
+  assert.equal(stop.status, 0);
+  assert.deepEqual(JSON.parse(stop.stdout), { decision: 'block', reason: REASON });
+}
+
+const COUNTER = '.specstral/.local/stop-hook.json';
+
+test('any listed background task allows the stop and writes no counter, whatever its type or status (M-012.AC-01, M-012.AC-02)', () => {
+  const lists: unknown[] = [
+    [{ id: 'b1', type: 'shell', status: 'running', description: 'npm test' }],
+    [{ id: 'm1', type: 'monitor', status: 'running', description: 'watch the eval log' }],
+    [agent('pending')],
+    [{ id: 'w1', type: 'workflow', status: 'running', description: 'deploy preview' }],
+    [{ id: 'x1' }],
+    [null, { id: 'b2', type: 'shell', status: 'running' }],
+    [agent('completed')],
+    [agent('completed'), agent('failed')],
+    [{ id: 'b1', type: 'shell', status: 'running' }, agent('running')],
+  ];
+  for (const tasks of lists) {
+    const root = building();
+    allows(withTasks(root, tasks));
+    assert.equal(existsSync(join(root, COUNTER)), false, `no counter write for ${JSON.stringify(tasks)}`);
+  }
 });
 
-test('a running shell task, an ended agent, or a bad background_tasks shape keeps the checklist rule', () => {
+test('a listed shell task allows the stop also with stop_hook_active true (M-012.AC-01)', () => {
   const root = building();
-  for (const tasks of [[{ id: 'b1', type: 'shell', status: 'running' }], [agent('completed'), agent('failed')], 'subagent', { type: 'subagent', status: 'running' }, [null, 7, 'running'], []]) {
+  allows(withTasks(root, [{ id: 'b1', type: 'shell', status: 'running' }], true));
+  assert.equal(existsSync(join(root, COUNTER)), false);
+});
+
+test('a stop allowed for a listed task keeps the count: 2 more blocks, then the stop is allowed (M-012.AC-02)', () => {
+  const root = building();
+  blocksWithReason(hook(root, false));
+  assert.equal(read(root, COUNTER), '{"session":"s1","count":1}\n');
+  allows(withTasks(root, [{ id: 'b1', type: 'shell', status: 'running' }], true));
+  assert.equal(read(root, COUNTER), '{"session":"s1","count":1}\n', 'the allowed stop leaves the count');
+  blocksWithReason(hook(root, true));
+  assert.equal(read(root, COUNTER), '{"session":"s1","count":2}\n');
+  blocksWithReason(hook(root, true));
+  assert.equal(read(root, COUNTER), '{"session":"s1","count":3}\n');
+  allows(hook(root, true));
+});
+
+test('a missing, empty, non-list, or no-object background_tasks keeps the checklist rule (M-012.AC-03)', () => {
+  const root = building();
+  blocksWithReason(hook(root));
+  for (const tasks of [[], 'subagent', { type: 'subagent', status: 'running' }, [null, 7, 'running']]) {
     rmSync(join(root, '.specstral/.local'), { recursive: true, force: true });
-    blocks(withTasks(root, tasks), /^M-001: 2 open/);
+    blocksWithReason(withTasks(root, tasks));
   }
 });
