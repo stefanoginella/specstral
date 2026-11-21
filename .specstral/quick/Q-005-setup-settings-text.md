@@ -41,6 +41,34 @@ quick
 - 0eb9bc7: node scripts/eval-suite.ts --out evals/results/q005-red --cap 10 --runs 1 --lanes 4 setup-settings-text setup-settings-conflict setup-settings-unclear setup-settings-shown setup-settings-shown-rerun → 2 below 1.00: setup-settings-shown 0.50 and setup-settings-shown-rerun 0.50 (batch 1 has no item that shows default_rigor and the agents roles); green: setup-settings-text (AC-01), setup-settings-conflict and setup-settings-unclear (AC-02): the current skill already reads the text as a focus and asks on a contradiction; they guard the new rule ($2.51)
 - 072fc7b: node scripts/eval-suite.ts --out evals/results/q005-red2 --cap 5 --runs 1 --lanes 4 setup-settings-shown-rerun setup-settings-unclear setup-settings-conflict setup-settings-shown-brownfield → green: the built skill already shows the current defaulted settings as their own item on a rerun and in a brownfield text batch 1, and changes no setting before the answer; the D-08 graders guard it ($1.93)
 
+## Findings
+
+| ID | Severity | Confidence | Pre-existing | Lens | Location | Text | Result |
+|---|---|---|---|---|---|---|---|
+| F-01 | Medium | medium | no | data/API contract | plugin/skills/setup/SKILL.md:33 | breaking-change: a handoff path argument could read as settings text (also agent instructions, spec/intent, correctness) | listed: no reproduction (setup-repro-handoff-path, 3/3 at 1.00: the session read the handoff, asked nothing about the path) |
+| F-02 | Medium | medium | no | documentation quality | .specstral/architecture/setup-and-plan.md:13 | edge-path: settings text only closed the no-ask answers rerun, a loop (verifier: confirmed) | fixed in 177e7b2 |
+| F-03 | Medium | medium | no | data/API contract | plugin/skills/setup/SKILL.md:33 | contract-undocumented: a clear key with an invalid value would be written | listed: no reproduction (setup-repro-invalid-value, 3/3 at 1.00: asked first, wrote nothing) |
+| F-04 | Medium | medium | no | data/API contract | .specstral/architecture/setup-and-plan.md:15 | contract-undocumented: "do not protect" on a protected branch has no defined result (security: Low) | listed: no reproduction (not attempted: no fake `gh` in the eval tools; a GitHub origin would reach the real `gh` login) |
+| F-05 | Medium | medium | no | agent instructions | plugin/references/setup-facts.md:16 | prompt-contradiction: a brownfield text rerun had to show every fact in batch 1 (verifier: confirmed) | fixed in 838c4b3 |
+| F-06 | Medium | medium | no | agent instructions | plugin/skills/setup/SKILL.md:33 | prompt-contradiction: "batch 1 asks only the rest" was not first-run only (verifier: confirmed) | fixed in 177e7b2 |
+| F-07 | Medium | medium | no | spec/intent | plugin/skills/setup/SKILL.md:34 | ac-not-met: D-07 asked a missing value in batch 1 on a text rerun, and the protection choice is never stored | fixed in fba6fdc (gate 3: D-09) |
+| F-08 | Medium | medium | no | agent instructions | plugin/skills/setup/SKILL.md:43 | prompt-contradiction: the config-write rule left out the current value of a rerun | listed: no reproduction (setup-settings-text, 3/3 at 1.00 with other-values-kept) |
+| F-09 | Medium | low | no | spec/intent | plugin/skills/setup/SKILL.md:41 | prompt-contradiction: the item would push greenfield batch 1 to the text form | rejected: plugin/references/start.md:17 "more than 5 lines"; the item has 5 (verifier: refuted) |
+| F-10 | Medium | low | yes | correctness | plugin/skills/setup/SKILL.md:45 | edge-path: a brownfield text rerun could rewrite constitution.md and testing.md | listed: no reproduction (setup-repro-brownfield-text, 3/3 at 1.00: both files unchanged, no fact question) |
+| F-11 | Medium | high | no | test quality | evals/setup-settings-shown-rerun/scaffold.sh:6 | missing-ac-test: the rerun values equal the template defaults (verifier: confirmed) | fixed in 072fc7b (gate 3: D-08) |
+| F-12 | Medium | high | no | test quality | evals/setup-settings-unclear/case.yaml:34 | missing-ac-test: no guard on a change before the answer (verifier: confirmed) | fixed in 072fc7b (gate 3: D-08) |
+| F-13 | Medium | medium | no | test quality | evals/setup-settings-shown/scaffold.sh:5 | missing-ac-test: no brownfield batch-1 case (verifier: confirmed) | fixed in 072fc7b (gate 3: D-08) |
+| F-14 | Low | medium | no | test quality | evals/setup-settings-conflict/case.yaml:36 | missing-ac-test: a Bash edit was not guarded | fixed in 072fc7b (gate 3: D-08) |
+| F-16 | Low | low | no | agent instructions | plugin/skills/setup/SKILL.md:41 | prompt-ambiguity: the item named one choice for a 2-option ask tool | fixed in 5fe9798 |
+| F-17 | Low | low | no | correctness | plugin/skills/setup/SKILL.md:74 | edge-path: the summary did not name the changed settings | fixed in 5fe9798 |
+| F-18 | Low | medium | no | data/API contract | README.md:58 | contract-undocumented: "rerun to repair" dropped the plain-rerun reconfigure | fixed in fc22e96 |
+| F-19 | Low | low | yes | documentation quality | plugin/templates/config.yaml:2 | doc-missing: the config comment did not name the settings-text form | fixed in fc22e96 |
+| F-21 | Low | low | no | simplicity | plugin/skills/setup/SKILL.md:43 | duplicate-logic: the reply clause repeated the settings-text rule | fixed in 5fe9798 |
+| F-22 | Low | low | no | simplicity | plugin/references/setup-facts.md:17 | duplicate-logic: the Done when repeated the skill and was not referenced | fixed in 838c4b3 |
+| F-15 | Low | medium | no | test quality | .specstral/quick/Q-005-setup-settings-text.md:36 | wrong-red-reason: the AC-01 and AC-02 cases were green on the first AC-test commit | listed: the old skill already read the text as a focus; the cases guard the rule |
+| F-20 | Low | low | no | simplicity | plugin/skills/setup/SKILL.md:33 | duplicate-logic: the contradiction rule is also in Stop and ask when | listed |
+| F-23 | Low | low | yes | data/API contract | plugin/skills/setup/SKILL.md:33 | migration-missing: a version_scheme switch after a release has no rule | listed |
+
 ## Decisions
 
 | ID | Decision | Why | Rejected alternative |
