@@ -58,6 +58,8 @@
 
 **Sensitive path**: a path that `constitution.md` names. A milestone that touches one gets a proposed `strict` rigor; a `lean` review of it adds a separate security lens; a quick that touches one goes `strict`.
 
+**Settings text**: the argument of `/specstral:setup`, a key and value or a plain sentence (`set default_rigor to strict`). A rerun with it changes only the settings it names and asks no batch-1 question; text that answers a batch that setup wrote as text with no ask tool is that batch's answers ([setup-and-plan.md](architecture/setup-and-plan.md) `## setup`).
+
 **Smoke suite**: the eval run with `--tag smoke`: 1 run, threshold 0.8. A change to `plugin/` or `evals/` runs the smoke cases that it reaches at the end.
 
 **Tamper check**: a `check` rule for `feature` units while `building` and at `set done`: each AC-test commit is in the history of `HEAD` and touches only test files, and each AC test file was last changed in a recorded AC-test commit, with no uncommitted change.

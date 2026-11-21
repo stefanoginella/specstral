@@ -3,11 +3,13 @@ id: Q-005
 title: setup takes settings text on a rerun
 type: feature
 rigor: strict
-status: building
+status: done
 spec_hash: cfd0c4ac5dceb761dafe0c0506920eba6e4b3836cd26fd3bd8ce8aa685d279d4
 ac_test_commits:
   - 0eb9bc7e34e6b062b6abbe8040816d3fb9097813 25ca06e80c19
   - 072fc7b4bbc5d38ad926ec4c99477f0445e9fad9 cfd0c4ac5dce
+changelog:
+  - "Added: `/specstral:setup` takes settings text on a rerun (`/specstral:setup set default_rigor to strict`) and changes only what it names, and its first question shows `default_rigor` and the agent models with a way to change them."
 ---
 
 ## Spec
@@ -33,13 +35,17 @@ quick
 - [x] AC-01: a rerun with clear settings text changes only the named settings, runs the repairs, and asks no batch-1 question (9b1475f, dc51d60)
 - [x] AC-02: a rerun with unclear or contradicting text asks one question and changes nothing before the answer (the settings-text rule of 9b1475f)
 - [x] AC-03: batch 1 shows default_rigor and the agents roles as one optional item (55885f3, 257a9dc)
-- [ ] review
-- [ ] verify
+- [x] review: 8 lens reviewers (spec/intent, correctness, security, simplicity, test quality, agent instructions, documentation quality, data/API contract), 13 verifiers, 2 fix rounds (838c4b3, 177e7b2, 5fe9798, fc22e96, fba6fdc; c87d91f), 2 re-reviews; F-25 open as a blocker (skipped: performance: no per-item or I/O loop; UI/a11y: no UI)
+- [x] verify (checker, HEAD ee8c012): `npm run check` passes (294 tests, bundle current, budget ~932 tok, prompt lint 0/0); `specstral check Q-005` 0 errors (soft-cap warning: the record is over 8,000 chars); AC-test commit 0eb9bc7 red (setup-settings-shown 0.50, setup-settings-shown-rerun 0.50, the other three green as recorded); smoke run of the 24 reached setup cases on HEAD (`evals/results/q005-smoke`): 22 at 1.00, setup-brownfield-docs 0.96 (infra: the harness sets `core.hooksPath` at command-line scope and hides husky) and setup-explore-agents 0.96 (variance: judge 1 of 3 on facts-one-per-line), $14.10; manual check through the eval harness with no ask tool (a plain `claude -p` with a temp home is not logged in): a brownfield text rerun without `version_scheme` showed no fact list and no batch-1 question, asked `version_scheme` in batch 2 with no keep option, and wrote nothing before the answer ($0.51); eval total $26.37 of the $50 cap; push and draft PR skipped: `AGENTS.md` asks the user's yes for a push
 
 ## AC tests
 
 - 0eb9bc7: node scripts/eval-suite.ts --out evals/results/q005-red --cap 10 --runs 1 --lanes 4 setup-settings-text setup-settings-conflict setup-settings-unclear setup-settings-shown setup-settings-shown-rerun → 2 below 1.00: setup-settings-shown 0.50 and setup-settings-shown-rerun 0.50 (batch 1 has no item that shows default_rigor and the agents roles); green: setup-settings-text (AC-01), setup-settings-conflict and setup-settings-unclear (AC-02): the current skill already reads the text as a focus and asks on a contradiction; they guard the new rule ($2.51)
 - 072fc7b: node scripts/eval-suite.ts --out evals/results/q005-red2 --cap 5 --runs 1 --lanes 4 setup-settings-shown-rerun setup-settings-unclear setup-settings-conflict setup-settings-shown-brownfield → green: the built skill already shows the current defaulted settings as their own item on a rerun and in a brownfield text batch 1, and changes no setting before the answer; the D-08 graders guard it ($1.93)
+
+## Blockers
+
+- F-25: "Choose each value" (plugin/references/setup-docs.md:38) asks every missing config value in one ask-tool call, but a call holds at most 4 questions: 5 or more missing values on a text rerun have no rule. Found in the fix-round-2 re-review, so it waits on your decision (fix in this quick, or a backlog row).
 
 ## Findings
 
@@ -65,6 +71,8 @@ quick
 | F-19 | Low | low | yes | documentation quality | plugin/templates/config.yaml:2 | doc-missing: the config comment did not name the settings-text form | fixed in fc22e96 |
 | F-21 | Low | low | no | simplicity | plugin/skills/setup/SKILL.md:43 | duplicate-logic: the reply clause repeated the settings-text rule | fixed in 5fe9798 |
 | F-22 | Low | low | no | simplicity | plugin/references/setup-facts.md:17 | duplicate-logic: the Done when repeated the skill and was not referenced | fixed in 838c4b3 |
+| F-24 | Medium | medium | no | correctness | plugin/references/setup-docs.md:38 | edge-path: a batch-2 question of only missing values offered a keep option that D-10 forbids (verifier: confirmed) | fixed in c87d91f |
+| F-25 | Medium | medium | no | correctness | plugin/references/setup-docs.md:38 | edge-path: "Choose each value" asks every missing value in one ask-tool call, which holds at most 4 questions; 5 or more missing values (no `default_rigor` and no `agents` block) break it (verifier: confirmed) | blocker |
 | F-15 | Low | medium | no | test quality | .specstral/quick/Q-005-setup-settings-text.md:36 | wrong-red-reason: the AC-01 and AC-02 cases were green on the first AC-test commit | listed: the old skill already read the text as a focus; the cases guard the rule |
 | F-20 | Low | low | no | simplicity | plugin/skills/setup/SKILL.md:33 | duplicate-logic: the contradiction rule is also in Stop and ask when | listed |
 | F-23 | Low | low | yes | data/API contract | plugin/skills/setup/SKILL.md:33 | migration-missing: a version_scheme switch after a release has no rule | listed |
@@ -82,3 +90,10 @@ quick
 | D-07 | A rerun with settings text still asks for a batch-1 value that the config lacks, as a repair | The old rerun rule asked it; a missing value is a found problem, like the other repairs | Fill it with the default without a question |
 | D-09 | A rerun with settings text asks a `config.yaml` value that the config lacks in the repairs question, never in batch 1; the branch-protection choice is never a missing value (replaces Q-005.D-07) | The user's answer at gate 3 (F-07): it keeps AC-01, and a found problem is asked like the other repairs | Write the template default without a question; amend AC-01 |
 | D-10 | A missing value in the batch-2 question has no keep option: it gets its proposed value, unless the answer names another | A keep answer would leave the config incomplete, and `specstral check` needs each value | A keep option that leaves it missing |
+
+## Learnings
+
+- A setup rule that reads only well on a rerun with no text broke in 4 places once text skipped batch 1 (the facts, the missing values, the config write, the batch-2 options): a new path through a skill needs a read of each rule that assumes the old path.
+- `specstral set --ac-tests` records HEAD: run it right after the AC-test commit, before any other commit (B-065).
+- The old skill already read setup's text as a focus, so 3 of the 5 first AC cases were green; 4 plausible findings did not reproduce in 3 runs each.
+- A plain `claude -p` with a temporary home is not logged in; the manual check ran through the eval harness with the no-ask tools.
