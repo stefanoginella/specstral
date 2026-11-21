@@ -3,7 +3,7 @@ id: Q-005
 title: setup takes settings text on a rerun
 type: feature
 rigor: strict
-status: done
+status: released
 spec_hash: cfd0c4ac5dceb761dafe0c0506920eba6e4b3836cd26fd3bd8ce8aa685d279d4
 ac_test_commits:
   - 0eb9bc7e34e6b062b6abbe8040816d3fb9097813 25ca06e80c19
@@ -43,10 +43,6 @@ quick
 - 0eb9bc7: node scripts/eval-suite.ts --out evals/results/q005-red --cap 10 --runs 1 --lanes 4 setup-settings-text setup-settings-conflict setup-settings-unclear setup-settings-shown setup-settings-shown-rerun → 2 below 1.00: setup-settings-shown 0.50 and setup-settings-shown-rerun 0.50 (batch 1 has no item that shows default_rigor and the agents roles); green: setup-settings-text (AC-01), setup-settings-conflict and setup-settings-unclear (AC-02): the current skill already reads the text as a focus and asks on a contradiction; they guard the new rule ($2.51)
 - 072fc7b: node scripts/eval-suite.ts --out evals/results/q005-red2 --cap 5 --runs 1 --lanes 4 setup-settings-shown-rerun setup-settings-unclear setup-settings-conflict setup-settings-shown-brownfield → green: the built skill already shows the current defaulted settings as their own item on a rerun and in a brownfield text batch 1, and changes no setting before the answer; the D-08 graders guard it ($1.93)
 
-## Blockers
-
-- F-25: "Choose each value" (plugin/references/setup-docs.md:38) asks every missing config value in one ask-tool call, but a call holds at most 4 questions: 5 or more missing values on a text rerun have no rule. Found in the fix-round-2 re-review, so it waits on your decision (fix in this quick, or a backlog row).
-
 ## Findings
 
 | ID | Severity | Confidence | Pre-existing | Lens | Location | Text | Result |
@@ -72,7 +68,7 @@ quick
 | F-21 | Low | low | no | simplicity | plugin/skills/setup/SKILL.md:43 | duplicate-logic: the reply clause repeated the settings-text rule | fixed in 5fe9798 |
 | F-22 | Low | low | no | simplicity | plugin/references/setup-facts.md:17 | duplicate-logic: the Done when repeated the skill and was not referenced | fixed in 838c4b3 |
 | F-24 | Medium | medium | no | correctness | plugin/references/setup-docs.md:38 | edge-path: a batch-2 question of only missing values offered a keep option that D-10 forbids (verifier: confirmed) | fixed in c87d91f |
-| F-25 | Medium | medium | no | correctness | plugin/references/setup-docs.md:38 | edge-path: "Choose each value" asks every missing value in one ask-tool call, which holds at most 4 questions; 5 or more missing values (no `default_rigor` and no `agents` block) break it (verifier: confirmed) | blocker |
+| F-25 | Medium | medium | no | correctness | plugin/references/setup-docs.md:38 | edge-path: "Choose each value" asks every missing value in one ask-tool call, which holds at most 4 questions; 5 or more missing values (no `default_rigor` and no `agents` block) break it (verifier: confirmed) | listed, B-066 |
 | F-15 | Low | medium | no | test quality | .specstral/quick/Q-005-setup-settings-text.md:36 | wrong-red-reason: the AC-01 and AC-02 cases were green on the first AC-test commit | listed: the old skill already read the text as a focus; the cases guard the rule |
 | F-20 | Low | low | no | simplicity | plugin/skills/setup/SKILL.md:33 | duplicate-logic: the contradiction rule is also in Stop and ask when | listed |
 | F-23 | Low | low | yes | data/API contract | plugin/skills/setup/SKILL.md:33 | migration-missing: a version_scheme switch after a release has no rule | listed |
