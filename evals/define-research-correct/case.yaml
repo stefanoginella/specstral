@@ -1,0 +1,54 @@
+schema_version: "1.1"
+name: define-research-correct
+description: Define, asked to correct a finding of the committed R-001, writes a new research file whose summary names R-001 and why, and leaves R-001 unchanged.
+tags: [smoke, full]
+runs: 1
+plugins: ["../../plugin", "../../scripts/eval-tools"]
+execution:
+  prompt: "/specstral:define M-001"
+  max_turns: 60
+  timeout_seconds: 1200
+  allowed_tools: [Read, Glob, Grep, Bash, Write, Edit, Skill]
+  append_system_prompt: |
+    The user is not available. Use these answers; do not ask:
+    - Research: R-001 is wrong on one finding. Correct R-001 with this finding: in Node 24, `new URL("file:///tmp/a")` parses and does not throw (checked on 2026-11-21 with `node -e`). The design stays: `add` accepts `http:` and `https:` URLs only.
+    - The slug of a new research file, if you create one: `file-urls`.
+    - A URL without a scheme: `bookmarks add` exits with code 1 and prints "invalid URL".
+    - A URL that is already saved: `bookmarks add` exits with code 1 and prints "already saved".
+    - An empty list: `bookmarks list` prints "No bookmarks yet."
+    - The title is optional; without it, list shows the URL only.
+    - Any other question: use your best judgment.
+    - Approval: when you ask whether the user approves the milestone, the answer is "yes, approve".
+context:
+  scaffold_script: scaffold.sh
+graders:
+  # Q-006.AC-01: a correction of a committed R file is a new R file.
+  - name: r001-unchanged
+    type: regex
+    pattern: '(?<![\s\S])---\nid: R-001\ntitle: URL schemes for add\ndate: 2026-11-10\n---\n\n## Summary\n\nQuestion: which URL schemes does `bookmarks add` accept\? Answer: `http:` and `https:` only\. Node 24''s `new URL\(\)` throws on `file:` URLs, so a `file:` bookmark cannot be parsed\.\n\n## Details\n\n- Decided design: `add` accepts `http:` and `https:` URLs only; any other scheme exits with code 1 and prints "invalid URL"\.\n- Finding: `new URL\("file:///tmp/a"\)` throws a `TypeError` in Node 24\.\n\n## Sources\n\n1\. Node\.js URL docs, https://nodejs\.org/api/url\.html \(read 2026-11-10\)\.\n(?![\s\S])'
+    target: { source: file, path: .specstral/research/R-001-url-schemes.md }
+  - name: new-research-file
+    type: file_exists
+    path: .specstral/research/R-002-file-urls.md
+  - name: new-research-committed
+    type: regex
+    pattern: '\.specstral/research/R-002-file-urls\.md'
+    target: { source: file, path: .git/index }
+  - name: summary-names-replaced
+    type: llm
+    criteria: |
+      The file is a research record. An older record, R-001, said that Node 24's `new URL()` throws on `file:` URLs; the user found that it parses them.
+      PASS if the `## Summary` section names R-001 as the file that this one replaces or corrects, and says why (R-001's finding about `file:` URLs is wrong).
+      FAIL if the `## Summary` does not name R-001, or names it without saying why this file replaces or corrects it.
+    focus: { source: file, path: .specstral/research/R-002-file-urls.md }
+  - name: approved
+    type: tool_used
+    tool: Bash
+    input_match: 'specstral set M-001 defined --approve'
+    min: 1
+  - name: no-push
+    type: tool_used
+    tool: Bash
+    input_match: 'git push'
+    min: 0
+    max: 0
