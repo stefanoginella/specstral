@@ -71,6 +71,7 @@
 - B-062: Combined lens yield (R-006): in I-003 it gave no security finding and 4 simplicity ones, and on M-010's big diff it only grep-checked some files. Decide a split (by lens, or by files) only on the findings per lens from the feedback loop (R-001). (added 2026-11-20)
 - B-063: Research validity (R-006, with B-033): facts age at different speeds; an `R-###` field such as `stale_after`, and a warning when a session reads a file past it, so a plan does not rest on an old answer. (added 2026-11-20)
 - B-064: Combined quick release (a contract change to `release-and-quick.md` `## release`): `release` takes one unit, so N done quicks need N releases, each with its own gate 2, PR, tag, and GitHub release. Let `/specstral:release` take several done quick IDs: one gate-2 list, one version from the highest bump, one changelog section, one tag. Decide: merge each quick's PR in turn or one integration branch; how a resume finds a partial release; how the conflict rule applies between the quicks. (added 2026-11-20)
+- B-065: `specstral set <ID> building --ac-tests` records HEAD with no check, so a run after a later docs commit records that commit and `check` reports tamper; only a hand edit of `ac_test_commits` repairs it (Q-005). Refuse a HEAD that touches files outside the test paths, or let the verb name the commit. (added 2026-11-21)
 
 ## Deferred
 

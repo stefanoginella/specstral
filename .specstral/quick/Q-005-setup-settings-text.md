@@ -7,6 +7,7 @@ status: building
 spec_hash: cfd0c4ac5dceb761dafe0c0506920eba6e4b3836cd26fd3bd8ce8aa685d279d4
 ac_test_commits:
   - 0eb9bc7e34e6b062b6abbe8040816d3fb9097813 25ca06e80c19
+  - 072fc7b4bbc5d38ad926ec4c99477f0445e9fad9 cfd0c4ac5dce
 ---
 
 ## Spec
@@ -38,6 +39,7 @@ quick
 ## AC tests
 
 - 0eb9bc7: node scripts/eval-suite.ts --out evals/results/q005-red --cap 10 --runs 1 --lanes 4 setup-settings-text setup-settings-conflict setup-settings-unclear setup-settings-shown setup-settings-shown-rerun → 2 below 1.00: setup-settings-shown 0.50 and setup-settings-shown-rerun 0.50 (batch 1 has no item that shows default_rigor and the agents roles); green: setup-settings-text (AC-01), setup-settings-conflict and setup-settings-unclear (AC-02): the current skill already reads the text as a focus and asks on a contradiction; they guard the new rule ($2.51)
+- 072fc7b: node scripts/eval-suite.ts --out evals/results/q005-red2 --cap 5 --runs 1 --lanes 4 setup-settings-shown-rerun setup-settings-unclear setup-settings-conflict setup-settings-shown-brownfield → green: the built skill already shows the current defaulted settings as their own item on a rerun and in a brownfield text batch 1, and changes no setting before the answer; the D-08 graders guard it ($1.93)
 
 ## Decisions
 
