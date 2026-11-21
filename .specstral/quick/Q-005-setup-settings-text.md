@@ -4,7 +4,7 @@ title: setup takes settings text on a rerun
 type: feature
 rigor: strict
 status: building
-spec_hash: 25ca06e80c1991c2d8a0ebd8cdbabdd9e3ea448105fa7f5fb80b0bffdc9f71fa
+spec_hash: cfd0c4ac5dceb761dafe0c0506920eba6e4b3836cd26fd3bd8ce8aa685d279d4
 ac_test_commits:
   - 0eb9bc7e34e6b062b6abbe8040816d3fb9097813 25ca06e80c19
 ---
@@ -18,6 +18,10 @@ A user who wants to change one setting today reruns `/specstral:setup` and gets 
 - AC-01: A setup rerun changes only the settings that its text names, keeps every other `config.yaml` value, still runs its repairs, and asks no batch-1 question, when the text names each setting and value clearly.
 - AC-02: A setup rerun asks one question that shows its reading of the text, or the text's value next to the code fact, and changes no setting before the answer, when the text is unclear or contradicts a fact from the code.
 - AC-03: Batch 1 shows `default_rigor` and the `agents` roles as one optional item, with their values and how to change them, when setup asks batch 1 on a first run or a rerun.
+
+### Amendments
+
+- D-08: The AC-02 and AC-03 eval cases cover more of their ACs (F-11 to F-14): the AC-03 rerun case starts from non-template values, the AC-02 cases guard every setting change by Edit, Write, and Bash, and a new case checks AC-03 on a brownfield batch 1.
 
 ## Route
 
@@ -46,3 +50,4 @@ quick
 | D-05 | Eval cost cap of this quick: $50 | The user's answer (`testing.md` `## Rules`) | $25; $120 |
 | D-06 | AC-02 is built by the AC-01 implementer, in the same settings-text rule (9b1475f); no second implementer | One sentence holds both the clear and the unclear case | A second implementer for one clause |
 | D-07 | A rerun with settings text still asks for a batch-1 value that the config lacks, as a repair | The old rerun rule asked it; a missing value is a found problem, like the other repairs | Fill it with the default without a question |
+| D-09 | A rerun with settings text asks a `config.yaml` value that the config lacks in the repairs question, never in batch 1; the branch-protection choice is never a missing value (replaces Q-005.D-07) | The user's answer at gate 3 (F-07): it keeps AC-01, and a found problem is asked like the other repairs | Write the template default without a question; amend AC-01 |
