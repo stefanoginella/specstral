@@ -1,6 +1,6 @@
 # Setup doc rules
 
-The rules of `setup` for the old docs, the release history, and the agent files of the project: the doc fates and the release history (brownfield), the line fixes (each run), and the batch-2 question that asks about them. `<plugin root>` is the folder that holds this `references/` folder.
+The rules of `setup` for the old docs, the release history, and the agent files of the project: the doc fates and the release history (brownfield), the line fixes (each run), and the batch-2 question that asks about them and, on a rerun with settings text, about a missing `config.yaml` value. `<plugin root>` is the folder that holds this `references/` folder.
 
 ## Goal
 
@@ -34,8 +34,9 @@ After setup, each fact and each rule has one home: each old doc has one owner or
   - One line per doc, `<path>: <fate> — <why>`, and for each doc to delete, each link to it in the other files (also `CLAUDE.md` and `AGENTS.md` outside the block), with its fix: removed, or pointed to the R file. A folder of like docs can share one line.
   - One line per history file or section, `<path>[ <section>]: release history, <n> versions — <proposed fate>; or <other choices>`, and with notes to import, one line `<n> tag messages | GitHub release notes: baseline line in CHANGELOG.md; or import them`.
   - One line per listed agent-file line: `<path>: "<line>" — <copy of | conflict with> <holder file>: <proposed fix>`; a conflict also names its other choices.
+  - On a rerun with settings text, one line per batch-1 value of `config.yaml` that the config lacks (never the branch-protection choice): `<key>: missing — <proposed value>; or <other choices>`, the proposed value with its why clause. No keep option leaves it missing: it gets the proposed value, unless the answer names another. Why: settings text asks no batch-1 question, and a missing value is a found problem, like the other repairs.
   - Options: "Apply the proposed fixes" (recommended) and "Keep every line as it is"; with only docs, "Keep every doc as it is"; with docs and lines, "Keep every doc and line as it is". The user changes a fate or a fix through "Other". A keep option keeps each history file and section unchanged (in `kept_docs`) and imports nothing: `CHANGELOG.md` gets the baseline line when the project has a version above 0.0.0 or `v*` tags.
-  - When nothing needs a fate or a fix (only user docs and design files, which stay as they are, no release history to convert, rename, move, keep, or import, and no listed line), ask nothing, and list the docs (and a baseline `CHANGELOG.md`) in the summary.
+  - When nothing needs a fate or a fix (only user docs and design files, which stay as they are, no release history to convert, rename, move, keep, or import, no listed line, and no missing value), ask nothing, and list the docs (and a baseline `CHANGELOG.md`) in the summary.
 - Change or delete a doc, a history file, or a line only after the yes, as the answer says. Why: the docs and the agent files belong to the user.
 - The setup commit holds the fates and the line fixes: `git rm` of each deleted doc, the fixed links, each deleted or moved line, `CHANGELOG.md`, and one body line per deleted doc, converted history file, and doc with a moved history section: `git show <commit>:<path>`, with the 7-character hash of the last commit that holds it, on its own line (the hook passes a long pointer line, never a wrapped one). `kept_docs` lists each other doc that stays. Why: git keeps the old text, and a rerun does not ask again about a kept doc.
 
@@ -45,4 +46,5 @@ After setup, each fact and each rule has one home: each old doc has one owner or
 - Each listed line has its approved fix in the setup commit, or stays as the user kept it; a moved text lives only in its `.specstral/` file.
 - Brownfield: each history file or section has its approved fate, or is named in the summary with its reason; `CHANGELOG.md` holds each converted version with its old text word for word, or links to the kept file; with a version above 0.0.0 or `v*` tags, `CHANGELOG.md` exists.
 - Each agent file that setup did not check is named in the summary with its reason.
+- Each missing value of a batch-2 line is in `config.yaml`, as the answer says.
 - No doc and no line outside the managed block changed without the yes.
