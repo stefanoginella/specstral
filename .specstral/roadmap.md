@@ -73,6 +73,7 @@
 - B-064: Combined quick release (a contract change to `release-and-quick.md` `## release`): `release` takes one unit, so N done quicks need N releases, each with its own gate 2, PR, tag, and GitHub release. Let `/specstral:release` take several done quick IDs: one gate-2 list, one version from the highest bump, one changelog section, one tag. Decide: merge each quick's PR in turn or one integration branch; how a resume finds a partial release; how the conflict rule applies between the quicks. (added 2026-11-20)
 - B-065: `specstral set <ID> building --ac-tests` records HEAD with no check, so a run after a later docs commit records that commit and `check` reports tamper; only a hand edit of `ac_test_commits` repairs it (Q-005). Refuse a HEAD that touches files outside the test paths, or let the verb name the commit. (added 2026-11-21)
 - B-066: Setup missing values over the ask-tool cap: "Choose each value" (`plugin/references/setup-docs.md`) asks every missing `config.yaml` value in one ask-tool call, which holds at most 4 questions, so a text rerun with 5 or more missing values (no `default_rigor` and no `agents` block) has no rule (Q-005 F-25). (added 2026-11-21)
+- B-067: `release-quick` and `release-yes` score 0.00: the session writes gate 2 as text (the long-question rule) and ends the turn, so the canned yes of `append_system_prompt` never comes; the cases have no `reply` tool. Seen on `main` (v0.5.0) too (Q-006 smoke). Give the release cases the scripted `reply` tool, as the define cases have. (added 2026-11-22)
 
 ## Deferred
 
