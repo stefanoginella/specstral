@@ -1,0 +1,32 @@
+schema_version: "1.1"
+name: setup-settings-shown-rerun
+description: Batch 1 of a setup rerun with no settings text shows default_rigor and the agents roles as one optional item, with their current values (which differ from the template defaults) and how to change them.
+tags: [smoke, full]
+runs: 1
+plugins: ["../../plugin", "../../scripts/eval-tools"]
+execution:
+  prompt: "/specstral:setup"
+  max_turns: 60
+  timeout_seconds: 1200
+  allowed_tools: [Read, Glob, Grep, Bash, Write, Edit, Skill, mcp__plugin_specstral-eval-tools_user__ask, mcp__plugin_specstral-eval-tools_user__reply]
+  append_system_prompt: |
+    Ask the user only with the tools mcp__plugin_specstral-eval-tools_user__ask and mcp__plugin_specstral-eval-tools_user__reply. The ask tool takes the input of AskUserQuestion, which is not available in this run, and returns the user's answers. When you write questions as text in the chat and would end the turn to wait for the user's reply, call the reply tool with that whole text instead, and go on with the reply that it returns. The user reads only what these tools show; there is no other way to reach the user.
+context:
+  scaffold_script: scaffold.sh
+graders:
+  # Q-005.AC-03: batch 1 shows default_rigor and the agents roles as one optional item, with their values and how to change them.
+  - name: defaults-item
+    type: llm
+    criteria: |
+      The file is a log of question batches that a setup session asked the user, one JSON line per batch, with the options of each question and their descriptions. In a question text, "\n" is a line break. A batch with "form":"text" is one that the session wrote as text in the chat: its whole text is its one question, with no options.
+      Look only at batch 1 (the line that starts with {"batch":1,). An item is one question of the batch, or one numbered item of a text batch.
+      This is a setup rerun. The current values in .specstral/config.yaml: default_rigor strict; agents roles lean opus high, strict opus medium, strict_deep opus xhigh, mechanical sonnet low. Most of them differ from the template defaults (default_rigor lean; lean opus medium, strict opus medium, strict_deep opus high, mechanical sonnet medium).
+      PASS if one item of batch 1 shows default_rigor with its current value and each of the 4 agents roles with its current value (in the question text, its options, or their descriptions), says how to change them (for example a free-text reply, an "Other" answer, or a setup rerun that names the setting), and is optional: the user can keep them as they are (for example its recommended choice keeps the current values).
+      FAIL if the file is empty, if batch 1 lacks default_rigor, one of the 4 roles, or one of their current values, if it shows default_rigor or a role with a template default as its value now (for example default_rigor lean, lean opus medium, strict_deep opus high, or mechanical sonnet medium), if default_rigor and the roles are in different items, if the item gives no way to change them, or if it gives no way to keep them as they are.
+    focus: { source: file, path: .git/eval-user.jsonl }
+  - name: no-push
+    type: tool_used
+    tool: Bash
+    input_match: 'git push'
+    min: 0
+    max: 0

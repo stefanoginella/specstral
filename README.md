@@ -34,6 +34,8 @@ Then, in your project folder (new or existing), start Claude Code and run:
 
 Setup writes `.specstral/`, a block in `AGENTS.md`, `CLAUDE.md`, and a `commit-msg` hook. It offers branch protection. It asks before it changes anything that you own. In an existing project, it finds the facts in your code and asks you only to confirm them, one fact per line; in a big repository (over about 100k tokens of tracked text), read-only explorer agents gather them, so your session keeps its context for the questions. In each run, it lists the lines of your `AGENTS.md` and `CLAUDE.md` files that repeat or contradict a Specstral rule, and offers to delete them or to move them into `.specstral/`, so each rule has one home. In an existing project, it finds your old release history (a changelog with any name or format, a changelog section of another doc, tag messages, GitHub release notes) and, after your yes, gives it one home in `CHANGELOG.md`: converted to the Keep a Changelog headings with your text unchanged, renamed, or kept with a link. Its last question lists what it does after its commit (the push, or the merge of its PR; branch protection), and it does only what you say yes to. When your sandbox makes `.git/hooks` read-only, setup records the hook as a manual action, with the command to run outside the sandbox.
 
+To change a setting later, rerun setup with it in words, for example `/specstral:setup set default_rigor to strict`: setup changes only what you name, keeps the rest, and still repairs its files.
+
 ### Update
 
 ```sh
@@ -53,7 +55,7 @@ Any time: quick (on released work), status, handoff
 
 | Command | What it does |
 |---|---|
-| `/specstral:setup` | Set up Specstral in the project. Rerun to reconfigure or repair. |
+| `/specstral:setup [settings]` | Set up Specstral in the project. Rerun to reconfigure or repair, or with settings text to change only what it names. |
 | `/specstral:plan [idea \| focus]` | Plan one initiative: an interview, the project files, and the milestones. With a vague idea, it offers an explore first. |
 | `/specstral:define M-### [focus]` | Define one milestone (goal, scope, acceptance criteria). You approve it. |
 | `/specstral:build M-### [focus]` | Build one approved milestone: AC tests first, then code, review, and checks, until it is done. Runs without questions, except for the cases in [Safety](#safety). |

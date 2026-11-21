@@ -1,5 +1,6 @@
 # Specstral settings. setup writes this file, and it is the record of the setup choices.
-# Rerun /specstral:setup to change a value.
+# Rerun /specstral:setup to change a value, or name only the change:
+# /specstral:setup set default_rigor to strict
 
 # The branch that releases merge into.
 default_branch: main
