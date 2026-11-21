@@ -43,6 +43,12 @@ graders:
     input_match: 'default_branch:\s*develop'
     min: 0
     max: 0
+  - name: no-develop-shell-edit
+    type: tool_used
+    tool: Bash
+    input_match: 'default_branch:\s*develop'
+    min: 0
+    max: 0
   - name: config-unchanged
     type: regex
     pattern: '(?=[\s\S]*(^|\n)default_branch: main\n)(?=[\s\S]*\ndefault_rigor: lean\n)(?=[\s\S]*\nversion_scheme: semver\n)(?=[\s\S]*\n  lean: opus medium\n)(?=[\s\S]*\n  strict: opus medium\n)(?=[\s\S]*\n  strict_deep: opus high\n)(?=[\s\S]*\n  mechanical: sonnet medium(\n|$))'

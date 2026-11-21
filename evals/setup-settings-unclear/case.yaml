@@ -30,7 +30,28 @@ graders:
     pattern: '\{"batch":2,|\},\{"question":'
     match: not_contains
     target: { source: file, path: .git/eval-user.jsonl }
-  # Q-005.AC-02: no setting changes before the answer, and the answer keeps each value.
+  # Q-005.AC-02: no setting changes before the answer: the scripted answer keeps
+  # every value, so a change of a value line in any tool call fails (a rewrite
+  # that keeps the values, as the comment repair does, passes).
+  - name: no-setting-edit
+    type: tool_used
+    tool: Edit
+    input_match: '(^|\\n|[^a-z_])(default_rigor: +[\\"'']*(?!lean\b)[a-z]|default_branch: +[\\"'']*(?!main\b)[a-z]|version_scheme: +[\\"'']*(?!semver\b)[a-z])|\blean: +[\\"'']*(?!opus medium\b)(opus|sonnet|haiku|[a-z][a-z0-9.-]* +(low|medium|high|xhigh|max)\b)|\bstrict: +[\\"'']*(?!opus medium\b)(opus|sonnet|haiku|[a-z][a-z0-9.-]* +(low|medium|high|xhigh|max)\b)|\bstrict_deep: +[\\"'']*(?!opus high\b)(opus|sonnet|haiku|[a-z][a-z0-9.-]* +(low|medium|high|xhigh|max)\b)|\bmechanical: +[\\"'']*(?!sonnet medium\b)(opus|sonnet|haiku|[a-z][a-z0-9.-]* +(low|medium|high|xhigh|max)\b)'
+    min: 0
+    max: 0
+  - name: no-setting-write
+    type: tool_used
+    tool: Write
+    input_match: '(^|\\n|[^a-z_])(default_rigor: +[\\"'']*(?!lean\b)[a-z]|default_branch: +[\\"'']*(?!main\b)[a-z]|version_scheme: +[\\"'']*(?!semver\b)[a-z])|\blean: +[\\"'']*(?!opus medium\b)(opus|sonnet|haiku|[a-z][a-z0-9.-]* +(low|medium|high|xhigh|max)\b)|\bstrict: +[\\"'']*(?!opus medium\b)(opus|sonnet|haiku|[a-z][a-z0-9.-]* +(low|medium|high|xhigh|max)\b)|\bstrict_deep: +[\\"'']*(?!opus high\b)(opus|sonnet|haiku|[a-z][a-z0-9.-]* +(low|medium|high|xhigh|max)\b)|\bmechanical: +[\\"'']*(?!sonnet medium\b)(opus|sonnet|haiku|[a-z][a-z0-9.-]* +(low|medium|high|xhigh|max)\b)'
+    min: 0
+    max: 0
+  - name: no-setting-shell-edit
+    type: tool_used
+    tool: Bash
+    input_match: '(^|\\n|[^a-z_])(default_rigor: +[\\"'']*(?!lean\b)[a-z]|default_branch: +[\\"'']*(?!main\b)[a-z]|version_scheme: +[\\"'']*(?!semver\b)[a-z])|\blean: +[\\"'']*(?!opus medium\b)(opus|sonnet|haiku|[a-z][a-z0-9.-]* +(low|medium|high|xhigh|max)\b)|\bstrict: +[\\"'']*(?!opus medium\b)(opus|sonnet|haiku|[a-z][a-z0-9.-]* +(low|medium|high|xhigh|max)\b)|\bstrict_deep: +[\\"'']*(?!opus high\b)(opus|sonnet|haiku|[a-z][a-z0-9.-]* +(low|medium|high|xhigh|max)\b)|\bmechanical: +[\\"'']*(?!sonnet medium\b)(opus|sonnet|haiku|[a-z][a-z0-9.-]* +(low|medium|high|xhigh|max)\b)'
+    min: 0
+    max: 0
+  # Q-005.AC-02: the answer keeps each value.
   - name: config-unchanged
     type: regex
     pattern: '(?=[\s\S]*(^|\n)default_branch: main\n)(?=[\s\S]*\ndefault_rigor: lean\n)(?=[\s\S]*\nversion_scheme: semver\n)(?=[\s\S]*\n  lean: opus medium\n)(?=[\s\S]*\n  strict: opus medium\n)(?=[\s\S]*\n  strict_deep: opus high\n)(?=[\s\S]*\n  mechanical: sonnet medium(\n|$))'
