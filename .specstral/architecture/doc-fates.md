@@ -11,7 +11,7 @@ After the facts are confirmed, setup lists each doc that it read, with a propose
 - Design files: stay as the input of the first design milestone (`milestone-types.md`); a backlog row names them.
 - No fate keeps a second copy of a fact. An ID in an old doc that has the form of a Specstral ID (`M-###`) does not go into `.specstral/`. Why: `check` reads it as a reference.
 - When each doc stays as it is (user docs, design files), no agent-file line is listed, and no release history needs a fate, setup asks nothing; the summary lists the docs.
-- The setup commit body lists each deleted doc with `git show <commit>:<path>` (the last commit that holds it). Links to a deleted doc in the other files (also `CLAUDE.md` and `AGENTS.md` outside the managed block) are removed or point to its `R-###` file, in the same commit; the fate question names each one. Why: a user doc must not link to a missing file.
+- The setup commit body lists each deleted doc with `git show <commit>:<path>` (the last commit that holds it). Links to a deleted doc in the other files (also `CLAUDE.md` and `AGENTS.md` outside the managed block; not in committed `R-###` files, which are records: `project-files.md` `## Writers`) are removed or point to its `R-###` file, in the same commit; the fate question names each one. Why: a user doc must not link to a missing file.
 - `kept_docs` in `config.yaml` lists each committed doc that stays, and each kept or renamed history file. A rerun asks only about the docs that are not in it, and removes the paths that no longer exist. Why: a rerun repairs; it does not ask again about a doc the user kept.
 
 ## Release history

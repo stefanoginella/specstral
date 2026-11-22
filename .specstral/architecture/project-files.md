@@ -54,7 +54,7 @@ Templates (in the plugin's `templates/`) give each file its sections, its size c
 | Milestone `plan.md` | HOW (`strict`): tasks, test design. Living during build. |
 | `report.md` | Summary (when long), checklist, AC-test red run, decisions, findings, blockers, UAT log, learnings. |
 | `Q-###.md` | The whole quick (`release-and-quick.md` `## quick`). |
-| `R-###.md` | One research or explore result. |
+| `R-###.md` | One research or explore result. A record after its first commit (`## Writers`). |
 
 ## Writers
 
@@ -74,10 +74,12 @@ One writer per living file where possible. Why: shared writers made files grow w
 | Milestone `plan.md` | define, build |
 | `report.md` | build, uat; release (decided blockers only) |
 | `Q-###.md` | quick; release (decided blockers only) |
-| `R-###.md` | setup, plan, define, uat, build, quick |
+| `R-###.md` | setup, plan, define, uat, build, quick: new files only |
 | User docs (for example the README) | build, quick (when behavior changes) |
 | `CHANGELOG.md` | setup (brownfield: the old release history or the baseline line, `doc-fates.md` `## Release history`), release |
 | Files in `version_files` | release |
+
+A committed `R-###` file is a record: no command edits it, also when the user asks (the command writes the new file or the row and tells the user why), and also not to fix a stale path or link. An update or a correction of its findings is a new `R-###` file whose `## Summary` names the file and the findings it replaces, and why; the findings it does not name stay true. A change to a design that it holds is a `D-##` row of the unit that decides it (`## Decisions`); with no unit, a new `R-###` file. A session that uses a finding of an R file first searches `.specstral/research/` for its ID: a newer R file that names it replaces the findings it names. Only an explore's R file is a draft, until the explore's one commit; every other R file, also a `spike`'s answer, is a record from its first commit. Why: a later session must be able to trust the date of a finding, and a record cannot point to the file that replaces it (Q-006).
 
 `status` writes nothing. `handoff` writes only in `.specstral/.local/`. The CLI writes only its own fields (`file-contracts.md` `## Frontmatter and section contracts`), creates files from templates, and turns a milestone row into its index row (`new M-###`), with its open questions moved into the new `spec.md`.
 
