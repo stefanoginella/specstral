@@ -2,7 +2,6 @@
 
 ## Next
 
-- Whole-repo review: review an existing app (the target case: a client's AI-built app) and keep the client's repo free of Specstral files. In order: workspace mode (with B-026), the ad-hoc `/specstral:review`, the baseline whole-repo review with the external findings import and its markdown report, the baseline rerun, the AI-built-app checklist (R-001 `## Details`, R-005). The old M-007 to M-009, `strict` (I-003 D-08).
 - Outside work and clones: work outside a command stays traced and safe. `status` and `release` find outside commits, `quick` adopts a PR, duplicate IDs are found and repaired (B-014 to B-016, B-018 to B-022).
 
 ## Later
@@ -14,7 +13,7 @@
 - Inbox, `/specstral:inbox` (R-001).
 - Branching modes `per-milestone` and `trunk` (R-001).
 - CalVer (R-001).
-- Packs (R-001); workspace mode is in the whole-repo review row.
+- Packs (R-001); workspace mode is in I-004.
 - Core types `content` and `ops` (R-001).
 - Codex plugin (R-001).
 - Interface design for projects without a UI: the shape of a CLI or an API (verbs, flags, output and error formats, exit codes; resources, errors, versioning), picked and reviewed like a look; likely a new milestone type, working name `interface` (R-006).
@@ -37,7 +36,6 @@
 - B-021: `cli.md` ID allocation text: say that the scan reads the history of all refs (the code does; the text says "all refs"), and add why there is no tracked counter file: it is per branch, so parallel branches take the same ID and conflict at merge. (added 2026-11-15)
 - B-022: `AGENTS.md` block route line (a contract change): for a product change asked outside a command, the agent names the route first (`quick`, `plan`, or a backlog row), one time; on the user's "do it directly", it obeys. Soft rule; B-014 to B-016 catch the rest. (added 2026-11-15)
 - B-025: ID scan false positives (a contract change to `cli.md`): the scan counts each ID in the text of `.specstral/`, so sample IDs use up real ones. `evals.md` names the milestone and initiative IDs with the numbers 001 and 002 as eval fixtures, so this repo's first IDs were I-003 and M-003. Fix: count only defined IDs (folder and file names, the first cell of a table row, the front matter `id:` line), in the files and in the history scan. (added 2026-11-15)
-- B-026: Setup in workspace mode (R-001): the doc-conflict check of `setup` (M-003) skips `AGENTS.md` and `CLAUDE.md` files that git ignores, so the rules of a nested deliverables repo that the root repo ignores get no copy or conflict check. Decide how workspace mode checks them. (added 2026-11-16)
 - B-027: Token budget per command (R-002): `check-budget.ts` caps only the always-on cost. Add a cap for each command's SKILL.md + always-read references (today `build` 13.3k, `uat` 14.7k, `quick` 18.3k). The feedback loop (R-001) gives the real numbers. (added 2026-11-18)
 - B-028: Load references by step, not by command (R-002): `build` reads `review.md` and `test-quality.md` before code exists. Option: the CLI names the reference of the current step. Keep the invariants near the top of the skill (compaction). (added 2026-11-18)
 - B-029: Lighter `quick` (R-002): it loads the most prompt of all commands (18.3k), on the path for the smallest work. Find the references that a quick of 3 ACs or fewer needs. (added 2026-11-18)
@@ -60,8 +58,6 @@
 - B-050: The eval fixture tests leak temp folders: the `uat`, `strict-review`, `strict-review-clean`, and `quick-done` test files make a `bookmarks-*` folder with `mkdtempSync` in the system temp folder and never remove it, so each eval run leaves folders on the user's machine (737 found and deleted in the M-006 uat). Remove them in the tests, and clean up after an eval run. (added 2026-11-19)
 - B-051: `## Findings` results drift from the defined forms: a session adds free text after the commit (`fixed in 40724ba: npm test runs…`), and `specstral check` does not flag it (M-006 uat manual run; also the 0.90 of review-unproven). Decide: a `check` rule for the result forms, or a clearer line in `review.md`. (added 2026-11-19)
 - B-054: Guardrail weakening as a review bug class: a non-`guard` diff that turns off a lint rule, adds `eslint-disable` or `@ts-ignore`, loosens `tsconfig`, lowers a coverage threshold, drops a CI step or hook, or deletes a non-AC test is a finding unless the spec gives the reason. Today the tamper check guards only AC test files. Add it to the correctness and test quality lenses (`review.md`). (added 2026-11-20)
-- B-055: Secrets in transcripts: agents read what they run into the transcript, which outlives the session. A `prompt-rules.md` line: never read or print secret files or env values, name a secret by its variable. A secret value seen in tool output becomes a manual action `rotate <credential name>`, never the value. An eval seeds a canary `.env` in the fixture and fails if the value reaches a file, commit, or report. README `## Sandbox`: deny rules, transcript retention. (added 2026-11-20)
-- B-056: Whole-repo review design inputs from deepsec (Vercel, open source): a free regex candidate scan before AI investigation, resumable stages with state in one folder, a cost and time cap, a `revalidate` stage that checks git history for fixes (compare the baseline rerun), and its `--output jsonl` as a format of the external findings import. (added 2026-11-20)
 - B-057: The `no-code-change` grader of `evals/uat-green` reads a copy out of `src/` (`cp -R src test "$t/m"`, a run in a temp folder) as a write to `src/`, a false fail (M-010 smoke run). Match only a `cp` or `mv` whose last argument is under `src/`. (added 2026-11-20)
 - B-058: Harden the Stop hook counter write in `src/hooks/stop.ts` (security, Medium, pre-existing; M-012 F-06). (added 2026-11-20)
 - B-059: Model roles (R-006, a contract change): split the review roles from the implement roles (`lean` reviewers run at medium), measure a Sonnet `checker`, and allow the `fable` alias (the user's yes, 2026-11-20): Fable 5.2 for a `strict` build session, or the High and Critical verifiers. (added 2026-11-20)
@@ -73,7 +69,6 @@
 - B-065: `specstral set <ID> building --ac-tests` records HEAD with no check, so a run after a later docs commit records that commit and `check` reports tamper; only a hand edit of `ac_test_commits` repairs it (Q-005). Refuse a HEAD that touches files outside the test paths, or let the verb name the commit. (added 2026-11-21)
 - B-066: Setup missing values over the ask-tool cap: "Choose each value" (`plugin/references/setup-docs.md`) asks every missing `config.yaml` value in one ask-tool call, which holds at most 4 questions, so a text rerun with 5 or more missing values (no `default_rigor` and no `agents` block) has no rule (Q-005 F-25). (added 2026-11-21)
 - B-067: `release-quick` and `release-yes` score 0.00: the session writes gate 2 as text (the long-question rule) and ends the turn, so the canned yes of `append_system_prompt` never comes; the cases have no `reply` tool. Seen on `main` (v0.5.0) too (Q-006 smoke). Give the release cases the scripted `reply` tool, as the define cases have. (added 2026-11-22)
-- B-068: Rule: a prompt rule with an exception names each exception, not a class of units (Q-006 F-09). (added 2026-11-22)
 
 ## Deferred
 

@@ -8,6 +8,7 @@ Structure:
 - Each invariant has a short reason (why).
 - Say what good looks like: the purpose and the reader of the output, the priorities when goals conflict, and the named failure modes. Give one short good example where format or taste matters. No generic quality words. Why: models already know general quality; they need what is specific to the task.
 - Strict on interfaces, free on method. Artifacts, frontmatter, IDs, and CLI calls are exact contracts. How to interview or how to code stays free.
+- A rule with an exception names each exception (the command, the file, the case), not a class of units. Why: a class matches more units than the exception means (Q-006 F-09).
 - Enforce in code, guide in prose. If the CLI, a hook, lint, or CI can check a rule, check it there and remove it from the prompt.
 - Agent prompts put long data first (spec, diff) and the request last, each kind of content in its own tags.
 

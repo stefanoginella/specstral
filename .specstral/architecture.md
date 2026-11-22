@@ -36,6 +36,7 @@
 ## Data storage
 
 - None of its own: the CLI reads and writes the `.specstral/` files and the git state of the user's project: [project files](architecture/project-files.md).
+- Workspace mode (I-004, optional): also the git state of one client repo at the `workspace:` path of `config.yaml`, where Specstral writes no file of its own.
 
 ## Access
 
