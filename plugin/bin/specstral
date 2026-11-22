@@ -1089,7 +1089,7 @@ var CAPS = {
   quick: { what: "the quick file", chars: 8e3, lines: 100, hard: false, template: "quick.md" },
   research: { what: "the research file", chars: 3e4, lines: 375, hard: false, template: "research.md" },
   skillBody: { what: "skill body", chars: 12e3, lines: 150, hard: true },
-  startMd: { what: "start.md", chars: 5e3, lines: 60, hard: true },
+  startMd: { what: "start.md", chars: 8e3, lines: 100, hard: true },
   skillDescription: { what: "skill description", chars: 250, lines: 3, hard: true }
 };
 var SUMMARY_CAP = 2e3;

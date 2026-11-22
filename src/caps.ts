@@ -29,7 +29,7 @@ export const CAPS = {
   quick: { what: 'the quick file', chars: 8_000, lines: 100, hard: false, template: 'quick.md' },
   research: { what: 'the research file', chars: 30_000, lines: 375, hard: false, template: 'research.md' },
   skillBody: { what: 'skill body', chars: 12_000, lines: 150, hard: true },
-  startMd: { what: 'start.md', chars: 5_000, lines: 60, hard: true },
+  startMd: { what: 'start.md', chars: 8_000, lines: 100, hard: true },
   skillDescription: { what: 'skill description', chars: 250, lines: 3, hard: true },
 } satisfies Record<string, Cap>;
 
