@@ -69,7 +69,7 @@ Starting caps (tune with real use):
 | `Q-###.md` | 8,000 | 100 |
 | `R-###.md` | 30,000 | 375 |
 | Plugin: skill body | 12,000 | 150 |
-| Plugin: `start.md` | 5,000 | 60 |
+| Plugin: `start.md` | 8,000 | 100 |
 | Plugin: skill description | 250 | 3 |
 
 A 12,000-char skill body (~3k tokens) stays inside the ~5k tokens of a skill that come back after compaction (`prompt-rules.md`).
