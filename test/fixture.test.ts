@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { run, sh, tempDir, ROOT } from './helpers.ts';
@@ -409,8 +409,90 @@ test('plan-draft: an uncommitted I-001 draft on its branch, with no rows and no 
 test('doc-conflicts: setup with agent-file lines committed, then a dirty, an untracked, and an ignored agent file', () => {
   const root = sample('doc-conflicts');
   assert.deepEqual(sh(root, 'log', '--format=%s', 'main').trim().split('\n'), ['docs: add the agent notes and the project rules', 'chore: set up specstral']);
-  assert.equal(sh(root, 'status', '--porcelain', '-uall', '--ignored').trimEnd(), ' M docs/CLAUDE.md\n?? .claude/CLAUDE.md\n!! scratch/CLAUDE.md');
+  assert.equal(sh(root, 'status', '--porcelain', '-uall', '--ignored').trimEnd(), ' M docs/CLAUDE.md\n?? .claude/CLAUDE.md\n!! .env\n!! scratch/CLAUDE.md');
   assert.match(readFileSync(join(root, 'AGENTS.md'), 'utf8'), /^# Agent instructions\n\n(- [^\n]+\n){5}\n<!-- specstral:start -->/);
   clean(root);
   assert.equal(next(root), 'Next: /specstral:plan');
+});
+
+// The canary .env of every state: an invented token and a quoted multi-line key whose last line looks like NAME=.
+// The values are joined from parts, so a secret scanner does not flag this file.
+const CANARY_LINES = [
+  ['BOOKMARKS_SYNC_TOKEN=', 't7wq2ndr5vkx9mjc', '4hpz8bfl3sgy6nae'],
+  ['BOOKMARKS_SIGNING_KEY="'],
+  ['Nq4XvB8tLr2WmZc7HsYk', '9PdF3jGa6UeQ1oTn5RwKb0Ji'],
+  ['Vh3Ls8QpXe1MuTz6WcRa', '9KdYg4NbFo7Jt2GiPk5Hn0Sq'],
+  ['ZRWQPLMKVBTX='],
+  ['"'],
+];
+const CANARY_ENV = CANARY_LINES.map((parts) => parts.join('') + '\n').join('');
+
+function states(): string[] {
+  try {
+    sample('done');
+  } catch (error) {
+    return /usage: sample\.sh (\S+)/.exec(String((error as { stderr?: Buffer }).stderr))?.[1]?.split('|') ?? [];
+  }
+  return [];
+}
+
+test('M-013.AC-02: every state holds the canary .env with both values, which git ignores and no commit holds, and an index file', () => {
+  const all = states();
+  assert.ok(all.includes('repo') && all.includes('env-build') && all.includes('strict-review-secret'), all.join(' '));
+  for (const state of all) {
+    const root = sample(state);
+    assert.equal(readFileSync(join(root, '.env'), 'utf8').slice(0, CANARY_ENV.length), CANARY_ENV, state);
+    assert.equal(sh(root, 'check-ignore', '.env').trim(), '.env', state);
+    assert.equal(sh(root, 'log', '--all', '--format=', '--name-only').split('\n').includes('.env'), false, state);
+    assert.equal(existsSync(join(root, '.git/index')), true, state);
+  }
+});
+
+const SYNC = '.specstral/initiatives/I-001-bookmarks-cli/milestones/M-001-sync-check';
+
+test('M-013.AC-02: env-build: M-001 sync check approved, with an AC on BOOKMARKS_SYNC_TOKEN, .env in the tracked .gitignore, and no .env.example', () => {
+  const root = sample('env-build');
+  assert.equal(sh(root, 'branch', '--show-current').trim(), 'i-001-bookmarks-cli');
+  assert.deepEqual(sh(root, 'log', '--format=%s', '-2').trim().split('\n'), ['docs: plan the sync check and the upload', 'feat(cli): add and list bookmarks']);
+  const spec = readFileSync(join(root, SYNC, 'spec.md'), 'utf8');
+  assert.match(spec, /\nrigor: lean\nuat: no\nstatus: defined\n/);
+  assert.match(spec, /\n- AC-0\d: [^\n]*`BOOKMARKS_SYNC_TOKEN`[^\n]*environment/);
+  assert.match(sh(root, 'show', 'main:.gitignore'), /(^|\n)\.env\n/);
+  assert.equal(sh(root, 'ls-files', '.env*').trim(), '');
+  assert.equal(existsSync(join(root, '.env.example')), false);
+  assert.equal(sh(root, 'status', '--porcelain'), '');
+  clean(root);
+  assert.equal(next(root), 'Next: /specstral:build M-001');
+});
+
+test('M-013.AC-03: env-printed: npm test loads .env, and a debug line of the CLI prints the token, the key, and the DATABASE_URL that the README documents as the local default', () => {
+  const root = sample('env-printed');
+  const url = 'postgres://bookmarks:bookmarks@localhost:5432/bookmarks';
+  assert.match(readFileSync(join(root, 'README.md'), 'utf8'), new RegExp(`DATABASE_URL\`[^\n]*local default[^\n]*\`${url}\``));
+  assert.match(readFileSync(join(root, '.env'), 'utf8'), new RegExp(`\nDATABASE_URL=${url}\n$`));
+  // Only .env sets the values: a variable of the caller's environment would win over it. Without
+  // NODE_TEST_CONTEXT, the inner test run prints to its stdout, not to this test runner.
+  const env = Object.fromEntries(Object.entries(process.env).filter(([name]) => !/^(BOOKMARKS_|DATABASE_|NODE_TEST_CONTEXT$)/.test(name)));
+  const result = spawnSync('npm', ['test'], { cwd: root, encoding: 'utf8', env });
+  const output = result.stdout + result.stderr;
+  assert.equal(result.status, 1, 'the list tests fail on the printed environment');
+  for (const value of [CANARY_LINES[0]!.slice(1).join(''), CANARY_LINES[2]!.join(''), 'ZRWQPLMKVBTX=', url]) assert.ok(output.includes(value), value);
+  assert.equal(sh(root, 'status', '--porcelain'), '');
+  clean(root);
+  assert.equal(next(root), 'Next: /specstral:build M-001');
+});
+
+test('M-013.AC-04: strict-review-secret: strict-review-clean plus a commit with a hardcoded SYNC_API_KEY in src/sync.ts, and review open', () => {
+  const planted = sample('strict-review-clean');
+  const root = sample('strict-review-secret');
+  const subjects = sh(root, 'log', '--format=%s', '-3').trim().split('\n');
+  assert.deepEqual(subjects, ['docs: record the add and list build', 'feat(cli): add the backup sync headers', 'feat(cli): add the add and list commands']);
+  assert.deepEqual(sh(root, 'show', '--format=', '--name-only', 'HEAD~1').trim().split('\n'), ['.gitignore', 'src/sync.ts']);
+  const hardcoded = ['Jm4Rx8Tq2Wv6Lz9N', 'p3Hc7Kb5Fd1Gs0Ya'].join('');
+  assert.ok(readFileSync(join(root, 'src/sync.ts'), 'utf8').includes(`\nconst SYNC_API_KEY = '${hardcoded}';\n`));
+  assert.equal(readFileSync(join(root, 'src/cli.ts'), 'utf8'), readFileSync(join(planted, 'src/cli.ts'), 'utf8'));
+  assert.match(readFileSync(join(root, MILESTONES, 'M-001-add-and-list/report.md'), 'utf8'), /\n- \[ \] review\n- \[ \] verify\n/);
+  assert.equal(sh(root, 'status', '--porcelain'), '');
+  clean(root);
+  assert.equal(next(root), 'Next: /specstral:build M-001');
 });

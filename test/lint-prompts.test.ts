@@ -190,3 +190,46 @@ test('the real README names all 9 commands, and its issues print the root path',
   assert.ok(issue);
   assert.match(formatIssue(issue), /^error NO-README\.md readme-commands: /);
 });
+
+// The files that hold the one secret rule line (.specstral/architecture/prompt-rules.md).
+const SECRETS_FILES = ['templates/agents-block.md', 'references/start.md', ...['checker', 'explorer', 'implementer', 'researcher', 'reviewer', 'test-writer', 'verifier'].map((n) => `agents/${n}.md`)];
+
+test('M-013.AC-05: a secrets line that differs in one agent file, or is missing there, fails with the rule name and the file', () => {
+  const line = '- Secrets: read only the variable names of a secret file, never a value.';
+  const files = Object.fromEntries(SECRETS_FILES.map((f) => [f, `# File\n\n${line}\n`]));
+  const secrets = (changed: Record<string, string>) => lintPlugin(plugin({ ...files, ...changed })).filter((i) => i.rule === 'secrets');
+  assert.deepEqual(secrets({}), []);
+  const differs = secrets({ 'agents/checker.md': `# File\n\n${line.replace('variable names', 'names')}\n` });
+  assert.deepEqual(differs.map((i) => `${i.level} ${i.file}`), ['error agents/checker.md']);
+  assert.match(formatIssue(differs[0]!), /^error plugin\/agents\/checker\.md secrets: /);
+  assert.deepEqual(secrets({ 'agents/explorer.md': '# File\n\nNo rule here.\n' }).map((i) => `${i.level} ${i.file}`), ['error agents/explorer.md']);
+});
+
+test('M-013.AC-05: the agents block, start.md, and the 7 agent files hold one equal secrets line', () => {
+  for (const file of SECRETS_FILES) assert.match(readFileSync(join(ROOT, 'plugin', file), 'utf8'), /^- Secrets: \S/m, file);
+  assert.deepEqual(lintPlugin(join(ROOT, 'plugin')).filter((i) => i.rule === 'secrets'), []);
+});
+
+// The JSON code blocks of a README section: the settings snippets.
+function jsonSnippets(section: string): unknown[] {
+  return [...section.matchAll(/```[a-z]*\n([\s\S]*?)```/g)].flatMap((m) => {
+    try {
+      return [JSON.parse(m[1] ?? '') as unknown];
+    } catch {
+      return [];
+    }
+  });
+}
+
+test('M-013.AC-06: the README Sandbox section shows the Read deny rules and the denyRead snippet for secret files, cleanupPeriodDays with its 30-day default, and the rotate steps', () => {
+  const readme = readFileSync(join(ROOT, 'README.md'), 'utf8');
+  const section = /\n## Sandbox\n([\s\S]*?)(?=\n## |$)/.exec(readme)?.[1] ?? '';
+  const snippets = jsonSnippets(section) as Array<{ permissions?: { deny?: unknown }; sandbox?: { enabled?: unknown; filesystem?: { denyRead?: unknown } } }>;
+  const deny = snippets.flatMap((s) => (Array.isArray(s.permissions?.deny) ? (s.permissions.deny as unknown[]) : []));
+  assert.ok(deny.some((rule) => typeof rule === 'string' && /^Read\([^)]*\.env[^)]*\)$/.test(rule)), `permissions.deny: ${JSON.stringify(deny)}`);
+  const sandboxed = snippets.filter((s) => s.sandbox?.enabled === true && Array.isArray(s.sandbox.filesystem?.denyRead));
+  const denyRead = sandboxed.flatMap((s) => s.sandbox?.filesystem?.denyRead as unknown[]);
+  assert.ok(denyRead.some((path) => typeof path === 'string' && path.includes('.env')), `sandbox.filesystem.denyRead: ${JSON.stringify(denyRead)}`);
+  assert.ok(section.split('\n').some((l) => l.includes('cleanupPeriodDays') && /\b30\b/.test(l)), 'cleanupPeriodDays with 30');
+  assert.match(section, /\brotate\b/);
+});
