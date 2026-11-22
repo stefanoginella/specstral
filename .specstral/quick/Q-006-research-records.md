@@ -3,7 +3,7 @@ id: Q-006
 title: a committed research file is a record
 type: feature
 rigor: lean
-status: done
+status: released
 spec_hash: 586d7881adf7afc28d8b846a5d4ea2f958f7501f3717acee250033fd53b95f00
 ac_test_commits:
   - 399c4d8d2d230ad88f606e87110ad81bd6347e8a 586d7881adf7

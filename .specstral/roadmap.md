@@ -25,7 +25,6 @@
 - B-002: `plan` hardening, if the variance comes back: step 2 keeps the frontmatter that `specstral new I` wrote; a `Done when` check that the rows show the IDs that `specstral new M --in` printed. (added 2026-11-15)
 - B-003: Pause rule: a user who asked the session to wait made the model write a `- Pause:` line in `## Blockers` (not a contract line) to end the Stop-hook loop (seen in the v0.1.0 manual check M8). (added 2026-11-15)
 - B-004: Rejected Lows of the v0.1.0 review: the pronoun "remove it" in the `build-rules.md` Deploy bullet; the `deploy-blocker-last` grader counts `2>&1` as a write and does not see `perl -pi`. (added 2026-11-15)
-- B-009: Run the 8 `quick-*` smoke cases with the next change that reaches them: setup removed a spec citation from `plugin/skills/quick/SKILL.md` and from CLI hints, with no eval run. (added 2026-11-15)
 - B-011: Rename or merge `architecture/acceptance-and-tests.md` (product AC and test rules): its name reads like `testing.md` (this repo's tests). Options: `ac-and-test-rules.md`, or merge into `define-build-uat.md`. (added 2026-11-15)
 - B-012: Watch cross-area changes after the spec split into area files: a change that touches 4+ area files means the split is wrong. (added 2026-11-15)
 - B-013: Area-file cap (12,000 chars): measure before a change. Many reads of 3+ area files per unit: files too small; big files read for one line: lower the cap. (added 2026-11-15)
@@ -74,6 +73,7 @@
 - B-065: `specstral set <ID> building --ac-tests` records HEAD with no check, so a run after a later docs commit records that commit and `check` reports tamper; only a hand edit of `ac_test_commits` repairs it (Q-005). Refuse a HEAD that touches files outside the test paths, or let the verb name the commit. (added 2026-11-21)
 - B-066: Setup missing values over the ask-tool cap: "Choose each value" (`plugin/references/setup-docs.md`) asks every missing `config.yaml` value in one ask-tool call, which holds at most 4 questions, so a text rerun with 5 or more missing values (no `default_rigor` and no `agents` block) has no rule (Q-005 F-25). (added 2026-11-21)
 - B-067: `release-quick` and `release-yes` score 0.00: the session writes gate 2 as text (the long-question rule) and ends the turn, so the canned yes of `append_system_prompt` never comes; the cases have no `reply` tool. Seen on `main` (v0.5.0) too (Q-006 smoke). Give the release cases the scripted `reply` tool, as the define cases have. (added 2026-11-22)
+- B-068: Rule: a prompt rule with an exception names each exception, not a class of units (Q-006 F-09). (added 2026-11-22)
 
 ## Deferred
 
