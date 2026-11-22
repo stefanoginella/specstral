@@ -4,7 +4,7 @@ title: secrets in transcripts
 type: feature
 rigor: strict
 uat: no
-status: building
+status: done
 spec_hash: 588f2c79cef2afb570d9bdd64a38ff9cf5ff6266fe78ab1be7f74901149b62bc
 ac_test_commits:
   - 8dfaa628f8e0020bcbd91b5975670924b0c74e47 a1e7c008d744
