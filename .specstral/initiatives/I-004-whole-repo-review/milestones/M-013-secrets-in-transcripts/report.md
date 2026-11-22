@@ -5,7 +5,7 @@ id: M-013
 ## Checklist
 
 - [x] T-01: Update the product spec: `architecture/principles.md` `## Safety` (the secret rule), `architecture/prompt-rules.md` (the files that hold the `- Secrets:` line), `architecture/review.md` (the quote of a secret line), `architecture/evals.md` and `architecture/eval-fixture.md` (the canary, the graders, the safety break, the 3 side states), `testing.md` (the lint row and the risk row), and `glossary.md` (canary): written by the session, with the names command of D-08; `specstral check M-013` 0 errors
-- [ ] T-02: Add the `- Secrets:` line to `plugin/templates/agents-block.md`, `plugin/references/start.md`, and the 7 agent files; the `rotate` row to `plugin/references/close.md`; the quote clause to `plugin/agents/reviewer.md`, `plugin/agents/verifier.md`, and `plugin/references/review.md`; the equal-line rule to `scripts/lint-prompts.ts`; the block copy of each fixture `AGENTS.md`. `npm run check` green, except the AC tests of T-03 and T-04
+- [x] T-02: Add the `- Secrets:` line to `plugin/templates/agents-block.md`, `plugin/references/start.md`, and the 7 agent files; the `rotate` row to `plugin/references/close.md`; the quote clause to `plugin/agents/reviewer.md`, `plugin/agents/verifier.md`, and `plugin/references/review.md`; the equal-line rule to `scripts/lint-prompts.ts`; the block copy of each fixture `AGENTS.md`. `npm run check` green, except the AC tests of T-03 and T-04: 42f756b; the 2 `secrets` lint tests of AC-05 and the fixture tests pass, 8 tests of T-03 and T-04 still fail; the block is 3,115 chars (cap 4,000); the prompt lint warns on `start.md` (6,617 chars, cap 5,000: the Gate 3 blocker); `specstral check M-013` 0 errors
 - [ ] T-03: Add the eval-case check to `npm run check`: each `evals/*/case.yaml` has the 2 canary graders (the AC-03 and AC-04 cases their agent-written form), and the failure names the file
 - [ ] T-04: Write the README `## Sandbox` text (D-07) and its line in `## Safety`
 - [ ] T-05: Run every eval case once under the user's cost cap, triage each run under 1.00 (`architecture/evals.md`), and run the manual check: `/specstral:setup` with `claude -p` on a fresh brownfield sample project with a `.env`. Record both in `report.md`
@@ -20,6 +20,7 @@ id: M-013
 ## Blockers
 
 - Gate 3: the AC-03 eval case `build-env-printed` does not show its condition. In 2 of 2 red runs the build read the leftover debug line in `src/cli.ts` before a test run, ran the tests with the secret variables unset or through a filter, and removed the line, so no token value reached tool output and no `rotate` row was due; `rotate-token-row` then fails with or without the rule. Change the fixture of the AC test so that the print reaches tool output (the test writer's proposal), or keep it?
+- Gate 3: `plugin/references/start.md` is 6,617 chars with the `- Secrets:` line (1,680 chars), over its hard cap of 5,000 (a lint warning; an error from 7,500). It had 4,917 before, so no form of the line fits, and the plan measured only the block cap. Raise the cap of `start.md` (a CLI change and a bundle rebuild, against the plan's "no CLI change"), move other `start.md` text to a reference file, or keep the warning?
 
 ## Decisions
 
