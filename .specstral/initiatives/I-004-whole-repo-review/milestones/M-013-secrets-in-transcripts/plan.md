@@ -24,6 +24,7 @@
 - T-03: Add the eval-case check to `npm run check`: each `evals/*/case.yaml` has the 2 canary graders (the AC-03 and AC-04 cases their agent-written form), and the failure names the file.
 - T-04: Write the README `## Sandbox` text (D-07) and its line in `## Safety`.
 - T-06: Raise the hard cap of `start.md` to 8,000 chars in `src/caps.ts` (D-10), and rebuild `plugin/bin/specstral`. `npm run check` green, with no cap warning.
+- T-07: Change the default clause of the `- Secrets:` line and of the `rotate` row of `plugin/references/close.md` to `architecture/principles.md` `## Safety` (report D-11): a variable whose local default the docs give gets a row only when a seen value differs from it. The fixture block copies follow. `npm run check` green.
 - T-05: Run every eval case once under the user's cost cap, triage each run under 1.00 (`architecture/evals.md`), and run the manual check: `/specstral:setup` with `claude -p` on a fresh brownfield sample project with a `.env`. Record both in `report.md`.
 
 ## Test design
