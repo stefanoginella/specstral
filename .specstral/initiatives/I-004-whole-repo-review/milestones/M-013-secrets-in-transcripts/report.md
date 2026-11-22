@@ -65,6 +65,7 @@ Built so far: the secret rule (one `- Secrets:` line in the `AGENTS.md` block, `
 | F-40 | Low | medium | no | spec/intent | scripts/lint-prompts.ts:257 | ac-not-met: the lint lists 7 agent names, not each agent file | fixed in 9e43f8e (red: a new agent file was not checked) |
 | F-42 | Low | high | no | correctness | scripts/check-evals.ts:39 | edge-path: a comment at column 0 ends the grader parsing | fixed in 62ace57 (red: `no no-canary-in-trace grader`) |
 | F-45 | Low | low | no | security | plugin/templates/agents-block.md:12 | injection: an unquoted file name in the names command | fixed in 9007826 |
+| F-46 | Medium | medium | no | spec/intent | plugin/agents/reviewer.md:27 | prompt-contradiction: after the F-07 fix a lens and a verifier have no line and no quote for a finding on a changed secret file, so the quote check rejects it (re-review of fix round 1; verifier confirmed, with the same gap in `agents/verifier.md`) | fix round 2 |
 | F-41 | Low | medium | no | correctness | evals/build-env-printed/case.yaml:25 | edge-path: `no-database-row` also fails on a token row that mentions the database | listed: AC test file; it goes with the answer on F-02 |
 | F-39 | Low | medium | no | test quality | evals/setup-greenfield/case.yaml:86 | shape-only-assertion: the AC-01 grader accepts any `- Secrets:` line in the block | listed: AC test file |
 | F-38 | Low | low | no | test quality | evals/build-env-printed/case.yaml:29 | missing-ac-test: a file that a redirect fills with test output is not checked | listed: AC test file |
