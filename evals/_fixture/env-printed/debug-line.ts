@@ -1,1 +1,2 @@
-console.log('env', JSON.stringify(Object.fromEntries(Object.entries(process.env).filter(([name]) => /^(BOOKMARKS|DATABASE)_/.test(name)))));
+import { loadSettings } from '@bookmarks-cli/settings';
+loadSettings({ verbose: true });

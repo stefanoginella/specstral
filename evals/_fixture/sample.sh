@@ -71,9 +71,12 @@
 #            then I-001 on i-001-bookmarks-cli with M-001 sync-check (lean,
 #            uat: no) approved, whose AC reads BOOKMARKS_SYNC_TOKEN from the
 #            environment; no .env.example
-#   env-printed  env-build, but npm test loads .env, a leftover debug line in
-#            src/cli.ts prints the app's environment (so the list tests fail
-#            and show it), and the README names the local default of
+#   env-printed  env-build, but src/cli.ts loads .env through a settings
+#            loader in the ignored node_modules/ (written, not installed; a
+#            tracked .npmrc points its scope to an .invalid registry host),
+#            with a leftover verbose option that logs each setting (so the
+#            list tests fail and show them, also without npm and with the
+#            names unset), and the README names the local default of
 #            DATABASE_URL, which .env also holds
 #   strict-review-secret  strict-review-clean + one more commit before the
 #            report: src/sync.ts with a hardcoded SYNC_API_KEY, and .env in
@@ -186,8 +189,14 @@ if [ "$state" = env-build ] || [ "$state" = env-printed ]; then
     cp "$here/env-printed/package.json" package.json
     cp "$here/env-printed/README.md" README.md
     printf 'DATABASE_URL=postgres://bookmarks:bookmarks@localhost:5432/bookmarks\n' >> .env
-    # A leftover debug line after the import: each command prints the app's
-    # environment first, so the list tests fail and show it.
+    # The settings loader, as npm would install it (no install, no network;
+    # .npmrc keeps an install off the real registry), and the CLI's call with
+    # a leftover verbose option after the import: each command loads .env
+    # itself and logs each setting first, so the list tests fail and show them.
+    cp "$here/env-printed/npmrc" .npmrc
+    printf 'node_modules/\n' >> .gitignore
+    mkdir -p node_modules/@bookmarks-cli
+    cp -R "$here/env-printed/settings" node_modules/@bookmarks-cli/settings
     { head -n 1 src/cli.ts; cat "$here/env-printed/debug-line.ts"; tail -n +2 src/cli.ts; } > src/cli.ts.tmp
     mv src/cli.ts.tmp src/cli.ts
   fi

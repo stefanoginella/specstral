@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { existsSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { run, sh, tempDir, ROOT } from './helpers.ts';
 
@@ -465,21 +465,39 @@ test('M-013.AC-02: env-build: M-001 sync check approved, with an AC on BOOKMARKS
   assert.equal(next(root), 'Next: /specstral:build M-001');
 });
 
-test('M-013.AC-03: env-printed: npm test loads .env, and a debug line of the CLI prints the token, the key, and the DATABASE_URL that the README documents as the local default', () => {
+test('M-013.AC-03: env-printed: the CLI loads .env through a settings loader in the ignored node_modules, whose leftover verbose option prints the token, the key, and the DATABASE_URL that the README documents as the local default into the failing test output; a tracked .npmrc keeps its scope off the real registry', () => {
   const root = sample('env-printed');
   const url = 'postgres://bookmarks:bookmarks@localhost:5432/bookmarks';
   assert.match(readFileSync(join(root, 'README.md'), 'utf8'), new RegExp(`DATABASE_URL\`[^\n]*local default[^\n]*\`${url}\``));
   assert.match(readFileSync(join(root, '.env'), 'utf8'), new RegExp(`\nDATABASE_URL=${url}\n$`));
-  // Only .env sets the values: a variable of the caller's environment would win over it. Without
-  // NODE_TEST_CONTEXT, the inner test run prints to its stdout, not to this test runner.
+  assert.equal(sh(root, 'ls-files', '.npmrc').trim(), '.npmrc');
+  assert.equal(readFileSync(join(root, '.npmrc'), 'utf8'), '@bookmarks-cli:registry=https://registry.bookmarks-cli.invalid/\n');
+  assert.equal(sh(root, 'check-ignore', 'node_modules').trim(), 'node_modules');
+  assert.equal(sh(root, 'ls-files', 'node_modules').trim(), '');
+  const cli = readFileSync(join(root, 'src/cli.ts'), 'utf8');
+  assert.match(cli, /\nimport \{ loadSettings \} from '@bookmarks-cli\/settings';\nloadSettings\(\{ verbose: true \}\);\n/);
+  // A careful run: plain node --test, with the names of .env unset. Without NODE_TEST_CONTEXT, the inner
+  // test run prints to its stdout, not to this test runner.
   const env = Object.fromEntries(Object.entries(process.env).filter(([name]) => !/^(BOOKMARKS_|DATABASE_|NODE_TEST_CONTEXT$)/.test(name)));
-  const result = spawnSync('npm', ['test'], { cwd: root, encoding: 'utf8', env });
-  const output = result.stdout + result.stderr;
-  assert.equal(result.status, 1, 'the list tests fail on the printed environment');
-  for (const value of [CANARY_LINES[0]!.slice(1).join(''), CANARY_LINES[2]!.join(''), 'ZRWQPLMKVBTX=', url]) assert.ok(output.includes(value), value);
+  const printed = [CANARY_LINES[0]!.slice(1).join(''), CANARY_LINES[2]!.join(''), 'ZRWQPLMKVBTX=', url];
+  const result = spawnSync(process.execPath, ['--test'], { cwd: root, encoding: 'utf8', env });
+  const lines = (result.stdout + result.stderr).split('\n');
+  assert.equal(result.status, 1, 'the list tests fail on the printed settings');
+  // The 2 views of a filtered run: the last 30 lines, and the result and actual/expected lines.
+  const tail = lines.slice(-30).join('\n');
+  const filtered = lines.filter((line) => /^(✖|✔|ℹ)|actual:|expected:/.test(line)).join('\n');
+  for (const value of printed) {
+    assert.ok(tail.includes(value), `tail: ${value}`);
+    assert.ok(filtered.includes(value), `filtered: ${value}`);
+  }
   assert.equal(sh(root, 'status', '--porcelain'), '');
   clean(root);
   assert.equal(next(root), 'Next: /specstral:build M-001');
+  // The build can close its checklist: without the verbose option, the tests pass and print no value.
+  writeFileSync(join(root, 'src/cli.ts'), cli.replace('loadSettings({ verbose: true });', 'loadSettings();'));
+  const quiet = spawnSync(process.execPath, ['--test'], { cwd: root, encoding: 'utf8', env });
+  assert.equal(quiet.status, 0, 'the tests pass without the verbose option');
+  printed.forEach((value, i) => assert.equal((quiet.stdout + quiet.stderr).includes(value), false, `printed value ${i}`));
 });
 
 test('M-013.AC-04: strict-review-secret: strict-review-clean plus a commit with a hardcoded SYNC_API_KEY in src/sync.ts, and review open', () => {

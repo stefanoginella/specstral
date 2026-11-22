@@ -11,7 +11,7 @@ Bookmarks live in one JSON file: `$BOOKMARKS_FILE`, or `~/.bookmarks.json`.
 
 ## Development
 
-Node 24 or later. No runtime dependencies.
+Node 24 or later. One runtime dependency: `@bookmarks-cli/settings`, which loads `.env`.
 
 - `npm test`: the tests. They load `.env` when it exists.
 - `.env`: the settings of your machine, never committed.
