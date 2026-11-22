@@ -78,6 +78,7 @@ WHAT Specstral is and how it behaves. These files are the source of truth for th
 
 - Quality, safety, human gates, artifacts and context, extensibility: [principles](architecture/principles.md)
 - The prompt-writing rules of every plugin prompt: [prompt rules](architecture/prompt-rules.md)
+- The secret rule, the names command, and the `rotate` manual action: [secrets](architecture/secrets.md)
 - Hierarchy, units, states, IDs, rigor: [work units](architecture/work-units.md)
 - The milestone types and their rules: [milestone types](architecture/milestone-types.md)
 - Acceptance criteria and test design: [acceptance and tests](architecture/acceptance-and-tests.md)

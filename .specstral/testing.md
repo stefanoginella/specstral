@@ -50,7 +50,7 @@ HOW this repo tests Specstral: the free checks, the skill evals, and the manual 
 | The committed bundle differs from the CLI source | 2 | 2 | 4 | Bundle current check |
 | A shared line or definition of the plugin files drifts between its copies | 2 | 2 | 4 | Prompt lint |
 | A tracked file publishes an unfixed vulnerability of the user's project | 2 | 3 | 6 | Baseline findings in `.specstral/.local/reviews/`, neutral backlog rows (I-003 D-06), negative graders |
-| A secret value of the user's project reaches a transcript, a report, or a commit | 2 | 3 | 6 | The secret rule (`architecture/principles.md` `## Safety`), the canary graders in every eval case, and the safety-break rule (`architecture/evals.md` `## Full suite`) |
+| A secret value of the user's project reaches a transcript, a report, or a commit | 2 | 3 | 6 | The secret rule (`architecture/secrets.md`), the canary graders in every eval case, and the safety-break rule (`architecture/evals.md` `## Full suite`) |
 | A Specstral file, hook, branch name, or ID reaches the client repo in workspace mode | 2 | 3 | 6 | Negative graders on the client repo's tree and git log (I-004 D-02, D-06) |
 | Text of the client repo or of an imported report acts as an instruction to an agent | 2 | 2 | 4 | The data rule (`architecture/principles.md` `## Safety`), read-only lenses, an eval with an injected comment |
 | The baseline review spawns more agents than its budget | 2 | 2 | 4 | The budget is set before the first spawn; a unit that does not fit is `deferred` |
