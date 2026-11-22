@@ -247,6 +247,12 @@ function lintEqualLine(pluginDir: string, prefix: string, master: string, copies
     });
 }
 
+// Each agent file of the plugin, as a path relative to the plugin folder.
+function agentFiles(pluginDir: string): string[] {
+  const dir = join(pluginDir, 'agents');
+  return existsSync(dir) ? readdirSync(dir).filter((name) => name.endsWith('.md')).sort().map((name) => join('agents', name)) : [];
+}
+
 // The "- Major HOW choice:" line of the define skill, build-rules.md, and the implementer agent (.specstral/architecture/define-build-uat.md ## define, .specstral/architecture/define-build-uat.md ## build),
 // the "- App run:" line of every prompt that runs the project outside its test suite (.specstral/architecture/principles.md ## Safety),
 // and the "- Secrets:" line of the AGENTS.md block, start.md, and each agent (.specstral/architecture/prompt-rules.md).
@@ -254,7 +260,7 @@ function lintEqualLines(pluginDir: string): LintIssue[] {
   return [
     ...lintEqualLine(pluginDir, '- Major HOW choice:', join('skills', 'define', 'SKILL.md'), [join('references', 'build-rules.md'), join('agents', 'implementer.md')], 'major-how'),
     ...lintEqualLine(pluginDir, '- App run:', join('agents', 'reviewer.md'), ['verifier.md', 'checker.md', 'implementer.md', 'test-writer.md'].map((n) => join('agents', n)).concat(join('references', 'visual-check.md'), join('references', 'build-rules.md')), 'app-run'),
-    ...lintEqualLine(pluginDir, '- Secrets:', join('templates', 'agents-block.md'), [join('references', 'start.md'), ...['checker', 'explorer', 'implementer', 'researcher', 'reviewer', 'test-writer', 'verifier'].map((n) => join('agents', `${n}.md`))], 'secrets'),
+    ...lintEqualLine(pluginDir, '- Secrets:', join('templates', 'agents-block.md'), [join('references', 'start.md'), ...agentFiles(pluginDir)], 'secrets'),
   ];
 }
 
