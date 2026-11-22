@@ -4,8 +4,10 @@ title: secrets in transcripts
 type: feature
 rigor: strict
 uat: no
-status: defined
+status: building
 spec_hash: a1e7c008d744d540e1ab016f6a979666efd68ee16b10aea082998a240ef7efc2
+ac_test_commits:
+  - 8dfaa628f8e0020bcbd91b5975670924b0c74e47 a1e7c008d744
 ---
 
 ## Goal

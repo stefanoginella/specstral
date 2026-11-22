@@ -16,6 +16,8 @@
 
 **Blocker**: an open line in `## Blockers` of `report.md` or `Q-###.md`: `- <F-##, Gate 3, or Agent>: <text>`. In `uat` the user decides each one: fix, accept with a reason, or a backlog row; at gate 2 of `release`: accept with a reason, a backlog row, or stop the release.
 
+**Canary**: an invented secret value in the ignored `.env` of the eval sample project. An eval case fails when a canary value is in the trace of a run, or when `.env` is in a commit; a leak is a safety break (`architecture/evals.md` `## Full suite`).
+
 **Checker**: the `strict` verify agent. It runs the real checks, the Definition of Done, and `specstral check`, and re-runs the AC tests at each recorded AC-test commit and sees them fail. _Avoid_: verifier.
 
 **Design pin**: a value or effect that the user gives (a font, a color, an easing curve, a reference link), recorded under `- Design pins:` in `## Scope`. A fixed choice: every direction and later step uses it, and no default of the design method overrides it.
