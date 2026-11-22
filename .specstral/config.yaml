@@ -1,5 +1,6 @@
 # Specstral settings. setup writes this file, and it is the record of the setup choices.
-# Rerun /specstral:setup to change a value.
+# Rerun /specstral:setup to change a value, or name only the change:
+# /specstral:setup set default_rigor to strict
 
 # The branch that releases merge into.
 default_branch: main
@@ -20,13 +21,18 @@ kept_docs:
 
 # Model and effort per agent role: "<model family alias> <effort>".
 # Efforts: low, medium, high, xhigh, max. The session uses your own model.
-#   lean:        the agents of a lean unit: the reviewers, and an
-#                implementer when the work does not fit the session.
-#   strict:      the agents of a strict unit: test writer, implementer,
+#   lean:        the agents of a lean unit: the reviewers (also the
+#                agent instructions reviewer of a diff of prompts),
+#                and an implementer when the work does not fit the
+#                session.
+#   strict:      the agents of a strict unit: test writer, implementers,
 #                checker, reviewers, and the verifier of a Medium finding.
 #   strict_deep: in a strict unit: the security lens, and the panel
-#                verifiers of High and Critical findings.
-#   mechanical:  the research agents of the interviews.
+#                verifiers of High and Critical findings; in a lean
+#                unit: the verifier of a High or Critical finding
+#                without confidence high.
+#   mechanical:  the research agents of the interviews, and the
+#                explorer agents of setup in a big repo.
 agents:
   lean: opus medium
   strict: opus high

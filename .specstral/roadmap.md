@@ -74,10 +74,7 @@
 - B-066: Setup missing values over the ask-tool cap: "Choose each value" (`plugin/references/setup-docs.md`) asks every missing `config.yaml` value in one ask-tool call, which holds at most 4 questions, so a text rerun with 5 or more missing values (no `default_rigor` and no `agents` block) has no rule (Q-005 F-25). (added 2026-11-21)
 - B-067: `release-quick` and `release-yes` score 0.00: the session writes gate 2 as text (the long-question rule) and ends the turn, so the canned yes of `append_system_prompt` never comes; the cases have no `reply` tool. Seen on `main` (v0.5.0) too (Q-006 smoke). Give the release cases the scripted `reply` tool, as the define cases have. (added 2026-11-22)
 - B-068: Rule: a prompt rule with an exception names each exception, not a class of units (Q-006 F-09). (added 2026-11-22)
-
-## Deferred
-
-- Rerun `/specstral:setup` on this repo to remove the copies and conflicts in `AGENTS.md` and `CLAUDE.md` (I-003 D-05) (due at the I-003 release)
+- B-069: Setup rerun explorers: on a rerun that asks batch 1, with `constitution.md` and `testing.md` in place, check only the facts they name and spawn no `explorer` agent; and the size estimate of `setup-facts.md` counts eval cases, fixtures, and results, so this repo (about 432k tokens, mostly `evals/`) spawned 2 explorers that only confirmed known facts (setup rerun, 2026-11-22). (added 2026-11-22)
 
 ## Manual actions
 

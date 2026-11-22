@@ -23,7 +23,6 @@ A rule lives in one file, and this file holds only how a session works in this r
 ## Branches and commits
 
 - Commit scope = code area: `cli`, `skills`, `agents`, `references`, `templates`, `hooks`, `evals`, `build`, `docs`.
-- One commit per logical slice. Tests can go in the same commit as their code. Review fixes are normal commits. No force push.
 - A dev dependency needs a reason in the commit body.
 - Merge to `main` with a merge commit, only after the user approves. Push only when a remote exists and the user agrees. Run `git remote -v` in this repo before you say anything about a remote. Why: a sample project in a temp dir has no remote, and its summary is not a fact about this repo.
 
@@ -32,7 +31,6 @@ A rule lives in one file, and this file holds only how a session works in this r
 `/specstral:release` runs the release (`.specstral/architecture/release-and-quick.md` `## release`), and `CHANGELOG.md` holds the release notes. This repo adds:
 
 - Each release changes the version. Why: an installed plugin gets a change at the same version only by a reinstall.
-- The release commit holds the rebuilt `plugin/bin/specstral` (`.specstral/constitution.md` `## Definition of Done`). `plugin/bin/specstral --version` prints the version.
 - The GitHub release: `--verify-tag`, title `Specstral v<version>`. Its body: the changelog section of the version, then what Specstral is, the commands, the prerequisites, and the install steps of the `README.md`. Then `gh release view v<version>`.
 - A release by hand, when a Specstral bug blocks the command: the same steps in the same order.
 
