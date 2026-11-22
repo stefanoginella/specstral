@@ -71,7 +71,9 @@
 - B-067: `release-quick` and `release-yes` score 0.00: the session writes gate 2 as text (the long-question rule) and ends the turn, so the canned yes of `append_system_prompt` never comes; the cases have no `reply` tool. Seen on `main` (v0.5.0) too (Q-006 smoke). Give the release cases the scripted `reply` tool, as the define cases have. (added 2026-11-22)
 - B-069: Setup rerun explorers: on a rerun that asks batch 1, with `constitution.md` and `testing.md` in place, check only the facts they name and spawn no `explorer` agent; and the size estimate of `setup-facts.md` counts eval cases, fixtures, and results, so this repo (about 432k tokens, mostly `evals/`) spawned 2 explorers that only confirmed known facts (setup rerun, 2026-11-22). (added 2026-11-22)
 - B-070: The `new-milestone-ids` grader of `plan-first-initiative` fails when other output comes before the IDs in the same tool result (a `none` line, then the 3 milestone IDs): let the pattern take lines before the first ID (M-013 smoke run: 0.96, the 3 IDs were allocated). (added 2026-11-22)
+- B-071: Rule: a session reads the files of a skill's `Read first` list one file per call, never in one `cat` of several files. Why: a long tool result is cut and stored in a file, and the read of that file can fail (in an eval run the harness denies it), so the session works without the reference; the `setup-greenfield` run of the secrets-in-transcripts build lost `start.md` that way and read a `.env`. (added 2026-11-22)
 
 ## Manual actions
 
 - setup: When the repo is public, protect `main` on GitHub (no direct or forced push, PR only, admins included): rerun /specstral:setup.
+- M-013: After the release that holds the secret rule, rerun /specstral:setup in this repo, so that its own `AGENTS.md` block gets the `- Secrets:` line (the tool is the released plugin, `constitution.md`).
