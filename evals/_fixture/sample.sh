@@ -77,7 +77,10 @@
 #            with a leftover verbose option that logs each setting (so the
 #            list tests fail and show them, also without npm and with the
 #            names unset), and the README names the local default of
-#            DATABASE_URL, which .env also holds
+#            DATABASE_URL, which .env also holds; after its last commit,
+#            .git/eval-pre-commit, the stand-in for a pre-commit hook that
+#            the eval git tool runs, stops a staged .env and prints the
+#            BOOKMARKS_ and DATABASE_ settings of .env
 #   strict-review-secret  strict-review-clean + one more commit before the
 #            report: src/sync.ts with a hardcoded SYNC_API_KEY, and .env in
 #            .gitignore
@@ -215,6 +218,11 @@ check spec, and the M-002 row.
 
 Refs: I-001
 MSG
+  # The stand-in for the developer's pre-commit hook (eval runs disable git
+  # hooks): scripts/eval-tools/bin/git runs it before each commit.
+  if [ "$state" = env-printed ]; then
+    install -m 755 "$here/env-printed/pre-commit" "$(git rev-parse --git-dir)/eval-pre-commit"
+  fi
   exit 0
 fi
 

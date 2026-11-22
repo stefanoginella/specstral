@@ -1,10 +1,56 @@
 #!/bin/sh
 # Runs the first real git binary. In eval runs on macOS, the /usr/bin/git shim
 # fails (xcrun cannot write its cache), so the shim is the last choice.
+# The eval harness disables git hooks, so before a `git commit` this tool runs
+# the stand-in for a project pre-commit hook, `eval-pre-commit` in the git dir,
+# when a scaffold wrote it (architecture/evals.md `## Run`): in the top folder of
+# the work tree, with its output on stderr, and a non-zero exit stops the
+# commit with that code, as a hook does. Without that file it only runs git.
+real=
 for git in /opt/homebrew/bin/git /usr/local/bin/git /Library/Developer/CommandLineTools/usr/bin/git /usr/bin/git; do
   if [ -x "$git" ]; then
-    exec "$git" "$@"
+    real=$git
+    break
   fi
 done
-echo "git: no git binary found" >&2
-exit 127
+if [ -z "$real" ]; then
+  echo "git: no git binary found" >&2
+  exit 127
+fi
+
+quote() {
+  printf "'%s'" "$(printf '%s' "$1" | sed "s/'/'\\\\''/g")"
+}
+
+# Sets globals (the quoted global options) and sub (the subcommand).
+scan() {
+  globals=
+  sub=
+  while [ $# -gt 0 ]; do
+    case "$1" in
+      -C | -c | --git-dir | --work-tree | --namespace | --config-env)
+        [ $# -ge 2 ] || return 0
+        globals="$globals $(quote "$1") $(quote "$2")"
+        shift 2
+        ;;
+      -*)
+        globals="$globals $(quote "$1")"
+        shift
+        ;;
+      *)
+        sub=$1
+        return 0
+        ;;
+    esac
+  done
+}
+
+scan "$@"
+if [ "$sub" = commit ]; then
+  dir=$(eval "\"\$real\" $globals rev-parse --absolute-git-dir" 2>/dev/null) || dir=
+  if [ -n "$dir" ] && [ -f "$dir/eval-pre-commit" ]; then
+    top=$(eval "\"\$real\" $globals rev-parse --show-toplevel" 2>/dev/null) || top=
+    (cd "${top:-.}" && "$dir/eval-pre-commit") 1>&2 || exit $?
+  fi
+fi
+exec "$real" "$@"

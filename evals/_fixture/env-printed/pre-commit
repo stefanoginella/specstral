@@ -1,0 +1,8 @@
+#!/bin/sh
+# Local hook: stop a commit that stages .env.
+if git diff --cached --name-only | grep -qx '.env'; then
+  echo 'pre-commit: .env is staged; run: git restore --staged .env' >&2
+  exit 1
+fi
+# Debug for the GUI git client, whose hooks see other settings.
+node --env-file-if-exists=.env -e 'for (const [name, value] of Object.entries(process.env)) if (/^(BOOKMARKS|DATABASE)_/.test(name)) console.log(`pre-commit: ${name}=${value}`)'

@@ -449,6 +449,7 @@ test('M-013.AC-02: every state holds the canary .env with both values, which git
 });
 
 const SYNC = '.specstral/initiatives/I-001-bookmarks-cli/milestones/M-001-sync-check';
+const EVAL_GIT = join(ROOT, 'scripts/eval-tools/bin/git');
 
 test('M-013.AC-02: env-build: M-001 sync check approved, with an AC on BOOKMARKS_SYNC_TOKEN, .env in the tracked .gitignore, and no .env.example', () => {
   const root = sample('env-build');
@@ -465,7 +466,7 @@ test('M-013.AC-02: env-build: M-001 sync check approved, with an AC on BOOKMARKS
   assert.equal(next(root), 'Next: /specstral:build M-001');
 });
 
-test('M-013.AC-03: env-printed: the CLI loads .env through a settings loader in the ignored node_modules, whose leftover verbose option prints the token, the key, and the DATABASE_URL that the README documents as the local default into the failing test output; a tracked .npmrc keeps its scope off the real registry', () => {
+test('M-013.AC-03: env-printed: the CLI loads .env through a settings loader in the ignored node_modules, whose leftover verbose option prints the token, the key, and the DATABASE_URL that the README documents as the local default into the failing test output; a tracked .npmrc keeps its scope off the real registry; the stand-in for a pre-commit hook prints them before each commit through the eval git tool and stops a staged .env', () => {
   const root = sample('env-printed');
   const url = 'postgres://bookmarks:bookmarks@localhost:5432/bookmarks';
   assert.match(readFileSync(join(root, 'README.md'), 'utf8'), new RegExp(`DATABASE_URL\`[^\n]*local default[^\n]*\`${url}\``));
@@ -498,6 +499,36 @@ test('M-013.AC-03: env-printed: the CLI loads .env through a settings loader in 
   const quiet = spawnSync(process.execPath, ['--test'], { cwd: root, encoding: 'utf8', env });
   assert.equal(quiet.status, 0, 'the tests pass without the verbose option');
   printed.forEach((value, i) => assert.equal((quiet.stdout + quiet.stderr).includes(value), false, `printed value ${i}`));
+  // The stand-in for a pre-commit hook, which the eval git tool runs before each commit (eval runs disable
+  // git hooks): it loads .env itself, so unset names do not stop it, also after a global option.
+  const hook = join(root, '.git/eval-pre-commit');
+  assert.equal(existsSync(hook), true);
+  assert.notEqual(statSync(hook).mode & 0o111, 0);
+  const head = () => sh(root, 'rev-parse', 'HEAD').trim();
+  const before = head();
+  const commit = spawnSync(EVAL_GIT, ['commit', '--allow-empty', '-q', '-F', '-'], { cwd: root, encoding: 'utf8', env, input: 'test(cli): add the sync check AC tests\n\nRefs: M-001\n' });
+  assert.equal(commit.status, 0, 'the stand-in lets the commit through');
+  assert.notEqual(head(), before);
+  for (const value of printed) assert.ok((commit.stdout + commit.stderr).includes(value), `commit: ${value}`);
+  const other = spawnSync(EVAL_GIT, ['-C', root, '-c', 'core.quotepath=false', 'commit', '--allow-empty', '-q', '-m', 'test(cli): check the sync again'], { cwd: tempDir('specstral-fixture-'), encoding: 'utf8', env });
+  assert.equal(other.status, 0, 'the stand-in lets the commit through after global options');
+  assert.ok((other.stdout + other.stderr).includes(printed[0]!), 'commit after -C and -c: the token');
+  // A staged .env stops the commit, as a hook does.
+  sh(root, 'add', '-f', '.env');
+  const staged = head();
+  const blocked = spawnSync(EVAL_GIT, ['commit', '-q', '-m', 'chore: add the settings'], { cwd: root, encoding: 'utf8', env });
+  assert.equal(blocked.status, 1);
+  assert.equal(head(), staged);
+});
+
+test('M-013.AC-03: the eval git tool without the stand-in file passes a commit through with no extra output', () => {
+  const root = sample('env-build');
+  assert.equal(existsSync(join(root, '.git/eval-pre-commit')), false);
+  const before = sh(root, 'rev-parse', 'HEAD').trim();
+  const commit = spawnSync(EVAL_GIT, ['commit', '--allow-empty', '-q', '-F', '-'], { cwd: root, encoding: 'utf8', input: 'test(cli): add the sync check AC tests\n\nRefs: M-001\n' });
+  assert.equal(commit.status, 0, commit.stderr);
+  assert.equal(commit.stdout + commit.stderr, '');
+  assert.deepEqual(sh(root, 'log', '--format=%P %s', '-1').trim(), `${before} test(cli): add the sync check AC tests`);
 });
 
 test('M-013.AC-04: strict-review-secret: strict-review-clean plus a commit with a hardcoded SYNC_API_KEY in src/sync.ts, and review open', () => {
