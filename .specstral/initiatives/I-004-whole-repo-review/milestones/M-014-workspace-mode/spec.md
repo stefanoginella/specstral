@@ -4,8 +4,10 @@ title: workspace mode
 type: feature
 rigor: strict
 uat: no
-status: defined
+status: building
 spec_hash: 0f8a1cd7622f18d60b86f5203d0a29c4c6704e6792d51f7775d8ebd0d3b188fe
+ac_test_commits:
+  - 316bab27ba167694901ed4e48b9f20657c487e2f 0f8a1cd7622f
 ---
 
 ## Goal
