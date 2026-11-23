@@ -48,6 +48,7 @@ The user reviews existing apps, the target case a client's app built with AI too
 - M-017: Which config files each class reads, and how a `researcher` keeps R-005 current at each milestone (R-001).
 - M-018: Does the import also read `deepsec export` JSON (no documented JSONL findings schema), and which role normalizes a free-form report?
 - M-019: Does `uat` run in the client repo, and what does a release do when the client repo has no PR flow?
+- M-019: Which git settings of the client repo can run a program on the host (M-014 found fsmonitor, clean, smudge, and process filters, textconv, and a signature program, one per review round; F-77 is still open), and which one safe form covers every git command that the flow runs there (commit, branch, push, merge)? List them from git's config docs before the first test.
 
 ## Decisions
 
