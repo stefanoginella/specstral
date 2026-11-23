@@ -16,6 +16,7 @@ Goal: configure Specstral for the project. Rerun to reconfigure.
 - Brownfield doc fates: each old doc gets one owner or leaves, only after the user's yes: [doc fates](doc-fates.md).
 - Brownfield release history: the old changelog, a history section of another doc, and the old release notes get one home in `CHANGELOG.md`, which setup writes in the setup commit, only after the user's yes: [doc fates](doc-fates.md) `## Release history`. Why: the first release must not start a changelog as if nothing came before.
 - Line fixes: each setup run (greenfield or brownfield, first run or rerun) checks the lines of the agent files against `.specstral/`: [doc fates](doc-fates.md) `## Line fixes`.
+- Workspace mode: the detection of a nested git repo, on and off, a blank client folder, the client repo's facts, and the conflict check of its agent files: [workspace mode](workspace.md) `## setup`.
 - Default branch: the remote's default branch, else the current branch. The interview confirms it in a brownfield repo. When the current branch is not the default branch, setup stops and asks.
 - Writes `config.yaml`, the `AGENTS.md` managed block (`project-files.md` `## AGENTS.md managed block`), `CLAUDE.md` (`@AGENTS.md`), and the `.gitignore` entry for `.specstral/.local/`.
 - Installs a self-contained `commit-msg` script in `.git/hooks/`. Why: hook files in the worktree are agent-writable code that runs on the host.

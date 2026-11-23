@@ -55,7 +55,7 @@ Starting caps (tune with real use):
 
 | File | Cap (chars) | ≈ lines |
 |---|---|---|
-| `AGENTS.md` managed block | 4,000 | 50 |
+| `AGENTS.md` managed block | 4,500 | 56 |
 | `constitution.md` | 10,000 | 125 |
 | `vision.md` | 5,000 | 60 |
 | `architecture.md`, each area file, `design.md` | 12,000 each | 150 |

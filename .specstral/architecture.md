@@ -36,7 +36,7 @@
 ## Data storage
 
 - None of its own: the CLI reads and writes the `.specstral/` files and the git state of the user's project: [project files](architecture/project-files.md).
-- Workspace mode (I-004, optional): also the git state of one client repo at the `workspace:` path of `config.yaml`, where Specstral writes no file of its own.
+- Workspace mode (optional): also the git state of one client repo at the `workspace:` path of `config.yaml`, where Specstral writes no file of its own: [workspace mode](architecture/workspace.md).
 
 ## Access
 
@@ -92,5 +92,6 @@ WHAT Specstral is and how it behaves. These files are the source of truth for th
 - The project tree, file jobs, writers, decisions, glossary, `config.yaml`, the `AGENTS.md` block: [project files](architecture/project-files.md)
 - Frontmatter and section contracts, size caps: [file contracts](architecture/file-contracts.md)
 - The CLI and the hooks: [CLI](architecture/cli.md)
+- Workspace mode: one client repo in a nested folder, its setup, CLI reads, and agent rules: [workspace mode](architecture/workspace.md)
 - The eval harness of this repo: [evals](architecture/evals.md)
 - The eval sample project and its states: [eval fixture](architecture/eval-fixture.md)
