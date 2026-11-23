@@ -46,6 +46,13 @@ id: M-014
 | F-64 | Medium | high | no | spec/intent | evals/_fixture/workspace/eval-pre-commit:23 | plan-drift: the client listing misses an amended commit | rejected: evals/setup-workspace/case.yaml:71 `client-log-one-commit` reads the client reflog, and eval-pre-commit:20 lists ignored files (verifier reproduced) |
 | F-65 | Medium | high | no | correctness | evals/setup-workspace-big/case.yaml:32 | wrong-result: the AC-06 stack and test-command graders matched the template comments (verifier reproduced) | fixed in 81fdda9 (D-15) |
 | F-70 | Medium | high | no | checker | evals/setup-workspace-empty | edge-path: after a refused client `git init`, setup stopped or left its writes uncommitted (red runs of 81fdda9 and a930a6d) | fixed in 84d1b2a (D-16) |
+| F-71 | Medium | high | no | security | src/workspace.ts:14 | insecure-default: after the F-02 fix, a client clean filter still ran on the host at each `specstral status` (re-review of fix round 1; verifier reproduced) | fixed in effebf0 (red: 2 failing, the clean and process filters ran) |
+| F-72 | Medium | high | no | security | plugin/references/start.md:25 | insecure-default: the `- Workspace:` line claimed the two flags make the client git config run nothing; `log -p` ran a textconv, `diff` and `status` a clean filter (verifier reproduced) | fixed in da133f5 |
+| F-73 | Medium | high | no | security | plugin/references/start.md:25 | sensitive-data-exposure: a `<path>/<file>` exclude does not match in a `git -C` pathspec, so `git grep` printed a tracked client secret file (verifier reproduced) | fixed in da133f5 |
+| F-74 | Medium | high | no | correctness | plugin/references/setup-workspace.md:16 | wrong-result: a refused write of `.claude/settings.local.json` on a clash put the absolute project path into a tracked row (verifier confirmed) | fixed in 5dc0dc0 |
+| F-75 | Medium | medium | yes | spec/intent | plugin/references/setup-workspace.md:24 | ac-not-met: `set workspace to <path>` on a client repo with code: `setup-facts.md` skipped the client facts, `setup-workspace.md` gave no confirmation point (the lead of F-54; verifier confirmed) | fixed in ac4c814 |
+| F-76 | Medium | high | no | correctness | src/workspace.ts:32 | wrong-result: with the client filters switched off (F-71), `specstral status` counts a stat-dirty file under a content-changing clean filter (git-lfs, git-crypt, a redacting filter) as changed while git reports the repo clean (re-review of fix round 2; verifier reproduced with a red test) | blocker |
+| F-77 | Medium | high | no | security | plugin/references/start.md:25 | insecure-default: the `- Workspace:` line spells out the secret-file listing as `git -C '<path>' ls-files -co --exclude-standard` without `-c core.fsmonitor=false`, which runs a client fsmonitor command (re-review of fix round 2; verifier reproduced) | blocker |
 | F-06 | Low | low | no | security | plugin/references/setup-workspace.md:22 | injection: an unquoted folder name in the shell templates | fixed in 84d1b2a |
 | F-09 | Low | medium | no | agent instructions | plugin/skills/setup/SKILL.md:69 | prompt-contradiction: `version_files` and `CHANGELOG.md` for a run made brownfield by the client repo | fixed in 84d1b2a |
 | F-11 | Low | low | no | agent instructions | plugin/references/agents.md:13 | prompt-ambiguity: no tag for the workspace path | fixed in 0a477db |
@@ -75,6 +82,11 @@ id: M-014
 | F-31 | Low | high | no | documentation quality | test/status.test.ts:45 | doc-wrong: the old row numbers in AC test titles | listed: AC test file |
 | F-39 | Low | medium | no | test quality | evals/setup-workspace/case.yaml:28 | missing-ac-test: the exclude grader takes any entry with the path | listed: AC test file |
 | F-45 | Low | medium | no | test quality | test/fixture.test.ts:601 | missing-ac-test: the `workspace-on` block line is a hand copy (also simplicity) | listed: AC test file (+11 more Low: F-40, F-41, F-49, F-50, F-53, F-62, F-63, F-66 to F-69, all in AC test or fixture files) |
+
+## Blockers
+
+- F-76: `specstral status` counts a stat-dirty client file under a content-changing clean filter (git-lfs, git-crypt, a redacting filter) as changed, while git reports the repo clean, because the F-71 fix switches every client filter off. The contract (`architecture/workspace.md` `## Layout`) wants no client filter to run, so a fix needs a choice: name such a file in the line (for example `<n> changed files, <m> under a filter that Specstral does not run`), count only the files whose stat and size both differ, or accept it as a limit in the contract. The reproduction test (red on b974ef7): `.specstral/.local/tmp/m014-F-76.repro.test.ts`.
+- F-77: the `- Workspace:` line (start.md and the 7 agent files) writes the secret-file listing as `git -C '<path>' ls-files -co --exclude-standard`, without the safe flags that the same line names next, and a plain `ls-files` runs a client `core.fsmonitor` command. The fix: write the listing in the safe form (`git -C '<path>' -c core.fsmonitor=false --no-optional-locks ls-files -co --exclude-standard`); `start.md` is at 7,987 of 8,000 chars.
 
 ## Decisions
 
