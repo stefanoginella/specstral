@@ -503,6 +503,9 @@ function validateFrontmatter(kind, doc, path) {
 // src/workspace.ts
 import { realpathSync, statSync } from "node:fs";
 import { isAbsolute, join, posix, relative, sep } from "node:path";
+function clientGit(dir, args) {
+  return git(dir, ["-c", "core.fsmonitor=false", "--no-optional-locks", ...args]);
+}
 function invalidReason(path) {
   if (path.trim() === "") return "invalid path: empty";
   if (isAbsolute(path) || posix.isAbsolute(path)) return "invalid path: absolute, not relative to the project";
@@ -537,8 +540,8 @@ function readWorkspace(project) {
   ws.rel = posix.normalize(path.replaceAll("\\", "/")).replace(/\/+$/, "");
   ws.dir = join(project.root, ...ws.rel.split("/"));
   if (!isDir(ws.dir)) return { ...ws, problem: { kind: "missing", text: "folder missing" } };
-  const top = topLevel(ws.dir);
-  if (!top || real(top) !== real(ws.dir)) return { ...ws, problem: { kind: "not-repo", text: "not a git repo of its own" } };
+  const top = clientGit(ws.dir, ["rev-parse", "--show-toplevel"]);
+  if (!top.ok || real(top.stdout.trim()) !== real(ws.dir)) return { ...ws, problem: { kind: "not-repo", text: "not a git repo of its own" } };
   if (!git(project.root, ["check-ignore", "-q", "--no-index", `${ws.rel}/`]).ok) {
     return { ...ws, problem: { kind: "not-ignored", text: "not ignored by the root" } };
   }
@@ -550,9 +553,10 @@ function readWorkspace(project) {
   return ws;
 }
 function workspaceState(ws) {
-  const branch = currentBranch(ws.dir);
-  const at = branch !== void 0 ? `branch ${branch}` : `detached ${git(ws.dir, ["rev-parse", "--short", "HEAD"]).stdout.trim()}`;
-  const changed = gitLines(ws.dir, ["--no-optional-locks", "status", "--porcelain"]).length;
+  const branch = clientGit(ws.dir, ["symbolic-ref", "--quiet", "--short", "HEAD"]);
+  const at = branch.ok ? `branch ${branch.stdout.trim()}` : `detached ${clientGit(ws.dir, ["rev-parse", "--short", "HEAD"]).stdout.trim()}`;
+  const status = clientGit(ws.dir, ["status", "--porcelain"]);
+  const changed = status.ok ? status.stdout.split("\n").filter((l) => l !== "").length : 0;
   return `${at}, ${changed === 0 ? "clean" : `${changed} changed files`}`;
 }
 function workspaceLine(ws) {
@@ -2174,7 +2178,7 @@ function fileLines(root, base, file, ws) {
     const client = ws && clientPath(ws, root, file);
     if (ws && client !== void 0) {
       if (ws.problem?.kind === "missing" || ws.problem?.kind === "not-repo") return void 0;
-      const result2 = git(ws.dir, ["show", `${base}:${client}`]);
+      const result2 = clientGit(ws.dir, ["show", `${base}:${client}`]);
       return result2.ok ? result2.stdout.split("\n") : void 0;
     }
     const result = git(root, ["show", `${base}:${file}`]);

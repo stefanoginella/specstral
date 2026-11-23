@@ -1,12 +1,18 @@
 import { realpathSync, statSync } from 'node:fs';
 import { isAbsolute, join, posix, relative, sep } from 'node:path';
-import { currentBranch, git, gitLines, topLevel } from './git.ts';
+import { git, gitLines, type GitResult } from './git.ts';
 import { field } from './markdown.ts';
 import type { Project } from './project.ts';
 
 // The one reader of the `workspace:` key (.specstral/architecture/workspace.md ## CLI). `status`,
 // `check`, and `quote` call it, so the three agree on what a broken workspace is. It only reads:
 // no git call here writes into the root or the client repo.
+
+// A git read in the client repo (.specstral/architecture/workspace.md ## Layout). No client
+// core.fsmonitor command runs, and --no-optional-locks: status writes no index refresh there.
+export function clientGit(dir: string, args: string[]): GitResult {
+  return git(dir, ['-c', 'core.fsmonitor=false', '--no-optional-locks', ...args]);
+}
 
 export type ProblemKind = 'invalid' | 'missing' | 'not-repo' | 'not-ignored' | 'tracked';
 
@@ -62,8 +68,8 @@ export function readWorkspace(project: Project): Workspace | undefined {
   ws.rel = posix.normalize(path.replaceAll('\\', '/')).replace(/\/+$/, '');
   ws.dir = join(project.root, ...ws.rel.split('/'));
   if (!isDir(ws.dir)) return { ...ws, problem: { kind: 'missing', text: 'folder missing' } };
-  const top = topLevel(ws.dir);
-  if (!top || real(top) !== real(ws.dir)) return { ...ws, problem: { kind: 'not-repo', text: 'not a git repo of its own' } };
+  const top = clientGit(ws.dir, ['rev-parse', '--show-toplevel']);
+  if (!top.ok || real(top.stdout.trim()) !== real(ws.dir)) return { ...ws, problem: { kind: 'not-repo', text: 'not a git repo of its own' } };
   // --no-index: a file that the root tracks in the folder would make the folder "not ignored",
   // and that case has its own problem below. The trailing slash matches a "<path>/" entry.
   if (!git(project.root, ['check-ignore', '-q', '--no-index', `${ws.rel}/`]).ok) {
@@ -78,11 +84,11 @@ export function readWorkspace(project: Project): Workspace | undefined {
 }
 
 // The git state of a valid client repo: its branch or detached commit, and its changed files.
-// --no-optional-locks: status then writes no index refresh into the client repo.
 export function workspaceState(ws: Workspace): string {
-  const branch = currentBranch(ws.dir);
-  const at = branch !== undefined ? `branch ${branch}` : `detached ${git(ws.dir, ['rev-parse', '--short', 'HEAD']).stdout.trim()}`;
-  const changed = gitLines(ws.dir, ['--no-optional-locks', 'status', '--porcelain']).length;
+  const branch = clientGit(ws.dir, ['symbolic-ref', '--quiet', '--short', 'HEAD']);
+  const at = branch.ok ? `branch ${branch.stdout.trim()}` : `detached ${clientGit(ws.dir, ['rev-parse', '--short', 'HEAD']).stdout.trim()}`;
+  const status = clientGit(ws.dir, ['status', '--porcelain']);
+  const changed = status.ok ? status.stdout.split('\n').filter((l) => l !== '').length : 0;
   return `${at}, ${changed === 0 ? 'clean' : `${changed} changed files`}`;
 }
 

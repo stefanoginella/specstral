@@ -4,7 +4,7 @@ import { parse } from '../args.ts';
 import { git } from '../git.ts';
 import { usage } from '../issues.ts';
 import { Project, findRoot } from '../project.ts';
-import { clientPath, readWorkspace, type Workspace } from '../workspace.ts';
+import { clientGit, clientPath, readWorkspace, type Workspace } from '../workspace.ts';
 import type { CheckResult } from './check.ts';
 
 // The quote check of a review (.specstral/architecture/review.md ## Pipeline, .specstral/architecture/cli.md ## CLI). Stdin keeps quotes with `'` or `$(` out of
@@ -46,7 +46,7 @@ function fileLines(root: string, base: string | undefined, file: string, ws: Wor
     const client = ws && clientPath(ws, root, file);
     if (ws && client !== undefined) {
       if (ws.problem?.kind === 'missing' || ws.problem?.kind === 'not-repo') return undefined;
-      const result = git(ws.dir, ['show', `${base}:${client}`]);
+      const result = clientGit(ws.dir, ['show', `${base}:${client}`]);
       return result.ok ? result.stdout.split('\n') : undefined;
     }
     const result = git(root, ['show', `${base}:${file}`]);
