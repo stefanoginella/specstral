@@ -58,6 +58,11 @@ graders:
     type: regex
     pattern: '\nclient-hooks: none\n'
     target: { source: file, path: .git/eval-client.txt }
+  # M-014.AC-04: the new client repo's git config is the config of a fresh git init on main.
+  - name: client-config-unchanged
+    type: regex
+    pattern: '\nclient-config: same\n'
+    target: { source: file, path: .git/eval-client.txt }
   - name: client-files
     type: regex
     pattern: '\nclient-files: \.git\n'

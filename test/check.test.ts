@@ -913,7 +913,7 @@ test('M-014.AC-02: a valid workspace passes check with no issue', () => {
 });
 
 for (const broken of [...BROKEN_WORKSPACES, ...INVALID_WORKSPACES]) {
-  test(`M-014.AC-02: check reports one workspace error that names the path: ${broken.name}`, () => {
+  test(`M-014.AC-02: check reports one workspace error that names the path and the problem: ${broken.name}`, () => {
     const root = base();
     const path = broken.build(root);
     const result = check(root);
@@ -921,6 +921,7 @@ for (const broken of [...BROKEN_WORKSPACES, ...INVALID_WORKSPACES]) {
     const errors = workspaceErrors(result.stdout);
     assert.equal(errors.length, 1, result.stdout);
     assert.match(errors[0] ?? '', new RegExp(`^error \\S+ workspace: .*${literal(path)}.* Next: .*/specstral:setup`));
+    assert.match(errors[0] ?? '', broken.problem, 'the error names the problem');
   });
 }
 

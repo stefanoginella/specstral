@@ -183,10 +183,12 @@ export const BROKEN_WORKSPACES: BrokenWorkspace[] = [
 
 // Workspace paths that config.yaml may not name (M-014 scope): absolute, outside the project, the
 // root, and in .specstral/. Each other check would pass: the folder holds an ignored repo of its own
-// where it can.
-export const INVALID_WORKSPACES: Array<{ name: string; build(root: string): string }> = [
+// where it can. Each problem names the invalid path and its kind, so a removed check of one kind
+// (which then reports a later problem, as "folder missing") fails.
+export const INVALID_WORKSPACES: BrokenWorkspace[] = [
   {
     name: 'an absolute path',
+    problem: /invalid[^\n]*absolute/i,
     build(root) {
       const outside = tempDir();
       clientRepo(outside);
@@ -196,6 +198,7 @@ export const INVALID_WORKSPACES: Array<{ name: string; build(root: string): stri
   },
   {
     name: 'a path that leaves the project',
+    problem: /invalid[^\n]*(leaves|outside)/i,
     build(root) {
       workspaceKey(root, '../x');
       return '../x';
@@ -203,6 +206,7 @@ export const INVALID_WORKSPACES: Array<{ name: string; build(root: string): stri
   },
   {
     name: 'the project root',
+    problem: /invalid[^\n]*root/i,
     build(root) {
       workspaceKey(root, '.');
       return '.';
@@ -210,6 +214,7 @@ export const INVALID_WORKSPACES: Array<{ name: string; build(root: string): stri
   },
   {
     name: 'a folder in .specstral/',
+    problem: /invalid[^\n]*\.specstral/i,
     build(root) {
       workspaceKey(root, '.specstral/x');
       ignore(root, '.specstral/x/');

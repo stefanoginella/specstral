@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
-import { run, project, write, sh, commitAll, clientRepo, workspaceKey } from './helpers.ts';
+import { run, project, write, sh, commitAll, clientRepo, workspaceKey, ignore } from './helpers.ts';
 
 // 20 numbered lines; line 10 holds the shell characters a grep quote would break on.
 const SOURCE = Array.from({ length: 20 }, (_, i) => (i === 9 ? `const cmd = 'rm' + $(echo x); // line 10` : `line ${i + 1} text`)).join('\n');
@@ -119,4 +119,32 @@ test('M-014.AC-03: a base that exists only in the root repo is a miss for a path
   const result = quote(root, `${rootBase}:workspace/a.ts:3 line 3 text\n`);
   assert.equal(result.status, 1);
   assert.equal(result.stdout, `quote not found: ${rootBase}:workspace/a.ts:3\nquote: 0 found, 1 not found\n`);
+});
+
+test('M-014.AC-03: in workspace mode, a base quote of a root file, also of a path that only shares the prefix, reads the root commit', () => {
+  const { root } = workspaceQuotes();
+  write(root, 'src/r.ts', SOURCE);
+  write(root, 'workspace-other/a.ts', SOURCE);
+  commitAll(root, 'feat: add r and other');
+  const base = sh(root, 'rev-parse', '--short', 'HEAD').trim();
+  write(root, 'src/r.ts', 'all new\n');
+  write(root, 'workspace-other/a.ts', 'all new\n');
+  commitAll(root, 'feat: rewrite r and other');
+  const result = quote(root, `${base}:src/r.ts:3 line 3 text\n${base}:workspace-other/a.ts:3 line 3 text\n`);
+  assert.equal(result.stdout, 'quote: 2 found, 0 not found\n');
+  assert.equal(result.status, 0, result.stderr);
+});
+
+test('M-014.AC-03: a base quote under a workspace folder that is not a git repo of its own is a miss, not a read of the root repo', () => {
+  const root = project();
+  write(root, 'src/app.ts', SOURCE);
+  commitAll(root, 'feat: add the app');
+  const rootBase = sh(root, 'rev-parse', '--short', 'HEAD').trim();
+  workspaceKey(root, 'workspace/');
+  ignore(root, 'workspace/');
+  write(root, 'workspace/src/app.ts', SOURCE);
+  assert.equal(sh(root, 'show', `${rootBase}:src/app.ts`), SOURCE, 'the root commit holds src/app.ts');
+  const result = quote(root, `${rootBase}:workspace/src/app.ts:3 line 3 text\n`);
+  assert.equal(result.status, 1);
+  assert.equal(result.stdout, `quote not found: ${rootBase}:workspace/src/app.ts:3\nquote: 0 found, 1 not found\n`);
 });

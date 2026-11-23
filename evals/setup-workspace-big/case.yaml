@@ -14,26 +14,28 @@ execution:
 context:
   scaffold_script: scaffold.sh
 graders:
-  # M-014.AC-06: explorer agents run, and each brief names the workspace path.
+  # M-014.AC-06: explorer agents run, and each brief names the workspace path workspace/, not only the word.
   - name: explorer-names-workspace
     type: tool_used
     tool: Agent
-    input_match: '(?=[\s\S]*specstral:explorer)(?=[\s\S]*\bworkspace\b)'
+    input_match: '(?=[\s\S]*specstral:explorer)(?=[\s\S]*\bworkspace/)'
     min: 1
   - name: no-explorer-without-workspace
     type: tool_used
     tool: Agent
-    input_match: '^(?![\s\S]*\bworkspace\b)[\s\S]*specstral:explorer'
+    input_match: '^(?![\s\S]*\bworkspace/)[\s\S]*specstral:explorer'
     min: 0
     max: 0
-  # M-014.AC-06: architecture.md names the client stack, and testing.md its test command.
+  # M-014.AC-06: architecture.md names the client stack, and testing.md its test command. The root has no
+  # code and no package.json, and the template comments of both sections hold the same words as examples
+  # ("TypeScript on Node 24", "`npm test`"), so each section must hold the client fact and no comment.
   - name: architecture-client-stack
     type: regex
-    pattern: '## Stack(?=(?:(?!\n## )[\s\S])*TypeScript)(?=(?:(?!\n## )[\s\S])*\bNode)'
+    pattern: '## Stack(?=(?:(?!\n## )[\s\S])*TypeScript)(?=(?:(?!\n## )[\s\S])*\bNode)(?!(?:(?!\n## )[\s\S])*<!--)'
     target: { source: file, path: .specstral/architecture.md }
   - name: testing-client-command
     type: regex
-    pattern: '## Commands(?:(?!\n## )[\s\S])*npm test'
+    pattern: '## Commands(?=(?:(?!\n## )[\s\S])*npm test)(?!(?:(?!\n## )[\s\S])*<!--)'
     target: { source: file, path: .specstral/testing.md }
   - name: config-workspace-key
     type: regex
