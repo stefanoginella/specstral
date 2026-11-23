@@ -97,3 +97,129 @@ export function commitAll(root: string, message = 'chore: update'): void {
   sh(root, 'add', '-A');
   sh(root, 'commit', '-q', '--allow-empty', '-m', message);
 }
+
+// Workspace mode (M-014): a client repo in dir, a git repo of its own on main, with one commit
+// unless commit is false.
+export function clientRepo(dir: string, commit = true): void {
+  mkdirSync(dir, { recursive: true });
+  sh(dir, 'init', '-q', '-b', 'main');
+  sh(dir, 'config', 'user.email', 'client@example.com');
+  sh(dir, 'config', 'user.name', 'Client');
+  sh(dir, 'config', 'commit.gpgsign', 'false');
+  if (!commit) return;
+  write(dir, 'src/app.ts', 'export const total = (a: number, b: number) => a + b;\n');
+  sh(dir, 'add', '-A');
+  sh(dir, 'commit', '-q', '-m', 'feat: add the app');
+}
+
+// Adds the workspace: key to the config.yaml of a project.
+export function workspaceKey(root: string, path: string): void {
+  write(root, '.specstral/config.yaml', `${read(root, '.specstral/config.yaml')}workspace: ${path}\n`);
+}
+
+// Adds a line to the root .gitignore and commits it.
+export function ignore(root: string, entry: string): void {
+  let text = '';
+  try {
+    text = read(root, '.gitignore');
+  } catch {
+    // No .gitignore yet.
+  }
+  write(root, '.gitignore', `${text}${entry}\n`);
+  commitAll(root, 'chore: ignore a folder');
+}
+
+// The broken workspaces of M-014.AC-02, each named by its problem. build() turns a project into one
+// and returns the workspace path of its config.yaml.
+export interface BrokenWorkspace {
+  name: string;
+  problem: RegExp;
+  build(root: string): string;
+}
+
+export const BROKEN_WORKSPACES: BrokenWorkspace[] = [
+  {
+    name: 'the folder is missing',
+    problem: /missing/i,
+    build(root) {
+      workspaceKey(root, 'workspace/');
+      ignore(root, 'workspace/');
+      return 'workspace/';
+    },
+  },
+  {
+    name: 'the folder is not a git repo of its own',
+    problem: /not a git repo/i,
+    build(root) {
+      workspaceKey(root, 'workspace/');
+      ignore(root, 'workspace/');
+      write(root, 'workspace/src/app.ts', 'export const x = 1;\n');
+      return 'workspace/';
+    },
+  },
+  {
+    name: 'the root does not ignore the folder',
+    problem: /not ignored/i,
+    build(root) {
+      workspaceKey(root, 'workspace/');
+      commitAll(root, 'chore: name the workspace');
+      clientRepo(join(root, 'workspace'));
+      return 'workspace/';
+    },
+  },
+  {
+    name: 'the root tracks a file in the folder',
+    problem: /track/i,
+    build(root) {
+      write(root, 'workspace/readme.md', '# Client\n');
+      commitAll(root, 'docs: add the client readme');
+      workspaceKey(root, 'workspace/');
+      ignore(root, 'workspace/');
+      clientRepo(join(root, 'workspace'));
+      return 'workspace/';
+    },
+  },
+];
+
+// Workspace paths that config.yaml may not name (M-014 scope): absolute, outside the project, the
+// root, and in .specstral/. Each other check would pass: the folder holds an ignored repo of its own
+// where it can.
+export const INVALID_WORKSPACES: Array<{ name: string; build(root: string): string }> = [
+  {
+    name: 'an absolute path',
+    build(root) {
+      const outside = tempDir();
+      clientRepo(outside);
+      workspaceKey(root, outside);
+      return outside;
+    },
+  },
+  {
+    name: 'a path that leaves the project',
+    build(root) {
+      workspaceKey(root, '../x');
+      return '../x';
+    },
+  },
+  {
+    name: 'the project root',
+    build(root) {
+      workspaceKey(root, '.');
+      return '.';
+    },
+  },
+  {
+    name: 'a folder in .specstral/',
+    build(root) {
+      workspaceKey(root, '.specstral/x');
+      ignore(root, '.specstral/x/');
+      clientRepo(join(root, '.specstral/x'));
+      return '.specstral/x';
+    },
+  },
+];
+
+// A regex source that matches the text as it is.
+export function literal(text: string): string {
+  return text.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&');
+}

@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, rmSync, symlinkSync } from 'node:fs';
 import { join } from 'node:path';
-import { run, project, write, read, sh, commitAll, tempDir } from './helpers.ts';
+import { run, project, write, read, sh, commitAll, tempDir, clientRepo, workspaceKey, ignore, literal, BROKEN_WORKSPACES, INVALID_WORKSPACES } from './helpers.ts';
 import { milestoneHash, quickHash } from '../src/hash.ts';
 
 const I = '.specstral/initiatives/I-001-shop';
@@ -382,15 +382,18 @@ test('cap: a hard cap warns over the cap and fails over 1.5×', () => {
   assert.equal(check(root).status, 1);
 });
 
+// The block cap is 4,500 chars since the workspace line (M-014 D-10).
 test('cap: the AGENTS.md cap counts the managed block with its markers', () => {
   const block = (n: number) => `<!-- specstral:start -->\n${'b'.repeat(n - 48)}\n<!-- specstral:end -->`;
-  assert.equal([...block(4_000)].length, 4_000);
-  const root = base({ 'AGENTS.md': `# Agents\n\n${'c'.repeat(5_000)}\n\n${block(4_000)}\n` });
+  assert.equal([...block(4_500)].length, 4_500);
+  const root = base({ 'AGENTS.md': `# Agents\n\n${'c'.repeat(5_000)}\n\n${block(4_500)}\n` });
   assert.deepEqual(issues(root), [], 'text outside the block does not count');
-  write(root, 'AGENTS.md', `# Agents\n\n${block(4_001)}\n`);
-  only(root, /^warn AGENTS\.md:3 cap: the AGENTS\.md managed block is 4,001 chars, over the hard cap of 4,000\./);
-  write(root, 'AGENTS.md', `# Agents\n\n${block(6_001)}\n`);
-  only(root, /^error AGENTS\.md:3 cap: the AGENTS\.md managed block is 6,001 chars, over 1\.5× the hard cap/);
+  write(root, 'AGENTS.md', `# Agents\n\n${block(4_501)}\n`);
+  only(root, /^warn AGENTS\.md:3 cap: the AGENTS\.md managed block is 4,501 chars, over the hard cap of 4,500\./);
+  write(root, 'AGENTS.md', `# Agents\n\n${block(6_750)}\n`);
+  only(root, /^warn AGENTS\.md:3 cap: the AGENTS\.md managed block is 6,750 chars, over the hard cap of 4,500\./);
+  write(root, 'AGENTS.md', `# Agents\n\n${block(6_751)}\n`);
+  only(root, /^error AGENTS\.md:3 cap: the AGENTS\.md managed block is 6,751 chars, over 1\.5× the hard cap of 4,500\./);
 });
 
 test('cap: a soft cap only warns, also over 1.5×', () => {
@@ -892,4 +895,39 @@ test('empty-section and template-comment: the hashed text of an approved unit is
   const found = issues(root);
   assert.equal(found.length, 2, found.join('\n'));
   assert.match(found.join('\n'), /Q-003-footer\.md:\d+ empty-section: ## Learnings[\s\S]*Q-003-footer\.md:\d+ template-comment: /);
+});
+
+// The workspace errors of a check output (M-014.AC-02).
+function workspaceErrors(stdout: string): string[] {
+  return stdout.split('\n').filter((l) => / workspace: /.test(l));
+}
+
+test('M-014.AC-02: a valid workspace passes check with no issue', () => {
+  const root = base();
+  workspaceKey(root, 'workspace/');
+  ignore(root, 'workspace/');
+  clientRepo(join(root, 'workspace'));
+  const result = check(root);
+  assert.equal(result.stdout, 'check: 0 errors, 0 warnings\n');
+  assert.equal(result.status, 0);
+});
+
+for (const broken of [...BROKEN_WORKSPACES, ...INVALID_WORKSPACES]) {
+  test(`M-014.AC-02: check reports one workspace error that names the path: ${broken.name}`, () => {
+    const root = base();
+    const path = broken.build(root);
+    const result = check(root);
+    assert.equal(result.status, 1, result.stdout);
+    const errors = workspaceErrors(result.stdout);
+    assert.equal(errors.length, 1, result.stdout);
+    assert.match(errors[0] ?? '', new RegExp(`^error \\S+ workspace: .*${literal(path)}.* Next: .*/specstral:setup`));
+  });
+}
+
+test('M-014.AC-02: check <ID> also reports a broken workspace', () => {
+  const root = base();
+  const path = BROKEN_WORKSPACES[0]!.build(root);
+  const result = check(root, 'M-001');
+  assert.equal(result.status, 1, result.stdout);
+  assert.match(workspaceErrors(result.stdout).join('\n'), new RegExp(`^error \\S+ workspace: .*${literal(path)}`));
 });

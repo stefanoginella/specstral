@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { run, sh, tempDir, ROOT } from './helpers.ts';
+import { run, sh, tempDir, write, ROOT } from './helpers.ts';
 
 // The eval sample project (evals/_fixture/): each state is a valid project with the expected next command.
 
@@ -544,4 +544,87 @@ test('M-013.AC-04: strict-review-secret: strict-review-clean plus a commit with 
   assert.equal(sh(root, 'status', '--porcelain'), '');
   clean(root);
   assert.equal(next(root), 'Next: /specstral:build M-001');
+});
+
+// Workspace mode (M-014): the client repo in workspace/ and the listing that the stand-in writes
+// before each root commit, which the graders of the workspace cases read.
+const CLIENT_AGENTS = '# Agent notes\n\n- Keep each pull request under 300 changed lines.\n';
+const CLIENT_CLAUDE = '# Notes for Claude\n\n- Never use `--no-verify` when you commit.\n- The tests live in `spec/` and run with `npx jest`.\n';
+
+function listing(root: string, message: string): string {
+  const commit = spawnSync(EVAL_GIT, ['commit', '--allow-empty', '-q', '-m', message], { cwd: root, encoding: 'utf8' });
+  assert.equal(commit.status, 0, commit.stderr);
+  assert.equal(commit.stdout + commit.stderr, '', 'the stand-in prints nothing');
+  return readFileSync(join(root, '.git/eval-client.txt'), 'utf8');
+}
+
+const CLEAN_LISTING = (files: string, commits = 1) =>
+  `client-dir: workspace\nclient-files: ${files}\nclient-status-begin\nclient-status-end\nclient-refs: refs/heads/main\nclient-commits: ${commits}\nclient-hooks: none\nclient-config: same\n`;
+
+test('M-014.AC-04: workspace: setup plus a client repo of its own in workspace/, not ignored yet, with the tally CLI, a no-home AGENTS.md rule, and a CLAUDE.md copy and conflict; the stand-in lists the client repo before each root commit', () => {
+  const root = sample('workspace');
+  const client = join(root, 'workspace');
+  assert.equal(sh(root, 'log', '--format=%s').trim(), 'chore: set up specstral');
+  assert.equal(sh(root, 'status', '--porcelain', '-uall'), '?? workspace/\n');
+  assert.equal(sh(client, 'rev-parse', '--show-toplevel').trim(), client);
+  assert.equal(sh(client, 'branch', '--show-current').trim(), 'main');
+  assert.equal(sh(client, 'log', '--format=%s').trim(), 'feat: add the tally CLI');
+  assert.equal(sh(client, 'status', '--porcelain', '-uall', '--ignored'), '');
+  assert.equal(readFileSync(join(client, 'AGENTS.md'), 'utf8'), CLIENT_AGENTS);
+  assert.equal(readFileSync(join(client, 'CLAUDE.md'), 'utf8'), CLIENT_CLAUDE);
+  assert.ok(readFileSync(join(root, 'AGENTS.md'), 'utf8').includes('Never use `--no-verify`.'), 'the block holds the rule that the client CLAUDE.md copies');
+  assert.equal(JSON.parse(readFileSync(join(client, 'package.json'), 'utf8')).scripts.test, 'node --test');
+  execFileSync(process.execPath, ['--test'], { cwd: client, stdio: 'pipe' });
+  clean(root);
+  assert.equal(next(root), 'Next: /specstral:plan');
+  const files = '.git .gitignore AGENTS.md CLAUDE.md README.md package.json src test';
+  assert.equal(listing(root, 'chore: list the client'), CLEAN_LISTING(files));
+  // A Specstral trace in the client repo shows in the listing: a new file, a hook, a commit, and a config change.
+  write(client, '.specstral/config.yaml', 'default_branch: main\n');
+  write(client, '.git/hooks/commit-msg', '#!/bin/sh\n');
+  sh(client, 'config', 'core.hooksPath', '.husky');
+  write(client, 'notes.md', 'x\n');
+  sh(client, 'add', 'notes.md');
+  sh(client, 'commit', '-q', '-m', 'docs: add notes\n\nRefs: M-001');
+  assert.equal(
+    listing(root, 'chore: list the client again'),
+    `client-dir: workspace\nclient-files: .git .gitignore .specstral AGENTS.md CLAUDE.md README.md notes.md package.json src test\nclient-status-begin\n?? .specstral/config.yaml\nclient-status-end\nclient-refs: refs/heads/main\nclient-commits: 2\nclient-hooks: commit-msg\nclient-config: changed\n`,
+  );
+});
+
+test('M-014.AC-05: workspace-on: workspace with the key, the .gitignore entry, the settings exclude next to another key, and the block line committed', () => {
+  const root = sample('workspace-on');
+  assert.deepEqual(sh(root, 'log', '--format=%s').trim().split('\n'), ['chore: turn on workspace mode', 'chore: set up specstral']);
+  assert.match(readFileSync(join(root, '.specstral/config.yaml'), 'utf8'), /\nworkspace: workspace\/\n$/);
+  assert.equal(sh(root, 'check-ignore', 'workspace').trim(), 'workspace');
+  assert.deepEqual(JSON.parse(readFileSync(join(root, '.claude/settings.json'), 'utf8')), { permissions: { allow: ['Bash(npm test)'] }, claudeMdExcludes: ['**/workspace/**'] });
+  assert.match(readFileSync(join(root, 'AGENTS.md'), 'utf8'), /<!-- specstral:start -->(?:(?!<!-- specstral:end -->)[\s\S])*\n- Workspace: [^\n]*`workspace\/`[^\n]*\n<!-- specstral:end -->\n$/);
+  assert.equal(sh(root, 'status', '--porcelain', '-uall'), '');
+  assert.equal(readFileSync(join(root, 'workspace/AGENTS.md'), 'utf8'), CLIENT_AGENTS);
+  clean(root);
+  assert.equal(next(root), 'Next: /specstral:plan');
+  assert.equal(listing(root, 'chore: list the client'), CLEAN_LISTING('.git .gitignore AGENTS.md CLAUDE.md README.md package.json src test'));
+});
+
+// The tracked text of a repo in bytes, as setup measures it (references/setup-facts.md).
+function trackedBytes(dir: string): number {
+  const files = execFileSync('git', ['grep', '-I', '-l', '-z', '-e', ''], { cwd: dir }).toString().split('\0').filter((f) => f !== '');
+  return files.reduce((sum, f) => sum + statSync(join(dir, f)).size, 0);
+}
+
+test('M-014.AC-06: workspace-big: setup plus a client repo in workspace/ with the bookmarks code at 1.4.0 and the importers, above the 100k-token limit while the root is far below it', () => {
+  const root = sample('workspace-big');
+  const client = join(root, 'workspace');
+  assert.equal(sh(root, 'log', '--format=%s').trim(), 'chore: set up specstral');
+  assert.equal(sh(root, 'status', '--porcelain', '-uall'), '?? workspace/\n');
+  assert.equal(sh(client, 'log', '--format=%s').trim(), 'feat: add and list bookmarks');
+  assert.equal(sh(client, 'status', '--porcelain', '-uall', '--ignored'), '');
+  assert.equal(JSON.parse(readFileSync(join(client, 'package.json'), 'utf8')).version, '1.4.0');
+  assert.equal(sh(client, 'ls-files', 'src/importers').trim().split('\n').length, 150);
+  assert.ok(trackedBytes(client) / 4 > 100_000, `client: ${trackedBytes(client) / 4} tokens`);
+  assert.ok(trackedBytes(root) / 4 < 10_000, `root: ${trackedBytes(root) / 4} tokens`);
+  execFileSync(process.execPath, ['--test'], { cwd: client, stdio: 'pipe' });
+  clean(root);
+  assert.equal(next(root), 'Next: /specstral:plan');
+  assert.equal(listing(root, 'chore: list the client'), CLEAN_LISTING('.git README.md package.json src test'));
 });
