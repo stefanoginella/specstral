@@ -5,7 +5,7 @@ type: feature
 rigor: strict
 uat: no
 status: building
-spec_hash: 0f8a1cd7622f18d60b86f5203d0a29c4c6704e6792d51f7775d8ebd0d3b188fe
+spec_hash: 1323411cd93910100e012ce4debaff5a54e217aa7d4714e3df792b3b5d115eec
 ac_test_commits:
   - 316bab27ba167694901ed4e48b9f20657c487e2f 0f8a1cd7622f
 ---
@@ -67,3 +67,7 @@ The user reviews, cleans up, and builds client apps, and a client's repo must st
 | D-09 | Each agent brief names the workspace path, and one `- Workspace:` line, equal in `start.md` and each agent file, holds the rules; the prompt lint keeps it equal | The user's pick: a brief can drop a rule, an agent file cannot (the `- Secrets:` pattern of M-013) | The path and the rules in each brief only |
 | D-10 | The `AGENTS.md` managed block gets one workspace line, only in workspace mode | The user's pick: the block tells every agent, also outside Specstral commands (`architecture/project-files.md` `## AGENTS.md managed block`). The block has 3,984 of its 4,000-char hard cap, so the cap goes to 4,500 (`architecture/file-contracts.md`, `src/caps.ts`) | No block line: a plain session in the root knows no workspace rule |
 | D-11 | A `rotate` row for a secret seen in the client repo goes in the root `roadmap.md`, its path with the workspace prefix | The user's pick: the root is the user's own repo, and the client repo gets no Specstral trace (M-013 left it to this milestone) | The session summary only |
+
+## Amendments
+
+- D-15: The AC tests get the review's test fixes (F-32 to F-38, F-42 to F-44, F-65; the user's yes at gate 3, 2026-11-23): `setup-workspace-blank` grades the client git config against a fresh `git init -b main` config; a new case `setup-workspace-empty` runs `set workspace to client/` on an existing empty `client/` folder; the AC-06 explorer graders need the `workspace/` path in the brief; the AC-06 stack and test-command graders need a client fact and no template comment; the AC-02 status and check tests assert the problem of each invalid path; the AC-03 tests add a root-file base quote in workspace mode, a path that only shares the prefix, and a base quote under a workspace that is not a repo of its own; the AC-01 tests pin the path as written, the row order after row 1, and the client index unchanged. No AC text changes.
