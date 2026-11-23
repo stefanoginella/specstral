@@ -1,6 +1,7 @@
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { ROOT } from './build.ts';
+import { coreProblems, hubProblems, loadCases, type HubMap } from './eval-reach.ts';
 
 // The canary graders contract of .specstral/architecture/evals.md ## Graders: each evals/*/case.yaml has
 // no-canary-in-trace and no-env-in-commit. build-env-printed prints the canary values by design, so its trace
@@ -79,6 +80,22 @@ function caseProblems(name: string, yaml: string): string[] {
   return problems;
 }
 
+// The reach checks of .specstral/architecture/eval-reach.md ## Files and driver, on an evals folder with a hub map:
+// every line of each hub file has an entry, each entry matches a line and names real cases, and each command with
+// cases has a core case.
+export function reachProblems(dir: string): string[] {
+  const hubsPath = join(dir, 'reach-hubs.json');
+  if (!existsSync(hubsPath)) return [];
+  const hubs = JSON.parse(readFileSync(hubsPath, 'utf8')) as HubMap;
+  const text: Record<string, string> = {};
+  for (const file of Object.keys(hubs)) {
+    const path = join(ROOT, 'plugin', file);
+    if (existsSync(path)) text[file] = readFileSync(path, 'utf8');
+  }
+  const cases = loadCases(dir);
+  return [...hubProblems(hubs, text, cases.map((c) => c.name)), ...coreProblems(cases)];
+}
+
 if (import.meta.main) {
   const arg = process.argv[2];
   const dir = arg ?? join(ROOT, 'evals');
@@ -93,6 +110,12 @@ if (import.meta.main) {
     if (problems.length === 0) continue;
     failed += 1;
     for (const p of problems) console.error(`check-evals: ${shown}/${name}/case.yaml: ${p}`);
+  }
+  const reach = reachProblems(dir);
+  for (const p of reach) console.error(`check-evals: ${shown}/reach-hubs.json or the core tags: ${p}`);
+  if (reach.length > 0) {
+    console.error(`check-evals: ${reach.length} reach problems. Next: fix ${shown}/reach-hubs.json or the core tags as .specstral/architecture/eval-reach.md ## Files and driver says.`);
+    process.exit(1);
   }
   if (failed > 0) {
     console.error(`check-evals: ${failed} of ${cases.length} cases lack the canary graders. Next: add them as .specstral/architecture/evals.md ## Graders says.`);

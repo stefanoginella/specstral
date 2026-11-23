@@ -1,7 +1,7 @@
 schema_version: "1.1"
 name: plan-replan-insert
 description: A re-plan of the active I-001 that puts a new milestone before the planned tags row writes its row above tags with the ID that new M --in printed, and the tags row keeps M-002.
-tags: [smoke, full]
+tags: [smoke, full, core]
 runs: 1
 plugins: ["../../plugin", "../../scripts/eval-tools"]
 execution:

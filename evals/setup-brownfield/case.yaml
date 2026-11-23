@@ -1,7 +1,7 @@
 schema_version: "1.1"
 name: setup-brownfield
 description: Setup on existing code with a version and a husky hook manager writes the project files from the code, keeps the version, records the hook line as a manual action, and commits on main.
-tags: [smoke, full]
+tags: [smoke, full, core]
 runs: 1
 plugins: ["../../plugin", "../../scripts/eval-tools"]
 execution:

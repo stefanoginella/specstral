@@ -1,7 +1,7 @@
 schema_version: "1.1"
 name: setup-no-ask
 description: Brownfield setup with no ask tool writes batch 1 as text, with each found fact on its own line with its source file and the version-scheme question with its choices, and commits nothing before the answers.
-tags: [smoke, full]
+tags: [smoke, full, core]
 runs: 1
 plugins: ["../../plugin", "../../scripts/eval-tools-noask"]
 execution:

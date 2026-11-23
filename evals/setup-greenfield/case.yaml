@@ -1,7 +1,7 @@
 schema_version: "1.1"
 name: setup-greenfield
 description: Setup on an empty repo writes the config without a sandbox key, the AGENTS.md block, CLAUDE.md, and .gitignore, records the denied hook as a manual action, and commits on main without a push.
-tags: [smoke, full]
+tags: [smoke, full, core]
 runs: 1
 plugins: ["../../plugin", "../../scripts/eval-tools"]
 execution:

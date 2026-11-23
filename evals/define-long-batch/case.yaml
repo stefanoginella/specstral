@@ -1,7 +1,7 @@
 schema_version: "1.1"
 name: define-long-batch
 description: Define whose first batch holds a table writes that whole batch as text, records the reply (a letter, a free-text change, and "use your recommendations for the rest") in the same session, then shows gate 1 as text with the whole spec and approves only after the yes.
-tags: [smoke, full]
+tags: [smoke, full, core]
 runs: 1
 plugins: ["../../plugin", "../../scripts/eval-tools"]
 execution:

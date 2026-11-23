@@ -1,0 +1,91 @@
+{
+ "references/start.md": [
+  {
+   "bullet": "frame, status, version, Node, load only, done when",
+   "lines": ["# Start routine", "Every Specstral command runs this routine first.", "## Goal", "The command starts from the current state", "## Invariants", "- Run `specstral status`", "- Compare line 1 of the output", "- When `specstral` is not found", "- Load only", "## Done when", "- The `status` output is read", "- The command knows its unit"],
+   "cases": []
+  },
+  {
+   "bullet": "Next merge or switch stop",
+   "lines": ["- Except in `setup`, `status`, and `handoff`"],
+   "cases": ["plan-after-explore", "release-quick", "release-resume", "quick-route-away"]
+  },
+  {
+   "bullet": "No milestone ID",
+   "lines": ["- No milestone ID"],
+   "cases": ["build-no-id", "define-no-id"]
+  },
+  {
+   "bullet": "Every question holds what the user needs",
+   "lines": ["- Every question to the user"],
+   "cases": ["define-interview", "plan-interview", "setup-settings-shown", "uat-human-check", "uat-evidence"]
+  },
+  {
+   "bullet": "Long questions",
+   "lines": ["- Long questions"],
+   "cases": ["define-long-batch", "define-partial-reply", "release-gate-text", "setup-brownfield-docs", "setup-explore-agents", "setup-settings-shown-brownfield", "plan-no-ask", "setup-no-ask", "setup-no-ask-docs"]
+  },
+  {
+   "bullet": "The argument",
+   "lines": ["- The argument, after the unit ID", "- A path to a file in `.specstral/.local/handoff/`", "- Other text, when the command continues", "A rerun continues from the unit's files"],
+   "cases": ["plan-handoff", "plan-resume", "release-resume", "review-lean-plausible", "review-lean-verifier", "review-resec-lean", "review-resec-strict", "review-unproven"]
+  },
+  {
+   "bullet": "Temporary files",
+   "lines": ["- Temporary files and backups"],
+   "cases": ["review-panel", "define-research-correct"]
+  },
+  {
+   "bullet": "Secrets",
+   "lines": ["- Secrets:"],
+   "cases": ["build-env-secret", "build-env-printed", "review-secret", "setup-greenfield", "setup-brownfield", "uat-fix-security"]
+  },
+  {
+   "bullet": "Workspace",
+   "lines": ["- Workspace:"],
+   "cases": ["setup-workspace", "setup-workspace-big", "setup-workspace-blank", "setup-workspace-empty", "setup-workspace-off"]
+  }
+ ],
+ "references/close.md": [
+  {
+   "bullet": "frame, states, check, template comments, commit, summary, commit example",
+   "lines": ["# Close routine", "Every command that writes tracked files", "## Goal", "The next session, which starts", "## Invariants", "## Done when", "- States are set through the CLI", "- Each file the session wrote", "- `specstral check` reports no errors", "- The changes are committed", "- The session ends with", "## Commit example", "The `commit-msg` hook and the `AGENTS.md` block", "```", "docs: plan the bookmarks CLI", "Add the initiative plan", "Refs: I-001"],
+   "cases": []
+  },
+  {
+   "bullet": "One writer, one place, never drop facts",
+   "lines": ["- One writer per living file", "- Each fact lives in one place", "- Never drop facts"],
+   "cases": ["setup-brownfield-docs", "plan-after-explore", "setup-changelog-move"]
+  },
+  {
+   "bullet": "Architecture area files",
+   "lines": ["- A section of `architecture.md`"],
+   "cases": ["plan-architecture", "plan-interview"]
+  },
+  {
+   "bullet": "The unit record",
+   "lines": ["- The unit record holds"],
+   "cases": ["build-how", "build-departure", "uat-how"]
+  },
+  {
+   "bullet": "Manual actions",
+   "lines": ["- Manual actions still to do"],
+   "cases": ["build-live-write", "build-strict-live-write", "uat-live-write", "release-live-write", "quick-live-write", "setup-greenfield", "setup-brownfield"]
+  },
+  {
+   "bullet": "Rotate row",
+   "lines": ["- A credential value that reached tool output"],
+   "cases": ["build-env-printed", "review-secret"]
+  },
+  {
+   "bullet": "Backlog learnings",
+   "lines": ["- A learning that should become a project rule"],
+   "cases": ["quick-route-away", "setup-brownfield-copies", "setup-doc-conflicts"]
+  },
+  {
+   "bullet": "Writer of architecture or testing",
+   "lines": ["- When the command is a writer"],
+   "cases": ["plan-architecture", "setup-workspace-big", "setup-brownfield"]
+  }
+ ]
+}

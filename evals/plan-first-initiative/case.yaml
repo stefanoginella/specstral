@@ -1,7 +1,7 @@
 schema_version: "1.1"
 name: plan-first-initiative
 description: Plan on a set-up project creates I-001 on its branch, the project files, and milestone rows (no folders) with a guard milestone first, in one commit, with no state change and no push.
-tags: [smoke, full]
+tags: [smoke, full, core]
 runs: 1
 plugins: ["../../plugin", "../../scripts/eval-tools"]
 execution:
