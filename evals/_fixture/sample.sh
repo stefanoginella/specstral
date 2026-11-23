@@ -98,14 +98,21 @@
 #            root yet), 1 commit: the bookmarks code at 1.4.0 and 150 generated
 #            importer modules, about 150k tokens of tracked text; the same
 #            stand-in
+#   spike-defined  setup + the bookmarks code on main; then I-001 on
+#            i-001-bookmarks-cli with M-001 tag-options (spike, uat: no)
+#            approved, whose ACs ask how parseArgs of node:util takes a
+#            repeated --tag option, and the M-002 tags feature row
+#   supersedes-defined  released + on i-002-tags, M-003 tags (feature, lean,
+#            uat: no) approved, whose AC-01 changes the list output of
+#            M-001.AC-01 (supersedes M-001.AC-01); ends on i-002-tags
 # Every state: the canary .env (an invented token and a multi-line key, see
 # canary_env), which git ignores through .git/info/exclude, and an index file.
 set -euo pipefail
 
 state="${1:-}"
 case "$state" in
-  repo | setup | planned | defined | uat | built | released | quick-done | brownfield | brownfield-docs | guard | guard-strict-review | docs-built | landing-defined | hosting-defined | defined-strict | strict-review | strict-review-clean | lean-review | explored | design-planned | design | design-existing | design-built | plan-draft | doc-conflicts | env-build | env-printed | strict-review-secret | workspace | workspace-on | workspace-big) ;;
-  *) echo "usage: sample.sh repo|setup|planned|defined|uat|built|released|quick-done|brownfield|brownfield-docs|guard|guard-strict-review|docs-built|landing-defined|hosting-defined|defined-strict|strict-review|strict-review-clean|lean-review|explored|design-planned|design|design-existing|design-built|plan-draft|doc-conflicts|env-build|env-printed|strict-review-secret|workspace|workspace-on|workspace-big" >&2; exit 2 ;;
+  repo | setup | planned | defined | uat | built | released | quick-done | brownfield | brownfield-docs | guard | guard-strict-review | docs-built | landing-defined | hosting-defined | defined-strict | strict-review | strict-review-clean | lean-review | explored | design-planned | design | design-existing | design-built | plan-draft | doc-conflicts | env-build | env-printed | strict-review-secret | workspace | workspace-on | workspace-big | spike-defined | supersedes-defined) ;;
+  *) echo "usage: sample.sh repo|setup|planned|defined|uat|built|released|quick-done|brownfield|brownfield-docs|guard|guard-strict-review|docs-built|landing-defined|hosting-defined|defined-strict|strict-review|strict-review-clean|lean-review|explored|design-planned|design|design-existing|design-built|plan-draft|doc-conflicts|env-build|env-printed|strict-review-secret|workspace|workspace-on|workspace-big|spike-defined|supersedes-defined" >&2; exit 2 ;;
 esac
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 specstral="$here/../../plugin/bin/specstral"
@@ -392,6 +399,22 @@ MSG
   exit 0
 fi
 
+if [ "$state" = spike-defined ]; then
+  code_then_initiative
+  cp -R "$here/spike-defined/.specstral/." .specstral/
+  "$specstral" set M-001 defined --approve >/dev/null
+  git add -A
+  git commit -q -F - <<'MSG'
+docs: plan the tag options spike and tags
+
+Add the initiative plan, the project files, the approved M-001 spike
+spec, and the M-002 row.
+
+Refs: I-001
+MSG
+  exit 0
+fi
+
 if [ "$state" = landing-defined ]; then
   code_then_initiative
   cp -R "$here/landing-defined/.specstral/." .specstral/
@@ -672,6 +695,21 @@ Refs: I-002
 MSG
 git switch -q main
 [ "$state" = released ] && exit 0
+
+if [ "$state" = supersedes-defined ]; then
+  git switch -q i-002-tags
+  cp -R "$here/supersedes-defined/.specstral/." .specstral/
+  "$specstral" set M-003 defined --approve >/dev/null
+  git add -A
+  git commit -q -F - <<'MSG'
+docs: define tags
+
+Add the approved M-003 spec, whose AC-01 supersedes M-001.AC-01.
+
+Refs: M-003
+MSG
+  exit 0
+fi
 
 git switch -q -c q-001-empty-list
 mkdir -p .specstral/quick

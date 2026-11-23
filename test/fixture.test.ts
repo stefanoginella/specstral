@@ -87,6 +87,33 @@ test('built: M-001 done with its AC-test commit first and green tests, with rele
   execFileSync(process.execPath, ['--test'], { cwd: root, stdio: 'pipe' });
 });
 
+test('spike-defined: M-001 spike approved with uat: no on the initiative branch, with build next', () => {
+  const root = sample('spike-defined');
+  assert.equal(sh(root, 'branch', '--show-current').trim(), 'i-001-bookmarks-cli');
+  const spec = readFileSync(join(root, MILESTONES, 'M-001-tag-options/spec.md'), 'utf8');
+  assert.match(spec, /\ntype: spike\nrigor: lean\nuat: no\nstatus: defined\n/);
+  assert.match(spec, /\n- AC-01: The research file answers whether `parseArgs` of `node:util`/);
+  assert.match(readFileSync(join(root, PLAN), 'utf8'), /\n\| M-001 \| tag-options \| \| \| → spec\.md \| \|\n\| M-002 \| tags \| feature /);
+  assert.equal(existsSync(join(root, '.specstral/research')), false);
+  assert.equal(sh(root, 'status', '--porcelain'), '');
+  clean(root);
+  assert.equal(next(root), 'Next: /specstral:build M-001');
+});
+
+test('supersedes-defined: M-003 approved on i-002-tags with an AC that supersedes M-001.AC-01, whose tests still pass, with build next', () => {
+  const root = sample('supersedes-defined');
+  assert.equal(sh(root, 'branch', '--show-current').trim(), 'i-002-tags');
+  const spec = readFileSync(join(root, '.specstral/initiatives/I-002-tags/milestones/M-003-tags/spec.md'), 'utf8');
+  assert.match(spec, /\ntype: feature\nrigor: lean\nuat: no\nstatus: defined\n/);
+  assert.match(spec, /\n- AC-01: [^\n]*\(supersedes M-001\.AC-01\)\.\n/);
+  assert.match(readFileSync(join(root, 'test/add-and-list.test.ts'), 'utf8'), /test\('M-001\.AC-01: /);
+  assert.equal(sh(root, 'cat-file', '-t', 'v0.1.0').trim(), 'tag');
+  assert.equal(sh(root, 'status', '--porcelain'), '');
+  clean(root);
+  assert.equal(next(root), 'Next: /specstral:build M-003');
+  execFileSync(process.execPath, ['--test'], { cwd: root, stdio: 'pipe' });
+});
+
 test('released: v0.1.0 merged into main and tagged, with I-002 planned on its own branch', () => {
   const root = sample('released');
   assert.equal(sh(root, 'branch', '--show-current').trim(), 'main');

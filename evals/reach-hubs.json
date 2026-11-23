@@ -154,7 +154,7 @@
   {
    "bullet": "Order: AC-test commit",
    "lines": ["4. The AC-test"],
-   "cases": ["build-lean", "build-strict", "build-copy", "quick-small-fix", "quick-strict"]
+   "cases": ["build-lean", "build-strict", "build-copy", "quick-small-fix", "quick-strict", "build-supersedes"]
   },
   {
    "bullet": "Order: --ac-tests record",
@@ -219,7 +219,7 @@
   {
    "bullet": "Unit types",
    "lines": ["- Steps 3"],
-   "cases": ["build-guard", "build-design", "build-design-existing", "review-docs"]
+   "cases": ["build-guard", "build-design", "build-design-existing", "review-docs", "build-spike"]
   },
   {
    "bullet": "guard",
@@ -239,7 +239,7 @@
   {
    "bullet": "spike",
    "lines": ["- `spike`: writes"],
-   "cases": []
+   "cases": ["build-spike"]
   },
   {
    "bullet": "App run",
@@ -254,7 +254,7 @@
   {
    "bullet": "Supersedes",
    "lines": ["- An AC"],
-   "cases": []
+   "cases": ["build-supersedes"]
   },
   {
    "bullet": "AC-test commit holds only tests",
@@ -264,7 +264,7 @@
   {
    "bullet": "Never edit an AC test",
    "lines": ["- Never edit"],
-   "cases": ["build-lean", "uat-bug", "uat-small-change"]
+   "cases": ["build-lean", "uat-bug", "uat-small-change", "build-supersedes"]
   },
   {
    "bullet": "States through the CLI",
@@ -359,7 +359,7 @@
   {
    "bullet": "Done: other types",
    "lines": ["- A `guard`,"],
-   "cases": ["build-guard", "review-docs", "build-design"]
+   "cases": ["build-guard", "review-docs", "build-design", "build-spike"]
   },
   {
    "bullet": "Done: review",
@@ -461,7 +461,7 @@
   {
    "bullet": "R files",
    "lines": ["| `R-###.md` |"],
-   "cases": ["define-research-correct", "plan-explore-vague", "setup-brownfield-docs"]
+   "cases": ["define-research-correct", "plan-explore-vague", "setup-brownfield-docs", "build-spike"]
   },
   {
    "bullet": "user docs",
