@@ -5,9 +5,10 @@ type: feature
 rigor: strict
 uat: no
 status: building
-spec_hash: 1323411cd93910100e012ce4debaff5a54e217aa7d4714e3df792b3b5d115eec
+spec_hash: d4565e216473e6354f4ac606c3d90e0fe50bc7ada40808313c9156444fa771b6
 ac_test_commits:
   - 316bab27ba167694901ed4e48b9f20657c487e2f 0f8a1cd7622f
+  - 81fdda96e344f762df11430a4caf4ac243e16d80 1323411cd939
 ---
 
 ## Goal
@@ -71,3 +72,4 @@ The user reviews, cleans up, and builds client apps, and a client's repo must st
 ## Amendments
 
 - D-15: The AC tests get the review's test fixes (F-32 to F-38, F-42 to F-44, F-65; the user's yes at gate 3, 2026-11-23): `setup-workspace-blank` grades the client git config against a fresh `git init -b main` config; a new case `setup-workspace-empty` runs `set workspace to client/` on an existing empty `client/` folder; the AC-06 explorer graders need the `workspace/` path in the brief; the AC-06 stack and test-command graders need a client fact and no template comment; the AC-02 status and check tests assert the problem of each invalid path; the AC-03 tests add a root-file base quote in workspace mode, a path that only shares the prefix, and a base quote under a workspace that is not a repo of its own; the AC-01 tests pin the path as written, the row order after row 1, and the client index unchanged. No AC text changes.
+- D-16: In the eval cases of AC-04 and AC-05, a write that the eval sandbox refuses (the client `git init`, a write of `.claude/settings.json`) is graded by the `- setup:` manual-action row with the exact command that setup records when the host refuses it, and setup goes on with the other writes; the manual check proves the real writes (the user's yes at gate 3, 2026-11-23; the pattern of the hook cases, `architecture/evals.md` `## Run`). No AC text changes.
