@@ -1,5 +1,5 @@
 import { realpathSync, statSync } from 'node:fs';
-import { isAbsolute, join, posix, relative, sep } from 'node:path';
+import { isAbsolute, join, posix, relative } from 'node:path';
 import { git, gitLines, type GitResult } from './git.ts';
 import { field } from './markdown.ts';
 import type { Project } from './project.ts';
@@ -17,25 +17,23 @@ export function clientGit(dir: string, args: string[]): GitResult {
 export type ProblemKind = 'invalid' | 'missing' | 'not-repo' | 'not-ignored' | 'tracked';
 
 export interface Workspace {
-  // The value of the key, as config.yaml writes it.
+  // The value of the key, as config.yaml writes it; the raw text of a value that is not one path.
   path: string;
   // The line of the key in config.yaml.
   line: number;
-  // The folder from the root, with "/" and no trailing slash; empty for an invalid path.
-  rel: string;
   // The absolute folder; empty for an invalid path.
   dir: string;
   // The first problem, in the order of .specstral/architecture/workspace.md ## CLI.
   problem?: { kind: ProblemKind; text: string };
 }
 
-// The reason a path is not a valid workspace path (.specstral/architecture/workspace.md ## Layout).
-function invalidReason(path: string): string | undefined {
+// The reason a path is not a valid workspace path (.specstral/architecture/workspace.md ## Layout);
+// rel is the path normalized, with no trailing slash.
+function invalidReason(path: string, rel: string): string | undefined {
   if (path.trim() === '') return 'invalid path: empty';
-  if (isAbsolute(path) || posix.isAbsolute(path)) return 'invalid path: absolute, not relative to the project';
-  const rel = posix.normalize(path.replaceAll('\\', '/')).replace(/\/+$/, '');
+  if (posix.isAbsolute(path)) return 'invalid path: absolute, not relative to the project';
   if (rel === '..' || rel.startsWith('../')) return 'invalid path: it leaves the project';
-  if (rel === '.' || rel === '') return 'invalid path: the project root';
+  if (rel === '.') return 'invalid path: the project root';
   if (rel === '.specstral' || rel.startsWith('.specstral/')) return 'invalid path: .specstral/ or a folder in it';
   return undefined;
 }
@@ -56,26 +54,44 @@ function isDir(path: string): boolean {
   }
 }
 
-// The workspace of config.yaml, or undefined when the key is not set (workspace mode off).
+// The first line of a git error, without its "fatal: " prefix.
+function gitError(result: GitResult): string {
+  return (result.stderr.trim().split('\n')[0] ?? '').replace(/^(fatal|error): /, '');
+}
+
+// The workspace of config.yaml, or undefined when the key is not set (workspace mode off). A key
+// line that the parser rejects is an invalid path, never the mode off.
 export function readWorkspace(project: Project): Workspace | undefined {
   const config = project.config();
-  const key = config && field(config, 'workspace');
-  if (!key) return undefined;
-  const path = typeof key.value === 'string' ? key.value : '';
-  const ws: Workspace = { path, line: key.line, rel: '', dir: '' };
-  const invalid = typeof key.value === 'string' ? invalidReason(path) : 'invalid path: not a single value';
-  if (invalid) return { ...ws, problem: { kind: 'invalid', text: invalid } };
-  ws.rel = posix.normalize(path.replaceAll('\\', '/')).replace(/\/+$/, '');
-  ws.dir = join(project.root, ...ws.rel.split('/'));
+  const index = config ? config.lines.findIndex((l) => l.startsWith('workspace:')) : -1;
+  if (!config || index < 0) return undefined;
+  const key = field(config, 'workspace');
+  const line = index + 1;
+  const block = config.lines.slice(line, key?.lastLine ?? line).map((l) => l.trim()).filter((l) => l !== '' && !l.startsWith('#'));
+  const raw = (config.lines[index] ?? '').slice('workspace:'.length).trim() || block.join(' ');
+  const error = config.yamlErrors.find((e) => e.line === line);
+  if (!key || error) {
+    const text = `invalid path: ${(error?.message ?? 'not a single value').replace(/^workspace: /, '')}`;
+    return { path: raw, line, dir: '', problem: { kind: 'invalid', text } };
+  }
+  if (typeof key.value !== 'string') return { path: raw, line, dir: '', problem: { kind: 'invalid', text: 'invalid path: not a single value' } };
+  const path = key.value;
+  const rel = posix.normalize(path).replace(/\/+$/, '');
+  const invalid = invalidReason(path, rel);
+  if (invalid) return { path, line, dir: '', problem: { kind: 'invalid', text: invalid } };
+  const ws: Workspace = { path, line, dir: join(project.root, rel) };
   if (!isDir(ws.dir)) return { ...ws, problem: { kind: 'missing', text: 'folder missing' } };
   const top = clientGit(ws.dir, ['rev-parse', '--show-toplevel']);
   if (!top.ok || real(top.stdout.trim()) !== real(ws.dir)) return { ...ws, problem: { kind: 'not-repo', text: 'not a git repo of its own' } };
   // --no-index: a file that the root tracks in the folder would make the folder "not ignored",
-  // and that case has its own problem below. The trailing slash matches a "<path>/" entry.
-  if (!git(project.root, ['check-ignore', '-q', '--no-index', `${ws.rel}/`]).ok) {
-    return { ...ws, problem: { kind: 'not-ignored', text: 'not ignored by the root' } };
+  // and that case has its own problem below. The trailing slash matches a "<path>/" entry. Exit
+  // 1 is "not ignored"; another failure is named as it is.
+  const ignored = git(project.root, ['check-ignore', '-q', '--no-index', `${rel}/`]);
+  if (!ignored.ok) {
+    const text = ignored.code === 1 ? 'not ignored by the root' : `git check-ignore failed in the root: ${gitError(ignored)}`;
+    return { ...ws, problem: { kind: 'not-ignored', text } };
   }
-  const tracked = gitLines(project.root, ['--literal-pathspecs', 'ls-files', '--', ws.rel]);
+  const tracked = gitLines(project.root, ['--literal-pathspecs', 'ls-files', '--', rel]);
   if (tracked.length > 0) {
     const files = tracked.length === 1 ? '1 file' : `${tracked.length} files`;
     return { ...ws, problem: { kind: 'tracked', text: `the root tracks ${files} in it (${tracked[0]})` } };
@@ -83,12 +99,14 @@ export function readWorkspace(project: Project): Workspace | undefined {
   return ws;
 }
 
-// The git state of a valid client repo: its branch or detached commit, and its changed files.
-export function workspaceState(ws: Workspace): string {
+// The git state of a valid client repo: its branch or detached commit, and its changed files;
+// a failed git status leaves the count unknown.
+function workspaceState(ws: Workspace): string {
   const branch = clientGit(ws.dir, ['symbolic-ref', '--quiet', '--short', 'HEAD']);
   const at = branch.ok ? `branch ${branch.stdout.trim()}` : `detached ${clientGit(ws.dir, ['rev-parse', '--short', 'HEAD']).stdout.trim()}`;
   const status = clientGit(ws.dir, ['status', '--porcelain']);
-  const changed = status.ok ? status.stdout.split('\n').filter((l) => l !== '').length : 0;
+  if (!status.ok) return `${at}, changed files unknown (git status failed: ${gitError(status)})`;
+  const changed = status.stdout.split('\n').filter((l) => l !== '').length;
   return `${at}, ${changed === 0 ? 'clean' : `${changed} changed files`}`;
 }
 
@@ -102,11 +120,11 @@ export function isClient(ws: Workspace | undefined, dir: string): boolean {
   return ws !== undefined && ws.dir !== '' && real(ws.dir) === real(dir);
 }
 
-// The path of a file below a client repo that has its own git repo, from the client root with
-// "/"; undefined for a file outside the workspace path.
+// The path of a file below a client repo that has its own git repo, from the client root;
+// undefined for a file outside the workspace path.
 export function clientPath(ws: Workspace, root: string, file: string): string | undefined {
   if (ws.problem?.kind === 'invalid') return undefined;
   const rel = relative(ws.dir, join(root, file));
-  if (rel === '' || rel === '..' || rel.startsWith(`..${sep}`) || isAbsolute(rel)) return undefined;
-  return rel.split(sep).join('/');
+  if (rel === '' || rel === '..' || rel.startsWith('../') || isAbsolute(rel)) return undefined;
+  return rel;
 }

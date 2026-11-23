@@ -66,7 +66,7 @@ function milestoneStatus(project: Project, m: Milestone): string | undefined {
   return m.unit ? project.status(m.unit) : 'planned';
 }
 
-export function nextCommand(project: Project, git: Branches | undefined, workspace?: Workspace): string {
+export function nextCommand(project: Project, git: Branches | undefined, workspace: Workspace | undefined): string {
   if (git?.unmerged.includes('specstral-setup')) return 'merge the specstral-setup PR (gate 2), then run specstral status';
   if (!project.hasConfig) return '/specstral:setup';
   if (workspace?.problem) return '/specstral:setup';
