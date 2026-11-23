@@ -63,12 +63,8 @@ HOW this repo tests Specstral: the free checks, the skill evals, and the manual 
 
 - Free checks (`npm run check`): cost nothing. Run before each commit. CI also runs it.
 - Evals run locally only. CI runs only the free checks. The unit report (`report.md` of a milestone, `Q-###.md` of a quick) records the eval score and cost. Why: a skipped CI job looks green, and evals need a paid API key.
-- Smoke suite: a unit that adds behavior to a skill adds smoke cases for it. A unit or branch that changes `plugin/` or `evals/` runs the smoke cases that it reaches (below) at the end. Why: eval runs are expensive, and a case that a change does not reach gives the same result.
-- Reach: a change reaches a case when its command skill reads a changed file (directly, or through a named reference, agent, or template), or when its own files change (`case.yaml`, the scaffold, the scripted answers).
-  - A fixture change reaches each case whose state uses it. Exception: a change that only removes data that no skill reads; the free checks (`fixture.test.ts`, `specstral check`) cover it.
-  - A CLI change reaches the cases whose skill uses a changed verb, output, or exit code; else the free checks cover it.
-  - When most cases are reached (for example, a change to `start.md` or `close.md`), run every case.
-- Full suite: before each release, it runs each case that the changes since the last release tag reach (`git diff <tag>..HEAD`). Every case runs only when the user asks, or when most cases are reached.
+- Smoke suite: a unit that adds behavior to a skill adds smoke cases for it. A unit or branch that changes `plugin/`, `evals/`, or `src/` runs the smoke cases that it reaches (`architecture/eval-reach.md`) at the end; a milestone also runs the core cases. Why: eval runs are expensive, a case that a change does not reach gives the same result, and the core cases catch a miss of the reach map once per milestone.
+- Full suite: before each release, it runs each case that the changes since the last release tag reach (`git diff <tag>..HEAD`), and the core cases. Every case runs only when the user asks, or when the change reaches every case.
 - Eval models: pin full model IDs with `--model` and `--judge-model`. Why: results and costs must be comparable across runs, and an alias changes silently.
 - Cost: each session that runs evals asks the user for the cost cap before its first eval run.
 - If `claude plugin eval` is unavailable, report it and stop and ask. The free checks still apply.

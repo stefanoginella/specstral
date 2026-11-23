@@ -20,6 +20,8 @@
 
 **Checker**: the `strict` verify agent. It runs the real checks, the Definition of Done, and `specstral check`, and re-runs the AC tests at each recorded AC-test commit and sees them fail. _Avoid_: verifier.
 
+**Core cases**: the eval cases with the tag `core`: one main path per command, the no-yes path of each human gate, the text and no-ask question forms, and each safety class. They run with every hub change, at the end of each milestone, and before each release.
+
 **Design pin**: a value or effect that the user gives (a font, a color, an easing curve, a reference link), recorded under `- Design pins:` in `## Scope`. A fixed choice: every direction and later step uses it, and no default of the design method overrides it.
 
 **Direction**: one of 2-3 distinct looks that `define` drafts for a first `design` milestone: 1-3 key screens and a style tile, as HTML mockups. The user picks one; the pick is a `D-##` row. Not the direction topic of an explore.
@@ -28,7 +30,7 @@
 
 **Finding**: one review result, with an `F-##` ID; its fields are in `architecture/review.md` `## Pipeline`. Triage filters findings; one still open after fix round 2 becomes a blocker.
 
-**Full suite**: the eval run with `--tag full`: the smoke cases, 3 runs each, threshold 0.8. Before each release, it runs each case that the changes since the last release tag reach.
+**Full suite**: the eval run with `--tag full`: the smoke cases, 3 runs each, threshold 0.8. Before each release, it runs each case that the changes since the last release tag reach, and the core cases.
 
 **Gate**: one of the 3 points where the session stops and waits for the user: 1 approve the WHAT; 2 merge, push of the default branch, tags, releases, deploys; 3 a change after approval, a departure from a decision, a major HOW choice, or a live write other than a deploy. One question each. _Avoid_: interview question.
 
@@ -52,7 +54,7 @@
 
 **Quick**: `Q-###`: a small change to released work (a minor feature, a fix, an issue), at most 3 ACs, end to end in one session on a `q-###-<slug>` branch. Patch or minor bump. It never releases by itself.
 
-**Reach**: a change reaches an eval case when the case's command skill reads a changed file (directly, or through a named reference, agent, or template), or when the case's own files change. A fixture change reaches each case whose state uses it.
+**Reach**: a change reaches an eval case when the case's session read a changed file in a recorded run (the reach map), its command skill changed, the hub map lists it for a changed hub bullet, or its own files or fixture state changed (`architecture/eval-reach.md`).
 
 **Research file**: `R-###-slug.md`: one research or explore result, with findings and evidence that a later session reads again.
 
@@ -62,7 +64,7 @@
 
 **Settings text**: the argument of `/specstral:setup`, a key and value or a plain sentence (`set default_rigor to strict`). A rerun with it changes only the settings it names and asks no batch-1 question; text that answers a batch that setup wrote as text with no ask tool is that batch's answers ([setup-and-plan.md](architecture/setup-and-plan.md) `## setup`).
 
-**Smoke suite**: the eval run with `--tag smoke`: 1 run, threshold 0.8. A change to `plugin/` or `evals/` runs the smoke cases that it reaches at the end.
+**Smoke suite**: the eval run with `--tag smoke`: 1 run, threshold 0.8. A change to `plugin/`, `evals/`, or `src/` runs the smoke cases that it reaches at the end; a milestone also runs the core cases.
 
 **Tamper check**: a `check` rule for `feature` units while `building` and at `set done`: each AC-test commit is in the history of `HEAD` and touches only test files, and each AC test file was last changed in a recorded AC-test commit, with no uncommitted change.
 

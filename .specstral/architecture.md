@@ -95,3 +95,4 @@ WHAT Specstral is and how it behaves. These files are the source of truth for th
 - Workspace mode: one client repo in a nested folder, its setup, CLI reads, and agent rules: [workspace mode](architecture/workspace.md)
 - The eval harness of this repo: [evals](architecture/evals.md)
 - The eval sample project and its states: [eval fixture](architecture/eval-fixture.md)
+- Which eval cases a change reaches, and the core cases: [eval reach](architecture/eval-reach.md)
