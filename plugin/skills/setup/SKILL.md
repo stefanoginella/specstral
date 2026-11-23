@@ -8,7 +8,7 @@ disable-model-invocation: true
 
 ## Goal
 
-Configure Specstral for a new or an existing project, so that every later command and every agent session finds the same settings and rules, and the host has its backstops. The readers are the next commands (through `.specstral/config.yaml` and, in an existing project, `constitution.md` and `testing.md`), every agent session (through the `AGENTS.md` block), git (through the `commit-msg` hook), and GitHub (through branch protection). The user answers one interview message (and, when old docs, the release history, agent-file lines, or a missing config value need an answer, one batch-2 question) and then runs `/specstral:plan`.
+Configure Specstral for a new or an existing project, so that every later command and every agent session finds the same settings and rules, and the host has its backstops. The readers are the next commands (`.specstral/config.yaml` and, in an existing project, `constitution.md` and `testing.md`), every agent session (the `AGENTS.md` block), git (the `commit-msg` hook), and GitHub (branch protection). The user answers one interview message (and, when old docs, the release history, agent-file lines, or a missing config value need an answer, one batch-2 question) and then runs `/specstral:plan`.
 
 Good looks like: in an existing project, the facts come from the code and the docs, and the user only confirms them; each old doc gets one owner or leaves; the old release history gets one home in `CHANGELOG.md`; nothing else outside the Specstral files changes. Failure modes to avoid: a question that the code already answers; an edit to the user's own config, hooks, or version; a project file with guessed facts; a doc or a line deleted or changed before the yes; a moved fact that also stays in its old doc; a rule in `AGENTS.md` or `CLAUDE.md` that repeats or contradicts `.specstral/`.
 
@@ -23,7 +23,7 @@ Good looks like: in an existing project, the facts come from the code and the do
 - `${CLAUDE_PLUGIN_ROOT}/templates/agents-block.md`
 - In an existing project, before you create a file from a template, that template: `${CLAUDE_PLUGIN_ROOT}/templates/<file>.md` (`constitution`, `testing`, `vision`, `architecture`, `glossary`, `changelog`; with old docs, `research` and `architecture-area`).
 - Above the size limit (`setup-facts.md`): `${CLAUDE_PLUGIN_ROOT}/references/agents.md`.
-- With a folder at the root (depth 1, not a dependency folder) that holds its own `.git`, or `workspace` in `config.yaml` or the settings text: `${CLAUDE_PLUGIN_ROOT}/references/setup-workspace.md`.
+- With a folder at the root (depth 1, not a dependency folder) that holds its own `.git`, a `workspace:` key line (not a comment) in `config.yaml`, or settings text that names the workspace: `${CLAUDE_PLUGIN_ROOT}/references/setup-workspace.md`.
 
 ## Invariants
 
@@ -38,11 +38,11 @@ Good looks like: in an existing project, the facts come from the code and the do
   - Brownfield only: confirm or correct the facts.
   - The version scheme: `semver` (default): tagged releases, from the current version or from 0.1.0; `none`: for deploy-only projects, with dated changelog headings and no tags.
   - Only when the remote is on GitHub: protect the default branch (yes or no), with the rules of `setup-host.md`.
-  - Optional, one item: the defaulted settings, `default_rigor` and each `agents` role with its value (on a rerun the current one, else the one you will write), with two choices: keep them (recommended; no answer keeps them too), or change one by a free-text reply in this batch, read as settings text (above). Also name the later form: a rerun with settings text (`/specstral:setup set default_rigor to strict`).
+  - Optional, one item: the defaulted settings, `default_rigor` and each `agents` role with its value (on a rerun the current one, else the one you will write), with two choices: keep them (recommended; no answer keeps them too), or change one by a free-text reply in this batch, read as settings text (above). Also name the later form, a rerun: `/specstral:setup set default_rigor to strict`.
   Do not ask for other values. Why: one batch costs the least attention, the defaults fit, and a setting that the user never sees cannot be changed.
 - Write `config.yaml` from its template: `default_branch`, `default_rigor: lean`, the chosen `version_scheme`, `version_files` (brownfield with a version: each file that holds it), `kept_docs` (brownfield: each committed doc that stays, and each kept or renamed history file), and the `agents` start values; a value that settings text names wins.
 - Never change the project version or a file in `version_files`. Why: the existing version is the start version, and `release` is the writer of these files.
-- Brownfield: write `constitution.md` (the Definition of Done with the exact check commands; non-negotiables and sensitive paths only when the docs state them) and `testing.md` (at least the test levels, the commands, and the test paths), from the confirmed facts. Write `vision.md`, `architecture.md`, and `glossary.md` only when the code and the docs give their facts. Fill each from its template; remove every template comment (also the one at the top of the file) and each empty section. Why: a quick needs the Definition of Done and the test commands before the first initiative is released; `plan` adds the rest.
+- Brownfield: write `constitution.md` (the Definition of Done with the exact check commands; non-negotiables and sensitive paths only when the docs state them) and `testing.md` (at least the test levels, the commands, and the test paths), from the confirmed facts. Write `vision.md`, `architecture.md`, and `glossary.md` only when the code and the docs give their facts. Fill each from its template; remove every template comment, the top one too, and each empty section. Why: a quick needs the Definition of Done and the test commands before the first initiative is released; `plan` adds the rest.
 - The doc fates and the release history (brownfield), the line fixes (each run), and batch 2: `${CLAUDE_PLUGIN_ROOT}/references/setup-docs.md` (a contract). Why: each fact and each rule needs one home, and the docs and agent files belong to the user.
 - Change only the Specstral files: `.specstral/`, the `AGENTS.md` block, `CLAUDE.md`, the `.gitignore` entry, the hook in the git folder, a new `CHANGELOG.md` with the baseline line (brownfield); and the doc fates, history fates, and line fixes that the user approved. Why: an existing project has its own conventions, and the user approved only these files.
 - `AGENTS.md`: replace the text between `<!-- specstral:start -->` and `<!-- specstral:end -->` with the template block, or append the block when it is missing. Create the file when it does not exist. Never change text outside the markers, except an approved doc-fate link fix or line fix. Why: the rest of the file belongs to the user.
@@ -65,7 +65,7 @@ Claude Code: the ask tool is `AskUserQuestion`. In an ask-tool batch, the items 
 ## Done when
 
 - The close routine is done.
-- `config.yaml`, the `AGENTS.md` block, `CLAUDE.md`, and the `.gitignore` entry exist, and `specstral check` reports no errors.
+- `config.yaml`, the `AGENTS.md` block, `CLAUDE.md`, and the `.gitignore` entry exist, and `specstral check` reports no errors, except the `workspace` error of a refused client `git init`.
 - Brownfield: `constitution.md` names the check commands, `testing.md` names the test commands and paths, and `version_files` lists each file that holds the version.
 - The `Done when` items of each `setup-*.md` reference that you read are true.
 - No file outside the Specstral files changed, except by an approved doc fate or line fix.
