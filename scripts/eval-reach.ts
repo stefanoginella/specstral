@@ -352,7 +352,6 @@ export const CLI_TEMPLATES: Record<string, string> = {
   'templates/quick.md': 'new Q',
   'templates/research.md': 'new R',
 };
-export const HUBS = ['references/start.md', 'references/close.md'];
 const CORE_VERBS = new Set(['status', 'check']);
 const CORE_HOOKS = new Set(['stop', 'pre-tool-use']);
 
@@ -400,12 +399,14 @@ export function reach(input: ReachInput): Map<string, string[]> {
         add(core, `${p} (core)`);
         continue;
       }
-      if (HUBS.includes(p)) {
-        add(core, `${p} (core)`);
+      const hub = input.hubs[p];
+      if (hub) {
+        const who = readers(p);
+        add(core.filter((n) => who.includes(n)), `${p} (core)`);
         for (const l of change.lines) {
           if (!l.text.trim()) continue;
-          const entry = hubEntry(input.hubs[p] ?? [], l.text);
-          if (!entry) { add(all, `${p}: a line of no hub entry`); continue; }
+          const entry = hubEntry(hub, l.text);
+          if (!entry) { add(who, `${p}: a line of no hub entry`); continue; }
           add(entry.cases, `${p}: ${entry.bullet}`);
         }
         continue;

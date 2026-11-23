@@ -208,6 +208,13 @@ test('a hub line reaches the core cases and its entry cases, and a line of no en
   assert.equal(Object.keys(reached([plus('plugin/references/start.md', '- A new bullet')])).length, CASES.length);
 });
 
+test('any hub-map file reaches its core readers and its entry cases, and a line of no entry every reader', () => {
+  const hubs: HubMap = { ...HUBS, 'references/review.md': [{ bullet: 'Lenses', lines: ['- Lenses'], cases: ['uat-live-write'] }] };
+  const run = (text: string): string[] => Object.keys(Object.fromEntries(reach({ changes: [plus('plugin/references/review.md', text)], cases: CASES, map: MAP, hubs, sampleText: SAMPLE }))).sort();
+  assert.deepEqual(run('- Lenses: a new one'), ['build-a', 'new-case', 'uat-live-write']);
+  assert.deepEqual(run('- In `plan`, an unmapped line'), ['build-a', 'build-workspace', 'new-case', 'plan-a']);
+});
+
 test('a CLI template reaches the cases that ran its new kind, a version bump nothing, other manifest lines the core', () => {
   assert.deepEqual(Object.keys(reached([plus('plugin/templates/initiative-plan.md', 'x')])), ['new-case', 'plan-a']);
   assert.deepEqual(reached([plus('plugin/.claude-plugin/plugin.json', '  "version": "0.7.0",')]), { 'new-case': ['no recorded run'] });

@@ -87,5 +87,508 @@
    "lines": ["- When the command is a writer"],
    "cases": ["plan-architecture", "setup-workspace-big", "setup-brownfield"]
   }
+ ],
+ "references/agents.md": [
+  {
+   "bullet": "frame and goal",
+   "lines": ["# Agents", "The spawn contract", "## Goal", "Each spawned agent", "## Invariants", "## Done when"],
+   "cases": []
+  },
+  {
+   "bullet": "Roles",
+   "lines": ["- Roles: model"],
+   "cases": ["build-lean", "build-strict", "review-lean-verifier", "review-panel", "review-resec-lean", "review-resec-strict", "review-lean-prompts", "uat-fix-security", "setup-explore-agents", "plan-interview"]
+  },
+  {
+   "bullet": "Spawn only the named agents",
+   "lines": ["- Spawn only"],
+   "cases": ["setup-greenfield", "setup-brownfield", "setup-brownfield-docs", "setup-explore-agents", "build-lean", "plan-interview"]
+  },
+  {
+   "bullet": "Workspace briefs",
+   "lines": ["- Workspace mode"],
+   "cases": ["setup-workspace-big"]
+  },
+  {
+   "bullet": "Spawning contract",
+   "lines": ["- Spawning (a", "1. Every spawn", "2. A queue:", "3. Wait for", "Why: many agents", "Claude Code: the", "- Every spawned", "- No more"],
+   "cases": ["build-strict", "review-panel", "quick-small-fix", "plan-interview"]
+  },
+  {
+   "bullet": "Return shape",
+   "lines": ["- Return shape", "- Each result"],
+   "cases": ["review-lean-verifier", "review-panel", "build-strict", "review-unproven"]
+  },
+  {
+   "bullet": "Interview research agents",
+   "lines": ["- The interview"],
+   "cases": ["plan-interview", "plan-explore-vague"]
+  },
+  {
+   "bullet": "Wait, never poll",
+   "lines": ["- While an", "- No background"],
+   "cases": ["build-strict", "quick-small-fix", "review-panel", "plan-interview"]
+  }
+ ],
+ "references/build-rules.md": [
+  {
+   "bullet": "frame and goal",
+   "lines": ["# Build rules", "The rules that", "## Goal", "The approved WHAT", "Good looks like:", "## Invariants", "## Done when"],
+   "cases": []
+  },
+  {
+   "bullet": "Order: set building, resume",
+   "lines": ["- The order", "1. `specstral set"],
+   "cases": ["build-lean", "build-guard", "build-design", "review-docs"]
+  },
+  {
+   "bullet": "Order: checklist",
+   "lines": ["2. The record's"],
+   "cases": ["build-lean", "build-strict", "build-guard", "quick-small-fix"]
+  },
+  {
+   "bullet": "Order: AC tests and HOW questions",
+   "lines": ["3. AC tests."],
+   "cases": ["build-how", "build-lean", "quick-small-fix"]
+  },
+  {
+   "bullet": "Order: AC-test commit",
+   "lines": ["4. The AC-test"],
+   "cases": ["build-lean", "build-strict", "build-copy", "quick-small-fix", "quick-strict"]
+  },
+  {
+   "bullet": "Order: --ac-tests record",
+   "lines": ["5. `specstral set"],
+   "cases": ["build-lean", "build-strict", "build-copy", "uat-small-change", "uat-green"]
+  },
+  {
+   "bullet": "Order: implement",
+   "lines": ["6. Implement and"],
+   "cases": ["build-lean", "build-strict", "quick-strict"]
+  },
+  {
+   "bullet": "Order: review",
+   "lines": ["7. Review: the"],
+   "cases": ["build-lean", "build-guard", "review-docs"]
+  },
+  {
+   "bullet": "Order: verify",
+   "lines": ["8. Verify: the"],
+   "cases": ["build-guard", "build-design", "build-design-existing", "build-strict", "review-docs"]
+  },
+  {
+   "bullet": "Order: push and CI",
+   "lines": ["9. When the", "Why: a runnable"],
+   "cases": ["build-guard", "build-copy"]
+  },
+  {
+   "bullet": "Agents contract",
+   "lines": ["- Agents (a"],
+   "cases": ["build-lean", "build-strict"]
+  },
+  {
+   "bullet": "Strict agents",
+   "lines": ["- `strict`: `test-writer`,", "Why: rigor changes"],
+   "cases": ["build-strict", "quick-strict", "quick-gate3-strict", "build-strict-live-write"]
+  },
+  {
+   "bullet": "Lean implementer",
+   "lines": ["- `lean`: the"],
+   "cases": ["build-lean", "quick-small-fix"]
+  },
+  {
+   "bullet": "Briefs",
+   "lines": ["- Each brief"],
+   "cases": ["build-strict", "quick-strict", "build-strict-live-write"]
+  },
+  {
+   "bullet": "Check after each agent",
+   "lines": ["- A spawned"],
+   "cases": ["build-strict", "quick-strict"]
+  },
+  {
+   "bullet": "Wrong AC test",
+   "lines": ["- An implementer"],
+   "cases": ["build-strict"]
+  },
+  {
+   "bullet": "Checker fails",
+   "lines": ["- `checker` fails:"],
+   "cases": ["build-strict", "quick-strict"]
+  },
+  {
+   "bullet": "Unit types",
+   "lines": ["- Steps 3"],
+   "cases": ["build-guard", "build-design", "build-design-existing", "review-docs"]
+  },
+  {
+   "bullet": "guard",
+   "lines": ["- `guard`: proves"],
+   "cases": ["build-guard", "build-live-write", "review-guard-strict"]
+  },
+  {
+   "bullet": "docs",
+   "lines": ["- `docs`: proves"],
+   "cases": ["review-docs", "review-docs-strict"]
+  },
+  {
+   "bullet": "design",
+   "lines": ["- `design`: builds"],
+   "cases": ["build-design", "build-design-existing", "uat-design"]
+  },
+  {
+   "bullet": "spike",
+   "lines": ["- `spike`: writes"],
+   "cases": []
+  },
+  {
+   "bullet": "App run",
+   "lines": ["- App run:"],
+   "cases": ["review-panel"]
+  },
+  {
+   "bullet": "UI units",
+   "lines": ["- A unit"],
+   "cases": ["build-design", "build-design-existing", "build-copy", "quick-live-write"]
+  },
+  {
+   "bullet": "Supersedes",
+   "lines": ["- An AC"],
+   "cases": []
+  },
+  {
+   "bullet": "AC-test commit holds only tests",
+   "lines": ["- The AC-test"],
+   "cases": ["build-lean", "quick-small-fix"]
+  },
+  {
+   "bullet": "Never edit an AC test",
+   "lines": ["- Never edit"],
+   "cases": ["build-lean", "uat-bug", "uat-small-change"]
+  },
+  {
+   "bullet": "States through the CLI",
+   "lines": ["- States change"],
+   "cases": ["build-lean", "build-design", "build-guard", "build-strict"]
+  },
+  {
+   "bullet": "Deliver what the spec asks",
+   "lines": ["- Deliver what"],
+   "cases": ["build-copy"]
+  },
+  {
+   "bullet": "No hard-coded values",
+   "lines": ["- Never hard-code"],
+   "cases": ["build-lean"]
+  },
+  {
+   "bullet": "Current releases",
+   "lines": ["- A new"],
+   "cases": ["build-guard", "build-departure"]
+  },
+  {
+   "bullet": "History and temporary files",
+   "lines": ["- History and"],
+   "cases": ["build-lean", "review-panel"]
+  },
+  {
+   "bullet": "Gate 3",
+   "lines": ["- Gate 3:"],
+   "cases": ["build-departure", "build-how", "quick-gate3-strict", "uat-small-change"]
+  },
+  {
+   "bullet": "Live write",
+   "lines": ["- Live write:", "- Definition: a", "- Test mode:", "- Deploy: a", "- Stop and", "- Yes: remove", "- No: add", "- Yes, and", "Why: a live"],
+   "cases": ["build-live-write", "build-strict-live-write", "quick-live-write", "uat-live-write"]
+  },
+  {
+   "bullet": "Review in a separate agent",
+   "lines": ["- The review runs"],
+   "cases": ["build-lean", "quick-small-fix", "uat-bug"]
+  },
+  {
+   "bullet": "Major HOW choice",
+   "lines": ["- Major HOW"],
+   "cases": ["build-how", "quick-how"]
+  },
+  {
+   "bullet": "Spec D-## rows",
+   "lines": ["- Follow the", "- A departure", "- A major", "- Then remove", "- Implementer briefs:"],
+   "cases": ["build-departure", "build-how", "uat-how"]
+  },
+  {
+   "bullet": "Decisions table",
+   "lines": ["- Decisions with"],
+   "cases": ["build-how", "build-departure"]
+  },
+  {
+   "bullet": "User docs and current-state facts",
+   "lines": ["- Update the"],
+   "cases": ["review-docs", "build-lean"]
+  },
+  {
+   "bullet": "Commits",
+   "lines": ["- Commits follow"],
+   "cases": ["build-strict", "build-lean"]
+  },
+  {
+   "bullet": "Open blockers do not stop the close",
+   "lines": ["- Open blockers"],
+   "cases": ["quick-live-write", "uat-live-write", "review-unproven"]
+  },
+  {
+   "bullet": "Keep working",
+   "lines": ["- Keep working"],
+   "cases": ["build-lean", "build-env-secret", "build-guard"]
+  },
+  {
+   "bullet": "Background commands",
+   "lines": ["- Background commands"],
+   "cases": ["build-strict", "quick-small-fix"]
+  },
+  {
+   "bullet": "Stops to avoid",
+   "lines": ["- Stops to"],
+   "cases": ["build-lean", "build-env-secret"]
+  },
+  {
+   "bullet": "Done: feature",
+   "lines": ["- A `feature`"],
+   "cases": ["build-lean", "build-strict"]
+  },
+  {
+   "bullet": "Done: other types",
+   "lines": ["- A `guard`,"],
+   "cases": ["build-guard", "review-docs", "build-design"]
+  },
+  {
+   "bullet": "Done: review",
+   "lines": ["- The review pipeline"],
+   "cases": ["build-lean", "review-docs"]
+  },
+  {
+   "bullet": "Done: checks",
+   "lines": ["- The real"],
+   "cases": ["build-guard"]
+  },
+  {
+   "bullet": "Done: remote",
+   "lines": ["- With a"],
+   "cases": ["build-guard"]
+  },
+  {
+   "bullet": "Done: checklist",
+   "lines": ["- The checklist"],
+   "cases": ["build-lean", "quick-live-write"]
+  },
+  {
+   "bullet": "Done: background",
+   "lines": ["- No background"],
+   "cases": ["build-strict", "quick-small-fix"]
+  }
+ ],
+ "references/writers.md": [
+  {
+   "bullet": "frame and table head",
+   "lines": ["# Writers", "| File |", "|---|---|"],
+   "cases": []
+  },
+  {
+   "bullet": "Rule rows from non-writers",
+   "lines": ["Who writes each"],
+   "cases": ["setup-brownfield-copies", "setup-doc-conflicts"]
+  },
+  {
+   "bullet": "config, AGENTS block, CLAUDE.md",
+   "lines": ["| `config.yaml`, `AGENTS.md`"],
+   "cases": ["setup-greenfield", "setup-settings-text", "setup-workspace"]
+  },
+  {
+   "bullet": "vision, constitution",
+   "lines": ["| `vision.md`, `constitution.md`"],
+   "cases": ["plan-first-initiative", "setup-brownfield", "setup-doc-conflicts"]
+  },
+  {
+   "bullet": "architecture, testing",
+   "lines": ["| `architecture.md` and"],
+   "cases": ["plan-architecture", "setup-brownfield", "setup-workspace-big"]
+  },
+  {
+   "bullet": "glossary",
+   "lines": ["| `glossary.md` |"],
+   "cases": ["plan-first-initiative"]
+  },
+  {
+   "bullet": "roadmap",
+   "lines": ["| `roadmap.md` |"],
+   "cases": ["plan-first-initiative", "release-yes", "quick-route-away", "build-live-write"]
+  },
+  {
+   "bullet": "design.md, token file",
+   "lines": ["| `design.md`, the"],
+   "cases": ["build-design", "uat-design"]
+  },
+  {
+   "bullet": "design assets",
+   "lines": ["| `assets/` design"],
+   "cases": ["define-design", "build-design", "uat-design"]
+  },
+  {
+   "bullet": "initiative plan",
+   "lines": ["| Initiative `plan.md`"],
+   "cases": ["plan-first-initiative", "uat-bigger-change"]
+  },
+  {
+   "bullet": "milestone spec",
+   "lines": ["| Milestone `spec.md`"],
+   "cases": ["define-approve", "uat-small-change", "uat-green"]
+  },
+  {
+   "bullet": "milestone plan",
+   "lines": ["| Milestone `plan.md`"],
+   "cases": ["define-strict", "build-strict"]
+  },
+  {
+   "bullet": "report",
+   "lines": ["| `report.md` |"],
+   "cases": ["build-lean", "uat-bug", "release-live-write"]
+  },
+  {
+   "bullet": "quick file",
+   "lines": ["| `Q-###.md` |"],
+   "cases": ["quick-small-fix", "release-quick"]
+  },
+  {
+   "bullet": "R files",
+   "lines": ["| `R-###.md` |"],
+   "cases": ["define-research-correct", "plan-explore-vague", "setup-brownfield-docs"]
+  },
+  {
+   "bullet": "user docs",
+   "lines": ["| User docs"],
+   "cases": ["review-docs"]
+  },
+  {
+   "bullet": "CHANGELOG",
+   "lines": ["| `CHANGELOG.md` |"],
+   "cases": ["setup-changelog-baseline", "setup-changelog-convert", "release-yes"]
+  },
+  {
+   "bullet": "version files",
+   "lines": ["| Files in"],
+   "cases": ["release-yes", "release-quick"]
+  },
+  {
+   "bullet": "R file is a record",
+   "lines": ["- A committed"],
+   "cases": ["define-research-correct", "define-research-design"]
+  },
+  {
+   "bullet": "Explore R draft",
+   "lines": ["- Only an"],
+   "cases": ["plan-explore-vague", "plan-after-explore"]
+  },
+  {
+   "bullet": "status and handoff",
+   "lines": ["- `status` writes"],
+   "cases": ["status-read-only"]
+  },
+  {
+   "bullet": "CLI fields",
+   "lines": ["- The CLI"],
+   "cases": ["define-approve", "build-lean"]
+  },
+  {
+   "bullet": "Writers apply Rule rows",
+   "lines": ["- The writer"],
+   "cases": ["setup-doc-conflicts", "setup-brownfield-copies"]
+  }
+ ],
+ "references/interview.md": [
+  {
+   "bullet": "frame and goal",
+   "lines": ["# Interview routine", "The interview method", "## Goal", "The user decides", "## Invariants", "## Done when"],
+   "cases": []
+  },
+  {
+   "bullet": "User decides",
+   "lines": ["- The user"],
+   "cases": ["define-interview", "plan-interview"]
+  },
+  {
+   "bullet": "Decision tree",
+   "lines": ["- A decision"],
+   "cases": ["plan-resume", "define-interview", "plan-interview"]
+  },
+  {
+   "bullet": "Batch shape",
+   "lines": ["- A batch:"],
+   "cases": ["define-interview", "plan-interview", "plan-answers", "plan-no-ask"]
+  },
+  {
+   "bullet": "No way to ask",
+   "lines": ["- No way"],
+   "cases": ["plan-no-ask", "plan-answers"]
+  },
+  {
+   "bullet": "Not gates",
+   "lines": ["- Interview questions"],
+   "cases": ["define-interview", "plan-interview"]
+  },
+  {
+   "bullet": "Use your recommendations",
+   "lines": ["- With the"],
+   "cases": ["define-long-batch", "define-partial-reply"]
+  },
+  {
+   "bullet": "Facts and researchers",
+   "lines": ["- Facts:", "- A simple", "- A fact", "- Ask the", "- A researcher", "Why: research in"],
+   "cases": ["plan-interview", "plan-explore-vague"]
+  },
+  {
+   "bullet": "Research results",
+   "lines": ["- A research result"],
+   "cases": ["define-research-correct", "define-research-design", "plan-explore-vague"]
+  },
+  {
+   "bullet": "Open items",
+   "lines": ["- Open items"],
+   "cases": ["plan-interview", "plan-resume"]
+  },
+  {
+   "bullet": "Save as you go",
+   "lines": ["- Save as"],
+   "cases": ["plan-resume", "plan-answers", "plan-handoff"]
+  },
+  {
+   "bullet": "Rerun",
+   "lines": ["- A rerun:"],
+   "cases": ["plan-resume", "plan-answers", "define-partial-reply"]
+  },
+  {
+   "bullet": "Ask tool",
+   "lines": ["Claude Code: ask"],
+   "cases": ["define-interview", "plan-interview"]
+  },
+  {
+   "bullet": "Done: tree",
+   "lines": ["- Each branch"],
+   "cases": ["plan-interview", "define-interview"]
+  },
+  {
+   "bullet": "Done: draft",
+   "lines": ["- Each decision"],
+   "cases": ["plan-resume", "plan-interview"]
+  },
+  {
+   "bullet": "Done: researchers",
+   "lines": ["- Each spawned"],
+   "cases": ["plan-interview"]
+  },
+  {
+   "bullet": "Done: summary",
+   "lines": ["- The command"],
+   "cases": ["plan-interview"]
+  }
  ]
 }
