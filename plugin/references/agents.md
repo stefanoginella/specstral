@@ -10,6 +10,7 @@ Each spawned agent starts with a fresh context, the model of its role, and a bri
 
 - Roles: model and effort come from `agents.<role>` in `.specstral/config.yaml` (`"<model> <effort>"`); set both on each spawn. The file that names an agent gives its role. Why: the config holds the models, and rigor changes who does the work.
 - Spawn only the agents that `build-rules.md`, `review.md`, `interview.md`, and the `setup` skill name. Workers spawn no agents. No agent for work the session can finish in a few tool calls, or to check its own work. Why: each agent costs a fresh context.
+- Workspace mode (`config.yaml` has `workspace:`): each brief names the workspace path. Why: the agent's `- Workspace:` line reads the path from the brief, and a search from the root skips the client repo.
 - Spawning (a contract):
   1. Every spawn runs in the background, also a single agent.
   2. A queue: at most 8 agents run at once. Start the agents of a step together, up to 8; the others wait, and the next one starts when one ends.

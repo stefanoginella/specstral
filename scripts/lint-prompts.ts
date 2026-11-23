@@ -5,7 +5,7 @@ import { CAPS, capLevel, capMessage, chars, type Cap } from '../src/caps.ts';
 
 // Prompt rules of .specstral/architecture/prompt-rules.md, plugin-file caps of
 // .specstral/architecture/file-contracts.md ## Size caps, the user-only flags of
-// .specstral/architecture.md ## Codex-ready, equal review tables, and equal major HOW, app-run, and secrets lines, for the files in plugin/;
+// .specstral/architecture.md ## Codex-ready, equal review tables, and equal major HOW, app-run, secrets, and workspace lines, for the files in plugin/;
 // and the command list of the root README (.specstral/architecture.md ## Structure).
 
 export interface LintIssue {
@@ -247,6 +247,23 @@ function lintEqualLine(pluginDir: string, prefix: string, master: string, copies
     });
 }
 
+// One rule line of a master file that each copy holds too. When every copy holds one line that
+// the master lacks or does not match, only the master is named; with no line anywhere, no issue.
+function lintSharedLine(pluginDir: string, prefix: string, master: string, copies: string[], rule: string): LintIssue[] {
+  const re = new RegExp(`^${prefix} .+$`, 'm');
+  const line = (file: string) => re.exec(readFileSync(join(pluginDir, file), 'utf8').replaceAll('\r\n', '\n'))?.[0];
+  if (!existsSync(join(pluginDir, master))) return [];
+  const ours = line(master);
+  const theirs = copies.filter((file) => existsSync(join(pluginDir, file))).map((file) => ({ file, line: line(file) }));
+  if (ours === undefined && theirs.every((copy) => copy.line === undefined)) return [];
+  const differ = theirs.filter((copy) => copy.line !== ours);
+  const agreed = theirs.length > 1 && differ.length === theirs.length && theirs.every((copy) => copy.line !== undefined && copy.line === theirs[0]?.line);
+  if (ours === undefined || agreed) {
+    return [{ level: 'error' as const, file: master, rule, message: `the "${prefix}" line ${ours ? 'differs from' : 'is missing here, and is in'} the copies (${theirs.map((copy) => copy.file).join(', ')}). Copy their wording.` }];
+  }
+  return differ.map((copy) => ({ level: 'error' as const, file: copy.file, rule, message: `the "${prefix}" line ${copy.line ? 'differs from' : 'is missing here, and is in'} ${master}. Copy the ${master} wording.` }));
+}
+
 // Each agent file of the plugin, as a path relative to the plugin folder.
 function agentFiles(pluginDir: string): string[] {
   const dir = join(pluginDir, 'agents');
@@ -255,12 +272,14 @@ function agentFiles(pluginDir: string): string[] {
 
 // The "- Major HOW choice:" line of the define skill, build-rules.md, and the implementer agent (.specstral/architecture/define-build-uat.md ## define, .specstral/architecture/define-build-uat.md ## build),
 // the "- App run:" line of every prompt that runs the project outside its test suite (.specstral/architecture/principles.md ## Safety),
-// and the "- Secrets:" line of the AGENTS.md block, start.md, and each agent (.specstral/architecture/prompt-rules.md).
+// the "- Secrets:" line of the AGENTS.md block, start.md, and each agent (.specstral/architecture/prompt-rules.md),
+// and the "- Workspace:" line of start.md and each agent (.specstral/architecture/workspace.md ## Agents).
 function lintEqualLines(pluginDir: string): LintIssue[] {
   return [
     ...lintEqualLine(pluginDir, '- Major HOW choice:', join('skills', 'define', 'SKILL.md'), [join('references', 'build-rules.md'), join('agents', 'implementer.md')], 'major-how'),
     ...lintEqualLine(pluginDir, '- App run:', join('agents', 'reviewer.md'), ['verifier.md', 'checker.md', 'implementer.md', 'test-writer.md'].map((n) => join('agents', n)).concat(join('references', 'visual-check.md'), join('references', 'build-rules.md')), 'app-run'),
     ...lintEqualLine(pluginDir, '- Secrets:', join('templates', 'agents-block.md'), [join('references', 'start.md'), ...agentFiles(pluginDir)], 'secrets'),
+    ...lintSharedLine(pluginDir, '- Workspace:', join('references', 'start.md'), agentFiles(pluginDir), 'workspace'),
   ];
 }
 
