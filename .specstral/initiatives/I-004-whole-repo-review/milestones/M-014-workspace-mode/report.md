@@ -19,6 +19,63 @@ id: M-014
 - 81fdda9: npm test; node scripts/eval-suite.ts --out evals/results/m014-red2 --cap 6 --runs 1 setup-workspace-blank setup-workspace-empty setup-workspace-big (the test writer: blank only; then the session, --lanes 1, empty and big) → the AC-test commit of the D-15 approval. Unit: green: 355 passed, the code of T-02 to T-04 already meets the new AC-01 to AC-03 assertions, and each new assertion fails on its mutant (the test writer, in a temporary worktree). Eval: setup-workspace-big 1.00 (green: `setup-workspace.md` of T-04 already reads the client repo); setup-workspace-blank 0.78 and setup-workspace-empty 0.33, red for the sandbox: the eval sandbox refuses the client `git init` and the write of `.claude/settings.json`; the empty run then stopped at a question and wrote nothing (F-70, the gate-3 answer D-16). A first empty run did not load (a YAML error in the new case, fixed before the commit). Cost: $2.56
 - a930a6d: node scripts/eval-suite.ts --out evals/results/m014-red3 --cap 6 --runs 1 --lanes 2 setup-workspace setup-workspace-blank setup-workspace-empty setup-workspace-off (the session) → the AC-test commit of the D-16 approval. setup-workspace 1.00, setup-workspace-empty 1.00, setup-workspace-off 1.00: green: the setup of T-04 already records a manual-action row for each refused write; setup-workspace-blank 0.61: red: after the refused `git init`, `specstral check` reported the broken workspace, and setup left its writes uncommitted, so there is no client listing (the 7 listing graders fail; F-70). `npm test`: 355 passed. Cost: $2.60
 
+## Findings
+
+| ID | Severity | Confidence | Pre-existing | Lens | Location | Text | Result |
+|---|---|---|---|---|---|---|---|
+| F-01 | High | high | no | security | plugin/references/setup-workspace.md:21 | insecure-default: the exclude was written only in the setup commit, after setup had read client files, so the client `CLAUDE.md` loaded as instructions (also agent instructions; panel 3 of 3 confirmed) | fixed in 84d1b2a (D-14; probes: a mid-session exclude written with the file-write tool stops the load) |
+| F-02 | Medium | medium | no | security | src/workspace.ts:77 | insecure-default: a client `core.fsmonitor` command ran on the host at each `specstral status` (verifier reproduced) | fixed in 0d94d7d (red: the fsmonitor command ran) |
+| F-03 | Medium | medium | no | security | plugin/references/start.md:25 | sensitive-data-exposure: the secret-file listing ran at the root and listed no client file, so a search of the client path printed a tracked client secret file (also agent instructions; verifier reproduced) | fixed in 0a477db |
+| F-04 | Medium | medium | no | security | plugin/references/setup-workspace.md:17 | insecure-default: `**/<path>/**` also matches a root under a folder named `<path>`, so the root's own `CLAUDE.md` and block would not load (verifier confirmed, glob check) | fixed in 84d1b2a (D-14) |
+| F-05 | Medium | low | no | security | plugin/references/setup-workspace.md:38 | insecure-default: adopt is the proposed fix of an unrefuted client rule | rejected: spec.md:61 (D-03) and D-05: the user's batch-2 answer is the gate, each line is shown with its target, and "Other" changes one fix (setup-docs.md:38) |
+| F-07 | Medium | high | no | agent instructions | plugin/agents/explorer.md:22 | prompt-ambiguity: "search it with that path": a git command from the root sees no client file, and no `git -C` (verifier reproduced) | fixed in 0a477db |
+| F-08 | Medium | high | no | agent instructions | plugin/skills/setup/SKILL.md:26 | prompt-ambiguity: the read trigger, the word `workspace` in `config.yaml`, matched the template comment, so every setup run loaded the reference (also documentation quality) | fixed in 84d1b2a |
+| F-12 | Medium | high | yes | correctness | src/commands/status.ts:150 | edge-path: a verb or hook run inside the client folder took the client repo as the project (also data/API contract; verifier reproduced; its lead: the AC-test lock hook) | fixed in cc2168a (red: 5 failing: status, check, quote, the pre-tool-use and stop hooks) |
+| F-17 | Medium | medium | no | spec/intent | plugin/references/setup-workspace.md:15 | ac-not-met: a plain rerun had no repair step for an invalid key, a folder with no repo of its own, or a root-tracked file, so `status` and `setup` looped (verifier confirmed) | fixed in 84d1b2a |
+| F-18 | Medium | medium | no | spec/intent | plugin/references/setup-workspace.md:29 | ac-not-met: setup's `git status` in the client repo could rewrite its index (verifier reproduced) | fixed in 84d1b2a |
+| F-22 | Medium | high | no | data/API contract | plugin/references/setup-workspace.md:16 | breaking-change: a root that ignored the folder only in `.git/info/exclude` got no `.gitignore` entry, so a clone staged the client repo (verifier reproduced) | fixed in 84d1b2a |
+| F-23 | Medium | medium | no | data/API contract | plugin/references/setup-workspace.md:17 | migration-missing: a path change kept the old exclude entry (verifier confirmed) | fixed in 84d1b2a |
+| F-27 | Medium | medium | no | documentation quality | README.md:83 | doc-wrong: the README gave the CLI's workspace line to the `/specstral:status` skill (verifier confirmed) | fixed in 256d9e1 |
+| F-32 | Medium | high | no | test quality | test/status.test.ts:375 | shape-only-assertion: the invalid-path status tests did not assert the problem (3 mutants survived) | fixed in 81fdda9 (D-15; each mutant now fails) |
+| F-33 | Medium | high | no | test quality | test/check.test.ts:923 | shape-only-assertion: the same for `check` | fixed in 81fdda9 (D-15) |
+| F-34 | Medium | high | no | test quality | src/commands/quote.ts:47 | missing-ac-test: no root-file base quote in workspace mode (a mutant survived) | fixed in 81fdda9 (D-15) |
+| F-35 | Medium | medium | no | test quality | src/commands/quote.ts:48 | missing-ac-test: no base quote under a workspace with no repo of its own (a mutant survived) | fixed in 81fdda9 (D-15) |
+| F-36 | Medium | high | no | test quality | evals/setup-workspace-blank/scaffold.sh:13 | missing-ac-test: the blank case had no client git config grader | fixed in 81fdda9 (D-15) |
+| F-37 | Medium | high | no | test quality | evals/setup-workspace-blank/scaffold.sh:3 | missing-ac-test: no case for an existing empty folder | fixed in 81fdda9 (D-15, `setup-workspace-empty`) |
+| F-38 | Medium | medium | no | test quality | evals/setup-workspace-big/case.yaml:21 | missing-ac-test: the explorer graders took the bare word, not the path | fixed in 81fdda9 (D-15) |
+| F-64 | Medium | high | no | spec/intent | evals/_fixture/workspace/eval-pre-commit:23 | plan-drift: the client listing misses an amended commit | rejected: evals/setup-workspace/case.yaml:71 `client-log-one-commit` reads the client reflog, and eval-pre-commit:20 lists ignored files (verifier reproduced) |
+| F-65 | Medium | high | no | correctness | evals/setup-workspace-big/case.yaml:32 | wrong-result: the AC-06 stack and test-command graders matched the template comments (verifier reproduced) | fixed in 81fdda9 (D-15) |
+| F-70 | Medium | high | no | checker | evals/setup-workspace-empty | edge-path: after a refused client `git init`, setup stopped or left its writes uncommitted (red runs of 81fdda9 and a930a6d) | fixed in 84d1b2a (D-16) |
+| F-06 | Low | low | no | security | plugin/references/setup-workspace.md:22 | injection: an unquoted folder name in the shell templates | fixed in 84d1b2a |
+| F-09 | Low | medium | no | agent instructions | plugin/skills/setup/SKILL.md:69 | prompt-contradiction: `version_files` and `CHANGELOG.md` for a run made brownfield by the client repo | fixed in 84d1b2a |
+| F-11 | Low | low | no | agent instructions | plugin/references/agents.md:13 | prompt-ambiguity: no tag for the workspace path | fixed in 0a477db |
+| F-13 | Low | high | no | correctness | src/workspace.ts:77 | unhandled-error: a failed client `git status` printed clean | fixed in 2db0845 (red: `branch main, clean` on a corrupt index) |
+| F-14 | Low | high | no | correctness | src/workspace.ts:61 | wrong-result: a fatal `git check-ignore` read as "not ignored" | fixed in 2db0845 (red) |
+| F-15 | Low | high | no | correctness | src/workspace.ts:52 | edge-path: a list value printed an empty path | fixed in 2db0845 (red) |
+| F-16 | Low | high | no | correctness | scripts/lint-prompts.ts:260 | wrong-result: two changed copies named the 6 right files | fixed in 1c97d4e (red: the 6 unchanged files named) |
+| F-19 | Low | high | no | spec/intent | plugin/references/setup-workspace.md:38 | constitution-break: the block-conflict ignore-only rule was not in the contract (also documentation quality) | fixed in 3635a7e (contract) and 84d1b2a |
+| F-20 | Low | high | no | spec/intent | plugin/references/setup-workspace.md:11 | constitution-break: the settings-text detection rule was not in the contract (also documentation quality) | fixed in 3635a7e and 84d1b2a |
+| F-21 | Low | high | no | spec/intent | plan.md:35 | plan-drift: the AC-08 tests live in their own file | fixed in 3525a72 |
+| F-25 | Low | medium | no | data/API contract | .specstral/architecture/workspace.md:22 | contract-undocumented: `<path>` and its trailing slash | fixed in 3635a7e |
+| F-26 | Low | high | no | data/API contract | src/workspace.ts:49 | contract-undocumented: a value the parser rejects turned the mode off silently | fixed in 2db0845 (red) |
+| F-28 | Low | medium | no | documentation quality | README.md:76 | doc-wrong: "workspace/ by default" | fixed in 256d9e1 |
+| F-29 | Low | high | no | documentation quality | README.md:83 | doc-wrong: "count of changed files" counts porcelain lines | fixed in 256d9e1 |
+| F-30 | Low | high | no | documentation quality | .specstral/architecture/cli.md:19 | doc-wrong: the `check [ID]` row omitted the workspace rule | fixed in 3635a7e |
+| F-42 | Low | high | no | test quality | test/status.test.ts:351 | missing-ac-test: the no-slash edge accepted both forms | fixed in 81fdda9 (D-15) |
+| F-43 | Low | high | no | test quality | src/workspace.ts:77 | missing-ac-test: removing `--no-optional-locks` survived | fixed in 81fdda9 (D-15) |
+| F-44 | Low | high | no | test quality | test/status.test.ts:381 | missing-ac-test: row 1 before the workspace row was not tested | fixed in 81fdda9 (D-15) |
+| F-46 | Low | medium | no | simplicity | scripts/lint-prompts.ts:252 | duplicate-logic: `lintSharedLine` copied `lintEqualLine` | fixed in 1c97d4e |
+| F-47 | Low | high | no | simplicity | src/workspace.ts:54 | duplicate-logic: the path was normalized twice | fixed in 2db0845 |
+| F-48 | Low | high | no | simplicity | src/workspace.ts:29 | unneeded-code: Windows path handling | fixed in 2db0845 |
+| F-51 | Low | high | no | simplicity | src/workspace.ts:74 | unneeded-code: `workspaceState` export and the `rel` field | fixed in 2db0845 |
+| F-52 | Low | high | no | simplicity | src/commands/status.ts:69 | speculative-option: an optional `workspace` parameter | fixed in 2db0845 |
+| F-54 | Medium | high | no | agent instructions | plugin/references/setup-workspace.md:202 | prompt-contradiction and 7 more of this lens (F-54 to F-61) cited lines 192 to 219 of a 59-line file | rejected: quote not found: plugin/references/setup-workspace.md:192 to :219 (their duplicates F-01, F-17, F-19, F-20, F-23, F-18 passed; the lead of F-54 came back as F-75) |
+| F-10 | Low | medium | yes | agent instructions | plugin/agents/reviewer.md:23 | prompt-ambiguity: a removed client line is cited with `git show` in the root | listed |
+| F-24 | Low | medium | no | data/API contract | plugin/references/setup-workspace.md:20 | migration-unsafe: off removes a user's own identical exclude | listed |
+| F-31 | Low | high | no | documentation quality | test/status.test.ts:45 | doc-wrong: the old row numbers in AC test titles | listed: AC test file |
+| F-39 | Low | medium | no | test quality | evals/setup-workspace/case.yaml:28 | missing-ac-test: the exclude grader takes any entry with the path | listed: AC test file |
+| F-45 | Low | medium | no | test quality | test/fixture.test.ts:601 | missing-ac-test: the `workspace-on` block line is a hand copy (also simplicity) | listed: AC test file (+11 more Low: F-40, F-41, F-49, F-50, F-53, F-62, F-63, F-66 to F-69, all in AC test or fixture files) |
+
 ## Decisions
 
 | ID | Decision | Why | Rejected alternative |
