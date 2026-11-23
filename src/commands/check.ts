@@ -11,10 +11,11 @@ import { rootTokens, styleBlocks } from '../css.ts';
 import { contentLines, findSection, parseTable, scalar, sections, withoutComments, type Doc, type Line, type Section } from '../markdown.ts';
 import { OPEN_QUESTION, Project, ROW_HEADER, findRoot, indexRow, parseUnitName, rowProblems, sameHeader, statOf, type Unit } from '../project.ts';
 import { validateFrontmatter, type FileKind } from '../schema.ts';
+import { readWorkspace } from '../workspace.ts';
 
 // The lint of .specstral/architecture/cli.md ## CLI: frontmatter, states and hash, references, duplicate IDs,
 // section contracts, uat by milestone type, config.yaml keys, file and summary caps,
-// area files, AC traceability, the tamper check, empty sections, and template comments.
+// area files, AC traceability, the tamper check, empty sections, template comments, and the workspace.
 
 export interface CheckResult {
   text: string;
@@ -613,6 +614,15 @@ function strays(ctx: Context): void {
   look(join(project.dir, 'research'), false, 'R');
 }
 
+// A broken workspace blocks every unit, so it is also checked by `check <ID>`
+// (.specstral/architecture/workspace.md ## CLI).
+function checkWorkspace(ctx: Context): void {
+  const ws = readWorkspace(ctx.project);
+  if (!ws?.problem) return;
+  const config = join(ctx.project.dir, 'config.yaml');
+  error(ctx, config, ws.line, 'workspace', `the workspace "${ws.path}": ${ws.problem.text}.`, '/specstral:setup');
+}
+
 function globalDuplicates(ctx: Context): void {
   const { project } = ctx;
   const seen = new Map<string, Unit>();
@@ -712,6 +722,7 @@ export function runCheck(argv: string[], cwd: string): CheckResult {
     if (doc) checkRefs(ctx, doc, known, cache);
   }
   globalDuplicates(ctx);
+  checkWorkspace(ctx);
 
   const issues = ctx.issues.sort((a, b) => a.path.localeCompare(b.path) || (a.line ?? 0) - (b.line ?? 0));
   const errors = issues.filter((i) => i.level === 'error').length;

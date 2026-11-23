@@ -445,7 +445,9 @@ var SCHEMAS = {
     version_scheme: { shape: "scalar", check: oneOf(["semver", "none"]) },
     version_files: { shape: "list" },
     kept_docs: { shape: "list" },
-    agents: { shape: "map" }
+    agents: { shape: "map" },
+    // Its value: the workspace rule of check (.specstral/architecture/workspace.md ## Layout).
+    workspace: { shape: "scalar" }
   }
 };
 function shapeOf(value) {
@@ -1073,7 +1075,7 @@ function tamperIssues(project, unit, doc, globs) {
 
 // src/caps.ts
 var CAPS = {
-  agentsBlock: { what: "the AGENTS.md managed block", chars: 4e3, lines: 50, hard: true, template: "agents-block.md" },
+  agentsBlock: { what: "the AGENTS.md managed block", chars: 4500, lines: 56, hard: true, template: "agents-block.md" },
   constitution: { what: "constitution.md", chars: 1e4, lines: 125, hard: true, template: "constitution.md" },
   vision: { what: "vision.md", chars: 5e3, lines: 60, hard: false, template: "vision.md" },
   architecture: { what: "architecture.md", chars: 12e3, lines: 150, hard: false, template: "architecture.md" },
@@ -1290,6 +1292,64 @@ function runSet(argv, cwd) {
 // src/version.ts
 var VERSION = true ? "0.6.0" : "dev";
 
+// src/workspace.ts
+import { realpathSync } from "node:fs";
+import { isAbsolute, join as join5, posix, relative as relative3, sep } from "node:path";
+function invalidReason(path) {
+  if (path.trim() === "") return "invalid path: empty";
+  if (isAbsolute(path) || posix.isAbsolute(path)) return "invalid path: absolute, not relative to the project";
+  const rel = posix.normalize(path.replaceAll("\\", "/")).replace(/\/+$/, "");
+  if (rel === ".." || rel.startsWith("../")) return "invalid path: it leaves the project";
+  if (rel === "." || rel === "") return "invalid path: the project root";
+  if (rel === ".specstral" || rel.startsWith(".specstral/")) return "invalid path: .specstral/ or a folder in it";
+  return void 0;
+}
+function real(path) {
+  try {
+    return realpathSync(path);
+  } catch {
+    return path;
+  }
+}
+function readWorkspace(project) {
+  const config = project.config();
+  const key = config && field(config, "workspace");
+  if (!key) return void 0;
+  const path = typeof key.value === "string" ? key.value : "";
+  const ws = { path, line: key.line, rel: "", dir: "" };
+  const invalid = typeof key.value === "string" ? invalidReason(path) : "invalid path: not a single value";
+  if (invalid) return { ...ws, problem: { kind: "invalid", text: invalid } };
+  ws.rel = posix.normalize(path.replaceAll("\\", "/")).replace(/\/+$/, "");
+  ws.dir = join5(project.root, ...ws.rel.split("/"));
+  if (!statOf(ws.dir)?.isDirectory()) return { ...ws, problem: { kind: "missing", text: "folder missing" } };
+  const top = topLevel(ws.dir);
+  if (!top || real(top) !== real(ws.dir)) return { ...ws, problem: { kind: "not-repo", text: "not a git repo of its own" } };
+  if (!git(project.root, ["check-ignore", "-q", "--no-index", `${ws.rel}/`]).ok) {
+    return { ...ws, problem: { kind: "not-ignored", text: "not ignored by the root" } };
+  }
+  const tracked = gitLines(project.root, ["--literal-pathspecs", "ls-files", "--", ws.rel]);
+  if (tracked.length > 0) {
+    const files2 = tracked.length === 1 ? "1 file" : `${tracked.length} files`;
+    return { ...ws, problem: { kind: "tracked", text: `the root tracks ${files2} in it (${tracked[0]})` } };
+  }
+  return ws;
+}
+function workspaceState(ws) {
+  const branch = currentBranch(ws.dir);
+  const at = branch !== void 0 ? `branch ${branch}` : `detached ${git(ws.dir, ["rev-parse", "--short", "HEAD"]).stdout.trim()}`;
+  const changed = gitLines(ws.dir, ["--no-optional-locks", "status", "--porcelain"]).length;
+  return `${at}, ${changed === 0 ? "clean" : `${changed} changed files`}`;
+}
+function workspaceLine(ws) {
+  return `Workspace ${ws.path}: ${ws.problem ? ws.problem.text : workspaceState(ws)}`;
+}
+function clientPath(ws, root, file) {
+  if (ws.problem?.kind === "invalid") return void 0;
+  const rel = relative3(ws.dir, join5(root, file));
+  if (rel === "" || rel === ".." || rel.startsWith(`..${sep}`) || isAbsolute(rel)) return void 0;
+  return rel.split(sep).join("/");
+}
+
 // src/commands/status.ts
 var UNIT_BRANCH = /^([iqr])-(\d{3,})-/;
 function branches(project) {
@@ -1326,9 +1386,10 @@ function milestoneList(project, initiative) {
 function milestoneStatus(project, m) {
   return m.unit ? project.status(m.unit) : "planned";
 }
-function nextCommand(project, git2) {
+function nextCommand(project, git2, workspace) {
   if (git2?.unmerged.includes("specstral-setup")) return "merge the specstral-setup PR (gate 2), then run specstral status";
   if (!project.hasConfig) return "/specstral:setup";
+  if (workspace?.problem) return "/specstral:setup";
   const untagged = git2 ? untaggedRelease(project) : void 0;
   if (untagged) return `/specstral:release ${untagged}`;
   const quicks = openQuicks(project);
@@ -1396,6 +1457,8 @@ function runStatus(argv, cwd) {
   const project = new Project(findRoot(cwd));
   const git2 = branches(project);
   const lines2 = [`specstral ${VERSION}`];
+  const workspace = readWorkspace(project);
+  if (workspace) lines2.push(workspaceLine(workspace));
   const initiative = activeInitiative(project);
   if (initiative) {
     lines2.push(unitLine(project, initiative));
@@ -1415,13 +1478,13 @@ function runStatus(argv, cwd) {
       if (open.length > 0) lines2.push(`${id} blockers:`, ...open.map((b) => `  ${b}`));
     }
   }
-  lines2.push(`Next: ${nextCommand(project, git2)}`);
+  lines2.push(`Next: ${nextCommand(project, git2, workspace)}`);
   return lines2.join("\n");
 }
 
 // src/commands/check.ts
 import { existsSync as existsSync5, readFileSync as readFileSync7, readdirSync as readdirSync3, statSync as statSync3 } from "node:fs";
-import { join as join5, relative as relative3 } from "node:path";
+import { join as join6, relative as relative4 } from "node:path";
 
 // src/css.ts
 function rootTokens(css) {
@@ -1551,10 +1614,10 @@ var BLOCK_END = "<!-- specstral:end -->";
 function checkProjectCaps(ctx) {
   const { project } = ctx;
   for (const [name, cap] of PROJECT_CAPS) {
-    const doc = project.doc(join5(project.dir, name));
+    const doc = project.doc(join6(project.dir, name));
     if (doc) checkCap(ctx, doc.path, cap, doc.text);
   }
-  const agents = join5(project.root, "AGENTS.md");
+  const agents = join6(project.root, "AGENTS.md");
   if (!existsSync5(agents)) return;
   const text = readFileSync7(agents, "utf8").replaceAll("\r\n", "\n");
   const start = text.indexOf(BLOCK_START);
@@ -1567,25 +1630,25 @@ var AREA_NAME = /^[a-z0-9]+(-[a-z0-9]+)*\.md$/;
 function checkAreaFiles(ctx) {
   const { project } = ctx;
   for (const [base, folder] of AREA_FILES) {
-    const dir = join5(project.dir, folder);
+    const dir = join6(project.dir, folder);
     const isDir = existsSync5(dir) && statSync3(dir).isDirectory();
     if (existsSync5(dir) && !isDir) warn(ctx, dir, "area-name", `.specstral/${folder} is a file, not the folder of the area files.`, "move it to .specstral/assets/.");
     const files2 = isDir ? readdirSync3(dir).filter((n) => !n.startsWith(".")) : [];
-    const basePath = join5(project.dir, base);
+    const basePath = join6(project.dir, base);
     const doc = project.doc(basePath);
     const linked = /* @__PURE__ */ new Set();
     const link = new RegExp(`\\]\\((?:\\./)?${folder}/([^)\\s#]+)[^)]*\\)`, "g");
     for (const line of doc ? refLines(doc) : []) {
       for (const match of line.text.replace(/`[^`]*`/g, "").matchAll(link)) {
         const name = match[1] ?? "";
-        const path = join5(dir, name);
+        const path = join6(dir, name);
         linked.add(name);
         if (!AREA_NAME.test(name)) error(ctx, basePath, line.line, "area-link", `the link to ${folder}/${name} is not an area file link (<slug>.md).`, `link an area file as [<text>](${folder}/<slug>.md).`);
         else if (!(existsSync5(path) && statSync3(path).isFile())) error(ctx, basePath, line.line, "area-link", `the link to ${folder}/${name} names no file.`, `restore the area file from git, or remove the link and keep its facts in ${base}.`);
       }
     }
     for (const name of files2) {
-      const path = join5(dir, name);
+      const path = join6(dir, name);
       const stat = statOf(path);
       if (!stat) continue;
       const isFile2 = stat.isFile();
@@ -1694,9 +1757,9 @@ function unitFiles(project, unit) {
   const main2 = project.doc(unit.file);
   if (main2) docs.push({ doc: main2, kind: kind[unit.type] ?? "research" });
   if (unit.type === "M") {
-    const plan = project.doc(join5(unit.dir, "plan.md"));
+    const plan = project.doc(join6(unit.dir, "plan.md"));
     if (plan) docs.push({ doc: plan, kind: "plan" });
-    const report = project.doc(join5(unit.dir, "report.md"));
+    const report = project.doc(join6(unit.dir, "report.md"));
     if (report) docs.push({ doc: report, kind: "report" });
   }
   return { unit, docs };
@@ -1706,7 +1769,7 @@ function checkUnit(ctx, files2) {
   const { unit, docs } = files2;
   const main2 = project.doc(unit.file);
   if (!main2) {
-    error(ctx, unit.file, void 0, "missing-file", `${unit.id} has no ${relative3(unit.dir, unit.file) || "main file"}.`, unit.type === "M" ? "restore spec.md, or remove the folder." : "restore plan.md, or remove the folder.");
+    error(ctx, unit.file, void 0, "missing-file", `${unit.id} has no ${relative4(unit.dir, unit.file) || "main file"}.`, unit.type === "M" ? "restore spec.md, or remove the folder." : "restore plan.md, or remove the folder.");
     return;
   }
   for (const { doc, kind } of docs) {
@@ -1764,7 +1827,7 @@ function checkUnit(ctx, files2) {
 }
 var DESIGN_VALUE = /(?<![\w&])#(?:[0-9a-fA-F]{3,4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})(?![\w-])|\d+(?:\.\d+)?px\b/;
 function checkDesignValues(ctx) {
-  const doc = ctx.project.doc(join5(ctx.project.dir, "design.md"));
+  const doc = ctx.project.doc(join6(ctx.project.dir, "design.md"));
   if (!doc) return;
   for (const line of withoutComments(doc, doc.bodyStart, doc.lines.length)) {
     const value = DESIGN_VALUE.exec(line.text)?.[0];
@@ -1772,21 +1835,21 @@ function checkDesignValues(ctx) {
   }
 }
 function tokenFile(project) {
-  const doc = project.doc(join5(project.dir, "architecture.md"));
+  const doc = project.doc(join6(project.dir, "architecture.md"));
   const section = doc && findSection(doc, "Token file");
   const path = section && contentLines(doc, section).map((l) => /`([^`]+)`/.exec(l.text)?.[1]).find((p) => p !== void 0);
-  return path?.endsWith(".css") ? join5(project.root, path) : void 0;
+  return path?.endsWith(".css") ? join6(project.root, path) : void 0;
 }
 function checkMockupTokens(ctx, milestone) {
   const { project } = ctx;
   const doc = project.doc(milestone.file);
   if (!doc || scalar(doc, "type") !== "design" || scalar(doc, "status") !== "building") return;
   const file = tokenFile(project);
-  const dir = join5(project.dir, "assets/design", `${milestone.id}-${milestone.slug}`);
+  const dir = join6(project.dir, "assets/design", `${milestone.id}-${milestone.slug}`);
   if (!file || !statOf(file)?.isFile() || !statOf(dir)?.isDirectory()) return;
   const tokens = rootTokens(readFileSync7(file, "utf8"));
   for (const name of readdirSync3(dir).filter((n) => n.endsWith(".html")).sort()) {
-    const path = join5(dir, name);
+    const path = join6(dir, name);
     if (!statOf(path)?.isFile()) continue;
     const mockup = rootTokens(styleBlocks(readFileSync7(path, "utf8")));
     const drift = [...tokens].filter(([key, token]) => mockup.get(key)?.value !== token.value).map(([, t]) => t.scope === ":root" ? t.name : `${t.name} (${t.scope})`);
@@ -1823,7 +1886,7 @@ function leftoverFiles(project, scope, all) {
     if (status === "planned") return project.unitFiles(u);
     return u.type === "M" && status !== void 0 ? [u.file] : [];
   }));
-  const files2 = all ? allMarkdown(project.dir, project.dir).filter((p) => !relative3(project.dir, p).startsWith("assets/")) : scope.flatMap((u) => project.unitFiles(u));
+  const files2 = all ? allMarkdown(project.dir, project.dir).filter((p) => !relative4(project.dir, p).startsWith("assets/")) : scope.flatMap((u) => project.unitFiles(u));
   return files2.filter((p) => !skipped.has(p));
 }
 function frozenSpec(project, doc) {
@@ -1930,7 +1993,7 @@ function checkAcTests(ctx, scope, withGit) {
   const globs = testGlobs(project);
   if (globs.length === 0) {
     const ids = [...new Set([...traceable, ...watched].map(({ unit }) => unit.id))];
-    error(ctx, join5(project.dir, "testing.md"), void 0, "test-paths", `no globs under ## Test paths, and the AC-test rules of ${ids.join(", ")} need them.`, 'add one "- `<glob>`" line per test location under ## Test paths in .specstral/testing.md.');
+    error(ctx, join6(project.dir, "testing.md"), void 0, "test-paths", `no globs under ## Test paths, and the AC-test rules of ${ids.join(", ")} need them.`, 'add one "- `<glob>`" line per test location under ## Test paths in .specstral/testing.md.');
     return;
   }
   for (const { unit, doc } of watched) ctx.issues.push(...tamperIssues(project, unit, doc, globs));
@@ -1948,7 +2011,7 @@ function strays(ctx) {
   const look = (dir, wantDir, types) => {
     if (!existsSync5(dir)) return;
     for (const name of readdirSync3(dir).filter((n) => !n.startsWith("."))) {
-      const path = join5(dir, name);
+      const path = join6(dir, name);
       const parsed = parseUnitName(name);
       const stat = statOf(path);
       if (!stat) continue;
@@ -1958,10 +2021,16 @@ function strays(ctx) {
       }
     }
   };
-  look(join5(project.dir, "initiatives"), true, "I");
-  for (const unit of project.units.filter((u) => u.type === "I")) look(join5(unit.dir, "milestones"), true, "M");
-  look(join5(project.dir, "quick"), false, "Q");
-  look(join5(project.dir, "research"), false, "R");
+  look(join6(project.dir, "initiatives"), true, "I");
+  for (const unit of project.units.filter((u) => u.type === "I")) look(join6(unit.dir, "milestones"), true, "M");
+  look(join6(project.dir, "quick"), false, "Q");
+  look(join6(project.dir, "research"), false, "R");
+}
+function checkWorkspace(ctx) {
+  const ws = readWorkspace(ctx.project);
+  if (!ws?.problem) return;
+  const config = join6(ctx.project.dir, "config.yaml");
+  error(ctx, config, ws.line, "workspace", `the workspace "${ws.path}": ${ws.problem.text}.`, "/specstral:setup");
 }
 function globalDuplicates(ctx) {
   const { project } = ctx;
@@ -1980,7 +2049,7 @@ function globalDuplicates(ctx) {
       else rows.set(row.id, `${project.rel(initiative.file)}:${row.line}`);
     }
   }
-  const roadmap = project.doc(join5(project.dir, "roadmap.md"));
+  const roadmap = project.doc(join6(project.dir, "roadmap.md"));
   const backlog = roadmap && findSection(roadmap, "Backlog");
   if (!roadmap || !backlog) return;
   const backlogRows = /* @__PURE__ */ new Map();
@@ -1994,8 +2063,8 @@ function globalDuplicates(ctx) {
 function allMarkdown(dir, base) {
   if (!existsSync5(dir)) return [];
   return readdirSync3(dir).flatMap((name) => {
-    const path = join5(dir, name);
-    if (relative3(base, path) === ".local") return [];
+    const path = join6(dir, name);
+    if (relative4(base, path) === ".local") return [];
     const stat = statOf(path);
     if (stat?.isDirectory()) return allMarkdown(path, base);
     return stat?.isFile() && name.endsWith(".md") ? [path] : [];
@@ -2028,8 +2097,8 @@ function runCheck(argv, cwd) {
     refDocs = allMarkdown(project.dir, project.dir);
     const config = project.config();
     if (config) ctx.issues.push(...validateFrontmatter("config", config, project.rel(config.path)));
-    else error(ctx, join5(project.dir, "config.yaml"), void 0, "config", "no config.yaml.", "run /specstral:setup.");
-    const roadmap = project.doc(join5(project.dir, "roadmap.md"));
+    else error(ctx, join6(project.dir, "config.yaml"), void 0, "config", "no config.yaml.", "run /specstral:setup.");
+    const roadmap = project.doc(join6(project.dir, "roadmap.md"));
     if (roadmap) checkContracts(ctx, roadmap, FILE_CONTRACTS.roadmap ?? {}, "roadmap");
     checkProjectCaps(ctx);
     checkAreaFiles(ctx);
@@ -2057,6 +2126,7 @@ function runCheck(argv, cwd) {
     if (doc) checkRefs(ctx, doc, known, cache);
   }
   globalDuplicates(ctx);
+  checkWorkspace(ctx);
   const issues = ctx.issues.sort((a, b) => a.path.localeCompare(b.path) || (a.line ?? 0) - (b.line ?? 0));
   const errors = issues.filter((i) => i.level === "error").length;
   const out = [...issues.map(formatIssue), `check: ${errors} errors, ${issues.length - errors} warnings`];
@@ -2065,7 +2135,7 @@ function runCheck(argv, cwd) {
 
 // src/commands/quote.ts
 import { readFileSync as readFileSync8, statSync as statSync4 } from "node:fs";
-import { isAbsolute, join as join6, relative as relative4 } from "node:path";
+import { isAbsolute as isAbsolute2, join as join7, relative as relative5 } from "node:path";
 var LINE = /^(?:([0-9a-f]{7,64}):)?(.+?):(\d+) (.+)$/;
 var WINDOW = 5;
 function parseLines(input) {
@@ -2081,16 +2151,22 @@ function parseLines(input) {
   if (quotes.length === 0) throw usage('quote reads lines "[<base>:]<file>:<line> <quote>" on stdin; none given.');
   return quotes;
 }
-function fileLines(root, base, file) {
-  const rel = relative4(root, join6(root, file));
-  if (rel === "" || rel.startsWith("..") || isAbsolute(rel)) return void 0;
+function fileLines(root, base, file, ws) {
+  const rel = relative5(root, join7(root, file));
+  if (rel === "" || rel.startsWith("..") || isAbsolute2(rel)) return void 0;
   if (base !== void 0) {
+    const client = ws && clientPath(ws, root, file);
+    if (ws && client !== void 0) {
+      if (ws.problem?.kind === "missing" || ws.problem?.kind === "not-repo") return void 0;
+      const result2 = git(ws.dir, ["show", `${base}:${client}`]);
+      return result2.ok ? result2.stdout.split("\n") : void 0;
+    }
     const result = git(root, ["show", `${base}:${file}`]);
     return result.ok ? result.stdout.split("\n") : void 0;
   }
   try {
-    if (!statSync4(join6(root, file)).isFile()) return void 0;
-    return readFileSync8(join6(root, file), "utf8").split("\n");
+    if (!statSync4(join7(root, file)).isFile()) return void 0;
+    return readFileSync8(join7(root, file), "utf8").split("\n");
   } catch {
     return void 0;
   }
@@ -2099,11 +2175,12 @@ function runQuote(argv, cwd) {
   if (parse(argv, []).positionals.length > 0) throw usage("quote takes no arguments; it reads its lines on stdin.");
   const quotes = parseLines(readFileSync8(0, "utf8"));
   const root = topLevel(cwd) ?? cwd;
+  const ws = readWorkspace(new Project(root));
   const files2 = /* @__PURE__ */ new Map();
   const misses = [];
   for (const q of quotes) {
     const key = `${q.base ?? ""}:${q.file}`;
-    if (!files2.has(key)) files2.set(key, fileLines(root, q.base, q.file));
+    if (!files2.has(key)) files2.set(key, fileLines(root, q.base, q.file, ws));
     const lines2 = files2.get(key);
     const near = lines2?.slice(Math.max(0, q.line - 1 - WINDOW), q.line + WINDOW) ?? [];
     if (!near.some((l) => l.includes(q.text))) misses.push(`quote not found: ${q.at}`);
@@ -2113,8 +2190,8 @@ function runQuote(argv, cwd) {
 }
 
 // src/hooks/pre-tool-use.ts
-import { readFileSync as readFileSync9, realpathSync } from "node:fs";
-import { basename, dirname as dirname2, isAbsolute as isAbsolute2, join as join7, relative as relative5, resolve } from "node:path";
+import { readFileSync as readFileSync9, realpathSync as realpathSync2 } from "node:fs";
+import { basename, dirname as dirname2, isAbsolute as isAbsolute3, join as join8, relative as relative6, resolve } from "node:path";
 var EDIT_TOOLS = ["Edit", "Write", "MultiEdit", "NotebookEdit"];
 function parseInput(raw, cwd) {
   const data = JSON.parse(raw);
@@ -2128,10 +2205,10 @@ function parseInput(raw, cwd) {
 }
 function realPath(path) {
   try {
-    return realpathSync.native(path);
+    return realpathSync2.native(path);
   } catch {
     try {
-      return join7(realpathSync.native(dirname2(path)), basename(path));
+      return join8(realpathSync2.native(dirname2(path)), basename(path));
     } catch {
       return path;
     }
@@ -2141,8 +2218,8 @@ function decide(raw, cwd) {
   const input = parseInput(raw, cwd);
   if (!input) return "";
   const project = new Project(findRoot(input.cwd));
-  const file = relative5(realPath(project.root), realPath(resolve(input.cwd, input.file)));
-  if (file === "" || file.startsWith("..") || isAbsolute2(file)) return "";
+  const file = relative6(realPath(project.root), realPath(resolve(input.cwd, input.file)));
+  if (file === "" || file.startsWith("..") || isAbsolute3(file)) return "";
   for (const unit of project.units.filter((u) => u.type === "M" || u.type === "Q")) {
     const doc = project.doc(unit.file);
     if (!doc || scalar(doc, "status") !== "building" || !isFeature(doc) || !hasCurrentRecord(doc)) continue;
@@ -2164,7 +2241,7 @@ function runPreToolUseHook(cwd) {
 
 // src/hooks/stop.ts
 import { mkdirSync as mkdirSync3, readFileSync as readFileSync10, writeFileSync as writeFileSync4 } from "node:fs";
-import { join as join8 } from "node:path";
+import { join as join9 } from "node:path";
 var MAX_CONTINUATIONS = 3;
 var COUNTER = ".local/stop-hook.json";
 var BLOCKER = /^- (F-\d{2,}|Gate 3|Agent): \S/;
@@ -2201,10 +2278,10 @@ function decide2(raw, cwd) {
   const project = new Project(findRoot(input.cwd));
   const reason = project.units.map((unit) => openWork(project, unit)).find((r) => r !== void 0);
   if (reason === void 0) return "";
-  const path = join8(project.dir, COUNTER);
+  const path = join9(project.dir, COUNTER);
   const done = count(path, input);
   if (done >= MAX_CONTINUATIONS) return "";
-  mkdirSync3(join8(project.dir, ".local"), { recursive: true });
+  mkdirSync3(join9(project.dir, ".local"), { recursive: true });
   writeFileSync4(path, `${JSON.stringify({ session: input.session, count: done + 1 })}
 `);
   return JSON.stringify({ decision: "block", reason });

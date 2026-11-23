@@ -13,7 +13,7 @@ export interface Cap {
 }
 
 export const CAPS = {
-  agentsBlock: { what: 'the AGENTS.md managed block', chars: 4_000, lines: 50, hard: true, template: 'agents-block.md' },
+  agentsBlock: { what: 'the AGENTS.md managed block', chars: 4_500, lines: 56, hard: true, template: 'agents-block.md' },
   constitution: { what: 'constitution.md', chars: 10_000, lines: 125, hard: true, template: 'constitution.md' },
   vision: { what: 'vision.md', chars: 5_000, lines: 60, hard: false, template: 'vision.md' },
   architecture: { what: 'architecture.md', chars: 12_000, lines: 150, hard: false, template: 'architecture.md' },

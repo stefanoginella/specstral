@@ -81,6 +81,8 @@ export const SCHEMAS: Record<FileKind, Record<string, Spec>> = {
     version_files: { shape: 'list' },
     kept_docs: { shape: 'list' },
     agents: { shape: 'map' },
+    // Its value: the workspace rule of check (.specstral/architecture/workspace.md ## Layout).
+    workspace: { shape: 'scalar' },
   },
 };
 
