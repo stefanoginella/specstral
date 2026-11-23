@@ -1,6 +1,6 @@
 # Review
 
-`build`, `uat` fixes, and `quick` use the review reference file. An ad-hoc review command, with a whole-repo baseline mode, is the whole-repo review row of `roadmap.md` `## Next` (design: `research/R-001-decided-extensions.md` `## Details`).
+`build`, `uat` fixes, `quick`, and the ad-hoc `review` command ([ad-hoc review](adhoc-review.md)) use the review reference file. The whole-repo baseline mode of `review` is the `baseline-review` milestone of I-004 (design: `research/R-001-decided-extensions.md` `## Details`).
 
 - Security audit tools of the host (for example `/security-review`, or a whole-repo security audit skill) are optional. The user runs them by hand; Specstral never calls them. Why: the security lens does the same job on each diff (`## Lenses`). In v0.1.0, the baseline review of a brownfield project is such an audit: the user gives its report to `plan` as input, and `plan` reads it as data (`principles.md` `## Safety`).
 

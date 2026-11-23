@@ -4,7 +4,7 @@
 
 ```
 .specstral/
-├── .local/                     # gitignored: tmp/, handoff/, hook counters
+├── .local/                     # gitignored: tmp/, handoff/, reviews/, hook counters
 ├── config.yaml
 ├── vision.md
 ├── constitution.md
@@ -81,7 +81,7 @@ One writer per living file where possible. Why: shared writers made files grow w
 
 A committed `R-###` file is a record: no command edits it, also when the user asks (the command writes the new file or the row and tells the user why), and also not to fix a stale path or link. An update or a correction of its findings is a new `R-###` file whose `## Summary` names the file and the findings it replaces, and why; the findings it does not name stay true. A change to a design that it holds is a `D-##` row of the unit that decides it (`## Decisions`); with no unit, a new `R-###` file. A session that uses a finding of an R file first searches `.specstral/research/` for its ID: a newer R file that names it replaces the findings it names. Only an explore's R file is a draft, until the explore's one commit; every other R file, also a `spike`'s answer, is a record from its first commit. Why: a later session must be able to trust the date of a finding, and a record cannot point to the file that replaces it (Q-006).
 
-`status` writes nothing. `handoff` writes only in `.specstral/.local/`. The CLI writes only its own fields (`file-contracts.md` `## Frontmatter and section contracts`), creates files from templates, and turns a milestone row into its index row (`new M-###`), with its open questions moved into the new `spec.md`.
+`status` writes nothing. `handoff` writes only in `.specstral/.local/`. `review` writes only its report in `.specstral/.local/reviews/` ([ad-hoc review](adhoc-review.md)). The CLI writes only its own fields (`file-contracts.md` `## Frontmatter and section contracts`), creates files from templates, and turns a milestone row into its index row (`new M-###`), with its open questions moved into the new `spec.md`.
 
 ## Decisions
 

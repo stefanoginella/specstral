@@ -4,7 +4,7 @@ title: adhoc review
 type: feature
 rigor: strict
 uat: no
-status: defined
+status: building
 spec_hash: e321ced3149adc27fbaed073a83df57dfa8d064bc2a932cc151482f560a382c7
 ---
 

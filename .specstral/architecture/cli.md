@@ -8,7 +8,7 @@
 - Tests: `node:test`.
 - Exit codes: 0 = ok, 1 = check failure or refused transition, 2 = usage error. Each refusal or failure message names the rule and the next action. Why: agents learn the rule from the error.
 
-Verbs (5):
+Verbs (6):
 
 | Verb | Job |
 |---|---|
@@ -16,6 +16,7 @@ Verbs (5):
 | `specstral set <ID> <state> [--approve] [--ac-tests]` | Write the state. Verify the hash, or record a new one with `--approve`. Record the AC-test commit with `--ac-tests` (`work-units.md` `## States`). Refuse wrong transitions. Print `<ID>: <old> → <new>`; with `--approve` add ` (spec_hash <first 12 chars>)`, with `--ac-tests` add ` (AC-test commit <first 12 chars>)`. |
 | `specstral status [ID]` | Derive the current view from the files, the branch names, and the release commits and tags, and print the exact next command. No state file. Line 1: `specstral <version>`; in workspace mode, the workspace line; then the active initiative, its milestones, the quicks that are not released, and the unmerged unit branches, one line each; last line: `Next: <command>`. With an ID, it also lists that unit's open checklist items and blockers. |
 | `specstral quote` | The quote check of a review (`review.md` `## Pipeline`). Reads lines `<file>:<line> <quote>` on stdin (`<base>:<file>:<line>` for a line that the diff removed: the file at that commit), and finds each quote as an exact substring within ±5 lines of the line. A path under the workspace path reads the client repo. Prints `quote not found: <file:line>` for each miss, then `quote: <n> found, <m> not found`. Exit 1 on any miss. Why: stdin keeps quotes with `'` or `$(` out of the shell. |
+| `specstral target [<arg>]` | Resolve the target of an ad-hoc review ([ad-hoc review](adhoc-review.md) `## Targets`), read-only; its output: `## Verb output` there. Exit 1 on a refusal or an ambiguous name. |
 | `specstral check [ID]` | Lint (below): all `.specstral/` files, or with an ID that unit's files plus duplicate global IDs and the workspace rule. One line per finding, `error\|warn <path>[:<line>] <rule>: <message> Next: <action>`, then `check: <n> errors, <m> warnings`. Exit 1 on any error. |
 
 No `approve`, `commit`, or `review` verbs. Hook scripts are internal subcommands (`specstral hook <name>`), not user verbs.

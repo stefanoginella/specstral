@@ -1,0 +1,23 @@
+---
+id: M-015
+---
+
+## Checklist
+
+- [x] T-01: Update the product contracts (plan `## Approach`, first item), `glossary.md` (ad-hoc review, review target), and `testing.md` (the protection cells of the client-repo, tracked-file, secret, and instruction risk rows name the new cases): written by the session; the contract in the new area file `architecture/adhoc-review.md` (D-18), with pointers from `architecture.md`, `review.md`, `cli.md` (the `target` row, verbs 6), `workspace.md` (`## CLI`, `## Agents`), `secrets.md` (the D-13 exception), `commands.md` (the list, the flow, a `## review` pointer), and `project-files.md` (the tree note, the writer line); `eval-reach.md` needs no line: the hub rows live in `evals/reach-hubs.json` (T-04); `specstral check` 0 errors
+- [ ] T-02: Add the target verb in `src/` (resolution, size, refusals, PR through `gh`, the workspace reader), its unit tests' helpers (a `gh` stub on `PATH` in a temp folder), and the rebuilt `plugin/bin/specstral`. `npm run check` green, except the AC tests of later tasks
+- [ ] T-03: Add `skills/review/SKILL.md` and its `agents/openai.yaml`, the `## Ad-hoc review` block of `references/review.md`, the read-only brief line of `agents/reviewer.md` and `agents/verifier.md`, the review row of `references/writers.md`, and a README section on `/specstral:review`. `npm run check` green
+- [ ] T-04: Add the eval fixture states and cases of `## Test design`, a `gh` stub in `scripts/eval-tools/bin/` for the PR case, and the hub rows of the reach map. `npm run check` green
+- [ ] T-05: Run the reached eval cases and the core cases under the user's cost cap, triage each run under 1.00, and run the manual check (a branch target, a path target, and a public GitHub PR). Record both in `report.md`
+- [ ] review
+- [ ] verify
+
+## Decisions
+
+| ID | Decision | Why | Rejected alternative |
+|---|---|---|---|
+| D-14 | The `target` verb prints the report path (`report:`), the next free name with `-2`, `-3` | The plan's test design pins the `-2` rule in a unit test of the verb; one place computes the slug | The skill computes the slug and the suffix in prose |
+| D-15 | The verb never fetches: a missing PR base or head commit is a refusal with the exact fetch command (objects only, the PR head and the base branch); in the root the session runs it once and resolves again, in the client repo the user runs it | D-05 says the session fetches; a read-only verb keeps `target` free of writes and hooks in both repos | The verb fetches in the root |
+| D-16 | A PR's base is the merge-base of the PR's base and head commits | A base branch that moved after the PR branched would else show its later changes as reverted in the diff | The base commit of `gh pr view` as it is |
+| D-17 | A Medium+ finding that its rigor gives no verifier (`lean`): `confirmed` with confidence `high`, else `listed: no verifier at lean` | D-08 names the results; `lean` triage already trusts only cited evidence | Every finding without a verdict is `listed` |
+| D-18 | The ad-hoc review contract is a new area file, `architecture/adhoc-review.md`, with a pointer from `review.md` | `review.md` and `cli.md` were already over the 12,000 soft cap, and the close routine moves a section over ~2,000 chars to an area file | A `## Ad-hoc review` section in `review.md` |

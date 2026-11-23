@@ -6,6 +6,8 @@
 
 **Acceptance criterion**: one line, `AC-##: <observable result>, when <condition>.`, observable from outside (UI, API, CLI output, or a file), with no implementation words. A `guard`, `docs`, `spike`, or `design` AC names its check.
 
+**Ad-hoc review**: `/specstral:review` on one review target: the review pipeline, read-only, with no fix rounds; each finding ends `confirmed`, `plausible`, `rejected`, or `listed` in a local report in `.specstral/.local/reviews/`. _Avoid_: audit, baseline review (the whole-repo mode).
+
 **Amendment**: a change of scope or ACs after approval. A gate-3 question; on yes, a `- D-##: <change>` line in `## Amendments`, a new approval, and, in a `feature` unit, a new AC-test commit. A big change re-runs `define` instead.
 
 **Approval hash**: `spec_hash`, a sha256 of the frozen part of a unit (milestone: `spec.md` without the CLI-owned fields; quick: `title`, `type`, and `## Spec`). `specstral set <ID> defined --approve` records it after the user's yes; every later `set` verifies it.
@@ -57,6 +59,8 @@
 **Reach**: a change reaches an eval case when the case's session read a changed file in a recorded run (the reach map), its command skill changed, the hub map lists it for a changed hub bullet, or its own files or fixture state changed (`architecture/eval-reach.md`).
 
 **Research file**: `R-###-slug.md`: one research or explore result, with findings and evidence that a later session reads again.
+
+**Review target**: what an ad-hoc review reads: a unit, a PR, a branch, a commit, an `A..B` range, or a path, resolved by `specstral target`. _Avoid_: scope.
 
 **Rigor**: `lean` (default) or `strict`, set per milestone or quick, never per initiative. It changes who does the work (models, agents, lenses, artifacts), not the prompt length. _Avoid_: milestone type.
 
