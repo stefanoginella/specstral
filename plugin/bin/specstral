@@ -50,8 +50,8 @@ function parse(argv, allowed) {
 
 // src/git.ts
 import { spawnSync } from "node:child_process";
-function git(cwd, args, input) {
-  const result = spawnSync("git", args, { cwd, encoding: "utf8", input, maxBuffer: 256 * 1024 * 1024 });
+function git(cwd, args, input, env) {
+  const result = spawnSync("git", args, { cwd, encoding: "utf8", input, env, maxBuffer: 256 * 1024 * 1024 });
   if (result.error) throw refuse("git", `git ${args[0]} failed: ${result.error.message}.`, "check that git works in this folder.");
   return { ok: result.status === 0, code: result.status, stdout: result.stdout ?? "", stderr: result.stderr ?? "" };
 }
@@ -504,7 +504,26 @@ function validateFrontmatter(kind, doc, path) {
 import { realpathSync, statSync } from "node:fs";
 import { isAbsolute, join, posix, relative } from "node:path";
 function clientGit(dir, args) {
-  return git(dir, ["-c", "core.fsmonitor=false", "--no-optional-locks", ...args]);
+  return git(dir, ["-c", "core.fsmonitor=false", "--no-optional-locks", ...args], void 0, noFilters(dir));
+}
+var filterEnvs = /* @__PURE__ */ new Map();
+function noFilters(dir) {
+  const cached = filterEnvs.get(dir);
+  if (cached) return cached;
+  const keys = git(dir, ["config", "--get-regexp", "-z", "--name-only", "^filter\\..+\\.[^.]+$"]).stdout.split("\0");
+  const drivers = new Set(keys.filter((k) => k !== "").map((k) => k.slice("filter.".length, k.lastIndexOf("."))));
+  const env = { ...process.env };
+  let n = Number(env.GIT_CONFIG_COUNT ?? 0) || 0;
+  for (const driver of drivers) {
+    for (const [name, value] of [["clean", ""], ["smudge", ""], ["process", ""], ["required", "false"]]) {
+      env[`GIT_CONFIG_KEY_${n}`] = `filter.${driver}.${name}`;
+      env[`GIT_CONFIG_VALUE_${n}`] = value;
+      n++;
+    }
+  }
+  env.GIT_CONFIG_COUNT = String(n);
+  filterEnvs.set(dir, env);
+  return env;
 }
 function invalidReason(path, rel) {
   if (path.trim() === "") return "invalid path: empty";
@@ -568,7 +587,7 @@ function readWorkspace(project) {
 function workspaceState(ws) {
   const branch = clientGit(ws.dir, ["symbolic-ref", "--quiet", "--short", "HEAD"]);
   const at = branch.ok ? `branch ${branch.stdout.trim()}` : `detached ${clientGit(ws.dir, ["rev-parse", "--short", "HEAD"]).stdout.trim()}`;
-  const status = clientGit(ws.dir, ["status", "--porcelain"]);
+  const status = clientGit(ws.dir, ["status", "--porcelain", "--ignore-submodules=dirty"]);
   if (!status.ok) return `${at}, changed files unknown (git status failed: ${gitError(status)})`;
   const changed = status.stdout.split("\n").filter((l) => l !== "").length;
   return `${at}, ${changed === 0 ? "clean" : `${changed} changed files`}`;

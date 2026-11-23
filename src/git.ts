@@ -9,8 +9,8 @@ export interface GitResult {
   stderr: string;
 }
 
-export function git(cwd: string, args: string[], input?: string): GitResult {
-  const result = spawnSync('git', args, { cwd, encoding: 'utf8', input, maxBuffer: 256 * 1024 * 1024 });
+export function git(cwd: string, args: string[], input?: string, env?: NodeJS.ProcessEnv): GitResult {
+  const result = spawnSync('git', args, { cwd, encoding: 'utf8', input, env, maxBuffer: 256 * 1024 * 1024 });
   // A spawn error (git missing, output over maxBuffer) would give partial output.
   if (result.error) throw refuse('git', `git ${args[0]} failed: ${result.error.message}.`, 'check that git works in this folder.');
   return { ok: result.status === 0, code: result.status, stdout: result.stdout ?? '', stderr: result.stderr ?? '' };

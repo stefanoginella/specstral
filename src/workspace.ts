@@ -8,10 +8,36 @@ import type { Project } from './project.ts';
 // `check`, and `quote` call it, so the three agree on what a broken workspace is. It only reads:
 // no git call here writes into the root or the client repo.
 
-// A git read in the client repo (.specstral/architecture/workspace.md ## Layout). No client
-// core.fsmonitor command runs, and --no-optional-locks: status writes no index refresh there.
+// A git read in the client repo (.specstral/architecture/workspace.md ## Layout): it runs no
+// command of the client's git config. No core.fsmonitor command, and each filter driver that
+// the config names gets no clean, smudge, or process command (a status re-hashes a stat-dirty
+// file through it). --no-optional-locks: status writes no index refresh there.
 export function clientGit(dir: string, args: string[]): GitResult {
-  return git(dir, ['-c', 'core.fsmonitor=false', '--no-optional-locks', ...args]);
+  return git(dir, ['-c', 'core.fsmonitor=false', '--no-optional-locks', ...args], undefined, noFilters(dir));
+}
+
+const filterEnvs = new Map<string, NodeJS.ProcessEnv>();
+
+// The environment that overrides each filter driver of the client config. `git config` only
+// reads the config, includes too, and runs nothing. GIT_CONFIG_KEY_<n> takes the name as it is,
+// also a driver name with "=", which `git -c` would split; the user's own entries stay first.
+function noFilters(dir: string): NodeJS.ProcessEnv {
+  const cached = filterEnvs.get(dir);
+  if (cached) return cached;
+  const keys = git(dir, ['config', '--get-regexp', '-z', '--name-only', '^filter\\..+\\.[^.]+$']).stdout.split('\0');
+  const drivers = new Set(keys.filter((k) => k !== '').map((k) => k.slice('filter.'.length, k.lastIndexOf('.'))));
+  const env: NodeJS.ProcessEnv = { ...process.env };
+  let n = Number(env.GIT_CONFIG_COUNT ?? 0) || 0;
+  for (const driver of drivers) {
+    for (const [name, value] of [['clean', ''], ['smudge', ''], ['process', ''], ['required', 'false']]) {
+      env[`GIT_CONFIG_KEY_${n}`] = `filter.${driver}.${name}`;
+      env[`GIT_CONFIG_VALUE_${n}`] = value;
+      n++;
+    }
+  }
+  env.GIT_CONFIG_COUNT = String(n);
+  filterEnvs.set(dir, env);
+  return env;
 }
 
 export type ProblemKind = 'invalid' | 'missing' | 'not-repo' | 'not-ignored' | 'tracked';
@@ -104,7 +130,9 @@ export function readWorkspace(project: Project): Workspace | undefined {
 function workspaceState(ws: Workspace): string {
   const branch = clientGit(ws.dir, ['symbolic-ref', '--quiet', '--short', 'HEAD']);
   const at = branch.ok ? `branch ${branch.stdout.trim()}` : `detached ${clientGit(ws.dir, ['rev-parse', '--short', 'HEAD']).stdout.trim()}`;
-  const status = clientGit(ws.dir, ['status', '--porcelain']);
+  // --ignore-submodules=dirty: the work tree of a submodule needs a git status there, under
+  // the submodule's own config; a new submodule commit still counts.
+  const status = clientGit(ws.dir, ['status', '--porcelain', '--ignore-submodules=dirty']);
   if (!status.ok) return `${at}, changed files unknown (git status failed: ${gitError(status)})`;
   const changed = status.stdout.split('\n').filter((l) => l !== '').length;
   return `${at}, ${changed === 0 ? 'clean' : `${changed} changed files`}`;
