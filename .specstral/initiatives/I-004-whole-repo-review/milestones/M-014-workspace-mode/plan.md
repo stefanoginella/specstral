@@ -21,6 +21,7 @@
 - T-03: Add the `- Workspace:` line to `references/start.md` and the 7 agent files, the brief rule to `references/agents.md`, the block line to `templates/agents-block.md`, the `rotate` clause to `references/close.md`, and the `workspace` rule to `scripts/lint-prompts.ts`. `npm run check` green.
 - T-04: Write `references/setup-workspace.md` and the pointer line in `skills/setup/SKILL.md`; add the fixture states `workspace` and `workspace-big` to `evals/_fixture/sample.sh` and `test/fixture.test.ts`. `npm run check` green.
 - T-05: Run the reached eval cases (the new setup cases and every setup case, since `skills/setup/SKILL.md` and the block template change; every case reads the block through the fixture copies, so every case runs once) under the user's cost cap, triage each run under 1.00, and run the manual check: `/specstral:setup` with `claude -p` on a fresh sample root with a nested client repo, then the same in a blank folder. Record both in `report.md`.
+- T-06: Add the user docs and the product rows that T-01 to T-04 left out: a README section on workspace mode (what it is, how `setup` turns it on and off, what never goes into the client repo, the `status` line), the setup row of `references/writers.md` with the root `.claude/settings.json` exclude, and the `workspace:` comment in `templates/config.yaml`. `npm run check` green.
 
 ## Test design
 
