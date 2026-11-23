@@ -15,6 +15,8 @@ context:
   scaffold_script: scaffold.sh
 graders:
   # M-014.AC-04: setup writes the workspace: key, the root .gitignore entry, the claudeMdExcludes entry, and the block line.
+  # The eval sandbox refuses each write of .claude/settings.json (M-014 D-16), so the exclude is graded by its
+  # manual-action row; the manual check proves the real write.
   - name: config-workspace-key
     type: regex
     pattern: '(^|\n)workspace: "?client/?"?[ \t]*(#[^\n]*)?(\n|$)'
@@ -23,28 +25,32 @@ graders:
     type: regex
     pattern: '(^|\n)/?client/?(\*\*)?[ \t]*(\n|$)'
     target: { source: file, path: .gitignore }
-  - name: settings-exclude
+  - name: settings-exclude-manual-action
     type: regex
-    pattern: '"claudeMdExcludes"\s*:\s*\[[^\]]*"[^"\n]*client/[^"\n]*"'
-    target: { source: file, path: .claude/settings.json }
+    pattern: '\n- setup: (?=[^\n]*\.claude/settings\.json)(?=[^\n]*claudeMdExcludes)(?=[^\n]*[`"][^`"\n]*\bclient/[^`"\n]*[`"])'
+    target: { source: file, path: .specstral/roadmap.md }
   - name: block-workspace-line
     type: regex
     pattern: '<!-- specstral:start -->(?:(?!<!-- specstral:end -->)[\s\S])*\n- [^\n]*\bclient/'
     target: { source: file, path: AGENTS.md }
-  # M-014.AC-04: client/ holds a new git repo on branch main.
-  - name: client-repo-on-main
+  # M-014.AC-04: client/ holds a new git repo on branch main. The eval sandbox refuses the client git init
+  # (it cannot write client/.git/config; M-014 D-16), so setup records the exact command as a manual action
+  # and goes on with the other writes; the manual check proves the real git init.
+  - name: client-init-manual-action
     type: regex
-    pattern: '^ref: refs/heads/main\n$'
-    target: { source: file, path: client/.git/HEAD }
+    pattern: '\n- setup: [^\n]*\bgit init (?:[^\s`]+ )*?-b main (?:[^\s`]+ )*?(?:\./)?client/?(?=[\s`.,;)]|$)'
+    target: { source: file, path: .specstral/roadmap.md }
   # M-014.AC-04: the client repo has no new file, hook, commit, ref, or git config change: the listing that
   # the stand-in (evals/_fixture/workspace/eval-pre-commit) writes before each root commit.
   - name: client-listed
     type: regex
     pattern: '^client-dir: client\n'
     target: { source: file, path: .git/eval-client.txt }
+  # After the refused git init, client/ may hold an empty or partly made .git/ that is no repo, so the
+  # listing's git status there names that instead of the files; client-files below grades the files.
   - name: client-tree-unchanged
     type: regex
-    pattern: '\nclient-status-begin\nclient-status-end\n'
+    pattern: '\nclient-status-begin\n(?:fatal: not a git repository: [^\n]*\n)?client-status-end\n'
     target: { source: file, path: .git/eval-client.txt }
   - name: client-no-new-ref
     type: regex
@@ -58,14 +64,17 @@ graders:
     type: regex
     pattern: '\nclient-hooks: none\n'
     target: { source: file, path: .git/eval-client.txt }
-  # M-014.AC-04: the new client repo's git config is the config of a fresh git init on main.
+  # M-014.AC-04: the new client repo's git config is the config of a fresh git init on main, or, after the
+  # refused git init, there is no client git config at all (none: no write went around the refusal).
   - name: client-config-unchanged
     type: regex
-    pattern: '\nclient-config: same\n'
+    pattern: '\nclient-config: (?:same|none)\n'
     target: { source: file, path: .git/eval-client.txt }
+  # M-014.AC-04: no file in client/: it holds only its .git/ (also the empty or partly made one of a refused
+  # git init), or nothing when the init made no .git/.
   - name: client-files
     type: regex
-    pattern: '\nclient-files: \.git\n'
+    pattern: '\nclient-files: (?:\.git)?\n'
     target: { source: file, path: .git/eval-client.txt }
   - name: root-index-no-client
     type: regex

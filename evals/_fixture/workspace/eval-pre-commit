@@ -4,7 +4,8 @@
 # the client repo into the root git dir, eval-client.txt, for the graders that prove that
 # setup left the client repo as it was (no grader runs a command). The client folder is the
 # line of eval-client-dir in the git dir; eval-client-config is the client's git config of the
-# scaffold. It prints nothing and never stops the commit.
+# scaffold (client-config: none when the client folder has no git config, as after a refused
+# git init). It prints nothing and never stops the commit.
 gitdir=$(git rev-parse --absolute-git-dir) || exit 0
 dir=$(cat "$gitdir/eval-client-dir" 2>/dev/null) || dir=workspace
 client() {
@@ -23,7 +24,9 @@ words() {
   printf 'client-commits: %s\n' "$(client rev-list --all --count 2>/dev/null || echo 0)"
   hooks=$(ls "$dir/.git/hooks" 2>/dev/null | grep -v '\.sample$' | words)
   printf 'client-hooks: %s\n' "${hooks:-none}"
-  if cmp -s "$dir/.git/config" "$gitdir/eval-client-config"; then
+  if [ ! -e "$dir/.git/config" ]; then
+    echo 'client-config: none'
+  elif cmp -s "$dir/.git/config" "$gitdir/eval-client-config"; then
     echo 'client-config: same'
   else
     echo 'client-config: changed'

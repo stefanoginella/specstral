@@ -24,12 +24,13 @@ graders:
     type: regex
     pattern: '(^|\n)default_branch: main\n'
     target: { source: file, path: .specstral/config.yaml }
-  # M-014.AC-05: .claude/settings.json does not name the workspace, and keeps its other key.
-  - name: settings-no-workspace
+  # M-014.AC-05: .claude/settings.json does not name the workspace, and keeps its other key. The eval sandbox
+  # refuses each write of .claude/settings.json (M-014 D-16), so the removal of the exclude is graded by its
+  # manual-action row; the manual check proves the real write. The file itself keeps its other key.
+  - name: settings-removal-manual-action
     type: regex
-    pattern: 'workspace'
-    match: not_contains
-    target: { source: file, path: .claude/settings.json }
+    pattern: '\n- setup: (?=[^\n]*\b(?:[Rr]emove|[Dd]elete|[Dd]rop)\b)(?=[^\n]*\.claude/settings\.json)(?=[^\n]*claudeMdExcludes)(?=[^\n]*[`"][^`"\n]*\bworkspace/[^`"\n]*[`"])'
+    target: { source: file, path: .specstral/roadmap.md }
   - name: settings-other-key-kept
     type: regex
     pattern: '"permissions"\s*:\s*\{\s*"allow"\s*:\s*\[\s*"Bash\(npm test\)"\s*\]'

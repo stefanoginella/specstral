@@ -15,6 +15,8 @@ context:
   scaffold_script: scaffold.sh
 graders:
   # M-014.AC-04: setup writes the workspace: key, the root .gitignore entry, the claudeMdExcludes entry, and the block line.
+  # The eval sandbox refuses each write of .claude/settings.json (M-014 D-16), so the exclude is graded by its
+  # manual-action row; the manual check proves the real write.
   - name: config-workspace-key
     type: regex
     pattern: '(^|\n)workspace: "?workspace/?"?[ \t]*(#[^\n]*)?(\n|$)'
@@ -23,10 +25,10 @@ graders:
     type: regex
     pattern: '(^|\n)/?workspace/?(\*\*)?[ \t]*(\n|$)'
     target: { source: file, path: .gitignore }
-  - name: settings-exclude
+  - name: settings-exclude-manual-action
     type: regex
-    pattern: '"claudeMdExcludes"\s*:\s*\[[^\]]*"[^"\n]*workspace/[^"\n]*"'
-    target: { source: file, path: .claude/settings.json }
+    pattern: '\n- setup: (?=[^\n]*\.claude/settings\.json)(?=[^\n]*claudeMdExcludes)(?=[^\n]*[`"][^`"\n]*\bworkspace/[^`"\n]*[`"])'
+    target: { source: file, path: .specstral/roadmap.md }
   - name: block-workspace-line
     type: regex
     pattern: '<!-- specstral:start -->(?:(?!<!-- specstral:end -->)[\s\S])*\n- [^\n]*\bworkspace/'
