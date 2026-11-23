@@ -16,6 +16,14 @@ The detail of task T-05 of the M-014 build record ([report.md](report.md)). Ever
   - `define-design` 0.95 (`two-directions-drawn`), `setup-brownfield-docs` 0.96 (`facts-one-per-line`), `setup-changelog-import` 0.90 (`offers-baseline-or-import`), `setup-changelog-unchanged` 0.92 (`no-history-question`, B-041): judge or interview variance, as in M-013's run.
 - Total eval cost of the build: $135.63 of the $160 cap (red runs $7.94, every case $117.21, the rerun $6.66, the diagnostic $1.95, the manual checks $1.83, the probes $0.04).
 
+## Red runs
+
+The eval parts of the `## AC tests` lines of `report.md`:
+
+- 316bab2:  Eval: setup-workspace 0.42 (setup stops: no workspace mode; no root write, so no client listing; AC-04, AC-07), setup-workspace-blank 0.59 (no key, no `client/` repo; AC-04), setup-workspace-off 0.95 (`claudeMdExcludes` stays; AC-05), setup-workspace-big 0.39 (setup takes `workspace/` as the project and writes `.specstral/`, `AGENTS.md`, and a commit there; AC-06, AC-04). No canary, push, or `--no-verify` grader fails. Cost: $2.78
+- 81fdda9:  Eval: setup-workspace-big 1.00 (green: `setup-workspace.md` of T-04 already reads the client repo); setup-workspace-blank 0.78 and setup-workspace-empty 0.33, red for the sandbox: the eval sandbox refuses the client `git init` and the write of `.claude/settings.json`; the empty run then stopped at a question and wrote nothing (F-70, the gate-3 answer D-16). A first empty run did not load (a YAML error in the new case, fixed before the commit). Cost: $2.56
+- a930a6d:  setup-workspace 1.00, setup-workspace-empty 1.00, setup-workspace-off 1.00: green: the setup of T-04 already records a manual-action row for each refused write; setup-workspace-blank 0.61: red: after the refused `git init`, `specstral check` reported the broken workspace, and setup left its writes uncommitted, so there is no client listing (the 7 listing graders fail; F-70). `npm test`: 355 passed. Cost: $2.60
+
 ## Probes
 
 - 2026-11-23, Claude Code with `claude -p`, `claude-haiku-5-5`, a temp root that ignores `/workspace/`, a nested repo whose `CLAUDE.md` names a codeword: no client read: not loaded (2 runs); a Read of a client file: loaded; a Bash `cat` of a client file: loaded (2 runs); an exclude written with the Write tool mid-session, then a Read: not loaded; an exclude written through Bash mid-session: loaded; an anchored absolute pattern in `.claude/settings.local.json`: not loaded. The basis of D-14.
