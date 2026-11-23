@@ -33,7 +33,7 @@ The user reviews existing apps, the target case a client's app built with AI too
 | ID | Slug | Type | Rigor | Goal | Scope sketch |
 |---|---|---|---|---|---|
 | M-013 | secrets-in-transcripts | | | → spec.md | |
-| M-014 | workspace-mode | feature | strict | The user's repo holds `.specstral/`, and one client repo sits in a nested folder with no Specstral file, hook, or ID (D-02, D-06, D-14) | `config.yaml` `workspace:` path (default `workspace/`), set by `setup`, which checks the root `.gitignore` covers it and installs no hook there; the doc-conflict check of the client's `AGENTS.md` and `CLAUDE.md`, report only (B-026); `status` and the git verbs of the CLI read the client repo's state; agent briefs carry the workspace path. Without `workspace:` nothing changes. Out: branches and commits in the client repo (M-019); several client repos |
+| M-014 | workspace-mode | | | → spec.md | |
 | M-015 | adhoc-review | feature | strict | The user reviews any unit, PR, branch, commit, or path outside `build` and `quick`, and gets a local report (R-001, D-04, D-09) | `/specstral:review <M-###>\|PR\|branch\|commit\|path`: the review pipeline of `review.md` on that target, rigor by D-09; on a unit branch the unit's IDs, else a report in `.specstral/.local/reviews/` with plain `F-##` IDs; works in workspace mode. Out: `--fix` and PR comments (D-04); the whole-repo mode (M-016) |
 | M-016 | baseline-review | feature | strict | A first whole-repo review of a project or client app finds its holes by risk, within a budget the user sets, and routes each fix (D-07, D-08, D-11, D-15) | `/specstral:review` whole-repo mode: a free regex candidate scan (B-056), the recon map, coverage units with stable IDs, the agent budget asked before the first spawn, `deferred` units, a coverage critic, line-independent fingerprints, resumable local state; the markdown report (summary, coverage, findings by severity, remediation groups with routes) and a handoff file per route; neutral backlog rows; the brownfield `setup` summary offers it. Out: the import, the rerun, the checklist |
 | M-017 | ai-built-checklist | feature | lean | Each whole-repo run also checks the defect classes of AI-built apps, config files included (D-05, R-005) | A reference file of extra bug classes and the config files they read (BaaS access rules such as Supabase RLS, migrations, client env prefixes, the client bundle, LLM spend caps, hallucinated packages), as extra coverage units on top of the core lenses; a `researcher` checks that R-005 is current. Out: live checks of a deployed service (a dashboard's RLS, env vars) |
@@ -43,8 +43,6 @@ The user reviews existing apps, the target case a client's app built with AI too
 
 ## Open questions
 
-- M-014: Does a gitignored nested repo's `CLAUDE.md` load on demand, and does Grep from the root skip the folder (the docs leave both open; a quick test settles them)?
-- M-014: How does `setup` check the client's `AGENTS.md` and `CLAUDE.md` for conflicts when it may not edit them (B-026)?
 - M-015: Which remote does a PR target use in workspace mode, and what happens when the client remote is not on GitHub?
 - M-016: The fingerprint recipe (no surveyed tool has a line-independent one), and what the free regex candidate scan looks for (B-056).
 - M-017: Which config files each class reads, and how a `researcher` keeps R-005 current at each milestone (R-001).
