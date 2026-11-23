@@ -233,35 +233,27 @@ function lintReviewTables(pluginDir: string): LintIssue[] {
 }
 
 // One rule line that each reader loads in its own file stays equal to the line of a master file.
-function lintEqualLine(pluginDir: string, prefix: string, master: string, copies: string[], rule: string): LintIssue[] {
-  const re = new RegExp(`^${prefix} .+$`, 'm');
-  const line = (file: string) => re.exec(readFileSync(join(pluginDir, file), 'utf8').replaceAll('\r\n', '\n'))?.[0];
-  if (!existsSync(join(pluginDir, master))) return [];
-  const ours = line(master);
-  return copies
-    .filter((file) => existsSync(join(pluginDir, file)))
-    .flatMap((file) => {
-      const theirs = line(file);
-      if (ours && ours === theirs) return [];
-      return [{ level: 'error' as const, file, rule, message: `the "${prefix}" line ${ours && theirs ? 'differs from' : 'is missing here or in'} ${master}. Copy the ${master} wording.` }];
-    });
-}
-
-// One rule line of a master file that each copy holds too. When every copy holds one line that
-// the master lacks or does not match, only the master is named; with no line anywhere, no issue.
-function lintSharedLine(pluginDir: string, prefix: string, master: string, copies: string[], rule: string): LintIssue[] {
+// With `majority`, the reference is the line that most files hold (the master's line wins a tie),
+// so a change names the files that differ from it, the master too; with no line anywhere, no issue.
+function lintEqualLine(pluginDir: string, prefix: string, master: string, copies: string[], rule: string, options: { majority?: boolean } = {}): LintIssue[] {
   const re = new RegExp(`^${prefix} .+$`, 'm');
   const line = (file: string) => re.exec(readFileSync(join(pluginDir, file), 'utf8').replaceAll('\r\n', '\n'))?.[0];
   if (!existsSync(join(pluginDir, master))) return [];
   const ours = line(master);
   const theirs = copies.filter((file) => existsSync(join(pluginDir, file))).map((file) => ({ file, line: line(file) }));
-  if (ours === undefined && theirs.every((copy) => copy.line === undefined)) return [];
-  const differ = theirs.filter((copy) => copy.line !== ours);
-  const agreed = theirs.length > 1 && differ.length === theirs.length && theirs.every((copy) => copy.line !== undefined && copy.line === theirs[0]?.line);
-  if (ours === undefined || agreed) {
-    return [{ level: 'error' as const, file: master, rule, message: `the "${prefix}" line ${ours ? 'differs from' : 'is missing here, and is in'} the copies (${theirs.map((copy) => copy.file).join(', ')}). Copy their wording.` }];
+  if (!options.majority) {
+    return theirs
+      .filter((copy) => !ours || ours !== copy.line)
+      .map((copy) => ({ level: 'error' as const, file: copy.file, rule, message: `the "${prefix}" line ${ours && copy.line ? 'differs from' : 'is missing here or in'} ${master}. Copy the ${master} wording.` }));
   }
-  return differ.map((copy) => ({ level: 'error' as const, file: copy.file, rule, message: `the "${prefix}" line ${copy.line ? 'differs from' : 'is missing here, and is in'} ${master}. Copy the ${master} wording.` }));
+  const files = [{ file: master, line: ours }, ...theirs];
+  const lines = files.flatMap((f) => (f.line === undefined ? [] : [f.line]));
+  const count = (text: string) => lines.filter((l) => l === text).length;
+  const reference = lines.reduce((best, l) => (count(l) > count(best) ? l : best), ours ?? lines[0] ?? '');
+  const holder = files.find((f) => f.line === reference)?.file ?? master;
+  return files
+    .filter((f) => lines.length > 0 && f.line !== reference)
+    .map((f) => ({ level: 'error' as const, file: f.file, rule, message: `the "${prefix}" line ${f.line ? 'differs from' : 'is missing here, and is in'} ${count(reference)} of ${files.length} files. Copy the ${holder} wording.` }));
 }
 
 // Each agent file of the plugin, as a path relative to the plugin folder.
@@ -279,7 +271,7 @@ function lintEqualLines(pluginDir: string): LintIssue[] {
     ...lintEqualLine(pluginDir, '- Major HOW choice:', join('skills', 'define', 'SKILL.md'), [join('references', 'build-rules.md'), join('agents', 'implementer.md')], 'major-how'),
     ...lintEqualLine(pluginDir, '- App run:', join('agents', 'reviewer.md'), ['verifier.md', 'checker.md', 'implementer.md', 'test-writer.md'].map((n) => join('agents', n)).concat(join('references', 'visual-check.md'), join('references', 'build-rules.md')), 'app-run'),
     ...lintEqualLine(pluginDir, '- Secrets:', join('templates', 'agents-block.md'), [join('references', 'start.md'), ...agentFiles(pluginDir)], 'secrets'),
-    ...lintSharedLine(pluginDir, '- Workspace:', join('references', 'start.md'), agentFiles(pluginDir), 'workspace'),
+    ...lintEqualLine(pluginDir, '- Workspace:', join('references', 'start.md'), agentFiles(pluginDir), 'workspace', { majority: true }),
   ];
 }
 
