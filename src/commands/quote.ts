@@ -1,9 +1,9 @@
 import { readFileSync, statSync } from 'node:fs';
 import { isAbsolute, join, relative } from 'node:path';
 import { parse } from '../args.ts';
-import { git, topLevel } from '../git.ts';
+import { git } from '../git.ts';
 import { usage } from '../issues.ts';
-import { Project } from '../project.ts';
+import { Project, findRoot } from '../project.ts';
 import { clientPath, readWorkspace, type Workspace } from '../workspace.ts';
 import type { CheckResult } from './check.ts';
 
@@ -63,7 +63,7 @@ function fileLines(root: string, base: string | undefined, file: string, ws: Wor
 export function runQuote(argv: string[], cwd: string): CheckResult {
   if (parse(argv, []).positionals.length > 0) throw usage('quote takes no arguments; it reads its lines on stdin.');
   const quotes = parseLines(readFileSync(0, 'utf8'));
-  const root = topLevel(cwd) ?? cwd;
+  const root = findRoot(cwd);
   const ws = readWorkspace(new Project(root));
   const files = new Map<string, string[] | undefined>();
   const misses: string[] = [];

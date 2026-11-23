@@ -1,8 +1,8 @@
-import { realpathSync } from 'node:fs';
+import { realpathSync, statSync } from 'node:fs';
 import { isAbsolute, join, posix, relative, sep } from 'node:path';
 import { currentBranch, git, gitLines, topLevel } from './git.ts';
 import { field } from './markdown.ts';
-import { statOf, type Project } from './project.ts';
+import type { Project } from './project.ts';
 
 // The one reader of the `workspace:` key (.specstral/architecture/workspace.md ## CLI). `status`,
 // `check`, and `quote` call it, so the three agree on what a broken workspace is. It only reads:
@@ -42,6 +42,14 @@ function real(path: string): string {
   }
 }
 
+function isDir(path: string): boolean {
+  try {
+    return statSync(path).isDirectory();
+  } catch {
+    return false;
+  }
+}
+
 // The workspace of config.yaml, or undefined when the key is not set (workspace mode off).
 export function readWorkspace(project: Project): Workspace | undefined {
   const config = project.config();
@@ -53,7 +61,7 @@ export function readWorkspace(project: Project): Workspace | undefined {
   if (invalid) return { ...ws, problem: { kind: 'invalid', text: invalid } };
   ws.rel = posix.normalize(path.replaceAll('\\', '/')).replace(/\/+$/, '');
   ws.dir = join(project.root, ...ws.rel.split('/'));
-  if (!statOf(ws.dir)?.isDirectory()) return { ...ws, problem: { kind: 'missing', text: 'folder missing' } };
+  if (!isDir(ws.dir)) return { ...ws, problem: { kind: 'missing', text: 'folder missing' } };
   const top = topLevel(ws.dir);
   if (!top || real(top) !== real(ws.dir)) return { ...ws, problem: { kind: 'not-repo', text: 'not a git repo of its own' } };
   // --no-index: a file that the root tracks in the folder would make the folder "not ignored",
@@ -81,6 +89,11 @@ export function workspaceState(ws: Workspace): string {
 // The `status` line: `Workspace <path>: <state>`, or `Workspace <path>: <problem>`.
 export function workspaceLine(ws: Workspace): string {
   return `Workspace ${ws.path}: ${ws.problem ? ws.problem.text : workspaceState(ws)}`;
+}
+
+// True when dir is the client repo folder of the workspace (.specstral/architecture/workspace.md ## CLI).
+export function isClient(ws: Workspace | undefined, dir: string): boolean {
+  return ws !== undefined && ws.dir !== '' && real(ws.dir) === real(dir);
 }
 
 // The path of a file below a client repo that has its own git repo, from the client root with
