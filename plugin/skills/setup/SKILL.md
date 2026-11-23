@@ -21,10 +21,9 @@ Good looks like: in an existing project, the facts come from the code and the do
 - In an existing project: `${CLAUDE_PLUGIN_ROOT}/references/setup-facts.md`: the facts, and the code facts of a big repo.
 - `${CLAUDE_PLUGIN_ROOT}/templates/config.yaml`
 - `${CLAUDE_PLUGIN_ROOT}/templates/agents-block.md`
-- In an existing project, before you create a project file, its template: `${CLAUDE_PLUGIN_ROOT}/templates/<file>.md` (`constitution`, `testing`, `vision`, `architecture`, `glossary`).
-- In an existing project: `${CLAUDE_PLUGIN_ROOT}/templates/changelog.md`.
-- In an existing project with old docs: `${CLAUDE_PLUGIN_ROOT}/templates/research.md` and `${CLAUDE_PLUGIN_ROOT}/templates/architecture-area.md`.
+- In an existing project, before you create a file from a template, that template: `${CLAUDE_PLUGIN_ROOT}/templates/<file>.md` (`constitution`, `testing`, `vision`, `architecture`, `glossary`, `changelog`; with old docs, `research` and `architecture-area`).
 - Above the size limit (`setup-facts.md`): `${CLAUDE_PLUGIN_ROOT}/references/agents.md`.
+- With a folder at the root (depth 1, not a dependency folder) that holds its own `.git`, or `workspace` in `config.yaml` or the settings text: `${CLAUDE_PLUGIN_ROOT}/references/setup-workspace.md`.
 
 ## Invariants
 
@@ -68,9 +67,7 @@ Claude Code: the ask tool is `AskUserQuestion`. In an ask-tool batch, the items 
 - The close routine is done.
 - `config.yaml`, the `AGENTS.md` block, `CLAUDE.md`, and the `.gitignore` entry exist, and `specstral check` reports no errors.
 - Brownfield: `constitution.md` names the check commands, `testing.md` names the test commands and paths, and `version_files` lists each file that holds the version.
-- Brownfield: the `Done when` items of `setup-facts.md` are true.
-- The `Done when` items of `setup-host.md` are true.
-- The `Done when` items of `setup-docs.md` are true.
+- The `Done when` items of each `setup-*.md` reference that you read are true.
 - No file outside the Specstral files changed, except by an approved doc fate or line fix.
 - The setup commit is on the default branch, or merged from `specstral-setup`; the push, the merge, and the protection ran only after the gate-2 yes, and each one that did not run is a manual action or a summary step.
 - The summary names the source of the code facts above the size limit (the `explorer` agents, the measured size, and each agent that failed), the version scheme, each setting that settings text changed (old → new), each doc with its fate, the release history with its fate (or the baseline line), the line fixes, each agent file that setup did not check with its reason, the hook result, branch protection, the manual actions, and the next command: `/specstral:plan`, after the PR merge when it is still open.
