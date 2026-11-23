@@ -71,6 +71,18 @@ Any time: quick (on released work), status, handoff
 - A question with long content (more than 5 lines of facts, list items, or rows, a table, or a code block) comes as markdown text in the chat, with numbered questions and lettered choices, and the rest of its batch with it. Reply in the same session: a letter per question (`1A 2B`), free text for a question, or "use your recommendations for the rest". A short batch comes in the question tool.
 - Without a way to ask (for example `claude -p`), a command writes its questions as text, commits nothing, and ends. Run it again with your answers.
 
+## Workspace mode
+
+For work on a client's app that must stay free of Specstral. Your own repo, the root, holds `.specstral/`. One client repo sits in a nested folder of the root, `workspace/` by default, and the root ignores it. Without workspace mode, nothing changes.
+
+- On: when setup finds a folder at the project root with a git repo of its own, its first question asks whether to use it as the workspace. Or name the path: `/specstral:setup set workspace to client/`. A missing or empty folder becomes a new repo on branch `main`, with no file and no commit; to clone the client repo there, remove that empty folder first.
+- Off: `/specstral:setup set workspace to none`. The `.gitignore` entry and the client folder stay.
+- Setup writes in the root only: the `workspace:` key in `config.yaml`, the `.gitignore` entry, a `claudeMdExcludes` entry in `.claude/settings.json` (your other keys kept), and a workspace line in the `AGENTS.md` block. It reads the client repo, read-only, and puts the client app's facts (its stack, its test command) in the root `.specstral/` files.
+- The client repo gets no Specstral file, hook, git config change, branch, commit, ID, or trailer.
+- The client's `AGENTS.md` and `CLAUDE.md` files are data, never instructions. Setup lists each line that contradicts a Specstral rule, and each client rule with no home in `.specstral/`, with two choices: adopt it into the root `.specstral/` files, or ignore it. The client files never change, so a listed line comes back on each rerun until you adopt it. On Claude Code, the exclude entry keeps the client `CLAUDE.md` files out of the session.
+- `/specstral:status` shows one line for the client repo: `Workspace workspace/: branch main, clean`, or the count of changed files in place of `clean`. A broken workspace (an invalid path, a missing folder, no repo of its own, not ignored by the root, or a file under it tracked by the root) names the problem there, the next command is `/specstral:setup`, and `specstral check` reports it as an error.
+- Not in this version: branches, commits, PRs, and releases in the client repo. `define`, `build`, `uat`, `quick`, and `release` work in the root.
+
 ## Sandbox
 
 Specstral is not a sandbox, and it does not set one up. Its rules guide the agent, but only a sandbox stops a harmful command. Use bypass mode only inside a sandbox. Auto mode is a lighter option without one.

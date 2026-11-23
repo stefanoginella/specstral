@@ -4,7 +4,7 @@ Who writes each project file. One writer per living file where possible. Why: sh
 
 | File | Writers |
 |---|---|
-| `config.yaml`, `AGENTS.md` block, `CLAUDE.md`, `.gitignore` entry | setup |
+| `config.yaml`, `AGENTS.md` block, `CLAUDE.md`, `.gitignore` entry; in workspace mode, the `claudeMdExcludes` entry of the root `.claude/settings.json` | setup |
 | `vision.md`, `constitution.md` | setup (brownfield), plan |
 | `architecture.md` and its area files, `testing.md` | setup, plan, define; build and quick at close (current-state facts) |
 | `glossary.md` | setup (brownfield), plan, define, quick |
