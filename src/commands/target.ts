@@ -1,13 +1,13 @@
 import { spawnSync } from 'node:child_process';
-import { existsSync, lstatSync, readFileSync } from 'node:fs';
+import { closeSync, existsSync, lstatSync, openSync, readFileSync, readSync } from 'node:fs';
 import { isAbsolute, join, posix, relative, resolve, sep } from 'node:path';
 import { parse } from '../args.ts';
-import { defaultBranch, git, gitBytes, isRepo, type GitResult } from '../git.ts';
+import { defaultBranch, git, gitBytes, gitPrefix, isRepo, type GitResult } from '../git.ts';
 import { refuse, usage } from '../issues.ts';
 import { scalar } from '../markdown.ts';
 import { Project, findRoot } from '../project.ts';
 import { RIGORS } from '../schema.ts';
-import { clientGit, clientGitBytes, clientPath, readWorkspace, type Workspace } from '../workspace.ts';
+import { clientGit, clientGitBytes, clientGitPrefix, clientPath, readWorkspace, type Workspace } from '../workspace.ts';
 import type { CheckResult } from './check.ts';
 
 // `specstral target [<arg>]` (.specstral/architecture/adhoc-review.md ## Targets and ## Verb output):
@@ -20,6 +20,8 @@ export const LIMIT = 200_000;
 const SLUG_MAX = 50;
 const REVIEWS = '.specstral/.local/reviews';
 const PREFIXES = ['branch', 'path', 'commit'] as const;
+// The bytes that git's binary check reads: a NUL byte in them makes a file binary.
+const HEAD_BYTES = 8000;
 
 type Kind = 'unit' | 'pr' | 'path' | 'branch' | 'commit' | 'range';
 
@@ -33,6 +35,8 @@ interface Repo {
   client: boolean;
   git(args: string[]): GitResult;
   bytes(args: string[], input: string): Buffer;
+  // The first max bytes of a git read's stdout, or fewer.
+  first(args: string[], max: number): Buffer;
 }
 
 interface File {
@@ -51,6 +55,9 @@ interface Resolved {
   rigor?: string;
   intent: string;
   files: File[];
+  // Set when the text is over the limit before every file was read (M-015 F-19): the chars that
+  // the files hold at least.
+  atLeast?: number;
   // The slug name: the kind and the name, or the unit ID or PR number alone.
   slug: string;
   // A narrower target for a refusal over the size limit.
@@ -77,6 +84,7 @@ function rootRepo(root: string): Repo {
     client: false,
     git: (args) => git(root, ['-c', 'log.showSignature=false', ...args]),
     bytes: (args, input) => gitBytes(root, args, input),
+    first: (args, max) => gitPrefix(root, args, max),
   };
 }
 
@@ -89,6 +97,7 @@ function clientRepo(ws: Workspace): Repo {
     client: true,
     git: (args) => clientGit(ws.dir, ['-c', 'log.showSignature=false', ...args]),
     bytes: (args, input) => clientGitBytes(ws.dir, args, input),
+    first: (args, max) => clientGitPrefix(ws.dir, args, max),
   };
 }
 
@@ -136,13 +145,67 @@ export function isSecretFile(path: string): boolean {
 }
 
 // A binary file, by git's own rule: a NUL byte in its first 8000 bytes.
-function isBinary(content: Buffer): boolean {
-  return content.subarray(0, 8000).includes(0);
+function isBinary(head: Buffer): boolean {
+  return head.subarray(0, HEAD_BYTES).includes(0);
 }
 
-function textChars(path: string, content: Buffer): File | undefined {
-  if (isSecretFile(path) || isBinary(content)) return undefined;
-  return { path, chars: content.toString('utf8').length };
+// A path with a control character (a newline, a tab) is refused (M-015 D-21): the verb prints
+// one fact per line, and such a path would add lines. The cause shows it escaped, on one line.
+const CONTROL = /[\x00-\x1f\x7f]/;
+
+function controlRefusal(path: string): Refusal {
+  const shown = path.replace(/[\x00-\x1f\x7f]/g, (c) => `\\x${c.charCodeAt(0).toString(16).padStart(2, '0')}`);
+  return refused(`the file path ${shown} holds a control character (a newline or a tab), and the verb prints one fact per line.`, 'rename the file, or review a narrower path or range without it.');
+}
+
+// The fewest chars that a text of this many bytes decodes to: each UTF-8 char, and each invalid
+// sequence, of up to 3 bytes is at least 1 UTF-16 unit, and a 4-byte char is 2.
+function minChars(bytes: number): number {
+  return Math.floor(bytes / 3);
+}
+
+// The files that a lens reads, with their chars; atLeast when the count stopped over the limit.
+interface Sized {
+  files: File[];
+  atLeast?: number;
+}
+
+// The text blobs of the entries, read in bounded steps (M-015 F-19): the sizes first; a small
+// blob whole, in batches; of a large one first the bytes of the binary check, and the whole blob
+// only when its size alone keeps the total under the limit. The count stops once it is over.
+function blobFiles(repo: Repo, entries: { path: string; blob: string }[]): Sized {
+  if (entries.length === 0) return { files: [] };
+  const checks = repo.bytes(['cat-file', '--batch-check'], entries.map((e) => `${e.blob}\n`).join('')).toString('utf8').split('\n');
+  const small: { at: number; path: string; blob: string }[] = [];
+  const large: { at: number; path: string; blob: string; size: number }[] = [];
+  entries.forEach((e, at) => {
+    const [, type = '', size = ''] = (checks[at] ?? '').split(' ');
+    if (type !== 'blob') return;
+    if (Number(size) <= HEAD_BYTES) small.push({ at, ...e });
+    else large.push({ at, ...e, size: Number(size) });
+  });
+  const found = new Map<number, File>();
+  let total = 0;
+  const add = (at: number, path: string, content: Buffer) => {
+    if (isBinary(content)) return;
+    const chars = content.toString('utf8').length;
+    found.set(at, { path, chars });
+    total += chars;
+  };
+  const sized = (atLeast?: number): Sized => ({ files: [...found.entries()].sort((a, b) => a[0] - b[0]).map(([, f]) => f), atLeast });
+  for (let i = 0; i < small.length; i += 1000) {
+    if (total > LIMIT) return sized(total);
+    const chunk = small.slice(i, i + 1000);
+    const blobs = batchBlobs(repo.bytes(['cat-file', '--batch'], chunk.map((e) => `${e.blob}\n`).join('')));
+    chunk.forEach((e, j) => add(e.at, e.path, blobs[j] ?? Buffer.alloc(0)));
+  }
+  for (const e of large) {
+    if (total > LIMIT) return sized(total);
+    if (isBinary(repo.first(['cat-file', 'blob', e.blob], HEAD_BYTES))) continue;
+    if (total + minChars(e.size) > LIMIT) return sized(total + minChars(e.size));
+    add(e.at, e.path, repo.bytes(['cat-file', 'blob', e.blob], ''));
+  }
+  return sized();
 }
 
 // The blobs of a cat-file --batch output, in input order.
@@ -167,7 +230,7 @@ function batchBlobs(out: Buffer): Buffer[] {
 
 // The changed files of base..head at head: no deleted file and no submodule commit. Paths from
 // the project root.
-function changedFiles(repo: Repo, base: string, head: string): File[] {
+function changedFiles(repo: Repo, base: string, head: string): Sized | Refusal {
   const diff = repo.git(['diff', '--raw', '-z', '--no-renames', '--no-abbrev', '--no-textconv', '--no-ext-diff', base, head, '--']);
   if (!diff.ok) throw refuse('git', `git diff ${base}..${head} failed: ${diff.stderr.trim().split('\n')[0] ?? ''}.`, 'check that both commits are in the repo.');
   const tokens = diff.stdout.split('\0');
@@ -175,26 +238,54 @@ function changedFiles(repo: Repo, base: string, head: string): File[] {
   for (let i = 0; i + 1 < tokens.length; i += 2) {
     const [, mode = '', , blob = '', status = ''] = (tokens[i] ?? '').split(' ');
     if (status.startsWith('D') || mode === '160000') continue;
-    entries.push({ path: tokens[i + 1] ?? '', blob });
+    const path = `${repo.prefix}${tokens[i + 1] ?? ''}`;
+    if (CONTROL.test(path)) return controlRefusal(path);
+    if (!isSecretFile(path)) entries.push({ path, blob });
   }
-  if (entries.length === 0) return [];
-  const blobs = batchBlobs(repo.bytes(['cat-file', '--batch'], entries.map((e) => `${e.blob}\n`).join('')));
-  return entries.flatMap((e, i) => textChars(`${repo.prefix}${e.path}`, blobs[i] ?? Buffer.alloc(0)) ?? []);
+  return blobFiles(repo, entries);
 }
 
-// The files under a path as they are: tracked or not ignored, regular files only.
-function pathFiles(repo: Repo, rel: string): File[] {
+// The first bytes of a file, for the binary check.
+function fileHead(abs: string): Buffer {
+  const fd = openSync(abs, 'r');
+  try {
+    const buf = Buffer.alloc(HEAD_BYTES);
+    return buf.subarray(0, readSync(fd, buf, 0, HEAD_BYTES, 0));
+  } finally {
+    closeSync(fd);
+  }
+}
+
+// The files under a path as they are: tracked or not ignored, regular files only, read in the
+// bounded steps of blobFiles.
+function pathFiles(repo: Repo, rel: string): Sized | Refusal {
   const listed = repo.git(['--literal-pathspecs', 'ls-files', '-co', '--exclude-standard', '-z', '--', ...(rel === '' ? [] : [rel])]);
-  const files = [...new Set(listed.stdout.split('\0').filter((f) => f !== ''))];
-  return files.flatMap((f) => {
+  const names = [...new Set(listed.stdout.split('\0').filter((f) => f !== ''))];
+  const bad = names.find((f) => CONTROL.test(f));
+  if (bad !== undefined) return controlRefusal(`${repo.prefix}${bad}`);
+  const files: File[] = [];
+  let total = 0;
+  for (const f of names) {
+    const path = `${repo.prefix}${f}`;
+    if (isSecretFile(path)) continue;
     const abs = join(repo.dir, f);
     try {
-      if (!lstatSync(abs).isFile()) return [];
-      return textChars(`${repo.prefix}${f}`, readFileSync(abs)) ?? [];
+      const stat = lstatSync(abs);
+      if (!stat.isFile()) continue;
+      if (total > LIMIT) return { files, atLeast: total };
+      if (stat.size > HEAD_BYTES && isBinary(fileHead(abs))) continue;
+      if (total + minChars(stat.size) > LIMIT) return { files, atLeast: total + minChars(stat.size) };
+      const content = readFileSync(abs);
+      if (isBinary(content)) continue;
+      const chars = content.toString('utf8').length;
+      files.push({ path, chars });
+      total += chars;
     } catch {
-      return [];
+      // A file gone since ls-files, or one the user cannot read: no lens reads it either.
+      continue;
     }
-  });
+  }
+  return { files };
 }
 
 // The uncommitted and untracked files of the repo, which a diff target skips (M-015 D-12).
@@ -205,7 +296,9 @@ function uncommitted(repo: Repo): number {
 
 function diffTarget(repo: Repo, kind: Kind, name: string, base: string, head: string, slug = `${kind}-${name}`): Resolved | Refusal {
   if (base === head) return refused(`${kind} ${name} has no commits to review: its base and head are ${head}.`, 'name an A..B range or a path with /specstral:review.');
-  return { kind, name, repo, base, head, intent: 'commits', files: changedFiles(repo, base, head), slug, narrower: 'a narrower A..B range of the commits, or a path' };
+  const sized = changedFiles(repo, base, head);
+  if (sized instanceof Refusal) return sized;
+  return { kind, name, repo, base, head, intent: 'commits', ...sized, slug, narrower: 'a narrower A..B range of the commits, or a path' };
 }
 
 // The default branch that a branch target starts from (.specstral/architecture/adhoc-review.md ## Targets).
@@ -239,7 +332,10 @@ function rangeTarget(repo: Repo, name: string, base: string, head: string): Reso
 function pathTarget(repo: Repo, name: string, rel: string): Resolved | Refusal {
   const head = commitOf(repo, 'HEAD');
   if (!head) return refused(`${repo.client ? `the client repo ${repo.label}` : 'the root'} has no commit yet, so path ${name} has no head.`, 'commit the files, then run /specstral:review again.');
-  return { kind: 'path', name, repo, head, intent: 'none', files: pathFiles(repo, rel), slug: `path-${name}`, narrower: `a narrower path under ${name}, or the whole-repo mode on ${name}` };
+  if (CONTROL.test(name)) return controlRefusal(name);
+  const sized = pathFiles(repo, rel);
+  if (sized instanceof Refusal) return sized;
+  return { kind: 'path', name, repo, head, intent: 'none', ...sized, slug: `path-${name}`, narrower: `a narrower path under ${name}, or the whole-repo mode on ${name}` };
 }
 
 // A unit ID (M-015 D-02): the commits in the history of HEAD whose Refs: trailer names it.
@@ -447,8 +543,9 @@ function resolveArg(project: Project, ws: Workspace | undefined, cwd: string, ar
 
 function output(project: Project, t: Resolved): string[] {
   const chars = t.files.reduce((sum, f) => sum + f.chars, 0);
-  if (chars > LIMIT) {
-    return refused(`${t.kind} ${t.name} holds ${chars.toLocaleString('en-US')} chars of text in ${t.files.length} files, over the limit of ${LIMIT.toLocaleString('en-US')} for one lens pass.`, `review ${t.narrower}.`).lines;
+  if (t.atLeast !== undefined || chars > LIMIT) {
+    const size = t.atLeast !== undefined ? `at least ${t.atLeast.toLocaleString('en-US')} chars of text` : `${chars.toLocaleString('en-US')} chars of text in ${t.files.length} files`;
+    return refused(`${t.kind} ${t.name} holds ${size}, over the limit of ${LIMIT.toLocaleString('en-US')} for one lens pass.`, `review ${t.narrower}.`).lines;
   }
   const lines = [`target: ${t.kind} ${t.name}`, `repo: ${t.repo.label}`];
   if (t.base !== undefined) lines.push(`base: ${t.base}`);

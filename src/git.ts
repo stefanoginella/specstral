@@ -23,6 +23,15 @@ export function gitBytes(cwd: string, args: string[], input: string, env?: NodeJ
   return result.status === 0 ? result.stdout : Buffer.alloc(0);
 }
 
+// The first max bytes of stdout, or fewer: git is stopped once its output passes max, so a read of
+// a large blob holds at most max bytes and one pipe chunk in memory.
+export function gitPrefix(cwd: string, args: string[], max: number, env?: NodeJS.ProcessEnv): Buffer {
+  const result = spawnSync('git', args, { cwd, env, maxBuffer: max });
+  const stopped = (result.error as NodeJS.ErrnoException | undefined)?.code === 'ENOBUFS';
+  if (result.error && !stopped) throw refuse('git', `git ${args[0]} failed: ${result.error.message}.`, 'check that git works in this folder.');
+  return stopped || result.status === 0 ? (result.stdout ?? Buffer.alloc(0)).subarray(0, max) : Buffer.alloc(0);
+}
+
 export function gitLines(cwd: string, args: string[]): string[] {
   const result = git(cwd, args);
   return result.ok ? result.stdout.split('\n').filter((l) => l !== '') : [];

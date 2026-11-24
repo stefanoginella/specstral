@@ -1,6 +1,6 @@
 import { realpathSync, statSync } from 'node:fs';
 import { isAbsolute, join, posix, relative } from 'node:path';
-import { git, gitBytes, gitLines, type GitResult } from './git.ts';
+import { git, gitBytes, gitLines, gitPrefix, type GitResult } from './git.ts';
 import { field } from './markdown.ts';
 import type { Project } from './project.ts';
 
@@ -21,7 +21,12 @@ export function clientGitBytes(dir: string, args: string[], input: string): Buff
   return gitBytes(dir, ['-c', 'core.fsmonitor=false', '--no-optional-locks', ...args], input, noFilters(dir));
 }
 
-const filterEnvs = new Map<string, NodeJS.ProcessEnv>();
+// The first bytes of a client git read in the same form (a blob's binary check).
+export function clientGitPrefix(dir: string, args: string[], max: number): Buffer {
+  return gitPrefix(dir, ['-c', 'core.fsmonitor=false', '--no-optional-locks', ...args], max, noFilters(dir));
+}
+
+const filterEnvs =new Map<string, NodeJS.ProcessEnv>();
 
 // The environment that overrides each filter driver of the client config. `git config` only
 // reads the config, includes too, and runs nothing. GIT_CONFIG_KEY_<n> takes the name as it is,
