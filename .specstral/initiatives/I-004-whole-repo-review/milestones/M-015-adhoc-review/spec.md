@@ -9,6 +9,7 @@ spec_hash: af3fd6b17762e984c8da4ba1be72605cc30d3ea68f8ec4abbd2fa275f781c055
 ac_test_commits:
   - dbd76e0c642ba9e7f372cd481c1cd3d7e2e8d36a e321ced3149a
   - 2ecadbb2a6c08727f012a0c0468c20a8ff6e02ad c38808687838
+  - ce3ab4a778f6ccb08d5ffcb7a4d0bcc8dc20ad84 af3fd6b17762
 ---
 
 ## Goal
