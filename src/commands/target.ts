@@ -16,10 +16,9 @@ import type { CheckResult } from './check.ts';
 // reader (.specstral/architecture/workspace.md ## CLI).
 
 // The text that one lens pass reads at most (M-015 D-09).
-export const LIMIT = 200_000;
+const LIMIT = 200_000;
 const SLUG_MAX = 50;
 const REVIEWS = '.specstral/.local/reviews';
-const PREFIXES = ['branch', 'path', 'commit'] as const;
 // The bytes that git's binary check reads: a NUL byte in them makes a file binary.
 const HEAD_BYTES = 8000;
 
@@ -136,7 +135,7 @@ function mergeBase(repo: Repo, a: string, b: string): string | undefined {
 const SECRET_NAMES = new Set(['id_rsa', 'id_dsa', 'id_ecdsa', 'id_ed25519', '.npmrc', '.netrc']);
 const CLOUD_FOLDERS = new Set(['.aws', '.azure', '.gcloud']);
 
-export function isSecretFile(path: string): boolean {
+function isSecretFile(path: string): boolean {
   const parts = path.split('/');
   const name = parts.at(-1) ?? '';
   if (name.startsWith('.env') && !/^\.env\.(example|sample|template)$/.test(name)) return true;
@@ -312,9 +311,10 @@ function defaultRef(project: Project, repo: Repo): string | undefined {
 }
 
 function branchTarget(project: Project, repo: Repo, name: string, ref: string): Resolved | Refusal {
-  const from = defaultRef(project, repo);
-  const head = commitOf(repo, ref) ?? '';
+  const head = commitOf(repo, ref);
   const where = repo.client ? `the client repo ${repo.label}` : 'the root';
+  if (!head) return refused(`branch ${name} of ${where} has no commit yet.`, 'commit the work, then run /specstral:review again, or name a path.');
+  const from = defaultRef(project, repo);
   if (!from) return refused(`${where} has no default branch to start branch ${name} from (${repo.client ? 'no origin/HEAD, main, or master' : 'default_branch of config.yaml'}).`, `name the commits as an A..B range: /specstral:review <base>..${name}`);
   const base = mergeBase(repo, from, head);
   if (!base) return refused(`branch ${name} has no merge-base with ${from.replace(/^refs\/(heads|remotes)\//, '')}.`, `name the commits as an A..B range: /specstral:review <base>..${name}`);
@@ -325,7 +325,10 @@ function commitTarget(repo: Repo, name: string, head: string): Resolved | Refusa
   return diffTarget(repo, 'commit', name, parentOf(repo, head), head);
 }
 
-function rangeTarget(repo: Repo, name: string, base: string, head: string): Resolved | Refusal {
+// A range A..B (M-015 F-08): the commits of git log A..B, from the merge-base of A and B to B.
+function rangeTarget(repo: Repo, name: string, from: string, head: string): Resolved | Refusal {
+  const base = mergeBase(repo, from, head);
+  if (!base) return refused(`the range ${name} has no merge-base of its two ends.`, 'name a commit, a branch, or another A..B range with /specstral:review.');
   return diffTarget(repo, 'range', name, base, head);
 }
 
@@ -451,14 +454,14 @@ function prTarget(root: string, repo: Repo, n: string, fromUrl: string | undefin
 }
 
 // The slug of the report name: lower case, [a-z0-9-], at most 50 chars; a full hash shortened.
-export function slugOf(name: string): string {
+function slugOf(name: string): string {
   const short = name.replace(/\b([0-9a-f]{12})(?:[0-9a-f]{28}|[0-9a-f]{52})\b/gi, '$1');
   const slug = short.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
   return slug.slice(0, SLUG_MAX).replace(/-+$/, '') || 'target';
 }
 
 // The next free report name (M-015 D-14): <YYYY-MM-DD>-<slug>.md, then -2, -3.
-export function reportPath(root: string, slug: string, now = new Date()): string {
+function reportPath(root: string, slug: string, now = new Date()): string {
   const date = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
   for (let n = 1; ; n++) {
     const path = `${REVIEWS}/${date}-${slug}${n === 1 ? '' : `-${n}`}.md`;
@@ -478,7 +481,7 @@ function existingPath(root: string, cwd: string, arg: string): string | undefine
   if (arg === '') return undefined;
   const abs = resolve(cwd, arg);
   const rel = relative(root, abs);
-  if (rel.startsWith('..') || isAbsolute(rel) || !existsSync(abs)) return undefined;
+  if (rel === '..' || rel.startsWith(`..${sep}`) || isAbsolute(rel) || !existsSync(abs)) return undefined;
   return rel.split(sep).join('/');
 }
 

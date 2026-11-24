@@ -2461,9 +2461,10 @@ function defaultRef(project, repo) {
   return [`refs/heads/${name}`, `refs/remotes/origin/${name}`].find((ref) => commitOf(repo, ref));
 }
 function branchTarget(project, repo, name, ref) {
-  const from = defaultRef(project, repo);
-  const head2 = commitOf(repo, ref) ?? "";
+  const head2 = commitOf(repo, ref);
   const where = repo.client ? `the client repo ${repo.label}` : "the root";
+  if (!head2) return refused(`branch ${name} of ${where} has no commit yet.`, "commit the work, then run /specstral:review again, or name a path.");
+  const from = defaultRef(project, repo);
   if (!from) return refused(`${where} has no default branch to start branch ${name} from (${repo.client ? "no origin/HEAD, main, or master" : "default_branch of config.yaml"}).`, `name the commits as an A..B range: /specstral:review <base>..${name}`);
   const base = mergeBase(repo, from, head2);
   if (!base) return refused(`branch ${name} has no merge-base with ${from.replace(/^refs\/(heads|remotes)\//, "")}.`, `name the commits as an A..B range: /specstral:review <base>..${name}`);
@@ -2472,7 +2473,9 @@ function branchTarget(project, repo, name, ref) {
 function commitTarget(repo, name, head2) {
   return diffTarget(repo, "commit", name, parentOf(repo, head2), head2);
 }
-function rangeTarget(repo, name, base, head2) {
+function rangeTarget(repo, name, from, head2) {
+  const base = mergeBase(repo, from, head2);
+  if (!base) return refused(`the range ${name} has no merge-base of its two ends.`, "name a commit, a branch, or another A..B range with /specstral:review.");
   return diffTarget(repo, "range", name, base, head2);
 }
 function pathTarget(repo, name, rel) {
@@ -2583,7 +2586,7 @@ function existingPath(root, cwd, arg) {
   if (arg === "") return void 0;
   const abs = resolve(cwd, arg);
   const rel = relative6(root, abs);
-  if (rel.startsWith("..") || isAbsolute3(rel) || !existsSync6(abs)) return void 0;
+  if (rel === ".." || rel.startsWith(`..${sep}`) || isAbsolute3(rel) || !existsSync6(abs)) return void 0;
   return rel.split(sep).join("/");
 }
 function pathMatch(project, ws, cwd, arg) {
