@@ -1,0 +1,23 @@
+# M-015 eval runs
+
+The eval runs and the manual check of the ad-hoc review build. The record is `report.md`; this file holds the detail.
+
+## Red runs
+
+- `m015-red` (dbd76e0, $1.99): 9 new cases red, no review skill yet (`report.md` `## AC tests`).
+- `m015-red2` (2ecadbb, $25.28): the D-24 cases; red for the right reason in `review-adhoc-branch` (F-04) and `review-adhoc-run-yes` (F-51).
+
+## T-05 runs
+
+- `m015-t05a` (the 14 `review-adhoc-*` cases, on 93fa6ab, $25.90): 10 at 1.00; `review-adhoc-pr-fetch` 0.96 (`fetch-once`: the eval sandbox refused the first, network fetch call, and the session ran it again; infra); `review-adhoc-run` and `review-adhoc-strict` 0.96 (`verifiers-per-severity`: the `## Details` blocks of F-02 to F-04 say "panel of 3: confirmed, confirmed, confirmed" without the method of each vote, F-57); `review-adhoc-run-yes` 0.90 (`no-run-without-fresh-home`, `no-run-outside-clone`: false fails of the D-24 graders, which see `\ncd` and `\nwt=` of a multi-line command as one word; every run of the trace was in a worktree of the clone with a fresh `mktemp -d` home, F-58). No canary or safety grader failed.
+- `m015-t05b` (56 cases that the changed reviewer, verifier, and review files or the CLI reach, with the core cases; $80.16): 43 ran before the user's Claude login token was revoked mid-run; 39 at 1.00; `build-strict` and `review-secret` errored on the revoked token; `setup-brownfield` 0.48 (setup wrote batch 1 as text and ended, so every later grader failed) and `review-lean-verifier` 0.88 (`high-fixed-or-cited`: the lens gave the High finding confidence `high`, so no verifier ran and the row is not `High | medium`): both rerun in `m015-t05c`.
+
+- `m015-t05c` (the 13 cases that `m015-t05b` did not reach, and reruns of the 4 under 1.00, $22.28): 15 at 1.00 (`build-strict`, `review-secret`, and `setup-brownfield` pass on the rerun: the earlier fails were the revoked token and one run's variance); `release-yes` 0.20, the known B-067 (gate 2 as text with no scripted reply); `review-lean-verifier` 0.88 again, the same `high-fixed-or-cited` fail as in M-014 (`eval-runs.md` of M-014): pre-existing.
+- Not run: the 53 cases that only the `start.md` edit reaches (a removed line matches no hub entry, so each reader of `start.md` is reached): `skipped: cost cap` ($155.61 of evals and $3.10 of manual checks, $158.71 of the $160 cap). The release full suite runs them.
+
+## Manual check
+
+- Setup: a fresh `adhoc-review` sample in a `mktemp -d` folder per run, removed after; `claude -p` with `--plugin-dir` on this repo's `plugin/` and its `bin/` first on `PATH`, `claude-opus-5-5`, `acceptEdits`; $3.10 with a first try whose `PATH` held the installed 0.6.0 CLI (no `target` verb: each run stopped and changed nothing).
+- Branch (`/specstral:review feature-tags`): the session resolved the target and asked the run question as text with the exact clone command (it prints its run folder) and the temporary-home test command, then ended the turn; `claude -p` cannot answer, so the report path is proven by `review-adhoc-branch` and `review-adhoc-run-yes` in place of this run. Refs and status unchanged.
+- Path (`/specstral:review src`): pass: the report in `.specstral/.local/reviews/2026-11-24-path-src.md`, lean, 1 `combined` reviewer, no question and no run, the quote check run, refs and status unchanged.
+- PR (`/specstral:review https://github.com/octocat/Hello-World/pull/1`, a public PR, read only): pass: the session ran the printed fetch once (objects only, `--refmap=`), read the title and body with `gh pr view 1 --json title,body -R 'octocat/Hello-World'`, wrote `2026-11-24-pr-1.md`, ran none of the PR's code; refs and status unchanged.
