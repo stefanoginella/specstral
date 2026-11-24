@@ -49,7 +49,7 @@ The report at the `report:` path:
 
 - `## Summary`: the target (kind and name), the repo (`root` or the workspace path), `base..head` (the head alone for a path), the rigor and its source, the lenses run, each lens not run with its reason, the counts by severity (`<n> Critical, <n> High, <n> Medium, <n> Low`), the skipped uncommitted and untracked files: the count of the verb's `uncommitted:` line and each path of its `skipped:` lines (or `none`; no git command of the session lists them), each `rotate` line, and each `Agent:` blocker of `agents.md`.
 - `## Findings`: the table of `review.md` `## Output`, 8 columns, one row per finding, at most 5 Low rows (the result of the last one ends with `(+<n> more Low)`), the text starting with the bug class, the result of the `## Ad-hoc review` block.
-- `## Details`: one block per Medium+ finding, a rejected one too: `### F-##`, then the quote, the threat model of a security finding, the rationale with the trigger, the verdicts, and a suggested fix (`none: rejected` for a rejected one).
+- `## Details`: one block per Medium+ finding, a rejected one too: `### F-##`, then the quote, the threat model of a security finding, the rationale with the trigger, each verdict with its method (a panel: `reproduce: <verdict>`, `trace: <verdict>`, `spec: <verdict>`; one verifier: `any: <verdict>`), and a suggested fix (`none: rejected` for a rejected one).
 - No time estimate, and no text written for a client (R-001).
 
 Then the session summary: the report path, the counts, each `rotate` line, and the next step in words: `/specstral:quick <report path>` for a few fixes on released work, else `/specstral:plan <report path>`.
@@ -93,6 +93,6 @@ Then the session summary: the report path, the counts, each `rotate` line, and t
 
 - Quote: `items.slice(0, -1).reduce(`
 - Rationale: slice(0, -1) drops the last item; no test totals an invoice with two items.
-- Verdicts: 1 verifier (any): plausible, trigger above.
+- Verdicts: any: plausible, trigger above.
 - Suggested fix: reduce over `items`, and add a total test with two items.
 ```
