@@ -18,6 +18,9 @@ test('the printed PR fetch command fetches the commits and moves no refs/remotes
   // The GitHub side: the PR head on refs/pull/7/head, and main one commit past the root's view.
   const upstream = join(tempDir('specstral-upstream-'), 'r');
   sh(root, 'clone', '-q', root, upstream);
+  // A clone does not copy the repo-local identity of project(); a host may have no global one.
+  sh(upstream, 'config', 'user.email', 'test@example.com');
+  sh(upstream, 'config', 'user.name', 'Test');
   sh(upstream, 'switch', '-q', '-c', 'feature-x');
   write(upstream, 'src/tags.ts', 'export const tags = 1;\n');
   commitAll(upstream, 'feat: add tags');
