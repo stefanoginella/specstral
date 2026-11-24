@@ -12,6 +12,10 @@ id: M-015
 - [ ] review
 - [ ] verify
 
+## AC tests
+
+- dbd76e0: npm test; node scripts/eval-suite.ts --out evals/results/m015-red --cap 25 --runs 1 review-adhoc-branch review-adhoc-strict review-adhoc-unit review-adhoc-run review-adhoc-run-yes review-adhoc-workspace review-adhoc-secret review-adhoc-injection review-adhoc-injection-pr → unit: 28 failing of 427, each `usage: unknown verb target` (AC-01 1, AC-02 10, AC-03 7, AC-04 10). Eval: 9 cases red, 0.29 to 0.87, no report written, no question, no spawn: `/specstral:review` does not exist and the session reviewed by hand; in that hand review `review-adhoc-secret` grepped the fixture `.env` (the invented canary in the trace), and `review-adhoc-workspace` ran the client's tests; $1.99
+
 ## Decisions
 
 | ID | Decision | Why | Rejected alternative |
