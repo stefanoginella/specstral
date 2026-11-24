@@ -15,7 +15,7 @@ export interface Reads { files: string[]; agents: string[]; verbs: string[] }
 export interface RecordedRun extends Reads { run: string; at: string; cost: number; secs: number }
 export interface ReachMap { cases: Record<string, RecordedRun[]> }
 
-const VERB = /(?:^|[\s;&|(])specstral (new|set|status|check|quote)\b(?:[ \t]+([IMQRB])(?=[\s-]|$))?/g;
+const VERB = /(?:^|[\s;&|(])specstral (new|set|status|check|quote|target)\b(?:[ \t]+([IMQRB])(?=[\s-]|$))?/g;
 
 // The reads of one kept trace: plugin files named by Read, Skill, or a shell command (after a `cd` into the plugin,
 // bare names resolve against that folder), the agents spawned, and the specstral verbs run. A plugin path is any

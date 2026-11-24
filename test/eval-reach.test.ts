@@ -39,6 +39,11 @@ test('a trace gives the plugin files read, the agents spawned, and the verbs run
   });
 });
 
+test('a trace gives the target verb of an ad-hoc review as a verb run (M-015 F-17)', () => {
+  const trace = toolUse('Bash', { command: "specstral target 'feature-tags'" });
+  assert.deepEqual(traceReads(trace, FILES).verbs, ['target']);
+});
+
 function run(id: string, at: string, files: string[] = ['references/start.md']): RecordedRun {
   return { run: id, at, cost: 1, secs: 10, files, agents: [], verbs: ['status'] };
 }
