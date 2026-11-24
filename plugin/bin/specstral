@@ -2422,7 +2422,7 @@ function unitTarget(project, id) {
   if (result instanceof Refusal) return result;
   return { ...result, rigor: `${rigor} (spec)`, intent: `spec ${spec}` };
 }
-var GITHUB_URL = /^(?:(?:https?|git|ssh):\/\/(?:[^@/]+@)?|[^@/:]+@)(?:www\.|ssh\.)?github\.com(?::\d+)?[:/]([^/\s]+)\/([^/\s]+?)(?:\.git)?\/?$/i;
+var GITHUB_URL = /^(?:(?:https?|git|ssh):\/\/(?:[^@/]+@)?|[^@/:]+@)(?:www\.|ssh\.)?github\.com(?::\d+)?[:/]([A-Za-z0-9_.-]+)\/([A-Za-z0-9_.-]+?)(?:\.git)?\/?$/i;
 function githubRepo(url) {
   const m = GITHUB_URL.exec(url.trim());
   return m ? `${m[1]}/${m[2]}` : void 0;
@@ -2438,6 +2438,7 @@ function githubRemotes(repo) {
   return remotes.map((r, i) => ({ r, i })).sort((a, b) => score(b.r.name) - score(a.r.name) || a.i - b.i).map(({ r }) => r);
 }
 var OID = /^(?:[0-9a-f]{40}|[0-9a-f]{64})$/;
+var SAFE_NAME = /^(?!-)[A-Za-z0-9._/-]+$/;
 function viewPr(root, n, ghRepoName, branchNext) {
   const args = ["pr", "view", n, "--json", "baseRefOid,headRefOid,baseRefName,state,title,url", "-R", ghRepoName];
   const result = spawnSync2("gh", args, { cwd: root, encoding: "utf8", env: { ...process.env, GH_PROMPT_DISABLED: "1", GH_NO_UPDATE_NOTIFIER: "1" } });
@@ -2461,13 +2462,24 @@ function prTarget(root, repo, n, fromUrl) {
   if (!ghRepoName) return refused(`#${n}: ${repo.client ? `the client repo ${repo.label}` : "the root"} has no GitHub remote, and a PR target is GitHub only.`, branchNext);
   const pr = viewPr(root, n, ghRepoName, branchNext);
   if (pr instanceof Refusal) return pr;
-  const remote = remotes.find((r) => r.repo.toLowerCase() === ghRepoName.toLowerCase())?.name ?? `https://github.com/${ghRepoName}.git`;
+  const named = remotes.find((r) => r.repo.toLowerCase() === ghRepoName.toLowerCase())?.name;
+  const remote = named ?? `https://github.com/${ghRepoName}.git`;
   const missing = [pr.baseRefOid, pr.headRefOid].filter((oid) => !commitOf(repo, oid));
   if (missing.length > 0) {
-    const fetch = `git${repo.client ? ` -C ${repo.label}` : ""} fetch --no-write-fetch-head --no-auto-maintenance --no-recurse-submodules ${remote} pull/${n}/head ${pr.baseRefName}`;
     const what = missing.length === 2 ? "base and head commits" : missing[0] === pr.headRefOid ? "head commit" : "base commit";
+    const where = repo.client ? `the client repo ${repo.label}` : "the root";
+    const cause = `the PR ${what} ${missing.join(" and ")} ${missing.length === 2 ? "are" : "is"} not in ${where}`;
+    const unsafe = [
+      [pr.baseRefName, "the PR base branch name"],
+      ...named !== void 0 ? [[named, "the remote name"]] : [],
+      ...repo.client ? [[repo.label, "the workspace path"]] : []
+    ].filter(([value = ""]) => !SAFE_NAME.test(value)).map(([, what2]) => what2);
+    if (unsafe.length > 0) {
+      return refused(`${cause}, and ${unsafe.join(" and ")} ${unsafe.length === 1 ? "holds" : "hold"} a char outside A-Z a-z 0-9 . _ / -, so the verb prints no fetch command.`, `fetch the PR ${what} into ${repo.client ? "the client repo" : "the root"} yourself, then run /specstral:review again.`);
+    }
+    const fetch = `git${repo.client ? ` -C ${repo.label}` : ""} fetch --no-write-fetch-head --no-auto-maintenance --no-recurse-submodules ${remote} pull/${n}/head ${pr.baseRefName} --refmap=`;
     const who = repo.client ? "the user runs" : "run";
-    return refused(`the PR ${what} ${missing.join(" and ")} ${missing.length === 2 ? "are" : "is"} not in ${repo.client ? `the client repo ${repo.label}` : "the root"}.`, `${who} ${fetch} (objects only, no ref), then specstral target again.`);
+    return refused(`${cause}.`, `${who} ${fetch} (objects only, no ref), then specstral target again.`);
   }
   const base = mergeBase(repo, pr.baseRefOid, pr.headRefOid);
   if (!base) return refused(`the PR base ${pr.baseRefOid} and head ${pr.headRefOid} have no merge-base.`, branchNext);
@@ -2518,7 +2530,7 @@ function commitMatch(repo, arg) {
   const head2 = commitOf(repo, arg);
   return head2 ? { kind: "commit", name: arg, resolve: () => commitTarget(repo, arg, head2) } : void 0;
 }
-var PR_URL = /^https?:\/\/(?:www\.)?github\.com\/([^/\s]+)\/([^/\s]+)\/pull\/(\d+)(?:[/?#]\S*)?$/i;
+var PR_URL = /^https?:\/\/(?:www\.)?github\.com\/([A-Za-z0-9_.-]+)\/([A-Za-z0-9_.-]+)\/pull\/(\d+)(?:[/?#]\S*)?$/i;
 function resolveArg(project, ws, cwd, arg) {
   const repo = ws ? clientRepo(ws) : rootRepo(project.root);
   if (arg === void 0) {

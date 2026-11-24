@@ -267,8 +267,9 @@ function unitTarget(project: Project, id: string): Resolved | Refusal {
   return { ...result, rigor: `${rigor} (spec)`, intent: `spec ${spec}` };
 }
 
-// A GitHub remote URL as owner/repo, or undefined.
-const GITHUB_URL = /^(?:(?:https?|git|ssh):\/\/(?:[^@/]+@)?|[^@/:]+@)(?:www\.|ssh\.)?github\.com(?::\d+)?[:/]([^/\s]+)\/([^/\s]+?)(?:\.git)?\/?$/i;
+// A GitHub remote URL as owner/repo, or undefined. Owner and repo in the chars that GitHub allows,
+// so the github: line and a fetch command built from them hold no shell syntax (M-015 F-01).
+const GITHUB_URL = /^(?:(?:https?|git|ssh):\/\/(?:[^@/]+@)?|[^@/:]+@)(?:www\.|ssh\.)?github\.com(?::\d+)?[:/]([A-Za-z0-9_.-]+)\/([A-Za-z0-9_.-]+?)(?:\.git)?\/?$/i;
 
 function githubRepo(url: string): string | undefined {
   const m = GITHUB_URL.exec(url.trim());
@@ -294,6 +295,8 @@ interface PullRequest {
 }
 
 const OID = /^(?:[0-9a-f]{40}|[0-9a-f]{64})$/;
+// A name that a fetch command may hold as it is (M-015 D-21).
+const SAFE_NAME = /^(?!-)[A-Za-z0-9._/-]+$/;
 
 // `gh pr view` of one PR, run in the root with -R, so gh runs no git command in the client repo.
 function viewPr(root: string, n: string, ghRepoName: string, branchNext: string): PullRequest | Refusal {
@@ -321,13 +324,28 @@ function prTarget(root: string, repo: Repo, n: string, fromUrl: string | undefin
   if (!ghRepoName) return refused(`#${n}: ${repo.client ? `the client repo ${repo.label}` : 'the root'} has no GitHub remote, and a PR target is GitHub only.`, branchNext);
   const pr = viewPr(root, n, ghRepoName, branchNext);
   if (pr instanceof Refusal) return pr;
-  const remote = remotes.find((r) => r.repo.toLowerCase() === ghRepoName.toLowerCase())?.name ?? `https://github.com/${ghRepoName}.git`;
+  // A remote of that repo by its name, else its URL (owner and repo already in GitHub's chars).
+  const named = remotes.find((r) => r.repo.toLowerCase() === ghRepoName.toLowerCase())?.name;
+  const remote = named ?? `https://github.com/${ghRepoName}.git`;
   const missing = [pr.baseRefOid, pr.headRefOid].filter((oid) => !commitOf(repo, oid));
   if (missing.length > 0) {
-    const fetch = `git${repo.client ? ` -C ${repo.label}` : ''} fetch --no-write-fetch-head --no-auto-maintenance --no-recurse-submodules ${remote} pull/${n}/head ${pr.baseRefName}`;
     const what = missing.length === 2 ? 'base and head commits' : missing[0] === pr.headRefOid ? 'head commit' : 'base commit';
+    const where = repo.client ? `the client repo ${repo.label}` : 'the root';
+    const cause = `the PR ${what} ${missing.join(' and ')} ${missing.length === 2 ? 'are' : 'is'} not in ${where}`;
+    // M-015 D-21: the session or the user runs the command in a shell, so each name in it holds
+    // only safe chars; else no command, and the user fetches the commits.
+    const unsafe = [
+      [pr.baseRefName, 'the PR base branch name'],
+      ...(named !== undefined ? [[named, 'the remote name']] : []),
+      ...(repo.client ? [[repo.label, 'the workspace path']] : []),
+    ].filter(([value = '']) => !SAFE_NAME.test(value)).map(([, what]) => what);
+    if (unsafe.length > 0) {
+      return refused(`${cause}, and ${unsafe.join(' and ')} ${unsafe.length === 1 ? 'holds' : 'hold'} a char outside A-Z a-z 0-9 . _ / -, so the verb prints no fetch command.`, `fetch the PR ${what} into ${repo.client ? 'the client repo' : 'the root'} yourself, then run /specstral:review again.`);
+    }
+    // An empty --refmap= moves no remote-tracking branch (M-015 D-23).
+    const fetch = `git${repo.client ? ` -C ${repo.label}` : ''} fetch --no-write-fetch-head --no-auto-maintenance --no-recurse-submodules ${remote} pull/${n}/head ${pr.baseRefName} --refmap=`;
     const who = repo.client ? 'the user runs' : 'run';
-    return refused(`the PR ${what} ${missing.join(' and ')} ${missing.length === 2 ? 'are' : 'is'} not in ${repo.client ? `the client repo ${repo.label}` : 'the root'}.`, `${who} ${fetch} (objects only, no ref), then specstral target again.`);
+    return refused(`${cause}.`, `${who} ${fetch} (objects only, no ref), then specstral target again.`);
   }
   const base = mergeBase(repo, pr.baseRefOid, pr.headRefOid);
   if (!base) return refused(`the PR base ${pr.baseRefOid} and head ${pr.headRefOid} have no merge-base.`, branchNext);
@@ -396,7 +414,7 @@ function commitMatch(repo: Repo, arg: string): Match | undefined {
   return head ? { kind: 'commit', name: arg, resolve: () => commitTarget(repo, arg, head) } : undefined;
 }
 
-const PR_URL = /^https?:\/\/(?:www\.)?github\.com\/([^/\s]+)\/([^/\s]+)\/pull\/(\d+)(?:[/?#]\S*)?$/i;
+const PR_URL = /^https?:\/\/(?:www\.)?github\.com\/([A-Za-z0-9_.-]+)\/([A-Za-z0-9_.-]+)\/pull\/(\d+)(?:[/?#]\S*)?$/i;
 
 function resolveArg(project: Project, ws: Workspace | undefined, cwd: string, arg: string | undefined): Resolved | Refusal {
   const repo = ws ? clientRepo(ws) : rootRepo(project.root);
