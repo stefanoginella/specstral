@@ -2330,9 +2330,9 @@ function isBinary(head2) {
   return head2.subarray(0, HEAD_BYTES).includes(0);
 }
 var CONTROL = /[\x00-\x1f\x7f-\x9f]/;
-function controlRefusal(path) {
+function controlRefusal(path, next = "rename the file, or review a narrower path or range without it.") {
   const shown = path.replace(/[\x00-\x1f\x7f-\x9f]/g, (c) => `\\x${c.charCodeAt(0).toString(16).padStart(2, "0")}`);
-  return refused(`the file path ${shown} holds a control character (a newline or a tab), and the verb prints one fact per line.`, "rename the file, or review a narrower path or range without it.");
+  return refused(`the file path ${shown} holds a control character (a newline or a tab), and the verb prints one fact per line.`, next);
 }
 function minChars(bytes) {
   return Math.floor(bytes / 3);
@@ -2396,14 +2396,21 @@ function changedFiles(repo, base, head2) {
   if (!diff.ok) throw refuse("git", `git diff ${base}..${head2} failed: ${diff.stderr.trim().split("\n")[0] ?? ""}.`, "check that both commits are in the repo.");
   const tokens = diff.stdout.split("\0");
   const entries = [];
+  const secrets = [];
+  const links = [];
   for (let i = 0; i + 1 < tokens.length; i += 2) {
     const [, mode = "", , blob = "", status = ""] = (tokens[i] ?? "").split(" ");
-    if (status.startsWith("D") || mode === "160000" || mode === "120000") continue;
+    if (mode === "160000") continue;
     const path = `${repo.prefix}${tokens[i + 1] ?? ""}`;
+    const deleted = status.startsWith("D");
+    const secret = mode !== "120000" && isSecretFile(path);
+    if (deleted && !secret) continue;
     if (CONTROL.test(path)) return controlRefusal(path);
-    if (!isSecretFile(path)) entries.push({ path, blob });
+    if (mode === "120000") links.push(path);
+    else if (secret) secrets.push(path);
+    else entries.push({ path, blob });
   }
-  return blobFiles(repo, entries);
+  return { ...blobFiles(repo, entries), secrets, links };
 }
 function fileHead(abs) {
   const fd = openSync(abs, "r");
@@ -2420,6 +2427,8 @@ function pathFiles(repo, rel) {
   const bad = names.find((f) => CONTROL.test(f));
   if (bad !== void 0) return controlRefusal(`${repo.prefix}${bad}`);
   const files2 = [];
+  const secrets = names.map((f) => `${repo.prefix}${f}`).filter(isSecretFile);
+  const links = [];
   let total = 0;
   for (const f of names) {
     const path = `${repo.prefix}${f}`;
@@ -2428,9 +2437,9 @@ function pathFiles(repo, rel) {
     try {
       const stat = lstatSync(abs);
       if (!stat.isFile()) continue;
-      if (total > LIMIT) return { files: files2, atLeast: total };
+      if (total > LIMIT) return { files: files2, atLeast: total, secrets, links };
       if (stat.size > HEAD_BYTES && isBinary(fileHead(abs))) continue;
-      if (total + minChars(stat.size) > LIMIT) return { files: files2, atLeast: total + minChars(stat.size) };
+      if (total + minChars(stat.size) > LIMIT) return { files: files2, atLeast: total + minChars(stat.size), secrets, links };
       const content = readFileSync9(abs);
       if (isBinary(content)) continue;
       const chars2 = content.toString("utf8").length;
@@ -2440,11 +2449,22 @@ function pathFiles(repo, rel) {
       continue;
     }
   }
-  return { files: files2 };
+  return { files: files2, secrets, links };
 }
 function uncommitted(repo) {
-  const status = repo.git(["--no-optional-locks", "status", "--porcelain", "-uall", "--ignore-submodules=dirty"]);
-  return status.ok ? status.stdout.split("\n").filter((l) => l !== "").length : 0;
+  const status = repo.git(["--no-optional-locks", "status", "--porcelain", "-z", "-uall", "--ignore-submodules=dirty"]);
+  if (!status.ok) return [];
+  const tokens = status.stdout.split("\0");
+  const paths2 = [];
+  for (let i = 0; i < tokens.length; i++) {
+    const entry = tokens[i] ?? "";
+    if (entry.length < 4) continue;
+    const path = `${repo.prefix}${entry.slice(3)}`;
+    if (CONTROL.test(path)) return controlRefusal(path, "rename the uncommitted file, or commit or remove it, then run /specstral:review again.");
+    paths2.push(path);
+    if (/[RC]/.test(entry.slice(0, 2))) i++;
+  }
+  return paths2;
 }
 function diffTarget(repo, kind, name, base, head2, slug = `${kind}-${name}`) {
   if (base === head2) return refused(`${kind} ${name} has no commits to review: its base and head are ${head2}.`, "name an A..B range or a path with /specstral:review.");
@@ -2655,9 +2675,13 @@ function output(project, t) {
   if (t.rigor !== void 0) lines2.push(`rigor: ${t.rigor}`);
   lines2.push(`intent: ${t.intent}`, `size: ${t.files.length} files, ${chars2} chars`);
   if (t.kind !== "path") {
-    const changed = uncommitted(t.repo);
-    if (changed > 0) lines2.push(`uncommitted: ${changed} files`);
+    const skipped = uncommitted(t.repo);
+    if (skipped instanceof Refusal) return skipped.lines;
+    if (skipped.length > 0) lines2.push(`uncommitted: ${skipped.length} files`);
+    for (const path of skipped) lines2.push(`skipped: ${path}`);
   }
+  for (const path of t.secrets) lines2.push(`secret: ${path}`);
+  for (const path of t.links) lines2.push(`link: ${path}`);
   lines2.push(`report: ${reportPath(project.root, slugOf(t.slug))}`);
   for (const f of t.files) lines2.push(`file: ${f.path}`);
   return lines2;

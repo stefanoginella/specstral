@@ -54,6 +54,10 @@ interface Resolved {
   rigor?: string;
   intent: string;
   files: File[];
+  // The changed secret files of a diff target, or the secret files under a path, and the changed
+  // symlinks of a diff target: no lens reads them, and their size does not count (M-015 D-25).
+  secrets: string[];
+  links: string[];
   // Set when the text is over the limit before every file was read (M-015 F-19): the chars that
   // the files hold at least.
   atLeast?: number;
@@ -153,9 +157,9 @@ function isBinary(head: Buffer): boolean {
 // shows it escaped, on one line.
 const CONTROL = /[\x00-\x1f\x7f-\x9f]/;
 
-function controlRefusal(path: string): Refusal {
+function controlRefusal(path: string, next = 'rename the file, or review a narrower path or range without it.'): Refusal {
   const shown = path.replace(/[\x00-\x1f\x7f-\x9f]/g, (c) => `\\x${c.charCodeAt(0).toString(16).padStart(2, '0')}`);
-  return refused(`the file path ${shown} holds a control character (a newline or a tab), and the verb prints one fact per line.`, 'rename the file, or review a narrower path or range without it.');
+  return refused(`the file path ${shown} holds a control character (a newline or a tab), and the verb prints one fact per line.`, next);
 }
 
 // The fewest chars that a text of this many bytes decodes to: each UTF-8 char, and each invalid
@@ -168,6 +172,12 @@ function minChars(bytes: number): number {
 interface Sized {
   files: File[];
   atLeast?: number;
+}
+
+// The files that a lens reads, and the secret files and symlinks that it checks only by name.
+interface Listed extends Sized {
+  secrets: string[];
+  links: string[];
 }
 
 // The text blobs of the entries, read in bounded steps (M-015 F-19): the sizes first; a small
@@ -228,21 +238,29 @@ function batchBlobs(out: Buffer): Buffer[] {
   return blobs;
 }
 
-// The changed files of base..head at head: no deleted file, no submodule commit, and no symlink
-// (a lens read would follow it out of the target, M-015 F-11). Paths from the project root.
-function changedFiles(repo: Repo, base: string, head: string): Sized | Refusal {
+// The changed files of base..head at head: no deleted file, no submodule commit; a changed secret
+// file (also a deleted one) and a symlink at head (a lens read would follow it out of the target,
+// M-015 F-11) only by name (M-015 D-25). Paths from the project root.
+function changedFiles(repo: Repo, base: string, head: string): Listed | Refusal {
   const diff = repo.git(['diff', '--raw', '-z', '--no-renames', '--no-abbrev', '--no-textconv', '--no-ext-diff', base, head, '--']);
   if (!diff.ok) throw refuse('git', `git diff ${base}..${head} failed: ${diff.stderr.trim().split('\n')[0] ?? ''}.`, 'check that both commits are in the repo.');
   const tokens = diff.stdout.split('\0');
   const entries: { path: string; blob: string }[] = [];
+  const secrets: string[] = [];
+  const links: string[] = [];
   for (let i = 0; i + 1 < tokens.length; i += 2) {
     const [, mode = '', , blob = '', status = ''] = (tokens[i] ?? '').split(' ');
-    if (status.startsWith('D') || mode === '160000' || mode === '120000') continue;
+    if (mode === '160000') continue;
     const path = `${repo.prefix}${tokens[i + 1] ?? ''}`;
+    const deleted = status.startsWith('D');
+    const secret = mode !== '120000' && isSecretFile(path);
+    if (deleted && !secret) continue;
     if (CONTROL.test(path)) return controlRefusal(path);
-    if (!isSecretFile(path)) entries.push({ path, blob });
+    if (mode === '120000') links.push(path);
+    else if (secret) secrets.push(path);
+    else entries.push({ path, blob });
   }
-  return blobFiles(repo, entries);
+  return { ...blobFiles(repo, entries), secrets, links };
 }
 
 // The first bytes of a file, for the binary check.
@@ -258,12 +276,14 @@ function fileHead(abs: string): Buffer {
 
 // The files under a path as they are: tracked or not ignored, regular files only, read in the
 // bounded steps of blobFiles.
-function pathFiles(repo: Repo, rel: string): Sized | Refusal {
+function pathFiles(repo: Repo, rel: string): Listed | Refusal {
   const listed = repo.git(['--literal-pathspecs', 'ls-files', '-co', '--exclude-standard', '-z', '--', ...(rel === '' ? [] : [rel])]);
   const names = [...new Set(listed.stdout.split('\0').filter((f) => f !== ''))];
   const bad = names.find((f) => CONTROL.test(f));
   if (bad !== undefined) return controlRefusal(`${repo.prefix}${bad}`);
   const files: File[] = [];
+  const secrets = names.map((f) => `${repo.prefix}${f}`).filter(isSecretFile);
+  const links: string[] = [];
   let total = 0;
   for (const f of names) {
     const path = `${repo.prefix}${f}`;
@@ -272,9 +292,9 @@ function pathFiles(repo: Repo, rel: string): Sized | Refusal {
     try {
       const stat = lstatSync(abs);
       if (!stat.isFile()) continue;
-      if (total > LIMIT) return { files, atLeast: total };
+      if (total > LIMIT) return { files, atLeast: total, secrets, links };
       if (stat.size > HEAD_BYTES && isBinary(fileHead(abs))) continue;
-      if (total + minChars(stat.size) > LIMIT) return { files, atLeast: total + minChars(stat.size) };
+      if (total + minChars(stat.size) > LIMIT) return { files, atLeast: total + minChars(stat.size), secrets, links };
       const content = readFileSync(abs);
       if (isBinary(content)) continue;
       const chars = content.toString('utf8').length;
@@ -285,13 +305,26 @@ function pathFiles(repo: Repo, rel: string): Sized | Refusal {
       continue;
     }
   }
-  return { files };
+  return { files, secrets, links };
 }
 
-// The uncommitted and untracked files of the repo, which a diff target skips (M-015 D-12).
-function uncommitted(repo: Repo): number {
-  const status = repo.git(['--no-optional-locks', 'status', '--porcelain', '-uall', '--ignore-submodules=dirty']);
-  return status.ok ? status.stdout.split('\n').filter((l) => l !== '').length : 0;
+// The uncommitted and untracked files of the repo, which a diff target skips (M-015 D-12, D-25),
+// one per status entry (a rename by its new path), from the project root.
+function uncommitted(repo: Repo): string[] | Refusal {
+  const status = repo.git(['--no-optional-locks', 'status', '--porcelain', '-z', '-uall', '--ignore-submodules=dirty']);
+  if (!status.ok) return [];
+  const tokens = status.stdout.split('\0');
+  const paths: string[] = [];
+  for (let i = 0; i < tokens.length; i++) {
+    const entry = tokens[i] ?? '';
+    if (entry.length < 4) continue;
+    const path = `${repo.prefix}${entry.slice(3)}`;
+    if (CONTROL.test(path)) return controlRefusal(path, 'rename the uncommitted file, or commit or remove it, then run /specstral:review again.');
+    paths.push(path);
+    // A rename or a copy: the next token is its old path.
+    if (/[RC]/.test(entry.slice(0, 2))) i++;
+  }
+  return paths;
 }
 
 function diffTarget(repo: Repo, kind: Kind, name: string, base: string, head: string, slug = `${kind}-${name}`): Resolved | Refusal {
@@ -558,9 +591,13 @@ function output(project: Project, t: Resolved): string[] {
   if (t.rigor !== undefined) lines.push(`rigor: ${t.rigor}`);
   lines.push(`intent: ${t.intent}`, `size: ${t.files.length} files, ${chars} chars`);
   if (t.kind !== 'path') {
-    const changed = uncommitted(t.repo);
-    if (changed > 0) lines.push(`uncommitted: ${changed} files`);
+    const skipped = uncommitted(t.repo);
+    if (skipped instanceof Refusal) return skipped.lines;
+    if (skipped.length > 0) lines.push(`uncommitted: ${skipped.length} files`);
+    for (const path of skipped) lines.push(`skipped: ${path}`);
   }
+  for (const path of t.secrets) lines.push(`secret: ${path}`);
+  for (const path of t.links) lines.push(`link: ${path}`);
   lines.push(`report: ${reportPath(project.root, slugOf(t.slug))}`);
   for (const f of t.files) lines.push(`file: ${f.path}`);
   return lines;
