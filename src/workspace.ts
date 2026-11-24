@@ -1,11 +1,11 @@
 import { realpathSync, statSync } from 'node:fs';
 import { isAbsolute, join, posix, relative } from 'node:path';
-import { git, gitLines, type GitResult } from './git.ts';
+import { git, gitBytes, gitLines, type GitResult } from './git.ts';
 import { field } from './markdown.ts';
 import type { Project } from './project.ts';
 
 // The one reader of the `workspace:` key (.specstral/architecture/workspace.md ## CLI). `status`,
-// `check`, and `quote` call it, so the three agree on what a broken workspace is. It only reads:
+// `check`, `quote`, and `target` call it, so they agree on what a broken workspace is. It only reads:
 // no git call here writes into the root or the client repo.
 
 // A git read in the client repo (.specstral/architecture/workspace.md ## Layout): it runs no
@@ -14,6 +14,11 @@ import type { Project } from './project.ts';
 // file through it). --no-optional-locks: status writes no index refresh there.
 export function clientGit(dir: string, args: string[]): GitResult {
   return git(dir, ['-c', 'core.fsmonitor=false', '--no-optional-locks', ...args], undefined, noFilters(dir));
+}
+
+// The raw stdout bytes of a client git read in the same form (cat-file --batch).
+export function clientGitBytes(dir: string, args: string[], input: string): Buffer {
+  return gitBytes(dir, ['-c', 'core.fsmonitor=false', '--no-optional-locks', ...args], input, noFilters(dir));
 }
 
 const filterEnvs = new Map<string, NodeJS.ProcessEnv>();

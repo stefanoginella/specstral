@@ -17,8 +17,8 @@ export function git(cwd: string, args: string[], input?: string, env?: NodeJS.Pr
 }
 
 // The raw stdout bytes, for output with byte counts (cat-file --batch).
-export function gitBytes(cwd: string, args: string[], input: string): Buffer {
-  const result = spawnSync('git', args, { cwd, input, maxBuffer: 256 * 1024 * 1024 });
+export function gitBytes(cwd: string, args: string[], input: string, env?: NodeJS.ProcessEnv): Buffer {
+  const result = spawnSync('git', args, { cwd, input, env, maxBuffer: 256 * 1024 * 1024 });
   if (result.error) throw refuse('git', `git ${args[0]} failed: ${result.error.message}.`, 'check that git works in this folder.');
   return result.status === 0 ? result.stdout : Buffer.alloc(0);
 }
