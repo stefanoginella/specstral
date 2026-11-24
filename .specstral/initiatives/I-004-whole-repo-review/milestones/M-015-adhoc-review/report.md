@@ -30,28 +30,28 @@ M-015 builds `/specstral:review` and the `specstral target` verb (T-01 to T-04, 
 
 | ID | Severity | Confidence | Pre-existing | Lens | Location | Text | Result |
 |---|---|---|---|---|---|---|---|
-| F-01 | Critical | high | no | security | src/commands/target.ts:327 | injection: the PR fetch `Next:` line puts the gh base branch name, the remote name, and the workspace path in a shell command unquoted, and the root session runs it | fix round 1 |
-| F-02 | Critical | medium | no | security | plugin/skills/review/SKILL.md:36 | injection: lenses read a head file with `git show <head>:<file>` built from the raw path; a `$(...)` file name runs code | fix round 1 |
-| F-03 | High | high | no | security | src/commands/target.ts:446 | injection: a newline in a file path forges verb output lines (a second `report:`, a `rigor:`) | fix round 1 |
-| F-04 | High | high | no | security | plugin/skills/review/SKILL.md:51 | insecure-default: the skill lists skipped files with its own git commands: client `ls-files -m` runs the clean filter, and both forms differ from the verb's count | fix round 1 (the unsafe command); the names: Gate 3 |
-| F-05 | Medium | high | no | spec/intent | plugin/skills/review/SKILL.md:38 | ac-not-met: the run question's temporary-home command comes from `principles.md`, which the plugin does not ship (panel lowered from High) | fix round 1 |
-| F-06 | High | medium | no | spec/intent | plugin/skills/review/SKILL.md:29 | ac-not-met: skipped lenses only in `strict`; AC-01 asks at every rigor | fix round 1 |
-| F-07 | Medium | high | no | correctness | src/commands/target.ts:330 | wrong-result: the "objects only, no ref" fetch moves `refs/remotes/<remote>/<base>` | fix round 1 |
-| F-08 | Medium | high | no | correctness | src/commands/target.ts:236 | wrong-result: an `A..B` range diffs A's tree against B, not from the merge-base | fix round 1 |
-| F-09 | Medium | medium | no | correctness | plugin/skills/review/SKILL.md:36 | wrong-result: the head-read rule: a client path target reads the head, a prefixed client path fails in `git -C`, and a root diff target on HEAD reads uncommitted edits | fix round 1 |
+| F-01 | Critical | high | no | security | src/commands/target.ts:327 | injection: the PR fetch `Next:` line puts the gh base branch name, the remote name, and the workspace path in a shell command unquoted, and the root session runs it | fixed in ce87045 (red: 4 failing: each `Next:` held the unsafe name) |
+| F-02 | Critical | medium | no | security | plugin/skills/review/SKILL.md:36 | injection: lenses read a head file with `git show <head>:<file>` built from the raw path; a `$(...)` file name runs code | fixed in 6ffb280, 313822e (closed in text; proof: the re-review's reading) |
+| F-03 | High | high | no | security | src/commands/target.ts:446 | injection: a newline in a file path forges verb output lines (a second `report:`, a `rigor:`) | fixed in 965738c (red: 3 failing: exit 0 with the forged lines) |
+| F-04 | High | high | no | security | plugin/skills/review/SKILL.md:51 | insecure-default: the skill lists skipped files with its own git commands: client `ls-files -m` runs the clean filter, and both forms differ from the verb's count | fixed in 6ffb280 (the skill runs no listing command); the names: Gate 3 |
+| F-05 | Medium | high | no | spec/intent | plugin/skills/review/SKILL.md:38 | ac-not-met: the run question's temporary-home command comes from `principles.md`, which the plugin does not ship (panel lowered from High) | fixed in e7a4edc, 6ffb280 (the `- App run:` copy in references/review.md, linted) |
+| F-06 | High | medium | no | spec/intent | plugin/skills/review/SKILL.md:29 | ac-not-met: skipped lenses only in `strict`; AC-01 asks at every rigor | fixed in e7a4edc, 6ffb280 |
+| F-07 | Medium | high | no | correctness | src/commands/target.ts:330 | wrong-result: the "objects only, no ref" fetch moves `refs/remotes/<remote>/<base>` | fixed in ce87045 (red: refs/remotes moved without `--refmap=`) |
+| F-08 | Medium | high | no | correctness | src/commands/target.ts:236 | wrong-result: an `A..B` range diffs A's tree against B, not from the merge-base | fixed in debb817 (red: 1 failing: [a.ts, f.ts] for [f.ts]) |
+| F-09 | Medium | medium | no | correctness | plugin/skills/review/SKILL.md:36 | wrong-result: the head-read rule: a client path target reads the head, a prefixed client path fails in `git -C`, and a root diff target on HEAD reads uncommitted edits | fixed in 6ffb280, 313822e |
 | F-10 | Medium | medium | no | data/API contract | src/commands/target.ts:144 | contract-undocumented: a changed secret file is dropped from the verb output with no line, so no lens learns that a `.env` is committed | Gate 3 |
-| F-11 | Medium | medium | no | security | src/commands/target.ts:177 | sensitive-data-exposure: a diff target lists a symlink as a file; a lens read follows it to `../.env` | fix round 1 (left out); the line: Gate 3 |
-| F-12 | Medium | high | no | spec/intent | plugin/skills/review/SKILL.md:53 | ac-not-met: `## Details` only for Medium+ findings that are not rejected | fix round 1 |
-| F-13 | Medium | medium | no | agent instructions | plugin/skills/review/SKILL.md:38 | prompt-contradiction: the run steps: the clone prints no folder, no actor runs the install, a path target's clone is at HEAD, the clone is no named exception to the temp-file rule | fix round 1 |
-| F-14 | Medium | medium | no | agent instructions | plugin/agents/verifier.md:34 | prompt-contradiction: the run-folder line against the worktree rule; verifiers share one run folder | fix round 1 |
-| F-15 | Medium | medium | no | agent instructions | plugin/agents/reviewer.md:42 | prompt-ambiguity: the spec/intent method and verifier method 3 know only `<spec>`, not `<pr>`, `<commits>`, or none | fix round 1 |
-| F-16 | Medium | medium | no | agent instructions | plugin/skills/review/SKILL.md:33 | unsafe-instruction: a commit message or PR body with a closing tag ends the data tag early | fix round 1: test first (verdict plausible) |
-| F-17 | Medium | high | no | data/API contract | scripts/eval-reach.ts:18 | migration-missing: the trace verb pattern lacks `target` | fix round 1 |
-| F-18 | Medium | medium | no | data/API contract | plugin/references/review.md:95 | contract-undocumented: the path `pre-existing: no` rule reaches no prompt | fix round 1 |
-| F-19 | Medium | high | no | performance | src/commands/target.ts:181 | unbounded-read: every changed blob and path file is read whole: ENOBUFS over 256 MiB, a too-large file dropped silently | fix round 1 |
-| F-20 | Medium | high | no | documentation quality | README.md:79 | doc-wrong: a unit target reviews the whole range, not only the trailer commits | fix round 1 |
-| F-21 | Medium | high | no | test quality | plugin/skills/review/SKILL.md:87 | tautological-assertion: the skill example gives the branch fixture's answers | fix round 1 |
-| F-22 | Medium | medium | no | correctness | plugin/agents/reviewer.md:18 | wrong-result: run nothing still allows "the project's checks" | fix round 1: test first (verdict plausible) |
+| F-11 | Medium | medium | no | security | src/commands/target.ts:177 | sensitive-data-exposure: a diff target lists a symlink as a file; a lens read follows it to `../.env` | fixed in 982d615 (red: 1 failing: a `file:` line for the symlink); the `link:` line: Gate 3 |
+| F-12 | Medium | high | no | spec/intent | plugin/skills/review/SKILL.md:53 | ac-not-met: `## Details` only for Medium+ findings that are not rejected | fixed in e7a4edc, 6ffb280 |
+| F-13 | Medium | medium | no | agent instructions | plugin/skills/review/SKILL.md:38 | prompt-contradiction: the run steps: the clone prints no folder, no actor runs the install, a path target's clone is at HEAD, the clone is no named exception to the temp-file rule | fixed in e7a4edc, 6ffb280 |
+| F-14 | Medium | medium | no | agent instructions | plugin/agents/verifier.md:34 | prompt-contradiction: the run-folder line against the worktree rule; verifiers share one run folder | fixed in 313822e |
+| F-15 | Medium | medium | no | agent instructions | plugin/agents/reviewer.md:42 | prompt-ambiguity: the spec/intent method and verifier method 3 know only `<spec>`, not `<pr>`, `<commits>`, or none | fixed in 313822e |
+| F-16 | Medium | medium | no | agent instructions | plugin/skills/review/SKILL.md:33 | unsafe-instruction: a commit message or PR body with a closing tag ends the data tag early | listed: no reproduction (a closing-tag payload needs an eval variant of review-adhoc-injection; not run in fix round 1) |
+| F-17 | Medium | high | no | data/API contract | scripts/eval-reach.ts:18 | migration-missing: the trace verb pattern lacks `target` | fixed in 9370dc6 (red: the verbs of a `specstral target` trace were []) |
+| F-18 | Medium | medium | no | data/API contract | plugin/references/review.md:95 | contract-undocumented: the path `pre-existing: no` rule reaches no prompt | fixed in 6ffb280 |
+| F-19 | Medium | high | no | performance | src/commands/target.ts:181 | unbounded-read: every changed blob and path file is read whole: ENOBUFS over 256 MiB, a too-large file dropped silently | fixed in 965738c (test/target-size-bounds.test.ts) |
+| F-20 | Medium | high | no | documentation quality | README.md:79 | doc-wrong: a unit target reviews the whole range, not only the trailer commits | fixed in ca0ec22 |
+| F-21 | Medium | high | no | test quality | plugin/skills/review/SKILL.md:87 | tautological-assertion: the skill example gives the branch fixture's answers | fixed in 6ffb280 |
+| F-22 | Medium | medium | no | correctness | plugin/agents/reviewer.md:18 | wrong-result: run nothing still allows "the project's checks" | listed: no reproduction (needs an eval run of a reviewer on a read-only brief; not run in fix round 1) |
 | F-23 | Medium | high | no | test quality | src/commands/target.ts:145 | missing-ac-test: no test of the secret and binary exclusion, of `default_branch` deciding the base, or of chars against bytes (3 mutants survive) | Gate 3 |
 | F-24 | Medium | high | no | spec/intent | report.md:12 | plan-drift: the review runs before T-05 | rejected: references/review.md "after the code is done and before verify"; testing.md "runs the smoke cases that it reaches … at the end" |
 | F-25 | Medium | medium | no | test quality | plugin/skills/review/SKILL.md:25 | missing-ac-test: no case reaches the root PR fetch or the client PR refusal | Gate 3 |
@@ -69,6 +69,12 @@ M-015 builds `/specstral:review` and the `specstral target` verb (T-01 to T-04, 
 | F-37 | Medium | medium | no | spec/intent | evals/review-adhoc-workspace/case.yaml:8 | ac-not-met: the client case runs `lean`; AC-06 names a `strict` High finding | Gate 3 |
 | F-38 | Medium | high | no | correctness | test/fixture.test.ts:679 | wrong-result: the nested `node --test` inherits `NODE_TEST_CONTEXT` and never fails | Gate 3 |
 | F-39 | Medium | high | no | test quality | evals/_fixture/adhoc-review/src/cli.ts:15 | tautological-assertion: a second tag defect, and the seeded-defect graders match other rows | Gate 3 |
+| F-40 | Low | high | no | simplicity | src/commands/target.ts:22 | unneeded-code: unused `PREFIXES`, 4 unused exports | fixed in debb817 |
+| F-41 | Low | high | no | correctness | src/commands/target.ts:367 | edge-path: a path whose name starts with `..` does not resolve; the unborn-branch refusal names the wrong cause | fixed in debb817 |
+| F-42 | Low | high | no | documentation quality | README.md:156 | doc-missing: the rotate sections, the `gh` prerequisite, and the no-argument workspace target miss the review | fixed in ca0ec22 |
+| F-43 | Low | medium | no | data/API contract | .specstral/architecture/adhoc-review.md:33 | contract-undocumented: stderr refusals, the PR URL name, the verifier-lead result, and the writes of temp files | fixed in 6ffb280, e7a4edc and the contract |
+| F-44 | Low | high | no | test quality | evals/reach-hubs.json:11 | missing-ac-test: the hub entries of the merge/switch and writers lines miss review cases | fixed in 9e70f77, a13159c |
+| F-45 | Low | medium | no | simplicity | src/commands/target.ts:149 | duplicate-logic: a second `cat-file --batch` parser next to src/ids.ts | listed (+19 more Low: grader duplicates and looseness on AC-test files, the `gh` stub extras, the history scan, the file-list size, the empty-tree base, X9 hardening, the agents.md scope line, quick reading a report path) |
 
 ## Decisions
 
