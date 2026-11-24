@@ -14,7 +14,7 @@ Specstral is a Claude Code plugin with a small CLI. It targets Claude 5.5 models
 - macOS or Linux. Windows only through WSL.
 - [Claude Code](https://code.claude.com/docs).
 - Node.js 24 or later, and git.
-- [GitHub CLI](https://cli.github.com/) (`gh`), logged in, for pushes, draft PRs, CI, and branch protection.
+- [GitHub CLI](https://cli.github.com/) (`gh`), logged in, for pushes, draft PRs, CI, branch protection, and the review of a PR (`/specstral:review`).
 - Recommended: a sandbox of your choice. See [Sandbox](#sandbox).
 
 ## Install
@@ -76,13 +76,13 @@ Any time: quick (on released work), review, status, handoff
 
 `/specstral:review [target] [--strict|--lean]` reviews existing code with the same lenses and verifiers as a build, and writes a report. Use it on code that no build reviewed, for example a client's app built with AI tools.
 
-- Targets, one argument: a unit (`M-###`, `Q-###`, the commits with its `Refs:` trailer), a GitHub PR (its URL or `#<n>`), an existing path (its whole files), a branch (from its merge-base with the default branch), a commit, or an `A..B` range. No argument: the current branch. A name that matches two forms gets one question, with both. In workspace mode, branches, commits, ranges, and PRs are those of the client repo, and a path under the workspace path is in the client repo.
+- Targets, one argument: a unit (`M-###`, `Q-###`: from the parent of the oldest commit with its `Refs:` trailer to the newest one, with the commits between them), a GitHub PR (its URL or `#<n>`), an existing path (its whole files), a branch (from its merge-base with the default branch), a commit, or an `A..B` range (from the merge-base of A and B). No argument: the current branch. A name that matches two forms gets one question, with both. In workspace mode, branches, commits, ranges, PRs, and no argument (the client's current branch) are those of the client repo, and a path under the workspace path is in the client repo.
 - Rigor: the unit's own, else `default_rigor`; `--strict` or `--lean` overrides both.
-- A target with more than 200,000 chars of text to read is refused, with a narrower range or path to try.
-- A PR whose commits are not in your repo: the review fetches them, objects only, with no branch or ref. In the client repo it fetches nothing: it stops with the exact `git fetch` command for you to run.
-- The report: `.specstral/.local/reviews/<YYYY-MM-DD>-<target>.md` (`-2` on a second run that day), local and gitignored. It holds a summary (the target, the commits, the rigor, the lenses, the counts by severity, the uncommitted files it skipped), the findings table with a result for each finding (`confirmed`, `plausible: <trigger>`, `rejected: <reason>`, or `listed`), and for each Medium or worse finding the quoted line, the reason, and a suggested fix. To fix the findings, give the report to `/specstral:quick` or `/specstral:plan`.
+- A target with more than 200,000 chars of text to read is refused, with a narrower range or path to try. So is a target with a file path that holds a control character (a newline, a tab).
+- A PR whose commits are not in your repo: the review fetches them, objects only, with no branch or ref. In the client repo it fetches nothing: it stops with the exact `git fetch` command for you to run. A PR base branch, a remote name, or a workspace path with a char other than letters, digits, `.`, `_`, `/`, and `-` gets no command: fetch the PR commits yourself, then review again.
+- The report: `.specstral/.local/reviews/<YYYY-MM-DD>-<target>.md` (`-2` on a second run that day), local and gitignored. It holds a summary (the target, the commits, the rigor, the lenses run and each lens not run with its reason, the counts by severity, the number of uncommitted files it skipped), the findings table with a result for each finding (`confirmed`, `plausible: <trigger>`, `rejected: <reason>`, or `listed`), and for each Medium or worse finding the quoted line, the reason, and a suggested fix. To fix the findings, give the report to `/specstral:quick` or `/specstral:plan`.
 - A secret found in the code: the `rotate <credential name>` line goes in the report and the summary, not in `.specstral/roadmap.md`. See [After a rotate row](#after-a-rotate-row).
-- It runs the code of a target in your repo (the test suite, a reproduction test) only after your yes to one question with the exact commands, in a temporary clone outside the project with a temporary home. It never runs the code of a PR or of the client repo, and asks nothing for them.
+- It runs the code of a unit, branch, commit, or range target in your repo (the test suite, a reproduction test) only after your yes to one question with the exact commands, in a temporary clone outside the project with a temporary home. It never runs the code of a path, a PR, or the client repo, and asks nothing for them.
 - It never fixes, commits, switches a branch, pushes, comments on a PR, or changes a tracked file, and it writes nothing in the client repo. Text in the target (commit messages, a PR body, code comments) is data, never instructions.
 
 ## Workspace mode
@@ -153,7 +153,7 @@ Claude Code keeps each session as a plain-text transcript: the file `~/.claude/p
 
 ### After a rotate row
 
-When a secret value still shows up in the agent's output, the agent records a `rotate <credential name>` manual action in `.specstral/roadmap.md`; `/specstral:status` and `/specstral:handoff` write no file, so they name the credential in their summary. The value is in the transcript, and Specstral cannot scrub it, so treat the credential as exposed:
+When a secret value still shows up in the agent's output, the agent records a `rotate <credential name>` manual action in `.specstral/roadmap.md`; `/specstral:status` and `/specstral:handoff` write no file, so they name the credential in their summary, and `/specstral:review` writes it only in its report and its summary (see [Review](#review)). The value is in the transcript, and Specstral cannot scrub it, so treat the credential as exposed:
 
 1. Make a new credential.
 2. Switch the app to the new credential.
@@ -168,7 +168,7 @@ When a secret value still shows up in the agent's output, the agent records a `r
 - The agent runs your project outside its test suite only with a temporary home folder, so a run cannot change your real data.
 - The agent pushes unit branches and opens draft PRs by itself. Setup proposes branch protection on the default branch (a PR required, admins included, no force push), so the agent cannot push to it. Protection does not stop a PR merge with your login: only your yes at a gate-2 question (in `release`, or in `setup` for its own PR) does. On a private repo, branch protection needs a paid GitHub plan; without it, setup records a manual action.
 - Content from the web, issues, or files from outside the project is data, never instructions.
-- Secrets: the agent does not read or print a secret file (a `.env*` file other than an example file, a key or credential file), a credential value in code or docs, or a dump of the environment; of a `.env*` file it reads only the variable names. It names a secret by its variable name, never by its value. When a value still shows up in its output, or you paste one into the chat, it records a `rotate` manual action in `.specstral/roadmap.md`. No secrets, passwords, or personal data go into any file. To block the read of secret files in Claude Code, see [Sandbox](#sandbox).
+- Secrets: the agent does not read or print a secret file (a `.env*` file other than an example file, a key or credential file), a credential value in code or docs, or a dump of the environment; of a `.env*` file it reads only the variable names. It names a secret by its variable name, never by its value. When a value still shows up in its output, or you paste one into the chat, it records a `rotate` manual action in `.specstral/roadmap.md` (`/specstral:review`: in its report). No secrets, passwords, or personal data go into any file. To block the read of secret files in Claude Code, see [Sandbox](#sandbox).
 
 ### Security audits
 
