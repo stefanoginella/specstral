@@ -5,7 +5,7 @@ type: feature
 rigor: strict
 uat: no
 status: building
-spec_hash: e321ced3149adc27fbaed073a83df57dfa8d064bc2a932cc151482f560a382c7
+spec_hash: c388086878386f8d4918abdea61d695664a036ae3328a3170f530147241ea3ca
 ac_test_commits:
   - dbd76e0c642ba9e7f372cd481c1cd3d7e2e8d36a e321ced3149a
 ---
@@ -62,3 +62,7 @@ The user who reviews existing code, the target case a client's app built with AI
 | D-11 | No resume: the report is written at the end, and a rerun of a stopped review starts a new one | The user's pick: one ad-hoc review fits one session; resumable state is the whole-repo mode's (M-016) | A rerun continues from a partial report |
 | D-12 | A diff target reviews commits only; the summary names the uncommitted and untracked files that it skipped | The user's pick: one rule for the root and the client repo, where no agent diffs the working tree (`architecture/workspace.md` `## Layout`) | The root's no-argument target also reviews uncommitted changes |
 | D-13 | A secret in a file (`secret-in-file`) seen by an ad-hoc review: its rotate action, `rotate <credential name> (seen in <file:line>)`, goes in the report's `## Summary` and the session summary, never in `roadmap.md`; `architecture/secrets.md` gets this exception | The user's pick (batch 4): no tracked file names a leaked credential of an unfixed app (`testing.md` risk row, P×I 6), and the review makes no commit (D-02) | An uncommitted `roadmap.md` row; a committed one |
+
+## Amendments
+
+- D-24: The AC tests are strengthened by the review findings F-23 and F-25 to F-39 (the user's yes, 2026-11-24): unit tests for the secret and binary exclusion, `default_branch`, chars, the refusal causes, and the new `skipped:`, `secret:`, and `link:` lines (D-25); eval cases for the root PR fetch, the client PR refusal, and the ambiguity question; and graders for the PR text and the PR no-run leg, the unit's own rigor, the run in the clone with a real temporary home, the verifier counts, the lean skipped lenses and repo, Bash and client-file writes, the key in created files and its parts, more run forms, a strict client case, the nested test run, and one seeded defect per fixture.

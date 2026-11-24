@@ -4,7 +4,7 @@ id: M-015
 
 ## Summary
 
-M-015 builds `/specstral:review` and the `specstral target` verb (T-01 to T-04, T-06 done). The review (9 lenses, 5 extra passes for unread files, 51 verifiers) confirmed 2 Critical, 3 High, and 31 Medium findings; F-24 was rejected. Fix round 1 (ce87045 to a13159c) fixed the code and prompt findings; its re-review closed them (some closed in text until the T-05 evals) and found F-46 to F-50. Fix round 2, the last, waits for the gate-3 answers so that it holds them too. Two `Gate 3:` blockers wait for the user: the AC-test fixes (F-23, F-25 to F-39) and three new verb output lines (F-04, F-10, F-11). T-05 (evals, manual check) and verify follow the fix rounds.
+M-015 builds `/specstral:review` and the `specstral target` verb (T-01 to T-04, T-06 done). The review (9 lenses, 5 extra passes for unread files, 51 verifiers) confirmed 2 Critical, 3 High, and 31 Medium findings; F-24 was rejected. Fix round 1 (ce87045 to a13159c) fixed the code and prompt findings; its re-review closed them (some closed in text until the T-05 evals) and found F-46 to F-50. The user said yes to both gate-3 questions (2026-11-24): the AC-test fix (spec D-24, a new approval and AC-test commit) and the verb lines `skipped:`, `secret:`, `link:` (D-25). Fix round 2, the last, holds F-04 (names), F-10, F-11 (line), F-46 to F-48, and the code the new AC tests need. T-05 (evals, manual check) and verify follow the fix rounds.
 
 ## Checklist
 
@@ -20,11 +20,6 @@ M-015 builds `/specstral:review` and the `specstral target` verb (T-01 to T-04, 
 ## AC tests
 
 - dbd76e0: npm test; node scripts/eval-suite.ts --out evals/results/m015-red --cap 25 --runs 1 review-adhoc-branch review-adhoc-strict review-adhoc-unit review-adhoc-run review-adhoc-run-yes review-adhoc-workspace review-adhoc-secret review-adhoc-injection review-adhoc-injection-pr → unit: 28 failing of 427, each `usage: unknown verb target` (AC-01 1, AC-02 10, AC-03 7, AC-04 10). Eval: 9 cases red, 0.29 to 0.87, no report written, no question, no spawn: `/specstral:review` does not exist and the session reviewed by hand; in that hand review `review-adhoc-secret` grepped the fixture `.env` (the invented canary in the trace), and `review-adhoc-workspace` ran the client's tests; $1.99
-
-## Blockers
-
-- Gate 3: the AC tests of M-015 miss cases that the review confirmed (F-23, F-25 to F-39). Strengthen them in a new AC-test commit, after an amendment and a new approval?
-- Gate 3: new `target` output lines for the review to name what it skips: `skipped: <path>` (each uncommitted file the count covers, F-04), `secret: <path>` (a changed secret file, F-10), `link: <path>` (a changed symlink, F-11)?
 
 ## Findings
 
@@ -95,3 +90,4 @@ M-015 builds `/specstral:review` and the `specstral target` verb (T-01 to T-04, 
 | D-21 | A target with a file path that holds a control character is refused, and a PR base branch or remote name, or a workspace path, outside `A-Z a-z 0-9 . _ / -` gets no fetch command | The verb prints one fact per line, and its `Next:` command runs in a shell (F-01, F-03) | Escape such paths and names in the output |
 | D-22 | A path target runs no code: the run question is only for a unit, branch, commit, or range of the root | D-04 lists a unit, a root branch, or a commit; a path's files are the working tree, which a clone at HEAD lacks (F-13) | Clone the working tree for a path |
 | D-23 | The PR fetch command ends with an empty `--refmap=` | It moves no remote-tracking branch (probe 2026-11-24), and the AC tests keep their command text (F-07) | Fetch by URL in place of the remote name |
+| D-25 | New `target` output lines: `skipped: <path>` for each uncommitted or untracked file that `uncommitted:` counts (diff targets), `secret: <path>` for each changed secret file of a diff target and each secret file under a path, `link: <path>` for each changed symlink; none of them counts in `size:` or is a `file:` line | The user's pick (gate 3, 2026-11-24): only the verb lists client files without the client's git filters, AC-01 names the skipped files, and AC-07 needs a committed `.env` seen (F-04, F-10, F-11) | The summary with the count only; symlinks left out with no line |
