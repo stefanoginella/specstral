@@ -2398,7 +2398,7 @@ function changedFiles(repo, base, head2) {
   const entries = [];
   for (let i = 0; i + 1 < tokens.length; i += 2) {
     const [, mode = "", , blob = "", status = ""] = (tokens[i] ?? "").split(" ");
-    if (status.startsWith("D") || mode === "160000") continue;
+    if (status.startsWith("D") || mode === "160000" || mode === "120000") continue;
     const path = `${repo.prefix}${tokens[i + 1] ?? ""}`;
     if (CONTROL.test(path)) return controlRefusal(path);
     if (!isSecretFile(path)) entries.push({ path, blob });

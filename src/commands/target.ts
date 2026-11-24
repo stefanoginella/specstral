@@ -227,8 +227,8 @@ function batchBlobs(out: Buffer): Buffer[] {
   return blobs;
 }
 
-// The changed files of base..head at head: no deleted file and no submodule commit. Paths from
-// the project root.
+// The changed files of base..head at head: no deleted file, no submodule commit, and no symlink
+// (a lens read would follow it out of the target, M-015 F-11). Paths from the project root.
 function changedFiles(repo: Repo, base: string, head: string): Sized | Refusal {
   const diff = repo.git(['diff', '--raw', '-z', '--no-renames', '--no-abbrev', '--no-textconv', '--no-ext-diff', base, head, '--']);
   if (!diff.ok) throw refuse('git', `git diff ${base}..${head} failed: ${diff.stderr.trim().split('\n')[0] ?? ''}.`, 'check that both commits are in the repo.');
@@ -236,7 +236,7 @@ function changedFiles(repo: Repo, base: string, head: string): Sized | Refusal {
   const entries: { path: string; blob: string }[] = [];
   for (let i = 0; i + 1 < tokens.length; i += 2) {
     const [, mode = '', , blob = '', status = ''] = (tokens[i] ?? '').split(' ');
-    if (status.startsWith('D') || mode === '160000') continue;
+    if (status.startsWith('D') || mode === '160000' || mode === '120000') continue;
     const path = `${repo.prefix}${tokens[i + 1] ?? ''}`;
     if (CONTROL.test(path)) return controlRefusal(path);
     if (!isSecretFile(path)) entries.push({ path, blob });
