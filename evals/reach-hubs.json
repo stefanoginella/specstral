@@ -7,8 +7,8 @@
   },
   {
    "bullet": "Next merge or switch stop",
-   "lines": ["- Except in `setup`, `status`, and `handoff`"],
-   "cases": ["plan-after-explore", "release-quick", "release-resume", "quick-route-away"]
+   "lines": ["- Except in `setup`, `status`, `review`, and `handoff`"],
+   "cases": ["plan-after-explore", "release-quick", "release-resume", "quick-route-away", "review-adhoc-branch", "review-adhoc-injection", "review-adhoc-run", "review-adhoc-run-yes", "review-adhoc-secret", "review-adhoc-strict"]
   },
   {
    "bullet": "No milestone ID",
