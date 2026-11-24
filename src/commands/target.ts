@@ -148,12 +148,13 @@ function isBinary(head: Buffer): boolean {
   return head.subarray(0, HEAD_BYTES).includes(0);
 }
 
-// A path with a control character (a newline, a tab) is refused (M-015 D-21): the verb prints
-// one fact per line, and such a path would add lines. The cause shows it escaped, on one line.
-const CONTROL = /[\x00-\x1f\x7f]/;
+// A path with a control character (a newline, a tab; C0, DEL, and C1, M-015 F-48) is refused
+// (M-015 D-21): the verb prints one fact per line, and such a path would add lines. The cause
+// shows it escaped, on one line.
+const CONTROL = /[\x00-\x1f\x7f-\x9f]/;
 
 function controlRefusal(path: string): Refusal {
-  const shown = path.replace(/[\x00-\x1f\x7f]/g, (c) => `\\x${c.charCodeAt(0).toString(16).padStart(2, '0')}`);
+  const shown = path.replace(/[\x00-\x1f\x7f-\x9f]/g, (c) => `\\x${c.charCodeAt(0).toString(16).padStart(2, '0')}`);
   return refused(`the file path ${shown} holds a control character (a newline or a tab), and the verb prints one fact per line.`, 'rename the file, or review a narrower path or range without it.');
 }
 

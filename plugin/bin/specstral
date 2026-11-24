@@ -2329,9 +2329,9 @@ function isSecretFile(path) {
 function isBinary(head2) {
   return head2.subarray(0, HEAD_BYTES).includes(0);
 }
-var CONTROL = /[\x00-\x1f\x7f]/;
+var CONTROL = /[\x00-\x1f\x7f-\x9f]/;
 function controlRefusal(path) {
-  const shown = path.replace(/[\x00-\x1f\x7f]/g, (c) => `\\x${c.charCodeAt(0).toString(16).padStart(2, "0")}`);
+  const shown = path.replace(/[\x00-\x1f\x7f-\x9f]/g, (c) => `\\x${c.charCodeAt(0).toString(16).padStart(2, "0")}`);
   return refused(`the file path ${shown} holds a control character (a newline or a tab), and the verb prints one fact per line.`, "rename the file, or review a narrower path or range without it.");
 }
 function minChars(bytes) {
