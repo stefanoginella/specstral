@@ -141,8 +141,8 @@ test('the major HOW line of the define skill, build-rules.md, and the implemente
   assert.deepEqual(only(define.replace('- Major HOW choice: ', '- Major choice: '), build, implementer), ['error major-how', 'error major-how']);
 });
 
-test('the app-run line of the reviewer is equal in the verifier, checker, implementer, test writer, visual check, and build rules', () => {
-  const files = ['agents/reviewer.md', 'agents/verifier.md', 'agents/checker.md', 'agents/implementer.md', 'agents/test-writer.md', 'references/visual-check.md', 'references/build-rules.md'];
+test('the app-run line of the reviewer is equal in the verifier, checker, implementer, test writer, visual check, build rules, and review', () => {
+  const files = ['agents/reviewer.md', 'agents/verifier.md', 'agents/checker.md', 'agents/implementer.md', 'agents/test-writer.md', 'references/visual-check.md', 'references/build-rules.md', 'references/review.md'];
   const real = Object.fromEntries(files.map((f) => [f, readFileSync(join(ROOT, 'plugin', f), 'utf8')]));
   const only = (files: Record<string, string>) => rules(files).filter((r) => r.endsWith('app-run'));
   assert.deepEqual(only(real), []);
