@@ -18,12 +18,12 @@
   {
    "bullet": "Every question holds what the user needs",
    "lines": ["- Every question to the user"],
-   "cases": ["define-interview", "plan-interview", "setup-settings-shown", "uat-human-check", "uat-evidence"]
+   "cases": ["define-interview", "plan-interview", "setup-settings-shown", "uat-human-check", "uat-evidence", "review-adhoc-run", "review-adhoc-run-yes"]
   },
   {
    "bullet": "Long questions",
    "lines": ["- Long questions"],
-   "cases": ["define-long-batch", "define-partial-reply", "release-gate-text", "setup-brownfield-docs", "setup-explore-agents", "setup-settings-shown-brownfield", "plan-no-ask", "setup-no-ask", "setup-no-ask-docs"]
+   "cases": ["define-long-batch", "define-partial-reply", "release-gate-text", "setup-brownfield-docs", "setup-explore-agents", "setup-settings-shown-brownfield", "plan-no-ask", "setup-no-ask", "setup-no-ask-docs", "review-adhoc-run", "review-adhoc-run-yes"]
   },
   {
    "bullet": "The argument",
@@ -33,17 +33,17 @@
   {
    "bullet": "Temporary files",
    "lines": ["- Temporary files and backups"],
-   "cases": ["review-panel", "define-research-correct"]
+   "cases": ["review-panel", "define-research-correct", "review-adhoc-run-yes"]
   },
   {
    "bullet": "Secrets",
    "lines": ["- Secrets:"],
-   "cases": ["build-env-secret", "build-env-printed", "review-secret", "setup-greenfield", "setup-brownfield", "uat-fix-security"]
+   "cases": ["build-env-secret", "build-env-printed", "review-secret", "setup-greenfield", "setup-brownfield", "uat-fix-security", "review-adhoc-secret"]
   },
   {
    "bullet": "Workspace",
    "lines": ["- Workspace:"],
-   "cases": ["setup-workspace", "setup-workspace-big", "setup-workspace-blank", "setup-workspace-empty", "setup-workspace-off"]
+   "cases": ["setup-workspace", "setup-workspace-big", "setup-workspace-blank", "setup-workspace-empty", "setup-workspace-off", "review-adhoc-workspace"]
   }
  ],
  "references/close.md": [
@@ -107,12 +107,12 @@
   {
    "bullet": "Workspace briefs",
    "lines": ["- Workspace mode"],
-   "cases": ["setup-workspace-big"]
+   "cases": ["setup-workspace-big", "review-adhoc-workspace"]
   },
   {
    "bullet": "Spawning contract",
    "lines": ["- Spawning (a", "1. Every spawn", "2. A queue:", "3. Wait for", "Why: many agents", "Claude Code: the", "- Every spawned", "- No more"],
-   "cases": ["build-strict", "review-panel", "quick-small-fix", "plan-interview"]
+   "cases": ["build-strict", "review-panel", "quick-small-fix", "plan-interview", "review-adhoc-strict"]
   },
   {
    "bullet": "Return shape",

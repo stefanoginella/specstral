@@ -101,7 +101,10 @@ export function caseReads(map: ReachMap, name: string): Reads & { recorded: bool
 
 // ---- Cases ----
 
-export interface CaseInfo { name: string; command: string; tags: string[]; states: string[]; fixtureDirs: string[]; plugins: string[]; pubhost: boolean }
+export interface CaseInfo { name: string; command: string; tags: string[]; states: string[]; fixtureDirs: string[]; plugins: string[]; pubhost: boolean; gh: boolean }
+
+// A case uses the gh stub when its files name the stub's path or its .git/eval-gh.json(l) files.
+const GH_STUB = /eval-tools\/(?:bin\/gh(?![\w.-])|gh\/)|\beval-gh\.json/;
 
 export function caseInfo(name: string, yaml: string, scaffold: string): CaseInfo {
   const command = /\/specstral:([a-z-]+)/.exec(yaml)?.[1] ?? '';
@@ -109,7 +112,7 @@ export function caseInfo(name: string, yaml: string, scaffold: string): CaseInfo
   const plugins = (/^plugins:\s*\[([^\]]*)\]/m.exec(yaml)?.[1] ?? '').split(',').map((p) => p.trim().replace(/^["']|["']$/g, '')).filter(Boolean);
   const states = [...scaffold.matchAll(/sample\.sh["']?\s+([a-z0-9-]+)/g)].map((m) => m[1]!);
   const fixtureDirs = [...scaffold.matchAll(/_fixture\/([a-z0-9-]+)(?![a-z0-9.-])/g)].map((m) => m[1]!);
-  return { name, command, tags, states: [...new Set(states)], fixtureDirs: [...new Set(fixtureDirs)], plugins, pubhost: /pubhost/.test(yaml) || /pubhost/.test(scaffold) };
+  return { name, command, tags, states: [...new Set(states)], fixtureDirs: [...new Set(fixtureDirs)], plugins, pubhost: /pubhost/.test(yaml) || /pubhost/.test(scaffold), gh: GH_STUB.test(yaml) || GH_STUB.test(scaffold) };
 }
 
 export function loadCases(evalsDir: string): CaseInfo[] {
@@ -459,6 +462,10 @@ export function reach(input: ReachInput): Map<string, string[]> {
     }
     if (/^scripts\/eval-tools\/(?:bin\/pubhost|pubhost\/)/.test(path)) {
       add(input.cases.filter((c) => c.pubhost).map((c) => c.name), 'pubhost');
+      continue;
+    }
+    if (/^scripts\/eval-tools\/(?:bin\/gh$|gh\/)/.test(path)) {
+      add(input.cases.filter((c) => c.gh).map((c) => c.name), 'gh stub');
       continue;
     }
     const tools = /^scripts\/(eval-tools(?:-noask)?)\//.exec(path);
