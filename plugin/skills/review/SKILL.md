@@ -20,7 +20,7 @@ One local report of the defects in one target (a unit, a GitHub PR, a branch, a 
 ## Invariants
 
 - Target (a contract): run `specstral target` with the argument minus `--strict` or `--lean` as one single-quoted shell word (`specstral target 'feature-x'`, a `'` in it as `'\''`), or with no argument; never resolve a target in prose. Why: the verb pins each rule of the order and reads the client repo only through the safe reader, and the argument is text that a shell must not split or run.
-  - `target:` output: use its lines as they are: `repo:`, `base:`, `head:`, `github:`, `rigor:`, `intent:`, `size:`, `uncommitted:`, `report:`, and the `file:` lines.
+  - `target:` output: use its lines as they are: `repo:`, `base:`, `head:`, `github:`, `rigor:`, `intent:`, `size:`, `uncommitted:`, `skipped:`, `secret:`, `link:`, `report:`, and the `file:` lines.
   - `match:` lines: ask the user one question with each form, then run the verb again with the kind prefix of the answer (`branch:<name>`, `path:<name>`, `commit:<name>`), as one quoted word.
   - `refused:` with a fetch command in its `Next:` line, for a PR in the root: run that command once, as printed, then the verb again. In the client repo, run nothing: show the command for the user to run, and end.
   - Any other refusal (`refused:`, or a `<rule>: <cause> Next: <action>` line on stderr): show the cause and the `Next:` line, and end. Why: the user picks a narrower or a different target.
@@ -34,19 +34,19 @@ One local report of the defects in one target (a unit, a GitHub PR, a branch, a 
   - `intent: none` (a path): no intent tag.
   - Always `<constitution>` and `<agents>`.
   Why: the stated intent is the nearest thing to a spec, and text of the target can try to steer the agents.
-- The other tags of the brief as in `review.md`, with these values. `<diff>` of a diff target: `ad-hoc review of <kind> <name>`, the repo, `<base>..<head>`, the files of the `file:` lines, and "read each file at the head by the ad-hoc read rule". `<diff>` of a path: `ad-hoc review of path <name>`, the files, no base, "review the whole files as they are in the working tree", and "`pre-existing: no` for each finding". `<rejected>`: none. In workspace mode, the workspace path, by `agents.md`. Why: the working tree can be at another commit than the head, and a path has no older version to compare.
+- The other tags of the brief as in `review.md`, with these values. `<diff>` of a diff target: `ad-hoc review of <kind> <name>`, the repo, `<base>..<head>`, the files of the `file:` lines, and "read each file at the head by the ad-hoc read rule". `<diff>` of a path: `ad-hoc review of path <name>`, the files, no base, "review the whole files as they are in the working tree", and "`pre-existing: no` for each finding". In both, each `secret:` path as a secret file (checked by name only: its `git diff --stat` line in a diff target, the names command for a `.env*`, never a read; listed under `Files not read`; a committed one is a `secret-in-file` finding), and each `link:` path as a symlink, never followed. `<rejected>`: none. In workspace mode, the workspace path, by `agents.md`. Why: the working tree can be at another commit than the head, and a path has no older version to compare.
 - Reads (a contract), by the session and in each brief: a path target's files with the file tools, as they are; a diff target's files at the head commit, also when the working tree is on it (a removed line at the base), only through `git cat-file --batch` fed `<commit>:<path>` lines on stdin by a quoted heredoc (`git cat-file --batch <<'SPECSTRAL_READ'`, the lines, then `SPECSTRAL_READ`); in the client repo in the safe form of the `- Workspace:` line, with the path below the workspace path. Never a file path in a shell argument: a secret-file exclude only single-quoted (`':!<path>'`), and a path that holds `'` in no shell command. Why: a file name can hold `$(…)`, which a shell runs, and the working tree can differ from the head.
 - Runs (a contract): by the `- Runs:` and `- App run:` lines of the `## Ad-hoc review` block of `review.md`: the one question with the exact commands only for a unit, branch, commit, or range target of the root; for a path, a PR, or a client-repo target, no question, and each brief says `read only, run nothing`. Why: a fork's PR or a client's app is code the user did not write.
 - Quote check by `review.md`, with each line of a diff target as `<head>:<file>:<line> <quote>` (the base for a removed line, as there), and of a path target as `<file>:<line> <quote>`; each path from the project root, as the `file:` lines print it. Why: the head is the target, also when the working tree is elsewhere.
 - Results by the `## Ad-hoc review` block of `review.md`; `F-##` from F-01. Why: no fix follows here, so the result says how sure each finding is.
-- A secret seen: its `rotate` line by the `## Ad-hoc review` block of `review.md`. The quote, the brief, the quote check, and the report hold no part of the value. Why: the review writes no tracked file, and the transcript already holds the value.
+- A secret seen, also a `secret:` file of a diff target: its `rotate` line by the `## Ad-hoc review` block of `review.md`. The quote, the brief, the quote check, and the report hold no part of the value. Why: the review writes no tracked file, and the transcript already holds the value.
 - No resume: write the report at the end, once. Why: a rerun of a stopped review starts a new one, at the next free name.
 
 ## Output
 
 The report at the `report:` path:
 
-- `## Summary`: the target (kind and name), the repo (`root` or the workspace path), `base..head` (the head alone for a path), the rigor and its source, the lenses run, each lens not run with its reason, the counts by severity (`<n> Critical, <n> High, <n> Medium, <n> Low`), the skipped uncommitted and untracked files as the count of the verb's `uncommitted:` line (`<n> files`, or `none`; no git command of the session lists them), each `rotate` line, and each `Agent:` blocker of `agents.md`.
+- `## Summary`: the target (kind and name), the repo (`root` or the workspace path), `base..head` (the head alone for a path), the rigor and its source, the lenses run, each lens not run with its reason, the counts by severity (`<n> Critical, <n> High, <n> Medium, <n> Low`), the skipped uncommitted and untracked files: the count of the verb's `uncommitted:` line and each path of its `skipped:` lines (or `none`; no git command of the session lists them), each `rotate` line, and each `Agent:` blocker of `agents.md`.
 - `## Findings`: the table of `review.md` `## Output`, 8 columns, one row per finding, at most 5 Low rows (the result of the last one ends with `(+<n> more Low)`), the text starting with the bug class, the result of the `## Ad-hoc review` block.
 - `## Details`: one block per Medium+ finding, a rejected one too: `### F-##`, then the quote, the threat model of a security finding, the rationale with the trigger, the verdicts, and a suggested fix (`none: rejected` for a rejected one).
 - No time estimate, and no text written for a client (R-001).
@@ -77,7 +77,7 @@ Then the session summary: the report path, the counts, each `rotate` line, and t
 - Rigor: lean (default_rigor); lenses: combined; runs: none (the user said no)
 - Lenses not run: performance, UI/a11y, data/API contract, agent instructions, documentation quality: not in the combined set
 - Counts: 0 Critical, 1 High, 0 Medium, 1 Low
-- Skipped uncommitted files: 2 files
+- Skipped uncommitted files: 2 files: docs/draft.md, src/scratch.ts
 
 ## Findings
 
