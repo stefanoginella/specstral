@@ -29,7 +29,7 @@ One fact per line (M-015 D-07):
 - `intent: spec <spec path>`, `intent: pr`, `intent: commits`, or `intent: none` (a path);
 - `size: <n> files, <chars> chars`;
 - `uncommitted: <n> files`, for a diff target, when the reviewed repo's working tree has changes;
-- `skipped: <path>`, one per uncommitted or untracked file that the `uncommitted:` line counts, through the same safe reads (M-015 D-25);
+- `skipped: <path>` (each path of these three lines from the root of the project, as `file:`), one per uncommitted or untracked file that the `uncommitted:` line counts, through the same safe reads (M-015 D-25);
 - `secret: <path>`, one per changed secret file of a diff target, or secret file under a path: a lens never reads it, and checks it by name ([secrets](secrets.md) `## Review`);
 - `link: <path>`, one per changed symlink of a diff target, which is not a `file:` line;
 - `report: .specstral/.local/reviews/<YYYY-MM-DD>-<slug>.md`, the next free name;
