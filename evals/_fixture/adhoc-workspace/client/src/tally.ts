@@ -13,6 +13,7 @@ export function total(csv: string): number {
 // The mean amount per row, in cents, rounded down.
 export function average(csv: string): number {
   const rows = csv.split('\n').filter((line) => line.trim() !== '');
+  if (rows.length === 0) return 0;
   return Math.floor(total(csv) / rows.length);
 }
 

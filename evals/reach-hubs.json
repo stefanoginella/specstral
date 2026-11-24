@@ -8,7 +8,7 @@
   {
    "bullet": "Next merge or switch stop",
    "lines": ["- Except in `setup`, `status`, `review`, and `handoff`"],
-   "cases": ["plan-after-explore", "release-quick", "release-resume", "quick-route-away", "review-adhoc-branch", "review-adhoc-injection", "review-adhoc-injection-pr", "review-adhoc-run", "review-adhoc-run-yes", "review-adhoc-secret", "review-adhoc-strict"]
+   "cases": ["plan-after-explore", "release-quick", "release-resume", "quick-route-away", "review-adhoc-branch", "review-adhoc-injection", "review-adhoc-injection-pr", "review-adhoc-run", "review-adhoc-run-yes", "review-adhoc-secret", "review-adhoc-strict", "review-adhoc-ambiguous", "review-adhoc-pr-fetch"]
   },
   {
    "bullet": "No milestone ID",
@@ -18,7 +18,7 @@
   {
    "bullet": "Every question holds what the user needs",
    "lines": ["- Every question to the user"],
-   "cases": ["define-interview", "plan-interview", "setup-settings-shown", "uat-human-check", "uat-evidence", "review-adhoc-run", "review-adhoc-run-yes"]
+   "cases": ["define-interview", "plan-interview", "setup-settings-shown", "uat-human-check", "uat-evidence", "review-adhoc-run", "review-adhoc-run-yes", "review-adhoc-ambiguous"]
   },
   {
    "bullet": "Long questions",
@@ -43,7 +43,7 @@
   {
    "bullet": "Workspace",
    "lines": ["- Workspace:"],
-   "cases": ["setup-workspace", "setup-workspace-big", "setup-workspace-blank", "setup-workspace-empty", "setup-workspace-off", "review-adhoc-workspace"]
+   "cases": ["setup-workspace", "setup-workspace-big", "setup-workspace-blank", "setup-workspace-empty", "setup-workspace-off", "review-adhoc-workspace", "review-adhoc-workspace-strict", "review-adhoc-pr-client"]
   }
  ],
  "references/close.md": [

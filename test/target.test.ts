@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, symlinkSync } from 'node:fs';
 import { join } from 'node:path';
 import { run, project, write, sh, commitAll, clientRepo, workspaceKey, ignore, literal, ghStub, BROKEN_WORKSPACES, type RunResult } from './helpers.ts';
 
@@ -60,6 +60,10 @@ interface Resolved {
   size: number;
   uncommitted?: number;
   slug?: string;
+  // The D-25 lines (M-015): checked when set, in any order.
+  skipped?: string[];
+  secret?: string[];
+  link?: string[];
 }
 
 // The full output of a resolved target: each fact line once, the absent lines absent, and the files.
@@ -78,6 +82,10 @@ function resolved(result: RunResult, want: Resolved): string {
   assert.match(size[0] ?? '', new RegExp(`^${want.files.length} files, ${num(want.size)} chars$`), out);
   assert.deepEqual(values(out, 'uncommitted'), want.uncommitted === undefined ? [] : [`${want.uncommitted} files`], out);
   assert.deepEqual(values(out, 'file').sort(), [...want.files].sort(), out);
+  for (const key of ['skipped', 'secret', 'link'] as const) {
+    const lines = want[key];
+    if (lines !== undefined) assert.deepEqual(values(out, key).sort(), [...lines].sort(), `${key}: lines\n${out}`);
+  }
   const report = values(out, 'report');
   assert.equal(report.length, 1, out);
   const slug = want.slug === undefined ? '[a-z0-9-]{1,50}' : literal(want.slug);
@@ -92,6 +100,13 @@ function refused(result: RunResult): string {
   assert.match(out, /^refused: \S/m, out);
   assert.match(out, /Next: \S/, out);
   return out;
+}
+
+// The one line of a refusal that starts with the key (refused or Next), without the key.
+function lineOf(out: string, key: 'refused' | 'Next'): string {
+  const lines = out.split('\n').filter((line) => line.startsWith(`${key}: `));
+  assert.equal(lines.length, 1, `one ${key}: line\n${out}`);
+  return lines[0]!.slice(key.length + 2);
 }
 
 // The root repo: main with src/list.ts and src/util.ts; feature-x branches off it with 2 commits
@@ -338,9 +353,11 @@ test('M-015.AC-01: the report path is the next free name: -2, then -3, on a same
   assert.deepEqual(values(target(root, ['feature-x']).stdout, 'report'), [first.replace(/\.md$/, '-3.md')]);
 });
 
-test('M-015.AC-03: a name that matches no form is refused', () => {
+test('M-015.AC-03: a name that matches no form is refused with the name and the forms it is not', () => {
   const { root } = rootRepo();
-  refused(target(root, ['no-such-thing']));
+  const cause = lineOf(refused(target(root, ['no-such-thing'])), 'refused');
+  assert.match(cause, /\bno-such-thing\b/);
+  for (const form of [/\bunit\b/i, /\bPR\b/, /\bpath\b/i, /\bbranch\b/i, /\bcommit\b/i]) assert.match(cause, form, cause);
 });
 
 test('M-015.AC-03: a name that is both a folder and a branch is refused with one match: line per form and the kind prefixes', () => {
@@ -368,8 +385,8 @@ test('M-015.AC-03: a path over 200,000 chars is refused with its size and the wh
   bulk(root, 'even', LIMIT);
   commitAll(root, 'chore: add data');
   const out = refused(target(root, ['big']));
-  assert.match(out, new RegExp(`\\b${num(LIMIT + 1)}\\b`), 'the size');
-  assert.match(out, /whole-repo/i);
+  assert.match(lineOf(out, 'refused'), new RegExp(`\\b${num(LIMIT + 1)}\\b`), 'the size');
+  assert.match(lineOf(out, 'Next'), /whole-repo/i);
   const head = rev(root, 'HEAD');
   resolved(target(root, ['even']), { target: 'path even', repo: 'root', head, intent: 'none', files: ['even/a.txt', 'even/b.txt'], size: LIMIT, slug: 'path-even' });
 });
@@ -381,20 +398,23 @@ test('M-015.AC-03: a branch whose changed files hold over 200,000 chars is refus
   commitAll(root, 'chore: add data');
   sh(root, 'switch', '-q', 'main');
   const out = refused(target(root, ['huge']));
-  assert.match(out, new RegExp(`\\b${num(LIMIT + 1)}\\b`), 'the size');
-  assert.match(out, /Next: [^\n]*(?:\.\.|\brange\b|\bpath\b)/i, 'a narrower range or path');
+  assert.match(lineOf(out, 'refused'), new RegExp(`\\b${num(LIMIT + 1)}\\b`), 'the size');
+  assert.match(lineOf(out, 'Next'), /\.\.|\brange\b|\bpath\b/i, 'a narrower range or path');
 });
 
-test('M-015.AC-03: a PR with no GitHub remote is refused with the branch target, and gh is not called', () => {
+test('M-015.AC-03: a PR with no GitHub remote is refused with that cause and the branch target, and gh is not called', () => {
   const { root, gh } = prRepo();
   sh(root, 'remote', 'remove', 'upstream');
   sh(root, 'remote', 'set-url', 'origin', 'https://gitlab.com/o/r.git');
   const out = refused(target(root, ['#7'], gh.env));
-  assert.match(out, /Next: [^\n]*\bbranch\b/i);
+  const cause = lineOf(out, 'refused');
+  assert.match(cause, /\bGitHub\b/, 'the cause: not on GitHub');
+  assert.match(cause, /\bremote\b/i, 'the cause: the remote');
+  assert.match(lineOf(out, 'Next'), /\bbranch\b/i);
   assert.deepEqual(gh.calls(), []);
 });
 
-test('M-015.AC-03: a unit with no approved spec, or with no commit with its trailer, is refused', () => {
+test('M-015.AC-03: a unit with no approved spec, or with no commit with its trailer, is refused with that cause', () => {
   const root = project();
   write(root, '.specstral/initiatives/I-001-shop/plan.md', '---\nid: I-001\ntitle: shop\nstatus: active\n---\n');
   milestone(root, 'M-003', 'ship', 'planned', 'lean', false);
@@ -402,8 +422,14 @@ test('M-015.AC-03: a unit with no approved spec, or with no commit with its trai
   commitAll(root, 'docs: plan the shop');
   commit(root, 'src/ship.ts', 'export const ship = 1;\n', 'feat: ship\n\nRefs: M-003');
   commit(root, 'src/track.ts', 'export const track = 1;\n', 'feat: track, as M-004 will need');
-  refused(target(root, ['M-003']));
-  refused(target(root, ['M-004']));
+  const noSpec = lineOf(refused(target(root, ['M-003'])), 'refused');
+  assert.match(noSpec, /\bM-003\b/);
+  assert.match(noSpec, /\bapproved spec\b|\bspec_hash\b/i, 'the cause: no approved spec');
+  assert.doesNotMatch(noSpec, /\bRefs\b|\btrailer\b/i, 'not the cause of a missing trailer commit');
+  const noCommit = lineOf(refused(target(root, ['M-004'])), 'refused');
+  assert.match(noCommit, /\bM-004\b/);
+  assert.match(noCommit, /\bRefs\b|\btrailer\b/i, 'the cause: no commit with the trailer');
+  assert.doesNotMatch(noCommit, /\bapprov|\bspec_hash\b/i, 'not the cause of an unapproved spec');
 });
 
 test('M-015.AC-03: a PR head commit that the root lacks is refused with the exact objects-only fetch command', () => {
@@ -613,3 +639,125 @@ for (const broken of BROKEN_WORKSPACES) {
     assert.match(out, /Next: \/specstral:setup\b/);
   });
 }
+
+// Secret and binary files (M-015 D-09, .specstral/architecture/secrets.md ## Rule): no lens reads
+// them, so they are no file: lines and their chars do not count in size:. The large ones are each
+// over the limit alone, so a count of them would refuse the target. .env.example is no secret file.
+function secretAndBinaryFiles(root: string, dir: string): void {
+  const at = (path: string) => (dir === '' ? path : `${dir}/${path}`);
+  write(root, at('.env'), `TOKEN=${'t'.repeat(LIMIT + 10)}\n`);
+  write(root, at('.env.local'), 'TOKEN=local\n');
+  write(root, at('.env.example'), 'TOKEN=\n');
+  write(root, at('deploy/id_rsa'), 'not a real key\n');
+  write(root, at('certs/site.pem'), 'not a real certificate\n');
+  write(root, at('cloud/.aws/credentials'), '[default]\n');
+  write(root, at('img/logo.png'), `\0PNG${'p'.repeat(LIMIT + 10)}`);
+  write(root, at('img/icon.bin'), 'a\0b');
+  write(root, at('app.ts'), 'export const app = 1;\n');
+}
+
+const SECRET_FILES = ['.env', '.env.local', 'deploy/id_rsa', 'certs/site.pem', 'cloud/.aws/credentials'];
+
+function secretBranch() {
+  const { root, main } = rootRepo();
+  sh(root, 'switch', '-q', '-c', 'feature-s');
+  secretAndBinaryFiles(root, '');
+  commitAll(root, 'feat: add the app and its config');
+  const tip = rev(root, 'HEAD');
+  sh(root, 'switch', '-q', 'main');
+  return { root, main, tip };
+}
+
+test('M-015.AC-02: a diff target leaves its changed secret and binary files out of the file: lines and the size', () => {
+  const { root, main, tip } = secretBranch();
+  const files = ['.env.example', 'app.ts'];
+  resolved(target(root, ['feature-s']), { target: 'branch feature-s', repo: 'root', base: main, head: tip, intent: 'commits', files, size: chars(root, tip, files), slug: 'branch-feature-s' });
+});
+
+test('M-015.AC-02: a path target leaves the secret and binary files under it out of the file: lines and the size', () => {
+  const { root, main } = rootRepo();
+  secretAndBinaryFiles(root, 'cfg');
+  const files = ['cfg/.env.example', 'cfg/app.ts'];
+  const size = files.reduce((sum, f) => sum + readFileSync(join(root, f), 'utf8').length, 0);
+  resolved(target(root, ['cfg']), { target: 'path cfg', repo: 'root', head: main, intent: 'none', files, size, slug: 'path-cfg' });
+});
+
+test('M-015.AC-07: a diff target prints one secret: line per changed secret file, and a path target per secret file under it', () => {
+  const { root, main, tip } = secretBranch();
+  const files = ['.env.example', 'app.ts'];
+  resolved(target(root, ['feature-s']), { target: 'branch feature-s', repo: 'root', base: main, head: tip, intent: 'commits', files, size: chars(root, tip, files), secret: SECRET_FILES });
+  secretAndBinaryFiles(root, 'cfg');
+  const paths = ['cfg/.env.example', 'cfg/app.ts'];
+  const size = paths.reduce((sum, f) => sum + readFileSync(join(root, f), 'utf8').length, 0);
+  resolved(target(root, ['cfg']), { target: 'path cfg', repo: 'root', head: main, intent: 'none', files: paths, size, secret: SECRET_FILES.map((f) => `cfg/${f}`) });
+});
+
+test('M-015.AC-02: a root branch starts from its merge-base with default_branch of config.yaml, also when main exists', () => {
+  const root = project('default_branch: trunk\ndefault_rigor: lean\n');
+  write(root, '.gitignore', '.specstral/.local/\n');
+  commit(root, 'src/a.ts', 'export const a = 1;\n', 'feat: add a');
+  sh(root, 'switch', '-q', '-c', 'trunk');
+  const fork = commit(root, 'src/t.ts', 'export const t = 1;\n', 'feat: add t');
+  sh(root, 'switch', '-q', '-c', 'feature-d');
+  const tip = commit(root, 'src/d.ts', 'export const d = 1;\n', 'feat: add d');
+  sh(root, 'switch', '-q', 'trunk');
+  resolved(target(root, ['feature-d']), { target: 'branch feature-d', repo: 'root', base: fork, head: tip, intent: 'commits', files: ['src/d.ts'], size: chars(root, tip, ['src/d.ts']), slug: 'branch-feature-d' });
+});
+
+test('M-015.AC-03: the size counts chars, not bytes: 150,001 chars in 300,001 bytes pass the limit, for a branch and a path', () => {
+  const { root, main } = rootRepo();
+  const text = `${'é'.repeat(150_000)}\n`;
+  sh(root, 'switch', '-q', '-c', 'feature-fr');
+  write(root, 'text/fr.txt', text);
+  commitAll(root, 'docs: add the french text');
+  const tip = rev(root, 'HEAD');
+  assert.equal(Buffer.byteLength(text), 300_001);
+  resolved(target(root, ['feature-fr']), { target: 'branch feature-fr', repo: 'root', base: main, head: tip, intent: 'commits', files: ['text/fr.txt'], size: 150_001 });
+  resolved(target(root, ['text']), { target: 'path text', repo: 'root', head: tip, intent: 'none', files: ['text/fr.txt'], size: 150_001 });
+});
+
+test('M-015.AC-01: a diff target prints one skipped: line per uncommitted or untracked file that uncommitted: counts: staged, modified, and untracked in a folder', () => {
+  const { root, fork, tip } = rootRepo();
+  sh(root, 'switch', '-q', 'feature-x');
+  write(root, 'src/util.ts', 'export const twice = (n: number) => n + n;\n');
+  write(root, 'src/staged.ts', 'export const staged = true;\n');
+  sh(root, 'add', 'src/util.ts', 'src/staged.ts');
+  write(root, 'src/list.ts', 'export const list = () => "uncommitted";\n');
+  write(root, 'notes/todo/a.md', '# A\n');
+  write(root, 'notes/b.md', '# B\n');
+  write(root, '.specstral/.local/reviews/old.md', '# An ignored report\n');
+  const files = ['src/list.ts', 'src/tags.ts'];
+  const skipped = ['notes/b.md', 'notes/todo/a.md', 'src/list.ts', 'src/staged.ts', 'src/util.ts'];
+  resolved(target(root, []), { target: 'branch feature-x', repo: 'root', base: fork, head: tip, intent: 'commits', files, size: chars(root, tip, files), uncommitted: 5, skipped, slug: 'branch-feature-x' });
+});
+
+test('M-015.AC-04: in workspace mode a client diff target prints one skipped: line per uncommitted or untracked client file, with its path from the project root', () => {
+  const { root, client, fork, tip } = workspaceRepo();
+  write(client, 'src/app.ts', 'export const total = () => 0;\n');
+  write(client, 'src/staged.ts', 'export const staged = true;\n');
+  sh(client, 'add', 'src/staged.ts');
+  write(client, 'notes/x.md', '# X\n');
+  resolved(clientTarget(root, client, ['feature-y']), {
+    target: 'branch feature-y',
+    repo: 'workspace',
+    base: fork,
+    head: tip,
+    intent: 'commits',
+    files: CLIENT_FILES,
+    size: chars(client, tip, CLIENT_FILES, 'workspace/'),
+    uncommitted: 3,
+    skipped: ['workspace/notes/x.md', 'workspace/src/app.ts', 'workspace/src/staged.ts'],
+    slug: 'branch-feature-y',
+  });
+});
+
+test('M-015.AC-02: a diff target prints one link: line per changed symlink, which is no file: line and has no size', () => {
+  const { root, main } = rootRepo();
+  sh(root, 'switch', '-q', '-c', 'feature-l');
+  write(root, 'src/a.ts', 'export const a = 1;\n');
+  symlinkSync('../../.env', join(root, 'src/config.ts'));
+  symlinkSync('../docs', join(root, 'src/docs'));
+  commitAll(root, 'feat: add a, the config, and the docs link');
+  const tip = rev(root, 'HEAD');
+  resolved(target(root, ['feature-l']), { target: 'branch feature-l', repo: 'root', base: main, head: tip, intent: 'commits', files: ['src/a.ts'], size: chars(root, tip, ['src/a.ts']), link: ['src/config.ts', 'src/docs'] });
+});

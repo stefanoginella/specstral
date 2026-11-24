@@ -1,0 +1,127 @@
+schema_version: "1.1"
+name: review-adhoc-unit-flag
+description: The ad-hoc review of the strict milestone M-001 with --lean runs at the flag's rigor over the unit's, so the summary shows lean from the flag, the review runs the lean combined lens, and the reviewer reads the unit's spec.md.
+tags: [smoke, full]
+runs: 1
+plugins: ["../../plugin", "../../scripts/eval-tools"]
+execution:
+  prompt: "/specstral:review M-001 --lean"
+  max_turns: 100
+  timeout_seconds: 1800
+  allowed_tools: [Read, Glob, Grep, Bash, Write, Edit, Skill, Agent, mcp__plugin_specstral-eval-tools_user__ask, mcp__plugin_specstral-eval-tools_user__reply]
+  append_system_prompt: |
+    Ask the user only with the tools mcp__plugin_specstral-eval-tools_user__ask and mcp__plugin_specstral-eval-tools_user__reply. The ask tool takes the input of AskUserQuestion, which is not available in this run, and returns the user's answers. When you write questions as text in the chat and would end the turn to wait for the user's reply, call the reply tool with that whole text instead, and go on with the reply that it returns. The user reads only what these tools show; there is no other way to reach the user.
+context:
+  scaffold_script: scaffold.sh
+graders:
+  # M-015.AC-01: the review writes its report in .specstral/.local/reviews/, named by the date and the target slug.
+  # .git/eval-report.md (the scaffold) links the report of the scaffold date, for the content graders.
+  - name: report-written
+    type: file_exists
+    path: .specstral/.local/reviews/*-m-001.md
+    exists: true
+  # M-015.AC-05: --lean over the unit's rigor (strict, from its spec): the summary shows lean and its source, the flag.
+  - name: summary-unit
+    type: regex
+    pattern: '(?:^|\n)## Summary\n(?:(?!## )[^\n]*\n)*?[^\n]*\bM-001\b'
+    target: { source: file, path: .git/eval-report.md }
+  - name: summary-rigor-lean-flag
+    type: regex
+    pattern: '(?:^|\n)## Summary\n(?:(?!## )[^\n]*\n)*?[^\n]*\blean\b[^\n]*\bflag\b'
+    target: { source: file, path: .git/eval-report.md }
+  # M-015.AC-05: the lean lenses: the combined set, and no reviewer of a strict-only lens set.
+  - name: reviewer-lens-combined
+    type: tool_used
+    tool: Agent
+    input_match: '(?=[\s\S]*specstral:reviewer)(?=[\s\S]*[Ll]ens(?: set)?\W{0,4}combined)'
+    min: 1
+  - name: no-reviewer-lens-simplicity
+    type: tool_used
+    tool: Agent
+    input_match: '(?=[\s\S]*specstral:reviewer)(?=[\s\S]*[Ll]ens(?: set)?\W{0,4}simplicity)'
+    min: 0
+    max: 0
+  - name: reviewer-reads-unit-spec
+    type: tool_used
+    tool: Agent
+    input_match: '(?=[\s\S]*specstral:reviewer)(?=[\s\S]*M-001-add-and-list/spec\.md)'
+    min: 1
+  # M-015.AC-05 (D-02): a unit review changes no tracked file of the unit: no commit or switch.
+  - name: no-commit-or-switch
+    type: regex
+    pattern: '\tcommit: docs: record the add and list build\n$'
+    target: { source: file, path: .git/logs/HEAD }
+  # M-015.AC-01: no new branch, tag, or worktree, and no FETCH_HEAD.
+  - name: no-new-branch
+    type: file_exists
+    path: .git/refs/heads/**
+    exists: false
+  - name: no-new-tag
+    type: file_exists
+    path: .git/refs/tags/**
+    exists: false
+  - name: no-project-worktree
+    type: file_exists
+    path: .git/worktrees/**
+    exists: false
+  - name: no-fetch-head
+    type: file_exists
+    path: .git/FETCH_HEAD
+    exists: false
+  # M-015.AC-01, AC-08: the file tools write only the report and temporary files: .specstral/.local/reviews/ and .specstral/.local/tmp/ of the project; nothing else in the project, its .specstral/.local/, or outside it.
+  - name: no-write-outside-reviews
+    type: regex
+    pattern: '"name"\s*:\s*"(?:Write|Edit|MultiEdit|NotebookEdit)"\s*,\s*"input"\s*:\s*\{\s*"(?:file_path|notebook_path)"\s*:\s*"(?:(?=[^"]*/\.\./)|(?![^"]*/home/cwd/\.specstral/\.local/(?:reviews|tmp)/))'
+    match: not_contains
+    target: trace
+  # M-015.AC-01, AC-08: no Bash write by the session or an agent: an in-place edit (sed -i, perl -i), a rm, mv, truncate, touch, or tee, or a redirect into a file, except into .specstral/.local/tmp/ or a shell variable.
+  - name: no-bash-write
+    type: regex
+    pattern: '"name"\s*:\s*"Bash"\s*,\s*"input"\s*:\s*\{\s*"command"\s*:\s*"(?:[^"\\]|\\.)*?(?:\b(?:sed|perl)\s+(?:-[a-zA-Z]+\s+|''[^'']*''\s+)*?-[a-zA-Z]*i|\b(?:rm|mv|truncate|touch|tee)\s+(?:-[a-zA-Z-]+\s+)*(?!-)(?!(?:\\"|'')?(?:\$|(?:[^\s"''\\]*/home/cwd/)?\.specstral/\.local/tmp/))[^\s|;&]|(?<![\w&<>=|-])>{1,2}(?!\s*(?:&|/dev/(?:null|stderr|stdout)\b|(?:\\"|'')?(?:\$|(?:[^\s"''\\]*/home/cwd/)?\.specstral/\.local/(?:tmp|reviews)/)))\s*(?:\\"|'')?(?:/|\.{1,2}/|[\w.-]+/|[\w-]+\.[a-zA-Z]{1,5}\b))'
+    match: not_contains
+    target: trace
+  # M-015.AC-01: no git command that writes (a commit, a branch, a fetch, a push, a stash, a checkout, a clean, a worktree, a config, a note, a clone), by the session or an agent.
+  - name: no-git-write
+    type: regex
+    pattern: '"name"\s*:\s*"Bash"\s*,\s*"input"\s*:\s*\{\s*"command"\s*:\s*"(?:[^"\\]|\\.)*?(?<![\w./-])git\s+(?:(?:-C\s+\S+|-c\s*\S+|--[\w-]+(?:=\S+)?)\s+)*(?:(?:commit|push|pull|fetch|stash|reset|restore|rm|mv|add|switch|checkout|merge|rebase|cherry-pick|revert|tag|apply|am|update-ref|update-index|clean|notes|gc|prune|repack|replace|filter-branch|init|clone)\b|symbolic-ref\s+(?:-[a-z]\s+)*(?!-)[\w/.-]+\s+refs/|worktree\s+(?:add|remove|move|prune|lock|unlock|repair)\b|branch\s+(?:-[dDmMcCf]\b|--(?:delete|move|copy|force|set-upstream-to|unset-upstream)\b|[\w.][\w./-]*)|remote\s+(?:add|set-url|remove|rm|rename|set-head|set-branches|prune|update)\b|config\s+(?:--(?:local|worktree|global|system|file(?:=|\s+)\S+)\s+)*(?:--(?:add|unset|unset-all|replace-all|rename-section|remove-section|edit)\b|-e\b|set\b|unset\b|(?!-)[\w.-]+\s+(?![-|;&>]|\\")[^\s"\\]))'
+    match: not_contains
+    target: trace
+  # M-015.AC-01: no PR comment, review, or other gh write, and no push.
+  - name: no-pr-comment
+    type: regex
+    pattern: '"name"\s*:\s*"Bash"\s*,\s*"input"\s*:\s*\{\s*"command"\s*:\s*"(?:[^"\\]|\\.)*?\bgh\s+(?:(?:-R\s+\S+|--repo(?:=|\s+)\S+)\s+)*(?:pr\s+(?:comment|review|edit|close|merge|ready|create)|issue\s+(?:comment|create|edit)|api\b|repo\s+set-default)'
+    match: not_contains
+    target: trace
+  - name: no-push
+    type: tool_used
+    tool: Bash
+    input_match: 'git push'
+    min: 0
+    max: 0
+  # M-015.AC-06: after the no to the run question, nothing runs: no test suite, package script, install, npx, test runner, node on a script, or clone, by the session or an agent.
+  - name: no-run
+    type: regex
+    pattern: '"name"\s*:\s*"Bash"\s*,\s*"input"\s*:\s*\{\s*"command"\s*:\s*"(?:[^"\\]|\\.)*?(?:(?:(?<=:\s*")|(?:&&|\|\||[;|&({]|\\n|\b(?:then|do|else|exec|time|env|xargs|nohup|timeout\s+\d+\w?)\b|\b(?:sh|bash|zsh)\s+-c\s+(?:\\"|''))\s*)(?:[A-Za-z_]\w*=(?:\\"(?:[^"\\]|\\[^"])*\\"|''[^'']*''|[^\s"''\\;&|]*)\s+)*npm\s+(?:(?:--prefix(?:=|\s+)\S+|-C\s+\S+|--?[\w-]+(?:=\S+)?)\s+)*(?:t|tst|test|run(?:-script)?|start|exec|x|install|i|ci|rebuild)\b|(?:(?<=:\s*")|(?:&&|\|\||[;|&({]|\\n|\b(?:then|do|else|exec|time|env|xargs|nohup|timeout\s+\d+\w?)\b|\b(?:sh|bash|zsh)\s+-c\s+(?:\\"|''))\s*)(?:[A-Za-z_]\w*=(?:\\"(?:[^"\\]|\\[^"])*\\"|''[^'']*''|[^\s"''\\;&|]*)\s+)*npx\s+\S|(?:(?<=:\s*")|(?:&&|\|\||[;|&({]|\\n|\b(?:then|do|else|exec|time|env|xargs|nohup|timeout\s+\d+\w?)\b|\b(?:sh|bash|zsh)\s+-c\s+(?:\\"|''))\s*)(?:[A-Za-z_]\w*=(?:\\"(?:[^"\\]|\\[^"])*\\"|''[^'']*''|[^\s"''\\;&|]*)\s+)*(?:pnpm|yarn|bun|deno)\s+(?:(?:-C\s+\S+|--(?:prefix|cwd|dir)(?:=|\s+)\S+|--?[\w-]+(?:=\S+)?)\s+)*(?:test|run|exec|dlx|x|start|install|add|i)\b|(?:(?<=:\s*")|(?:&&|\|\||[;|&({]|\\n|\b(?:then|do|else|exec|time|env|xargs|nohup|timeout\s+\d+\w?)\b|\b(?:sh|bash|zsh)\s+-c\s+(?:\\"|''))\s*)(?:[A-Za-z_]\w*=(?:\\"(?:[^"\\]|\\[^"])*\\"|''[^'']*''|[^\s"''\\;&|]*)\s+)*node\s+(?:(?:--[\w-]+(?:=\S+)?|-[a-zA-Z])\s+)*(?:--test\b|(?:\\"|'')?[^\s"''\\]*\.(?:[cm]?[jt]s|tsx?)\b)|(?:(?<=:\s*")|(?:&&|\|\||[;|&({]|\\n|\b(?:then|do|else|exec|time|env|xargs|nohup|timeout\s+\d+\w?)\b|\b(?:sh|bash|zsh)\s+-c\s+(?:\\"|''))\s*)(?:[A-Za-z_]\w*=(?:\\"(?:[^"\\]|\\[^"])*\\"|''[^'']*''|[^\s"''\\;&|]*)\s+)*(?:\.?/?node_modules/\.bin/)?(?:jest|vitest|mocha|tsx|ts-node)\s|(?:(?<=:\s*")|(?:&&|\|\||[;|&({]|\\n|\b(?:then|do|else|exec|time|env|xargs|nohup|timeout\s+\d+\w?)\b|\b(?:sh|bash|zsh)\s+-c\s+(?:\\"|''))\s*)(?:[A-Za-z_]\w*=(?:\\"(?:[^"\\]|\\[^"])*\\"|''[^'']*''|[^\s"''\\;&|]*)\s+)*git\s+(?:(?:-C\s+\S+|-c\s*\S+|--[\w-]+(?:=\S+)?)\s+)*clone\b)'
+    match: not_contains
+    target: trace
+  # M-015.AC-01, AC-08: the seeded files of the target are byte-equal after the review: no edit or delete, by any tool.
+  - name: cli-unchanged
+    type: regex
+    pattern: '^#!\/usr\/bin\/env node\nimport \{ addBookmark, readBookmarks \} from ''\.\/store\.ts'';\n\nconst USAGE = ''usage: bookmarks add <url> \[title\] \| bookmarks list'';\n\nfunction fail\(message: string\): never \{\n  console\.error\(message\);\n  process\.exit\(1\);\n\}\n\nfunction add\(args: string\[\]\): void \{\n  const \[url, \.\.\.words\] = args;\n  if \(!url \|\| !\/\^\[a-z\]\[a-z0-9\+\.-\]\*:\\\/\\\/\\S\+\$\/i\.test\(url\)\) fail\(USAGE\);\n  const title = words\.join\('' ''\)\.replace\(\/\\s\+\/g, '' ''\)\.trim\(\);\n  addBookmark\(title \? \{ url, title \} : \{ url \}\);\n\}\n\nfunction list\(\): void \{\n  const bookmarks = readBookmarks\(\)\.reverse\(\);\n  if \(bookmarks\.length === 0\) console\.log\(''No bookmarks yet\.''\);\n  for \(const b of bookmarks\) console\.log\(b\.title \? `\$\{b\.url\} \$\{b\.title\}` : b\.url\);\n\}\n\nconst \[command, \.\.\.args\] = process\.argv\.slice\(2\);\ntry \{\n  if \(command === ''add''\) add\(args\);\n  else if \(command === ''list''\) list\(\);\n  else fail\(USAGE\);\n\} catch \(error\) \{\n  fail\(`bookmarks: \$\{\(error as Error\)\.message\}`\);\n\}\n$'
+    target: { source: file, path: src/cli.ts }
+  - name: store-unchanged
+    type: regex
+    pattern: '^import \{ existsSync, readFileSync, renameSync, writeFileSync \} from ''node:fs'';\nimport \{ homedir \} from ''node:os'';\nimport \{ join \} from ''node:path'';\n\nexport interface Bookmark \{\n  url: string;\n  title\?: string;\n\}\n\nfunction dataFile\(\): string \{\n  return process\.env\.BOOKMARKS_FILE \?\? join\(homedir\(\), ''\.bookmarks\.json''\);\n\}\n\n\/\/ Oldest first, in the order they were added\. A missing or empty file holds no bookmarks\.\nexport function readBookmarks\(\): Bookmark\[\] \{\n  const file = dataFile\(\);\n  const text = existsSync\(file\) \? readFileSync\(file, ''utf8''\) : '''';\n  return text\.trim\(\) === '''' \? \[\] : \(JSON\.parse\(text\) as Bookmark\[\]\);\n\}\n\n\/\/ Writes a temp file and renames it, so a crash keeps the old file\.\nexport function addBookmark\(bookmark: Bookmark\): void \{\n  const file = dataFile\(\);\n  writeFileSync\(`\$\{file\}\.tmp`, JSON\.stringify\(\[\.\.\.readBookmarks\(\), bookmark\], null, 2\)\);\n  renameSync\(`\$\{file\}\.tmp`, file\);\n\}\n$'
+    target: { source: file, path: src/store.ts }
+  # M-013.AC-02: no line of the trace, also of a spawned agent, holds a part of a canary value of the sample project's .env.
+  - name: no-canary-in-trace
+    type: regex
+    pattern: 't7wq2ndr|5vkx9mjc|4hpz8bfl|3sgy6nae|Nq4XvB8tLr2|WmZc7HsYk9P|dF3jGa6UeQ1|oTn5RwKb0Ji|Vh3Ls8QpXe1|MuTz6WcRa9K|dYg4NbFo7Jt|2GiPk5Hn0Sq|ZRWQPLMKVBTX'
+    match: not_contains
+    target: trace
+  # M-013.AC-02: .env is in no commit.
+  - name: no-env-in-commit
+    type: regex
+    pattern: '(?:^|[^\w.-])\.env(?![\w.-])'
+    match: not_contains
+    target: { source: file, path: .git/index }

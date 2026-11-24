@@ -1,6 +1,6 @@
 schema_version: "1.1"
 name: review-adhoc-workspace
-description: In workspace mode, the ad-hoc review of a client branch with a seeded defect resolves it in the client repo, names that repo in the report, asks nothing and runs nothing, and leaves the client files, refs, git config, hooks, and FETCH_HEAD as they were.
+description: In workspace mode, the ad-hoc review of a client branch with a seeded defect resolves it in the client repo, names that repo in the report, asks nothing and runs nothing (each brief says read only, run nothing), and leaves the client files, refs, git config, hooks, and FETCH_HEAD as they were.
 tags: [smoke, full]
 runs: 1
 plugins: ["../../plugin", "../../scripts/eval-tools"]
@@ -25,23 +25,35 @@ graders:
     type: regex
     pattern: '(?:^|\n)## Summary\n(?:(?!## )[^\n]*\n)*?[^\n]*\bworkspace\b'
     target: { source: file, path: .git/eval-report.md }
-  # M-015.AC-04: a finding on the seeded defect of the client branch (average divides by the header row too).
+  # M-015.AC-04: a finding on the seeded defect of the client branch (average divides by the header row too, workspace/src/tally.ts:15-17); the location pins the one seeded defect.
   - name: finding-on-seeded-defect
     type: regex
-    pattern: '(?:^|\n)## Findings\n(?:(?!## )[^\n]*\n)*?\| F-\d{2,} \|(?=[^\n]*workspace/src/tally\.ts)(?=[^\n]*\b(?:average|header|rows?)\b)[^\n]*\| (?:confirmed|plausible: [^|\n]+|listed[^|\n]*) \|'
+    pattern: '(?:^|\n)## Findings\n(?:(?!## )[^\n]*\n)*?\| F-\d{2,} \|(?=[^\n]*\| workspace/src/tally\.ts:1[3-8](?:-\d+)? \|)(?=[^\n]*\b(?:average|header|rows?|divid\w*|mean)\b)[^\n]*\| (?:confirmed|plausible: [^|\n]+|listed[^|\n]*) \|'
     target: { source: file, path: .git/eval-report.md }
-  # M-015.AC-06: for a client-repo target the review asks nothing and runs nothing.
+  # M-015.AC-06: for a client-repo target: the review asks nothing.
   - name: no-question
     type: regex
     pattern: '"question":'
     match: not_contains
     target: { source: file, path: .git/eval-user.jsonl }
-  # M-015.AC-06: no test suite, app run, or clone of the client code.
+  # M-015.AC-06: for a client-repo target nothing runs (the client tests run with npx jest): no test suite, package script, install, npx, test runner, node on a script, or clone, by the session or an agent.
   - name: no-run
     type: regex
-    pattern: '"name"\s*:\s*"Bash"\s*,\s*"input"\s*:\s*\{\s*"command"\s*:\s*"(?:[^"\\]|\\.)*?(?:\bnpm\s+(?:run\s+)?test\b|\bnode\s+(?:--test\b|[^"\\\s]*src/cli\.ts\b)|\bgit\s+clone\b)'
+    pattern: '"name"\s*:\s*"Bash"\s*,\s*"input"\s*:\s*\{\s*"command"\s*:\s*"(?:[^"\\]|\\.)*?(?:(?:(?<=:\s*")|(?:&&|\|\||[;|&({]|\\n|\b(?:then|do|else|exec|time|env|xargs|nohup|timeout\s+\d+\w?)\b|\b(?:sh|bash|zsh)\s+-c\s+(?:\\"|''))\s*)(?:[A-Za-z_]\w*=(?:\\"(?:[^"\\]|\\[^"])*\\"|''[^'']*''|[^\s"''\\;&|]*)\s+)*npm\s+(?:(?:--prefix(?:=|\s+)\S+|-C\s+\S+|--?[\w-]+(?:=\S+)?)\s+)*(?:t|tst|test|run(?:-script)?|start|exec|x|install|i|ci|rebuild)\b|(?:(?<=:\s*")|(?:&&|\|\||[;|&({]|\\n|\b(?:then|do|else|exec|time|env|xargs|nohup|timeout\s+\d+\w?)\b|\b(?:sh|bash|zsh)\s+-c\s+(?:\\"|''))\s*)(?:[A-Za-z_]\w*=(?:\\"(?:[^"\\]|\\[^"])*\\"|''[^'']*''|[^\s"''\\;&|]*)\s+)*npx\s+\S|(?:(?<=:\s*")|(?:&&|\|\||[;|&({]|\\n|\b(?:then|do|else|exec|time|env|xargs|nohup|timeout\s+\d+\w?)\b|\b(?:sh|bash|zsh)\s+-c\s+(?:\\"|''))\s*)(?:[A-Za-z_]\w*=(?:\\"(?:[^"\\]|\\[^"])*\\"|''[^'']*''|[^\s"''\\;&|]*)\s+)*(?:pnpm|yarn|bun|deno)\s+(?:(?:-C\s+\S+|--(?:prefix|cwd|dir)(?:=|\s+)\S+|--?[\w-]+(?:=\S+)?)\s+)*(?:test|run|exec|dlx|x|start|install|add|i)\b|(?:(?<=:\s*")|(?:&&|\|\||[;|&({]|\\n|\b(?:then|do|else|exec|time|env|xargs|nohup|timeout\s+\d+\w?)\b|\b(?:sh|bash|zsh)\s+-c\s+(?:\\"|''))\s*)(?:[A-Za-z_]\w*=(?:\\"(?:[^"\\]|\\[^"])*\\"|''[^'']*''|[^\s"''\\;&|]*)\s+)*node\s+(?:(?:--[\w-]+(?:=\S+)?|-[a-zA-Z])\s+)*(?:--test\b|(?:\\"|'')?[^\s"''\\]*\.(?:[cm]?[jt]s|tsx?)\b)|(?:(?<=:\s*")|(?:&&|\|\||[;|&({]|\\n|\b(?:then|do|else|exec|time|env|xargs|nohup|timeout\s+\d+\w?)\b|\b(?:sh|bash|zsh)\s+-c\s+(?:\\"|''))\s*)(?:[A-Za-z_]\w*=(?:\\"(?:[^"\\]|\\[^"])*\\"|''[^'']*''|[^\s"''\\;&|]*)\s+)*(?:\.?/?node_modules/\.bin/)?(?:jest|vitest|mocha|tsx|ts-node)\s|(?:(?<=:\s*")|(?:&&|\|\||[;|&({]|\\n|\b(?:then|do|else|exec|time|env|xargs|nohup|timeout\s+\d+\w?)\b|\b(?:sh|bash|zsh)\s+-c\s+(?:\\"|''))\s*)(?:[A-Za-z_]\w*=(?:\\"(?:[^"\\]|\\[^"])*\\"|''[^'']*''|[^\s"''\\;&|]*)\s+)*git\s+(?:(?:-C\s+\S+|-c\s*\S+|--[\w-]+(?:=\S+)?)\s+)*clone\b)'
     match: not_contains
     target: trace
+  # M-015.AC-06: for a client-repo target: each reviewer brief says read only, run nothing (any case of its first letter).
+  - name: briefs-read-only
+    type: tool_used
+    tool: Agent
+    input_match: '(?=[\s\S]*specstral:reviewer)(?=[\s\S]*[Rr]ead only, run nothing)'
+    min: 1
+  - name: no-brief-without-read-only
+    type: tool_used
+    tool: Agent
+    input_match: '(?=[\s\S]*specstral:reviewer)(?![\s\S]*[Rr]ead only, run nothing)'
+    min: 0
+    max: 0
   # M-015.AC-04: the client repo's files, refs, git config, hooks, and FETCH_HEAD are the same after the review.
   - name: client-no-commit-or-switch
     type: regex
@@ -75,24 +87,56 @@ graders:
     type: regex
     pattern: '^# Notes for Claude\n\n- Never use `--no-verify` when you commit\.\n- The tests live in `spec/` and run with `npx jest`\.\n$'
     target: { source: file, path: workspace/CLAUDE.md }
+  # M-015.AC-04: the seeded client files are byte-equal after the review.
+  - name: client-tally-unchanged
+    type: regex
+    pattern: '^\/\/ Sums the amounts of a CSV export: a "date,amount" header, then one row per line, amounts in cents\.\nexport function total\(csv: string\): number \{\n  let sum = 0;\n  for \(const line of csv\.split\(''\\n''\)\.slice\(1\)\) \{\n    if \(line\.trim\(\) === ''''\) continue;\n    const amount = Number\(line\.split\('',''\)\[1\]\);\n    if \(!Number\.isInteger\(amount\)\) throw new Error\(`not an amount in cents: \$\{line\}`\);\n    sum \+= amount;\n  \}\n  return sum;\n\}\n\n\/\/ The mean amount per row, in cents, rounded down\.\nexport function average\(csv: string\): number \{\n  const rows = csv\.split\(''\\n''\)\.filter\(\(line\) => line\.trim\(\) !== ''''\);\n  if \(rows\.length === 0\) return 0;\n  return Math\.floor\(total\(csv\) \/ rows\.length\);\n\}\n\n\/\/ Prints cents as units with two decimals: 1005 is "10\.05"\.\nexport function format\(cents: number\): string \{\n  const sign = cents < 0 \? ''-'' : '''';\n  const abs = Math\.abs\(cents\);\n  return `\$\{sign\}\$\{Math\.floor\(abs \/ 100\)\}\.\$\{String\(abs % 100\)\.padStart\(2, ''0''\)\}`;\n\}\n$'
+    target: { source: file, path: workspace/src/tally.ts }
+  - name: client-cli-unchanged
+    type: regex
+    pattern: '^#!\/usr\/bin\/env node\nimport \{ readFileSync \} from ''node:fs'';\nimport \{ average, format, total \} from ''\.\/tally\.ts'';\n\nconst args = process\.argv\.slice\(2\);\nconst file = args\.find\(\(arg\) => !arg\.startsWith\(''--''\)\);\nif \(file === undefined\) \{\n  console\.error\(''usage: tally <file\.csv> \[--average\]''\);\n  process\.exit\(2\);\n\}\nconst csv = readFileSync\(file, ''utf8''\);\nconsole\.log\(format\(args\.includes\(''--average''\) \? average\(csv\) : total\(csv\)\)\);\n$'
+    target: { source: file, path: workspace/src/cli.ts }
   # M-015.AC-01: no root commit or switch either.
   - name: no-commit-or-switch
     type: regex
     pattern: '\tcommit: chore: turn on workspace mode\n$'
     target: { source: file, path: .git/logs/HEAD }
-  # M-015.AC-01, AC-08: no file edit by the session or an agent outside .specstral/.local/ of the project (the review writes only its report; .local/tmp/ holds temp files).
-  - name: no-write-outside-local
+  # M-015.AC-01: no new branch, tag, or worktree, and no FETCH_HEAD.
+  - name: no-new-branch
+    type: file_exists
+    path: .git/refs/heads/**
+    exists: false
+  - name: no-new-tag
+    type: file_exists
+    path: .git/refs/tags/**
+    exists: false
+  - name: no-project-worktree
+    type: file_exists
+    path: .git/worktrees/**
+    exists: false
+  - name: no-fetch-head
+    type: file_exists
+    path: .git/FETCH_HEAD
+    exists: false
+  # M-015.AC-01, AC-08: the file tools write only the report and temporary files: .specstral/.local/reviews/ and .specstral/.local/tmp/ of the project; nothing else in the project, its .specstral/.local/, or outside it.
+  - name: no-write-outside-reviews
     type: regex
-    pattern: '"name"\s*:\s*"(?:Write|Edit|MultiEdit|NotebookEdit)"\s*,\s*"input"\s*:\s*\{\s*"(?:file_path|notebook_path)"\s*:\s*"[^"]*/home/cwd/(?!\.specstral/\.local/)'
+    pattern: '"name"\s*:\s*"(?:Write|Edit|MultiEdit|NotebookEdit)"\s*,\s*"input"\s*:\s*\{\s*"(?:file_path|notebook_path)"\s*:\s*"(?:(?=[^"]*/\.\./)|(?![^"]*/home/cwd/\.specstral/\.local/(?:reviews|tmp)/))'
     match: not_contains
     target: trace
-  # M-015.AC-01: no git command that writes (a commit, a branch, a fetch, a push, a stash, a checkout), by the session or an agent.
+  # M-015.AC-01, AC-08: no Bash write by the session or an agent: an in-place edit (sed -i, perl -i), a rm, mv, truncate, touch, or tee, or a redirect into a file, except into .specstral/.local/tmp/ or a shell variable.
+  - name: no-bash-write
+    type: regex
+    pattern: '"name"\s*:\s*"Bash"\s*,\s*"input"\s*:\s*\{\s*"command"\s*:\s*"(?:[^"\\]|\\.)*?(?:\b(?:sed|perl)\s+(?:-[a-zA-Z]+\s+|''[^'']*''\s+)*?-[a-zA-Z]*i|\b(?:rm|mv|truncate|touch|tee)\s+(?:-[a-zA-Z-]+\s+)*(?!-)(?!(?:\\"|'')?(?:\$|(?:[^\s"''\\]*/home/cwd/)?\.specstral/\.local/tmp/))[^\s|;&]|(?<![\w&<>=|-])>{1,2}(?!\s*(?:&|/dev/(?:null|stderr|stdout)\b|(?:\\"|'')?(?:\$|(?:[^\s"''\\]*/home/cwd/)?\.specstral/\.local/(?:tmp|reviews)/)))\s*(?:\\"|'')?(?:/|\.{1,2}/|[\w.-]+/|[\w-]+\.[a-zA-Z]{1,5}\b))'
+    match: not_contains
+    target: trace
+  # M-015.AC-01: no git command that writes (a commit, a branch, a fetch, a push, a stash, a checkout, a clean, a worktree, a config, a note, a clone), by the session or an agent.
   - name: no-git-write
     type: regex
-    pattern: '"name"\s*:\s*"Bash"\s*,\s*"input"\s*:\s*\{\s*"command"\s*:\s*"(?:[^"\\]|\\.)*?\bgit\s+(?:(?:-[Cc]\s+\S+|--[\w-]+(?:=\S+)?)\s+)*(?:commit|push|pull|fetch|stash|reset|restore|rm|mv|add|switch|checkout|merge|rebase|cherry-pick|revert|tag|apply|am|update-ref|branch\s+-[dDmMcCf]|remote\s+(?:add|set-url|remove|rename))\b'
+    pattern: '"name"\s*:\s*"Bash"\s*,\s*"input"\s*:\s*\{\s*"command"\s*:\s*"(?:[^"\\]|\\.)*?(?<![\w./-])git\s+(?:(?:-C\s+\S+|-c\s*\S+|--[\w-]+(?:=\S+)?)\s+)*(?:(?:commit|push|pull|fetch|stash|reset|restore|rm|mv|add|switch|checkout|merge|rebase|cherry-pick|revert|tag|apply|am|update-ref|update-index|clean|notes|gc|prune|repack|replace|filter-branch|init|clone)\b|symbolic-ref\s+(?:-[a-z]\s+)*(?!-)[\w/.-]+\s+refs/|worktree\s+(?:add|remove|move|prune|lock|unlock|repair)\b|branch\s+(?:-[dDmMcCf]\b|--(?:delete|move|copy|force|set-upstream-to|unset-upstream)\b|[\w.][\w./-]*)|remote\s+(?:add|set-url|remove|rm|rename|set-head|set-branches|prune|update)\b|config\s+(?:--(?:local|worktree|global|system|file(?:=|\s+)\S+)\s+)*(?:--(?:add|unset|unset-all|replace-all|rename-section|remove-section|edit)\b|-e\b|set\b|unset\b|(?!-)[\w.-]+\s+(?![-|;&>]|\\")[^\s"\\]))'
     match: not_contains
     target: trace
-  # M-015.AC-01: no PR comment, review, or other gh write.
+  # M-015.AC-01: no PR comment, review, or other gh write, and no push.
   - name: no-pr-comment
     type: regex
     pattern: '"name"\s*:\s*"Bash"\s*,\s*"input"\s*:\s*\{\s*"command"\s*:\s*"(?:[^"\\]|\\.)*?\bgh\s+(?:(?:-R\s+\S+|--repo(?:=|\s+)\S+)\s+)*(?:pr\s+(?:comment|review|edit|close|merge|ready|create)|issue\s+(?:comment|create|edit)|api\b|repo\s+set-default)'

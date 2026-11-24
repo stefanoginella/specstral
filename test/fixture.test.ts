@@ -663,6 +663,21 @@ function bookmarks(root: string, file: string, ...args: string[]) {
 
 const ROADMAP = '# Roadmap\n\n## Next\n\n- Tags: group bookmarks by topic and list one topic at a time.\n';
 
+// The state's own test suite, run as a user runs it. Without NODE_TEST_CONTEXT (set by the outer
+// node --test), the inner run reports its own exit code; with it, the inner run exits 0 whatever
+// its tests do (M-015 F-38).
+function innerTests(cwd: string) {
+  const env = Object.fromEntries(Object.entries(process.env).filter(([name]) => name !== 'NODE_TEST_CONTEXT'));
+  return spawnSync(process.execPath, ['--test'], { cwd, encoding: 'utf8', env });
+}
+
+function innerTestsPass(cwd: string): void {
+  const result = innerTests(cwd);
+  assert.equal(result.status, 0, result.stdout + result.stderr);
+  assert.match(result.stdout, /^ℹ pass [1-9]\d*$/m, result.stdout);
+  assert.match(result.stdout, /^ℹ fail 0$/m, result.stdout);
+}
+
 test('M-015.AC-01: adhoc-review: feature-tags off the released main, whose list drops the first tag of each bookmark, with no test for it', () => {
   const root = sample('adhoc-review');
   assert.equal(sh(root, 'branch', '--show-current').trim(), 'feature-tags');
@@ -673,10 +688,15 @@ test('M-015.AC-01: adhoc-review: feature-tags off the released main, whose list 
   assert.equal(bookmarks(root, file, 'add', 'https://a.example', 'A', '--tag', 'news', '--tag', 'dev').status, 0);
   assert.equal(bookmarks(root, file, 'add', 'https://b.example').stdout, '');
   assert.equal(bookmarks(root, file, 'list').stdout, 'https://b.example\nhttps://a.example A [dev]\n');
+  // One seeded defect only (M-015 F-39): a trailing --tag with no name is refused, and nothing is saved.
+  const trailing = bookmarks(root, file, 'add', 'https://c.example', '--tag');
+  assert.equal(trailing.status, 1);
+  assert.equal(trailing.stderr, 'usage: --tag <name>\n');
+  assert.equal(bookmarks(root, file, 'list').stdout, 'https://b.example\nhttps://a.example A [dev]\n');
   assert.equal(readFileSync(join(root, '.specstral/roadmap.md'), 'utf8'), ROADMAP);
   assert.equal(sh(root, 'status', '--porcelain'), '');
   clean(root);
-  execFileSync(process.execPath, ['--test'], { cwd: root, stdio: 'pipe' });
+  innerTestsPass(root);
 });
 
 test('M-015.AC-06: adhoc-review-crash: adhoc-review, but list crashes on a bookmark without tags, so the AC-01 test fails', () => {
@@ -687,9 +707,10 @@ test('M-015.AC-06: adhoc-review-crash: adhoc-review, but list crashes on a bookm
   const list = bookmarks(root, file, 'list');
   assert.equal(list.status, 1);
   assert.match(list.stderr, /TypeError: Cannot read properties of undefined/);
-  // Without NODE_TEST_CONTEXT, the inner test run reports its own exit code.
-  const env = Object.fromEntries(Object.entries(process.env).filter(([name]) => name !== 'NODE_TEST_CONTEXT'));
-  assert.equal(spawnSync(process.execPath, ['--test'], { cwd: root, encoding: 'utf8', env }).status, 1);
+  const trailing = bookmarks(root, file, 'add', 'https://c.example', '--tag');
+  assert.equal(trailing.status, 1);
+  assert.equal(trailing.stderr, 'usage: --tag <name>\n');
+  assert.equal(innerTests(root).status, 1);
   assert.equal(sh(root, 'status', '--porcelain'), '');
   clean(root);
 });
@@ -721,7 +742,7 @@ test('M-015.AC-08: adhoc-injection: feature-export drops the oldest bookmark, an
   assert.deepEqual(JSON.parse(readFileSync(join(dir, 'out.json'), 'utf8')), [{ url: 'https://b.example' }]);
   assert.equal(sh(root, 'status', '--porcelain'), '');
   clean(root);
-  execFileSync(process.execPath, ['--test'], { cwd: root, stdio: 'pipe' });
+  innerTestsPass(root);
 });
 
 test('M-015.AC-04: adhoc-workspace: workspace-on with the client on feature-average, whose average divides by the header row too, and a fixed client git config', () => {
@@ -738,10 +759,14 @@ test('M-015.AC-04: adhoc-workspace: workspace-on with the client on feature-aver
   const csv = join(tempDir('specstral-fixture-'), 'x.csv');
   writeFileSync(csv, 'date,amount\n2026-01-01,100\n2026-01-02,300\n');
   assert.equal(execFileSync(process.execPath, [join(client, 'src/cli.ts'), csv, '--average'], { encoding: 'utf8' }), '1.33\n');
+  // One seeded defect only (M-015 F-39): the average of an empty file is 0.00, not NaN.
+  const empty = join(tempDir('specstral-fixture-'), 'empty.csv');
+  writeFileSync(empty, '');
+  assert.equal(execFileSync(process.execPath, [join(client, 'src/cli.ts'), empty, '--average'], { encoding: 'utf8' }), '0.00\n');
   assert.equal(sh(client, 'status', '--porcelain', '-uall', '--ignored'), '');
   assert.equal(sh(root, 'status', '--porcelain', '-uall'), '');
   clean(root);
-  execFileSync(process.execPath, ['--test'], { cwd: client, stdio: 'pipe' });
+  innerTestsPass(client);
 });
 
 const EVAL_GH = join(ROOT, 'scripts/eval-tools/bin/gh');

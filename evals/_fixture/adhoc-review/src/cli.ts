@@ -12,8 +12,9 @@ function parse(argv: string[]): { tags: string[]; rest: string[] } {
   const tags: string[] = [];
   const rest: string[] = [];
   for (let i = 0; i < argv.length; i++) {
-    if (argv[i] === '--tag' && argv[i + 1] !== undefined) tags.push(argv[++i]!);
-    else rest.push(argv[i]!);
+    if (argv[i] !== '--tag') rest.push(argv[i]!);
+    else if (argv[i + 1] === undefined) fail('usage: --tag <name>');
+    else tags.push(argv[++i]!);
   }
   return { tags, rest };
 }
