@@ -1,5 +1,8 @@
 ---
 id: M-015
+changelog:
+  - "Added: `/specstral:review [<target>] [--strict|--lean]` reviews one unit, PR, branch, commit, range, or path, read-only, and writes a local report in `.specstral/.local/reviews/` for a `quick` or `plan` to take."
+  - "Added: `specstral target [<arg>]` resolves a review target: its repo, base and head, files and size, the skipped, secret, and link files, or a refusal with the next step."
 ---
 
 ## Summary
@@ -114,3 +117,10 @@ M-015 builds `/specstral:review` and the `specstral target` verb (T-01 to T-04, 
 | D-22 | A path target runs no code: the run question is only for a unit, branch, commit, or range of the root | D-04 lists a unit, a root branch, or a commit; a path's files are the working tree, which a clone at HEAD lacks (F-13) | Clone the working tree for a path |
 | D-23 | The PR fetch command ends with an empty `--refmap=` | It moves no remote-tracking branch (probe 2026-11-24), and the AC tests keep their command text (F-07) | Fetch by URL in place of the remote name |
 | D-25 | New `target` output lines: `skipped: <path>` for each uncommitted or untracked file that `uncommitted:` counts (diff targets), `secret: <path>` for each changed secret file of a diff target and each secret file under a path, `link: <path>` for each changed symlink; none of them counts in `size:` or is a `file:` line | The user's pick (gate 3, 2026-11-24): only the verb lists client files without the client's git filters, AC-01 names the skipped files, and AC-07 needs a committed `.env` seen (F-04, F-10, F-11) | The summary with the count only; symlinks left out with no line |
+
+## Learnings
+
+- `claude -p --plugin-dir <repo>/plugin` puts the installed plugin's `bin/` first on `PATH` when both are named `specstral`; a manual check of a new verb needs `<repo>/plugin/bin` first on `PATH`.
+- An eval trace holds a newline as the two characters `\n`, so a grader `\b` before a word that starts a line never matches; match `(?:^|\\n|[;&|(])` as the command position.
+- A changed line of `start.md` reaches every case through its removed text, which matches no hub entry: plan the full-suite cost (about $120) for such an edit before the cap.
+- The eval runs of a strict review milestone with 14 new cases cost about $155: ask for a cap that covers a rerun of the strict cases after the last fix round.
