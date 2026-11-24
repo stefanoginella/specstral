@@ -2473,7 +2473,7 @@ function prTarget(root, repo, n, fromUrl) {
   if (!base) return refused(`the PR base ${pr.baseRefOid} and head ${pr.headRefOid} have no merge-base.`, branchNext);
   const name = fromUrl ? `${fromUrl}#${n}` : `#${n}`;
   const result = diffTarget(repo, "pr", name, base, pr.headRefOid, `pr-${n}`);
-  return result instanceof Refusal ? result : { ...result, intent: "pr" };
+  return result instanceof Refusal ? result : { ...result, github: ghRepoName, intent: "pr" };
 }
 function slugOf(name) {
   const short = name.replace(/\b([0-9a-f]{12})(?:[0-9a-f]{28}|[0-9a-f]{52})\b/gi, "$1");
@@ -2555,6 +2555,7 @@ function output(project, t) {
   const lines2 = [`target: ${t.kind} ${t.name}`, `repo: ${t.repo.label}`];
   if (t.base !== void 0) lines2.push(`base: ${t.base}`);
   lines2.push(`head: ${t.head}`);
+  if (t.github !== void 0) lines2.push(`github: ${t.github}`);
   if (t.rigor !== void 0) lines2.push(`rigor: ${t.rigor}`);
   lines2.push(`intent: ${t.intent}`, `size: ${t.files.length} files, ${chars2} chars`);
   if (t.kind !== "path") {

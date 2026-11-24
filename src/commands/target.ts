@@ -46,6 +46,8 @@ interface Resolved {
   repo: Repo;
   base?: string;
   head: string;
+  // The repo that gh reads, for a PR only (M-015 D-19).
+  github?: string;
   rigor?: string;
   intent: string;
   files: File[];
@@ -331,7 +333,7 @@ function prTarget(root: string, repo: Repo, n: string, fromUrl: string | undefin
   if (!base) return refused(`the PR base ${pr.baseRefOid} and head ${pr.headRefOid} have no merge-base.`, branchNext);
   const name = fromUrl ? `${fromUrl}#${n}` : `#${n}`;
   const result = diffTarget(repo, 'pr', name, base, pr.headRefOid, `pr-${n}`);
-  return result instanceof Refusal ? result : { ...result, intent: 'pr' };
+  return result instanceof Refusal ? result : { ...result, github: ghRepoName, intent: 'pr' };
 }
 
 // The slug of the report name: lower case, [a-z0-9-], at most 50 chars; a full hash shortened.
@@ -433,6 +435,7 @@ function output(project: Project, t: Resolved): string[] {
   const lines = [`target: ${t.kind} ${t.name}`, `repo: ${t.repo.label}`];
   if (t.base !== undefined) lines.push(`base: ${t.base}`);
   lines.push(`head: ${t.head}`);
+  if (t.github !== undefined) lines.push(`github: ${t.github}`);
   if (t.rigor !== undefined) lines.push(`rigor: ${t.rigor}`);
   lines.push(`intent: ${t.intent}`, `size: ${t.files.length} files, ${chars} chars`);
   if (t.kind !== 'path') {
