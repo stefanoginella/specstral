@@ -4,7 +4,7 @@ id: M-015
 
 ## Summary
 
-M-015 builds `/specstral:review` and the `specstral target` verb (T-01 to T-04, T-06 done). The review (9 lenses, 5 extra passes for unread files, 51 verifiers) confirmed 2 Critical, 3 High, and 31 Medium findings; F-24 was rejected. Fix round 1 covers the code and prompt findings. Two `Gate 3:` blockers wait for the user: the AC-test fixes (F-23, F-25 to F-39) and three new verb output lines (F-04, F-10, F-11). T-05 (evals, manual check) and verify follow the fix rounds.
+M-015 builds `/specstral:review` and the `specstral target` verb (T-01 to T-04, T-06 done). The review (9 lenses, 5 extra passes for unread files, 51 verifiers) confirmed 2 Critical, 3 High, and 31 Medium findings; F-24 was rejected. Fix round 1 (ce87045 to a13159c) fixed the code and prompt findings; its re-review closed them (some closed in text until the T-05 evals) and found F-46 to F-50. Fix round 2, the last, waits for the gate-3 answers so that it holds them too. Two `Gate 3:` blockers wait for the user: the AC-test fixes (F-23, F-25 to F-39) and three new verb output lines (F-04, F-10, F-11). T-05 (evals, manual check) and verify follow the fix rounds.
 
 ## Checklist
 
@@ -69,10 +69,15 @@ M-015 builds `/specstral:review` and the `specstral target` verb (T-01 to T-04, 
 | F-37 | Medium | medium | no | spec/intent | evals/review-adhoc-workspace/case.yaml:8 | ac-not-met: the client case runs `lean`; AC-06 names a `strict` High finding | Gate 3 |
 | F-38 | Medium | high | no | correctness | test/fixture.test.ts:679 | wrong-result: the nested `node --test` inherits `NODE_TEST_CONTEXT` and never fails | Gate 3 |
 | F-39 | Medium | high | no | test quality | evals/_fixture/adhoc-review/src/cli.ts:15 | tautological-assertion: a second tag defect, and the seeded-defect graders match other rows | Gate 3 |
+| F-46 | Medium | medium | no | agent instructions | plugin/agents/verifier.md:34 | prompt-ambiguity: a verifier's own worktree of the run clone has no dependencies, and "link or install" allows an install the user did not approve | fix round 2 |
+| F-47 | Medium | medium | no | spec/intent | plugin/references/review.md:106 | ac-not-met: the run question lists no mutation command, but the strict test-quality reviewer runs one after the yes | fix round 2 |
+| F-48 | Medium | medium | no | correctness | src/commands/target.ts:153 | edge-path: a C1 control character (U+0085) in a path is not refused | fix round 2 |
+| F-49 | Medium | low | no | agent instructions | plugin/references/review.md:106 | prompt-contradiction: "the one exception" names no place for the verifier worktrees | rejected: plugin/agents/verifier.md:34 and templates/agents-block.md:10 "except a temporary home or worktree from `mktemp -d`" |
+| F-50 | Medium | low | yes | correctness | plugin/agents/reviewer.md:18 | wrong-result: lens reviewers run their suites in one shared run folder at once | listed: no reproduction (a collision needs a strict eval run with a suite that writes in the tree; the same sharing holds in a unit review) |
 | F-40 | Low | high | no | simplicity | src/commands/target.ts:22 | unneeded-code: unused `PREFIXES`, 4 unused exports | fixed in debb817 |
 | F-41 | Low | high | no | correctness | src/commands/target.ts:367 | edge-path: a path whose name starts with `..` does not resolve; the unborn-branch refusal names the wrong cause | fixed in debb817 |
 | F-42 | Low | high | no | documentation quality | README.md:156 | doc-missing: the rotate sections, the `gh` prerequisite, and the no-argument workspace target miss the review | fixed in ca0ec22 |
-| F-43 | Low | medium | no | data/API contract | .specstral/architecture/adhoc-review.md:33 | contract-undocumented: stderr refusals, the PR URL name, the verifier-lead result, and the writes of temp files | fixed in 6ffb280, e7a4edc and the contract |
+| F-43 | Low | medium | no | data/API contract | .specstral/architecture/adhoc-review.md:33 | contract-undocumented: stderr refusals, the PR URL name, the verifier-lead result, and the writes of temp files | fixed in 6ffb280, e7a4edc and the contract (the stderr form after the re-review) |
 | F-44 | Low | high | no | test quality | evals/reach-hubs.json:11 | missing-ac-test: the hub entries of the merge/switch and writers lines miss review cases | fixed in 9e70f77, a13159c |
 | F-45 | Low | medium | no | simplicity | src/commands/target.ts:149 | duplicate-logic: a second `cat-file --batch` parser next to src/ids.ts | listed (+19 more Low: grader duplicates and looseness on AC-test files, the `gh` stub extras, the history scan, the file-list size, the empty-tree base, X9 hardening, the agents.md scope line, quick reading a report path) |
 

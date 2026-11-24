@@ -32,7 +32,7 @@ One fact per line (M-015 D-07):
 - `report: .specstral/.local/reviews/<YYYY-MM-DD>-<slug>.md`, the next free name;
 - one `file: <path>` line per file that a lens reads, the path from the root of the project.
 
-A refusal: `refused: <cause>` and `Next: <action>`. An ambiguous name: one `match: <kind> <name>` line per form, and `Next:` the forms with their kind prefix.
+A refusal: `refused: <cause>` and `Next: <action>` on stdout; a failure of git or of the folder: `<rule>: <cause> Next: <action>` on stderr, as every verb (`cli.md` `## CLI`). An ambiguous name: one `match: <kind> <name>` line per form, and `Next:` the forms with their kind prefix.
 
 ## Pipeline
 
