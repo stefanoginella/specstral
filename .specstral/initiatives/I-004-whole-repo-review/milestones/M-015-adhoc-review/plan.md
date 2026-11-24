@@ -24,6 +24,7 @@
 - T-03: Add `skills/review/SKILL.md` and its `agents/openai.yaml`, the `## Ad-hoc review` block of `references/review.md`, the read-only brief line of `agents/reviewer.md` and `agents/verifier.md`, the review row of `references/writers.md`, and a README section on `/specstral:review` (targets, the report, what it never does). `npm run check` green.
 - T-04: Add the eval fixture states and cases of `## Test design`, a `gh` stub in `scripts/eval-tools/bin/` for the PR case, and the hub rows of the reach map. `npm run check` green.
 - T-05: Run the reached eval cases and the core cases under the user's cost cap, triage each run under 1.00, and run the manual check: `/specstral:review` with `claude -p` on a fresh sample project (a branch target, then a path target), and `/specstral:review <url>` on a public GitHub PR (a read only). Record both in `report.md`.
+- T-06: Print `github: <owner/repo>` for a PR target in the verb (and the bundle), read the PR text with it in the review skill, and name `review` in the merge and `git switch` exception of `references/start.md` (it switches nothing). `npm run check` green.
 
 ## Test design
 

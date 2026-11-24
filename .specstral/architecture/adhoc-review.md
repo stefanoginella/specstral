@@ -22,6 +22,7 @@ One fact per line (M-015 D-07):
 - `target: <kind> <name>`, the kind one of `unit`, `pr`, `path`, `branch`, `commit`, `range`;
 - `repo: root`, or `repo: <workspace path>` for the client repo;
 - `base: <commit>` (no line for a path) and `head: <commit>`, full hashes;
+- `github: <owner/repo>`, for a PR only: the repo that `gh` reads, so that the session reads the PR title and body with `gh pr view -R` and no git command in the client repo (M-015 D-19);
 - `rigor: <lean|strict> (spec)`, for a unit only;
 - `intent: spec <spec path>`, `intent: pr`, `intent: commits`, or `intent: none` (a path);
 - `size: <n> files, <chars> chars`;
