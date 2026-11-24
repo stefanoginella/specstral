@@ -491,7 +491,7 @@
   {
    "bullet": "status and handoff",
    "lines": ["- `status` writes"],
-   "cases": ["status-read-only"]
+   "cases": ["status-read-only", "review-adhoc-branch", "review-adhoc-injection"]
   },
   {
    "bullet": "CLI fields",
