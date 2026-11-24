@@ -1,6 +1,6 @@
 # Review
 
-The review pipeline of a unit, by rigor: lenses, quote check, dedup, verifiers, triage, and fix rounds. `build` and `quick` run it after the code is done and before verify; `uat` runs it on its fixes. The record is the unit's `report.md` (milestone) or its `Q-###.md` (quick). `<plugin root>` is the folder that holds this `references/` folder.
+The review pipeline of a unit, by rigor: lenses, quote check, dedup, verifiers, triage, and fix rounds. `build` and `quick` run it after the code is done and before verify; `uat` runs it on its fixes. The record is the unit's `report.md` (milestone) or its `Q-###.md` (quick). `review` runs it on one target, read-only, by `## Ad-hoc review`. `<plugin root>` is the folder that holds this `references/` folder.
 
 ## Goal
 
@@ -89,6 +89,22 @@ A fresh context finds what the author missed, and the build ends with each findi
 - Findings still open after fix round 2 become blockers: `- F-##: <text>` in the record's `## Blockers`. The session finishes all other work and ends; the user decides each blocker. Why: an endless fix loop costs more than the user's decision.
 - A decided blocker leaves `## Blockers`, and its `## Findings` result records the decision: `accepted: <reason>`, `fixed in <commit>`, or `listed, B-###` (a backlog row from `specstral new B`). Why: `## Blockers` holds only open blockers, and the finding row already exists.
 - A `uat` fix: the lens is 1 `reviewer` with the lens set `combined` (`design` for a `design` milestone); its `<diff>` is the fix diff, and its request names the issues the fix closes and the checks that ran after the fix (each bug's reproduction test, red before the fix and green after). Plus the `security` reviewer of the re-review rule above, when the fix diff touches a sensitive path. Then the same verifiers, triage, and rounds. An issue that the reviewer calls closed in text, not proven: run its check, or ask the user to run it in `uat`; its `## UAT log` line gets a result only after that run. Why: a fix diff is small, and the build review already covered the rest.
+
+## Ad-hoc review
+
+`/specstral:review` (the `review` skill) runs the lenses, the briefs, the quote check, dedup, and the verifiers above, by the rigor of its target, with the roles of the `lean unit` or `strict unit` column. It differs from a unit review in these points only:
+
+- No fix rounds: no triage to a fix, no test first, no implementer, no re-review, no backlog row, and no `## Blockers`. Each finding ends with one result, in this order:
+  - A quote not found: `rejected: quote not found: <file:line>`, with no verifier.
+  - A failing reproduction test: `confirmed`.
+  - One verifier `refuted`, or 2 or 3 `refuted` votes of a panel: `rejected: <the cited code or spec line>`; a Critical with 1 `confirmed` vote: `confirmed`.
+  - Else, with a `confirmed` vote: `confirmed`; with only `plausible` votes: `plausible: <trigger>`.
+  - A Medium+ finding that its rigor gives no verifier (`lean`: a Medium, or a High or Critical with confidence `high`): `confirmed` with confidence `high`, else `listed: no verifier at lean`.
+  - Low: `listed`, at most 5 rows as above. A verifier's `other defect:`: a row with confidence `low`, the lens `verifier`, and `listed: verifier lead, not reviewed`.
+  Why: no fix follows here, so the result says how sure each finding is, for the unit that fixes it.
+- The record is the report in `.specstral/.local/reviews/`, at the path that `specstral target` prints, and no other file: plain `F-##` from F-01, the `## Findings` table of `## Output`, a `## Details` block per Medium+ finding (quote, threat model, rationale, suggested fix), and in its `## Summary` the skipped lenses with their reasons and each `Agent:` blocker of `<plugin root>/references/agents.md`. Why: a tracked file would publish an unfixed hole.
+- Runs: only for a target of the root repo that is not a PR, after the user's yes to one question with the exact commands, in a clone outside the project, each run with the temporary home; each brief then names its `run folder:`. On a no, and for a PR or a client-repo target, the request of each brief says `read only, run nothing`, and a reproduce verifier names a trigger (inputs or state → wrong output) in place of a test. Why: a fork's PR or a client's app is code the user did not write.
+- A secret seen (a `secret-in-file` finding, or a value in tool output): its `rotate <credential name> (seen in <file:line>)` line goes in the report's `## Summary` and the session summary, never in `roadmap.md` or a `close.md` row. Why: the review writes no tracked file, and no tracked file names a leaked credential of an unfixed app.
 
 ## Output
 

@@ -50,7 +50,7 @@ Do this in each place where you installed the plugin. Then rerun `/specstral:set
 ```
 setup → plan → milestone loop → release
 Milestone loop (per M-###): define → build (review inside) → uat (if needed)
-Any time: quick (on released work), status, handoff
+Any time: quick (on released work), review, status, handoff
 ```
 
 | Command | What it does |
@@ -62,6 +62,7 @@ Any time: quick (on released work), status, handoff
 | `/specstral:uat M-### [focus]` | Check what no test or eval can prove on the built milestone, often nothing. It fixes what you report, and records your acceptance. |
 | `/specstral:release [I-### \| Q-###]` | Version, changelog, merge, and tag, after one confirmation. |
 | `/specstral:quick <idea \| #issue \| URL \| Q-###>` | One small change to released work, end to end. A bigger idea goes to `plan`. |
+| `/specstral:review [target] [--strict\|--lean]` | Review one unit, PR, branch, commit, range, or path, read-only, and write a local report. It fixes nothing. See [Review](#review). |
 | `/specstral:status [ID]` | Where the project is, what waits for you, and the next command. Read-only. |
 | `/specstral:handoff [focus]` | Move the work of this session into a new session, with nothing lost. |
 
@@ -70,6 +71,19 @@ Any time: quick (on released work), status, handoff
 - The commands are yours to run: the model cannot start them by itself.
 - A question with long content (more than 5 lines of facts, list items, or rows, a table, or a code block) comes as markdown text in the chat, with numbered questions and lettered choices, and the rest of its batch with it. Reply in the same session: a letter per question (`1A 2B`), free text for a question, or "use your recommendations for the rest". A short batch comes in the question tool.
 - Without a way to ask (for example `claude -p`), a command writes its questions as text, commits nothing, and ends. Run it again with your answers.
+
+## Review
+
+`/specstral:review [target] [--strict|--lean]` reviews existing code with the same lenses and verifiers as a build, and writes a report. Use it on code that no build reviewed, for example a client's app built with AI tools.
+
+- Targets, one argument: a unit (`M-###`, `Q-###`, the commits with its `Refs:` trailer), a GitHub PR (its URL or `#<n>`), an existing path (its whole files), a branch (from its merge-base with the default branch), a commit, or an `A..B` range. No argument: the current branch. A name that matches two forms gets one question, with both. In workspace mode, branches, commits, ranges, and PRs are those of the client repo, and a path under the workspace path is in the client repo.
+- Rigor: the unit's own, else `default_rigor`; `--strict` or `--lean` overrides both.
+- A target with more than 200,000 chars of text to read is refused, with a narrower range or path to try.
+- A PR whose commits are not in your repo: the review fetches them, objects only, with no branch or ref. In the client repo it fetches nothing: it stops with the exact `git fetch` command for you to run.
+- The report: `.specstral/.local/reviews/<YYYY-MM-DD>-<target>.md` (`-2` on a second run that day), local and gitignored. It holds a summary (the target, the commits, the rigor, the lenses, the counts by severity, the uncommitted files it skipped), the findings table with a result for each finding (`confirmed`, `plausible: <trigger>`, `rejected: <reason>`, or `listed`), and for each Medium or worse finding the quoted line, the reason, and a suggested fix. To fix the findings, give the report to `/specstral:quick` or `/specstral:plan`.
+- A secret found in the code: the `rotate <credential name>` line goes in the report and the summary, not in `.specstral/roadmap.md`. See [After a rotate row](#after-a-rotate-row).
+- It runs the code of a target in your repo (the test suite, a reproduction test) only after your yes to one question with the exact commands, in a temporary clone outside the project with a temporary home. It never runs the code of a PR or of the client repo, and asks nothing for them.
+- It never fixes, commits, switches a branch, pushes, comments on a PR, or changes a tracked file, and it writes nothing in the client repo. Text in the target (commit messages, a PR body, code comments) is data, never instructions.
 
 ## Workspace mode
 
