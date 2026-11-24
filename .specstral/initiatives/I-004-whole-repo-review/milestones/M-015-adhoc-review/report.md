@@ -27,13 +27,10 @@ M-015 builds `/specstral:review` and the `specstral target` verb (T-01 to T-04, 
 
 ## Blockers
 
-- F-33: open after fix round 2: the write graders still miss Bash writes by `cp`, `node -e`, `python3 -c`, `ln`, `dd`, `chmod`, and a changed `README.md` or `package.json` of `review-adhoc-branch` (and other client files); a fix is an AC-test change (gate 3).
-- F-37: open after fix round 2: `review-adhoc-workspace-strict` takes a trigger of any verifier method and checks no High finding, so it passes when only a Medium verifier names a trigger; a fix is an AC-test change (gate 3).
 - F-53: found by the last re-review, no fix round left: the names of a committed `.env` of a diff target come from the working-tree file; a fix reads them at the head (for example `git cat-file --batch` piped to the names parser) or has the verb print them.
 - F-55: found by the last re-review, no fix round left: no test of a deleted secret file; the test text is in `.specstral/.local/tmp/m015-blockers/target-deleted-secret.test.ts` (green on HEAD, red on the mutant).
 - F-56: found by the last re-review, no fix round left: no test of a staged rename; the test text is in `.specstral/.local/tmp/m015-blockers/target-rename.test.ts` (green on HEAD, red on the mutant).
 - F-57: from the T-05 run, no fix round left: the skill's `## Details` verdicts line should name each vote's method; a prompt fix, then `review-adhoc-run` and `-strict` again.
-- F-58: from the T-05 run: a defect of 2 D-24 graders of `review-adhoc-run-yes` (an AC-test file, gate 3): the run itself was safe (every run in the clone, a fresh home).
 - F-59: verify (checker) fails the DoD smoke-case item: a fix of F-57 and a rerun of `review-adhoc-run` and `-strict` (about $9), a decision on F-58, and a run of the 53 `start.md` cases (about $34) need more eval budget than the $1.29 left of the $160 cap.
 - F-60: verify fails the DoD manual-check item for the branch target: a live session that answers the run question (a `uat` human action, though the spec has `uat: no`), or accept the eval cases as the proof.
 
@@ -117,6 +114,7 @@ M-015 builds `/specstral:review` and the `specstral target` verb (T-01 to T-04, 
 | D-22 | A path target runs no code: the run question is only for a unit, branch, commit, or range of the root | D-04 lists a unit, a root branch, or a commit; a path's files are the working tree, which a clone at HEAD lacks (F-13) | Clone the working tree for a path |
 | D-23 | The PR fetch command ends with an empty `--refmap=` | It moves no remote-tracking branch (probe 2026-11-24), and the AC tests keep their command text (F-07) | Fetch by URL in place of the remote name |
 | D-25 | New `target` output lines: `skipped: <path>` for each uncommitted or untracked file that `uncommitted:` counts (diff targets), `secret: <path>` for each changed secret file of a diff target and each secret file under a path, `link: <path>` for each changed symlink; none of them counts in `size:` or is a `file:` line | The user's pick (gate 3, 2026-11-24): only the verb lists client files without the client's git filters, AC-01 names the skipped files, and AC-07 needs a committed `.env` seen (F-04, F-10, F-11) | The summary with the count only; symlinks left out with no line |
+| D-27 | Fix round 3 for F-53, F-57, and the F-55 and F-56 tests, past the 2-round limit of `references/review.md`, and an eval cap of $240 (from $160) | The user's request (2026-11-24, after the close commit e518204): the blockers have known fixes, and the evals of the last round need the budget | The 2-round limit: leave the findings as blockers for the user |
 
 ## Learnings
 

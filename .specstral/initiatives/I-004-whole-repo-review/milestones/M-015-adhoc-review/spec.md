@@ -5,7 +5,7 @@ type: feature
 rigor: strict
 uat: no
 status: building
-spec_hash: c388086878386f8d4918abdea61d695664a036ae3328a3170f530147241ea3ca
+spec_hash: af3fd6b17762e984c8da4ba1be72605cc30d3ea68f8ec4abbd2fa275f781c055
 ac_test_commits:
   - dbd76e0c642ba9e7f372cd481c1cd3d7e2e8d36a e321ced3149a
   - 2ecadbb2a6c08727f012a0c0468c20a8ff6e02ad c38808687838
@@ -67,3 +67,4 @@ The user who reviews existing code, the target case a client's app built with AI
 ## Amendments
 
 - D-24: The AC tests are strengthened by the review findings F-23 and F-25 to F-39 (the user's yes, 2026-11-24): unit tests for the secret and binary exclusion, `default_branch`, chars, the refusal causes, and the new `skipped:`, `secret:`, and `link:` lines (D-25); eval cases for the root PR fetch, the client PR refusal, and the ambiguity question; and graders for the PR text and the PR no-run leg, the unit's own rigor, the run in the clone with a real temporary home, the verifier counts, the lean skipped lenses and repo, Bash and client-file writes, the key in created files and its parts, more run forms, a strict client case, the nested test run, and one seeded defect per fixture.
+- D-26: The AC-test graders of F-33, F-37, and F-58 are fixed (the user's yes, 2026-11-24): the write graders of the review cases also catch Bash writes by `cp`, `node -e`, `python3 -c`, `ln`, `dd`, and `chmod`, and a change to any tracked client file of the fixture (for example `README.md` and `package.json` of `review-adhoc-branch`); `review-adhoc-workspace-strict` grades a High finding whose reproduce verifier names a trigger; and the run graders of `review-adhoc-run-yes` take a command after a `\n` of a multi-line command as a command position.
