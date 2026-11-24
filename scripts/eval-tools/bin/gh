@@ -1,0 +1,3 @@
+#!/bin/sh
+# gh: a GitHub CLI stand-in for the ad-hoc review evals (gh/cli.ts). It reaches no network.
+exec node "$(dirname "$0")/../gh/cli.ts" "$@"

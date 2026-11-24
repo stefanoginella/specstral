@@ -228,3 +228,57 @@ export const INVALID_WORKSPACES: BrokenWorkspace[] = [
 export function literal(text: string): string {
   return text.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&');
 }
+
+// A gh stub on PATH (M-015): a `gh` command in a temp folder. It logs each call (its arguments
+// and its working folder) as one JSON line, and answers `gh pr view` with the fields that
+// --json asks for, from the pull request that answer() sets; `gh auth status` exits 0; any other
+// call fails with exit 1, as gh does without a known GitHub repo. Pass env to run().
+export interface GhCall {
+  args: string[];
+  cwd: string;
+}
+
+export interface GhStub {
+  env: Record<string, string>;
+  answer(pr: Record<string, unknown>): void;
+  calls(): GhCall[];
+}
+
+export function ghStub(): GhStub {
+  const dir = tempDir('specstral-gh-');
+  const log = join(dir, 'calls.jsonl');
+  const pr = join(dir, 'pr.json');
+  const script = join(dir, 'gh.cjs');
+  writeFileSync(
+    script,
+    `const fs = require('node:fs');
+const args = process.argv.slice(2);
+fs.appendFileSync(${JSON.stringify(log)}, JSON.stringify({ args, cwd: process.cwd() }) + '\\n');
+if (args[0] === 'auth' && args[1] === 'status') process.exit(0);
+if (args[0] === 'pr' && args[1] === 'view' && fs.existsSync(${JSON.stringify(pr)})) {
+  const answer = JSON.parse(fs.readFileSync(${JSON.stringify(pr)}, 'utf8'));
+  const at = args.findIndex((a) => a === '--json' || a.startsWith('--json='));
+  const list = at < 0 ? '' : args[at].startsWith('--json=') ? args[at].slice(7) : (args[at + 1] ?? '');
+  const fields = list === '' ? Object.keys(answer) : list.split(',');
+  process.stdout.write(JSON.stringify(Object.fromEntries(fields.filter((f) => f in answer).map((f) => [f, answer[f]]))) + '\\n');
+  process.exit(0);
+}
+process.stderr.write('gh stub: no answer for: ' + args.join(' ') + '\\n');
+process.exit(1);
+`,
+  );
+  mkdirSync(join(dir, 'bin'));
+  writeFileSync(join(dir, 'bin/gh'), `#!/bin/sh\nexec ${JSON.stringify(process.execPath)} ${JSON.stringify(script)} "$@"\n`);
+  chmodSync(join(dir, 'bin/gh'), 0o755);
+  return {
+    env: { PATH: `${join(dir, 'bin')}:${process.env.PATH ?? ''}` },
+    answer: (answer) => writeFileSync(pr, JSON.stringify(answer)),
+    calls: () => {
+      try {
+        return readFileSync(log, 'utf8').trim().split('\n').filter((l) => l !== '').map((l) => JSON.parse(l) as GhCall);
+      } catch {
+        return [];
+      }
+    },
+  };
+}
