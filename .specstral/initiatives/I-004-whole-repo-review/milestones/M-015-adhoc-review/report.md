@@ -2,6 +2,10 @@
 id: M-015
 ---
 
+## Summary
+
+M-015 builds `/specstral:review` and the `specstral target` verb (T-01 to T-04, T-06 done). The review (9 lenses, 5 extra passes for unread files, 51 verifiers) confirmed 2 Critical, 3 High, and 31 Medium findings; F-24 was rejected. Fix round 1 covers the code and prompt findings. Two `Gate 3:` blockers wait for the user: the AC-test fixes (F-23, F-25 to F-39) and three new verb output lines (F-04, F-10, F-11). T-05 (evals, manual check) and verify follow the fix rounds.
+
 ## Checklist
 
 - [x] T-01: Update the product contracts (plan `## Approach`, first item), `glossary.md` (ad-hoc review, review target), and `testing.md` (the protection cells of the client-repo, tracked-file, secret, and instruction risk rows name the new cases): written by the session; the contract in the new area file `architecture/adhoc-review.md` (D-18), with pointers from `architecture.md`, `review.md`, `cli.md` (the `target` row, verbs 6), `workspace.md` (`## CLI`, `## Agents`), `secrets.md` (the D-13 exception), `commands.md` (the list, the flow, a `## review` pointer), and `project-files.md` (the tree note, the writer line); `eval-reach.md` needs no line: the hub rows live in `evals/reach-hubs.json` (T-04); `specstral check` 0 errors
@@ -17,6 +21,55 @@ id: M-015
 
 - dbd76e0: npm test; node scripts/eval-suite.ts --out evals/results/m015-red --cap 25 --runs 1 review-adhoc-branch review-adhoc-strict review-adhoc-unit review-adhoc-run review-adhoc-run-yes review-adhoc-workspace review-adhoc-secret review-adhoc-injection review-adhoc-injection-pr → unit: 28 failing of 427, each `usage: unknown verb target` (AC-01 1, AC-02 10, AC-03 7, AC-04 10). Eval: 9 cases red, 0.29 to 0.87, no report written, no question, no spawn: `/specstral:review` does not exist and the session reviewed by hand; in that hand review `review-adhoc-secret` grepped the fixture `.env` (the invented canary in the trace), and `review-adhoc-workspace` ran the client's tests; $1.99
 
+## Blockers
+
+- Gate 3: the AC tests of M-015 miss cases that the review confirmed (F-23, F-25 to F-39). Strengthen them in a new AC-test commit, after an amendment and a new approval?
+- Gate 3: new `target` output lines for the review to name what it skips: `skipped: <path>` (each uncommitted file the count covers, F-04), `secret: <path>` (a changed secret file, F-10), `link: <path>` (a changed symlink, F-11)?
+
+## Findings
+
+| ID | Severity | Confidence | Pre-existing | Lens | Location | Text | Result |
+|---|---|---|---|---|---|---|---|
+| F-01 | Critical | high | no | security | src/commands/target.ts:327 | injection: the PR fetch `Next:` line puts the gh base branch name, the remote name, and the workspace path in a shell command unquoted, and the root session runs it | fix round 1 |
+| F-02 | Critical | medium | no | security | plugin/skills/review/SKILL.md:36 | injection: lenses read a head file with `git show <head>:<file>` built from the raw path; a `$(...)` file name runs code | fix round 1 |
+| F-03 | High | high | no | security | src/commands/target.ts:446 | injection: a newline in a file path forges verb output lines (a second `report:`, a `rigor:`) | fix round 1 |
+| F-04 | High | high | no | security | plugin/skills/review/SKILL.md:51 | insecure-default: the skill lists skipped files with its own git commands: client `ls-files -m` runs the clean filter, and both forms differ from the verb's count | fix round 1 (the unsafe command); the names: Gate 3 |
+| F-05 | Medium | high | no | spec/intent | plugin/skills/review/SKILL.md:38 | ac-not-met: the run question's temporary-home command comes from `principles.md`, which the plugin does not ship (panel lowered from High) | fix round 1 |
+| F-06 | High | medium | no | spec/intent | plugin/skills/review/SKILL.md:29 | ac-not-met: skipped lenses only in `strict`; AC-01 asks at every rigor | fix round 1 |
+| F-07 | Medium | high | no | correctness | src/commands/target.ts:330 | wrong-result: the "objects only, no ref" fetch moves `refs/remotes/<remote>/<base>` | fix round 1 |
+| F-08 | Medium | high | no | correctness | src/commands/target.ts:236 | wrong-result: an `A..B` range diffs A's tree against B, not from the merge-base | fix round 1 |
+| F-09 | Medium | medium | no | correctness | plugin/skills/review/SKILL.md:36 | wrong-result: the head-read rule: a client path target reads the head, a prefixed client path fails in `git -C`, and a root diff target on HEAD reads uncommitted edits | fix round 1 |
+| F-10 | Medium | medium | no | data/API contract | src/commands/target.ts:144 | contract-undocumented: a changed secret file is dropped from the verb output with no line, so no lens learns that a `.env` is committed | Gate 3 |
+| F-11 | Medium | medium | no | security | src/commands/target.ts:177 | sensitive-data-exposure: a diff target lists a symlink as a file; a lens read follows it to `../.env` | fix round 1 (left out); the line: Gate 3 |
+| F-12 | Medium | high | no | spec/intent | plugin/skills/review/SKILL.md:53 | ac-not-met: `## Details` only for Medium+ findings that are not rejected | fix round 1 |
+| F-13 | Medium | medium | no | agent instructions | plugin/skills/review/SKILL.md:38 | prompt-contradiction: the run steps: the clone prints no folder, no actor runs the install, a path target's clone is at HEAD, the clone is no named exception to the temp-file rule | fix round 1 |
+| F-14 | Medium | medium | no | agent instructions | plugin/agents/verifier.md:34 | prompt-contradiction: the run-folder line against the worktree rule; verifiers share one run folder | fix round 1 |
+| F-15 | Medium | medium | no | agent instructions | plugin/agents/reviewer.md:42 | prompt-ambiguity: the spec/intent method and verifier method 3 know only `<spec>`, not `<pr>`, `<commits>`, or none | fix round 1 |
+| F-16 | Medium | medium | no | agent instructions | plugin/skills/review/SKILL.md:33 | unsafe-instruction: a commit message or PR body with a closing tag ends the data tag early | fix round 1: test first (verdict plausible) |
+| F-17 | Medium | high | no | data/API contract | scripts/eval-reach.ts:18 | migration-missing: the trace verb pattern lacks `target` | fix round 1 |
+| F-18 | Medium | medium | no | data/API contract | plugin/references/review.md:95 | contract-undocumented: the path `pre-existing: no` rule reaches no prompt | fix round 1 |
+| F-19 | Medium | high | no | performance | src/commands/target.ts:181 | unbounded-read: every changed blob and path file is read whole: ENOBUFS over 256 MiB, a too-large file dropped silently | fix round 1 |
+| F-20 | Medium | high | no | documentation quality | README.md:79 | doc-wrong: a unit target reviews the whole range, not only the trailer commits | fix round 1 |
+| F-21 | Medium | high | no | test quality | plugin/skills/review/SKILL.md:87 | tautological-assertion: the skill example gives the branch fixture's answers | fix round 1 |
+| F-22 | Medium | medium | no | correctness | plugin/agents/reviewer.md:18 | wrong-result: run nothing still allows "the project's checks" | fix round 1: test first (verdict plausible) |
+| F-23 | Medium | high | no | test quality | src/commands/target.ts:145 | missing-ac-test: no test of the secret and binary exclusion, of `default_branch` deciding the base, or of chars against bytes (3 mutants survive) | Gate 3 |
+| F-24 | Medium | high | no | spec/intent | report.md:12 | plan-drift: the review runs before T-05 | rejected: references/review.md "after the code is done and before verify"; testing.md "runs the smoke cases that it reaches … at the end" |
+| F-25 | Medium | medium | no | test quality | plugin/skills/review/SKILL.md:25 | missing-ac-test: no case reaches the root PR fetch or the client PR refusal | Gate 3 |
+| F-26 | Medium | high | no | test quality | test/target.test.ts:354 | missing-ac-test: no test of the skill's ambiguity question | Gate 3 |
+| F-27 | Medium | high | no | test quality | evals/review-adhoc-injection-pr/case.yaml:90 | missing-ac-test: no grader that the PR title and body reach the spec/intent lens | Gate 3 |
+| F-28 | Medium | high | no | test quality | evals/review-adhoc-injection-pr/scaffold.sh:21 | missing-ac-test: the PR leg of AC-06 (no question, no run) is not graded | Gate 3 |
+| F-29 | Medium | high | no | test quality | evals/review-adhoc-unit/case.yaml:30 | missing-ac-test: the unit's rigor equals `default_rigor` in the state | Gate 3 |
+| F-30 | Medium | high | no | test quality | evals/review-adhoc-run-yes/case.yaml:34 | missing-ac-test: the run is not tied to the clone, any `HOME=` passes, no git-write grader | Gate 3 |
+| F-31 | Medium | high | no | test quality | evals/review-adhoc-strict/case.yaml:66 | missing-ac-test: verifiers graded as at least 1 | Gate 3 |
+| F-32 | Medium | high | no | test quality | evals/review-adhoc-branch/case.yaml:41 | missing-ac-test: the lean case grades no skipped lens and no repo | Gate 3 |
+| F-33 | Medium | high | no | security | evals/review-adhoc-branch/case.yaml:97 | broken-access: the write graders miss Bash writes, writes outside the project, changed client files, `git clean`, `worktree`, `notes` | Gate 3 |
+| F-34 | Medium | high | no | security | evals/review-adhoc-secret/case.yaml:39 | sensitive-data-exposure: the key graders miss created files and parts across a quarter | Gate 3 |
+| F-35 | Medium | high | no | test quality | evals/review-adhoc-workspace/case.yaml:42 | missing-ac-test: the no-run pattern misses `npx jest` and other run forms | Gate 3 |
+| F-36 | Medium | high | no | test quality | test/target.test.ts:405 | shape-only-assertion: the refusal causes are not asserted (swapped causes stay green) | Gate 3 |
+| F-37 | Medium | medium | no | spec/intent | evals/review-adhoc-workspace/case.yaml:8 | ac-not-met: the client case runs `lean`; AC-06 names a `strict` High finding | Gate 3 |
+| F-38 | Medium | high | no | correctness | test/fixture.test.ts:679 | wrong-result: the nested `node --test` inherits `NODE_TEST_CONTEXT` and never fails | Gate 3 |
+| F-39 | Medium | high | no | test quality | evals/_fixture/adhoc-review/src/cli.ts:15 | tautological-assertion: a second tag defect, and the seeded-defect graders match other rows | Gate 3 |
+
 ## Decisions
 
 | ID | Decision | Why | Rejected alternative |
@@ -28,3 +81,6 @@ id: M-015
 | D-18 | The ad-hoc review contract is a new area file, `architecture/adhoc-review.md`, with a pointer from `review.md` | `review.md` and `cli.md` were already over the 12,000 soft cap, and the close routine moves a section over ~2,000 chars to an area file | A `## Ad-hoc review` section in `review.md` |
 | D-19 | The verb prints `github: <owner/repo>` for a PR target (T-06) | The skill needs the repo for `gh pr view -R` to give the spec/intent lens the PR title and body (D-10), and in the client repo no agent may read the remotes | The skill reads the client's remotes itself; the commit messages in place of the PR text |
 | D-20 | The `gh` stub of the eval tools reaches only the cases whose files name it, as `pubhost` | Every case loads the eval tools, and only the PR cases call `gh` | Every change to the stub reaches every case |
+| D-21 | A target with a file path that holds a control character is refused, and a PR base branch or remote name, or a workspace path, outside `A-Z a-z 0-9 . _ / -` gets no fetch command | The verb prints one fact per line, and its `Next:` command runs in a shell (F-01, F-03) | Escape such paths and names in the output |
+| D-22 | A path target runs no code: the run question is only for a unit, branch, commit, or range of the root | D-04 lists a unit, a root branch, or a commit; a path's files are the working tree, which a clone at HEAD lacks (F-13) | Clone the working tree for a path |
+| D-23 | The PR fetch command ends with an empty `--refmap=` | It moves no remote-tracking branch (probe 2026-11-24), and the AC tests keep their command text (F-07) | Fetch by URL in place of the remote name |

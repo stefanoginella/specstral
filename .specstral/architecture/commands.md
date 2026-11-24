@@ -2,7 +2,7 @@
 
 ## Conventions
 
-- v0.1.0 commands: `setup`, `plan`, `define`, `build`, `uat`, `release`, `quick`, `review`, `status`, `handoff`. Claude Code: `/specstral:<command>`. Codex: `$specstral:<command>`.
+- Commands: `setup`, `plan`, `define`, `build`, `uat`, `release`, `quick`, `status`, `handoff` (v0.1.0), and `review` (M-015). Claude Code: `/specstral:<command>`. Codex: `$specstral:<command>`.
 - Rerun to continue: `plan` (also an explore), `define`, `build`, `uat`, and `quick` can stop before their end. Run again, the command continues from its files, and asks nothing that the files already answer. Its argument can end with a focus text (`/specstral:define M-### the error cases`): the session starts with that part of the work, inside the command's goal. Or the argument is a handoff file (`## handoff`). Why: one command is one session, and a session can end early (a `/clear`, a crash, the user's stop).
 - Commands are user-only. The model cannot invoke them.
 - All commands run in the main session, never as a forked subagent. Only the agents they spawn are subagents. Why: subagents cannot ask the user, and every command except `status` and `handoff` can reach a gate.
