@@ -30,7 +30,7 @@ One fact per line (M-015 D-07):
 - `size: <n> files, <chars> chars`;
 - `uncommitted: <n> files`, for a diff target, when the reviewed repo's working tree has changes;
 - `skipped: <path>` (each path of these three lines from the root of the project, as `file:`), one per uncommitted or untracked file that the `uncommitted:` line counts, through the same safe reads (M-015 D-25);
-- `secret: <path>`, one per changed secret file of a diff target, or secret file under a path: a lens never reads it, and checks it by name ([secrets](secrets.md) `## Review`): the names of a `.env*` file of a diff target come from the file at the head (at the base for a deleted one), read by `git cat-file --batch` fed on stdin and piped into the names parser of stdin, never from the working-tree file (F-53);
+- `secret: <path>`, one per changed secret file of a diff target, or secret file under a path: a lens never reads it, and checks it by name ([secrets](secrets.md) `## Review`): the names of a `.env*` file of a diff target are those of the file at the base and at the head, one `git cat-file --batch` read each fed on stdin and piped into the names parser of stdin (a `missing` read names nothing, so a deleted file keeps its names), never from the working-tree file (F-53, F-63, D-28);
 - `link: <path>`, one per changed symlink of a diff target, which is not a `file:` line;
 - `report: .specstral/.local/reviews/<YYYY-MM-DD>-<slug>.md`, the next free name;
 - one `file: <path>` line per file that a lens reads, the path from the root of the project.
