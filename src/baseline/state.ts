@@ -24,12 +24,13 @@ export interface Scope {
 }
 
 // The scope of a step: no path is the root, or the client repo in workspace mode; `.` is the root;
-// a path under the workspace path is in the client repo.
+// a path under the workspace path is in the client repo. No path and `.` are one root scope
+// outside workspace mode (M-016 D-01).
 export function scopeOf(project: Project, ws: Workspace | undefined, cwd: string, arg: string | undefined): Scope | Refusal {
   const folder = (slug: string) => `${REVIEWS}/baseline-${slug}`;
   if (arg === undefined) {
     if (ws) return { slug: 'workspace', repo: clientRepo(ws), rel: '', folder: folder('workspace') };
-    return { slug: 'root', repo: rootRepo(project.root), rel: '', folder: folder('root') };
+    return { slug: 'root', path: '.', repo: rootRepo(project.root), rel: '', folder: folder('root') };
   }
   const rel = existingPath(project.root, cwd, arg);
   if (rel === undefined) return refused(`${arg} is no path in the project.`, 'name a folder or file of the project, or no path for the whole repo.');
@@ -188,7 +189,9 @@ export function loadState(root: string, scope: Scope): State | undefined | Refus
     return refused(`${path} is not a JSON state.`, `delete ${scope.folder}/ for a new run, then run specstral baseline scan again.`);
   }
   if (state.version !== 1 || state.scope?.slug !== scope.slug) return refused(`${path} is no state of version 1 for the scope ${scope.slug}.`, `delete ${scope.folder}/ for a new run, then run specstral baseline scan again.`);
-  if (state.scope.path !== scope.path || state.scope.repo !== scope.repo.label) {
+  // A root state of an earlier build stored no path for the root.
+  const stored = state.scope.path ?? (state.scope.slug === 'root' ? '.' : undefined);
+  if (stored !== scope.path || state.scope.repo !== scope.repo.label) {
     return refused(`${scope.folder}/ holds the run of ${state.scope.path ?? `the whole repo ${state.scope.repo}`}, which has the same scope slug.`, `finish or delete that run, or name the path in another form.`);
   }
   return state;
