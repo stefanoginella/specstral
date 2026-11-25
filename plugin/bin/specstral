@@ -2933,8 +2933,7 @@ function cutUnits(areas, files2, secrets, scope, allLenses) {
   for (const [path, own] of assign(areas, entries, scope)) {
     const area = known.get(path) ?? { path, boundaries: [], triggers: [] };
     for (const c of cut(path, own)) {
-      if (c.files.length === 0) continue;
-      for (const group of groupsOf(area, allLenses)) {
+      for (const group of c.files.length === 0 ? ["security"] : groupsOf(area, allLenses)) {
         units2.push({ id: `${c.base}#${group}`, area: path, group, files: c.files, ...c.secrets.length > 0 ? { secrets: c.secrets } : {}, status: c.over ? OVER : "pending" });
       }
     }
@@ -3593,6 +3592,7 @@ function scanFiles(repo, rel) {
   const listed = pathNames(repo, rel);
   if (listed instanceof Refusal) return listed;
   const files2 = [];
+  const keys = [];
   for (const name of listed.names) {
     if (name.startsWith(OWN)) continue;
     const abs = join11(repo.dir, name);
@@ -3608,12 +3608,15 @@ function scanFiles(repo, rel) {
       const content = readFileSync12(abs);
       if (isBinary(content)) continue;
       const text = content.toString("utf8");
-      files2.push({ path, chars: text.length, hits: Object.fromEntries(scanText(path, text)) });
+      const hits = scanText(path, text);
+      if (hits.has("private-key")) keys.push(path);
+      else files2.push({ path, chars: text.length, hits: Object.fromEntries(hits) });
     } catch {
       continue;
     }
   }
-  return { files: files2, secrets: listed.secrets.filter((p) => !p.slice(repo.prefix.length).startsWith(OWN)) };
+  const secrets = [...listed.secrets.filter((p) => !p.slice(repo.prefix.length).startsWith(OWN)), ...keys].sort((a, b) => a < b ? -1 : a > b ? 1 : 0);
+  return { files: files2, secrets };
 }
 function counts(state) {
   return { pending: state.units.filter((u) => u.status === "pending").length, deferred: state.units.filter((u) => u.status === "deferred").length };

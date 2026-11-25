@@ -101,13 +101,14 @@ function streamChars(abs: string): number {
 const OWN = '.specstral/';
 
 // The files of the scope as they are in the working tree, regular text files only, with their
-// chars and hits; the secret files by name, never read; no .specstral/ file. A file whose bytes
-// alone make it over the unit size is counted in chunks and not scanned: no lens reads it
-// (baseline-review.md ## Units).
+// chars and hits; the secret files by name, never read, and each file with a private-key hit as
+// a secret file (M-016 D-29); no .specstral/ file. A file whose bytes alone make it over the unit
+// size is counted in chunks and not scanned: no lens reads it (baseline-review.md ## Units).
 function scanFiles(repo: Repo, rel: string): { files: ScanFile[]; secrets: string[] } | Refusal {
   const listed = pathNames(repo, rel);
   if (listed instanceof Refusal) return listed;
   const files: ScanFile[] = [];
+  const keys: string[] = [];
   for (const name of listed.names) {
     if (name.startsWith(OWN)) continue;
     const abs = join(repo.dir, name);
@@ -123,13 +124,16 @@ function scanFiles(repo: Repo, rel: string): { files: ScanFile[]; secrets: strin
       const content = readFileSync(abs);
       if (isBinary(content)) continue;
       const text = content.toString('utf8');
-      files.push({ path, chars: text.length, hits: Object.fromEntries(scanText(path, text)) });
+      const hits = scanText(path, text);
+      if (hits.has('private-key')) keys.push(path);
+      else files.push({ path, chars: text.length, hits: Object.fromEntries(hits) });
     } catch {
       // A file gone since ls-files, or one the user cannot read: no lens reads it either.
       continue;
     }
   }
-  return { files, secrets: listed.secrets.filter((p) => !p.slice(repo.prefix.length).startsWith(OWN)) };
+  const secrets = [...listed.secrets.filter((p) => !p.slice(repo.prefix.length).startsWith(OWN)), ...keys].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
+  return { files, secrets };
 }
 
 function counts(state: State): { pending: number; deferred: number } {

@@ -96,7 +96,7 @@ function cut(folder: string, files: Entry[]): Cut[] {
 }
 
 // The units of the map: per area, its cuts × its groups; each unit names the secret files of its
-// cut (M-016 D-29).
+// cut, and a cut of only secret files gets one security unit that checks them by name (M-016 D-29).
 export function cutUnits(areas: Area[], files: ScanFile[], secrets: string[], scope: string, allLenses: boolean): Unit[] {
   const known = new Map(areas.map((a) => [a.path, a]));
   const entries: Entry[] = [...files, ...secrets.map((path) => ({ path, chars: 0, hits: {}, secret: true }))];
@@ -104,8 +104,7 @@ export function cutUnits(areas: Area[], files: ScanFile[], secrets: string[], sc
   for (const [path, own] of assign(areas, entries, scope)) {
     const area = known.get(path) ?? { path, boundaries: [], triggers: [] };
     for (const c of cut(path, own)) {
-      if (c.files.length === 0) continue;
-      for (const group of groupsOf(area, allLenses)) {
+      for (const group of c.files.length === 0 ? ['security'] : groupsOf(area, allLenses)) {
         units.push({ id: `${c.base}#${group}`, area: path, group, files: c.files, ...(c.secrets.length > 0 ? { secrets: c.secrets } : {}), status: c.over ? OVER : 'pending' });
       }
     }
