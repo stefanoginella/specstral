@@ -133,7 +133,7 @@
  "references/build-rules.md": [
   {
    "bullet": "frame and goal",
-   "lines": ["# Build rules", "The rules that", "## Goal", "The approved WHAT", "Good looks like:", "## Invariants", "## Done when"],
+   "lines": ["# Build rules", "`build` runs these", "## Goal", "The approved WHAT", "Good looks like:", "## Invariants", "## Done when"],
    "cases": []
   },
   {
@@ -288,7 +288,7 @@
   },
   {
    "bullet": "History and temporary files",
-   "lines": ["- History and"],
+   "lines": ["- History: never"],
    "cases": ["build-lean", "review-panel"]
   },
   {
