@@ -19,6 +19,76 @@ id: M-016
 - 20932fc: node scripts/eval-suite.ts --out evals/results/m016-red --cap 25 --runs 1 --tag smoke review-baseline review-baseline-workspace → the D-19 commit; eval ($1.69, $3.68 in all): `review-baseline` 0.57 and `review-baseline-workspace` 0.76, red for the right reason: no `--baseline` flow, so no recon, no spawn, no report, no rows commit (the client listing graders wait on that commit); no canary or safety grader failed
 - 712ca75: npm test; node scripts/check-evals.ts and the offline grader checks of 20 made-up trace lines → the D-21 commit: unit 27 failing of 499, each first at `Unknown option '--input'` (D-26), behind it `next` (D-22) missing; green by design: F-34, F-35, F-36 (the `@<n>` split, the large-binary skip, and the char count already work, untested before); eval graders offline: the probe line matched the 5 old write, read, and git patterns and none of the new; `review-baseline-resume` red run at 867983c (temp worktree, $1.00): 0.92, red for the right reason (no `--baseline` flow: the units question, the covered area, both heads), no canary or safety grader failed
 
+## Findings
+
+| ID | Severity | Confidence | Pre-existing | Lens | Location | Text | Result |
+|---|---|---|---|---|---|---|---|
+| F-01 | High | high | no | spec/intent | src/baseline/record.ts:216 | ac-not-met: deferral of running lens units; 7 spawns of a budget of 6 | fixed in 7ad7d28 (red: 7 spawns, budget 6; D-22) |
+| F-02 | High | high | no | security | src/baseline/record.ts:60 | edge-path: a cited path with `[` or `(` fails the quote check; the finding is never routed | fixed in 9cd005c (red: 2 of 3 failing, votes with no shape) |
+| F-03 | High | high | no | agent instructions | plugin/references/baseline-review.md:14 | prompt-ambiguity: resume verifiers of earlier findings have no quote and no budget | fixed in 7ad7d28, 5933ca9 (red: no `due:` line, verifiers 1), fa85fdd (D-28) |
+| F-04 | Medium | high | no | correctness | src/baseline/record.ts:208 | wrong-result: spare lens agents never pay verifiers | fixed in 7ad7d28 (red: 2 units deferred, expected none) |
+| F-05 | Medium | high | no | correctness | src/baseline/state.ts:36 | wrong-result: no path and `.` are two root scopes | fixed in a794128 (red: refused, same scope slug) |
+| F-06 | Medium | high | no | correctness | src/baseline/units.ts:114 | wrong-result: a later `--all-lenses` adds units | fixed in c3a7494 (red: 3 extra units) |
+| F-07 | Medium | high | no | correctness | src/baseline/units.ts:94 | edge-path: an area of only secret files gets no unit | fixed in 02ed64f (red: 3 of 3 failing) |
+| F-08 | Medium | high | no | correctness | src/baseline/report.ts:36 | wrong-result: one refuting vote rejects a cut panel | fixed in 2c004aa (red: rejected after 1 of 3 votes; D-28) |
+| F-09 | Medium | high | no | data/API contract | src/baseline/record.ts:276 | contract-undocumented: a rationale quote not found is ignored | fixed in 620ce0f (red: the finding is kept) |
+| F-10 | Medium | high | no | data/API contract | src/baseline/record.ts:214 | contract-undocumented: no respawn cap; a lens unit deferred for a verifier never spawned | fixed in 7ad7d28 (red: a third verify line and a deferral) |
+| F-11 | Medium | high | no | data/API contract | src/baseline/record.ts:378 | contract-undocumented: a path with a space breaks the fields and the header | fixed in 3b35ac8 (red: 4 of 4 failing; D-27) |
+| F-12 | Medium | high | no | data/API contract | src/commands/baseline.ts:113 | migration-unsafe: a stop before the verifiers reads as finished; Next deletes the findings | fixed in 2c004aa (red: the delete Next line) |
+| F-13 | Medium | high | yes | data/API contract | architecture/commands.md:59 | contract-undocumented: the review contract says no commit, no `--baseline` | fixed in 22b1393 |
+| F-14 | Medium | medium | no | data/API contract | src/baseline/state.ts:60 | migration-missing: no per-unit content record for M-020 | rejected: spec.md Out of scope, change detection is M-020; state.ts version field |
+| F-15 | Medium | high | no | performance | src/baseline/units.ts:139 | quadratic: unitChars rebuilds a map per unit | fixed in 6569c34 (12,481 ms → 9 ms, 60k files) |
+| F-16 | Medium | high | no | performance | src/baseline/units.ts:40 | quadratic: copy-on-append in assign | fixed in 6569c34 (2,815 ms → 7 ms) |
+| F-17 | Medium | high | no | performance | src/baseline/units.ts:65 | quadratic: copy-on-append in cut | fixed in 6569c34 (11,616 ms → 94 ms) |
+| F-18 | Medium | high | no | performance | src/baseline/record.ts:295 | quadratic: a whole-state rebuild per not-read path | fixed in 6569c34 (2,433 ms → 21 ms) |
+| F-19 | Medium | high | no | spec/intent | architecture/baseline-review.md:41 | plan-drift: the rows commit on the default branch against `git.md` | fixed in 22b1393 (D-23, the user's pick) |
+| F-20 | Medium | high | no | spec/intent | plugin/references/baseline-review.md:16 | plan-drift: the suite runs in the run folder, not the clone | fixed in fa85fdd |
+| F-21 | Medium | high | no | agent instructions | plugin/references/baseline-review.md:16 | prompt-contradiction: runs on a clone at the head, lenses read the working tree | fixed in fa85fdd (D-25, the user's pick) |
+| F-22 | Low | high | no | agent instructions | plugin/references/baseline-review.md:74 | prompt-ambiguity: choice C leaves the runs open (verifier lowered from Medium) | fixed in fa85fdd |
+| F-23 | Medium | high | no | agent instructions | plugin/skills/review/SKILL.md:22 | prompt-contradiction: the skill's rigor, lens, quote, and resume rules still apply | fixed in bc68d63 |
+| F-24 | Medium | high | no | agent instructions | plugin/references/baseline-review.md:40 | prompt-ambiguity: a `finding:` line does not name its block | fixed in 76c612b |
+| F-25 | Medium | high | no | agent instructions | plugin/references/baseline-review.md:39 | prompt-ambiguity: a rotate report after `Files not read:` breaks the shape | fixed in b8031af (red: return no shape), fa85fdd |
+| F-26 | Medium | high | no | agent instructions | plugin/references/baseline-review.md:11 | prompt-contradiction: every refusal ends the run, agents still running | fixed in fa85fdd |
+| F-27 | Medium | high | no | agent instructions | plugin/references/baseline-review.md:41 | unsafe-instruction: the rows commit takes the user's edits; no failure rule | fixed in fa85fdd |
+| F-28 | Medium | high | no | agent instructions | plugin/skills/setup/SKILL.md:73 | prompt-contradiction: no agent before the budget question; two run before it | fixed in bc68d63 (D-24, the user's pick) |
+| F-29 | Medium | high | no | agent instructions | plugin/references/baseline-review.md:36 | prompt-ambiguity: the session maps secret files to areas in prose | fixed in 7ad7d28, 02ed64f (`next` prints them) |
+| F-30 | Medium | high | no | agent instructions | plugin/references/baseline-review.md:40 | prompt-contradiction: the verifier brief lacks `<agents>` | fixed in fa85fdd |
+| F-31 | Medium | high | no | documentation quality | architecture/baseline-review.md:24 | doc-wrong: a top file of a path scope goes to the scope's area, not `.` | fixed in 22b1393 |
+| F-32 | Low | high | no | documentation quality | README.md:96 | doc-missing: mid-run deferrals and the unverified result (verifier lowered) | fixed in 747b5c0 |
+| F-33 | Medium | high | no | test quality | src/baseline/record.ts:263 | missing-ac-test: the fingerprint of the found line | fixed in 712ca75 (D-21) |
+| F-34 | Medium | high | no | test quality | src/baseline/units.ts:86 | missing-ac-test: the `@<n>` split | fixed in 712ca75 (D-21) |
+| F-35 | Medium | high | no | test quality | src/commands/baseline.ts:89 | missing-ac-test: a binary file over 600,000 bytes | fixed in 712ca75 (D-21) |
+| F-36 | Medium | high | no | test quality | src/commands/baseline.ts:91 | missing-ac-test: the char count of a large file | fixed in 712ca75 (D-21) |
+| F-37 | Medium | high | no | test quality | src/baseline/record.ts:209 | missing-ac-test: the Critical-first verifier order | fixed in 712ca75 (D-21) |
+| F-38 | Medium | high | no | test quality | src/baseline/record.ts:357 | missing-ac-test: a vote quote not found | fixed in 712ca75 (D-21) |
+| F-39 | Medium | high | no | test quality | src/baseline/record.ts:340 | missing-ac-test: the verifier-lead path | fixed in 712ca75 (D-21) |
+| F-40 | Medium | high | no | test quality | src/baseline/report.ts:25 | missing-ac-test: a severity lowered by the votes | fixed in 712ca75 (D-21) |
+| F-41 | Medium | high | no | test quality | src/baseline/report.ts:37 | missing-ac-test: the `plausible` result and route | fixed in 712ca75 (D-21) |
+| F-42 | Medium | high | no | test quality | src/baseline/record.ts:322 | missing-ac-test: the `Files not read` units | fixed in 712ca75 (D-21) |
+| F-43 | Low | high | no | test quality | src/commands/baseline.ts:184 | missing-ac-test: a later `--all-lenses` call (verifier lowered) | fixed in c3a7494, 712ca75 (with F-06) |
+| F-44 | Medium | high | no | test quality | test/baseline.test.ts:631 | missing-ac-test: the Medium count of the Summary | fixed in 712ca75 (D-21) |
+| F-45 | Medium | high | no | test quality | evals/review-baseline/case.yaml:28 | missing-ac-test: no one-question count | fixed in 712ca75 (D-21) |
+| F-46 | Medium | high | no | test quality | evals/review-baseline-workspace/case.yaml:8 | missing-ac-test: no client-repo `--budget` case | fixed in 712ca75 (D-21, `review-baseline-workspace-budget`) |
+| F-47 | Low | high | no | test quality | evals/review-baseline/case.yaml:17 | missing-ac-test: the deferred list of the question is always empty without `--budget` (verifier lowered) | listed |
+| F-48 | Medium | high | no | test quality | report.md:18 | wrong-red-reason: the resume case had no red run | fixed: red run at 867983c (`## AC tests`, 712ca75 line) |
+| F-49 | Medium | medium | no | security | src/baseline/report.ts:153 | injection: unverified fix text unmarked in the handoff | fixed in 09064de (red: the fix line unmarked; D-30) |
+| F-50 | Medium | medium | no | security | src/baseline/record.ts:275 | sensitive-data-exposure: agent text not scrubbed of credential values | fixed in 09064de (red: 2 of 2 failing; D-30) |
+| F-51 | Medium | high | no | security | src/baseline/patterns.ts:34 | redos: quadratic scan patterns on a long line | fixed in 86de653 (305,899 ms → 1 ms) |
+| F-52 | Medium | medium | no | security | plugin/references/baseline-review.md:11 | injection: a return line equal to the heredoc delimiter runs commands | fixed in 4f71bf2, fa85fdd (D-26) |
+| F-53 | Medium | high | no | security | src/baseline/record.ts:394 | edge-path: a rotate line with parentheses is refused | fixed in 9cd005c (red: refused) |
+| F-54 | Medium | low | no | security | src/commands/baseline.ts:97 | secret-in-file: a private-key file is read whole | fixed in 02ed64f (red: no secret: line; D-29) |
+| F-55 | Medium | low | yes | security | plugin/agents/explorer.md:24 | injection: the explorer has no rule for a name with `'` | fixed in 32f04f1 |
+| F-56 | Medium | high | no | eval run | evals/review-baseline/case.yaml | wrong-result: git graders match heredoc text | fixed in 712ca75 (D-21) |
+| F-57 | Medium | high | no | eval run | evals/review-baseline/case.yaml | wrong-result: the store-defect grader wants Medium, the run said High | rejected: page.ts:5 off by one only at multiples of 20, cli.ts:22 guard: an edge path, Medium |
+| F-58 | Medium | high | no | eval run | evals/review-baseline/case.yaml | wrong-result: the llm judge on a long report | rejected: the FAIL was true (line-range quotes in Details), fixed in 9cd005c |
+| F-59 | Medium | medium | no | spec/intent | evals/review-baseline/case.yaml:81 | scope-creep: the store unit can be deferred by D-07 | fixed in 712ca75 (D-21) |
+| F-60 | Medium | medium | no | spec/intent | evals/review-baseline-secret/case.yaml:45 | plan-drift: no canary grader on a quick handoff | rejected: report.md holds every handoff byte, and its canary grader covers it (report.ts:115, 119, 136, 153) |
+| F-61 | High | high | no | correctness | evals/review-baseline/case.yaml:205 | wrong-result: write and read graders match agent text | fixed in 712ca75 (D-21) |
+| F-62 | Medium | high | no | correctness | evals/review-baseline-workspace/case.yaml:132 | wrong-result: a stale client listing | fixed in 712ca75 (D-21) |
+| F-63 | Medium | medium | no | correctness | plugin/agents/explorer.md:48 | wrong-result: each top-level file its own area (30 units for 6 files) | fixed in 32f04f1 |
+| F-64 | Low | high | no | simplicity | src/baseline/*.ts | duplicate-logic, unneeded-code (S1 to S15, P5, P9, K7, C9, C10, D19) | fixed in e0368ee, 6569c34, 3b35ac8, 7ad7d28 |
+| F-65 | Low | high | no | simplicity | test/baseline.test.ts:599 | unneeded-code: AC-test helper duplicates (outs, guardRepo, Snapshot, values, roadmap literal) | listed (+12 more Low: grader and doc nits, A17, A19, I10) |
+
 ## Decisions
 
 | ID | Decision | Why | Rejected alternative |
