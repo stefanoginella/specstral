@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { redact } from './patterns.ts';
 import { fileLines, quoteLine } from '../commands/quote.ts';
 import { LIMIT, isSecretFile, refused, type Refusal } from '../commands/target.ts';
 import type { Workspace } from '../workspace.ts';
@@ -213,6 +214,23 @@ function pending(state: State): Unit[] {
   );
 }
 
+// The stored agent text of a finding with each credential-pattern match as `[redacted]` (M-016
+// D-30); true when one was.
+function redactFinding(f: Finding): boolean {
+  let changed = false;
+  const clean = (text: string) => {
+    const out = redact(text);
+    if (out !== text) changed = true;
+    return out;
+  };
+  f.lens = clean(f.lens);
+  f.description = clean(f.description);
+  f.rationale = clean(f.rationale);
+  if (f.threat !== undefined) f.threat = clean(f.threat);
+  f.fix = clean(f.fix);
+  return changed;
+}
+
 function newId(state: State): string {
   return `F-${String(state.nextFinding++).padStart(2, '0')}`;
 }
@@ -308,6 +326,7 @@ function recordLens(ctx: Context, quotes: Quotes, session: Session, unit: Unit, 
       f.id = newId(ctx.state);
       ctx.state.findings.push(f);
       out.found.push(`finding: ${f.id} ${encodePath(f.location)} ${f.bugClass} (block ${i + 1})`);
+      if (redactFinding(f)) out.found.push(`redacted: ${f.id}`);
     }
   });
   notReadUnits(ctx, quotes, session, unit, parsed.notRead, out);
@@ -352,12 +371,14 @@ function recordVote(ctx: Context, quotes: Quotes, session: Session, finding: Fin
     return;
   }
   const trigger = fields.get('trigger');
-  const vote: Vote = { method, used: used!, verdict: fields.get('verdict') as Vote['verdict'], severity: severityOf(fields.get('severity'))!, evidence: evidence.text, ...(trigger ? { trigger: cut(trigger).text } : {}) };
+  const vote: Vote = { method, used: used!, verdict: fields.get('verdict') as Vote['verdict'], severity: severityOf(fields.get('severity'))!, evidence: redact(evidence.text), ...(trigger ? { trigger: redact(cut(trigger).text) } : {}) };
   finding.votes.push(vote);
+  if (vote.evidence !== evidence.text || (trigger && vote.trigger !== cut(trigger).text)) out.found.push(`redacted: ${finding.id}`);
   if (lead) {
     lead.id = newId(ctx.state);
     ctx.state.findings.push(lead);
     out.found.push(`finding: ${lead.id} ${encodePath(lead.location)} ${LEAD} (block 1)`);
+    if (redactFinding(lead)) out.found.push(`redacted: ${lead.id}`);
   }
 }
 
@@ -387,7 +408,7 @@ export function record(ctx: Context, input: string): string[] | Refusal {
     if (lines[i]!.trim() === '') continue;
     const m = /^rotate: (\S+) \(seen in (.+)\)$/.exec(lines[i]!.trim());
     if (!m) return refused(`stdin line ${i + 1} is not "rotate: <credential name> (seen in <file:line>)".`, NEXT);
-    rotate.push(`${m[1]} (seen in ${m[2]})`);
+    rotate.push(redact(`${m[1]} (seen in ${m[2]})`));
   }
   const names = new Set((state.rotate ?? []).map((r) => r.split(' ')[0]));
   for (const r of rotate) {

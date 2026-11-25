@@ -61,6 +61,14 @@ export const PATTERNS: readonly Pattern[] = [
   { class: 'debug-enabled', stack: 'any', regex: /\bDEBUG\s*=\s*True\b|\bapp\.run\([^)]*\bdebug\s*=\s*True/ },
 ];
 
+// The credential classes: their matches in stored agent text become `[redacted]` (M-016 D-30).
+const CREDENTIALS = ['aws-access-key', 'private-key', 'github-token', 'slack-token', 'stripe-key', 'google-api-key', 'ai-api-key', 'jwt-literal', 'credential-assignment', 'connection-string-password'];
+const REDACT = PATTERNS.filter((p) => CREDENTIALS.includes(p.class)).map((p) => new RegExp(p.regex.source, `${p.regex.flags}g`));
+
+export function redact(text: string): string {
+  return REDACT.reduce((out, regex) => out.replace(regex, '[redacted]'), text);
+}
+
 // The hits of one text: per class, the line numbers in order. The classes in table order.
 export function scanText(path: string, text: string): Map<string, number[]> {
   const js = JS.test(path);
