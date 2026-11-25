@@ -1,6 +1,6 @@
 # Agents
 
-The spawn contract of every command that spawns agents: the agents of `build-rules.md` and the review of `review.md`, in `build`, `quick`, and `uat`; the `researcher` agents of `interview.md`, in `plan` (with its explore), `define`, and `quick`; the `explorer` agents of `setup` in a big repo. `<plugin root>` is the folder that holds this `references/` folder.
+The spawn contract of every command that spawns agents: the agents of `build-rules.md` and the review of `review.md`, in `build`, `quick`, and `uat`; the `researcher` agents of `interview.md`, in `plan` (with its explore), `define`, and `quick`; the `explorer` agents of `setup` in a big repo; the recon and coverage critic `explorer` agents, the lens `reviewer`s, and the `verifier`s of `baseline-review.md`, in `review --baseline`. `<plugin root>` is the folder that holds this `references/` folder.
 
 ## Goal
 
@@ -9,7 +9,7 @@ Each spawned agent starts with a fresh context, the model of its role, and a bri
 ## Invariants
 
 - Roles: model and effort come from `agents.<role>` in `.specstral/config.yaml` (`"<model> <effort>"`); set both on each spawn. The file that names an agent gives its role. Why: the config holds the models, and rigor changes who does the work.
-- Spawn only the agents that `build-rules.md`, `review.md`, `interview.md`, and the `setup` skill name. Workers spawn no agents. No agent for work the session can finish in a few tool calls, or to check its own work. Why: each agent costs a fresh context.
+- Spawn only the agents that `build-rules.md`, `review.md`, `baseline-review.md`, `interview.md`, and the `setup` skill name. Workers spawn no agents. No agent for work the session can finish in a few tool calls, or to check its own work. Why: each agent costs a fresh context.
 - Workspace mode (`config.yaml` has `workspace:`): each brief names the workspace path, in its `<context>` tag when the brief has one, else in a line right before the request. Why: the agent's `- Workspace:` line reads the path from the brief, and a search from the root skips the client repo.
 - Spawning (a contract):
   1. Every spawn runs in the background, also a single agent.

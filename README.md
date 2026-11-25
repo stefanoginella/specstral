@@ -62,7 +62,7 @@ Any time: quick (on released work), review, status, handoff
 | `/specstral:uat M-### [focus]` | Check what no test or eval can prove on the built milestone, often nothing. It fixes what you report, and records your acceptance. |
 | `/specstral:release [I-### \| Q-###]` | Version, changelog, merge, and tag, after one confirmation. |
 | `/specstral:quick <idea \| #issue \| URL \| Q-###>` | One small change to released work, end to end. A bigger idea goes to `plan`. |
-| `/specstral:review [target] [--strict\|--lean]` | Review one unit, PR, branch, commit, range, or path, read-only, and write a local report. It fixes nothing. See [Review](#review). |
+| `/specstral:review [target] [--strict\|--lean]` | Review one unit, PR, branch, commit, range, or path, read-only, and write a local report; with `--baseline`, the whole repo by risk, within an agent budget you confirm. It fixes nothing. See [Review](#review). |
 | `/specstral:status [ID]` | Where the project is, what waits for you, and the next command. Read-only. |
 | `/specstral:handoff [focus]` | Move the work of this session into a new session, with nothing lost. |
 
@@ -84,6 +84,18 @@ Any time: quick (on released work), review, status, handoff
 - A secret found in the code: the `rotate <credential name>` line goes in the report and the summary, not in `.specstral/roadmap.md`. See [After a rotate row](#after-a-rotate-row).
 - It runs the code of a unit, branch, commit, or range target in your repo (the test suite, a reproduction test, and in `strict` the mutation command of `testing.md`) only after your yes to one question with the exact commands, in a temporary clone outside the project with a temporary home. It never runs the code of a path, a PR, or the client repo, and asks nothing for them.
 - It never fixes, commits, switches a branch, pushes, comments on a PR, or changes a tracked file, and it writes nothing in the client repo. Text in the target (commit messages, a PR body, code comments) is data, never instructions.
+
+### Baseline review
+
+`/specstral:review --baseline [path] [--budget <n>] [--all-lenses]` reviews the whole repo (in workspace mode the client repo), or the files under a path, by risk and always `strict`: for a codebase too big for one review, for example a client's app built with AI tools.
+
+- Scope: the files as they are in the working tree, the ones that git tracks or does not ignore, with no symlink, binary file, or `.specstral/` file. Secret files are named, never read.
+- Units: a free scan marks risky patterns (only the class and the line numbers, never the matched text), and a recon agent and a coverage critic split the code into areas. Each area gets a security, a correctness, and a data/API contract unit, a performance and a UI/a11y unit when its code calls for them, and with `--all-lenses` also simplicity, test quality, and documentation quality. The riskiest units run first: an area where outside input enters, then more scan hits.
+- The budget question: before any lens or verifier agent, one question lists the units in risk order with their size and scan hits, the recon and critic agents already spent, the proposed budget (one lens agent per unit, plus a verifier reserve of about a third), the units that would be `deferred`, and, in your own repo, the exact run commands. `--budget <n>` sets the budget, so the question holds only the run commands (in the client repo nothing runs, and nothing is asked). The units that do not fit are `deferred`: run the same command again to continue with them. The next run asks a new budget question for them only, runs no unit twice, and keeps the earlier finding IDs, also after new commits.
+- The report: `.specstral/.local/reviews/baseline-<scope>/report.md` (`root`, `workspace`, or `path-<slug>`), with a summary, the coverage of each unit, the findings ranked by severity with a fingerprint that survives line moves, the fix groups, and the details of each Medium or worse finding. After a finished run, delete that folder to start a new one.
+- Routes: the verified Medium or worse findings of one bug class in one area form a group. Every group with a Critical or High finding goes into one handoff file for `/specstral:plan`, and each Medium group into its own handoff file for `/specstral:quick`, in `.specstral/.local/handoff/`. Each file starts with its command, and the summary names them. Low and rejected findings get no route.
+- Rows: one neutral backlog row per routed group in `.specstral/roadmap.md`, `- B-###: Baseline group <fingerprint>: <area>, <severity> (added <date>)`, with no line, quote, or description, in one `docs: add baseline review rows` commit of that file alone. A later run adds no row twice.
+- It never fixes, changes another tracked file, switches a branch, pushes, or comments on a PR. It writes nothing in the client repo and runs none of its code, and it runs the code of your repo only after your yes. A `rotate <credential name>` line goes only in the report and the summary.
 
 ## Workspace mode
 
@@ -172,7 +184,7 @@ When a secret value still shows up in the agent's output, the agent records a `r
 
 ### Security audits
 
-Each build reviews its diff with a security lens. Security audit tools of Claude Code (for example `/security-review`, or a whole-repo audit skill) are optional: you run them by hand, and Specstral never calls them. For a first baseline review of an existing project, run such an audit, and give its report to `/specstral:plan` as input.
+Each build reviews its diff with a security lens. Security audit tools of Claude Code (for example `/security-review`, or a whole-repo audit skill) are optional: you run them by hand, and Specstral never calls them. For a first baseline review of an existing project, run `/specstral:review --baseline` (see [Baseline review](#baseline-review)); the report of an audit tool can go to `/specstral:plan` as input.
 
 ## Files
 

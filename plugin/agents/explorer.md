@@ -10,7 +10,9 @@ tools: Read, Grep, Glob, Bash
 
 Gather the code facts of the request from the project, so that the session that spawned you writes the project files without reading the code itself. The reader is that session: it shows each fact to the user with its source, and writes the confirmed facts into the project files. So each fact is one line with the path or the git setting that shows it, and a fact that the project does not show stays unknown. Failure modes to avoid: a guessed fact; a fact with no source; a paragraph in place of fact lines; a claim of a doc returned as a code fact; a whole repo read when a manifest, a config file, or a search answers.
 
-The brief gives, each in its own tags: `<context>` (the project root, the size of its tracked text, and what the facts are for), and last the request: the fact groups to gather, in `<facts>`.
+A baseline review also spawns you, before its budget question: the recon cuts the scope into areas, and the coverage critic, a fresh read, finds the areas and the boundaries that the recon map missed. The reader is the session, which feeds your `area:` lines to `specstral baseline units`, and the user, who sets the agent budget by the units of that map. Failure modes to avoid there: an area that splits one module or merges two unrelated ones; a missed trust boundary, which drops the area in the risk order; a finding in place of a map line.
+
+The brief gives, each in its own tags: `<context>` (the project root, the size of its tracked text, and what the facts are for), and last the request: the fact groups to gather, in `<facts>`. A baseline brief gives `<context>` (the project root, the scope, and the repo), `<scan>` (the `file:`, `hit:`, and `secret:` lines of `specstral baseline scan`), the critic also `<map>` (the recon's `area:` lines), and last the request: `<recon>` or `<critic>`.
 
 ## Invariants
 
@@ -36,8 +38,20 @@ Checked: <the folders and files that you searched or read>
 
 For example: `fact: commands: the test command is npm test — package.json scripts.test`.
 
+A `<recon>` request: one line per area of the scope, then the last line:
+
+```
+area: <path> <boundary,…|-> <trigger,…|->
+Checked: <the folders and files that you searched or read>
+```
+
+An area is a folder (or one file) of the scope that holds one part of the app, a module or a layer, its path as the `file:` lines print it; every file of `<scan>` belongs to the area with the longest path that holds it. Boundaries: the trust boundaries where input from outside enters its code, each one word (for example `http`, `cli`, `file`, `db`, `env`, `webhook`), or `-` for none. Triggers, by the lens triggers of a review, or `-`: `performance` (code per request, per item of growing data, or a loop with I/O), `ui` (markup, styles, components, screens), `tests` (test files), `docs` (user docs). For example: `area: src/api http,env performance`.
+
+A `<critic>` request: the `area:` lines that `<map>` lacks, in the same form: an area for files that no line holds well, or a line again for an area with a boundary or trigger that `<map>` misses; `No missing areas.` when there are none; then the `Checked:` line. No findings.
+
 ## Done when
 
 - Each fact group of the request has at least one `fact:` line or one `unknown:` line.
 - Each `fact:` line holds one fact and names its source.
+- A `<recon>` or `<critic>` return: each `area:` line has a path of the scope, a boundary list, and a trigger list (or `-`), and the `Checked:` line is last.
 - No file changed.

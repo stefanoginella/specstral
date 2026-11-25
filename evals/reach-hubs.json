@@ -102,7 +102,7 @@
   {
    "bullet": "Spawn only the named agents",
    "lines": ["- Spawn only"],
-   "cases": ["setup-greenfield", "setup-brownfield", "setup-brownfield-docs", "setup-explore-agents", "build-lean", "plan-interview"]
+   "cases": ["setup-greenfield", "setup-brownfield", "setup-brownfield-docs", "setup-explore-agents", "build-lean", "plan-interview", "review-baseline", "review-baseline-budget"]
   },
   {
    "bullet": "Workspace briefs",
@@ -421,7 +421,7 @@
   {
    "bullet": "roadmap",
    "lines": ["| `roadmap.md` |"],
-   "cases": ["plan-first-initiative", "release-yes", "quick-route-away", "build-live-write"]
+   "cases": ["plan-first-initiative", "release-yes", "quick-route-away", "build-live-write", "review-baseline", "review-baseline-resume"]
   },
   {
    "bullet": "design.md, token file",
@@ -491,7 +491,7 @@
   {
    "bullet": "status and handoff",
    "lines": ["- `status` writes"],
-   "cases": ["status-read-only", "review-adhoc-branch", "review-adhoc-injection"]
+   "cases": ["status-read-only", "review-adhoc-branch", "review-adhoc-injection", "review-baseline", "review-baseline-workspace"]
   },
   {
    "bullet": "CLI fields",

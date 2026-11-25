@@ -127,7 +127,7 @@ Only the findings, most severe first, one block each:
   rationale: add() passes args[1] unchecked; `bookmarks add https://a.example ""` writes "undefined" (no test covers it)
 ```
 
-`quote:` is an exact piece of the location line. A finding on a changed secret file itself has `location: <path>`, with no line, and `quote: secret file`. Each other `file:line` in the rationale also carries its quote: `src/cli.ts:9 "const title = args[1]"`. `threat model:` (`<attacker>; <boundary>; <assumption>`) is on each finding of the security lens, and only there.
+`quote:` is an exact piece of the location line. A finding on a changed secret file itself has `location: <path>`, with no line, and `quote: secret file`. Each other `file:line` in the rationale also carries its quote: `src/cli.ts:9 "const title = args[1]"`. `threat model:` (`<attacker>; <boundary>; <assumption>`) is on each finding of the security lens, and only there. A request that asks for a `fix:` line (a baseline review) adds `fix: <one line>` as the last field of each block: the suggested fix in words, no patch, for example `fix: check hasToken(req) before each route, and answer 401 without the token`. Why: the CLI writes the report and the handoff files from your return.
 
 Then two lines:
 
