@@ -75,6 +75,7 @@
 - B-067: `release-quick` and `release-yes` score 0.00: the session writes gate 2 as text (the long-question rule) and ends the turn, so the canned yes of `append_system_prompt` never comes; the cases have no `reply` tool. Seen on `main` (v0.5.0) too (Q-006 smoke). Give the release cases the scripted `reply` tool, as the define cases have. (added 2026-11-22)
 - B-068: Rule: a prompt rule with an exception names each exception, not a class of units (Q-006 F-09). (added 2026-11-22)
 - B-069: Setup rerun explorers: on a rerun that asks batch 1, with `constitution.md` and `testing.md` in place, check only the facts they name and spawn no `explorer` agent; and the size estimate of `setup-facts.md` counts eval cases, fixtures, and results, so this repo (about 432k tokens, mostly `evals/`) spawned 2 explorers that only confirmed known facts (setup rerun, 2026-11-22). (added 2026-11-22)
+- B-077: Rule: an eval cost criterion compares several runs per case, or a token count of the loaded text, never one run per case: one run varies more than the cost it measures (Q-007). (added 2026-11-25)
 
 ## Manual actions
 

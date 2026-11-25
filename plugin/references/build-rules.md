@@ -1,12 +1,12 @@
 # Build rules
 
-The rules that turn an approved unit into tested, reviewed code without the user's attention. `build` runs them for a milestone, `quick` for a quick. `<ID>` is the unit ID. The record is the unit's `report.md` (milestone) or its `Q-###.md` (quick). `<plugin root>` is the folder that holds this `references/` folder.
+`build` runs these rules for a milestone, `quick` for a quick. `<ID>` is the unit ID. The record is the unit's `report.md` (milestone) or its `Q-###.md` (quick). `<plugin root>` is the folder that holds this `references/` folder.
 
 ## Goal
 
-The approved WHAT turned into working code. The AC tests, written from the spec and committed before any code, decide when it is done. After `done`, the code and the tests are the truth for the behavior, so later sessions read them, not the spec.
+The approved WHAT turned into tested, reviewed code, without the user's attention. The AC tests decide when it is done. After `done`, the code and the tests are the truth for the behavior, so later sessions read them, not the spec.
 
-Good looks like: each AC proven by a test that failed before the code and passes after it; code that does what the spec asks and nothing more; every review finding fixed, rejected with a reason, or stated as a blocker. Failure modes to avoid: production code before the AC-test commit; an edited AC test after it; a turn that ends with a progress report while checklist items are open; extras the spec did not ask for; a write to a live external service run before the user's yes, because the run is unattended or the user is away.
+Good looks like: each AC proven by a test that failed before the code and passes after it; code that does what the spec asks and nothing more; every review finding fixed, rejected with a reason, or stated as a blocker. Failure modes to avoid: production code before the AC-test commit; an edited AC test after it; a turn that ends with a progress report while checklist items are open; extras the spec did not ask for; a write to a live external service before the user's yes.
 
 ## Invariants
 
@@ -43,7 +43,7 @@ Good looks like: each AC proven by a test that failed before the code and passes
 - Deliver what the spec asks. Suggest extras in the summary; do not build them. Why: unrequested code, tests, and files cost review time and add risk.
 - Never hard-code values to pass a test. Why: a hard-coded pass hides a missing behavior.
 - A new dependency, tool, or CI action: use its current release, checked in its registry or its releases page, never a version from memory. Why: a remembered version can be old or deprecated.
-- History and temporary files: never rewrite a commit (no `reset` to an earlier commit, `rebase`, `commit --amend`, or squash); a correction is a new commit. Temporary files and backups go in `.specstral/.local/tmp/` (gitignored), never in tracked paths or system folders, and are removed at the end; a temporary home or worktree comes from `mktemp -d` and is removed too. Why: AC-test commits are recorded by hash, findings and blockers cite commits, and a pushed branch needs a force push after a rewrite.
+- History: never rewrite a commit (no `reset` to an earlier commit, `rebase`, `commit --amend`, or squash); a correction is a new commit. Temporary files follow `<plugin root>/references/start.md`; a temporary home or worktree comes from `mktemp -d` and is removed at the end. Why: AC-test commits are recorded by hash, findings and blockers cite commits, and a pushed branch needs a force push after a rewrite.
 - Gate 3: a change of scope or ACs (also an AC-test fix, or a review fix that changes them) stops the work with one question. Before you ask, write it in the record's `## Blockers` as `- Gate 3: <question>`. On yes: remove the blocker (the amendment is its record), add `- D-##: <change>` to the spec's amendments, run `specstral set <ID> defined --approve`, then `specstral set <ID> building`, then, for a `feature` unit, new AC tests, a new AC-test commit, a red run (or a green reason, step 5), and a new `--ac-tests` record. On a big change, stop and propose the route that the command names. Without a yes, the blocker stays and the work ends. Why: the user approves the WHAT, and the Stop hook lets the session wait only when a blocker is stated.
 - Live write:
   - Definition: a write to an account or a mode that real users or real money reach (for example payments, a shop, DNS, email, hosting), through a CLI, an MCP, or an API. The push of the unit branch and its draft PR (step 9) are not live writes; a push or a CI run that deploys to a live service is.
