@@ -1,5 +1,5 @@
 import { LIMIT } from '../commands/target.ts';
-import type { Area, Budget, ScanFile, State, Unit } from './state.ts';
+import { encodePath, type Area, type Budget, type ScanFile, type State, type Unit } from './state.ts';
 
 // The coverage units of a baseline review (.specstral/architecture/baseline-review.md ## Units): one
 // area × one lens group, cut at 200,000 chars, in risk order, within the budget.
@@ -127,6 +127,11 @@ export function areaHits(state: State): Map<string, number> {
     }
   }
   return counts;
+}
+
+// The `unit: <id> <lens> <chars> <hits>` line of units and record.
+export function unitLine(u: Unit, chars: number, hits: number): string {
+  return `unit: ${encodePath(u.id)} ${u.group} ${chars} ${hits}`;
 }
 
 export function unitChars(state: State, unit: Unit): number {

@@ -9,6 +9,16 @@ import { clientPath, type Workspace } from '../workspace.ts';
 // numbers, and hashes, never a line of the reviewed code.
 
 export const REVIEWS = '.specstral/.local/reviews';
+
+// A path field of the verb output: `%` as `%25` and a space as `%20`, so one fact per line keeps its
+// space-separated fields (M-016 D-27); an input takes that form too.
+export function encodePath(path: string): string {
+  return path.replaceAll('%', '%25').replaceAll(' ', '%20');
+}
+
+export function decodePath(field: string): string {
+  return field.replace(/%2[05]/g, (m) => (m === '%20' ? ' ' : '%'));
+}
 const TMP = '.specstral/.local/tmp';
 
 export interface Scope {

@@ -2,9 +2,9 @@ import { createHash } from 'node:crypto';
 import { fileLines, quoteLine } from '../commands/quote.ts';
 import { LIMIT, isSecretFile, refused, type Refusal } from '../commands/target.ts';
 import type { Workspace } from '../workspace.ts';
-import { SEVERITIES, lastSession, topOf, type Finding, type Scope, type Session, type Severity, type State, type Unit, type Vote } from './state.ts';
+import { SEVERITIES, decodePath, encodePath, lastSession, topOf, type Finding, type Scope, type Session, type Severity, type State, type Unit, type Vote } from './state.ts';
 import { budgetLine, fit, methodsOf } from './spawn.ts';
-import { areaHits, assign, riskOrder, unitChars } from './units.ts';
+import { areaHits, assign, riskOrder, unitChars, unitLine } from './units.ts';
 
 // `specstral baseline record` (.specstral/architecture/baseline-review.md ## Verb, ## Findings): one
 // agent's return on stdin, after its header line. The quote check of `specstral quote` on each
@@ -33,6 +33,13 @@ class Quotes {
 
   isSecret(path: string): boolean {
     return this.secrets.has(path) || isSecretFile(path);
+  }
+
+  // A cited path as it is, or in the encoded form of a path field (M-016 D-27).
+  path(cited: string): string {
+    const decoded = decodePath(cited);
+    if (decoded === cited || this.isSecret(cited) || this.lines(cited) !== undefined) return cited;
+    return decoded;
   }
 
   lines(file: string): string[] | undefined {
@@ -87,8 +94,9 @@ function cut(text: string, quotes?: Quotes): { text: string; misses: string[] } 
   let from = 0;
   CITE.lastIndex = 0;
   for (let m = CITE.exec(text); m; m = CITE.exec(text)) {
-    const path = trimOpen(m[1]!);
-    const start = m.index + m[1]!.length - path.length;
+    const token = trimOpen(m[1]!);
+    const start = m.index + m[1]!.length - token.length;
+    const path = quotes ? quotes.path(token) : decodePath(token);
     const at = `${path}:${m[2]}${m[3] !== undefined ? `-${m[3]}` : ''}`;
     const open = m.index + m[0].length - 1;
     const ends = closings(text, open);
@@ -215,23 +223,23 @@ function lensFinding(ctx: Context, quotes: Quotes, unit: Unit, b: Map<string, st
   const location = b.get('location')!;
   const quote = b.get('quote')!;
   const bugClass = b.get('bug class')!;
-  const rejected = `rejected: quote not found: ${location}`;
+  const rejected = `rejected: quote not found: ${encodePath(location)}`;
   const at = /^(.+):(\d+)$/.exec(location);
   let file: string;
   let lines: string[] | undefined;
   let line: number | undefined;
   if (!at) {
-    if (quote !== SECRET_FILE || !quotes.isSecret(location)) return rejected;
-    file = location;
+    file = quotes.path(location);
+    if (quote !== SECRET_FILE || !quotes.isSecret(file)) return rejected;
   } else {
-    file = at[1]!;
+    file = quotes.path(at[1]!);
     lines = quotes.lines(file);
     line = quotes.find(file, Number(at[2]), quote);
     if (line === undefined) return rejected;
   }
   // A rationale quote that is not found rejects the finding too (review.md ## Pipeline).
   const rationale = cut(b.get('rationale')!, quotes);
-  if (rationale.misses.length > 0) return `rejected: quote not found: ${rationale.misses[0]}`;
+  if (rationale.misses.length > 0) return `rejected: quote not found: ${encodePath(rationale.misses[0]!)}`;
   const prefix = ctx.scope.repo.prefix;
   const print = fingerprint(prefix !== '' && file.startsWith(prefix) ? file.slice(prefix.length) : file, bugClass, lines, line);
   if (ctx.state.findings.some((f) => f.fingerprint === print)) return undefined;
@@ -260,7 +268,8 @@ function lensFinding(ctx: Context, quotes: Quotes, unit: Unit, b: Map<string, st
 function notReadUnits(ctx: Context, quotes: Quotes, session: Session, unit: Unit, paths: string[], out: Out): void {
   const { state } = ctx;
   for (const entry of paths) {
-    const path = entry.replace(/\s*\([^)]*\)\s*$/, '').trim();
+    const named = entry.replace(/\s*\([^)]*\)\s*$/, '').trim();
+    const path = state.files.some((f) => f.path === named) ? named : decodePath(named);
     if (/\(secret file\)\s*$/.test(entry) || quotes.isSecret(path)) continue;
     const file = state.files.find((f) => f.path === path);
     const id = `${path}#${unit.group}`;
@@ -270,9 +279,9 @@ function notReadUnits(ctx: Context, quotes: Quotes, session: Session, unit: Unit
     const [area = unit.area] = assign(state.areas, [file], topOf(ctx.scope)).keys();
     const added: Unit = { id, area, group: unit.group, files: [path], status: file.chars > LIMIT ? 'not run: file over the unit size' : room ? 'pending' : 'deferred' };
     state.units.push(added);
-    if (added.status === 'pending') out.found.push(`unit: ${id} ${unit.group} ${unitChars(state, added)} ${areaHits(state).get(added.area) ?? 0}`);
-    else if (added.status === 'deferred') out.deferred.push(`deferred: ${id}`);
-    else out.found.push(`not run: ${id} file over the unit size`);
+    if (added.status === 'pending') out.found.push(unitLine(added, unitChars(state, added), areaHits(state).get(added.area) ?? 0));
+    else if (added.status === 'deferred') out.deferred.push(`deferred: ${encodePath(id)}`);
+    else out.found.push(`not run: ${encodePath(id)} file over the unit size`);
   }
 }
 
@@ -286,7 +295,7 @@ function recordLens(ctx: Context, quotes: Quotes, session: Session, unit: Unit, 
     // A second return with no shape ends the unit (M-016 D-22).
     if (unit.tries >= 2) {
       unit.status = 'not run: no return shape';
-      out.found.push(`not run: ${unit.id} no return shape`);
+      out.found.push(`not run: ${encodePath(unit.id)} no return shape`);
     }
     return;
   }
@@ -298,7 +307,7 @@ function recordLens(ctx: Context, quotes: Quotes, session: Session, unit: Unit, 
     else if (f) {
       f.id = newId(ctx.state);
       ctx.state.findings.push(f);
-      out.found.push(`finding: ${f.id} ${f.location} ${f.bugClass} (block ${i + 1})`);
+      out.found.push(`finding: ${f.id} ${encodePath(f.location)} ${f.bugClass} (block ${i + 1})`);
     }
   });
   notReadUnits(ctx, quotes, session, unit, parsed.notRead, out);
@@ -321,10 +330,11 @@ function recordVote(ctx: Context, quotes: Quotes, session: Session, finding: Fin
     const m = OTHER.exec(other);
     const open = m ? m[0].length - 1 : -1;
     const last = m?.[4] === undefined ? undefined : Number(m[4]);
-    const end = m ? [...closings(other, open, ': ')].reverse().find((j) => quotes.find(m[2]!, Number(m[3]), other.slice(open + 1, j), last) !== undefined) : undefined;
+    const cited = m && quotes.path(m[2]!);
+    const end = m ? [...closings(other, open, ': ')].reverse().find((j) => quotes.find(cited!, Number(m[3]), other.slice(open + 1, j), last) !== undefined) : undefined;
     if (!m || end === undefined) leadOk = false;
     else {
-      const file = m[2]!;
+      const file = cited!;
       const lines = quotes.lines(file);
       const line = quotes.find(file, Number(m[3]), other.slice(open + 1, end), last)!;
       const prefix = ctx.scope.repo.prefix;
@@ -347,7 +357,7 @@ function recordVote(ctx: Context, quotes: Quotes, session: Session, finding: Fin
   if (lead) {
     lead.id = newId(ctx.state);
     ctx.state.findings.push(lead);
-    out.found.push(`finding: ${lead.id} ${lead.location} ${LEAD} (block 1)`);
+    out.found.push(`finding: ${lead.id} ${encodePath(lead.location)} ${LEAD} (block 1)`);
   }
 }
 
@@ -358,14 +368,14 @@ export function record(ctx: Context, input: string): string[] | Refusal {
   const lines = input.split('\n').map((l) => l.replace(/\r$/, ''));
   let i = lines.findIndex((l) => l.trim() !== '');
   const header = i < 0 ? '' : lines[i]!.trim();
-  const lens = /^agent: lens (\S+)$/.exec(header);
+  const lens = /^agent: lens (.+)$/.exec(header);
   const verifier = /^agent: verifier (F-\d{2,}) (any|reproduce|trace|spec)$/.exec(header);
   if (!lens && !verifier) return refused('stdin starts with no header line "agent: lens <unit id>" or "agent: verifier <F-##> <method>".', NEXT);
   const session = lastSession(state);
   if (!session.budget) return refused('this session has no budget yet.', `run specstral baseline units${ctx.scope.path !== undefined ? ` ${ctx.scope.path}` : ''} first.`);
   // Only a spawn that `next` handed out and that has not returned (M-016 D-22).
   const handed = 'record only the return of a spawn: line of specstral baseline next, once.';
-  const unit = lens && state.units.find((u) => u.id === lens[1]);
+  const unit = lens && (state.units.find((u) => u.id === lens[1]) ?? state.units.find((u) => u.id === decodePath(lens[1]!)));
   if (lens && (!unit || !unit.out || unit.status.startsWith('not run'))) return refused(`lens ${lens[1]} is no spawn of specstral baseline next that is out.`, handed);
   const finding = verifier && state.findings.find((f) => f.id === verifier[1]);
   if (verifier) {
@@ -390,7 +400,7 @@ export function record(ctx: Context, input: string): string[] | Refusal {
   const body = lines.slice(i);
   if (unit) recordLens(ctx, quotes, session, unit, body, out);
   else recordVote(ctx, quotes, session, finding!, verifier![2]!, body, out);
-  for (const id of fit(state, session)) out.deferred.push(`deferred: ${id}`);
+  for (const id of fit(state, session)) out.deferred.push(`deferred: ${encodePath(id)}`);
   state.reported = false;
   return [...out.found, ...out.deferred, budgetLine(session)];
 }

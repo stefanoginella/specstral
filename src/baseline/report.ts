@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { SEVERITIES, reportPathOf, topOf, type Finding, type Scope, type Severity, type State } from './state.ts';
+import { SEVERITIES, encodePath, reportPathOf, topOf, type Finding, type Scope, type Severity, type State } from './state.ts';
 import { ended, methodsOf } from './spawn.ts';
 import { assign, riskOrder } from './units.ts';
 
@@ -186,12 +186,12 @@ export function report(root: string, scope: Scope, state: State): string[] {
   if (existsSync(dir)) for (const name of readdirSync(dir)) if (own.test(name)) rmSync(join(dir, name), { force: true });
   const files = new Map<string, Group[]>();
   for (const g of groups) files.set(g.handoff, [...(files.get(g.handoff) ?? []), g]);
-  const lines = [`report: ${path}`];
+  const lines = [`report: ${encodePath(path)}`];
   if (files.size > 0) mkdirSync(dir, { recursive: true });
   for (const [file, gs] of files) {
     const route = gs[0]!.route;
     writeFileSync(join(root, file), handoffText(route, file, path, gs));
-    lines.push(`handoff: ${file} /specstral:${route} ${file}`);
+    lines.push(`handoff: ${encodePath(file)} /specstral:${route} ${encodePath(file)}`);
   }
   const roadmap = existsSync(join(root, ROADMAP)) ? readFileSync(join(root, ROADMAP), 'utf8') : '';
   for (const g of groups) if (!roadmap.includes(g.fingerprint)) lines.push(`row: Baseline group ${g.fingerprint}: ${g.area}, ${g.severity}`);

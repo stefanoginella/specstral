@@ -4,6 +4,8 @@ import { StringDecoder } from 'node:string_decoder';
 import { parseArgs } from 'node:util';
 import { scanText } from '../baseline/patterns.ts';
 import {
+  decodePath,
+  encodePath,
   isFinished,
   lastSession,
   loadState,
@@ -17,7 +19,7 @@ import {
   type Scope,
   type State,
 } from '../baseline/state.ts';
-import { areaHits, budgetOf, cutUnits, riskOrder, TRIGGERS, unitChars } from '../baseline/units.ts';
+import { areaHits, budgetOf, cutUnits, riskOrder, TRIGGERS, unitChars, unitLine } from '../baseline/units.ts';
 import { isRepo } from '../git.ts';
 import { refuse, usage } from '../issues.ts';
 import { Project, findRoot } from '../project.ts';
@@ -168,23 +170,24 @@ function scan(root: string, scope: Scope): string[] | Refusal {
     else state.sessions.push({ head, spent: { lens: 0, verifiers: 0 } });
   }
   saveState(root, scope, state);
-  const lines = [`scope: ${scope.slug}`, `repo: ${scope.repo.label}`, `head: ${head}`, `uncommitted: ${changed.length} files`, `report: ${reportPathOf(scope)}`];
+  const lines = [`scope: ${scope.slug}`, `repo: ${scope.repo.label}`, `head: ${head}`, `uncommitted: ${changed.length} files`, `report: ${encodePath(reportPathOf(scope))}`];
   if (loaded) {
     const { pending, deferred } = counts(state);
     lines.push(`resume: ${pending} pending, ${deferred} deferred`);
   }
   for (const f of found.files) {
-    lines.push(`file: ${f.path} ${f.chars}`);
-    for (const [cls, at] of Object.entries(f.hits)) lines.push(`hit: ${f.path} ${cls} ${at.join(',')}`);
+    lines.push(`file: ${encodePath(f.path)} ${f.chars}`);
+    for (const [cls, at] of Object.entries(f.hits)) lines.push(`hit: ${encodePath(f.path)} ${cls} ${at.join(',')}`);
   }
-  for (const path of found.secrets) lines.push(`secret: ${path}`);
+  for (const path of found.secrets) lines.push(`secret: ${encodePath(path)}`);
   return lines;
 }
 
-const AREA = /^area:\s+(\S+)\s+(\S+)\s+(\S+)\s*$/;
+const AREA = /^area:\s+(.+?)\s+(\S+)\s+(\S+)\s*$/;
 
 // The recon map: one `area: <path> <boundaries> <triggers>` line per area, each list comma-separated
-// or `-`; other lines are no part of it. An area named twice gets the union of its lists.
+// or `-`, the path in the encoded form of a path field or as it is; other lines are no part of it.
+// An area named twice gets the union of its lists.
 function parseMap(input: string): Area[] | Refusal {
   const areas = new Map<string, Area>();
   const list = (text: string) => (text === '-' ? [] : text.split(',').filter((t) => t !== ''));
@@ -194,7 +197,7 @@ function parseMap(input: string): Area[] | Refusal {
     const m = AREA.exec(line);
     const next = `fix the area: lines (area: <path> <boundaries> <triggers>, each list comma-separated or -; triggers ${TRIGGERS.join(', ')}), then run specstral baseline units again.`;
     if (!m) return refused(`map line ${i + 1} is not "area: <path> <boundaries> <triggers>".`, next);
-    const path = posix.normalize(m[1]!).replace(/\/+$/, '') || '.';
+    const path = posix.normalize(decodePath(m[1]!)).replace(/\/+$/, '') || '.';
     const triggers = list(m[3]!);
     const unknown = triggers.find((t) => !(TRIGGERS as readonly string[]).includes(t));
     if (unknown !== undefined) return refused(`map line ${i + 1} names the trigger "${unknown}".`, next);
@@ -223,10 +226,10 @@ function units(root: string, scope: Scope, opts: Options, stdin: () => string): 
   lastSession(state).budget = budget;
   saveState(root, scope, state);
   const hits = areaHits(state);
-  const lines = runnable.map((u) => `unit: ${u.id} ${u.group} ${unitChars(state, u)} ${hits.get(u.area) ?? 0}`);
-  if (first) for (const u of riskOrder(state, state.units.filter((u) => u.status.startsWith('not run')))) lines.push(`not run: ${u.id} ${u.status.slice('not run: '.length)}`);
+  const lines = runnable.map((u) => unitLine(u, unitChars(state, u), hits.get(u.area) ?? 0));
+  if (first) for (const u of riskOrder(state, state.units.filter((u) => u.status.startsWith('not run')))) lines.push(`not run: ${encodePath(u.id)} ${u.status.slice('not run: '.length)}`);
   lines.push(`budget: ${budget.set} (lens ${budget.lens}, verifiers ${budget.verifiers})`);
-  for (const u of runnable.slice(budget.lens)) lines.push(`deferred: ${u.id}`);
+  for (const u of runnable.slice(budget.lens)) lines.push(`deferred: ${encodePath(u.id)}`);
   return lines;
 }
 
@@ -234,7 +237,7 @@ function units(root: string, scope: Scope, opts: Options, stdin: () => string): 
 function next(scope: Scope, state: State, max: number): string[] | Refusal {
   const session = lastSession(state);
   if (!session.budget) return refused('this session has no budget yet.', `run specstral baseline units${scope.path !== undefined ? ` ${scope.path}` : ''} first.`);
-  return nextSpawns(state, session, max, (p) => p);
+  return nextSpawns(state, session, max, encodePath);
 }
 
 // next, record, and report: on a state with units; the state is saved only when the step succeeds.
