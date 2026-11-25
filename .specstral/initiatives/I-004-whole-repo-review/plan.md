@@ -35,7 +35,7 @@ The user reviews existing apps, the target case a client's app built with AI too
 | M-013 | secrets-in-transcripts | | | → spec.md | |
 | M-014 | workspace-mode | | | → spec.md | |
 | M-015 | adhoc-review | | | → spec.md | |
-| M-016 | baseline-review | feature | strict | A first whole-repo review of a project or client app finds its holes by risk, within a budget the user sets, and routes each fix (D-07, D-08, D-11, D-15) | `/specstral:review` whole-repo mode: a free regex candidate scan (B-056), the recon map, coverage units with stable IDs, the agent budget asked before the first spawn, `deferred` units, a coverage critic, line-independent fingerprints, resumable local state; the markdown report (summary, coverage, findings by severity, remediation groups with routes) and a handoff file per route; neutral backlog rows; the brownfield `setup` summary offers it. Out: the import, the rerun, the checklist |
+| M-016 | baseline-review | | | → spec.md | |
 | M-017 | ai-built-checklist | feature | lean | Each whole-repo run also checks the defect classes of AI-built apps, config files included (D-05, R-005) | A reference file of extra bug classes and the config files they read (BaaS access rules such as Supabase RLS, migrations, client env prefixes, the client bundle, LLM spend caps, hallucinated packages), as extra coverage units on top of the core lenses; a `researcher` checks that R-005 is current. Out: live checks of a deployed service (a dashboard's RLS, env vars) |
 | M-018 | findings-import | feature | lean | The user feeds Semgrep, CodeQL, Snyk, or a free-form report into a baseline, and its findings get the same checks as the lens findings (R-001) | Import of SARIF 2.1.0 (plain `JSON.parse`) and of free-form reports, normalized by an agent; the quote from a file read; a `source` tag; entry unverified, then quote check, fingerprint dedup, and verifiers; an external tool never marks a unit covered; imports stay in `.specstral/.local/reviews/`. Out: running the external tools |
 | M-019 | workspace-flow | feature | strict | `define`, `build`, `quick`, `uat`, and `release` work in the client repo without a Specstral trace there, so the review's fixes ship (D-02, D-12) | Unit branches with neutral names (`fix/<slug>`), commits with no `Refs:` trailer and no hook in the client repo, PRs in the client repo, a release by the client repo's conventions (a changelog entry or tag only when it uses them); the unit record holds the client commit SHAs. Out: a deploy of the client app |
@@ -43,7 +43,6 @@ The user reviews existing apps, the target case a client's app built with AI too
 
 ## Open questions
 
-- M-016: The fingerprint recipe (no surveyed tool has a line-independent one), and what the free regex candidate scan looks for (B-056).
 - M-017: Which config files each class reads, and how a `researcher` keeps R-005 current at each milestone (R-001).
 - M-018: Does the import also read `deepsec export` JSON (no documented JSONL findings schema), and which role normalizes a free-form report?
 - M-019: Does `uat` run in the client repo, and what does a release do when the client repo has no PR flow?
