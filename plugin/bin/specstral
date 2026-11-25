@@ -3082,6 +3082,7 @@ function fit(state, session) {
   return moved;
 }
 function nextSpawns(state, session, max, path) {
+  const deferred = fit(state, session).map((id) => `deferred: ${path(id)}`);
   const room = roomOf(state, session);
   const lines2 = [];
   let handed = 0;
@@ -3105,6 +3106,7 @@ function nextSpawns(state, session, max, path) {
     handed++;
     lines2.push(`spawn: lens ${path(u.id)}`, ...u.files.map((f) => `  file: ${path(f)}`), ...(u.secrets ?? []).map((f) => `  secret: ${path(f)}`));
   }
+  lines2.push(...deferred);
   if (handed === 0) lines2.push(room.out > 0 ? "wait" : "done");
   return lines2;
 }

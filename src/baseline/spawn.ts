@@ -91,10 +91,13 @@ export function fit(state: State, session: Session): string[] {
   return moved;
 }
 
-// `next`: the verifiers due first, from the reserve, then from the spare lens agents; then the
-// waiting lens units in risk order, each with its files and secret files; at most max spawns.
-// `wait` when nothing fits and agents are out, `done` when nothing fits and none is out.
+// `next`: first the overflow rule of `fit`, so the first `next` of a resume with verifiers due
+// defers what a `record` would (each move a `deferred:` line); then the verifiers due, from the
+// reserve, then from the spare lens agents; then the waiting lens units in risk order, each with
+// its files and secret files; at most max spawns. `wait` when nothing fits and agents are out,
+// `done` when nothing fits and none is out.
 export function nextSpawns(state: State, session: Session, max: number, path: (p: string) => string): string[] {
+  const deferred = fit(state, session).map((id) => `deferred: ${path(id)}`);
   const room = roomOf(state, session);
   const lines: string[] = [];
   let handed = 0;
@@ -118,6 +121,7 @@ export function nextSpawns(state: State, session: Session, max: number, path: (p
     handed++;
     lines.push(`spawn: lens ${path(u.id)}`, ...u.files.map((f) => `  file: ${path(f)}`), ...(u.secrets ?? []).map((f) => `  secret: ${path(f)}`));
   }
+  lines.push(...deferred);
   if (handed === 0) lines.push(room.out > 0 ? 'wait' : 'done');
   return lines;
 }
