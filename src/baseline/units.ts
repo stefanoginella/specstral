@@ -106,28 +106,11 @@ export function cutUnits(areas: Area[], files: ScanFile[], secrets: string[], sc
     for (const c of cut(path, own)) {
       if (c.files.length === 0) continue;
       for (const group of groupsOf(area, allLenses)) {
-        units.push({ id: `${c.base}#${group}`, area: path, base: c.base, group, files: c.files, ...(c.secrets.length > 0 ? { secrets: c.secrets } : {}), status: c.over ? OVER : 'pending' });
+        units.push({ id: `${c.base}#${group}`, area: path, group, files: c.files, ...(c.secrets.length > 0 ? { secrets: c.secrets } : {}), status: c.over ? OVER : 'pending' });
       }
     }
   }
   return units;
-}
-
-// The units of the --all-lenses groups that a state cut without them lacks, for its areas.
-export function addedGroups(state: State): Unit[] {
-  const ids = new Set(state.units.map((u) => u.id));
-  const added: Unit[] = [];
-  const seen = new Set<string>();
-  for (const u of state.units) {
-    if (seen.has(u.base)) continue;
-    seen.add(u.base);
-    const area = state.areas.find((a) => a.path === u.area) ?? { path: u.area, boundaries: [], triggers: [] };
-    for (const group of groupsOf(area, true)) {
-      const id = `${u.base}#${group}`;
-      if (!ids.has(id)) added.push({ ...u, id, group, status: u.status.startsWith('not run') ? u.status : 'pending' });
-    }
-  }
-  return added;
 }
 
 // The scan hits of each area's files: one count per area, for each of its units (M-016 D-17).

@@ -17,7 +17,7 @@ import {
   type Scope,
   type State,
 } from '../baseline/state.ts';
-import { addedGroups, areaHits, budgetOf, cutUnits, riskOrder, TRIGGERS, unitChars } from '../baseline/units.ts';
+import { areaHits, budgetOf, cutUnits, riskOrder, TRIGGERS, unitChars } from '../baseline/units.ts';
 import { isRepo } from '../git.ts';
 import { refuse, usage } from '../issues.ts';
 import { Project, findRoot } from '../project.ts';
@@ -211,11 +211,7 @@ function units(root: string, scope: Scope, opts: Options, stdin: () => string): 
     const areas = parseMap(stdin());
     if (areas instanceof Refusal) return areas;
     state.areas = areas;
-    state.allLenses = opts.allLenses;
     state.units = cutUnits(areas, state.files, state.secrets, topOf(scope), opts.allLenses);
-  } else if (opts.allLenses && !state.allLenses) {
-    state.allLenses = true;
-    state.units.push(...addedGroups(state));
   }
   const runnable = riskOrder(state, state.units.filter((u) => u.status === 'pending' || u.status === 'deferred'));
   const budget = budgetOf(runnable.length, opts.budget);

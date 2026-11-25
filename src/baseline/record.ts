@@ -263,7 +263,7 @@ function notReadUnits(ctx: Context, quotes: Quotes, session: Session, unit: Unit
     const spawned = state.units.filter((u) => u.out).length;
     const room = session.budget!.lens - (session.moved ?? 0) - session.spent.lens - spawned - pending(state).length > 0;
     const [area = unit.area] = assign(state.areas, [file], topOf(ctx.scope)).keys();
-    const added: Unit = { id, area, base: path, group: unit.group, files: [path], status: file.chars > LIMIT ? 'not run: file over the unit size' : room ? 'pending' : 'deferred' };
+    const added: Unit = { id, area, group: unit.group, files: [path], status: file.chars > LIMIT ? 'not run: file over the unit size' : room ? 'pending' : 'deferred' };
     state.units.push(added);
     if (added.status === 'pending') out.found.push(`unit: ${id} ${unit.group} ${unitChars(state, added)} ${areaHits(state).get(added.area) ?? 0}`);
     else if (added.status === 'deferred') out.deferred.push(`deferred: ${id}`);

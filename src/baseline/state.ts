@@ -62,8 +62,6 @@ export interface Unit {
   id: string;
   // The area of the recon map that holds the unit's files.
   area: string;
-  // The ID before `#`: the area path, a subfolder of a split, an `@<n>` part, or one file.
-  base: string;
   group: string;
   files: string[];
   // The secret files of the unit's cut, which its lens checks by name (M-016 D-29).
@@ -134,7 +132,6 @@ export interface State {
   version: 1;
   scope: { slug: string; path?: string; repo: string };
   heads: { first: string; latest: string };
-  allLenses: boolean;
   areas: Area[];
   files: ScanFile[];
   secrets: string[];
@@ -166,7 +163,6 @@ export function newState(scope: Scope, head: string): State {
     version: 1,
     scope: { slug: scope.slug, ...(scope.path !== undefined ? { path: scope.path } : {}), repo: scope.repo.label },
     heads: { first: head, latest: head },
-    allLenses: false,
     areas: [],
     files: [],
     secrets: [],

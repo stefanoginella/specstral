@@ -2814,7 +2814,6 @@ function newState(scope, head2) {
     version: 1,
     scope: { slug: scope.slug, ...scope.path !== void 0 ? { path: scope.path } : {}, repo: scope.repo.label },
     heads: { first: head2, latest: head2 },
-    allLenses: false,
     areas: [],
     files: [],
     secrets: [],
@@ -2936,26 +2935,11 @@ function cutUnits(areas, files2, secrets, scope, allLenses) {
     for (const c of cut(path, own)) {
       if (c.files.length === 0) continue;
       for (const group of groupsOf(area, allLenses)) {
-        units2.push({ id: `${c.base}#${group}`, area: path, base: c.base, group, files: c.files, ...c.secrets.length > 0 ? { secrets: c.secrets } : {}, status: c.over ? OVER : "pending" });
+        units2.push({ id: `${c.base}#${group}`, area: path, group, files: c.files, ...c.secrets.length > 0 ? { secrets: c.secrets } : {}, status: c.over ? OVER : "pending" });
       }
     }
   }
   return units2;
-}
-function addedGroups(state) {
-  const ids = new Set(state.units.map((u) => u.id));
-  const added = [];
-  const seen = /* @__PURE__ */ new Set();
-  for (const u of state.units) {
-    if (seen.has(u.base)) continue;
-    seen.add(u.base);
-    const area = state.areas.find((a) => a.path === u.area) ?? { path: u.area, boundaries: [], triggers: [] };
-    for (const group of groupsOf(area, true)) {
-      const id = `${u.base}#${group}`;
-      if (!ids.has(id)) added.push({ ...u, id, group, status: u.status.startsWith("not run") ? u.status : "pending" });
-    }
-  }
-  return added;
 }
 function areaHits(state) {
   const byPath = new Map(state.files.map((f) => [f.path, f]));
@@ -3279,7 +3263,7 @@ function notReadUnits(ctx, quotes, session, unit, paths2, out) {
     const spawned = state.units.filter((u) => u.out).length;
     const room = session.budget.lens - (session.moved ?? 0) - session.spent.lens - spawned - pending(state).length > 0;
     const [area = unit.area] = assign(state.areas, [file], topOf(ctx.scope)).keys();
-    const added = { id, area, base: path, group: unit.group, files: [path], status: file.chars > LIMIT ? "not run: file over the unit size" : room ? "pending" : "deferred" };
+    const added = { id, area, group: unit.group, files: [path], status: file.chars > LIMIT ? "not run: file over the unit size" : room ? "pending" : "deferred" };
     state.units.push(added);
     if (added.status === "pending") out.found.push(`unit: ${id} ${unit.group} ${unitChars(state, added)} ${areaHits(state).get(added.area) ?? 0}`);
     else if (added.status === "deferred") out.deferred.push(`deferred: ${id}`);
@@ -3703,11 +3687,7 @@ function units(root, scope, opts, stdin) {
     const areas = parseMap(stdin());
     if (areas instanceof Refusal) return areas;
     state.areas = areas;
-    state.allLenses = opts.allLenses;
     state.units = cutUnits(areas, state.files, state.secrets, topOf(scope), opts.allLenses);
-  } else if (opts.allLenses && !state.allLenses) {
-    state.allLenses = true;
-    state.units.push(...addedGroups(state));
   }
   const runnable = riskOrder(state, state.units.filter((u) => u.status === "pending" || u.status === "deferred"));
   const budget = budgetOf(runnable.length, opts.budget);
