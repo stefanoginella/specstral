@@ -1,9 +1,8 @@
-import { createHash } from 'node:crypto';
 import { redact } from './patterns.ts';
 import { fileLines, quoteLine } from '../commands/quote.ts';
 import { LIMIT, isSecretFile, refused, type Refusal } from '../commands/target.ts';
 import type { Workspace } from '../workspace.ts';
-import { SEVERITIES, decodePath, encodePath, lastSession, topOf, type Finding, type Scope, type Session, type Severity, type State, type Unit, type Vote } from './state.ts';
+import { SEVERITIES, decodePath, encodePath, lastSession, sha12, topOf, type Finding, type Scope, type Session, type Severity, type State, type Unit, type Vote } from './state.ts';
 import { budgetLine, fit, methodsOf } from './spawn.ts';
 import { OVER, areaFinder, areaHits, charsOf, unitChars, unitLine } from './units.ts';
 
@@ -117,22 +116,18 @@ function cut(text: string, quotes?: Quotes): { text: string; misses: string[] } 
   return { text: `${out}${text.slice(from)}`.replace(/\s+/g, ' ').trim(), misses };
 }
 
-function sha(text: string): string {
-  return createHash('sha256').update(text).digest('hex').slice(0, 12);
-}
-
 // The fingerprint of a flagged line (M-016 D-05, D-17): the path from the repo root, the bug class,
 // and the whole line with all whitespace removed; `:<n>`, the rank of the line among the lines of
 // the file with the same text. A secret file hashes `secret file` as its line.
 function fingerprint(repoPath: string, bugClass: string, lines: string[] | undefined, line: number | undefined): string {
-  if (!lines || line === undefined) return `${sha(`${repoPath}\0${bugClass}\0${SECRET_FILE}`)}:1`;
+  if (!lines || line === undefined) return `${sha12(`${repoPath}\0${bugClass}\0${SECRET_FILE}`)}:1`;
   const flat = (l: string) => l.replace(/\s/g, '');
   const text = flat(lines[line - 1]!);
   const n = 1 + lines.slice(0, line - 1).filter((l) => flat(l) === text).length;
-  return `${sha(`${repoPath}\0${bugClass}\0${text}`)}:${n}`;
+  return `${sha12(`${repoPath}\0${bugClass}\0${text}`)}:${n}`;
 }
 
-function severityOf(text: string | undefined): Severity | undefined {
+function parseSeverity(text: string | undefined): Severity | undefined {
   return SEVERITIES.find((s) => s.toLowerCase() === (text ?? '').trim().toLowerCase());
 }
 
@@ -173,7 +168,7 @@ function parseLens(body: string[]): LensReturn | undefined {
   if (blocks.length === 0 && !none) return undefined;
   for (const b of blocks) {
     if (REQUIRED.some((k) => !b.get(k))) return undefined;
-    if (!severityOf(b.get('severity')) || !/^(high|medium|low)$/i.test(b.get('confidence')!) || !/^(yes|no)$/i.test(b.get('pre-existing')!)) return undefined;
+    if (!parseSeverity(b.get('severity')) || !/^(high|medium|low)$/i.test(b.get('confidence')!) || !/^(yes|no)$/i.test(b.get('pre-existing')!)) return undefined;
   }
   const list = notRead[1]!.trim();
   return { blocks, notRead: list === '' || list === 'none' ? [] : list.split(/,\s*/).filter((p) => p !== '') };
@@ -191,7 +186,7 @@ function parseVote(body: string[]): Map<string, string> | undefined {
   for (const k of ['verdict', 'method', 'severity', 'evidence', 'other defect']) if (!fields.get(k)) return undefined;
   if (!/^(confirmed|plausible|refuted)$/.test(fields.get('verdict')!)) return undefined;
   if (fields.get('verdict') === 'plausible' && !fields.get('trigger')) return undefined;
-  if (!(Object.values(METHODS) as string[]).includes(fields.get('method')!) || !severityOf(fields.get('severity'))) return undefined;
+  if (!(Object.values(METHODS) as string[]).includes(fields.get('method')!) || !parseSeverity(fields.get('severity'))) return undefined;
   return fields;
 }
 
@@ -228,6 +223,12 @@ function newId(state: State): string {
   return `F-${String(state.nextFinding++).padStart(2, '0')}`;
 }
 
+// The path of a file in its repo: below the workspace path for a client file.
+function repoPath(ctx: Context, file: string): string {
+  const prefix = ctx.scope.repo.prefix;
+  return prefix !== '' && file.startsWith(prefix) ? file.slice(prefix.length) : file;
+}
+
 // A finding of a lens block: its location quote found, fingerprinted, and not a duplicate; or the
 // rejected line; or undefined for a duplicate.
 function lensFinding(ctx: Context, quotes: Quotes, unit: Unit, b: Map<string, string>): Finding | string | undefined {
@@ -251,15 +252,14 @@ function lensFinding(ctx: Context, quotes: Quotes, unit: Unit, b: Map<string, st
   // A rationale quote that is not found rejects the finding too (review.md ## Pipeline).
   const rationale = cut(b.get('rationale')!, quotes);
   if (rationale.misses.length > 0) return `rejected: quote not found: ${encodePath(rationale.misses[0]!)}`;
-  const prefix = ctx.scope.repo.prefix;
-  const print = fingerprint(prefix !== '' && file.startsWith(prefix) ? file.slice(prefix.length) : file, bugClass, lines, line);
+  const print = fingerprint(repoPath(ctx, file), bugClass, lines, line);
   if (ctx.state.findings.some((f) => f.fingerprint === print)) return undefined;
   const threat = b.get('threat model');
   return {
     id: '',
     unit: unit.id,
     lens: b.get('lens')!,
-    severity: severityOf(b.get('severity'))!,
+    severity: parseSeverity(b.get('severity'))!,
     confidence: b.get('confidence')!.toLowerCase(),
     preExisting: b.get('pre-existing')!.toLowerCase(),
     location: line === undefined ? file : `${file}:${line}`,
@@ -362,10 +362,9 @@ function recordVote(ctx: Context, quotes: Quotes, session: Session, finding: Fin
       const file = cited!;
       const lines = quotes.lines(file);
       const line = quotes.find(file, Number(m[3]), other.slice(open + 1, end), last)!;
-      const prefix = ctx.scope.repo.prefix;
-      const print = fingerprint(prefix !== '' && file.startsWith(prefix) ? file.slice(prefix.length) : file, LEAD, lines, line);
+      const print = fingerprint(repoPath(ctx, file), LEAD, lines, line);
       if (!ctx.state.findings.some((f) => f.fingerprint === print)) {
-        lead = { id: '', unit: finding.unit, lens: 'verifier', severity: severityOf(m[1])!, confidence: 'low', preExisting: 'no', location: `${file}:${line}`, bugClass: LEAD, description: cut(other.slice(end + 3)).text, rationale: `the ${method} verifier of ${finding.id}`, fix: '', fingerprint: print, lead: true, votes: [] };
+        lead = { id: '', unit: finding.unit, lens: 'verifier', severity: parseSeverity(m[1])!, confidence: 'low', preExisting: 'no', location: `${file}:${line}`, bugClass: LEAD, description: cut(other.slice(end + 3)).text, rationale: `the ${method} verifier of ${finding.id}`, fix: '', fingerprint: print, lead: true, votes: [] };
       }
     }
   }
@@ -377,7 +376,7 @@ function recordVote(ctx: Context, quotes: Quotes, session: Session, finding: Fin
     return;
   }
   const trigger = fields.get('trigger');
-  const vote: Vote = { method, used: used!, verdict: fields.get('verdict') as Vote['verdict'], severity: severityOf(fields.get('severity'))!, evidence: redact(evidence.text), ...(trigger ? { trigger: redact(cut(trigger).text) } : {}) };
+  const vote: Vote = { method, used: used!, verdict: fields.get('verdict') as Vote['verdict'], severity: parseSeverity(fields.get('severity'))!, evidence: redact(evidence.text), ...(trigger ? { trigger: redact(cut(trigger).text) } : {}) };
   finding.votes.push(vote);
   if (vote.evidence !== evidence.text || (trigger && vote.trigger !== cut(trigger).text)) out.found.push(`redacted: ${finding.id}`);
   if (lead) {

@@ -9,11 +9,13 @@ import {
   isFinished,
   lastSession,
   loadState,
+  newRun,
   newState,
   reportPathOf,
   saveState,
   scopeOf,
   topOf,
+  TMP,
   type Area,
   type ScanFile,
   type Scope,
@@ -62,7 +64,6 @@ function options(step: string, argv: string[]): Options {
   return { path: positionals[0], budget: values.budget === undefined ? undefined : Number(values.budget), allLenses: values['all-lenses'] ?? false, input: values.input, max: values.max === undefined ? MAX : Number(values.max) };
 }
 
-const TMP = '.specstral/.local/tmp';
 // The spawns of one `next` without --max: the agent queue's limit (references/agents.md).
 const MAX = 8;
 
@@ -151,7 +152,7 @@ function scan(root: string, scope: Scope): string[] | Refusal {
     for (const f of loaded.findings) delete f.out;
   }
   if (loaded && isFinished(loaded, dueVerifiers(loaded).length)) {
-    return refused(`the baseline of ${scope.slug} is finished: no unit or verifier is left to run, and its report is written.`, `delete ${scope.folder}/ for a new run, then run specstral baseline scan again.`);
+    return refused(`the baseline of ${scope.slug} is finished: no unit or verifier is left to run, and its report is written.`, newRun(scope));
   }
   const head = commitOf(scope.repo, 'HEAD');
   if (!head) return refused(`${scope.repo.client ? `the client repo ${scope.repo.label}` : 'the root'} has no commit yet, so the baseline has no head.`, 'commit the files, then run /specstral:review --baseline again.');

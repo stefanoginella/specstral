@@ -18,7 +18,7 @@ import type { CheckResult } from './check.ts';
 // The text that one lens pass reads at most (M-015 D-09).
 export const LIMIT = 200_000;
 const SLUG_MAX = 50;
-const REVIEWS = '.specstral/.local/reviews';
+export const REVIEWS = '.specstral/.local/reviews';
 // The bytes that git's binary check reads: a NUL byte in them makes a file binary.
 export const HEAD_BYTES = 8000;
 
@@ -591,7 +591,7 @@ function output(project: Project, t: Resolved): string[] {
   const chars = t.files.reduce((sum, f) => sum + f.chars, 0);
   if (t.atLeast !== undefined || chars > LIMIT) {
     const size = t.atLeast !== undefined ? `at least ${t.atLeast.toLocaleString('en-US')} chars of text` : `${chars.toLocaleString('en-US')} chars of text in ${t.files.length} files`;
-    return refused(`${t.kind} ${t.name} holds ${size}, over the limit of ${LIMIT.toLocaleString('en-US')} for one lens pass.`, `review ${t.narrower}.`).lines;
+    return refused(`${t.kind} ${t.name} holds ${size}, over the limit of ${LIMIT.toLocaleString('en-US')} for one lens pass.`, `review ${t.narrower}`).lines;
   }
   const lines = [`target: ${t.kind} ${t.name}`, `repo: ${t.repo.label}`];
   if (t.base !== undefined) lines.push(`base: ${t.base}`);

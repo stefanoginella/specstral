@@ -1,14 +1,15 @@
+import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import type { Project } from '../project.ts';
-import { clientRepo, existingPath, refused, rootRepo, slugOf, type Refusal, type Repo } from '../commands/target.ts';
+import { REVIEWS, clientRepo, existingPath, refused, rootRepo, slugOf, type Refusal, type Repo } from '../commands/target.ts';
 import { clientPath, type Workspace } from '../workspace.ts';
 
 // The scope and the state of a baseline review (.specstral/architecture/baseline-review.md ## Scope,
 // ## Verb): one state.json per run folder, written atomically. It holds file paths, sizes, line
 // numbers, and hashes, never a line of the reviewed code.
 
-export const REVIEWS = '.specstral/.local/reviews';
+export const TMP = '.specstral/.local/tmp';
 
 // A path field of the verb output: `%` as `%25` and a space as `%20`, so one fact per line keeps its
 // space-separated fields (M-016 D-27); an input takes that form too.
@@ -19,7 +20,6 @@ export function encodePath(path: string): string {
 export function decodePath(field: string): string {
   return field.replace(/%2[05]/g, (m) => (m === '%20' ? ' ' : '%'));
 }
-const TMP = '.specstral/.local/tmp';
 
 export interface Scope {
   // `root`, `workspace`, or `path-<slug>`.
@@ -160,6 +160,16 @@ export function topOf(scope: Scope): string {
   return scope.path ?? (scope.repo.client ? scope.repo.label : '.');
 }
 
+// The first 12 hex chars of the sha-256 of a text: the hash of a fingerprint (M-016 D-05).
+export function sha12(text: string): string {
+  return createHash('sha256').update(text).digest('hex').slice(0, 12);
+}
+
+// The Next: action of a state that cannot go on.
+export function newRun(scope: Scope): string {
+  return `delete ${scope.folder}/ for a new run, then run specstral baseline scan again.`;
+}
+
 export function statePath(scope: Scope): string {
   return `${scope.folder}/state.json`;
 }
@@ -192,24 +202,30 @@ export function loadState(root: string, scope: Scope): State | undefined | Refus
   try {
     state = JSON.parse(readFileSync(join(root, path), 'utf8')) as State;
   } catch {
-    return refused(`${path} is not a JSON state.`, `delete ${scope.folder}/ for a new run, then run specstral baseline scan again.`);
+    return refused(`${path} is not a JSON state.`, newRun(scope));
   }
-  if (state.version !== 1 || state.scope?.slug !== scope.slug) return refused(`${path} is no state of version 1 for the scope ${scope.slug}.`, `delete ${scope.folder}/ for a new run, then run specstral baseline scan again.`);
+  if (state.version !== 1 || state.scope?.slug !== scope.slug) return refused(`${path} is no state of version 1 for the scope ${scope.slug}.`, newRun(scope));
   // A root state of an earlier build stored no path for the root.
   const stored = state.scope.path ?? (state.scope.slug === 'root' ? '.' : undefined);
   if (stored !== scope.path || state.scope.repo !== scope.repo.label) {
-    return refused(`${scope.folder}/ holds the run of ${state.scope.path ?? `the whole repo ${state.scope.repo}`}, which has the same scope slug.`, `finish or delete that run, or name the path in another form.`);
+    // Another path with the same slug: any form of this path gives that slug again.
+    const resume = `/specstral:review --baseline${stored === undefined ? '' : ` ${stored}`}`;
+    return refused(`${scope.folder}/ holds the run of ${stored ?? `the whole repo ${state.scope.repo}`}, which has the same scope slug.`, `go on with that run (${resume}), or delete ${scope.folder}/ to start a run of ${scope.path ?? 'the whole repo'} (that run and its report are lost).`);
   }
   return state;
 }
 
-// Writes the state atomically: a temporary file, then a rename, so a crash keeps the last good state.
+// Writes a run file atomically: a temporary file, then a rename, so a crash keeps the last good one.
+export function writeAtomic(root: string, path: string, text: string): void {
+  mkdirSync(join(root, TMP), { recursive: true });
+  const tmp = join(root, TMP, `baseline-${process.pid}-${Date.now()}-${path.split('/').at(-1)}`);
+  writeFileSync(tmp, text);
+  renameSync(tmp, join(root, path));
+}
+
 export function saveState(root: string, scope: Scope, state: State): void {
   mkdirSync(join(root, scope.folder), { recursive: true });
-  mkdirSync(join(root, TMP), { recursive: true });
-  const tmp = join(root, TMP, `baseline-${scope.slug}-${process.pid}-${Date.now()}.json`);
-  writeFileSync(tmp, `${JSON.stringify(state, null, 1)}\n`);
-  renameSync(tmp, join(root, statePath(scope)));
+  writeAtomic(root, statePath(scope), `${JSON.stringify(state, null, 1)}\n`);
 }
 
 // A run is finished when it has units, no unit or verifier is left to run, and a report was
