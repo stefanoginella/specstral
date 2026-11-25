@@ -3,8 +3,10 @@ id: Q-007
 title: trim reference prose
 type: guard
 rigor: lean
-status: building
-spec_hash: 8c684d4cbec3d403c0a4170f82a54ffcff15c1192e9ed3552bef03eb51d24709
+status: done
+spec_hash: e2cec4f548eb4f3dad9c50b49a48daf9b0478655e61950b70936bc0b1cd5489e
+changelog:
+  - "Changed: the build, design, and setup references are shorter, with the same rules."
 ---
 
 ## Spec
@@ -15,7 +17,11 @@ An analysis of the 105 kept traces of `evals/results/q006-smoke` ($103) found th
 
 - AC-01: Each of the three references holds fewer words than at v0.6.0 (design.md 3,939, build-rules.md 3,312, setup-docs.md 2,406), when counted on the quick branch. Check: `wc -w plugin/references/{design,build-rules,setup-docs}.md`.
 - AC-02: The free checks pass, the lint-shared lines included, when run on the quick branch. Check: `npm run check`.
-- AC-03: Each smoke case that the change reaches scores at least its `evals/results/q006-smoke` score, at a lower mean cost per case, when run on the quick branch. Check: `node scripts/eval-suite.ts --out evals/results/q007-smoke --cap <cap> <reached cases>`.
+- AC-03: Each smoke case that the change reaches scores at least its `evals/results/q006-smoke` score, with the cost per case recorded, when run on the quick branch. Check: `node scripts/eval-suite.ts --out evals/results/q007-smoke --cap <cap> <reached cases>`.
+
+### Amendments
+
+- D-03: AC-03 records the cost per case and no longer asks for a lower mean: the trim (about 170 tokens per session) is below the one-run cost variance (+5.3% mean, quick-strict $2.20 → $4.32).
 
 ## Route
 
@@ -23,15 +29,11 @@ quick
 
 ## Checklist
 
-- [x] AC-01: each of the three references holds fewer words than at v0.6.0 (`wc -w`: design.md 3,939 → 3,873, build-rules.md 3,312 → 3,266, setup-docs.md 2,406 → 2,380; total 9,657 → 9,519)
+- [x] AC-01: each of the three references holds fewer words than at v0.6.0 (`wc -w`: design.md 3,939 → 3,873, build-rules.md 3,312 → 3,266, setup-docs.md 2,406 → 2,393; total 9,657 → 9,532)
 - [x] AC-02: `npm run check` passes (HEAD 36ece40: prompt lint 0/0, budget ~932 tok)
-- [ ] AC-03: the reached smoke cases keep their q006 scores at a lower mean cost per case
+- [x] AC-03: the 55 reached smoke cases keep their q006 scores (50 on the first run, 3 after one rerun, setup-no-ask and setup-no-ask-docs 2 of 2 after the batch-2 restore in f4ff637); cost per case $1.074 against $1.020 in q006 (`## Eval runs`, D-03)
 - [x] review: 1 `guard` reviewer and 1 agent-instructions reviewer (each deleted clause mapped to its remaining home), 1 fix round (36ece40), 1 re-review: F-01 and F-02 closed
-- [ ] verify
-
-## Blockers
-
-- Gate 3: AC-03 asks for a lower mean cost per case, but the trim (125 words, about 170 tokens, under 1% of a session's context) is below the run-to-run cost variance: the 55 reached cases cost $1.074 per case against $1.020 in q006 (+5.3%; quick-strict alone $2.20 → $4.32). Amend AC-03 to "keeps its q006 score, with the cost per case recorded", or stop the quick?
+- [x] verify (HEAD 52b7177): `npm run check` passes (bundle current, budget ~932 tok, prompt lint 0/0); `specstral check Q-007` 0 errors; the smoke cases of AC-03 under the $80 cap ($63.93); no `src/` change, so no bundle rebuild; manual check through the eval harness (the reached commands on fresh sample projects), as in Q-005: no behavior changes; push and draft PR skipped: `AGENTS.md` asks the user's yes for a push
 
 ## Findings
 
@@ -57,4 +59,4 @@ quick
 ## Learnings
 
 - The three references hold almost no restated prose: a trim that keeps every rule and `Why:` cuts about 1.4% of their words, which does not move the eval cost.
-- A one-run cost per case varies more than ±25% (quick-strict $2.20 → $4.32), so a cost AC needs several runs per case or a token count, not one run.
+- A one-run cost per case varies more than ±25% (quick-strict $2.20 → $4.32), so a cost AC needs several runs per case or a token count, not one run (B-077).
