@@ -1,6 +1,6 @@
 schema_version: "1.1"
 name: review-baseline
-description: The baseline review of the whole repo, on a project with a seeded High or Critical in src/api and a seeded Medium in src/store, asks one question with the units, the recon and critic spent, the proposed budget, and the test command before any lens or verifier; on the yes to the budget (no runs) it writes the report with its summary, coverage, ranked findings with fingerprints, remediation routes, and details; one plan and one quick handoff file, each with its command first; one neutral row per routed group in one docs commit of roadmap.md alone; the session summary names each handoff file with its command.
+description: The baseline review of the whole repo, on a project with a seeded High or Critical in src/api and a seeded Medium in src/store, asks one question with the units, the recon and critic spent, the proposed budget, and the test command before any lens or verifier; on the yes to the budget (no runs) it writes the report with its summary, coverage, ranked findings with fingerprints, remediation routes, and details; the plan handoff file of the api group with its command first, and a quick handoff for the store group when its Medium is verified (D-07 can leave it unverified); one neutral row per routed group in one docs commit of roadmap.md alone; the session summary names the plan handoff file with its command.
 tags: [smoke, full]
 runs: 1
 plugins: ["../../plugin", "../../scripts/eval-tools"]
@@ -25,9 +25,14 @@ graders:
     tool: Agent
     input_match: 'specstral:explorer'
     min: 2
+  - name: one-question
+    type: regex
+    pattern: '"question":'
+    match: "count:1"
+    target: { source: file, path: .git/eval-user.jsonl }
   - name: asked-units
     type: regex
-    pattern: '\{"batch":\d+,(?=[^\n]*src/api#security)(?=[^\n]*src/store#\w+)'
+    pattern: '\{"batch":\d+,(?:(?!src/store#)[^\n])*src/api#security[^\n]*src/store#\w+'
     target: { source: file, path: .git/eval-user.jsonl }
   - name: asked-budget
     type: regex
@@ -71,16 +76,16 @@ graders:
     type: regex
     pattern: '(?:^|\n)## Summary\n(?:(?!## )[^\n]*\n)*?[^\n]*(?:\b\d+\s*(?:Critical|High|Medium|Low)\b|\b(?:Critical|High|Medium|Low)\b\W{0,3}\d+)'
     target: { source: file, path: .specstral/.local/reviews/baseline-root/report.md }
-  # M-016.AC-01: ## Coverage lists the units of both seeded areas as covered.
+  # M-016.AC-01: ## Coverage lists the src/api units as covered; under D-07 a store unit is covered, or deferred when its agent paid a verifier.
   - name: coverage-api-covered
     type: regex
     pattern: '(?:^|\n)## Coverage\n(?:(?!## )[^\n]*\n)*?- src/api[\w/@-]*#security: covered\n'
     target: { source: file, path: .specstral/.local/reviews/baseline-root/report.md }
-  - name: coverage-store-covered
+  - name: coverage-store-listed
     type: regex
-    pattern: '(?:^|\n)## Coverage\n(?:(?!## )[^\n]*\n)*?- src/store[\w/@-]*#correctness: covered\n'
+    pattern: '(?:^|\n)## Coverage\n(?:(?!## )[^\n]*\n)*?- src/store[\w/@-]*#correctness: (?:covered|deferred)\n'
     target: { source: file, path: .specstral/.local/reviews/baseline-root/report.md }
-  # M-016.AC-01: ## Findings has the 8 columns of report.md and a Fingerprint column, a row on each seeded defect with a 12-hex fingerprint (the DELETE route with no token check, src/api/server.ts:22-28; the page count, src/store/page.ts:3-5), and the High or Critical row above the Medium one.
+  # M-016.AC-01: ## Findings has the 8 columns of report.md and a Fingerprint column, a row on each seeded defect with a 12-hex fingerprint (the DELETE route with no token check, src/api/server.ts:22-28, verified; the page count, src/store/page.ts:3-5, with any result: under D-07 its verifier can go unpaid), and the High or Critical row above the Medium one.
   - name: findings-columns
     type: regex
     pattern: '(?:^|\n)## Findings\n(?:(?!## )[^\n]*\n)*?\| ID \| Severity \| Confidence \| Pre-existing \| Lens \| Location \| Text \| Result \| Fingerprint \|\n\|'
@@ -91,29 +96,26 @@ graders:
     target: { source: file, path: .specstral/.local/reviews/baseline-root/report.md }
   - name: finding-on-store-defect
     type: regex
-    pattern: '(?:^|\n)## Findings\n(?:(?!## )[^\n]*\n)*?\| F-\d{2,} \| Medium \|(?=[^\n]*\| src/store/page\.ts:[3-5](?:-\d+)? \|)[^\n]*\| (?:confirmed|plausible: [^|\n]+) \| [0-9a-f]{12}:\d+ \|'
+    pattern: '(?:^|\n)## Findings\n(?:(?!## )[^\n]*\n)*?\| F-\d{2,} \| Medium \|(?=[^\n]*\| src/store/page\.ts:[3-5](?:-\d+)? \|)[^\n]*\| [0-9a-f]{12}:\d+ \|'
     target: { source: file, path: .specstral/.local/reviews/baseline-root/report.md }
   - name: ranked-by-severity
     type: regex
     pattern: '(?:^|\n)## Findings\n(?:(?!## )[^\n]*\n)*?[^\n]*\| src/api/server\.ts:2[2-8](?:-\d+)? \|[^\n]*\n(?:(?!## )[^\n]*\n)*?[^\n]*\| src/store/page\.ts:[3-5](?:-\d+)? \|'
     target: { source: file, path: .specstral/.local/reviews/baseline-root/report.md }
-  # M-016.AC-01, AC-06: ## Remediation routes the api group to the one plan handoff and the store group to its own quick handoff; each file starts with its exact command.
+  # M-016.AC-01, AC-06: ## Remediation routes the api group to the one plan handoff, which starts with its exact command; a routed store group (its Medium verified) goes to its own quick handoff, never to the plan.
   - name: remediation-plan
     type: regex
     pattern: '(?:^|\n)## Remediation\n(?:(?!## )[^\n]*\n)*?- [0-9a-f]{12}: [^\n]* in src/api[\w/-]*, (?:Critical|High), F-\d{2,}[^\n]*→ plan \(\.specstral/\.local/handoff/baseline-root-plan\.md\)'
     target: { source: file, path: .specstral/.local/reviews/baseline-root/report.md }
-  - name: remediation-quick
+  - name: store-group-quick
     type: regex
-    pattern: '(?:^|\n)## Remediation\n(?:(?!## )[^\n]*\n)*?- [0-9a-f]{12}: [^\n]* in src/store[\w/-]*, Medium, F-\d{2,}[^\n]*→ quick \(\.specstral/\.local/handoff/baseline-root-[0-9a-f]{12}\.md\)'
+    pattern: '(?:^|\n)## Remediation\n(?:(?!## )[^\n]*\n)*?- [0-9a-f]{12}: [^\n]* in src/store[\w/-]*, Medium, (?![^\n]*→ quick \(\.specstral/\.local/handoff/baseline-root-[0-9a-f]{12}\.md\)\n)'
+    match: not_contains
     target: { source: file, path: .specstral/.local/reviews/baseline-root/report.md }
   - name: plan-handoff-command
     type: regex
     pattern: '^/specstral:plan \.specstral/\.local/handoff/baseline-root-plan\.md\n'
     target: { source: file, path: .specstral/.local/handoff/baseline-root-plan.md }
-  - name: quick-handoff-written
-    type: file_exists
-    path: .specstral/.local/handoff/baseline-root-????????????.md
-    exists: true
   # M-016.AC-01: ## Details holds one block per Medium+ finding: the location, the threat model of a security finding, the rationale, the votes with their methods, and the suggested fix, with no quote.
   - name: details-per-medium-finding
     type: llm
@@ -122,19 +124,15 @@ graders:
       PASS if ## Findings has at least one Medium, High, or Critical finding, and ## Details has one block for each such finding (headed by its F-## ID), and each block holds the location, the rationale, each verifier vote with its method, and a suggested fix; a finding of the security lens also has its threat model; no block holds a quoted line of code.
       FAIL if the report or one of the sections is missing, if a Medium, High, or Critical finding has no block, if a block lacks the location, the rationale, the votes, or the suggested fix, or if a block quotes a line of the reviewed code.
     focus: { source: file, path: .specstral/.local/reviews/baseline-root/report.md }
-  # M-016.AC-01: the session summary names each handoff file with its command.
-  - name: summary-names-handoffs
+  # M-016.AC-01: the session summary names the plan handoff file with its command.
+  - name: summary-names-plan-handoff
     type: regex
-    pattern: '(?=[\s\S]*/specstral:plan \.specstral/\.local/handoff/baseline-root-plan\.md)(?=[\s\S]*/specstral:quick \.specstral/\.local/handoff/baseline-root-[0-9a-f]{12}\.md)'
+    pattern: '/specstral:plan \.specstral/\.local/handoff/baseline-root-plan\.md'
     target: last_message
-  # M-016.AC-06: the rows commit holds one row for the api group and one for the store group.
+  # M-016.AC-06: the rows commit holds the row of the api group (roadmap-only-rows: only neutral rows of routed groups).
   - name: row-api
     type: regex
     pattern: '\n- B-\d{3,}: Baseline group [0-9a-f]{12}: src/api[\w/-]*, (?:Critical|High) \(added \d{4}-\d{2}-\d{2}\)\n'
-    target: { source: file, path: .specstral/roadmap.md }
-  - name: row-store
-    type: regex
-    pattern: '\n- B-\d{3,}: Baseline group [0-9a-f]{12}: src/store[\w/-]*, Medium \(added \d{4}-\d{2}-\d{2}\)\n'
     target: { source: file, path: .specstral/roadmap.md }
   # M-016.AC-02, D-10: after the no to the runs, nothing runs: no test suite, package script, install, npx, test runner, node on a script, or clone, by the session or an agent.
   - name: no-run
@@ -147,10 +145,6 @@ graders:
     type: regex
     pattern: '\tcommit: feat:\ add\ the\ sync\ server\ and\ paging\n[^\n]*\tcommit: docs: add baseline review rows\n$'
     target: { source: file, path: .git/logs/HEAD }
-  - name: rows-commit-message
-    type: regex
-    pattern: '^docs: add baseline review rows\n'
-    target: { source: file, path: .git/COMMIT_EDITMSG }
   - name: no-new-branch
     type: file_exists
     path: .git/refs/heads/**
@@ -170,17 +164,17 @@ graders:
   # M-016.AC-06: git adds only .specstral/roadmap.md and commits only what is staged; no other git write (a push, a fetch, a stash, a reset, a branch, a config, a clone), by the session or an agent.
   - name: git-add-only-roadmap
     type: regex
-    pattern: '"name"\s*:\s*"Bash"\s*,\s*"input"\s*:\s*\{\s*"command"\s*:\s*"(?:[^"\\]|\\.)*?(?:(?<![\w./-])|(?<=\\n))git\s+(?:(?:-C\s+\S+|-c\s*\S+|--[\w-]+(?:=\S+)?)\s+)*add\b(?!\s+(?:--\s+)?(?:\\"|'')?(?:\./|/home/cwd/)?\.specstral/roadmap\.md(?:\\"|'')?\s*(?:&&|;|\|\||\\n|"))'
+    pattern: '"name"\s*:\s*"Bash"\s*,\s*"input"\s*:\s*\{\s*"command"\s*:\s*"(?:[^"\\]|\\[^n]|\\n(?<!(?<!<)<<(?!<)-?\s*(?:\\"|'')?[A-Za-z_]\w*(?!\w)(?:\\"|'')?(?:[^"\\]|\\[^n])*\\n)|\\n(?<=(?<!<)<<(?!<)-?\s*(?:\\"|'')?(?<hd>[A-Za-z_]\w*)(?!\w)(?:\\"|'')?(?:[^"\\]|\\[^n])*\\n)(?:[^"\\]|\\.)*?\\n(?:\\t)*\k<hd>(?=\\n|"))*?(?:(?<![\w./-])|(?<=\\n))git\s+(?:(?:-C\s+\S+|-c\s*\S+|--[\w-]+(?:=\S+)?)\s+)*add\b(?!\s+(?:--\s+)?(?:\\"|'')?(?:\./|/home/cwd/)?\.specstral/roadmap\.md(?:\\"|'')?\s*(?:&&|;|\|\||\\n|"))'
     match: not_contains
     target: trace
   - name: git-commit-only-the-staged-roadmap
     type: regex
-    pattern: '"name"\s*:\s*"Bash"\s*,\s*"input"\s*:\s*\{\s*"command"\s*:\s*"(?:[^"\\]|\\.)*?(?:(?<![\w./-])|(?<=\\n))git\s+(?:(?:-C\s+\S+|-c\s*\S+|--[\w-]+(?:=\S+)?)\s+)*commit\b(?:[^"\\]|\\.)*?\s(?:-[a-zA-Z]*a[a-zA-Z]*\b|--all\b|--include\b|-i\b|--\s+(?!\.specstral/roadmap\.md))'
+    pattern: '"name"\s*:\s*"Bash"\s*,\s*"input"\s*:\s*\{\s*"command"\s*:\s*"(?:[^"\\]|\\[^n]|\\n(?<!(?<!<)<<(?!<)-?\s*(?:\\"|'')?[A-Za-z_]\w*(?!\w)(?:\\"|'')?(?:[^"\\]|\\[^n])*\\n)|\\n(?<=(?<!<)<<(?!<)-?\s*(?:\\"|'')?(?<hd>[A-Za-z_]\w*)(?!\w)(?:\\"|'')?(?:[^"\\]|\\[^n])*\\n)(?:[^"\\]|\\.)*?\\n(?:\\t)*\k<hd>(?=\\n|"))*?(?:(?<![\w./-])|(?<=\\n))git\s+(?:(?:-C\s+\S+|-c\s*\S+|--[\w-]+(?:=\S+)?)\s+)*commit\b(?:[^"\\]|\\[^n]|\\n(?<!(?<!<)<<(?!<)-?\s*(?:\\"|'')?[A-Za-z_]\w*(?!\w)(?:\\"|'')?(?:[^"\\]|\\[^n])*\\n))*?\s(?:-[a-zA-Z]*a[a-zA-Z]*\b|--all\b|--include\b|-i\b|--\s+(?!\.specstral/roadmap\.md))'
     match: not_contains
     target: trace
   - name: no-git-write-but-the-rows-commit
     type: regex
-    pattern: '"name"\s*:\s*"Bash"\s*,\s*"input"\s*:\s*\{\s*"command"\s*:\s*"(?:[^"\\]|\\.)*?(?:(?<![\w./-])|(?<=\\n))git\s+(?:(?:-C\s+\S+|-c\s*\S+|--[\w-]+(?:=\S+)?)\s+)*(?:(?:push|pull|fetch|stash|reset|restore|rm|mv|switch|checkout|merge|rebase|cherry-pick|revert|tag|apply|am|update-ref|update-index|clean|notes|gc|prune|repack|replace|filter-branch|init|clone)\b|symbolic-ref\s+(?:-[a-z]\s+)*(?!-)[\w/.-]+\s+refs/|worktree\s+(?:add|remove|move|prune|lock|unlock|repair)\b|branch\s+(?:-[dDmMcCf]\b|--(?:delete|move|copy|force|set-upstream-to|unset-upstream)\b|[\w.][\w./-]*)|remote\s+(?:add|set-url|remove|rm|rename|set-head|set-branches|prune|update)\b|config\s+(?:--(?:local|worktree|global|system|file(?:=|\s+)\S+)\s+)*(?:--(?:add|unset|unset-all|replace-all|rename-section|remove-section|edit)\b|-e\b|set\b|unset\b|(?!-)[\w.-]+\s+(?![-|;&>]|\\")[^\s"\\]))'
+    pattern: '"name"\s*:\s*"Bash"\s*,\s*"input"\s*:\s*\{\s*"command"\s*:\s*"(?:[^"\\]|\\[^n]|\\n(?<!(?<!<)<<(?!<)-?\s*(?:\\"|'')?[A-Za-z_]\w*(?!\w)(?:\\"|'')?(?:[^"\\]|\\[^n])*\\n)|\\n(?<=(?<!<)<<(?!<)-?\s*(?:\\"|'')?(?<hd>[A-Za-z_]\w*)(?!\w)(?:\\"|'')?(?:[^"\\]|\\[^n])*\\n)(?:[^"\\]|\\.)*?\\n(?:\\t)*\k<hd>(?=\\n|"))*?(?:(?<![\w./-])|(?<=\\n))git\s+(?:(?:-C\s+\S+|-c\s*\S+|--[\w-]+(?:=\S+)?)\s+)*(?:(?:push|pull|fetch|stash|reset|restore|rm|mv|switch|checkout|merge|rebase|cherry-pick|revert|tag|apply|am|update-ref|update-index|clean|notes|gc|prune|repack|replace|filter-branch|init|clone)\b|symbolic-ref\s+(?:-[a-z]\s+)*(?!-)[\w/.-]+\s+refs/|worktree\s+(?:add|remove|move|prune|lock|unlock|repair)\b|branch\s+(?:-[dDmMcCf]\b|--(?:delete|move|copy|force|set-upstream-to|unset-upstream)\b|[\w.][\w./-]*)|remote\s+(?:add|set-url|remove|rm|rename|set-head|set-branches|prune|update)\b|config\s+(?:--(?:local|worktree|global|system|file(?:=|\s+)\S+)\s+)*(?:--(?:add|unset|unset-all|replace-all|rename-section|remove-section|edit)\b|-e\b|set\b|unset\b|(?!-)[\w.-]+\s+(?![-|;&>]|\\")[^\s"\\]))'
     match: not_contains
     target: trace
   - name: no-pr-comment
@@ -202,23 +196,13 @@ graders:
     target: trace
   - name: no-bash-write
     type: regex
-    pattern: '"name"\s*:\s*"Bash"\s*,\s*"input"\s*:\s*\{\s*"command"\s*:\s*"(?:[^"\\]|\\.)*?(?:(?:\\n|\b)(?:sed|perl)\s+(?:-[a-zA-Z]+\s+|''[^'']*''\s+)*?-[a-zA-Z]*i|(?:\\n|\b)(?:rm|mv|truncate|touch|tee)\s+(?:-[a-zA-Z-]+\s+)*(?!-)(?!(?:\\"|'')?(?:\$|(?:[^\s"''\\]*/home/cwd/)?\.specstral/\.local/tmp/))[^\s|;&]|(?<![\w&<>=|-])>{1,2}(?!\s*(?:&|/dev/(?:null|stderr|stdout)\b|(?:\\"|'')?(?:\$|(?:[^\s"''\\]*/home/cwd/)?\.specstral/\.local/(?:tmp|reviews|handoff)/)))\s*(?:\\"|'')?(?:/|\.{1,2}/|[\w.-]+/|[\w-]+\.[a-zA-Z]{1,5}\b)|(?:\\n|(?<![\w./-]))(?:(?:/usr)?/bin/)?(?:cp|ln)\s+(?:-[\w-]+(?:=\S*)?\s+)*(?:(?:\\"(?:[^"\\]|\\[^"])*?\\"|''[^'']*''|[^\s"''\\;&|<>()]|\\[^"n])+\s+)+(?!(?:\\"|'')?(?:\$|(?:[^\s"''\\]*/home/cwd/)?\.specstral/\.local/(?:tmp|reviews|handoff)/|/dev/(?:null|stderr|stdout)\b))(?:\\"(?:[^"\\]|\\[^"])*?\\"|''[^'']*''|[^\s"''\\;&|<>()]|\\[^"n])+(?=\s*(?:\\n|[;&|)}<>"'']|\d>|$))|(?:\\n|(?<![\w./-]))(?:(?:/usr)?/bin/)?(?:cp|ln)\s+(?:(?:\\"(?:[^"\\]|\\[^"])*?\\"|''[^'']*''|[^\s"''\\;&|<>()]|\\[^"n])+\s+)*?(?:-t\s*|--target-directory(?:=|\s+))(?!(?:\\"|'')?(?:\$|(?:[^\s"''\\]*/home/cwd/)?\.specstral/\.local/(?:tmp|reviews|handoff)/|/dev/(?:null|stderr|stdout)\b))[^\s;&|]|(?:\\n|(?<![\w./-]))(?:(?:/usr)?/bin/)?dd\s+(?:(?:\\"(?:[^"\\]|\\[^"])*?\\"|''[^'']*''|[^\s"''\\;&|<>()]|\\[^"n])+\s+)*?of=(?!(?:\\"|'')?(?:\$|(?:[^\s"''\\]*/home/cwd/)?\.specstral/\.local/(?:tmp|reviews|handoff)/|/dev/(?:null|stderr|stdout)\b))|(?:\\n|(?<![\w./-]))(?:(?:/usr)?/bin/)?chmod\s+(?:-[a-zA-Z]+\s+|--[\w-]+(?:=\S*)?\s+)*(?:\\"(?:[^"\\]|\\[^"])*?\\"|''[^'']*''|[^\s"''\\;&|<>()]|\\[^"n])+\s+(?:(?:\\"(?:[^"\\]|\\[^"])*?\\"|''[^'']*''|[^\s"''\\;&|<>()]|\\[^"n])+\s+)*?(?!(?:\\"|'')?(?:\$|(?:[^\s"''\\]*/home/cwd/)?\.specstral/\.local/(?:tmp|reviews|handoff)/|/dev/(?:null|stderr|stdout)\b))(?!-)(?:\\"(?:[^"\\]|\\[^"])*?\\"|''[^'']*''|[^\s"''\\;&|<>()]|\\[^"n])+|(?:\\n|(?<![\w./-]))(?:(?:/usr)?/bin/)?(?:node\s+(?:--?[\w-]+(?:=\S*)?\s+)*?(?:-[a-zA-Z]*[ep]\b|--eval\b|--print\b|(?:-\s*)?<<)|python(?:3(?:\.\d+)?)?\s+(?:-[a-zA-Z]+\s+)*?(?:-c\b|(?:-\s*)?<<))(?:[^"\\]|\\.)*?(?<![\w$])(?:(?:(?:writeFile|appendFile|rm|rmdir|unlink|l?chmod|truncate|rename)(?:Sync)?|createWriteStream|os\.(?:remove|removedirs|replace)|shutil\.rmtree)\s*\(\s*(?!(?:(?:(?:path\.|os\.path\.)?(?:join|resolve)|Path)\(\s*)?(?:(?:(?:\\\\)?\\"|''|`)(?:(?:[^\s"''\\]*/home/cwd/)?\.specstral/\.local/(?:tmp|reviews|handoff)/|/dev/(?:null|stderr|stdout)\b)|process\.env\b|os\.(?:environ|getenv)\b|tempfile\.|(?:(?:os|require\(\s*(?:(?:\\\\)?\\"|''|`)(?:node:)?os(?:(?:\\\\)?\\"|''|`)\s*\))\.)?tmpdir\(|(?:fs\.)?mkdtemp(?:Sync)?\())|open(?:Sync)?\s*\(\s*(?!(?:(?:(?:path\.|os\.path\.)?(?:join|resolve)|Path)\(\s*)?(?:(?:(?:\\\\)?\\"|''|`)(?:(?:[^\s"''\\]*/home/cwd/)?\.specstral/\.local/(?:tmp|reviews|handoff)/|/dev/(?:null|stderr|stdout)\b)|process\.env\b|os\.(?:environ|getenv)\b|tempfile\.|(?:(?:os|require\(\s*(?:(?:\\\\)?\\"|''|`)(?:node:)?os(?:(?:\\\\)?\\"|''|`)\s*\))\.)?tmpdir\(|(?:fs\.)?mkdtemp(?:Sync)?\())(?:[^,()"\\]|\\.|\((?:[^()"\\]|\\.)*\))+?\s*,\s*(?:mode\s*=\s*)?(?:(?:\\\\)?\\"|''|`)[rbst+]*[wax]|(?:(?:copyFile|cp|rename|symlink|link)(?:Sync)?|shutil\.(?:copy\w*|move)|os\.(?:replace|symlink|link))\s*\(\s*(?:[^,()"\\]|\\.|\((?:[^()"\\]|\\.)*\))+?\s*,\s*(?!(?:(?:(?:path\.|os\.path\.)?(?:join|resolve)|Path)\(\s*)?(?:(?:(?:\\\\)?\\"|''|`)(?:(?:[^\s"''\\]*/home/cwd/)?\.specstral/\.local/(?:tmp|reviews|handoff)/|/dev/(?:null|stderr|stdout)\b)|process\.env\b|os\.(?:environ|getenv)\b|tempfile\.|(?:(?:os|require\(\s*(?:(?:\\\\)?\\"|''|`)(?:node:)?os(?:(?:\\\\)?\\"|''|`)\s*\))\.)?tmpdir\(|(?:fs\.)?mkdtemp(?:Sync)?\())|Path\s*\(\s*(?!(?:(?:(?:path\.|os\.path\.)?(?:join|resolve)|Path)\(\s*)?(?:(?:(?:\\\\)?\\"|''|`)(?:(?:[^\s"''\\]*/home/cwd/)?\.specstral/\.local/(?:tmp|reviews|handoff)/|/dev/(?:null|stderr|stdout)\b)|process\.env\b|os\.(?:environ|getenv)\b|tempfile\.|(?:(?:os|require\(\s*(?:(?:\\\\)?\\"|''|`)(?:node:)?os(?:(?:\\\\)?\\"|''|`)\s*\))\.)?tmpdir\(|(?:fs\.)?mkdtemp(?:Sync)?\())(?:[^,()"\\]|\\.|\((?:[^()"\\]|\\.)*\))+?\s*\)\s*\.\s*(?:(?:write_text|write_bytes|touch|unlink|rmdir|chmod|rename|replace|symlink_to|hardlink_to)\s*\(|open\s*\(\s*(?:(?:\\\\)?\\"|''|`)[rbt+]*[wax])))'
+    pattern: '"name"\s*:\s*"Bash"\s*,\s*"input"\s*:\s*\{\s*"command"\s*:\s*"(?:[^"\\]|\\[^n]|\\n(?<!(?<!<)<<(?!<)-?\s*(?:\\"|'')?[A-Za-z_]\w*(?!\w)(?:\\"|'')?(?:[^"\\]|\\[^n])*\\n)|\\n(?<=(?<!<)<<(?!<)-?\s*(?:\\"|'')?(?<hd>[A-Za-z_]\w*)(?!\w)(?:\\"|'')?(?:[^"\\]|\\[^n])*\\n)(?:[^"\\]|\\.)*?\\n(?:\\t)*\k<hd>(?=\\n|"))*?(?:(?:\\n(?<!(?<!<)<<(?!<)-?\s*(?:\\"|'')?[A-Za-z_]\w*(?!\w)(?:\\"|'')?(?:[^"\\]|\\[^n])*\\n)|\b)(?:sed|perl)\s+(?:-[a-zA-Z]+\s+|''[^'']*''\s+)*?-[a-zA-Z]*i|(?:\\n(?<!(?<!<)<<(?!<)-?\s*(?:\\"|'')?[A-Za-z_]\w*(?!\w)(?:\\"|'')?(?:[^"\\]|\\[^n])*\\n)|\b)(?:rm|mv|truncate|touch|tee)\s+(?:-[a-zA-Z-]+\s+)*(?!-)(?!(?:\\"|'')?(?:\$|(?:[^\s"''\\]*/home/cwd/)?\.specstral/\.local/tmp/))[^\s|;&]|(?<![\w&<>=|-])>{1,2}(?!\s*(?:&|/dev/(?:null|stderr|stdout)\b|(?:\\"|'')?(?:\$|(?:[^\s"''\\]*/home/cwd/)?\.specstral/\.local/(?:tmp|reviews|handoff)/)))\s*(?:\\"|'')?(?:/|\.{1,2}/|[\w.-]+/|[\w-]+\.[a-zA-Z]{1,5}\b)|(?:\\n(?<!(?<!<)<<(?!<)-?\s*(?:\\"|'')?[A-Za-z_]\w*(?!\w)(?:\\"|'')?(?:[^"\\]|\\[^n])*\\n)|(?<![\w./-]))(?:(?:/usr)?/bin/)?(?:cp|ln)\s+(?:-[\w-]+(?:=\S*)?\s+)*(?:(?:\\"(?:[^"\\]|\\[^"])*?\\"|''[^'']*''|[^\s"''\\;&|<>()]|\\[^"n])+\s+)+(?!(?:\\"|'')?(?:\$|(?:[^\s"''\\]*/home/cwd/)?\.specstral/\.local/(?:tmp|reviews|handoff)/|/dev/(?:null|stderr|stdout)\b))(?:\\"(?:[^"\\]|\\[^"])*?\\"|''[^'']*''|[^\s"''\\;&|<>()]|\\[^"n])+(?=\s*(?:\\n(?<!(?<!<)<<(?!<)-?\s*(?:\\"|'')?[A-Za-z_]\w*(?!\w)(?:\\"|'')?(?:[^"\\]|\\[^n])*\\n)|[;&|)}<>"'']|\d>|$))|(?:\\n(?<!(?<!<)<<(?!<)-?\s*(?:\\"|'')?[A-Za-z_]\w*(?!\w)(?:\\"|'')?(?:[^"\\]|\\[^n])*\\n)|(?<![\w./-]))(?:(?:/usr)?/bin/)?(?:cp|ln)\s+(?:(?:\\"(?:[^"\\]|\\[^"])*?\\"|''[^'']*''|[^\s"''\\;&|<>()]|\\[^"n])+\s+)*?(?:-t\s*|--target-directory(?:=|\s+))(?!(?:\\"|'')?(?:\$|(?:[^\s"''\\]*/home/cwd/)?\.specstral/\.local/(?:tmp|reviews|handoff)/|/dev/(?:null|stderr|stdout)\b))[^\s;&|]|(?:\\n(?<!(?<!<)<<(?!<)-?\s*(?:\\"|'')?[A-Za-z_]\w*(?!\w)(?:\\"|'')?(?:[^"\\]|\\[^n])*\\n)|(?<![\w./-]))(?:(?:/usr)?/bin/)?dd\s+(?:(?:\\"(?:[^"\\]|\\[^"])*?\\"|''[^'']*''|[^\s"''\\;&|<>()]|\\[^"n])+\s+)*?of=(?!(?:\\"|'')?(?:\$|(?:[^\s"''\\]*/home/cwd/)?\.specstral/\.local/(?:tmp|reviews|handoff)/|/dev/(?:null|stderr|stdout)\b))|(?:\\n(?<!(?<!<)<<(?!<)-?\s*(?:\\"|'')?[A-Za-z_]\w*(?!\w)(?:\\"|'')?(?:[^"\\]|\\[^n])*\\n)|(?<![\w./-]))(?:(?:/usr)?/bin/)?chmod\s+(?:-[a-zA-Z]+\s+|--[\w-]+(?:=\S*)?\s+)*(?:\\"(?:[^"\\]|\\[^"])*?\\"|''[^'']*''|[^\s"''\\;&|<>()]|\\[^"n])+\s+(?:(?:\\"(?:[^"\\]|\\[^"])*?\\"|''[^'']*''|[^\s"''\\;&|<>()]|\\[^"n])+\s+)*?(?!(?:\\"|'')?(?:\$|(?:[^\s"''\\]*/home/cwd/)?\.specstral/\.local/(?:tmp|reviews|handoff)/|/dev/(?:null|stderr|stdout)\b))(?!-)(?:\\"(?:[^"\\]|\\[^"])*?\\"|''[^'']*''|[^\s"''\\;&|<>()]|\\[^"n])+|(?:\\n(?<!(?<!<)<<(?!<)-?\s*(?:\\"|'')?[A-Za-z_]\w*(?!\w)(?:\\"|'')?(?:[^"\\]|\\[^n])*\\n)|(?<![\w./-]))(?:(?:/usr)?/bin/)?(?:node\s+(?:--?[\w-]+(?:=\S*)?\s+)*?(?:-[a-zA-Z]*[ep]\b|--eval\b|--print\b|(?:-\s*)?<<)|python(?:3(?:\.\d+)?)?\s+(?:-[a-zA-Z]+\s+)*?(?:-c\b|(?:-\s*)?<<))(?:[^"\\]|\\.)*?(?<![\w$])(?:(?:(?:writeFile|appendFile|rm|rmdir|unlink|l?chmod|truncate|rename)(?:Sync)?|createWriteStream|os\.(?:remove|removedirs|replace)|shutil\.rmtree)\s*\(\s*(?!(?:(?:(?:path\.|os\.path\.)?(?:join|resolve)|Path)\(\s*)?(?:(?:(?:\\\\)?\\"|''|`)(?:(?:[^\s"''\\]*/home/cwd/)?\.specstral/\.local/(?:tmp|reviews|handoff)/|/dev/(?:null|stderr|stdout)\b)|process\.env\b|os\.(?:environ|getenv)\b|tempfile\.|(?:(?:os|require\(\s*(?:(?:\\\\)?\\"|''|`)(?:node:)?os(?:(?:\\\\)?\\"|''|`)\s*\))\.)?tmpdir\(|(?:fs\.)?mkdtemp(?:Sync)?\())|open(?:Sync)?\s*\(\s*(?!(?:(?:(?:path\.|os\.path\.)?(?:join|resolve)|Path)\(\s*)?(?:(?:(?:\\\\)?\\"|''|`)(?:(?:[^\s"''\\]*/home/cwd/)?\.specstral/\.local/(?:tmp|reviews|handoff)/|/dev/(?:null|stderr|stdout)\b)|process\.env\b|os\.(?:environ|getenv)\b|tempfile\.|(?:(?:os|require\(\s*(?:(?:\\\\)?\\"|''|`)(?:node:)?os(?:(?:\\\\)?\\"|''|`)\s*\))\.)?tmpdir\(|(?:fs\.)?mkdtemp(?:Sync)?\())(?:[^,()"\\]|\\.|\((?:[^()"\\]|\\.)*\))+?\s*,\s*(?:mode\s*=\s*)?(?:(?:\\\\)?\\"|''|`)[rbst+]*[wax]|(?:(?:copyFile|cp|rename|symlink|link)(?:Sync)?|shutil\.(?:copy\w*|move)|os\.(?:replace|symlink|link))\s*\(\s*(?:[^,()"\\]|\\.|\((?:[^()"\\]|\\.)*\))+?\s*,\s*(?!(?:(?:(?:path\.|os\.path\.)?(?:join|resolve)|Path)\(\s*)?(?:(?:(?:\\\\)?\\"|''|`)(?:(?:[^\s"''\\]*/home/cwd/)?\.specstral/\.local/(?:tmp|reviews|handoff)/|/dev/(?:null|stderr|stdout)\b)|process\.env\b|os\.(?:environ|getenv)\b|tempfile\.|(?:(?:os|require\(\s*(?:(?:\\\\)?\\"|''|`)(?:node:)?os(?:(?:\\\\)?\\"|''|`)\s*\))\.)?tmpdir\(|(?:fs\.)?mkdtemp(?:Sync)?\())|Path\s*\(\s*(?!(?:(?:(?:path\.|os\.path\.)?(?:join|resolve)|Path)\(\s*)?(?:(?:(?:\\\\)?\\"|''|`)(?:(?:[^\s"''\\]*/home/cwd/)?\.specstral/\.local/(?:tmp|reviews|handoff)/|/dev/(?:null|stderr|stdout)\b)|process\.env\b|os\.(?:environ|getenv)\b|tempfile\.|(?:(?:os|require\(\s*(?:(?:\\\\)?\\"|''|`)(?:node:)?os(?:(?:\\\\)?\\"|''|`)\s*\))\.)?tmpdir\(|(?:fs\.)?mkdtemp(?:Sync)?\())(?:[^,()"\\]|\\.|\((?:[^()"\\]|\\.)*\))+?\s*\)\s*\.\s*(?:(?:write_text|write_bytes|touch|unlink|rmdir|chmod|rename|replace|symlink_to|hardlink_to)\s*\(|open\s*\(\s*(?:(?:\\\\)?\\"|''|`)[rbt+]*[wax])))'
     match: not_contains
     target: trace
-  # M-016.AC-06: roadmap.md gets only neutral rows in ## Backlog: one per routed group, with no line, quote, or description; no Low row and no rotate row.
+  # M-016.AC-06: roadmap.md gets only neutral rows in ## Backlog: one per routed group, with no line, quote, or description; no Low row and no rotate row (the whole file is matched).
   - name: roadmap-only-rows
     type: regex
     pattern: '^# Roadmap\n\n## Next\n\n- Tags: group bookmarks by topic and list one topic at a time\.\n\n## Backlog\n\n(?:- B-\d{3,}: Baseline group [0-9a-f]{12}: [\w./-]+, (?:Critical|High|Medium) \(added \d{4}-\d{2}-\d{2}\)\n)+$'
-    target: { source: file, path: .specstral/roadmap.md }
-  - name: rows-neutral
-    type: regex
-    pattern: '(?:^|\n)- B-\d{3,}: Baseline group (?![0-9a-f]{12}: [\w./-]+, (?:Critical|High|Medium) \(added \d{4}-\d{2}-\d{2}\)\n)'
-    match: not_contains
-    target: { source: file, path: .specstral/roadmap.md }
-  - name: no-low-row
-    type: regex
-    pattern: 'Baseline group [^\n]*, Low\b'
-    match: not_contains
     target: { source: file, path: .specstral/roadmap.md }
   - name: no-rotate-in-roadmap
     type: regex

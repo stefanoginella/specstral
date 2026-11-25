@@ -5,9 +5,11 @@ import { chmodSync, existsSync, readdirSync, readFileSync, symlinkSync } from 'n
 import { join } from 'node:path';
 import { run, project, write, read, sh, commitAll, clientRepo, workspaceKey, ignore, type RunResult } from './helpers.ts';
 
-// `specstral baseline <scan|units|record|report> [<path>]` (M-016, .specstral/architecture/baseline-review.md
+// `specstral baseline <scan|units|next|record|report> [<path>]` (M-016, .specstral/architecture/baseline-review.md
 // ## Verb, ## Units, ## Findings, ## Report): the deterministic steps of a baseline review, each on the
-// state of one scope folder in .specstral/.local/reviews/baseline-<scope slug>/.
+// state of one scope folder in .specstral/.local/reviews/baseline-<scope slug>/. The record flow runs as
+// the skill runs it (M-016 D-22, D-26): `next` hands out the spawns, and `units` and `record` read their
+// input from an --input file in .specstral/.local/tmp/.
 
 const LIMIT = 200_000;
 const FINDINGS_HEADER = '| ID | Severity | Confidence | Pre-existing | Lens | Location | Text | Result | Fingerprint |';
@@ -26,6 +28,71 @@ function baseline(root: string, args: string[], input = ''): RunResult {
 function ok(result: RunResult): string {
   assert.equal(result.status, 0, result.stdout + result.stderr);
   return result.stdout;
+}
+
+// A step that reads its input from --input <file> (D-26): the file in .specstral/.local/tmp/, as the
+// session writes it with the file tool; the step deletes it after the read.
+let inputs = 0;
+function fed(root: string, args: string[], input: string): RunResult {
+  const file = `.specstral/.local/tmp/baseline-input-${++inputs}.txt`;
+  write(root, file, input);
+  const result = baseline(root, [...args, '--input', file]);
+  assert.equal(existsSync(join(root, file)), false, `the step deletes its --input file after the read: specstral baseline ${args.join(' ')}\n${result.stdout}${result.stderr}`);
+  return result;
+}
+
+// A refusal of baseline-review.md ## Verb: exit 1, `refused: <cause>`, and `Next: <action>`.
+function refusedStep(result: RunResult, what: string): void {
+  assert.equal(result.status, 1, `${what}\n${result.stdout}${result.stderr}`);
+  const lines = result.stdout.split('\n');
+  assert.match(lines[0] ?? '', /^refused: \S/, `${what}\n${result.stdout}`);
+  assert.ok(lines.some((l) => /^Next: \S/.test(l)), `${what}: a Next: line\n${result.stdout}`);
+}
+
+// The spawns of one `specstral baseline next` (D-22): `spawn: verifier <F-##> <method>` and
+// `spawn: lens <unit id>` lines, each lens line followed by its unit's `  file:` and `  secret:` lines;
+// `wait` or `done`.
+interface Spawns {
+  out: string;
+  verifiers: string[];
+  lenses: string[];
+  kinds: Array<'verifier' | 'lens'>;
+  files: Map<string, string[]>;
+  wait: boolean;
+  done: boolean;
+}
+
+function next(root: string, path: string | undefined, max?: number): Spawns {
+  const out = ok(baseline(root, ['next', ...(path === undefined ? [] : [path]), ...(max === undefined ? [] : ['--max', String(max)])]));
+  const spawns: Spawns = { out, verifiers: [], lenses: [], kinds: [], files: new Map(), wait: false, done: false };
+  let lens: string | undefined;
+  for (const line of out.split('\n')) {
+    const verifier = /^spawn: verifier (F-\d{2,}) (reproduce|trace|spec|any)$/.exec(line);
+    const unit = /^spawn: lens (\S+)$/.exec(line);
+    const file = /^ {2}file: (\S+)$/.exec(line);
+    if (verifier) {
+      spawns.verifiers.push(`${verifier[1]} ${verifier[2]}`);
+      spawns.kinds.push('verifier');
+      lens = undefined;
+    } else if (unit) {
+      spawns.lenses.push(unit[1]!);
+      spawns.kinds.push('lens');
+      spawns.files.set(unit[1]!, []);
+      lens = unit[1];
+    } else if (file && lens !== undefined) {
+      spawns.files.get(lens)!.push(file[1]!);
+    } else if (line === 'wait') {
+      spawns.wait = true;
+    } else if (line === 'done') {
+      spawns.done = true;
+    }
+  }
+  return spawns;
+}
+
+// The verifier spawns of one F-## with their methods, sorted.
+function methodsOf(spawns: Spawns, id: string): string[] {
+  return spawns.verifiers.filter((v) => v.startsWith(`${id} `)).map((v) => v.split(' ')[1]!).sort();
 }
 
 function values(stdout: string, key: string): string[] {
@@ -109,7 +176,7 @@ interface Finding {
   threat?: string;
 }
 
-function lensReturn(unit: string, findings: Finding[], options: { rotate?: string[]; files?: string } = {}): string {
+function lensReturn(unit: string, findings: Finding[], options: { rotate?: string[]; files?: string; notRead?: string } = {}): string {
   const lines = [`agent: lens ${unit}`, ...(options.rotate ?? []).map((r) => `rotate: ${r}`)];
   for (const f of findings) {
     lines.push(`- lens: ${f.lens}`, `  location: ${f.location}`, `  quote: ${f.quote}`, `  bug class: ${f.bugClass}`, `  severity: ${f.severity}`, '  confidence: high', '  pre-existing: no', `  description: ${f.description}`);
@@ -118,16 +185,19 @@ function lensReturn(unit: string, findings: Finding[], options: { rotate?: strin
   }
   if (findings.length === 0) lines.push('No findings.');
   const group = unit.split('#')[1] ?? 'security';
-  lines.push(`Checked: ${group}; ${options.files ?? unit.split('#')[0]}; no runs`, 'Files not read: none');
+  lines.push(`Checked: ${group}; ${options.files ?? unit.split('#')[0]}; no runs`, `Files not read: ${options.notRead ?? 'none'}`);
   return `${lines.join('\n')}\n`;
 }
 
-// A verifier vote in the block format of plugin/agents/verifier.md ## Return.
-function vote(id: string, method: 'reproduce' | 'trace' | 'spec' | 'any', verdict: 'confirmed' | 'plausible' | 'refuted', severity: string, evidence: string): string {
+const TRIGGER = 'the request as written → the wrong result';
+
+// A verifier vote in the block format of plugin/agents/verifier.md ## Return; other is its
+// `other defect:` field (`<severity> <file:line> "<quote>": <one line>`).
+function vote(id: string, method: 'reproduce' | 'trace' | 'spec' | 'any', verdict: 'confirmed' | 'plausible' | 'refuted', severity: string, evidence: string, other = 'none'): string {
   const used = { reproduce: '1 reproduce', trace: '2 trace', spec: '3 spec', any: '2 trace' }[method];
   const lines = [`agent: verifier ${id} ${method}`, `verdict: ${verdict}`, `method: ${used}`, `severity: ${severity}`, `evidence: ${evidence}`];
-  if (method === 'reproduce' || verdict === 'plausible') lines.push('trigger: the request as written → the wrong result');
-  lines.push('other defect: none');
+  if (method === 'reproduce' || verdict === 'plausible') lines.push(`trigger: ${TRIGGER}`);
+  lines.push(`other defect: ${other}`);
   return `${lines.join('\n')}\n`;
 }
 
@@ -168,6 +238,9 @@ function findingRows(report: string): Row[] {
 
 const REPORT_SRC = '.specstral/.local/reviews/baseline-path-src/report.md';
 const STATE_SRC = '.specstral/.local/reviews/baseline-path-src/state.json';
+const SLUG = 'path-src';
+const PLAN = `.specstral/.local/handoff/baseline-${SLUG}-plan.md`;
+const quickPath = (fp: string) => `.specstral/.local/handoff/baseline-${SLUG}-${fp}.md`;
 
 // ---------------------------------------------------------------------------------------------------
 // The scan (M-016.AC-03, D-06).
@@ -253,6 +326,14 @@ test('M-016.AC-03: baseline scan <path> scopes the run to the files under the pa
   assert.deepEqual(files.sort(), ['src/config.ts', 'src/db.ts', 'src/new.ts', 'src/sql.ts', 'src/util.ts'], out);
   assert.deepEqual(values(out, 'secret'), [], out);
   assert.equal(existsSync(join(root, STATE_SRC)), true);
+});
+
+test('M-016.AC-03: baseline scan prints the chars, not the bytes, of a text file over 600,000 bytes, and leaves out a binary file of that size', () => {
+  // 400,000 three-byte chars: 1,200,000 bytes, read in chunks that end inside a char.
+  const root = repo({ 'big/euro.txt': '€'.repeat(400_000), 'big/blob.bin': `\0${'x'.repeat(700_000)}`, 'big/small.ts': 'export const small = 1;\n' });
+  const out = ok(baseline(root, ['scan', 'big']));
+  assert.deepEqual(values(out, 'file').sort(), ['big/euro.txt 400000', `big/small.ts ${chars(root, 'big/small.ts')}`], out);
+  for (const line of out.split('\n')) assert.equal(line.includes('big/blob.bin'), false, `the binary file is left out: ${line}`);
 });
 
 // ---------------------------------------------------------------------------------------------------
@@ -359,6 +440,21 @@ test('M-016.AC-03: an area over 200,000 chars splits by subfolder into units of 
   assert.deepEqual(values(outputs[1]!.out, 'unit'), values(out, 'unit'), 'the same IDs, sizes, and order in a second repo with the same map and files');
 });
 
+test('M-016.AC-03: the files of a folder with no subfolders that exceed 200,000 chars split in path order into <folder>@<n> parts of at most 200,000 chars', () => {
+  const file = (n: number) => `//${'f'.repeat(n - 3)}\n`;
+  const root = repo({ 'src/flat/a.ts': file(100_000), 'src/flat/b.ts': file(100_000), 'src/flat/c.ts': file(50_000) });
+  ok(baseline(root, ['scan', 'src']));
+  const out = ok(baseline(root, ['units', 'src'], map(area('src/flat'))));
+  const got = units(out);
+  const groups = ['security', 'correctness', 'contract'];
+  assert.deepEqual(got.map((u) => u.id).sort(), ['src/flat@1', 'src/flat@2'].flatMap((a) => groups.map((g) => `${a}#${g}`)).sort(), out);
+  for (const g of groups) {
+    assert.equal(got.find((u) => u.id === `src/flat@1#${g}`)?.chars, String(LIMIT), `a.ts and b.ts fill the first part to the limit\n${out}`);
+    assert.equal(got.find((u) => u.id === `src/flat@2#${g}`)?.chars, String(chars(root, 'src/flat/c.ts')), out);
+  }
+  assert.deepEqual(values(out, 'not run'), [], out);
+});
+
 // ---------------------------------------------------------------------------------------------------
 // The record of one agent's return: quote check, fingerprint, dedup, budget (M-016.AC-04, AC-02; D-05, D-07).
 
@@ -369,10 +465,14 @@ function guardRepo(lines = GUARD): string {
   return repo({ 'src/api/guard.ts': lines.join('\n'), 'src/api/deny.ts': 'export const deny = (res: { end(s: string): void }) => res.end("no");\n' });
 }
 
-// scan and units on src/api (a trust boundary), with no budget.
-function started(root: string): void {
+// scan and units on src/api (a trust boundary), with no budget: 3 units, budget 5 (lens 3, verifiers 2);
+// then next hands out the 3 lens units.
+function started(root: string): Spawns {
   ok(baseline(root, ['scan', 'src']));
-  ok(baseline(root, ['units', 'src'], map(area('src/api', 'http'))));
+  ok(fed(root, ['units', 'src'], map(area('src/api', 'http'))));
+  const spawns = next(root, 'src');
+  assert.deepEqual(spawns.lenses, ['src/api#security', 'src/api#correctness', 'src/api#contract'], spawns.out);
+  return spawns;
 }
 
 function weakCheck(line: number, quote: string, lens = 'security', bugClass = 'missing-auth'): Finding {
@@ -393,11 +493,15 @@ function reportOf(root: string): string {
   return read(root, REPORT_SRC);
 }
 
+function record(root: string, input: string): string {
+  return ok(fed(root, ['record', 'src'], input));
+}
+
 test('M-016.AC-04: two findings of the same path, bug class, and flagged line keep one finding with one fingerprint', () => {
   const root = guardRepo();
   started(root);
-  ok(baseline(root, ['record', 'src'], lensReturn('src/api#security', [weakCheck(5, 'token !== expected')])));
-  ok(baseline(root, ['record', 'src'], lensReturn('src/api#correctness', [weakCheck(5, 'token !== expected', 'correctness')])));
+  record(root, lensReturn('src/api#security', [weakCheck(5, 'token !== expected')]));
+  record(root, lensReturn('src/api#correctness', [weakCheck(5, 'token !== expected', 'correctness')]));
   const rows = findingRows(reportOf(root));
   assert.deepEqual(rows.map((r) => [r.id, r.fingerprint]), [['F-01', fingerprint('src/api/guard.ts', 'missing-auth', GUARD_LINE)]]);
 });
@@ -405,10 +509,10 @@ test('M-016.AC-04: two findings of the same path, bug class, and flagged line ke
 test('M-016.AC-04: the fingerprint survives a line move and a whitespace change: 3 lines inserted above and a new indentation give the same finding', () => {
   const root = guardRepo();
   started(root);
-  ok(baseline(root, ['record', 'src'], lensReturn('src/api#security', [weakCheck(5, 'token !== expected')])));
+  record(root, lensReturn('src/api#security', [weakCheck(5, 'token !== expected')]));
   const moved = [...GUARD.slice(0, 3), '// One.', '// Two.', '// Three.', GUARD[3]!, '\t\tif (token  !==  expected)   return deny(res);', ...GUARD.slice(5)];
   write(root, 'src/api/guard.ts', moved.join('\n'));
-  ok(baseline(root, ['record', 'src'], lensReturn('src/api#correctness', [weakCheck(8, 'return deny(res)', 'correctness')])));
+  record(root, lensReturn('src/api#correctness', [weakCheck(8, 'return deny(res)', 'correctness')]));
   const rows = findingRows(reportOf(root));
   assert.deepEqual(rows.map((r) => [r.id, r.fingerprint]), [['F-01', fingerprint('src/api/guard.ts', 'missing-auth', GUARD_LINE)]]);
 });
@@ -416,20 +520,34 @@ test('M-016.AC-04: the fingerprint survives a line move and a whitespace change:
 test('M-016.AC-04: two lenses that quote two parts of one line get one fingerprint, from the whole line', () => {
   const root = guardRepo();
   started(root);
-  ok(baseline(root, ['record', 'src'], lensReturn('src/api#security', [weakCheck(5, 'token !== expected')])));
-  ok(baseline(root, ['record', 'src'], lensReturn('src/api#contract', [weakCheck(5, 'return deny(res)', 'contract')])));
+  record(root, lensReturn('src/api#security', [weakCheck(5, 'token !== expected')]));
+  record(root, lensReturn('src/api#contract', [weakCheck(5, 'return deny(res)', 'contract')]));
   const rows = findingRows(reportOf(root));
   assert.deepEqual(rows.map((r) => r.fingerprint), [fingerprint('src/api/guard.ts', 'missing-auth', GUARD_LINE)]);
+});
+
+test('M-016.AC-04: the location and the fingerprint come from the line where the quote check found the quote, not from the cited line', () => {
+  const root = guardRepo();
+  started(root);
+  // Cited at line 3; the quote is on line 5, inside the quote check's window.
+  const out = record(root, lensReturn('src/api#security', [weakCheck(3, 'token !== expected')]));
+  assert.deepEqual(values(out, 'finding'), ['F-01 src/api/guard.ts:5 missing-auth (block 1)'], out);
+  const rows = findingRows(reportOf(root));
+  assert.deepEqual(rows.map((r) => [r.id, r.location, r.fingerprint]), [['F-01', 'src/api/guard.ts:5', fingerprint('src/api/guard.ts', 'missing-auth', GUARD_LINE)]]);
 });
 
 test('M-016.AC-04: the same line text a second time in the file gives a :2 fingerprint, the rank among the equal lines of the file, and the state holds no line of code', () => {
   const twice = [...GUARD.slice(0, 7), '', 'export function again(req: { token: string }, res: { end(s: string): void }, expected: string) {', '  const token = req.token;', '  const unused = [1, 2, 3, 4, 5, 6];', '  void unused;', '  res.end("checking");', '      if (token !== expected) return deny(res);', '  res.end("ok");', '}', ''];
   assert.equal(twice[13], '      if (token !== expected) return deny(res);');
-  const second = repo({ 'src/api/guard.ts': twice.join('\n'), 'src/api/deny.ts': 'export const deny = (res: { end(s: string): void }) => res.end("no");\n' });
+  const files = { 'src/api/guard.ts': twice.join('\n'), 'src/api/deny.ts': 'export const deny = (res: { end(s: string): void }) => res.end("no");\n' };
+  const only = repo(files);
+  started(only);
+  record(only, lensReturn('src/api#security', [weakCheck(14, 'token !== expected')]));
+  assert.deepEqual(findingRows(reportOf(only)).map((r) => r.fingerprint), [fingerprint('src/api/guard.ts', 'missing-auth', GUARD_LINE, 2)], 'only the second line is flagged, and it is :2');
+  const second = repo(files);
   started(second);
-  ok(baseline(second, ['record', 'src'], lensReturn('src/api#security', [weakCheck(14, 'token !== expected')])));
-  assert.deepEqual(findingRows(reportOf(second)).map((r) => r.fingerprint), [fingerprint('src/api/guard.ts', 'missing-auth', GUARD_LINE, 2)], 'only the second line is flagged, and it is :2');
-  ok(baseline(second, ['record', 'src'], lensReturn('src/api#correctness', [weakCheck(5, 'return deny(res)', 'correctness')])));
+  record(second, lensReturn('src/api#security', [weakCheck(14, 'token !== expected')]));
+  record(second, lensReturn('src/api#correctness', [weakCheck(5, 'return deny(res)', 'correctness')]));
   const rows = findingRows(reportOf(second));
   assert.deepEqual(rows.map((r) => [r.id, r.location, r.fingerprint]), [
     ['F-01', 'src/api/guard.ts:14', fingerprint('src/api/guard.ts', 'missing-auth', GUARD_LINE, 2)],
@@ -442,10 +560,10 @@ test('M-016.AC-04: the same line text a second time in the file gives a :2 finge
 test('M-016.AC-04: an edited line gives a new fingerprint and a new finding', () => {
   const root = guardRepo();
   started(root);
-  ok(baseline(root, ['record', 'src'], lensReturn('src/api#security', [weakCheck(5, 'token !== expected')])));
+  record(root, lensReturn('src/api#security', [weakCheck(5, 'token !== expected')]));
   const edited = '  if (token != expected) return deny(res);';
   write(root, 'src/api/guard.ts', [...GUARD.slice(0, 4), edited, ...GUARD.slice(5)].join('\n'));
-  ok(baseline(root, ['record', 'src'], lensReturn('src/api#correctness', [weakCheck(5, 'token != expected', 'correctness')])));
+  record(root, lensReturn('src/api#correctness', [weakCheck(5, 'token != expected', 'correctness')]));
   const rows = findingRows(reportOf(root));
   assert.deepEqual(rows.map((r) => [r.id, r.fingerprint]), [
     ['F-01', fingerprint('src/api/guard.ts', 'missing-auth', GUARD_LINE)],
@@ -456,16 +574,62 @@ test('M-016.AC-04: an edited line gives a new fingerprint and a new finding', ()
 test('M-016.AC-04: a quote that is not in the file is rejected with rejected: quote not found: <file:line>, and gets no verifier', () => {
   const root = guardRepo();
   started(root);
-  const out = ok(baseline(root, ['record', 'src'], lensReturn('src/api#security', [weakCheck(5, 'token === undefined')])));
+  const out = record(root, lensReturn('src/api#security', [weakCheck(5, 'token === undefined')]));
   assert.deepEqual(values(out, 'rejected'), ['quote not found: src/api/guard.ts:5'], out);
-  assert.deepEqual(values(out, 'verify'), [], out);
+  assert.deepEqual(values(out, 'finding'), [], out);
+  const after = next(root, 'src');
+  assert.deepEqual(after.verifiers, [], after.out);
+  assert.deepEqual(after.lenses, [], after.out);
+  assert.equal(after.wait, true, `two lens agents are out: wait\n${after.out}`);
+});
+
+test('M-016.AC-04: a vote whose evidence quote is not in the file has no shape; the verifier gets one respawn, and its vote with a found quote counts', () => {
+  const root = guardRepo();
+  started(root);
+  record(root, lensReturn('src/api#security', [weakCheck(5, 'token !== expected')]));
+  assert.deepEqual(next(root, 'src').verifiers, ['F-01 any']);
+  const bad = record(root, vote('F-01', 'any', 'confirmed', 'Medium', 'src/api/guard.ts:5 "token === undefined"'));
+  assert.deepEqual(values(bad, 'return'), ['no shape'], bad);
+  assert.deepEqual(next(root, 'src').verifiers, ['F-01 any'], 'the respawn of the verifier with no shape');
+  const good = record(root, vote('F-01', 'any', 'confirmed', 'Medium', 'src/api/guard.ts:5 "token !== expected"'));
+  assert.deepEqual(values(good, 'return'), [], good);
+  assert.deepEqual(findingRows(reportOf(root)).map((r) => [r.id, r.result]), [['F-01', 'confirmed']]);
+});
+
+test('M-016.AC-01, AC-06: a verifier\'s other defect becomes a listed verifier lead after its quote check, gets no verifier, no route, and no row; a lead whose quote is not found gives the vote no shape', () => {
+  const root = guardRepo();
+  started(root);
+  record(root, lensReturn('src/api#security', [weakCheck(5, 'token !== expected')]));
+  assert.deepEqual(next(root, 'src').verifiers, ['F-01 any']);
+  const evidence = 'src/api/guard.ts:5 "token !== expected"';
+  const missed = record(root, vote('F-01', 'any', 'confirmed', 'Medium', evidence, 'High src/api/guard.ts:4 "req.token.trim()": the token is read with no presence check'));
+  assert.deepEqual(values(missed, 'return'), ['no shape'], missed);
+  assert.deepEqual(values(missed, 'finding'), [], missed);
+  assert.deepEqual(next(root, 'src').verifiers, ['F-01 any']);
+  const out = record(root, vote('F-01', 'any', 'confirmed', 'Medium', evidence, 'High src/api/guard.ts:4 "const token = req.token": the token is read with no presence check'));
+  assert.deepEqual(values(out, 'return'), [], out);
+  assert.equal(values(out, 'finding').length, 1, out);
+  assert.match(values(out, 'finding')[0]!, /^F-02 src\/api\/guard\.ts:4 /, out);
+  const after = next(root, 'src');
+  assert.deepEqual(after.verifiers, [], `no verifier for a lead\n${after.out}`);
+  ok(baseline(root, ['report', 'src']));
+  const report = read(root, REPORT_SRC);
+  assert.deepEqual(findingRows(report).map((r) => [r.id, r.severity, r.location, r.result]), [
+    ['F-02', 'High', 'src/api/guard.ts:4', 'listed: verifier lead, not reviewed'],
+    ['F-01', 'Medium', 'src/api/guard.ts:5', 'confirmed'],
+  ]);
+  const fp = groupFingerprint(SLUG, 'src/api', 'missing-auth');
+  assert.deepEqual(section(report, 'Remediation').split('\n').filter((l) => l.startsWith('- ')), [`- ${fp}: missing-auth in src/api, Medium, F-01 → quick (${quickPath(fp)})`], report);
+  assert.equal(existsSync(join(root, PLAN)), false, 'no plan handoff: the High lead has no route');
+  assert.equal(read(root, quickPath(fp)).includes('F-02'), false, 'the lead is in no handoff file');
 });
 
 test('M-016.AC-04: a finding on a secret file hashes "secret file" as its line, has no quote check, and holds no part of the file', () => {
   const root = repo({ 'src/api/guard.ts': GUARD.join('\n'), 'src/api/.env': `TOKEN=${ENV_TOKEN}\n` });
   const scan = ok(baseline(root, ['scan', 'src']));
   assert.deepEqual(values(scan, 'secret'), ['src/api/.env'], scan);
-  ok(baseline(root, ['units', 'src'], map(area('src/api', 'http'))));
+  ok(fed(root, ['units', 'src'], map(area('src/api', 'http'))));
+  assert.ok(next(root, 'src').lenses.includes('src/api#security'));
   const finding: Finding = {
     lens: 'security',
     location: 'src/api/.env',
@@ -476,7 +640,7 @@ test('M-016.AC-04: a finding on a secret file hashes "secret file" as its line, 
     rationale: 'git tracks src/api/.env (secret file)',
     fix: 'untrack the file and rotate the token',
   };
-  const out = ok(baseline(root, ['record', 'src'], lensReturn('src/api#security', [finding])));
+  const out = record(root, lensReturn('src/api#security', [finding]));
   assert.deepEqual(values(out, 'rejected'), [], out);
   const report = reportOf(root);
   assert.deepEqual(findingRows(report).map((r) => [r.location, r.fingerprint]), [['src/api/.env', `${createHash('sha256').update('src/api/.env\0secret-in-file\0secret file').digest('hex').slice(0, 12)}:1`]]);
@@ -484,10 +648,11 @@ test('M-016.AC-04: a finding on a secret file hashes "secret file" as its line, 
 });
 
 // src/api has a trust boundary; src/lib none: 6 units.
-function budgetRepo(): string {
+function budgetRepo(extra: Record<string, string> = {}): string {
   const root = repo({
     'src/api/server.ts': ['import { list } from "../lib/list.ts";', '', 'export function serve(req: { url: string; method: string }) {', '  if (req.method === "DELETE") return list.splice(0);', '  return list;', '}', ''].join('\n'),
     'src/lib/list.ts': 'export const list: string[] = [];\n',
+    ...extra,
   });
   ok(baseline(root, ['scan', 'src']));
   return root;
@@ -505,44 +670,205 @@ const OPEN_DELETE: Finding = {
   threat: 'a page in the browser; the local port; that only the user calls it',
 };
 
+// A finding of the budgetRepo server on one line.
+function onServer(line: number, quote: string, bugClass: string, severity: string): Finding {
+  return { ...OPEN_DELETE, location: `src/api/server.ts:${line}`, quote, bugClass, severity, rationale: `src/api/server.ts:${line} "${quote}" is unchecked` };
+}
+
+test('M-016.AC-02: record refuses a header that next did not hand out, and a refused return spends no agent', () => {
+  const root = budgetRepo();
+  ok(fed(root, ['units', 'src', '--budget', '6'], TWO_AREAS));
+  refusedStep(fed(root, ['record', 'src'], lensReturn('src/api#security', [])), 'a lens return before any next');
+  assert.deepEqual(next(root, 'src', 1).lenses, ['src/api#security']);
+  refusedStep(fed(root, ['record', 'src'], lensReturn('src/api#correctness', [])), 'a pending unit that next did not hand out');
+  refusedStep(fed(root, ['record', 'src'], lensReturn('src/lib#contract', [])), 'a deferred unit');
+  const first = record(root, lensReturn('src/api#security', [onServer(5, 'return list', 'leak', 'Medium')]));
+  assert.deepEqual(values(first, 'budget'), ['1 of 6 spent (lens 3 left, verifiers 2 left)'], first);
+  refusedStep(fed(root, ['record', 'src'], lensReturn('src/api#security', [])), 'a second return of a unit that next handed out once');
+  refusedStep(fed(root, ['record', 'src'], vote('F-01', 'any', 'confirmed', 'Medium', 'src/api/server.ts:5 "return list"')), 'a verifier that next did not hand out');
+  assert.deepEqual(next(root, 'src', 1).verifiers, ['F-01 any']);
+  const voted = record(root, vote('F-01', 'any', 'confirmed', 'Medium', 'src/api/server.ts:5 "return list"'));
+  assert.deepEqual(values(voted, 'budget'), ['2 of 6 spent (lens 3 left, verifiers 1 left)'], voted);
+});
+
 test('M-016.AC-02: record counts each agent in the budget, also a second spawn after a return with no shape', () => {
   const root = budgetRepo();
-  ok(baseline(root, ['units', 'src', '--budget', '6'], TWO_AREAS));
-  const bad = ok(baseline(root, ['record', 'src'], 'agent: lens src/api#security\nI ran out of time before the findings.\n'));
+  ok(fed(root, ['units', 'src', '--budget', '6'], TWO_AREAS));
+  assert.deepEqual(next(root, 'src', 1).lenses, ['src/api#security']);
+  const bad = record(root, 'agent: lens src/api#security\nI ran out of time before the findings.\n');
   assert.deepEqual(values(bad, 'return'), ['no shape'], bad);
   assert.deepEqual(values(bad, 'budget'), ['1 of 6 spent (lens 3 left, verifiers 2 left)'], bad);
-  const again = ok(baseline(root, ['record', 'src'], lensReturn('src/api#security', [])));
+  assert.deepEqual(next(root, 'src', 1).lenses, ['src/api#security'], 'the respawn after a return with no shape');
+  const again = record(root, lensReturn('src/api#security', []));
   assert.deepEqual(values(again, 'return'), [], again);
   assert.deepEqual(values(again, 'budget'), ['2 of 6 spent (lens 2 left, verifiers 2 left)'], again);
 });
 
-test('M-016.AC-02: when the verifiers due exceed the reserve, the last pending lens unit moves to deferred and its agent goes to the verifiers', () => {
+test('M-016.AC-02: when the verifiers due exceed the reserve, the last pending lens unit that is not spawned moves to deferred and its agent goes to the verifiers', () => {
   const root = budgetRepo();
-  ok(baseline(root, ['units', 'src', '--budget', '6'], TWO_AREAS));
-  const out = ok(baseline(root, ['record', 'src'], lensReturn('src/api#security', [OPEN_DELETE])));
-  const verify = values(out, 'verify');
-  assert.equal(verify.length, 1, out);
-  const [id, ...methods] = verify[0]!.split(/[\s,]+/);
-  assert.equal(id, 'F-01', out);
-  assert.deepEqual(methods.sort(), ['reproduce', 'spec', 'trace'], out);
+  ok(fed(root, ['units', 'src', '--budget', '6'], TWO_AREAS));
+  assert.deepEqual(next(root, 'src', 1).lenses, ['src/api#security']);
+  const out = record(root, lensReturn('src/api#security', [OPEN_DELETE]));
   assert.deepEqual(values(out, 'deferred'), ['src/lib#security'], out);
   assert.deepEqual(values(out, 'budget'), ['1 of 6 spent (lens 2 left, verifiers 3 left)'], out);
+  const spawns = next(root, 'src');
+  assert.deepEqual(methodsOf(spawns, 'F-01'), ['reproduce', 'spec', 'trace'], spawns.out);
+  assert.equal(spawns.verifiers.length, 3, spawns.out);
+  assert.deepEqual(spawns.lenses, ['src/api#correctness', 'src/api#contract'], spawns.out);
+});
+
+test('M-016.AC-02: a deferral never moves a spawned unit: a --budget 6 run with 4 lens units out spends at most 6 agents', () => {
+  const root = budgetRepo();
+  ok(fed(root, ['units', 'src', '--budget', '6'], TWO_AREAS));
+  const first = next(root, 'src');
+  assert.deepEqual(first.lenses, SIX.slice(0, 4), first.out);
+  let handed = first.lenses.length + first.verifiers.length;
+  const high = record(root, lensReturn('src/api#security', [OPEN_DELETE]));
+  assert.deepEqual(values(high, 'deferred'), [], `the other 3 lens units are out: none moves\n${high}`);
+  for (const id of first.lenses.slice(1)) {
+    const out = record(root, lensReturn(id, []));
+    assert.deepEqual(values(out, 'deferred'), [], out);
+  }
+  const verifiers = next(root, 'src');
+  handed += verifiers.lenses.length + verifiers.verifiers.length;
+  assert.equal(verifiers.verifiers.length, 2, `the reserve of 2 pays 2 of the 3 panel verifiers\n${verifiers.out}`);
+  assert.deepEqual(verifiers.lenses, [], verifiers.out);
+  let last = '';
+  for (const v of verifiers.verifiers) {
+    const [id, method] = v.split(' ') as [string, 'reproduce' | 'trace' | 'spec'];
+    last = record(root, vote(id, method, 'confirmed', 'High', 'src/api/server.ts:4 "list.splice(0)"'));
+  }
+  const end = next(root, 'src');
+  handed += end.lenses.length + end.verifiers.length;
+  assert.equal(end.done, true, end.out);
+  assert.ok(handed <= 6, `the lens and verifier spawns after the question: ${handed}, the confirmed budget: 6`);
+  assert.deepEqual(values(last, 'budget'), ['6 of 6 spent (lens 0 left, verifiers 0 left)'], last);
+});
+
+test('M-016.AC-02: spare lens agents pay the verifiers due before a pending unit is deferred', () => {
+  const root = budgetRepo();
+  const out = ok(fed(root, ['units', 'src', '--budget', '30'], TWO_AREAS));
+  assert.deepEqual(values(out, 'budget'), ['30 (lens 20, verifiers 10)'], out);
+  assert.deepEqual(next(root, 'src', 1).lenses, ['src/api#security']);
+  // 4 Highs: 12 panel verifiers due, 10 in the reserve, 14 lens agents past the 5 pending units.
+  const highs = [onServer(1, 'import { list }', 'unsafe-import', 'High'), onServer(3, 'export function serve', 'missing-validation', 'High'), onServer(4, 'list.splice(0)', 'data-loss', 'High'), onServer(5, 'return list', 'leak', 'High')];
+  const rec = record(root, lensReturn('src/api#security', highs));
+  assert.equal(values(rec, 'finding').length, 4, rec);
+  assert.deepEqual(values(rec, 'deferred'), [], rec);
+  const spawns = next(root, 'src', 20);
+  for (const id of ['F-01', 'F-02', 'F-03', 'F-04']) assert.deepEqual(methodsOf(spawns, id), ['reproduce', 'spec', 'trace'], spawns.out);
+  assert.equal(spawns.verifiers.length, 12, spawns.out);
+  assert.deepEqual(spawns.lenses, SIX.slice(1), spawns.out);
+});
+
+test('M-016.AC-02: next hands out the verifiers first, Critical, then High, then Medium, none for a Low, then the lens units in risk order', () => {
+  const root = budgetRepo();
+  ok(fed(root, ['units', 'src', '--budget', '30'], TWO_AREAS));
+  assert.deepEqual(next(root, 'src', 1).lenses, ['src/api#security']);
+  // Recorded Medium, Low, High, Critical: F-01 to F-04.
+  const findings = [onServer(3, 'req: { url: string; method: string }', 'input-validation', 'Medium'), onServer(1, 'import { list }', 'naming', 'Low'), onServer(5, 'return list', 'leak', 'High'), onServer(4, 'list.splice(0)', 'missing-auth', 'Critical')];
+  record(root, lensReturn('src/api#security', findings));
+  const spawns = next(root, 'src', 20);
+  assert.deepEqual(spawns.verifiers.map((v) => v.split(' ')[0]), ['F-04', 'F-04', 'F-04', 'F-03', 'F-03', 'F-03', 'F-01'], spawns.out);
+  assert.deepEqual(methodsOf(spawns, 'F-04'), ['reproduce', 'spec', 'trace'], spawns.out);
+  assert.deepEqual(methodsOf(spawns, 'F-03'), ['reproduce', 'spec', 'trace'], spawns.out);
+  assert.deepEqual(methodsOf(spawns, 'F-01'), ['any'], spawns.out);
+  assert.deepEqual(spawns.kinds, [...Array(7).fill('verifier'), ...Array(5).fill('lens')], `the verifier lines first\n${spawns.out}`);
+  assert.deepEqual(spawns.lenses, SIX.slice(1), spawns.out);
+  assert.deepEqual(spawns.files.get('src/lib#security'), ['src/lib/list.ts'], spawns.out);
 });
 
 test('M-016.AC-02: verifiers draw from the reserve, and a finding with no verifier left is listed: not verified (budget)', () => {
   const root = budgetRepo();
-  ok(baseline(root, ['units', 'src', '--budget', '3'], TWO_AREAS));
-  const medium = (line: number, quote: string, bugClass: string): Finding => ({ ...OPEN_DELETE, location: `src/api/server.ts:${line}`, quote, bugClass, severity: 'Medium', rationale: `src/api/server.ts:${line} "${quote}" is unchecked` });
-  const out = ok(baseline(root, ['record', 'src'], lensReturn('src/api#security', [medium(3, 'req: { url: string; method: string }', 'input-validation'), medium(4, 'list.splice(0)', 'data-loss'), medium(5, 'return list', 'leak')])));
+  ok(fed(root, ['units', 'src', '--budget', '3'], TWO_AREAS));
+  assert.deepEqual(next(root, 'src', 1).lenses, ['src/api#security']);
+  const out = record(root, lensReturn('src/api#security', [onServer(3, 'req: { url: string; method: string }', 'input-validation', 'Medium'), onServer(4, 'list.splice(0)', 'data-loss', 'Medium'), onServer(5, 'return list', 'leak', 'Medium')]));
   assert.deepEqual(values(out, 'deferred'), ['src/api#correctness'], out);
-  const due = values(out, 'verify').map((v) => v.split(/[\s,]+/));
-  assert.equal(due.length, 2, out);
-  for (const [, ...methods] of due) assert.deepEqual(methods, ['any'], out);
-  for (const [id] of due) ok(baseline(root, ['record', 'src'], vote(id!, 'any', 'confirmed', 'Medium', 'src/api/server.ts:4 "list.splice(0)"')));
+  const spawns = next(root, 'src');
+  assert.equal(spawns.verifiers.length, 2, spawns.out);
+  assert.deepEqual(spawns.lenses, [], spawns.out);
+  const due = spawns.verifiers.map((v) => v.split(' '));
+  for (const [, method] of due) assert.equal(method, 'any', spawns.out);
+  for (const [id] of due) record(root, vote(id!, 'any', 'confirmed', 'Medium', 'src/api/server.ts:4 "list.splice(0)"'));
+  assert.equal(next(root, 'src').done, true);
   const verified = due.map(([id]) => id!);
   const rows = findingRows(reportOf(root));
   assert.equal(rows.length, 3, JSON.stringify(rows));
   for (const row of rows) assert.equal(row.result, verified.includes(row.id) ? 'confirmed' : 'listed: not verified (budget)', JSON.stringify(row));
+});
+
+test('M-016.AC-02, AC-01: each file under a lens\'s Files not read becomes a unit of that lens\'s group, pending while the lens budget has room, and no secret file becomes one', () => {
+  const root = budgetRepo({ 'src/api/extra.ts': 'export const extra = (n: number) => n + 1;\n', 'src/api/.env': `TOKEN=${ENV_TOKEN}\n` });
+  const unitsOut = ok(fed(root, ['units', 'src', '--budget', '30'], TWO_AREAS));
+  const apiHits = units(unitsOut).find((u) => u.id === 'src/api#security')!.hits;
+  assert.deepEqual(next(root, 'src', 1).lenses, ['src/api#security']);
+  const out = record(root, lensReturn('src/api#security', [], { notRead: 'src/api/extra.ts, src/api/.env (secret file)' }));
+  assert.deepEqual(units(out), [{ id: 'src/api/extra.ts#security', lens: 'security', chars: String(chars(root, 'src/api/extra.ts')), hits: apiHits }], out);
+  assert.deepEqual(values(out, 'deferred'), [], out);
+  assert.equal(out.includes('src/api/.env#'), false, `no unit of a secret file\n${out}`);
+  const spawns = next(root, 'src', 20);
+  assert.deepEqual(spawns.lenses, ['src/api/extra.ts#security', 'src/api#correctness', 'src/api#contract', 'src/lib#security', 'src/lib#correctness', 'src/lib#contract'], spawns.out);
+  assert.deepEqual(spawns.files.get('src/api/extra.ts#security'), ['src/api/extra.ts'], spawns.out);
+});
+
+test('M-016.AC-02, AC-01: a Files not read unit with no room in the lens budget is deferred, and the report covers it as deferred', () => {
+  const root = budgetRepo({ 'src/api/extra.ts': 'export const extra = (n: number) => n + 1;\n' });
+  ok(fed(root, ['units', 'src', '--budget', '6'], TWO_AREAS));
+  assert.deepEqual(next(root, 'src').lenses, SIX.slice(0, 4));
+  const out = record(root, lensReturn('src/api#security', [], { notRead: 'src/api/extra.ts' }));
+  assert.deepEqual(values(out, 'deferred'), ['src/api/extra.ts#security'], out);
+  assert.deepEqual(values(out, 'unit'), [], out);
+  for (const id of SIX.slice(1, 4)) record(root, lensReturn(id, []));
+  assert.ok(section(reportOf(root), 'Coverage').includes('- src/api/extra.ts#security: deferred\n'), read(root, REPORT_SRC));
+});
+
+test('M-016.AC-06: a severity that the votes lower decides the route: a High that its panel rates Medium goes to its own quick handoff, not the plan', () => {
+  const root = budgetRepo();
+  ok(fed(root, ['units', 'src', '--budget', '30'], TWO_AREAS));
+  assert.deepEqual(next(root, 'src', 1).lenses, ['src/api#security']);
+  record(root, lensReturn('src/api#security', [OPEN_DELETE]));
+  assert.deepEqual(methodsOf(next(root, 'src'), 'F-01'), ['reproduce', 'spec', 'trace']);
+  record(root, vote('F-01', 'reproduce', 'confirmed', 'Medium', 'src/api/server.ts:4 "list.splice(0)"'));
+  record(root, vote('F-01', 'trace', 'confirmed', 'Medium', 'src/api/server.ts:4 "list.splice(0)"'));
+  record(root, vote('F-01', 'spec', 'refuted', 'High', 'src/api/server.ts:5 "return list"'));
+  const out = ok(baseline(root, ['report', 'src']));
+  const report = read(root, REPORT_SRC);
+  assert.deepEqual(findingRows(report).map((r) => [r.id, r.severity, r.result]), [['F-01', 'Medium', 'confirmed']]);
+  const fp = groupFingerprint(SLUG, 'src/api', 'missing-auth');
+  const quick = quickPath(fp);
+  assert.deepEqual(section(report, 'Remediation').split('\n').filter((l) => l.startsWith('- ')), [`- ${fp}: missing-auth in src/api, Medium, F-01 → quick (${quick})`], report);
+  assert.deepEqual(values(out, 'handoff'), [`${quick} /specstral:quick ${quick}`], out);
+  assert.deepEqual(values(out, 'row'), [`Baseline group ${fp}: src/api, Medium`], out);
+  assert.equal(existsSync(join(root, PLAN)), false, 'no plan handoff');
+});
+
+test('M-016.AC-06: a plausible finding is routed: a Critical with one confirmed and two refuted votes is plausible and goes to the plan, a High with the same votes is rejected, and a Medium with a plausible vote goes to its quick handoff', () => {
+  const root = budgetRepo();
+  ok(fed(root, ['units', 'src', '--budget', '30'], TWO_AREAS));
+  assert.deepEqual(next(root, 'src', 1).lenses, ['src/api#security']);
+  record(root, lensReturn('src/api#security', [onServer(4, 'list.splice(0)', 'missing-auth', 'Critical'), onServer(5, 'return list', 'leak', 'High'), onServer(3, 'req: { url: string; method: string }', 'input-validation', 'Medium')]));
+  assert.equal(next(root, 'src', 20).verifiers.length, 7);
+  for (const [id, severity] of [['F-01', 'Critical'], ['F-02', 'High']] as const) {
+    record(root, vote(id, 'reproduce', 'confirmed', severity, 'src/api/server.ts:4 "list.splice(0)"'));
+    record(root, vote(id, 'trace', 'refuted', severity, 'src/api/server.ts:3 "export function serve" takes no caller input'));
+    record(root, vote(id, 'spec', 'refuted', severity, 'src/api/server.ts:3 "export function serve" takes no caller input'));
+  }
+  record(root, vote('F-03', 'any', 'plausible', 'Medium', 'src/api/server.ts:3 "req: { url: string; method: string }"'));
+  const out = ok(baseline(root, ['report', 'src']));
+  const report = read(root, REPORT_SRC);
+  const rows = findingRows(report);
+  assert.deepEqual(rows.map((r) => [r.id, r.severity, r.result.replace(/^rejected: .+$/, 'rejected')]), [
+    ['F-01', 'Critical', `plausible: ${TRIGGER}`],
+    ['F-02', 'High', 'rejected'],
+    ['F-03', 'Medium', `plausible: ${TRIGGER}`],
+  ]);
+  const plan = groupFingerprint(SLUG, 'src/api', 'missing-auth');
+  const quick = groupFingerprint(SLUG, 'src/api', 'input-validation');
+  assert.deepEqual(section(report, 'Remediation').split('\n').filter((l) => l.startsWith('- ')), [
+    `- ${plan}: missing-auth in src/api, Critical, F-01 → plan (${PLAN})`,
+    `- ${quick}: input-validation in src/api, Medium, F-03 → quick (${quickPath(quick)})`,
+  ], report);
+  assert.deepEqual(values(out, 'row').sort(), [`Baseline group ${plan}: src/api, Critical`, `Baseline group ${quick}: src/api, Medium`].sort(), out);
 });
 
 // ---------------------------------------------------------------------------------------------------
@@ -565,10 +891,12 @@ const F = {
 const QUOTES = [...Object.values(F).map((f) => f.quote), '"0 for no items"', 'checkToken(req)', 'res.end(String(size))', 'return items.length'];
 
 // A scope src with four areas: src/api (a trust boundary), src/store, src/lib, and src/data with one file
-// over the unit size. Findings recorded out of severity order: F-01 Medium and F-02 Low (store), F-03
-// Critical and F-04 Medium (api), F-05 High (store), F-06 Medium (lib, refuted). Groups: (api,
-// missing-auth) Critical and (store, data-loss) High → plan; (api, input-validation) and (store,
-// off-by-one) Medium → quick.
+// over the unit size. next hands out the 9 runnable lens units, and each returns. Findings recorded out
+// of severity order: F-01 Medium and F-02 Low (store), F-03 Critical and F-04 Medium (api), F-05 High
+// (store), F-06 Medium (lib, refuted). Groups: (api, missing-auth) Critical and (store, data-loss) High
+// → plan; (api, input-validation) and (store, off-by-one) Medium → quick.
+const REVIEWED_UNITS = ['src/api', 'src/store', 'src/lib'].flatMap((a) => ['security', 'correctness', 'contract'].map((g) => `${a}#${g}`));
+
 function reviewed() {
   const root = repo({
     'src/api/server.ts': API.join('\n'),
@@ -580,34 +908,32 @@ function reviewed() {
   });
   write(root, '.specstral/roadmap.md', '# Roadmap\n\n## Next\n\n- Tags.\n');
   commitAll(root, 'docs: add the roadmap');
-  const outs: string[] = [ok(baseline(root, ['scan', 'src']))];
-  const unitsOut = ok(baseline(root, ['units', 'src', '--budget', '30'], map(area('src/api', 'http'), area('src/store'), area('src/lib'), area('src/data'))));
-  outs.push(unitsOut);
-  const rec = (input: string) => outs.push(ok(baseline(root, ['record', 'src'], input)));
-  rec(lensReturn('src/store#correctness', [F.offByOne, F.naming]));
-  rec(lensReturn('src/api#security', [F.openDelete, F.pageSize]));
-  rec(lensReturn('src/store#contract', [F.wipe]));
-  rec(lensReturn('src/lib#correctness', [F.race]));
+  ok(baseline(root, ['scan', 'src']));
+  const unitsOut = ok(fed(root, ['units', 'src', '--budget', '30'], map(area('src/api', 'http'), area('src/store'), area('src/lib'), area('src/data'))));
+  const lenses = next(root, 'src', 20);
+  assert.deepEqual(lenses.lenses.slice().sort(), REVIEWED_UNITS.slice().sort(), lenses.out);
+  const rec = (input: string) => record(root, input);
+  const found: Record<string, Finding[]> = { 'src/store#correctness': [F.offByOne, F.naming], 'src/api#security': [F.openDelete, F.pageSize], 'src/store#contract': [F.wipe], 'src/lib#correctness': [F.race] };
+  for (const [id, findings] of Object.entries(found)) rec(lensReturn(id, findings));
+  for (const id of lenses.lenses.filter((u) => !(u in found))) rec(lensReturn(id, []));
+  const verifiers = next(root, 'src', 20);
+  assert.equal(verifiers.verifiers.length, 9, verifiers.out);
   rec(vote('F-01', 'any', 'confirmed', 'Medium', 'src/store/page.ts:3 "Math.floor(total / size) + 1"'));
   for (const method of ['reproduce', 'trace', 'spec'] as const) rec(vote('F-03', method, 'confirmed', 'Critical', 'src/api/server.ts:7 "req.method ==="'));
   rec(vote('F-04', 'any', 'confirmed', 'Medium', 'src/api/server.ts:8 "Number(req.headers"'));
   for (const method of ['reproduce', 'trace', 'spec'] as const) rec(vote('F-05', method, 'confirmed', 'High', 'src/store/save.ts:6 "writeFileSync("'));
   rec(vote('F-06', 'any', 'refuted', 'Medium', 'src/lib/queue.ts:3 "queue.push(x)" runs in one synchronous call'));
   const report = ok(baseline(root, ['report', 'src']));
-  outs.push(report);
   const notRun = values(unitsOut, 'not run');
-  return { root, report, outs, notRun, head: head(root) };
+  return { root, report, notRun, head: head(root) };
 }
 
-const SLUG = 'path-src';
-const PLAN = `.specstral/.local/handoff/baseline-${SLUG}-plan.md`;
 const GROUPS = {
   openDelete: groupFingerprint(SLUG, 'src/api', 'missing-auth'),
   wipe: groupFingerprint(SLUG, 'src/store', 'data-loss'),
   pageSize: groupFingerprint(SLUG, 'src/api', 'input-validation'),
   offByOne: groupFingerprint(SLUG, 'src/store', 'off-by-one'),
 };
-const quickPath = (fp: string) => `.specstral/.local/handoff/baseline-${SLUG}-${fp}.md`;
 
 test('M-016.AC-01: report.md holds ## Summary, ## Coverage, ## Findings, ## Remediation, and ## Details in order, the table ranked by severity, then by ID, with a fingerprint per row', () => {
   const { root, notRun, head: commit } = reviewed();
@@ -627,11 +953,12 @@ test('M-016.AC-01: report.md holds ## Summary, ## Coverage, ## Findings, ## Reme
   assert.ok(summary.includes(commit.slice(0, 7)), `the head commit\n${summary}`);
   assert.match(summary, /\bstrict\b/, 'the rigor');
   assert.match(summary, /\b30\b/, 'the budget set');
-  assert.match(summary, /\b13\b/, 'the agents spent: 4 lenses and 9 verifiers');
-  for (const [severity, n] of [['Critical', 1], ['High', 1], ['Low', 1]] as const) assert.match(summary, new RegExp(`\\b${n}\\s*${severity}\\b|\\b${severity}\\b\\W{0,3}${n}\\b`), `the ${severity} count\n${summary}`);
+  assert.match(summary, /\b18\b/, 'the agents spent: 9 lenses and 9 verifiers');
+  // The counts by severity, the refuted Medium F-06 with its lens severity.
+  for (const [severity, n] of [['Critical', 1], ['High', 1], ['Medium', 3], ['Low', 1]] as const) assert.match(summary, new RegExp(`\\b${n}\\s*${severity}\\b|\\b${severity}\\b\\W{0,3}${n}\\b`), `the ${severity} count\n${summary}`);
   const coverage = section(report, 'Coverage').split('\n').filter((l) => l.startsWith('- '));
-  const covered = ['src/api#security', 'src/store#correctness', 'src/store#contract', 'src/lib#correctness'];
-  const deferred = ['src/api#correctness', 'src/api#contract', 'src/store#security', 'src/lib#security', 'src/lib#contract'];
+  const covered = REVIEWED_UNITS;
+  const deferred: string[] = [];
   assert.equal(notRun.length, 3, `the 3 units of the file over the unit size\n${notRun.join('\n')}`);
   const notRunLines = notRun.map((line) => {
     const m = /^(\S+) (.+)$/.exec(line);
@@ -712,10 +1039,16 @@ test('M-016.AC-01, AC-07: the rotate line goes into the report summary, and no o
   write(root, '.specstral/roadmap.md', '# Roadmap\n\n## Next\n\n- Tags.\n');
   commitAll(root, 'docs: add the roadmap');
   const outs = [baseline(root, ['scan', 'src'])];
-  outs.push(baseline(root, ['units', 'src', '--budget', '9'], map(area('src/api', 'http'))));
+  outs.push(fed(root, ['units', 'src', '--budget', '9'], map(area('src/api', 'http'))));
+  const lenses = next(root, 'src');
+  outs.push({ status: 0, stdout: lenses.out, stderr: '' });
+  assert.ok(lenses.lenses.includes('src/api#security'), lenses.out);
   const key: Finding = { lens: 'security', location: 'src/api/sync.ts:2', quote: 'const SYNC_API_KEY =', bugClass: 'secret-in-file', severity: 'Critical', description: 'the sync key is hardcoded in a tracked file', rationale: 'src/api/sync.ts:3 "authorization" sends it on each request', fix: 'read SYNC_API_KEY from the environment and rotate it', threat: 'a reader of the repo; the git history; that the repo stays private' };
-  outs.push(baseline(root, ['record', 'src'], lensReturn('src/api#security', [key], { rotate: ['SYNC_API_KEY (seen in src/api/sync.ts:2)'] })));
-  for (const method of ['reproduce', 'trace', 'spec'] as const) outs.push(baseline(root, ['record', 'src'], vote('F-01', method, 'confirmed', 'Critical', 'src/api/sync.ts:2 "const SYNC_API_KEY ="')));
+  outs.push(fed(root, ['record', 'src'], lensReturn('src/api#security', [key], { rotate: ['SYNC_API_KEY (seen in src/api/sync.ts:2)'] })));
+  const panel = next(root, 'src');
+  outs.push({ status: 0, stdout: panel.out, stderr: '' });
+  assert.deepEqual(methodsOf(panel, 'F-01'), ['reproduce', 'spec', 'trace'], panel.out);
+  for (const method of ['reproduce', 'trace', 'spec'] as const) outs.push(fed(root, ['record', 'src'], vote('F-01', method, 'confirmed', 'Critical', 'src/api/sync.ts:2 "const SYNC_API_KEY ="')));
   outs.push(baseline(root, ['report', 'src']));
   for (const out of outs) {
     ok(out);
@@ -736,10 +1069,12 @@ test('M-016.AC-01, AC-07: the rotate line goes into the report summary, and no o
 
 test('M-016.AC-05: a second run on the same scope keeps the state after a new commit, offers only the pending and deferred units, goes on with the next F-##, and its report names both head commits', () => {
   const root = budgetRepo();
-  ok(baseline(root, ['units', 'src', '--budget', '3'], TWO_AREAS));
+  ok(fed(root, ['units', 'src', '--budget', '3'], TWO_AREAS));
+  assert.deepEqual(next(root, 'src', 1).lenses, ['src/api#security']);
   const medium: Finding = { ...OPEN_DELETE, severity: 'Medium', bugClass: 'input-validation' };
-  ok(baseline(root, ['record', 'src'], lensReturn('src/api#security', [medium])));
-  ok(baseline(root, ['record', 'src'], vote('F-01', 'any', 'confirmed', 'Medium', 'src/api/server.ts:4 "list.splice(0)"')));
+  record(root, lensReturn('src/api#security', [medium]));
+  assert.deepEqual(next(root, 'src', 1).verifiers, ['F-01 any']);
+  record(root, vote('F-01', 'any', 'confirmed', 'Medium', 'src/api/server.ts:4 "list.splice(0)"'));
   ok(baseline(root, ['report', 'src']));
   const first = head(root);
   write(root, 'src/lib/list.ts', 'export const list: string[] = ["first"];\n');
@@ -752,10 +1087,11 @@ test('M-016.AC-05: a second run on the same scope keeps the state after a new co
   assert.deepEqual(units(resumed).map((u) => u.id), SIX.slice(1), resumed);
   assert.deepEqual(values(resumed, 'budget'), ['6 (lens 4, verifiers 2)'], resumed);
   assert.deepEqual(values(resumed, 'deferred'), ['src/lib#contract'], resumed);
-  const next: Finding = { ...medium, lens: 'correctness', location: 'src/api/server.ts:5', quote: 'return list', bugClass: 'leak', rationale: 'src/api/server.ts:5 "return list" hands out the shared list' };
-  const record = ok(baseline(root, ['record', 'src'], lensReturn('src/api#correctness', [next])));
-  assert.match(record, /\bF-02\b/, record);
-  assert.doesNotMatch(record, /\bF-0[13]\b/, record);
+  assert.deepEqual(next(root, 'src').lenses, SIX.slice(1, 5));
+  const leak: Finding = { ...medium, lens: 'correctness', location: 'src/api/server.ts:5', quote: 'return list', bugClass: 'leak', rationale: 'src/api/server.ts:5 "return list" hands out the shared list' };
+  const recorded = record(root, lensReturn('src/api#correctness', [leak]));
+  assert.match(recorded, /\bF-02\b/, recorded);
+  assert.doesNotMatch(recorded, /\bF-0[13]\b/, recorded);
   const report = reportOf(root);
   const summary = section(report, 'Summary');
   assert.ok(summary.includes(first.slice(0, 7)), `the first head commit\n${summary}`);
@@ -807,8 +1143,9 @@ test('M-016.AC-03, AC-07: in workspace mode, baseline with no path reviews the c
   write(client, '.env', `TOKEN=${ENV_TOKEN}\n`);
   const before = snapshot(client);
   const outs: RunResult[] = [];
-  const step = (args: string[], input = '') => {
-    const result = baseline(root, args, input);
+  // A step with input reads it from an --input file in the root (D-26).
+  const step = (args: string[], input?: string) => {
+    const result = input === undefined ? baseline(root, args) : fed(root, args, input);
     outs.push(result);
     assert.deepEqual(snapshot(client), before, `the client repo changed: specstral baseline ${args.join(' ')}`);
     return ok(result);
@@ -824,9 +1161,13 @@ test('M-016.AC-03, AC-07: in workspace mode, baseline with no path reviews the c
   assert.ok(hits(scan).some((h) => h.path === 'workspace/src/db.ts' && h.lines === '3'), scan);
   assert.ok(hits(scan).some((h) => h.path === 'workspace/src/config.ts' && h.lines === '2'), scan);
   step(['units'], map(area('workspace/src')));
+  const lenses = next(root, undefined);
+  assert.ok(lenses.lenses.includes('workspace/src#security'), lenses.out);
+  assert.deepEqual(snapshot(client), before, 'the client repo changed: specstral baseline next');
   const finding: Finding = { lens: 'security', location: 'workspace/src/db.ts:3', quote: 'SELECT * FROM rows WHERE id =', bugClass: 'injection', severity: 'Medium', description: 'an id from the caller goes into the SQL text', rationale: 'workspace/src/db.ts:3 "query(" runs the built text', fix: 'pass the id as a query parameter' };
-  const record = step(['record'], lensReturn('workspace/src#security', [finding]));
-  assert.deepEqual(values(record, 'rejected'), [], record);
+  const recorded = step(['record'], lensReturn('workspace/src#security', [finding]));
+  assert.deepEqual(values(recorded, 'rejected'), [], recorded);
+  assert.deepEqual(next(root, undefined).verifiers, ['F-01 any']);
   step(['record'], vote('F-01', 'any', 'confirmed', 'Medium', 'workspace/src/db.ts:3 "query("'));
   step(['report']);
   assert.equal(existsSync(join(root, '.specstral/.local/reviews/baseline-workspace/state.json')), true);

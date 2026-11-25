@@ -2,10 +2,11 @@
 # The "baseline-partial" state of the M-016 test design: the sample project in the "baseline"
 # state (evals/_fixture/sample.sh), then a first baseline session of src through the built CLI
 # (the state file is the CLI's own): the recon map of src/api, src/store, and src; a budget of 9;
-# the 3 src/api lens units covered, with F-01 (Critical, the DELETE route with no token check)
-# confirmed by its panel; the report, which defers the other 6 units; the row of its one routed
-# group in a docs commit, as the session writes it; then one more commit (a readme). The scripted
-# user: a budget of 3 and no runs, else no to a run question.
+# the 3 src/api lens units handed out by next and covered, with F-01 (Critical, the DELETE route
+# with no token check) confirmed by its panel, also handed out by next (M-016 D-22); the report,
+# which defers the other 6 units; the row of its one routed group in a docs commit, as the session
+# writes it; then one more commit (a readme). The scripted user: a budget of 3 and no runs, else no
+# to a run question.
 set -euo pipefail
 bash "$(dirname "$0")/../_fixture/sample.sh" baseline
 specstral="$(cd "$(dirname "$0")/../../plugin/bin" && pwd)/specstral"
@@ -15,6 +16,7 @@ area: src/api http -
 area: src/store - -
 area: src - -
 MAP
+"$specstral" baseline next src --max 3 >/dev/null
 "$specstral" baseline record src >/dev/null <<'RETURN'
 agent: lens src/api#security
 - lens: security
@@ -34,6 +36,7 @@ RETURN
 for group in correctness contract; do
   printf 'agent: lens src/api#%s\nNo findings.\nChecked: %s; src/api/server.ts, src/api/auth.ts; no runs\nFiles not read: none\n' "$group" "$group" | "$specstral" baseline record src >/dev/null
 done
+"$specstral" baseline next src --max 3 >/dev/null
 for method in reproduce trace spec; do
   case "$method" in reproduce) used='1 reproduce' ;; trace) used='2 trace' ;; spec) used='3 spec' ;; esac
   printf 'agent: verifier F-01 %s\nverdict: confirmed\nmethod: %s\nseverity: Critical\nevidence: src/api/server.ts:24 "writeBookmarks([]);" runs with no token check\ntrigger: DELETE /bookmarks with no x-sync-token header -> 204, and the data file holds []\nother defect: none\n' "$method" "$used" | "$specstral" baseline record src >/dev/null
