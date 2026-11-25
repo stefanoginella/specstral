@@ -381,7 +381,7 @@ function pathTarget(repo: Repo, name: string, rel: string): Resolved | Refusal {
   if (CONTROL.test(name)) return controlRefusal(name);
   const sized = pathFiles(repo, rel);
   if (sized instanceof Refusal) return sized;
-  return { kind: 'path', name, repo, head, intent: 'none', ...sized, slug: `path-${name}`, narrower: `a narrower path under ${name}, or the whole-repo mode on ${name}` };
+  return { kind: 'path', name, repo, head, intent: 'none', ...sized, slug: `path-${name}`, narrower: `a narrower path under ${name}, or the whole-repo mode on ${name}: /specstral:review --baseline ${name}` };
 }
 
 // A unit ID (M-015 D-02): the commits in the history of HEAD whose Refs: trailer names it.

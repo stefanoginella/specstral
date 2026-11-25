@@ -2509,7 +2509,7 @@ function pathTarget(repo, name, rel) {
   if (CONTROL.test(name)) return controlRefusal(name);
   const sized = pathFiles(repo, rel);
   if (sized instanceof Refusal) return sized;
-  return { kind: "path", name, repo, head: head2, intent: "none", ...sized, slug: `path-${name}`, narrower: `a narrower path under ${name}, or the whole-repo mode on ${name}` };
+  return { kind: "path", name, repo, head: head2, intent: "none", ...sized, slug: `path-${name}`, narrower: `a narrower path under ${name}, or the whole-repo mode on ${name}: /specstral:review --baseline ${name}` };
 }
 function unitTarget(project, id) {
   const unit = project.unit(id);
