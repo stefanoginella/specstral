@@ -1352,8 +1352,8 @@ function setWorkUnit(project, unit, type, raw, doc, from, to, approve, acTests) 
     if (!["planned", "defined", "building"].includes(from)) throw refuse("transition", `${id} is ${from}; approval is allowed from planned, defined, or building.`, "change done work with a new milestone or a quick.");
     const questions = openQuestions2(type, doc);
     if (questions.length > 0) throw refuse("open-questions", `${id} has ${questions.length} open question(s): ${questions.join(" ")}`, "resolve them with the user and remove the section, then approve.");
-    const count2 = acs(unit, doc).length;
-    if (type === "Q" && count2 > QUICK_ACS) throw refuse("quick-acs", `${id} has ${count2} ACs; a quick has at most ${QUICK_ACS}.`, "cut the ACs to 3 with the user, or route the work to a milestone.");
+    const count3 = acs(unit, doc).length;
+    if (type === "Q" && count3 > QUICK_ACS) throw refuse("quick-acs", `${id} has ${count3} ACs; a quick has at most ${QUICK_ACS}.`, "cut the ACs to 3 with the user, or route the work to a milestone.");
     if (type === "M" && scalar(doc, "uat") === void 0) throw refuse("uat", `${id} has no uat field.`, "write uat: yes or uat: no in spec.md, then approve.");
     return { status: "defined", spec_hash: unitHash(type, raw) };
   }
@@ -1509,8 +1509,8 @@ function unitLine(project, unit) {
   if (unit.type !== "I" && ["building", "done"].includes(status)) {
     const list2 = checklist(project, unit);
     if (list2.exists) details2.push(`checklist: ${list2.closed.length}/${list2.closed.length + list2.open.length}`);
-    const count2 = blockers(project, unit).length;
-    if (count2 > 0) details2.push(`blockers: ${count2}`);
+    const count3 = blockers(project, unit).length;
+    if (count3 > 0) details2.push(`blockers: ${count3}`);
   }
   return `${unit.id} ${status} "${title}"${details2.length > 0 ? ` ${details2.join(", ")}` : ""}`;
 }
@@ -3108,9 +3108,17 @@ var Quotes = class {
     if (!this.files.has(file)) this.files.set(file, fileLines(this.root, void 0, file, this.ws));
     return this.files.get(file);
   }
-  // The line that holds the quote near the cited line, or undefined.
-  find(file, line, text) {
-    return quoteLine(this.lines(file), line, text);
+  // The line that holds the quote near the cited line, or undefined. With an end line, a line of
+  // the range <line>-<end> that holds it, or the range itself when the quote spans its lines.
+  find(file, line, text, end) {
+    const lines2 = this.lines(file);
+    if (lines2 && end !== void 0 && end > line) {
+      const last = Math.min(end, lines2.length);
+      for (let at = line; at <= last; at++) if (lines2[at - 1].includes(text)) return at;
+      const flat = (t) => t.replace(/\s+/g, " ").trim();
+      if (flat(lines2.slice(line - 1, last).join(" ")).includes(flat(text))) return line;
+    }
+    return quoteLine(lines2, line, text);
   }
 };
 function closings(text, open, after) {
@@ -3120,24 +3128,33 @@ function closings(text, open, after) {
   }
   return out;
 }
-var CITE = /([^\s"'`(\[]+):(\d+) "/g;
+var CITE = /([^\s"'`]+):(\d+)(?:-(\d+))? "/g;
+var count = (text, c) => text.split(c).length - 1;
+function trimOpen(path) {
+  let p = path;
+  while (p[0] === "(" && count(p, "(") > count(p, ")") || p[0] === "[" && count(p, "[") > count(p, "]")) p = p.slice(1);
+  return p;
+}
 function cut2(text, quotes) {
   const misses = [];
   let out = "";
   let from = 0;
   CITE.lastIndex = 0;
   for (let m = CITE.exec(text); m; m = CITE.exec(text)) {
-    const at = `${m[1]}:${m[2]}`;
+    const path = trimOpen(m[1]);
+    const start = m.index + m[1].length - path.length;
+    const at = `${path}:${m[2]}${m[3] !== void 0 ? `-${m[3]}` : ""}`;
     const open = m.index + m[0].length - 1;
     const ends = closings(text, open);
     let end = ends[0];
     if (quotes) {
-      const found = [...ends].reverse().find((j) => quotes.find(m[1], Number(m[2]), text.slice(open + 1, j)) !== void 0);
+      const last = m[3] === void 0 ? void 0 : Number(m[3]);
+      const found = [...ends].reverse().find((j) => quotes.find(path, Number(m[2]), text.slice(open + 1, j), last) !== void 0);
       if (found === void 0) misses.push(at);
       else end = found;
     }
     const stop = end === void 0 ? text.length : end + 1;
-    out += `${text.slice(from, m.index)}${at}`;
+    out += `${text.slice(from, start)}${at}`;
     from = stop;
     CITE.lastIndex = stop;
   }
@@ -3293,7 +3310,7 @@ function recordLens(ctx, quotes, session, unit, body, out) {
   }
   notReadUnits(ctx, quotes, session, unit, parsed.notRead, out);
 }
-var OTHER = /^(Critical|High|Medium|Low) ([^\s"]+):(\d+) "/i;
+var OTHER = /^(Critical|High|Medium|Low) ([^\s"]+):(\d+)(?:-(\d+))? "/i;
 function recordVote(ctx, quotes, session, finding, method, body, out) {
   session.spent.verifiers++;
   finding.out = (finding.out ?? []).filter((m) => m !== method);
@@ -3306,12 +3323,13 @@ function recordVote(ctx, quotes, session, finding, method, body, out) {
   if (other !== void 0 && other !== "none") {
     const m = OTHER.exec(other);
     const open = m ? m[0].length - 1 : -1;
-    const end = m ? [...closings(other, open, ": ")].reverse().find((j) => quotes.find(m[2], Number(m[3]), other.slice(open + 1, j)) !== void 0) : void 0;
+    const last = m?.[4] === void 0 ? void 0 : Number(m[4]);
+    const end = m ? [...closings(other, open, ": ")].reverse().find((j) => quotes.find(m[2], Number(m[3]), other.slice(open + 1, j), last) !== void 0) : void 0;
     if (!m || end === void 0) leadOk = false;
     else {
       const file = m[2];
       const lines2 = quotes.lines(file);
-      const line = quotes.find(file, Number(m[3]), other.slice(open + 1, end));
+      const line = quotes.find(file, Number(m[3]), other.slice(open + 1, end), last);
       const prefix = ctx.scope.repo.prefix;
       const print = fingerprint(prefix !== "" && file.startsWith(prefix) ? file.slice(prefix.length) : file, LEAD, lines2, line);
       if (!ctx.state.findings.some((f) => f.fingerprint === print)) {
@@ -3356,7 +3374,7 @@ function record(ctx, input) {
   const rotate = [];
   for (i++; i < lines2.length && (lines2[i].startsWith("rotate:") || lines2[i].trim() === ""); i++) {
     if (lines2[i].trim() === "") continue;
-    const m = /^rotate: (\S+) \(seen in ([^()]+)\)$/.exec(lines2[i].trim());
+    const m = /^rotate: (\S+) \(seen in (.+)\)$/.exec(lines2[i].trim());
     if (!m) return refused(`stdin line ${i + 1} is not "rotate: <credential name> (seen in <file:line>)".`, NEXT);
     rotate.push(`${m[1]} (seen in ${m[2]})`);
   }
@@ -3449,9 +3467,9 @@ function summary(state, scope) {
     const budget = s.budget ? `budget ${s.budget.set} (lens ${s.budget.lens}, verifiers ${s.budget.verifiers}${moved})` : "no budget";
     lines2.push(`- Session ${i + 1} at ${s.head}: ${budget}, agents spent ${s.spent.lens + s.spent.verifiers} (lens ${s.spent.lens}, verifiers ${s.spent.verifiers})`);
   });
-  const count2 = (s) => state.findings.filter((f) => severityOf2(f) === s).length;
+  const count3 = (s) => state.findings.filter((f) => severityOf2(f) === s).length;
   const rejected = state.findings.filter((f) => resultOf(f).startsWith("rejected")).length;
-  lines2.push(`- Findings: ${SEVERITIES.map((s) => `${count2(s)} ${s}`).join(", ")} (${rejected} rejected)`);
+  lines2.push(`- Findings: ${SEVERITIES.map((s) => `${count3(s)} ${s}`).join(", ")} (${rejected} rejected)`);
   const status = (p) => state.units.filter((u) => p(u.status)).length;
   lines2.push(`- Units: ${status((s) => s === "covered")} covered, ${status((s) => s === "deferred")} deferred, ${status((s) => s.startsWith("not run"))} not run`);
   for (const r of state.rotate ?? []) lines2.push(`- rotate ${r}`);
@@ -3803,7 +3821,7 @@ function parseInput2(raw, cwd) {
   if (dir !== void 0 && typeof dir !== "string") return void 0;
   return { session, cwd: dir ?? cwd, active, backgroundWork: backgroundWork(tasks) };
 }
-function count(path, input) {
+function count2(path, input) {
   if (!input.active) return 0;
   try {
     const saved = JSON.parse(readFileSync14(path, "utf8"));
@@ -3825,7 +3843,7 @@ function decide2(raw, cwd) {
   const reason = project.units.map((unit) => openWork(project, unit)).find((r) => r !== void 0);
   if (reason === void 0) return "";
   const path = join13(project.dir, COUNTER);
-  const done = count(path, input);
+  const done = count2(path, input);
   if (done >= MAX_CONTINUATIONS) return "";
   mkdirSync5(join13(project.dir, ".local"), { recursive: true });
   writeFileSync6(path, `${JSON.stringify({ session: input.session, count: done + 1 })}

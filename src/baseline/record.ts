@@ -41,9 +41,17 @@ class Quotes {
     return this.files.get(file);
   }
 
-  // The line that holds the quote near the cited line, or undefined.
-  find(file: string, line: number, text: string): number | undefined {
-    return quoteLine(this.lines(file), line, text);
+  // The line that holds the quote near the cited line, or undefined. With an end line, a line of
+  // the range <line>-<end> that holds it, or the range itself when the quote spans its lines.
+  find(file: string, line: number, text: string, end?: number): number | undefined {
+    const lines = this.lines(file);
+    if (lines && end !== undefined && end > line) {
+      const last = Math.min(end, lines.length);
+      for (let at = line; at <= last; at++) if (lines[at - 1]!.includes(text)) return at;
+      const flat = (t: string) => t.replace(/\s+/g, ' ').trim();
+      if (flat(lines.slice(line - 1, last).join(' ')).includes(flat(text))) return line;
+    }
+    return quoteLine(lines, line, text);
   }
 }
 
@@ -57,7 +65,18 @@ function closings(text: string, open: number, after?: string): number[] {
   return out;
 }
 
-const CITE = /([^\s"'`(\[]+):(\d+) "/g;
+// A citation `<file:line> "` or `<file:line>-<line> "`; a path may hold brackets and parentheses.
+const CITE = /([^\s"'`]+):(\d+)(?:-(\d+))? "/g;
+
+const count = (text: string, c: string) => text.split(c).length - 1;
+
+// The cited path without the opening brackets of the text around it, as in `(src/a.ts:3 "x")`: a
+// leading `(` or `[` that the path does not close is no part of it.
+function trimOpen(path: string): string {
+  let p = path;
+  while ((p[0] === '(' && count(p, '(') > count(p, ')')) || (p[0] === '[' && count(p, '[') > count(p, ']'))) p = p.slice(1);
+  return p;
+}
 
 // The text with each `<file:line> "<quote>"` cut to its file:line (M-016 D-14). With quotes, each
 // quote is checked: the longest quote that the file holds near its line wins; misses names the
@@ -68,18 +87,21 @@ function cut(text: string, quotes?: Quotes): { text: string; misses: string[] } 
   let from = 0;
   CITE.lastIndex = 0;
   for (let m = CITE.exec(text); m; m = CITE.exec(text)) {
-    const at = `${m[1]}:${m[2]}`;
+    const path = trimOpen(m[1]!);
+    const start = m.index + m[1]!.length - path.length;
+    const at = `${path}:${m[2]}${m[3] !== undefined ? `-${m[3]}` : ''}`;
     const open = m.index + m[0].length - 1;
     const ends = closings(text, open);
     let end = ends[0];
     if (quotes) {
-      const found = [...ends].reverse().find((j) => quotes.find(m[1]!, Number(m[2]), text.slice(open + 1, j)) !== undefined);
+      const last = m[3] === undefined ? undefined : Number(m[3]);
+      const found = [...ends].reverse().find((j) => quotes.find(path, Number(m[2]), text.slice(open + 1, j), last) !== undefined);
       if (found === undefined) misses.push(at);
       else end = found;
     }
     // An unclosed quote: the rest of the text goes.
     const stop = end === undefined ? text.length : end + 1;
-    out += `${text.slice(from, m.index)}${at}`;
+    out += `${text.slice(from, start)}${at}`;
     from = stop;
     CITE.lastIndex = stop;
   }
@@ -276,7 +298,7 @@ function recordLens(ctx: Context, quotes: Quotes, session: Session, unit: Unit, 
   notReadUnits(ctx, quotes, session, unit, parsed.notRead, out);
 }
 
-const OTHER = /^(Critical|High|Medium|Low) ([^\s"]+):(\d+) "/i;
+const OTHER = /^(Critical|High|Medium|Low) ([^\s"]+):(\d+)(?:-(\d+))? "/i;
 
 // A verifier's vote, its quotes checked; a vote whose quote is not found has no shape (review.md
 // ## Pipeline). Its `other defect:` becomes a listed lead.
@@ -292,12 +314,13 @@ function recordVote(ctx: Context, quotes: Quotes, session: Session, finding: Fin
   if (other !== undefined && other !== 'none') {
     const m = OTHER.exec(other);
     const open = m ? m[0].length - 1 : -1;
-    const end = m ? [...closings(other, open, ': ')].reverse().find((j) => quotes.find(m[2]!, Number(m[3]), other.slice(open + 1, j)) !== undefined) : undefined;
+    const last = m?.[4] === undefined ? undefined : Number(m[4]);
+    const end = m ? [...closings(other, open, ': ')].reverse().find((j) => quotes.find(m[2]!, Number(m[3]), other.slice(open + 1, j), last) !== undefined) : undefined;
     if (!m || end === undefined) leadOk = false;
     else {
       const file = m[2]!;
       const lines = quotes.lines(file);
-      const line = quotes.find(file, Number(m[3]), other.slice(open + 1, end))!;
+      const line = quotes.find(file, Number(m[3]), other.slice(open + 1, end), last)!;
       const prefix = ctx.scope.repo.prefix;
       const print = fingerprint(prefix !== '' && file.startsWith(prefix) ? file.slice(prefix.length) : file, LEAD, lines, line);
       if (!ctx.state.findings.some((f) => f.fingerprint === print)) {
@@ -346,7 +369,7 @@ export function record(ctx: Context, input: string): string[] | Refusal {
   const rotate: string[] = [];
   for (i++; i < lines.length && (lines[i]!.startsWith('rotate:') || lines[i]!.trim() === ''); i++) {
     if (lines[i]!.trim() === '') continue;
-    const m = /^rotate: (\S+) \(seen in ([^()]+)\)$/.exec(lines[i]!.trim());
+    const m = /^rotate: (\S+) \(seen in (.+)\)$/.exec(lines[i]!.trim());
     if (!m) return refused(`stdin line ${i + 1} is not "rotate: <credential name> (seen in <file:line>)".`, NEXT);
     rotate.push(`${m[1]} (seen in ${m[2]})`);
   }
