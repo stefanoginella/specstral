@@ -25,20 +25,24 @@ export function severityOf(f: Finding): Severity {
   return SEVERITIES[Math.max(rank(f.severity), Math.min(...kept))]!;
 }
 
-// The result of a finding (adhoc-review.md ## Pipeline, baseline-review.md ## Findings).
+// The result of a finding (adhoc-review.md ## Pipeline, baseline-findings.md ## Findings): a
+// finding is rejected by 2 refuting votes of a panel or the one vote of a Medium; a Critical with a
+// confirmed vote and 2 refuting ones is plausible. A panel cut short is confirmed with a confirmed
+// vote, plausible with a plausible one, else not verified (M-016 D-28).
 export function resultOf(f: Finding): string {
   if (f.lead) return 'listed: verifier lead, not reviewed';
-  if (methodsOf(f).length === 0) return 'listed';
-  if (f.votes.length === 0) return methodsOf(f).some((m) => ended(f, m)) ? 'listed: no verifier result' : 'listed: not verified (budget)';
+  const methods = methodsOf(f);
+  if (methods.length === 0) return 'listed';
   const refuted = f.votes.filter((v) => v.verdict === 'refuted');
   const confirmed = f.votes.find((v) => v.verdict === 'confirmed');
   const plausible = f.votes.find((v) => v.verdict === 'plausible');
-  if (refuted.length * 2 > f.votes.length) {
+  if (refuted.length * 2 > methods.length) {
     if (f.severity === 'Critical' && confirmed) return `plausible: ${confirmed.trigger ?? confirmed.evidence}`;
     return `rejected: ${refuted[0]!.evidence}`;
   }
   if (confirmed) return 'confirmed';
-  return `plausible: ${plausible?.trigger ?? plausible?.evidence ?? ''}`;
+  if (plausible) return `plausible: ${plausible.trigger ?? plausible.evidence}`;
+  return methods.some((m) => ended(f, m)) ? 'listed: no verifier result' : 'listed: not verified (budget)';
 }
 
 const verified = (f: Finding) => {

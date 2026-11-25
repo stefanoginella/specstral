@@ -24,7 +24,7 @@ import { Project, findRoot } from '../project.ts';
 import { readWorkspace, type Workspace } from '../workspace.ts';
 import { record } from '../baseline/record.ts';
 import { report } from '../baseline/report.ts';
-import { nextSpawns } from '../baseline/spawn.ts';
+import { dueVerifiers, nextSpawns } from '../baseline/spawn.ts';
 import type { CheckResult } from './check.ts';
 import { HEAD_BYTES, LIMIT, Refusal, commitOf, fileHead, isBinary, minChars, pathNames, refused, uncommitted, type Repo } from './target.ts';
 
@@ -139,8 +139,13 @@ function counts(state: State): { pending: number; deferred: number } {
 function scan(root: string, scope: Scope): string[] | Refusal {
   const loaded = loadState(root, scope);
   if (loaded instanceof Refusal) return loaded;
-  if (loaded && isFinished(loaded)) {
-    return refused(`the baseline of ${scope.slug} is finished: no unit is pending or deferred.`, `delete ${scope.folder}/ for a new run, then run specstral baseline scan again.`);
+  if (loaded) {
+    // The agents of an earlier session never return: their spawns are free again.
+    for (const u of loaded.units) delete u.out;
+    for (const f of loaded.findings) delete f.out;
+  }
+  if (loaded && isFinished(loaded, dueVerifiers(loaded).length)) {
+    return refused(`the baseline of ${scope.slug} is finished: no unit or verifier is left to run, and its report is written.`, `delete ${scope.folder}/ for a new run, then run specstral baseline scan again.`);
   }
   const head = commitOf(scope.repo, 'HEAD');
   if (!head) return refused(`${scope.repo.client ? `the client repo ${scope.repo.label}` : 'the root'} has no commit yet, so the baseline has no head.`, 'commit the files, then run /specstral:review --baseline again.');
@@ -153,9 +158,6 @@ function scan(root: string, scope: Scope): string[] | Refusal {
   state.files = found.files;
   state.secrets = found.secrets;
   if (loaded) {
-    // The agents of an earlier session never return: their spawns are free again.
-    for (const u of state.units) delete u.out;
-    for (const f of state.findings) delete f.out;
     state.heads.latest = head;
     const last = lastSession(state);
     if (last.spent.lens + last.spent.verifiers === 0) last.head = head;

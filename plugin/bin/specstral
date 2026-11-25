@@ -2847,8 +2847,8 @@ function saveState(root, scope, state) {
 `);
   renameSync(tmp, join9(root, statePath(scope)));
 }
-function isFinished(state) {
-  return state.units.length > 0 && !state.units.some((u) => u.status === "pending" || u.status === "deferred");
+function isFinished(state, verifiersLeft) {
+  return state.units.length > 0 && !state.units.some((u) => u.status === "pending" || u.status === "deferred") && verifiersLeft === 0 && state.reported === true;
 }
 function lastSession(state) {
   const last = state.sessions.at(-1);
@@ -3392,17 +3392,18 @@ function severityOf2(f) {
 }
 function resultOf(f) {
   if (f.lead) return "listed: verifier lead, not reviewed";
-  if (methodsOf(f).length === 0) return "listed";
-  if (f.votes.length === 0) return methodsOf(f).some((m) => ended(f, m)) ? "listed: no verifier result" : "listed: not verified (budget)";
+  const methods = methodsOf(f);
+  if (methods.length === 0) return "listed";
   const refuted = f.votes.filter((v) => v.verdict === "refuted");
   const confirmed = f.votes.find((v) => v.verdict === "confirmed");
   const plausible = f.votes.find((v) => v.verdict === "plausible");
-  if (refuted.length * 2 > f.votes.length) {
+  if (refuted.length * 2 > methods.length) {
     if (f.severity === "Critical" && confirmed) return `plausible: ${confirmed.trigger ?? confirmed.evidence}`;
     return `rejected: ${refuted[0].evidence}`;
   }
   if (confirmed) return "confirmed";
-  return `plausible: ${plausible?.trigger ?? plausible?.evidence ?? ""}`;
+  if (plausible) return `plausible: ${plausible.trigger ?? plausible.evidence}`;
+  return methods.some((m) => ended(f, m)) ? "listed: no verifier result" : "listed: not verified (budget)";
 }
 var verified = (f) => {
   const r = resultOf(f);
@@ -3617,8 +3618,12 @@ function counts(state) {
 function scan(root, scope) {
   const loaded = loadState(root, scope);
   if (loaded instanceof Refusal) return loaded;
-  if (loaded && isFinished(loaded)) {
-    return refused(`the baseline of ${scope.slug} is finished: no unit is pending or deferred.`, `delete ${scope.folder}/ for a new run, then run specstral baseline scan again.`);
+  if (loaded) {
+    for (const u of loaded.units) delete u.out;
+    for (const f of loaded.findings) delete f.out;
+  }
+  if (loaded && isFinished(loaded, dueVerifiers(loaded).length)) {
+    return refused(`the baseline of ${scope.slug} is finished: no unit or verifier is left to run, and its report is written.`, `delete ${scope.folder}/ for a new run, then run specstral baseline scan again.`);
   }
   const head2 = commitOf(scope.repo, "HEAD");
   if (!head2) return refused(`${scope.repo.client ? `the client repo ${scope.repo.label}` : "the root"} has no commit yet, so the baseline has no head.`, "commit the files, then run /specstral:review --baseline again.");
@@ -3631,8 +3636,6 @@ function scan(root, scope) {
   state.files = found.files;
   state.secrets = found.secrets;
   if (loaded) {
-    for (const u of state.units) delete u.out;
-    for (const f of state.findings) delete f.out;
     state.heads.latest = head2;
     const last = lastSession(state);
     if (last.spent.lens + last.spent.verifiers === 0) last.head = head2;

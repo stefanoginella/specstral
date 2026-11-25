@@ -203,9 +203,10 @@ export function saveState(root: string, scope: Scope, state: State): void {
   renameSync(tmp, join(root, statePath(scope)));
 }
 
-// A run is finished when it has units and none is `pending` or `deferred` (M-016 D-13).
-export function isFinished(state: State): boolean {
-  return state.units.length > 0 && !state.units.some((u) => u.status === 'pending' || u.status === 'deferred');
+// A run is finished when it has units, no unit or verifier is left to run, and a report was
+// written after the last record (M-016 D-13; baseline-review.md ## Verb, scan).
+export function isFinished(state: State, verifiersLeft: number): boolean {
+  return state.units.length > 0 && !state.units.some((u) => u.status === 'pending' || u.status === 'deferred') && verifiersLeft === 0 && state.reported === true;
 }
 
 export function lastSession(state: State): Session {
