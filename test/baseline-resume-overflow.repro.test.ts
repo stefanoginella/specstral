@@ -63,7 +63,7 @@ test('F-67: a resume with too small a budget defers the waiting unit so the whol
     all.push(...got.filter((s) => !s.startsWith(' ')));
     if (got.length === 0) break;
     for (const s of got) {
-      if (s.startsWith('verifier ')) { const [, id, m] = s.split(' '); ok(fed(root, ['record', 'src'], vote(id, m))); }
+      if (s.startsWith('verifier ')) { const [, id, m] = s.split(' '); ok(fed(root, ['record', 'src'], vote(id!, m!))); }
       else if (s.startsWith('lens ')) ok(fed(root, ['record', 'src'], lens(s.slice(5), false)));
     }
   }
