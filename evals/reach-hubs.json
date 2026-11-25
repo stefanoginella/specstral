@@ -117,7 +117,7 @@
   {
    "bullet": "Return shape",
    "lines": ["- Return shape", "- Each result"],
-   "cases": ["review-lean-verifier", "review-panel", "build-strict", "review-unproven"]
+   "cases": ["review-lean-verifier", "review-panel", "build-strict", "review-unproven", "review-baseline"]
   },
   {
    "bullet": "Interview research agents",
