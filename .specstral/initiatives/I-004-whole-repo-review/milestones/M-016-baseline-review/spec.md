@@ -5,7 +5,10 @@ type: feature
 rigor: strict
 uat: no
 status: building
-spec_hash: 29d705bc2ddc2c2434c45b49ec095c332d9a851ab2a2bd5368908233f4db41fd
+spec_hash: bb6e9d4b13daf35fbdf7640e724f07ae035eb004196fec04aac02c43bc124799
+ac_test_commits:
+  - 99f7dacb5d630618bcae62a701a6132cba1c9da8 29d705bc2ddc
+  - 20932fc27e52e0beb577db83367b14cda2cb1761 bb6e9d4b13da
 ---
 
 ## Goal
@@ -60,3 +63,6 @@ The user who reviews an existing app, the target case a client's app built with 
 | D-11 | The coverage critic: one agent after the recon and before the budget question; it reads the recon map, the file list, and the scan hits (no findings) and proposes missing units, which go into the confirmed budget. After the lenses, the CLI turns each file under a lens's `Files not read` into a unit, run when the budget allows, else `deferred` | The user's pick (batch 3): judgment: the confirmed budget covers the whole plan, and later gaps follow a rule, not a second agent | The critic after the lenses, outside the confirmed budget |
 | D-12 | The summary of a brownfield `setup` (also one whose workspace client repo has code) names `/specstral:review --baseline` as an optional step before `/specstral:plan`, with one line that a budget question comes before any agent; the `Next:` line stays `/specstral:plan` | The user's pick (batch 3): commands are user-only, and the user picks when to spend the agents | A setup question in its last batch |
 
+## Amendments
+
+- D-19: The AC-test fix of the gate 3 of 2026-11-25: `evals/review-baseline/case.yaml` and `evals/review-baseline-workspace/case.yaml` get `max_turns: 200` and `timeout_seconds: 3600`, the maximum that `claude plugin eval` accepts (the user's yes); no AC changes.

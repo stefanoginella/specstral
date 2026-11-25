@@ -5,7 +5,7 @@
 ## Scope
 
 - No path: the whole root repo, or the client repo in workspace mode; `.`: the root repo, also in workspace mode; a path: the files under it, a path under the workspace path in the client repo (M-016 D-01).
-- The files as they are in the working tree: the files that git tracks or does not ignore, with uncommitted edits, no symlink or binary file. Secret files ([secrets](secrets.md) `## Rule`) are named and never read.
+- The files as they are in the working tree: the files that git tracks or does not ignore, with uncommitted edits, no symlink or binary file. No `.specstral/` file (M-016 D-20). Secret files ([secrets](secrets.md) `## Rule`) are named and never read.
 - The scope slug: `root`, `workspace`, or `path-<slug>` (the path, lower case, `[a-z0-9-]`, at most 50 chars, as `adhoc-review.md` `## Report`). The run folder: `.specstral/.local/reviews/baseline-<scope slug>/`, with `state.json` and `report.md`.
 
 ## Verb
