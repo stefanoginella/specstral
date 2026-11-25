@@ -3,7 +3,7 @@ id: Q-007
 title: trim reference prose
 type: guard
 rigor: lean
-status: done
+status: released
 spec_hash: e2cec4f548eb4f3dad9c50b49a48daf9b0478655e61950b70936bc0b1cd5489e
 changelog:
   - "Changed: the build, design, and setup references are shorter, with the same rules."
