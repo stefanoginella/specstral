@@ -227,6 +227,9 @@ function lensFinding(ctx: Context, quotes: Quotes, unit: Unit, b: Map<string, st
     line = quotes.find(file, Number(at[2]), quote);
     if (line === undefined) return rejected;
   }
+  // A rationale quote that is not found rejects the finding too (review.md ## Pipeline).
+  const rationale = cut(b.get('rationale')!, quotes);
+  if (rationale.misses.length > 0) return `rejected: quote not found: ${rationale.misses[0]}`;
   const prefix = ctx.scope.repo.prefix;
   const print = fingerprint(prefix !== '' && file.startsWith(prefix) ? file.slice(prefix.length) : file, bugClass, lines, line);
   if (ctx.state.findings.some((f) => f.fingerprint === print)) return undefined;
@@ -241,7 +244,7 @@ function lensFinding(ctx: Context, quotes: Quotes, unit: Unit, b: Map<string, st
     location: line === undefined ? file : `${file}:${line}`,
     bugClass,
     description: cut(b.get('description')!).text,
-    rationale: cut(b.get('rationale')!, quotes).text,
+    rationale: rationale.text,
     ...(threat ? { threat: cut(threat).text } : {}),
     fix: cut(b.get('fix')!).text,
     fingerprint: print,
