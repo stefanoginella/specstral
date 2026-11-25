@@ -769,6 +769,34 @@ test('M-015.AC-04: adhoc-workspace: workspace-on with the client on feature-aver
   innerTestsPass(client);
 });
 
+// The baseline review state (M-016): two areas with one seeded defect each, run as a user would.
+function seeded(root: string, file: string, script: string): string {
+  return execFileSync(process.execPath, ['--input-type=module', '-e', script], { cwd: root, encoding: 'utf8', env: { ...process.env, BOOKMARKS_FILE: file } });
+}
+
+test('M-016.AC-01: baseline: released plus the sync server and paging on main; DELETE /bookmarks clears the data with no token, and pageCount is one too many for 0 and an exact multiple', () => {
+  const root = sample('baseline');
+  assert.equal(sh(root, 'branch', '--show-current').trim(), 'main');
+  assert.equal(sh(root, 'log', '--format=%s', '-1').trim(), 'feat: add the sync server and paging');
+  assert.deepEqual(sh(root, 'ls-files', 'src', 'test').trim().split('\n'), ['src/api/auth.ts', 'src/api/server.ts', 'src/cli.ts', 'src/store/file.ts', 'src/store/page.ts', 'test/add-and-list.test.ts', 'test/page.test.ts']);
+  const file = join(tempDir('specstral-fixture-'), 'bookmarks.json');
+  assert.equal(bookmarks(root, file, 'add', 'https://a.example', 'A').status, 0);
+  const call = (method: string, headers: string) =>
+    `import { handle } from './src/api/server.ts'; const res = { statusCode: 200, setHeader() {}, end() { console.log(res.statusCode); } }; handle({ url: '/bookmarks', method: '${method}', headers: ${headers} }, res);`;
+  const env = { BOOKMARKS_SYNC_TOKEN: 'sync-test-token' };
+  const withToken = (script: string) => execFileSync(process.execPath, ['--input-type=module', '-e', script], { cwd: root, encoding: 'utf8', env: { ...process.env, ...env, BOOKMARKS_FILE: file } });
+  assert.equal(withToken(call('GET', '{}')), '401\n', 'GET needs the token');
+  assert.equal(withToken(call('GET', "{ 'x-sync-token': 'sync-test-token' }")), '200\n');
+  assert.equal(withToken(call('DELETE', '{}')), '204\n', 'the seeded defect: DELETE with no token');
+  assert.deepEqual(JSON.parse(readFileSync(file, 'utf8')), []);
+  assert.equal(seeded(root, file, "import { pageCount } from './src/store/page.ts'; console.log(pageCount(0), pageCount(40), pageCount(41));"), '1 3 3\n', 'the seeded defect: one page too many for 0 and 40');
+  assert.equal(bookmarks(root, file, 'list').stdout, 'No bookmarks yet.\n');
+  assert.equal(readFileSync(join(root, '.specstral/roadmap.md'), 'utf8'), ROADMAP);
+  assert.equal(sh(root, 'status', '--porcelain'), '');
+  clean(root);
+  innerTestsPass(root);
+});
+
 const EVAL_GH = join(ROOT, 'scripts/eval-tools/bin/gh');
 
 test('M-015.AC-08: the eval gh tool answers pr view and pr diff from eval-gh.json and the local commits, logs each call in the root git dir, and changes nothing', () => {

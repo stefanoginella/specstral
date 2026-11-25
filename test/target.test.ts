@@ -391,6 +391,14 @@ test('M-015.AC-03: a path over 200,000 chars is refused with its size and the wh
   resolved(target(root, ['even']), { target: 'path even', repo: 'root', head, intent: 'none', files: ['even/a.txt', 'even/b.txt'], size: LIMIT, slug: 'path-even' });
 });
 
+test('M-016.AC-08: a path over 200,000 chars is refused with a Next: line that names /specstral:review --baseline <path>', () => {
+  const { root } = rootRepo();
+  bulk(root, 'data/big', LIMIT + 1);
+  commitAll(root, 'chore: add data');
+  const next = lineOf(refused(target(root, ['data/big'])), 'Next');
+  assert.ok(next.includes('/specstral:review --baseline data/big'), next);
+});
+
 test('M-015.AC-03: a branch whose changed files hold over 200,000 chars is refused with its size and a narrower range', () => {
   const { root } = rootRepo();
   sh(root, 'switch', '-q', '-c', 'huge');
