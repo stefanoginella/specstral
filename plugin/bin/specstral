@@ -3001,11 +3001,13 @@ function streamChars(abs) {
     closeSync2(fd);
   }
 }
+var OWN = ".specstral/";
 function scanFiles(repo, rel) {
   const listed = pathNames(repo, rel);
   if (listed instanceof Refusal) return listed;
   const files2 = [];
   for (const name of listed.names) {
+    if (name.startsWith(OWN)) continue;
     const abs = join10(repo.dir, name);
     const path = `${repo.prefix}${name}`;
     try {
@@ -3024,7 +3026,7 @@ function scanFiles(repo, rel) {
       continue;
     }
   }
-  return { files: files2, secrets: listed.secrets };
+  return { files: files2, secrets: listed.secrets.filter((p) => !p.slice(repo.prefix.length).startsWith(OWN)) };
 }
 function counts(state) {
   return { pending: state.units.filter((u) => u.status === "pending").length, deferred: state.units.filter((u) => u.status === "deferred").length };
@@ -3039,8 +3041,9 @@ function scan(root, scope) {
   if (!head2) return refused(`${scope.repo.client ? `the client repo ${scope.repo.label}` : "the root"} has no commit yet, so the baseline has no head.`, "commit the files, then run /specstral:review --baseline again.");
   const found = scanFiles(scope.repo, scope.rel);
   if (found instanceof Refusal) return found;
-  const changed = uncommitted(scope.repo, scope.rel);
-  if (changed instanceof Refusal) return changed;
+  const listed = uncommitted(scope.repo, scope.rel);
+  if (listed instanceof Refusal) return listed;
+  const changed = listed.filter((p) => !p.slice(scope.repo.prefix.length).startsWith(OWN));
   const state = loaded ?? newState(scope, head2);
   state.files = found.files;
   state.secrets = found.secrets;

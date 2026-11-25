@@ -65,14 +65,19 @@ function streamChars(abs: string): number {
   }
 }
 
+// Specstral's own files: no part of the app under review (M-016 D-20).
+const OWN = '.specstral/';
+
 // The files of the scope as they are in the working tree, regular text files only, with their
-// chars and hits; the secret files by name, never read. A file whose bytes alone make it over the
-// unit size is counted in chunks and not scanned: no lens reads it (baseline-review.md ## Units).
+// chars and hits; the secret files by name, never read; no .specstral/ file. A file whose bytes
+// alone make it over the unit size is counted in chunks and not scanned: no lens reads it
+// (baseline-review.md ## Units).
 function scanFiles(repo: Repo, rel: string): { files: ScanFile[]; secrets: string[] } | Refusal {
   const listed = pathNames(repo, rel);
   if (listed instanceof Refusal) return listed;
   const files: ScanFile[] = [];
   for (const name of listed.names) {
+    if (name.startsWith(OWN)) continue;
     const abs = join(repo.dir, name);
     const path = `${repo.prefix}${name}`;
     try {
@@ -92,7 +97,7 @@ function scanFiles(repo: Repo, rel: string): { files: ScanFile[]; secrets: strin
       continue;
     }
   }
-  return { files, secrets: listed.secrets };
+  return { files, secrets: listed.secrets.filter((p) => !p.slice(repo.prefix.length).startsWith(OWN)) };
 }
 
 function counts(state: State): { pending: number; deferred: number } {
@@ -109,8 +114,9 @@ function scan(root: string, scope: Scope): string[] | Refusal {
   if (!head) return refused(`${scope.repo.client ? `the client repo ${scope.repo.label}` : 'the root'} has no commit yet, so the baseline has no head.`, 'commit the files, then run /specstral:review --baseline again.');
   const found = scanFiles(scope.repo, scope.rel);
   if (found instanceof Refusal) return found;
-  const changed = uncommitted(scope.repo, scope.rel);
-  if (changed instanceof Refusal) return changed;
+  const listed = uncommitted(scope.repo, scope.rel);
+  if (listed instanceof Refusal) return listed;
+  const changed = listed.filter((p) => !p.slice(scope.repo.prefix.length).startsWith(OWN));
   const state = loaded ?? newState(scope, head);
   state.files = found.files;
   state.secrets = found.secrets;
