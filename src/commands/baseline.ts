@@ -238,7 +238,7 @@ function units(root: string, scope: Scope, opts: Options, stdin: () => string): 
   saveState(root, scope, state);
   const chars = charsOf(state);
   const lines = runnable.map((u) => unitLine(u, unitChars(chars, u), hits.get(u.area) ?? 0));
-  if (first) for (const u of riskOrder(state, state.units.filter((u) => u.status.startsWith('not run')), hits)) lines.push(`not run: ${encodePath(u.id)} ${u.status.slice('not run: '.length)}`);
+  for (const u of riskOrder(state, state.units.filter((u) => u.status.startsWith('not run')), hits)) lines.push(`not run: ${encodePath(u.id)} ${u.status.slice('not run: '.length)}`);
   const methods = new Map<string, string[]>();
   for (const { finding, method } of due) {
     const list = methods.get(finding.id);

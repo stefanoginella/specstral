@@ -3802,7 +3802,7 @@ function units(root, scope, opts, stdin) {
   saveState(root, scope, state);
   const chars2 = charsOf(state);
   const lines2 = runnable.map((u) => unitLine2(u, unitChars(chars2, u), hits.get(u.area) ?? 0));
-  if (first) for (const u of riskOrder(state, state.units.filter((u2) => u2.status.startsWith("not run")), hits)) lines2.push(`not run: ${encodePath(u.id)} ${u.status.slice("not run: ".length)}`);
+  for (const u of riskOrder(state, state.units.filter((u2) => u2.status.startsWith("not run")), hits)) lines2.push(`not run: ${encodePath(u.id)} ${u.status.slice("not run: ".length)}`);
   const methods = /* @__PURE__ */ new Map();
   for (const { finding, method } of due) {
     const list2 = methods.get(finding.id);
