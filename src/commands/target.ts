@@ -16,16 +16,16 @@ import type { CheckResult } from './check.ts';
 // reader (.specstral/architecture/workspace.md ## CLI).
 
 // The text that one lens pass reads at most (M-015 D-09).
-const LIMIT = 200_000;
+export const LIMIT = 200_000;
 const SLUG_MAX = 50;
 const REVIEWS = '.specstral/.local/reviews';
 // The bytes that git's binary check reads: a NUL byte in them makes a file binary.
-const HEAD_BYTES = 8000;
+export const HEAD_BYTES = 8000;
 
 type Kind = 'unit' | 'pr' | 'path' | 'branch' | 'commit' | 'range';
 
 // The repo that a target resolves in: the root, or the client repo of workspace mode.
-interface Repo {
+export interface Repo {
   // `root`, or the workspace path without its trailing slash.
   label: string;
   dir: string;
@@ -68,18 +68,18 @@ interface Resolved {
 }
 
 // A refusal: the output lines and exit 1.
-class Refusal {
+export class Refusal {
   lines: string[];
   constructor(lines: string[]) {
     this.lines = lines;
   }
 }
 
-function refused(cause: string, next: string): Refusal {
+export function refused(cause: string, next: string): Refusal {
   return new Refusal([`refused: ${cause}`, `Next: ${next}`]);
 }
 
-function rootRepo(root: string): Repo {
+export function rootRepo(root: string): Repo {
   return {
     label: 'root',
     dir: root,
@@ -91,7 +91,7 @@ function rootRepo(root: string): Repo {
   };
 }
 
-function clientRepo(ws: Workspace): Repo {
+export function clientRepo(ws: Workspace): Repo {
   const label = posix.normalize(ws.path).replace(/\/+$/, '');
   return {
     label,
@@ -105,7 +105,7 @@ function clientRepo(ws: Workspace): Repo {
 }
 
 // The full hash of a commit of the repo, or undefined.
-function commitOf(repo: Repo, rev: string): string | undefined {
+export function commitOf(repo: Repo, rev: string): string | undefined {
   if (rev === '' || rev.startsWith('-')) return undefined;
   const result = repo.git(['rev-parse', '--verify', '--quiet', `${rev}^{commit}`]);
   return result.ok ? result.stdout.trim() : undefined;
@@ -139,7 +139,7 @@ function mergeBase(repo: Repo, a: string, b: string): string | undefined {
 const SECRET_NAMES = new Set(['id_rsa', 'id_dsa', 'id_ecdsa', 'id_ed25519', '.npmrc', '.netrc']);
 const CLOUD_FOLDERS = new Set(['.aws', '.azure', '.gcloud']);
 
-function isSecretFile(path: string): boolean {
+export function isSecretFile(path: string): boolean {
   const parts = path.split('/');
   const name = parts.at(-1) ?? '';
   if (name.startsWith('.env') && !/^\.env\.(example|sample|template)$/.test(name)) return true;
@@ -148,23 +148,23 @@ function isSecretFile(path: string): boolean {
 }
 
 // A binary file, by git's own rule: a NUL byte in its first 8000 bytes.
-function isBinary(head: Buffer): boolean {
+export function isBinary(head: Buffer): boolean {
   return head.subarray(0, HEAD_BYTES).includes(0);
 }
 
 // A path with a control character (a newline, a tab; C0, DEL, and C1, M-015 F-48) is refused
 // (M-015 D-21): the verb prints one fact per line, and such a path would add lines. The cause
 // shows it escaped, on one line.
-const CONTROL = /[\x00-\x1f\x7f-\x9f]/;
+export const CONTROL = /[\x00-\x1f\x7f-\x9f]/;
 
-function controlRefusal(path: string, next = 'rename the file, or review a narrower path or range without it.'): Refusal {
+export function controlRefusal(path: string, next = 'rename the file, or review a narrower path or range without it.'): Refusal {
   const shown = path.replace(/[\x00-\x1f\x7f-\x9f]/g, (c) => `\\x${c.charCodeAt(0).toString(16).padStart(2, '0')}`);
   return refused(`the file path ${shown} holds a control character (a newline or a tab), and the verb prints one fact per line.`, next);
 }
 
 // The fewest chars that a text of this many bytes decodes to: each UTF-8 char, and each invalid
 // sequence, of up to 3 bytes is at least 1 UTF-16 unit, and a 4-byte char is 2.
-function minChars(bytes: number): number {
+export function minChars(bytes: number): number {
   return Math.floor(bytes / 3);
 }
 
@@ -264,7 +264,7 @@ function changedFiles(repo: Repo, base: string, head: string): Listed | Refusal 
 }
 
 // The first bytes of a file, for the binary check.
-function fileHead(abs: string): Buffer {
+export function fileHead(abs: string): Buffer {
   const fd = openSync(abs, 'r');
   try {
     const buf = Buffer.alloc(HEAD_BYTES);
@@ -274,20 +274,28 @@ function fileHead(abs: string): Buffer {
   }
 }
 
+// The names under a path as they are: tracked or not ignored, from the repo root; the secret
+// files among them, from the project root. A name with a control character is refused.
+export function pathNames(repo: Repo, rel: string): { names: string[]; secrets: string[] } | Refusal {
+  const listed = repo.git(['--literal-pathspecs', 'ls-files', '-co', '--exclude-standard', '-z', '--', ...(rel === '' ? [] : [rel])]);
+  const all = [...new Set(listed.stdout.split('\0').filter((f) => f !== ''))];
+  const bad = all.find((f) => CONTROL.test(f));
+  if (bad !== undefined) return controlRefusal(`${repo.prefix}${bad}`);
+  const secret = (f: string) => isSecretFile(`${repo.prefix}${f}`);
+  return { names: all.filter((f) => !secret(f)), secrets: all.filter(secret).map((f) => `${repo.prefix}${f}`) };
+}
+
 // The files under a path as they are: tracked or not ignored, regular files only, read in the
 // bounded steps of blobFiles.
 function pathFiles(repo: Repo, rel: string): Listed | Refusal {
-  const listed = repo.git(['--literal-pathspecs', 'ls-files', '-co', '--exclude-standard', '-z', '--', ...(rel === '' ? [] : [rel])]);
-  const names = [...new Set(listed.stdout.split('\0').filter((f) => f !== ''))];
-  const bad = names.find((f) => CONTROL.test(f));
-  if (bad !== undefined) return controlRefusal(`${repo.prefix}${bad}`);
+  const listed = pathNames(repo, rel);
+  if (listed instanceof Refusal) return listed;
+  const { names, secrets } = listed;
   const files: File[] = [];
-  const secrets = names.map((f) => `${repo.prefix}${f}`).filter(isSecretFile);
   const links: string[] = [];
   let total = 0;
   for (const f of names) {
     const path = `${repo.prefix}${f}`;
-    if (isSecretFile(path)) continue;
     const abs = join(repo.dir, f);
     try {
       const stat = lstatSync(abs);
@@ -309,9 +317,10 @@ function pathFiles(repo: Repo, rel: string): Listed | Refusal {
 }
 
 // The uncommitted and untracked files of the repo, which a diff target skips (M-015 D-12, D-25),
-// one per status entry (a rename by its new path), from the project root.
-function uncommitted(repo: Repo): string[] | Refusal {
-  const status = repo.git(['--no-optional-locks', 'status', '--porcelain', '-z', '-uall', '--ignore-submodules=dirty']);
+// one per status entry (a rename by its new path), from the project root; with rel, only those
+// under it.
+export function uncommitted(repo: Repo, rel = ''): string[] | Refusal {
+  const status = repo.git(['--no-optional-locks', '--literal-pathspecs', 'status', '--porcelain', '-z', '-uall', '--ignore-submodules=dirty', '--', ...(rel === '' ? [] : [rel])]);
   if (!status.ok) return [];
   const tokens = status.stdout.split('\0');
   const paths: string[] = [];
@@ -488,7 +497,7 @@ function prTarget(root: string, repo: Repo, n: string, fromUrl: string | undefin
 }
 
 // The slug of the report name: lower case, [a-z0-9-], at most 50 chars; a full hash shortened.
-function slugOf(name: string): string {
+export function slugOf(name: string): string {
   const short = name.replace(/\b([0-9a-f]{12})(?:[0-9a-f]{28}|[0-9a-f]{52})\b/gi, '$1');
   const slug = short.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
   return slug.slice(0, SLUG_MAX).replace(/-+$/, '') || 'target';
@@ -511,7 +520,7 @@ interface Match {
 
 // The project path of an existing path argument, from the project root; undefined when it does
 // not exist or leaves the project.
-function existingPath(root: string, cwd: string, arg: string): string | undefined {
+export function existingPath(root: string, cwd: string, arg: string): string | undefined {
   if (arg === '') return undefined;
   const abs = resolve(cwd, arg);
   const rel = relative(root, abs);

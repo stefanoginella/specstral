@@ -1,0 +1,208 @@
+import { closeSync, lstatSync, openSync, readFileSync, readSync } from 'node:fs';
+import { join, posix } from 'node:path';
+import { StringDecoder } from 'node:string_decoder';
+import { parseArgs } from 'node:util';
+import { scanText } from '../baseline/patterns.ts';
+import {
+  isFinished,
+  lastSession,
+  loadState,
+  newState,
+  reportPathOf,
+  saveState,
+  scopeOf,
+  type Area,
+  type ScanFile,
+  type Scope,
+  type State,
+} from '../baseline/state.ts';
+import { addedGroups, areaHits, budgetOf, cutUnits, riskOrder, TRIGGERS, unitChars } from '../baseline/units.ts';
+import { isRepo } from '../git.ts';
+import { refuse, usage } from '../issues.ts';
+import { Project, findRoot } from '../project.ts';
+import { readWorkspace } from '../workspace.ts';
+import type { CheckResult } from './check.ts';
+import { HEAD_BYTES, LIMIT, Refusal, commitOf, fileHead, isBinary, minChars, pathNames, refused, uncommitted, type Repo } from './target.ts';
+
+// `specstral baseline <step> [<path>]` (.specstral/architecture/baseline-review.md ## Verb): one
+// deterministic step of a baseline review on the state of one scope. Every read of the client repo
+// goes through the workspace reader in its safe git form; the only writes are the run folder and
+// temporary files in the root's .specstral/.local/.
+
+const STEPS = ['scan', 'units', 'record', 'report'] as const;
+
+interface Options {
+  path?: string;
+  budget?: number;
+  allLenses: boolean;
+}
+
+function options(step: string, argv: string[]): Options {
+  let values: { budget?: string; 'all-lenses'?: boolean };
+  let positionals: string[];
+  try {
+    ({ values, positionals } = parseArgs({ args: argv, options: { budget: { type: 'string' }, 'all-lenses': { type: 'boolean' } }, allowPositionals: true, strict: true }));
+  } catch (error) {
+    throw usage((error as Error).message.split('\n')[0] ?? 'bad arguments');
+  }
+  if (positionals.length > 1) throw usage(`baseline ${step} takes at most one path.`);
+  if (step !== 'units' && (values.budget !== undefined || values['all-lenses'])) throw usage(`--budget and --all-lenses are options of baseline units only.`);
+  if (values.budget !== undefined && !/^[1-9]\d*$/.test(values.budget)) throw usage(`--budget takes a whole number of agents of 1 or more: ${values.budget}.`);
+  return { path: positionals[0], budget: values.budget === undefined ? undefined : Number(values.budget), allLenses: values['all-lenses'] ?? false };
+}
+
+// The chars of a large file, read in bounded chunks: no more than one chunk in memory.
+function streamChars(abs: string): number {
+  const fd = openSync(abs, 'r');
+  try {
+    const decoder = new StringDecoder('utf8');
+    const buf = Buffer.alloc(1 << 20);
+    let chars = 0;
+    for (let n = readSync(fd, buf); n > 0; n = readSync(fd, buf)) chars += decoder.write(buf.subarray(0, n)).length;
+    return chars + decoder.end().length;
+  } finally {
+    closeSync(fd);
+  }
+}
+
+// The files of the scope as they are in the working tree, regular text files only, with their
+// chars and hits; the secret files by name, never read. A file whose bytes alone make it over the
+// unit size is counted in chunks and not scanned: no lens reads it (baseline-review.md ## Units).
+function scanFiles(repo: Repo, rel: string): { files: ScanFile[]; secrets: string[] } | Refusal {
+  const listed = pathNames(repo, rel);
+  if (listed instanceof Refusal) return listed;
+  const files: ScanFile[] = [];
+  for (const name of listed.names) {
+    const abs = join(repo.dir, name);
+    const path = `${repo.prefix}${name}`;
+    try {
+      const stat = lstatSync(abs);
+      if (!stat.isFile()) continue;
+      if (stat.size > HEAD_BYTES && isBinary(fileHead(abs))) continue;
+      if (minChars(stat.size) > LIMIT) {
+        files.push({ path, chars: streamChars(abs), hits: {} });
+        continue;
+      }
+      const content = readFileSync(abs);
+      if (isBinary(content)) continue;
+      const text = content.toString('utf8');
+      files.push({ path, chars: text.length, hits: Object.fromEntries(scanText(path, text)) });
+    } catch {
+      // A file gone since ls-files, or one the user cannot read: no lens reads it either.
+      continue;
+    }
+  }
+  return { files, secrets: listed.secrets };
+}
+
+function counts(state: State): { pending: number; deferred: number } {
+  return { pending: state.units.filter((u) => u.status === 'pending').length, deferred: state.units.filter((u) => u.status === 'deferred').length };
+}
+
+function scan(root: string, scope: Scope): string[] | Refusal {
+  const loaded = loadState(root, scope);
+  if (loaded instanceof Refusal) return loaded;
+  if (loaded && isFinished(loaded)) {
+    return refused(`the baseline of ${scope.slug} is finished: no unit is pending or deferred.`, `delete ${scope.folder}/ for a new run, then run specstral baseline scan again.`);
+  }
+  const head = commitOf(scope.repo, 'HEAD');
+  if (!head) return refused(`${scope.repo.client ? `the client repo ${scope.repo.label}` : 'the root'} has no commit yet, so the baseline has no head.`, 'commit the files, then run /specstral:review --baseline again.');
+  const found = scanFiles(scope.repo, scope.rel);
+  if (found instanceof Refusal) return found;
+  const changed = uncommitted(scope.repo, scope.rel);
+  if (changed instanceof Refusal) return changed;
+  const state = loaded ?? newState(scope, head);
+  state.files = found.files;
+  state.secrets = found.secrets;
+  if (loaded) {
+    state.heads.latest = head;
+    const last = lastSession(state);
+    if (last.spent.lens + last.spent.verifiers === 0) last.head = head;
+    else state.sessions.push({ head, spent: { lens: 0, verifiers: 0 } });
+  }
+  saveState(root, scope, state);
+  const lines = [`scope: ${scope.slug}`, `repo: ${scope.repo.label}`, `head: ${head}`, `uncommitted: ${changed.length} files`, `report: ${reportPathOf(scope)}`];
+  if (loaded) {
+    const { pending, deferred } = counts(state);
+    lines.push(`resume: ${pending} pending, ${deferred} deferred`);
+  }
+  for (const f of found.files) {
+    lines.push(`file: ${f.path} ${f.chars}`);
+    for (const [cls, at] of Object.entries(f.hits)) lines.push(`hit: ${f.path} ${cls} ${at.join(',')}`);
+  }
+  for (const path of found.secrets) lines.push(`secret: ${path}`);
+  return lines;
+}
+
+const AREA = /^area:\s+(\S+)\s+(\S+)\s+(\S+)\s*$/;
+
+// The recon map: one `area: <path> <boundaries> <triggers>` line per area, each list comma-separated
+// or `-`; other lines are no part of it. An area named twice gets the union of its lists.
+function parseMap(input: string): Area[] | Refusal {
+  const areas = new Map<string, Area>();
+  const list = (text: string) => (text === '-' ? [] : text.split(',').filter((t) => t !== ''));
+  for (const [i, raw] of input.split('\n').entries()) {
+    const line = raw.replace(/\r$/, '');
+    if (!line.startsWith('area:')) continue;
+    const m = AREA.exec(line);
+    const next = `fix the area: lines (area: <path> <boundaries> <triggers>, each list comma-separated or -; triggers ${TRIGGERS.join(', ')}), then run specstral baseline units again.`;
+    if (!m) return refused(`map line ${i + 1} is not "area: <path> <boundaries> <triggers>".`, next);
+    const path = posix.normalize(m[1]!).replace(/\/+$/, '') || '.';
+    const triggers = list(m[3]!);
+    const unknown = triggers.find((t) => !(TRIGGERS as readonly string[]).includes(t));
+    if (unknown !== undefined) return refused(`map line ${i + 1} names the trigger "${unknown}".`, next);
+    const area = areas.get(path) ?? { path, boundaries: [], triggers: [] };
+    area.boundaries = [...new Set([...area.boundaries, ...list(m[2]!)])];
+    area.triggers = [...new Set([...area.triggers, ...triggers])];
+    areas.set(path, area);
+  }
+  return [...areas.values()];
+}
+
+function units(root: string, scope: Scope, opts: Options, stdin: () => string): string[] | Refusal {
+  const state = loadState(root, scope);
+  if (state instanceof Refusal) return state;
+  if (!state) return refused(`the scope ${scope.slug} has no baseline state.`, `run specstral baseline scan${scope.path !== undefined ? ` ${scope.path}` : ''} first.`);
+  const first = state.units.length === 0;
+  if (first) {
+    const areas = parseMap(stdin());
+    if (areas instanceof Refusal) return areas;
+    state.areas = areas;
+    state.allLenses = opts.allLenses;
+    // The scope folder from the project root: a file at its top is in this area.
+    const top = scope.path ?? (scope.repo.client ? scope.repo.label : '.');
+    state.units = cutUnits(areas, state.files, top, opts.allLenses);
+  } else if (opts.allLenses && !state.allLenses) {
+    state.allLenses = true;
+    state.units.push(...addedGroups(state));
+  }
+  const runnable = riskOrder(state, state.units.filter((u) => u.status === 'pending' || u.status === 'deferred'));
+  const budget = budgetOf(runnable.length, opts.budget);
+  runnable.forEach((u, i) => (u.status = i < budget.lens ? 'pending' : 'deferred'));
+  lastSession(state).budget = budget;
+  saveState(root, scope, state);
+  const hits = areaHits(state);
+  const lines = runnable.map((u) => `unit: ${u.id} ${u.group} ${unitChars(state, u)} ${hits.get(u.area) ?? 0}`);
+  if (first) for (const u of riskOrder(state, state.units.filter((u) => u.status.startsWith('not run')))) lines.push(`not run: ${u.id} ${u.status.slice('not run: '.length)}`);
+  lines.push(`budget: ${budget.set} (lens ${budget.lens}, verifiers ${budget.verifiers})`);
+  for (const u of runnable.slice(budget.lens)) lines.push(`deferred: ${u.id}`);
+  return lines;
+}
+
+export function runBaseline(argv: string[], cwd: string): CheckResult {
+  const [step, ...rest] = argv;
+  if (step === undefined || !(STEPS as readonly string[]).includes(step)) throw usage(`baseline takes a step: ${STEPS.join(', ')}.`);
+  const opts = options(step, rest);
+  if (!isRepo(cwd)) throw refuse('setup', 'this folder is not a git repository.', 'run /specstral:setup.');
+  const project = new Project(findRoot(cwd));
+  const ws = readWorkspace(project);
+  const done = (lines: string[]) => ({ text: lines.join('\n'), code: lines[0]?.startsWith('refused: ') ? 1 : 0 });
+  if (ws?.problem) return done(refused(`the workspace "${ws.path}": ${ws.problem.text}.`, '/specstral:setup').lines);
+  const scope = scopeOf(project, ws, cwd, opts.path);
+  if (scope instanceof Refusal) return done(scope.lines);
+  let result: string[] | Refusal;
+  if (step === 'scan') result = scan(project.root, scope);
+  else if (step === 'units') result = units(project.root, scope, opts, () => readFileSync(0, 'utf8'));
+  else return done(refused(`baseline ${step} is not built yet.`, 'run baseline scan and units.').lines);
+  return done(result instanceof Refusal ? result.lines : result);
+}

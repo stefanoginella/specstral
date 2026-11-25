@@ -1,0 +1,162 @@
+import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+import type { Project } from '../project.ts';
+import { clientRepo, existingPath, refused, rootRepo, slugOf, type Refusal, type Repo } from '../commands/target.ts';
+import { clientPath, type Workspace } from '../workspace.ts';
+
+// The scope and the state of a baseline review (.specstral/architecture/baseline-review.md ## Scope,
+// ## Verb): one state.json per run folder, written atomically. It holds file paths, sizes, line
+// numbers, and hashes, never a line of the reviewed code.
+
+export const REVIEWS = '.specstral/.local/reviews';
+const TMP = '.specstral/.local/tmp';
+
+export interface Scope {
+  // `root`, `workspace`, or `path-<slug>`.
+  slug: string;
+  // The path argument from the project root (`.` for the root); none for the whole client repo.
+  path?: string;
+  repo: Repo;
+  // The scope path in the repo, from the repo root; '' for the whole repo.
+  rel: string;
+  // The run folder, from the project root.
+  folder: string;
+}
+
+// The scope of a step: no path is the root, or the client repo in workspace mode; `.` is the root;
+// a path under the workspace path is in the client repo.
+export function scopeOf(project: Project, ws: Workspace | undefined, cwd: string, arg: string | undefined): Scope | Refusal {
+  const folder = (slug: string) => `${REVIEWS}/baseline-${slug}`;
+  if (arg === undefined) {
+    if (ws) return { slug: 'workspace', repo: clientRepo(ws), rel: '', folder: folder('workspace') };
+    return { slug: 'root', repo: rootRepo(project.root), rel: '', folder: folder('root') };
+  }
+  const rel = existingPath(project.root, cwd, arg);
+  if (rel === undefined) return refused(`${arg} is no path in the project.`, 'name a folder or file of the project, or no path for the whole repo.');
+  if (rel === '') return { slug: 'root', path: '.', repo: rootRepo(project.root), rel: '', folder: folder('root') };
+  const slug = slugOf(`path-${rel}`);
+  const client = ws && clientPath(ws, project.root, rel);
+  if (ws && (client !== undefined || resolve(project.root, rel) === resolve(ws.dir))) {
+    return { slug, path: rel, repo: clientRepo(ws), rel: client ?? '', folder: folder(slug) };
+  }
+  return { slug, path: rel, repo: rootRepo(project.root), rel, folder: folder(slug) };
+}
+
+export interface ScanFile {
+  path: string;
+  chars: number;
+  // Per class, the line numbers of its hits.
+  hits: Record<string, number[]>;
+}
+
+export interface Area {
+  path: string;
+  boundaries: string[];
+  triggers: string[];
+}
+
+export type UnitStatus = 'pending' | 'covered' | 'deferred' | `not run: ${string}`;
+
+export interface Unit {
+  id: string;
+  // The area of the recon map that holds the unit's files.
+  area: string;
+  // The ID before `#`: the area path, a subfolder of a split, an `@<n>` part, or one file.
+  base: string;
+  group: string;
+  files: string[];
+  status: UnitStatus;
+}
+
+export interface Budget {
+  set: number;
+  lens: number;
+  verifiers: number;
+}
+
+// One session of the run: from a scan to its report. The budget of the last `units` call, and the
+// agents that `record` counted.
+export interface Session {
+  head: string;
+  budget?: Budget;
+  spent: { lens: number; verifiers: number };
+}
+
+export interface State {
+  version: 1;
+  scope: { slug: string; path?: string; repo: string };
+  heads: { first: string; latest: string };
+  allLenses: boolean;
+  areas: Area[];
+  files: ScanFile[];
+  secrets: string[];
+  units: Unit[];
+  sessions: Session[];
+  // The findings of `record`, by F-## (M-016 T-03 adds their shape).
+  findings: Record<string, unknown>[];
+  nextFinding: number;
+}
+
+export function statePath(scope: Scope): string {
+  return `${scope.folder}/state.json`;
+}
+
+export function reportPathOf(scope: Scope): string {
+  return `${scope.folder}/report.md`;
+}
+
+export function newState(scope: Scope, head: string): State {
+  return {
+    version: 1,
+    scope: { slug: scope.slug, ...(scope.path !== undefined ? { path: scope.path } : {}), repo: scope.repo.label },
+    heads: { first: head, latest: head },
+    allLenses: false,
+    areas: [],
+    files: [],
+    secrets: [],
+    units: [],
+    sessions: [{ head, spent: { lens: 0, verifiers: 0 } }],
+    findings: [],
+    nextFinding: 1,
+  };
+}
+
+// The state of the scope, or undefined when it has none; a state of another scope that has the
+// same slug, or one that is not JSON, is refused.
+export function loadState(root: string, scope: Scope): State | undefined | Refusal {
+  const path = statePath(scope);
+  if (!existsSync(join(root, path))) return undefined;
+  let state: State;
+  try {
+    state = JSON.parse(readFileSync(join(root, path), 'utf8')) as State;
+  } catch {
+    return refused(`${path} is not a JSON state.`, `delete ${scope.folder}/ for a new run, then run specstral baseline scan again.`);
+  }
+  if (state.version !== 1 || state.scope?.slug !== scope.slug) return refused(`${path} is no state of version 1 for the scope ${scope.slug}.`, `delete ${scope.folder}/ for a new run, then run specstral baseline scan again.`);
+  if (state.scope.path !== scope.path || state.scope.repo !== scope.repo.label) {
+    return refused(`${scope.folder}/ holds the run of ${state.scope.path ?? `the whole repo ${state.scope.repo}`}, which has the same scope slug.`, `finish or delete that run, or name the path in another form.`);
+  }
+  return state;
+}
+
+// Writes the state atomically: a temporary file, then a rename, so a crash keeps the last good state.
+export function saveState(root: string, scope: Scope, state: State): void {
+  mkdirSync(join(root, scope.folder), { recursive: true });
+  mkdirSync(join(root, TMP), { recursive: true });
+  const tmp = join(root, TMP, `baseline-${scope.slug}-${process.pid}-${Date.now()}.json`);
+  writeFileSync(tmp, `${JSON.stringify(state, null, 1)}\n`);
+  renameSync(tmp, join(root, statePath(scope)));
+}
+
+// A run is finished when it has units and none is `pending` or `deferred` (M-016 D-13).
+export function isFinished(state: State): boolean {
+  return state.units.length > 0 && !state.units.some((u) => u.status === 'pending' || u.status === 'deferred');
+}
+
+export function lastSession(state: State): Session {
+  const last = state.sessions.at(-1);
+  if (last) return last;
+  const session: Session = { head: state.heads.latest, spent: { lens: 0, verifiers: 0 } };
+  state.sessions.push(session);
+  return session;
+}

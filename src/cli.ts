@@ -5,6 +5,7 @@ import { runStatus } from './commands/status.ts';
 import { runCheck, type CheckResult } from './commands/check.ts';
 import { runQuote } from './commands/quote.ts';
 import { runTarget } from './commands/target.ts';
+import { runBaseline } from './commands/baseline.ts';
 import { runPreToolUseHook } from './hooks/pre-tool-use.ts';
 import { runStopHook } from './hooks/stop.ts';
 import { VERSION } from './version.ts';
@@ -17,6 +18,7 @@ const USAGE = `Usage:
   specstral check [ID]
   specstral quote < lines "[<base>:]<file>:<line> <quote>"
   specstral target [<arg>]
+  specstral baseline <scan|units|record|report> [<path>] [--budget <n>] [--all-lenses]
   specstral --version`;
 
 // Hook scripts are internal subcommands, one per event, so USAGE leaves them out (.specstral/architecture/cli.md ## CLI).
@@ -40,6 +42,7 @@ const VERBS: Record<string, (argv: string[], cwd: string) => string | CheckResul
   check: runCheck,
   quote: runQuote,
   target: runTarget,
+  baseline: runBaseline,
   hook: runHook,
 };
 
