@@ -1,0 +1,189 @@
+import { createHash } from 'node:crypto';
+import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { SEVERITIES, reportPathOf, topOf, type Finding, type Scope, type Severity, type State } from './state.ts';
+import { methodsOf } from './record.ts';
+import { assign, riskOrder } from './units.ts';
+
+// `specstral baseline report` (.specstral/architecture/baseline-review.md ## Report): report.md
+// from the state, the remediation groups (M-016 D-08), one handoff file per route (I-004 D-15,
+// M-016 D-16), and the texts of the backlog rows that roadmap.md does not hold yet. No quote and no
+// line of the reviewed code (D-14).
+
+const HANDOFF = '.specstral/.local/handoff';
+const TMP = '.specstral/.local/tmp';
+const ROADMAP = '.specstral/roadmap.md';
+
+const rank = (s: Severity) => SEVERITIES.indexOf(s);
+const byId = (a: { id: string }, b: { id: string }) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
+
+// The severity after the votes: the highest of the votes that did not refute, never above the
+// lens's; the lens's when every vote refuted, or with no vote.
+export function severityOf(f: Finding): Severity {
+  const kept = f.votes.filter((v) => v.verdict !== 'refuted').map((v) => rank(v.severity));
+  if (kept.length === 0) return f.severity;
+  return SEVERITIES[Math.max(rank(f.severity), Math.min(...kept))]!;
+}
+
+// The result of a finding (adhoc-review.md ## Pipeline, baseline-review.md ## Findings).
+export function resultOf(f: Finding): string {
+  if (f.lead) return 'listed: verifier lead, not reviewed';
+  if (methodsOf(f).length === 0) return 'listed';
+  if (f.votes.length === 0) return 'listed: not verified (budget)';
+  const refuted = f.votes.filter((v) => v.verdict === 'refuted');
+  const confirmed = f.votes.find((v) => v.verdict === 'confirmed');
+  const plausible = f.votes.find((v) => v.verdict === 'plausible');
+  if (refuted.length * 2 > f.votes.length) {
+    if (f.severity === 'Critical' && confirmed) return `plausible: ${confirmed.trigger ?? confirmed.evidence}`;
+    return `rejected: ${refuted[0]!.evidence}`;
+  }
+  if (confirmed) return 'confirmed';
+  return `plausible: ${plausible?.trigger ?? plausible?.evidence ?? ''}`;
+}
+
+const verified = (f: Finding) => {
+  const r = resultOf(f);
+  return r === 'confirmed' || r.startsWith('plausible');
+};
+
+export interface Group {
+  fingerprint: string;
+  area: string;
+  bugClass: string;
+  severity: Severity;
+  findings: Finding[];
+  route: 'plan' | 'quick';
+  handoff: string;
+}
+
+// The area that holds a finding's file: the scan's area rule, else the area of its unit.
+function areaOf(state: State, scope: Scope, f: Finding): string {
+  const path = f.location.replace(/:\d+$/, '');
+  if (state.files.some((s) => s.path === path) || state.secrets.includes(path)) {
+    const [area] = assign(state.areas, [{ path, chars: 0, hits: {} }], topOf(scope)).keys();
+    if (area !== undefined) return area;
+  }
+  return state.units.find((u) => u.id === f.unit)?.area ?? topOf(scope);
+}
+
+// The remediation groups (M-016 D-08): the verified Medium+ findings of one bug class in one area;
+// a group with a Critical or High finding goes to the plan handoff, the others to their own quick.
+export function groupsOf(state: State, scope: Scope): Group[] {
+  const groups = new Map<string, Group>();
+  for (const f of [...state.findings].sort(byId)) {
+    const severity = severityOf(f);
+    if (f.lead || rank(severity) > rank('Medium') || !verified(f)) continue;
+    const area = areaOf(state, scope, f);
+    const fingerprint = createHash('sha256').update(`${scope.slug}\0${area}\0${f.bugClass}`).digest('hex').slice(0, 12);
+    const g = groups.get(fingerprint) ?? { fingerprint, area, bugClass: f.bugClass, severity, findings: [], route: 'quick', handoff: '' };
+    g.findings.push(f);
+    if (rank(severity) < rank(g.severity)) g.severity = severity;
+    groups.set(fingerprint, g);
+  }
+  const out = [...groups.values()].sort((a, b) => rank(a.severity) - rank(b.severity) || byId(a.findings[0]!, b.findings[0]!));
+  for (const g of out) {
+    g.route = rank(g.severity) <= rank('High') ? 'plan' : 'quick';
+    g.handoff = `${HANDOFF}/baseline-${scope.slug}-${g.route === 'plan' ? 'plan' : g.fingerprint}.md`;
+  }
+  return out;
+}
+
+// A table cell: one line, no column break.
+const cell = (text: string) => text.replace(/\s+/g, ' ').replaceAll('|', '\\|');
+
+function summary(state: State, scope: Scope): string[] {
+  const lines = [
+    `- Scope: ${scope.path !== undefined && scope.path !== '.' ? scope.path : 'the whole repo'} (${scope.slug})`,
+    `- Repo: ${state.scope.repo}`,
+    `- Head: first ${state.heads.first}, latest ${state.heads.latest}`,
+    '- Rigor: strict',
+  ];
+  state.sessions.forEach((s, i) => {
+    const budget = s.budget ? `budget ${s.budget.set} (lens ${s.budget.lens}, verifiers ${s.budget.verifiers})` : 'no budget';
+    lines.push(`- Session ${i + 1} at ${s.head}: ${budget}, agents spent ${s.spent.lens + s.spent.verifiers} (lens ${s.spent.lens}, verifiers ${s.spent.verifiers})`);
+  });
+  const count = (s: Severity) => state.findings.filter((f) => severityOf(f) === s).length;
+  const rejected = state.findings.filter((f) => resultOf(f).startsWith('rejected')).length;
+  lines.push(`- Findings: ${SEVERITIES.map((s) => `${count(s)} ${s}`).join(', ')} (${rejected} rejected)`);
+  const status = (p: (s: string) => boolean) => state.units.filter((u) => p(u.status)).length;
+  lines.push(`- Units: ${status((s) => s === 'covered')} covered, ${status((s) => s === 'deferred')} deferred, ${status((s) => s.startsWith('not run'))} not run`);
+  for (const r of state.rotate ?? []) lines.push(`- rotate ${r}`);
+  return lines;
+}
+
+function details(f: Finding): string[] {
+  const lines = [`### ${f.id}`, '', `- Location: ${f.location} (fingerprint ${f.fingerprint})`, `- Text: ${f.bugClass}: ${f.description}`, `- Severity: ${severityOf(f)} (lens ${f.lens}: ${f.severity}, confidence ${f.confidence}); result: ${resultOf(f)}`];
+  if (f.threat) lines.push(`- Threat model: ${f.threat}`);
+  lines.push(`- Rationale: ${f.rationale}`);
+  for (const v of f.votes) lines.push(`- Vote ${v.method} (${v.used}): ${v.verdict}, ${v.severity}: ${v.evidence}${v.trigger ? `; trigger: ${v.trigger}` : ''}`);
+  lines.push(`- Fix: ${f.fix || 'none given'}`);
+  return lines;
+}
+
+function render(state: State, scope: Scope, groups: Group[]): string {
+  const lines = [`# Baseline review: ${scope.slug}`, '', '## Summary', '', ...summary(state, scope), '', '## Coverage', ''];
+  const units = riskOrder(state, state.units);
+  lines.push(...(units.length > 0 ? units.map((u) => `- ${u.id}: ${u.status}`) : ['No units.']));
+  lines.push('', '## Findings', '');
+  const ranked = [...state.findings].sort((a, b) => rank(severityOf(a)) - rank(severityOf(b)) || byId(a, b));
+  if (ranked.length === 0) lines.push('No findings.');
+  else {
+    lines.push('| ID | Severity | Confidence | Pre-existing | Lens | Location | Text | Result | Fingerprint |', `|${'---|'.repeat(9)}`);
+    for (const f of ranked) lines.push(`| ${[f.id, severityOf(f), f.confidence, f.preExisting, f.lens, f.location, `${f.bugClass}: ${f.description}`, resultOf(f), f.fingerprint].map(cell).join(' | ')} |`);
+  }
+  lines.push('', '## Remediation', '');
+  if (groups.length === 0) lines.push('No group: no verified Medium+ finding.');
+  for (const g of groups) lines.push(`- ${g.fingerprint}: ${g.bugClass} in ${g.area}, ${g.severity}, ${g.findings.map((f) => f.id).join(', ')} → ${g.route} (${g.handoff})`);
+  lines.push('', '## Details', '');
+  const medium = ranked.filter((f) => rank(f.severity) <= rank('Medium'));
+  if (medium.length === 0) lines.push('No Medium+ finding.');
+  for (const f of medium) lines.push(...details(f), '');
+  return `${lines.join('\n').trimEnd()}\n`;
+}
+
+function handoffText(route: 'plan' | 'quick', path: string, report: string, groups: Group[]): string {
+  const command = `/specstral:${route} ${path}`;
+  const lines = [
+    command,
+    '',
+    `Fix ${route === 'plan' ? 'the Critical and High remediation groups' : 'one Medium remediation group'} of a baseline review, test-first through a spec. The report: ${report}; its ## Details hold the location, the rationale, and the votes of each finding. A fix covers every instance of its bug class in its area.`,
+  ];
+  for (const g of groups) {
+    lines.push('', `## ${g.fingerprint}: ${g.bugClass} in ${g.area}, ${g.severity}`, '');
+    for (const f of g.findings) lines.push(`- ${f.id} (${severityOf(f)}, ${f.location}): ${f.description}. Fix: ${f.fix}`);
+  }
+  lines.push('', `When this work is done, after the commit of /specstral:${route}, delete this file: rm ${path}`);
+  return `${lines.join('\n')}\n`;
+}
+
+function writeAtomic(root: string, path: string, text: string): void {
+  mkdirSync(join(root, TMP), { recursive: true });
+  const tmp = join(root, TMP, `baseline-report-${process.pid}-${Date.now()}.md`);
+  writeFileSync(tmp, text);
+  renameSync(tmp, join(root, path));
+}
+
+// Writes the report and the handoff files of the scope, its earlier handoff files removed first;
+// each pending unit becomes deferred. The caller saves the state.
+export function report(root: string, scope: Scope, state: State): string[] {
+  for (const u of state.units) if (u.status === 'pending') u.status = 'deferred';
+  const groups = groupsOf(state, scope);
+  const path = reportPathOf(scope);
+  mkdirSync(join(root, scope.folder), { recursive: true });
+  writeAtomic(root, path, render(state, scope, groups));
+  const dir = join(root, HANDOFF);
+  const own = new RegExp(`^baseline-${scope.slug}-(?:plan|[0-9a-f]{12})\\.md$`);
+  if (existsSync(dir)) for (const name of readdirSync(dir)) if (own.test(name)) rmSync(join(dir, name), { force: true });
+  const files = new Map<string, Group[]>();
+  for (const g of groups) files.set(g.handoff, [...(files.get(g.handoff) ?? []), g]);
+  const lines = [`report: ${path}`];
+  if (files.size > 0) mkdirSync(dir, { recursive: true });
+  for (const [file, gs] of files) {
+    const route = gs[0]!.route;
+    writeFileSync(join(root, file), handoffText(route, file, path, gs));
+    lines.push(`handoff: ${file} /specstral:${route} ${file}`);
+  }
+  const roadmap = existsSync(join(root, ROADMAP)) ? readFileSync(join(root, ROADMAP), 'utf8') : '';
+  for (const g of groups) if (!roadmap.includes(g.fingerprint)) lines.push(`row: Baseline group ${g.fingerprint}: ${g.area}, ${g.severity}`);
+  return lines;
+}

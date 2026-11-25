@@ -39,7 +39,7 @@ function parseLines(input: string): Quote[] {
 // A file of the working tree, or of a commit for a line that the diff removed. A path that
 // leaves the repo, or that is not a file, is no evidence. A commit of a path under the workspace
 // path is a commit of the client repo; without a client repo there, the quote is a miss.
-function fileLines(root: string, base: string | undefined, file: string, ws: Workspace | undefined): string[] | undefined {
+export function fileLines(root: string, base: string | undefined, file: string, ws: Workspace | undefined): string[] | undefined {
   const rel = relative(root, join(root, file));
   if (rel === '' || rel.startsWith('..') || isAbsolute(rel)) return undefined;
   if (base !== undefined) {
@@ -60,6 +60,18 @@ function fileLines(root: string, base: string | undefined, file: string, ws: Wor
   }
 }
 
+// The line (1-based) of the lines that holds the quote, within WINDOW lines of the cited line:
+// the cited line first, then the nearest, the earlier one of two at the same distance.
+export function quoteLine(lines: string[] | undefined, line: number, text: string): number | undefined {
+  if (!lines) return undefined;
+  for (let d = 0; d <= WINDOW; d++) {
+    for (const at of d === 0 ? [line] : [line - d, line + d]) {
+      if (at >= 1 && at <= lines.length && lines[at - 1]!.includes(text)) return at;
+    }
+  }
+  return undefined;
+}
+
 export function runQuote(argv: string[], cwd: string): CheckResult {
   if (parse(argv, []).positionals.length > 0) throw usage('quote takes no arguments; it reads its lines on stdin.');
   const quotes = parseLines(readFileSync(0, 'utf8'));
@@ -71,8 +83,7 @@ export function runQuote(argv: string[], cwd: string): CheckResult {
     const key = `${q.base ?? ''}:${q.file}`;
     if (!files.has(key)) files.set(key, fileLines(root, q.base, q.file, ws));
     const lines = files.get(key);
-    const near = lines?.slice(Math.max(0, q.line - 1 - WINDOW), q.line + WINDOW) ?? [];
-    if (!near.some((l) => l.includes(q.text))) misses.push(`quote not found: ${q.at}`);
+    if (quoteLine(lines, q.line, q.text) === undefined) misses.push(`quote not found: ${q.at}`);
   }
   const summary = `quote: ${quotes.length - misses.length} found, ${misses.length} not found`;
   return { text: [...misses, summary].join('\n'), code: misses.length > 0 ? 1 : 0 };

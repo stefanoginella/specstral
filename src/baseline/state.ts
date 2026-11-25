@@ -75,11 +75,49 @@ export interface Budget {
 }
 
 // One session of the run: from a scan to its report. The budget of the last `units` call, and the
-// agents that `record` counted.
+// agents that `record` counted; `assigned` holds the verifiers that `record` named and that have not
+// returned yet, as `<F-##> <method>`.
 export interface Session {
   head: string;
   budget?: Budget;
   spent: { lens: number; verifiers: number };
+  assigned?: string[];
+}
+
+export const SEVERITIES = ['Critical', 'High', 'Medium', 'Low'] as const;
+export type Severity = (typeof SEVERITIES)[number];
+
+// One verifier vote (plugin/agents/verifier.md ## Return), each quote cut to its file:line.
+export interface Vote {
+  // The method of the request: `any`, `reproduce`, `trace`, or `spec`.
+  method: string;
+  // The method line of the return: `1 reproduce`, `2 trace`, or `3 spec`.
+  used: string;
+  verdict: 'confirmed' | 'plausible' | 'refuted';
+  severity: Severity;
+  evidence: string;
+  trigger?: string;
+}
+
+// One finding (.specstral/architecture/review.md ## Pipeline) without its quote: the location
+// points to the line, and each quote of the text is cut to its file:line (M-016 D-14).
+export interface Finding {
+  id: string;
+  unit: string;
+  lens: string;
+  severity: Severity;
+  confidence: string;
+  preExisting: string;
+  location: string;
+  bugClass: string;
+  description: string;
+  rationale: string;
+  threat?: string;
+  fix: string;
+  fingerprint: string;
+  // A verifier's `other defect:`, listed and not reviewed.
+  lead?: boolean;
+  votes: Vote[];
 }
 
 export interface State {
@@ -92,9 +130,15 @@ export interface State {
   secrets: string[];
   units: Unit[];
   sessions: Session[];
-  // The findings of `record`, by F-## (M-016 T-03 adds their shape).
-  findings: Record<string, unknown>[];
+  findings: Finding[];
   nextFinding: number;
+  // The `rotate <credential name> (seen in <file:line>)` texts, without `rotate `.
+  rotate?: string[];
+}
+
+// The scope folder from the project root, where a file at the top of the scope has its area.
+export function topOf(scope: Scope): string {
+  return scope.path ?? (scope.repo.client ? scope.repo.label : '.');
 }
 
 export function statePath(scope: Scope): string {

@@ -847,8 +847,8 @@ function refTrees(root) {
   const out = git(root, ["cat-file", "--batch-check=%(objectname) %(objecttype)"], input).stdout;
   const trees = /* @__PURE__ */ new Set();
   for (const line of out.split("\n")) {
-    const [sha, type] = line.split(" ");
-    if (type === "tree" && sha) trees.add(sha);
+    const [sha2, type] = line.split(" ");
+    if (type === "tree" && sha2) trees.add(sha2);
   }
   return [...trees];
 }
@@ -936,7 +936,7 @@ function historyIds(root, ids) {
     const rel = path.slice(".specstral/".length);
     unitIdsInPath(rel, ids);
     if (!INITIATIVE_PLAN.test(rel)) continue;
-    for (const sha of meta.split(" ").slice(2, 4)) if (!/^0+$/.test(sha)) plans.add(sha);
+    for (const sha2 of meta.split(" ").slice(2, 4)) if (!/^0+$/.test(sha2)) plans.add(sha2);
   }
   for (const text of blobs(root, [...plans])) rowIds("plan.md", text, ids);
 }
@@ -959,8 +959,8 @@ function knownUnitIds(root, withGit) {
     for (const line of gitLines(root, ["ls-tree", "-r", tree])) {
       const [meta = "", path = ""] = line.split("	");
       unitIdsInPath(path, ids);
-      const sha = meta.split(" ")[2];
-      if (sha && INITIATIVE_PLAN.test(path)) plans.add(sha);
+      const sha2 = meta.split(" ")[2];
+      if (sha2 && INITIATIVE_PLAN.test(path)) plans.add(sha2);
     }
   }
   for (const text of blobs(root, [...plans])) rowIds("plan.md", text, ids);
@@ -1239,13 +1239,13 @@ function setFields(raw, updates) {
   const lines2 = raw.split("\n");
   const close = doc.bodyStart - 1;
   const cr = (lines2[close] ?? "").endsWith("\r") ? "\r" : "";
-  const render = (key, value) => (typeof value === "string" ? [`${key}: ${formatScalar(value)}`] : [`${key}:`, ...value.map((v) => `  - ${formatScalar(v)}`)]).map((l) => l + cr);
+  const render2 = (key, value) => (typeof value === "string" ? [`${key}: ${formatScalar(value)}`] : [`${key}:`, ...value.map((v) => `  - ${formatScalar(v)}`)]).map((l) => l + cr);
   const replaced = /* @__PURE__ */ new Map();
   const appended = [];
   for (const [key, value] of Object.entries(updates)) {
     const f = doc.fields.find((field2) => field2.key === key);
-    if (f) replaced.set(f.line - 1, { last: f.lastLine - 1, lines: render(key, value) });
-    else appended.push(...render(key, value));
+    if (f) replaced.set(f.line - 1, { last: f.lastLine - 1, lines: render2(key, value) });
+    else appended.push(...render2(key, value));
   }
   const out = [];
   for (let i = 0; i < lines2.length; i++) {
@@ -1502,17 +1502,17 @@ function milestoneLine(project, m) {
 function unitLine(project, unit) {
   const doc = project.doc(unit.file);
   const title = (doc && scalar(doc, "title")) ?? unit.slug;
-  const details = [];
+  const details2 = [];
   const uat = doc && scalar(doc, "uat");
-  if (unit.type === "M" && uat) details.push(`uat: ${uat}`);
+  if (unit.type === "M" && uat) details2.push(`uat: ${uat}`);
   const status = project.status(unit) ?? "?";
   if (unit.type !== "I" && ["building", "done"].includes(status)) {
     const list2 = checklist(project, unit);
-    if (list2.exists) details.push(`checklist: ${list2.closed.length}/${list2.closed.length + list2.open.length}`);
+    if (list2.exists) details2.push(`checklist: ${list2.closed.length}/${list2.closed.length + list2.open.length}`);
     const count2 = blockers(project, unit).length;
-    if (count2 > 0) details.push(`blockers: ${count2}`);
+    if (count2 > 0) details2.push(`blockers: ${count2}`);
   }
-  return `${unit.id} ${status} "${title}"${details.length > 0 ? ` ${details.join(", ")}` : ""}`;
+  return `${unit.id} ${status} "${title}"${details2.length > 0 ? ` ${details2.join(", ")}` : ""}`;
 }
 function runStatus(argv, cwd) {
   const args = parse(argv, []);
@@ -1657,10 +1657,10 @@ function checkSizes(ctx, doc, kind) {
   const cap = DOC_CAPS[kind];
   if (cap) checkCap(ctx, doc.path, cap, doc.text);
   if (!["initiative", "research", "report"].includes(kind)) return;
-  const summary = findSection(doc, "Summary");
-  if (summary) {
-    const size2 = chars(doc.lines.slice(summary.start + 1, summary.end).join("\n").trim());
-    if (size2 > SUMMARY_CAP) warn(ctx, doc.path, "summary", `## Summary is ${size2.toLocaleString("en-US")} chars, over the soft cap of ${SUMMARY_CAP.toLocaleString("en-US")}.`, "keep the summary to what the next session needs; link to the sections for the rest.", summary.start + 1);
+  const summary2 = findSection(doc, "Summary");
+  if (summary2) {
+    const size2 = chars(doc.lines.slice(summary2.start + 1, summary2.end).join("\n").trim());
+    if (size2 > SUMMARY_CAP) warn(ctx, doc.path, "summary", `## Summary is ${size2.toLocaleString("en-US")} chars, over the soft cap of ${SUMMARY_CAP.toLocaleString("en-US")}.`, "keep the summary to what the next session needs; link to the sections for the rest.", summary2.start + 1);
   } else if (kind === "report" && chars(doc.text) > REPORT_SUMMARY_OVER) {
     warn(ctx, doc.path, "summary", `report.md is over ${REPORT_SUMMARY_OVER.toLocaleString("en-US")} chars and has no ## Summary.`, `add a ## Summary of up to ${SUMMARY_CAP.toLocaleString("en-US")} chars at the top: what was built, the open blockers, and what the next session needs.`);
   }
@@ -1824,8 +1824,8 @@ function unitFiles(project, unit) {
   if (unit.type === "M") {
     const plan = project.doc(join6(unit.dir, "plan.md"));
     if (plan) docs.push({ doc: plan, kind: "plan" });
-    const report = project.doc(join6(unit.dir, "report.md"));
-    if (report) docs.push({ doc: report, kind: "report" });
+    const report2 = project.doc(join6(unit.dir, "report.md"));
+    if (report2) docs.push({ doc: report2, kind: "report" });
   }
   return { unit, docs };
 }
@@ -2236,6 +2236,15 @@ function fileLines(root, base, file, ws) {
     return void 0;
   }
 }
+function quoteLine(lines2, line, text) {
+  if (!lines2) return void 0;
+  for (let d = 0; d <= WINDOW; d++) {
+    for (const at of d === 0 ? [line] : [line - d, line + d]) {
+      if (at >= 1 && at <= lines2.length && lines2[at - 1].includes(text)) return at;
+    }
+  }
+  return void 0;
+}
 function runQuote(argv, cwd) {
   if (parse(argv, []).positionals.length > 0) throw usage("quote takes no arguments; it reads its lines on stdin.");
   const quotes = parseLines(readFileSync8(0, "utf8"));
@@ -2247,11 +2256,10 @@ function runQuote(argv, cwd) {
     const key = `${q.base ?? ""}:${q.file}`;
     if (!files2.has(key)) files2.set(key, fileLines(root, q.base, q.file, ws));
     const lines2 = files2.get(key);
-    const near = lines2?.slice(Math.max(0, q.line - 1 - WINDOW), q.line + WINDOW) ?? [];
-    if (!near.some((l) => l.includes(q.text))) misses.push(`quote not found: ${q.at}`);
+    if (quoteLine(lines2, q.line, q.text) === void 0) misses.push(`quote not found: ${q.at}`);
   }
-  const summary = `quote: ${quotes.length - misses.length} found, ${misses.length} not found`;
-  return { text: [...misses, summary].join("\n"), code: misses.length > 0 ? 1 : 0 };
+  const summary2 = `quote: ${quotes.length - misses.length} found, ${misses.length} not found`;
+  return { text: [...misses, summary2].join("\n"), code: misses.length > 0 ? 1 : 0 };
 }
 
 // src/commands/target.ts
@@ -2522,7 +2530,7 @@ function unitTarget(project, id) {
   const repo = rootRepo(project.root);
   const log = repo.git(["log", "-z", "--format=%H%n%(trailers:key=Refs,valueonly)", "HEAD", "--"]);
   const own = new RegExp(`^${id}(?:\\.|$)`);
-  const commits = log.stdout.split("\0").map((entry) => entry.split("\n")).filter(([sha = "", ...refs]) => sha !== "" && refs.some((r) => r.split(/[,\s]+/).some((v) => own.test(v)))).map(([sha = ""]) => sha);
+  const commits = log.stdout.split("\0").map((entry) => entry.split("\n")).filter(([sha2 = "", ...refs]) => sha2 !== "" && refs.some((r) => r.split(/[,\s]+/).some((v) => own.test(v)))).map(([sha2 = ""]) => sha2);
   const head2 = commits[0];
   const oldest = commits.at(-1);
   if (!head2 || !oldest) return refused(`no commit in the history of HEAD has a Refs: ${id} trailer.`, `review a branch, a commit, or an A..B range instead.`);
@@ -2704,8 +2712,8 @@ function runTarget(argv, cwd) {
 }
 
 // src/commands/baseline.ts
-import { closeSync as closeSync2, lstatSync as lstatSync2, openSync as openSync2, readFileSync as readFileSync11, readSync as readSync2 } from "node:fs";
-import { join as join10, posix as posix3 } from "node:path";
+import { closeSync as closeSync2, lstatSync as lstatSync2, openSync as openSync2, readFileSync as readFileSync12, readSync as readSync2 } from "node:fs";
+import { join as join11, posix as posix3 } from "node:path";
 import { StringDecoder } from "node:string_decoder";
 import { parseArgs as parseArgs2 } from "node:util";
 
@@ -2790,6 +2798,10 @@ function scopeOf(project, ws, cwd, arg) {
     return { slug, path: rel, repo: clientRepo(ws), rel: client ?? "", folder: folder(slug) };
   }
   return { slug, path: rel, repo: rootRepo(project.root), rel, folder: folder(slug) };
+}
+var SEVERITIES = ["Critical", "High", "Medium", "Low"];
+function topOf(scope) {
+  return scope.path ?? (scope.repo.client ? scope.repo.label : ".");
 }
 function statePath(scope) {
   return `${scope.folder}/state.json`;
@@ -2974,6 +2986,492 @@ function budgetOf(runnable, n) {
   return { set: n, lens: n - verifiers, verifiers };
 }
 
+// src/baseline/record.ts
+import { createHash as createHash2 } from "node:crypto";
+var FIELDS = ["lens", "location", "quote", "bug class", "severity", "confidence", "pre-existing", "description", "threat model", "rationale", "fix"];
+var REQUIRED = FIELDS.filter((f) => f !== "threat model");
+var METHODS = { reproduce: "1 reproduce", trace: "2 trace", spec: "3 spec" };
+var PANEL = ["reproduce", "trace", "spec"];
+var LEAD = "verifier-lead";
+var SECRET_FILE = "secret file";
+var Quotes = class {
+  files = /* @__PURE__ */ new Map();
+  root;
+  ws;
+  secrets;
+  constructor(root, ws, secrets) {
+    this.root = root;
+    this.ws = ws;
+    this.secrets = secrets;
+  }
+  isSecret(path) {
+    return this.secrets.has(path) || isSecretFile(path);
+  }
+  lines(file) {
+    if (this.isSecret(file)) return void 0;
+    if (!this.files.has(file)) this.files.set(file, fileLines(this.root, void 0, file, this.ws));
+    return this.files.get(file);
+  }
+  // The line that holds the quote near the cited line, or undefined.
+  find(file, line, text) {
+    return quoteLine(this.lines(file), line, text);
+  }
+};
+function closings(text, open, after) {
+  const out = [];
+  for (let j = text.indexOf('"', open + 1); j >= 0; j = text.indexOf('"', j + 1)) {
+    if (after !== void 0 ? text.startsWith(after, j + 1) : j + 1 === text.length || /[\s;,.):!?\]]/.test(text[j + 1])) out.push(j);
+  }
+  return out;
+}
+var CITE = /([^\s"'`(\[]+):(\d+) "/g;
+function cut2(text, quotes) {
+  const misses = [];
+  let out = "";
+  let from = 0;
+  CITE.lastIndex = 0;
+  for (let m = CITE.exec(text); m; m = CITE.exec(text)) {
+    const at = `${m[1]}:${m[2]}`;
+    const open = m.index + m[0].length - 1;
+    const ends = closings(text, open);
+    let end = ends[0];
+    if (quotes) {
+      const found = [...ends].reverse().find((j) => quotes.find(m[1], Number(m[2]), text.slice(open + 1, j)) !== void 0);
+      if (found === void 0) misses.push(at);
+      else end = found;
+    }
+    const stop = end === void 0 ? text.length : end + 1;
+    out += `${text.slice(from, m.index)}${at}`;
+    from = stop;
+    CITE.lastIndex = stop;
+  }
+  return { text: `${out}${text.slice(from)}`.replace(/\s+/g, " ").trim(), misses };
+}
+function sha(text) {
+  return createHash2("sha256").update(text).digest("hex").slice(0, 12);
+}
+function fingerprint(repoPath, bugClass, lines2, line) {
+  if (!lines2 || line === void 0) return `${sha(`${repoPath}\0${bugClass}\0${SECRET_FILE}`)}:1`;
+  const flat = (l) => l.replace(/\s/g, "");
+  const text = flat(lines2[line - 1]);
+  const n = 1 + lines2.slice(0, line - 1).filter((l) => flat(l) === text).length;
+  return `${sha(`${repoPath}\0${bugClass}\0${text}`)}:${n}`;
+}
+function methodsOf(f) {
+  if (f.lead || f.severity === "Low") return [];
+  return f.severity === "Medium" ? ["any"] : PANEL;
+}
+function severityOf(text) {
+  return SEVERITIES.find((s) => s.toLowerCase() === (text ?? "").trim().toLowerCase());
+}
+function parseLens(body) {
+  const lines2 = body.filter((l) => l.trim() !== "");
+  const notRead = /^Files not read:\s*(.*)$/.exec(lines2.at(-1) ?? "");
+  if (!notRead || !/^Checked:\s*\S/.test(lines2.at(-2) ?? "")) return void 0;
+  const blocks = [];
+  let none = false;
+  let last;
+  for (const line of lines2.slice(0, -2)) {
+    const start = /^- lens:\s*(.*)$/.exec(line);
+    if (start) {
+      blocks.push(/* @__PURE__ */ new Map([["lens", start[1].trim()]]));
+      last = "lens";
+      continue;
+    }
+    const block = blocks.at(-1);
+    const field2 = /^\s+([a-z][a-z -]*?):\s?(.*)$/.exec(line);
+    if (block && field2 && FIELDS.includes(field2[1])) {
+      block.set(field2[1], field2[2].trim());
+      last = field2[1];
+    } else if (block && last !== void 0 && /^\s/.test(line)) {
+      block.set(last, `${block.get(last)} ${line.trim()}`);
+    } else if (line.trim() === "No findings.") {
+      none = true;
+    }
+  }
+  if (blocks.length === 0 && !none) return void 0;
+  for (const b of blocks) {
+    if (REQUIRED.some((k) => !b.get(k))) return void 0;
+    if (!severityOf(b.get("severity")) || !/^(high|medium|low)$/i.test(b.get("confidence")) || !/^(yes|no)$/i.test(b.get("pre-existing"))) return void 0;
+  }
+  const list2 = notRead[1].trim();
+  return { blocks, notRead: list2 === "" || list2 === "none" ? [] : list2.split(/,\s*/).filter((p) => p !== "") };
+}
+var VOTE_KEYS = ["verdict", "method", "severity", "evidence", "trigger", "test path", "test result", "test text", "other defect"];
+function parseVote(body) {
+  const fields = /* @__PURE__ */ new Map();
+  for (const line of body) {
+    const m = /^([a-z][a-z ]*?):\s?(.*)$/.exec(line);
+    if (m && VOTE_KEYS.includes(m[1])) fields.set(m[1], m[2].trim());
+  }
+  for (const k of ["verdict", "method", "severity", "evidence", "other defect"]) if (!fields.get(k)) return void 0;
+  if (!/^(confirmed|plausible|refuted)$/.test(fields.get("verdict"))) return void 0;
+  if (fields.get("verdict") === "plausible" && !fields.get("trigger")) return void 0;
+  if (!Object.values(METHODS).includes(fields.get("method")) || !severityOf(fields.get("severity"))) return void 0;
+  return fields;
+}
+function pending(state) {
+  return riskOrder(
+    state,
+    state.units.filter((u) => u.status === "pending")
+  );
+}
+function fitLens(state, session, out) {
+  const left = Math.max(0, session.budget.lens - session.spent.lens);
+  const units2 = pending(state);
+  while (units2.length > left) {
+    const u = units2.pop();
+    u.status = "deferred";
+    out.deferred.push(`deferred: ${u.id}`);
+  }
+}
+function allocate2(state, session, out) {
+  const budget = session.budget;
+  const assigned = session.assigned ??= [];
+  let free = budget.verifiers - session.spent.verifiers - assigned.length;
+  const order = [...state.findings].sort((a, b) => SEVERITIES.indexOf(a.severity) - SEVERITIES.indexOf(b.severity) || (a.id < b.id ? -1 : 1));
+  const named = /* @__PURE__ */ new Map();
+  done: for (const f of order) {
+    for (const method of methodsOf(f)) {
+      const key = `${f.id} ${method}`;
+      if (f.votes.some((v) => v.method === method) || assigned.includes(key)) continue;
+      if (free <= 0) {
+        const last = pending(state).at(-1);
+        if (!last) break done;
+        last.status = "deferred";
+        budget.lens--;
+        budget.verifiers++;
+        free++;
+        out.deferred.push(`deferred: ${last.id}`);
+      }
+      assigned.push(key);
+      free--;
+      named.set(f.id, [...named.get(f.id) ?? [], method]);
+    }
+  }
+  for (const [id, methods] of named) out.verify.push(`verify: ${id} ${methods.join(",")}`);
+}
+function budgetLine(session) {
+  const { budget, spent } = session;
+  const left = (n) => Math.max(0, n);
+  return `budget: ${spent.lens + spent.verifiers} of ${budget.set} spent (lens ${left(budget.lens - spent.lens)} left, verifiers ${left(budget.verifiers - spent.verifiers)} left)`;
+}
+function newId(state) {
+  return `F-${String(state.nextFinding++).padStart(2, "0")}`;
+}
+function lensFinding(ctx, quotes, unit, b) {
+  const location = b.get("location");
+  const quote = b.get("quote");
+  const bugClass = b.get("bug class");
+  const rejected = `rejected: quote not found: ${location}`;
+  const at = /^(.+):(\d+)$/.exec(location);
+  let file;
+  let lines2;
+  let line;
+  if (!at) {
+    if (quote !== SECRET_FILE || !quotes.isSecret(location)) return rejected;
+    file = location;
+  } else {
+    file = at[1];
+    lines2 = quotes.lines(file);
+    line = quotes.find(file, Number(at[2]), quote);
+    if (line === void 0) return rejected;
+  }
+  const prefix = ctx.scope.repo.prefix;
+  const print = fingerprint(prefix !== "" && file.startsWith(prefix) ? file.slice(prefix.length) : file, bugClass, lines2, line);
+  if (ctx.state.findings.some((f) => f.fingerprint === print)) return void 0;
+  const threat = b.get("threat model");
+  return {
+    id: "",
+    unit: unit.id,
+    lens: b.get("lens"),
+    severity: severityOf(b.get("severity")),
+    confidence: b.get("confidence").toLowerCase(),
+    preExisting: b.get("pre-existing").toLowerCase(),
+    location: line === void 0 ? file : `${file}:${line}`,
+    bugClass,
+    description: cut2(b.get("description")).text,
+    rationale: cut2(b.get("rationale"), quotes).text,
+    ...threat ? { threat: cut2(threat).text } : {},
+    fix: cut2(b.get("fix")).text,
+    fingerprint: print,
+    votes: []
+  };
+}
+function notReadUnits(ctx, quotes, session, unit, paths2, out) {
+  const { state } = ctx;
+  for (const entry of paths2) {
+    const path = entry.replace(/\s*\([^)]*\)\s*$/, "").trim();
+    if (/\(secret file\)\s*$/.test(entry) || quotes.isSecret(path)) continue;
+    const file = state.files.find((f) => f.path === path);
+    const id = `${path}#${unit.group}`;
+    if (!file || state.units.some((u) => u.id === id)) continue;
+    const room = session.budget.lens - session.spent.lens - pending(state).length > 0;
+    const [area = unit.area] = assign(state.areas, [file], topOf(ctx.scope)).keys();
+    const added = { id, area, base: path, group: unit.group, files: [path], status: file.chars > LIMIT ? "not run: file over the unit size" : room ? "pending" : "deferred" };
+    state.units.push(added);
+    if (added.status === "pending") out.found.push(`unit: ${id} ${unit.group} ${unitChars(state, added)} ${areaHits(state).get(added.area) ?? 0}`);
+    else if (added.status === "deferred") out.deferred.push(`deferred: ${id}`);
+    else out.found.push(`not run: ${id} file over the unit size`);
+  }
+}
+function recordLens(ctx, quotes, session, unit, body, out) {
+  session.spent.lens++;
+  const parsed = parseLens(body);
+  if (!parsed) {
+    out.found.push("return: no shape");
+    return;
+  }
+  unit.status = "covered";
+  for (const b of parsed.blocks) {
+    const f = lensFinding(ctx, quotes, unit, b);
+    if (typeof f === "string") out.found.push(f);
+    else if (f) {
+      f.id = newId(ctx.state);
+      ctx.state.findings.push(f);
+      out.found.push(`finding: ${f.id} ${f.location} ${f.bugClass}`);
+    }
+  }
+  notReadUnits(ctx, quotes, session, unit, parsed.notRead, out);
+}
+var OTHER = /^(Critical|High|Medium|Low) ([^\s"]+):(\d+) "/i;
+function recordVote(ctx, quotes, session, finding, method, body, out) {
+  session.spent.verifiers++;
+  const assigned = session.assigned ?? [];
+  const key = `${finding.id} ${method}`;
+  if (assigned.includes(key)) assigned.splice(assigned.indexOf(key), 1);
+  const fields = parseVote(body);
+  const used = fields?.get("method");
+  const evidence = fields && cut2(fields.get("evidence"), quotes);
+  let lead;
+  let leadOk = true;
+  const other = fields?.get("other defect");
+  if (other !== void 0 && other !== "none") {
+    const m = OTHER.exec(other);
+    const open = m ? m[0].length - 1 : -1;
+    const end = m ? [...closings(other, open, ": ")].reverse().find((j) => quotes.find(m[2], Number(m[3]), other.slice(open + 1, j)) !== void 0) : void 0;
+    if (!m || end === void 0) leadOk = false;
+    else {
+      const file = m[2];
+      const lines2 = quotes.lines(file);
+      const line = quotes.find(file, Number(m[3]), other.slice(open + 1, end));
+      const prefix = ctx.scope.repo.prefix;
+      const print = fingerprint(prefix !== "" && file.startsWith(prefix) ? file.slice(prefix.length) : file, LEAD, lines2, line);
+      if (!ctx.state.findings.some((f) => f.fingerprint === print)) {
+        lead = { id: "", unit: finding.unit, lens: "verifier", severity: severityOf(m[1]), confidence: "low", preExisting: "no", location: `${file}:${line}`, bugClass: LEAD, description: cut2(other.slice(end + 3)).text, rationale: `the ${method} verifier of ${finding.id}`, fix: "", fingerprint: print, lead: true, votes: [] };
+      }
+    }
+  }
+  const methodOk = used !== void 0 && (method === "any" || used === METHODS[method]);
+  if (!fields || !evidence || evidence.misses.length > 0 || !leadOk || !methodOk) {
+    out.found.push("return: no shape");
+    return;
+  }
+  const trigger = fields.get("trigger");
+  const vote = { method, used, verdict: fields.get("verdict"), severity: severityOf(fields.get("severity")), evidence: evidence.text, ...trigger ? { trigger: cut2(trigger).text } : {} };
+  finding.votes.push(vote);
+  if (lead) {
+    lead.id = newId(ctx.state);
+    ctx.state.findings.push(lead);
+    out.found.push(`finding: ${lead.id} ${lead.location} ${LEAD}`);
+  }
+}
+var NEXT = "put the header line first: agent: lens <unit id> or agent: verifier <F-##> <method>, then optional rotate: lines, then the return; run specstral baseline record again.";
+function record(ctx, input) {
+  const { state } = ctx;
+  const lines2 = input.split("\n").map((l) => l.replace(/\r$/, ""));
+  let i = lines2.findIndex((l) => l.trim() !== "");
+  const header = i < 0 ? "" : lines2[i].trim();
+  const lens = /^agent: lens (\S+)$/.exec(header);
+  const verifier = /^agent: verifier (F-\d{2,}) (any|reproduce|trace|spec)$/.exec(header);
+  if (!lens && !verifier) return refused('stdin starts with no header line "agent: lens <unit id>" or "agent: verifier <F-##> <method>".', NEXT);
+  const session = lastSession(state);
+  if (!session.budget) return refused("this session has no budget yet.", `run specstral baseline units${ctx.scope.path !== void 0 ? ` ${ctx.scope.path}` : ""} first.`);
+  const unit = lens && state.units.find((u) => u.id === lens[1]);
+  if (lens && (!unit || unit.status.startsWith("not run"))) return refused(`${lens[1]} is no runnable unit of the scope ${ctx.scope.slug}.`, "name a unit of specstral baseline units, then run specstral baseline record again.");
+  const finding = verifier && state.findings.find((f) => f.id === verifier[1]);
+  if (verifier) {
+    const [, id, method] = verifier;
+    if (!finding || !methodsOf(finding).includes(method)) return refused(`${id} gets no ${method} verifier.`, "name a verifier of a verify: line, then run specstral baseline record again.");
+    if (finding.votes.some((v) => v.method === method)) return refused(`${id} has a ${method} vote already.`, "record each verifier once.");
+  }
+  const rotate = [];
+  for (i++; i < lines2.length && (lines2[i].startsWith("rotate:") || lines2[i].trim() === ""); i++) {
+    if (lines2[i].trim() === "") continue;
+    const m = /^rotate: (\S+) \(seen in ([^()]+)\)$/.exec(lines2[i].trim());
+    if (!m) return refused(`stdin line ${i + 1} is not "rotate: <credential name> (seen in <file:line>)".`, NEXT);
+    rotate.push(`${m[1]} (seen in ${m[2]})`);
+  }
+  const names = new Set((state.rotate ?? []).map((r) => r.split(" ")[0]));
+  for (const r of rotate) {
+    if (names.has(r.split(" ")[0])) continue;
+    names.add(r.split(" ")[0]);
+    (state.rotate ??= []).push(r);
+  }
+  const quotes = new Quotes(ctx.root, ctx.ws, new Set(state.secrets));
+  const out = { found: [], verify: [], deferred: [] };
+  const body = lines2.slice(i);
+  if (unit) recordLens(ctx, quotes, session, unit, body, out);
+  else recordVote(ctx, quotes, session, finding, verifier[2], body, out);
+  fitLens(state, session, out);
+  allocate2(state, session, out);
+  return [...out.found, ...out.verify, ...out.deferred, budgetLine(session)];
+}
+
+// src/baseline/report.ts
+import { createHash as createHash3 } from "node:crypto";
+import { existsSync as existsSync8, mkdirSync as mkdirSync4, readdirSync as readdirSync4, readFileSync as readFileSync11, renameSync as renameSync2, rmSync, writeFileSync as writeFileSync5 } from "node:fs";
+import { join as join10 } from "node:path";
+var HANDOFF = ".specstral/.local/handoff";
+var TMP2 = ".specstral/.local/tmp";
+var ROADMAP = ".specstral/roadmap.md";
+var rank = (s) => SEVERITIES.indexOf(s);
+var byId2 = (a, b) => a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
+function severityOf2(f) {
+  const kept = f.votes.filter((v) => v.verdict !== "refuted").map((v) => rank(v.severity));
+  if (kept.length === 0) return f.severity;
+  return SEVERITIES[Math.max(rank(f.severity), Math.min(...kept))];
+}
+function resultOf(f) {
+  if (f.lead) return "listed: verifier lead, not reviewed";
+  if (methodsOf(f).length === 0) return "listed";
+  if (f.votes.length === 0) return "listed: not verified (budget)";
+  const refuted = f.votes.filter((v) => v.verdict === "refuted");
+  const confirmed = f.votes.find((v) => v.verdict === "confirmed");
+  const plausible = f.votes.find((v) => v.verdict === "plausible");
+  if (refuted.length * 2 > f.votes.length) {
+    if (f.severity === "Critical" && confirmed) return `plausible: ${confirmed.trigger ?? confirmed.evidence}`;
+    return `rejected: ${refuted[0].evidence}`;
+  }
+  if (confirmed) return "confirmed";
+  return `plausible: ${plausible?.trigger ?? plausible?.evidence ?? ""}`;
+}
+var verified = (f) => {
+  const r = resultOf(f);
+  return r === "confirmed" || r.startsWith("plausible");
+};
+function areaOf(state, scope, f) {
+  const path = f.location.replace(/:\d+$/, "");
+  if (state.files.some((s) => s.path === path) || state.secrets.includes(path)) {
+    const [area] = assign(state.areas, [{ path, chars: 0, hits: {} }], topOf(scope)).keys();
+    if (area !== void 0) return area;
+  }
+  return state.units.find((u) => u.id === f.unit)?.area ?? topOf(scope);
+}
+function groupsOf2(state, scope) {
+  const groups = /* @__PURE__ */ new Map();
+  for (const f of [...state.findings].sort(byId2)) {
+    const severity = severityOf2(f);
+    if (f.lead || rank(severity) > rank("Medium") || !verified(f)) continue;
+    const area = areaOf(state, scope, f);
+    const fingerprint2 = createHash3("sha256").update(`${scope.slug}\0${area}\0${f.bugClass}`).digest("hex").slice(0, 12);
+    const g = groups.get(fingerprint2) ?? { fingerprint: fingerprint2, area, bugClass: f.bugClass, severity, findings: [], route: "quick", handoff: "" };
+    g.findings.push(f);
+    if (rank(severity) < rank(g.severity)) g.severity = severity;
+    groups.set(fingerprint2, g);
+  }
+  const out = [...groups.values()].sort((a, b) => rank(a.severity) - rank(b.severity) || byId2(a.findings[0], b.findings[0]));
+  for (const g of out) {
+    g.route = rank(g.severity) <= rank("High") ? "plan" : "quick";
+    g.handoff = `${HANDOFF}/baseline-${scope.slug}-${g.route === "plan" ? "plan" : g.fingerprint}.md`;
+  }
+  return out;
+}
+var cell = (text) => text.replace(/\s+/g, " ").replaceAll("|", "\\|");
+function summary(state, scope) {
+  const lines2 = [
+    `- Scope: ${scope.path !== void 0 && scope.path !== "." ? scope.path : "the whole repo"} (${scope.slug})`,
+    `- Repo: ${state.scope.repo}`,
+    `- Head: first ${state.heads.first}, latest ${state.heads.latest}`,
+    "- Rigor: strict"
+  ];
+  state.sessions.forEach((s, i) => {
+    const budget = s.budget ? `budget ${s.budget.set} (lens ${s.budget.lens}, verifiers ${s.budget.verifiers})` : "no budget";
+    lines2.push(`- Session ${i + 1} at ${s.head}: ${budget}, agents spent ${s.spent.lens + s.spent.verifiers} (lens ${s.spent.lens}, verifiers ${s.spent.verifiers})`);
+  });
+  const count2 = (s) => state.findings.filter((f) => severityOf2(f) === s).length;
+  const rejected = state.findings.filter((f) => resultOf(f).startsWith("rejected")).length;
+  lines2.push(`- Findings: ${SEVERITIES.map((s) => `${count2(s)} ${s}`).join(", ")} (${rejected} rejected)`);
+  const status = (p) => state.units.filter((u) => p(u.status)).length;
+  lines2.push(`- Units: ${status((s) => s === "covered")} covered, ${status((s) => s === "deferred")} deferred, ${status((s) => s.startsWith("not run"))} not run`);
+  for (const r of state.rotate ?? []) lines2.push(`- rotate ${r}`);
+  return lines2;
+}
+function details(f) {
+  const lines2 = [`### ${f.id}`, "", `- Location: ${f.location} (fingerprint ${f.fingerprint})`, `- Text: ${f.bugClass}: ${f.description}`, `- Severity: ${severityOf2(f)} (lens ${f.lens}: ${f.severity}, confidence ${f.confidence}); result: ${resultOf(f)}`];
+  if (f.threat) lines2.push(`- Threat model: ${f.threat}`);
+  lines2.push(`- Rationale: ${f.rationale}`);
+  for (const v of f.votes) lines2.push(`- Vote ${v.method} (${v.used}): ${v.verdict}, ${v.severity}: ${v.evidence}${v.trigger ? `; trigger: ${v.trigger}` : ""}`);
+  lines2.push(`- Fix: ${f.fix || "none given"}`);
+  return lines2;
+}
+function render(state, scope, groups) {
+  const lines2 = [`# Baseline review: ${scope.slug}`, "", "## Summary", "", ...summary(state, scope), "", "## Coverage", ""];
+  const units2 = riskOrder(state, state.units);
+  lines2.push(...units2.length > 0 ? units2.map((u) => `- ${u.id}: ${u.status}`) : ["No units."]);
+  lines2.push("", "## Findings", "");
+  const ranked = [...state.findings].sort((a, b) => rank(severityOf2(a)) - rank(severityOf2(b)) || byId2(a, b));
+  if (ranked.length === 0) lines2.push("No findings.");
+  else {
+    lines2.push("| ID | Severity | Confidence | Pre-existing | Lens | Location | Text | Result | Fingerprint |", `|${"---|".repeat(9)}`);
+    for (const f of ranked) lines2.push(`| ${[f.id, severityOf2(f), f.confidence, f.preExisting, f.lens, f.location, `${f.bugClass}: ${f.description}`, resultOf(f), f.fingerprint].map(cell).join(" | ")} |`);
+  }
+  lines2.push("", "## Remediation", "");
+  if (groups.length === 0) lines2.push("No group: no verified Medium+ finding.");
+  for (const g of groups) lines2.push(`- ${g.fingerprint}: ${g.bugClass} in ${g.area}, ${g.severity}, ${g.findings.map((f) => f.id).join(", ")} \u2192 ${g.route} (${g.handoff})`);
+  lines2.push("", "## Details", "");
+  const medium = ranked.filter((f) => rank(f.severity) <= rank("Medium"));
+  if (medium.length === 0) lines2.push("No Medium+ finding.");
+  for (const f of medium) lines2.push(...details(f), "");
+  return `${lines2.join("\n").trimEnd()}
+`;
+}
+function handoffText(route, path, report2, groups) {
+  const command = `/specstral:${route} ${path}`;
+  const lines2 = [
+    command,
+    "",
+    `Fix ${route === "plan" ? "the Critical and High remediation groups" : "one Medium remediation group"} of a baseline review, test-first through a spec. The report: ${report2}; its ## Details hold the location, the rationale, and the votes of each finding. A fix covers every instance of its bug class in its area.`
+  ];
+  for (const g of groups) {
+    lines2.push("", `## ${g.fingerprint}: ${g.bugClass} in ${g.area}, ${g.severity}`, "");
+    for (const f of g.findings) lines2.push(`- ${f.id} (${severityOf2(f)}, ${f.location}): ${f.description}. Fix: ${f.fix}`);
+  }
+  lines2.push("", `When this work is done, after the commit of /specstral:${route}, delete this file: rm ${path}`);
+  return `${lines2.join("\n")}
+`;
+}
+function writeAtomic(root, path, text) {
+  mkdirSync4(join10(root, TMP2), { recursive: true });
+  const tmp = join10(root, TMP2, `baseline-report-${process.pid}-${Date.now()}.md`);
+  writeFileSync5(tmp, text);
+  renameSync2(tmp, join10(root, path));
+}
+function report(root, scope, state) {
+  for (const u of state.units) if (u.status === "pending") u.status = "deferred";
+  const groups = groupsOf2(state, scope);
+  const path = reportPathOf(scope);
+  mkdirSync4(join10(root, scope.folder), { recursive: true });
+  writeAtomic(root, path, render(state, scope, groups));
+  const dir = join10(root, HANDOFF);
+  const own = new RegExp(`^baseline-${scope.slug}-(?:plan|[0-9a-f]{12})\\.md$`);
+  if (existsSync8(dir)) {
+    for (const name of readdirSync4(dir)) if (own.test(name)) rmSync(join10(dir, name), { force: true });
+  }
+  const files2 = /* @__PURE__ */ new Map();
+  for (const g of groups) files2.set(g.handoff, [...files2.get(g.handoff) ?? [], g]);
+  const lines2 = [`report: ${path}`];
+  if (files2.size > 0) mkdirSync4(dir, { recursive: true });
+  for (const [file, gs] of files2) {
+    const route = gs[0].route;
+    writeFileSync5(join10(root, file), handoffText(route, file, path, gs));
+    lines2.push(`handoff: ${file} /specstral:${route} ${file}`);
+  }
+  const roadmap = existsSync8(join10(root, ROADMAP)) ? readFileSync11(join10(root, ROADMAP), "utf8") : "";
+  for (const g of groups) if (!roadmap.includes(g.fingerprint)) lines2.push(`row: Baseline group ${g.fingerprint}: ${g.area}, ${g.severity}`);
+  return lines2;
+}
+
 // src/commands/baseline.ts
 var STEPS = ["scan", "units", "record", "report"];
 function options(step, argv) {
@@ -3008,7 +3506,7 @@ function scanFiles(repo, rel) {
   const files2 = [];
   for (const name of listed.names) {
     if (name.startsWith(OWN)) continue;
-    const abs = join10(repo.dir, name);
+    const abs = join11(repo.dir, name);
     const path = `${repo.prefix}${name}`;
     try {
       const stat = lstatSync2(abs);
@@ -3018,7 +3516,7 @@ function scanFiles(repo, rel) {
         files2.push({ path, chars: streamChars(abs), hits: {} });
         continue;
       }
-      const content = readFileSync11(abs);
+      const content = readFileSync12(abs);
       if (isBinary(content)) continue;
       const text = content.toString("utf8");
       files2.push({ path, chars: text.length, hits: Object.fromEntries(scanText(path, text)) });
@@ -3056,8 +3554,8 @@ function scan(root, scope) {
   saveState(root, scope, state);
   const lines2 = [`scope: ${scope.slug}`, `repo: ${scope.repo.label}`, `head: ${head2}`, `uncommitted: ${changed.length} files`, `report: ${reportPathOf(scope)}`];
   if (loaded) {
-    const { pending, deferred } = counts(state);
-    lines2.push(`resume: ${pending} pending, ${deferred} deferred`);
+    const { pending: pending2, deferred } = counts(state);
+    lines2.push(`resume: ${pending2} pending, ${deferred} deferred`);
   }
   for (const f of found.files) {
     lines2.push(`file: ${f.path} ${f.chars}`);
@@ -3097,8 +3595,7 @@ function units(root, scope, opts, stdin) {
     if (areas instanceof Refusal) return areas;
     state.areas = areas;
     state.allLenses = opts.allLenses;
-    const top = scope.path ?? (scope.repo.client ? scope.repo.label : ".");
-    state.units = cutUnits(areas, state.files, top, opts.allLenses);
+    state.units = cutUnits(areas, state.files, topOf(scope), opts.allLenses);
   } else if (opts.allLenses && !state.allLenses) {
     state.allLenses = true;
     state.units.push(...addedGroups(state));
@@ -3115,6 +3612,14 @@ function units(root, scope, opts, stdin) {
   for (const u of runnable.slice(budget.lens)) lines2.push(`deferred: ${u.id}`);
   return lines2;
 }
+function later(root, ws, scope, step, stdin) {
+  const state = loadState(root, scope);
+  if (state instanceof Refusal) return state;
+  if (!state || state.units.length === 0) return refused(`the scope ${scope.slug} has no baseline units yet.`, `run specstral baseline scan${scope.path !== void 0 ? ` ${scope.path}` : ""}, then specstral baseline units.`);
+  const lines2 = step === "record" ? record({ root, ws, scope, state }, stdin()) : report(root, scope, state);
+  if (!(lines2 instanceof Refusal)) saveState(root, scope, state);
+  return lines2;
+}
 function runBaseline(argv, cwd) {
   const [step, ...rest] = argv;
   if (step === void 0 || !STEPS.includes(step)) throw usage(`baseline takes a step: ${STEPS.join(", ")}.`);
@@ -3128,14 +3633,14 @@ function runBaseline(argv, cwd) {
   if (scope instanceof Refusal) return done(scope.lines);
   let result;
   if (step === "scan") result = scan(project.root, scope);
-  else if (step === "units") result = units(project.root, scope, opts, () => readFileSync11(0, "utf8"));
-  else return done(refused(`baseline ${step} is not built yet.`, "run baseline scan and units.").lines);
+  else if (step === "units") result = units(project.root, scope, opts, () => readFileSync12(0, "utf8"));
+  else result = later(project.root, ws, scope, step, () => readFileSync12(0, "utf8"));
   return done(result instanceof Refusal ? result.lines : result);
 }
 
 // src/hooks/pre-tool-use.ts
-import { readFileSync as readFileSync12, realpathSync as realpathSync2 } from "node:fs";
-import { basename, dirname as dirname2, isAbsolute as isAbsolute4, join as join11, relative as relative7, resolve as resolve3 } from "node:path";
+import { readFileSync as readFileSync13, realpathSync as realpathSync2 } from "node:fs";
+import { basename, dirname as dirname2, isAbsolute as isAbsolute4, join as join12, relative as relative7, resolve as resolve3 } from "node:path";
 var EDIT_TOOLS = ["Edit", "Write", "MultiEdit", "NotebookEdit"];
 function parseInput(raw, cwd) {
   const data = JSON.parse(raw);
@@ -3152,7 +3657,7 @@ function realPath(path) {
     return realpathSync2.native(path);
   } catch {
     try {
-      return join11(realpathSync2.native(dirname2(path)), basename(path));
+      return join12(realpathSync2.native(dirname2(path)), basename(path));
     } catch {
       return path;
     }
@@ -3169,23 +3674,23 @@ function decide(raw, cwd) {
     if (!doc || scalar(doc, "status") !== "building" || !isFeature(doc) || !hasCurrentRecord(doc)) continue;
     const globs = testGlobs(project);
     if (globs.length === 0 || !acTestFiles(project.root, globs, acTestCommits(doc)).includes(file)) continue;
-    const record = project.rel(project.recordFile(unit));
-    const reason = `${file} is an AC test of ${unit.id}, locked by its AC-test commit. The builder never edits an AC test. Write "- Gate 3: <the AC-test fix and why>" in ## Blockers of ${record}, then ask the user.`;
+    const record2 = project.rel(project.recordFile(unit));
+    const reason = `${file} is an AC test of ${unit.id}, locked by its AC-test commit. The builder never edits an AC test. Write "- Gate 3: <the AC-test fix and why>" in ## Blockers of ${record2}, then ask the user.`;
     return JSON.stringify({ hookSpecificOutput: { hookEventName: "PreToolUse", permissionDecision: "deny", permissionDecisionReason: reason } });
   }
   return "";
 }
 function runPreToolUseHook(cwd) {
   try {
-    return decide(readFileSync12(0, "utf8"), cwd);
+    return decide(readFileSync13(0, "utf8"), cwd);
   } catch {
     return "";
   }
 }
 
 // src/hooks/stop.ts
-import { mkdirSync as mkdirSync4, readFileSync as readFileSync13, writeFileSync as writeFileSync5 } from "node:fs";
-import { join as join12 } from "node:path";
+import { mkdirSync as mkdirSync5, readFileSync as readFileSync14, writeFileSync as writeFileSync6 } from "node:fs";
+import { join as join13 } from "node:path";
 var MAX_CONTINUATIONS = 3;
 var COUNTER = ".local/stop-hook.json";
 var BLOCKER = /^- (F-\d{2,}|Gate 3|Agent): \S/;
@@ -3204,7 +3709,7 @@ function parseInput2(raw, cwd) {
 function count(path, input) {
   if (!input.active) return 0;
   try {
-    const saved = JSON.parse(readFileSync13(path, "utf8"));
+    const saved = JSON.parse(readFileSync14(path, "utf8"));
     return saved.session === input.session && typeof saved.count === "number" ? saved.count : 0;
   } catch {
     return 0;
@@ -3222,17 +3727,17 @@ function decide2(raw, cwd) {
   const project = new Project(findRoot(input.cwd));
   const reason = project.units.map((unit) => openWork(project, unit)).find((r) => r !== void 0);
   if (reason === void 0) return "";
-  const path = join12(project.dir, COUNTER);
+  const path = join13(project.dir, COUNTER);
   const done = count(path, input);
   if (done >= MAX_CONTINUATIONS) return "";
-  mkdirSync4(join12(project.dir, ".local"), { recursive: true });
-  writeFileSync5(path, `${JSON.stringify({ session: input.session, count: done + 1 })}
+  mkdirSync5(join13(project.dir, ".local"), { recursive: true });
+  writeFileSync6(path, `${JSON.stringify({ session: input.session, count: done + 1 })}
 `);
   return JSON.stringify({ decision: "block", reason });
 }
 function runStopHook(cwd) {
   try {
-    return decide2(readFileSync13(0, "utf8"), cwd);
+    return decide2(readFileSync14(0, "utf8"), cwd);
   } catch {
     return "";
   }

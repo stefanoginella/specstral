@@ -11,6 +11,7 @@ import {
   reportPathOf,
   saveState,
   scopeOf,
+  topOf,
   type Area,
   type ScanFile,
   type Scope,
@@ -20,7 +21,9 @@ import { addedGroups, areaHits, budgetOf, cutUnits, riskOrder, TRIGGERS, unitCha
 import { isRepo } from '../git.ts';
 import { refuse, usage } from '../issues.ts';
 import { Project, findRoot } from '../project.ts';
-import { readWorkspace } from '../workspace.ts';
+import { readWorkspace, type Workspace } from '../workspace.ts';
+import { record } from '../baseline/record.ts';
+import { report } from '../baseline/report.ts';
 import type { CheckResult } from './check.ts';
 import { HEAD_BYTES, LIMIT, Refusal, commitOf, fileHead, isBinary, minChars, pathNames, refused, uncommitted, type Repo } from './target.ts';
 
@@ -175,9 +178,7 @@ function units(root: string, scope: Scope, opts: Options, stdin: () => string): 
     if (areas instanceof Refusal) return areas;
     state.areas = areas;
     state.allLenses = opts.allLenses;
-    // The scope folder from the project root: a file at its top is in this area.
-    const top = scope.path ?? (scope.repo.client ? scope.repo.label : '.');
-    state.units = cutUnits(areas, state.files, top, opts.allLenses);
+    state.units = cutUnits(areas, state.files, topOf(scope), opts.allLenses);
   } else if (opts.allLenses && !state.allLenses) {
     state.allLenses = true;
     state.units.push(...addedGroups(state));
@@ -195,6 +196,16 @@ function units(root: string, scope: Scope, opts: Options, stdin: () => string): 
   return lines;
 }
 
+// record and report: on a state with units; the state is saved only when the step succeeds.
+function later(root: string, ws: Workspace | undefined, scope: Scope, step: string, stdin: () => string): string[] | Refusal {
+  const state = loadState(root, scope);
+  if (state instanceof Refusal) return state;
+  if (!state || state.units.length === 0) return refused(`the scope ${scope.slug} has no baseline units yet.`, `run specstral baseline scan${scope.path !== undefined ? ` ${scope.path}` : ''}, then specstral baseline units.`);
+  const lines = step === 'record' ? record({ root, ws, scope, state }, stdin()) : report(root, scope, state);
+  if (!(lines instanceof Refusal)) saveState(root, scope, state);
+  return lines;
+}
+
 export function runBaseline(argv: string[], cwd: string): CheckResult {
   const [step, ...rest] = argv;
   if (step === undefined || !(STEPS as readonly string[]).includes(step)) throw usage(`baseline takes a step: ${STEPS.join(', ')}.`);
@@ -209,6 +220,6 @@ export function runBaseline(argv: string[], cwd: string): CheckResult {
   let result: string[] | Refusal;
   if (step === 'scan') result = scan(project.root, scope);
   else if (step === 'units') result = units(project.root, scope, opts, () => readFileSync(0, 'utf8'));
-  else return done(refused(`baseline ${step} is not built yet.`, 'run baseline scan and units.').lines);
+  else result = later(project.root, ws, scope, step, () => readFileSync(0, 'utf8'));
   return done(result instanceof Refusal ? result.lines : result);
 }
