@@ -1,6 +1,6 @@
 # Setup doc rules
 
-The rules of `setup` for the old docs, the release history, and the agent files of the project: the doc fates and the release history (brownfield), the line fixes (each run), and the batch-2 question that asks about them and, on a rerun with settings text, about a missing `config.yaml` value. `<plugin root>` is the folder that holds this `references/` folder.
+The rules of `setup` for the doc fates and the release history (brownfield), the line fixes (each run), and the batch-2 question that asks about them and, on a rerun with settings text, about a missing `config.yaml` value. `<plugin root>` is the folder that holds this `references/` folder.
 
 ## Goal
 
