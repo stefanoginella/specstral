@@ -5,7 +5,7 @@ import { LIMIT, isSecretFile, refused, type Refusal } from '../commands/target.t
 import type { Workspace } from '../workspace.ts';
 import { SEVERITIES, decodePath, encodePath, lastSession, topOf, type Finding, type Scope, type Session, type Severity, type State, type Unit, type Vote } from './state.ts';
 import { budgetLine, fit, methodsOf } from './spawn.ts';
-import { areaHits, assign, riskOrder, unitChars, unitLine } from './units.ts';
+import { OVER, areaFinder, areaHits, charsOf, unitChars, unitLine } from './units.ts';
 
 // `specstral baseline record` (.specstral/architecture/baseline-review.md ## Verb, ## Findings): one
 // agent's return on stdin, after its header line. The quote check of `specstral quote` on each
@@ -207,13 +207,6 @@ interface Out {
   deferred: string[];
 }
 
-function pending(state: State): Unit[] {
-  return riskOrder(
-    state,
-    state.units.filter((u) => u.status === 'pending' && !u.out),
-  );
-}
-
 // The stored agent text of a finding with each credential-pattern match as `[redacted]` (M-016
 // D-30); true when one was.
 function redactFinding(f: Finding): boolean {
@@ -282,24 +275,37 @@ function lensFinding(ctx: Context, quotes: Quotes, unit: Unit, b: Map<string, st
 
 // The units of the files that a lens did not read (M-016 D-11): no secret file, only the files of
 // the scan, each in the area that holds it, pending while the lens agents left have room, else
-// deferred.
+// deferred. The whole-state maps are built once per record, not per path.
 function notReadUnits(ctx: Context, quotes: Quotes, session: Session, unit: Unit, paths: string[], out: Out): void {
   const { state } = ctx;
+  const byPath = new Map(state.files.map((f) => [f.path, f]));
+  const ids = new Set(state.units.map((u) => u.id));
+  const areaOf = areaFinder(state.areas, topOf(ctx.scope));
+  const waiting = state.units.filter((u) => u.status === 'pending' && !u.out).length;
+  const spawned = state.units.filter((u) => u.out).length;
+  let room = session.budget!.lens - (session.moved ?? 0) - session.spent.lens - spawned - waiting;
+  const added: Unit[] = [];
   for (const entry of paths) {
     const named = entry.replace(/\s*\([^)]*\)\s*$/, '').trim();
-    const path = state.files.some((f) => f.path === named) ? named : decodePath(named);
+    const path = byPath.has(named) ? named : decodePath(named);
     if (/\(secret file\)\s*$/.test(entry) || quotes.isSecret(path)) continue;
-    const file = state.files.find((f) => f.path === path);
+    const file = byPath.get(path);
     const id = `${path}#${unit.group}`;
-    if (!file || state.units.some((u) => u.id === id)) continue;
-    const spawned = state.units.filter((u) => u.out).length;
-    const room = session.budget!.lens - (session.moved ?? 0) - session.spent.lens - spawned - pending(state).length > 0;
-    const [area = unit.area] = assign(state.areas, [file], topOf(ctx.scope)).keys();
-    const added: Unit = { id, area, group: unit.group, files: [path], status: file.chars > LIMIT ? 'not run: file over the unit size' : room ? 'pending' : 'deferred' };
-    state.units.push(added);
-    if (added.status === 'pending') out.found.push(unitLine(added, unitChars(state, added), areaHits(state).get(added.area) ?? 0));
-    else if (added.status === 'deferred') out.deferred.push(`deferred: ${encodePath(id)}`);
-    else out.found.push(`not run: ${encodePath(id)} file over the unit size`);
+    if (!file || ids.has(id)) continue;
+    ids.add(id);
+    const status = file.chars > LIMIT ? OVER : room > 0 ? 'pending' : 'deferred';
+    if (status === 'pending') room--;
+    const u: Unit = { id, area: areaOf(path), group: unit.group, files: [path], status };
+    state.units.push(u);
+    added.push(u);
+  }
+  if (added.length === 0) return;
+  const hits = areaHits(state);
+  const chars = charsOf(state);
+  for (const u of added) {
+    if (u.status === 'pending') out.found.push(unitLine(u, unitChars(chars, u), hits.get(u.area) ?? 0));
+    else if (u.status === 'deferred') out.deferred.push(`deferred: ${encodePath(u.id)}`);
+    else out.found.push(`not run: ${encodePath(u.id)} ${u.status.slice('not run: '.length)}`);
   }
 }
 

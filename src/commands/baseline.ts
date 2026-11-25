@@ -19,7 +19,7 @@ import {
   type Scope,
   type State,
 } from '../baseline/state.ts';
-import { areaHits, budgetOf, cutUnits, riskOrder, TRIGGERS, unitChars, unitLine } from '../baseline/units.ts';
+import { areaHits, budgetOf, charsOf, cutUnits, riskOrder, TRIGGERS, unitChars, unitLine } from '../baseline/units.ts';
 import { isRepo } from '../git.ts';
 import { refuse, usage } from '../issues.ts';
 import { Project, findRoot } from '../project.ts';
@@ -220,14 +220,15 @@ function units(root: string, scope: Scope, opts: Options, stdin: () => string): 
     state.areas = areas;
     state.units = cutUnits(areas, state.files, state.secrets, topOf(scope), opts.allLenses);
   }
-  const runnable = riskOrder(state, state.units.filter((u) => u.status === 'pending' || u.status === 'deferred'));
+  const hits = areaHits(state);
+  const runnable = riskOrder(state, state.units.filter((u) => u.status === 'pending' || u.status === 'deferred'), hits);
   const budget = budgetOf(runnable.length, opts.budget);
   runnable.forEach((u, i) => (u.status = i < budget.lens ? 'pending' : 'deferred'));
   lastSession(state).budget = budget;
   saveState(root, scope, state);
-  const hits = areaHits(state);
-  const lines = runnable.map((u) => unitLine(u, unitChars(state, u), hits.get(u.area) ?? 0));
-  if (first) for (const u of riskOrder(state, state.units.filter((u) => u.status.startsWith('not run')))) lines.push(`not run: ${encodePath(u.id)} ${u.status.slice('not run: '.length)}`);
+  const chars = charsOf(state);
+  const lines = runnable.map((u) => unitLine(u, unitChars(chars, u), hits.get(u.area) ?? 0));
+  if (first) for (const u of riskOrder(state, state.units.filter((u) => u.status.startsWith('not run')), hits)) lines.push(`not run: ${encodePath(u.id)} ${u.status.slice('not run: '.length)}`);
   lines.push(`budget: ${budget.set} (lens ${budget.lens}, verifiers ${budget.verifiers})`);
   for (const u of runnable.slice(budget.lens)) lines.push(`deferred: ${encodePath(u.id)}`);
   return lines;

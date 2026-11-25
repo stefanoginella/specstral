@@ -2898,17 +2898,24 @@ function groupsOf(area, allLenses) {
 function holds(area, path) {
   return area === "." || path === area || path.startsWith(`${area}/`);
 }
-function assign(areas, files2, scope) {
+function areaFinder(areas, scope) {
   const byLength = [...areas].sort((a, b) => b.path.length - a.path.length);
   const prefix = scope === "." ? "" : `${scope}/`;
+  return (path) => {
+    const area = byLength.find((a) => holds(a.path, path))?.path;
+    if (area !== void 0) return area;
+    const rest = path.slice(prefix.length);
+    return rest.includes("/") ? `${prefix}${rest.split("/")[0]}` : scope;
+  };
+}
+function assign(areas, files2, scope) {
+  const areaOf = areaFinder(areas, scope);
   const out = /* @__PURE__ */ new Map();
   for (const f of files2) {
-    let area = byLength.find((a) => holds(a.path, f.path))?.path;
-    if (area === void 0) {
-      const rest = f.path.slice(prefix.length);
-      area = rest.includes("/") ? `${prefix}${rest.split("/")[0]}` : scope;
-    }
-    out.set(area, [...out.get(area) ?? [], f]);
+    const area = areaOf(f.path);
+    const list2 = out.get(area);
+    if (list2) list2.push(f);
+    else out.set(area, [f]);
   }
   return out;
 }
@@ -2926,7 +2933,9 @@ function cut(folder, files2) {
     if (!rest.includes("/")) own.push(f);
     else {
       const sub = `${prefix}${rest.split("/")[0]}`;
-      subs.set(sub, [...subs.get(sub) ?? [], f]);
+      const list2 = subs.get(sub);
+      if (list2) list2.push(f);
+      else subs.set(sub, [f]);
     }
   }
   const cuts = [];
@@ -2982,12 +2991,13 @@ function areaHits(state) {
 function unitLine2(u, chars2, hits) {
   return `unit: ${encodePath(u.id)} ${u.group} ${chars2} ${hits}`;
 }
-function unitChars(state, unit) {
-  const byPath = new Map(state.files.map((f) => [f.path, f.chars]));
-  return unit.files.reduce((sum, p) => sum + (byPath.get(p) ?? 0), 0);
+function charsOf(state) {
+  return new Map(state.files.map((f) => [f.path, f.chars]));
 }
-function riskOrder(state, units2) {
-  const hits = areaHits(state);
+function unitChars(chars2, unit) {
+  return unit.files.reduce((sum, p) => sum + (chars2.get(p) ?? 0), 0);
+}
+function riskOrder(state, units2, hits = areaHits(state)) {
   const boundary = new Set(state.areas.filter((a) => a.boundaries.length > 0).map((a) => a.path));
   const key = (u) => [boundary.has(u.area) ? 0 : 1, -(hits.get(u.area) ?? 0), GROUPS.indexOf(u.group)];
   return [...units2].sort((a, b) => {
@@ -3238,12 +3248,6 @@ function parseVote(body) {
   if (!Object.values(METHODS).includes(fields.get("method")) || !severityOf(fields.get("severity"))) return void 0;
   return fields;
 }
-function pending(state) {
-  return riskOrder(
-    state,
-    state.units.filter((u) => u.status === "pending" && !u.out)
-  );
-}
 function redactFinding(f) {
   let changed = false;
   const clean = (text) => {
@@ -3304,21 +3308,34 @@ function lensFinding(ctx, quotes, unit, b) {
 }
 function notReadUnits(ctx, quotes, session, unit, paths2, out) {
   const { state } = ctx;
+  const byPath = new Map(state.files.map((f) => [f.path, f]));
+  const ids = new Set(state.units.map((u) => u.id));
+  const areaOf = areaFinder(state.areas, topOf(ctx.scope));
+  const waiting = state.units.filter((u) => u.status === "pending" && !u.out).length;
+  const spawned = state.units.filter((u) => u.out).length;
+  let room = session.budget.lens - (session.moved ?? 0) - session.spent.lens - spawned - waiting;
+  const added = [];
   for (const entry of paths2) {
     const named = entry.replace(/\s*\([^)]*\)\s*$/, "").trim();
-    const path = state.files.some((f) => f.path === named) ? named : decodePath(named);
+    const path = byPath.has(named) ? named : decodePath(named);
     if (/\(secret file\)\s*$/.test(entry) || quotes.isSecret(path)) continue;
-    const file = state.files.find((f) => f.path === path);
+    const file = byPath.get(path);
     const id = `${path}#${unit.group}`;
-    if (!file || state.units.some((u) => u.id === id)) continue;
-    const spawned = state.units.filter((u) => u.out).length;
-    const room = session.budget.lens - (session.moved ?? 0) - session.spent.lens - spawned - pending(state).length > 0;
-    const [area = unit.area] = assign(state.areas, [file], topOf(ctx.scope)).keys();
-    const added = { id, area, group: unit.group, files: [path], status: file.chars > LIMIT ? "not run: file over the unit size" : room ? "pending" : "deferred" };
-    state.units.push(added);
-    if (added.status === "pending") out.found.push(unitLine2(added, unitChars(state, added), areaHits(state).get(added.area) ?? 0));
-    else if (added.status === "deferred") out.deferred.push(`deferred: ${encodePath(id)}`);
-    else out.found.push(`not run: ${encodePath(id)} file over the unit size`);
+    if (!file || ids.has(id)) continue;
+    ids.add(id);
+    const status = file.chars > LIMIT ? OVER : room > 0 ? "pending" : "deferred";
+    if (status === "pending") room--;
+    const u = { id, area: areaOf(path), group: unit.group, files: [path], status };
+    state.units.push(u);
+    added.push(u);
+  }
+  if (added.length === 0) return;
+  const hits = areaHits(state);
+  const chars2 = charsOf(state);
+  for (const u of added) {
+    if (u.status === "pending") out.found.push(unitLine2(u, unitChars(chars2, u), hits.get(u.area) ?? 0));
+    else if (u.status === "deferred") out.deferred.push(`deferred: ${encodePath(u.id)}`);
+    else out.found.push(`not run: ${encodePath(u.id)} ${u.status.slice("not run: ".length)}`);
   }
 }
 function recordLens(ctx, quotes, session, unit, body, out) {
@@ -3467,20 +3484,19 @@ var verified = (f) => {
   const r = resultOf(f);
   return r === "confirmed" || r.startsWith("plausible");
 };
-function areaOf(state, scope, f) {
+function areaOfFinding(state, scope, known, areaOf, f) {
   const path = f.location.replace(/:\d+$/, "");
-  if (state.files.some((s) => s.path === path) || state.secrets.includes(path)) {
-    const [area] = assign(state.areas, [{ path, chars: 0, hits: {} }], topOf(scope)).keys();
-    if (area !== void 0) return area;
-  }
+  if (known.has(path)) return areaOf(path);
   return state.units.find((u) => u.id === f.unit)?.area ?? topOf(scope);
 }
 function groupsOf2(state, scope) {
   const groups = /* @__PURE__ */ new Map();
+  const known = /* @__PURE__ */ new Set([...state.files.map((f) => f.path), ...state.secrets]);
+  const areaOf = areaFinder(state.areas, topOf(scope));
   for (const f of [...state.findings].sort(byId2)) {
     const severity = severityOf2(f);
     if (f.lead || rank(severity) > rank("Medium") || !verified(f)) continue;
-    const area = areaOf(state, scope, f);
+    const area = areaOfFinding(state, scope, known, areaOf, f);
     const fingerprint2 = createHash3("sha256").update(`${scope.slug}\0${area}\0${f.bugClass}`).digest("hex").slice(0, 12);
     const g = groups.get(fingerprint2) ?? { fingerprint: fingerprint2, area, bugClass: f.bugClass, severity, findings: [], route: "quick", handoff: "" };
     g.findings.push(f);
@@ -3709,8 +3725,8 @@ function scan(root, scope) {
   saveState(root, scope, state);
   const lines2 = [`scope: ${scope.slug}`, `repo: ${scope.repo.label}`, `head: ${head2}`, `uncommitted: ${changed.length} files`, `report: ${encodePath(reportPathOf(scope))}`];
   if (loaded) {
-    const { pending: pending2, deferred } = counts(state);
-    lines2.push(`resume: ${pending2} pending, ${deferred} deferred`);
+    const { pending, deferred } = counts(state);
+    lines2.push(`resume: ${pending} pending, ${deferred} deferred`);
   }
   for (const f of found.files) {
     lines2.push(`file: ${encodePath(f.path)} ${f.chars}`);
@@ -3751,14 +3767,15 @@ function units(root, scope, opts, stdin) {
     state.areas = areas;
     state.units = cutUnits(areas, state.files, state.secrets, topOf(scope), opts.allLenses);
   }
-  const runnable = riskOrder(state, state.units.filter((u) => u.status === "pending" || u.status === "deferred"));
+  const hits = areaHits(state);
+  const runnable = riskOrder(state, state.units.filter((u) => u.status === "pending" || u.status === "deferred"), hits);
   const budget = budgetOf(runnable.length, opts.budget);
   runnable.forEach((u, i) => u.status = i < budget.lens ? "pending" : "deferred");
   lastSession(state).budget = budget;
   saveState(root, scope, state);
-  const hits = areaHits(state);
-  const lines2 = runnable.map((u) => unitLine2(u, unitChars(state, u), hits.get(u.area) ?? 0));
-  if (first) for (const u of riskOrder(state, state.units.filter((u2) => u2.status.startsWith("not run")))) lines2.push(`not run: ${encodePath(u.id)} ${u.status.slice("not run: ".length)}`);
+  const chars2 = charsOf(state);
+  const lines2 = runnable.map((u) => unitLine2(u, unitChars(chars2, u), hits.get(u.area) ?? 0));
+  if (first) for (const u of riskOrder(state, state.units.filter((u2) => u2.status.startsWith("not run")), hits)) lines2.push(`not run: ${encodePath(u.id)} ${u.status.slice("not run: ".length)}`);
   lines2.push(`budget: ${budget.set} (lens ${budget.lens}, verifiers ${budget.verifiers})`);
   for (const u of runnable.slice(budget.lens)) lines2.push(`deferred: ${encodePath(u.id)}`);
   return lines2;

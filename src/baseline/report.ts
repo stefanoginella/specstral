@@ -3,7 +3,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, w
 import { join } from 'node:path';
 import { SEVERITIES, encodePath, reportPathOf, topOf, type Finding, type Scope, type Severity, type State } from './state.ts';
 import { ended, methodsOf } from './spawn.ts';
-import { assign, riskOrder } from './units.ts';
+import { areaFinder, riskOrder } from './units.ts';
 
 // `specstral baseline report` (.specstral/architecture/baseline-review.md ## Report): report.md
 // from the state, the remediation groups (M-016 D-08), one handoff file per route (I-004 D-15,
@@ -61,12 +61,9 @@ export interface Group {
 }
 
 // The area that holds a finding's file: the scan's area rule, else the area of its unit.
-function areaOf(state: State, scope: Scope, f: Finding): string {
+function areaOfFinding(state: State, scope: Scope, known: Set<string>, areaOf: (path: string) => string, f: Finding): string {
   const path = f.location.replace(/:\d+$/, '');
-  if (state.files.some((s) => s.path === path) || state.secrets.includes(path)) {
-    const [area] = assign(state.areas, [{ path, chars: 0, hits: {} }], topOf(scope)).keys();
-    if (area !== undefined) return area;
-  }
+  if (known.has(path)) return areaOf(path);
   return state.units.find((u) => u.id === f.unit)?.area ?? topOf(scope);
 }
 
@@ -74,10 +71,12 @@ function areaOf(state: State, scope: Scope, f: Finding): string {
 // a group with a Critical or High finding goes to the plan handoff, the others to their own quick.
 export function groupsOf(state: State, scope: Scope): Group[] {
   const groups = new Map<string, Group>();
+  const known = new Set([...state.files.map((f) => f.path), ...state.secrets]);
+  const areaOf = areaFinder(state.areas, topOf(scope));
   for (const f of [...state.findings].sort(byId)) {
     const severity = severityOf(f);
     if (f.lead || rank(severity) > rank('Medium') || !verified(f)) continue;
-    const area = areaOf(state, scope, f);
+    const area = areaOfFinding(state, scope, known, areaOf, f);
     const fingerprint = createHash('sha256').update(`${scope.slug}\0${area}\0${f.bugClass}`).digest('hex').slice(0, 12);
     const g = groups.get(fingerprint) ?? { fingerprint, area, bugClass: f.bugClass, severity, findings: [], route: 'quick', handoff: '' };
     g.findings.push(f);

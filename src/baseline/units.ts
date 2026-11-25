@@ -7,7 +7,7 @@ import { encodePath, type Area, type Budget, type ScanFile, type State, type Uni
 // The group order of the risk order; the last three only with --all-lenses.
 export const GROUPS = ['security', 'correctness', 'contract', 'performance', 'ui', 'simplicity', 'tests', 'docs'] as const;
 export const TRIGGERS = ['performance', 'ui', 'tests', 'docs'] as const;
-const OVER = 'not run: file over the unit size';
+export const OVER = 'not run: file over the unit size';
 
 // The groups of an area (M-016 D-03): security, correctness, and contract always; performance and
 // ui by their triggers; with --all-lenses simplicity always, tests and docs by their triggers.
@@ -25,19 +25,28 @@ function holds(area: string, path: string): boolean {
   return area === '.' || path === area || path.startsWith(`${area}/`);
 }
 
-// The area of each file: the longest area path that holds it, else the first folder below the
-// scope (the scope itself for a file at its top).
-export function assign<F extends ScanFile>(areas: Area[], files: F[], scope: string): Map<string, F[]> {
+// The area of a path: the longest area path that holds it, else the first folder below the scope
+// (the scope itself for a file at its top). The areas are sorted once for all paths.
+export function areaFinder(areas: Area[], scope: string): (path: string) => string {
   const byLength = [...areas].sort((a, b) => b.path.length - a.path.length);
   const prefix = scope === '.' ? '' : `${scope}/`;
+  return (path) => {
+    const area = byLength.find((a) => holds(a.path, path))?.path;
+    if (area !== undefined) return area;
+    const rest = path.slice(prefix.length);
+    return rest.includes('/') ? `${prefix}${rest.split('/')[0]}` : scope;
+  };
+}
+
+// The files of each area.
+export function assign<F extends ScanFile>(areas: Area[], files: F[], scope: string): Map<string, F[]> {
+  const areaOf = areaFinder(areas, scope);
   const out = new Map<string, F[]>();
   for (const f of files) {
-    let area = byLength.find((a) => holds(a.path, f.path))?.path;
-    if (area === undefined) {
-      const rest = f.path.slice(prefix.length);
-      area = rest.includes('/') ? `${prefix}${rest.split('/')[0]}` : scope;
-    }
-    out.set(area, [...(out.get(area) ?? []), f]);
+    const area = areaOf(f.path);
+    const list = out.get(area);
+    if (list) list.push(f);
+    else out.set(area, [f]);
   }
   return out;
 }
@@ -70,7 +79,9 @@ function cut(folder: string, files: Entry[]): Cut[] {
     if (!rest.includes('/')) own.push(f);
     else {
       const sub = `${prefix}${rest.split('/')[0]}`;
-      subs.set(sub, [...(subs.get(sub) ?? []), f]);
+      const list = subs.get(sub);
+      if (list) list.push(f);
+      else subs.set(sub, [f]);
     }
   }
   const cuts: Cut[] = [];
@@ -134,15 +145,18 @@ export function unitLine(u: Unit, chars: number, hits: number): string {
   return `unit: ${encodePath(u.id)} ${u.group} ${chars} ${hits}`;
 }
 
-export function unitChars(state: State, unit: Unit): number {
-  const byPath = new Map(state.files.map((f) => [f.path, f.chars]));
-  return unit.files.reduce((sum, p) => sum + (byPath.get(p) ?? 0), 0);
+// The chars of each scanned file, built once per step.
+export function charsOf(state: State): Map<string, number> {
+  return new Map(state.files.map((f) => [f.path, f.chars]));
+}
+
+export function unitChars(chars: Map<string, number>, unit: Unit): number {
+  return unit.files.reduce((sum, p) => sum + (chars.get(p) ?? 0), 0);
 }
 
 // The risk order: an area with a trust boundary first, then more hits, then the group order,
 // then the ID.
-export function riskOrder(state: State, units: Unit[]): Unit[] {
-  const hits = areaHits(state);
+export function riskOrder(state: State, units: Unit[], hits = areaHits(state)): Unit[] {
   const boundary = new Set(state.areas.filter((a) => a.boundaries.length > 0).map((a) => a.path));
   const key = (u: Unit) => [boundary.has(u.area) ? 0 : 1, -(hits.get(u.area) ?? 0), GROUPS.indexOf(u.group as (typeof GROUPS)[number])] as const;
   return [...units].sort((a, b) => {
