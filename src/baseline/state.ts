@@ -65,7 +65,13 @@ export interface Unit {
   base: string;
   group: string;
   files: string[];
+  // The secret files of the unit's cut, which its lens checks by name (M-016 D-29).
+  secrets?: string[];
   status: UnitStatus;
+  // Set by `next` when it hands the unit out, cleared by `record` (M-016 D-22).
+  out?: boolean;
+  // The returns with no shape: a second one ends the unit.
+  tries?: number;
 }
 
 export interface Budget {
@@ -74,14 +80,13 @@ export interface Budget {
   verifiers: number;
 }
 
-// One session of the run: from a scan to its report. The budget of the last `units` call, and the
-// agents that `record` counted; `assigned` holds the verifiers that `record` named and that have not
-// returned yet, as `<F-##> <method>`.
+// One session of the run: from a scan to its report. The budget of the last `units` call, the
+// agents that `record` counted, and the lens agents that went to the verifiers (M-016 D-07, D-22).
 export interface Session {
   head: string;
   budget?: Budget;
   spent: { lens: number; verifiers: number };
-  assigned?: string[];
+  moved?: number;
 }
 
 export const SEVERITIES = ['Critical', 'High', 'Medium', 'Low'] as const;
@@ -118,6 +123,10 @@ export interface Finding {
   // A verifier's `other defect:`, listed and not reviewed.
   lead?: boolean;
   votes: Vote[];
+  // The methods that `next` handed out and that have not returned (M-016 D-22).
+  out?: string[];
+  // Per method, the returns with no shape: a second one ends that verifier.
+  tries?: Record<string, number>;
 }
 
 export interface State {
@@ -134,6 +143,8 @@ export interface State {
   nextFinding: number;
   // The `rotate <credential name> (seen in <file:line>)` texts, without `rotate `.
   rotate?: string[];
+  // Set by `report`, cleared by `record`: a report written after the last record.
+  reported?: boolean;
 }
 
 // The scope folder from the project root, where a file at the top of the scope has its area.

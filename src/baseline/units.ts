@@ -27,10 +27,10 @@ function holds(area: string, path: string): boolean {
 
 // The area of each file: the longest area path that holds it, else the first folder below the
 // scope (the scope itself for a file at its top).
-export function assign(areas: Area[], files: ScanFile[], scope: string): Map<string, ScanFile[]> {
+export function assign<F extends ScanFile>(areas: Area[], files: F[], scope: string): Map<string, F[]> {
   const byLength = [...areas].sort((a, b) => b.path.length - a.path.length);
   const prefix = scope === '.' ? '' : `${scope}/`;
-  const out = new Map<string, ScanFile[]>();
+  const out = new Map<string, F[]>();
   for (const f of files) {
     let area = byLength.find((a) => holds(a.path, f.path))?.path;
     if (area === undefined) {
@@ -45,18 +45,26 @@ export function assign(areas: Area[], files: ScanFile[], scope: string): Map<str
 interface Cut {
   base: string;
   files: string[];
+  secrets: string[];
   over?: boolean;
 }
 
-const size = (files: ScanFile[]) => files.reduce((sum, f) => sum + f.chars, 0);
+// A file of a cut: a secret file counts 0 chars and goes with the files of its folder.
+type Entry = ScanFile & { secret?: boolean };
+
+const size = (files: Entry[]) => files.reduce((sum, f) => sum + f.chars, 0);
+
+function part(base: string, entries: Entry[]): Cut {
+  return { base, files: entries.filter((f) => !f.secret).map((f) => f.path), secrets: entries.filter((f) => f.secret).map((f) => f.path) };
+}
 
 // The cut of one folder's files: one part when they fit; else by subfolder, recursively, and its
 // own files in path order into `@<n>` parts; a file over the limit alone is its own cut, not run.
-function cut(folder: string, files: ScanFile[]): Cut[] {
-  if (size(files) <= LIMIT) return files.length === 0 ? [] : [{ base: folder, files: files.map((f) => f.path) }];
+function cut(folder: string, files: Entry[]): Cut[] {
+  if (size(files) <= LIMIT) return files.length === 0 ? [] : [part(folder, files)];
   const prefix = folder === '.' ? '' : `${folder}/`;
-  const own: ScanFile[] = [];
-  const subs = new Map<string, ScanFile[]>();
+  const own: Entry[] = [];
+  const subs = new Map<string, Entry[]>();
   for (const f of files) {
     const rest = f.path.slice(prefix.length);
     if (!rest.includes('/')) own.push(f);
@@ -68,34 +76,37 @@ function cut(folder: string, files: ScanFile[]): Cut[] {
   const cuts: Cut[] = [];
   for (const sub of [...subs.keys()].sort()) cuts.push(...cut(sub, subs.get(sub)!));
   const fit = own.filter((f) => f.chars <= LIMIT).sort((a, b) => (a.path < b.path ? -1 : 1));
-  for (const f of own.filter((f) => f.chars > LIMIT)) cuts.push({ base: f.path, files: [f.path], over: true });
+  for (const f of own.filter((f) => f.chars > LIMIT)) cuts.push({ base: f.path, files: [f.path], secrets: [], over: true });
   if (size(fit) <= LIMIT) {
-    if (fit.length > 0) cuts.push({ base: folder, files: fit.map((f) => f.path) });
+    if (fit.length > 0) cuts.push(part(folder, fit));
     return cuts;
   }
-  const parts: string[][] = [];
+  const parts: Entry[][] = [];
   let total = 0;
   for (const f of fit) {
     if (parts.length === 0 || total + f.chars > LIMIT) {
       parts.push([]);
       total = 0;
     }
-    parts.at(-1)!.push(f.path);
+    parts.at(-1)!.push(f);
     total += f.chars;
   }
-  parts.forEach((p, i) => cuts.push({ base: `${folder}@${i + 1}`, files: p }));
+  parts.forEach((p, i) => cuts.push(part(`${folder}@${i + 1}`, p)));
   return cuts;
 }
 
-// The units of the map: per area, its cuts × its groups.
-export function cutUnits(areas: Area[], files: ScanFile[], scope: string, allLenses: boolean): Unit[] {
+// The units of the map: per area, its cuts × its groups; each unit names the secret files of its
+// cut (M-016 D-29).
+export function cutUnits(areas: Area[], files: ScanFile[], secrets: string[], scope: string, allLenses: boolean): Unit[] {
   const known = new Map(areas.map((a) => [a.path, a]));
+  const entries: Entry[] = [...files, ...secrets.map((path) => ({ path, chars: 0, hits: {}, secret: true }))];
   const units: Unit[] = [];
-  for (const [path, own] of assign(areas, files, scope)) {
+  for (const [path, own] of assign(areas, entries, scope)) {
     const area = known.get(path) ?? { path, boundaries: [], triggers: [] };
     for (const c of cut(path, own)) {
+      if (c.files.length === 0) continue;
       for (const group of groupsOf(area, allLenses)) {
-        units.push({ id: `${c.base}#${group}`, area: path, base: c.base, group, files: c.files, status: c.over ? OVER : 'pending' });
+        units.push({ id: `${c.base}#${group}`, area: path, base: c.base, group, files: c.files, ...(c.secrets.length > 0 ? { secrets: c.secrets } : {}), status: c.over ? OVER : 'pending' });
       }
     }
   }

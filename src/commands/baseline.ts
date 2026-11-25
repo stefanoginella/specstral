@@ -24,6 +24,7 @@ import { Project, findRoot } from '../project.ts';
 import { readWorkspace, type Workspace } from '../workspace.ts';
 import { record } from '../baseline/record.ts';
 import { report } from '../baseline/report.ts';
+import { nextSpawns } from '../baseline/spawn.ts';
 import type { CheckResult } from './check.ts';
 import { HEAD_BYTES, LIMIT, Refusal, commitOf, fileHead, isBinary, minChars, pathNames, refused, uncommitted, type Repo } from './target.ts';
 
@@ -32,31 +33,36 @@ import { HEAD_BYTES, LIMIT, Refusal, commitOf, fileHead, isBinary, minChars, pat
 // goes through the workspace reader in its safe git form; the only writes are the run folder and
 // temporary files in the root's .specstral/.local/.
 
-const STEPS = ['scan', 'units', 'record', 'report'] as const;
+const STEPS = ['scan', 'units', 'next', 'record', 'report'] as const;
 
 interface Options {
   path?: string;
   budget?: number;
   allLenses: boolean;
   input?: string;
+  max: number;
 }
 
 function options(step: string, argv: string[]): Options {
-  let values: { budget?: string; 'all-lenses'?: boolean; input?: string };
+  let values: { budget?: string; 'all-lenses'?: boolean; input?: string; max?: string };
   let positionals: string[];
   try {
-    ({ values, positionals } = parseArgs({ args: argv, options: { budget: { type: 'string' }, 'all-lenses': { type: 'boolean' }, input: { type: 'string' } }, allowPositionals: true, strict: true }));
+    ({ values, positionals } = parseArgs({ args: argv, options: { budget: { type: 'string' }, 'all-lenses': { type: 'boolean' }, input: { type: 'string' }, max: { type: 'string' } }, allowPositionals: true, strict: true }));
   } catch (error) {
     throw usage((error as Error).message.split('\n')[0] ?? 'bad arguments');
   }
   if (positionals.length > 1) throw usage(`baseline ${step} takes at most one path.`);
   if (step !== 'units' && (values.budget !== undefined || values['all-lenses'])) throw usage(`--budget and --all-lenses are options of baseline units only.`);
   if (step !== 'units' && step !== 'record' && values.input !== undefined) throw usage(`--input is an option of baseline units and record only.`);
+  if (step !== 'next' && values.max !== undefined) throw usage(`--max is an option of baseline next only.`);
   if (values.budget !== undefined && !/^[1-9]\d*$/.test(values.budget)) throw usage(`--budget takes a whole number of agents of 1 or more: ${values.budget}.`);
-  return { path: positionals[0], budget: values.budget === undefined ? undefined : Number(values.budget), allLenses: values['all-lenses'] ?? false, input: values.input };
+  if (values.max !== undefined && !/^[1-9]\d*$/.test(values.max)) throw usage(`--max takes a whole number of spawns of 1 or more: ${values.max}.`);
+  return { path: positionals[0], budget: values.budget === undefined ? undefined : Number(values.budget), allLenses: values['all-lenses'] ?? false, input: values.input, max: values.max === undefined ? MAX : Number(values.max) };
 }
 
 const TMP = '.specstral/.local/tmp';
+// The spawns of one `next` without --max: the agent queue's limit (references/agents.md).
+const MAX = 8;
 
 // The input of units or record from --input <file> (M-016 D-26): a regular file in the root's
 // .specstral/.local/tmp/, read, then deleted; without --input, stdin.
@@ -147,6 +153,9 @@ function scan(root: string, scope: Scope): string[] | Refusal {
   state.files = found.files;
   state.secrets = found.secrets;
   if (loaded) {
+    // The agents of an earlier session never return: their spawns are free again.
+    for (const u of state.units) delete u.out;
+    for (const f of state.findings) delete f.out;
     state.heads.latest = head;
     const last = lastSession(state);
     if (last.spent.lens + last.spent.verifiers === 0) last.head = head;
@@ -201,7 +210,7 @@ function units(root: string, scope: Scope, opts: Options, stdin: () => string): 
     if (areas instanceof Refusal) return areas;
     state.areas = areas;
     state.allLenses = opts.allLenses;
-    state.units = cutUnits(areas, state.files, topOf(scope), opts.allLenses);
+    state.units = cutUnits(areas, state.files, state.secrets, topOf(scope), opts.allLenses);
   } else if (opts.allLenses && !state.allLenses) {
     state.allLenses = true;
     state.units.push(...addedGroups(state));
@@ -219,12 +228,19 @@ function units(root: string, scope: Scope, opts: Options, stdin: () => string): 
   return lines;
 }
 
-// record and report: on a state with units; the state is saved only when the step succeeds.
-function later(root: string, ws: Workspace | undefined, scope: Scope, step: string, stdin: () => string): string[] | Refusal {
+// The spawns that the budget allows now (M-016 D-22).
+function next(scope: Scope, state: State, max: number): string[] | Refusal {
+  const session = lastSession(state);
+  if (!session.budget) return refused('this session has no budget yet.', `run specstral baseline units${scope.path !== undefined ? ` ${scope.path}` : ''} first.`);
+  return nextSpawns(state, session, max, (p) => p);
+}
+
+// next, record, and report: on a state with units; the state is saved only when the step succeeds.
+function later(root: string, ws: Workspace | undefined, scope: Scope, step: string, opts: Options, stdin: () => string): string[] | Refusal {
   const state = loadState(root, scope);
   if (state instanceof Refusal) return state;
   if (!state || state.units.length === 0) return refused(`the scope ${scope.slug} has no baseline units yet.`, `run specstral baseline scan${scope.path !== undefined ? ` ${scope.path}` : ''}, then specstral baseline units.`);
-  const lines = step === 'record' ? record({ root, ws, scope, state }, stdin()) : report(root, scope, state);
+  const lines = step === 'next' ? next(scope, state, opts.max) : step === 'record' ? record({ root, ws, scope, state }, stdin()) : report(root, scope, state);
   if (!(lines instanceof Refusal)) saveState(root, scope, state);
   return lines;
 }
@@ -245,6 +261,6 @@ export function runBaseline(argv: string[], cwd: string): CheckResult {
   let result: string[] | Refusal;
   if (step === 'scan') result = scan(project.root, scope);
   else if (step === 'units') result = units(project.root, scope, opts, input);
-  else result = later(project.root, ws, scope, step, input);
+  else result = later(project.root, ws, scope, step, opts, input);
   return done(result instanceof Refusal ? result.lines : result);
 }

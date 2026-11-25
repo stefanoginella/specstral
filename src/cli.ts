@@ -18,7 +18,7 @@ const USAGE = `Usage:
   specstral check [ID]
   specstral quote < lines "[<base>:]<file>:<line> <quote>"
   specstral target [<arg>]
-  specstral baseline <scan|units|record|report> [<path>] [--budget <n>] [--all-lenses]
+  specstral baseline <scan|units|next|record|report> [<path>] [--budget <n>] [--all-lenses] [--max <n>] [--input <file>]
   specstral --version`;
 
 // Hook scripts are internal subcommands, one per event, so USAGE leaves them out (.specstral/architecture/cli.md ## CLI).

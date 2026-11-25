@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { SEVERITIES, reportPathOf, topOf, type Finding, type Scope, type Severity, type State } from './state.ts';
-import { methodsOf } from './record.ts';
+import { ended, methodsOf } from './spawn.ts';
 import { assign, riskOrder } from './units.ts';
 
 // `specstral baseline report` (.specstral/architecture/baseline-review.md ## Report): report.md
@@ -29,7 +29,7 @@ export function severityOf(f: Finding): Severity {
 export function resultOf(f: Finding): string {
   if (f.lead) return 'listed: verifier lead, not reviewed';
   if (methodsOf(f).length === 0) return 'listed';
-  if (f.votes.length === 0) return 'listed: not verified (budget)';
+  if (f.votes.length === 0) return methodsOf(f).some((m) => ended(f, m)) ? 'listed: no verifier result' : 'listed: not verified (budget)';
   const refuted = f.votes.filter((v) => v.verdict === 'refuted');
   const confirmed = f.votes.find((v) => v.verdict === 'confirmed');
   const plausible = f.votes.find((v) => v.verdict === 'plausible');
@@ -99,7 +99,8 @@ function summary(state: State, scope: Scope): string[] {
     '- Rigor: strict',
   ];
   state.sessions.forEach((s, i) => {
-    const budget = s.budget ? `budget ${s.budget.set} (lens ${s.budget.lens}, verifiers ${s.budget.verifiers})` : 'no budget';
+    const moved = s.moved ? `, ${s.moved} lens agents moved to the verifiers` : '';
+    const budget = s.budget ? `budget ${s.budget.set} (lens ${s.budget.lens}, verifiers ${s.budget.verifiers}${moved})` : 'no budget';
     lines.push(`- Session ${i + 1} at ${s.head}: ${budget}, agents spent ${s.spent.lens + s.spent.verifiers} (lens ${s.spent.lens}, verifiers ${s.spent.verifiers})`);
   });
   const count = (s: Severity) => state.findings.filter((f) => severityOf(f) === s).length;
@@ -166,7 +167,12 @@ function writeAtomic(root: string, path: string, text: string): void {
 // Writes the report and the handoff files of the scope, its earlier handoff files removed first;
 // each pending unit becomes deferred. The caller saves the state.
 export function report(root: string, scope: Scope, state: State): string[] {
-  for (const u of state.units) if (u.status === 'pending') u.status = 'deferred';
+  for (const u of state.units) {
+    if (u.status === 'pending') u.status = 'deferred';
+    delete u.out;
+  }
+  for (const f of state.findings) delete f.out;
+  state.reported = true;
   const groups = groupsOf(state, scope);
   const path = reportPathOf(scope);
   mkdirSync(join(root, scope.folder), { recursive: true });

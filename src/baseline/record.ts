@@ -3,6 +3,7 @@ import { fileLines, quoteLine } from '../commands/quote.ts';
 import { LIMIT, isSecretFile, refused, type Refusal } from '../commands/target.ts';
 import type { Workspace } from '../workspace.ts';
 import { SEVERITIES, lastSession, topOf, type Finding, type Scope, type Session, type Severity, type State, type Unit, type Vote } from './state.ts';
+import { budgetLine, fit, methodsOf } from './spawn.ts';
 import { areaHits, assign, riskOrder, unitChars } from './units.ts';
 
 // `specstral baseline record` (.specstral/architecture/baseline-review.md ## Verb, ## Findings): one
@@ -14,7 +15,6 @@ import { areaHits, assign, riskOrder, unitChars } from './units.ts';
 const FIELDS = ['lens', 'location', 'quote', 'bug class', 'severity', 'confidence', 'pre-existing', 'description', 'threat model', 'rationale', 'fix'] as const;
 const REQUIRED = FIELDS.filter((f) => f !== 'threat model');
 const METHODS = { reproduce: '1 reproduce', trace: '2 trace', spec: '3 spec' } as const;
-const PANEL = ['reproduce', 'trace', 'spec'];
 // The bug class of a verifier's `other defect:` lead.
 export const LEAD = 'verifier-lead';
 const SECRET_FILE = 'secret file';
@@ -101,13 +101,6 @@ function fingerprint(repoPath: string, bugClass: string, lines: string[] | undef
   return `${sha(`${repoPath}\0${bugClass}\0${text}`)}:${n}`;
 }
 
-// The verifier methods of a finding by `strict` (review.md ## Pipeline): a panel of 3 per High or
-// Critical, 1 `any` per Medium, none per Low or verifier lead.
-export function methodsOf(f: Finding): string[] {
-  if (f.lead || f.severity === 'Low') return [];
-  return f.severity === 'Medium' ? ['any'] : PANEL;
-}
-
 function severityOf(text: string | undefined): Severity | undefined {
   return SEVERITIES.find((s) => s.toLowerCase() === (text ?? '').trim().toLowerCase());
 }
@@ -178,61 +171,14 @@ export interface Context {
 
 interface Out {
   found: string[];
-  verify: string[];
   deferred: string[];
 }
 
 function pending(state: State): Unit[] {
   return riskOrder(
     state,
-    state.units.filter((u) => u.status === 'pending'),
+    state.units.filter((u) => u.status === 'pending' && !u.out),
   );
-}
-
-// The pending lens units past the lens agents left move to deferred, the last first.
-function fitLens(state: State, session: Session, out: Out): void {
-  const left = Math.max(0, session.budget!.lens - session.spent.lens);
-  const units = pending(state);
-  while (units.length > left) {
-    const u = units.pop()!;
-    u.status = 'deferred';
-    out.deferred.push(`deferred: ${u.id}`);
-  }
-}
-
-// The verifiers due, from the reserve, Critical first, then High, then Medium (M-016 D-07). When
-// they exceed it, the last pending lens unit moves to deferred, and its agent goes to the verifiers.
-function allocate(state: State, session: Session, out: Out): void {
-  const budget = session.budget!;
-  const assigned = (session.assigned ??= []);
-  let free = budget.verifiers - session.spent.verifiers - assigned.length;
-  const order = [...state.findings].sort((a, b) => SEVERITIES.indexOf(a.severity) - SEVERITIES.indexOf(b.severity) || (a.id < b.id ? -1 : 1));
-  const named = new Map<string, string[]>();
-  done: for (const f of order) {
-    for (const method of methodsOf(f)) {
-      const key = `${f.id} ${method}`;
-      if (f.votes.some((v) => v.method === method) || assigned.includes(key)) continue;
-      if (free <= 0) {
-        const last = pending(state).at(-1);
-        if (!last) break done;
-        last.status = 'deferred';
-        budget.lens--;
-        budget.verifiers++;
-        free++;
-        out.deferred.push(`deferred: ${last.id}`);
-      }
-      assigned.push(key);
-      free--;
-      named.set(f.id, [...(named.get(f.id) ?? []), method]);
-    }
-  }
-  for (const [id, methods] of named) out.verify.push(`verify: ${id} ${methods.join(',')}`);
-}
-
-export function budgetLine(session: Session): string {
-  const { budget, spent } = session;
-  const left = (n: number) => Math.max(0, n);
-  return `budget: ${spent.lens + spent.verifiers} of ${budget!.set} spent (lens ${left(budget!.lens - spent.lens)} left, verifiers ${left(budget!.verifiers - spent.verifiers)} left)`;
 }
 
 function newId(state: State): string {
@@ -292,7 +238,8 @@ function notReadUnits(ctx: Context, quotes: Quotes, session: Session, unit: Unit
     const file = state.files.find((f) => f.path === path);
     const id = `${path}#${unit.group}`;
     if (!file || state.units.some((u) => u.id === id)) continue;
-    const room = session.budget!.lens - session.spent.lens - pending(state).length > 0;
+    const spawned = state.units.filter((u) => u.out).length;
+    const room = session.budget!.lens - (session.moved ?? 0) - session.spent.lens - spawned - pending(state).length > 0;
     const [area = unit.area] = assign(state.areas, [file], topOf(ctx.scope)).keys();
     const added: Unit = { id, area, base: path, group: unit.group, files: [path], status: file.chars > LIMIT ? 'not run: file over the unit size' : room ? 'pending' : 'deferred' };
     state.units.push(added);
@@ -304,9 +251,16 @@ function notReadUnits(ctx: Context, quotes: Quotes, session: Session, unit: Unit
 
 function recordLens(ctx: Context, quotes: Quotes, session: Session, unit: Unit, body: string[], out: Out): void {
   session.spent.lens++;
+  delete unit.out;
   const parsed = parseLens(body);
   if (!parsed) {
     out.found.push('return: no shape');
+    unit.tries = (unit.tries ?? 0) + 1;
+    // A second return with no shape ends the unit (M-016 D-22).
+    if (unit.tries >= 2) {
+      unit.status = 'not run: no return shape';
+      out.found.push(`not run: ${unit.id} no return shape`);
+    }
     return;
   }
   unit.status = 'covered';
@@ -328,9 +282,7 @@ const OTHER = /^(Critical|High|Medium|Low) ([^\s"]+):(\d+) "/i;
 // ## Pipeline). Its `other defect:` becomes a listed lead.
 function recordVote(ctx: Context, quotes: Quotes, session: Session, finding: Finding, method: string, body: string[], out: Out): void {
   session.spent.verifiers++;
-  const assigned = session.assigned ?? [];
-  const key = `${finding.id} ${method}`;
-  if (assigned.includes(key)) assigned.splice(assigned.indexOf(key), 1);
+  finding.out = (finding.out ?? []).filter((m) => m !== method);
   const fields = parseVote(body);
   const used = fields?.get('method');
   const evidence = fields && cut(fields.get('evidence')!, quotes);
@@ -356,6 +308,8 @@ function recordVote(ctx: Context, quotes: Quotes, session: Session, finding: Fin
   const methodOk = used !== undefined && (method === 'any' || used === METHODS[method as keyof typeof METHODS]);
   if (!fields || !evidence || evidence.misses.length > 0 || !leadOk || !methodOk) {
     out.found.push('return: no shape');
+    // A second return with no shape ends this verifier (M-016 D-22).
+    (finding.tries ??= {})[method] = (finding.tries[method] ?? 0) + 1;
     return;
   }
   const trigger = fields.get('trigger');
@@ -368,7 +322,7 @@ function recordVote(ctx: Context, quotes: Quotes, session: Session, finding: Fin
   }
 }
 
-const NEXT = 'put the header line first: agent: lens <unit id> or agent: verifier <F-##> <method>, then optional rotate: lines, then the return; run specstral baseline record again.';
+const NEXT = 'put the header line of the spawn: line first: agent: lens <unit id> or agent: verifier <F-##> <method>, then optional rotate: lines, then the return; run specstral baseline record again.';
 
 export function record(ctx: Context, input: string): string[] | Refusal {
   const { state } = ctx;
@@ -380,13 +334,14 @@ export function record(ctx: Context, input: string): string[] | Refusal {
   if (!lens && !verifier) return refused('stdin starts with no header line "agent: lens <unit id>" or "agent: verifier <F-##> <method>".', NEXT);
   const session = lastSession(state);
   if (!session.budget) return refused('this session has no budget yet.', `run specstral baseline units${ctx.scope.path !== undefined ? ` ${ctx.scope.path}` : ''} first.`);
+  // Only a spawn that `next` handed out and that has not returned (M-016 D-22).
+  const handed = 'record only the return of a spawn: line of specstral baseline next, once.';
   const unit = lens && state.units.find((u) => u.id === lens[1]);
-  if (lens && (!unit || unit.status.startsWith('not run'))) return refused(`${lens[1]} is no runnable unit of the scope ${ctx.scope.slug}.`, 'name a unit of specstral baseline units, then run specstral baseline record again.');
+  if (lens && (!unit || !unit.out || unit.status.startsWith('not run'))) return refused(`lens ${lens[1]} is no spawn of specstral baseline next that is out.`, handed);
   const finding = verifier && state.findings.find((f) => f.id === verifier[1]);
   if (verifier) {
     const [, id, method] = verifier;
-    if (!finding || !methodsOf(finding).includes(method!)) return refused(`${id} gets no ${method} verifier.`, 'name a verifier of a verify: line, then run specstral baseline record again.');
-    if (finding.votes.some((v) => v.method === method)) return refused(`${id} has a ${method} vote already.`, 'record each verifier once.');
+    if (!finding || !methodsOf(finding).includes(method!) || !finding.out?.includes(method!)) return refused(`verifier ${id} ${method} is no spawn of specstral baseline next that is out.`, handed);
   }
   const rotate: string[] = [];
   for (i++; i < lines.length && (lines[i]!.startsWith('rotate:') || lines[i]!.trim() === ''); i++) {
@@ -402,11 +357,11 @@ export function record(ctx: Context, input: string): string[] | Refusal {
     (state.rotate ??= []).push(r);
   }
   const quotes = new Quotes(ctx.root, ctx.ws, new Set(state.secrets));
-  const out: Out = { found: [], verify: [], deferred: [] };
+  const out: Out = { found: [], deferred: [] };
   const body = lines.slice(i);
   if (unit) recordLens(ctx, quotes, session, unit, body, out);
   else recordVote(ctx, quotes, session, finding!, verifier![2]!, body, out);
-  fitLens(state, session, out);
-  allocate(state, session, out);
-  return [...out.found, ...out.verify, ...out.deferred, budgetLine(session)];
+  for (const id of fit(state, session)) out.deferred.push(`deferred: ${id}`);
+  state.reported = false;
+  return [...out.found, ...out.deferred, budgetLine(session)];
 }
