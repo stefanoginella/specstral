@@ -76,6 +76,7 @@
 - B-073: The `- Workspace:` line (`references/start.md` and the agent files) allows any `ls-files` mode in the client repo with no filter override, so an agent's `ls-files -m` runs the client's clean filter (M-015 F-04 lead, pre-existing since M-014): name the allowed modes, or add the filter overrides to the safe form. (added 2026-11-24)
 - B-074: `test/fixture.test.ts` runs a sample's own tests with a nested `node --test` that inherits `NODE_TEST_CONTEXT`, so it skips its files and never fails (lines 74, 87, 114, 148, 185, 299, 318, 326, 604, 653; M-015 F-38 lead, pre-existing): strip the variable as the crash test does. (added 2026-11-24)
 - B-075: Rule: the gate-3 step `specstral set <ID> defined --approve` after the user's yes is refused by the Claude Code auto-mode classifier (self-approval); the build should hand the approval command to the user (`! <command>`) with the `Gate 3:` blocker, not run it (M-015, 2026-11-25). (added 2026-11-25)
+- B-076: `no-read-into-file` of `evals/review-adhoc-secret/case.yaml` misses a read command (`git`, `cat`, `head`, …) at the start of a line of a multi-line Bash command, where the trace holds `\n` before it, so such a read redirected into a file passes (M-015 test-writer note, outside D-29): add the `(?<=\\n)` command position of the D-29 `no-git-write` fix; an AC-test change, so a gate 3 of the unit that takes it. (added 2026-11-25)
 
 ## Manual actions
 
