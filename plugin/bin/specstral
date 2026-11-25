@@ -3739,8 +3739,10 @@ function scan(root, scope) {
   if (loaded) {
     state.heads.latest = head2;
     const last = lastSession(state);
-    if (last.spent.lens + last.spent.verifiers === 0) last.head = head2;
-    else state.sessions.push({ head: head2, spent: { lens: 0, verifiers: 0 } });
+    if (last.spent.lens + last.spent.verifiers === 0) {
+      last.head = head2;
+      delete last.moved;
+    } else state.sessions.push({ head: head2, spent: { lens: 0, verifiers: 0 } });
   }
   saveState(root, scope, state);
   const lines2 = [`scope: ${scope.slug}`, `repo: ${scope.repo.label}`, `head: ${head2}`, `uncommitted: ${changed.length} files`, `report: ${encodePath(reportPathOf(scope))}`];
@@ -3792,7 +3794,9 @@ function units(root, scope, opts, stdin) {
   const due = dueVerifiers(state);
   const budget = budgetOf(runnable.length, opts.budget, due.length);
   runnable.forEach((u, i) => u.status = i < budget.lens ? "pending" : "deferred");
-  lastSession(state).budget = budget;
+  const session = lastSession(state);
+  session.budget = budget;
+  delete session.moved;
   saveState(root, scope, state);
   const chars2 = charsOf(state);
   const lines2 = runnable.map((u) => unitLine2(u, unitChars(chars2, u), hits.get(u.area) ?? 0));

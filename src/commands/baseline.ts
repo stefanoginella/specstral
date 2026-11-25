@@ -167,8 +167,12 @@ function scan(root: string, scope: Scope): string[] | Refusal {
   if (loaded) {
     state.heads.latest = head;
     const last = lastSession(state);
-    if (last.spent.lens + last.spent.verifiers === 0) last.head = head;
-    else state.sessions.push({ head, spent: { lens: 0, verifiers: 0 } });
+    // A session with nothing spent is reused: its spawns were cleared above, so the lens agents
+    // that a `next` lent to them are free again.
+    if (last.spent.lens + last.spent.verifiers === 0) {
+      last.head = head;
+      delete last.moved;
+    } else state.sessions.push({ head, spent: { lens: 0, verifiers: 0 } });
   }
   saveState(root, scope, state);
   const lines = [`scope: ${scope.slug}`, `repo: ${scope.repo.label}`, `head: ${head}`, `uncommitted: ${changed.length} files`, `report: ${encodePath(reportPathOf(scope))}`];
@@ -227,7 +231,10 @@ function units(root: string, scope: Scope, opts: Options, stdin: () => string): 
   const due = dueVerifiers(state);
   const budget = budgetOf(runnable.length, opts.budget, due.length);
   runnable.forEach((u, i) => (u.status = i < budget.lens ? 'pending' : 'deferred'));
-  lastSession(state).budget = budget;
+  // A new budget starts the session's lending again: no lens agent is moved to the verifiers yet.
+  const session = lastSession(state);
+  session.budget = budget;
+  delete session.moved;
   saveState(root, scope, state);
   const chars = charsOf(state);
   const lines = runnable.map((u) => unitLine(u, unitChars(chars, u), hits.get(u.area) ?? 0));
