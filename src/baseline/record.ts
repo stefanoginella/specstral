@@ -133,15 +133,17 @@ interface LensReturn {
 }
 
 // The block format of plugin/agents/reviewer.md ## Return with the fix: line of a baseline brief
-// (M-016 D-15): each block with all its fields, then the Checked: and Files not read: lines last.
+// (M-016 D-15): each block with all its fields, then the Checked: and Files not read: lines; the
+// lines after them are no part of the shape (baseline-findings.md ## Findings).
 function parseLens(body: string[]): LensReturn | undefined {
   const lines = body.filter((l) => l.trim() !== '');
-  const notRead = /^Files not read:\s*(.*)$/.exec(lines.at(-1) ?? '');
-  if (!notRead || !/^Checked:\s*\S/.test(lines.at(-2) ?? '')) return undefined;
+  const checked = lines.findIndex((l, i) => /^Checked:\s*\S/.test(l) && /^Files not read:/.test(lines[i + 1] ?? ''));
+  if (checked < 0) return undefined;
+  const notRead = /^Files not read:\s*(.*)$/.exec(lines[checked + 1]!)!;
   const blocks: Map<string, string>[] = [];
   let none = false;
   let last: string | undefined;
-  for (const line of lines.slice(0, -2)) {
+  for (const line of lines.slice(0, checked)) {
     const start = /^- lens:\s*(.*)$/.exec(line);
     if (start) {
       blocks.push(new Map([['lens', start[1]!.trim()]]));

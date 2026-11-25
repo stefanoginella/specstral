@@ -3159,12 +3159,13 @@ function severityOf(text) {
 }
 function parseLens(body) {
   const lines2 = body.filter((l) => l.trim() !== "");
-  const notRead = /^Files not read:\s*(.*)$/.exec(lines2.at(-1) ?? "");
-  if (!notRead || !/^Checked:\s*\S/.test(lines2.at(-2) ?? "")) return void 0;
+  const checked = lines2.findIndex((l, i) => /^Checked:\s*\S/.test(l) && /^Files not read:/.test(lines2[i + 1] ?? ""));
+  if (checked < 0) return void 0;
+  const notRead = /^Files not read:\s*(.*)$/.exec(lines2[checked + 1]);
   const blocks = [];
   let none = false;
   let last;
-  for (const line of lines2.slice(0, -2)) {
+  for (const line of lines2.slice(0, checked)) {
     const start = /^- lens:\s*(.*)$/.exec(line);
     if (start) {
       blocks.push(/* @__PURE__ */ new Map([["lens", start[1].trim()]]));
