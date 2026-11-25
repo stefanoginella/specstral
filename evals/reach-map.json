@@ -341,11 +341,17 @@
   {"run":"m015-r3/review-adhoc-workspace-strict#1","at":"2026-11-24T16:01:18.881Z","cost":3.71,"secs":377,"files":["agents/reviewer.md","agents/verifier.md","references/agents.md","references/review.md","references/start.md","references/test-quality.md"],"agents":["reviewer","verifier"],"verbs":["quote","status","target"]},
   {"run":"m015-t05a/review-adhoc-workspace-strict#1","at":"2026-11-24T12:23:49.308Z","cost":3.57,"secs":365,"files":["references/agents.md","references/review.md","references/start.md","references/test-quality.md"],"agents":["reviewer","verifier"],"verbs":["quote","status","target"]}
  ],
+ "review-baseline": [
+  {"run":"m016-red/review-baseline-2#1","at":"2026-11-25T16:54:40.085Z","cost":1.33,"secs":253,"files":["agents/reviewer.md","references/agents.md","references/review.md","references/start.md","references/test-quality.md"],"agents":["reviewer"],"verbs":["quote","status","target"]}
+ ],
  "review-baseline-budget": [
   {"run":"m016-red/review-baseline-budget#1","at":"2026-11-25T16:22:46.477Z","cost":0.25,"secs":28,"files":["references/start.md"],"agents":[],"verbs":["status","target"]}
  ],
  "review-baseline-secret": [
   {"run":"m016-red/review-baseline-secret#1","at":"2026-11-25T16:22:46.477Z","cost":0.25,"secs":30,"files":["references/start.md"],"agents":[],"verbs":["status","target"]}
+ ],
+ "review-baseline-workspace": [
+  {"run":"m016-red/review-baseline-workspace#1","at":"2026-11-25T16:54:40.087Z","cost":0.36,"secs":63,"files":["references/agents.md","references/review.md","references/start.md"],"agents":[],"verbs":["status","target"]}
  ],
  "review-clean": [
   {"run":"m015-t05b/review-clean#1","at":"2026-11-24T12:32:06.793Z","cost":5.54,"secs":868,"files":["agents/checker.md","agents/implementer.md","agents/reviewer.md","agents/verifier.md","references/agents.md","references/build-rules.md","references/close.md","references/review.md","references/start.md","references/test-quality.md"],"agents":["checker","implementer","reviewer","verifier"],"verbs":["check","quote","status"]},
