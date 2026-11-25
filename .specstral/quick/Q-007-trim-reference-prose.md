@@ -31,7 +31,7 @@ quick
 
 ## Blockers
 
-- Gate 3: AC-03 asks for a lower mean cost per case, but the trim (138 words, about 200 tokens, under 1% of a session's context) is below the run-to-run cost variance: the 55 reached cases cost $1.074 per case against $1.020 in q006 (+5.3%; quick-strict alone $2.20 → $4.32). Amend AC-03 to "keeps its q006 score, with the cost per case recorded", or stop the quick?
+- Gate 3: AC-03 asks for a lower mean cost per case, but the trim (125 words, about 170 tokens, under 1% of a session's context) is below the run-to-run cost variance: the 55 reached cases cost $1.074 per case against $1.020 in q006 (+5.3%; quick-strict alone $2.20 → $4.32). Amend AC-03 to "keeps its q006 score, with the cost per case recorded", or stop the quick?
 
 ## Findings
 
