@@ -2712,8 +2712,8 @@ function runTarget(argv, cwd) {
 }
 
 // src/commands/baseline.ts
-import { closeSync as closeSync2, lstatSync as lstatSync2, openSync as openSync2, readFileSync as readFileSync12, readSync as readSync2 } from "node:fs";
-import { join as join11, posix as posix3 } from "node:path";
+import { closeSync as closeSync2, lstatSync as lstatSync2, openSync as openSync2, readFileSync as readFileSync12, readSync as readSync2, rmSync as rmSync2 } from "node:fs";
+import { isAbsolute as isAbsolute4, join as join11, posix as posix3, relative as relative7, resolve as resolve3, sep as sep2 } from "node:path";
 import { StringDecoder } from "node:string_decoder";
 import { parseArgs as parseArgs2 } from "node:util";
 
@@ -3478,14 +3478,32 @@ function options(step, argv) {
   let values;
   let positionals;
   try {
-    ({ values, positionals } = parseArgs2({ args: argv, options: { budget: { type: "string" }, "all-lenses": { type: "boolean" } }, allowPositionals: true, strict: true }));
+    ({ values, positionals } = parseArgs2({ args: argv, options: { budget: { type: "string" }, "all-lenses": { type: "boolean" }, input: { type: "string" } }, allowPositionals: true, strict: true }));
   } catch (error2) {
     throw usage(error2.message.split("\n")[0] ?? "bad arguments");
   }
   if (positionals.length > 1) throw usage(`baseline ${step} takes at most one path.`);
   if (step !== "units" && (values.budget !== void 0 || values["all-lenses"])) throw usage(`--budget and --all-lenses are options of baseline units only.`);
+  if (step !== "units" && step !== "record" && values.input !== void 0) throw usage(`--input is an option of baseline units and record only.`);
   if (values.budget !== void 0 && !/^[1-9]\d*$/.test(values.budget)) throw usage(`--budget takes a whole number of agents of 1 or more: ${values.budget}.`);
-  return { path: positionals[0], budget: values.budget === void 0 ? void 0 : Number(values.budget), allLenses: values["all-lenses"] ?? false };
+  return { path: positionals[0], budget: values.budget === void 0 ? void 0 : Number(values.budget), allLenses: values["all-lenses"] ?? false, input: values.input };
+}
+var TMP3 = ".specstral/.local/tmp";
+function inputOf(root, cwd, file) {
+  if (file === void 0) return () => readFileSync12(0, "utf8");
+  const abs = resolve3(cwd, file);
+  const rel = relative7(join11(root, TMP3), abs);
+  const next = `write the input with the file tool to a new file in ${TMP3}/, then run the step again with --input <file>.`;
+  if (rel === "" || rel.split(sep2)[0] === ".." || isAbsolute4(rel)) return refused(`--input ${file} is no file in ${TMP3}/.`, next);
+  let text;
+  try {
+    if (!lstatSync2(abs).isFile()) return refused(`--input ${file} is no regular file.`, next);
+    text = readFileSync12(abs, "utf8");
+  } catch {
+    return refused(`--input ${file} cannot be read.`, next);
+  }
+  rmSync2(abs, { force: true });
+  return () => text;
 }
 function streamChars(abs) {
   const fd = openSync2(abs, "r");
@@ -3626,21 +3644,23 @@ function runBaseline(argv, cwd) {
   const opts = options(step, rest);
   if (!isRepo(cwd)) throw refuse("setup", "this folder is not a git repository.", "run /specstral:setup.");
   const project = new Project(findRoot(cwd));
-  const ws = readWorkspace(project);
   const done = (lines2) => ({ text: lines2.join("\n"), code: lines2[0]?.startsWith("refused: ") ? 1 : 0 });
+  const input = inputOf(project.root, cwd, opts.input);
+  if (input instanceof Refusal) return done(input.lines);
+  const ws = readWorkspace(project);
   if (ws?.problem) return done(refused(`the workspace "${ws.path}": ${ws.problem.text}.`, "/specstral:setup").lines);
   const scope = scopeOf(project, ws, cwd, opts.path);
   if (scope instanceof Refusal) return done(scope.lines);
   let result;
   if (step === "scan") result = scan(project.root, scope);
-  else if (step === "units") result = units(project.root, scope, opts, () => readFileSync12(0, "utf8"));
-  else result = later(project.root, ws, scope, step, () => readFileSync12(0, "utf8"));
+  else if (step === "units") result = units(project.root, scope, opts, input);
+  else result = later(project.root, ws, scope, step, input);
   return done(result instanceof Refusal ? result.lines : result);
 }
 
 // src/hooks/pre-tool-use.ts
 import { readFileSync as readFileSync13, realpathSync as realpathSync2 } from "node:fs";
-import { basename, dirname as dirname2, isAbsolute as isAbsolute4, join as join12, relative as relative7, resolve as resolve3 } from "node:path";
+import { basename, dirname as dirname2, isAbsolute as isAbsolute5, join as join12, relative as relative8, resolve as resolve4 } from "node:path";
 var EDIT_TOOLS = ["Edit", "Write", "MultiEdit", "NotebookEdit"];
 function parseInput(raw, cwd) {
   const data = JSON.parse(raw);
@@ -3667,8 +3687,8 @@ function decide(raw, cwd) {
   const input = parseInput(raw, cwd);
   if (!input) return "";
   const project = new Project(findRoot(input.cwd));
-  const file = relative7(realPath(project.root), realPath(resolve3(input.cwd, input.file)));
-  if (file === "" || file.startsWith("..") || isAbsolute4(file)) return "";
+  const file = relative8(realPath(project.root), realPath(resolve4(input.cwd, input.file)));
+  if (file === "" || file.startsWith("..") || isAbsolute5(file)) return "";
   for (const unit of project.units.filter((u) => u.type === "M" || u.type === "Q")) {
     const doc = project.doc(unit.file);
     if (!doc || scalar(doc, "status") !== "building" || !isFeature(doc) || !hasCurrentRecord(doc)) continue;

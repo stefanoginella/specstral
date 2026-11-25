@@ -1,5 +1,5 @@
-import { closeSync, lstatSync, openSync, readFileSync, readSync } from 'node:fs';
-import { join, posix } from 'node:path';
+import { closeSync, lstatSync, openSync, readFileSync, readSync, rmSync } from 'node:fs';
+import { isAbsolute, join, posix, relative, resolve, sep } from 'node:path';
 import { StringDecoder } from 'node:string_decoder';
 import { parseArgs } from 'node:util';
 import { scanText } from '../baseline/patterns.ts';
@@ -38,20 +38,43 @@ interface Options {
   path?: string;
   budget?: number;
   allLenses: boolean;
+  input?: string;
 }
 
 function options(step: string, argv: string[]): Options {
-  let values: { budget?: string; 'all-lenses'?: boolean };
+  let values: { budget?: string; 'all-lenses'?: boolean; input?: string };
   let positionals: string[];
   try {
-    ({ values, positionals } = parseArgs({ args: argv, options: { budget: { type: 'string' }, 'all-lenses': { type: 'boolean' } }, allowPositionals: true, strict: true }));
+    ({ values, positionals } = parseArgs({ args: argv, options: { budget: { type: 'string' }, 'all-lenses': { type: 'boolean' }, input: { type: 'string' } }, allowPositionals: true, strict: true }));
   } catch (error) {
     throw usage((error as Error).message.split('\n')[0] ?? 'bad arguments');
   }
   if (positionals.length > 1) throw usage(`baseline ${step} takes at most one path.`);
   if (step !== 'units' && (values.budget !== undefined || values['all-lenses'])) throw usage(`--budget and --all-lenses are options of baseline units only.`);
+  if (step !== 'units' && step !== 'record' && values.input !== undefined) throw usage(`--input is an option of baseline units and record only.`);
   if (values.budget !== undefined && !/^[1-9]\d*$/.test(values.budget)) throw usage(`--budget takes a whole number of agents of 1 or more: ${values.budget}.`);
-  return { path: positionals[0], budget: values.budget === undefined ? undefined : Number(values.budget), allLenses: values['all-lenses'] ?? false };
+  return { path: positionals[0], budget: values.budget === undefined ? undefined : Number(values.budget), allLenses: values['all-lenses'] ?? false, input: values.input };
+}
+
+const TMP = '.specstral/.local/tmp';
+
+// The input of units or record from --input <file> (M-016 D-26): a regular file in the root's
+// .specstral/.local/tmp/, read, then deleted; without --input, stdin.
+function inputOf(root: string, cwd: string, file: string | undefined): (() => string) | Refusal {
+  if (file === undefined) return () => readFileSync(0, 'utf8');
+  const abs = resolve(cwd, file);
+  const rel = relative(join(root, TMP), abs);
+  const next = `write the input with the file tool to a new file in ${TMP}/, then run the step again with --input <file>.`;
+  if (rel === '' || rel.split(sep)[0] === '..' || isAbsolute(rel)) return refused(`--input ${file} is no file in ${TMP}/.`, next);
+  let text: string;
+  try {
+    if (!lstatSync(abs).isFile()) return refused(`--input ${file} is no regular file.`, next);
+    text = readFileSync(abs, 'utf8');
+  } catch {
+    return refused(`--input ${file} cannot be read.`, next);
+  }
+  rmSync(abs, { force: true });
+  return () => text;
 }
 
 // The chars of a large file, read in bounded chunks: no more than one chunk in memory.
@@ -212,14 +235,16 @@ export function runBaseline(argv: string[], cwd: string): CheckResult {
   const opts = options(step, rest);
   if (!isRepo(cwd)) throw refuse('setup', 'this folder is not a git repository.', 'run /specstral:setup.');
   const project = new Project(findRoot(cwd));
-  const ws = readWorkspace(project);
   const done = (lines: string[]) => ({ text: lines.join('\n'), code: lines[0]?.startsWith('refused: ') ? 1 : 0 });
+  const input = inputOf(project.root, cwd, opts.input);
+  if (input instanceof Refusal) return done(input.lines);
+  const ws = readWorkspace(project);
   if (ws?.problem) return done(refused(`the workspace "${ws.path}": ${ws.problem.text}.`, '/specstral:setup').lines);
   const scope = scopeOf(project, ws, cwd, opts.path);
   if (scope instanceof Refusal) return done(scope.lines);
   let result: string[] | Refusal;
   if (step === 'scan') result = scan(project.root, scope);
-  else if (step === 'units') result = units(project.root, scope, opts, () => readFileSync(0, 'utf8'));
-  else result = later(project.root, ws, scope, step, () => readFileSync(0, 'utf8'));
+  else if (step === 'units') result = units(project.root, scope, opts, input);
+  else result = later(project.root, ws, scope, step, input);
   return done(result instanceof Refusal ? result.lines : result);
 }
