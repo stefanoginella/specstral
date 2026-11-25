@@ -4,7 +4,7 @@ title: adhoc review
 type: feature
 rigor: strict
 uat: no
-status: building
+status: done
 spec_hash: 726249b4d6615c50fbe7da2fff6bfa991cfb4a7b568cd62ab616d245ba56759c
 ac_test_commits:
   - dbd76e0c642ba9e7f372cd481c1cd3d7e2e8d36a e321ced3149a
