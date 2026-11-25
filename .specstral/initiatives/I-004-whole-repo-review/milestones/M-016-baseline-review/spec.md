@@ -5,7 +5,7 @@ type: feature
 rigor: strict
 uat: no
 status: building
-spec_hash: bb6e9d4b13daf35fbdf7640e724f07ae035eb004196fec04aac02c43bc124799
+spec_hash: 1b2aae3e77267e969388e5daab8285f374a11c13e34d362f7c20968bcc2d3924
 ac_test_commits:
   - 99f7dacb5d630618bcae62a701a6132cba1c9da8 29d705bc2ddc
   - 20932fc27e52e0beb577db83367b14cda2cb1761 bb6e9d4b13da
@@ -66,3 +66,4 @@ The user who reviews an existing app, the target case a client's app built with 
 ## Amendments
 
 - D-19: The AC-test fix of the gate 3 of 2026-11-25: `evals/review-baseline/case.yaml` and `evals/review-baseline-workspace/case.yaml` get `max_turns: 200` and `timeout_seconds: 3600`, the maximum that `claude plugin eval` accepts (the user's yes); no AC changes.
+- D-21: The AC-test fix of the review gate 3 (2026-11-25, the user's yes): new AC tests for the AC edge cases that the review found untested (F-33 to F-42, F-44 to F-46), and grader fixes for graders that fail a correct run (F-56, F-59, F-61, F-62) or pass a wrong one (the Low grader findings in the same files); the AC tests that call `record` take their spawns from the new `next` step of the review decision D-22 in `report.md`, and read their input as D-26 and D-27 set; no AC changes.

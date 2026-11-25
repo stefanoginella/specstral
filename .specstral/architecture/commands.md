@@ -56,7 +56,7 @@ Done when:
 
 ## review
 
-`/specstral:review [<target>] [--strict|--lean]`: the read-only review of one target (a unit, PR, branch, commit, range, or path), with a local report in `.specstral/.local/reviews/`; no fix, no commit, and no close routine: [ad-hoc review](adhoc-review.md).
+`/specstral:review [<target>] [--strict|--lean]`: the read-only review of one target (a unit, PR, branch, commit, range, or path), with a local report in `.specstral/.local/reviews/`; no fix, no commit, and no close routine: [ad-hoc review](adhoc-review.md). `/specstral:review --baseline [<path>] [--budget <n>] [--all-lenses]`: the whole-repo mode, which also writes handoff files and commits its neutral backlog rows (one `docs` commit of `roadmap.md`): [baseline review](baseline-review.md).
 
 ## status
 
