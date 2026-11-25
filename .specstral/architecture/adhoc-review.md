@@ -1,6 +1,6 @@
 # Ad-hoc review
 
-`/specstral:review [<target>] [--strict|--lean]` (M-015): the review pipeline of [review](review.md), read-only, on one unit, PR, branch, commit, range, or path, in the project or in the client repo of [workspace mode](workspace.md). It writes one local report and fixes nothing (I-004 D-04); a `quick` or a `plan` takes the report as its input. The whole-repo mode, a path larger than one lens pass, and the routes and handoff files of a fix group are the `baseline-review` milestone of I-004.
+`/specstral:review [<target>] [--strict|--lean]` (M-015): the review pipeline of [review](review.md), read-only, on one unit, PR, branch, commit, range, or path, in the project or in the client repo of [workspace mode](workspace.md). It writes one local report and fixes nothing (I-004 D-04); a `quick` or a `plan` takes the report as its input. The whole-repo mode (`--baseline`), also for a path larger than one lens pass, with the routes and handoff files of a fix group: [baseline review](baseline-review.md).
 
 ## Targets
 
@@ -14,7 +14,7 @@
 - Path (M-015 D-03): the whole files under the path as they are in the working tree, the files that git tracks or does not ignore, with no base.
 - A diff target (all but a path) reviews commits only; the verb counts the uncommitted and untracked files, and the report names them as skipped (M-015 D-12).
 - A target with a file path that holds a control character (a newline, a tab) is refused: the verb prints one fact per line (M-015 F-03, D-21).
-- Size (M-015 D-09): the chars of each file that a lens reads (the head version for a diff target, the working-tree file for a path) (the changed files of a diff target, the files under a path), binary and secret files ([secrets](secrets.md) `## Rule`) and symlinks left out. Over 200,000: refused, with the size and a narrower range or path; for a path, also the whole-repo mode. A file too large to read counts as over the limit, never as 0; when the count stops early, the refusal names the size as `at least <n> chars` (M-015 F-19).
+- Size (M-015 D-09): the chars of each file that a lens reads (the head version for a diff target, the working-tree file for a path) (the changed files of a diff target, the files under a path), binary and secret files ([secrets](secrets.md) `## Rule`) and symlinks left out. Over 200,000: refused, with the size and a narrower range or path; for a path, the `Next:` line also names `/specstral:review --baseline <path>` (M-016 D-01). A file too large to read counts as over the limit, never as 0; when the count stops early, the refusal names the size as `at least <n> chars` (M-015 F-19).
 - Workspace mode (M-015 D-06): a branch, commit, range, PR, and no-argument target resolve in the client repo; a unit ID in the root; a path by its prefix (under the workspace path: the client repo). The verb reads the client repo only through the workspace reader ([workspace mode](workspace.md) `## CLI`); a broken workspace is refused as in `status`.
 
 ## Verb output

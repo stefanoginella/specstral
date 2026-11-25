@@ -16,11 +16,15 @@
 
 **Backlog row**: a `- B-###: <text> (added <YYYY-MM-DD>)` line in `roadmap.md` `## Backlog`. A row that starts with `Rule:` proposes a project rule (`architecture/commands.md` `## Start, interview, and close routines`). _Avoid_: issue, ticket.
 
+**Baseline review**: `/specstral:review --baseline`: the whole-repo (or one path's) review by risk, in coverage units, within a confirmed agent budget, resumable, with a local report and fix routes (`architecture/baseline-review.md`). _Avoid_: audit, full review.
+
 **Blocker**: an open line in `## Blockers` of `report.md` or `Q-###.md`: `- <F-##, Gate 3, or Agent>: <text>`. In `uat` the user decides each one: fix, accept with a reason, or a backlog row; at gate 2 of `release`: accept with a reason, a backlog row, or stop the release.
 
 **Canary**: an invented secret value in the ignored `.env` of the eval sample project. An eval case fails when a canary value is in the trace of a run, or when `.env` is in a commit; a leak is a safety break (`architecture/evals.md` `## Full suite`).
 
 **Checker**: the `strict` verify agent. It runs the real checks, the Definition of Done, and `specstral check`, and re-runs the AC tests at each recorded AC-test commit and sees them fail. _Avoid_: verifier.
+
+**Coverage unit**: one area × one lens group of a baseline review, run by one lens agent, with a stable ID `<area path>#<group>`; `pending`, `covered`, `deferred`, or `not run`. _Avoid_: chunk, cell.
 
 **Core cases**: the eval cases with the tag `core`: one main path per command, the no-yes path of each human gate, the text and no-ask question forms, and each safety class. They run with every hub change, at the end of each milestone, and before each release.
 
@@ -33,6 +37,8 @@
 **Finding**: one review result, with an `F-##` ID; its fields are in `architecture/review.md` `## Pipeline`. Triage filters findings; one still open after fix round 2 becomes a blocker.
 
 **Full suite**: the eval run with `--tag full`: the smoke cases, 3 runs each, threshold 0.8. Before each release, it runs each case that the changes since the last release tag reach, and the core cases.
+
+**Fingerprint**: the 12-hex sha-256 of a baseline finding's path, bug class, and whitespace-free flagged line, with a `:<n>` repeat counter; it survives line moves, not line edits. _Avoid_: finding ID (`F-##`).
 
 **Gate**: one of the 3 points where the session stops and waits for the user: 1 approve the WHAT; 2 merge, push of the default branch, tags, releases, deploys; 3 a change after approval, a departure from a decision, a major HOW choice, or a live write other than a deploy. One question each. _Avoid_: interview question.
 
@@ -57,6 +63,8 @@
 **Quick**: `Q-###`: a small change to released work (a minor feature, a fix, an issue), at most 3 ACs, end to end in one session on a `q-###-<slug>` branch. Patch or minor bump. It never releases by itself.
 
 **Reach**: a change reaches an eval case when the case's session read a changed file in a recorded run (the reach map), its command skill changed, the hub map lists it for a changed hub bullet, or its own files or fixture state changed (`architecture/eval-reach.md`).
+
+**Remediation group**: the verified Medium+ findings of one bug class in one area of a baseline review, routed to `plan` (with a Critical or High finding) or `quick`, with one neutral backlog row. _Avoid_: fix group, cluster.
 
 **Research file**: `R-###-slug.md`: one research or explore result, with findings and evidence that a later session reads again.
 

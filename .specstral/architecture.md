@@ -89,6 +89,7 @@ WHAT Specstral is and how it behaves. These files are the source of truth for th
 - `release` and `quick`: [release and quick](architecture/release-and-quick.md)
 - Review lenses, selection, pipeline, fixes and rounds: [review](architecture/review.md)
 - `/specstral:review`, the read-only review of one target with a local report: [ad-hoc review](architecture/adhoc-review.md)
+- `/specstral:review --baseline`, the budgeted, resumable whole-repo review with fix routes: [baseline review](architecture/baseline-review.md)
 - Branching, commits, versioning, changelog: [git](architecture/git.md)
 - The project tree, file jobs, writers, decisions, glossary, `config.yaml`, the `AGENTS.md` block: [project files](architecture/project-files.md)
 - Frontmatter and section contracts, size caps: [file contracts](architecture/file-contracts.md)

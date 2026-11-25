@@ -4,7 +4,7 @@ title: baseline review
 type: feature
 rigor: strict
 uat: no
-status: defined
+status: building
 spec_hash: 29d705bc2ddc2c2434c45b49ec095c332d9a851ab2a2bd5368908233f4db41fd
 ---
 
