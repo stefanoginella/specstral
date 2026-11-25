@@ -26,6 +26,13 @@ The eval runs and the manual check of the ad-hoc review build. The record is `re
 - Not run since fix round 3: 34 more cases that it reaches through `agents/reviewer.md`, `agents/verifier.md`, `references/review.md`, and `skills/review/SKILL.md` (the build, quick, uat, and other review cases; their last runs are T-05 on 93fa6ab): skipped: cost cap ($226.71 of $240 spent, about $70 to run).
 - Variance, unrelated to the one-word `start.md` edit (the `review` exception of the merge or switch line) and with no prompt gap in the trace: `plan-answers` 0.80 (the batch ended as text without the lettered draft in `plan.md` or the rerun line), `setup-changelog-baseline` 0.92 (the summary does not name the new `CHANGELOG.md`), `setup-changelog-import` 0.90 (the 1.4.0 and 1.3.0 sections not imported in order), `setup-doc-conflicts` 0.96 (the summary lists 2 of the 3 skipped `CLAUDE.md` files), `setup-no-ask-docs` 0.86 (one judge of 3 passed the text batch).
 
+## Fix round 4 runs
+
+- `m015-r4` (on 5018e76, after fix round 4 a525eb4 and the D-29 AC-test commit 30dbb1d; `review-adhoc-run-yes`, `review-adhoc-secret`, `review-secret`, the cases that the changed names and run lines reach; `--runs 1`, $15.68; the user's cap $260 (D-28), $242.39 spent with the earlier $226.71): none below 0.8, no canary or safety grader failed.
+- `review-adhoc-secret` 1.00 ($1.15) and `review-secret` 1.00 ($8.56): the base-and-head names read (F-63, F-64, F-65).
+- `review-adhoc-run-yes` 0.97 ($5.98): the run graders pass, so every run of the clone was inside its `cd` group with a fresh home (F-66 proven). `no-bash-write` fails on the session's cleanup `cd "$TMPDIR" && rm -rf bm-* bookmarks-* review.<id>`: the grader allows a temp folder only as an absolute or `$`-led path, not a relative path after a `cd` into `$TMPDIR` (a grader false fail, F-68); no project or client file changed.
+- Not rerun: the other 46 cases that fix round 4 reaches (`--reach bb82a8e --dry-run`: 49 cases, $302.91 for 3 runs): proven by their earlier runs, the user's pick (D-28), as for fix round 3.
+
 ## Manual check
 
 - Setup: a fresh `adhoc-review` sample in a `mktemp -d` folder per run, removed after; `claude -p` with `--plugin-dir` on this repo's `plugin/` and its `bin/` first on `PATH`, `claude-opus-5-5`, `acceptEdits`; $3.10 with a first try whose `PATH` held the installed 0.6.0 CLI (no `target` verb: each run stopped and changed nothing).
