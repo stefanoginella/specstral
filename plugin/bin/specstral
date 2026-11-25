@@ -3016,8 +3016,11 @@ function riskOrder(state, units2, hits = areaHits(state)) {
     return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
   });
 }
-function budgetOf(runnable, n) {
-  if (n === void 0) return { set: runnable + Math.ceil(runnable / 2), lens: runnable, verifiers: Math.ceil(runnable / 2) };
+function budgetOf(runnable, n, due = 0) {
+  if (n === void 0) {
+    const verifiers2 = Math.ceil(runnable / 2) + due;
+    return { set: runnable + verifiers2, lens: runnable, verifiers: verifiers2 };
+  }
   const verifiers = Math.floor(n / 3);
   return { set: n, lens: n - verifiers, verifiers };
 }
@@ -3765,13 +3768,21 @@ function units(root, scope, opts, stdin) {
   }
   const hits = areaHits(state);
   const runnable = riskOrder(state, state.units.filter((u) => u.status === "pending" || u.status === "deferred"), hits);
-  const budget = budgetOf(runnable.length, opts.budget);
+  const due = dueVerifiers(state);
+  const budget = budgetOf(runnable.length, opts.budget, due.length);
   runnable.forEach((u, i) => u.status = i < budget.lens ? "pending" : "deferred");
   lastSession(state).budget = budget;
   saveState(root, scope, state);
   const chars2 = charsOf(state);
   const lines2 = runnable.map((u) => unitLine2(u, unitChars(chars2, u), hits.get(u.area) ?? 0));
   if (first) for (const u of riskOrder(state, state.units.filter((u2) => u2.status.startsWith("not run")), hits)) lines2.push(`not run: ${encodePath(u.id)} ${u.status.slice("not run: ".length)}`);
+  const methods = /* @__PURE__ */ new Map();
+  for (const { finding, method } of due) {
+    const list2 = methods.get(finding.id);
+    if (list2) list2.push(method);
+    else methods.set(finding.id, [method]);
+  }
+  for (const [id, list2] of methods) lines2.push(`due: ${id} ${list2.join(",")}`);
   lines2.push(`budget: ${budget.set} (lens ${budget.lens}, verifiers ${budget.verifiers})`);
   for (const u of runnable.slice(budget.lens)) lines2.push(`deferred: ${encodePath(u.id)}`);
   return lines2;

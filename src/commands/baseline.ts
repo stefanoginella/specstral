@@ -223,13 +223,22 @@ function units(root: string, scope: Scope, opts: Options, stdin: () => string): 
   }
   const hits = areaHits(state);
   const runnable = riskOrder(state, state.units.filter((u) => u.status === 'pending' || u.status === 'deferred'), hits);
-  const budget = budgetOf(runnable.length, opts.budget);
+  // The verifiers due before this session's first spawn: those of the findings of earlier sessions.
+  const due = dueVerifiers(state);
+  const budget = budgetOf(runnable.length, opts.budget, due.length);
   runnable.forEach((u, i) => (u.status = i < budget.lens ? 'pending' : 'deferred'));
   lastSession(state).budget = budget;
   saveState(root, scope, state);
   const chars = charsOf(state);
   const lines = runnable.map((u) => unitLine(u, unitChars(chars, u), hits.get(u.area) ?? 0));
   if (first) for (const u of riskOrder(state, state.units.filter((u) => u.status.startsWith('not run')), hits)) lines.push(`not run: ${encodePath(u.id)} ${u.status.slice('not run: '.length)}`);
+  const methods = new Map<string, string[]>();
+  for (const { finding, method } of due) {
+    const list = methods.get(finding.id);
+    if (list) list.push(method);
+    else methods.set(finding.id, [method]);
+  }
+  for (const [id, list] of methods) lines.push(`due: ${id} ${list.join(',')}`);
   lines.push(`budget: ${budget.set} (lens ${budget.lens}, verifiers ${budget.verifiers})`);
   for (const u of runnable.slice(budget.lens)) lines.push(`deferred: ${encodePath(u.id)}`);
   return lines;
