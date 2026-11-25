@@ -28,7 +28,6 @@ M-015 builds `/specstral:review` and the `specstral target` verb (T-01 to T-06 d
 
 ## Blockers
 
-- Gate 3: D-29 approval: the host's auto-mode classifier refused `specstral set M-015 defined --approve` (2026-11-25); the user runs `PATH="$PWD/plugin/bin:$PATH" specstral set M-015 defined --approve && PATH="$PWD/plugin/bin:$PATH" specstral set M-015 building`, then the test writer applies the F-62 and F-67 grader fixes.
 - F-66: fixed in a525eb4 (fix round 4, D-28), closed in text, not proven: `review-adhoc-run-yes` has not run since the fix (the eval cap waits on the user).
 
 ## Findings

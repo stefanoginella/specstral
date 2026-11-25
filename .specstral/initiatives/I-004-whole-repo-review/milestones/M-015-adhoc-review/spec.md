@@ -5,7 +5,7 @@ type: feature
 rigor: strict
 uat: no
 status: building
-spec_hash: af3fd6b17762e984c8da4ba1be72605cc30d3ea68f8ec4abbd2fa275f781c055
+spec_hash: 726249b4d6615c50fbe7da2fff6bfa991cfb4a7b568cd62ab616d245ba56759c
 ac_test_commits:
   - dbd76e0c642ba9e7f372cd481c1cd3d7e2e8d36a e321ced3149a
   - 2ecadbb2a6c08727f012a0c0468c20a8ff6e02ad c38808687838
