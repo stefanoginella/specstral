@@ -289,15 +289,16 @@ function recordLens(ctx: Context, quotes: Quotes, session: Session, unit: Unit, 
     return;
   }
   unit.status = 'covered';
-  for (const b of parsed.blocks) {
+  // Each new finding names its block of the return, so the session briefs its verifiers with it.
+  parsed.blocks.forEach((b, i) => {
     const f = lensFinding(ctx, quotes, unit, b);
     if (typeof f === 'string') out.found.push(f);
     else if (f) {
       f.id = newId(ctx.state);
       ctx.state.findings.push(f);
-      out.found.push(`finding: ${f.id} ${f.location} ${f.bugClass}`);
+      out.found.push(`finding: ${f.id} ${f.location} ${f.bugClass} (block ${i + 1})`);
     }
-  }
+  });
   notReadUnits(ctx, quotes, session, unit, parsed.notRead, out);
 }
 
@@ -344,7 +345,7 @@ function recordVote(ctx: Context, quotes: Quotes, session: Session, finding: Fin
   if (lead) {
     lead.id = newId(ctx.state);
     ctx.state.findings.push(lead);
-    out.found.push(`finding: ${lead.id} ${lead.location} ${LEAD}`);
+    out.found.push(`finding: ${lead.id} ${lead.location} ${LEAD} (block 1)`);
   }
 }
 

@@ -3285,15 +3285,15 @@ function recordLens(ctx, quotes, session, unit, body, out) {
     return;
   }
   unit.status = "covered";
-  for (const b of parsed.blocks) {
+  parsed.blocks.forEach((b, i) => {
     const f = lensFinding(ctx, quotes, unit, b);
     if (typeof f === "string") out.found.push(f);
     else if (f) {
       f.id = newId(ctx.state);
       ctx.state.findings.push(f);
-      out.found.push(`finding: ${f.id} ${f.location} ${f.bugClass}`);
+      out.found.push(`finding: ${f.id} ${f.location} ${f.bugClass} (block ${i + 1})`);
     }
-  }
+  });
   notReadUnits(ctx, quotes, session, unit, parsed.notRead, out);
 }
 var OTHER = /^(Critical|High|Medium|Low) ([^\s"]+):(\d+)(?:-(\d+))? "/i;
@@ -3335,7 +3335,7 @@ function recordVote(ctx, quotes, session, finding, method, body, out) {
   if (lead) {
     lead.id = newId(ctx.state);
     ctx.state.findings.push(lead);
-    out.found.push(`finding: ${lead.id} ${lead.location} ${LEAD}`);
+    out.found.push(`finding: ${lead.id} ${lead.location} ${LEAD} (block 1)`);
   }
 }
 var NEXT = "put the header line of the spawn: line first: agent: lens <unit id> or agent: verifier <F-##> <method>, then optional rotate: lines, then the return; run specstral baseline record again.";
