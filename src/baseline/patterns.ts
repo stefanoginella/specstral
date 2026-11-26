@@ -61,6 +61,19 @@ export const PATTERNS: readonly Pattern[] = [
   { class: 'insecure-random', stack: 'js', regex: /(?:token|secret|password|nonce|salt|otp|session)\w{0,40}\s{0,10}[:=][^;\n]{0,200}\bMath\.random\s*\(/i },
   { class: 'cookie-flags-off', stack: 'js', regex: /\bhttpOnly\s*:\s*false|\bsecure\s*:\s*false|\bsameSite\s*:\s*['"]?none\b/i },
   { class: 'debug-enabled', stack: 'any', regex: /\bDEBUG\s*=\s*True\b|\bapp\.run\([^)]{0,500}\bdebug\s*=\s*True/ },
+  // The signals of the AI-built-app checklist (.specstral/architecture/ai-checklist.md ## Scan hit
+  // classes): a public env name that holds a credential, an LLM or paid-API call, a BaaS client call.
+  { class: 'public-env-secret', stack: 'any', regex: /\b(?:NEXT_PUBLIC_|NUXT_PUBLIC_|VITE_|EXPO_PUBLIC_|PUBLIC_|REACT_APP_|GATSBY_)[A-Z0-9_]{0,80}?(?:KEY|SECRET|TOKEN|SERVICE_ROLE)[A-Z0-9_]{0,80}\b/ },
+  {
+    class: 'paid-api-call',
+    stack: 'any',
+    regex: /\bnew\s+(?:OpenAI|AzureOpenAI|Anthropic|GoogleGenerativeAI|GoogleGenAI|Stripe|Resend|Twilio|Mailgun)\s*\(|\b(?:openai|anthropic)\.(?:Async)?(?:OpenAI|Anthropic)\s*\(|\.(?:chat\.completions|completions|responses|messages|embeddings|images)\.(?:create|generate|stream)\s*\(|\b(?:generateContent|generateContentStream|generateText|streamText|generateObject|streamObject)\s*\(|\bgenai\.(?:GenerativeModel|Client)\s*\(|\bstripe\.\w{1,40}\.create\s*\(|\btwilio\s*\(|\bresend\.[Ee]mails\.send\s*\(|\b(?:sgMail|sendgrid)\.send\s*\(|\bmailgun\.\w{1,40}\.create\s*\(|\bpostmark\.\w{1,40}\s*\(/,
+  },
+  {
+    class: 'baas-client',
+    stack: 'any',
+    regex: /\bcreate(?:Browser|Server)Client\s*\(|\bcreate_?[cC]lient\s*\([^)]{0,500}(?:supabase|SUPABASE)|\bsupabase\s*\.\s*(?:from|rpc|storage|auth)\b|\binitializeApp\s*\(|\bget(?:Firestore|Database)\s*\(|\bfirebase\.(?:firestore|database)\s*\(|\bnew\s+(?:PocketBase|ConvexReactClient|ConvexHttpClient|ConvexClient|Databases)\s*\(|\.setEndpoint\s*\(/,
+  },
 ];
 
 // The credential classes: their matches in stored agent text become `[redacted]` (M-016 D-30).

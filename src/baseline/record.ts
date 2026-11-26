@@ -4,7 +4,7 @@ import { LIMIT, isSecretFile, refused, type Refusal } from '../commands/target.t
 import type { Workspace } from '../workspace.ts';
 import { SEVERITIES, decodePath, encodePath, lastSession, sha12, topOf, type Finding, type Scope, type Session, type Severity, type State, type Unit, type Vote } from './state.ts';
 import { budgetLine, fit, methodsOf } from './spawn.ts';
-import { OVER, areaFinder, areaHits, charsOf, unitChars, unitLine } from './units.ts';
+import { OVER, areaFinder, areaHits, charsOf, hitsOf, unitChars, unitLine } from './units.ts';
 
 // `specstral baseline record` (.specstral/architecture/baseline-review.md ## Verb, ## Findings): one
 // agent's return on stdin, after its header line. The quote check of `specstral quote` on each
@@ -303,7 +303,7 @@ function notReadUnits(ctx: Context, quotes: Quotes, session: Session, unit: Unit
   const hits = areaHits(state);
   const chars = charsOf(state);
   for (const u of added) {
-    if (u.status === 'pending') out.found.push(unitLine(u, unitChars(chars, u), hits.get(u.area) ?? 0));
+    if (u.status === 'pending') out.found.push(unitLine(u, unitChars(chars, u), hitsOf(hits, u)));
     else if (u.status === 'deferred') out.deferred.push(`deferred: ${encodePath(u.id)}`);
     else out.found.push(`not run: ${encodePath(u.id)} ${u.status.slice('not run: '.length)}`);
   }

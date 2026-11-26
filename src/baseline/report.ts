@@ -132,6 +132,7 @@ function details(f: Finding): string[] {
     `### ${f.id}`,
     '',
     `- Location: ${f.location} (fingerprint ${f.fingerprint})`,
+    `- Unit: ${f.unit}`,
     `- Severity: ${votedSeverity(f)} (lens: ${f.severity}, confidence ${f.confidence}); result: ${resultWord(f)}`,
     `- Votes: ${votes || 'none'}`,
     `- ${AGENT_TEXT}`,

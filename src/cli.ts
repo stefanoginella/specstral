@@ -18,7 +18,7 @@ const USAGE = `Usage:
   specstral check [ID]
   specstral quote < lines "[<base>:]<file>:<line> <quote>"
   specstral target [<arg>]
-  specstral baseline <scan|units|next|record|report> [<path>] [--budget <n>] [--all-lenses] [--max <n>] [--input <file>]
+  specstral baseline <scan|units|lookup|next|record|report> [<path>] [--budget <n>] [--all-lenses] [--max <n>] [--input <file>]
   specstral --version`;
 
 // Hook scripts are internal subcommands, one per event, so USAGE leaves them out (.specstral/architecture/cli.md ## CLI).
@@ -35,7 +35,7 @@ function runHook(argv: string[], cwd: string): string {
   return hook(cwd);
 }
 
-const VERBS: Record<string, (argv: string[], cwd: string) => string | CheckResult> = {
+const VERBS: Record<string, (argv: string[], cwd: string) => string | CheckResult | Promise<CheckResult>> = {
   new: runNew,
   set: runSet,
   status: runStatus,
@@ -46,7 +46,25 @@ const VERBS: Record<string, (argv: string[], cwd: string) => string | CheckResul
   hook: runHook,
 };
 
-export function main(argv: string[], cwd: string): number {
+// The error of a verb: a CliError with its rule and Next: line, else an internal error.
+function failed(error: unknown): number {
+  if (!(error instanceof CliError)) {
+    process.stderr.write(`internal: ${(error as Error).message} Next: run specstral check; if the error stays, report it with this message.\n`);
+    return 1;
+  }
+  process.stderr.write(`${error.rule}: ${error.message} Next: ${error.next}\n`);
+  if (error.code === 2) process.stderr.write(`${USAGE}\n`);
+  return error.code;
+}
+
+function written(result: string | CheckResult): number {
+  const { text, code } = typeof result === 'string' ? { text: result, code: 0 } : result;
+  if (text !== '') process.stdout.write(`${text}\n`);
+  return code;
+}
+
+// A verb that sends requests (baseline lookup) returns a promise; every other verb runs at once.
+export function main(argv: string[], cwd: string): number | Promise<number> {
   const [verb, ...rest] = argv;
   if (verb === '--version') {
     process.stdout.write(`${VERSION}\n`);
@@ -63,18 +81,12 @@ export function main(argv: string[], cwd: string): number {
   }
   try {
     const result = command(rest, cwd);
-    const { text, code } = typeof result === 'string' ? { text: result, code: 0 } : result;
-    if (text !== '') process.stdout.write(`${text}\n`);
-    return code;
+    return result instanceof Promise ? result.then(written, failed) : written(result);
   } catch (error) {
-    if (!(error instanceof CliError)) {
-      process.stderr.write(`internal: ${(error as Error).message} Next: run specstral check; if the error stays, report it with this message.\n`);
-      return 1;
-    }
-    process.stderr.write(`${error.rule}: ${error.message} Next: ${error.next}\n`);
-    if (error.code === 2) process.stderr.write(`${USAGE}\n`);
-    return error.code;
+    return failed(error);
   }
 }
 
-process.exitCode = main(process.argv.slice(2), process.cwd());
+const code = main(process.argv.slice(2), process.cwd());
+if (typeof code === 'number') process.exitCode = code;
+else void code.then((c) => (process.exitCode = c));

@@ -21,7 +21,9 @@ import {
   type Scope,
   type State,
 } from '../baseline/state.ts';
-import { areaHits, budgetOf, charsOf, cutUnits, riskOrder, TRIGGERS, unitChars, unitLine } from '../baseline/units.ts';
+import { areaHits, budgetOf, charsOf, cutUnits, hitsOf, riskOrder, TRIGGERS, unitChars, unitLine } from '../baseline/units.ts';
+import { classUnits } from '../baseline/checklist.ts';
+import { lookup, lookupDeps, lookupLine } from '../baseline/registry.ts';
 import { isRepo } from '../git.ts';
 import { refuse, usage } from '../issues.ts';
 import { Project, findRoot } from '../project.ts';
@@ -37,7 +39,7 @@ import { HEAD_BYTES, LIMIT, Refusal, commitOf, fileHead, isBinary, minChars, pat
 // goes through the workspace reader in its safe git form; the only writes are the run folder and
 // temporary files in the root's .specstral/.local/.
 
-const STEPS = ['scan', 'units', 'next', 'record', 'report'] as const;
+const STEPS = ['scan', 'units', 'lookup', 'next', 'record', 'report'] as const;
 
 interface Options {
   path?: string;
@@ -223,7 +225,8 @@ function units(root: string, scope: Scope, opts: Options, stdin: () => string): 
     const areas = parseMap(stdin());
     if (areas instanceof Refusal) return areas;
     state.areas = areas;
-    state.units = cutUnits(areas, state.files, state.secrets, topOf(scope), opts.allLenses);
+    // The class units of the checklist first (M-017 D-01, D-03), then the area units.
+    state.units = [...classUnits(state.files, state.secrets, topOf(scope), scope.repo.prefix), ...cutUnits(areas, state.files, state.secrets, topOf(scope), opts.allLenses)];
   }
   const hits = areaHits(state);
   const runnable = riskOrder(state, state.units.filter((u) => u.status === 'pending' || u.status === 'deferred'), hits);
@@ -237,7 +240,7 @@ function units(root: string, scope: Scope, opts: Options, stdin: () => string): 
   delete session.moved;
   saveState(root, scope, state);
   const chars = charsOf(state);
-  const lines = runnable.map((u) => unitLine(u, unitChars(chars, u), hits.get(u.area) ?? 0));
+  const lines = runnable.map((u) => unitLine(u, unitChars(chars, u), hitsOf(hits, u)));
   for (const u of riskOrder(state, state.units.filter((u) => u.status.startsWith('not run')), hits)) lines.push(`not run: ${encodePath(u.id)} ${u.status.slice('not run: '.length)}`);
   const methods = new Map<string, string[]>();
   for (const { finding, method } of due) {
@@ -246,9 +249,37 @@ function units(root: string, scope: Scope, opts: Options, stdin: () => string): 
     else methods.set(finding.id, [method]);
   }
   for (const [id, list] of methods) lines.push(`due: ${id} ${list.join(',')}`);
+  const names = lookupLine(depsOf(scope, state));
+  if (names) lines.push(names);
   lines.push(`budget: ${budget.set} (lens ${budget.lens}, verifiers ${budget.verifiers})`);
   for (const u of runnable.slice(budget.lens)) lines.push(`deferred: ${encodePath(u.id)}`);
   return lines;
+}
+
+// The direct dependencies of the scope's manifests, read from the working tree (ai-checklist.md
+// ## Registry lookup).
+function depsOf(scope: Scope, state: State) {
+  const prefix = scope.repo.prefix;
+  return lookupDeps(
+    state.files.map((f) => f.path),
+    (path) => {
+      try {
+        return readFileSync(join(scope.repo.dir, path.startsWith(prefix) ? path.slice(prefix.length) : path), 'utf8');
+      } catch {
+        return undefined;
+      }
+    },
+  );
+}
+
+// `lookup` (M-017 D-04, D-07): the registry requests, only on a state with units; no state change.
+async function lookupStep(root: string, scope: Scope): Promise<string[] | Refusal> {
+  const state = loadState(root, scope);
+  if (state instanceof Refusal) return state;
+  if (!state || state.units.length === 0) return refused(`the scope ${scope.slug} has no baseline units yet.`, `run specstral baseline scan${scope.path !== undefined ? ` ${scope.path}` : ''}, then specstral baseline units.`);
+  const deps = depsOf(scope, state);
+  if (deps.length === 0) return ['lookup: no names'];
+  return lookup(deps);
 }
 
 // The spawns that the budget allows now (M-016 D-22).
@@ -268,7 +299,7 @@ function later(root: string, ws: Workspace | undefined, scope: Scope, step: stri
   return lines;
 }
 
-export function runBaseline(argv: string[], cwd: string): CheckResult {
+export function runBaseline(argv: string[], cwd: string): CheckResult | Promise<CheckResult> {
   const [step, ...rest] = argv;
   if (step === undefined || !(STEPS as readonly string[]).includes(step)) throw usage(`baseline takes a step: ${STEPS.join(', ')}.`);
   const opts = options(step, rest);
@@ -281,6 +312,7 @@ export function runBaseline(argv: string[], cwd: string): CheckResult {
   if (ws?.problem) return done(refused(`the workspace "${ws.path}": ${ws.problem.text}.`, '/specstral:setup').lines);
   const scope = scopeOf(project, ws, cwd, opts.path);
   if (scope instanceof Refusal) return done(scope.lines);
+  if (step === 'lookup') return lookupStep(project.root, scope).then((r) => done(r instanceof Refusal ? r.lines : r));
   let result: string[] | Refusal;
   if (step === 'scan') result = scan(project.root, scope);
   else if (step === 'units') result = units(project.root, scope, opts, input);

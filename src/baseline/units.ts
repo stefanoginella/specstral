@@ -1,4 +1,5 @@
 import { LIMIT } from '../commands/target.ts';
+import { CLASSES, isClass } from './checklist.ts';
 import { encodePath, type Area, type Budget, type ScanFile, type State, type Unit } from './state.ts';
 
 // The coverage units of a baseline review (.specstral/architecture/baseline-review.md ## Units): one
@@ -125,12 +126,17 @@ export function cutUnits(areas: Area[], files: ScanFile[], secrets: string[], sc
   return units;
 }
 
-// The scan hits of each area's files: one count per area, for each of its units (M-016 D-17).
+// The scan hits of each area's files: one count per area, for each of its units (M-016 D-17). A
+// class unit counts the hits of its own files under its ID, not its area's (M-017).
 export function areaHits(state: State): Map<string, number> {
   const byPath = new Map(state.files.map((f) => [f.path, f]));
   const counts = new Map<string, number>();
   const seen = new Set<string>();
   for (const u of state.units) {
+    if (isClass(u.group)) {
+      counts.set(u.id, u.files.reduce((sum, p) => sum + Object.values(byPath.get(p)?.hits ?? {}).reduce((n, lines) => n + lines.length, 0), 0));
+      continue;
+    }
     for (const path of u.files) {
       const key = `${u.area}\0${path}`;
       if (seen.has(key)) continue;
@@ -147,6 +153,11 @@ export function unitLine(u: Unit, chars: number, hits: number): string {
   return `unit: ${encodePath(u.id)} ${u.group} ${chars} ${hits}`;
 }
 
+// The hit count of a unit in areaHits: its area's, or a class unit's own.
+export function hitsOf(hits: Map<string, number>, u: Unit): number {
+  return hits.get(isClass(u.group) ? u.id : u.area) ?? 0;
+}
+
 // The chars of each scanned file, built once per step.
 export function charsOf(state: State): Map<string, number> {
   return new Map(state.files.map((f) => [f.path, f.chars]));
@@ -156,11 +167,12 @@ export function unitChars(chars: Map<string, number>, unit: Unit): number {
   return unit.files.reduce((sum, p) => sum + (chars.get(p) ?? 0), 0);
 }
 
-// The risk order: an area with a trust boundary first, then more hits, then the group order,
-// then the ID.
+// The risk order: the class units first, in class order (M-017 D-03); then an area with a trust
+// boundary, then more hits, then the group order, then the ID.
 export function riskOrder(state: State, units: Unit[], hits = areaHits(state)): Unit[] {
   const boundary = new Set(state.areas.filter((a) => a.boundaries.length > 0).map((a) => a.path));
-  const key = (u: Unit) => [boundary.has(u.area) ? 0 : 1, -(hits.get(u.area) ?? 0), GROUPS.indexOf(u.group as (typeof GROUPS)[number])] as const;
+  const cls = (u: Unit) => (isClass(u.group) ? CLASSES.indexOf(u.group as (typeof CLASSES)[number]) : CLASSES.length);
+  const key = (u: Unit) => [cls(u), boundary.has(u.area) ? 0 : 1, -hitsOf(hits, u), GROUPS.indexOf(u.group as (typeof GROUPS)[number])] as const;
   return [...units].sort((a, b) => {
     const [ka, kb] = [key(a), key(b)];
     for (let i = 0; i < ka.length; i++) if (ka[i] !== kb[i]) return ka[i]! - kb[i]!;
