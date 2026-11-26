@@ -175,7 +175,7 @@ function scan(root: string, scope: Scope): string[] | Refusal {
     } else state.sessions.push({ head, spent: { lens: 0, verifiers: 0 } });
   }
   saveState(root, scope, state);
-  const lines = [`scope: ${scope.slug}`, `repo: ${scope.repo.label}`, `head: ${head}`, `uncommitted: ${changed.length} files`, `report: ${encodePath(reportPathOf(scope))}`];
+  const lines = [`scope: ${scope.slug}`, `path: ${encodePath(topOf(scope))}`, `repo: ${scope.repo.label}`, `head: ${head}`, `uncommitted: ${changed.length} files`, `report: ${encodePath(reportPathOf(scope))}`];
   if (loaded) {
     const { pending, deferred } = counts(state);
     lines.push(`resume: ${pending} pending, ${deferred} deferred`);

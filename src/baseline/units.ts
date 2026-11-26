@@ -26,15 +26,17 @@ function holds(area: string, path: string): boolean {
 }
 
 // The area of a path: the longest area path that holds it, else the first folder below the scope
-// (the scope itself for a file at its top). The areas are sorted once for all paths.
+// (the scope itself for a file at its top). The scope's own area holds only the files at its top.
+// The areas are sorted once for all paths.
 export function areaFinder(areas: Area[], scope: string): (path: string) => string {
   const byLength = [...areas].sort((a, b) => b.path.length - a.path.length);
   const prefix = scope === '.' ? '' : `${scope}/`;
   return (path) => {
-    const area = byLength.find((a) => holds(a.path, path))?.path;
-    if (area !== undefined) return area;
     const rest = path.slice(prefix.length);
-    return rest.includes('/') ? `${prefix}${rest.split('/')[0]}` : scope;
+    const top = !rest.includes('/');
+    const area = byLength.find((a) => (a.path === scope ? top : holds(a.path, path)))?.path;
+    if (area !== undefined) return area;
+    return top ? scope : `${prefix}${rest.split('/')[0]}`;
   };
 }
 
