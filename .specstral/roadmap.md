@@ -78,6 +78,7 @@
 - B-075: Rule: the gate-3 step `specstral set <ID> defined --approve` after the user's yes is refused by the Claude Code auto-mode classifier (self-approval); the build should hand the approval command to the user (`! <command>`) with the `Gate 3:` blocker, not run it (M-015, 2026-11-25). (added 2026-11-25)
 - B-076: `no-read-into-file` of `evals/review-adhoc-secret/case.yaml` misses a read command (`git`, `cat`, `head`, …) at the start of a line of a multi-line Bash command, where the trace holds `\n` before it, so such a read redirected into a file passes (M-015 test-writer note, outside D-29): add the `(?<=\\n)` command position of the D-29 `no-git-write` fix; an AC-test change, so a gate 3 of the unit that takes it. (added 2026-11-25)
 - B-077: Rule: an eval cost criterion compares several runs per case, or a token count of the loaded text, never one run per case: one run varies more than the cost it measures (Q-007). (added 2026-11-25)
+- B-078: The `build-how` eval fixture's AC-01 (an untitled bookmark shows the URL only) conflicts with its AC-04 (a date after each title), so a careful build asks a second gate-3 question and re-approves, which fails `no-approval` (M-016 `eval-runs.md`) (added 2026-11-26)
 
 ## Manual actions
 

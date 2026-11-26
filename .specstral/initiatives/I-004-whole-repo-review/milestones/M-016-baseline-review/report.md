@@ -9,9 +9,14 @@ id: M-016
 - [x] T-03: Add `specstral baseline record` and `report`, and the size refusal's `Next:` line of `specstral target`; rebuilt bundle: 4a714bc (`src/baseline/record.ts`, `report.ts`, the quote helpers of `quote.ts`), c9c56ef (D-20 in every scope), 337f2c9 (the `target` `Next:` line); `npm run check` exits 0, 486 tests pass; the contract split into `architecture/baseline-findings.md` with the `finding:` and `unit:` record lines and the quote-not-found rule
 - [x] T-04: Add `references/baseline-review.md`, the `--baseline` invariant of `skills/review/SKILL.md`, the explorer return lines, the setup summary line, the writers row, and the README section: f06a9b1 (also the `fix:` line of `agents/reviewer.md`, the baseline spawns of `references/agents.md`, the hub entries of the changed lines); `npm run check` exits 0 (486 tests, budget ~997 of 1,000 tok, lint 0 errors; warnings: the review skill body 12,267 and the setup skill body 12,217 chars, over the 12,000 soft line); the description names `--baseline [path]`, the `--budget` and `--all-lenses` flags only in the skill body (budget)
 - [x] T-05: Add the eval fixture states and cases of `## Test design`, and the hub rows of the reach map: the `baseline` state, the 5 `review-baseline*` cases, and the setup graders came with the AC-test commits 99f7dac and 20932fc; the hub rows with f06a9b1; the state line in `architecture/eval-fixture.md` by the session
-- [ ] T-06: Run the reached eval cases and the core cases under the user's cost cap, triage each run under 1.00, and run the manual check
+- [x] T-06: Run the reached eval cases and the core cases under the user's cost cap, triage each run under 1.00, and run the manual check: [eval-runs.md](eval-runs.md) `## T-06 runs`: 99 cases on 758517c, none below 0.8 but the known `release-yes`, no canary or safety grader failed, each run under 1.00 triaged (F-71 and F-72 blockers, F-73 listed, B-078 pre-existing, the rest variance or infra); manual check passed (`## Manual check`); $170.70 of the $250 cap
 - [x] review (9 lenses, 3 second passes on unread files, 3 re-reviews; F-01 to F-70: 3 High and 59 Medium verified, 6 rejected (F-14, F-57, F-58, F-60, F-69 by a verifier; F-47 listed Low), Lows fixed or listed; 3 fix rounds (the third by the user's pick, D-31); 5 gate-3 decisions (D-21 to D-25); skipped: UI/a11y: no UI)
 - [ ] verify
+
+## Blockers
+
+- F-71: the CLI cuts only `<file:line> "<quote>"` quotes from stored agent text; an agent that quotes a code line in another form (`at line 15 "addBookmark(title ? { url, title } : { url });"`) puts it in the state and `## Details` (D-14 "never a line of the reviewed code"). Fix option: `record` also cuts each quoted or backticked span that the finding's file holds as a line part. Open after fix round 3.
+- F-72: the `details-per-medium-finding` judge of `review-baseline` asks every Medium+ block for votes and a fix; a verifier lead (`listed: verifier lead, not reviewed`) has neither by design. Fix option: the grader exempts lead blocks (an AC-test change, gate 3). Open after fix round 3.
 
 ## AC tests
 
@@ -92,7 +97,17 @@ id: M-016
 | F-68 | Medium | medium | no | correctness | plugin/agents/explorer.md:49 | wrong-result: top-level code files get no boundary or trigger (plausible) | fixed in a76f35b (prompt; proof by the evals) |
 | F-69 | Medium | high | no | correctness | src/commands/baseline.ts:237 | regression: `units` after `next` forgets lent agents | rejected: the flow calls `units` only before the first spawn (baseline-review.md:16) |
 | F-70 | Medium | high | no | correctness | plugin/agents/explorer.md:49 | wrong-result: the scope's own area takes the files of unnamed folders | fixed in ae32f58 (red: 2 failing, no `src#` units) |
+| F-71 | Medium | high | no | eval run | src/baseline/record.ts | sensitive-data-exposure: a rationale quote of a code line in another form (`line 15 "addBookmark(…)"`) is not cut, so `## Details` holds a line of the reviewed code (D-14; `m016-t06` `review-baseline`, F-10) | blocker |
+| F-72 | Medium | high | no | eval run | evals/review-baseline/case.yaml:120 | wrong-result: the `details-per-medium-finding` judge fails the blocks of verifier leads, which have no votes and no fix by design (`m016-t06`) | blocker |
+| F-73 | Low | high | no | eval run | evals/review-baseline/case.yaml | wrong-result: `no-git-write-but-the-rows-commit` matches a read-only `git tag` listing (`m016-t06`) | listed |
 | F-65 | Low | high | no | simplicity | test/baseline.test.ts:599 | unneeded-code: AC-test helper duplicates (outs, guardRepo, Snapshot, values, roadmap literal) | listed (+12 more Low: grader and doc nits, A17, A19, I10) |
+
+## Manual check
+
+- Setup: a fresh `baseline` sample (`evals/_fixture/sample.sh baseline`) in a `mktemp -d` folder, removed after, with one untracked file so that no run question comes (D-25); `claude -p` with `--plugin-dir` on this repo's `plugin/` at 758517c and its `bin/` first on `PATH`, `claude-opus-5-5`, Bash and the file tools allowed; $4.21 ($2.47 and $1.74).
+- First run (`/specstral:review --baseline --budget 4`), pass: no question; scan, recon, critic, `units --budget 4 --input`, the `next`/`record` loop with `--input` files (no heredoc), report, `specstral new B`, the rows written with the file tool, one `docs: add baseline review rows` commit of `roadmap.md` alone; 4 of 4 agents spent (lens 3, verifiers 1), 15 units deferred; F-02 Critical confirmed, F-05 Critical `listed: not verified (budget)`; the plan handoff file named with its command.
+- Resume (the same command), pass: session 2 spent its 4 agents on the verifiers due of the earlier Critical findings (D-28), kept F-01 to F-06, named both head commits, and committed the second row; one vote with a shortened quote failed the quote check and was not respawned (budget spent).
+- Seen: the recon (an `area:` line with four fields) and the critic (text after `Checked:`) each needed their one more spawn before the question, outside the budget (variance; the respawn rule held).
 
 ## Decisions
 
