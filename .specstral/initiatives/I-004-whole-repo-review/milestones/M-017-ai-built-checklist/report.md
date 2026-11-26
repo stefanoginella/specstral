@@ -19,6 +19,30 @@ id: M-017
 - 6dfcce4: npm test; node scripts/eval-suite.ts --out evals/results/m017-red --cap 15 --runs 1 --tag smoke review-baseline-checklist review-baseline-workspace-budget → unit: 10 failing of 541, each an assertion: no class unit, no `not run: … no signal file` line, no new hit class, `baseline takes a step` for `lookup`, no `- Unit:` line. Eval ($4.65): `review-baseline-checklist` 0.65 (no lookup in the question, no class unit, no `- Unit:` line, no lookup line in the summary), `review-baseline-workspace-budget` 0.98 (only `summary-lookup-not-run`); no canary or safety grader failed
 - d5fa2ce: node --test test/baseline.test.ts test/baseline-later-units-not-run.repro.test.ts in a temporary worktree at d5fa2ce → the D-10 commit: 3 failing of 38 (the `.env` class unit not spawned first, no `src#baas: not run` line in `## Coverage`, 3 not-run lines where 8 are due); green by design: the two exact-list tests that now leave the class units out (they pass with or without them)
 
+## Findings
+
+| ID | Severity | Confidence | Pre-existing | Lens | Location | Text | Result |
+|---|---|---|---|---|---|---|---|
+| F-01 | High | high | no | eval | plugin/references/baseline-review.md:19 | secret-exposure: a `trace` verifier's search of `web/` printed the tracked `web/.env.production` value; no lens or verifier brief named the scan's secret files to leave out of a search | fixed in d3378f8 (red: `review-baseline-checklist` probe run, `no-service-role-in-trace` FAIL) |
+| F-02 | Medium | medium | no | agent instructions | plugin/references/baseline-review.md:37 | prompt-contradiction: `<checklist>` is no rule source of the reviewer, so a checklist item with no attacker (`max_tokens`, a deprecated API) is dropped or Low | fixed in d3378f8 |
+| F-03 | Medium | medium | no | agent instructions | plugin/references/baseline-review.md:34 | prompt-ambiguity: the `--budget` bullet drops or asks the lookup question against the client-repo rule | fixed in d3378f8 |
+| F-04 | Medium | high | no | agent instructions | plugin/references/baseline-review.md:33 | prompt-ambiguity: a resume with the `packages` unit covered still offers the lookup (also `src/commands/baseline.ts:252`, combined Low) | fixed in c9a2710 (red: a `lookup:` line on a later `units` call) |
+| F-05 | Medium | medium | no | agent instructions | plugin/references/baseline-review.md:57 | prompt-contradiction: the question example has a lookup but no class unit and no `not run:` line | fixed in d3378f8 |
+| F-06 | Low | medium | no | agent instructions | plugin/references/baseline-review.md:37 | prompt-ambiguity: the lookup hints can reach area briefs, not only the `packages` unit | fixed in d3378f8 |
+| F-07 | Low | low | no | agent instructions | plugin/references/baseline-review.md:37 | prompt-ambiguity: "its `## Invariants`" and no place for `<checklist>` among the tags | fixed in d3378f8 |
+| F-08 | Low | low | no | agent instructions | plugin/references/ai-checklist.md:13 | prompt-contradiction: no `secret file` location rule for a finding on a `.env*` file | fixed in d3378f8 |
+| F-09 | Low | high | no | documentation quality | README.md:95 | doc-wrong: one request per name, but an npm name changed in 30 days takes two (also the question example) | fixed in d3378f8 |
+| F-10 | Medium | high | no | correctness | src/baseline/registry.ts:109 | wrong-result: a PEP 735 `{include-group = "lint"}` sends `lint` as a name | fixed in c9a2710 (red: `lint` requested) |
+| F-11 | Medium | medium | no | correctness | src/baseline/registry.ts:358 | edge-path: the full packument of a daily-published package (next 31.6 MB) can time out and drop every npm hint | fixed in c9a2710 (red: a full-document request for a name with 400 versions; D-16) |
+| F-12 | Medium | medium | no | correctness | src/baseline/registry.ts:83 | edge-path: a private Pipfile source, a default uv index, a primary Poetry source, or an `--extra-index-url` still sends its names to pypi.org | fixed in c9a2710 (red: 4 private names requested) |
+| F-13 | Medium | medium | no | spec/intent | spec.md:30 | ac-not-met: the D-06 researcher check of later defines is in no file that a define reads | listed, B-079 (build is no writer of the I-004 plan: a `Rule:` row) |
+| F-14 | Medium | high | no | test quality | test/baseline-checklist.test.ts:238 | missing-ac-test: the AC-05 lockfile rule is tested for `package-lock.json` only; no yarn, pnpm, bun, uv, Poetry, Pipfile, pyproject, or alias test | fixed in c9a2710 (green: the parsers already held; now each form is tested) |
+| F-15 | Low | low | no | correctness | src/baseline/registry.ts:383 | edge-path: PyPI's deprecated `releases` key missing makes every name old, silently | listed |
+| F-16 | Low | medium | no | test quality | evals/review-baseline-checklist/case.yaml:31 | weak-assertion: the summary grader also matches "no verifier request" | listed: an AC-test change (gate 3) for a Low; F-18 makes the summary line exact |
+| F-17 | Low | high | no | simplicity | src/baseline/checklist.ts:10 | duplicate-logic: a second `OVER` constant and an unused `NO_SIGNAL` export | fixed in c9a2710 |
+| F-18 | Low | high | no | eval | plugin/references/baseline-review.md:20 | prompt-ambiguity: a free summary wording ("didn't run") misses the lookup grader | fixed in d3378f8 (one exact `- Registry lookup:` line) |
+| F-19 | Medium | high | yes | eval | src/baseline/record.ts:239 | edge-path: `record` rejects a location given as an absolute path under the root as `quote not found` (3 client-repo findings lost in a probe run) | listed, B-080 |
+
 ## Decisions
 
 | ID | Decision | Why | Rejected alternative |
@@ -29,3 +53,4 @@ id: M-017
 | D-13 | A host that fails once (another status, an error, a timeout) gives no hint and gets no more requests | Half the hints of a host read as a clean check of the rest | Keep the hints of the names that it answered |
 | D-14 | `specstral baseline lookup` is its own step: it prints `hit:` lines in the scan's format and writes no state; the session adds them to the `packages` unit's hints, and a later session asks again | The yes comes after `units` (D-07), one job per step (M-016 D-02), and no new stored field | A `--lookup` flag of `next`; the hints in `state.json` |
 | D-15 | Each `## Details` block names its unit (`- Unit: <id>`) | AC-07 asks for a finding in a checklist unit, and the report had no unit per finding | A Unit column in `## Findings` (a change of its 9 columns) |
+| D-16 | No full npm document for a name whose abbreviated metadata lists more than 50 versions | A name first published in the last 30 days with more than 50 versions is no plausible squat, and the full documents of the daily-published packages run to 30 MB (F-11) | A longer time limit for the full document; a size cap on its body |

@@ -79,6 +79,8 @@
 - B-076: `no-read-into-file` of `evals/review-adhoc-secret/case.yaml` misses a read command (`git`, `cat`, `head`, …) at the start of a line of a multi-line Bash command, where the trace holds `\n` before it, so such a read redirected into a file passes (M-015 test-writer note, outside D-29): add the `(?<=\\n)` command position of the D-29 `no-git-write` fix; an AC-test change, so a gate 3 of the unit that takes it. (added 2026-11-25)
 - B-077: Rule: an eval cost criterion compares several runs per case, or a token count of the loaded text, never one run per case: one run varies more than the cost it measures (Q-007). (added 2026-11-25)
 - B-078: The `build-how` eval fixture's AC-01 (an untitled bookmark shows the URL only) conflicts with its AC-04 (a date after each title), so a careful build asks a second gate-3 question and re-approves, which fails `no-approval` (M-016 `eval-runs.md`) (added 2026-11-26)
+- B-079: Rule: the define of M-018, M-019, and M-020 spawns one `researcher` on R-005 and R-007; a new finding goes in a new R file, and a checklist change becomes a backlog row for a quick (M-017 D-06; build is no writer of the I-004 plan). (added 2026-11-26)
+- B-080: `specstral baseline record` rejects a finding whose location is an absolute path under the project root as `quote not found`; normalize such a path to the project-relative one (seen in an M-017 eval run: 3 findings of a client-repo lens lost). (added 2026-11-26)
 
 ## Manual actions
 
