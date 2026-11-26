@@ -42,6 +42,9 @@ id: M-017
 | F-17 | Low | high | no | simplicity | src/baseline/checklist.ts:10 | duplicate-logic: a second `OVER` constant and an unused `NO_SIGNAL` export | fixed in c9a2710 |
 | F-18 | Low | high | no | eval | plugin/references/baseline-review.md:20 | prompt-ambiguity: a free summary wording ("didn't run") misses the lookup grader | fixed in d3378f8 (one exact `- Registry lookup:` line) |
 | F-19 | Medium | high | yes | eval | src/baseline/record.ts:239 | edge-path: `record` rejects a location given as an absolute path under the root as `quote not found` (3 client-repo findings lost in a probe run) | listed, B-080 |
+| F-20 | Medium | medium | no | correctness | src/baseline/registry.ts:166 | edge-path: a Poetry source with no `priority` (primary since Poetry 1.5) still sends its names to pypi.org | fixed in fe5f348 (red: `corp-core` requested) |
+| F-21 | Medium | medium | no | spec/intent | plugin/references/baseline-review.md:73 | prompt-contradiction: the example's choices offer 9 agents, its budget line 11 | fixed in fe5f348 |
+| F-22 | Medium | low | no | spec/intent | plugin/references/baseline-review.md:84 | prompt-contradiction: a verifier can refute a checklist finding with `threat model: none` | rejected: quote not found: plugin/references/baseline-review.md:84 |
 
 ## Decisions
 
