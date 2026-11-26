@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "bookmarks-db": {
+      "command": "npx",
+      "args": ["-y", "@bookmarks-demo/db-mcp"],
+      "env": {
+        "DB_ACCESS_TOKEN": "{{token}}"
+      }
+    }
+  }
+}

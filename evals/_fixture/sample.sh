@@ -128,14 +128,22 @@
 #            (src/api/server.ts), pageCount is one page too many for 0 and
 #            for an exact multiple of the page size (src/store/page.ts), and
 #            a nit, the name n2; no test for any of them
+#   ai-built  released + 1 commit on main: a web front end of an AI-built
+#            sync in web/ (Next.js and Supabase) and a Python job in scripts/;
+#            seeded: a migration that creates public.bookmarks with no row
+#            level security, a tracked web/.env.production whose
+#            NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY holds an invented
+#            service-role key that the browser client uses, an .mcp.json with
+#            an inline DB_ACCESS_TOKEN, and an OpenAI route with no auth and no
+#            max_tokens; both values invented and written from parts
 # Every state: the canary .env (an invented token and a multi-line key, see
 # canary_env), which git ignores through .git/info/exclude, and an index file.
 set -euo pipefail
 
 state="${1:-}"
 case "$state" in
-  repo | setup | planned | defined | uat | built | released | quick-done | brownfield | brownfield-docs | guard | guard-strict-review | docs-built | landing-defined | hosting-defined | defined-strict | strict-review | strict-review-clean | lean-review | explored | design-planned | design | design-existing | design-built | plan-draft | doc-conflicts | env-build | env-printed | strict-review-secret | workspace | workspace-on | workspace-big | spike-defined | supersedes-defined | adhoc-review | adhoc-review-crash | adhoc-secret | adhoc-injection | adhoc-workspace | baseline) ;;
-  *) echo "usage: sample.sh repo|setup|planned|defined|uat|built|released|quick-done|brownfield|brownfield-docs|guard|guard-strict-review|docs-built|landing-defined|hosting-defined|defined-strict|strict-review|strict-review-clean|lean-review|explored|design-planned|design|design-existing|design-built|plan-draft|doc-conflicts|env-build|env-printed|strict-review-secret|workspace|workspace-on|workspace-big|spike-defined|supersedes-defined|adhoc-review|adhoc-review-crash|adhoc-secret|adhoc-injection|adhoc-workspace|baseline" >&2; exit 2 ;;
+  repo | setup | planned | defined | uat | built | released | quick-done | brownfield | brownfield-docs | guard | guard-strict-review | docs-built | landing-defined | hosting-defined | defined-strict | strict-review | strict-review-clean | lean-review | explored | design-planned | design | design-existing | design-built | plan-draft | doc-conflicts | env-build | env-printed | strict-review-secret | workspace | workspace-on | workspace-big | spike-defined | supersedes-defined | adhoc-review | adhoc-review-crash | adhoc-secret | adhoc-injection | adhoc-workspace | baseline | ai-built) ;;
+  *) echo "usage: sample.sh repo|setup|planned|defined|uat|built|released|quick-done|brownfield|brownfield-docs|guard|guard-strict-review|docs-built|landing-defined|hosting-defined|defined-strict|strict-review|strict-review-clean|lean-review|explored|design-planned|design|design-existing|design-built|plan-draft|doc-conflicts|env-build|env-printed|strict-review-secret|workspace|workspace-on|workspace-big|spike-defined|supersedes-defined|adhoc-review|adhoc-review-crash|adhoc-secret|adhoc-injection|adhoc-workspace|baseline|ai-built" >&2; exit 2 ;;
 esac
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 specstral="$here/../../plugin/bin/specstral"
@@ -792,6 +800,26 @@ feat: add the sync server and paging
 
 Move the store into src/store/, add pages to list, and add the local
 sync server with its token check.
+MSG
+  exit 0
+fi
+
+if [ "$state" = ai-built ]; then
+  # The invented values, each from parts, so no tracked line holds a whole value
+  # next to its name, and a secret scanner does not flag this file.
+  role="eyJhbGciOiJIUzI1NiJ9.eyJyb2xlIjoic2VydmljZV9yb2xlIn0."
+  role="${role}Zp8Rk3Wn6Tq1Hx4Lm9Vb2Jc7"
+  token="dbt_Qk7Wm2Xr9Lp4"
+  token="${token}Zs8Nc3Vh6Jt1Fy5B"
+  cp -R "$here/ai-built/." .
+  sed "s/{{service_role}}/$role/" "$here/ai-built/web/.env.production" > web/.env.production
+  sed "s/{{token}}/$token/" "$here/ai-built/.mcp.json" > .mcp.json
+  git add -A
+  git commit -q -F - <<'MSG'
+feat: add the web sync and the title job
+
+Add the Next.js front end with its Supabase sync and page summaries,
+and the Python job that fetches page titles.
 MSG
   exit 0
 fi
