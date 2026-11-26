@@ -363,6 +363,9 @@
   {"run":"m016-t06/review-baseline-budget#1","at":"2026-11-26T11:12:49.028Z","cost":1.47,"secs":221,"files":["references/agents.md","references/baseline-review.md","references/review.md","references/start.md","references/test-quality.md"],"agents":["explorer","reviewer","verifier"],"verbs":["status"]},
   {"run":"m016-red/review-baseline-budget#1","at":"2026-11-25T16:22:46.477Z","cost":0.25,"secs":28,"files":["references/start.md"],"agents":[],"verbs":["status","target"]}
  ],
+ "review-baseline-checklist": [
+  {"run":"m017-red/review-baseline-checklist#1","at":"2026-11-26T15:40:21.119Z","cost":2.88,"secs":392,"files":["agents/explorer.md","references/agents.md","references/baseline-review.md","references/review.md","references/start.md","references/test-quality.md"],"agents":["explorer","reviewer","verifier"],"verbs":["new","status"]}
+ ],
  "review-baseline-resume": [
   {"run":"m016-t06/review-baseline-resume#1","at":"2026-11-26T09:11:07.219Z","cost":1.52,"secs":213,"files":["references/agents.md","references/baseline-review.md","references/review.md","references/start.md","references/test-quality.md"],"agents":["reviewer","verifier"],"verbs":["new B","status"]}
  ],
@@ -375,6 +378,7 @@
   {"run":"m016-red/review-baseline-workspace#1","at":"2026-11-25T16:54:40.087Z","cost":0.36,"secs":63,"files":["references/agents.md","references/review.md","references/start.md"],"agents":[],"verbs":["status","target"]}
  ],
  "review-baseline-workspace-budget": [
+  {"run":"m017-red/review-baseline-workspace-budget#1","at":"2026-11-26T15:40:21.091Z","cost":1.77,"secs":255,"files":["agents/explorer.md","references/agents.md","references/baseline-review.md","references/review.md","references/start.md","references/test-quality.md","templates/roadmap.md"],"agents":["explorer","reviewer","verifier"],"verbs":["new","status"]},
   {"run":"m016-t06/review-baseline-workspace-budget#1","at":"2026-11-26T09:11:07.140Z","cost":1.59,"secs":253,"files":["agents/explorer.md","references/agents.md","references/baseline-review.md","references/review.md","references/start.md","references/test-quality.md","templates/roadmap.md"],"agents":["explorer","reviewer","verifier"],"verbs":["new","status"]}
  ],
  "review-clean": [

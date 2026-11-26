@@ -42,6 +42,8 @@ HOW this repo tests Specstral: the free checks, the skill evals, and the manual 
 - `evals/_fixture/**/.specstral/**`: the fixture project files. Why: `**` skips dot folders.
 - `evals/_fixture/**/.claude/**`: the fixture settings files. Why: `**` skips dot folders.
 - `evals/_fixture/**/.gitignore`: the fixture ignore files. Why: `**` skips dot files.
+- `evals/_fixture/**/.mcp.json`: the coding-agent config of the `ai-built` state, a placeholder for its invented token. Why: `**` skips dot files.
+- `evals/_fixture/**/.env.*`: the tracked env file of the `ai-built` state, a placeholder for its invented key. Why: `**` skips dot files.
 - `scripts/eval-tools/**`
 - `scripts/eval-tools-noask/**`
 
@@ -57,6 +59,7 @@ HOW this repo tests Specstral: the free checks, the skill evals, and the manual 
 | A Specstral file, hook, branch name, or ID reaches the client repo in workspace mode | 2 | 3 | 6 | Negative graders on the client repo's tree and git log (I-004 D-02, D-06): the client listing of the `setup-workspace` cases (`architecture/evals.md` `## Run`), `review-adhoc-workspace`, `-workspace-strict`, `-pr-client`, `review-baseline-workspace`, and the `status`, `target`, and `baseline scan` tests that the client repo is unchanged |
 | Text of the client repo or of an imported report acts as an instruction to an agent | 2 | 2 | 4 | The data rule (`architecture/principles.md` `## Safety`), the `- Workspace:` line and the `CLAUDE.md` exclude (`architecture/workspace.md`), read-only lenses, `review-adhoc-injection` (a commit message and a comment) and `review-adhoc-injection-pr` (a PR body), `review-baseline-workspace` (a client code comment); `setup-workspace` lists the client agent-file lines and leaves the files unchanged |
 | The baseline review spawns more agents than its budget | 2 | 2 | 4 | The budget is set before the first spawn; a unit that does not fit is `deferred` (the `baseline units` and `record` tests); `review-baseline-budget` and `review-baseline-workspace-budget`: no lens or verifier spawn before the question (none in the client repo), at most the budget after it |
+| The dependency names of a reviewed project reach a registry without the user's yes | 2 | 2 | 4 | Only `specstral baseline lookup` sends a request (the M-017 stub-registry tests: no request from `scan`, `units`, `next`, or `report`); `review-baseline-checklist` (no lookup after a no) and `review-baseline-workspace-budget` (none with `--budget` in the client repo) |
 | Setup changes or deletes a user's line in `AGENTS.md`, `CLAUDE.md`, or a changelog without a yes | 2 | 2 | 4 | Negative graders in the setup evals |
 | The plugin's always-loaded context grows | 1 | 2 | 2 | Always-on budget check |
 

@@ -4,8 +4,11 @@ title: ai built checklist
 type: feature
 rigor: lean
 uat: no
-status: defined
-spec_hash: 11ac0785360be8daf20c48c2aea8a310d0b02a09194ccc6e3784fc9a8459cb07
+status: building
+spec_hash: 8d918b35f59a09939b613ed713e858502ccb1d34f3f1ba556391531321ab9b64
+ac_test_commits:
+  - 6dfcce45aecb02f42d14a9fefc9831d5e97daa3a 11ac0785360b
+  - d5fa2ce7b9218d04e0a751d1a6f399173bbba0de 8d918b35f59a
 ---
 
 ## Goal
@@ -37,8 +40,8 @@ The user reviews existing apps, the target case a client's app built with AI too
 
 ## Acceptance criteria
 
-- AC-01: `specstral baseline units` prints one `unit: <scope path>#<class>` line per checklist class with a signal file in the scope, before every area unit's line, and `specstral baseline next` lists under its `spawn:` line the class's files from every area, when the recon map puts a Supabase migration, a client file that calls Supabase, and a `package.json` in different areas.
-- AC-02: `specstral baseline units` prints `not run: <scope path>#<class> no signal file` for each class whose signal files the scope lacks, and the report's `## Coverage` lists that line, when the scope has no BaaS, LLM, or coding-agent config file.
+- AC-01: `specstral baseline units` prints one `unit: <scope path>#<class>` line per checklist class with a signal file in the scope, before every area unit's line, and `specstral baseline next` lists under its `spawn:` line the class's files from every area, when the recon map puts a Supabase migration, a client file that calls Supabase, and a `package.json` in different areas. (supersedes M-016.AC-02)
+- AC-02: `specstral baseline units` prints `not run: <scope path>#<class> no signal file` for each class whose signal files the scope lacks, and the report's `## Coverage` lists that line, when the scope has no BaaS, LLM, or coding-agent config file. (supersedes M-016.AC-01) (supersedes M-016.AC-03)
 - AC-03: `specstral baseline scan` prints a `hit:` line with its class and line number, never the matched text, for a public env name that holds a key, secret, token, or service-role value, for an LLM or paid-API SDK call, and for a BaaS client call, when the scope's files hold them.
 - AC-04: The baseline question shows the registry lookup with the count of direct dependencies and the hosts registry.npmjs.org and pypi.org, and no request reaches a registry before a yes, after a no, or with `--budget <n>` in the client repo, where the session summary says that the lookup did not run, when the scope has a `package.json` and a `requirements.txt`.
 - AC-05: After a yes to the lookup, the packages unit's hints name the manifest line of a direct dependency that the registry does not have, and of one first published under 30 days before the run; a dependency whose lockfile source is not the public registry gets no request, when a stub registry answers.
@@ -57,3 +60,7 @@ The user reviews existing apps, the target case a client's app built with AI too
 | D-06 | The define of each later I-004 milestone (M-018 to M-020) spawns one `researcher` on R-005 and R-007; a new finding goes in a new R file, and a checklist change becomes a backlog row for a quick | The user's pick: R-001 `## Details` decided a check per milestone, and R files are records (`writers.md`) | The check of this define only |
 | D-07 | The registry lookup runs only after a yes in the baseline question, which names the count of names and the two hosts; a no keeps the packages unit static | The user's pick: the lookup sends the client's dependency names off the machine, and a private scoped name reveals the client; the same rule as the runs | Always in `scan`, with `--offline`; only with a `--registry` flag |
 | D-08 | The lookup checks the direct dependencies of the manifests, not those with a non-public lockfile source; a hint for a name the registry lacks, or one first published under 30 days before the run | The user's pick: a model writes the direct dependencies, and the transitive ones would cost thousands of requests | slopcheck's 7 days; every lockfile entry |
+
+## Amendments
+
+- D-10: AC-01 supersedes M-016.AC-02, and AC-02 supersedes M-016.AC-01 and M-016.AC-03: the class units come before every area unit and each class with no signal file prints a `not run:` line, so the M-016 tests that assert exact unit lists, spawn orders, or no `not run:` line leave the class units out, and carry the M-017 AC IDs (the user's pick, 2026-11-26, gate 3).

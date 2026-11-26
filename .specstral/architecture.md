@@ -51,6 +51,7 @@
 ## External services
 
 - GitHub, through `gh` and git, with the user's login: the remote, PRs, releases, CI. No test mode: a push to `main`, a tag, or a release waits for the user's yes.
+- The npm and PyPI registries (`registry.npmjs.org`, `pypi.org`), read only: `specstral baseline lookup` sends the names of a reviewed project's direct dependencies, only after the user's yes in the baseline question ([checklist](architecture/ai-checklist.md) `## Registry lookup`). No write, so no test mode; the tests use a stub (`SPECSTRAL_NPM_REGISTRY`, `SPECSTRAL_PYPI_REGISTRY`).
 - Claude Code (`claude plugin eval`, `claude plugin validate`, `claude plugin details`): the eval runs use the paid API with the user's login. No test mode: each eval run waits for the user's cost cap.
 
 ## Background work
@@ -89,7 +90,7 @@ WHAT Specstral is and how it behaves. These files are the source of truth for th
 - `release` and `quick`: [release and quick](architecture/release-and-quick.md)
 - Review lenses, selection, pipeline, fixes and rounds: [review](architecture/review.md)
 - `/specstral:review`, the read-only review of one target with a local report: [ad-hoc review](architecture/adhoc-review.md)
-- `/specstral:review --baseline`, the budgeted, resumable whole-repo review with fix routes: [baseline review](architecture/baseline-review.md); its findings, results, and report: [baseline findings](architecture/baseline-findings.md)
+- `/specstral:review --baseline`, the budgeted, resumable whole-repo review with fix routes: [baseline review](architecture/baseline-review.md); its findings, results, and report: [baseline findings](architecture/baseline-findings.md); its AI-built-app checklist, class units, and registry lookup: [checklist](architecture/ai-checklist.md)
 - Branching, commits, versioning, changelog: [git](architecture/git.md)
 - The project tree, file jobs, writers, decisions, glossary, `config.yaml`, the `AGENTS.md` block: [project files](architecture/project-files.md)
 - Frontmatter and section contracts, size caps: [file contracts](architecture/file-contracts.md)
