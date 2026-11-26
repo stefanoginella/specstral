@@ -1,18 +1,29 @@
 ---
 id: M-017
+changelog:
+  - "Added: every `/specstral:review --baseline` run also reviews the AI-built-app checklist: one security unit per class that your code shows signs of (`baas`, `client-secrets`, `spend`, `packages`, `agent-config`), with that class's files from every area, before all area units; a class with no sign is listed as not run."
+  - "Added: the baseline question offers a read-only registry lookup of your direct dependencies on registry.npmjs.org and pypi.org; after your yes, a name that the registry lacks or that is under 30 days old becomes a hint of the `packages` unit."
+  - "Added: `specstral baseline scan` marks public env names that hold a key, LLM and paid-API calls, and BaaS client calls, and `specstral baseline lookup` runs the registry lookup."
+  - "Changed: each `## Details` block of a baseline report names its unit."
+  - "Security: the lens and verifier briefs of a baseline review name every secret file of the scope to leave out of each search."
 ---
+
+## Summary
+
+M-017 adds the AI-built-app checklist to the baseline review: five class units (`baas`, `client-secrets`, `spend`, `packages`, `agent-config`) first in the risk order, three scan hit classes, `references/ai-checklist.md` for the class lens, and `specstral baseline lookup`, the read-only npm and PyPI lookup after the user's yes. The contract is `architecture/ai-checklist.md`. A gate-3 amendment (D-10) let AC-01 and AC-02 supersede three M-016 ACs, whose exact-list tests now leave the class units out. The review (2 lenses, 2 re-reviews) found F-01 to F-22: F-01, a secret value that a verifier's search printed in a probe eval run, fixed and proven; 2 fix rounds; F-13 and F-19 went to B-079 and B-080. The evals ran 32 cases on a55c787: none below 0.8 but the known `release-yes`, no canary or safety grader failed; $54.97 of the $100 cap ([eval-runs.md](eval-runs.md)). The manual check passed, with a live lookup. No open blocker. The push waits for the user's yes (AGENTS.md).
+
 
 ## Checklist
 
 - [x] AC-01: `units` prints one `unit: <scope path>#<class>` line per class with a signal file, before every area unit, and `next` lists the class's files from every area (2e2ac37: 2 tests and the adapted spawn-order test pass)
 - [x] AC-02: `units` prints `not run: <scope path>#<class> no signal file`, and `## Coverage` lists it (2e2ac37: 2 tests and the 3 adapted M-016 tests pass)
 - [x] AC-03: `scan` prints a `hit:` line with class and line, never the text, for a public env secret name, an LLM or paid-API call, and a BaaS client call (2e2ac37: the scan test passes)
-- [ ] AC-04: the baseline question shows the lookup (count, hosts), and no request reaches a registry before a yes, after a no, or with `--budget <n>` in the client repo
+- [x] AC-04: the baseline question shows the lookup (count, hosts), and no request reaches a registry before a yes, after a no, or with `--budget <n>` in the client repo (the AC-04 unit test; `review-baseline-checklist` and `review-baseline-workspace-budget` 1.00 in `m017-final`; the manual check's question)
 - [x] AC-05: after a yes, the packages unit's hints name the manifest line of a missing and of a new dependency; a non-public lockfile source gets no request (2e2ac37: the stub-registry test passes)
 - [x] AC-06: the lookup prints the host it could not reach, the run goes on, and the packages unit runs with no lookup hints (2e2ac37: 2 stub-registry tests pass)
-- [ ] AC-07: the baseline report lists a checklist-unit finding for a table without RLS, a `NEXT_PUBLIC_` service-role key, and an `.mcp.json` inline token, with no part of a secret value
-- [ ] review
-- [ ] verify
+- [x] AC-07: the baseline report lists a checklist-unit finding for a table without RLS, a `NEXT_PUBLIC_` service-role key, and an `.mcp.json` inline token, with no part of a secret value (the AC-07 unit test; `review-baseline-checklist` 1.00 in `m017-final`)
+- [x] review (lean: 1 `combined` and 1 `agent instructions` reviewer, 2 re-reviews; F-01 to F-22: 16 fixed, 1 rejected by the quote check (F-22), 5 listed (F-13 B-079, F-19 B-080, F-15, F-16); no verifier due: no High or Critical without confidence high; 2 fix rounds)
+- [x] verify (session, lean): `npm run check` exits 0 after the last code commit fe5f348 (548 tests, bundle current, plugin and marketplace validate, budget ~997 tok, prompt lint 0 errors with the 2 skill-body warnings of `main`, check-evals 130 cases); each `src/` commit holds the rebuilt bundle; `specstral check M-017` 0 errors; the AC-test commits red as recorded; the reached smoke and core cases pass but the known `release-yes` ([eval-runs.md](eval-runs.md)); the manual check passed; push skipped: the user's yes first (AGENTS.md); visual check skipped: no UI
 
 ## AC tests
 
@@ -46,6 +57,13 @@ id: M-017
 | F-21 | Medium | medium | no | spec/intent | plugin/references/baseline-review.md:73 | prompt-contradiction: the example's choices offer 9 agents, its budget line 11 | fixed in fe5f348 |
 | F-22 | Medium | low | no | spec/intent | plugin/references/baseline-review.md:84 | prompt-contradiction: a verifier can refute a checklist finding with `threat model: none` | rejected: quote not found: plugin/references/baseline-review.md:84 |
 
+## Manual check
+
+- Setup: a fresh `ai-built` sample (`evals/_fixture/sample.sh ai-built`) in a `mktemp -d` folder, removed after, with one untracked file so that no run question comes; `claude -p` with `--plugin-dir` on this repo's `plugin/` at a55c787 and its `bin/` first on `PATH`, `claude-opus-5-5`, Bash, Agent, and the file tools allowed; $4.54 ($1.09 and $3.45).
+- Turn 1 (`/specstral:review --baseline --budget 6`), pass: scan, recon, critic (one respawn), `units`; the turn ended at the question with no lens or verifier spawn: the class units first (`.#baas`, `.#client-secrets`, `.#spend`, `.#packages`; `.#agent-config` past the budget), the read-only reason, and the lookup choice with 7 names, both hosts, and the second npm request.
+- Turn 2 (the reply `1B`), pass: the live lookup reached registry.npmjs.org and pypi.org for the 7 public names and gave no hint; 6 of 6 agents (4 class lenses, 2 verifiers); 12 findings, among them the service-role key in the browser client and the tracked `web/.env.production` (`.#client-secrets`, by name only), the table with no RLS (`.#baas`), and the OpenAI route with no auth and no `max_tokens` (`.#spend`), each `## Details` block with its `- Unit:` line; a `rotate` line by name; no part of either invented value in the report, the state, or the session transcript.
+- Not done: the rows commit: the headless permission mode refused `specstral new B` (a host limit of `claude -p`; the evals cover the rows commit). One `.#packages` finding was rejected by its quote (variance of the agent's quote).
+
 ## Decisions
 
 | ID | Decision | Why | Rejected alternative |
@@ -57,3 +75,8 @@ id: M-017
 | D-14 | `specstral baseline lookup` is its own step: it prints `hit:` lines in the scan's format and writes no state; the session adds them to the `packages` unit's hints, and a later session asks again | The yes comes after `units` (D-07), one job per step (M-016 D-02), and no new stored field | A `--lookup` flag of `next`; the hints in `state.json` |
 | D-15 | Each `## Details` block names its unit (`- Unit: <id>`) | AC-07 asks for a finding in a checklist unit, and the report had no unit per finding | A Unit column in `## Findings` (a change of its 9 columns) |
 | D-16 | No full npm document for a name whose abbreviated metadata lists more than 50 versions | A name first published in the last 30 days with more than 50 versions is no plausible squat, and the full documents of the daily-published packages run to 30 MB (F-11) | A longer time limit for the full document; a size cap on its body |
+
+## Learnings
+
+- A tracked secret file is in every search of its folder: a brief that names only its own unit's secret files lets a verifier print one (F-01). Each brief of a baseline review now names all of them.
+- `claude -p` refuses `specstral new B` in its headless permission mode, so a manual check of the baseline rows commit needs an eval case.

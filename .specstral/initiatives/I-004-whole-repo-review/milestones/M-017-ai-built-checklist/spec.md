@@ -4,7 +4,7 @@ title: ai built checklist
 type: feature
 rigor: lean
 uat: no
-status: building
+status: done
 spec_hash: 8d918b35f59a09939b613ed713e858502ccb1d34f3f1ba556391531321ab9b64
 ac_test_commits:
   - 6dfcce45aecb02f42d14a9fefc9831d5e97daa3a 11ac0785360b
