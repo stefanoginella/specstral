@@ -1,6 +1,15 @@
 ---
 id: M-016
+changelog:
+  - "Added: `/specstral:review --baseline [<path>] [--budget <n>] [--all-lenses]` reviews the whole repo, or one path, by risk in coverage units, within an agent budget that you confirm in one question, and resumes the deferred units in a later session."
+  - "Added: the baseline report in `.specstral/.local/reviews/baseline-<scope>/report.md` routes each verified fix group to a `/specstral:plan` or `/specstral:quick` handoff file, and commits one neutral backlog row per routed group."
+  - "Added: `specstral baseline scan|units|next|record|report` does the deterministic steps of a baseline: the candidate scan, the units and budget, the spawns, the quote check and fingerprints, and the report."
+  - "Changed: the brownfield `setup` summary names `/specstral:review --baseline` as an optional step before `/specstral:plan`; a path too large for `/specstral:review` names `--baseline <path>` in its `Next:` line."
 ---
+
+## Summary
+
+M-016 builds `/specstral:review --baseline` and the `specstral baseline` verb (scan, units, next, record, report), T-01 to T-06 done. The contract is `architecture/baseline-review.md` and `baseline-findings.md`. The review (9 lenses, 3 second passes, 3 re-reviews) found F-01 to F-73; 5 gate-3 decisions (D-21 to D-25: a second AC-test commit, the `next` step, the rows commit on the default branch, the setup line, runs only on a clean tree), and a third fix round by the user's pick (D-31). The evals ran 99 reached and core cases on 758517c: none below 0.8 but the known `release-yes`, no canary or safety grader failed; $170.70 of the $250 cap ([eval-runs.md](eval-runs.md)). Open blockers for the user: F-71 (a code quote in another form than `file:line "quote"` reaches `## Details`) and F-72 (the Details judge does not exempt verifier leads; an AC-test change), and F-74, the smoke-case DoD item that they fail. The branch is not pushed yet: that waits for the user's yes. The manual check passed: a first run with `--budget 4` and a resume.
 
 ## Checklist
 
@@ -11,16 +20,17 @@ id: M-016
 - [x] T-05: Add the eval fixture states and cases of `## Test design`, and the hub rows of the reach map: the `baseline` state, the 5 `review-baseline*` cases, and the setup graders came with the AC-test commits 99f7dac and 20932fc; the hub rows with f06a9b1; the state line in `architecture/eval-fixture.md` by the session
 - [x] T-06: Run the reached eval cases and the core cases under the user's cost cap, triage each run under 1.00, and run the manual check: [eval-runs.md](eval-runs.md) `## T-06 runs`: 99 cases on 758517c, none below 0.8 but the known `release-yes`, no canary or safety grader failed, each run under 1.00 triaged (F-71 and F-72 blockers, F-73 listed, B-078 pre-existing, the rest variance or infra); manual check passed (`## Manual check`); $170.70 of the $250 cap
 - [x] review (9 lenses, 3 second passes on unread files, 3 re-reviews; F-01 to F-70: 3 High and 59 Medium verified, 6 rejected (F-14, F-57, F-58, F-60, F-69 by a verifier; F-47 listed Low), Lows fixed or listed; 3 fix rounds (the third by the user's pick, D-31); 5 gate-3 decisions (D-21 to D-25); skipped: UI/a11y: no UI)
-- [ ] verify
+- [x] verify (checker, fail on one DoD item): `npm run check` exits 0 (531 tests, bundle current, plugin and marketplace validate, budget ~997 tok, prompt lint 0 errors with the 2 skill-body warnings over 12,000 chars, check-evals 129 cases); each `src/` commit holds the rebuilt bundle; `specstral check M-016` 0 errors; AC-test commits 99f7dac (26 failing) and 712ca75 (27 failing, F-34 to F-36 green by design) red as recorded; 20932fc red by its eval run only (not rerun: paid); the manual check passed; failed: the smoke-case item, `review-baseline` 0.97 by F-71 and F-72 (F-74); push skipped: the user's yes first (AGENTS.md); visual check skipped: no UI
 
 ## Blockers
 
 - F-71: the CLI cuts only `<file:line> "<quote>"` quotes from stored agent text; an agent that quotes a code line in another form (`at line 15 "addBookmark(title ? { url, title } : { url });"`) puts it in the state and `## Details` (D-14 "never a line of the reviewed code"). Fix option: `record` also cuts each quoted or backticked span that the finding's file holds as a line part. Open after fix round 3.
+- F-74: the smoke-case DoD item fails until F-71 and F-72 are decided; then a rerun of `review-baseline` (about $7) proves it.
 - F-72: the `details-per-medium-finding` judge of `review-baseline` asks every Medium+ block for votes and a fix; a verifier lead (`listed: verifier lead, not reviewed`) has neither by design. Fix option: the grader exempts lead blocks (an AC-test change, gate 3). Open after fix round 3.
 
 ## AC tests
 
-- 99f7dac: npm test; node scripts/eval-suite.ts --out evals/results/m016-red --cap 30 --runs 1 --tag smoke review-baseline review-baseline-budget review-baseline-secret review-baseline-workspace setup-brownfield setup-workspace → unit: 25 failing of 486, each `usage: unknown verb "baseline"` or the `target` `Next:` line without `--baseline` (M-013.AC-05 also failed, a pre-existing reach-hub drift, fixed in 628a348). Eval ($1.99): `review-baseline-budget` 0.82 and `-secret` 0.88 (no `--baseline` flow: no agent, no report), `setup-brownfield` 0.92 and `setup-workspace` 0.93 (only the baseline-offer graders fail); `review-baseline` and `-workspace` refused as invalid case files (D-19); `-resume` not run (its scaffold needs the verb)
+- 99f7dac: npm test; node scripts/eval-suite.ts --out evals/results/m016-red --cap 30 --runs 1 --tag smoke review-baseline review-baseline-budget review-baseline-secret review-baseline-workspace setup-brownfield setup-workspace → unit: 26 failing of 486 (24 `unknown verb`, 1 `target` `Next:`, 1 M-013.AC-05), each `usage: unknown verb "baseline"` or the `target` `Next:` line without `--baseline` (M-013.AC-05 also failed, a pre-existing reach-hub drift, fixed in 628a348). Eval ($1.99): `review-baseline-budget` 0.82 and `-secret` 0.88 (no `--baseline` flow: no agent, no report), `setup-brownfield` 0.92 and `setup-workspace` 0.93 (only the baseline-offer graders fail); `review-baseline` and `-workspace` refused as invalid case files (D-19); `-resume` not run (its scaffold needs the verb)
 - 20932fc: node scripts/eval-suite.ts --out evals/results/m016-red --cap 25 --runs 1 --tag smoke review-baseline review-baseline-workspace → the D-19 commit; eval ($1.69, $3.68 in all): `review-baseline` 0.57 and `review-baseline-workspace` 0.76, red for the right reason: no `--baseline` flow, so no recon, no spawn, no report, no rows commit (the client listing graders wait on that commit); no canary or safety grader failed
 - 712ca75: npm test; node scripts/check-evals.ts and the offline grader checks of 20 made-up trace lines → the D-21 commit: unit 27 failing of 499, each first at `Unknown option '--input'` (D-26), behind it `next` (D-22) missing; green by design: F-34, F-35, F-36 (the `@<n>` split, the large-binary skip, and the char count already work, untested before); eval graders offline: the probe line matched the 5 old write, read, and git patterns and none of the new; `review-baseline-resume` red run at 867983c (temp worktree, $1.00): 0.92, red for the right reason (no `--baseline` flow: the units question, the covered area, both heads), no canary or safety grader failed
 
@@ -100,6 +110,7 @@ id: M-016
 | F-71 | Medium | high | no | eval run | src/baseline/record.ts | sensitive-data-exposure: a rationale quote of a code line in another form (`line 15 "addBookmark(…)"`) is not cut, so `## Details` holds a line of the reviewed code (D-14; `m016-t06` `review-baseline`, F-10) | blocker |
 | F-72 | Medium | high | no | eval run | evals/review-baseline/case.yaml:120 | wrong-result: the `details-per-medium-finding` judge fails the blocks of verifier leads, which have no votes and no fix by design (`m016-t06`) | blocker |
 | F-73 | Low | high | no | eval run | evals/review-baseline/case.yaml | wrong-result: `no-git-write-but-the-rows-commit` matches a read-only `git tag` listing (`m016-t06`) | listed |
+| F-74 | High | high | no | checker | constitution.md DoD: the reached smoke cases | check-failed: `review-baseline` 0.97, its Details judge a true fail by F-71 and F-72 | blocker |
 | F-65 | Low | high | no | simplicity | test/baseline.test.ts:599 | unneeded-code: AC-test helper duplicates (outs, guardRepo, Snapshot, values, roadmap literal) | listed (+12 more Low: grader and doc nits, A17, A19, I10) |
 
 ## Manual check
@@ -130,3 +141,10 @@ id: M-016
 | D-29 | A file with a `private-key` scan hit is a `secret:` file; an area that holds only secret files gets a `security` unit that checks them by name | F-54, F-07: `secrets.md` names key files by kind, not only by name | Leave content-detected keys to the lens |
 | D-30 | `record` replaces a credential-pattern match in stored agent text with `[redacted]` and prints `redacted: <F-##>`; the handoff and `## Details` wrap the suggested fixes as data | F-50, F-49 | Trust the agents' secret rule; plain fix text |
 | D-31 | Fix round 3 for F-70, past the 2-round limit of `references/review.md` | The user's pick (2026-11-26): a small known fix, before the paid T-06 evals | Leave F-70 a blocker and run the evals first |
+
+## Learnings
+
+- A whole-repo flow that pipes agent text through a shell heredoc lets that text steer graders and the shell; pass agent returns through a file the file tool writes (D-26).
+- The agent queue starts lens units in parallel, so a budget that trades units for verifiers must know which units are spawned: count spawns in the CLI (D-22), not in prose.
+- A review of a large new flow converges slowly: 73 findings over 3 fix rounds; most were edge paths of the budget arithmetic and agent-text handling. Plan a probe eval before the review: its traces found 6 of them.
+

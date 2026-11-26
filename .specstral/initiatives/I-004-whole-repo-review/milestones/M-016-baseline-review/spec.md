@@ -4,7 +4,7 @@ title: baseline review
 type: feature
 rigor: strict
 uat: no
-status: building
+status: done
 spec_hash: 1b2aae3e77267e969388e5daab8285f374a11c13e34d362f7c20968bcc2d3924
 ac_test_commits:
   - 99f7dacb5d630618bcae62a701a6132cba1c9da8 29d705bc2ddc
