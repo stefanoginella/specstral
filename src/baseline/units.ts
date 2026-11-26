@@ -1,6 +1,6 @@
 import { LIMIT } from '../commands/target.ts';
 import { CLASSES, isClass } from './checklist.ts';
-import { encodePath, type Area, type Budget, type ScanFile, type State, type Unit } from './state.ts';
+import { OVER, encodePath, type Area, type Budget, type ScanFile, type State, type Unit } from './state.ts';
 
 // The coverage units of a baseline review (.specstral/architecture/baseline-review.md ## Units): one
 // area × one lens group, cut at 200,000 chars, in risk order, within the budget.
@@ -8,7 +8,7 @@ import { encodePath, type Area, type Budget, type ScanFile, type State, type Uni
 // The group order of the risk order; the last three only with --all-lenses.
 export const GROUPS = ['security', 'correctness', 'contract', 'performance', 'ui', 'simplicity', 'tests', 'docs'] as const;
 export const TRIGGERS = ['performance', 'ui', 'tests', 'docs'] as const;
-export const OVER = 'not run: file over the unit size';
+export { OVER } from './state.ts';
 
 // The groups of an area (M-016 D-03): security, correctness, and contract always; performance and
 // ui by their triggers; with --all-lenses simplicity always, tests and docs by their triggers.

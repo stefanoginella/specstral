@@ -2814,6 +2814,7 @@ import { createHash as createHash2 } from "node:crypto";
 import { existsSync as existsSync7, mkdirSync as mkdirSync3, readFileSync as readFileSync10, renameSync, writeFileSync as writeFileSync4 } from "node:fs";
 import { join as join9, resolve as resolve2 } from "node:path";
 var TMP = ".specstral/.local/tmp";
+var OVER = "not run: file over the unit size";
 function encodePath(path) {
   return path.replaceAll("%", "%25").replaceAll(" ", "%20");
 }
@@ -2908,7 +2909,6 @@ function lastSession(state) {
 // src/baseline/checklist.ts
 var CLASSES = ["baas", "client-secrets", "spend", "packages", "agent-config"];
 var NO_SIGNAL = "not run: no signal file";
-var OVER = "not run: file over the unit size";
 var PATHS = {
   baas: [
     /(?:^|\/)supabase\/migrations\/.*\.sql$/,
@@ -2971,7 +2971,6 @@ function classUnits(files2, secrets, top, prefix) {
 // src/baseline/units.ts
 var GROUPS = ["security", "correctness", "contract", "performance", "ui", "simplicity", "tests", "docs"];
 var TRIGGERS = ["performance", "ui", "tests", "docs"];
-var OVER2 = "not run: file over the unit size";
 function groupsOf(area, allLenses) {
   const on = new Set(area.triggers);
   return GROUPS.filter((g) => {
@@ -3054,7 +3053,7 @@ function cutUnits(areas, files2, secrets, scope, allLenses) {
     const area = known.get(path) ?? { path, boundaries: [], triggers: [] };
     for (const c of cut(path, own)) {
       for (const group of c.files.length === 0 ? ["security"] : groupsOf(area, allLenses)) {
-        units2.push({ id: `${c.base}#${group}`, area: path, group, files: c.files, ...c.secrets.length > 0 ? { secrets: c.secrets } : {}, status: c.over ? OVER2 : "pending" });
+        units2.push({ id: `${c.base}#${group}`, area: path, group, files: c.files, ...c.secrets.length > 0 ? { secrets: c.secrets } : {}, status: c.over ? OVER : "pending" });
       }
     }
   }
@@ -3117,6 +3116,7 @@ var NEW_DAYS = 30;
 var DAY = 24 * 60 * 60 * 1e3;
 var PARALLEL = 8;
 var TIMEOUT = 1e4;
+var BUSY = 50;
 var NPM_NAME = /^(?:@[a-z0-9][\w.~-]*\/)?[a-z0-9][\w.~-]*$/i;
 var PY_NAME = /^[A-Za-z0-9](?:[A-Za-z0-9._-]*[A-Za-z0-9])?$/;
 var pyName = (name) => name.toLowerCase().replace(/[-_.]+/g, "-");
@@ -3166,7 +3166,7 @@ function pep508(req) {
 function requirements(path, text) {
   const lines2 = text.split("\n");
   for (const l of lines2) {
-    const m = /^\s*(?:-i|--index-url)(?:\s+|=)(\S+)/.exec(l);
+    const m = /^\s*(?:-i|--index-url|--extra-index-url)(?:\s+|=)(\S+)/.exec(l);
     if (m && !m[1].startsWith("https://pypi.org/")) return [];
   }
   const deps = [];
@@ -3184,19 +3184,21 @@ function tomlArray(lines2, row, col) {
   let quote;
   let current = "";
   let startLine = row;
+  let quoteDepth = 1;
   for (let r = row; r < lines2.length; r++) {
     const line = lines2[r];
     for (let c = r === row ? col : 0; c < line.length; c++) {
       const ch = line[c];
       if (quote) {
         if (ch === quote) {
-          values.push({ text: current, line: startLine + 1 });
+          if (quoteDepth === 1) values.push({ text: current, line: startLine + 1 });
           quote = void 0;
           current = "";
         } else current += ch;
       } else if (ch === '"' || ch === "'") {
         quote = ch;
         startLine = r;
+        quoteDepth = depth;
       } else if (ch === "#") break;
       else if (ch === "[" || ch === "{") depth++;
       else if (ch === "]" || ch === "}") {
@@ -3208,36 +3210,59 @@ function tomlArray(lines2, row, col) {
   return { values, end: lines2.length - 1 };
 }
 var TABLE_DEPS = /^(?:tool\.poetry\.(?:dev-)?dependencies|tool\.poetry\.group\.[^.\]]+\.dependencies|packages|dev-packages)$/;
+function tomlTables(lines2) {
+  const tables = [{ table: "", keys: /* @__PURE__ */ new Map() }];
+  for (const raw of lines2) {
+    const line = raw.replace(/^\s+/, "");
+    const header = /^\[\[?\s*([^\]]+?)\s*\]\]?\s*(?:#.*)?$/.exec(line);
+    if (header) tables.push({ table: header[1].replace(/["']/g, ""), keys: /* @__PURE__ */ new Map() });
+    const kv = /^("[^"]+"|'[^']+'|[A-Za-z0-9_.-]+)\s*=\s*(.*)$/.exec(line);
+    if (kv) tables.at(-1).keys.set(kv[1].replace(/^["']|["']$/g, ""), kv[2].trim());
+  }
+  return tables;
+}
+var unquote = (value) => /^["']([^"']*)["']/.exec(value ?? "")?.[1];
 function toml(path, text) {
   const lines2 = text.split("\n");
-  const deps = [];
+  const tables = tomlTables(lines2);
+  const pypi2 = (url) => (url ?? "").startsWith("https://pypi.org/");
   const sources = /* @__PURE__ */ new Map();
+  for (const t of tables.filter((t2) => t2.table === "source" || t2.table === "tool.poetry.source" || t2.table === "tool.uv.index")) {
+    const name = unquote(t.keys.get("name"));
+    if (name !== void 0) sources.set(name, unquote(t.keys.get("url")) ?? "");
+  }
+  const privateDefault = tables.some((t) => {
+    const url = unquote(t.keys.get("url"));
+    if (t.table === "tool.uv.index") return t.keys.get("default") === "true" && !pypi2(url);
+    if (t.table === "tool.poetry.source") return (unquote(t.keys.get("priority")) === "primary" || unquote(t.keys.get("priority")) === "default" || t.keys.get("default") === "true") && !pypi2(url);
+    return false;
+  });
+  const pipDefault = tables.find((t) => t.table === "source");
+  if (privateDefault || pipDefault && !pypi2(unquote(pipDefault.keys.get("url")))) return [];
+  const elsewhere = new Set([...tables.find((t) => t.table === "tool.uv.sources")?.keys.keys() ?? []].map(pyName));
+  const deps = [];
+  const add = (name, line) => {
+    if (!elsewhere.has(pyName(name))) deps.push({ host: "pypi", name, path, line });
+  };
   let table2 = "";
-  let sourceName;
   for (let r = 0; r < lines2.length; r++) {
     const line = lines2[r].replace(/^\s+/, "");
     const header = /^\[\[?\s*([^\]]+?)\s*\]\]?\s*(?:#.*)?$/.exec(line);
     if (header) {
       table2 = header[1].replace(/["']/g, "");
-      sourceName = void 0;
       continue;
     }
     const kv = /^("[^"]+"|'[^']+'|[A-Za-z0-9_.-]+)\s*=\s*(.*)$/.exec(line);
     if (!kv) continue;
     const key = kv[1].replace(/^["']|["']$/g, "");
     const value = kv[2];
-    if (table2 === "source") {
-      if (key === "name") sourceName = /["']([^"']*)["']/.exec(value)?.[1];
-      if (key === "url" && sourceName !== void 0) sources.set(sourceName, /["']([^"']*)["']/.exec(value)?.[1] ?? "");
-      continue;
-    }
     const arrays = table2 === "project" && key === "dependencies" || table2 === "project.optional-dependencies" || table2 === "dependency-groups";
     if (arrays && value.startsWith("[")) {
       const at = lines2[r].indexOf("[", lines2[r].indexOf("="));
       const { values, end } = tomlArray(lines2, r, at + 1);
       for (const v of values) {
         const name = pep508(v.text);
-        if (name) deps.push({ host: "pypi", name, path, line: v.line });
+        if (name) add(name, v.line);
       }
       r = end;
       continue;
@@ -3246,9 +3271,9 @@ function toml(path, text) {
     if (value.startsWith("{")) {
       if (/\b(?:path|git|url|file|editable)\s*=/.test(value)) continue;
       const index = /\b(?:index|source)\s*=\s*["']([^"']*)["']/.exec(value)?.[1];
-      if (index !== void 0 && index !== "pypi" && !(sources.get(index) ?? "").startsWith("https://pypi.org/")) continue;
+      if (index !== void 0 && index !== "pypi" && !pypi2(sources.get(index))) continue;
     }
-    if (PY_NAME.test(key)) deps.push({ host: "pypi", name: key, path, line: r + 1 });
+    if (PY_NAME.test(key)) add(key, r + 1);
   }
   return deps;
 }
@@ -3392,8 +3417,9 @@ async function get(url, accept, timeout) {
 async function json(res) {
   try {
     return await res.json();
-  } catch {
-    throw new HostError("a body that is not JSON");
+  } catch (error2) {
+    const name = error2.name;
+    throw new HostError(name === "TimeoutError" || name === "AbortError" ? "timeout" : "a body that is not JSON");
   }
 }
 var fresh = (iso, now) => typeof iso === "string" && !Number.isNaN(Date.parse(iso)) && now - Date.parse(iso) < NEW_DAYS * DAY;
@@ -3410,6 +3436,7 @@ async function npm(baseUrl, name, now, timeout) {
   }
   const doc = await json(short);
   if (typeof doc.modified === "string" && !fresh(doc.modified, now)) return "old";
+  if (Object.keys(doc.versions ?? {}).length > BUSY) return "old";
   const full = await get(url, "application/json", timeout);
   if (full.status !== 200) {
     await full.body?.cancel();
@@ -3796,7 +3823,7 @@ function notReadUnits(ctx, quotes, session, unit, paths2, out) {
     const id = `${path}#${unit.group}`;
     if (!file || ids.has(id)) continue;
     ids.add(id);
-    const status = file.chars > LIMIT ? OVER2 : room > 0 ? "pending" : "deferred";
+    const status = file.chars > LIMIT ? OVER : room > 0 ? "pending" : "deferred";
     if (status === "pending") room--;
     const u = { id, area: areaOf(path), group: unit.group, files: [path], status };
     state.units.push(u);
@@ -4272,7 +4299,7 @@ function units(root, scope, opts, stdin) {
     else methods.set(finding.id, [method]);
   }
   for (const [id, list2] of methods) lines2.push(`due: ${id} ${list2.join(",")}`);
-  const names = lookupLine(depsOf(scope, state));
+  const names = state.units.some((u) => u.group === "packages" && (u.status === "pending" || u.status === "deferred")) ? lookupLine(depsOf(scope, state)) : void 0;
   if (names) lines2.push(names);
   lines2.push(`budget: ${budget.set} (lens ${budget.lens}, verifiers ${budget.verifiers})`);
   for (const u of runnable.slice(budget.lens)) lines2.push(`deferred: ${encodePath(u.id)}`);

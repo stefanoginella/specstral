@@ -249,7 +249,8 @@ function units(root: string, scope: Scope, opts: Options, stdin: () => string): 
     else methods.set(finding.id, [method]);
   }
   for (const [id, list] of methods) lines.push(`due: ${id} ${list.join(',')}`);
-  const names = lookupLine(depsOf(scope, state));
+  // The lookup only for a packages unit that can still run (M-017 F-04): a covered one reads no hint.
+  const names = state.units.some((u) => u.group === 'packages' && (u.status === 'pending' || u.status === 'deferred')) ? lookupLine(depsOf(scope, state)) : undefined;
   if (names) lines.push(names);
   lines.push(`budget: ${budget.set} (lens ${budget.lens}, verifiers ${budget.verifiers})`);
   for (const u of runnable.slice(budget.lens)) lines.push(`deferred: ${encodePath(u.id)}`);

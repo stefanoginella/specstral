@@ -1,13 +1,12 @@
 import { LIMIT } from '../commands/target.ts';
-import type { ScanFile, Unit } from './state.ts';
+import { OVER, type ScanFile, type Unit } from './state.ts';
 
 // The class units of the AI-built-app checklist (.specstral/architecture/ai-checklist.md ## Classes,
 // ## Class units; M-017 D-01 to D-03, D-05): one unit per class with a signal file, its files picked
 // across areas by the class's path patterns and scan hits.
 
 export const CLASSES = ['baas', 'client-secrets', 'spend', 'packages', 'agent-config'] as const;
-export const NO_SIGNAL = 'not run: no signal file';
-const OVER = 'not run: file over the unit size';
+const NO_SIGNAL = 'not run: no signal file';
 
 // The path patterns of each class, on the path in its repo, the folder of a pattern at any depth.
 const PATHS: Record<(typeof CLASSES)[number], RegExp[]> = {

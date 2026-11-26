@@ -12,6 +12,7 @@ const NEW_DAYS = 30;
 const DAY = 24 * 60 * 60 * 1000;
 const PARALLEL = 8;
 const TIMEOUT = 10_000;
+const BUSY = 50;
 
 // One direct dependency on one manifest line.
 export interface Dep {
@@ -77,9 +78,10 @@ function pep508(req: string): string | undefined {
 
 function requirements(path: string, text: string): Dep[] {
   const lines = text.split('\n');
-  // An index of another host: every name of the file goes there, not to PyPI.
+  // An index of another host, also an extra one (a private name can shadow a public one): no name of
+  // the file goes to PyPI (M-017 F-12).
   for (const l of lines) {
-    const m = /^\s*(?:-i|--index-url)(?:\s+|=)(\S+)/.exec(l);
+    const m = /^\s*(?:-i|--index-url|--extra-index-url)(?:\s+|=)(\S+)/.exec(l);
     if (m && !m[1]!.startsWith('https://pypi.org/')) return [];
   }
   const deps: Dep[] = [];
@@ -92,27 +94,30 @@ function requirements(path: string, text: string): Dep[] {
   return deps;
 }
 
-// The strings of TOML arrays, with their line numbers: a scanner over the text from an offset that
-// starts inside `[`, which tracks quotes and nested brackets.
+// The strings of a TOML array, with their line numbers: a scanner over the text from an offset that
+// starts inside `[`, which tracks quotes and nested brackets; a string inside an inline table (a PEP
+// 735 `{include-group = "lint"}`) is no value of the array (M-017 F-10).
 function tomlArray(lines: string[], row: number, col: number): { values: Array<{ text: string; line: number }>; end: number } {
   const values: Array<{ text: string; line: number }> = [];
   let depth = 1;
   let quote: string | undefined;
   let current = '';
   let startLine = row;
+  let quoteDepth = 1;
   for (let r = row; r < lines.length; r++) {
     const line = lines[r]!;
     for (let c = r === row ? col : 0; c < line.length; c++) {
       const ch = line[c]!;
       if (quote) {
         if (ch === quote) {
-          values.push({ text: current, line: startLine + 1 });
+          if (quoteDepth === 1) values.push({ text: current, line: startLine + 1 });
           quote = undefined;
           current = '';
         } else current += ch;
       } else if (ch === '"' || ch === "'") {
         quote = ch;
         startLine = r;
+        quoteDepth = depth;
       } else if (ch === '#') break;
       else if (ch === '[' || ch === '{') depth++;
       else if (ch === ']' || ch === '}') {
@@ -126,39 +131,68 @@ function tomlArray(lines: string[], row: number, col: number): { values: Array<{
 
 const TABLE_DEPS = /^(?:tool\.poetry\.(?:dev-)?dependencies|tool\.poetry\.group\.[^.\]]+\.dependencies|packages|dev-packages)$/;
 
+// The tables of a TOML file: each table header, or each entry of an array of tables, with its keys
+// and their raw values.
+function tomlTables(lines: string[]): Array<{ table: string; keys: Map<string, string> }> {
+  const tables: Array<{ table: string; keys: Map<string, string> }> = [{ table: '', keys: new Map() }];
+  for (const raw of lines) {
+    const line = raw.replace(/^\s+/, '');
+    const header = /^\[\[?\s*([^\]]+?)\s*\]\]?\s*(?:#.*)?$/.exec(line);
+    if (header) tables.push({ table: header[1]!.replace(/["']/g, ''), keys: new Map() });
+    const kv = /^("[^"]+"|'[^']+'|[A-Za-z0-9_.-]+)\s*=\s*(.*)$/.exec(line);
+    if (kv) tables.at(-1)!.keys.set(kv[1]!.replace(/^["']|["']$/g, ''), kv[2]!.trim());
+  }
+  return tables;
+}
+
+const unquote = (value: string | undefined) => /^["']([^"']*)["']/.exec(value ?? '')?.[1];
+
 // pyproject.toml and Pipfile: the arrays of [project] and [dependency-groups], and the key tables of
-// Poetry and Pipenv; an inline table with a path, git, url, file, or another source is no registry
-// name. sources: the Pipfile [[source]] URLs by name.
+// Poetry and Pipenv. No name goes to PyPI from a file whose default index is another host (a default
+// uv index, a primary Poetry source, a first Pipfile source; M-017 F-12), nor a name that
+// [tool.uv.sources] or an inline table sends to a path, git, a URL, or another index.
 function toml(path: string, text: string): Dep[] {
   const lines = text.split('\n');
-  const deps: Dep[] = [];
+  const tables = tomlTables(lines);
+  const pypi = (url: string | undefined) => (url ?? '').startsWith('https://pypi.org/');
   const sources = new Map<string, string>();
+  for (const t of tables.filter((t) => t.table === 'source' || t.table === 'tool.poetry.source' || t.table === 'tool.uv.index')) {
+    const name = unquote(t.keys.get('name'));
+    if (name !== undefined) sources.set(name, unquote(t.keys.get('url')) ?? '');
+  }
+  const privateDefault = tables.some((t) => {
+    const url = unquote(t.keys.get('url'));
+    if (t.table === 'tool.uv.index') return t.keys.get('default') === 'true' && !pypi(url);
+    if (t.table === 'tool.poetry.source') return (unquote(t.keys.get('priority')) === 'primary' || unquote(t.keys.get('priority')) === 'default' || t.keys.get('default') === 'true') && !pypi(url);
+    return false;
+  });
+  // A Pipfile's default index is its first [[source]].
+  const pipDefault = tables.find((t) => t.table === 'source');
+  if (privateDefault || (pipDefault && !pypi(unquote(pipDefault.keys.get('url'))))) return [];
+  const elsewhere = new Set([...(tables.find((t) => t.table === 'tool.uv.sources')?.keys.keys() ?? [])].map(pyName));
+  const deps: Dep[] = [];
+  const add = (name: string, line: number) => {
+    if (!elsewhere.has(pyName(name))) deps.push({ host: 'pypi', name, path, line });
+  };
   let table = '';
-  let sourceName: string | undefined;
   for (let r = 0; r < lines.length; r++) {
     const line = lines[r]!.replace(/^\s+/, '');
     const header = /^\[\[?\s*([^\]]+?)\s*\]\]?\s*(?:#.*)?$/.exec(line);
     if (header) {
       table = header[1]!.replace(/["']/g, '');
-      sourceName = undefined;
       continue;
     }
     const kv = /^("[^"]+"|'[^']+'|[A-Za-z0-9_.-]+)\s*=\s*(.*)$/.exec(line);
     if (!kv) continue;
     const key = kv[1]!.replace(/^["']|["']$/g, '');
     const value = kv[2]!;
-    if (table === 'source') {
-      if (key === 'name') sourceName = /["']([^"']*)["']/.exec(value)?.[1];
-      if (key === 'url' && sourceName !== undefined) sources.set(sourceName, /["']([^"']*)["']/.exec(value)?.[1] ?? '');
-      continue;
-    }
     const arrays = (table === 'project' && key === 'dependencies') || table === 'project.optional-dependencies' || table === 'dependency-groups';
     if (arrays && value.startsWith('[')) {
       const at = lines[r]!.indexOf('[', lines[r]!.indexOf('='));
       const { values, end } = tomlArray(lines, r, at + 1);
       for (const v of values) {
         const name = pep508(v.text);
-        if (name) deps.push({ host: 'pypi', name, path, line: v.line });
+        if (name) add(name, v.line);
       }
       r = end;
       continue;
@@ -167,9 +201,9 @@ function toml(path: string, text: string): Dep[] {
     if (value.startsWith('{')) {
       if (/\b(?:path|git|url|file|editable)\s*=/.test(value)) continue;
       const index = /\b(?:index|source)\s*=\s*["']([^"']*)["']/.exec(value)?.[1];
-      if (index !== undefined && index !== 'pypi' && !(sources.get(index) ?? '').startsWith('https://pypi.org/')) continue;
+      if (index !== undefined && index !== 'pypi' && !pypi(sources.get(index))) continue;
     }
-    if (PY_NAME.test(key)) deps.push({ host: 'pypi', name: key, path, line: r + 1 });
+    if (PY_NAME.test(key)) add(key, r + 1);
   }
   return deps;
 }
@@ -333,8 +367,9 @@ async function get(url: string, accept: string, timeout: number): Promise<Respon
 async function json(res: Response): Promise<unknown> {
   try {
     return await res.json();
-  } catch {
-    throw new HostError('a body that is not JSON');
+  } catch (error) {
+    const name = (error as Error).name;
+    throw new HostError(name === 'TimeoutError' || name === 'AbortError' ? 'timeout' : 'a body that is not JSON');
   }
 }
 
@@ -353,8 +388,11 @@ async function npm(baseUrl: string, name: string, now: number, timeout: number):
     await short.body?.cancel();
     throw new HostError(`http ${short.status}`);
   }
-  const doc = (await json(short)) as { modified?: string };
+  const doc = (await json(short)) as { modified?: string; versions?: Record<string, unknown> };
   if (typeof doc.modified === 'string' && !fresh(doc.modified, now)) return 'old';
+  // More versions than a name first published in the last 30 days can have: no full document,
+  // which runs to tens of MB for the packages that publish every day (M-017 F-11, D-16).
+  if (Object.keys(doc.versions ?? {}).length > BUSY) return 'old';
   const full = await get(url, 'application/json', timeout);
   if (full.status !== 200) {
     await full.body?.cancel();

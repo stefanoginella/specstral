@@ -11,6 +11,9 @@ import { clientPath, type Workspace } from '../workspace.ts';
 
 export const TMP = '.specstral/.local/tmp';
 
+// The status of a unit whose file alone is over the unit size (baseline-review.md ## Units).
+export const OVER = 'not run: file over the unit size';
+
 // A path field of the verb output: `%` as `%25` and a space as `%20`, so one fact per line keeps its
 // space-separated fields (M-016 D-27); an input takes that form too.
 export function encodePath(path: string): string {
