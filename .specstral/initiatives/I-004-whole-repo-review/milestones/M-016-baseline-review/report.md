@@ -10,7 +10,7 @@ id: M-016
 - [x] T-04: Add `references/baseline-review.md`, the `--baseline` invariant of `skills/review/SKILL.md`, the explorer return lines, the setup summary line, the writers row, and the README section: f06a9b1 (also the `fix:` line of `agents/reviewer.md`, the baseline spawns of `references/agents.md`, the hub entries of the changed lines); `npm run check` exits 0 (486 tests, budget ~997 of 1,000 tok, lint 0 errors; warnings: the review skill body 12,267 and the setup skill body 12,217 chars, over the 12,000 soft line); the description names `--baseline [path]`, the `--budget` and `--all-lenses` flags only in the skill body (budget)
 - [x] T-05: Add the eval fixture states and cases of `## Test design`, and the hub rows of the reach map: the `baseline` state, the 5 `review-baseline*` cases, and the setup graders came with the AC-test commits 99f7dac and 20932fc; the hub rows with f06a9b1; the state line in `architecture/eval-fixture.md` by the session
 - [ ] T-06: Run the reached eval cases and the core cases under the user's cost cap, triage each run under 1.00, and run the manual check
-- [ ] review
+- [x] review (9 lenses, 3 second passes on unread files, 3 re-reviews; F-01 to F-70: 3 High and 59 Medium verified, 6 rejected (F-14, F-57, F-58, F-60, F-69 by a verifier; F-47 listed Low), Lows fixed or listed; 3 fix rounds (the third by the user's pick, D-31); 5 gate-3 decisions (D-21 to D-25); skipped: UI/a11y: no UI)
 - [ ] verify
 
 ## AC tests
@@ -71,7 +71,7 @@ id: M-016
 | F-46 | Medium | high | no | test quality | evals/review-baseline-workspace/case.yaml:8 | missing-ac-test: no client-repo `--budget` case | fixed in 712ca75 (D-21, `review-baseline-workspace-budget`) |
 | F-47 | Low | high | no | test quality | evals/review-baseline/case.yaml:17 | missing-ac-test: the deferred list of the question is always empty without `--budget` (verifier lowered) | listed |
 | F-48 | Medium | high | no | test quality | report.md:18 | wrong-red-reason: the resume case had no red run | fixed: red run at 867983c (`## AC tests`, 712ca75 line) |
-| F-49 | Medium | medium | no | security | src/baseline/report.ts:153 | injection: unverified fix text unmarked in the handoff | fixed in 09064de (red: the fix line unmarked; D-30) |
+| F-49 | Medium | medium | no | security | src/baseline/report.ts:153 | injection: unverified fix text unmarked in the handoff | fixed in 09064de (red: the fix line unmarked), 6db5857 (red: 8 agent texts outside the data block; D-30) |
 | F-50 | Medium | medium | no | security | src/baseline/record.ts:275 | sensitive-data-exposure: agent text not scrubbed of credential values | fixed in 09064de (red: 2 of 2 failing; D-30) |
 | F-51 | Medium | high | no | security | src/baseline/patterns.ts:34 | redos: quadratic scan patterns on a long line | fixed in 86de653 (305,899 ms → 1 ms) |
 | F-52 | Medium | medium | no | security | plugin/references/baseline-review.md:11 | injection: a return line equal to the heredoc delimiter runs commands | fixed in 4f71bf2, fa85fdd (D-26) |
@@ -87,6 +87,11 @@ id: M-016
 | F-62 | Medium | high | no | correctness | evals/review-baseline-workspace/case.yaml:132 | wrong-result: a stale client listing | fixed in 712ca75 (D-21) |
 | F-63 | Medium | medium | no | correctness | plugin/agents/explorer.md:48 | wrong-result: each top-level file its own area (30 units for 6 files) | fixed in 32f04f1 |
 | F-64 | Low | high | no | simplicity | src/baseline/*.ts | duplicate-logic, unneeded-code (S1 to S15, P5, P9, K7, C9, C10, D19) | fixed in e0368ee, 6569c34, 3b35ac8, 7ad7d28 |
+| F-66 | Medium | high | no | correctness | src/commands/baseline.ts:170 | wrong-result: a rerun keeps the lent lens agents of a stopped session | fixed in f2a6ed3 (red: the unit got no spawn) |
+| F-67 | Medium | high | no | spec/intent | src/baseline/spawn.ts:104 | ac-not-met: the first `next` of a resume skips the overflow rule | fixed in bca39d2 (red: no spec verifier) |
+| F-68 | Medium | medium | no | correctness | plugin/agents/explorer.md:49 | wrong-result: top-level code files get no boundary or trigger (plausible) | fixed in a76f35b (prompt; proof by the evals) |
+| F-69 | Medium | high | no | correctness | src/commands/baseline.ts:237 | regression: `units` after `next` forgets lent agents | rejected: the flow calls `units` only before the first spawn (baseline-review.md:16) |
+| F-70 | Medium | high | no | correctness | plugin/agents/explorer.md:49 | wrong-result: the scope's own area takes the files of unnamed folders | fixed in ae32f58 (red: 2 failing, no `src#` units) |
 | F-65 | Low | high | no | simplicity | test/baseline.test.ts:599 | unneeded-code: AC-test helper duplicates (outs, guardRepo, Snapshot, values, roadmap literal) | listed (+12 more Low: grader and doc nits, A17, A19, I10) |
 
 ## Decisions
