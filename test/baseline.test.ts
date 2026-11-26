@@ -102,6 +102,11 @@ function values(stdout: string, key: string): string[] {
     .map((line) => line.slice(key.length + 2));
 }
 
+// The class units of the AI-built-app checklist (M-017.AC-01, AC-02): they come before the area units, and
+// each class with no signal file prints a `not run:` line; the tests of the area units leave them out.
+const CLASS_UNIT = /#(?:baas|client-secrets|spend|packages|agent-config)\b/;
+const areaOnly = (lines: string[]) => lines.filter((l) => !CLASS_UNIT.test(l));
+
 // Each 6-char piece of a secret value: none may reach an output or a file.
 function assertNoPart(text: string, value: string, where: string): void {
   for (let i = 0; i + 6 <= value.length; i++) {
@@ -354,7 +359,7 @@ function twoAreas(): string {
 const TWO_AREAS = map(area('src/api', 'http'), area('src/lib'));
 const SIX = ['src/api#security', 'src/api#correctness', 'src/api#contract', 'src/lib#security', 'src/lib#correctness', 'src/lib#contract'];
 
-test('M-016.AC-02: baseline units prints each unit in risk order with its lens, chars, and hits, and a budget that fits all with a third for verifiers', () => {
+test('M-017.AC-02 (was M-016.AC-02): baseline units prints each area unit in risk order with its lens, chars, and hits, a budget that fits all with a third for verifiers, and no not run line but the classes with no signal file', () => {
   const root = twoAreas();
   ok(baseline(root, ['scan', 'src']));
   const out = ok(baseline(root, ['units', 'src'], TWO_AREAS));
@@ -367,7 +372,7 @@ test('M-016.AC-02: baseline units prints each unit in risk order with its lens, 
   assert.deepEqual(got.map((u) => u.hits), ['1', '1', '1', '2', '2', '2'], out);
   assert.deepEqual(values(out, 'budget'), ['9 (lens 6, verifiers 3)'], out);
   assert.deepEqual(values(out, 'deferred'), [], out);
-  assert.deepEqual(values(out, 'not run'), [], out);
+  assert.deepEqual(areaOnly(values(out, 'not run')), [], out);
 });
 
 test('M-016.AC-02: baseline units --budget 6 on 6 units proposes lens 4 and verifiers 2, and defers the last 2 units in risk order; a budget answer reruns units', () => {
@@ -440,7 +445,7 @@ test('M-016.AC-03: an area over 200,000 chars splits by subfolder into units of 
   assert.deepEqual(values(outputs[1]!.out, 'unit'), values(out, 'unit'), 'the same IDs, sizes, and order in a second repo with the same map and files');
 });
 
-test('M-016.AC-03: the files of a folder with no subfolders that exceed 200,000 chars split in path order into <folder>@<n> parts of at most 200,000 chars', () => {
+test('M-017.AC-02 (was M-016.AC-03): the files of a folder with no subfolders that exceed 200,000 chars split in path order into <folder>@<n> parts of at most 200,000 chars', () => {
   const file = (n: number) => `//${'f'.repeat(n - 3)}\n`;
   const root = repo({ 'src/flat/a.ts': file(100_000), 'src/flat/b.ts': file(100_000), 'src/flat/c.ts': file(50_000) });
   ok(baseline(root, ['scan', 'src']));
@@ -452,7 +457,7 @@ test('M-016.AC-03: the files of a folder with no subfolders that exceed 200,000 
     assert.equal(got.find((u) => u.id === `src/flat@1#${g}`)?.chars, String(LIMIT), `a.ts and b.ts fill the first part to the limit\n${out}`);
     assert.equal(got.find((u) => u.id === `src/flat@2#${g}`)?.chars, String(chars(root, 'src/flat/c.ts')), out);
   }
-  assert.deepEqual(values(out, 'not run'), [], out);
+  assert.deepEqual(areaOnly(values(out, 'not run')), [], out);
 });
 
 // ---------------------------------------------------------------------------------------------------
@@ -797,11 +802,11 @@ test('M-016.AC-02: verifiers draw from the reserve, and a finding with no verifi
   for (const row of rows) assert.equal(row.result, verified.includes(row.id) ? 'confirmed' : 'listed: not verified (budget)', JSON.stringify(row));
 });
 
-test('M-016.AC-02, AC-01: each file under a lens\'s Files not read becomes a unit of that lens\'s group, pending while the lens budget has room, and no secret file becomes one', () => {
+test('M-017.AC-01 (was M-016.AC-02, AC-01): each file under a lens\'s Files not read becomes a unit of that lens\'s group, pending while the lens budget has room, and no secret file becomes one; the class unit of the .env comes first', () => {
   const root = budgetRepo({ 'src/api/extra.ts': 'export const extra = (n: number) => n + 1;\n', 'src/api/.env': `TOKEN=${ENV_TOKEN}\n` });
   const unitsOut = ok(fed(root, ['units', 'src', '--budget', '30'], TWO_AREAS));
   const apiHits = units(unitsOut).find((u) => u.id === 'src/api#security')!.hits;
-  assert.deepEqual(next(root, 'src', 1).lenses, ['src/api#security']);
+  assert.deepEqual(next(root, 'src', 2).lenses, ['src#client-secrets', 'src/api#security']);
   const out = record(root, lensReturn('src/api#security', [], { notRead: 'src/api/extra.ts, src/api/.env (secret file)' }));
   assert.deepEqual(units(out), [{ id: 'src/api/extra.ts#security', lens: 'security', chars: String(chars(root, 'src/api/extra.ts')), hits: apiHits }], out);
   assert.deepEqual(values(out, 'deferred'), [], out);
@@ -935,7 +940,7 @@ const GROUPS = {
   offByOne: groupFingerprint(SLUG, 'src/store', 'off-by-one'),
 };
 
-test('M-016.AC-01: report.md holds ## Summary, ## Coverage, ## Findings, ## Remediation, and ## Details in order, the table ranked by severity, then by ID, with a fingerprint per row', () => {
+test('M-017.AC-02 (was M-016.AC-01): report.md holds ## Summary, ## Coverage, ## Findings, ## Remediation, and ## Details in order, the table ranked by severity, then by ID, with a fingerprint per row; ## Coverage also lists the classes with no signal file', () => {
   const { root, notRun, head: commit } = reviewed();
   const report = read(root, REPORT_SRC);
   const headings = report.split('\n').filter((l) => l.startsWith('## '));
@@ -956,11 +961,13 @@ test('M-016.AC-01: report.md holds ## Summary, ## Coverage, ## Findings, ## Reme
   assert.match(summary, /\b18\b/, 'the agents spent: 9 lenses and 9 verifiers');
   // The counts by severity, the refuted Medium F-06 with its lens severity.
   for (const [severity, n] of [['Critical', 1], ['High', 1], ['Medium', 3], ['Low', 1]] as const) assert.match(summary, new RegExp(`\\b${n}\\s*${severity}\\b|\\b${severity}\\b\\W{0,3}${n}\\b`), `the ${severity} count\n${summary}`);
-  const coverage = section(report, 'Coverage').split('\n').filter((l) => l.startsWith('- '));
+  const coverage = areaOnly(section(report, 'Coverage').split('\n').filter((l) => l.startsWith('- ')));
+  assert.ok(section(report, 'Coverage').includes('- src#baas: not run: no signal file\n'), report);
   const covered = REVIEWED_UNITS;
   const deferred: string[] = [];
-  assert.equal(notRun.length, 3, `the 3 units of the file over the unit size\n${notRun.join('\n')}`);
-  const notRunLines = notRun.map((line) => {
+  const overSize = areaOnly(notRun);
+  assert.equal(overSize.length, 3, `the 3 units of the file over the unit size\n${overSize.join('\n')}`);
+  const notRunLines = overSize.map((line) => {
     const m = /^(\S+) (.+)$/.exec(line);
     assert.ok(m, line);
     assert.equal(m[2], 'file over the unit size', line);

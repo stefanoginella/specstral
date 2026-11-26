@@ -10,6 +10,7 @@ function ok(r: RunResult): string {
   assert.equal(r.status, 0, r.stdout + r.stderr);
   return r.stdout;
 }
+// M-017.AC-02: each class with no signal file adds a `not run:` line; the later call prints them too.
 const notRun = (out: string) => out.split('\n').filter((l) => l.startsWith('not run: '));
 
 test('A21: a later units call prints each not run: unit, as the first one does', () => {
@@ -22,6 +23,6 @@ test('A21: a later units call prints each not run: unit, as the first one does',
   b(['scan', 'src']);
   write(root, '.specstral/.local/tmp/map.txt', 'area: src/api http -\narea: src/big - -\n');
   const first = notRun(b(['units', 'src', '--input', '.specstral/.local/tmp/map.txt']));
-  assert.equal(first.length, 3, first.join('\n'));
+  assert.equal(first.length, 3 + 5, first.join('\n'));
   assert.deepEqual(notRun(b(['units', 'src', '--budget', '4'])), first);
 });
