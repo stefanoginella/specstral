@@ -36,14 +36,13 @@ The user reviews existing apps, the target case a client's app built with AI too
 | M-014 | workspace-mode | | | → spec.md | |
 | M-015 | adhoc-review | | | → spec.md | |
 | M-016 | baseline-review | | | → spec.md | |
-| M-017 | ai-built-checklist | feature | lean | Each whole-repo run also checks the defect classes of AI-built apps, config files included (D-05, R-005) | A reference file of extra bug classes and the config files they read (BaaS access rules such as Supabase RLS, migrations, client env prefixes, the client bundle, LLM spend caps, hallucinated packages), as extra coverage units on top of the core lenses; a `researcher` checks that R-005 is current. Out: live checks of a deployed service (a dashboard's RLS, env vars) |
+| M-017 | ai-built-checklist | | | → spec.md | |
 | M-018 | findings-import | feature | lean | The user feeds Semgrep, CodeQL, Snyk, or a free-form report into a baseline, and its findings get the same checks as the lens findings (R-001) | Import of SARIF 2.1.0 (plain `JSON.parse`) and of free-form reports, normalized by an agent; the quote from a file read; a `source` tag; entry unverified, then quote check, fingerprint dedup, and verifiers; an external tool never marks a unit covered; imports stay in `.specstral/.local/reviews/`. Out: running the external tools |
 | M-019 | workspace-flow | feature | strict | `define`, `build`, `quick`, `uat`, and `release` work in the client repo without a Specstral trace there, so the review's fixes ship (D-02, D-12) | Unit branches with neutral names (`fix/<slug>`), commits with no `Refs:` trailer and no hook in the client repo, PRs in the client repo, a release by the client repo's conventions (a changelog entry or tag only when it uses them); the unit record holds the client commit SHAs. Out: a deploy of the client app |
 | M-020 | baseline-rerun | feature | lean | A later run checks only the gaps and the changed code, and marks each earlier finding fixed, open, or false positive (D-10) | The client commit SHA and per-file sha-256 hashes per unit in the local state; a unit reruns when a hash changed or its area has a new file; revalidation of earlier findings (B-056); `deferred` units first. Out: a scheduled run |
 
 ## Open questions
 
-- M-017: Which config files each class reads, and how a `researcher` keeps R-005 current at each milestone (R-001).
 - M-018: Does the import also read `deepsec export` JSON (no documented JSONL findings schema), and which role normalizes a free-form report?
 - M-019: Does `uat` run in the client repo, and what does a release do when the client repo has no PR flow?
 - M-019: Which git settings of the client repo can run a program on the host (M-014 found fsmonitor, clean, smudge, and process filters, textconv, and a signature program, one per review round; F-77 is still open), and which one safe form covers every git command that the flow runs there (commit, branch, push, merge)? List them from git's config docs before the first test.
