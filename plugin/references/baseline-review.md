@@ -70,8 +70,8 @@ Proposed budget: 11 agents (lens 7, verifiers 4). Deferred past it: none.
 Runs in a temporary clone at the head, only after your yes: <the clone, install, and test suite commands, in full>
 
 1. Budget and runs:
-   A) The proposed 9 agents, read only, nothing runs (recommended: the findings name triggers)
-   B) The proposed 9 agents, with the runs above
+   A) The proposed 11 agents, read only, nothing runs (recommended: the findings name triggers)
+   B) The proposed 11 agents, with the runs above
    C) Another number of agents, read only
    D) Another number of agents, with the runs above
 

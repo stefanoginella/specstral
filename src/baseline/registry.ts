@@ -163,7 +163,12 @@ function toml(path: string, text: string): Dep[] {
   const privateDefault = tables.some((t) => {
     const url = unquote(t.keys.get('url'));
     if (t.table === 'tool.uv.index') return t.keys.get('default') === 'true' && !pypi(url);
-    if (t.table === 'tool.poetry.source') return (unquote(t.keys.get('priority')) === 'primary' || unquote(t.keys.get('priority')) === 'default' || t.keys.get('default') === 'true') && !pypi(url);
+    if (t.table === 'tool.poetry.source') {
+      // Poetry treats a source with no priority as primary, and a primary source turns PyPI off (F-20).
+      const priority = unquote(t.keys.get('priority'));
+      const primary = priority === undefined ? t.keys.get('secondary') !== 'true' : priority === 'primary' || priority === 'default';
+      return (primary || t.keys.get('default') === 'true') && !pypi(url);
+    }
     return false;
   });
   // A Pipfile's default index is its first [[source]].

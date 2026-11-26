@@ -3234,7 +3234,11 @@ function toml(path, text) {
   const privateDefault = tables.some((t) => {
     const url = unquote(t.keys.get("url"));
     if (t.table === "tool.uv.index") return t.keys.get("default") === "true" && !pypi2(url);
-    if (t.table === "tool.poetry.source") return (unquote(t.keys.get("priority")) === "primary" || unquote(t.keys.get("priority")) === "default" || t.keys.get("default") === "true") && !pypi2(url);
+    if (t.table === "tool.poetry.source") {
+      const priority = unquote(t.keys.get("priority"));
+      const primary = priority === void 0 ? t.keys.get("secondary") !== "true" : priority === "primary" || priority === "default";
+      return (primary || t.keys.get("default") === "true") && !pypi2(url);
+    }
     return false;
   });
   const pipDefault = tables.find((t) => t.table === "source");
