@@ -10,7 +10,7 @@ A finding on each defect class that apps built with AI tools have most often and
 
 - The files of the unit are the class's files from every area: read across them, for example a migration and the client code that queries its table. Why: the defect is the pair, and no area unit holds both.
 - Report only what the files show. What only a live check can see goes in the finding's rationale as a check for the user (`live check: <what>`), never as the defect. Why: many repos lack the migrations or rules that the live service runs.
-- A credential in a file: the bug class `secret-in-file`, its quote a part of the line with no part of the value, its text the variable name; a `.env*` file by the names command only. Why: the secret rule of every agent.
+- A credential in a file: the bug class `secret-in-file`, its quote a part of the line with no part of the value, its text the variable name. A `secret:` file of the brief (a `.env*` file) by the names command only: a finding on it has the file as its location, no line, and `secret file` in place of its quote. Why: the secret rule of every agent.
 - Each scan hit and lookup hint of the brief is a lead, never a finding or a limit on what to read. Why: a regex hit has no context.
 
 ## baas
