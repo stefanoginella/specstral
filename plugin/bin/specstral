@@ -1231,7 +1231,7 @@ function traced(doc) {
   return isFeature(doc) && (status === "done" || status === "released" || status === "building" && hasCurrentRecord(doc));
 }
 function testFiles(root, globs) {
-  return paths(root, ["ls-files", "-z", "-co", "--exclude-standard"]).filter((file) => isTestPath(globs, file) && isFile(join5(root, file)));
+  return paths(rootRepo(root), ["ls-files", "-z", "-co", "--exclude-standard"]).filter((file) => isTestPath(globs, file) && isFile(join5(root, file)));
 }
 function referencedAcs(root, files2) {
   const ids = /* @__PURE__ */ new Set();
@@ -1240,8 +1240,26 @@ function referencedAcs(root, files2) {
   }
   return ids;
 }
-function paths(root, args) {
-  const result = git(root, args);
+function rootRepo(root) {
+  return { dir: root, prefix: "", git: (args) => git(root, args) };
+}
+function acTestRepo(project, doc) {
+  const ws = readWorkspace(project);
+  if (!ws) return rootRepo(project.root);
+  const commits = acTestCommits(doc);
+  if (commits.length > 0 && commits.every((c) => git(project.root, ["cat-file", "-e", `${c}^{commit}`]).ok)) return rootRepo(project.root);
+  if (ws.problem) return void 0;
+  return { dir: ws.dir, prefix: workspacePrefix(ws), git: (args) => clientGit(ws.dir, args) };
+}
+function rootPath(repo, file) {
+  return repo.prefix === "" ? file : `${repo.prefix}/${file}`;
+}
+function isRepoTest(repo, globs, file) {
+  const own = repo.prefix === "" ? globs : globs.filter((g) => g.startsWith(`${repo.prefix}/`));
+  return isTestPath(own, rootPath(repo, file));
+}
+function paths(repo, args) {
+  const result = repo.git(args);
   return result.ok ? result.stdout.split("\0").filter((p) => p !== "") : [];
 }
 function isFile(path) {
@@ -1251,47 +1269,49 @@ function isFile(path) {
     return false;
   }
 }
-function touched(root, commit) {
-  return paths(root, ["diff-tree", "--root", "-r", "--name-only", "--no-commit-id", "-z", commit]);
+function touched(repo, commit) {
+  return paths(repo, ["diff-tree", "--root", "-r", "--name-only", "--no-commit-id", "-z", commit]);
 }
-function isMerge(root, commit) {
-  return git(root, ["rev-list", "--parents", "-n", "1", commit]).stdout.trim().split(" ").length > 2;
+function isMerge(repo, commit) {
+  return repo.git(["rev-list", "--parents", "-n", "1", commit]).stdout.trim().split(" ").length > 2;
 }
-function acTestFiles(root, globs, commits) {
-  return [...new Set(commits.flatMap((commit) => touched(root, commit)))].filter((file) => isTestPath(globs, file)).sort();
+function acTestFiles(repo, globs, commits) {
+  return [...new Set(commits.flatMap((commit) => touched(repo, commit)))].filter((file) => isRepoTest(repo, globs, file)).sort();
 }
 var FIX = "an AC-test fix is a gate-3 question; after the new approval, commit the fix and record it with --ac-tests.";
-function tamperIssues(project, unit, doc, globs) {
-  const { root } = project;
+function tamperIssues(project, unit, doc, globs, repo) {
   const commits = acTestCommits(doc);
   const spec = project.rel(doc.path);
   const line = doc.fields.find((f) => f.key === "ac_test_commits")?.line;
   const issue = (path, message, next2, at) => ({ level: "error", path, line: at, rule: "tamper", message, next: next2 });
+  const head2 = repo.prefix === "" ? "HEAD" : "the client HEAD";
+  const command = repo.prefix === "" ? "git" : `git -C '${repo.prefix.replaceAll("'", `'\\''`)}'`;
   const issues = [];
   for (const commit of commits) {
     const short = commit.slice(0, 12);
-    if (!git(root, ["merge-base", "--is-ancestor", commit, "HEAD"]).ok) {
-      issues.push(issue(spec, `AC-test commit ${short} of ${unit.id} is not in the history of HEAD.`, `restore the history that holds it (no rebase or reset past an AC-test commit); ${FIX}`, line));
+    if (!repo.git(["merge-base", "--is-ancestor", commit, "HEAD"]).ok) {
+      issues.push(issue(spec, `AC-test commit ${short} of ${unit.id} is not in the history of ${head2}.`, `restore the history that holds it (no rebase or reset past an AC-test commit); ${FIX}`, line));
       continue;
     }
-    if (isMerge(root, commit)) {
+    if (isMerge(repo, commit)) {
       issues.push(issue(spec, `AC-test commit ${short} of ${unit.id} is a merge.`, `the AC-test commit is one plain commit of test files; ${FIX}`, line));
       continue;
     }
-    for (const file of touched(root, commit).filter((f) => !isTestPath(globs, f))) {
-      issues.push(issue(spec, `AC-test commit ${short} of ${unit.id} touches ${file}, which is not under the test paths.`, `an AC-test commit holds only test files; add the path to ## Test paths in testing.md when it is a test helper or fixture, else ${FIX}`, line));
+    for (const file of touched(repo, commit).filter((f) => !isRepoTest(repo, globs, f))) {
+      issues.push(issue(spec, `AC-test commit ${short} of ${unit.id} touches ${rootPath(repo, file)}, which is not under the test paths.`, `an AC-test commit holds only test files; add the path to ## Test paths in testing.md when it is a test helper or fixture, else ${FIX}`, line));
     }
   }
   const recorded = new Set(commits);
-  for (const file of acTestFiles(root, globs, commits)) {
-    if (git(root, ["--literal-pathspecs", "status", "--porcelain", "--", file]).stdout.trim() !== "") {
-      issues.push(issue(file, `AC test of ${unit.id} has an uncommitted change.`, `undo it with git restore -- ${file}; ${FIX}`));
+  for (const file of acTestFiles(repo, globs, commits)) {
+    const path = rootPath(repo, file);
+    if (repo.git(["--literal-pathspecs", "status", "--porcelain", "--", file]).stdout.trim() !== "") {
+      issues.push(issue(path, `AC test of ${unit.id} has an uncommitted change.`, `undo it with ${command} restore -- ${file}; ${FIX}`));
       continue;
     }
-    const last = git(root, ["--literal-pathspecs", "log", "-1", "--format=%H", "--", file]).stdout.trim();
+    const last = repo.git(["--literal-pathspecs", "log", "-1", "--format=%H", "--", file]).stdout.trim();
     if (last === "" || recorded.has(last)) continue;
-    const what = existsSync5(join5(root, file)) ? "changed" : "deleted";
-    issues.push(issue(file, `AC test of ${unit.id} was ${what} in ${last.slice(0, 12)}, after its AC-test commit.`, `restore it from the AC-test commit; ${FIX}`));
+    const what = existsSync5(join5(repo.dir, file)) ? "changed" : "deleted";
+    issues.push(issue(path, `AC test of ${unit.id} was ${what} in ${last.slice(0, 12)}, after its AC-test commit.`, `restore it from the AC-test commit; ${FIX}`));
   }
   return issues;
 }
@@ -1423,7 +1443,12 @@ function acTestsDone(project, unit, doc) {
   }
   const globs = testGlobs(project);
   if (globs.length === 0) throw refuse("test-paths", `no globs under ## Test paths in .specstral/testing.md, and the tamper check of ${id} needs them.`, 'add one "- `<glob>`" line per test location under ## Test paths.');
-  const issues = tamperIssues(project, unit, doc, globs);
+  const repo = acTestRepo(project, doc);
+  if (!repo) {
+    const ws = readWorkspace(project);
+    throw refuse("workspace", `the workspace "${ws?.path ?? ""}": ${ws?.problem?.text ?? "unreadable"}, and the tamper check of ${id} reads its history.`, "/specstral:setup");
+  }
+  const issues = tamperIssues(project, unit, doc, globs, repo);
   const [first] = issues;
   if (first) throw refuse("tamper", issues.map((i) => `${i.path}: ${i.message}`).join(" "), `${first.next} Run specstral check ${id} for the list.`);
 }
@@ -1453,6 +1478,26 @@ ${files2.join("\n")}
   if (branch && hasClientBranch(ws, branch) && listedClientCommits(project, unit).length === 0) {
     throw refuse("workspace-branch", `the client branch ${branch} exists, and no record of ${id} lists a client commit, so the unit did not make it.`, `the user renames or deletes ${branch}, or changes the unit's slug; ${again}`);
   }
+}
+function acTestHead(project, unit) {
+  const id = unit.id;
+  const ws = readWorkspace(project);
+  if (!ws) {
+    const commit2 = head(project.root);
+    if (!commit2) throw refuse("ac-tests", "HEAD has no commit.", "commit the AC tests first.");
+    return commit2;
+  }
+  const branch = clientBranch(project, unit);
+  const again = `then run specstral set ${id} building --ac-tests again.`;
+  if (!branch) throw refuse("ac-tests", `${id} has no client branch.`, "record AC tests only for a milestone or a quick.");
+  const at = clientGit(ws.dir, ["symbolic-ref", "--quiet", "HEAD"]);
+  const current = at.ok ? at.stdout.trim().replace(/^refs\/heads\//, "") : void 0;
+  if (current !== branch) {
+    throw refuse("ac-tests", `the client HEAD is ${current ? `on ${current}` : "detached"}, not on the client branch ${branch} of ${id}, so its commit is not the unit's AC-test commit.`, `switch the client repo to ${branch}, with the AC-test commit at its tip; ${again}`);
+  }
+  const commit = clientGit(ws.dir, ["rev-parse", "--verify", "--quiet", "HEAD^{commit}"]);
+  if (!commit.ok) throw refuse("ac-tests", `the client branch ${branch} has no commit.`, `commit the AC tests in the client repo first; ${again}`);
+  return commit.stdout.trim();
 }
 function setInitiative(project, unit, from, to) {
   if (to !== "released") throw refuse("transition", `${unit.id} cannot go to ${to}; new writes the initial state active.`, `an initiative only moves to released (/specstral:release ${unit.id}).`);
@@ -1489,8 +1534,7 @@ function setWorkUnit(project, unit, type, raw, doc, from, to, approve, acTests) 
     workspaceStart(project, unit, acTests);
     if (!acTests) return { status: "building" };
     if (scalar(doc, "type") !== "feature") throw refuse("ac-tests", `${id} is type ${scalar(doc, "type")}; only feature units have AC tests.`, "drop --ac-tests.");
-    const commit = head(project.root);
-    if (!commit) throw refuse("ac-tests", "HEAD has no commit.", "commit the AC tests first.");
+    const commit = acTestHead(project, unit);
     const hash122 = (scalar(doc, "spec_hash") ?? "").slice(0, 12);
     const recorded = list(doc, "ac_test_commits");
     if (recorded.some((item) => item.endsWith(` ${hash122}`))) {
@@ -2189,7 +2233,10 @@ function checkAcTests(ctx, scope, withGit) {
     error(ctx, join6(project.dir, "testing.md"), void 0, "test-paths", `no globs under ## Test paths, and the AC-test rules of ${ids.join(", ")} need them.`, 'add one "- `<glob>`" line per test location under ## Test paths in .specstral/testing.md.');
     return;
   }
-  for (const { unit, doc } of watched) ctx.issues.push(...tamperIssues(project, unit, doc, globs));
+  for (const { unit, doc } of watched) {
+    const repo = acTestRepo(project, doc);
+    if (repo) ctx.issues.push(...tamperIssues(project, unit, doc, globs, repo));
+  }
   const referenced = referencedAcs(project.root, testFiles(project.root, globs));
   for (const { unit, doc } of traceable) {
     for (const ac of acs(unit, doc)) {
@@ -2413,7 +2460,7 @@ var Refusal = class {
 function refused(cause, next2) {
   return new Refusal([`refused: ${cause}`, `Next: ${next2}`]);
 }
-function rootRepo(root) {
+function rootRepo2(root) {
   return {
     label: "root",
     dir: root,
@@ -2661,7 +2708,7 @@ function unitTarget(project, id) {
   if (!doc || !scalar(doc, "spec_hash")) return refused(`${id} has no approved spec (no spec_hash: in ${spec}).`, `review a branch, a commit, or a path, or approve ${id} with /specstral:define first.`);
   const rigor = scalar(doc, "rigor") ?? "";
   if (!RIGORS.includes(rigor)) return refused(`${spec} has no rigor of ${RIGORS.join(" or ")}.`, `fix the rigor of ${id}, then run specstral check.`);
-  const repo = rootRepo(project.root);
+  const repo = rootRepo2(project.root);
   const log = repo.git(["log", "-z", "--format=%H%n%(trailers:key=Refs,valueonly)", "HEAD", "--"]);
   const own = new RegExp(`^${id}(?:\\.|$)`);
   const commits = log.stdout.split("\0").map((entry) => entry.split("\n")).filter(([sha = "", ...refs]) => sha !== "" && refs.some((r) => r.split(/[,\s]+/).some((v) => own.test(v)))).map(([sha = ""]) => sha);
@@ -2763,7 +2810,7 @@ function pathMatch(project, ws, cwd, arg) {
   const client = ws && clientPath(ws, project.root, rel);
   const inClient = ws !== void 0 && (client !== void 0 || resolve(project.root, rel) === resolve(ws.dir));
   if (ws && inClient) return { kind: "path", name, resolve: () => pathTarget(clientRepo(ws), name, client ?? "") };
-  return { kind: "path", name, resolve: () => pathTarget(rootRepo(project.root), name, rel) };
+  return { kind: "path", name, resolve: () => pathTarget(rootRepo2(project.root), name, rel) };
 }
 function branchMatch(project, repo, arg) {
   const ref = branchRef(repo, arg);
@@ -2782,7 +2829,7 @@ function commitMatch(repo, arg) {
 }
 var PR_URL = /^https?:\/\/(?:www\.)?github\.com\/([A-Za-z0-9_.-]+)\/([A-Za-z0-9_.-]+)\/pull\/(\d+)(?:[/?#]\S*)?$/i;
 function resolveArg(project, ws, cwd, arg) {
-  const repo = ws ? clientRepo(ws) : rootRepo(project.root);
+  const repo = ws ? clientRepo(ws) : rootRepo2(project.root);
   if (arg === void 0) {
     const branch = repo.git(["symbolic-ref", "--quiet", "--short", "HEAD"]);
     if (!branch.ok) return refused(`${repo.client ? `the client repo ${repo.label}` : "the root"} has a detached HEAD, so there is no current branch.`, "name a branch, a commit, or an A..B range: /specstral:review <target>.");
@@ -2959,17 +3006,17 @@ function scopeOf(project, ws, cwd, arg) {
   const folder = (slug2) => `${REVIEWS}/baseline-${slug2}`;
   if (arg === void 0) {
     if (ws) return { slug: "workspace", repo: clientRepo(ws), rel: "", folder: folder("workspace") };
-    return { slug: "root", path: ".", repo: rootRepo(project.root), rel: "", folder: folder("root") };
+    return { slug: "root", path: ".", repo: rootRepo2(project.root), rel: "", folder: folder("root") };
   }
   const rel = existingPath(project.root, cwd, arg);
   if (rel === void 0) return refused(`${arg} is no path in the project.`, "name a folder or file of the project, or no path for the whole repo.");
-  if (rel === "") return { slug: "root", path: ".", repo: rootRepo(project.root), rel: "", folder: folder("root") };
+  if (rel === "") return { slug: "root", path: ".", repo: rootRepo2(project.root), rel: "", folder: folder("root") };
   const slug = slugOf(`path-${rel}`);
   const client = ws && clientPath(ws, project.root, rel);
   if (ws && (client !== void 0 || resolve2(project.root, rel) === resolve2(ws.dir))) {
     return { slug, path: rel, repo: clientRepo(ws), rel: client ?? "", folder: folder(slug) };
   }
-  return { slug, path: rel, repo: rootRepo(project.root), rel, folder: folder(slug) };
+  return { slug, path: rel, repo: rootRepo2(project.root), rel, folder: folder(slug) };
 }
 var SEVERITIES = ["Critical", "High", "Medium", "Low"];
 function topOf(scope) {
@@ -4874,7 +4921,8 @@ function decide(raw, cwd) {
     const doc = project.doc(unit.file);
     if (!doc || scalar(doc, "status") !== "building" || !isFeature(doc) || !hasCurrentRecord(doc)) continue;
     const globs = testGlobs(project);
-    if (globs.length === 0 || !acTestFiles(project.root, globs, acTestCommits(doc)).includes(file)) continue;
+    const repo = acTestRepo(project, doc);
+    if (globs.length === 0 || !repo || !acTestFiles(repo, globs, acTestCommits(doc)).some((f) => rootPath(repo, f) === file)) continue;
     const record2 = project.rel(project.recordFile(unit));
     const reason = `${file} is an AC test of ${unit.id}, locked by its AC-test commit. The builder never edits an AC test. Write "- Gate 3: <the AC-test fix and why>" in ## Blockers of ${record2}, then ask the user.`;
     return JSON.stringify({ hookSpecificOutput: { hookEventName: "PreToolUse", permissionDecision: "deny", permissionDecisionReason: reason } });

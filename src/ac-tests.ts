@@ -1,10 +1,11 @@
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { join, matchesGlob } from 'node:path';
-import { git } from './git.ts';
+import { git, type GitResult } from './git.ts';
 import type { Issue } from './issues.ts';
 import { contentLines, findSection, list, scalar, type Doc, type Line } from './markdown.ts';
 import type { Project, Unit } from './project.ts';
 import { AC_TEST_COMMIT } from './schema.ts';
+import { clientGit, readWorkspace, workspacePrefix } from './workspace.ts';
 
 // AC tests (.specstral/architecture/acceptance-and-tests.md ## Acceptance criteria, .specstral/architecture/cli.md ## CLI): the test paths of testing.md, the AC lines of a unit,
 // the test files that reference full AC IDs, the AC test files, and the tamper check.
@@ -81,7 +82,7 @@ export function traced(doc: Doc): boolean {
 
 // The test files of the working tree (tracked or untracked, not ignored) that exist.
 export function testFiles(root: string, globs: string[]): string[] {
-  return paths(root, ['ls-files', '-z', '-co', '--exclude-standard'])
+  return paths(rootRepo(root), ['ls-files', '-z', '-co', '--exclude-standard'])
     .filter((file) => isTestPath(globs, file) && isFile(join(root, file)));
 }
 
@@ -94,9 +95,47 @@ export function referencedAcs(root: string, files: string[]): Set<string> {
   return ids;
 }
 
+// The repo that holds the AC tests of a unit: the root, or in workspace mode the client repo
+// (.specstral/architecture/workspace-flow.md ## AC tests). Its git calls read only.
+export interface TestRepo {
+  dir: string;
+  // The workspace path without its trailing slash, the prefix of a client path in a root file;
+  // empty for the root.
+  prefix: string;
+  git(args: string[]): GitResult;
+}
+
+export function rootRepo(root: string): TestRepo {
+  return { dir: root, prefix: '', git: (args) => git(root, args) };
+}
+
+// The repo of a unit's AC tests. In workspace mode the client repo, except for a unit whose
+// recorded AC-test commits the root holds (built before workspace mode, M-019 D-16). Undefined for
+// a broken workspace, whose client history cannot be read.
+export function acTestRepo(project: Project, doc: Doc): TestRepo | undefined {
+  const ws = readWorkspace(project);
+  if (!ws) return rootRepo(project.root);
+  const commits = acTestCommits(doc);
+  if (commits.length > 0 && commits.every((c) => git(project.root, ['cat-file', '-e', `${c}^{commit}`]).ok)) return rootRepo(project.root);
+  if (ws.problem) return undefined;
+  return { dir: ws.dir, prefix: workspacePrefix(ws), git: (args) => clientGit(ws.dir, args) };
+}
+
+// A path of the repo as a root file names it: with the workspace prefix for a client path.
+export function rootPath(repo: TestRepo, file: string): string {
+  return repo.prefix === '' ? file : `${repo.prefix}/${file}`;
+}
+
+// A test file of the repo. A client path matches only the globs under the workspace path, with its
+// prefix (M-019 D-17).
+function isRepoTest(repo: TestRepo, globs: string[], file: string): boolean {
+  const own = repo.prefix === '' ? globs : globs.filter((g) => g.startsWith(`${repo.prefix}/`));
+  return isTestPath(own, rootPath(repo, file));
+}
+
 // File paths from a git command with -z: NUL-separated, so that git does not quote them.
-function paths(root: string, args: string[]): string[] {
-  const result = git(root, args);
+function paths(repo: TestRepo, args: string[]): string[] {
+  const result = repo.git(args);
   return result.ok ? result.stdout.split('\0').filter((p) => p !== '') : [];
 }
 
@@ -110,54 +149,58 @@ function isFile(path: string): boolean {
 }
 
 // The files that a commit touches (added, changed, or deleted). Empty for a merge.
-function touched(root: string, commit: string): string[] {
-  return paths(root, ['diff-tree', '--root', '-r', '--name-only', '--no-commit-id', '-z', commit]);
+function touched(repo: TestRepo, commit: string): string[] {
+  return paths(repo, ['diff-tree', '--root', '-r', '--name-only', '--no-commit-id', '-z', commit]);
 }
 
-function isMerge(root: string, commit: string): boolean {
-  return git(root, ['rev-list', '--parents', '-n', '1', commit]).stdout.trim().split(' ').length > 2;
+function isMerge(repo: TestRepo, commit: string): boolean {
+  return repo.git(['rev-list', '--parents', '-n', '1', commit]).stdout.trim().split(' ').length > 2;
 }
 
-// The AC test files of a unit: the test files that its recorded AC-test commits touch.
-export function acTestFiles(root: string, globs: string[], commits: string[]): string[] {
-  return [...new Set(commits.flatMap((commit) => touched(root, commit)))].filter((file) => isTestPath(globs, file)).sort();
+// The AC test files of a unit, from the root of its repo: the test files that its recorded AC-test
+// commits touch.
+export function acTestFiles(repo: TestRepo, globs: string[], commits: string[]): string[] {
+  return [...new Set(commits.flatMap((commit) => touched(repo, commit)))].filter((file) => isRepoTest(repo, globs, file)).sort();
 }
 
 const FIX = 'an AC-test fix is a gate-3 question; after the new approval, commit the fix and record it with --ac-tests.';
 
-// Tamper check (.specstral/architecture/cli.md ## CLI) of a feature unit with recorded AC-test commits. The
-// caller decides the scope (building, or the set done transition).
-export function tamperIssues(project: Project, unit: Unit, doc: Doc, globs: string[]): Issue[] {
-  const { root } = project;
+// Tamper check (.specstral/architecture/cli.md ## CLI) of a feature unit with recorded AC-test commits, on
+// the history of its repo (acTestRepo). The caller decides the scope (building, or the set done
+// transition). A finding names a client file with the workspace prefix.
+export function tamperIssues(project: Project, unit: Unit, doc: Doc, globs: string[], repo: TestRepo): Issue[] {
   const commits = acTestCommits(doc);
   const spec = project.rel(doc.path);
   const line = doc.fields.find((f) => f.key === 'ac_test_commits')?.line;
   const issue = (path: string, message: string, next: string, at?: number): Issue => ({ level: 'error', path, line: at, rule: 'tamper', message, next });
+  const head = repo.prefix === '' ? 'HEAD' : 'the client HEAD';
+  const command = repo.prefix === '' ? 'git' : `git -C '${repo.prefix.replaceAll("'", `'\\''`)}'`;
   const issues: Issue[] = [];
   for (const commit of commits) {
     const short = commit.slice(0, 12);
-    if (!git(root, ['merge-base', '--is-ancestor', commit, 'HEAD']).ok) {
-      issues.push(issue(spec, `AC-test commit ${short} of ${unit.id} is not in the history of HEAD.`, `restore the history that holds it (no rebase or reset past an AC-test commit); ${FIX}`, line));
+    if (!repo.git(['merge-base', '--is-ancestor', commit, 'HEAD']).ok) {
+      issues.push(issue(spec, `AC-test commit ${short} of ${unit.id} is not in the history of ${head}.`, `restore the history that holds it (no rebase or reset past an AC-test commit); ${FIX}`, line));
       continue;
     }
-    if (isMerge(root, commit)) {
+    if (isMerge(repo, commit)) {
       issues.push(issue(spec, `AC-test commit ${short} of ${unit.id} is a merge.`, `the AC-test commit is one plain commit of test files; ${FIX}`, line));
       continue;
     }
-    for (const file of touched(root, commit).filter((f) => !isTestPath(globs, f))) {
-      issues.push(issue(spec, `AC-test commit ${short} of ${unit.id} touches ${file}, which is not under the test paths.`, `an AC-test commit holds only test files; add the path to ## Test paths in testing.md when it is a test helper or fixture, else ${FIX}`, line));
+    for (const file of touched(repo, commit).filter((f) => !isRepoTest(repo, globs, f))) {
+      issues.push(issue(spec, `AC-test commit ${short} of ${unit.id} touches ${rootPath(repo, file)}, which is not under the test paths.`, `an AC-test commit holds only test files; add the path to ## Test paths in testing.md when it is a test helper or fixture, else ${FIX}`, line));
     }
   }
   const recorded = new Set(commits);
-  for (const file of acTestFiles(root, globs, commits)) {
-    if (git(root, ['--literal-pathspecs', 'status', '--porcelain', '--', file]).stdout.trim() !== '') {
-      issues.push(issue(file, `AC test of ${unit.id} has an uncommitted change.`, `undo it with git restore -- ${file}; ${FIX}`));
+  for (const file of acTestFiles(repo, globs, commits)) {
+    const path = rootPath(repo, file);
+    if (repo.git(['--literal-pathspecs', 'status', '--porcelain', '--', file]).stdout.trim() !== '') {
+      issues.push(issue(path, `AC test of ${unit.id} has an uncommitted change.`, `undo it with ${command} restore -- ${file}; ${FIX}`));
       continue;
     }
-    const last = git(root, ['--literal-pathspecs', 'log', '-1', '--format=%H', '--', file]).stdout.trim();
+    const last = repo.git(['--literal-pathspecs', 'log', '-1', '--format=%H', '--', file]).stdout.trim();
     if (last === '' || recorded.has(last)) continue;
-    const what = existsSync(join(root, file)) ? 'changed' : 'deleted';
-    issues.push(issue(file, `AC test of ${unit.id} was ${what} in ${last.slice(0, 12)}, after its AC-test commit.`, `restore it from the AC-test commit; ${FIX}`));
+    const what = existsSync(join(repo.dir, file)) ? 'changed' : 'deleted';
+    issues.push(issue(path, `AC test of ${unit.id} was ${what} in ${last.slice(0, 12)}, after its AC-test commit.`, `restore it from the AC-test commit; ${FIX}`));
   }
   return issues;
 }

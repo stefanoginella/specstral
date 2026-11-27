@@ -1,11 +1,12 @@
 import { readFileSync, realpathSync } from 'node:fs';
 import { basename, dirname, isAbsolute, join, relative, resolve } from 'node:path';
-import { acTestCommits, acTestFiles, hasCurrentRecord, isFeature, testGlobs } from '../ac-tests.ts';
+import { acTestCommits, acTestFiles, acTestRepo, hasCurrentRecord, isFeature, rootPath, testGlobs } from '../ac-tests.ts';
 import { scalar } from '../markdown.ts';
 import { Project, findRoot } from '../project.ts';
 
 // The PreToolUse hook of .specstral/architecture/cli.md ## Hooks. It denies a file edit of an AC test file of a
-// `building` feature unit that has an AC-test commit under its current approval. Edits
+// `building` feature unit that has an AC-test commit under its current approval; in workspace
+// mode, a client AC test file, by its path with the workspace prefix. Edits
 // through Bash are not seen; the tamper check is the backstop. It fails open: any error
 // or bad input allows the edit.
 
@@ -51,7 +52,8 @@ function decide(raw: string, cwd: string): string {
     const doc = project.doc(unit.file);
     if (!doc || scalar(doc, 'status') !== 'building' || !isFeature(doc) || !hasCurrentRecord(doc)) continue;
     const globs = testGlobs(project);
-    if (globs.length === 0 || !acTestFiles(project.root, globs, acTestCommits(doc)).includes(file)) continue;
+    const repo = acTestRepo(project, doc);
+    if (globs.length === 0 || !repo || !acTestFiles(repo, globs, acTestCommits(doc)).some((f) => rootPath(repo, f) === file)) continue;
     const record = project.rel(project.recordFile(unit));
     const reason = `${file} is an AC test of ${unit.id}, locked by its AC-test commit. The builder never edits an AC test. Write "- Gate 3: <the AC-test fix and why>" in ## Blockers of ${record}, then ask the user.`;
     return JSON.stringify({ hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: 'deny', permissionDecisionReason: reason } });

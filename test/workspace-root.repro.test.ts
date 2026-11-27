@@ -48,8 +48,10 @@ test('quote run inside the client folder reads paths from the root', () => {
   assert.equal(result.status, 0);
 });
 
+// The AC-test commit is recorded before the workspace key is set: in workspace mode, --ac-tests
+// records the client HEAD, and a root record keeps the root rules (M-019 D-16).
 test('the pre-tool-use hook run inside the client folder locks an AC test of the root', () => {
-  const { root, client } = workspaceProject();
+  const root = project();
   write(root, '.specstral/testing.md', '# Testing\n\n## Test paths\n\n- `test/**/*.test.ts`\n');
   write(root, '.specstral/initiatives/I-001-shop/plan.md', '---\nid: I-001\ntitle: shop\nstatus: active\n---\n');
   write(root, `${M}/spec.md`, '---\nid: M-001\ntitle: cart\ntype: feature\nrigor: lean\nuat: no\nstatus: planned\n---\n\n## Acceptance criteria\n\n- AC-01: The cart shows the total, when an item is added.\n');
@@ -59,6 +61,10 @@ test('the pre-tool-use hook run inside the client folder locks an AC test of the
   commitAll(root, 'test: add the cart AC tests');
   assert.equal(run(['set', 'M-001', 'building', '--ac-tests'], root).status, 0);
   commitAll(root, 'docs: record the AC-test commit');
+  workspaceKey(root, 'workspace/');
+  ignore(root, '/workspace/');
+  const client = join(root, 'workspace');
+  clientRepo(client);
   const input = { session_id: 's1', cwd: client, hook_event_name: 'PreToolUse', tool_name: 'Edit', tool_input: { file_path: join(root, 'test/cart.test.ts'), old_string: 'a', new_string: 'b' } };
   const out = hook('pre-tool-use', input);
   assert.notEqual(out, '', 'the hook let the AC-test edit through');

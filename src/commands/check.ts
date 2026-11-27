@@ -1,6 +1,6 @@
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
-import { acTestCommits, acs, isFeature, referencedAcs, tamperIssues, testFiles, testGlobs, traced } from '../ac-tests.ts';
+import { acTestCommits, acTestRepo, acs, isFeature, referencedAcs, tamperIssues, testFiles, testGlobs, traced } from '../ac-tests.ts';
 import { parse } from '../args.ts';
 import { CAPS, QUICK_ACS, REPORT_SUMMARY_OVER, SUMMARY_CAP, capLevel, capMessage, chars, type Cap } from '../caps.ts';
 import { isRepo } from '../git.ts';
@@ -554,7 +554,8 @@ function checkRefs(ctx: Context, doc: Doc, known: () => Set<string>, cache: Map<
 
 // AC traceability (.specstral/architecture/acceptance-and-tests.md ## Acceptance criteria, .specstral/architecture/cli.md ## CLI): each AC of a traced unit that is not superseded
 // has a test file that names its full ID. A supersede marker names an AC of finished work.
-// Tamper check: the AC tests of a building feature unit are as its AC-test commits left them.
+// Tamper check: the AC tests of a building feature unit are as its AC-test commits left them, in
+// workspace mode on the client history.
 function checkAcTests(ctx: Context, scope: Unit[], withGit: boolean): void {
   const { project } = ctx;
   const work = (units: Unit[]) => units.flatMap((unit) => {
@@ -582,7 +583,11 @@ function checkAcTests(ctx: Context, scope: Unit[], withGit: boolean): void {
     error(ctx, join(project.dir, 'testing.md'), undefined, 'test-paths', `no globs under ## Test paths, and the AC-test rules of ${ids.join(', ')} need them.`, 'add one "- `<glob>`" line per test location under ## Test paths in .specstral/testing.md.');
     return;
   }
-  for (const { unit, doc } of watched) ctx.issues.push(...tamperIssues(project, unit, doc, globs));
+  for (const { unit, doc } of watched) {
+    // A broken workspace has its own error (rule workspace), and its client history is not read.
+    const repo = acTestRepo(project, doc);
+    if (repo) ctx.issues.push(...tamperIssues(project, unit, doc, globs, repo));
+  }
   const referenced = referencedAcs(project.root, testFiles(project.root, globs));
   for (const { unit, doc } of traceable) {
     for (const ac of acs(unit, doc)) {
