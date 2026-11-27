@@ -64,7 +64,8 @@ const str = (v: unknown): string | undefined => (typeof v === 'string' ? v : und
 function sarifOf(text: string): Json | undefined {
   let log: unknown;
   try {
-    log = JSON.parse(text);
+    // A leading UTF-8 byte order mark, which JSON.parse refuses (F-04).
+    log = JSON.parse(text.replace(/^\uFEFF/, ''));
   } catch {
     return undefined;
   }
@@ -122,20 +123,16 @@ function isSuppressed(result: Json): boolean {
   return arr(result.suppressions).some((s) => obj(s)?.status !== 'rejected');
 }
 
-// The description of an imported result: its message with the snippet text, the flagged line, and
-// each word of 8 or more chars that either holds cut out, then the credential patterns redacted, so
-// no code of the scope reaches the state (M-018.AC-03).
+// The description of an imported result: its message with each line of the snippet, the flagged
+// line, and each token of 8 or more chars of either (split at spaces, quotes, brackets, and `=:;,`)
+// cut out wherever it stands, also glued to other text, then the credential patterns redacted, so
+// no code of the scope reaches the state (M-018.AC-03, F-01).
 function describe(message: string, snippet: string | undefined, line: string | undefined): string {
   let out = message.replace(/[\x00-\x1f\x7f-\x9f]+/g, ' ');
-  const pieces = [...(snippet ?? '').split('\n'), line ?? ''].map((p) => p.trim()).filter((p) => p.length >= 4).sort((a, b) => b.length - a.length);
-  for (const piece of pieces) out = out.split(piece).join('[code]');
-  out = out
-    .split(/(\s+)/)
-    .map((word) => {
-      const core = word.replace(/^[`'"([{<]+|[`'")\]}>.,;:!?]+$/g, '');
-      return core.length >= 8 && ((line ?? '').includes(core) || (snippet ?? '').includes(core)) ? word.replace(core, '[code]') : word;
-    })
-    .join('');
+  const code = `${snippet ?? ''}\n${line ?? ''}`;
+  const lines = code.split('\n').map((p) => p.trim()).filter((p) => p.length >= 4);
+  const tokens = code.split(/[\s'"`=:;,()[\]{}<>]+/).filter((p) => p.length >= 8);
+  for (const piece of [...new Set([...lines, ...tokens])].sort((a, b) => b.length - a.length)) out = out.split(piece).join('[code]');
   return clean(redact(out));
 }
 
@@ -329,8 +326,15 @@ export function importReport(ctx: ImportContext, file: string, input: (() => str
   const parsed = parseLens(lines.slice(after));
   if (!parsed) return { lines: ['return: no shape'], changed: true };
   // Its blocks pass the quote check of a lens return; its Files not read: list marks no unit, and
-  // no unit state changes (M-018 Scope).
+  // no unit state changes (M-018 Scope). A block on a file that the scan left out, which exists, is
+  // outside the scope, as for a SARIF result (F-03); a missing one fails the quote check.
+  const scanned = new Set([...ctx.state.files.map((f) => f.path), ...ctx.state.secrets]);
   for (const b of parsed.blocks) {
+    const cited = quotes.path(/^(.+):(\d+)$/.exec(b.get('location')!)?.[1] ?? b.get('location')!);
+    if (!scanned.has(cited) && existsSync(resolve(ctx.root, cited))) {
+      tally.outside++;
+      continue;
+    }
     const f = lensFinding(ctx, quotes, '', b);
     if (typeof f === 'string') tally.lines.push(f);
     else if (f === undefined) tally.duplicates++;
