@@ -682,7 +682,8 @@ function checkWorkspace(ctx: Context, unit: Unit | undefined): void {
   }
   if (!unit) return;
   for (const item of refusedConfig(ws)) {
-    error(ctx, join(ws.dir, item.file), undefined, 'workspace-config', `the client repo's local git config names what can run a program, and the flow refuses it: ${item.text}.`, 'do not run the flow there; the user removes it with the command of the line (there is no allow list).');
+    // The next action is the command alone, so that it copies as it is (there is no allow list).
+    error(ctx, join(ws.dir, item.file), undefined, 'workspace-config', `the client repo's local git config names what can run a program, and the flow refuses it: ${item.name}.`, item.command ?? 'the user fixes the config file so that git can read it.');
   }
   checkTrace(ctx, ws, unit);
 }

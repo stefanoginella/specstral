@@ -207,9 +207,13 @@ export function listedClientCommits(project: Project, unit: Unit): string[] {
 }
 
 // A refused item of the client's local git config: a key that can run a program, or a config file
-// that git cannot read. file is the config file from the client root; text is the line to print.
+// that git cannot read. file is the config file from the client root; name is `<key> (<file>)`, or
+// the unreadable file with git's error; command is the --unset-all command of a key; text is the
+// line to print, the name and its command.
 export interface RefusedConfig {
   file: string;
+  name: string;
+  command?: string;
   text: string;
 }
 
@@ -271,21 +275,27 @@ function gitTrue(value: string | undefined): boolean {
 export function refusedConfig(ws: Workspace): RefusedConfig[] {
   const dirs = clientGit(ws.dir, ['rev-parse', '--path-format=absolute', '--git-dir', '--git-common-dir']).stdout.split('\n');
   const [gitDir = '', commonDir = ''] = dirs;
-  if (commonDir === '') return [{ file: '.git/config', text: '.git/config: git cannot find the git dir of the client repo' }];
+  if (commonDir === '') {
+    const name = '.git/config: git cannot find the git dir of the client repo';
+    return [{ file: '.git/config', name, text: name }];
+  }
   const command = `git -C '${workspacePrefix(ws).replaceAll("'", `'\\''`)}' config --file`;
   const items: RefusedConfig[] = [];
   const read = (path: string): Array<[string, string | undefined]> => {
     const file = relative(real(ws.dir), real(path));
     const config = configEntries(ws, path);
     if ('error' in config) {
-      items.push({ file, text: `${file}: git cannot read it (${config.error})` });
+      const name = `${file}: git cannot read it (${config.error})`;
+      items.push({ file, name, text: name });
       return [];
     }
     const seen = new Set<string>();
     for (const [key] of config.entries) {
       if (!isRefusedKey(key) || seen.has(key)) continue;
       seen.add(key);
-      items.push({ file, text: `${key} (${file}): ${command} ${shellWord(file)} --unset-all ${shellWord(key)}` });
+      const name = `${key} (${file})`;
+      const unset = `${command} ${shellWord(file)} --unset-all ${shellWord(key)}`;
+      items.push({ file, name, command: unset, text: `${name}: ${unset}` });
     }
     return config.entries;
   };
