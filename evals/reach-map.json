@@ -369,6 +369,9 @@
   {"run":"m017-probe/review-baseline-checklist#1","at":"2026-11-26T15:56:33.274Z","cost":3.21,"secs":342,"files":["agents/explorer.md","references/agents.md","references/ai-checklist.md","references/baseline-review.md","references/review.md","references/start.md","references/test-quality.md"],"agents":["explorer","reviewer","verifier"],"verbs":["status"]},
   {"run":"m017-red/review-baseline-checklist#1","at":"2026-11-26T15:40:21.119Z","cost":2.88,"secs":392,"files":["agents/explorer.md","references/agents.md","references/baseline-review.md","references/review.md","references/start.md","references/test-quality.md"],"agents":["explorer","reviewer","verifier"],"verbs":["new","status"]}
  ],
+ "review-baseline-import": [
+  {"run":"m018-red/review-baseline-import#1","at":"2026-11-27T08:56:25.313Z","cost":2.93,"secs":347,"files":["agents/explorer.md","agents/reviewer.md","agents/verifier.md","references/agents.md","references/ai-checklist.md","references/baseline-review.md","references/review.md","references/start.md","references/test-quality.md"],"agents":["explorer","reviewer","verifier"],"verbs":["new B","status"]}
+ ],
  "review-baseline-resume": [
   {"run":"m017-final/review-baseline-resume#1","at":"2026-11-26T16:30:13.313Z","cost":1.51,"secs":261,"files":["references/agents.md","references/baseline-review.md","references/review.md","references/start.md","references/test-quality.md"],"agents":["reviewer","verifier"],"verbs":["new B","status"]},
   {"run":"m016-t06/review-baseline-resume#1","at":"2026-11-26T09:11:07.219Z","cost":1.52,"secs":213,"files":["references/agents.md","references/baseline-review.md","references/review.md","references/start.md","references/test-quality.md"],"agents":["reviewer","verifier"],"verbs":["new B","status"]}
