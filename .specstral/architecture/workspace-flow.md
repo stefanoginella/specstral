@@ -20,6 +20,7 @@
 
 `specstral set <ID> building`, in workspace mode only, refuses before the first client write, also on a resume (D-09, D-10, D-12). A refusal lists its items, one per line, and leaves the client repo unchanged (refs, index, config):
 
+- `workspace`: a broken workspace (`workspace.md` `## CLI`), first, with `Next: /specstral:setup`; no client read runs then.
 - `workspace-config`: the refused keys (`## Git in the client repo`), in every `set <ID> building`.
 - `workspace-changes`: each changed file of the client repo's porcelain listing (the one that the `status` line counts: modified, staged, or untracked), by its path with the workspace prefix. Nothing is stashed, reset, or switched over them. Next: the user commits, moves, or removes them.
 - `workspace-branch`: the client branch of the unit's name exists, and no record of the unit lists a client commit (for a milestone, the `report.md` of any milestone of its initiative, report D-14; for a quick, its `Q-###.md`). Next: the user renames or deletes the branch, or changes the unit's slug (D-10).
