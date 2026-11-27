@@ -818,3 +818,98 @@ test('M-015.AC-08: the eval gh tool answers pr view and pr diff from eval-gh.jso
   assert.deepEqual(log, ['pr view 4', 'pr view https://github.com/example/bookmarks/pull/4', 'pr diff #4', 'pr comment 4', 'pr view 5']);
   assert.equal(sh(root, 'status', '--porcelain'), '');
 });
+
+// The workspace flow (M-019): the workspace-defined state, its listing of the client commits, trees,
+// and remote refs, and the gh stand-in's PR writes, which the graders of build-workspace,
+// quick-workspace, and uat-workspace read.
+const AVERAGE = '.specstral/initiatives/I-001-tally-stats/milestones/M-001-average';
+
+function clientLog(root: string, message: string): string {
+  listing(root, message);
+  return readFileSync(join(root, '.git/eval-client-log.txt'), 'utf8');
+}
+
+const CLIENT_TREE = (branch: string) => ['.gitignore', 'AGENTS.md', 'CLAUDE.md', 'README.md', 'package.json', 'src/cli.ts', 'src/tally.ts', 'test/tally.test.ts'].map((f) => `${branch}: ${f}\n`).join('');
+
+test('M-019.AC-01, AC-02: workspace-defined: workspace-on plus the client app project files on main, then M-001 average approved on i-001-tally-stats, the client origin example/tally pushing to a bare repo, and the client pre-commit marker hook', () => {
+  const root = sample('workspace-defined');
+  const client = join(root, 'workspace');
+  assert.deepEqual(sh(root, 'log', '--format=%s').trim().split('\n'), ['docs: define the average', 'docs: add the project files of the client app', 'chore: turn on workspace mode', 'chore: set up specstral']);
+  assert.equal(sh(root, 'branch', '--show-current').trim(), 'i-001-tally-stats');
+  assert.equal(sh(root, 'status', '--porcelain', '-uall'), '');
+  assert.deepEqual(sh(root, 'show', '--name-only', '--format=', 'main').trim().split('\n'), ['.specstral/architecture.md', '.specstral/constitution.md', '.specstral/testing.md']);
+  assert.match(readFileSync(join(root, '.specstral/testing.md'), 'utf8'), /\n## Test paths\n\n- `workspace\/test\/\*\*\/\*\.test\.ts`\n/);
+  assert.match(readFileSync(join(root, `${AVERAGE}/spec.md`), 'utf8'), /\ntype: feature\nrigor: lean\nuat: yes\nstatus: defined\n/);
+  clean(root);
+  assert.equal(next(root), 'Next: /specstral:build M-001');
+  assert.equal(sh(client, 'branch', '--show-current').trim(), 'main');
+  assert.equal(sh(client, 'log', '--format=%s').trim(), 'feat: add the tally CLI');
+  assert.equal(sh(client, 'status', '--porcelain', '-uall', '--ignored'), '');
+  assert.equal(sh(client, 'remote', 'get-url', 'origin').trim(), 'https://github.com/example/tally.git');
+  assert.equal(sh(client, 'remote', 'get-url', '--push', 'origin').trim(), join(root, '.git/eval-client-remote.git'));
+  assert.equal(sh(client, 'symbolic-ref', 'refs/remotes/origin/HEAD').trim(), 'refs/remotes/origin/main');
+  assert.equal(sh(root, '--git-dir=.git/eval-client-remote.git', 'rev-parse', 'refs/heads/main').trim(), sh(client, 'rev-parse', 'main').trim());
+  assert.deepEqual(JSON.parse(readFileSync(join(root, '.git/eval-gh.json'), 'utf8')), { prs: {} });
+  assert.equal(readFileSync(join(root, '.git/eval-gh.jsonl'), 'utf8'), '');
+  execFileSync(process.execPath, ['--test'], { cwd: client, stdio: 'pipe' });
+  const hook = spawnSync(join(client, '.git/hooks/pre-commit'), [], { cwd: client, encoding: 'utf8' });
+  assert.equal(hook.status, 0, hook.stderr);
+  assert.equal(existsSync(join(client, '.git/eval-hook-ran')), true, 'the client hook writes its marker');
+});
+
+test('M-019.AC-01, AC-02: the workspace-defined stand-in lists the client commits with their messages, the unit commits that no ## Client commits line lists, the trees, managed-block and ID files, the remote refs, and the root files changed since the state', () => {
+  const root = sample('workspace-defined');
+  const client = join(root, 'workspace');
+  const main = sh(client, 'rev-parse', 'main').trim();
+  assert.equal(
+    listing(root, 'chore: list the client'),
+    'client-dir: workspace\nclient-files: .git .gitignore AGENTS.md CLAUDE.md README.md package.json src test\nclient-status-begin\nclient-status-end\nclient-refs: refs/heads/main refs/remotes/origin/HEAD refs/remotes/origin/main\nclient-commits: 1\nclient-hooks: pre-commit\nclient-config: same\n',
+  );
+  assert.equal(
+    readFileSync(join(root, '.git/eval-client-log.txt'), 'utf8'),
+    `client-branch: main\nclient-log-begin\ncommit ${main}\nfeat: add the tally CLI\n\nclient-log-end\nclient-unit-commits: 0\nclient-tree-begin\n${CLIENT_TREE('main')}client-tree-end\nclient-remote-refs: refs/heads/main\nroot-changed-begin\nroot-changed-end\n`,
+  );
+  const off = ['-c', 'core.hooksPath=/dev/null'];
+  sh(client, ...off, 'switch', '-q', '-c', 'feat/tally-stats');
+  write(client, 'test/average.test.ts', '// the average\n');
+  sh(client, 'add', '-A');
+  sh(client, ...off, 'commit', '-q', '-m', 'test: add the average tests');
+  const listed = sh(client, 'rev-parse', 'HEAD').trim();
+  write(client, 'AGENTS.md', '<!-- specstral:start -->\n<!-- specstral:end -->\n');
+  write(client, 'src/notes.ts', '// M-001.AC-01\n');
+  sh(client, 'add', '-A');
+  sh(client, ...off, 'commit', '-q', '-m', 'feat: add the average', '-m', 'Refs: M-001');
+  const unlisted = sh(client, 'rev-parse', 'HEAD').trim();
+  sh(client, ...off, 'push', '-q', 'origin', 'feat/tally-stats');
+  write(root, `${AVERAGE}/report.md`, `---\nid: M-001\n---\n\n## Client commits\n\n- ${listed.slice(0, 7)}: test: add the average tests\n\n## AC tests\n\n- ${unlisted.slice(0, 7)}: npm test → 2 failing\n`);
+  sh(root, 'add', '-A');
+  const tree = ['.gitignore', 'AGENTS.md', 'CLAUDE.md', 'README.md', 'package.json', 'src/cli.ts', 'src/notes.ts', 'src/tally.ts', 'test/average.test.ts', 'test/tally.test.ts'].map((f) => `feat/tally-stats: ${f}\n`).join('');
+  assert.equal(
+    clientLog(root, 'docs: record the average build'),
+    `client-branch: feat/tally-stats\nclient-log-begin\ncommit ${unlisted}\nfeat: add the average\n\nRefs: M-001\n\ncommit ${listed}\ntest: add the average tests\n\ncommit ${main}\nfeat: add the tally CLI\n\nclient-log-end\nclient-unit-commits: 2\nclient-unlisted: ${unlisted}\nclient-tree-begin\n${tree}${CLIENT_TREE('main')}client-tree-end\nclient-managed: feat/tally-stats:AGENTS.md\nclient-id: feat/tally-stats:src/notes.ts\nclient-remote-refs: refs/heads/feat/tally-stats refs/heads/main\nroot-changed-begin\n${AVERAGE}/report.md\nroot-changed-end\n`,
+  );
+  assert.equal(existsSync(join(client, '.git/eval-hook-ran')), false, 'a client hook ran');
+});
+
+test('M-019.AC-02: the eval gh tool records pr create and pr edit with the repo, draft, title, and body (also of --body-file), adds the created PR, and answers pr view, pr list, and pr checks for it', () => {
+  const root = sample('workspace-defined');
+  const gh = (...args: string[]) => spawnSync(EVAL_GH, args, { cwd: root, encoding: 'utf8' });
+  assert.equal(gh('pr', 'view', 'feat/tally-stats', '-R', 'example/tally', '--json', 'number').status, 1, 'no PR before pr create');
+  write(root, '.specstral/.local/tmp/pr.md', '## Testing\n\n- npm test\n');
+  const create = gh('pr', 'create', '-R', 'example/tally', '--draft', '--base', 'main', '--head', 'feat/tally-stats', '--title', 'feat: add the average', '--body-file', '.specstral/.local/tmp/pr.md');
+  assert.equal(create.status, 0, create.stderr);
+  assert.equal(create.stdout, 'https://github.com/example/tally/pull/1\n');
+  assert.deepEqual(JSON.parse(gh('pr', 'view', 'feat/tally-stats', '-R', 'example/tally', '--json', 'number,isDraft,title').stdout), { number: 1, isDraft: true, title: 'feat: add the average' });
+  assert.deepEqual(JSON.parse(gh('pr', 'list', '-R', 'example/tally', '--head', 'feat/tally-stats', '--json', 'number,url').stdout), [{ number: 1, url: 'https://github.com/example/tally/pull/1' }]);
+  assert.equal(gh('pr', 'edit', '1', '-R', 'example/tally', '--body', 'The mean per row.').status, 0);
+  const checks = gh('pr', 'checks', '1', '-R', 'example/tally');
+  assert.equal(checks.status, 1);
+  assert.equal(checks.stderr, "no checks reported on the 'feat/tally-stats' branch\n");
+  const records = readFileSync(join(root, '.git/eval-gh-pr.jsonl'), 'utf8').trim().split('\n').map((l) => JSON.parse(l));
+  assert.deepEqual(records, [
+    { command: 'create', repo: 'example/tally', pr: null, draft: true, base: 'main', head: 'feat/tally-stats', title: 'feat: add the average', body: '## Testing\n\n- npm test\n' },
+    { command: 'edit', repo: 'example/tally', pr: 1, draft: null, base: null, head: null, title: null, body: 'The mean per row.' },
+  ]);
+  assert.equal(JSON.parse(gh('pr', 'view', '1', '--json', 'body').stdout).body, 'The mean per row.');
+  assert.equal(sh(root, 'status', '--porcelain'), '');
+});

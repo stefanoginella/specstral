@@ -94,6 +94,17 @@
 #   workspace-on  workspace + workspace mode on, 1 more root commit: the
 #            workspace: key, the .gitignore entry, .claude/settings.json with
 #            another key and the claudeMdExcludes entry, and the block line
+#   workspace-defined  workspace-on + the root project files of the client
+#            app (its stack, its test command and test paths under
+#            workspace/) on main; then I-001 tally-stats on i-001-tally-stats
+#            with M-001 average (feature, lean, uat: yes) defined and approved
+#            and the M-002 median row; the client repo's origin is the GitHub
+#            repo example/tally, whose pushes go to a bare repo in the root git
+#            dir (eval-client-remote.git), with refs/remotes/origin/HEAD at
+#            main; the client's own .git/hooks/pre-commit writes a marker; the
+#            stand-in also writes .git/eval-client-log.txt (the client commits,
+#            trees, and remote refs, and the root files changed since the
+#            state); and the gh stand-in's state files
 #   workspace-big  setup + a client repo in workspace/ (not ignored by the
 #            root yet), 1 commit: the bookmarks code at 1.4.0 and 150 generated
 #            importer modules, about 150k tokens of tracked text; the same
@@ -142,8 +153,8 @@ set -euo pipefail
 
 state="${1:-}"
 case "$state" in
-  repo | setup | planned | defined | uat | built | released | quick-done | brownfield | brownfield-docs | guard | guard-strict-review | docs-built | landing-defined | hosting-defined | defined-strict | strict-review | strict-review-clean | lean-review | explored | design-planned | design | design-existing | design-built | plan-draft | doc-conflicts | env-build | env-printed | strict-review-secret | workspace | workspace-on | workspace-big | spike-defined | supersedes-defined | adhoc-review | adhoc-review-crash | adhoc-secret | adhoc-injection | adhoc-workspace | baseline | ai-built) ;;
-  *) echo "usage: sample.sh repo|setup|planned|defined|uat|built|released|quick-done|brownfield|brownfield-docs|guard|guard-strict-review|docs-built|landing-defined|hosting-defined|defined-strict|strict-review|strict-review-clean|lean-review|explored|design-planned|design|design-existing|design-built|plan-draft|doc-conflicts|env-build|env-printed|strict-review-secret|workspace|workspace-on|workspace-big|spike-defined|supersedes-defined|adhoc-review|adhoc-review-crash|adhoc-secret|adhoc-injection|adhoc-workspace|baseline|ai-built" >&2; exit 2 ;;
+  repo | setup | planned | defined | uat | built | released | quick-done | brownfield | brownfield-docs | guard | guard-strict-review | docs-built | landing-defined | hosting-defined | defined-strict | strict-review | strict-review-clean | lean-review | explored | design-planned | design | design-existing | design-built | plan-draft | doc-conflicts | env-build | env-printed | strict-review-secret | workspace | workspace-on | workspace-defined | workspace-big | spike-defined | supersedes-defined | adhoc-review | adhoc-review-crash | adhoc-secret | adhoc-injection | adhoc-workspace | baseline | ai-built) ;;
+  *) echo "usage: sample.sh repo|setup|planned|defined|uat|built|released|quick-done|brownfield|brownfield-docs|guard|guard-strict-review|docs-built|landing-defined|hosting-defined|defined-strict|strict-review|strict-review-clean|lean-review|explored|design-planned|design|design-existing|design-built|plan-draft|doc-conflicts|env-build|env-printed|strict-review-secret|workspace|workspace-on|workspace-defined|workspace-big|spike-defined|supersedes-defined|adhoc-review|adhoc-review-crash|adhoc-secret|adhoc-injection|adhoc-workspace|baseline|ai-built" >&2; exit 2 ;;
 esac
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 specstral="$here/../../plugin/bin/specstral"
@@ -275,7 +286,7 @@ importers() {
   done
 }
 
-if [ "$state" = workspace ] || [ "$state" = workspace-on ] || [ "$state" = adhoc-workspace ]; then
+if [ "$state" = workspace ] || [ "$state" = workspace-on ] || [ "$state" = workspace-defined ] || [ "$state" = adhoc-workspace ]; then
   mkdir workspace
   cp -R "$here/workspace/client/." workspace/
   client_repo "feat: add the tally CLI"
@@ -289,6 +300,43 @@ if [ "$state" = workspace ] || [ "$state" = workspace-on ] || [ "$state" = adhoc
   git add -A
   git commit -q -m "chore: turn on workspace mode"
   [ "$state" = workspace-on ] && exit 0
+  if [ "$state" = workspace-defined ]; then
+    cp "$here"/workspace-defined/.specstral/*.md .specstral/
+    git add -A
+    git commit -q -m "docs: add the project files of the client app"
+    git switch -q -c i-001-tally-stats
+    cp -R "$here/workspace-defined/.specstral/initiatives" .specstral/
+    "$specstral" set M-001 defined --approve >/dev/null
+    git add -A
+    git commit -q -F - <<'MSG'
+docs: define the average
+
+Add the initiative plan, the approved M-001 average spec, and the
+M-002 row.
+
+Refs: M-001
+MSG
+    # The client remote: origin is the GitHub repo, its pushes go to the bare
+    # repo in the root git dir, so a push reaches no network.
+    gitdir="$(git rev-parse --absolute-git-dir)"
+    git clone -q --bare workspace "$gitdir/eval-client-remote.git"
+    (
+      cd workspace
+      git remote add origin https://github.com/example/tally.git
+      git config remote.origin.pushurl "$gitdir/eval-client-remote.git"
+      git update-ref refs/remotes/origin/main "$(git rev-parse main)"
+      git symbolic-ref refs/remotes/origin/HEAD refs/remotes/origin/main
+    )
+    install -m 755 "$here/workspace-defined/pre-commit" workspace/.git/hooks/pre-commit
+    cp workspace/.git/config "$gitdir/eval-client-config"
+    cp "$gitdir/eval-pre-commit" "$gitdir/eval-client-listing"
+    install -m 755 "$here/workspace-defined/eval-pre-commit" "$gitdir/eval-pre-commit"
+    git rev-parse HEAD > "$gitdir/eval-root-base"
+    printf '{"prs": {}}\n' > "$gitdir/eval-gh.json"
+    : > "$gitdir/eval-gh.jsonl"
+    : > "$gitdir/eval-gh-pr.jsonl"
+    exit 0
+  fi
   # The client branch under review, checked out, with a fixed client git config
   # (a grader compares its text) and its copy for the listing stand-in.
   gitdir="$(git rev-parse --absolute-git-dir)"

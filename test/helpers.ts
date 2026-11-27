@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawn, spawnSync, execFileSync } from 'node:child_process';
-import { chmodSync, mkdtempSync, mkdirSync, readdirSync, writeFileSync, readFileSync, realpathSync, rmSync } from 'node:fs';
+import { chmodSync, existsSync, mkdtempSync, mkdirSync, readdirSync, writeFileSync, readFileSync, realpathSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -223,6 +223,77 @@ export const INVALID_WORKSPACES: BrokenWorkspace[] = [
     },
   },
 ];
+
+// The workspace flow (M-019): the client repo state that a CLI call must leave as it was: its HEAD
+// and refs, its index bytes, and its config bytes. A read that writes there changes one of them.
+export interface ClientState {
+  head: string;
+  refs: string;
+  index: string;
+  config: string;
+}
+
+export function clientState(client: string): ClientState {
+  const file = (path: string) => (existsSync(join(client, path)) ? readFileSync(join(client, path)).toString('base64') : '');
+  return {
+    head: file('.git/HEAD'),
+    refs: sh(client, '-c', 'core.fsmonitor=false', '--no-optional-locks', 'for-each-ref', '--format=%(refname) %(objectname)'),
+    index: file('.git/index'),
+    config: file('.git/config'),
+  };
+}
+
+// Runs the CLI in the root and asserts that the client repo is unchanged after the call.
+export function runClient(args: string[], root: string, client: string, env: Record<string, string> = {}, input = ''): RunResult {
+  const before = clientState(client);
+  const result = run(args, root, env, input);
+  assert.deepEqual(clientState(client), before, `the client repo changed: specstral ${args.join(' ')}`);
+  return result;
+}
+
+export const WS_SPEC = '.specstral/initiatives/I-001-shop/milestones/M-001-cart/spec.md';
+export const WS_REPORT = '.specstral/initiatives/I-001-shop/milestones/M-001-cart/report.md';
+// The client branch of a milestone of I-001 shop: feat/<the slug of its initiative> (M-019 D-03).
+export const WS_BRANCH = 'feat/shop';
+
+export interface WorkspaceUnit {
+  root: string;
+  client: string;
+}
+
+// A root project in workspace mode (the client repo in workspace/, ignored by the root, on main with
+// one commit), its test paths under the workspace path, and M-001 cart (feature, lean, 2 ACs) of
+// I-001 shop approved; with building, also `set M-001 building`, before any client branch exists.
+export function workspaceUnit(options: { building?: boolean } = {}): WorkspaceUnit {
+  const root = project();
+  write(root, '.specstral/testing.md', '# Testing\n\n## Test paths\n\n- `workspace/test/**/*.test.js`\n');
+  write(root, '.specstral/initiatives/I-001-shop/plan.md', '---\nid: I-001\ntitle: shop\nstatus: active\n---\n\n## Milestones\n\n| ID | Slug | Type | Rigor | Goal | Scope sketch |\n|---|---|---|---|---|---|\n| M-001 | cart | | | → spec.md | |\n');
+  write(root, WS_SPEC, '---\nid: M-001\ntitle: cart\ntype: feature\nrigor: lean\nuat: no\nstatus: planned\n---\n\n## Acceptance criteria\n\n- AC-01: The cart shows the total, when an item is added.\n- AC-02: The cart shows zero, when it is empty.\n');
+  workspaceKey(root, 'workspace/');
+  ignore(root, '/workspace/');
+  const client = join(root, 'workspace');
+  clientRepo(client);
+  for (const args of [['set', 'M-001', 'defined', '--approve'], ...(options.building ? [['set', 'M-001', 'building']] : [])]) {
+    const result = run(args, root);
+    assert.equal(result.status, 0, `${args.join(' ')}: ${result.stderr}`);
+  }
+  commitAll(root, 'docs: define the cart');
+  return { root, client };
+}
+
+// The unit record of M-001: its ## Client commits lines, then its ## AC tests lines.
+export function wsReport(commits: string[], acTests: string[] = []): string {
+  const lines = (items: string[]) => items.map((l) => `- ${l}\n`).join('');
+  return `---\nid: M-001\n---\n\n## Client commits\n\n${lines(commits)}${acTests.length > 0 ? `\n## AC tests\n\n${lines(acTests)}` : ''}`;
+}
+
+// Commits the files in the client repo and returns the commit.
+export function clientCommit(client: string, files: Record<string, string>, message: string): string {
+  for (const [path, content] of Object.entries(files)) write(client, path, content);
+  sh(client, 'add', '-A');
+  sh(client, 'commit', '-q', '-m', message);
+  return sh(client, 'rev-parse', 'HEAD').trim();
+}
 
 // A regex source that matches the text as it is.
 export function literal(text: string): string {
