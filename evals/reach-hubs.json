@@ -354,7 +354,7 @@
   {
    "bullet": "Workspace: the client commands",
    "lines": ["- The client commands:"],
-   "cases": []
+   "cases": ["build-workspace", "quick-workspace", "uat-workspace"]
   },
   {
    "bullet": "Workspace: the record",

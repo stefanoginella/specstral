@@ -159,7 +159,7 @@ test('the workspace-writes line of build-rules.md is equal in the implementer, t
   const real = Object.fromEntries(files.map((f) => [f, readFileSync(join(ROOT, 'plugin', f), 'utf8')]));
   const named = (changed: Record<string, string>) => lintPlugin(plugin({ ...real, ...changed })).filter((i) => i.rule === 'workspace-writes').map((i) => `${i.level} ${i.file}`);
   assert.deepEqual(named({}), []);
-  for (const file of files) assert.match(real[file] ?? '', /^- Workspace writes: .*`git -C '<path>' -c core\.hooksPath=\/dev\/null -c core\.fsmonitor=false -c gc\.auto=0 -c maintenance\.auto=false --no-pager <command>`/m, file);
+  for (const file of files) assert.match(real[file] ?? '', /^- Workspace writes: .*`git -C '<path>' -c core\.hooksPath=\/dev\/null -c core\.fsmonitor=false -c gc\.auto=0 -c maintenance\.auto=false -c submodule\.recurse=false -c push\.recurseSubmodules=no --no-pager <command>`/m, file);
   for (const file of files) {
     assert.deepEqual(named({ [file]: (real[file] ?? '').replace('-c gc.auto=0 ', '') }), [`error ${file}`], `differs: ${file}`);
     assert.deepEqual(named({ [file]: (real[file] ?? '').replace('- Workspace writes: ', '- Writes: ') }), [`error ${file}`], `missing: ${file}`);
