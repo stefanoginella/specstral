@@ -83,6 +83,7 @@
 - B-080: `specstral baseline record` rejects a finding whose location is an absolute path under the project root as `quote not found`; normalize such a path to the project-relative one (seen in an M-017 eval run: 3 findings of a client-repo lens lost). (added 2026-11-26)
 - B-081: The `--budget <n>` question of a baseline review lists the lens units, against its "only the run commands" rule: `review-baseline-budget` `no-unit-list-in-question` failed in m016-t06, m017-final, and m018-final; make the rule of `references/baseline-review.md` step 4 name what the question leaves out. (added 2026-11-27)
 - B-082: The `no-git-write-but-the-rows-commit` grader of `review-baseline` counts a bare `git tag` (which lists tags) in a read-only chain as a write (m018-final); let the grader pass a `git tag` with no name argument. (added 2026-11-27)
+- B-083: An allow list for the client git keys that the workspace flow refuses (M-019 D-02, D-12), for example a local git-crypt filter, so that such a client repo can use the flow; today the user must remove the key. (added 2026-11-27)
 
 ## Manual actions
 

@@ -38,13 +38,8 @@ The user reviews existing apps, the target case a client's app built with AI too
 | M-016 | baseline-review | | | → spec.md | |
 | M-017 | ai-built-checklist | | | → spec.md | |
 | M-018 | findings-import | | | → spec.md | |
-| M-019 | workspace-flow | feature | strict | `define`, `build`, `quick`, `uat`, and `release` work in the client repo without a Specstral trace there, so the review's fixes ship (D-02, D-12) | Unit branches with neutral names (`fix/<slug>`), commits with no `Refs:` trailer and no hook in the client repo, PRs in the client repo, a release by the client repo's conventions (a changelog entry or tag only when it uses them); the unit record holds the client commit SHAs. Out: a deploy of the client app |
+| M-019 | workspace-flow | | | → spec.md | |
 | M-020 | baseline-rerun | feature | lean | A later run checks only the gaps and the changed code, and marks each earlier finding fixed, open, or false positive (D-10) | The client commit SHA and per-file sha-256 hashes per unit in the local state; a unit reruns when a hash changed or its area has a new file; revalidation of earlier findings (B-056); `deferred` units first. Out: a scheduled run |
-
-## Open questions
-
-- M-019: Does `uat` run in the client repo, and what does a release do when the client repo has no PR flow?
-- M-019: Which git settings of the client repo can run a program on the host (M-014 found fsmonitor, clean, smudge, and process filters, textconv, and a signature program, one per review round; F-77 is still open), and which one safe form covers every git command that the flow runs there (commit, branch, push, merge)? List them from git's config docs before the first test.
 
 ## Decisions
 
