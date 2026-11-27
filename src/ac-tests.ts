@@ -5,7 +5,7 @@ import { escapeControl, type Issue } from './issues.ts';
 import { contentLines, findSection, list, scalar, type Doc, type Line } from './markdown.ts';
 import type { Project, Unit } from './project.ts';
 import { AC_TEST_COMMIT } from './schema.ts';
-import { clientBranch, clientDefaultBranch, clientGit, hasClientBranch, readWorkspace, workspacePrefix, type Workspace } from './workspace.ts';
+import { clientBranch, clientDefaultBranch, clientGit, clientWrite, hasClientBranch, quoted, readWorkspace, shellWord, workspacePrefix, type Workspace } from './workspace.ts';
 
 // AC tests (.specstral/architecture/acceptance-and-tests.md ## Acceptance criteria, .specstral/architecture/cli.md ## CLI): the test paths of testing.md, the AC lines of a unit,
 // the test files that reference full AC IDs, the AC test files, and the tamper check.
@@ -241,7 +241,8 @@ export function tamperIssues(project: Project, unit: Unit, doc: Doc, globs: stri
   const spec = project.rel(doc.path);
   const line = doc.fields.find((f) => f.key === 'ac_test_commits')?.line;
   const issue = (path: string, message: string, next: string, at?: number): Issue => ({ level: 'error', path, line: at, rule: 'tamper', message, next });
-  const command = repo.prefix === '' ? 'git' : `git -C '${repo.prefix.replaceAll("'", `'\\''`)}'`;
+  // The restore command: in the client repo in the fixed write form, with the file quoted.
+  const restore = (file: string) => (repo.prefix === '' ? `git restore -- ${shellWord(escapeControl(file))}` : `${clientWrite(repo.prefix)} restore -- ${quoted(escapeControl(file))}`);
   const issues: Issue[] = [];
   for (const commit of commits) {
     const short = commit.slice(0, 12);
@@ -261,7 +262,7 @@ export function tamperIssues(project: Project, unit: Unit, doc: Doc, globs: stri
   for (const file of acTestFiles(repo, globs, commits)) {
     const path = escapeControl(rootPath(repo, file));
     if (repo.checkedOut && repo.git(['--literal-pathspecs', 'status', '--porcelain', '--', file]).stdout.trim() !== '') {
-      issues.push(issue(path, `AC test of ${unit.id} has an uncommitted change.`, `undo it with ${command} restore -- ${file}; ${FIX}`));
+      issues.push(issue(path, `AC test of ${unit.id} has an uncommitted change.`, `undo it with ${restore(file)}; ${FIX}`));
       continue;
     }
     const last = repo.git(['--literal-pathspecs', 'log', '-1', '--format=%H', '--end-of-options', repo.tip, '--', file]).stdout.trim();

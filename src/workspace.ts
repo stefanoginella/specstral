@@ -250,9 +250,20 @@ function isRefusedKey(key: string): boolean {
   return test !== undefined && test(key.slice(last + 1).toLowerCase(), first === last ? undefined : key.slice(first + 1, last));
 }
 
+// A text in single quotes, for a shell command line.
+export function quoted(text: string): string {
+  return `'${text.replaceAll("'", `'\\''`)}'`;
+}
+
 // A word for a shell command line: as it is when it holds only safe characters, else in single quotes.
-function shellWord(text: string): string {
-  return /^[A-Za-z0-9_./:@%+=,-]+$/.test(text) ? text : `'${text.replaceAll("'", `'\\''`)}'`;
+export function shellWord(text: string): string {
+  return /^[A-Za-z0-9_./:@%+=,-]+$/.test(text) ? text : quoted(text);
+}
+
+// The fixed form of a git write in the client repo (.specstral/architecture/workspace-flow.md ## Git
+// in the client repo): no client hook, fsmonitor, pager, auto gc, or submodule recursion runs.
+export function clientWrite(prefix: string): string {
+  return `git -C ${quoted(prefix)} -c core.hooksPath=/dev/null -c core.fsmonitor=false -c gc.auto=0 -c maintenance.auto=false -c submodule.recurse=false -c push.recurseSubmodules=no --no-pager`;
 }
 
 // The entries of one config file, read alone: no include is followed, and nothing runs.
@@ -280,7 +291,7 @@ export function refusedConfig(ws: Workspace): RefusedConfig[] {
     const name = '.git/config: git cannot find the git dir of the client repo';
     return [{ file: '.git/config', name, text: name }];
   }
-  const command = `git -C '${workspacePrefix(ws).replaceAll("'", `'\\''`)}' config --file`;
+  const command = `git -C ${quoted(workspacePrefix(ws))} config --file`;
   const items: RefusedConfig[] = [];
   const read = (path: string): Array<[string, string | undefined]> => {
     const file = relative(real(ws.dir), real(path));

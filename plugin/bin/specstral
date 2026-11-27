@@ -670,8 +670,14 @@ function isRefusedKey(key) {
   const test = REFUSED_KEYS.get(key.slice(0, first).toLowerCase());
   return test !== void 0 && test(key.slice(last + 1).toLowerCase(), first === last ? void 0 : key.slice(first + 1, last));
 }
+function quoted(text) {
+  return `'${text.replaceAll("'", `'\\''`)}'`;
+}
 function shellWord(text) {
-  return /^[A-Za-z0-9_./:@%+=,-]+$/.test(text) ? text : `'${text.replaceAll("'", `'\\''`)}'`;
+  return /^[A-Za-z0-9_./:@%+=,-]+$/.test(text) ? text : quoted(text);
+}
+function clientWrite(prefix) {
+  return `git -C ${quoted(prefix)} -c core.hooksPath=/dev/null -c core.fsmonitor=false -c gc.auto=0 -c maintenance.auto=false -c submodule.recurse=false -c push.recurseSubmodules=no --no-pager`;
 }
 function configEntries(ws, path) {
   const result = clientGit(ws.dir, ["config", "--file", path, "--list", "--no-includes", "-z"]);
@@ -692,7 +698,7 @@ function refusedConfig(ws) {
     const name = ".git/config: git cannot find the git dir of the client repo";
     return [{ file: ".git/config", name, text: name }];
   }
-  const command = `git -C '${workspacePrefix(ws).replaceAll("'", `'\\''`)}' config --file`;
+  const command = `git -C ${quoted(workspacePrefix(ws))} config --file`;
   const items = [];
   const read = (path) => {
     const file = relative(real(ws.dir), real(path));
@@ -1330,7 +1336,7 @@ function tamperIssues(project, unit, doc, globs, repo, commits) {
   const spec = project.rel(doc.path);
   const line = doc.fields.find((f) => f.key === "ac_test_commits")?.line;
   const issue = (path, message, next2, at) => ({ level: "error", path, line: at, rule: "tamper", message, next: next2 });
-  const command = repo.prefix === "" ? "git" : `git -C '${repo.prefix.replaceAll("'", `'\\''`)}'`;
+  const restore = (file) => repo.prefix === "" ? `git restore -- ${shellWord(escapeControl(file))}` : `${clientWrite(repo.prefix)} restore -- ${quoted(escapeControl(file))}`;
   const issues = [];
   for (const commit of commits) {
     const short = commit.slice(0, 12);
@@ -1350,7 +1356,7 @@ function tamperIssues(project, unit, doc, globs, repo, commits) {
   for (const file of acTestFiles(repo, globs, commits)) {
     const path = escapeControl(rootPath(repo, file));
     if (repo.checkedOut && repo.git(["--literal-pathspecs", "status", "--porcelain", "--", file]).stdout.trim() !== "") {
-      issues.push(issue(path, `AC test of ${unit.id} has an uncommitted change.`, `undo it with ${command} restore -- ${file}; ${FIX}`));
+      issues.push(issue(path, `AC test of ${unit.id} has an uncommitted change.`, `undo it with ${restore(file)}; ${FIX}`));
       continue;
     }
     const last = repo.git(["--literal-pathspecs", "log", "-1", "--format=%H", "--end-of-options", repo.tip, "--", file]).stdout.trim();
@@ -3478,9 +3484,9 @@ function packageJson(path, text) {
     for (const [name, spec] of Object.entries(section)) {
       const target = npmTarget(name, spec);
       if (!target || !NPM_NAME.test(target) || target.length > 214) continue;
-      const quoted = JSON.stringify(name);
-      let at = lines2.findIndex((l, i) => i >= start && l.trimStart().startsWith(`${quoted}`) && /^\s*:/.test(l.trimStart().slice(quoted.length)));
-      if (at < 0) at = lines2.findIndex((l) => l.includes(quoted));
+      const quoted2 = JSON.stringify(name);
+      let at = lines2.findIndex((l, i) => i >= start && l.trimStart().startsWith(`${quoted2}`) && /^\s*:/.test(l.trimStart().slice(quoted2.length)));
+      if (at < 0) at = lines2.findIndex((l) => l.includes(quoted2));
       deps.push({ host: "npm", name: target, path, line: at + 1 });
     }
   }
