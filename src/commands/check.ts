@@ -11,7 +11,8 @@ import { rootTokens, styleBlocks } from '../css.ts';
 import { contentLines, findSection, parseTable, scalar, sections, withoutComments, type Doc, type Line, type Section } from '../markdown.ts';
 import { OPEN_QUESTION, Project, ROW_HEADER, findRoot, indexRow, parseUnitName, rowProblems, sameHeader, statOf, type Unit } from '../project.ts';
 import { validateFrontmatter, type FileKind } from '../schema.ts';
-import { readWorkspace, refusedConfig } from '../workspace.ts';
+import { clientBranch, clientDefaultBranch, clientGit, hasClientBranch, readWorkspace, refusedConfig, type Workspace } from '../workspace.ts';
+import { isSecretFile } from './target.ts';
 
 // The lint of .specstral/architecture/cli.md ## CLI: frontmatter, states and hash, references, duplicate IDs,
 // section contracts, uat by milestone type, config.yaml keys, file and summary caps,
@@ -663,17 +664,100 @@ function strays(ctx: Context): void {
 // A broken workspace blocks every unit, so it is also checked by `check <ID>`
 // (.specstral/architecture/workspace.md ## CLI).
 // With an ID, a valid workspace also gets the refused keys of the client's local git config (rule
-// workspace-config, .specstral/architecture/workspace-flow.md ## Check).
-function checkWorkspace(ctx: Context, withId: boolean): void {
+// workspace-config) and the trace rule (workspace-trace), .specstral/architecture/workspace-flow.md ## Check.
+function checkWorkspace(ctx: Context, unit: Unit | undefined): void {
   const ws = readWorkspace(ctx.project);
   if (!ws) return;
   if (ws.problem) {
     error(ctx, join(ctx.project.dir, 'config.yaml'), ws.line, 'workspace', `the workspace "${ws.path}": ${ws.problem.text}.`, '/specstral:setup');
     return;
   }
-  if (!withId) return;
+  if (!unit) return;
   for (const item of refusedConfig(ws)) {
     error(ctx, join(ws.dir, item.file), undefined, 'workspace-config', `the client repo's local git config names what can run a program, and the flow refuses it: ${item.text}.`, 'do not run the flow there; the user removes it with the command of the line (there is no allow list).');
+  }
+  checkTrace(ctx, ws, unit);
+}
+
+const TRACE_NEXT = "do not push; the user rewords or drops the commit, or renames the branch (a client history rewrite is the user's).";
+// A Specstral ID in a client commit message: a unit ID, a dotted local ID, or a bare local ID.
+const TRACE_ID = /\b(?:[IMQR]-\d{3,}(?:\.(?:AC|T|F|D)-\d{2,})?|(?:AC|T|F|D)-\d{2,})\b/g;
+// A client branch named like a root unit branch (.specstral/architecture/git.md ## Branching).
+const ROOT_BRANCH = /^(?:[iqr]-\d{3,}-|specstral-setup$)/;
+// A commit line of the --format of the trace reads.
+const TRACE_COMMIT = /^\n?\x01([0-9a-f]{40,64})$/;
+
+// A git log read in the client repo in the safe form: no signature check, no textconv, no external
+// diff, no color; the root commit shows its diff.
+function clientLog(ws: Workspace, args: string[]): string {
+  return clientGit(ws.dir, ['-c', 'log.showSignature=false', 'log', '--no-textconv', '--no-ext-diff', '--no-color', '--root', '--no-renames', ...args]).stdout;
+}
+
+// Rule workspace-trace (.specstral/architecture/workspace-flow.md ## Check, M-019 D-07): each commit
+// of the unit's client range whose message or diff carries Specstral into the client repo, and each
+// client branch named like a root unit branch. Only the messages, the paths, and the added lines of
+// AGENTS.md and CLAUDE.md are read, never the content of another file.
+function checkTrace(ctx: Context, ws: Workspace, unit: Unit): void {
+  const at = ws.dir;
+  for (const ref of clientGit(ws.dir, ['for-each-ref', '--format=%(refname)', 'refs/heads/']).stdout.split('\n')) {
+    const branch = ref.slice('refs/heads/'.length);
+    if (ref.startsWith('refs/heads/') && ROOT_BRANCH.test(branch)) {
+      error(ctx, at, undefined, 'workspace-trace', `the client branch ${branch} is named like a Specstral unit branch.`, TRACE_NEXT);
+    }
+  }
+  const branch = clientBranch(ctx.project, unit);
+  if (!branch || !hasClientBranch(ws, branch)) return;
+  const tip = `refs/heads/${branch}`;
+  const base = clientDefaultBranch(ws);
+  const mergeBase = base ? clientGit(ws.dir, ['merge-base', base, tip]).stdout.trim().split('\n')[0] : undefined;
+  const range = mergeBase ? [`${mergeBase}..${tip}`] : [tip];
+  const reasons = new Map<string, string[]>();
+  const add = (commit: string, reason: string) => reasons.set(commit, [...(reasons.get(commit) ?? []), reason]);
+
+  for (const entry of clientLog(ws, ['-z', '--format=%H%n%B', '--end-of-options', ...range, '--']).split('\0')) {
+    const nl = entry.indexOf('\n');
+    const commit = (nl < 0 ? entry : entry.slice(0, nl)).trim();
+    if (!/^[0-9a-f]{40,64}$/.test(commit)) continue;
+    const text = nl < 0 ? '' : entry.slice(nl + 1);
+    const ids = [...new Set(text.match(TRACE_ID) ?? [])];
+    if (ids.length > 0) add(commit, `its message holds the Specstral ID ${ids.join(', ')}`);
+    if (/^\s*refs:/im.test(text)) add(commit, 'its message holds a Refs: line');
+    if (/specstral/i.test(text)) add(commit, 'its message holds the word specstral');
+  }
+
+  let commit = '';
+  for (const token of clientLog(ws, ['-z', '--name-only', '--diff-filter=A', '--format=%x01%H', '--end-of-options', ...range, '--']).split('\0')) {
+    const marker = TRACE_COMMIT.exec(token);
+    if (marker) {
+      commit = marker[1] ?? '';
+      continue;
+    }
+    const path = token.replace(/^\n/, '');
+    if (commit === '' || path === '') continue;
+    if (path.split('/').slice(0, -1).includes('.specstral')) add(commit, `its diff adds the Specstral file ${path}`);
+    if (isSecretFile(path)) add(commit, `its diff adds the secret file ${path}`);
+  }
+
+  // -a: an attribute that marks the file binary still shows its lines; -U0: only the changed lines.
+  const patch = clientLog(ws, ['-a', '-p', '-U0', '--src-prefix=a/', '--dst-prefix=b/', '--format=%x01%H', '--end-of-options', ...range, '--', ':(glob)**/AGENTS.md', ':(glob)**/CLAUDE.md']);
+  commit = '';
+  let file = '';
+  let inHunk = false;
+  const flagged = new Set<string>();
+  for (const line of patch.split('\n')) {
+    const marker = TRACE_COMMIT.exec(line);
+    if (marker) [commit, file, inHunk] = [marker[1] ?? '', '', false];
+    else if (line.startsWith('diff --git ')) [file, inHunk] = ['', false];
+    else if (!inHunk && line.startsWith('+++ ')) file = line.slice(4).replace(/^"?b\//, '').replace(/"$/, '');
+    else if (line.startsWith('@@')) inHunk = true;
+    else if (inHunk && line.startsWith('+') && (line.includes(BLOCK_START) || line.includes(BLOCK_END)) && !flagged.has(`${commit}\0${file}`)) {
+      flagged.add(`${commit}\0${file}`);
+      add(commit, `its diff adds a managed-block marker line to ${file}`);
+    }
+  }
+
+  for (const [sha, list] of reasons) {
+    error(ctx, at, undefined, 'workspace-trace', `the client commit ${sha.slice(0, 12)} on ${branch} carries Specstral into the client repo: ${list.join('; ')}.`, TRACE_NEXT);
   }
 }
 
@@ -776,7 +860,7 @@ export function runCheck(argv: string[], cwd: string): CheckResult {
     if (doc) checkRefs(ctx, doc, known, cache);
   }
   globalDuplicates(ctx);
-  checkWorkspace(ctx, id !== undefined);
+  checkWorkspace(ctx, id !== undefined ? scope[0] : undefined);
 
   const issues = ctx.issues.sort((a, b) => a.path.localeCompare(b.path) || (a.line ?? 0) - (b.line ?? 0));
   const errors = issues.filter((i) => i.level === 'error').length;

@@ -628,6 +628,11 @@ function clientBranch(project, unit) {
 function hasClientBranch(ws, branch) {
   return clientGit(ws.dir, ["rev-parse", "--verify", "--quiet", `refs/heads/${branch}`]).ok;
 }
+function clientDefaultBranch(ws) {
+  const origin = clientGit(ws.dir, ["symbolic-ref", "--quiet", "refs/remotes/origin/HEAD"]);
+  const candidates = [...origin.ok ? [origin.stdout.trim()] : [], "refs/heads/main", "refs/heads/master"];
+  return candidates.find((ref) => ref !== "" && clientGit(ws.dir, ["rev-parse", "--verify", "--quiet", `${ref}^{commit}`]).ok);
+}
 function listedClientCommits(project, unit) {
   const units2 = unit.type === "M" && unit.parent ? project.milestones(unit.parent) : [unit];
   return units2.flatMap((u) => {
@@ -1738,8 +1743,8 @@ function runStatus(argv, cwd) {
 }
 
 // src/commands/check.ts
-import { existsSync as existsSync6, readFileSync as readFileSync7, readdirSync as readdirSync3, statSync as statSync4 } from "node:fs";
-import { join as join6, relative as relative4 } from "node:path";
+import { existsSync as existsSync7, readFileSync as readFileSync8, readdirSync as readdirSync3, statSync as statSync4 } from "node:fs";
+import { join as join7, relative as relative5 } from "node:path";
 
 // src/css.ts
 function rootTokens(css) {
@@ -1776,728 +1781,10 @@ function collapse(text) {
   return text.trim().replace(/\s+/g, " ");
 }
 
-// src/commands/check.ts
-var lines = (format, example) => ({ kind: "lines", format, example });
-var table = (...header) => ({ kind: "table", header });
-var CONTRACTS = {
-  checklist: lines(/^- \[[ xX]\] \S/, "- [ ] <item>"),
-  blockers: lines(/^- (F-\d{2,}|Gate 3|Agent): \S/, "- F-01: <text>"),
-  findings: table("ID", "severity", "confidence", "pre-existing", "lens", "location", "text", "result"),
-  decisions: table("ID", "decision", "why", "rejected alternative"),
-  acTests: lines(/^- [0-9a-f]{7,64}: .+ → .+$/, "- <commit>: <red-run command> \u2192 <failure summary>"),
-  // In workspace mode, the map lines beside the commit lines (.specstral/architecture/workspace-flow.md ## AC tests).
-  acTestsWorkspace: lines(/^- (?:[0-9a-f]{7,64}: .+ → .+|[MQ]-\d{3,}\.AC-\d{2,}: .+?: .+)$/, "- <commit>: <red-run command> \u2192 <failure summary>, or - <full AC ID>: <client file with the workspace prefix>: <test name>"),
-  clientCommits: lines(/^- (?:[0-9a-f]{40}|[0-9a-f]{64}): \S/, "- <commit (the full SHA)>: <subject>"),
-  learnings: lines(/^- \S/, "- <text>"),
-  acs: lines(/^- AC-\d{2,}: \S/, "- AC-01: <observable result>, when <condition>."),
-  questions: lines(/^- \S/, "- <question>"),
-  amendments: lines(/^- D-\d{2,}: \S/, "- D-01: <change>"),
-  route: { kind: "route" },
-  backlog: lines(/^- B-\d{3,}: .+ \(added \d{4}-\d{2}-\d{2}\)$/, "- B-001: <text> (added YYYY-MM-DD)"),
-  deferred: lines(/^- .+ \(due .+\)$/, "- <text> (due <date or M-###>)"),
-  manual: lines(/^- ([IMQR]-\d{3,}|setup): \S/, "- <unit ID or setup>: <action>"),
-  tasks: lines(/^- T-\d{2,}: \S/, "- T-01: <task>"),
-  milestones: table(...ROW_HEADER)
-};
-var RECORD = {
-  Checklist: CONTRACTS.checklist,
-  Blockers: CONTRACTS.blockers,
-  Findings: CONTRACTS.findings,
-  Decisions: CONTRACTS.decisions,
-  "AC tests": CONTRACTS.acTests,
-  "Client commits": CONTRACTS.clientCommits,
-  Learnings: CONTRACTS.learnings
-};
-var FILE_CONTRACTS = {
-  initiative: { Milestones: CONTRACTS.milestones, "Open questions": CONTRACTS.questions, Decisions: CONTRACTS.decisions },
-  milestone: {
-    "Acceptance criteria": CONTRACTS.acs,
-    Decisions: CONTRACTS.decisions,
-    "Open questions": CONTRACTS.questions,
-    Amendments: CONTRACTS.amendments
-  },
-  plan: { Tasks: CONTRACTS.tasks },
-  report: RECORD,
-  quick: { ...RECORD, Route: CONTRACTS.route },
-  roadmap: { Backlog: CONTRACTS.backlog, Deferred: CONTRACTS.deferred, "Manual actions": CONTRACTS.manual }
-};
-var QUICK_SPEC = {
-  "Acceptance criteria": CONTRACTS.acs,
-  "Open questions": CONTRACTS.questions,
-  Amendments: CONTRACTS.amendments
-};
-function error(ctx, doc, line, rule, message, next2) {
-  const path = typeof doc === "string" ? doc : doc.path;
-  ctx.issues.push({ level: "error", path: ctx.project.rel(path), line, rule, message, next: next2 });
-}
-function warn(ctx, path, rule, message, next2, line) {
-  ctx.issues.push({ level: "warn", path: ctx.project.rel(path), line, rule, message, next: next2 });
-}
-var CAP_NEXT = "split the file or link to another file; never drop facts to fit.";
-function checkCap(ctx, path, cap, text, line) {
-  const size2 = chars(text);
-  const level = capLevel(cap, size2);
-  if (level) ctx.issues.push({ level, path: ctx.project.rel(path), line, rule: "cap", message: capMessage(cap, size2), next: CAP_NEXT });
-}
-var DOC_CAPS = {
-  initiative: CAPS.initiativePlan,
-  milestone: CAPS.milestoneSpec,
-  plan: CAPS.milestonePlan,
-  report: CAPS.report,
-  quick: CAPS.quick,
-  research: CAPS.research
-};
-function checkSizes(ctx, doc, kind) {
-  const cap = DOC_CAPS[kind];
-  if (cap) checkCap(ctx, doc.path, cap, doc.text);
-  if (!["initiative", "research", "report"].includes(kind)) return;
-  const summary3 = findSection(doc, "Summary");
-  if (summary3) {
-    const size2 = chars(doc.lines.slice(summary3.start + 1, summary3.end).join("\n").trim());
-    if (size2 > SUMMARY_CAP) warn(ctx, doc.path, "summary", `## Summary is ${size2.toLocaleString("en-US")} chars, over the soft cap of ${SUMMARY_CAP.toLocaleString("en-US")}.`, "keep the summary to what the next session needs; link to the sections for the rest.", summary3.start + 1);
-  } else if (kind === "report" && chars(doc.text) > REPORT_SUMMARY_OVER) {
-    warn(ctx, doc.path, "summary", `report.md is over ${REPORT_SUMMARY_OVER.toLocaleString("en-US")} chars and has no ## Summary.`, `add a ## Summary of up to ${SUMMARY_CAP.toLocaleString("en-US")} chars at the top: what was built, the open blockers, and what the next session needs.`);
-  }
-}
-var PROJECT_CAPS = [
-  ["constitution.md", CAPS.constitution],
-  ["vision.md", CAPS.vision],
-  ["architecture.md", CAPS.architecture],
-  ["design.md", CAPS.design],
-  ["testing.md", CAPS.testing],
-  ["roadmap.md", CAPS.roadmap],
-  ["glossary.md", CAPS.glossary]
-];
-var BLOCK_START = "<!-- specstral:start -->";
-var BLOCK_END = "<!-- specstral:end -->";
-function checkProjectCaps(ctx) {
-  const { project } = ctx;
-  for (const [name, cap] of PROJECT_CAPS) {
-    const doc = project.doc(join6(project.dir, name));
-    if (doc) checkCap(ctx, doc.path, cap, doc.text);
-  }
-  const agents = join6(project.root, "AGENTS.md");
-  if (!existsSync6(agents)) return;
-  const text = readFileSync7(agents, "utf8").replaceAll("\r\n", "\n");
-  const start = text.indexOf(BLOCK_START);
-  const end = text.indexOf(BLOCK_END, start);
-  if (start === -1 || end === -1) return;
-  checkCap(ctx, agents, CAPS.agentsBlock, text.slice(start, end + BLOCK_END.length), text.slice(0, start).split("\n").length);
-}
-var AREA_FILES = [["architecture.md", "architecture"]];
-var AREA_NAME = /^[a-z0-9]+(-[a-z0-9]+)*\.md$/;
-function checkAreaFiles(ctx) {
-  const { project } = ctx;
-  for (const [base2, folder] of AREA_FILES) {
-    const dir2 = join6(project.dir, folder);
-    const isDir2 = existsSync6(dir2) && statSync4(dir2).isDirectory();
-    if (existsSync6(dir2) && !isDir2) warn(ctx, dir2, "area-name", `.specstral/${folder} is a file, not the folder of the area files.`, "move it to .specstral/assets/.");
-    const files2 = isDir2 ? readdirSync3(dir2).filter((n) => !n.startsWith(".")) : [];
-    const basePath = join6(project.dir, base2);
-    const doc = project.doc(basePath);
-    const linked = /* @__PURE__ */ new Set();
-    const link = new RegExp(`\\]\\((?:\\./)?${folder}/([^)\\s#]+)[^)]*\\)`, "g");
-    for (const line of doc ? refLines(doc) : []) {
-      for (const match of line.text.replace(/`[^`]*`/g, "").matchAll(link)) {
-        const name = match[1] ?? "";
-        const path = join6(dir2, name);
-        linked.add(name);
-        if (!AREA_NAME.test(name)) error(ctx, basePath, line.line, "area-link", `the link to ${folder}/${name} is not an area file link (<slug>.md).`, `link an area file as [<text>](${folder}/<slug>.md).`);
-        else if (!(existsSync6(path) && statSync4(path).isFile())) error(ctx, basePath, line.line, "area-link", `the link to ${folder}/${name} names no file.`, `restore the area file from git, or remove the link and keep its facts in ${base2}.`);
-      }
-    }
-    for (const name of files2) {
-      const path = join6(dir2, name);
-      const stat = statOf(path);
-      if (!stat) continue;
-      const isFile2 = stat.isFile();
-      if (!isFile2 || !AREA_NAME.test(name)) warn(ctx, path, "area-name", `"${name}" is not an area file name (<slug>.md).`, `name area files <slug>.md directly in .specstral/${folder}/; move other files to .specstral/assets/.`);
-      if (!isFile2 || !name.endsWith(".md")) continue;
-      checkCap(ctx, path, CAPS.area, readFileSync7(path, "utf8").replaceAll("\r\n", "\n"));
-      if (!linked.has(name)) warn(ctx, path, "area-link", `${base2} does not link ${folder}/${name}, so no session reads it.`, `link it from the section of ${base2} that it details: [<text>](${folder}/${name}).`);
-    }
-  }
-}
-function checkTable(ctx, doc, section, header) {
-  const content = contentLines(doc, section);
-  if (content.length === 0) return [];
-  const parsed = parseTable(content);
-  const expected = `| ${header.join(" | ")} |`;
-  if (!parsed || !sameHeader(parsed.header, header)) {
-    error(ctx, doc, content[0]?.line, "section", `## ${section.title} must be a table with the header ${expected}.`, "write the table header of the template.");
-    return void 0;
-  }
-  const rows = [];
-  for (const row of parsed.rows) {
-    if (row.cells.length !== header.length) {
-      error(ctx, doc, row.line, "section", `## ${section.title} row has ${row.cells.length} cells, not ${header.length}.`, 'escape a "|" inside a cell as "\\|".');
-      continue;
-    }
-    rows.push(row.cells.map((text) => ({ text, line: row.line })));
-  }
-  return rows;
-}
-function checkSection(ctx, doc, section, rule) {
-  if (rule.kind === "table") {
-    const rows = checkTable(ctx, doc, section, rule.header) ?? [];
-    const [idFormat, idForm] = section.title === "Findings" ? [/^F-\d{2,}$/, "F-##"] : section.title === "Milestones" ? [/^M-\d{3,}$/, "M-###"] : [/^D-\d{2,}$/, "D-##"];
-    for (const [id, severity] of rows) {
-      if (id && !idFormat.test(id.text)) error(ctx, doc, id.line, "section", `## ${section.title} ID "${id.text}" is not ${idForm}.`, section.title === "Milestones" ? "use the ID from specstral new M --in I-###." : "use the local ID form.");
-      if (section.title === "Findings" && severity && !/^(critical|high|medium|low)$/i.test(severity.text)) {
-        error(ctx, doc, severity.line, "section", `severity "${severity.text}" is not Critical, High, Medium, or Low.`, "use one of those severities.");
-      }
-    }
-    return;
-  }
-  const content = contentLines(doc, section);
-  if (rule.kind === "route") {
-    if (content.length > 1) error(ctx, doc, content[1]?.line, "section", "## Route has more than one line.", 'write one line: quick, or "<failed rule> \u2192 <route>".');
-    const [first] = content;
-    if (first && first.text !== "quick" && !/^.+ → .+$/.test(first.text)) error(ctx, doc, first.line, "section", `## Route line "${first.text}" is not "quick" or "<failed rule> \u2192 <route>".`, "fix the line format.");
-    return;
-  }
-  for (const line of content) {
-    if (!rule.format.test(line.text)) error(ctx, doc, line.line, "section", `## ${section.title} line does not match "${rule.example}".`, "fix the line format.");
-  }
-}
-function checkContracts(ctx, doc, contracts, kind) {
-  const all = sections(doc);
-  for (const [title, rule] of Object.entries(contracts)) {
-    const found = all.filter((s) => s.level === 2 && s.title === title);
-    if (found.length > 1) error(ctx, doc, (found[1]?.start ?? 0) + 1, "section", `## ${title} appears ${found.length} times.`, "merge the sections into one.");
-    for (const section of found) checkSection(ctx, doc, section, rule);
-  }
-  const checklists = "Checklist" in contracts ? all.filter((s) => s.level === 2 && s.title === "Checklist") : [];
-  for (const sub of all.filter((s) => checklists.some((c) => s.start > c.start && s.start < c.end))) {
-    error(ctx, doc, sub.start + 1, "section", `## Checklist has the subsection "${"#".repeat(sub.level)} ${sub.title}".`, 'remove the subsection heading; write all items as one flat "- [ ] <item>" list.');
-  }
-  if (kind === "quick") {
-    const spec = findSection(doc, "Spec");
-    if (!spec) return;
-    for (const [title, rule] of Object.entries(QUICK_SPEC)) {
-      const section = findSection(doc, title, 3, spec);
-      if (section) checkSection(ctx, doc, section, rule);
-    }
-  }
-}
-function localDefinitions(doc, kind) {
-  const defs = [];
-  const add2 = (section, re) => {
-    if (!section) return;
-    for (const line of contentLines(doc, section)) {
-      const match = re.exec(line.text);
-      if (match?.[1]) defs.push({ id: match[1], doc, line: line.line });
-    }
-  };
-  const spec = kind === "quick" ? findSection(doc, "Spec") : void 0;
-  const level = kind === "quick" ? 3 : 2;
-  add2(findSection(doc, "Acceptance criteria", level, spec), /^- (AC-\d{2,}):/);
-  add2(findSection(doc, "Amendments", level, spec), /^- (D-\d{2,}):/);
-  add2(findSection(doc, "Decisions"), /^\|\s*(D-\d{2,})\s*\|/);
-  add2(findSection(doc, "Findings"), /^\|\s*(F-\d{2,})\s*\|/);
-  if (kind === "plan") add2(findSection(doc, "Tasks"), /^- (T-\d{2,}):/);
-  return defs;
-}
-var FULL_REF = /\b([IMQ]-\d{3,})\.(D|T|AC|F)-(\d{2,})\b/g;
-var UNIT_REF = /\b([IMQR]-\d{3,})\b/g;
-function refLines(doc) {
-  let fenced = false;
-  return withoutComments(doc, 0, doc.lines.length).filter((line) => {
-    if (/^\s*(```|~~~)/.test(line.text)) {
-      fenced = !fenced;
-      return false;
-    }
-    return !fenced && !(line.line <= doc.bodyStart && /^id:/.test(line.text));
-  });
-}
-function unitFiles(project, unit) {
-  const docs = [];
-  const kind = { I: "initiative", M: "milestone", Q: "quick", R: "research" };
-  const main2 = project.doc(unit.file);
-  if (main2) docs.push({ doc: main2, kind: kind[unit.type] ?? "research" });
-  if (unit.type === "M") {
-    const plan = project.doc(join6(unit.dir, "plan.md"));
-    if (plan) docs.push({ doc: plan, kind: "plan" });
-    const report2 = project.doc(join6(unit.dir, "report.md"));
-    if (report2) docs.push({ doc: report2, kind: "report" });
-  }
-  return { unit, docs };
-}
-function checkUnit(ctx, files2) {
-  const { project } = ctx;
-  const { unit, docs } = files2;
-  const main2 = project.doc(unit.file);
-  if (!main2) {
-    error(ctx, unit.file, void 0, "missing-file", `${unit.id} has no ${relative4(unit.dir, unit.file) || "main file"}.`, unit.type === "M" ? "restore spec.md, or remove the folder." : "restore plan.md, or remove the folder.");
-    return;
-  }
-  for (const { doc, kind } of docs) {
-    if (kind !== "plan") {
-      ctx.issues.push(...validateFrontmatter(kind, doc, project.rel(doc.path)));
-      const id = scalar(doc, "id");
-      if (id !== void 0 && id !== unit.id) error(ctx, doc, doc.fields.find((f) => f.key === "id")?.line, "id", `id is ${id}, but the path says ${unit.id}.`, `write id: ${unit.id}; IDs come only from specstral new.`);
-    }
-    const own = FILE_CONTRACTS[kind];
-    const contracts = own && ctx.workspace && "AC tests" in own ? { ...own, "AC tests": CONTRACTS.acTestsWorkspace } : own;
-    if (contracts) checkContracts(ctx, doc, contracts, kind);
-    checkSizes(ctx, doc, kind);
-  }
-  const status = scalar(main2, "status");
-  if ((unit.type === "M" || unit.type === "Q") && (status === "defined" || status === "building")) {
-    const recorded = scalar(main2, "spec_hash");
-    if (recorded !== void 0 && recorded !== unitHash(unit.type, main2.text)) {
-      error(ctx, main2, main2.fields.find((f) => f.key === "spec_hash")?.line, "spec-hash", `${unit.id} is ${status}, but its spec changed after approval.`, `undo the edit, or get the user's yes and run specstral set ${unit.id} defined --approve.`);
-    }
-  }
-  const type = scalar(main2, "type");
-  const uat = scalar(main2, "uat");
-  const uatLine = main2.fields.find((f) => f.key === "uat")?.line;
-  if (unit.type === "M" && type === "design" && uat !== void 0 && uat !== "yes") {
-    error(ctx, main2, uatLine, "design-uat", `${unit.id} is a design milestone with uat: ${uat}.`, "write uat: yes; design milestones always end with UAT.");
-  }
-  if (unit.type === "M" && ["guard", "spike", "docs"].includes(type ?? "") && uat !== void 0 && uat !== "no") {
-    error(ctx, main2, uatLine, "type-uat", `${unit.id} is a ${type} milestone with uat: ${uat}.`, `write uat: no; ${type} milestones have no UAT.`);
-  }
-  if (unit.type === "Q") {
-    const all = acs(unit, main2);
-    const extra = all[QUICK_ACS];
-    if (extra) error(ctx, main2, extra.line.line, "quick-acs", `${unit.id} has ${all.length} ACs; a quick has at most ${QUICK_ACS}.`, "cut the ACs to 3, or route the work to a milestone.");
-  }
-  if (unit.type === "M" && type === "design") {
-    for (const ac of acs(unit, main2)) {
-      const value = DESIGN_VALUE.exec(ac.line.text)?.[0];
-      if (value) warn(ctx, main2.path, "design-value", `${ac.id} holds the token value ${value}.`, "name the screen, state, or width in words (phone width, dark mode); a value the user gives is a pin.", ac.line.line);
-    }
-  }
-  if ((unit.type === "M" || unit.type === "Q") && status !== void 0 && status !== "planned") {
-    const questions = unit.type === "M" ? findSection(main2, "Open questions") : findSection(main2, "Open questions", 3, findSection(main2, "Spec"));
-    if (questions && contentLines(main2, questions).length === 0) {
-      const heading = unit.type === "M" ? "## Open questions" : "### Open questions";
-      error(ctx, main2, questions.start + 1, "section", `${heading} is empty, and ${unit.id} is ${status}.`, `remove the section; it exists only while a question is open.`);
-    }
-  }
-  const seen = /* @__PURE__ */ new Map();
-  for (const { doc, kind } of docs) {
-    for (const def of localDefinitions(doc, kind)) {
-      const first = seen.get(def.id);
-      if (first) error(ctx, def.doc, def.line, "duplicate-id", `${unit.id}.${def.id} is defined twice (first at ${project.rel(first.doc.path)}:${first.line}).`, "number local IDs in sequence; give this one the next free number.");
-      else seen.set(def.id, def);
-    }
-  }
-}
-var DESIGN_VALUE = /(?<![\w&])#(?:[0-9a-fA-F]{3,4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})(?![\w-])|\d+(?:\.\d+)?px\b/;
-function checkDesignValues(ctx) {
-  const doc = ctx.project.doc(join6(ctx.project.dir, "design.md"));
-  if (!doc) return;
-  for (const line of withoutComments(doc, doc.bodyStart, doc.lines.length)) {
-    const value = DESIGN_VALUE.exec(line.text)?.[0];
-    if (value) warn(ctx, doc.path, "design-value", `design.md holds the token value ${value}.`, "name the token instead; its value lives only in the token file.", line.line);
-  }
-}
-function tokenFile(project) {
-  const doc = project.doc(join6(project.dir, "architecture.md"));
-  const section = doc && findSection(doc, "Token file");
-  const path = section && contentLines(doc, section).map((l) => /`([^`]+)`/.exec(l.text)?.[1]).find((p) => p !== void 0);
-  return path?.endsWith(".css") ? join6(project.root, path) : void 0;
-}
-function checkMockupTokens(ctx, milestone) {
-  const { project } = ctx;
-  const doc = project.doc(milestone.file);
-  if (!doc || scalar(doc, "type") !== "design" || scalar(doc, "status") !== "building") return;
-  const file = tokenFile(project);
-  const dir2 = join6(project.dir, "assets/design", `${milestone.id}-${milestone.slug}`);
-  if (!file || !statOf(file)?.isFile() || !statOf(dir2)?.isDirectory()) return;
-  const tokens = rootTokens(readFileSync7(file, "utf8"));
-  for (const name of readdirSync3(dir2).filter((n) => n.endsWith(".html")).sort()) {
-    const path = join6(dir2, name);
-    if (!statOf(path)?.isFile()) continue;
-    const mockup = rootTokens(styleBlocks(readFileSync7(path, "utf8")));
-    const drift = [...tokens].filter(([key, token]) => mockup.get(key)?.value !== token.value).map(([, t]) => t.scope === ":root" ? t.name : `${t.name} (${t.scope})`);
-    if (drift.length > 0) warn(ctx, path, "mockup-tokens", `the :root values of ${drift.join(", ")} are missing or differ from ${project.rel(file)}.`, `copy each value from ${project.rel(file)} into the mockup's :root block.`);
-  }
-}
-function checkLeftovers(ctx, doc, frozen) {
-  const isFrozen = (i) => frozen !== void 0 && i >= frozen.start && i < frozen.end;
-  for (const section of sections(doc).filter((s) => s.level === 2 && !isFrozen(s.start))) {
-    const content = contentLines(doc, section, { subsections: true });
-    if (content.length === 0 || parseTable(content)?.rows.length === 0) {
-      warn(ctx, doc.path, "empty-section", `## ${section.title} has no content.`, "fill the section, or remove it; a file has no empty section.", section.start + 1);
-    }
-  }
-  let fenced = false;
-  let inComment = false;
-  for (let i = doc.bodyStart; i < doc.lines.length; i++) {
-    const text = doc.lines[i] ?? "";
-    if (!inComment && /^\s*(```|~~~)/.test(text)) fenced = !fenced;
-    if (fenced || isFrozen(i)) continue;
-    let rest = inComment ? text : text.replace(/`[^`]*`/g, "");
-    while (rest !== "") {
-      const marker = rest.indexOf(inComment ? "-->" : "<!--");
-      if (marker === -1) break;
-      if (!inComment) warn(ctx, doc.path, "template-comment", "a template comment is left in the file.", "remove the comment once its section or file is filled; never rewrite it.", i + 1);
-      rest = rest.slice(marker + (inComment ? 3 : 4));
-      inComment = !inComment;
-    }
-  }
-}
-function leftoverFiles(project, scope, all) {
-  const skipped = new Set(project.units.flatMap((u) => {
-    const status = project.status(u);
-    if (status === "planned") return project.unitFiles(u);
-    return u.type === "M" && status !== void 0 ? [u.file] : [];
-  }));
-  const files2 = all ? allMarkdown(project.dir, project.dir).filter((p) => !relative4(project.dir, p).startsWith("assets/")) : scope.flatMap((u) => project.unitFiles(u));
-  return files2.filter((p) => !skipped.has(p));
-}
-function frozenSpec(project, doc) {
-  const quick = project.units.find((u) => u.type === "Q" && u.file === doc.path);
-  const status = quick && project.status(quick);
-  return status !== void 0 && status !== "planned" ? findSection(doc, "Spec") : void 0;
-}
-function checkRows(ctx, initiative) {
-  const { project } = ctx;
-  const doc = project.doc(initiative.file);
-  if (!doc) return;
-  const folders = project.milestones(initiative.id);
-  for (const row of project.rows(initiative).filter((r) => r.cells === ROW_HEADER.length)) {
-    const folder = folders.find((u) => u.id === row.id);
-    const elsewhere = project.units.find((u) => u.type === "M" && u.id === row.id && u.parent !== initiative.id);
-    if (elsewhere) error(ctx, doc, row.line, "duplicate-id", `${row.id} is also the folder ${project.rel(elsewhere.dir)} of another initiative.`, "allocate a new ID with specstral new M --in I-###.");
-    if (row.index) {
-      if (!folder) error(ctx, doc, row.line, "milestone-row", `${row.id} is an index row, but ${initiative.id} has no ${row.id} folder.`, `restore the folder from git, or write the full row back.`);
-      else if (folder.slug !== row.slug) error(ctx, doc, row.line, "milestone-row", `${row.id} row has the slug "${row.slug}", but its folder is ${folder.id}-${folder.slug}.`, `write the folder slug in the row: ${indexRow(row.id, folder.slug)}.`);
-      continue;
-    }
-    const { empty, problems } = rowProblems(row);
-    const next2 = empty ? `fill every cell, or write the index row ${indexRow(row.id, row.slug)} when the folder exists.` : "fix the cell.";
-    for (const problem of problems) error(ctx, doc, row.line, "milestone-row", problem, next2);
-    if (empty) continue;
-    if (folder) error(ctx, doc, row.line, "milestone-row", `${row.id} has a folder, but its row is still a full row.`, `turn it into its index row ${indexRow(row.id, folder.slug)}; spec.md holds the facts.`);
-  }
-}
-function checkOpenQuestions(ctx, initiative) {
-  const { project } = ctx;
-  const doc = project.doc(initiative.file);
-  const section = doc && findSection(doc, "Open questions");
-  if (!doc || !section) return;
-  const rows = project.rows(initiative);
-  for (const line of contentLines(doc, section)) {
-    const id = OPEN_QUESTION.exec(line.text)?.[1];
-    if (!id) continue;
-    const row = rows.find((r) => r.id === id);
-    const other = row ? void 0 : project.row(id);
-    const folder = project.unit(id);
-    if (row?.index) {
-      const target = folder ? project.rel(folder.file) : "its spec.md";
-      error(ctx, doc, line.line, "open-question", `${id} is an index row, so its open questions live in ${target}.`, `move the question into ## Open questions of ${target}, without the "${id}: " prefix.`);
-    } else if (other) {
-      error(ctx, doc, line.line, "open-question", `${id} is a row of ${other.initiative}, not of ${initiative.id}.`, `move the question to ## Open questions of the ${other.initiative} plan.md, or tag it with a row of ${initiative.id}.`);
-    } else if (!row) {
-      error(ctx, doc, line.line, "open-question", `${id} has no row in ## Milestones of ${project.rel(initiative.file)}.`, "tag the question with the ID of a full row, or decide it.");
-    }
-  }
-}
-function checkFolderRow(ctx, milestone) {
-  const { project } = ctx;
-  const initiative = project.unit(milestone.parent ?? "");
-  if (!initiative || project.rows(initiative).some((r) => r.id === milestone.id)) return;
-  error(ctx, milestone.dir, void 0, "milestone-row", `${milestone.id} has no row in ## Milestones of ${project.rel(initiative.file)}.`, `add its index row: ${indexRow(milestone.id, milestone.slug)}.`);
-}
-function definitionsOf(project, unit) {
-  return new Set(unitFiles(project, unit).docs.flatMap(({ doc, kind }) => localDefinitions(doc, kind).map((d) => d.id)));
-}
-function checkRefs(ctx, doc, known, cache) {
-  const { project } = ctx;
-  for (const line of refLines(doc)) {
-    for (const match of line.text.matchAll(UNIT_REF)) {
-      const id = match[1] ?? "";
-      if (!known().has(id)) error(ctx, doc, line.line, "reference", `${id} does not exist in any worktree or branch.`, "fix the ID; specstral status lists the units.");
-    }
-    for (const match of line.text.matchAll(FULL_REF)) {
-      const [ref, id = "", kind, n] = match;
-      const unit = project.unit(id);
-      if (!unit) continue;
-      if (!cache.has(id)) cache.set(id, definitionsOf(project, unit));
-      if (!cache.get(id)?.has(`${kind}-${n}`)) error(ctx, doc, line.line, "reference", `${ref} is not defined in ${id}.`, `fix the reference, or define ${kind}-${n} in ${id}.`);
-    }
-  }
-  const blockers2 = findSection(doc, "Blockers");
-  if (!blockers2) return;
-  const findings = new Set(localDefinitions(doc, "report").filter((d) => d.id.startsWith("F-")).map((d) => d.id));
-  for (const line of contentLines(doc, blockers2)) {
-    const id = /^- (F-\d{2,}):/.exec(line.text)?.[1];
-    if (id && !findings.has(id)) error(ctx, doc, line.line, "reference", `blocker ${id} is not in ## Findings of this file.`, `add ${id} to ## Findings, or fix the ID.`);
-  }
-}
-function checkAcTests(ctx, scope, withGit) {
-  const { project } = ctx;
-  const work = (units2) => units2.flatMap((unit) => {
-    const doc = unit.type === "M" || unit.type === "Q" ? project.doc(unit.file) : void 0;
-    return doc ? [{ unit, doc }] : [];
-  });
-  const superseded = new Set(work(project.units).flatMap(({ unit, doc }) => acs(unit, doc).flatMap((ac) => ac.supersedes)));
-  for (const { unit, doc } of work(scope)) {
-    for (const ac of acs(unit, doc)) {
-      for (const target of ac.supersedes) {
-        const owner = project.unit(target.split(".")[0] ?? "");
-        const status = owner && project.status(owner);
-        if (owner && status !== "done" && status !== "released") {
-          error(ctx, doc, ac.line.line, "supersedes", `${ac.id} supersedes ${target}, but ${owner.id} is ${status ?? "without a status"}.`, `supersede only ACs of done or released units; change an AC of unfinished work in its own spec.`);
-        }
-      }
-    }
-  }
-  const traceable = work(scope).filter(({ doc }) => traced(doc));
-  const watched = work(scope).filter(({ doc }) => isFeature(doc) && scalar(doc, "status") === "building" && acTestCommits(doc).length > 0);
-  if (traceable.length === 0 && watched.length === 0 || !withGit) return;
-  const globs = testGlobs(project);
-  if (globs.length === 0) {
-    const ids = [...new Set([...traceable, ...watched].map(({ unit }) => unit.id))];
-    error(ctx, join6(project.dir, "testing.md"), void 0, "test-paths", `no globs under ## Test paths, and the AC-test rules of ${ids.join(", ")} need them.`, 'add one "- `<glob>`" line per test location under ## Test paths in .specstral/testing.md.');
-    return;
-  }
-  for (const { unit, doc } of watched) {
-    const repo = acTestRepo(project, doc);
-    if (repo) ctx.issues.push(...tamperIssues(project, unit, doc, globs, repo));
-  }
-  let referenced;
-  for (const { unit, doc } of traceable) {
-    const repo = acTestRepo(project, doc);
-    if (!repo) continue;
-    const open = acs(unit, doc).filter((ac) => !superseded.has(ac.id));
-    if (repo.prefix !== "") {
-      checkMap(ctx, unit, doc, open, repo);
-      continue;
-    }
-    referenced ??= referencedAcs(project.root, testFiles(project.root, globs));
-    for (const ac of open) {
-      if (referenced.has(ac.id)) continue;
-      const next2 = scalar(doc, "status") === "building" ? `a missing AC test is a gate-3 question; after the new approval, add it in a new AC-test commit with ${ac.id} in its name or a comment.` : `write ${ac.id} in the name or a comment of the test that checks it, or tag the test that a later unit changed with its superseding AC.`;
-      error(ctx, doc, ac.line.line, "traceability", `${ac.id} has no test that names it (test paths in testing.md).`, next2);
-    }
-  }
-}
-function checkMap(ctx, unit, doc, open, repo) {
-  const path = ctx.project.recordFile(unit);
-  const record2 = ctx.project.doc(path);
-  const map = record2 ? mapLines(record2) : [];
-  const head2 = repo.git(["rev-parse", "--verify", "--quiet", "HEAD^{commit}"]);
-  const commit = head2.ok ? head2.stdout.trim() : "";
-  const form = `"- <full AC ID>: <client file with the workspace prefix>: <test name>"`;
-  for (const ac of open) {
-    const own = map.filter((m) => m.ac === ac.id);
-    if (own.length === 0) {
-      const next2 = scalar(doc, "status") === "building" ? `a missing AC test is a gate-3 question; after the new approval, add it in a new client AC-test commit and map it under ## AC tests of ${ctx.project.rel(path)}, as ${form}.` : `map the client test that checks it under ## AC tests of ${ctx.project.rel(path)}, as ${form}.`;
-      error(ctx, doc, ac.line.line, "traceability", `${ac.id} has no map line in ## AC tests of ${ctx.project.rel(path)}.`, next2);
-      continue;
-    }
-    for (const line of own) {
-      const problem = mapProblem(repo, commit, line);
-      if (problem) error(ctx, path, line.line.line, "traceability", `${ac.id} maps to a client test that is not there: ${problem}.`, `name the client file with the workspace prefix and the exact test name of the client test of ${ac.id}, as it is at the client HEAD.`);
-    }
-  }
-}
-function strays(ctx) {
-  const { project } = ctx;
-  const look = (dir2, wantDir, types) => {
-    if (!existsSync6(dir2)) return;
-    for (const name of readdirSync3(dir2).filter((n) => !n.startsWith("."))) {
-      const path = join6(dir2, name);
-      const parsed = parseUnitName(name);
-      const stat = statOf(path);
-      if (!stat) continue;
-      const isDir2 = stat.isDirectory();
-      if (!parsed || !types.includes(parsed.type) || isDir2 !== wantDir || parsed.file === wantDir) {
-        warn(ctx, path, "unit-name", `"${name}" is not a unit name, so specstral ignores it.`, "create units with specstral new; move other files to .specstral/assets/.");
-      }
-    }
-  };
-  look(join6(project.dir, "initiatives"), true, "I");
-  for (const unit of project.units.filter((u) => u.type === "I")) look(join6(unit.dir, "milestones"), true, "M");
-  look(join6(project.dir, "quick"), false, "Q");
-  look(join6(project.dir, "research"), false, "R");
-}
-function checkWorkspace(ctx, withId) {
-  const ws = readWorkspace(ctx.project);
-  if (!ws) return;
-  if (ws.problem) {
-    error(ctx, join6(ctx.project.dir, "config.yaml"), ws.line, "workspace", `the workspace "${ws.path}": ${ws.problem.text}.`, "/specstral:setup");
-    return;
-  }
-  if (!withId) return;
-  for (const item of refusedConfig(ws)) {
-    error(ctx, join6(ws.dir, item.file), void 0, "workspace-config", `the client repo's local git config names what can run a program, and the flow refuses it: ${item.text}.`, "do not run the flow there; the user removes it with the command of the line (there is no allow list).");
-  }
-}
-function globalDuplicates(ctx) {
-  const { project } = ctx;
-  const seen = /* @__PURE__ */ new Map();
-  for (const unit of project.units) {
-    const first = seen.get(unit.id);
-    if (first) error(ctx, unit.dir, void 0, "duplicate-id", `${unit.id} is also ${project.rel(first.dir)}.`, "IDs come only from specstral new; allocate a new ID for one of them.");
-    else seen.set(unit.id, unit);
-  }
-  const rows = /* @__PURE__ */ new Map();
-  for (const initiative of project.units.filter((u) => u.type === "I")) {
-    const doc = project.doc(initiative.file);
-    for (const row of project.rows(initiative)) {
-      const first = rows.get(row.id);
-      if (doc && first) error(ctx, doc, row.line, "duplicate-id", `the ${row.id} row is also at ${first}.`, "allocate a new ID with specstral new M --in I-###.");
-      else rows.set(row.id, `${project.rel(initiative.file)}:${row.line}`);
-    }
-  }
-  const roadmap = project.doc(join6(project.dir, "roadmap.md"));
-  const backlog = roadmap && findSection(roadmap, "Backlog");
-  if (!roadmap || !backlog) return;
-  const backlogRows = /* @__PURE__ */ new Map();
-  for (const line of contentLines(roadmap, backlog)) {
-    const id = /^- (B-\d{3,}):/.exec(line.text)?.[1];
-    if (!id) continue;
-    if (backlogRows.has(id)) error(ctx, roadmap, line.line, "duplicate-id", `${id} is also at line ${backlogRows.get(id)}.`, "allocate a new ID with specstral new B.");
-    else backlogRows.set(id, line.line);
-  }
-}
-function allMarkdown(dir2, base2) {
-  if (!existsSync6(dir2)) return [];
-  return readdirSync3(dir2).flatMap((name) => {
-    const path = join6(dir2, name);
-    if (relative4(base2, path) === ".local") return [];
-    const stat = statOf(path);
-    if (stat?.isDirectory()) return allMarkdown(path, base2);
-    return stat?.isFile() && name.endsWith(".md") ? [path] : [];
-  });
-}
-function runCheck(argv, cwd) {
-  const args = parse(argv, []);
-  const [id, ...rest] = args.positionals;
-  if (rest.length > 0) throw usage(`unexpected argument "${rest[0]}".`);
-  if (id !== void 0 && !/^[IMQR]-\d{3,}$/.test(id)) throw usage(`"${id}" is not a unit ID (I, M, Q, or R).`);
-  const project = new Project(findRoot(cwd));
-  if (!existsSync6(project.dir)) throw refuse("setup", "no .specstral/ folder.", "run /specstral:setup.");
-  const ctx = { project, issues: [], workspace: readWorkspace(project) !== void 0 };
-  const withGit = isRepo(project.root);
-  let knownIds;
-  const known = () => knownIds ??= knownUnitIds(project.root, withGit);
-  const cache = /* @__PURE__ */ new Map();
-  let scope;
-  let refDocs;
-  if (id !== void 0) {
-    const row = project.unit(id) ? void 0 : project.row(id);
-    const unit = project.unit(row?.initiative ?? id);
-    if (!unit) throw refuse("unknown-unit", `${id} is not in this working tree.`, "run specstral status, or switch to its branch.");
-    scope = [unit];
-    refDocs = project.unitFiles(unit);
-    const doc = project.doc(unit.file);
-    if (unit.type === "M" && doc && scalar(doc, "type") === "design") checkDesignValues(ctx);
-  } else {
-    scope = project.units;
-    refDocs = allMarkdown(project.dir, project.dir);
-    const config = project.config();
-    if (config) ctx.issues.push(...validateFrontmatter("config", config, project.rel(config.path)));
-    else error(ctx, join6(project.dir, "config.yaml"), void 0, "config", "no config.yaml.", "run /specstral:setup.");
-    const roadmap = project.doc(join6(project.dir, "roadmap.md"));
-    if (roadmap) checkContracts(ctx, roadmap, FILE_CONTRACTS.roadmap ?? {}, "roadmap");
-    checkProjectCaps(ctx);
-    checkAreaFiles(ctx);
-    checkDesignValues(ctx);
-    strays(ctx);
-  }
-  for (const unit of scope) {
-    checkUnit(ctx, unitFiles(project, unit));
-    if (unit.type === "I") {
-      checkRows(ctx, unit);
-      checkOpenQuestions(ctx, unit);
-    }
-    if (unit.type === "M") {
-      checkFolderRow(ctx, unit);
-      checkMockupTokens(ctx, unit);
-    }
-  }
-  checkAcTests(ctx, scope, withGit);
-  for (const path of leftoverFiles(project, scope, id === void 0)) {
-    const doc = project.doc(path);
-    if (doc) checkLeftovers(ctx, doc, frozenSpec(project, doc));
-  }
-  for (const path of refDocs) {
-    const doc = project.doc(path);
-    if (doc) checkRefs(ctx, doc, known, cache);
-  }
-  globalDuplicates(ctx);
-  checkWorkspace(ctx, id !== void 0);
-  const issues = ctx.issues.sort((a, b) => a.path.localeCompare(b.path) || (a.line ?? 0) - (b.line ?? 0));
-  const errors = issues.filter((i) => i.level === "error").length;
-  const out = [...issues.map(formatIssue), `check: ${errors} errors, ${issues.length - errors} warnings`];
-  return { text: out.join("\n"), code: errors > 0 ? 1 : 0 };
-}
-
-// src/commands/quote.ts
-import { readFileSync as readFileSync8, statSync as statSync5 } from "node:fs";
-import { isAbsolute as isAbsolute2, join as join7, relative as relative5 } from "node:path";
-var LINE = /^(?:([0-9a-f]{7,64}):)?(.+?):(\d+) (.+)$/;
-var WINDOW = 5;
-function parseLines(input) {
-  const quotes = [];
-  for (const [i, raw] of input.split("\n").entries()) {
-    const text = raw.replace(/\r$/, "");
-    if (text.trim() === "") continue;
-    const m = LINE.exec(text);
-    if (!m) throw usage(`stdin line ${i + 1} is not "[<base>:]<file>:<line> <quote>": ${text}`);
-    const [, base2, file = "", line = "0", quote = ""] = m;
-    quotes.push({ at: text.slice(0, text.length - quote.length - 1), base: base2, file, line: Number(line), text: quote });
-  }
-  if (quotes.length === 0) throw usage('quote reads lines "[<base>:]<file>:<line> <quote>" on stdin; none given.');
-  return quotes;
-}
-function fileLines(root, base2, file, ws) {
-  const rel = relative5(root, join7(root, file));
-  if (rel === "" || rel.startsWith("..") || isAbsolute2(rel)) return void 0;
-  if (base2 !== void 0) {
-    const client = ws && clientPath(ws, root, file);
-    if (ws && client !== void 0) {
-      if (ws.problem?.kind === "missing" || ws.problem?.kind === "not-repo") return void 0;
-      const result2 = clientGit(ws.dir, ["show", `${base2}:${client}`]);
-      return result2.ok ? result2.stdout.split("\n") : void 0;
-    }
-    const result = git(root, ["show", `${base2}:${file}`]);
-    return result.ok ? result.stdout.split("\n") : void 0;
-  }
-  try {
-    if (!statSync5(join7(root, file)).isFile()) return void 0;
-    return readFileSync8(join7(root, file), "utf8").split("\n");
-  } catch {
-    return void 0;
-  }
-}
-function quoteLine(lines2, line, text) {
-  if (!lines2) return void 0;
-  for (let d = 0; d <= WINDOW; d++) {
-    for (const at of d === 0 ? [line] : [line - d, line + d]) {
-      if (at >= 1 && at <= lines2.length && lines2[at - 1].includes(text)) return at;
-    }
-  }
-  return void 0;
-}
-function runQuote(argv, cwd) {
-  if (parse(argv, []).positionals.length > 0) throw usage("quote takes no arguments; it reads its lines on stdin.");
-  const quotes = parseLines(readFileSync8(0, "utf8"));
-  const root = findRoot(cwd);
-  const ws = readWorkspace(new Project(root));
-  const files2 = /* @__PURE__ */ new Map();
-  const misses = [];
-  for (const q of quotes) {
-    const key = `${q.base ?? ""}:${q.file}`;
-    if (!files2.has(key)) files2.set(key, fileLines(root, q.base, q.file, ws));
-    const lines2 = files2.get(key);
-    if (quoteLine(lines2, q.line, q.text) === void 0) misses.push(`quote not found: ${q.at}`);
-  }
-  const summary3 = `quote: ${quotes.length - misses.length} found, ${misses.length} not found`;
-  return { text: [...misses, summary3].join("\n"), code: misses.length > 0 ? 1 : 0 };
-}
-
 // src/commands/target.ts
 import { spawnSync as spawnSync2 } from "node:child_process";
-import { closeSync, existsSync as existsSync7, lstatSync, openSync, readFileSync as readFileSync9, readSync } from "node:fs";
-import { isAbsolute as isAbsolute3, join as join8, posix as posix2, relative as relative6, resolve, sep } from "node:path";
+import { closeSync, existsSync as existsSync6, lstatSync, openSync, readFileSync as readFileSync7, readSync } from "node:fs";
+import { isAbsolute as isAbsolute2, join as join6, posix as posix2, relative as relative4, resolve, sep } from "node:path";
 var LIMIT = 2e5;
 var SLUG_MAX2 = 50;
 var REVIEWS = ".specstral/.local/reviews";
@@ -2678,14 +1965,14 @@ function pathFiles(repo, rel) {
   let total = 0;
   for (const f of names) {
     const path = `${repo.prefix}${f}`;
-    const abs = join8(repo.dir, f);
+    const abs = join6(repo.dir, f);
     try {
       const stat = lstatSync(abs);
       if (!stat.isFile()) continue;
       if (total > LIMIT) return { files: files2, atLeast: total, secrets, links };
       if (stat.size > HEAD_BYTES && isBinary(fileHead(abs))) continue;
       if (total + minChars(stat.size) > LIMIT) return { files: files2, atLeast: total + minChars(stat.size), secrets, links };
-      const content = readFileSync9(abs);
+      const content = readFileSync7(abs);
       if (isBinary(content)) continue;
       const chars2 = content.toString("utf8").length;
       files2.push({ path, chars: chars2 });
@@ -2844,14 +2131,14 @@ function reportPath(root, slug, now = /* @__PURE__ */ new Date()) {
   const date = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
   for (let n = 1; ; n++) {
     const path = `${REVIEWS}/${date}-${slug}${n === 1 ? "" : `-${n}`}.md`;
-    if (!existsSync7(join8(root, path))) return path;
+    if (!existsSync6(join6(root, path))) return path;
   }
 }
 function existingPath(root, cwd, arg) {
   if (arg === "") return void 0;
   const abs = resolve(cwd, arg);
-  const rel = relative6(root, abs);
-  if (rel === ".." || rel.startsWith(`..${sep}`) || isAbsolute3(rel) || !existsSync7(abs)) return void 0;
+  const rel = relative4(root, abs);
+  if (rel === ".." || rel.startsWith(`..${sep}`) || isAbsolute2(rel) || !existsSync6(abs)) return void 0;
   return rel.split(sep).join("/");
 }
 function pathMatch(project, ws, cwd, arg) {
@@ -2941,6 +2228,790 @@ function runTarget(argv, cwd) {
   const result = resolveArg(project, ws, cwd, positionals[0]);
   const lines2 = result instanceof Refusal ? result.lines : output(project, result);
   return { text: lines2.join("\n"), code: lines2[0]?.startsWith("target: ") ? 0 : 1 };
+}
+
+// src/commands/check.ts
+var lines = (format, example) => ({ kind: "lines", format, example });
+var table = (...header) => ({ kind: "table", header });
+var CONTRACTS = {
+  checklist: lines(/^- \[[ xX]\] \S/, "- [ ] <item>"),
+  blockers: lines(/^- (F-\d{2,}|Gate 3|Agent): \S/, "- F-01: <text>"),
+  findings: table("ID", "severity", "confidence", "pre-existing", "lens", "location", "text", "result"),
+  decisions: table("ID", "decision", "why", "rejected alternative"),
+  acTests: lines(/^- [0-9a-f]{7,64}: .+ → .+$/, "- <commit>: <red-run command> \u2192 <failure summary>"),
+  // In workspace mode, the map lines beside the commit lines (.specstral/architecture/workspace-flow.md ## AC tests).
+  acTestsWorkspace: lines(/^- (?:[0-9a-f]{7,64}: .+ → .+|[MQ]-\d{3,}\.AC-\d{2,}: .+?: .+)$/, "- <commit>: <red-run command> \u2192 <failure summary>, or - <full AC ID>: <client file with the workspace prefix>: <test name>"),
+  clientCommits: lines(/^- (?:[0-9a-f]{40}|[0-9a-f]{64}): \S/, "- <commit (the full SHA)>: <subject>"),
+  learnings: lines(/^- \S/, "- <text>"),
+  acs: lines(/^- AC-\d{2,}: \S/, "- AC-01: <observable result>, when <condition>."),
+  questions: lines(/^- \S/, "- <question>"),
+  amendments: lines(/^- D-\d{2,}: \S/, "- D-01: <change>"),
+  route: { kind: "route" },
+  backlog: lines(/^- B-\d{3,}: .+ \(added \d{4}-\d{2}-\d{2}\)$/, "- B-001: <text> (added YYYY-MM-DD)"),
+  deferred: lines(/^- .+ \(due .+\)$/, "- <text> (due <date or M-###>)"),
+  manual: lines(/^- ([IMQR]-\d{3,}|setup): \S/, "- <unit ID or setup>: <action>"),
+  tasks: lines(/^- T-\d{2,}: \S/, "- T-01: <task>"),
+  milestones: table(...ROW_HEADER)
+};
+var RECORD = {
+  Checklist: CONTRACTS.checklist,
+  Blockers: CONTRACTS.blockers,
+  Findings: CONTRACTS.findings,
+  Decisions: CONTRACTS.decisions,
+  "AC tests": CONTRACTS.acTests,
+  "Client commits": CONTRACTS.clientCommits,
+  Learnings: CONTRACTS.learnings
+};
+var FILE_CONTRACTS = {
+  initiative: { Milestones: CONTRACTS.milestones, "Open questions": CONTRACTS.questions, Decisions: CONTRACTS.decisions },
+  milestone: {
+    "Acceptance criteria": CONTRACTS.acs,
+    Decisions: CONTRACTS.decisions,
+    "Open questions": CONTRACTS.questions,
+    Amendments: CONTRACTS.amendments
+  },
+  plan: { Tasks: CONTRACTS.tasks },
+  report: RECORD,
+  quick: { ...RECORD, Route: CONTRACTS.route },
+  roadmap: { Backlog: CONTRACTS.backlog, Deferred: CONTRACTS.deferred, "Manual actions": CONTRACTS.manual }
+};
+var QUICK_SPEC = {
+  "Acceptance criteria": CONTRACTS.acs,
+  "Open questions": CONTRACTS.questions,
+  Amendments: CONTRACTS.amendments
+};
+function error(ctx, doc, line, rule, message, next2) {
+  const path = typeof doc === "string" ? doc : doc.path;
+  ctx.issues.push({ level: "error", path: ctx.project.rel(path), line, rule, message, next: next2 });
+}
+function warn(ctx, path, rule, message, next2, line) {
+  ctx.issues.push({ level: "warn", path: ctx.project.rel(path), line, rule, message, next: next2 });
+}
+var CAP_NEXT = "split the file or link to another file; never drop facts to fit.";
+function checkCap(ctx, path, cap, text, line) {
+  const size2 = chars(text);
+  const level = capLevel(cap, size2);
+  if (level) ctx.issues.push({ level, path: ctx.project.rel(path), line, rule: "cap", message: capMessage(cap, size2), next: CAP_NEXT });
+}
+var DOC_CAPS = {
+  initiative: CAPS.initiativePlan,
+  milestone: CAPS.milestoneSpec,
+  plan: CAPS.milestonePlan,
+  report: CAPS.report,
+  quick: CAPS.quick,
+  research: CAPS.research
+};
+function checkSizes(ctx, doc, kind) {
+  const cap = DOC_CAPS[kind];
+  if (cap) checkCap(ctx, doc.path, cap, doc.text);
+  if (!["initiative", "research", "report"].includes(kind)) return;
+  const summary3 = findSection(doc, "Summary");
+  if (summary3) {
+    const size2 = chars(doc.lines.slice(summary3.start + 1, summary3.end).join("\n").trim());
+    if (size2 > SUMMARY_CAP) warn(ctx, doc.path, "summary", `## Summary is ${size2.toLocaleString("en-US")} chars, over the soft cap of ${SUMMARY_CAP.toLocaleString("en-US")}.`, "keep the summary to what the next session needs; link to the sections for the rest.", summary3.start + 1);
+  } else if (kind === "report" && chars(doc.text) > REPORT_SUMMARY_OVER) {
+    warn(ctx, doc.path, "summary", `report.md is over ${REPORT_SUMMARY_OVER.toLocaleString("en-US")} chars and has no ## Summary.`, `add a ## Summary of up to ${SUMMARY_CAP.toLocaleString("en-US")} chars at the top: what was built, the open blockers, and what the next session needs.`);
+  }
+}
+var PROJECT_CAPS = [
+  ["constitution.md", CAPS.constitution],
+  ["vision.md", CAPS.vision],
+  ["architecture.md", CAPS.architecture],
+  ["design.md", CAPS.design],
+  ["testing.md", CAPS.testing],
+  ["roadmap.md", CAPS.roadmap],
+  ["glossary.md", CAPS.glossary]
+];
+var BLOCK_START = "<!-- specstral:start -->";
+var BLOCK_END = "<!-- specstral:end -->";
+function checkProjectCaps(ctx) {
+  const { project } = ctx;
+  for (const [name, cap] of PROJECT_CAPS) {
+    const doc = project.doc(join7(project.dir, name));
+    if (doc) checkCap(ctx, doc.path, cap, doc.text);
+  }
+  const agents = join7(project.root, "AGENTS.md");
+  if (!existsSync7(agents)) return;
+  const text = readFileSync8(agents, "utf8").replaceAll("\r\n", "\n");
+  const start = text.indexOf(BLOCK_START);
+  const end = text.indexOf(BLOCK_END, start);
+  if (start === -1 || end === -1) return;
+  checkCap(ctx, agents, CAPS.agentsBlock, text.slice(start, end + BLOCK_END.length), text.slice(0, start).split("\n").length);
+}
+var AREA_FILES = [["architecture.md", "architecture"]];
+var AREA_NAME = /^[a-z0-9]+(-[a-z0-9]+)*\.md$/;
+function checkAreaFiles(ctx) {
+  const { project } = ctx;
+  for (const [base2, folder] of AREA_FILES) {
+    const dir2 = join7(project.dir, folder);
+    const isDir2 = existsSync7(dir2) && statSync4(dir2).isDirectory();
+    if (existsSync7(dir2) && !isDir2) warn(ctx, dir2, "area-name", `.specstral/${folder} is a file, not the folder of the area files.`, "move it to .specstral/assets/.");
+    const files2 = isDir2 ? readdirSync3(dir2).filter((n) => !n.startsWith(".")) : [];
+    const basePath = join7(project.dir, base2);
+    const doc = project.doc(basePath);
+    const linked = /* @__PURE__ */ new Set();
+    const link = new RegExp(`\\]\\((?:\\./)?${folder}/([^)\\s#]+)[^)]*\\)`, "g");
+    for (const line of doc ? refLines(doc) : []) {
+      for (const match of line.text.replace(/`[^`]*`/g, "").matchAll(link)) {
+        const name = match[1] ?? "";
+        const path = join7(dir2, name);
+        linked.add(name);
+        if (!AREA_NAME.test(name)) error(ctx, basePath, line.line, "area-link", `the link to ${folder}/${name} is not an area file link (<slug>.md).`, `link an area file as [<text>](${folder}/<slug>.md).`);
+        else if (!(existsSync7(path) && statSync4(path).isFile())) error(ctx, basePath, line.line, "area-link", `the link to ${folder}/${name} names no file.`, `restore the area file from git, or remove the link and keep its facts in ${base2}.`);
+      }
+    }
+    for (const name of files2) {
+      const path = join7(dir2, name);
+      const stat = statOf(path);
+      if (!stat) continue;
+      const isFile2 = stat.isFile();
+      if (!isFile2 || !AREA_NAME.test(name)) warn(ctx, path, "area-name", `"${name}" is not an area file name (<slug>.md).`, `name area files <slug>.md directly in .specstral/${folder}/; move other files to .specstral/assets/.`);
+      if (!isFile2 || !name.endsWith(".md")) continue;
+      checkCap(ctx, path, CAPS.area, readFileSync8(path, "utf8").replaceAll("\r\n", "\n"));
+      if (!linked.has(name)) warn(ctx, path, "area-link", `${base2} does not link ${folder}/${name}, so no session reads it.`, `link it from the section of ${base2} that it details: [<text>](${folder}/${name}).`);
+    }
+  }
+}
+function checkTable(ctx, doc, section, header) {
+  const content = contentLines(doc, section);
+  if (content.length === 0) return [];
+  const parsed = parseTable(content);
+  const expected = `| ${header.join(" | ")} |`;
+  if (!parsed || !sameHeader(parsed.header, header)) {
+    error(ctx, doc, content[0]?.line, "section", `## ${section.title} must be a table with the header ${expected}.`, "write the table header of the template.");
+    return void 0;
+  }
+  const rows = [];
+  for (const row of parsed.rows) {
+    if (row.cells.length !== header.length) {
+      error(ctx, doc, row.line, "section", `## ${section.title} row has ${row.cells.length} cells, not ${header.length}.`, 'escape a "|" inside a cell as "\\|".');
+      continue;
+    }
+    rows.push(row.cells.map((text) => ({ text, line: row.line })));
+  }
+  return rows;
+}
+function checkSection(ctx, doc, section, rule) {
+  if (rule.kind === "table") {
+    const rows = checkTable(ctx, doc, section, rule.header) ?? [];
+    const [idFormat, idForm] = section.title === "Findings" ? [/^F-\d{2,}$/, "F-##"] : section.title === "Milestones" ? [/^M-\d{3,}$/, "M-###"] : [/^D-\d{2,}$/, "D-##"];
+    for (const [id, severity] of rows) {
+      if (id && !idFormat.test(id.text)) error(ctx, doc, id.line, "section", `## ${section.title} ID "${id.text}" is not ${idForm}.`, section.title === "Milestones" ? "use the ID from specstral new M --in I-###." : "use the local ID form.");
+      if (section.title === "Findings" && severity && !/^(critical|high|medium|low)$/i.test(severity.text)) {
+        error(ctx, doc, severity.line, "section", `severity "${severity.text}" is not Critical, High, Medium, or Low.`, "use one of those severities.");
+      }
+    }
+    return;
+  }
+  const content = contentLines(doc, section);
+  if (rule.kind === "route") {
+    if (content.length > 1) error(ctx, doc, content[1]?.line, "section", "## Route has more than one line.", 'write one line: quick, or "<failed rule> \u2192 <route>".');
+    const [first] = content;
+    if (first && first.text !== "quick" && !/^.+ → .+$/.test(first.text)) error(ctx, doc, first.line, "section", `## Route line "${first.text}" is not "quick" or "<failed rule> \u2192 <route>".`, "fix the line format.");
+    return;
+  }
+  for (const line of content) {
+    if (!rule.format.test(line.text)) error(ctx, doc, line.line, "section", `## ${section.title} line does not match "${rule.example}".`, "fix the line format.");
+  }
+}
+function checkContracts(ctx, doc, contracts, kind) {
+  const all = sections(doc);
+  for (const [title, rule] of Object.entries(contracts)) {
+    const found = all.filter((s) => s.level === 2 && s.title === title);
+    if (found.length > 1) error(ctx, doc, (found[1]?.start ?? 0) + 1, "section", `## ${title} appears ${found.length} times.`, "merge the sections into one.");
+    for (const section of found) checkSection(ctx, doc, section, rule);
+  }
+  const checklists = "Checklist" in contracts ? all.filter((s) => s.level === 2 && s.title === "Checklist") : [];
+  for (const sub of all.filter((s) => checklists.some((c) => s.start > c.start && s.start < c.end))) {
+    error(ctx, doc, sub.start + 1, "section", `## Checklist has the subsection "${"#".repeat(sub.level)} ${sub.title}".`, 'remove the subsection heading; write all items as one flat "- [ ] <item>" list.');
+  }
+  if (kind === "quick") {
+    const spec = findSection(doc, "Spec");
+    if (!spec) return;
+    for (const [title, rule] of Object.entries(QUICK_SPEC)) {
+      const section = findSection(doc, title, 3, spec);
+      if (section) checkSection(ctx, doc, section, rule);
+    }
+  }
+}
+function localDefinitions(doc, kind) {
+  const defs = [];
+  const add2 = (section, re) => {
+    if (!section) return;
+    for (const line of contentLines(doc, section)) {
+      const match = re.exec(line.text);
+      if (match?.[1]) defs.push({ id: match[1], doc, line: line.line });
+    }
+  };
+  const spec = kind === "quick" ? findSection(doc, "Spec") : void 0;
+  const level = kind === "quick" ? 3 : 2;
+  add2(findSection(doc, "Acceptance criteria", level, spec), /^- (AC-\d{2,}):/);
+  add2(findSection(doc, "Amendments", level, spec), /^- (D-\d{2,}):/);
+  add2(findSection(doc, "Decisions"), /^\|\s*(D-\d{2,})\s*\|/);
+  add2(findSection(doc, "Findings"), /^\|\s*(F-\d{2,})\s*\|/);
+  if (kind === "plan") add2(findSection(doc, "Tasks"), /^- (T-\d{2,}):/);
+  return defs;
+}
+var FULL_REF = /\b([IMQ]-\d{3,})\.(D|T|AC|F)-(\d{2,})\b/g;
+var UNIT_REF = /\b([IMQR]-\d{3,})\b/g;
+function refLines(doc) {
+  let fenced = false;
+  return withoutComments(doc, 0, doc.lines.length).filter((line) => {
+    if (/^\s*(```|~~~)/.test(line.text)) {
+      fenced = !fenced;
+      return false;
+    }
+    return !fenced && !(line.line <= doc.bodyStart && /^id:/.test(line.text));
+  });
+}
+function unitFiles(project, unit) {
+  const docs = [];
+  const kind = { I: "initiative", M: "milestone", Q: "quick", R: "research" };
+  const main2 = project.doc(unit.file);
+  if (main2) docs.push({ doc: main2, kind: kind[unit.type] ?? "research" });
+  if (unit.type === "M") {
+    const plan = project.doc(join7(unit.dir, "plan.md"));
+    if (plan) docs.push({ doc: plan, kind: "plan" });
+    const report2 = project.doc(join7(unit.dir, "report.md"));
+    if (report2) docs.push({ doc: report2, kind: "report" });
+  }
+  return { unit, docs };
+}
+function checkUnit(ctx, files2) {
+  const { project } = ctx;
+  const { unit, docs } = files2;
+  const main2 = project.doc(unit.file);
+  if (!main2) {
+    error(ctx, unit.file, void 0, "missing-file", `${unit.id} has no ${relative5(unit.dir, unit.file) || "main file"}.`, unit.type === "M" ? "restore spec.md, or remove the folder." : "restore plan.md, or remove the folder.");
+    return;
+  }
+  for (const { doc, kind } of docs) {
+    if (kind !== "plan") {
+      ctx.issues.push(...validateFrontmatter(kind, doc, project.rel(doc.path)));
+      const id = scalar(doc, "id");
+      if (id !== void 0 && id !== unit.id) error(ctx, doc, doc.fields.find((f) => f.key === "id")?.line, "id", `id is ${id}, but the path says ${unit.id}.`, `write id: ${unit.id}; IDs come only from specstral new.`);
+    }
+    const own = FILE_CONTRACTS[kind];
+    const contracts = own && ctx.workspace && "AC tests" in own ? { ...own, "AC tests": CONTRACTS.acTestsWorkspace } : own;
+    if (contracts) checkContracts(ctx, doc, contracts, kind);
+    checkSizes(ctx, doc, kind);
+  }
+  const status = scalar(main2, "status");
+  if ((unit.type === "M" || unit.type === "Q") && (status === "defined" || status === "building")) {
+    const recorded = scalar(main2, "spec_hash");
+    if (recorded !== void 0 && recorded !== unitHash(unit.type, main2.text)) {
+      error(ctx, main2, main2.fields.find((f) => f.key === "spec_hash")?.line, "spec-hash", `${unit.id} is ${status}, but its spec changed after approval.`, `undo the edit, or get the user's yes and run specstral set ${unit.id} defined --approve.`);
+    }
+  }
+  const type = scalar(main2, "type");
+  const uat = scalar(main2, "uat");
+  const uatLine = main2.fields.find((f) => f.key === "uat")?.line;
+  if (unit.type === "M" && type === "design" && uat !== void 0 && uat !== "yes") {
+    error(ctx, main2, uatLine, "design-uat", `${unit.id} is a design milestone with uat: ${uat}.`, "write uat: yes; design milestones always end with UAT.");
+  }
+  if (unit.type === "M" && ["guard", "spike", "docs"].includes(type ?? "") && uat !== void 0 && uat !== "no") {
+    error(ctx, main2, uatLine, "type-uat", `${unit.id} is a ${type} milestone with uat: ${uat}.`, `write uat: no; ${type} milestones have no UAT.`);
+  }
+  if (unit.type === "Q") {
+    const all = acs(unit, main2);
+    const extra = all[QUICK_ACS];
+    if (extra) error(ctx, main2, extra.line.line, "quick-acs", `${unit.id} has ${all.length} ACs; a quick has at most ${QUICK_ACS}.`, "cut the ACs to 3, or route the work to a milestone.");
+  }
+  if (unit.type === "M" && type === "design") {
+    for (const ac of acs(unit, main2)) {
+      const value = DESIGN_VALUE.exec(ac.line.text)?.[0];
+      if (value) warn(ctx, main2.path, "design-value", `${ac.id} holds the token value ${value}.`, "name the screen, state, or width in words (phone width, dark mode); a value the user gives is a pin.", ac.line.line);
+    }
+  }
+  if ((unit.type === "M" || unit.type === "Q") && status !== void 0 && status !== "planned") {
+    const questions = unit.type === "M" ? findSection(main2, "Open questions") : findSection(main2, "Open questions", 3, findSection(main2, "Spec"));
+    if (questions && contentLines(main2, questions).length === 0) {
+      const heading = unit.type === "M" ? "## Open questions" : "### Open questions";
+      error(ctx, main2, questions.start + 1, "section", `${heading} is empty, and ${unit.id} is ${status}.`, `remove the section; it exists only while a question is open.`);
+    }
+  }
+  const seen = /* @__PURE__ */ new Map();
+  for (const { doc, kind } of docs) {
+    for (const def of localDefinitions(doc, kind)) {
+      const first = seen.get(def.id);
+      if (first) error(ctx, def.doc, def.line, "duplicate-id", `${unit.id}.${def.id} is defined twice (first at ${project.rel(first.doc.path)}:${first.line}).`, "number local IDs in sequence; give this one the next free number.");
+      else seen.set(def.id, def);
+    }
+  }
+}
+var DESIGN_VALUE = /(?<![\w&])#(?:[0-9a-fA-F]{3,4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})(?![\w-])|\d+(?:\.\d+)?px\b/;
+function checkDesignValues(ctx) {
+  const doc = ctx.project.doc(join7(ctx.project.dir, "design.md"));
+  if (!doc) return;
+  for (const line of withoutComments(doc, doc.bodyStart, doc.lines.length)) {
+    const value = DESIGN_VALUE.exec(line.text)?.[0];
+    if (value) warn(ctx, doc.path, "design-value", `design.md holds the token value ${value}.`, "name the token instead; its value lives only in the token file.", line.line);
+  }
+}
+function tokenFile(project) {
+  const doc = project.doc(join7(project.dir, "architecture.md"));
+  const section = doc && findSection(doc, "Token file");
+  const path = section && contentLines(doc, section).map((l) => /`([^`]+)`/.exec(l.text)?.[1]).find((p) => p !== void 0);
+  return path?.endsWith(".css") ? join7(project.root, path) : void 0;
+}
+function checkMockupTokens(ctx, milestone) {
+  const { project } = ctx;
+  const doc = project.doc(milestone.file);
+  if (!doc || scalar(doc, "type") !== "design" || scalar(doc, "status") !== "building") return;
+  const file = tokenFile(project);
+  const dir2 = join7(project.dir, "assets/design", `${milestone.id}-${milestone.slug}`);
+  if (!file || !statOf(file)?.isFile() || !statOf(dir2)?.isDirectory()) return;
+  const tokens = rootTokens(readFileSync8(file, "utf8"));
+  for (const name of readdirSync3(dir2).filter((n) => n.endsWith(".html")).sort()) {
+    const path = join7(dir2, name);
+    if (!statOf(path)?.isFile()) continue;
+    const mockup = rootTokens(styleBlocks(readFileSync8(path, "utf8")));
+    const drift = [...tokens].filter(([key, token]) => mockup.get(key)?.value !== token.value).map(([, t]) => t.scope === ":root" ? t.name : `${t.name} (${t.scope})`);
+    if (drift.length > 0) warn(ctx, path, "mockup-tokens", `the :root values of ${drift.join(", ")} are missing or differ from ${project.rel(file)}.`, `copy each value from ${project.rel(file)} into the mockup's :root block.`);
+  }
+}
+function checkLeftovers(ctx, doc, frozen) {
+  const isFrozen = (i) => frozen !== void 0 && i >= frozen.start && i < frozen.end;
+  for (const section of sections(doc).filter((s) => s.level === 2 && !isFrozen(s.start))) {
+    const content = contentLines(doc, section, { subsections: true });
+    if (content.length === 0 || parseTable(content)?.rows.length === 0) {
+      warn(ctx, doc.path, "empty-section", `## ${section.title} has no content.`, "fill the section, or remove it; a file has no empty section.", section.start + 1);
+    }
+  }
+  let fenced = false;
+  let inComment = false;
+  for (let i = doc.bodyStart; i < doc.lines.length; i++) {
+    const text = doc.lines[i] ?? "";
+    if (!inComment && /^\s*(```|~~~)/.test(text)) fenced = !fenced;
+    if (fenced || isFrozen(i)) continue;
+    let rest = inComment ? text : text.replace(/`[^`]*`/g, "");
+    while (rest !== "") {
+      const marker = rest.indexOf(inComment ? "-->" : "<!--");
+      if (marker === -1) break;
+      if (!inComment) warn(ctx, doc.path, "template-comment", "a template comment is left in the file.", "remove the comment once its section or file is filled; never rewrite it.", i + 1);
+      rest = rest.slice(marker + (inComment ? 3 : 4));
+      inComment = !inComment;
+    }
+  }
+}
+function leftoverFiles(project, scope, all) {
+  const skipped = new Set(project.units.flatMap((u) => {
+    const status = project.status(u);
+    if (status === "planned") return project.unitFiles(u);
+    return u.type === "M" && status !== void 0 ? [u.file] : [];
+  }));
+  const files2 = all ? allMarkdown(project.dir, project.dir).filter((p) => !relative5(project.dir, p).startsWith("assets/")) : scope.flatMap((u) => project.unitFiles(u));
+  return files2.filter((p) => !skipped.has(p));
+}
+function frozenSpec(project, doc) {
+  const quick = project.units.find((u) => u.type === "Q" && u.file === doc.path);
+  const status = quick && project.status(quick);
+  return status !== void 0 && status !== "planned" ? findSection(doc, "Spec") : void 0;
+}
+function checkRows(ctx, initiative) {
+  const { project } = ctx;
+  const doc = project.doc(initiative.file);
+  if (!doc) return;
+  const folders = project.milestones(initiative.id);
+  for (const row of project.rows(initiative).filter((r) => r.cells === ROW_HEADER.length)) {
+    const folder = folders.find((u) => u.id === row.id);
+    const elsewhere = project.units.find((u) => u.type === "M" && u.id === row.id && u.parent !== initiative.id);
+    if (elsewhere) error(ctx, doc, row.line, "duplicate-id", `${row.id} is also the folder ${project.rel(elsewhere.dir)} of another initiative.`, "allocate a new ID with specstral new M --in I-###.");
+    if (row.index) {
+      if (!folder) error(ctx, doc, row.line, "milestone-row", `${row.id} is an index row, but ${initiative.id} has no ${row.id} folder.`, `restore the folder from git, or write the full row back.`);
+      else if (folder.slug !== row.slug) error(ctx, doc, row.line, "milestone-row", `${row.id} row has the slug "${row.slug}", but its folder is ${folder.id}-${folder.slug}.`, `write the folder slug in the row: ${indexRow(row.id, folder.slug)}.`);
+      continue;
+    }
+    const { empty, problems } = rowProblems(row);
+    const next2 = empty ? `fill every cell, or write the index row ${indexRow(row.id, row.slug)} when the folder exists.` : "fix the cell.";
+    for (const problem of problems) error(ctx, doc, row.line, "milestone-row", problem, next2);
+    if (empty) continue;
+    if (folder) error(ctx, doc, row.line, "milestone-row", `${row.id} has a folder, but its row is still a full row.`, `turn it into its index row ${indexRow(row.id, folder.slug)}; spec.md holds the facts.`);
+  }
+}
+function checkOpenQuestions(ctx, initiative) {
+  const { project } = ctx;
+  const doc = project.doc(initiative.file);
+  const section = doc && findSection(doc, "Open questions");
+  if (!doc || !section) return;
+  const rows = project.rows(initiative);
+  for (const line of contentLines(doc, section)) {
+    const id = OPEN_QUESTION.exec(line.text)?.[1];
+    if (!id) continue;
+    const row = rows.find((r) => r.id === id);
+    const other = row ? void 0 : project.row(id);
+    const folder = project.unit(id);
+    if (row?.index) {
+      const target = folder ? project.rel(folder.file) : "its spec.md";
+      error(ctx, doc, line.line, "open-question", `${id} is an index row, so its open questions live in ${target}.`, `move the question into ## Open questions of ${target}, without the "${id}: " prefix.`);
+    } else if (other) {
+      error(ctx, doc, line.line, "open-question", `${id} is a row of ${other.initiative}, not of ${initiative.id}.`, `move the question to ## Open questions of the ${other.initiative} plan.md, or tag it with a row of ${initiative.id}.`);
+    } else if (!row) {
+      error(ctx, doc, line.line, "open-question", `${id} has no row in ## Milestones of ${project.rel(initiative.file)}.`, "tag the question with the ID of a full row, or decide it.");
+    }
+  }
+}
+function checkFolderRow(ctx, milestone) {
+  const { project } = ctx;
+  const initiative = project.unit(milestone.parent ?? "");
+  if (!initiative || project.rows(initiative).some((r) => r.id === milestone.id)) return;
+  error(ctx, milestone.dir, void 0, "milestone-row", `${milestone.id} has no row in ## Milestones of ${project.rel(initiative.file)}.`, `add its index row: ${indexRow(milestone.id, milestone.slug)}.`);
+}
+function definitionsOf(project, unit) {
+  return new Set(unitFiles(project, unit).docs.flatMap(({ doc, kind }) => localDefinitions(doc, kind).map((d) => d.id)));
+}
+function checkRefs(ctx, doc, known, cache) {
+  const { project } = ctx;
+  for (const line of refLines(doc)) {
+    for (const match of line.text.matchAll(UNIT_REF)) {
+      const id = match[1] ?? "";
+      if (!known().has(id)) error(ctx, doc, line.line, "reference", `${id} does not exist in any worktree or branch.`, "fix the ID; specstral status lists the units.");
+    }
+    for (const match of line.text.matchAll(FULL_REF)) {
+      const [ref, id = "", kind, n] = match;
+      const unit = project.unit(id);
+      if (!unit) continue;
+      if (!cache.has(id)) cache.set(id, definitionsOf(project, unit));
+      if (!cache.get(id)?.has(`${kind}-${n}`)) error(ctx, doc, line.line, "reference", `${ref} is not defined in ${id}.`, `fix the reference, or define ${kind}-${n} in ${id}.`);
+    }
+  }
+  const blockers2 = findSection(doc, "Blockers");
+  if (!blockers2) return;
+  const findings = new Set(localDefinitions(doc, "report").filter((d) => d.id.startsWith("F-")).map((d) => d.id));
+  for (const line of contentLines(doc, blockers2)) {
+    const id = /^- (F-\d{2,}):/.exec(line.text)?.[1];
+    if (id && !findings.has(id)) error(ctx, doc, line.line, "reference", `blocker ${id} is not in ## Findings of this file.`, `add ${id} to ## Findings, or fix the ID.`);
+  }
+}
+function checkAcTests(ctx, scope, withGit) {
+  const { project } = ctx;
+  const work = (units2) => units2.flatMap((unit) => {
+    const doc = unit.type === "M" || unit.type === "Q" ? project.doc(unit.file) : void 0;
+    return doc ? [{ unit, doc }] : [];
+  });
+  const superseded = new Set(work(project.units).flatMap(({ unit, doc }) => acs(unit, doc).flatMap((ac) => ac.supersedes)));
+  for (const { unit, doc } of work(scope)) {
+    for (const ac of acs(unit, doc)) {
+      for (const target of ac.supersedes) {
+        const owner = project.unit(target.split(".")[0] ?? "");
+        const status = owner && project.status(owner);
+        if (owner && status !== "done" && status !== "released") {
+          error(ctx, doc, ac.line.line, "supersedes", `${ac.id} supersedes ${target}, but ${owner.id} is ${status ?? "without a status"}.`, `supersede only ACs of done or released units; change an AC of unfinished work in its own spec.`);
+        }
+      }
+    }
+  }
+  const traceable = work(scope).filter(({ doc }) => traced(doc));
+  const watched = work(scope).filter(({ doc }) => isFeature(doc) && scalar(doc, "status") === "building" && acTestCommits(doc).length > 0);
+  if (traceable.length === 0 && watched.length === 0 || !withGit) return;
+  const globs = testGlobs(project);
+  if (globs.length === 0) {
+    const ids = [...new Set([...traceable, ...watched].map(({ unit }) => unit.id))];
+    error(ctx, join7(project.dir, "testing.md"), void 0, "test-paths", `no globs under ## Test paths, and the AC-test rules of ${ids.join(", ")} need them.`, 'add one "- `<glob>`" line per test location under ## Test paths in .specstral/testing.md.');
+    return;
+  }
+  for (const { unit, doc } of watched) {
+    const repo = acTestRepo(project, doc);
+    if (repo) ctx.issues.push(...tamperIssues(project, unit, doc, globs, repo));
+  }
+  let referenced;
+  for (const { unit, doc } of traceable) {
+    const repo = acTestRepo(project, doc);
+    if (!repo) continue;
+    const open = acs(unit, doc).filter((ac) => !superseded.has(ac.id));
+    if (repo.prefix !== "") {
+      checkMap(ctx, unit, doc, open, repo);
+      continue;
+    }
+    referenced ??= referencedAcs(project.root, testFiles(project.root, globs));
+    for (const ac of open) {
+      if (referenced.has(ac.id)) continue;
+      const next2 = scalar(doc, "status") === "building" ? `a missing AC test is a gate-3 question; after the new approval, add it in a new AC-test commit with ${ac.id} in its name or a comment.` : `write ${ac.id} in the name or a comment of the test that checks it, or tag the test that a later unit changed with its superseding AC.`;
+      error(ctx, doc, ac.line.line, "traceability", `${ac.id} has no test that names it (test paths in testing.md).`, next2);
+    }
+  }
+}
+function checkMap(ctx, unit, doc, open, repo) {
+  const path = ctx.project.recordFile(unit);
+  const record2 = ctx.project.doc(path);
+  const map = record2 ? mapLines(record2) : [];
+  const head2 = repo.git(["rev-parse", "--verify", "--quiet", "HEAD^{commit}"]);
+  const commit = head2.ok ? head2.stdout.trim() : "";
+  const form = `"- <full AC ID>: <client file with the workspace prefix>: <test name>"`;
+  for (const ac of open) {
+    const own = map.filter((m) => m.ac === ac.id);
+    if (own.length === 0) {
+      const next2 = scalar(doc, "status") === "building" ? `a missing AC test is a gate-3 question; after the new approval, add it in a new client AC-test commit and map it under ## AC tests of ${ctx.project.rel(path)}, as ${form}.` : `map the client test that checks it under ## AC tests of ${ctx.project.rel(path)}, as ${form}.`;
+      error(ctx, doc, ac.line.line, "traceability", `${ac.id} has no map line in ## AC tests of ${ctx.project.rel(path)}.`, next2);
+      continue;
+    }
+    for (const line of own) {
+      const problem = mapProblem(repo, commit, line);
+      if (problem) error(ctx, path, line.line.line, "traceability", `${ac.id} maps to a client test that is not there: ${problem}.`, `name the client file with the workspace prefix and the exact test name of the client test of ${ac.id}, as it is at the client HEAD.`);
+    }
+  }
+}
+function strays(ctx) {
+  const { project } = ctx;
+  const look = (dir2, wantDir, types) => {
+    if (!existsSync7(dir2)) return;
+    for (const name of readdirSync3(dir2).filter((n) => !n.startsWith("."))) {
+      const path = join7(dir2, name);
+      const parsed = parseUnitName(name);
+      const stat = statOf(path);
+      if (!stat) continue;
+      const isDir2 = stat.isDirectory();
+      if (!parsed || !types.includes(parsed.type) || isDir2 !== wantDir || parsed.file === wantDir) {
+        warn(ctx, path, "unit-name", `"${name}" is not a unit name, so specstral ignores it.`, "create units with specstral new; move other files to .specstral/assets/.");
+      }
+    }
+  };
+  look(join7(project.dir, "initiatives"), true, "I");
+  for (const unit of project.units.filter((u) => u.type === "I")) look(join7(unit.dir, "milestones"), true, "M");
+  look(join7(project.dir, "quick"), false, "Q");
+  look(join7(project.dir, "research"), false, "R");
+}
+function checkWorkspace(ctx, unit) {
+  const ws = readWorkspace(ctx.project);
+  if (!ws) return;
+  if (ws.problem) {
+    error(ctx, join7(ctx.project.dir, "config.yaml"), ws.line, "workspace", `the workspace "${ws.path}": ${ws.problem.text}.`, "/specstral:setup");
+    return;
+  }
+  if (!unit) return;
+  for (const item of refusedConfig(ws)) {
+    error(ctx, join7(ws.dir, item.file), void 0, "workspace-config", `the client repo's local git config names what can run a program, and the flow refuses it: ${item.text}.`, "do not run the flow there; the user removes it with the command of the line (there is no allow list).");
+  }
+  checkTrace(ctx, ws, unit);
+}
+var TRACE_NEXT = "do not push; the user rewords or drops the commit, or renames the branch (a client history rewrite is the user's).";
+var TRACE_ID = /\b(?:[IMQR]-\d{3,}(?:\.(?:AC|T|F|D)-\d{2,})?|(?:AC|T|F|D)-\d{2,})\b/g;
+var ROOT_BRANCH = /^(?:[iqr]-\d{3,}-|specstral-setup$)/;
+var TRACE_COMMIT = /^\n?\x01([0-9a-f]{40,64})$/;
+function clientLog(ws, args) {
+  return clientGit(ws.dir, ["-c", "log.showSignature=false", "log", "--no-textconv", "--no-ext-diff", "--no-color", "--root", "--no-renames", ...args]).stdout;
+}
+function checkTrace(ctx, ws, unit) {
+  const at = ws.dir;
+  for (const ref of clientGit(ws.dir, ["for-each-ref", "--format=%(refname)", "refs/heads/"]).stdout.split("\n")) {
+    const branch2 = ref.slice("refs/heads/".length);
+    if (ref.startsWith("refs/heads/") && ROOT_BRANCH.test(branch2)) {
+      error(ctx, at, void 0, "workspace-trace", `the client branch ${branch2} is named like a Specstral unit branch.`, TRACE_NEXT);
+    }
+  }
+  const branch = clientBranch(ctx.project, unit);
+  if (!branch || !hasClientBranch(ws, branch)) return;
+  const tip = `refs/heads/${branch}`;
+  const base2 = clientDefaultBranch(ws);
+  const mergeBase2 = base2 ? clientGit(ws.dir, ["merge-base", base2, tip]).stdout.trim().split("\n")[0] : void 0;
+  const range = mergeBase2 ? [`${mergeBase2}..${tip}`] : [tip];
+  const reasons = /* @__PURE__ */ new Map();
+  const add2 = (commit2, reason) => reasons.set(commit2, [...reasons.get(commit2) ?? [], reason]);
+  for (const entry of clientLog(ws, ["-z", "--format=%H%n%B", "--end-of-options", ...range, "--"]).split("\0")) {
+    const nl = entry.indexOf("\n");
+    const commit2 = (nl < 0 ? entry : entry.slice(0, nl)).trim();
+    if (!/^[0-9a-f]{40,64}$/.test(commit2)) continue;
+    const text = nl < 0 ? "" : entry.slice(nl + 1);
+    const ids = [...new Set(text.match(TRACE_ID) ?? [])];
+    if (ids.length > 0) add2(commit2, `its message holds the Specstral ID ${ids.join(", ")}`);
+    if (/^\s*refs:/im.test(text)) add2(commit2, "its message holds a Refs: line");
+    if (/specstral/i.test(text)) add2(commit2, "its message holds the word specstral");
+  }
+  let commit = "";
+  for (const token of clientLog(ws, ["-z", "--name-only", "--diff-filter=A", "--format=%x01%H", "--end-of-options", ...range, "--"]).split("\0")) {
+    const marker = TRACE_COMMIT.exec(token);
+    if (marker) {
+      commit = marker[1] ?? "";
+      continue;
+    }
+    const path = token.replace(/^\n/, "");
+    if (commit === "" || path === "") continue;
+    if (path.split("/").slice(0, -1).includes(".specstral")) add2(commit, `its diff adds the Specstral file ${path}`);
+    if (isSecretFile(path)) add2(commit, `its diff adds the secret file ${path}`);
+  }
+  const patch = clientLog(ws, ["-a", "-p", "-U0", "--src-prefix=a/", "--dst-prefix=b/", "--format=%x01%H", "--end-of-options", ...range, "--", ":(glob)**/AGENTS.md", ":(glob)**/CLAUDE.md"]);
+  commit = "";
+  let file = "";
+  let inHunk = false;
+  const flagged = /* @__PURE__ */ new Set();
+  for (const line of patch.split("\n")) {
+    const marker = TRACE_COMMIT.exec(line);
+    if (marker) [commit, file, inHunk] = [marker[1] ?? "", "", false];
+    else if (line.startsWith("diff --git ")) [file, inHunk] = ["", false];
+    else if (!inHunk && line.startsWith("+++ ")) file = line.slice(4).replace(/^"?b\//, "").replace(/"$/, "");
+    else if (line.startsWith("@@")) inHunk = true;
+    else if (inHunk && line.startsWith("+") && (line.includes(BLOCK_START) || line.includes(BLOCK_END)) && !flagged.has(`${commit}\0${file}`)) {
+      flagged.add(`${commit}\0${file}`);
+      add2(commit, `its diff adds a managed-block marker line to ${file}`);
+    }
+  }
+  for (const [sha, list2] of reasons) {
+    error(ctx, at, void 0, "workspace-trace", `the client commit ${sha.slice(0, 12)} on ${branch} carries Specstral into the client repo: ${list2.join("; ")}.`, TRACE_NEXT);
+  }
+}
+function globalDuplicates(ctx) {
+  const { project } = ctx;
+  const seen = /* @__PURE__ */ new Map();
+  for (const unit of project.units) {
+    const first = seen.get(unit.id);
+    if (first) error(ctx, unit.dir, void 0, "duplicate-id", `${unit.id} is also ${project.rel(first.dir)}.`, "IDs come only from specstral new; allocate a new ID for one of them.");
+    else seen.set(unit.id, unit);
+  }
+  const rows = /* @__PURE__ */ new Map();
+  for (const initiative of project.units.filter((u) => u.type === "I")) {
+    const doc = project.doc(initiative.file);
+    for (const row of project.rows(initiative)) {
+      const first = rows.get(row.id);
+      if (doc && first) error(ctx, doc, row.line, "duplicate-id", `the ${row.id} row is also at ${first}.`, "allocate a new ID with specstral new M --in I-###.");
+      else rows.set(row.id, `${project.rel(initiative.file)}:${row.line}`);
+    }
+  }
+  const roadmap = project.doc(join7(project.dir, "roadmap.md"));
+  const backlog = roadmap && findSection(roadmap, "Backlog");
+  if (!roadmap || !backlog) return;
+  const backlogRows = /* @__PURE__ */ new Map();
+  for (const line of contentLines(roadmap, backlog)) {
+    const id = /^- (B-\d{3,}):/.exec(line.text)?.[1];
+    if (!id) continue;
+    if (backlogRows.has(id)) error(ctx, roadmap, line.line, "duplicate-id", `${id} is also at line ${backlogRows.get(id)}.`, "allocate a new ID with specstral new B.");
+    else backlogRows.set(id, line.line);
+  }
+}
+function allMarkdown(dir2, base2) {
+  if (!existsSync7(dir2)) return [];
+  return readdirSync3(dir2).flatMap((name) => {
+    const path = join7(dir2, name);
+    if (relative5(base2, path) === ".local") return [];
+    const stat = statOf(path);
+    if (stat?.isDirectory()) return allMarkdown(path, base2);
+    return stat?.isFile() && name.endsWith(".md") ? [path] : [];
+  });
+}
+function runCheck(argv, cwd) {
+  const args = parse(argv, []);
+  const [id, ...rest] = args.positionals;
+  if (rest.length > 0) throw usage(`unexpected argument "${rest[0]}".`);
+  if (id !== void 0 && !/^[IMQR]-\d{3,}$/.test(id)) throw usage(`"${id}" is not a unit ID (I, M, Q, or R).`);
+  const project = new Project(findRoot(cwd));
+  if (!existsSync7(project.dir)) throw refuse("setup", "no .specstral/ folder.", "run /specstral:setup.");
+  const ctx = { project, issues: [], workspace: readWorkspace(project) !== void 0 };
+  const withGit = isRepo(project.root);
+  let knownIds;
+  const known = () => knownIds ??= knownUnitIds(project.root, withGit);
+  const cache = /* @__PURE__ */ new Map();
+  let scope;
+  let refDocs;
+  if (id !== void 0) {
+    const row = project.unit(id) ? void 0 : project.row(id);
+    const unit = project.unit(row?.initiative ?? id);
+    if (!unit) throw refuse("unknown-unit", `${id} is not in this working tree.`, "run specstral status, or switch to its branch.");
+    scope = [unit];
+    refDocs = project.unitFiles(unit);
+    const doc = project.doc(unit.file);
+    if (unit.type === "M" && doc && scalar(doc, "type") === "design") checkDesignValues(ctx);
+  } else {
+    scope = project.units;
+    refDocs = allMarkdown(project.dir, project.dir);
+    const config = project.config();
+    if (config) ctx.issues.push(...validateFrontmatter("config", config, project.rel(config.path)));
+    else error(ctx, join7(project.dir, "config.yaml"), void 0, "config", "no config.yaml.", "run /specstral:setup.");
+    const roadmap = project.doc(join7(project.dir, "roadmap.md"));
+    if (roadmap) checkContracts(ctx, roadmap, FILE_CONTRACTS.roadmap ?? {}, "roadmap");
+    checkProjectCaps(ctx);
+    checkAreaFiles(ctx);
+    checkDesignValues(ctx);
+    strays(ctx);
+  }
+  for (const unit of scope) {
+    checkUnit(ctx, unitFiles(project, unit));
+    if (unit.type === "I") {
+      checkRows(ctx, unit);
+      checkOpenQuestions(ctx, unit);
+    }
+    if (unit.type === "M") {
+      checkFolderRow(ctx, unit);
+      checkMockupTokens(ctx, unit);
+    }
+  }
+  checkAcTests(ctx, scope, withGit);
+  for (const path of leftoverFiles(project, scope, id === void 0)) {
+    const doc = project.doc(path);
+    if (doc) checkLeftovers(ctx, doc, frozenSpec(project, doc));
+  }
+  for (const path of refDocs) {
+    const doc = project.doc(path);
+    if (doc) checkRefs(ctx, doc, known, cache);
+  }
+  globalDuplicates(ctx);
+  checkWorkspace(ctx, id !== void 0 ? scope[0] : void 0);
+  const issues = ctx.issues.sort((a, b) => a.path.localeCompare(b.path) || (a.line ?? 0) - (b.line ?? 0));
+  const errors = issues.filter((i) => i.level === "error").length;
+  const out = [...issues.map(formatIssue), `check: ${errors} errors, ${issues.length - errors} warnings`];
+  return { text: out.join("\n"), code: errors > 0 ? 1 : 0 };
+}
+
+// src/commands/quote.ts
+import { readFileSync as readFileSync9, statSync as statSync5 } from "node:fs";
+import { isAbsolute as isAbsolute3, join as join8, relative as relative6 } from "node:path";
+var LINE = /^(?:([0-9a-f]{7,64}):)?(.+?):(\d+) (.+)$/;
+var WINDOW = 5;
+function parseLines(input) {
+  const quotes = [];
+  for (const [i, raw] of input.split("\n").entries()) {
+    const text = raw.replace(/\r$/, "");
+    if (text.trim() === "") continue;
+    const m = LINE.exec(text);
+    if (!m) throw usage(`stdin line ${i + 1} is not "[<base>:]<file>:<line> <quote>": ${text}`);
+    const [, base2, file = "", line = "0", quote = ""] = m;
+    quotes.push({ at: text.slice(0, text.length - quote.length - 1), base: base2, file, line: Number(line), text: quote });
+  }
+  if (quotes.length === 0) throw usage('quote reads lines "[<base>:]<file>:<line> <quote>" on stdin; none given.');
+  return quotes;
+}
+function fileLines(root, base2, file, ws) {
+  const rel = relative6(root, join8(root, file));
+  if (rel === "" || rel.startsWith("..") || isAbsolute3(rel)) return void 0;
+  if (base2 !== void 0) {
+    const client = ws && clientPath(ws, root, file);
+    if (ws && client !== void 0) {
+      if (ws.problem?.kind === "missing" || ws.problem?.kind === "not-repo") return void 0;
+      const result2 = clientGit(ws.dir, ["show", `${base2}:${client}`]);
+      return result2.ok ? result2.stdout.split("\n") : void 0;
+    }
+    const result = git(root, ["show", `${base2}:${file}`]);
+    return result.ok ? result.stdout.split("\n") : void 0;
+  }
+  try {
+    if (!statSync5(join8(root, file)).isFile()) return void 0;
+    return readFileSync9(join8(root, file), "utf8").split("\n");
+  } catch {
+    return void 0;
+  }
+}
+function quoteLine(lines2, line, text) {
+  if (!lines2) return void 0;
+  for (let d = 0; d <= WINDOW; d++) {
+    for (const at of d === 0 ? [line] : [line - d, line + d]) {
+      if (at >= 1 && at <= lines2.length && lines2[at - 1].includes(text)) return at;
+    }
+  }
+  return void 0;
+}
+function runQuote(argv, cwd) {
+  if (parse(argv, []).positionals.length > 0) throw usage("quote takes no arguments; it reads its lines on stdin.");
+  const quotes = parseLines(readFileSync9(0, "utf8"));
+  const root = findRoot(cwd);
+  const ws = readWorkspace(new Project(root));
+  const files2 = /* @__PURE__ */ new Map();
+  const misses = [];
+  for (const q of quotes) {
+    const key = `${q.base ?? ""}:${q.file}`;
+    if (!files2.has(key)) files2.set(key, fileLines(root, q.base, q.file, ws));
+    const lines2 = files2.get(key);
+    if (quoteLine(lines2, q.line, q.text) === void 0) misses.push(`quote not found: ${q.at}`);
+  }
+  const summary3 = `quote: ${quotes.length - misses.length} found, ${misses.length} not found`;
+  return { text: [...misses, summary3].join("\n"), code: misses.length > 0 ? 1 : 0 };
 }
 
 // src/commands/baseline.ts
