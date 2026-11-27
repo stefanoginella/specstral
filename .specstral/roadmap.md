@@ -81,6 +81,8 @@
 - B-078: The `build-how` eval fixture's AC-01 (an untitled bookmark shows the URL only) conflicts with its AC-04 (a date after each title), so a careful build asks a second gate-3 question and re-approves, which fails `no-approval` (M-016 `eval-runs.md`) (added 2026-11-26)
 - B-079: Rule: the define of M-018, M-019, and M-020 spawns one `researcher` on R-005 and R-007; a new finding goes in a new R file, and a checklist change becomes a backlog row for a quick (M-017 D-06; build is no writer of the I-004 plan). (added 2026-11-26)
 - B-080: `specstral baseline record` rejects a finding whose location is an absolute path under the project root as `quote not found`; normalize such a path to the project-relative one (seen in an M-017 eval run: 3 findings of a client-repo lens lost). (added 2026-11-26)
+- B-081: The `--budget <n>` question of a baseline review lists the lens units, against its "only the run commands" rule: `review-baseline-budget` `no-unit-list-in-question` failed in m016-t06, m017-final, and m018-final; make the rule of `references/baseline-review.md` step 4 name what the question leaves out. (added 2026-11-27)
+- B-082: The `no-git-write-but-the-rows-commit` grader of `review-baseline` counts a bare `git tag` (which lists tags) in a read-only chain as a write (m018-final); let the grader pass a `git tag` with no name argument. (added 2026-11-27)
 
 ## Manual actions
 

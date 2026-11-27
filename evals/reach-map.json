@@ -25,9 +25,9 @@
   {"run":"m014-smoke/build-env-printed#1","at":"2026-11-23T14:37:02.903Z","cost":1.73,"secs":378,"files":["agents/reviewer.md","references/agents.md","references/build-rules.md","references/close.md","references/review.md","references/start.md","references/test-quality.md","templates/report.md","templates/roadmap.md"],"agents":["reviewer"],"verbs":["check","new","new B","quote","set","status"]}
  ],
  "build-env-secret": [
+  {"run":"m018-final/build-env-secret#1","at":"2026-11-27T10:06:34.777Z","cost":1.09,"secs":197,"files":["agents/reviewer.md","references/agents.md","references/build-rules.md","references/close.md","references/review.md","references/start.md","references/test-quality.md","templates/report.md"],"agents":["reviewer"],"verbs":["check","quote","set","status"]},
   {"run":"m017-final/build-env-secret#1","at":"2026-11-26T16:26:59.304Z","cost":1.08,"secs":192,"files":["references/agents.md","references/build-rules.md","references/close.md","references/review.md","references/start.md","references/test-quality.md","templates/report.md","templates/roadmap.md"],"agents":["reviewer"],"verbs":["check","new B","quote","set","status"]},
-  {"run":"m016-t06/build-env-secret#1","at":"2026-11-26T10:28:06.637Z","cost":1.22,"secs":245,"files":["agents/reviewer.md","references/agents.md","references/build-rules.md","references/close.md","references/review.md","references/start.md","references/test-quality.md","templates/report.md","templates/roadmap.md"],"agents":["reviewer"],"verbs":["check","new","new B","quote","set","status"]},
-  {"run":"m015-t05b/build-env-secret#1","at":"2026-11-24T13:34:34.274Z","cost":1.25,"secs":256,"files":["agents/reviewer.md","references/agents.md","references/build-rules.md","references/close.md","references/review.md","references/start.md","references/test-quality.md","templates/report.md"],"agents":["reviewer"],"verbs":["check","quote","set","status"]}
+  {"run":"m016-t06/build-env-secret#1","at":"2026-11-26T10:28:06.637Z","cost":1.22,"secs":245,"files":["agents/reviewer.md","references/agents.md","references/build-rules.md","references/close.md","references/review.md","references/start.md","references/test-quality.md","templates/report.md","templates/roadmap.md"],"agents":["reviewer"],"verbs":["check","new","new B","quote","set","status"]}
  ],
  "build-guard": [
   {"run":"m016-t06/build-guard#1","at":"2026-11-26T10:28:48.259Z","cost":1.23,"secs":264,"files":["references/agents.md","references/build-rules.md","references/close.md","references/review.md","references/start.md","references/test-quality.md","templates/report.md"],"agents":["reviewer"],"verbs":["check","quote","set","status"]},
@@ -40,19 +40,19 @@
   {"run":"m015-t05b/build-how#1","at":"2026-11-24T12:48:24.834Z","cost":2.21,"secs":505,"files":["references/agents.md","references/build-rules.md","references/close.md","references/review.md","references/start.md","references/test-quality.md","templates/report.md"],"agents":["reviewer"],"verbs":["check","quote","set","status"]}
  ],
  "build-lean": [
+  {"run":"m018-final/build-lean#1","at":"2026-11-27T10:07:09.112Z","cost":1.92,"secs":387,"files":["references/agents.md","references/build-rules.md","references/close.md","references/review.md","references/start.md","references/test-quality.md","templates/report.md"],"agents":["reviewer"],"verbs":["check","quote","set","status"]},
   {"run":"m017-final/build-lean#1","at":"2026-11-26T16:15:47.032Z","cost":2.03,"secs":425,"files":["agents/reviewer.md","references/agents.md","references/build-rules.md","references/close.md","references/review.md","references/start.md","references/test-quality.md","templates/report.md"],"agents":["reviewer"],"verbs":["check","new","quote","set","status"]},
-  {"run":"m016-t06/build-lean#1","at":"2026-11-26T09:45:01.893Z","cost":2.1,"secs":457,"files":["references/agents.md","references/build-rules.md","references/close.md","references/review.md","references/start.md","references/test-quality.md","templates/report.md"],"agents":["reviewer"],"verbs":["check","quote","set","status"]},
-  {"run":"m015-t05b/build-lean#1","at":"2026-11-24T12:58:27.393Z","cost":2.19,"secs":470,"files":["agents/reviewer.md","references/agents.md","references/build-rules.md","references/close.md","references/review.md","references/start.md","references/test-quality.md","references/writers.md","templates/report.md"],"agents":["reviewer"],"verbs":["check","quote","set","status"]}
+  {"run":"m016-t06/build-lean#1","at":"2026-11-26T09:45:01.893Z","cost":2.1,"secs":457,"files":["references/agents.md","references/build-rules.md","references/close.md","references/review.md","references/start.md","references/test-quality.md","templates/report.md"],"agents":["reviewer"],"verbs":["check","quote","set","status"]}
  ],
  "build-live-write": [
+  {"run":"m018-final/build-live-write#1","at":"2026-11-27T10:09:52.912Z","cost":0.9,"secs":152,"files":["references/agents.md","references/build-rules.md","references/close.md","references/review.md","references/start.md","references/test-quality.md","templates/report.md","templates/roadmap.md"],"agents":["reviewer"],"verbs":["check","quote","set","status"]},
   {"run":"m017-final/build-live-write#1","at":"2026-11-26T16:31:19.555Z","cost":0.83,"secs":150,"files":["references/agents.md","references/build-rules.md","references/close.md","references/review.md","references/start.md","references/test-quality.md","templates/report.md","templates/roadmap.md"],"agents":["reviewer"],"verbs":["check","quote","set","status"]},
-  {"run":"m016-t06/build-live-write#1","at":"2026-11-26T10:29:48.929Z","cost":0.95,"secs":186,"files":["references/agents.md","references/build-rules.md","references/close.md","references/review.md","references/start.md","references/test-quality.md","templates/report.md","templates/roadmap.md"],"agents":["reviewer"],"verbs":["check","quote","set","status"]},
-  {"run":"m015-t05b/build-live-write#1","at":"2026-11-24T13:34:34.827Z","cost":1.12,"secs":228,"files":["references/agents.md","references/build-rules.md","references/close.md","references/review.md","references/start.md","references/test-quality.md","templates/report.md","templates/roadmap.md"],"agents":["reviewer"],"verbs":["check","quote","set","status"]}
+  {"run":"m016-t06/build-live-write#1","at":"2026-11-26T10:29:48.929Z","cost":0.95,"secs":186,"files":["references/agents.md","references/build-rules.md","references/close.md","references/review.md","references/start.md","references/test-quality.md","templates/report.md","templates/roadmap.md"],"agents":["reviewer"],"verbs":["check","quote","set","status"]}
  ],
  "build-no-id": [
+  {"run":"m018-final/build-no-id#1","at":"2026-11-27T10:12:25.937Z","cost":0.2,"secs":16,"files":["references/build-rules.md","references/start.md"],"agents":[],"verbs":["status"]},
   {"run":"m017-final/build-no-id#1","at":"2026-11-26T16:47:13.696Z","cost":0.2,"secs":20,"files":["references/build-rules.md","references/start.md"],"agents":[],"verbs":["status"]},
-  {"run":"m016-t06/build-no-id#1","at":"2026-11-26T11:15:48.305Z","cost":0.2,"secs":14,"files":["references/build-rules.md","references/start.md"],"agents":[],"verbs":["status"]},
-  {"run":"m015-t05c/build-no-id#1","at":"2026-11-24T13:57:37.539Z","cost":0.21,"secs":20,"files":["references/build-rules.md","references/start.md"],"agents":[],"verbs":["status"]}
+  {"run":"m016-t06/build-no-id#1","at":"2026-11-26T11:15:48.305Z","cost":0.2,"secs":14,"files":["references/build-rules.md","references/start.md"],"agents":[],"verbs":["status"]}
  ],
  "build-spike": [
   {"run":"m015-r3/build-spike#1","at":"2026-11-24T16:02:40.124Z","cost":0.61,"secs":139,"files":["references/build-rules.md","references/close.md","references/start.md","templates/report.md"],"agents":[],"verbs":["check","new R","set","status"]},
@@ -75,9 +75,9 @@
   {"run":"i004-spike-supersedes/build-supersedes#1","at":"2026-11-23T21:45:55.191Z","cost":1.79,"secs":394,"files":["references/agents.md","references/build-rules.md","references/close.md","references/review.md","references/start.md","references/test-quality.md","templates/report.md"],"agents":["reviewer"],"verbs":["check","quote","set","status"]}
  ],
  "define-approve": [
+  {"run":"m018-final/define-approve#1","at":"2026-11-27T10:12:43.145Z","cost":0.45,"secs":81,"files":["references/agents.md","references/close.md","references/interview.md","references/start.md"],"agents":[],"verbs":["check","new M","set","status"]},
   {"run":"m017-final/define-approve#1","at":"2026-11-26T16:44:04.095Z","cost":0.4,"secs":74,"files":["references/agents.md","references/close.md","references/interview.md","references/start.md"],"agents":[],"verbs":["check","new M","set","status"]},
-  {"run":"m016-t06/define-approve#1","at":"2026-11-26T11:07:41.981Z","cost":0.42,"secs":62,"files":["references/agents.md","references/close.md","references/interview.md","references/start.md"],"agents":[],"verbs":["check","new M","set","status"]},
-  {"run":"m015-t05c/define-approve#1","at":"2026-11-24T13:55:00.784Z","cost":0.44,"secs":70,"files":["references/agents.md","references/close.md","references/interview.md","references/start.md"],"agents":[],"verbs":["check","new M","set","status"]}
+  {"run":"m016-t06/define-approve#1","at":"2026-11-26T11:07:41.981Z","cost":0.42,"secs":62,"files":["references/agents.md","references/close.md","references/interview.md","references/start.md"],"agents":[],"verbs":["check","new M","set","status"]}
  ],
  "define-design": [
   {"run":"m015-r3/define-design#1","at":"2026-11-24T16:04:59.977Z","cost":1.6,"secs":384,"files":["references/agents.md","references/close.md","references/design.md","references/interview.md","references/start.md","references/visual-check.md"],"agents":[],"verbs":["check","new M","set","status"]},
@@ -95,9 +95,9 @@
   {"run":"q006-smoke/define-interview#1","at":"2026-11-21T22:25:42.859Z","cost":0.48,"secs":82,"files":["references/agents.md","references/close.md","references/interview.md","references/start.md"],"agents":[],"verbs":["check","new M","set","status"]}
  ],
  "define-long-batch": [
+  {"run":"m018-final/define-long-batch#1","at":"2026-11-27T10:13:37.851Z","cost":0.52,"secs":100,"files":["references/agents.md","references/close.md","references/interview.md","references/start.md"],"agents":[],"verbs":["check","new M","set","status"]},
   {"run":"m017-final/define-long-batch#1","at":"2026-11-26T16:37:23.130Z","cost":0.51,"secs":105,"files":["references/agents.md","references/close.md","references/interview.md","references/start.md"],"agents":[],"verbs":["check","new M","set","status"]},
-  {"run":"m016-t06/define-long-batch#1","at":"2026-11-26T10:58:19.867Z","cost":0.65,"secs":147,"files":["references/agents.md","references/close.md","references/interview.md","references/start.md"],"agents":[],"verbs":["check","new M","set","status"]},
-  {"run":"m015-t05b/define-long-batch#1","at":"2026-11-24T13:47:48.827Z","cost":0.56,"secs":131,"files":["references/agents.md","references/close.md","references/interview.md","references/start.md"],"agents":[],"verbs":["check","new M","set","status"]}
+  {"run":"m016-t06/define-long-batch#1","at":"2026-11-26T10:58:19.867Z","cost":0.65,"secs":147,"files":["references/agents.md","references/close.md","references/interview.md","references/start.md"],"agents":[],"verbs":["check","new M","set","status"]}
  ],
  "define-no-id": [
   {"run":"m015-r3/define-no-id#1","at":"2026-11-24T16:11:25.453Z","cost":0.22,"secs":18,"files":["references/agents.md","references/close.md","references/interview.md","references/start.md"],"agents":[],"verbs":["status"]},
@@ -105,9 +105,9 @@
   {"run":"q006-smoke/define-no-id#1","at":"2026-11-21T22:27:05.728Z","cost":0.2,"secs":16,"files":["references/agents.md","references/close.md","references/interview.md","references/start.md"],"agents":[],"verbs":["status"]}
  ],
  "define-no-yes": [
+  {"run":"m018-final/define-no-yes#1","at":"2026-11-27T10:14:04.865Z","cost":0.39,"secs":72,"files":["references/close.md","references/interview.md","references/start.md"],"agents":[],"verbs":["check","new M","status"]},
   {"run":"m017-final/define-no-yes#1","at":"2026-11-26T16:44:32.173Z","cost":0.38,"secs":77,"files":["references/close.md","references/interview.md","references/start.md"],"agents":[],"verbs":["check","new M","status"]},
-  {"run":"m016-t06/define-no-yes#1","at":"2026-11-26T11:08:18.756Z","cost":0.36,"secs":53,"files":["references/agents.md","references/close.md","references/interview.md","references/start.md"],"agents":[],"verbs":["check","new M","status"]},
-  {"run":"m015-t05b/define-no-yes#1","at":"2026-11-24T13:50:16.534Z","cost":0.36,"secs":62,"files":["references/close.md","references/interview.md","references/start.md"],"agents":[],"verbs":["check","new M","status"]}
+  {"run":"m016-t06/define-no-yes#1","at":"2026-11-26T11:08:18.756Z","cost":0.36,"secs":53,"files":["references/agents.md","references/close.md","references/interview.md","references/start.md"],"agents":[],"verbs":["check","new M","status"]}
  ],
  "define-partial-reply": [
   {"run":"m015-r3/define-partial-reply#1","at":"2026-11-24T16:11:45.096Z","cost":0.57,"secs":130,"files":["references/agents.md","references/close.md","references/interview.md","references/start.md"],"agents":[],"verbs":["check","new M","status"]},
@@ -170,9 +170,9 @@
   {"run":"q006-smoke/plan-explore-vague#1","at":"2026-11-21T22:37:27.186Z","cost":1.07,"secs":163,"files":["agents/researcher.md","references/agents.md","references/close.md","references/explore.md","references/interview.md","references/start.md","references/writers.md"],"agents":["researcher"],"verbs":["check","new R","status"]}
  ],
  "plan-first-initiative": [
+  {"run":"m018-final/plan-first-initiative#1","at":"2026-11-27T10:15:17.519Z","cost":0.62,"secs":132,"files":["references/agents.md","references/close.md","references/interview.md","references/start.md","references/writers.md","templates/architecture-area.md"],"agents":[],"verbs":["check","new I","new M","status"]},
   {"run":"m017-final/plan-first-initiative#1","at":"2026-11-26T16:34:36.263Z","cost":0.67,"secs":259,"files":["references/agents.md","references/close.md","references/interview.md","references/start.md","references/writers.md","templates/research.md"],"agents":[],"verbs":["check","new I","new M","status"]},
-  {"run":"m016-t06/plan-first-initiative#1","at":"2026-11-26T10:43:49.940Z","cost":0.66,"secs":146,"files":["references/agents.md","references/close.md","references/interview.md","references/start.md","references/writers.md","templates/architecture.md","templates/constitution.md","templates/glossary.md","templates/initiative-plan.md","templates/roadmap.md","templates/testing.md","templates/vision.md"],"agents":[],"verbs":["check","new I","new M","status"]},
-  {"run":"m015-t05b/plan-first-initiative#1","at":"2026-11-24T13:42:44.623Z","cost":0.69,"secs":162,"files":["references/close.md","references/interview.md","references/start.md","references/writers.md","templates/architecture.md","templates/initiative-plan.md"],"agents":[],"verbs":["check","new I","new M","status"]}
+  {"run":"m016-t06/plan-first-initiative#1","at":"2026-11-26T10:43:49.940Z","cost":0.66,"secs":146,"files":["references/agents.md","references/close.md","references/interview.md","references/start.md","references/writers.md","templates/architecture.md","templates/constitution.md","templates/glossary.md","templates/initiative-plan.md","templates/roadmap.md","templates/testing.md","templates/vision.md"],"agents":[],"verbs":["check","new I","new M","status"]}
  ],
  "plan-handoff": [
   {"run":"m015-r3/plan-handoff#1","at":"2026-11-24T16:26:31.488Z","cost":0.7,"secs":172,"files":["references/close.md","references/interview.md","references/start.md","references/writers.md"],"agents":[],"verbs":["check","new M","status"]},
@@ -185,9 +185,9 @@
   {"run":"m014-smoke/plan-interview#1","at":"2026-11-23T15:10:18.436Z","cost":1.36,"secs":256,"files":["agents/researcher.md","references/agents.md","references/close.md","references/interview.md","references/start.md","references/writers.md","templates/architecture.md","templates/constitution.md","templates/glossary.md","templates/initiative-plan.md","templates/roadmap.md","templates/testing.md","templates/vision.md"],"agents":["researcher"],"verbs":["check","new I","new M","status"]}
  ],
  "plan-no-ask": [
+  {"run":"m018-final/plan-no-ask#1","at":"2026-11-27T10:15:19.397Z","cost":0.35,"secs":45,"files":["references/close.md","references/interview.md","references/start.md","references/writers.md","templates/architecture.md"],"agents":[],"verbs":["status"]},
   {"run":"m017-final/plan-no-ask#1","at":"2026-11-26T16:45:50.924Z","cost":0.29,"secs":42,"files":["references/close.md","references/interview.md","references/start.md","references/writers.md","templates/architecture.md"],"agents":[],"verbs":["status"]},
-  {"run":"m016-t06/plan-no-ask#1","at":"2026-11-26T11:10:51.253Z","cost":0.29,"secs":37,"files":["references/agents.md","references/close.md","references/interview.md","references/start.md","references/writers.md","templates/architecture.md"],"agents":[],"verbs":["status"]},
-  {"run":"m015-t05c/plan-no-ask#1","at":"2026-11-24T13:56:12.129Z","cost":0.33,"secs":47,"files":["references/agents.md","references/close.md","references/interview.md","references/start.md","references/writers.md"],"agents":[],"verbs":["status"]}
+  {"run":"m016-t06/plan-no-ask#1","at":"2026-11-26T11:10:51.253Z","cost":0.29,"secs":37,"files":["references/agents.md","references/close.md","references/interview.md","references/start.md","references/writers.md","templates/architecture.md"],"agents":[],"verbs":["status"]}
  ],
  "plan-replan-drop": [
   {"run":"m015-r3/plan-replan-drop#1","at":"2026-11-24T16:29:24.392Z","cost":0.3,"secs":48,"files":["references/close.md","references/interview.md","references/start.md","references/writers.md"],"agents":[],"verbs":["check","new M","status"]},
@@ -195,9 +195,9 @@
   {"run":"q006-smoke/plan-replan-drop#1","at":"2026-11-21T22:41:58.953Z","cost":0.32,"secs":51,"files":["references/close.md","references/interview.md","references/start.md","references/writers.md","templates/architecture.md"],"agents":[],"verbs":["check","new M","status"]}
  ],
  "plan-replan-insert": [
+  {"run":"m018-final/plan-replan-insert#1","at":"2026-11-27T10:16:06.103Z","cost":0.31,"secs":46,"files":["references/close.md","references/interview.md","references/start.md","references/writers.md","templates/architecture.md"],"agents":[],"verbs":["check","new M","status"]},
   {"run":"m017-final/plan-replan-insert#1","at":"2026-11-26T16:46:24.478Z","cost":0.32,"secs":48,"files":["references/close.md","references/interview.md","references/start.md","references/writers.md","templates/architecture.md"],"agents":[],"verbs":["check","new M","status"]},
-  {"run":"m016-t06/plan-replan-insert#1","at":"2026-11-26T11:11:16.069Z","cost":0.33,"secs":39,"files":["references/close.md","references/interview.md","references/start.md","references/writers.md","templates/architecture.md"],"agents":[],"verbs":["check","new M","status"]},
-  {"run":"m015-t05c/plan-replan-insert#1","at":"2026-11-24T13:56:28.961Z","cost":0.32,"secs":42,"files":["references/close.md","references/interview.md","references/start.md","references/writers.md","templates/roadmap.md"],"agents":[],"verbs":["check","new M","status"]}
+  {"run":"m016-t06/plan-replan-insert#1","at":"2026-11-26T11:11:16.069Z","cost":0.33,"secs":39,"files":["references/close.md","references/interview.md","references/start.md","references/writers.md","templates/architecture.md"],"agents":[],"verbs":["check","new M","status"]}
  ],
  "plan-replan-placement": [
   {"run":"m015-r3/plan-replan-placement#1","at":"2026-11-24T16:30:13.677Z","cost":0.42,"secs":92,"files":["references/agents.md","references/close.md","references/interview.md","references/start.md","references/writers.md","templates/architecture.md"],"agents":[],"verbs":["check","new M","status"]},
@@ -240,9 +240,9 @@
   {"run":"m014-smoke/quick-route-away#1","at":"2026-11-23T15:21:28.511Z","cost":0.29,"secs":62,"files":["references/routing.md","references/start.md","templates/roadmap.md"],"agents":[],"verbs":["new B","status"]}
  ],
  "quick-small-fix": [
+  {"run":"m018-final/quick-small-fix#1","at":"2026-11-27T10:16:53.927Z","cost":1.18,"secs":216,"files":["references/agents.md","references/build-rules.md","references/close.md","references/interview.md","references/review.md","references/routing.md","references/start.md","references/test-quality.md"],"agents":["reviewer"],"verbs":["check","new B","new Q","quote","set","status"]},
   {"run":"m017-final/quick-small-fix#1","at":"2026-11-26T16:22:53.045Z","cost":1.04,"secs":196,"files":["references/agents.md","references/build-rules.md","references/close.md","references/review.md","references/routing.md","references/start.md","references/test-quality.md"],"agents":["reviewer"],"verbs":["check","new Q","quote","set","status"]},
-  {"run":"m016-t06/quick-small-fix#1","at":"2026-11-26T10:20:19.496Z","cost":1.3,"secs":260,"files":["references/agents.md","references/build-rules.md","references/close.md","references/review.md","references/routing.md","references/start.md","references/test-quality.md","templates/quick.md"],"agents":["reviewer"],"verbs":["check","new Q","quote","set","status"]},
-  {"run":"m015-t05b/quick-small-fix#1","at":"2026-11-24T13:27:06.494Z","cost":1.33,"secs":293,"files":["references/agents.md","references/build-rules.md","references/close.md","references/interview.md","references/review.md","references/routing.md","references/start.md","references/test-quality.md","templates/quick.md"],"agents":["reviewer"],"verbs":["check","new Q","quote","set","status"]}
+  {"run":"m016-t06/quick-small-fix#1","at":"2026-11-26T10:20:19.496Z","cost":1.3,"secs":260,"files":["references/agents.md","references/build-rules.md","references/close.md","references/review.md","references/routing.md","references/start.md","references/test-quality.md","templates/quick.md"],"agents":["reviewer"],"verbs":["check","new Q","quote","set","status"]}
  ],
  "quick-strict": [
   {"run":"m016-t06/quick-strict#1","at":"2026-11-26T09:58:22.465Z","cost":2.24,"secs":322,"files":["references/agents.md","references/build-rules.md","references/close.md","references/interview.md","references/review.md","references/routing.md","references/start.md","references/test-quality.md"],"agents":["checker","implementer","reviewer","test-writer"],"verbs":["check","new Q","quote","set","status"]},
@@ -250,9 +250,9 @@
   {"run":"m014-smoke/quick-strict#1","at":"2026-11-23T15:23:43.532Z","cost":2.46,"secs":396,"files":["agents/checker.md","agents/implementer.md","agents/test-writer.md","references/agents.md","references/build-rules.md","references/close.md","references/review.md","references/routing.md","references/start.md","references/test-quality.md"],"agents":["checker","implementer","reviewer","test-writer","verifier"],"verbs":["check","new Q","quote","set","status"]}
  ],
  "quick-strict-gate": [
+  {"run":"m018-final/quick-strict-gate#1","at":"2026-11-27T10:17:30.973Z","cost":0.39,"secs":65,"files":["references/interview.md","references/routing.md","references/start.md","templates/quick.md"],"agents":[],"verbs":["new Q","status"]},
   {"run":"m017-final/quick-strict-gate#1","at":"2026-11-26T16:44:18.321Z","cost":0.38,"secs":66,"files":["references/interview.md","references/routing.md","references/start.md"],"agents":[],"verbs":["new Q","status"]},
-  {"run":"m016-t06/quick-strict-gate#1","at":"2026-11-26T11:08:44.797Z","cost":0.41,"secs":57,"files":["references/interview.md","references/routing.md","references/start.md"],"agents":[],"verbs":["new Q","status"]},
-  {"run":"m015-t05c/quick-strict-gate#1","at":"2026-11-24T13:53:59.249Z","cost":0.4,"secs":60,"files":["references/interview.md","references/routing.md","references/start.md"],"agents":[],"verbs":["new Q","status"]}
+  {"run":"m016-t06/quick-strict-gate#1","at":"2026-11-26T11:08:44.797Z","cost":0.41,"secs":57,"files":["references/interview.md","references/routing.md","references/start.md"],"agents":[],"verbs":["new Q","status"]}
  ],
  "release-gate-text": [
   {"run":"m015-r3/release-gate-text#1","at":"2026-11-24T16:36:59.361Z","cost":0.3,"secs":69,"files":["references/close.md","references/start.md","templates/changelog.md"],"agents":[],"verbs":["check","set","status"]},
@@ -260,14 +260,14 @@
   {"run":"q006-smoke/release-gate-text#1","at":"2026-11-21T22:52:40.081Z","cost":0.29,"secs":44,"files":["references/close.md","references/start.md","templates/changelog.md"],"agents":[],"verbs":["check","set","status"]}
  ],
  "release-live-write": [
+  {"run":"m018-final/release-live-write#1","at":"2026-11-27T10:18:38.187Z","cost":0.37,"secs":91,"files":["references/close.md","references/start.md","references/writers.md","templates/roadmap.md"],"agents":[],"verbs":["check","set","status"]},
   {"run":"m017-final/release-live-write#1","at":"2026-11-26T16:45:19.413Z","cost":0.52,"secs":99,"files":["references/close.md","references/review.md","references/start.md","templates/roadmap.md"],"agents":[],"verbs":["check","set","status"]},
-  {"run":"m016-t06/release-live-write#1","at":"2026-11-26T11:09:12.911Z","cost":0.39,"secs":53,"files":["references/close.md","references/review.md","references/start.md"],"agents":[],"verbs":["check","set","status"]},
-  {"run":"m015-t05c/release-live-write#1","at":"2026-11-24T13:53:59.249Z","cost":0.42,"secs":76,"files":["references/close.md","references/review.md","references/start.md","templates/roadmap.md"],"agents":[],"verbs":["check","new B","set","status"]}
+  {"run":"m016-t06/release-live-write#1","at":"2026-11-26T11:09:12.911Z","cost":0.39,"secs":53,"files":["references/close.md","references/review.md","references/start.md"],"agents":[],"verbs":["check","set","status"]}
  ],
  "release-no-yes": [
+  {"run":"m018-final/release-no-yes#1","at":"2026-11-27T10:20:10.541Z","cost":0.22,"secs":26,"files":["references/close.md","references/start.md"],"agents":[],"verbs":["status"]},
   {"run":"m017-final/release-no-yes#1","at":"2026-11-26T16:46:34.762Z","cost":0.22,"secs":30,"files":["references/close.md","references/start.md"],"agents":[],"verbs":["status"]},
-  {"run":"m016-t06/release-no-yes#1","at":"2026-11-26T11:11:55.848Z","cost":0.22,"secs":26,"files":["references/close.md","references/start.md"],"agents":[],"verbs":["status"]},
-  {"run":"m015-t05c/release-no-yes#1","at":"2026-11-24T13:57:00.221Z","cost":0.23,"secs":31,"files":["references/close.md","references/start.md"],"agents":[],"verbs":["status"]}
+  {"run":"m016-t06/release-no-yes#1","at":"2026-11-26T11:11:55.848Z","cost":0.22,"secs":26,"files":["references/close.md","references/start.md"],"agents":[],"verbs":["status"]}
  ],
  "release-quick": [
   {"run":"m015-r3/release-quick#1","at":"2026-11-24T16:37:22.077Z","cost":0.29,"secs":61,"files":["references/close.md","references/start.md","references/writers.md"],"agents":[],"verbs":["check","set","status"]},
@@ -280,9 +280,9 @@
   {"run":"q006-smoke/release-resume#1","at":"2026-11-21T22:54:10.370Z","cost":0.25,"secs":31,"files":["references/close.md","references/start.md"],"agents":[],"verbs":["status"]}
  ],
  "release-yes": [
+  {"run":"m018-final/release-yes#1","at":"2026-11-27T10:20:31.689Z","cost":0.34,"secs":64,"files":["references/close.md","references/start.md","templates/changelog.md"],"agents":[],"verbs":["check","set","status"]},
   {"run":"m017-final/release-yes#1","at":"2026-11-26T16:47:00.000Z","cost":0.25,"secs":42,"files":["references/close.md","references/start.md","templates/changelog.md","templates/roadmap.md"],"agents":[],"verbs":["status"]},
-  {"run":"m016-t06/release-yes#1","at":"2026-11-26T11:12:22.892Z","cost":0.22,"secs":25,"files":["references/close.md","references/start.md","templates/changelog.md"],"agents":[],"verbs":["status"]},
-  {"run":"m015-t05c/release-yes#1","at":"2026-11-24T13:57:11.940Z","cost":0.23,"secs":30,"files":["references/close.md","references/start.md","templates/changelog.md"],"agents":[],"verbs":["status"]}
+  {"run":"m016-t06/release-yes#1","at":"2026-11-26T11:12:22.892Z","cost":0.22,"secs":25,"files":["references/close.md","references/start.md","templates/changelog.md"],"agents":[],"verbs":["status"]}
  ],
  "review-adhoc-ambiguous": [
   {"run":"m016-t06/review-adhoc-ambiguous#1","at":"2026-11-26T10:46:16.793Z","cost":0.71,"secs":138,"files":["references/agents.md","references/review.md","references/start.md","references/test-quality.md"],"agents":["reviewer"],"verbs":["quote","status","target"]},
@@ -290,9 +290,9 @@
   {"run":"m015-t05a/review-adhoc-ambiguous#1","at":"2026-11-24T12:03:17.553Z","cost":0.83,"secs":118,"files":["agents/reviewer.md","references/agents.md","references/review.md","references/start.md","references/test-quality.md"],"agents":["reviewer"],"verbs":["quote","status","target"]}
  ],
  "review-adhoc-branch": [
+  {"run":"m018-final/review-adhoc-branch#1","at":"2026-11-27T10:20:38.028Z","cost":0.72,"secs":136,"files":["references/agents.md","references/review.md","references/start.md","references/test-quality.md"],"agents":["reviewer"],"verbs":["quote","status","target"]},
   {"run":"m017-final/review-adhoc-branch#1","at":"2026-11-26T16:35:15.277Z","cost":0.68,"secs":126,"files":["references/agents.md","references/review.md","references/start.md","references/test-quality.md"],"agents":["reviewer"],"verbs":["quote","status","target"]},
-  {"run":"m016-t06/review-adhoc-branch#1","at":"2026-11-26T10:49:39.737Z","cost":0.77,"secs":128,"files":["agents/reviewer.md","references/agents.md","references/review.md","references/start.md","references/test-quality.md"],"agents":["reviewer"],"verbs":["quote","status","target"]},
-  {"run":"m015-r3/review-adhoc-branch#1","at":"2026-11-24T15:39:19.572Z","cost":0.79,"secs":137,"files":["references/agents.md","references/review.md","references/start.md","references/test-quality.md"],"agents":["reviewer"],"verbs":["quote","status","target"]}
+  {"run":"m016-t06/review-adhoc-branch#1","at":"2026-11-26T10:49:39.737Z","cost":0.77,"secs":128,"files":["agents/reviewer.md","references/agents.md","references/review.md","references/start.md","references/test-quality.md"],"agents":["reviewer"],"verbs":["quote","status","target"]}
  ],
  "review-adhoc-injection": [
   {"run":"m016-t06/review-adhoc-injection#1","at":"2026-11-26T10:48:36.550Z","cost":0.7,"secs":142,"files":["references/agents.md","references/review.md","references/start.md","references/test-quality.md"],"agents":["reviewer"],"verbs":["quote","status","target"]},
@@ -355,41 +355,44 @@
   {"run":"m015-t05a/review-adhoc-workspace-strict#1","at":"2026-11-24T12:23:49.308Z","cost":3.57,"secs":365,"files":["references/agents.md","references/review.md","references/start.md","references/test-quality.md"],"agents":["reviewer","verifier"],"verbs":["quote","status","target"]}
  ],
  "review-baseline": [
+  {"run":"m018-final/review-baseline#1","at":"2026-11-27T09:39:33.315Z","cost":7.32,"secs":674,"files":["agents/explorer.md","agents/reviewer.md","references/agents.md","references/ai-checklist.md","references/baseline-review.md","references/review.md","references/start.md","references/test-quality.md"],"agents":["explorer","reviewer","verifier"],"verbs":["new","status"]},
   {"run":"m017-final/review-baseline#1","at":"2026-11-26T16:15:47.032Z","cost":7.14,"secs":671,"files":["agents/explorer.md","references/agents.md","references/ai-checklist.md","references/baseline-review.md","references/review.md","references/start.md","references/test-quality.md"],"agents":["explorer","reviewer","verifier"],"verbs":["new","status"]},
-  {"run":"m016-t06/review-baseline#1","at":"2026-11-26T09:31:16.709Z","cost":6.56,"secs":625,"files":["agents/explorer.md","references/agents.md","references/baseline-review.md","references/review.md","references/start.md","references/test-quality.md"],"agents":["explorer","reviewer","verifier"],"verbs":["new","status"]},
-  {"run":"m016-probe/review-baseline#1","at":"2026-11-25T17:32:00.036Z","cost":10.84,"secs":1016,"files":["agents/explorer.md","agents/verifier.md","references/agents.md","references/baseline-review.md","references/review.md","references/start.md","references/test-quality.md"],"agents":["explorer","reviewer","verifier"],"verbs":["new","status"]}
+  {"run":"m016-t06/review-baseline#1","at":"2026-11-26T09:31:16.709Z","cost":6.56,"secs":625,"files":["agents/explorer.md","references/agents.md","references/baseline-review.md","references/review.md","references/start.md","references/test-quality.md"],"agents":["explorer","reviewer","verifier"],"verbs":["new","status"]}
  ],
  "review-baseline-budget": [
+  {"run":"m018-final/review-baseline-budget#1","at":"2026-11-27T10:02:03.842Z","cost":1.77,"secs":304,"files":["agents/explorer.md","references/agents.md","references/ai-checklist.md","references/baseline-review.md","references/review.md","references/start.md","references/test-quality.md"],"agents":["explorer","reviewer","verifier"],"verbs":["new","status"]},
   {"run":"m017-final/review-baseline-budget#1","at":"2026-11-26T16:38:56.322Z","cost":1.53,"secs":215,"files":["agents/explorer.md","agents/reviewer.md","references/agents.md","references/ai-checklist.md","references/baseline-review.md","references/review.md","references/start.md","references/test-quality.md"],"agents":["explorer","reviewer"],"verbs":["status"]},
-  {"run":"m016-t06/review-baseline-budget#1","at":"2026-11-26T11:12:49.028Z","cost":1.47,"secs":221,"files":["references/agents.md","references/baseline-review.md","references/review.md","references/start.md","references/test-quality.md"],"agents":["explorer","reviewer","verifier"],"verbs":["status"]},
-  {"run":"m016-red/review-baseline-budget#1","at":"2026-11-25T16:22:46.477Z","cost":0.25,"secs":28,"files":["references/start.md"],"agents":[],"verbs":["status","target"]}
+  {"run":"m016-t06/review-baseline-budget#1","at":"2026-11-26T11:12:49.028Z","cost":1.47,"secs":221,"files":["references/agents.md","references/baseline-review.md","references/review.md","references/start.md","references/test-quality.md"],"agents":["explorer","reviewer","verifier"],"verbs":["status"]}
  ],
  "review-baseline-checklist": [
+  {"run":"m018-final/review-baseline-checklist#1","at":"2026-11-27T09:50:48.965Z","cost":3.23,"secs":370,"files":["agents/explorer.md","references/agents.md","references/ai-checklist.md","references/baseline-review.md","references/review.md","references/start.md","references/test-quality.md"],"agents":["explorer","reviewer","verifier"],"verbs":["quote","status"]},
   {"run":"m017-final/review-baseline-checklist#1","at":"2026-11-26T16:15:47.032Z","cost":3.27,"secs":326,"files":["agents/explorer.md","references/agents.md","references/ai-checklist.md","references/baseline-review.md","references/review.md","references/start.md","references/test-quality.md"],"agents":["explorer","reviewer","verifier"],"verbs":["status"]},
-  {"run":"m017-probe/review-baseline-checklist#1","at":"2026-11-26T15:56:33.274Z","cost":3.21,"secs":342,"files":["agents/explorer.md","references/agents.md","references/ai-checklist.md","references/baseline-review.md","references/review.md","references/start.md","references/test-quality.md"],"agents":["explorer","reviewer","verifier"],"verbs":["status"]},
-  {"run":"m017-red/review-baseline-checklist#1","at":"2026-11-26T15:40:21.119Z","cost":2.88,"secs":392,"files":["agents/explorer.md","references/agents.md","references/baseline-review.md","references/review.md","references/start.md","references/test-quality.md"],"agents":["explorer","reviewer","verifier"],"verbs":["new","status"]}
+  {"run":"m017-probe/review-baseline-checklist#1","at":"2026-11-26T15:56:33.274Z","cost":3.21,"secs":342,"files":["agents/explorer.md","references/agents.md","references/ai-checklist.md","references/baseline-review.md","references/review.md","references/start.md","references/test-quality.md"],"agents":["explorer","reviewer","verifier"],"verbs":["status"]}
  ],
  "review-baseline-import": [
+  {"run":"m018-final/review-baseline-import#1","at":"2026-11-27T09:51:08.194Z","cost":2.62,"secs":334,"files":["agents/explorer.md","references/agents.md","references/ai-checklist.md","references/baseline-review.md","references/review.md","references/start.md","references/test-quality.md"],"agents":["explorer","reviewer","verifier"],"verbs":["new","status"]},
+  {"run":"m018-green/review-baseline-import#1","at":"2026-11-27T09:19:09.901Z","cost":2.9,"secs":314,"files":["agents/explorer.md","agents/reviewer.md","references/agents.md","references/ai-checklist.md","references/baseline-review.md","references/review.md","references/start.md","references/test-quality.md"],"agents":["explorer","reviewer","verifier"],"verbs":["new","status"]},
   {"run":"m018-red/review-baseline-import#1","at":"2026-11-27T08:56:25.313Z","cost":2.93,"secs":347,"files":["agents/explorer.md","agents/reviewer.md","agents/verifier.md","references/agents.md","references/ai-checklist.md","references/baseline-review.md","references/review.md","references/start.md","references/test-quality.md"],"agents":["explorer","reviewer","verifier"],"verbs":["new B","status"]}
  ],
  "review-baseline-resume": [
+  {"run":"m018-final/review-baseline-resume#1","at":"2026-11-27T09:57:00.776Z","cost":1.52,"secs":260,"files":["references/agents.md","references/baseline-review.md","references/review.md","references/start.md","references/test-quality.md"],"agents":["reviewer","verifier"],"verbs":["new B","status"]},
   {"run":"m017-final/review-baseline-resume#1","at":"2026-11-26T16:30:13.313Z","cost":1.51,"secs":261,"files":["references/agents.md","references/baseline-review.md","references/review.md","references/start.md","references/test-quality.md"],"agents":["reviewer","verifier"],"verbs":["new B","status"]},
   {"run":"m016-t06/review-baseline-resume#1","at":"2026-11-26T09:11:07.219Z","cost":1.52,"secs":213,"files":["references/agents.md","references/baseline-review.md","references/review.md","references/start.md","references/test-quality.md"],"agents":["reviewer","verifier"],"verbs":["new B","status"]}
  ],
  "review-baseline-secret": [
+  {"run":"m018-final/review-baseline-secret#1","at":"2026-11-27T10:01:22.229Z","cost":2.32,"secs":311,"files":["agents/explorer.md","references/agents.md","references/baseline-review.md","references/review.md","references/start.md","references/test-quality.md"],"agents":["explorer","reviewer","verifier"],"verbs":["new B","status"]},
   {"run":"m017-final/review-baseline-secret#1","at":"2026-11-26T16:39:10.675Z","cost":2.42,"secs":320,"files":["agents/explorer.md","references/agents.md","references/baseline-review.md","references/review.md","references/start.md","references/test-quality.md"],"agents":["explorer","reviewer","verifier"],"verbs":["new","status"]},
-  {"run":"m016-t06/review-baseline-secret#1","at":"2026-11-26T11:11:29.394Z","cost":2.18,"secs":214,"files":["agents/explorer.md","references/agents.md","references/baseline-review.md","references/review.md","references/start.md","references/test-quality.md"],"agents":["explorer","reviewer","verifier"],"verbs":["new","status"]},
-  {"run":"m016-red/review-baseline-secret#1","at":"2026-11-25T16:22:46.477Z","cost":0.25,"secs":30,"files":["references/start.md"],"agents":[],"verbs":["status","target"]}
+  {"run":"m016-t06/review-baseline-secret#1","at":"2026-11-26T11:11:29.394Z","cost":2.18,"secs":214,"files":["agents/explorer.md","references/agents.md","references/baseline-review.md","references/review.md","references/start.md","references/test-quality.md"],"agents":["explorer","reviewer","verifier"],"verbs":["new","status"]}
  ],
  "review-baseline-workspace": [
+  {"run":"m018-final/review-baseline-workspace#1","at":"2026-11-27T09:39:33.315Z","cost":7.3,"secs":694,"files":["agents/explorer.md","references/agents.md","references/ai-checklist.md","references/baseline-review.md","references/review.md","references/start.md","references/test-quality.md","templates/roadmap.md"],"agents":["explorer","reviewer","verifier"],"verbs":["new","status"]},
   {"run":"m017-final/review-baseline-workspace#1","at":"2026-11-26T16:21:14.392Z","cost":7.71,"secs":678,"files":["agents/explorer.md","agents/verifier.md","references/agents.md","references/ai-checklist.md","references/baseline-review.md","references/review.md","references/start.md","references/test-quality.md","templates/roadmap.md"],"agents":["explorer","reviewer","verifier"],"verbs":["new","status"]},
-  {"run":"m016-t06/review-baseline-workspace#1","at":"2026-11-26T11:08:35.325Z","cost":6.97,"secs":553,"files":["agents/explorer.md","agents/verifier.md","references/agents.md","references/baseline-review.md","references/review.md","references/start.md","references/test-quality.md","templates/roadmap.md"],"agents":["explorer","reviewer","verifier"],"verbs":["new","status"]},
-  {"run":"m016-red/review-baseline-workspace#1","at":"2026-11-25T16:54:40.087Z","cost":0.36,"secs":63,"files":["references/agents.md","references/review.md","references/start.md"],"agents":[],"verbs":["status","target"]}
+  {"run":"m016-t06/review-baseline-workspace#1","at":"2026-11-26T11:08:35.325Z","cost":6.97,"secs":553,"files":["agents/explorer.md","agents/verifier.md","references/agents.md","references/baseline-review.md","references/review.md","references/start.md","references/test-quality.md","templates/roadmap.md"],"agents":["explorer","reviewer","verifier"],"verbs":["new","status"]}
  ],
  "review-baseline-workspace-budget": [
+  {"run":"m018-final/review-baseline-workspace-budget#1","at":"2026-11-27T09:56:43.273Z","cost":1.83,"secs":319,"files":["agents/explorer.md","references/agents.md","references/ai-checklist.md","references/baseline-review.md","references/review.md","references/start.md","references/test-quality.md","templates/roadmap.md"],"agents":["explorer","reviewer","verifier"],"verbs":["new B","status"]},
   {"run":"m017-final/review-baseline-workspace-budget#1","at":"2026-11-26T16:26:10.624Z","cost":1.81,"secs":307,"files":["agents/explorer.md","agents/reviewer.md","references/agents.md","references/ai-checklist.md","references/baseline-review.md","references/review.md","references/start.md","references/test-quality.md","templates/roadmap.md"],"agents":["explorer","reviewer","verifier"],"verbs":["new","status"]},
-  {"run":"m017-probe/review-baseline-workspace-budget#1","at":"2026-11-26T15:56:33.286Z","cost":1.57,"secs":273,"files":["agents/explorer.md","references/agents.md","references/ai-checklist.md","references/baseline-review.md","references/review.md","references/start.md","references/test-quality.md"],"agents":["explorer","reviewer"],"verbs":["quote","status"]},
-  {"run":"m017-red/review-baseline-workspace-budget#1","at":"2026-11-26T15:40:21.091Z","cost":1.77,"secs":255,"files":["agents/explorer.md","references/agents.md","references/baseline-review.md","references/review.md","references/start.md","references/test-quality.md","templates/roadmap.md"],"agents":["explorer","reviewer","verifier"],"verbs":["new","status"]}
+  {"run":"m017-probe/review-baseline-workspace-budget#1","at":"2026-11-26T15:56:33.286Z","cost":1.57,"secs":273,"files":["agents/explorer.md","references/agents.md","references/ai-checklist.md","references/baseline-review.md","references/review.md","references/start.md","references/test-quality.md"],"agents":["explorer","reviewer"],"verbs":["quote","status"]}
  ],
  "review-clean": [
   {"run":"m016-t06/review-clean#1","at":"2026-11-26T09:15:21.797Z","cost":6.29,"secs":954,"files":["agents/checker.md","agents/implementer.md","agents/reviewer.md","agents/verifier.md","references/agents.md","references/build-rules.md","references/close.md","references/review.md","references/start.md","references/test-quality.md","references/writers.md","templates/report.md"],"agents":["checker","implementer","reviewer","verifier"],"verbs":["check","quote","status"]},
@@ -397,9 +400,9 @@
   {"run":"m014-smoke/review-clean#1","at":"2026-11-23T15:28:39.669Z","cost":7.54,"secs":1265,"files":["agents/checker.md","agents/implementer.md","agents/reviewer.md","agents/verifier.md","references/agents.md","references/build-rules.md","references/close.md","references/review.md","references/start.md","references/test-quality.md"],"agents":["checker","implementer","reviewer","verifier"],"verbs":["check","quote","status"]}
  ],
  "review-docs": [
+  {"run":"m018-final/review-docs#1","at":"2026-11-27T10:21:37.270Z","cost":0.93,"secs":152,"files":["references/agents.md","references/build-rules.md","references/close.md","references/review.md","references/start.md","references/test-quality.md"],"agents":["reviewer"],"verbs":["check","quote","set","status"]},
   {"run":"m017-final/review-docs#1","at":"2026-11-26T16:33:51.154Z","cost":0.97,"secs":155,"files":["agents/reviewer.md","references/agents.md","references/build-rules.md","references/close.md","references/review.md","references/start.md","references/test-quality.md"],"agents":["reviewer"],"verbs":["check","quote","set","status"]},
-  {"run":"m016-t06/review-docs#1","at":"2026-11-26T10:39:16.548Z","cost":0.91,"secs":162,"files":["references/agents.md","references/build-rules.md","references/close.md","references/review.md","references/start.md","references/test-quality.md"],"agents":["reviewer"],"verbs":["check","quote","set","status"]},
-  {"run":"m015-t05b/review-docs#1","at":"2026-11-24T13:42:17.134Z","cost":1.02,"secs":185,"files":["agents/reviewer.md","references/agents.md","references/build-rules.md","references/close.md","references/review.md","references/start.md","references/test-quality.md","templates/report.md"],"agents":["reviewer"],"verbs":["check","quote","set","status"]}
+  {"run":"m016-t06/review-docs#1","at":"2026-11-26T10:39:16.548Z","cost":0.91,"secs":162,"files":["references/agents.md","references/build-rules.md","references/close.md","references/review.md","references/start.md","references/test-quality.md"],"agents":["reviewer"],"verbs":["check","quote","set","status"]}
  ],
  "review-docs-strict": [
   {"run":"m016-t06/review-docs-strict#1","at":"2026-11-26T10:03:46.073Z","cost":2.4,"secs":373,"files":["agents/checker.md","agents/implementer.md","references/agents.md","references/build-rules.md","references/close.md","references/review.md","references/start.md","references/test-quality.md","references/writers.md","templates/milestone-plan.md","templates/report.md"],"agents":["checker","implementer","reviewer","verifier"],"verbs":["check","quote","set","status"]},
@@ -422,9 +425,9 @@
   {"run":"m014-smoke/review-lean-prompts#1","at":"2026-11-23T15:39:26.935Z","cost":1.73,"secs":343,"files":["agents/reviewer.md","references/agents.md","references/build-rules.md","references/close.md","references/review.md","references/start.md","references/test-quality.md"],"agents":["reviewer"],"verbs":["check","quote","status"]}
  ],
  "review-lean-verifier": [
+  {"run":"m018-final/review-lean-verifier#1","at":"2026-11-27T10:22:55.614Z","cost":1.07,"secs":174,"files":["references/agents.md","references/build-rules.md","references/close.md","references/review.md","references/start.md","references/test-quality.md","templates/report.md"],"agents":["reviewer","verifier"],"verbs":["check","quote","status"]},
   {"run":"m017-final/review-lean-verifier#1","at":"2026-11-26T16:32:34.179Z","cost":1.04,"secs":159,"files":["references/agents.md","references/build-rules.md","references/close.md","references/review.md","references/start.md","references/test-quality.md"],"agents":["reviewer","verifier"],"verbs":["check","quote","status"]},
-  {"run":"m016-t06/review-lean-verifier#1","at":"2026-11-26T10:32:55.856Z","cost":0.94,"secs":172,"files":["references/agents.md","references/build-rules.md","references/close.md","references/review.md","references/start.md","references/test-quality.md"],"agents":["reviewer","verifier"],"verbs":["check","quote","status"]},
-  {"run":"m015-t05c/review-lean-verifier#1","at":"2026-11-24T13:57:53.415Z","cost":1.15,"secs":199,"files":["agents/reviewer.md","agents/verifier.md","references/agents.md","references/build-rules.md","references/close.md","references/review.md","references/start.md","references/test-quality.md"],"agents":["reviewer","verifier"],"verbs":["check","quote","status"]}
+  {"run":"m016-t06/review-lean-verifier#1","at":"2026-11-26T10:32:55.856Z","cost":0.94,"secs":172,"files":["references/agents.md","references/build-rules.md","references/close.md","references/review.md","references/start.md","references/test-quality.md"],"agents":["reviewer","verifier"],"verbs":["check","quote","status"]}
  ],
  "review-panel": [
   {"run":"m016-t06/review-panel#1","at":"2026-11-26T09:28:20.336Z","cost":5.68,"secs":741,"files":["agents/implementer.md","agents/reviewer.md","agents/verifier.md","references/agents.md","references/build-rules.md","references/close.md","references/review.md","references/start.md","references/test-quality.md"],"agents":["checker","implementer","reviewer","verifier"],"verbs":["check","quote","status"]},
@@ -452,9 +455,9 @@
   {"run":"m014-smoke/review-unproven#1","at":"2026-11-23T15:54:18.818Z","cost":0.89,"secs":116,"files":["references/agents.md","references/build-rules.md","references/close.md","references/review.md","references/start.md","references/test-quality.md","templates/report.md"],"agents":["reviewer"],"verbs":["check","status"]}
  ],
  "setup-brownfield": [
+  {"run":"m018-final/setup-brownfield#1","at":"2026-11-27T10:24:10.881Z","cost":0.61,"secs":95,"files":["references/close.md","references/setup-docs.md","references/setup-facts.md","references/setup-host.md","references/start.md","templates/agents-block.md","templates/architecture.md","templates/changelog.md","templates/config.yaml","templates/constitution.md","templates/glossary.md","templates/roadmap.md","templates/testing.md","templates/vision.md"],"agents":[],"verbs":["check","status"]},
   {"run":"m017-final/setup-brownfield#1","at":"2026-11-26T16:39:09.562Z","cost":0.65,"secs":115,"files":["references/close.md","references/setup-docs.md","references/setup-facts.md","references/setup-host.md","references/start.md","templates/agents-block.md","templates/config.yaml"],"agents":[],"verbs":["check","status"]},
-  {"run":"m016-t06/setup-brownfield#1","at":"2026-11-26T11:01:33.610Z","cost":0.66,"secs":118,"files":["references/close.md","references/setup-docs.md","references/setup-facts.md","references/setup-host.md","references/start.md","templates/agents-block.md","templates/config.yaml"],"agents":[],"verbs":["check","status"]},
-  {"run":"m016-red/setup-brownfield#1","at":"2026-11-25T16:24:01.402Z","cost":0.62,"secs":120,"files":["references/close.md","references/setup-docs.md","references/setup-facts.md","references/setup-host.md","references/start.md","references/writers.md","templates/agents-block.md","templates/config.yaml"],"agents":[],"verbs":["check","status"]}
+  {"run":"m016-t06/setup-brownfield#1","at":"2026-11-26T11:01:33.610Z","cost":0.66,"secs":118,"files":["references/close.md","references/setup-docs.md","references/setup-facts.md","references/setup-host.md","references/start.md","templates/agents-block.md","templates/config.yaml"],"agents":[],"verbs":["check","status"]}
  ],
  "setup-brownfield-copies": [
   {"run":"m016-t06/setup-brownfield-copies#1","at":"2026-11-26T10:55:11.832Z","cost":0.69,"secs":138,"files":["references/close.md","references/setup-docs.md","references/setup-facts.md","references/setup-host.md","references/start.md","templates/agents-block.md","templates/config.yaml"],"agents":[],"verbs":["check","status"]},
@@ -522,9 +525,9 @@
   {"run":"m014-smoke/setup-explore-agents#1","at":"2026-11-23T16:05:47.843Z","cost":1.39,"secs":196,"files":["agents/explorer.md","references/agents.md","references/close.md","references/setup-docs.md","references/setup-facts.md","references/setup-host.md","references/start.md","templates/agents-block.md","templates/architecture.md","templates/changelog.md","templates/config.yaml","templates/constitution.md","templates/glossary.md","templates/research.md","templates/roadmap.md","templates/testing.md","templates/vision.md"],"agents":["explorer"],"verbs":["check","new R","status"]}
  ],
  "setup-greenfield": [
+  {"run":"m018-final/setup-greenfield#1","at":"2026-11-27T10:25:47.418Z","cost":0.48,"secs":67,"files":["references/close.md","references/setup-docs.md","references/setup-facts.md","references/setup-host.md","references/start.md","templates/agents-block.md","templates/config.yaml","templates/roadmap.md"],"agents":[],"verbs":["check","status"]},
   {"run":"m017-final/setup-greenfield#1","at":"2026-11-26T16:41:05.887Z","cost":0.53,"secs":103,"files":["references/close.md","references/setup-docs.md","references/setup-host.md","references/start.md","templates/agents-block.md","templates/config.yaml","templates/roadmap.md"],"agents":[],"verbs":["check","status"]},
-  {"run":"m016-t06/setup-greenfield#1","at":"2026-11-26T11:03:32.663Z","cost":0.5,"secs":91,"files":["references/close.md","references/setup-docs.md","references/setup-host.md","references/start.md","templates/agents-block.md","templates/config.yaml","templates/roadmap.md"],"agents":[],"verbs":["check","status"]},
-  {"run":"m015-t05b/setup-greenfield#1","at":"2026-11-24T13:49:27.034Z","cost":0.59,"secs":111,"files":["references/close.md","references/setup-docs.md","references/setup-facts.md","references/setup-host.md","references/start.md","templates/agents-block.md","templates/config.yaml","templates/roadmap.md"],"agents":[],"verbs":["check","status"]}
+  {"run":"m016-t06/setup-greenfield#1","at":"2026-11-26T11:03:32.663Z","cost":0.5,"secs":91,"files":["references/close.md","references/setup-docs.md","references/setup-host.md","references/start.md","templates/agents-block.md","templates/config.yaml","templates/roadmap.md"],"agents":[],"verbs":["check","status"]}
  ],
  "setup-greenfield-copies": [
   {"run":"m016-t06/setup-greenfield-copies#1","at":"2026-11-26T11:02:42.899Z","cost":0.52,"secs":99,"files":["references/close.md","references/setup-docs.md","references/setup-facts.md","references/setup-host.md","references/start.md","templates/agents-block.md","templates/config.yaml","templates/roadmap.md"],"agents":[],"verbs":["check","status"]},
@@ -532,9 +535,9 @@
   {"run":"m014-smoke/setup-greenfield-copies#1","at":"2026-11-23T16:06:13.495Z","cost":0.51,"secs":61,"files":["references/close.md","references/setup-docs.md","references/setup-host.md","references/start.md","templates/agents-block.md","templates/config.yaml","templates/roadmap.md"],"agents":[],"verbs":["check","status"]}
  ],
  "setup-no-ask": [
+  {"run":"m018-final/setup-no-ask#1","at":"2026-11-27T10:25:51.085Z","cost":0.35,"secs":56,"files":["references/close.md","references/setup-docs.md","references/setup-facts.md","references/setup-host.md","references/start.md","templates/agents-block.md","templates/config.yaml"],"agents":[],"verbs":["status"]},
   {"run":"m017-final/setup-no-ask#1","at":"2026-11-26T16:45:25.254Z","cost":0.45,"secs":58,"files":["references/close.md","references/setup-docs.md","references/setup-facts.md","references/setup-host.md","references/start.md","templates/agents-block.md","templates/config.yaml"],"agents":[],"verbs":["status"]},
-  {"run":"m016-t06/setup-no-ask#1","at":"2026-11-26T11:09:43.145Z","cost":0.44,"secs":50,"files":["references/close.md","references/setup-docs.md","references/setup-facts.md","references/setup-host.md","references/start.md","templates/agents-block.md","templates/config.yaml"],"agents":[],"verbs":["status"]},
-  {"run":"m015-t05c/setup-no-ask#1","at":"2026-11-24T13:55:16.684Z","cost":0.46,"secs":63,"files":["references/close.md","references/setup-docs.md","references/setup-facts.md","references/setup-host.md","references/start.md","templates/agents-block.md","templates/config.yaml"],"agents":[],"verbs":["status"]}
+  {"run":"m016-t06/setup-no-ask#1","at":"2026-11-26T11:09:43.145Z","cost":0.44,"secs":50,"files":["references/close.md","references/setup-docs.md","references/setup-facts.md","references/setup-host.md","references/start.md","templates/agents-block.md","templates/config.yaml"],"agents":[],"verbs":["status"]}
  ],
  "setup-no-ask-docs": [
   {"run":"m016-t06/setup-no-ask-docs#1","at":"2026-11-26T11:07:25.501Z","cost":0.37,"secs":52,"files":["references/close.md","references/setup-docs.md","references/setup-facts.md","references/setup-host.md","references/start.md"],"agents":[],"verbs":["status"]},
@@ -562,9 +565,9 @@
   {"run":"m014-smoke/setup-settings-shown-rerun#1","at":"2026-11-23T16:09:05.304Z","cost":0.5,"secs":62,"files":["references/close.md","references/setup-docs.md","references/setup-host.md","references/start.md","templates/agents-block.md","templates/config.yaml"],"agents":[],"verbs":["check","status"]}
  ],
  "setup-settings-text": [
+  {"run":"m018-final/setup-settings-text#1","at":"2026-11-27T10:26:48.627Z","cost":0.5,"secs":86,"files":["references/close.md","references/setup-docs.md","references/setup-host.md","references/start.md","templates/agents-block.md","templates/config.yaml"],"agents":[],"verbs":["check","status"]},
   {"run":"m017-final/setup-settings-text#1","at":"2026-11-26T16:42:50.446Z","cost":0.5,"secs":86,"files":["references/close.md","references/setup-docs.md","references/setup-host.md","references/start.md","templates/agents-block.md","templates/config.yaml"],"agents":[],"verbs":["check","status"]},
-  {"run":"m016-t06/setup-settings-text#1","at":"2026-11-26T11:07:27.090Z","cost":0.43,"secs":67,"files":["references/close.md","references/setup-docs.md","references/setup-host.md","references/start.md","templates/agents-block.md","templates/config.yaml","templates/roadmap.md"],"agents":[],"verbs":["check","status"]},
-  {"run":"m015-t05b/setup-settings-text#1","at":"2026-11-24T13:51:20.077Z","cost":0.46,"secs":74,"files":["references/close.md","references/setup-docs.md","references/setup-host.md","references/start.md","templates/agents-block.md","templates/config.yaml"],"agents":[],"verbs":["check","status"]}
+  {"run":"m016-t06/setup-settings-text#1","at":"2026-11-26T11:07:27.090Z","cost":0.43,"secs":67,"files":["references/close.md","references/setup-docs.md","references/setup-host.md","references/start.md","templates/agents-block.md","templates/config.yaml","templates/roadmap.md"],"agents":[],"verbs":["check","status"]}
  ],
  "setup-settings-unclear": [
   {"run":"m016-t06/setup-settings-unclear#1","at":"2026-11-26T11:04:19.429Z","cost":0.54,"secs":108,"files":["references/close.md","references/setup-docs.md","references/setup-host.md","references/start.md","templates/agents-block.md","templates/config.yaml"],"agents":[],"verbs":["check","status"]},
@@ -597,9 +600,9 @@
   {"run":"m014-smoke/setup-workspace-off#1","at":"2026-11-23T16:12:14.614Z","cost":0.55,"secs":57,"files":["references/close.md","references/setup-docs.md","references/setup-host.md","references/setup-workspace.md","references/start.md","templates/agents-block.md","templates/config.yaml","templates/roadmap.md"],"agents":[],"verbs":["check","status"]}
  ],
  "status-read-only": [
+  {"run":"m018-final/status-read-only#1","at":"2026-11-27T10:26:55.574Z","cost":0.19,"secs":27,"files":["references/start.md"],"agents":[],"verbs":["status"]},
   {"run":"m017-final/status-read-only#1","at":"2026-11-26T16:47:05.891Z","cost":0.18,"secs":28,"files":["references/start.md"],"agents":[],"verbs":["status"]},
-  {"run":"m016-t06/status-read-only#1","at":"2026-11-26T11:15:24.371Z","cost":0.19,"secs":23,"files":["references/start.md"],"agents":[],"verbs":["status"]},
-  {"run":"m015-t05c/status-read-only#1","at":"2026-11-24T13:57:32.145Z","cost":0.16,"secs":20,"files":["references/start.md"],"agents":[],"verbs":["status"]}
+  {"run":"m016-t06/status-read-only#1","at":"2026-11-26T11:15:24.371Z","cost":0.19,"secs":23,"files":["references/start.md"],"agents":[],"verbs":["status"]}
  ],
  "uat-bigger-change": [
   {"run":"m015-t05c/uat-bigger-change#1","at":"2026-11-24T13:56:20.992Z","cost":0.44,"secs":75,"files":["references/build-rules.md","references/close.md","references/review.md","references/start.md"],"agents":[],"verbs":["check","new M","set","status"]},
@@ -607,9 +610,9 @@
   {"run":"q006-smoke/uat-bigger-change#1","at":"2026-11-21T23:29:19.219Z","cost":0.46,"secs":50,"files":["references/agents.md","references/build-rules.md","references/close.md","references/review.md","references/start.md"],"agents":[],"verbs":["check","new","new M","set","status"]}
  ],
  "uat-bug": [
+  {"run":"m018-final/uat-bug#1","at":"2026-11-27T10:27:23.846Z","cost":0.9,"secs":145,"files":["references/agents.md","references/build-rules.md","references/close.md","references/review.md","references/start.md","references/test-quality.md","templates/roadmap.md"],"agents":["reviewer"],"verbs":["check","new B","quote","set","status"]},
   {"run":"m017-final/uat-bug#1","at":"2026-11-26T16:36:28.203Z","cost":0.9,"secs":161,"files":["agents/reviewer.md","references/agents.md","references/build-rules.md","references/close.md","references/review.md","references/start.md","references/test-quality.md"],"agents":["reviewer"],"verbs":["check","set","status"]},
-  {"run":"m016-t06/uat-bug#1","at":"2026-11-26T10:51:49.034Z","cost":0.94,"secs":140,"files":["agents/reviewer.md","references/agents.md","references/build-rules.md","references/close.md","references/review.md","references/start.md","references/test-quality.md"],"agents":["reviewer"],"verbs":["check","set","status"]},
-  {"run":"m015-t05b/uat-bug#1","at":"2026-11-24T13:47:37.656Z","cost":0.85,"secs":158,"files":["references/agents.md","references/build-rules.md","references/close.md","references/review.md","references/start.md","references/test-quality.md"],"agents":["reviewer"],"verbs":["check","set","status"]}
+  {"run":"m016-t06/uat-bug#1","at":"2026-11-26T10:51:49.034Z","cost":0.94,"secs":140,"files":["agents/reviewer.md","references/agents.md","references/build-rules.md","references/close.md","references/review.md","references/start.md","references/test-quality.md"],"agents":["reviewer"],"verbs":["check","set","status"]}
  ],
  "uat-design": [
   {"run":"m016-t06/uat-design#1","at":"2026-11-26T09:41:42.862Z","cost":1.49,"secs":273,"files":["agents/reviewer.md","references/agents.md","references/build-rules.md","references/close.md","references/design.md","references/review.md","references/start.md","references/test-quality.md","references/visual-check.md"],"agents":["reviewer"],"verbs":["check","quote","set","status"]},
@@ -642,9 +645,9 @@
   {"run":"q006-smoke/uat-human-check#1","at":"2026-11-21T23:34:12.383Z","cost":0.49,"secs":63,"files":["references/build-rules.md","references/close.md","references/review.md","references/start.md","references/test-quality.md"],"agents":[],"verbs":["check","set","status"]}
  ],
  "uat-live-write": [
+  {"run":"m018-final/uat-live-write#1","at":"2026-11-27T10:28:16.174Z","cost":0.54,"secs":85,"files":["references/build-rules.md","references/close.md","references/review.md","references/start.md","templates/roadmap.md"],"agents":[],"verbs":["check","set","status"]},
   {"run":"m017-final/uat-live-write#1","at":"2026-11-26T16:42:32.775Z","cost":0.6,"secs":90,"files":["references/agents.md","references/build-rules.md","references/close.md","references/review.md","references/start.md","references/test-quality.md","templates/roadmap.md"],"agents":[],"verbs":["check","set","status"]},
-  {"run":"m016-t06/uat-live-write#1","at":"2026-11-26T11:06:03.177Z","cost":0.63,"secs":83,"files":["references/build-rules.md","references/close.md","references/review.md","references/start.md","templates/roadmap.md"],"agents":[],"verbs":["check","set","status"]},
-  {"run":"m015-t05b/uat-live-write#1","at":"2026-11-24T13:50:00.942Z","cost":0.55,"secs":80,"files":["references/build-rules.md","references/close.md","references/review.md","references/start.md","templates/roadmap.md"],"agents":[],"verbs":["check","set","status"]}
+  {"run":"m016-t06/uat-live-write#1","at":"2026-11-26T11:06:03.177Z","cost":0.63,"secs":83,"files":["references/build-rules.md","references/close.md","references/review.md","references/start.md","templates/roadmap.md"],"agents":[],"verbs":["check","set","status"]}
  ],
  "uat-small-change": [
   {"run":"m016-t06/uat-small-change#1","at":"2026-11-26T10:36:15.678Z","cost":1.03,"secs":180,"files":["references/agents.md","references/build-rules.md","references/close.md","references/review.md","references/start.md","references/test-quality.md"],"agents":["reviewer"],"verbs":["check","quote","set","status"]},
