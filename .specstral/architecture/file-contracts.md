@@ -24,7 +24,8 @@ Section contracts. The CLI and the Stop hook parse these, so headings and line f
 | `report.md`, `Q-###.md` | `## Blockers` | `- <F-##, Gate 3, or Agent>: <text>` (only open blockers; a decided blocker moves to Findings or Decisions: an `Agent:` blocker (`prompt-rules.md`) to a `D-##` row) |
 | `report.md`, `Q-###.md` | `## Findings` | table: ID, severity, confidence, pre-existing, lens, location, text, result |
 | `report.md`, `Q-###.md`, initiative `plan.md`, milestone `spec.md` | `## Decisions` | table: ID, decision, why, rejected alternative |
-| `report.md`, `Q-###.md` | `## AC tests` | `- <commit>: <red-run command> → <failure summary>`, one line per AC-test commit |
+| `report.md`, `Q-###.md` | `## AC tests` | `- <commit>: <red-run command> → <failure summary>`, one line per AC-test commit; in workspace mode also `- <full AC ID>: <client file with the workspace prefix>: <test name>`, one line per client AC test ([workspace flow](workspace-flow.md) `## AC tests`) |
+| `report.md`, `Q-###.md` | `## Client commits` | workspace mode only: `- <commit>: <subject>`, the full SHA, one line per client commit of the unit ([workspace flow](workspace-flow.md) `## Commits`) |
 | `report.md`, `Q-###.md` | `## Learnings` | `- <text>` |
 | Milestone `spec.md` | `## Acceptance criteria` | ACs (`acceptance-and-tests.md` `## Acceptance criteria`) |
 | Milestone `spec.md` | `## Open questions` | `- <question>`; the section exists only while a question is open |

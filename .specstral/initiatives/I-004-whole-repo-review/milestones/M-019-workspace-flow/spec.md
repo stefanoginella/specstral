@@ -6,6 +6,8 @@ rigor: strict
 uat: no
 status: building
 spec_hash: b8e56267fa4425eed072b873ef3a656dfc38b06897313dcff8dd37671e6eb826
+ac_test_commits:
+  - dcbd79a3cd50c6ff84f5c7cd07a56faef183c058 b8e56267fa44
 ---
 
 ## Goal
