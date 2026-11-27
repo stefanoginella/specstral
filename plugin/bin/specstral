@@ -565,7 +565,7 @@ function isDir(path) {
 function gitError(result) {
   return (result.stderr.trim().split("\n")[0] ?? "").replace(/^(fatal|error): /, "");
 }
-function readWorkspace(project) {
+function workspaceKey(project) {
   const config = project.config();
   const index = config ? config.lines.findIndex((l) => l.startsWith("workspace:")) : -1;
   if (!config || index < 0) return void 0;
@@ -583,7 +583,12 @@ function readWorkspace(project) {
   const rel = posix.normalize(path).replace(/\/+$/, "");
   const invalid = invalidReason(path, rel);
   if (invalid) return { path, line, dir: "", problem: { kind: "invalid", text: invalid } };
-  const ws = { path, line, dir: join(project.root, rel) };
+  return { path, line, dir: join(project.root, rel) };
+}
+function readWorkspace(project) {
+  const ws = workspaceKey(project);
+  if (!ws || ws.problem) return ws;
+  const rel = workspacePrefix(ws);
   if (!isDir(ws.dir)) return { ...ws, problem: { kind: "missing", text: "folder missing" } };
   const top = clientGit(ws.dir, ["rev-parse", "--show-toplevel"]);
   if (!top.ok || real(top.stdout.trim()) !== real(ws.dir)) return { ...ws, problem: { kind: "not-repo", text: "not a git repo of its own" } };
@@ -1275,14 +1280,15 @@ function clientTestRepo(project, unit, ws) {
   const label = tip === "HEAD" ? "the client HEAD" : `the client branch ${tip.replace(/^refs\/(?:heads|remotes)\//, "")}`;
   return { dir: ws.dir, prefix: workspacePrefix(ws), tip, label, checkedOut, git: run };
 }
-function acTestRepos(project, unit, doc) {
+function acTestRepos(project, unit, doc, readClient = true) {
   const root = rootRepo(project.root);
   const commits = acTestCommits(doc);
-  const ws = readWorkspace(project);
+  const ws = readClient ? readWorkspace(project) : workspaceKey(project);
   if (!ws) return { groups: commits.length > 0 ? [{ repo: root, commits }] : [] };
   const held = commits.filter((c) => git(project.root, ["cat-file", "-e", `${c}^{commit}`]).ok);
   const others = commits.filter((c) => !held.includes(c));
   const groups = held.length > 0 ? [{ repo: root, commits: held }] : [];
+  if (!readClient) return { groups };
   if (ws.problem) return others.length > 0 ? { groups, broken: `the workspace "${ws.path}": ${ws.problem.text}` } : { groups };
   const client = clientTestRepo(project, unit, ws);
   return { groups: others.length > 0 ? [...groups, { repo: client, commits: others }] : groups, client };
@@ -2810,6 +2816,10 @@ function checkWorkspace(ctx, unit) {
     return;
   }
   if (!unit) return;
+  const prefix = `${workspacePrefix(ws)}/`;
+  if (!testGlobs(ctx.project).some((g) => g.startsWith(prefix))) {
+    warn(ctx, join7(ctx.project.dir, "testing.md"), "test-paths", `no glob under ## Test paths starts with the workspace path ${prefix}, so no client test file is an AC test file.`, `add the client's test paths under ## Test paths with the prefix ${prefix} (for example "- \`${prefix}test/**\`").`);
+  }
   for (const item of refusedConfig(ws)) {
     error(ctx, join7(ws.dir, item.file), void 0, "workspace-config", `the client repo's local git config names what can run a program, and the flow refuses it: ${item.name}.`, item.command ?? "the user fixes the config file so that git can read it.");
   }
@@ -5070,11 +5080,14 @@ function decide(raw, cwd) {
   const project = new Project(findRoot(input.cwd));
   const file = relative9(realPath(project.root), realPath(resolve5(input.cwd, input.file)));
   if (file === "" || file.startsWith("..") || isAbsolute6(file)) return "";
+  const globs = testGlobs(project);
+  if (!isTestPath(globs, file)) return "";
+  const ws = workspaceKey(project);
+  const client = ws !== void 0 && !ws.problem && isTestPath(globs.filter((g) => g.startsWith(`${workspacePrefix(ws)}/`)), file);
   for (const unit of project.units.filter((u) => u.type === "M" || u.type === "Q")) {
     const doc = project.doc(unit.file);
     if (!doc || scalar(doc, "status") !== "building" || !isFeature(doc) || !hasCurrentRecord(doc)) continue;
-    const globs = testGlobs(project);
-    const groups = globs.length === 0 ? [] : acTestRepos(project, unit, doc).groups;
+    const groups = acTestRepos(project, unit, doc, client).groups;
     if (!groups.some(({ repo, commits }) => acTestFiles(repo, globs, commits).some((f) => rootPath(repo, f) === file))) continue;
     const record2 = project.rel(project.recordFile(unit));
     const reason = `${file} is an AC test of ${unit.id}, locked by its AC-test commit. The builder never edits an AC test. Write "- Gate 3: <the AC-test fix and why>" in ## Blockers of ${record2}, then ask the user.`;

@@ -1,6 +1,7 @@
 import { readFileSync, realpathSync } from 'node:fs';
 import { basename, dirname, isAbsolute, join, relative, resolve } from 'node:path';
-import { acTestFiles, acTestRepos, hasCurrentRecord, isFeature, rootPath, testGlobs } from '../ac-tests.ts';
+import { acTestFiles, acTestRepos, hasCurrentRecord, isFeature, isTestPath, rootPath, testGlobs } from '../ac-tests.ts';
+import { workspaceKey, workspacePrefix } from '../workspace.ts';
 import { scalar } from '../markdown.ts';
 import { Project, findRoot } from '../project.ts';
 
@@ -48,11 +49,16 @@ function decide(raw: string, cwd: string): string {
   const project = new Project(findRoot(input.cwd));
   const file = relative(realPath(project.root), realPath(resolve(input.cwd, input.file)));
   if (file === '' || file.startsWith('..') || isAbsolute(file)) return '';
+  // No git read for a path that no test glob matches, and no client read for a path that no client
+  // test glob matches (.specstral/architecture/workspace-flow.md ## AC tests).
+  const globs = testGlobs(project);
+  if (!isTestPath(globs, file)) return '';
+  const ws = workspaceKey(project);
+  const client = ws !== undefined && !ws.problem && isTestPath(globs.filter((g) => g.startsWith(`${workspacePrefix(ws)}/`)), file);
   for (const unit of project.units.filter((u) => u.type === 'M' || u.type === 'Q')) {
     const doc = project.doc(unit.file);
     if (!doc || scalar(doc, 'status') !== 'building' || !isFeature(doc) || !hasCurrentRecord(doc)) continue;
-    const globs = testGlobs(project);
-    const groups = globs.length === 0 ? [] : acTestRepos(project, unit, doc).groups;
+    const groups = acTestRepos(project, unit, doc, client).groups;
     if (!groups.some(({ repo, commits }) => acTestFiles(repo, globs, commits).some((f) => rootPath(repo, f) === file))) continue;
     const record = project.rel(project.recordFile(unit));
     const reason = `${file} is an AC test of ${unit.id}, locked by its AC-test commit. The builder never edits an AC test. Write "- Gate 3: <the AC-test fix and why>" in ## Blockers of ${record}, then ask the user.`;

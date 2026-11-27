@@ -96,9 +96,10 @@ function gitError(result: GitResult): string {
   return (result.stderr.trim().split('\n')[0] ?? '').replace(/^(fatal|error): /, '');
 }
 
-// The workspace of config.yaml, or undefined when the key is not set (workspace mode off). A key
-// line that the parser rejects is an invalid path, never the mode off.
-export function readWorkspace(project: Project): Workspace | undefined {
+// The workspace key of config.yaml, read with no git call: undefined when the key is not set
+// (workspace mode off), an invalid path as its problem, else the workspace with no checks of its
+// folder. A key line that the parser rejects is an invalid path, never the mode off.
+export function workspaceKey(project: Project): Workspace | undefined {
   const config = project.config();
   const index = config ? config.lines.findIndex((l) => l.startsWith('workspace:')) : -1;
   if (!config || index < 0) return undefined;
@@ -116,7 +117,15 @@ export function readWorkspace(project: Project): Workspace | undefined {
   const rel = posix.normalize(path).replace(/\/+$/, '');
   const invalid = invalidReason(path, rel);
   if (invalid) return { path, line, dir: '', problem: { kind: 'invalid', text: invalid } };
-  const ws: Workspace = { path, line, dir: join(project.root, rel) };
+  return { path, line, dir: join(project.root, rel) };
+}
+
+// The workspace of config.yaml, or undefined when the key is not set (workspace mode off), with its
+// first problem.
+export function readWorkspace(project: Project): Workspace | undefined {
+  const ws = workspaceKey(project);
+  if (!ws || ws.problem) return ws;
+  const rel = workspacePrefix(ws);
   if (!isDir(ws.dir)) return { ...ws, problem: { kind: 'missing', text: 'folder missing' } };
   const top = clientGit(ws.dir, ['rev-parse', '--show-toplevel']);
   if (!top.ok || real(top.stdout.trim()) !== real(ws.dir)) return { ...ws, problem: { kind: 'not-repo', text: 'not a git repo of its own' } };

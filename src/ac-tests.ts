@@ -5,7 +5,7 @@ import { escapeControl, type Issue } from './issues.ts';
 import { contentLines, findSection, list, scalar, type Doc, type Line } from './markdown.ts';
 import type { Project, Unit } from './project.ts';
 import { AC_TEST_COMMIT } from './schema.ts';
-import { clientBranch, clientDefaultBranch, clientGit, clientWrite, hasClientBranch, quoted, readWorkspace, shellWord, workspacePrefix, type Workspace } from './workspace.ts';
+import { clientBranch, clientDefaultBranch, clientGit, clientWrite, hasClientBranch, quoted, readWorkspace, shellWord, workspaceKey, workspacePrefix, type Workspace } from './workspace.ts';
 
 // AC tests (.specstral/architecture/acceptance-and-tests.md ## Acceptance criteria, .specstral/architecture/cli.md ## CLI): the test paths of testing.md, the AC lines of a unit,
 // the test files that reference full AC IDs, the AC test files, and the tamper check.
@@ -142,14 +142,16 @@ export interface AcTestRepos {
   broken?: string;
 }
 
-export function acTestRepos(project: Project, unit: Unit, doc: Doc): AcTestRepos {
+// With readClient false, the client repo is not read, and only the root commits are in the groups.
+export function acTestRepos(project: Project, unit: Unit, doc: Doc, readClient = true): AcTestRepos {
   const root = rootRepo(project.root);
   const commits = acTestCommits(doc);
-  const ws = readWorkspace(project);
+  const ws = readClient ? readWorkspace(project) : workspaceKey(project);
   if (!ws) return { groups: commits.length > 0 ? [{ repo: root, commits }] : [] };
   const held = commits.filter((c) => git(project.root, ['cat-file', '-e', `${c}^{commit}`]).ok);
   const others = commits.filter((c) => !held.includes(c));
   const groups = held.length > 0 ? [{ repo: root, commits: held }] : [];
+  if (!readClient) return { groups };
   if (ws.problem) return others.length > 0 ? { groups, broken: `the workspace "${ws.path}": ${ws.problem.text}` } : { groups };
   const client = clientTestRepo(project, unit, ws);
   return { groups: others.length > 0 ? [...groups, { repo: client, commits: others }] : groups, client };

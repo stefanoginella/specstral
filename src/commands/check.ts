@@ -11,7 +11,7 @@ import { rootTokens, styleBlocks } from '../css.ts';
 import { contentLines, findSection, parseTable, scalar, sections, withoutComments, type Doc, type Line, type Section } from '../markdown.ts';
 import { OPEN_QUESTION, Project, ROW_HEADER, findRoot, indexRow, parseUnitName, rowProblems, sameHeader, statOf, type Unit } from '../project.ts';
 import { validateFrontmatter, type FileKind } from '../schema.ts';
-import { CLIENT_COMMIT_LINE, clientBranch, clientDefaultBranch, clientGit, hasClientBranch, readWorkspace, refusedConfig, type Workspace } from '../workspace.ts';
+import { CLIENT_COMMIT_LINE, clientBranch, clientDefaultBranch, clientGit, hasClientBranch, readWorkspace, refusedConfig, workspacePrefix, type Workspace } from '../workspace.ts';
 import { isSecretFile } from './target.ts';
 
 // The lint of .specstral/architecture/cli.md ## CLI: frontmatter, states and hash, references, duplicate IDs,
@@ -674,8 +674,9 @@ function strays(ctx: Context): void {
 
 // A broken workspace blocks every unit, so it is also checked by `check <ID>`
 // (.specstral/architecture/workspace.md ## CLI).
-// With an ID, a valid workspace also gets the refused keys of the client's local git config (rule
-// workspace-config) and the trace rule (workspace-trace), .specstral/architecture/workspace-flow.md ## Check.
+// With an ID, a valid workspace also gets a warning when no test glob starts with the workspace
+// path, the refused keys of the client's local git config (rule workspace-config), and the trace
+// rule (workspace-trace), .specstral/architecture/workspace-flow.md ## Where the work goes, ## Check.
 function checkWorkspace(ctx: Context, unit: Unit | undefined): void {
   const ws = readWorkspace(ctx.project);
   if (!ws) return;
@@ -684,6 +685,11 @@ function checkWorkspace(ctx: Context, unit: Unit | undefined): void {
     return;
   }
   if (!unit) return;
+  // The tamper check and the edit hook find the client AC test files by these globs (M-019 D-17).
+  const prefix = `${workspacePrefix(ws)}/`;
+  if (!testGlobs(ctx.project).some((g) => g.startsWith(prefix))) {
+    warn(ctx, join(ctx.project.dir, 'testing.md'), 'test-paths', `no glob under ## Test paths starts with the workspace path ${prefix}, so no client test file is an AC test file.`, `add the client's test paths under ## Test paths with the prefix ${prefix} (for example "- \`${prefix}test/**\`").`);
+  }
   for (const item of refusedConfig(ws)) {
     // The next action is the command alone, so that it copies as it is (there is no allow list).
     error(ctx, join(ws.dir, item.file), undefined, 'workspace-config', `the client repo's local git config names what can run a program, and the flow refuses it: ${item.name}.`, item.command ?? 'the user fixes the config file so that git can read it.');
