@@ -17,7 +17,11 @@ id: {{id}}
 
 ## AC tests
 
-<!-- One line per AC-test commit: the commit, the red-run command, and a short failure summary. Example: - 1a2b3c4: npm test → 2 failing: add and list are not implemented -->
+<!-- One line per AC-test commit: the commit, the red-run command, and a short failure summary. Example: - 1a2b3c4: npm test → 2 failing: add and list are not implemented. Workspace mode only: also one map line per client AC test, the full AC ID, the client file with the workspace prefix, and the test name. Example: - M-001.AC-01: workspace/test/list.test.js: list prints the saved URL -->
+
+## Client commits
+
+<!-- Workspace mode only, else remove the section: one line per client commit of the unit, its full SHA and its subject, written after each client commit. Example: - 4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2d3e: feat: add the bookmark list -->
 
 ## Blockers
 
