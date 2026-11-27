@@ -1245,8 +1245,9 @@ function referencedAcs(root, files2) {
   }
   return ids;
 }
+var NO_SIGNATURE = ["-c", "log.showSignature=false"];
 function rootRepo(root) {
-  return { dir: root, prefix: "", git: (args) => git(root, args) };
+  return { dir: root, prefix: "", git: (args) => git(root, [...NO_SIGNATURE, ...args]) };
 }
 function acTestRepo(project, doc) {
   const ws = readWorkspace(project);
@@ -1254,7 +1255,7 @@ function acTestRepo(project, doc) {
   const commits = acTestCommits(doc);
   if (commits.length > 0 && commits.every((c) => git(project.root, ["cat-file", "-e", `${c}^{commit}`]).ok)) return rootRepo(project.root);
   if (ws.problem) return void 0;
-  return { dir: ws.dir, prefix: workspacePrefix(ws), git: (args) => clientGit(ws.dir, args) };
+  return { dir: ws.dir, prefix: workspacePrefix(ws), git: (args) => clientGit(ws.dir, [...NO_SIGNATURE, ...args]) };
 }
 function rootPath(repo, file) {
   return repo.prefix === "" ? file : `${repo.prefix}/${file}`;

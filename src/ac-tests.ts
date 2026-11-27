@@ -96,7 +96,8 @@ export function referencedAcs(root: string, files: string[]): Set<string> {
 }
 
 // The repo that holds the AC tests of a unit: the root, or in workspace mode the client repo
-// (.specstral/architecture/workspace-flow.md ## AC tests). Its git calls read only.
+// (.specstral/architecture/workspace-flow.md ## AC tests). Its git calls read only, each with
+// log.showSignature=false: a signature check runs gpg.program, and its output breaks a --format line.
 export interface TestRepo {
   dir: string;
   // The workspace path without its trailing slash, the prefix of a client path in a root file;
@@ -105,8 +106,10 @@ export interface TestRepo {
   git(args: string[]): GitResult;
 }
 
+const NO_SIGNATURE = ['-c', 'log.showSignature=false'];
+
 export function rootRepo(root: string): TestRepo {
-  return { dir: root, prefix: '', git: (args) => git(root, args) };
+  return { dir: root, prefix: '', git: (args) => git(root, [...NO_SIGNATURE, ...args]) };
 }
 
 // The repo of a unit's AC tests. In workspace mode the client repo, except for a unit whose
@@ -118,7 +121,7 @@ export function acTestRepo(project: Project, doc: Doc): TestRepo | undefined {
   const commits = acTestCommits(doc);
   if (commits.length > 0 && commits.every((c) => git(project.root, ['cat-file', '-e', `${c}^{commit}`]).ok)) return rootRepo(project.root);
   if (ws.problem) return undefined;
-  return { dir: ws.dir, prefix: workspacePrefix(ws), git: (args) => clientGit(ws.dir, args) };
+  return { dir: ws.dir, prefix: workspacePrefix(ws), git: (args) => clientGit(ws.dir, [...NO_SIGNATURE, ...args]) };
 }
 
 // A path of the repo as a root file names it: with the workspace prefix for a client path.
