@@ -1,6 +1,6 @@
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
-import { acTestCommits, acTestRepo, acs, isFeature, mapLines, mapProblem, referencedAcs, tamperIssues, testFiles, testGlobs, traced, type Ac, type TestRepo } from '../ac-tests.ts';
+import { acTestCommits, acTestRepos, acs, isFeature, mapLines, mapProblem, referencedAcs, tamperIssues, testFiles, testGlobs, traced, type Ac, type TestRepo } from '../ac-tests.ts';
 import { parse } from '../args.ts';
 import { CAPS, QUICK_ACS, REPORT_SUMMARY_OVER, SUMMARY_CAP, capLevel, capMessage, chars, type Cap } from '../caps.ts';
 import { isRepo } from '../git.ts';
@@ -594,48 +594,56 @@ function checkAcTests(ctx: Context, scope: Unit[], withGit: boolean): void {
   }
   for (const { unit, doc } of watched) {
     // A broken workspace has its own error (rule workspace), and its client history is not read.
-    const repo = acTestRepo(project, doc);
-    if (repo) ctx.issues.push(...tamperIssues(project, unit, doc, globs, repo));
+    for (const { repo, commits } of acTestRepos(project, unit, doc)?.groups ?? []) ctx.issues.push(...tamperIssues(project, unit, doc, globs, repo, commits));
   }
   let referenced: Set<string> | undefined;
   for (const { unit, doc } of traceable) {
     // A broken workspace has its own error (rule workspace), and its client repo is not read.
-    const repo = acTestRepo(project, doc);
-    if (!repo) continue;
+    const repos = acTestRepos(project, unit, doc);
+    if (!repos) continue;
+    const named = (ac: Ac) => (referenced ??= referencedAcs(project.root, testFiles(project.root, globs))).has(ac.id);
     const open = acs(unit, doc).filter((ac) => !superseded.has(ac.id));
-    if (repo.prefix !== '') {
-      checkMap(ctx, unit, doc, open, repo);
+    if (repos.client) {
+      // A unit whose recorded AC-test commits the root holds keeps the root error (M-019 D-16).
+      const rootOnly = repos.groups.length > 0 && repos.groups.every(({ repo }) => repo.prefix === '');
+      checkMap(ctx, unit, doc, open, repos.client, named, rootOnly);
       continue;
     }
-    referenced ??= referencedAcs(project.root, testFiles(project.root, globs));
-    for (const ac of open) {
-      if (referenced.has(ac.id)) continue;
-      const next = scalar(doc, 'status') === 'building' ? `a missing AC test is a gate-3 question; after the new approval, add it in a new AC-test commit with ${ac.id} in its name or a comment.` : `write ${ac.id} in the name or a comment of the test that checks it, or tag the test that a later unit changed with its superseding AC.`;
-      error(ctx, doc, ac.line.line, 'traceability', `${ac.id} has no test that names it (test paths in testing.md).`, next);
-    }
+    for (const ac of open.filter((ac) => !named(ac))) rootError(ctx, doc, ac);
   }
 }
 
-// AC traceability in workspace mode (.specstral/architecture/workspace-flow.md ## AC tests): each open
-// AC has a map line in ## AC tests of the unit record, and each map line of it names a file that
-// exists at the client HEAD and holds the test name.
-function checkMap(ctx: Context, unit: Unit, doc: Doc, open: Ac[], repo: TestRepo): void {
+function rootError(ctx: Context, doc: Doc, ac: Ac): void {
+  const next = scalar(doc, 'status') === 'building' ? `a missing AC test is a gate-3 question; after the new approval, add it in a new AC-test commit with ${ac.id} in its name or a comment.` : `write ${ac.id} in the name or a comment of the test that checks it, or tag the test that a later unit changed with its superseding AC.`;
+  error(ctx, doc, ac.line.line, 'traceability', `${ac.id} has no test that names it (test paths in testing.md).`, next);
+}
+
+// AC traceability in workspace mode (.specstral/architecture/workspace-flow.md ## AC tests, M-019
+// D-21): each open AC has a map line in ## AC tests of the unit record, or a root test that names
+// it; each map line of it names a file that exists at the tip of the client repo (the unit's client
+// branch, M-019 D-22) and holds the test name.
+function checkMap(ctx: Context, unit: Unit, doc: Doc, open: Ac[], repo: TestRepo, named: (ac: Ac) => boolean, rootOnly: boolean): void {
   const path = ctx.project.recordFile(unit);
   const record = ctx.project.doc(path);
   const map = record ? mapLines(record) : [];
-  const head = repo.git(['rev-parse', '--verify', '--quiet', 'HEAD^{commit}']);
-  const commit = head.ok ? head.stdout.trim() : '';
+  const tip = repo.git(['rev-parse', '--verify', '--quiet', '--end-of-options', `${repo.tip}^{commit}`]);
+  const commit = tip.ok ? tip.stdout.trim() : '';
   const form = `"- <full AC ID>: <client file with the workspace prefix>: <test name>"`;
   for (const ac of open) {
     const own = map.filter((m) => m.ac === ac.id);
     if (own.length === 0) {
+      if (named(ac)) continue;
+      if (rootOnly) {
+        rootError(ctx, doc, ac);
+        continue;
+      }
       const next = scalar(doc, 'status') === 'building' ? `a missing AC test is a gate-3 question; after the new approval, add it in a new client AC-test commit and map it under ## AC tests of ${ctx.project.rel(path)}, as ${form}.` : `map the client test that checks it under ## AC tests of ${ctx.project.rel(path)}, as ${form}.`;
       error(ctx, doc, ac.line.line, 'traceability', `${ac.id} has no map line in ## AC tests of ${ctx.project.rel(path)}.`, next);
       continue;
     }
     for (const line of own) {
       const problem = mapProblem(repo, commit, line);
-      if (problem) error(ctx, path, line.line.line, 'traceability', `${ac.id} maps to a client test that is not there: ${problem}.`, `name the client file with the workspace prefix and the exact test name of the client test of ${ac.id}, as it is at the client HEAD.`);
+      if (problem) error(ctx, path, line.line.line, 'traceability', `${ac.id} maps to a client test that is not there: ${problem}.`, `name the client file with the workspace prefix and the exact test name of the client test of ${ac.id}, as it is on ${repo.label}.`);
     }
   }
 }

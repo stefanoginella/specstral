@@ -1,5 +1,5 @@
 import { readFileSync, writeFileSync } from 'node:fs';
-import { acTestRepo, acs, hasCurrentRecord, isFeature, tamperIssues, testGlobs } from '../ac-tests.ts';
+import { acTestRepos, acs, hasCurrentRecord, isFeature, tamperIssues, testGlobs } from '../ac-tests.ts';
 import { QUICK_ACS } from '../caps.ts';
 import { parse } from '../args.ts';
 import { writableProject } from '../context.ts';
@@ -66,12 +66,12 @@ function acTestsDone(project: Project, unit: Unit, doc: Doc): void {
   }
   const globs = testGlobs(project);
   if (globs.length === 0) throw refuse('test-paths', `no globs under ## Test paths in .specstral/testing.md, and the tamper check of ${id} needs them.`, 'add one "- `<glob>`" line per test location under ## Test paths.');
-  const repo = acTestRepo(project, doc);
-  if (!repo) {
+  const repos = acTestRepos(project, unit, doc);
+  if (!repos) {
     const ws = readWorkspace(project);
     throw refuse('workspace', `the workspace "${ws?.path ?? ''}": ${ws?.problem?.text ?? 'unreadable'}, and the tamper check of ${id} reads its history.`, '/specstral:setup');
   }
-  const issues = tamperIssues(project, unit, doc, globs, repo);
+  const issues = repos.groups.flatMap(({ repo, commits }) => tamperIssues(project, unit, doc, globs, repo, commits));
   const [first] = issues;
   if (first) throw refuse('tamper', issues.map((i) => `${i.path}: ${i.message}`).join(' '), `${first.next} Run specstral check ${id} for the list.`);
 }

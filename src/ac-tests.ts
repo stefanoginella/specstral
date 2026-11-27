@@ -1,11 +1,11 @@
-import { existsSync, readFileSync, statSync } from 'node:fs';
+import { readFileSync, statSync } from 'node:fs';
 import { join, matchesGlob } from 'node:path';
 import { git, type GitResult } from './git.ts';
 import type { Issue } from './issues.ts';
 import { contentLines, findSection, list, scalar, type Doc, type Line } from './markdown.ts';
 import type { Project, Unit } from './project.ts';
 import { AC_TEST_COMMIT } from './schema.ts';
-import { clientGit, readWorkspace, workspacePrefix } from './workspace.ts';
+import { clientBranch, clientDefaultBranch, clientGit, hasClientBranch, readWorkspace, workspacePrefix, type Workspace } from './workspace.ts';
 
 // AC tests (.specstral/architecture/acceptance-and-tests.md ## Acceptance criteria, .specstral/architecture/cli.md ## CLI): the test paths of testing.md, the AC lines of a unit,
 // the test files that reference full AC IDs, the AC test files, and the tamper check.
@@ -103,25 +103,55 @@ export interface TestRepo {
   // The workspace path without its trailing slash, the prefix of a client path in a root file;
   // empty for the root.
   prefix: string;
+  // The ref whose history the checks read: HEAD in the root; in the client repo the unit's client
+  // branch, or the client default branch when that branch is gone (M-019 D-22).
+  tip: string;
+  // The tip as a message names it.
+  label: string;
+  // True when the work tree is checked out on the tip, so that an uncommitted change counts.
+  checkedOut: boolean;
   git(args: string[]): GitResult;
 }
 
 const NO_SIGNATURE = ['-c', 'log.showSignature=false'];
 
 export function rootRepo(root: string): TestRepo {
-  return { dir: root, prefix: '', git: (args) => git(root, [...NO_SIGNATURE, ...args]) };
+  return { dir: root, prefix: '', tip: 'HEAD', label: 'HEAD', checkedOut: true, git: (args) => git(root, [...NO_SIGNATURE, ...args]) };
 }
 
-// The repo of a unit's AC tests. In workspace mode the client repo, except for a unit whose
-// recorded AC-test commits the root holds (built before workspace mode, M-019 D-16). Undefined for
-// a broken workspace, whose client history cannot be read.
-export function acTestRepo(project: Project, doc: Doc): TestRepo | undefined {
-  const ws = readWorkspace(project);
-  if (!ws) return rootRepo(project.root);
+// The client repo of a unit, read at the unit's client branch, or at the client default branch when
+// that branch is gone (M-019 D-22).
+function clientTestRepo(project: Project, unit: Unit, ws: Workspace): TestRepo {
+  const run = (args: string[]) => clientGit(ws.dir, [...NO_SIGNATURE, ...args]);
+  const branch = clientBranch(project, unit);
+  const tip = (branch && hasClientBranch(ws, branch) ? `refs/heads/${branch}` : clientDefaultBranch(ws)) ?? 'HEAD';
+  const at = run(['symbolic-ref', '--quiet', 'HEAD']);
+  const checkedOut = tip === 'HEAD' || (at.ok && at.stdout.trim() === tip);
+  const label = tip === 'HEAD' ? 'the client HEAD' : `the client branch ${tip.replace(/^refs\/(?:heads|remotes)\//, '')}`;
+  return { dir: ws.dir, prefix: workspacePrefix(ws), tip, label, checkedOut, git: run };
+}
+
+// The recorded AC-test commits of a unit, each with the repo that holds it (M-019 D-16, D-21): in
+// workspace mode a commit that the root holds stays a root commit, and the others are client
+// commits. client is the client repo in workspace mode, which the map lines of ## AC tests name.
+export interface AcTestRepos {
+  groups: Array<{ repo: TestRepo; commits: string[] }>;
+  client?: TestRepo;
+}
+
+// Undefined when the unit records a client commit and the workspace is broken, so that its client
+// history cannot be read.
+export function acTestRepos(project: Project, unit: Unit, doc: Doc): AcTestRepos | undefined {
+  const root = rootRepo(project.root);
   const commits = acTestCommits(doc);
-  if (commits.length > 0 && commits.every((c) => git(project.root, ['cat-file', '-e', `${c}^{commit}`]).ok)) return rootRepo(project.root);
-  if (ws.problem) return undefined;
-  return { dir: ws.dir, prefix: workspacePrefix(ws), git: (args) => clientGit(ws.dir, [...NO_SIGNATURE, ...args]) };
+  const ws = readWorkspace(project);
+  if (!ws) return { groups: commits.length > 0 ? [{ repo: root, commits }] : [] };
+  const held = commits.filter((c) => git(project.root, ['cat-file', '-e', `${c}^{commit}`]).ok);
+  const others = commits.filter((c) => !held.includes(c));
+  const groups = held.length > 0 ? [{ repo: root, commits: held }] : [];
+  if (ws.problem) return others.length > 0 ? undefined : { groups };
+  const client = clientTestRepo(project, unit, ws);
+  return { groups: others.length > 0 ? [...groups, { repo: client, commits: others }] : groups, client };
 }
 
 // A path of the repo as a root file names it: with the workspace prefix for a client path.
@@ -189,35 +219,34 @@ export function mapLines(record: Doc): MapLine[] {
 }
 
 // Why a map line does not trace its AC in the client repo, or undefined when it does: its file
-// exists at the client HEAD (head, empty when there is no commit) and holds the test name as an
-// exact substring. The read is a blob read of git's object store, with no filter or textconv.
-export function mapProblem(repo: TestRepo, head: string, map: MapLine): string | undefined {
+// exists at the tip of the repo (tip, the commit; empty when there is none) and holds the test name
+// as an exact substring. The read is a blob read of git's object store, with no filter or textconv.
+export function mapProblem(repo: TestRepo, tip: string, map: MapLine): string | undefined {
   const prefix = `${repo.prefix}/`;
   if (!map.file.startsWith(prefix)) return `${map.file} is not under the workspace path ${prefix}`;
-  if (head === '') return 'the client repo has no commit';
-  const blob = repo.git(['cat-file', 'blob', `${head}:${map.file.slice(prefix.length)}`]);
-  if (!blob.ok) return `${map.file} does not exist at the client HEAD`;
-  if (!blob.stdout.includes(map.name)) return `${map.file} does not hold the test name "${map.name}" at the client HEAD`;
+  if (tip === '') return `${repo.label} has no commit`;
+  const blob = repo.git(['cat-file', 'blob', `${tip}:${map.file.slice(prefix.length)}`]);
+  if (!blob.ok) return `${map.file} does not exist on ${repo.label}`;
+  if (!blob.stdout.includes(map.name)) return `${map.file} does not hold the test name "${map.name}" on ${repo.label}`;
   return undefined;
 }
 
 const FIX = 'an AC-test fix is a gate-3 question; after the new approval, commit the fix and record it with --ac-tests.';
 
-// Tamper check (.specstral/architecture/cli.md ## CLI) of a feature unit with recorded AC-test commits, on
-// the history of its repo (acTestRepo). The caller decides the scope (building, or the set done
-// transition). A finding names a client file with the workspace prefix.
-export function tamperIssues(project: Project, unit: Unit, doc: Doc, globs: string[], repo: TestRepo): Issue[] {
-  const commits = acTestCommits(doc);
+// Tamper check (.specstral/architecture/cli.md ## CLI) of a feature unit: its recorded AC-test
+// commits that the repo holds (acTestRepos), on the history of the repo's tip. The caller decides
+// the scope (building, or the set done transition). A finding names a client file with the
+// workspace prefix.
+export function tamperIssues(project: Project, unit: Unit, doc: Doc, globs: string[], repo: TestRepo, commits: string[]): Issue[] {
   const spec = project.rel(doc.path);
   const line = doc.fields.find((f) => f.key === 'ac_test_commits')?.line;
   const issue = (path: string, message: string, next: string, at?: number): Issue => ({ level: 'error', path, line: at, rule: 'tamper', message, next });
-  const head = repo.prefix === '' ? 'HEAD' : 'the client HEAD';
   const command = repo.prefix === '' ? 'git' : `git -C '${repo.prefix.replaceAll("'", `'\\''`)}'`;
   const issues: Issue[] = [];
   for (const commit of commits) {
     const short = commit.slice(0, 12);
-    if (!repo.git(['merge-base', '--is-ancestor', commit, 'HEAD']).ok) {
-      issues.push(issue(spec, `AC-test commit ${short} of ${unit.id} is not in the history of ${head}.`, `restore the history that holds it (no rebase or reset past an AC-test commit); ${FIX}`, line));
+    if (!repo.git(['merge-base', '--is-ancestor', commit, repo.tip]).ok) {
+      issues.push(issue(spec, `AC-test commit ${short} of ${unit.id} is not in the history of ${repo.label}.`, `restore the history that holds it (no rebase or reset past an AC-test commit); ${FIX}`, line));
       continue;
     }
     if (isMerge(repo, commit)) {
@@ -231,13 +260,13 @@ export function tamperIssues(project: Project, unit: Unit, doc: Doc, globs: stri
   const recorded = new Set(commits);
   for (const file of acTestFiles(repo, globs, commits)) {
     const path = rootPath(repo, file);
-    if (repo.git(['--literal-pathspecs', 'status', '--porcelain', '--', file]).stdout.trim() !== '') {
+    if (repo.checkedOut && repo.git(['--literal-pathspecs', 'status', '--porcelain', '--', file]).stdout.trim() !== '') {
       issues.push(issue(path, `AC test of ${unit.id} has an uncommitted change.`, `undo it with ${command} restore -- ${file}; ${FIX}`));
       continue;
     }
-    const last = repo.git(['--literal-pathspecs', 'log', '-1', '--format=%H', '--', file]).stdout.trim();
+    const last = repo.git(['--literal-pathspecs', 'log', '-1', '--format=%H', '--end-of-options', repo.tip, '--', file]).stdout.trim();
     if (last === '' || recorded.has(last)) continue;
-    const what = existsSync(join(repo.dir, file)) ? 'changed' : 'deleted';
+    const what = repo.git(['cat-file', '-e', `${repo.tip}:${file}`]).ok ? 'changed' : 'deleted';
     issues.push(issue(path, `AC test of ${unit.id} was ${what} in ${last.slice(0, 12)}, after its AC-test commit.`, `restore it from the AC-test commit; ${FIX}`));
   }
   return issues;
