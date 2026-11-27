@@ -1278,6 +1278,24 @@ function isMerge(repo, commit) {
 function acTestFiles(repo, globs, commits) {
   return [...new Set(commits.flatMap((commit) => touched(repo, commit)))].filter((file) => isRepoTest(repo, globs, file)).sort();
 }
+var MAP_LINE = /^- ([MQ]-\d{3,}\.AC-\d{2,}): (.+?): (.+)$/;
+function mapLines(record2) {
+  const section = findSection(record2, "AC tests");
+  if (!section) return [];
+  return contentLines(record2, section).flatMap((line) => {
+    const match = MAP_LINE.exec(line.text);
+    return match ? [{ ac: match[1] ?? "", file: match[2] ?? "", name: match[3] ?? "", line }] : [];
+  });
+}
+function mapProblem(repo, head2, map) {
+  const prefix = `${repo.prefix}/`;
+  if (!map.file.startsWith(prefix)) return `${map.file} is not under the workspace path ${prefix}`;
+  if (head2 === "") return "the client repo has no commit";
+  const blob = repo.git(["cat-file", "blob", `${head2}:${map.file.slice(prefix.length)}`]);
+  if (!blob.ok) return `${map.file} does not exist at the client HEAD`;
+  if (!blob.stdout.includes(map.name)) return `${map.file} does not hold the test name "${map.name}" at the client HEAD`;
+  return void 0;
+}
 var FIX = "an AC-test fix is a gate-3 question; after the new approval, commit the fix and record it with --ac-tests.";
 function tamperIssues(project, unit, doc, globs, repo) {
   const commits = acTestCommits(doc);
@@ -1767,6 +1785,9 @@ var CONTRACTS = {
   findings: table("ID", "severity", "confidence", "pre-existing", "lens", "location", "text", "result"),
   decisions: table("ID", "decision", "why", "rejected alternative"),
   acTests: lines(/^- [0-9a-f]{7,64}: .+ → .+$/, "- <commit>: <red-run command> \u2192 <failure summary>"),
+  // In workspace mode, the map lines beside the commit lines (.specstral/architecture/workspace-flow.md ## AC tests).
+  acTestsWorkspace: lines(/^- (?:[0-9a-f]{7,64}: .+ → .+|[MQ]-\d{3,}\.AC-\d{2,}: .+?: .+)$/, "- <commit>: <red-run command> \u2192 <failure summary>, or - <full AC ID>: <client file with the workspace prefix>: <test name>"),
+  clientCommits: lines(/^- (?:[0-9a-f]{40}|[0-9a-f]{64}): \S/, "- <commit (the full SHA)>: <subject>"),
   learnings: lines(/^- \S/, "- <text>"),
   acs: lines(/^- AC-\d{2,}: \S/, "- AC-01: <observable result>, when <condition>."),
   questions: lines(/^- \S/, "- <question>"),
@@ -1784,6 +1805,7 @@ var RECORD = {
   Findings: CONTRACTS.findings,
   Decisions: CONTRACTS.decisions,
   "AC tests": CONTRACTS.acTests,
+  "Client commits": CONTRACTS.clientCommits,
   Learnings: CONTRACTS.learnings
 };
 var FILE_CONTRACTS = {
@@ -2015,7 +2037,8 @@ function checkUnit(ctx, files2) {
       const id = scalar(doc, "id");
       if (id !== void 0 && id !== unit.id) error(ctx, doc, doc.fields.find((f) => f.key === "id")?.line, "id", `id is ${id}, but the path says ${unit.id}.`, `write id: ${unit.id}; IDs come only from specstral new.`);
     }
-    const contracts = FILE_CONTRACTS[kind];
+    const own = FILE_CONTRACTS[kind];
+    const contracts = own && ctx.workspace && "AC tests" in own ? { ...own, "AC tests": CONTRACTS.acTestsWorkspace } : own;
     if (contracts) checkContracts(ctx, doc, contracts, kind);
     checkSizes(ctx, doc, kind);
   }
@@ -2237,12 +2260,40 @@ function checkAcTests(ctx, scope, withGit) {
     const repo = acTestRepo(project, doc);
     if (repo) ctx.issues.push(...tamperIssues(project, unit, doc, globs, repo));
   }
-  const referenced = referencedAcs(project.root, testFiles(project.root, globs));
+  let referenced;
   for (const { unit, doc } of traceable) {
-    for (const ac of acs(unit, doc)) {
-      if (superseded.has(ac.id) || referenced.has(ac.id)) continue;
+    const repo = acTestRepo(project, doc);
+    if (!repo) continue;
+    const open = acs(unit, doc).filter((ac) => !superseded.has(ac.id));
+    if (repo.prefix !== "") {
+      checkMap(ctx, unit, doc, open, repo);
+      continue;
+    }
+    referenced ??= referencedAcs(project.root, testFiles(project.root, globs));
+    for (const ac of open) {
+      if (referenced.has(ac.id)) continue;
       const next2 = scalar(doc, "status") === "building" ? `a missing AC test is a gate-3 question; after the new approval, add it in a new AC-test commit with ${ac.id} in its name or a comment.` : `write ${ac.id} in the name or a comment of the test that checks it, or tag the test that a later unit changed with its superseding AC.`;
       error(ctx, doc, ac.line.line, "traceability", `${ac.id} has no test that names it (test paths in testing.md).`, next2);
+    }
+  }
+}
+function checkMap(ctx, unit, doc, open, repo) {
+  const path = ctx.project.recordFile(unit);
+  const record2 = ctx.project.doc(path);
+  const map = record2 ? mapLines(record2) : [];
+  const head2 = repo.git(["rev-parse", "--verify", "--quiet", "HEAD^{commit}"]);
+  const commit = head2.ok ? head2.stdout.trim() : "";
+  const form = `"- <full AC ID>: <client file with the workspace prefix>: <test name>"`;
+  for (const ac of open) {
+    const own = map.filter((m) => m.ac === ac.id);
+    if (own.length === 0) {
+      const next2 = scalar(doc, "status") === "building" ? `a missing AC test is a gate-3 question; after the new approval, add it in a new client AC-test commit and map it under ## AC tests of ${ctx.project.rel(path)}, as ${form}.` : `map the client test that checks it under ## AC tests of ${ctx.project.rel(path)}, as ${form}.`;
+      error(ctx, doc, ac.line.line, "traceability", `${ac.id} has no map line in ## AC tests of ${ctx.project.rel(path)}.`, next2);
+      continue;
+    }
+    for (const line of own) {
+      const problem = mapProblem(repo, commit, line);
+      if (problem) error(ctx, path, line.line.line, "traceability", `${ac.id} maps to a client test that is not there: ${problem}.`, `name the client file with the workspace prefix and the exact test name of the client test of ${ac.id}, as it is at the client HEAD.`);
     }
   }
 }
@@ -2323,7 +2374,7 @@ function runCheck(argv, cwd) {
   if (id !== void 0 && !/^[IMQR]-\d{3,}$/.test(id)) throw usage(`"${id}" is not a unit ID (I, M, Q, or R).`);
   const project = new Project(findRoot(cwd));
   if (!existsSync6(project.dir)) throw refuse("setup", "no .specstral/ folder.", "run /specstral:setup.");
-  const ctx = { project, issues: [] };
+  const ctx = { project, issues: [], workspace: readWorkspace(project) !== void 0 };
   const withGit = isRepo(project.root);
   let knownIds;
   const known = () => knownIds ??= knownUnitIds(project.root, withGit);

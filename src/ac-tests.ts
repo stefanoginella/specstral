@@ -163,6 +163,41 @@ export function acTestFiles(repo: TestRepo, globs: string[], commits: string[]):
   return [...new Set(commits.flatMap((commit) => touched(repo, commit)))].filter((file) => isRepoTest(repo, globs, file)).sort();
 }
 
+// A map line of ## AC tests in workspace mode (.specstral/architecture/workspace-flow.md ## AC tests):
+// `- <full AC ID>: <client file with the workspace prefix>: <test name>`. The file ends at the first
+// ": " after the ID, and the test name is the rest of the line, so it can hold ":".
+export const MAP_LINE = /^- ([MQ]-\d{3,}\.AC-\d{2,}): (.+?): (.+)$/;
+
+export interface MapLine {
+  ac: string;
+  file: string;
+  name: string;
+  line: Line;
+}
+
+// The map lines of the ## AC tests section of a unit record (report.md, or the Q-###.md of a quick).
+export function mapLines(record: Doc): MapLine[] {
+  const section = findSection(record, 'AC tests');
+  if (!section) return [];
+  return contentLines(record, section).flatMap((line) => {
+    const match = MAP_LINE.exec(line.text);
+    return match ? [{ ac: match[1] ?? '', file: match[2] ?? '', name: match[3] ?? '', line }] : [];
+  });
+}
+
+// Why a map line does not trace its AC in the client repo, or undefined when it does: its file
+// exists at the client HEAD (head, empty when there is no commit) and holds the test name as an
+// exact substring. The read is a blob read of git's object store, with no filter or textconv.
+export function mapProblem(repo: TestRepo, head: string, map: MapLine): string | undefined {
+  const prefix = `${repo.prefix}/`;
+  if (!map.file.startsWith(prefix)) return `${map.file} is not under the workspace path ${prefix}`;
+  if (head === '') return 'the client repo has no commit';
+  const blob = repo.git(['cat-file', 'blob', `${head}:${map.file.slice(prefix.length)}`]);
+  if (!blob.ok) return `${map.file} does not exist at the client HEAD`;
+  if (!blob.stdout.includes(map.name)) return `${map.file} does not hold the test name "${map.name}" at the client HEAD`;
+  return undefined;
+}
+
 const FIX = 'an AC-test fix is a gate-3 question; after the new approval, commit the fix and record it with --ac-tests.';
 
 // Tamper check (.specstral/architecture/cli.md ## CLI) of a feature unit with recorded AC-test commits, on

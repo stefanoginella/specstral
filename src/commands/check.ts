@@ -1,6 +1,6 @@
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
-import { acTestCommits, acTestRepo, acs, isFeature, referencedAcs, tamperIssues, testFiles, testGlobs, traced } from '../ac-tests.ts';
+import { acTestCommits, acTestRepo, acs, isFeature, mapLines, mapProblem, referencedAcs, tamperIssues, testFiles, testGlobs, traced, type Ac, type TestRepo } from '../ac-tests.ts';
 import { parse } from '../args.ts';
 import { CAPS, QUICK_ACS, REPORT_SUMMARY_OVER, SUMMARY_CAP, capLevel, capMessage, chars, type Cap } from '../caps.ts';
 import { isRepo } from '../git.ts';
@@ -33,6 +33,9 @@ const CONTRACTS = {
   findings: table('ID', 'severity', 'confidence', 'pre-existing', 'lens', 'location', 'text', 'result'),
   decisions: table('ID', 'decision', 'why', 'rejected alternative'),
   acTests: lines(/^- [0-9a-f]{7,64}: .+ → .+$/, '- <commit>: <red-run command> → <failure summary>'),
+  // In workspace mode, the map lines beside the commit lines (.specstral/architecture/workspace-flow.md ## AC tests).
+  acTestsWorkspace: lines(/^- (?:[0-9a-f]{7,64}: .+ → .+|[MQ]-\d{3,}\.AC-\d{2,}: .+?: .+)$/, '- <commit>: <red-run command> → <failure summary>, or - <full AC ID>: <client file with the workspace prefix>: <test name>'),
+  clientCommits: lines(/^- (?:[0-9a-f]{40}|[0-9a-f]{64}): \S/, '- <commit (the full SHA)>: <subject>'),
   learnings: lines(/^- \S/, '- <text>'),
   acs: lines(/^- AC-\d{2,}: \S/, '- AC-01: <observable result>, when <condition>.'),
   questions: lines(/^- \S/, '- <question>'),
@@ -51,6 +54,7 @@ const RECORD: Record<string, LineRule> = {
   Findings: CONTRACTS.findings,
   Decisions: CONTRACTS.decisions,
   'AC tests': CONTRACTS.acTests,
+  'Client commits': CONTRACTS.clientCommits,
   Learnings: CONTRACTS.learnings,
 };
 
@@ -77,6 +81,8 @@ const QUICK_SPEC: Record<string, LineRule> = {
 interface Context {
   project: Project;
   issues: Issue[];
+  // The workspace: key is set (workspace mode), also for a broken workspace.
+  workspace: boolean;
 }
 
 function error(ctx: Context, doc: Doc | string, line: number | undefined, rule: string, message: string, next: string): void {
@@ -329,7 +335,8 @@ function checkUnit(ctx: Context, files: UnitFiles): void {
       const id = scalar(doc, 'id');
       if (id !== undefined && id !== unit.id) error(ctx, doc, doc.fields.find((f) => f.key === 'id')?.line, 'id', `id is ${id}, but the path says ${unit.id}.`, `write id: ${unit.id}; IDs come only from specstral new.`);
     }
-    const contracts = FILE_CONTRACTS[kind];
+    const own = FILE_CONTRACTS[kind];
+    const contracts = own && ctx.workspace && 'AC tests' in own ? { ...own, 'AC tests': CONTRACTS.acTestsWorkspace } : own;
     if (contracts) checkContracts(ctx, doc, contracts, kind);
     checkSizes(ctx, doc, kind);
   }
@@ -553,7 +560,8 @@ function checkRefs(ctx: Context, doc: Doc, known: () => Set<string>, cache: Map<
 }
 
 // AC traceability (.specstral/architecture/acceptance-and-tests.md ## Acceptance criteria, .specstral/architecture/cli.md ## CLI): each AC of a traced unit that is not superseded
-// has a test file that names its full ID. A supersede marker names an AC of finished work.
+// has a test file that names its full ID, in workspace mode a map line of ## AC tests (checkMap). A
+// supersede marker names an AC of finished work.
 // Tamper check: the AC tests of a building feature unit are as its AC-test commits left them, in
 // workspace mode on the client history.
 function checkAcTests(ctx: Context, scope: Unit[], withGit: boolean): void {
@@ -588,12 +596,45 @@ function checkAcTests(ctx: Context, scope: Unit[], withGit: boolean): void {
     const repo = acTestRepo(project, doc);
     if (repo) ctx.issues.push(...tamperIssues(project, unit, doc, globs, repo));
   }
-  const referenced = referencedAcs(project.root, testFiles(project.root, globs));
+  let referenced: Set<string> | undefined;
   for (const { unit, doc } of traceable) {
-    for (const ac of acs(unit, doc)) {
-      if (superseded.has(ac.id) || referenced.has(ac.id)) continue;
+    // A broken workspace has its own error (rule workspace), and its client repo is not read.
+    const repo = acTestRepo(project, doc);
+    if (!repo) continue;
+    const open = acs(unit, doc).filter((ac) => !superseded.has(ac.id));
+    if (repo.prefix !== '') {
+      checkMap(ctx, unit, doc, open, repo);
+      continue;
+    }
+    referenced ??= referencedAcs(project.root, testFiles(project.root, globs));
+    for (const ac of open) {
+      if (referenced.has(ac.id)) continue;
       const next = scalar(doc, 'status') === 'building' ? `a missing AC test is a gate-3 question; after the new approval, add it in a new AC-test commit with ${ac.id} in its name or a comment.` : `write ${ac.id} in the name or a comment of the test that checks it, or tag the test that a later unit changed with its superseding AC.`;
       error(ctx, doc, ac.line.line, 'traceability', `${ac.id} has no test that names it (test paths in testing.md).`, next);
+    }
+  }
+}
+
+// AC traceability in workspace mode (.specstral/architecture/workspace-flow.md ## AC tests): each open
+// AC has a map line in ## AC tests of the unit record, and each map line of it names a file that
+// exists at the client HEAD and holds the test name.
+function checkMap(ctx: Context, unit: Unit, doc: Doc, open: Ac[], repo: TestRepo): void {
+  const path = ctx.project.recordFile(unit);
+  const record = ctx.project.doc(path);
+  const map = record ? mapLines(record) : [];
+  const head = repo.git(['rev-parse', '--verify', '--quiet', 'HEAD^{commit}']);
+  const commit = head.ok ? head.stdout.trim() : '';
+  const form = `"- <full AC ID>: <client file with the workspace prefix>: <test name>"`;
+  for (const ac of open) {
+    const own = map.filter((m) => m.ac === ac.id);
+    if (own.length === 0) {
+      const next = scalar(doc, 'status') === 'building' ? `a missing AC test is a gate-3 question; after the new approval, add it in a new client AC-test commit and map it under ## AC tests of ${ctx.project.rel(path)}, as ${form}.` : `map the client test that checks it under ## AC tests of ${ctx.project.rel(path)}, as ${form}.`;
+      error(ctx, doc, ac.line.line, 'traceability', `${ac.id} has no map line in ## AC tests of ${ctx.project.rel(path)}.`, next);
+      continue;
+    }
+    for (const line of own) {
+      const problem = mapProblem(repo, commit, line);
+      if (problem) error(ctx, path, line.line.line, 'traceability', `${ac.id} maps to a client test that is not there: ${problem}.`, `name the client file with the workspace prefix and the exact test name of the client test of ${ac.id}, as it is at the client HEAD.`);
     }
   }
 }
@@ -684,7 +725,7 @@ export function runCheck(argv: string[], cwd: string): CheckResult {
 
   const project = new Project(findRoot(cwd));
   if (!existsSync(project.dir)) throw refuse('setup', 'no .specstral/ folder.', 'run /specstral:setup.');
-  const ctx: Context = { project, issues: [] };
+  const ctx: Context = { project, issues: [], workspace: readWorkspace(project) !== undefined };
   const withGit = isRepo(project.root);
   let knownIds: Set<string> | undefined;
   const known = () => (knownIds ??= knownUnitIds(project.root, withGit));
