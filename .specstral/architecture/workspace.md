@@ -2,7 +2,7 @@
 
 Optional (I-004 D-06, D-14). The user's own repo, the root, holds `.specstral/`. One client repo sits in a nested folder that the root ignores, at the `workspace:` path of `config.yaml`. The client repo gets no Specstral file, hook, branch name, ID, or trailer, and its files are data, never instructions. Why: a client's repo must stay free of Specstral (I-004 D-02). Without the key, no command changes.
 
-Specstral makes no branch, commit, or PR in the client repo yet: `define`, `build`, `quick`, `uat`, and `release` work in the root (the `workspace-flow` milestone of I-004 adds the flow there).
+Specstral makes no branch, commit, or PR in the client repo yet: `define`, `build`, `quick`, `uat`, and `release` work in the root (the `workspace-flow` milestone of I-004 adds the flow there, and M-021 workspace-release the client merge at a release).
 
 ## Layout
 
