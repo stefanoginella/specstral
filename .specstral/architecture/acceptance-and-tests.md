@@ -7,7 +7,7 @@
 - Other types (`milestone-types.md`) name their check: a `guard` AC names its tool check (for example `Check: npm run lint`), a `docs` AC names the doc and what a reader finds in it, a `spike` AC is one question that the research file answers (`AC-01: The research file answers <question>.`), and a `design` AC names a screen or state that the design shows (`AC-01: The design shows <screen or state>, when <condition>.`).
 - Given/When/Then only when the setup matters.
 - Each AC test references its full AC ID (`M-###.AC-##` or `Q-###.AC-##`) in the test name or a comment. `specstral check` verifies that each AC has at least one. In workspace mode, the AC tests live in the client repo with no ID, and `## AC tests` of the unit record maps each AC to its client test ([workspace flow](workspace-flow.md) `## AC tests`).
-- An AC that replaces an AC of a `done` unit ends with `(supersedes M-###.AC-##)`. The new unit re-tags the changed tests with its own AC ID. Traceability skips superseded ACs. Why: later work changes old behavior, and old specs are records (`principles.md` `## Artifacts and context`).
+- An AC that replaces an AC of a `done` unit ends with `(supersedes M-###.AC-##)`. The new unit re-tags the changed tests with its own AC ID; in workspace mode it maps them with its own map lines instead, and the client tests get no ID. Traceability skips superseded ACs. Why: later work changes old behavior, and old specs are records (`principles.md` `## Artifacts and context`).
 
 ## Test design
 
