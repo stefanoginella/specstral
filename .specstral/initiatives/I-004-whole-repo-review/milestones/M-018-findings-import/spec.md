@@ -4,8 +4,11 @@ title: findings import
 type: feature
 rigor: lean
 uat: no
-status: defined
-spec_hash: 6de15320cdf1d1842548e896f70e55bb6bfd41a1fec1f97d9c5f1547d36015ba
+status: building
+spec_hash: 6bb66882a8864019ac030256e0f9ca73f10c9151bc65339fa45e1ed0d38460b2
+ac_test_commits:
+  - 0eef1e31f02d649c2e6dfd6bc91a98d63389c6b2 6de15320cdf1
+  - 7df04554b2fb5781278e3af0d4bca4a64d5f1058 6bb66882a886
 ---
 
 ## Goal
@@ -53,3 +56,7 @@ The user who reviews an existing app, the target case a client's app built with 
 | D-05 | No parser for `deepsec export` JSON: it goes to the free-form normalizer, like every non-SARIF report | The user's pick: its export fields are undocumented (deepsec docs, read 2026-11-26, R-008), and a parser of an undocumented format breaks silently | A CLI parser on the data-layout field names |
 | D-06 | SARIF severity: `security-severity` by GitHub's bands (above 9.0 Critical, 7.0-8.9 High, 4.0-6.9 Medium, else Low); with none, `level` error High, warning Medium (also the default), note and none Low | The user's pick: GitHub's bands (docs, 2026-11-26, R-008); judgment for `level`, which no tool maps: verifiers only lower a severity, so a low start would hide a real High | error Medium and warning Low; every result Medium |
 | D-07 | A SARIF result with a `suppressions` entry is a finding with the result `listed: suppressed in source`: no verifier, no remediation group | The user's pick: judgment: in an AI-built app a suppression may be the model silencing a rule, and a listed line costs no agent | Skip and count; import as a normal finding |
+
+## Amendments
+
+- D-09: the two AC-05 tests count the 3 units of the scope's own area (`.#security`, `.#correctness`, `.#contract`) that the root `.gitignore` of their test repo makes (M-016 `## Units`), in the proposed budget line, the `deferred:` list, and the `## Coverage` list; the ACs do not change (the user's pick, 2026-11-27, gate 3).
