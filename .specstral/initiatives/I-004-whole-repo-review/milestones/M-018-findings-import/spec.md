@@ -4,7 +4,7 @@ title: findings import
 type: feature
 rigor: lean
 uat: no
-status: building
+status: done
 spec_hash: 6bb66882a8864019ac030256e0f9ca73f10c9151bc65339fa45e1ed0d38460b2
 ac_test_commits:
   - 0eef1e31f02d649c2e6dfd6bc91a98d63389c6b2 6de15320cdf1
