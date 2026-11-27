@@ -13,7 +13,7 @@
   | `specstral-setup` | `setup`, when the default branch is protected | the setup commit |
 
 - Unit branches start from the default branch. Their work reaches the default branch at release.
-- The default branch gets commits only from `setup` (`setup-and-plan.md` `## setup`), the rows commit of a baseline review (neutral backlog rows only, [baseline review](baseline-review.md) `## Flow`, M-016 D-23), and through merges at release.
+- The default branch gets commits only from `setup` (`setup-and-plan.md` `## setup`), the rows commit of a baseline review (neutral backlog rows only, [baseline flow](baseline-flow.md), M-016 D-23), and through merges at release.
 - The agent pushes unit branches and opens draft PRs by itself (when a remote exists), and waits for CI. Merges, pushes of the default branch, tags, releases, and deploys need the user (gate 2).
 - The default branch stays releasable. Why: hotfix = quick + release never ships half an initiative.
 - `specstral status` lists unmerged unit branches by name, and tells the user which branch to check out.
