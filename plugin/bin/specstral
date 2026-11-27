@@ -654,7 +654,7 @@ var REFUSED_KEYS = /* @__PURE__ */ new Map([
   ["core", (v, s) => s === void 0 && CORE_PROGRAMS.has(v)],
   ["gpg", (v, s) => v === "program" || s === "ssh" && v === "defaultkeycommand"],
   ["remote", (v, s) => s !== void 0 && (v === "receivepack" || v === "uploadpack" || v === "vcs")],
-  ["protocol", (v, s) => s !== void 0 && v === "allow"],
+  ["protocol", (v) => v === "allow"],
   ["url", (v, s) => s !== void 0 && (v === "insteadof" || v === "pushinsteadof")],
   ["submodule", (v, s) => s !== void 0 && v === "update"],
   ["pager", () => true],

@@ -230,7 +230,7 @@ const REFUSED_KEYS = new Map<string, (variable: string, sub: string | undefined)
   ['core', (v, s) => s === undefined && CORE_PROGRAMS.has(v)],
   ['gpg', (v, s) => v === 'program' || (s === 'ssh' && v === 'defaultkeycommand')],
   ['remote', (v, s) => s !== undefined && (v === 'receivepack' || v === 'uploadpack' || v === 'vcs')],
-  ['protocol', (v, s) => s !== undefined && v === 'allow'],
+  ['protocol', (v) => v === 'allow'],
   ['url', (v, s) => s !== undefined && (v === 'insteadof' || v === 'pushinsteadof')],
   ['submodule', (v, s) => s !== undefined && v === 'update'],
   ['pager', () => true],
