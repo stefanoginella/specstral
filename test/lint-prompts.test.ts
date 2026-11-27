@@ -93,6 +93,7 @@ test('caps warn at the cap and fail over 1.5x', () => {
   assert.deepEqual(rules({ 'skills/demo/SKILL.md': skill(outline(), `name: demo\ndescription: ${long(376)}\n${flags}`) }), ['error cap']);
   assert.deepEqual(rules({ 'skills/demo/SKILL.md': skill(outline(long(12_001))) }), ['warn cap']);
   assert.deepEqual(rules({ 'skills/demo/SKILL.md': skill(outline(long(18_001))) }), ['error cap']);
+  assert.deepEqual(rules({ 'references/start.md': long(8_500) }), []);
   assert.deepEqual(rules({ 'references/start.md': long(8_501) }), ['warn cap']);
   assert.deepEqual(rules({ 'references/start.md': long(12_751) }), ['error cap']);
 });
