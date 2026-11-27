@@ -524,8 +524,9 @@ test('M-018.AC-05: the units step shows the imported findings by source and seve
   ok(baseline(root, ['import', '--file', file]));
   const out = ok(fed(root, ['units'], BUDGET_MAP));
   assert.deepEqual(values(out, 'imported'), ['Semgrep%20OSS High 1 (verifiers 3)', 'Semgrep%20OSS Medium 3 (verifiers 3)', 'Semgrep%20OSS Low 1 (verifiers 0)'], out);
-  // 6 lens units, ceil(6 / 2) verifiers for their findings, and the 6 verifiers of the imported findings apart.
-  assert.deepEqual(values(out, 'budget'), ['15 (lens 6, verifiers 3, imported 6)'], out);
+  // 9 lens units (src/api, src/lib, and the scope's own area of .gitignore), ceil(9 / 2) verifiers for
+  // their findings, and the 6 verifiers of the imported findings apart.
+  assert.deepEqual(values(out, 'budget'), ['20 (lens 9, verifiers 5, imported 6)'], out);
   assert.deepEqual(values(out, 'due'), [], `the imported findings are no due: line of an earlier session\n${out}`);
 });
 
@@ -546,7 +547,7 @@ test('M-018.AC-05: with a small --budget, the imported verifiers spawn only afte
   const units = ok(fed(root, ['units', '--budget', '6'], BUDGET_MAP));
   assert.deepEqual(values(units, 'imported'), ['Semgrep%20OSS Medium 3 (verifiers 3)'], units);
   assert.deepEqual(values(units, 'budget'), ['6 (lens 4, verifiers 2)'], units);
-  assert.deepEqual(values(units, 'deferred'), ['src/lib#correctness', 'src/lib#contract'], units);
+  assert.deepEqual(values(units, 'deferred'), ['src/lib#correctness', 'src/lib#contract', '.#security', '.#correctness', '.#contract'], units);
   // The lens units first: no imported verifier, and no lens unit moved to deferred for them.
   const first = next(root, 2);
   assert.deepEqual([first.lenses, first.verifiers, first.deferred], [['src/api#security', 'src/api#correctness'], [], []], first.out);
@@ -578,6 +579,9 @@ test('M-018.AC-05: with a small --budget, the imported verifiers spawn only afte
     '- src/lib#security: covered',
     '- src/lib#correctness: deferred',
     '- src/lib#contract: deferred',
+    '- .#security: deferred',
+    '- .#correctness: deferred',
+    '- .#contract: deferred',
   ], report);
 });
 
