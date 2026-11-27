@@ -52,7 +52,7 @@ function decide(raw: string, cwd: string): string {
     const doc = project.doc(unit.file);
     if (!doc || scalar(doc, 'status') !== 'building' || !isFeature(doc) || !hasCurrentRecord(doc)) continue;
     const globs = testGlobs(project);
-    const groups = globs.length === 0 ? [] : (acTestRepos(project, unit, doc)?.groups ?? []);
+    const groups = globs.length === 0 ? [] : acTestRepos(project, unit, doc).groups;
     if (!groups.some(({ repo, commits }) => acTestFiles(repo, globs, commits).some((f) => rootPath(repo, f) === file))) continue;
     const record = project.rel(project.recordFile(unit));
     const reason = `${file} is an AC test of ${unit.id}, locked by its AC-test commit. The builder never edits an AC test. Write "- Gate 3: <the AC-test fix and why>" in ## Blockers of ${record}, then ask the user.`;

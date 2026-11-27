@@ -67,10 +67,7 @@ function acTestsDone(project: Project, unit: Unit, doc: Doc): void {
   const globs = testGlobs(project);
   if (globs.length === 0) throw refuse('test-paths', `no globs under ## Test paths in .specstral/testing.md, and the tamper check of ${id} needs them.`, 'add one "- `<glob>`" line per test location under ## Test paths.');
   const repos = acTestRepos(project, unit, doc);
-  if (!repos) {
-    const ws = readWorkspace(project);
-    throw refuse('workspace', `the workspace "${ws?.path ?? ''}": ${ws?.problem?.text ?? 'unreadable'}, and the tamper check of ${id} reads its history.`, '/specstral:setup');
-  }
+  if (repos.broken) throw refuse('workspace', `${repos.broken}, and the tamper check of ${id} reads its history.`, '/specstral:setup');
   const issues = repos.groups.flatMap(({ repo, commits }) => tamperIssues(project, unit, doc, globs, repo, commits));
   const [first] = issues;
   if (first) throw refuse('tamper', issues.map((i) => `${i.path}: ${i.message}`).join(' '), `${first.next} Run specstral check ${id} for the list.`);
@@ -117,7 +114,6 @@ function acTestHead(project: Project, unit: Unit): string {
   }
   const branch = clientBranch(project, unit);
   const again = `then run specstral set ${id} building --ac-tests again.`;
-  if (!branch) throw refuse('ac-tests', `${id} has no client branch.`, 'record AC tests only for a milestone or a quick.');
   const at = clientGit(ws.dir, ['symbolic-ref', '--quiet', 'HEAD']);
   const current = at.ok ? at.stdout.trim().replace(/^refs\/heads\//, '') : undefined;
   if (current !== branch) {

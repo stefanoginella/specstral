@@ -597,13 +597,13 @@ function checkAcTests(ctx: Context, scope: Unit[], withGit: boolean): void {
   }
   for (const { unit, doc } of watched) {
     // A broken workspace has its own error (rule workspace), and its client history is not read.
-    for (const { repo, commits } of acTestRepos(project, unit, doc)?.groups ?? []) ctx.issues.push(...tamperIssues(project, unit, doc, globs, repo, commits));
+    for (const { repo, commits } of acTestRepos(project, unit, doc).groups) ctx.issues.push(...tamperIssues(project, unit, doc, globs, repo, commits));
   }
   let referenced: Set<string> | undefined;
   for (const { unit, doc } of traceable) {
     // A broken workspace has its own error (rule workspace), and its client repo is not read.
     const repos = acTestRepos(project, unit, doc);
-    if (!repos) continue;
+    if (repos.broken) continue;
     const named = (ac: Ac) => (referenced ??= referencedAcs(project.root, testFiles(project.root, globs))).has(ac.id);
     const open = acs(unit, doc).filter((ac) => !superseded.has(ac.id));
     if (repos.client) {

@@ -1283,7 +1283,7 @@ function acTestRepos(project, unit, doc) {
   const held = commits.filter((c) => git(project.root, ["cat-file", "-e", `${c}^{commit}`]).ok);
   const others = commits.filter((c) => !held.includes(c));
   const groups = held.length > 0 ? [{ repo: root, commits: held }] : [];
-  if (ws.problem) return others.length > 0 ? void 0 : { groups };
+  if (ws.problem) return others.length > 0 ? { groups, broken: `the workspace "${ws.path}": ${ws.problem.text}` } : { groups };
   const client = clientTestRepo(project, unit, ws);
   return { groups: others.length > 0 ? [...groups, { repo: client, commits: others }] : groups, client };
 }
@@ -1496,10 +1496,7 @@ function acTestsDone(project, unit, doc) {
   const globs = testGlobs(project);
   if (globs.length === 0) throw refuse("test-paths", `no globs under ## Test paths in .specstral/testing.md, and the tamper check of ${id} needs them.`, 'add one "- `<glob>`" line per test location under ## Test paths.');
   const repos = acTestRepos(project, unit, doc);
-  if (!repos) {
-    const ws = readWorkspace(project);
-    throw refuse("workspace", `the workspace "${ws?.path ?? ""}": ${ws?.problem?.text ?? "unreadable"}, and the tamper check of ${id} reads its history.`, "/specstral:setup");
-  }
+  if (repos.broken) throw refuse("workspace", `${repos.broken}, and the tamper check of ${id} reads its history.`, "/specstral:setup");
   const issues = repos.groups.flatMap(({ repo, commits }) => tamperIssues(project, unit, doc, globs, repo, commits));
   const [first] = issues;
   if (first) throw refuse("tamper", issues.map((i) => `${i.path}: ${i.message}`).join(" "), `${first.next} Run specstral check ${id} for the list.`);
@@ -1542,7 +1539,6 @@ function acTestHead(project, unit) {
   }
   const branch = clientBranch(project, unit);
   const again = `then run specstral set ${id} building --ac-tests again.`;
-  if (!branch) throw refuse("ac-tests", `${id} has no client branch.`, "record AC tests only for a milestone or a quick.");
   const at = clientGit(ws.dir, ["symbolic-ref", "--quiet", "HEAD"]);
   const current = at.ok ? at.stdout.trim().replace(/^refs\/heads\//, "") : void 0;
   if (current !== branch) {
@@ -2741,12 +2737,12 @@ function checkAcTests(ctx, scope, withGit) {
     return;
   }
   for (const { unit, doc } of watched) {
-    for (const { repo, commits } of acTestRepos(project, unit, doc)?.groups ?? []) ctx.issues.push(...tamperIssues(project, unit, doc, globs, repo, commits));
+    for (const { repo, commits } of acTestRepos(project, unit, doc).groups) ctx.issues.push(...tamperIssues(project, unit, doc, globs, repo, commits));
   }
   let referenced;
   for (const { unit, doc } of traceable) {
     const repos = acTestRepos(project, unit, doc);
-    if (!repos) continue;
+    if (repos.broken) continue;
     const named = (ac) => (referenced ??= referencedAcs(project.root, testFiles(project.root, globs))).has(ac.id);
     const open = acs(unit, doc).filter((ac) => !superseded.has(ac.id));
     if (repos.client) {
@@ -5078,7 +5074,7 @@ function decide(raw, cwd) {
     const doc = project.doc(unit.file);
     if (!doc || scalar(doc, "status") !== "building" || !isFeature(doc) || !hasCurrentRecord(doc)) continue;
     const globs = testGlobs(project);
-    const groups = globs.length === 0 ? [] : acTestRepos(project, unit, doc)?.groups ?? [];
+    const groups = globs.length === 0 ? [] : acTestRepos(project, unit, doc).groups;
     if (!groups.some(({ repo, commits }) => acTestFiles(repo, globs, commits).some((f) => rootPath(repo, f) === file))) continue;
     const record2 = project.rel(project.recordFile(unit));
     const reason = `${file} is an AC test of ${unit.id}, locked by its AC-test commit. The builder never edits an AC test. Write "- Gate 3: <the AC-test fix and why>" in ## Blockers of ${record2}, then ask the user.`;

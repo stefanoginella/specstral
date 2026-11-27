@@ -134,14 +134,15 @@ function clientTestRepo(project: Project, unit: Unit, ws: Workspace): TestRepo {
 // The recorded AC-test commits of a unit, each with the repo that holds it (M-019 D-16, D-21): in
 // workspace mode a commit that the root holds stays a root commit, and the others are client
 // commits. client is the client repo in workspace mode, which the map lines of ## AC tests name.
+// broken names the workspace and its problem when the unit records a client commit and the
+// workspace is broken: its client history is not read, and no group holds those commits.
 export interface AcTestRepos {
   groups: Array<{ repo: TestRepo; commits: string[] }>;
   client?: TestRepo;
+  broken?: string;
 }
 
-// Undefined when the unit records a client commit and the workspace is broken, so that its client
-// history cannot be read.
-export function acTestRepos(project: Project, unit: Unit, doc: Doc): AcTestRepos | undefined {
+export function acTestRepos(project: Project, unit: Unit, doc: Doc): AcTestRepos {
   const root = rootRepo(project.root);
   const commits = acTestCommits(doc);
   const ws = readWorkspace(project);
@@ -149,7 +150,7 @@ export function acTestRepos(project: Project, unit: Unit, doc: Doc): AcTestRepos
   const held = commits.filter((c) => git(project.root, ['cat-file', '-e', `${c}^{commit}`]).ok);
   const others = commits.filter((c) => !held.includes(c));
   const groups = held.length > 0 ? [{ repo: root, commits: held }] : [];
-  if (ws.problem) return others.length > 0 ? undefined : { groups };
+  if (ws.problem) return others.length > 0 ? { groups, broken: `the workspace "${ws.path}": ${ws.problem.text}` } : { groups };
   const client = clientTestRepo(project, unit, ws);
   return { groups: others.length > 0 ? [...groups, { repo: client, commits: others }] : groups, client };
 }
