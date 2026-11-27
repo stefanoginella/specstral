@@ -1,6 +1,6 @@
 ---
 name: review
-description: Review a unit, PR, branch, commit, path, or the whole repo, into a local report. Usage: /specstral:review [target] [--strict|--lean] | --baseline [path] [--import <file>]
+description: Review a unit, PR, branch, commit, path, or the whole repo, into a local report. Usage: /specstral:review [target] [--strict|--lean] | --baseline [path]
 disable-model-invocation: true
 ---
 
