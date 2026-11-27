@@ -329,7 +329,47 @@
   {
    "bullet": "Commits",
    "lines": ["- Commits follow"],
-   "cases": ["build-strict", "build-lean"]
+   "cases": ["build-strict", "build-lean", "build-workspace", "quick-workspace", "uat-workspace"]
+  },
+  {
+   "bullet": "Workspace mode",
+   "lines": ["- Workspace mode (a"],
+   "cases": ["build-workspace", "quick-workspace", "uat-workspace"]
+  },
+  {
+   "bullet": "Workspace: where the work goes",
+   "lines": ["- Where the work goes:"],
+   "cases": ["build-workspace", "quick-workspace", "uat-workspace"]
+  },
+  {
+   "bullet": "Workspace: the start",
+   "lines": ["- The start:"],
+   "cases": []
+  },
+  {
+   "bullet": "Workspace: the client branch",
+   "lines": ["- The client branch:"],
+   "cases": ["build-workspace", "quick-workspace", "uat-workspace"]
+  },
+  {
+   "bullet": "Workspace: the client commands",
+   "lines": ["- The client commands:"],
+   "cases": []
+  },
+  {
+   "bullet": "Workspace: the record",
+   "lines": ["- The record:"],
+   "cases": ["build-workspace", "quick-workspace", "uat-workspace"]
+  },
+  {
+   "bullet": "Workspace: push and draft PR",
+   "lines": ["- Push and draft PR,"],
+   "cases": ["build-workspace", "quick-workspace"]
+  },
+  {
+   "bullet": "Workspace writes",
+   "lines": ["- Workspace writes:"],
+   "cases": ["build-workspace", "quick-workspace", "uat-workspace"]
   },
   {
    "bullet": "Open blockers do not stop the close",
@@ -354,7 +394,7 @@
   {
    "bullet": "Done: feature",
    "lines": ["- A `feature`"],
-   "cases": ["build-lean", "build-strict"]
+   "cases": ["build-lean", "build-strict", "build-workspace"]
   },
   {
    "bullet": "Done: other types",
@@ -375,6 +415,11 @@
    "bullet": "Done: remote",
    "lines": ["- With a"],
    "cases": ["build-guard"]
+  },
+  {
+   "bullet": "Done: workspace",
+   "lines": ["- Workspace mode: `## Client"],
+   "cases": ["build-workspace", "quick-workspace", "uat-workspace"]
   },
   {
    "bullet": "Done: checklist",

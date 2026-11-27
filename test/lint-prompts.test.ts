@@ -153,6 +153,19 @@ test('the app-run line of the reviewer is equal in the verifier, checker, implem
   assert.deepEqual(only(master), files.slice(1).map(() => 'error app-run'));
 });
 
+test('the workspace-writes line of build-rules.md is equal in the implementer, test writer, and checker, and a missing or different copy names its file', () => {
+  const files = ['references/build-rules.md', 'agents/implementer.md', 'agents/test-writer.md', 'agents/checker.md'];
+  const real = Object.fromEntries(files.map((f) => [f, readFileSync(join(ROOT, 'plugin', f), 'utf8')]));
+  const named = (changed: Record<string, string>) => lintPlugin(plugin({ ...real, ...changed })).filter((i) => i.rule === 'workspace-writes').map((i) => `${i.level} ${i.file}`);
+  assert.deepEqual(named({}), []);
+  for (const file of files) assert.match(real[file] ?? '', /^- Workspace writes: .*`git -C '<path>' -c core\.hooksPath=\/dev\/null -c core\.fsmonitor=false -c gc\.auto=0 -c maintenance\.auto=false --no-pager <command>`/m, file);
+  for (const file of files) {
+    assert.deepEqual(named({ [file]: (real[file] ?? '').replace('-c gc.auto=0 ', '') }), [`error ${file}`], `differs: ${file}`);
+    assert.deepEqual(named({ [file]: (real[file] ?? '').replace('- Workspace writes: ', '- Writes: ') }), [`error ${file}`], `missing: ${file}`);
+  }
+  assert.match(formatIssue(lintPlugin(plugin({ ...real, 'agents/checker.md': (real['agents/checker.md'] ?? '').replace('--no-pager', '') })).find((i) => i.rule === 'workspace-writes')!), /^error plugin\/agents\/checker\.md workspace-writes: /);
+});
+
 test('a section reference must name a section of its plugin file; a project file with no plugin candidate is skipped', () => {
   const ok = plugin({
     'skills/demo/SKILL.md': skill(outline('Read `references/rules.md` `## Gates`, `## Scope` of `spec.md`, and `notes.md` `## Any`.\n')),
