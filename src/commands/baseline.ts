@@ -14,6 +14,7 @@ import {
   reportPathOf,
   saveState,
   scopeOf,
+  SEVERITIES,
   topOf,
   TMP,
   type Area,
@@ -30,7 +31,8 @@ import { Project, findRoot } from '../project.ts';
 import { readWorkspace, type Workspace } from '../workspace.ts';
 import { record } from '../baseline/record.ts';
 import { report } from '../baseline/report.ts';
-import { dueVerifiers, nextSpawns } from '../baseline/spawn.ts';
+import { dueVerifiers, nextSpawns, type Due } from '../baseline/spawn.ts';
+import { importReport } from '../baseline/import.ts';
 import type { CheckResult } from './check.ts';
 import { HEAD_BYTES, LIMIT, Refusal, commitOf, fileHead, isBinary, minChars, pathNames, refused, uncommitted, type Repo } from './target.ts';
 
@@ -39,31 +41,33 @@ import { HEAD_BYTES, LIMIT, Refusal, commitOf, fileHead, isBinary, minChars, pat
 // goes through the workspace reader in its safe git form; the only writes are the run folder and
 // temporary files in the root's .specstral/.local/.
 
-const STEPS = ['scan', 'units', 'lookup', 'next', 'record', 'report'] as const;
+const STEPS = ['scan', 'import', 'units', 'lookup', 'next', 'record', 'report'] as const;
 
 interface Options {
   path?: string;
   budget?: number;
   allLenses: boolean;
   input?: string;
+  file?: string;
   max: number;
 }
 
 function options(step: string, argv: string[]): Options {
-  let values: { budget?: string; 'all-lenses'?: boolean; input?: string; max?: string };
+  let values: { budget?: string; 'all-lenses'?: boolean; input?: string; file?: string; max?: string };
   let positionals: string[];
   try {
-    ({ values, positionals } = parseArgs({ args: argv, options: { budget: { type: 'string' }, 'all-lenses': { type: 'boolean' }, input: { type: 'string' }, max: { type: 'string' } }, allowPositionals: true, strict: true }));
+    ({ values, positionals } = parseArgs({ args: argv, options: { budget: { type: 'string' }, 'all-lenses': { type: 'boolean' }, input: { type: 'string' }, file: { type: 'string' }, max: { type: 'string' } }, allowPositionals: true, strict: true }));
   } catch (error) {
     throw usage((error as Error).message.split('\n')[0] ?? 'bad arguments');
   }
   if (positionals.length > 1) throw usage(`baseline ${step} takes at most one path.`);
   if (step !== 'units' && (values.budget !== undefined || values['all-lenses'])) throw usage(`--budget and --all-lenses are options of baseline units only.`);
-  if (step !== 'units' && step !== 'record' && values.input !== undefined) throw usage(`--input is an option of baseline units and record only.`);
+  if (step !== 'units' && step !== 'record' && step !== 'import' && values.input !== undefined) throw usage(`--input is an option of baseline units, record, and import only.`);
+  if ((step === 'import') !== (values.file !== undefined)) throw usage(step === 'import' ? 'baseline import takes --file <report>: a SARIF 2.1.0 file or a free-form report.' : '--file is an option of baseline import only.');
   if (step !== 'next' && values.max !== undefined) throw usage(`--max is an option of baseline next only.`);
   if (values.budget !== undefined && !/^[1-9]\d*$/.test(values.budget)) throw usage(`--budget takes a whole number of agents of 1 or more: ${values.budget}.`);
   if (values.max !== undefined && !/^[1-9]\d*$/.test(values.max)) throw usage(`--max takes a whole number of spawns of 1 or more: ${values.max}.`);
-  return { path: positionals[0], budget: values.budget === undefined ? undefined : Number(values.budget), allLenses: values['all-lenses'] ?? false, input: values.input, max: values.max === undefined ? MAX : Number(values.max) };
+  return { path: positionals[0], budget: values.budget === undefined ? undefined : Number(values.budget), allLenses: values['all-lenses'] ?? false, input: values.input, file: values.file, max: values.max === undefined ? MAX : Number(values.max) };
 }
 
 // The spawns of one `next` without --max: the agent queue's limit (references/agents.md).
@@ -230,9 +234,11 @@ function units(root: string, scope: Scope, opts: Options, stdin: () => string): 
   }
   const hits = areaHits(state);
   const runnable = riskOrder(state, state.units.filter((u) => u.status === 'pending' || u.status === 'deferred'), hits);
-  // The verifiers due before this session's first spawn: those of the findings of earlier sessions.
-  const due = dueVerifiers(state);
-  const budget = budgetOf(runnable.length, opts.budget, due.length);
+  // The verifiers due before this session's first spawn: those of the lens findings of earlier
+  // sessions, and those of the imported findings, a part of their own (M-018 D-03).
+  const due = dueVerifiers(state, 'lens');
+  const imported = dueVerifiers(state, 'imported');
+  const budget = budgetOf(runnable.length, opts.budget, due.length, imported.length);
   runnable.forEach((u, i) => (u.status = i < budget.lens ? 'pending' : 'deferred'));
   // A new budget starts the session's lending again: no lens agent is moved to the verifiers yet.
   const session = lastSession(state);
@@ -249,12 +255,48 @@ function units(root: string, scope: Scope, opts: Options, stdin: () => string): 
     else methods.set(finding.id, [method]);
   }
   for (const [id, list] of methods) lines.push(`due: ${id} ${list.join(',')}`);
+  lines.push(...importedLines(state, imported));
   // The lookup only for a packages unit that can still run (M-017 F-04): a covered one reads no hint.
   const names = state.units.some((u) => u.group === 'packages' && (u.status === 'pending' || u.status === 'deferred')) ? lookupLine(depsOf(scope, state)) : undefined;
   if (names) lines.push(names);
-  lines.push(`budget: ${budget.set} (lens ${budget.lens}, verifiers ${budget.verifiers})`);
+  lines.push(`budget: ${budget.set} (lens ${budget.lens}, verifiers ${budget.verifiers}${budget.imported ? `, imported ${budget.imported}` : ''})`);
   for (const u of runnable.slice(budget.lens)) lines.push(`deferred: ${encodePath(u.id)}`);
   return lines;
+}
+
+// The imported findings by source and severity, each with its verifiers due (M-018.AC-05):
+// `imported: <source> <severity> <n> (verifiers <m>)`, the sources in import order.
+function importedLines(state: State, due: Due[]): string[] {
+  const groups = new Map<string, Map<string, { n: number; verifiers: number }>>();
+  for (const f of state.findings) {
+    if (f.source === undefined) continue;
+    const bySeverity = groups.get(f.source) ?? new Map();
+    groups.set(f.source, bySeverity);
+    const g = bySeverity.get(f.severity) ?? { n: 0, verifiers: 0 };
+    g.n++;
+    g.verifiers += due.filter((d) => d.finding === f).length;
+    bySeverity.set(f.severity, g);
+  }
+  const lines: string[] = [];
+  for (const [source, bySeverity] of groups) {
+    for (const s of SEVERITIES) {
+      const g = bySeverity.get(s);
+      if (g) lines.push(`imported: ${encodePath(source)} ${s} ${g.n} (verifiers ${g.verifiers})`);
+    }
+  }
+  return lines;
+}
+
+// `import` (M-018): on a state of the scope, before or after its units; the state is saved only
+// when the step succeeds and changed it.
+function importStep(root: string, cwd: string, ws: Workspace | undefined, scope: Scope, opts: Options, input: (() => string) | undefined): string[] | Refusal {
+  const state = loadState(root, scope);
+  if (state instanceof Refusal) return state;
+  if (!state) return refused(`the scope ${scope.slug} has no baseline state.`, `run specstral baseline scan${scope.path !== undefined ? ` ${scope.path}` : ''} first.`);
+  const result = importReport({ root, ws, scope, state, cwd }, opts.file!, input);
+  if (result instanceof Refusal) return result;
+  if (result.changed) saveState(root, scope, state);
+  return result.lines;
 }
 
 // The direct dependencies of the scope's manifests, read from the working tree (ai-checklist.md
@@ -316,6 +358,7 @@ export function runBaseline(argv: string[], cwd: string): CheckResult | Promise<
   if (step === 'lookup') return lookupStep(project.root, scope).then((r) => done(r instanceof Refusal ? r.lines : r));
   let result: string[] | Refusal;
   if (step === 'scan') result = scan(project.root, scope);
+  else if (step === 'import') result = importStep(project.root, cwd, ws, scope, opts, opts.input === undefined ? undefined : input);
   else if (step === 'units') result = units(project.root, scope, opts, input);
   else result = later(project.root, ws, scope, step, opts, input);
   return done(result instanceof Refusal ? result.lines : result);

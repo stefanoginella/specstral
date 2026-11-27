@@ -1,6 +1,6 @@
 import { redact } from './patterns.ts';
 import { fileLines, quoteLine } from '../commands/quote.ts';
-import { LIMIT, isSecretFile, refused, type Refusal } from '../commands/target.ts';
+import { LIMIT, Refusal, isSecretFile, refused } from '../commands/target.ts';
 import type { Workspace } from '../workspace.ts';
 import { SEVERITIES, decodePath, encodePath, lastSession, sha12, topOf, type Finding, type Scope, type Session, type Severity, type State, type Unit, type Vote } from './state.ts';
 import { budgetLine, fit, methodsOf } from './spawn.ts';
@@ -17,10 +17,10 @@ const REQUIRED = FIELDS.filter((f) => f !== 'threat model');
 const METHODS = { reproduce: '1 reproduce', trace: '2 trace', spec: '3 spec' } as const;
 // The bug class of a verifier's `other defect:` lead.
 export const LEAD = 'verifier-lead';
-const SECRET_FILE = 'secret file';
+export const SECRET_FILE = 'secret file';
 
 // The quote check of the run: a file read once, never a secret file.
-class Quotes {
+export class Quotes {
   private files = new Map<string, string[] | undefined>();
   private root: string;
   private ws: Workspace | undefined;
@@ -88,7 +88,7 @@ function trimOpen(path: string): string {
 // The text with each `<file:line> "<quote>"` cut to its file:line (M-016 D-14). With quotes, each
 // quote is checked: the longest quote that the file holds near its line wins; misses names the
 // file:line of each quote that is not found.
-function cut(text: string, quotes?: Quotes): { text: string; misses: string[] } {
+export function cut(text: string, quotes?: Quotes): { text: string; misses: string[] } {
   const misses: string[] = [];
   let out = '';
   let from = 0;
@@ -118,16 +118,17 @@ function cut(text: string, quotes?: Quotes): { text: string; misses: string[] } 
 
 // The fingerprint of a flagged line (M-016 D-05, D-17): the path from the repo root, the bug class,
 // and the whole line with all whitespace removed; `:<n>`, the rank of the line among the lines of
-// the file with the same text. A secret file hashes `secret file` as its line.
-function fingerprint(repoPath: string, bugClass: string, lines: string[] | undefined, line: number | undefined): string {
-  if (!lines || line === undefined) return `${sha12(`${repoPath}\0${bugClass}\0${SECRET_FILE}`)}:1`;
+// the file with the same text. A secret file hashes `secret file` as its line, an imported result
+// on a whole file `whole file` (M-018).
+export function fingerprint(repoPath: string, bugClass: string, lines: string[] | undefined, line: number | undefined, whole = SECRET_FILE): string {
+  if (!lines || line === undefined) return `${sha12(`${repoPath}\0${bugClass}\0${whole}`)}:1`;
   const flat = (l: string) => l.replace(/\s/g, '');
   const text = flat(lines[line - 1]!);
   const n = 1 + lines.slice(0, line - 1).filter((l) => flat(l) === text).length;
   return `${sha12(`${repoPath}\0${bugClass}\0${text}`)}:${n}`;
 }
 
-function parseSeverity(text: string | undefined): Severity | undefined {
+export function parseSeverity(text: string | undefined): Severity | undefined {
   return SEVERITIES.find((s) => s.toLowerCase() === (text ?? '').trim().toLowerCase());
 }
 
@@ -139,7 +140,7 @@ interface LensReturn {
 // The block format of plugin/agents/reviewer.md ## Return with the fix: line of a baseline brief
 // (M-016 D-15): each block with all its fields, then the Checked: and Files not read: lines; the
 // lines after them are no part of the shape (baseline-findings.md ## Findings).
-function parseLens(body: string[]): LensReturn | undefined {
+export function parseLens(body: string[]): LensReturn | undefined {
   const lines = body.filter((l) => l.trim() !== '');
   const checked = lines.findIndex((l, i) => /^Checked:\s*\S/.test(l) && /^Files not read:/.test(lines[i + 1] ?? ''));
   if (checked < 0) return undefined;
@@ -204,7 +205,7 @@ interface Out {
 
 // The stored agent text of a finding with each credential-pattern match as `[redacted]` (M-016
 // D-30); true when one was.
-function redactFinding(f: Finding): boolean {
+export function redactFinding(f: Finding): boolean {
   let changed = false;
   const clean = (text: string) => {
     const out = redact(text);
@@ -219,19 +220,20 @@ function redactFinding(f: Finding): boolean {
   return changed;
 }
 
-function newId(state: State): string {
+export function newId(state: State): string {
   return `F-${String(state.nextFinding++).padStart(2, '0')}`;
 }
 
 // The path of a file in its repo: below the workspace path for a client file.
-function repoPath(ctx: Context, file: string): string {
+export function repoPath(ctx: Context, file: string): string {
   const prefix = ctx.scope.repo.prefix;
   return prefix !== '' && file.startsWith(prefix) ? file.slice(prefix.length) : file;
 }
 
-// A finding of a lens block: its location quote found, fingerprinted, and not a duplicate; or the
-// rejected line; or undefined for a duplicate.
-function lensFinding(ctx: Context, quotes: Quotes, unit: Unit, b: Map<string, string>): Finding | string | undefined {
+// A finding of a reviewer block, of a lens unit or of a free-form import's normalizer (M-018): its
+// location quote found, fingerprinted, and not a duplicate; or the rejected line; or undefined for a
+// duplicate.
+export function lensFinding(ctx: Context, quotes: Quotes, unit: string, b: Map<string, string>): Finding | string | undefined {
   const location = b.get('location')!;
   const quote = b.get('quote')!;
   const bugClass = b.get('bug class')!;
@@ -257,7 +259,7 @@ function lensFinding(ctx: Context, quotes: Quotes, unit: Unit, b: Map<string, st
   const threat = b.get('threat model');
   return {
     id: '',
-    unit: unit.id,
+    unit,
     lens: b.get('lens')!,
     severity: parseSeverity(b.get('severity'))!,
     confidence: b.get('confidence')!.toLowerCase(),
@@ -326,7 +328,7 @@ function recordLens(ctx: Context, quotes: Quotes, session: Session, unit: Unit, 
   unit.status = 'covered';
   // Each new finding names its block of the return, so the session briefs its verifiers with it.
   parsed.blocks.forEach((b, i) => {
-    const f = lensFinding(ctx, quotes, unit, b);
+    const f = lensFinding(ctx, quotes, unit.id, b);
     if (typeof f === 'string') out.found.push(f);
     else if (f) {
       f.id = newId(ctx.state);
@@ -389,6 +391,27 @@ function recordVote(ctx: Context, quotes: Quotes, session: Session, finding: Fin
 
 const NEXT = 'put the header line of the spawn: line first: agent: lens <unit id> or agent: verifier <F-##> <method>, then optional rotate: lines, then the return; run specstral baseline record again.';
 
+// The optional `rotate: <credential name> (seen in <file:line>)` lines from line `from` on, blank
+// lines skipped; each credential name that the state does not hold yet joins its list. Returns the
+// index of the first other line.
+export function rotateLines(state: State, lines: string[], from: number, next: string): number | Refusal {
+  const rotate: string[] = [];
+  let i = from;
+  for (; i < lines.length && (lines[i]!.startsWith('rotate:') || lines[i]!.trim() === ''); i++) {
+    if (lines[i]!.trim() === '') continue;
+    const m = /^rotate: (\S+) \(seen in (.+)\)$/.exec(lines[i]!.trim());
+    if (!m) return refused(`stdin line ${i + 1} is not "rotate: <credential name> (seen in <file:line>)".`, next);
+    rotate.push(redact(`${m[1]} (seen in ${m[2]})`));
+  }
+  const names = new Set((state.rotate ?? []).map((r) => r.split(' ')[0]));
+  for (const r of rotate) {
+    if (names.has(r.split(' ')[0])) continue;
+    names.add(r.split(' ')[0]);
+    (state.rotate ??= []).push(r);
+  }
+  return i;
+}
+
 export function record(ctx: Context, input: string): string[] | Refusal {
   const { state } = ctx;
   const lines = input.split('\n').map((l) => l.replace(/\r$/, ''));
@@ -408,19 +431,9 @@ export function record(ctx: Context, input: string): string[] | Refusal {
     const [, id, method] = verifier;
     if (!finding || !methodsOf(finding).includes(method!) || !finding.out?.includes(method!)) return refused(`verifier ${id} ${method} is no spawn of specstral baseline next that is out.`, handed);
   }
-  const rotate: string[] = [];
-  for (i++; i < lines.length && (lines[i]!.startsWith('rotate:') || lines[i]!.trim() === ''); i++) {
-    if (lines[i]!.trim() === '') continue;
-    const m = /^rotate: (\S+) \(seen in (.+)\)$/.exec(lines[i]!.trim());
-    if (!m) return refused(`stdin line ${i + 1} is not "rotate: <credential name> (seen in <file:line>)".`, NEXT);
-    rotate.push(redact(`${m[1]} (seen in ${m[2]})`));
-  }
-  const names = new Set((state.rotate ?? []).map((r) => r.split(' ')[0]));
-  for (const r of rotate) {
-    if (names.has(r.split(' ')[0])) continue;
-    names.add(r.split(' ')[0]);
-    (state.rotate ??= []).push(r);
-  }
+  const after = rotateLines(state, lines, i + 1, NEXT);
+  if (after instanceof Refusal) return after;
+  i = after;
   const quotes = new Quotes(ctx.root, ctx.ws, new Set(state.secrets));
   const out: Out = { found: [], deferred: [] };
   const body = lines.slice(i);

@@ -181,12 +181,13 @@ export function riskOrder(state: State, units: Unit[], hits = areaHits(state)): 
 }
 
 // The budget (I-004 D-08, M-016 D-07): with n, verifiers floor(n / 3) and lens the rest; without,
-// lens for every runnable unit and verifiers ceil(lens / 2), plus the verifiers due for the findings
-// of earlier sessions (M-016 D-28).
-export function budgetOf(runnable: number, n: number | undefined, due = 0): Budget {
+// lens for every runnable unit and verifiers ceil(lens / 2), plus the verifiers due for the lens
+// findings of earlier sessions (M-016 D-28), and the verifiers of the imported findings as a part
+// of their own (M-018 D-03). With n, the imported findings draw from the reserve.
+export function budgetOf(runnable: number, n: number | undefined, due = 0, imported = 0): Budget {
   if (n === undefined) {
     const verifiers = Math.ceil(runnable / 2) + due;
-    return { set: runnable + verifiers, lens: runnable, verifiers };
+    return { set: runnable + verifiers + imported, lens: runnable, verifiers, ...(imported > 0 ? { imported } : {}) };
   }
   const verifiers = Math.floor(n / 3);
   return { set: n, lens: n - verifiers, verifiers };

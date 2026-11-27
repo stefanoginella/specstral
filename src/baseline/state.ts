@@ -90,6 +90,8 @@ export interface Budget {
   set: number;
   lens: number;
   verifiers: number;
+  // The verifiers of the imported findings, apart from the lens budget (M-018 D-03); none with --budget.
+  imported?: number;
 }
 
 // One session of the run: from a scan to its report. The budget of the last `units` call, the
@@ -134,6 +136,11 @@ export interface Finding {
   fingerprint: string;
   // A verifier's `other defect:`, listed and not reviewed.
   lead?: boolean;
+  // The source tag of an imported finding: a SARIF driver name, or a free-form report's file name
+  // without its extension (M-018); none for a lens finding.
+  source?: string;
+  // A SARIF result with a suppressions entry: listed, with no verifier (M-018 D-07).
+  suppressed?: boolean;
   votes: Vote[];
   // The methods that `next` handed out and that have not returned (M-016 D-22).
   out?: string[];
