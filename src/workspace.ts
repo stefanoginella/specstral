@@ -194,16 +194,20 @@ export function clientDefaultBranch(ws: Workspace): string | undefined {
   return candidates.find((ref) => ref !== '' && clientGit(ws.dir, ['rev-parse', '--verify', '--quiet', `${ref}^{commit}`]).ok);
 }
 
-// The client commits that the records of a unit list in ## Client commits: for a milestone, the
-// report.md of each milestone of its initiative, which share its client branch; for a quick, its
-// own file (.specstral/architecture/workspace-flow.md ## The start).
+// A line of ## Client commits: `- <commit>: <subject>`, the commit by its full SHA
+// (.specstral/architecture/workspace-flow.md ## Commits).
+export const CLIENT_COMMIT_LINE = /^- ([0-9a-f]{40}|[0-9a-f]{64}): \S/;
+
+// The client commits that the records of a unit list in ## Client commits, by their full-SHA lines:
+// for a milestone, the report.md of each milestone of its initiative, which share its client
+// branch; for a quick, its own file (.specstral/architecture/workspace-flow.md ## The start).
 export function listedClientCommits(project: Project, unit: Unit): string[] {
   const units = unit.type === 'M' && unit.parent ? project.milestones(unit.parent) : [unit];
   return units.flatMap((u) => {
     const doc = project.doc(project.recordFile(u));
     const section = doc && findSection(doc, 'Client commits');
     if (!doc || !section) return [];
-    return contentLines(doc, section).flatMap((l) => /^- ([0-9a-f]{7,64}): /.exec(l.text)?.[1] ?? []);
+    return contentLines(doc, section).flatMap((l) => CLIENT_COMMIT_LINE.exec(l.text)?.[1] ?? []);
   });
 }
 

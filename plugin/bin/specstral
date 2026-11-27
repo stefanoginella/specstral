@@ -636,13 +636,14 @@ function clientDefaultBranch(ws) {
   const candidates = [...origin.ok ? [origin.stdout.trim()] : [], "refs/heads/main", "refs/heads/master"];
   return candidates.find((ref) => ref !== "" && clientGit(ws.dir, ["rev-parse", "--verify", "--quiet", `${ref}^{commit}`]).ok);
 }
+var CLIENT_COMMIT_LINE = /^- ([0-9a-f]{40}|[0-9a-f]{64}): \S/;
 function listedClientCommits(project, unit) {
   const units2 = unit.type === "M" && unit.parent ? project.milestones(unit.parent) : [unit];
   return units2.flatMap((u) => {
     const doc = project.doc(project.recordFile(u));
     const section = doc && findSection(doc, "Client commits");
     if (!doc || !section) return [];
-    return contentLines(doc, section).flatMap((l) => /^- ([0-9a-f]{7,64}): /.exec(l.text)?.[1] ?? []);
+    return contentLines(doc, section).flatMap((l) => CLIENT_COMMIT_LINE.exec(l.text)?.[1] ?? []);
   });
 }
 var CORE_PROGRAMS = /* @__PURE__ */ new Set(["sshcommand", "askpass", "gitproxy", "alternaterefscommand", "pager", "editor"]);
@@ -2261,15 +2262,16 @@ function runTarget(argv, cwd) {
 // src/commands/check.ts
 var lines = (format, example) => ({ kind: "lines", format, example });
 var table = (...header) => ({ kind: "table", header });
+var AC_TEST_LINE = /^- [0-9a-f]{7,64}: .+ → .+$/;
 var CONTRACTS = {
   checklist: lines(/^- \[[ xX]\] \S/, "- [ ] <item>"),
   blockers: lines(/^- (F-\d{2,}|Gate 3|Agent): \S/, "- F-01: <text>"),
   findings: table("ID", "severity", "confidence", "pre-existing", "lens", "location", "text", "result"),
   decisions: table("ID", "decision", "why", "rejected alternative"),
-  acTests: lines(/^- [0-9a-f]{7,64}: .+ → .+$/, "- <commit>: <red-run command> \u2192 <failure summary>"),
+  acTests: lines(AC_TEST_LINE, "- <commit>: <red-run command> \u2192 <failure summary>"),
   // In workspace mode, the map lines beside the commit lines (.specstral/architecture/workspace-flow.md ## AC tests).
-  acTestsWorkspace: lines(/^- (?:[0-9a-f]{7,64}: .+ → .+|[MQ]-\d{3,}\.AC-\d{2,}: .+?: .+)$/, "- <commit>: <red-run command> \u2192 <failure summary>, or - <full AC ID>: <client file with the workspace prefix>: <test name>"),
-  clientCommits: lines(/^- (?:[0-9a-f]{40}|[0-9a-f]{64}): \S/, "- <commit (the full SHA)>: <subject>"),
+  acTestsWorkspace: lines(new RegExp(`${AC_TEST_LINE.source}|${MAP_LINE.source}`), "- <commit>: <red-run command> \u2192 <failure summary>, or - <full AC ID>: <client file with the workspace prefix>: <test name>"),
+  clientCommits: lines(CLIENT_COMMIT_LINE, "- <commit (the full SHA)>: <subject>"),
   learnings: lines(/^- \S/, "- <text>"),
   acs: lines(/^- AC-\d{2,}: \S/, "- AC-01: <observable result>, when <condition>."),
   questions: lines(/^- \S/, "- <question>"),

@@ -1,6 +1,6 @@
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
-import { acTestCommits, acTestRepos, acs, isFeature, mapLines, mapProblem, referencedAcs, tamperIssues, testFiles, testGlobs, traced, type Ac, type TestRepo } from '../ac-tests.ts';
+import { MAP_LINE, acTestCommits, acTestRepos, acs, isFeature, mapLines, mapProblem, referencedAcs, tamperIssues, testFiles, testGlobs, traced, type Ac, type TestRepo } from '../ac-tests.ts';
 import { parse } from '../args.ts';
 import { CAPS, QUICK_ACS, REPORT_SUMMARY_OVER, SUMMARY_CAP, capLevel, capMessage, chars, type Cap } from '../caps.ts';
 import { isRepo } from '../git.ts';
@@ -11,7 +11,7 @@ import { rootTokens, styleBlocks } from '../css.ts';
 import { contentLines, findSection, parseTable, scalar, sections, withoutComments, type Doc, type Line, type Section } from '../markdown.ts';
 import { OPEN_QUESTION, Project, ROW_HEADER, findRoot, indexRow, parseUnitName, rowProblems, sameHeader, statOf, type Unit } from '../project.ts';
 import { validateFrontmatter, type FileKind } from '../schema.ts';
-import { clientBranch, clientDefaultBranch, clientGit, hasClientBranch, readWorkspace, refusedConfig, type Workspace } from '../workspace.ts';
+import { CLIENT_COMMIT_LINE, clientBranch, clientDefaultBranch, clientGit, hasClientBranch, readWorkspace, refusedConfig, type Workspace } from '../workspace.ts';
 import { isSecretFile } from './target.ts';
 
 // The lint of .specstral/architecture/cli.md ## CLI: frontmatter, states and hash, references, duplicate IDs,
@@ -28,15 +28,18 @@ type LineRule = { kind: 'lines'; format: RegExp; example: string } | { kind: 'ta
 const lines = (format: RegExp, example: string): LineRule => ({ kind: 'lines', format, example });
 const table = (...header: string[]): LineRule => ({ kind: 'table', header });
 
+// A commit line of ## AC tests: `- <commit>: <red-run command> → <failure summary>`.
+const AC_TEST_LINE = /^- [0-9a-f]{7,64}: .+ → .+$/;
+
 const CONTRACTS = {
   checklist: lines(/^- \[[ xX]\] \S/, '- [ ] <item>'),
   blockers: lines(/^- (F-\d{2,}|Gate 3|Agent): \S/, '- F-01: <text>'),
   findings: table('ID', 'severity', 'confidence', 'pre-existing', 'lens', 'location', 'text', 'result'),
   decisions: table('ID', 'decision', 'why', 'rejected alternative'),
-  acTests: lines(/^- [0-9a-f]{7,64}: .+ → .+$/, '- <commit>: <red-run command> → <failure summary>'),
+  acTests: lines(AC_TEST_LINE, '- <commit>: <red-run command> → <failure summary>'),
   // In workspace mode, the map lines beside the commit lines (.specstral/architecture/workspace-flow.md ## AC tests).
-  acTestsWorkspace: lines(/^- (?:[0-9a-f]{7,64}: .+ → .+|[MQ]-\d{3,}\.AC-\d{2,}: .+?: .+)$/, '- <commit>: <red-run command> → <failure summary>, or - <full AC ID>: <client file with the workspace prefix>: <test name>'),
-  clientCommits: lines(/^- (?:[0-9a-f]{40}|[0-9a-f]{64}): \S/, '- <commit (the full SHA)>: <subject>'),
+  acTestsWorkspace: lines(new RegExp(`${AC_TEST_LINE.source}|${MAP_LINE.source}`), '- <commit>: <red-run command> → <failure summary>, or - <full AC ID>: <client file with the workspace prefix>: <test name>'),
+  clientCommits: lines(CLIENT_COMMIT_LINE, '- <commit (the full SHA)>: <subject>'),
   learnings: lines(/^- \S/, '- <text>'),
   acs: lines(/^- AC-\d{2,}: \S/, '- AC-01: <observable result>, when <condition>.'),
   questions: lines(/^- \S/, '- <question>'),
