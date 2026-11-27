@@ -10,6 +10,7 @@ import { refuse, usage } from '../issues.ts';
 import { contentLines, findSection, list, parseDoc, scalar, type Doc } from '../markdown.ts';
 import type { Project, Unit } from '../project.ts';
 import { STATES } from '../schema.ts';
+import { clientBranch, clientChanges, hasClientBranch, listedClientCommits, readWorkspace, refusedConfig, workspacePrefix } from '../workspace.ts';
 
 // State transitions and the approval rules of .specstral/architecture/work-units.md ## States.
 
@@ -70,6 +71,33 @@ function acTestsDone(project: Project, unit: Unit, doc: Doc): void {
   if (first) throw refuse('tamper', issues.map((i) => `${i.path}: ${i.message}`).join(' '), `${first.next} Run specstral check ${id} for the list.`);
 }
 
+// The start of a unit in workspace mode (.specstral/architecture/workspace-flow.md ## The start): it
+// refuses before the first client write, also on a resume, and only reads the client repo. With
+// --ac-tests, the changed-file and branch refusals do not apply (M-019 D-15).
+function workspaceStart(project: Project, unit: Unit, acTests: boolean): void {
+  const ws = readWorkspace(project);
+  if (!ws) return;
+  const id = unit.id;
+  const again = `then run specstral set ${id} building again.`;
+  if (ws.problem) throw refuse('workspace', `the workspace "${ws.path}": ${ws.problem.text}.`, '/specstral:setup');
+  const config = refusedConfig(ws);
+  if (config.length > 0) {
+    throw refuse('workspace-config', `the client repo's local git config names what can run a program, and the flow refuses it (one per line, with the command that removes it):\n${config.map((c) => c.text).join('\n')}\n`, `the user removes each one (there is no allow list); ${again}`);
+  }
+  if (acTests) return;
+  const changes = clientChanges(ws);
+  if ('error' in changes) throw refuse('workspace-changes', `the changed files of the client repo are unknown (git status failed: ${changes.error}).`, `fix git status in the client repo; ${again}`);
+  if (changes.files.length > 0) {
+    const prefix = workspacePrefix(ws);
+    const files = changes.files.map((f) => `${prefix}/${f}`.replace(/[\x00-\x1f\x7f-\x9f]/g, (c) => `\\x${c.charCodeAt(0).toString(16).padStart(2, '0')}`));
+    throw refuse('workspace-changes', `the client repo has uncommitted changes, and nothing is stashed, reset, or switched over them (one file per line):\n${files.join('\n')}\n`, `the user commits, moves, or removes them; ${again}`);
+  }
+  const branch = clientBranch(project, unit);
+  if (branch && hasClientBranch(ws, branch) && listedClientCommits(project, unit).length === 0) {
+    throw refuse('workspace-branch', `the client branch ${branch} exists, and no record of ${id} lists a client commit, so the unit did not make it.`, `the user renames or deletes ${branch}, or changes the unit's slug; ${again}`);
+  }
+}
+
 function setInitiative(project: Project, unit: Unit, from: string, to: string): Record<string, string> {
   if (to !== 'released') throw refuse('transition', `${unit.id} cannot go to ${to}; new writes the initial state active.`, `an initiative only moves to released (/specstral:release ${unit.id}).`);
   if (from !== 'active') throw refuse('transition', `${unit.id} is ${from}, not active.`, 'run specstral status for the next command.');
@@ -104,6 +132,7 @@ function setWorkUnit(project: Project, unit: Unit, type: 'M' | 'Q', raw: string,
   }
   if (to === 'building') {
     if (!['defined', 'building'].includes(from)) throw refuse('transition', `${id} is ${from}; building needs defined (or building, for a resume).`, from === 'planned' ? `define and approve it first (/specstral:define ${id}).` : 'run specstral status for the next command.');
+    workspaceStart(project, unit, acTests);
     if (!acTests) return { status: 'building' };
     if (scalar(doc, 'type') !== 'feature') throw refuse('ac-tests', `${id} is type ${scalar(doc, 'type')}; only feature units have AC tests.`, 'drop --ac-tests.');
     const commit = head(project.root);

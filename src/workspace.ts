@@ -1,11 +1,11 @@
-import { realpathSync, statSync } from 'node:fs';
+import { existsSync, realpathSync, statSync } from 'node:fs';
 import { isAbsolute, join, posix, relative } from 'node:path';
 import { git, gitBytes, gitLines, gitPrefix, type GitResult } from './git.ts';
-import { field } from './markdown.ts';
-import type { Project } from './project.ts';
+import { contentLines, field, findSection } from './markdown.ts';
+import type { Project, Unit } from './project.ts';
 
 // The one reader of the `workspace:` key (.specstral/architecture/workspace.md ## CLI). `status`,
-// `check`, `quote`, and `target` call it, so they agree on what a broken workspace is. It only reads:
+// `check`, `quote`, `target`, and `set` call it, so they agree on what a broken workspace is. It only reads:
 // no git call here writes into the root or the client repo.
 
 // A git read in the client repo (.specstral/architecture/workspace.md ## Layout): it runs no
@@ -135,17 +135,165 @@ export function readWorkspace(project: Project): Workspace | undefined {
   return ws;
 }
 
+// The workspace path from the root, without its trailing slash: the prefix of a client path in a
+// root file.
+export function workspacePrefix(ws: Workspace): string {
+  return posix.normalize(ws.path).replace(/\/+$/, '');
+}
+
+// The changed files of a valid client repo, from the client root: each entry of its porcelain
+// listing (modified, staged, or untracked); a failed git status gives its error instead.
+export function clientChanges(ws: Workspace): { files: string[] } | { error: string } {
+  // --ignore-submodules=dirty: the work tree of a submodule needs a git status there, under
+  // the submodule's own config; a new submodule commit still counts.
+  const status = clientGit(ws.dir, ['status', '--porcelain', '-z', '--ignore-submodules=dirty']);
+  if (!status.ok) return { error: gitError(status) };
+  const entries = status.stdout.split('\0');
+  const files: string[] = [];
+  for (let i = 0; i < entries.length; i++) {
+    const entry = entries[i] ?? '';
+    if (entry.length < 4) continue;
+    files.push(entry.slice(3));
+    // -z: a rename or a copy is followed by the path it came from.
+    if (/[RC]/.test(entry.slice(0, 2))) i++;
+  }
+  return { files };
+}
+
 // The git state of a valid client repo: its branch or detached commit, and its changed files;
 // a failed git status leaves the count unknown.
 function workspaceState(ws: Workspace): string {
   const branch = clientGit(ws.dir, ['symbolic-ref', '--quiet', '--short', 'HEAD']);
   const at = branch.ok ? `branch ${branch.stdout.trim()}` : `detached ${clientGit(ws.dir, ['rev-parse', '--short', 'HEAD']).stdout.trim()}`;
-  // --ignore-submodules=dirty: the work tree of a submodule needs a git status there, under
-  // the submodule's own config; a new submodule commit still counts.
-  const status = clientGit(ws.dir, ['status', '--porcelain', '--ignore-submodules=dirty']);
-  if (!status.ok) return `${at}, changed files unknown (git status failed: ${gitError(status)})`;
-  const changed = status.stdout.split('\n').filter((l) => l !== '').length;
+  const changes = clientChanges(ws);
+  if ('error' in changes) return `${at}, changed files unknown (git status failed: ${changes.error})`;
+  const changed = changes.files.length;
   return `${at}, ${changed === 0 ? 'clean' : `${changed} changed files`}`;
+}
+
+// The client branch of a unit (.specstral/architecture/workspace-flow.md ## Client branches):
+// feat/<initiative slug> for a milestone, fix/<slug> for a quick; none for another unit.
+export function clientBranch(project: Project, unit: Unit): string | undefined {
+  if (unit.type === 'Q') return `fix/${unit.slug}`;
+  const initiative = unit.type === 'M' && unit.parent ? project.unit(unit.parent) : undefined;
+  return initiative ? `feat/${initiative.slug}` : undefined;
+}
+
+// True when the client repo holds the local branch.
+export function hasClientBranch(ws: Workspace, branch: string): boolean {
+  return clientGit(ws.dir, ['rev-parse', '--verify', '--quiet', `refs/heads/${branch}`]).ok;
+}
+
+// The client default branch, as a full ref name: the target of refs/remotes/origin/HEAD when it is
+// set, else main, else master, the first that the client repo holds; none in a client repo with
+// no commit.
+export function clientDefaultBranch(ws: Workspace): string | undefined {
+  const origin = clientGit(ws.dir, ['symbolic-ref', '--quiet', 'refs/remotes/origin/HEAD']);
+  const candidates = [...(origin.ok ? [origin.stdout.trim()] : []), 'refs/heads/main', 'refs/heads/master'];
+  return candidates.find((ref) => ref !== '' && clientGit(ws.dir, ['rev-parse', '--verify', '--quiet', `${ref}^{commit}`]).ok);
+}
+
+// The client commits that the records of a unit list in ## Client commits: for a milestone, the
+// report.md of each milestone of its initiative, which share its client branch; for a quick, its
+// own file (.specstral/architecture/workspace-flow.md ## The start).
+export function listedClientCommits(project: Project, unit: Unit): string[] {
+  const units = unit.type === 'M' && unit.parent ? project.milestones(unit.parent) : [unit];
+  return units.flatMap((u) => {
+    const doc = project.doc(project.recordFile(u));
+    const section = doc && findSection(doc, 'Client commits');
+    if (!doc || !section) return [];
+    return contentLines(doc, section).flatMap((l) => /^- ([0-9a-f]{7,64}): /.exec(l.text)?.[1] ?? []);
+  });
+}
+
+// A refused item of the client's local git config: a key that can run a program, or a config file
+// that git cannot read. file is the config file from the client root; text is the line to print.
+export interface RefusedConfig {
+  file: string;
+  text: string;
+}
+
+const CORE_PROGRAMS = new Set(['sshcommand', 'askpass', 'gitproxy', 'alternaterefscommand', 'pager', 'editor']);
+
+// The keys that can run a program, by section (.specstral/architecture/workspace-flow.md ## Git in
+// the client repo, R-009): each test takes the variable name in lower case, and the subsection
+// (undefined for none). core.hooksPath and core.fsmonitor are not here: the fixed form of the flow
+// switches them off.
+const REFUSED_KEYS = new Map<string, (variable: string, sub: string | undefined) => boolean>([
+  ['hook', () => true],
+  ['include', (v, s) => s === undefined && v === 'path'],
+  ['includeif', () => true],
+  ['filter', () => true],
+  ['diff', (v, s) => (s === undefined ? v === 'external' : v === 'textconv' || v === 'command')],
+  ['merge', (v, s) => s !== undefined && v === 'driver'],
+  ['credential', (v) => v === 'helper'],
+  ['core', (v, s) => s === undefined && CORE_PROGRAMS.has(v)],
+  ['gpg', (v, s) => v === 'program' || (s === 'ssh' && v === 'defaultkeycommand')],
+  ['remote', (v, s) => s !== undefined && (v === 'receivepack' || v === 'uploadpack' || v === 'vcs')],
+  ['protocol', (v, s) => s !== undefined && v === 'allow'],
+  ['url', (v, s) => s !== undefined && (v === 'insteadof' || v === 'pushinsteadof')],
+  ['submodule', (v, s) => s !== undefined && v === 'update'],
+  ['pager', () => true],
+  ['sequence', (v, s) => s === undefined && v === 'editor'],
+]);
+
+function isRefusedKey(key: string): boolean {
+  const first = key.indexOf('.');
+  const last = key.lastIndexOf('.');
+  if (first <= 0) return false;
+  const test = REFUSED_KEYS.get(key.slice(0, first).toLowerCase());
+  return test !== undefined && test(key.slice(last + 1).toLowerCase(), first === last ? undefined : key.slice(first + 1, last));
+}
+
+// A word for a shell command line: as it is when it holds only safe characters, else in single quotes.
+function shellWord(text: string): string {
+  return /^[A-Za-z0-9_./:@%+=,-]+$/.test(text) ? text : `'${text.replaceAll("'", `'\\''`)}'`;
+}
+
+// The entries of one config file, read alone: no include is followed, and nothing runs.
+function configEntries(ws: Workspace, path: string): { entries: Array<[string, string | undefined]> } | { error: string } {
+  const result = clientGit(ws.dir, ['config', '--file', path, '--list', '--no-includes', '-z']);
+  if (!result.ok) return { error: gitError(result) };
+  const entries = result.stdout.split('\0').filter((e) => e !== '').map((e): [string, string | undefined] => {
+    const at = e.indexOf('\n');
+    return at < 0 ? [e, undefined] : [e.slice(0, at), e.slice(at + 1)];
+  });
+  return { entries };
+}
+
+function gitTrue(value: string | undefined): boolean {
+  return value === undefined || /^(true|yes|on)$/i.test(value.trim()) || (/^-?\d+$/.test(value.trim()) && Number(value) !== 0);
+}
+
+// The refused items of a valid client repo's local git config (.specstral/architecture/workspace-flow.md
+// ## Git in the client repo): its <git dir>/config, and its config.worktree when
+// extensions.worktreeConfig is set. The global and system config are not read.
+export function refusedConfig(ws: Workspace): RefusedConfig[] {
+  const dirs = clientGit(ws.dir, ['rev-parse', '--path-format=absolute', '--git-dir', '--git-common-dir']).stdout.split('\n');
+  const [gitDir = '', commonDir = ''] = dirs;
+  if (commonDir === '') return [{ file: '.git/config', text: '.git/config: git cannot find the git dir of the client repo' }];
+  const command = `git -C '${workspacePrefix(ws).replaceAll("'", `'\\''`)}' config --file`;
+  const items: RefusedConfig[] = [];
+  const read = (path: string): Array<[string, string | undefined]> => {
+    const file = relative(real(ws.dir), real(path));
+    const config = configEntries(ws, path);
+    if ('error' in config) {
+      items.push({ file, text: `${file}: git cannot read it (${config.error})` });
+      return [];
+    }
+    const seen = new Set<string>();
+    for (const [key] of config.entries) {
+      if (!isRefusedKey(key) || seen.has(key)) continue;
+      seen.add(key);
+      items.push({ file, text: `${key} (${file}): ${command} ${shellWord(file)} --unset-all ${shellWord(key)}` });
+    }
+    return config.entries;
+  };
+  const common = read(join(commonDir, 'config'));
+  const worktree = common.findLast(([key]) => key.toLowerCase() === 'extensions.worktreeconfig');
+  const worktreeFile = join(gitDir || commonDir, 'config.worktree');
+  if (worktree && gitTrue(worktree[1]) && existsSync(worktreeFile)) read(worktreeFile);
+  return items;
 }
 
 // The `status` line: `Workspace <path>: <state>`, or `Workspace <path>: <problem>`.

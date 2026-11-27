@@ -11,7 +11,7 @@ import { rootTokens, styleBlocks } from '../css.ts';
 import { contentLines, findSection, parseTable, scalar, sections, withoutComments, type Doc, type Line, type Section } from '../markdown.ts';
 import { OPEN_QUESTION, Project, ROW_HEADER, findRoot, indexRow, parseUnitName, rowProblems, sameHeader, statOf, type Unit } from '../project.ts';
 import { validateFrontmatter, type FileKind } from '../schema.ts';
-import { readWorkspace } from '../workspace.ts';
+import { readWorkspace, refusedConfig } from '../workspace.ts';
 
 // The lint of .specstral/architecture/cli.md ## CLI: frontmatter, states and hash, references, duplicate IDs,
 // section contracts, uat by milestone type, config.yaml keys, file and summary caps,
@@ -616,11 +616,19 @@ function strays(ctx: Context): void {
 
 // A broken workspace blocks every unit, so it is also checked by `check <ID>`
 // (.specstral/architecture/workspace.md ## CLI).
-function checkWorkspace(ctx: Context): void {
+// With an ID, a valid workspace also gets the refused keys of the client's local git config (rule
+// workspace-config, .specstral/architecture/workspace-flow.md ## Check).
+function checkWorkspace(ctx: Context, withId: boolean): void {
   const ws = readWorkspace(ctx.project);
-  if (!ws?.problem) return;
-  const config = join(ctx.project.dir, 'config.yaml');
-  error(ctx, config, ws.line, 'workspace', `the workspace "${ws.path}": ${ws.problem.text}.`, '/specstral:setup');
+  if (!ws) return;
+  if (ws.problem) {
+    error(ctx, join(ctx.project.dir, 'config.yaml'), ws.line, 'workspace', `the workspace "${ws.path}": ${ws.problem.text}.`, '/specstral:setup');
+    return;
+  }
+  if (!withId) return;
+  for (const item of refusedConfig(ws)) {
+    error(ctx, join(ws.dir, item.file), undefined, 'workspace-config', `the client repo's local git config names what can run a program, and the flow refuses it: ${item.text}.`, 'do not run the flow there; the user removes it with the command of the line (there is no allow list).');
+  }
 }
 
 function globalDuplicates(ctx: Context): void {
@@ -722,7 +730,7 @@ export function runCheck(argv: string[], cwd: string): CheckResult {
     if (doc) checkRefs(ctx, doc, known, cache);
   }
   globalDuplicates(ctx);
-  checkWorkspace(ctx);
+  checkWorkspace(ctx, id !== undefined);
 
   const issues = ctx.issues.sort((a, b) => a.path.localeCompare(b.path) || (a.line ?? 0) - (b.line ?? 0));
   const errors = issues.filter((i) => i.level === 'error').length;
