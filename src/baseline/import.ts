@@ -123,16 +123,24 @@ function isSuppressed(result: Json): boolean {
   return arr(result.suppressions).some((s) => obj(s)?.status !== 'rejected');
 }
 
+// The separators of a token: spaces, quotes, brackets, and `=:;,`.
+const SEPARATORS = /[\s'"`=:;,()[\]{}<>]+/;
+
 // The description of an imported result: its message with each line of the snippet, the flagged
-// line, and each token of 8 or more chars of either (split at spaces, quotes, brackets, and `=:;,`)
-// cut out wherever it stands, also glued to other text, then the credential patterns redacted, so
-// no code of the scope reaches the state (M-018.AC-03, F-01).
+// line, and each token of 8 or more chars of either cut out wherever it stands, also glued to other
+// text (F-01); then each token of the message whose core (without its trailing dots or stars) of 8
+// or more chars the snippet or the line holds, a cut-off part of a secret too (F-15); then the
+// credential patterns redacted, so no code of the scope reaches the state (M-018.AC-03).
 function describe(message: string, snippet: string | undefined, line: string | undefined): string {
   let out = message.replace(/[\x00-\x1f\x7f-\x9f]+/g, ' ');
   const code = `${snippet ?? ''}\n${line ?? ''}`;
   const lines = code.split('\n').map((p) => p.trim()).filter((p) => p.length >= 4);
-  const tokens = code.split(/[\s'"`=:;,()[\]{}<>]+/).filter((p) => p.length >= 8);
+  const tokens = code.split(SEPARATORS).filter((p) => p.length >= 8);
   for (const piece of [...new Set([...lines, ...tokens])].sort((a, b) => b.length - a.length)) out = out.split(piece).join('[code]');
+  out = out.replace(new RegExp(`[^${SEPARATORS.source.slice(1, -2)}]+`, 'g'), (token) => {
+    const core = token.replace(/^[.*…!?-]+|[.*…!?,-]+$/g, '');
+    return core.length >= 8 && code.includes(core) ? token.replace(core, '[code]') : token;
+  });
   return clean(redact(out));
 }
 
