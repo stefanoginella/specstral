@@ -92,6 +92,8 @@ test('check passes on report.md from the template, as created and as filled at c
   filled = fill(filled, 'Summary', 'Add and list work end to end.');
   filled = fill(filled, 'Checklist', '- [x] AC-01: list prints the saved link\n- [x] review\n- [x] verify');
   filled = fill(filled, 'AC tests', '- 1a2b3c4: npm test → 1 failing: add is not implemented');
+  // Outside workspace mode, the close removes the ## Client commits section, as its comment says.
+  filled = filled.replace(/## Client commits\n\n<!--[\s\S]*?-->\n\n/, '');
   filled = fill(filled, 'Blockers', '- F-01: the fix changes the data format');
   filled = fill(filled, 'Findings', '| F-01 | Medium | high | no | combined | src/store.ts:4 | data-format: the file has no version | blocker |');
   filled = fill(filled, 'Decisions', '| D-01 | Atomic write | A crash keeps the old file | Write in place |');
