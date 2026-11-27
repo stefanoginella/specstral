@@ -33,7 +33,7 @@ Evals: a new fixture state `workspace-defined` (`workspace-on` plus a `defined` 
 - T-04: The map lines of `## AC tests`, the `## Client commits` section contract, and the traceability through the map (AC-04); the rebuilt bundle.
 - T-05: The `workspace-trace` rule of `check <ID>` (AC-05); the rebuilt bundle.
 - T-06: The `- Workspace:` line in `start.md` and the 7 agent files, and the cap when it does not fit (AC-08).
-- T-07: The workspace section and the `- Workspace writes:` line of `build-rules.md`, `implementer.md`, and `test-writer.md` with the lint rule; the pointer lines of the `build`, `quick`, and `uat` skills; `routing.md`; the client test-path line of `references/setup-workspace.md` (report D-17); README `## Workspace mode` (AC-01, AC-02).
+- T-07: The workspace section and the `- Workspace writes:` line of `build-rules.md`, `implementer.md`, and `test-writer.md` with the lint rule; the pointer lines of the `build`, `quick`, and `uat` skills; `routing.md`; the client test-path line of `references/setup-workspace.md` (report D-17); the `- Workspace writes:` line also in `agents/checker.md` (report D-18); README `## Workspace mode` (AC-01, AC-02).
 - T-08: The `workspace-defined` fixture state, the `gh` stand-in's `pr create` and `pr edit`, and the eval cases `build-workspace`, `quick-workspace`, and `uat-workspace` (AC-01, AC-02).
 - T-09: Run the reached eval cases and the core cases under the user's cost cap ($200), triage each run under 1.00, and run the manual check (`build` in workspace mode on a sample with a blank client repo); record both in `eval-runs.md`.
 
