@@ -99,7 +99,9 @@ function workspaceStart(project: Project, unit: Unit, acTests: boolean): void {
   }
   const branch = clientBranch(project, unit);
   if (branch && hasClientBranch(ws, branch) && listedClientCommits(project, unit).length === 0) {
-    throw refuse('workspace-branch', `the client branch ${branch} exists, and no record of ${id} lists a client commit, so the unit did not make it.`, `the user renames or deletes ${branch}, or changes the unit's slug; ${again}`);
+    // The slug that names the branch: the initiative's for a milestone, the quick's for a quick.
+    const slug = unit.type === 'M' ? `the slug of its initiative ${unit.parent}` : `the slug of ${id}`;
+    throw refuse('workspace-branch', `the client branch ${branch} exists, and no record of ${id} lists a client commit, so the unit did not make it.`, `the user renames or deletes ${branch}, or changes ${slug}; ${again}`);
   }
 }
 
