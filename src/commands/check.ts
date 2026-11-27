@@ -689,8 +689,9 @@ function checkWorkspace(ctx: Context, unit: Unit | undefined): void {
 }
 
 const TRACE_NEXT = "do not push; the user rewords or drops the commit, or renames the branch (a client history rewrite is the user's).";
-// A Specstral ID in a client commit message: a unit ID, a dotted local ID, or a bare local ID.
-const TRACE_ID = /\b(?:[IMQR]-\d{3,}(?:\.(?:AC|T|F|D)-\d{2,})?|(?:AC|T|F|D)-\d{2,})\b/g;
+// A Specstral ID in a client commit message: a unit or backlog ID, a dotted local ID, or a bare
+// local ID.
+const TRACE_ID = /\b(?:[IMQR]-\d{3,}(?:\.(?:AC|T|F|D)-\d{2,})?|B-\d{3,}|(?:AC|T|F|D)-\d{2,})\b/g;
 // A client branch named like a root unit branch (.specstral/architecture/git.md ## Branching).
 const ROOT_BRANCH = /^(?:[iqr]-\d{3,}-|specstral-setup$)/;
 // A commit line of the --format of the trace reads.

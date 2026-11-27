@@ -2818,7 +2818,7 @@ function checkWorkspace(ctx, unit) {
   checkTrace(ctx, ws, unit);
 }
 var TRACE_NEXT = "do not push; the user rewords or drops the commit, or renames the branch (a client history rewrite is the user's).";
-var TRACE_ID = /\b(?:[IMQR]-\d{3,}(?:\.(?:AC|T|F|D)-\d{2,})?|(?:AC|T|F|D)-\d{2,})\b/g;
+var TRACE_ID = /\b(?:[IMQR]-\d{3,}(?:\.(?:AC|T|F|D)-\d{2,})?|B-\d{3,}|(?:AC|T|F|D)-\d{2,})\b/g;
 var ROOT_BRANCH = /^(?:[iqr]-\d{3,}-|specstral-setup$)/;
 var TRACE_COMMIT = /^\n?\x01([0-9a-f]{40,64})$/;
 function clientLog(ws, args) {
