@@ -6,7 +6,7 @@ import { writableProject } from '../context.ts';
 import { setFields } from '../frontmatter-edit.ts';
 import { head } from '../git.ts';
 import { unitHash } from '../hash.ts';
-import { refuse, usage } from '../issues.ts';
+import { escapeControl, refuse, usage } from '../issues.ts';
 import { contentLines, findSection, list, parseDoc, scalar, type Doc } from '../markdown.ts';
 import type { Project, Unit } from '../project.ts';
 import { STATES } from '../schema.ts';
@@ -94,7 +94,7 @@ function workspaceStart(project: Project, unit: Unit, acTests: boolean): void {
   if ('error' in changes) throw refuse('workspace-changes', `the changed files of the client repo are unknown (git status failed: ${changes.error}).`, `fix git status in the client repo; ${again}`);
   if (changes.files.length > 0) {
     const prefix = workspacePrefix(ws);
-    const files = changes.files.map((f) => `${prefix}/${f}`.replace(/[\x00-\x1f\x7f-\x9f]/g, (c) => `\\x${c.charCodeAt(0).toString(16).padStart(2, '0')}`));
+    const files = changes.files.map((f) => escapeControl(`${prefix}/${f}`));
     throw refuse('workspace-changes', `the client repo has uncommitted changes, and nothing is stashed, reset, or switched over them (one file per line):\n${files.join('\n')}\n`, `the user commits, moves, or removes them; ${again}`);
   }
   const branch = clientBranch(project, unit);

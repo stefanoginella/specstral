@@ -1,6 +1,7 @@
 import { existsSync, realpathSync, statSync } from 'node:fs';
 import { isAbsolute, join, posix, relative } from 'node:path';
 import { git, gitBytes, gitLines, gitPrefix, type GitResult } from './git.ts';
+import { escapeControl } from './issues.ts';
 import { contentLines, field, findSection } from './markdown.ts';
 import type { Project, Unit } from './project.ts';
 
@@ -285,7 +286,7 @@ export function refusedConfig(ws: Workspace): RefusedConfig[] {
     const file = relative(real(ws.dir), real(path));
     const config = configEntries(ws, path);
     if ('error' in config) {
-      const name = `${file}: git cannot read it (${config.error})`;
+      const name = `${escapeControl(file)}: git cannot read it (${escapeControl(config.error)})`;
       items.push({ file, name, text: name });
       return [];
     }
@@ -293,8 +294,10 @@ export function refusedConfig(ws: Workspace): RefusedConfig[] {
     for (const [key] of config.entries) {
       if (!isRefusedKey(key) || seen.has(key)) continue;
       seen.add(key);
-      const name = `${key} (${file})`;
-      const unset = `${command} ${shellWord(file)} --unset-all ${shellWord(key)}`;
+      // A key prints with its control characters escaped (a subsection name can hold them).
+      const [shownKey, shownFile] = [escapeControl(key), escapeControl(file)];
+      const name = `${shownKey} (${shownFile})`;
+      const unset = `${command} ${shellWord(shownFile)} --unset-all ${shellWord(shownKey)}`;
       items.push({ file, name, command: unset, text: `${name}: ${unset}` });
     }
     return config.entries;

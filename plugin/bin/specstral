@@ -1,6 +1,9 @@
 #!/usr/bin/env node
 
 // src/issues.ts
+function escapeControl(text) {
+  return text.replace(/[\x00-\x1f\x7f-\x9f]/g, (c) => `\\x${c.charCodeAt(0).toString(16).padStart(2, "0")}`);
+}
 function formatIssue(issue) {
   const at = issue.line === void 0 ? issue.path : `${issue.path}:${issue.line}`;
   return `${issue.level} ${at} ${issue.rule}: ${issue.message} Next: ${issue.next}`;
@@ -695,7 +698,7 @@ function refusedConfig(ws) {
     const file = relative(real(ws.dir), real(path));
     const config = configEntries(ws, path);
     if ("error" in config) {
-      const name = `${file}: git cannot read it (${config.error})`;
+      const name = `${escapeControl(file)}: git cannot read it (${escapeControl(config.error)})`;
       items.push({ file, name, text: name });
       return [];
     }
@@ -703,8 +706,9 @@ function refusedConfig(ws) {
     for (const [key] of config.entries) {
       if (!isRefusedKey(key) || seen.has(key)) continue;
       seen.add(key);
-      const name = `${key} (${file})`;
-      const unset = `${command} ${shellWord(file)} --unset-all ${shellWord(key)}`;
+      const [shownKey, shownFile] = [escapeControl(key), escapeControl(file)];
+      const name = `${shownKey} (${shownFile})`;
+      const unset = `${command} ${shellWord(shownFile)} --unset-all ${shellWord(shownKey)}`;
       items.push({ file, name, command: unset, text: `${name}: ${unset}` });
     }
     return config.entries;
@@ -1339,12 +1343,12 @@ function tamperIssues(project, unit, doc, globs, repo, commits) {
       continue;
     }
     for (const file of touched(repo, commit).filter((f) => !isRepoTest(repo, globs, f))) {
-      issues.push(issue(spec, `AC-test commit ${short} of ${unit.id} touches ${rootPath(repo, file)}, which is not under the test paths.`, `an AC-test commit holds only test files; add the path to ## Test paths in testing.md when it is a test helper or fixture, else ${FIX}`, line));
+      issues.push(issue(spec, `AC-test commit ${short} of ${unit.id} touches ${escapeControl(rootPath(repo, file))}, which is not under the test paths.`, `an AC-test commit holds only test files; add the path to ## Test paths in testing.md when it is a test helper or fixture, else ${FIX}`, line));
     }
   }
   const recorded = new Set(commits);
   for (const file of acTestFiles(repo, globs, commits)) {
-    const path = rootPath(repo, file);
+    const path = escapeControl(rootPath(repo, file));
     if (repo.checkedOut && repo.git(["--literal-pathspecs", "status", "--porcelain", "--", file]).stdout.trim() !== "") {
       issues.push(issue(path, `AC test of ${unit.id} has an uncommitted change.`, `undo it with ${command} restore -- ${file}; ${FIX}`));
       continue;
@@ -1510,7 +1514,7 @@ ${config.map((c) => c.text).join("\n")}
   if ("error" in changes) throw refuse("workspace-changes", `the changed files of the client repo are unknown (git status failed: ${changes.error}).`, `fix git status in the client repo; ${again}`);
   if (changes.files.length > 0) {
     const prefix = workspacePrefix(ws);
-    const files2 = changes.files.map((f) => `${prefix}/${f}`.replace(/[\x00-\x1f\x7f-\x9f]/g, (c) => `\\x${c.charCodeAt(0).toString(16).padStart(2, "0")}`));
+    const files2 = changes.files.map((f) => escapeControl(`${prefix}/${f}`));
     throw refuse("workspace-changes", `the client repo has uncommitted changes, and nothing is stashed, reset, or switched over them (one file per line):
 ${files2.join("\n")}
 `, `the user commits, moves, or removes them; ${again}`);
@@ -1876,8 +1880,7 @@ function isBinary(head2) {
 }
 var CONTROL = /[\x00-\x1f\x7f-\x9f]/;
 function controlRefusal(path, next2 = "rename the file, or review a narrower path or range without it.") {
-  const shown = path.replace(/[\x00-\x1f\x7f-\x9f]/g, (c) => `\\x${c.charCodeAt(0).toString(16).padStart(2, "0")}`);
-  return refused(`the file path ${shown} holds a control character (a newline or a tab), and the verb prints one fact per line.`, next2);
+  return refused(`the file path ${escapeControl(path)} holds a control character (a newline or a tab), and the verb prints one fact per line.`, next2);
 }
 function minChars(bytes) {
   return Math.floor(bytes / 3);
@@ -2819,7 +2822,7 @@ function checkTrace(ctx, ws, unit) {
   for (const ref of clientGit(ws.dir, ["for-each-ref", "--format=%(refname)", "refs/heads/"]).stdout.split("\n")) {
     const branch2 = ref.slice("refs/heads/".length);
     if (ref.startsWith("refs/heads/") && ROOT_BRANCH.test(branch2)) {
-      error(ctx, at, void 0, "workspace-trace", `the client branch ${branch2} is named like a Specstral unit branch.`, TRACE_NEXT);
+      error(ctx, at, void 0, "workspace-trace", `the client branch ${escapeControl(branch2)} is named like a Specstral unit branch.`, TRACE_NEXT);
     }
   }
   const branch = clientBranch(ctx.project, unit);
@@ -2849,8 +2852,8 @@ function checkTrace(ctx, ws, unit) {
     }
     const path = token.replace(/^\n/, "");
     if (commit === "" || path === "") continue;
-    if (path.split("/").slice(0, -1).includes(".specstral")) add2(commit, `its diff adds the Specstral file ${path}`);
-    if (isSecretFile(path)) add2(commit, `its diff adds the secret file ${path}`);
+    if (path.split("/").slice(0, -1).includes(".specstral")) add2(commit, `its diff adds the Specstral file ${escapeControl(path)}`);
+    if (isSecretFile(path)) add2(commit, `its diff adds the secret file ${escapeControl(path)}`);
   }
   const patch = clientLog(ws, ["-a", "-p", "-U0", "--src-prefix=a/", "--dst-prefix=b/", "--format=%x01%H", "--end-of-options", ...range, "--", ":(glob)**/AGENTS.md", ":(glob)**/CLAUDE.md"]);
   commit = "";
@@ -2865,11 +2868,11 @@ function checkTrace(ctx, ws, unit) {
     else if (line.startsWith("@@")) inHunk = true;
     else if (inHunk && line.startsWith("+") && (line.includes(BLOCK_START) || line.includes(BLOCK_END)) && !flagged.has(`${commit}\0${file}`)) {
       flagged.add(`${commit}\0${file}`);
-      add2(commit, `its diff adds a managed-block marker line to ${file}`);
+      add2(commit, `its diff adds a managed-block marker line to ${escapeControl(file)}`);
     }
   }
   for (const [sha, list2] of reasons) {
-    error(ctx, at, void 0, "workspace-trace", `the client commit ${sha.slice(0, 12)} on ${branch} carries Specstral into the client repo: ${list2.join("; ")}.`, TRACE_NEXT);
+    error(ctx, at, void 0, "workspace-trace", `the client commit ${sha.slice(0, 12)} on ${escapeControl(branch)} carries Specstral into the client repo: ${list2.join("; ")}.`, TRACE_NEXT);
   }
 }
 function globalDuplicates(ctx) {

@@ -9,6 +9,12 @@ export interface Issue {
   next: string;
 }
 
+// A name as one line of output: each control character (C0, DEL, and C1, M-015 F-48) escaped as
+// \xNN, so that a file or a key with a newline adds no line.
+export function escapeControl(text: string): string {
+  return text.replace(/[\x00-\x1f\x7f-\x9f]/g, (c) => `\\x${c.charCodeAt(0).toString(16).padStart(2, '0')}`);
+}
+
 export function formatIssue(issue: Issue): string {
   const at = issue.line === undefined ? issue.path : `${issue.path}:${issue.line}`;
   return `${issue.level} ${at} ${issue.rule}: ${issue.message} Next: ${issue.next}`;

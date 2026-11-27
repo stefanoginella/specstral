@@ -3,7 +3,7 @@ import { closeSync, existsSync, lstatSync, openSync, readFileSync, readSync } fr
 import { isAbsolute, join, posix, relative, resolve, sep } from 'node:path';
 import { parse } from '../args.ts';
 import { defaultBranch, git, gitBytes, gitPrefix, isRepo, type GitResult } from '../git.ts';
-import { refuse, usage } from '../issues.ts';
+import { escapeControl, refuse, usage } from '../issues.ts';
 import { scalar } from '../markdown.ts';
 import { Project, findRoot } from '../project.ts';
 import { RIGORS } from '../schema.ts';
@@ -158,8 +158,7 @@ export function isBinary(head: Buffer): boolean {
 export const CONTROL = /[\x00-\x1f\x7f-\x9f]/;
 
 export function controlRefusal(path: string, next = 'rename the file, or review a narrower path or range without it.'): Refusal {
-  const shown = path.replace(/[\x00-\x1f\x7f-\x9f]/g, (c) => `\\x${c.charCodeAt(0).toString(16).padStart(2, '0')}`);
-  return refused(`the file path ${shown} holds a control character (a newline or a tab), and the verb prints one fact per line.`, next);
+  return refused(`the file path ${escapeControl(path)} holds a control character (a newline or a tab), and the verb prints one fact per line.`, next);
 }
 
 // The fewest chars that a text of this many bytes decodes to: each UTF-8 char, and each invalid

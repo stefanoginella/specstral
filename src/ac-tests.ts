@@ -1,7 +1,7 @@
 import { readFileSync, statSync } from 'node:fs';
 import { join, matchesGlob } from 'node:path';
 import { git, type GitResult } from './git.ts';
-import type { Issue } from './issues.ts';
+import { escapeControl, type Issue } from './issues.ts';
 import { contentLines, findSection, list, scalar, type Doc, type Line } from './markdown.ts';
 import type { Project, Unit } from './project.ts';
 import { AC_TEST_COMMIT } from './schema.ts';
@@ -254,12 +254,12 @@ export function tamperIssues(project: Project, unit: Unit, doc: Doc, globs: stri
       continue;
     }
     for (const file of touched(repo, commit).filter((f) => !isRepoTest(repo, globs, f))) {
-      issues.push(issue(spec, `AC-test commit ${short} of ${unit.id} touches ${rootPath(repo, file)}, which is not under the test paths.`, `an AC-test commit holds only test files; add the path to ## Test paths in testing.md when it is a test helper or fixture, else ${FIX}`, line));
+      issues.push(issue(spec, `AC-test commit ${short} of ${unit.id} touches ${escapeControl(rootPath(repo, file))}, which is not under the test paths.`, `an AC-test commit holds only test files; add the path to ## Test paths in testing.md when it is a test helper or fixture, else ${FIX}`, line));
     }
   }
   const recorded = new Set(commits);
   for (const file of acTestFiles(repo, globs, commits)) {
-    const path = rootPath(repo, file);
+    const path = escapeControl(rootPath(repo, file));
     if (repo.checkedOut && repo.git(['--literal-pathspecs', 'status', '--porcelain', '--', file]).stdout.trim() !== '') {
       issues.push(issue(path, `AC test of ${unit.id} has an uncommitted change.`, `undo it with ${command} restore -- ${file}; ${FIX}`));
       continue;

@@ -6,7 +6,7 @@ import { CAPS, QUICK_ACS, REPORT_SUMMARY_OVER, SUMMARY_CAP, capLevel, capMessage
 import { isRepo } from '../git.ts';
 import { unitHash } from '../hash.ts';
 import { knownUnitIds } from '../ids.ts';
-import { formatIssue, refuse, usage, type Issue } from '../issues.ts';
+import { escapeControl, formatIssue, refuse, usage, type Issue } from '../issues.ts';
 import { rootTokens, styleBlocks } from '../css.ts';
 import { contentLines, findSection, parseTable, scalar, sections, withoutComments, type Doc, type Line, type Section } from '../markdown.ts';
 import { OPEN_QUESTION, Project, ROW_HEADER, findRoot, indexRow, parseUnitName, rowProblems, sameHeader, statOf, type Unit } from '../project.ts';
@@ -711,7 +711,7 @@ function checkTrace(ctx: Context, ws: Workspace, unit: Unit): void {
   for (const ref of clientGit(ws.dir, ['for-each-ref', '--format=%(refname)', 'refs/heads/']).stdout.split('\n')) {
     const branch = ref.slice('refs/heads/'.length);
     if (ref.startsWith('refs/heads/') && ROOT_BRANCH.test(branch)) {
-      error(ctx, at, undefined, 'workspace-trace', `the client branch ${branch} is named like a Specstral unit branch.`, TRACE_NEXT);
+      error(ctx, at, undefined, 'workspace-trace', `the client branch ${escapeControl(branch)} is named like a Specstral unit branch.`, TRACE_NEXT);
     }
   }
   const branch = clientBranch(ctx.project, unit);
@@ -743,8 +743,8 @@ function checkTrace(ctx: Context, ws: Workspace, unit: Unit): void {
     }
     const path = token.replace(/^\n/, '');
     if (commit === '' || path === '') continue;
-    if (path.split('/').slice(0, -1).includes('.specstral')) add(commit, `its diff adds the Specstral file ${path}`);
-    if (isSecretFile(path)) add(commit, `its diff adds the secret file ${path}`);
+    if (path.split('/').slice(0, -1).includes('.specstral')) add(commit, `its diff adds the Specstral file ${escapeControl(path)}`);
+    if (isSecretFile(path)) add(commit, `its diff adds the secret file ${escapeControl(path)}`);
   }
 
   // -a: an attribute that marks the file binary still shows its lines; -U0: only the changed lines.
@@ -761,12 +761,12 @@ function checkTrace(ctx: Context, ws: Workspace, unit: Unit): void {
     else if (line.startsWith('@@')) inHunk = true;
     else if (inHunk && line.startsWith('+') && (line.includes(BLOCK_START) || line.includes(BLOCK_END)) && !flagged.has(`${commit}\0${file}`)) {
       flagged.add(`${commit}\0${file}`);
-      add(commit, `its diff adds a managed-block marker line to ${file}`);
+      add(commit, `its diff adds a managed-block marker line to ${escapeControl(file)}`);
     }
   }
 
   for (const [sha, list] of reasons) {
-    error(ctx, at, undefined, 'workspace-trace', `the client commit ${sha.slice(0, 12)} on ${branch} carries Specstral into the client repo: ${list.join('; ')}.`, TRACE_NEXT);
+    error(ctx, at, undefined, 'workspace-trace', `the client commit ${sha.slice(0, 12)} on ${escapeControl(branch)} carries Specstral into the client repo: ${list.join('; ')}.`, TRACE_NEXT);
   }
 }
 
