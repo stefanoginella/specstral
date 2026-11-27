@@ -1,6 +1,6 @@
 ---
 name: review
-description: Review a unit, PR, branch, commit, path, or the whole repo, into a local report. Usage: /specstral:review [target] [--strict|--lean] | --baseline [path]
+description: Review a unit, PR, branch, commit, path, or the whole repo, into a local report. Usage: /specstral:review [target] [--strict|--lean] | --baseline [path] [--import <file>]
 disable-model-invocation: true
 ---
 
@@ -19,7 +19,7 @@ One local report of the defects in one target (a unit, a GitHub PR, a branch, a 
 
 ## Invariants
 
-- Baseline (a contract): `--baseline [<path>] [--budget <n>] [--all-lenses]` runs `${CLAUDE_PLUGIN_ROOT}/references/baseline-review.md`, in place of every rule here but `## Read first` and this line: each other invariant, the output, the done-when, the stops, and the example. Why: a whole-repo review has its own verb, budget, state, resume, and rows.
+- Baseline (a contract): `--baseline [<path>] [--budget <n>] [--all-lenses] [--import <file>]…` runs `${CLAUDE_PLUGIN_ROOT}/references/baseline-review.md`, in place of every rule here but `## Read first` and this line: each other invariant, the output, the done-when, the stops, and the example. Why: a whole-repo review has its own verb, budget, state, resume, and rows.
 - Target (a contract): run `specstral target` with the argument minus `--strict` or `--lean` as one single-quoted shell word (`specstral target 'feature-x'`, a `'` in it as `'\''`), or with no argument; never resolve a target in prose. Why: the verb pins each rule of the order and reads the client repo only through the safe reader, and the argument is text that a shell must not split or run.
   - `target:` output: use its lines as they are: `repo:`, `base:`, `head:`, `github:`, `rigor:`, `intent:`, `size:`, `uncommitted:`, `skipped:`, `secret:`, `link:`, `report:`, and the `file:` lines.
   - `match:` lines: ask the user one question with each form, then run the verb again with the kind prefix of the answer (`branch:<name>`, `path:<name>`, `commit:<name>`), as one quoted word.
