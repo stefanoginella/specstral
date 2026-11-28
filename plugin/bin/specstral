@@ -649,6 +649,9 @@ function clientDefault(ws) {
 function clientDefaultBranch(ws) {
   return clientDefault(ws).ref;
 }
+function bareBranch(ref) {
+  return ref.replace(/^refs\/(?:heads\/|remotes\/[^/]+\/)/, "");
+}
 function unknownDefault(ws, others) {
   const git2 = `git -C ${quoted(workspacePrefix(ws))}`;
   const shown = others.map((b) => escapeControl(b)).join(", ");
@@ -678,7 +681,9 @@ var REFUSED_KEYS = /* @__PURE__ */ new Map([
   ["credential", (v) => v === "helper"],
   ["core", (v, s) => s === void 0 && CORE_PROGRAMS.has(v)],
   ["gpg", (v, s) => v === "program" || s === "ssh" && v === "defaultkeycommand"],
-  ["remote", (v, s) => s !== void 0 && (v === "receivepack" || v === "uploadpack" || v === "vcs")],
+  ["remote", (v, s) => s !== void 0 && (v === "receivepack" || v === "uploadpack" || v === "vcs" || v === "proxy")],
+  // The proxy and TLS keys route the user's credential (M-019 D-27).
+  ["http", (v) => v === "proxy" || v === "sslverify" || v === "sslcainfo" || v === "sslcapath"],
   ["protocol", (v) => v === "allow"],
   ["url", (v, s) => s !== void 0 && (v === "insteadof" || v === "pushinsteadof")],
   ["submodule", (v, s) => s !== void 0 && v === "update"],
@@ -720,9 +725,11 @@ function refusedConfig(ws) {
     const name = ".git/config: git cannot find the git dir of the client repo";
     return [{ file: ".git/config", name, text: name }];
   }
-  const command = `git -C ${quoted(workspacePrefix(ws))} config --file`;
+  const git2 = `git -C ${quoted(workspacePrefix(ws))}`;
+  const command = `${git2} config --file`;
   const items = [];
-  const read = (path) => {
+  const add2 = (file, name, fix) => items.push({ file, name, command: fix, text: `${name}: ${fix}` });
+  const read = (path, common2) => {
     const file = relative(real(ws.dir), real(path));
     const config = configEntries(ws, path);
     if ("error" in config) {
@@ -731,21 +738,49 @@ function refusedConfig(ws) {
       return [];
     }
     const seen = /* @__PURE__ */ new Set();
-    for (const [key] of config.entries) {
-      if (!isRefusedKey(key) || seen.has(key)) continue;
-      seen.add(key);
-      const [shownKey, shownFile] = [escapeControl(key), escapeControl(file)];
-      const name = `${shownKey} (${shownFile})`;
-      const unset = `${command} ${shellWord(shownFile)} --unset-all ${shellWord(shownKey)}`;
-      items.push({ file, name, command: unset, text: `${name}: ${unset}` });
+    const remotes = /* @__PURE__ */ new Set();
+    const shownFile = escapeControl(file);
+    const unset = (shownKey) => `${command} ${shellWord(shownFile)} --unset-all ${shellWord(shownKey)}`;
+    for (const [key, value] of config.entries) {
+      const shownKey = escapeControl(key);
+      const remote = /^remote\.(.+)\.([^.]+)$/i.exec(key);
+      if (remote && !remotes.has(remote[1] ?? "")) {
+        const name = remote[1] ?? "";
+        remotes.add(name);
+        if (!SAFE_NAME.test(name)) add2(file, `the remote name ${escapeControl(name)} (${shownFile})`, `${git2} remote rename ${shellWord(escapeControl(name))} <new-name>`);
+      }
+      if (seen.has(key)) continue;
+      if (isRefusedKey(key)) {
+        seen.add(key);
+        add2(file, `${shownKey} (${shownFile})`, unset(shownKey));
+      } else if (remote && /^(push)?url$/i.test(remote[2] ?? "") && value !== void 0 && value !== "" && isLocalUrl(value)) {
+        seen.add(key);
+        const fix = common2 && remote[2]?.toLowerCase() === "url" ? `${git2} remote set-url ${shellWord(escapeControl(remote[1] ?? ""))} <url>` : unset(shownKey);
+        add2(file, `${shownKey} (${shownFile})`, fix);
+      }
     }
     return config.entries;
   };
-  const common = read(join(commonDir2, "config"));
+  const common = read(join(commonDir2, "config"), true);
   const worktree = common.findLast(([key]) => key.toLowerCase() === "extensions.worktreeconfig");
   const worktreeFile = join(gitDir || commonDir2, "config.worktree");
-  if (worktree && gitTrue(worktree[1]) && existsSync(worktreeFile)) read(worktreeFile);
+  if (worktree && gitTrue(worktree[1]) && existsSync(worktreeFile)) read(worktreeFile, false);
+  const base2 = clientDefault(ws).ref;
+  const bare = base2 ? bareBranch(base2) : "";
+  if (base2 && !SAFE_NAME.test(bare)) {
+    const fix = base2.startsWith("refs/heads/") ? `${git2} branch -m ${quoted(escapeControl(bare))} <new-name>` : `${git2} remote set-head origin <branch>`;
+    add2("", `the client default branch ${escapeControl(bare)} (${escapeControl(base2)})`, fix);
+  }
   return items;
+}
+var SAFE_NAME = /^[A-Za-z0-9._/-]+$/;
+function isLocalUrl(url) {
+  if (/^file:\/\//i.test(url)) return true;
+  if (/^[A-Za-z][A-Za-z0-9+.-]*:\/\//.test(url)) return false;
+  if (/^[A-Za-z]:[\\/]/.test(url)) return true;
+  const colon = url.indexOf(":");
+  const slash = url.indexOf("/");
+  return colon < 0 || slash >= 0 && slash < colon;
 }
 function workspaceLine(ws) {
   return `Workspace ${ws.path}: ${ws.problem ? ws.problem.text : workspaceState(ws)}`;
@@ -1531,9 +1566,9 @@ function workspaceStart(project, unit, acTests) {
   if (ws.problem) throw refuse("workspace", `the workspace "${ws.path}": ${ws.problem.text}.`, "/specstral:setup");
   const config = refusedConfig(ws);
   if (config.length > 0) {
-    throw refuse("workspace-config", `the client repo's local git config names what can run a program, and the flow refuses it (one per line, with the command that removes it):
+    throw refuse("workspace-config", `the client repo's local git config or refs name what the flow refuses: a program, a proxy or TLS setting, a local remote URL, or a name with shell syntax (one per line, with the command that fixes it):
 ${config.map((c) => c.text).join("\n")}
-`, `the user removes each one (there is no allow list); ${again}`);
+`, `the user fixes each one (there is no allow list); ${again}`);
   }
   const base2 = clientDefault(ws);
   if (base2.others.length > 0) {
@@ -2125,7 +2160,7 @@ function githubRemotes(repo) {
   return remotes.map((r, i) => ({ r, i })).sort((a, b) => score(b.r.name) - score(a.r.name) || a.i - b.i).map(({ r }) => r);
 }
 var OID = /^(?:[0-9a-f]{40}|[0-9a-f]{64})$/;
-var SAFE_NAME = /^(?!-)[A-Za-z0-9._/-]+$/;
+var SAFE_NAME2 = /^(?!-)[A-Za-z0-9._/-]+$/;
 function viewPr(root, n, ghRepoName, branchNext) {
   const args = ["pr", "view", n, "--json", "baseRefOid,headRefOid,baseRefName,state,title,url", "-R", ghRepoName];
   const result = spawnSync2("gh", args, { cwd: root, encoding: "utf8", env: { ...process.env, GH_PROMPT_DISABLED: "1", GH_NO_UPDATE_NOTIFIER: "1" } });
@@ -2160,7 +2195,7 @@ function prTarget(root, repo, n, fromUrl) {
       [pr.baseRefName, "the PR base branch name"],
       ...named !== void 0 ? [[named, "the remote name"]] : [],
       ...repo.client ? [[repo.label, "the workspace path"]] : []
-    ].filter(([value = ""]) => !SAFE_NAME.test(value)).map(([, what2]) => what2);
+    ].filter(([value = ""]) => !SAFE_NAME2.test(value)).map(([, what2]) => what2);
     if (unsafe.length > 0) {
       return refused(`${cause}, and ${unsafe.join(" and ")} ${unsafe.length === 1 ? "holds" : "hold"} a char outside A-Z a-z 0-9 . _ / -, so the verb prints no fetch command.`, `fetch the PR ${what} into ${repo.client ? "the client repo" : "the root"} yourself, then run /specstral:review again.`);
     }
@@ -2842,7 +2877,7 @@ function checkWorkspace(ctx, unit) {
     warn(ctx, join7(ctx.project.dir, "testing.md"), "test-paths", `no glob under ## Test paths starts with the workspace path ${prefix}, so no client test file is an AC test file.`, `add the client's test paths under ## Test paths with the prefix ${prefix} (for example "- \`${prefix}test/**\`").`);
   }
   for (const item of refusedConfig(ws)) {
-    error(ctx, join7(ws.dir, item.file), void 0, "workspace-config", `the client repo's local git config names what can run a program, and the flow refuses it: ${item.name}.`, item.command ?? "the user fixes the config file so that git can read it.");
+    error(ctx, join7(ws.dir, item.file), void 0, "workspace-config", `the client repo's local git config or refs name what the flow refuses: ${item.name}.`, item.command ?? "the user fixes the config file so that git can read it.");
   }
   const base2 = clientDefault(ws);
   if (base2.others.length > 0) {

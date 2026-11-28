@@ -255,10 +255,11 @@ export function listedClientCommits(project: Project, unit: Unit): string[] {
   });
 }
 
-// A refused item of the client's local git config: a key that can run a program, or a config file
-// that git cannot read. file is the config file from the client root; name is `<key> (<file>)`, or
-// the unreadable file with git's error; command is the --unset-all command of a key; text is the
-// line to print, the name and its command.
+// A refused item of the client's local git config: a key that can run a program or route the user's
+// credential, a local remote URL, a remote name or client default branch with shell syntax, or a
+// config file that git cannot read. file is the config file from the client root (empty for the
+// default branch); name is `<key> (<file>)`, the name, or the unreadable file with git's error;
+// command is the command that fixes it; text is the line to print, the name and its command.
 export interface RefusedConfig {
   file: string;
   name: string;
@@ -268,8 +269,8 @@ export interface RefusedConfig {
 
 const CORE_PROGRAMS = new Set(['sshcommand', 'askpass', 'gitproxy', 'alternaterefscommand', 'pager', 'editor']);
 
-// The keys that can run a program, by section (.specstral/architecture/workspace-flow.md ## Git in
-// the client repo, R-009): each test takes the variable name in lower case, and the subsection
+// The keys that can run a program or route the user's credential, by section
+// (.specstral/architecture/workspace-flow.md ## Git in the client repo, R-009): each test takes the variable name in lower case, and the subsection
 // (undefined for none). core.hooksPath and core.fsmonitor are not here: the fixed form of the flow
 // switches them off.
 const REFUSED_KEYS = new Map<string, (variable: string, sub: string | undefined) => boolean>([
@@ -282,7 +283,9 @@ const REFUSED_KEYS = new Map<string, (variable: string, sub: string | undefined)
   ['credential', (v) => v === 'helper'],
   ['core', (v, s) => s === undefined && CORE_PROGRAMS.has(v)],
   ['gpg', (v, s) => v === 'program' || (s === 'ssh' && v === 'defaultkeycommand')],
-  ['remote', (v, s) => s !== undefined && (v === 'receivepack' || v === 'uploadpack' || v === 'vcs')],
+  ['remote', (v, s) => s !== undefined && (v === 'receivepack' || v === 'uploadpack' || v === 'vcs' || v === 'proxy')],
+  // The proxy and TLS keys route the user's credential (M-019 D-27).
+  ['http', (v) => v === 'proxy' || v === 'sslverify' || v === 'sslcainfo' || v === 'sslcapath'],
   ['protocol', (v) => v === 'allow'],
   ['url', (v, s) => s !== undefined && (v === 'insteadof' || v === 'pushinsteadof')],
   ['submodule', (v, s) => s !== undefined && v === 'update'],
@@ -331,7 +334,8 @@ function gitTrue(value: string | undefined): boolean {
 
 // The refused items of a valid client repo's local git config (.specstral/architecture/workspace-flow.md
 // ## Git in the client repo): its <git dir>/config, and its config.worktree when
-// extensions.worktreeConfig is set. The global and system config are not read.
+// extensions.worktreeConfig is set, and the name of the client default branch. The global and system
+// config are not read.
 export function refusedConfig(ws: Workspace): RefusedConfig[] {
   const dirs = clientGit(ws.dir, ['rev-parse', '--path-format=absolute', '--git-dir', '--git-common-dir']).stdout.split('\n');
   const [gitDir = '', commonDir = ''] = dirs;
@@ -339,9 +343,11 @@ export function refusedConfig(ws: Workspace): RefusedConfig[] {
     const name = '.git/config: git cannot find the git dir of the client repo';
     return [{ file: '.git/config', name, text: name }];
   }
-  const command = `git -C ${quoted(workspacePrefix(ws))} config --file`;
+  const git = `git -C ${quoted(workspacePrefix(ws))}`;
+  const command = `${git} config --file`;
   const items: RefusedConfig[] = [];
-  const read = (path: string): Array<[string, string | undefined]> => {
+  const add = (file: string, name: string, fix: string) => items.push({ file, name, command: fix, text: `${name}: ${fix}` });
+  const read = (path: string, common: boolean): Array<[string, string | undefined]> => {
     const file = relative(real(ws.dir), real(path));
     const config = configEntries(ws, path);
     if ('error' in config) {
@@ -350,22 +356,59 @@ export function refusedConfig(ws: Workspace): RefusedConfig[] {
       return [];
     }
     const seen = new Set<string>();
-    for (const [key] of config.entries) {
-      if (!isRefusedKey(key) || seen.has(key)) continue;
-      seen.add(key);
-      // A key prints with its control characters escaped (a subsection name can hold them).
-      const [shownKey, shownFile] = [escapeControl(key), escapeControl(file)];
-      const name = `${shownKey} (${shownFile})`;
-      const unset = `${command} ${shellWord(shownFile)} --unset-all ${shellWord(shownKey)}`;
-      items.push({ file, name, command: unset, text: `${name}: ${unset}` });
+    const remotes = new Set<string>();
+    // A key prints with its control characters escaped (a subsection name can hold them).
+    const shownFile = escapeControl(file);
+    const unset = (shownKey: string) => `${command} ${shellWord(shownFile)} --unset-all ${shellWord(shownKey)}`;
+    for (const [key, value] of config.entries) {
+      const shownKey = escapeControl(key);
+      const remote = /^remote\.(.+)\.([^.]+)$/i.exec(key);
+      if (remote && !remotes.has(remote[1] ?? '')) {
+        const name = remote[1] ?? '';
+        remotes.add(name);
+        // A remote name that a shell command would run (M-019 D-27).
+        if (!SAFE_NAME.test(name)) add(file, `the remote name ${escapeControl(name)} (${shownFile})`, `${git} remote rename ${shellWord(escapeControl(name))} <new-name>`);
+      }
+      if (seen.has(key)) continue;
+      if (isRefusedKey(key)) {
+        seen.add(key);
+        add(file, `${shownKey} (${shownFile})`, unset(shownKey));
+      } else if (remote && /^(push)?url$/i.test(remote[2] ?? '') && value !== undefined && value !== '' && isLocalUrl(value)) {
+        // A local push target runs the hooks of the target repo (M-019 D-27).
+        seen.add(key);
+        const fix = common && remote[2]?.toLowerCase() === 'url' ? `${git} remote set-url ${shellWord(escapeControl(remote[1] ?? ''))} <url>` : unset(shownKey);
+        add(file, `${shownKey} (${shownFile})`, fix);
+      }
     }
     return config.entries;
   };
-  const common = read(join(commonDir, 'config'));
+  const common = read(join(commonDir, 'config'), true);
   const worktree = common.findLast(([key]) => key.toLowerCase() === 'extensions.worktreeconfig');
   const worktreeFile = join(gitDir || commonDir, 'config.worktree');
-  if (worktree && gitTrue(worktree[1]) && existsSync(worktreeFile)) read(worktreeFile);
+  if (worktree && gitTrue(worktree[1]) && existsSync(worktreeFile)) read(worktreeFile, false);
+  // A client default branch name that a shell command would run (M-019 D-27).
+  const base = clientDefault(ws).ref;
+  const bare = base ? bareBranch(base) : '';
+  if (base && !SAFE_NAME.test(bare)) {
+    const fix = base.startsWith('refs/heads/') ? `${git} branch -m ${quoted(escapeControl(bare))} <new-name>` : `${git} remote set-head origin <branch>`;
+    add('', `the client default branch ${escapeControl(bare)} (${escapeControl(base)})`, fix);
+  }
   return items;
+}
+
+// A client default branch or remote name that a shell command runs as it is: letters, digits, ., _,
+// /, and - (M-019 D-27).
+const SAFE_NAME = /^[A-Za-z0-9._/-]+$/;
+
+// A remote URL that names a local repo: a file:// URL, or a path as git reads it (no scheme://, and no
+// host: before the first /), whose push runs the hooks of the target repo.
+function isLocalUrl(url: string): boolean {
+  if (/^file:\/\//i.test(url)) return true;
+  if (/^[A-Za-z][A-Za-z0-9+.-]*:\/\//.test(url)) return false;
+  if (/^[A-Za-z]:[\\/]/.test(url)) return true;
+  const colon = url.indexOf(':');
+  const slash = url.indexOf('/');
+  return colon < 0 || (slash >= 0 && slash < colon);
 }
 
 // The `status` line: `Workspace <path>: <state>`, or `Workspace <path>: <problem>`.
