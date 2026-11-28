@@ -1344,6 +1344,22 @@ function acTestRepos(project, unit, doc, readClient = true) {
   const client = clientTestRepo(project, unit, ws);
   return { groups: others.length > 0 ? [...groups, { repo: client, commits: others }] : groups, client };
 }
+function unreachedCommits(project, unit, doc) {
+  const commits = acTestCommits(doc);
+  const none = { commits: [], off: false };
+  if (commits.length === 0) return none;
+  const ws = workspaceKey(project);
+  const notIn = (run) => (c) => !run(["cat-file", "-e", `${c}^{commit}`]).ok;
+  const rootless = commits.filter(notIn((args) => git(project.root, args)));
+  if (!ws) return { commits: rootless, off: true };
+  const record2 = project.doc(project.recordFile(unit));
+  const map = record2 ? mapLines(record2) : [];
+  const prefix = `${workspacePrefix(ws)}/`;
+  if (rootless.length === 0 || map.length === 0 || map.some((m) => m.file.startsWith(prefix))) return none;
+  const client = readWorkspace(project);
+  if (!client || client.problem) return none;
+  return { commits: rootless.filter(notIn((args) => clientGit(client.dir, args))), off: false };
+}
 function rootPath(repo, file) {
   return repo.prefix === "" ? file : `${repo.prefix}/${file}`;
 }
@@ -2373,6 +2389,11 @@ var QUICK_SPEC = {
   "Open questions": CONTRACTS.questions,
   Amendments: CONTRACTS.amendments
 };
+function unreached(ctx, unit, doc) {
+  let found = ctx.unreached.get(unit.id);
+  if (!found) ctx.unreached.set(unit.id, found = unreachedCommits(ctx.project, unit, doc));
+  return found;
+}
 function error(ctx, doc, line, rule, message, next2) {
   const path = typeof doc === "string" ? doc : doc.path;
   ctx.issues.push({ level: "error", path: ctx.project.rel(path), line, rule, message, next: next2 });
@@ -2585,7 +2606,8 @@ function checkUnit(ctx, files2) {
       if (id !== void 0 && id !== unit.id) error(ctx, doc, doc.fields.find((f) => f.key === "id")?.line, "id", `id is ${id}, but the path says ${unit.id}.`, `write id: ${unit.id}; IDs come only from specstral new.`);
     }
     const own = FILE_CONTRACTS[kind];
-    const contracts = own && ctx.workspace && "AC tests" in own ? { ...own, "AC tests": CONTRACTS.acTestsWorkspace } : own;
+    const maps = own && "AC tests" in own && (ctx.workspace || unreached(ctx, unit, main2).commits.length > 0);
+    const contracts = maps ? { ...own, "AC tests": CONTRACTS.acTestsWorkspace } : own;
     if (contracts) checkContracts(ctx, doc, contracts, kind);
     checkSizes(ctx, doc, kind);
   }
@@ -2803,11 +2825,27 @@ function checkAcTests(ctx, scope, withGit) {
     error(ctx, join7(project.dir, "testing.md"), void 0, "test-paths", `no globs under ## Test paths, and the AC-test rules of ${ids.join(", ")} need them.`, 'add one "- `<glob>`" line per test location under ## Test paths in .specstral/testing.md.');
     return;
   }
+  const skipped = /* @__PURE__ */ new Set();
+  const skip = (unit, doc) => {
+    const found = unreached(ctx, unit, doc);
+    if (found.commits.length === 0 || skipped.has(unit.id)) return found.commits;
+    skipped.add(unit.id);
+    const shown = found.commits.map((c) => c.slice(0, 12)).join(", ");
+    const why = found.off ? "workspace mode is off" : "its map lines name another workspace path, whose client repo is out of reach";
+    const next2 = found.off ? "to check them, turn workspace mode on with the client repo that holds them (/specstral:setup)." : "to check them, point the workspace: key of config.yaml at the client repo that holds them (/specstral:setup).";
+    warn(ctx, doc.path, "workspace", `${unit.id} records the client AC-test commits ${shown}, and ${why}: check skips the client tamper check and the traceability of ${unit.id}.`, next2, doc.fields.find((f) => f.key === "ac_test_commits")?.line);
+    return found.commits;
+  };
   for (const { unit, doc } of watched) {
-    for (const { repo, commits } of acTestRepos(project, unit, doc).groups) ctx.issues.push(...tamperIssues(project, unit, doc, globs, repo, commits));
+    const out = skip(unit, doc);
+    for (const { repo, commits } of acTestRepos(project, unit, doc).groups) {
+      const reached = commits.filter((c) => !out.includes(c));
+      if (reached.length > 0) ctx.issues.push(...tamperIssues(project, unit, doc, globs, repo, reached));
+    }
   }
   let referenced;
   for (const { unit, doc } of traceable) {
+    if (skip(unit, doc).length > 0) continue;
     const repos = acTestRepos(project, unit, doc);
     if (repos.broken) continue;
     const named = (ac) => (referenced ??= referencedAcs(project.root, testFiles(project.root, globs))).has(ac.id);
@@ -2999,7 +3037,7 @@ function runCheck(argv, cwd) {
   if (id !== void 0 && !/^[IMQR]-\d{3,}$/.test(id)) throw usage(`"${id}" is not a unit ID (I, M, Q, or R).`);
   const project = new Project(findRoot(cwd));
   if (!existsSync6(project.dir)) throw refuse("setup", "no .specstral/ folder.", "run /specstral:setup.");
-  const ctx = { project, issues: [], workspace: readWorkspace(project) !== void 0 };
+  const ctx = { project, issues: [], workspace: readWorkspace(project) !== void 0, unreached: /* @__PURE__ */ new Map() };
   const withGit = isRepo(project.root);
   let knownIds;
   const known = () => knownIds ??= knownUnitIds(project.root, withGit);

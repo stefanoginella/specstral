@@ -157,6 +157,28 @@ export function acTestRepos(project: Project, unit: Unit, doc: Doc, readClient =
   return { groups: others.length > 0 ? [...groups, { repo: client, commits: others }] : groups, client };
 }
 
+// The client AC-test commits of a unit that `check` cannot reach (.specstral/architecture/workspace-flow.md
+// ## AC tests, M-019 report D-28): with workspace mode off, the recorded commits that the root does
+// not hold; with it on, the recorded commits that neither the root nor the client repo holds, when
+// the unit has map lines and none names the workspace path. off tells the two apart; commits is
+// empty for a unit that check reaches, and for a broken workspace (its own error).
+export function unreachedCommits(project: Project, unit: Unit, doc: Doc): { commits: string[]; off: boolean } {
+  const commits = acTestCommits(doc);
+  const none = { commits: [], off: false };
+  if (commits.length === 0) return none;
+  const ws = workspaceKey(project);
+  const notIn = (run: (args: string[]) => GitResult) => (c: string) => !run(['cat-file', '-e', `${c}^{commit}`]).ok;
+  const rootless = commits.filter(notIn((args) => git(project.root, args)));
+  if (!ws) return { commits: rootless, off: true };
+  const record = project.doc(project.recordFile(unit));
+  const map = record ? mapLines(record) : [];
+  const prefix = `${workspacePrefix(ws)}/`;
+  if (rootless.length === 0 || map.length === 0 || map.some((m) => m.file.startsWith(prefix))) return none;
+  const client = readWorkspace(project);
+  if (!client || client.problem) return none;
+  return { commits: rootless.filter(notIn((args) => clientGit(client.dir, args))), off: false };
+}
+
 // A path of the repo as a root file names it: with the workspace prefix for a client path.
 export function rootPath(repo: TestRepo, file: string): string {
   return repo.prefix === '' ? file : `${repo.prefix}/${file}`;

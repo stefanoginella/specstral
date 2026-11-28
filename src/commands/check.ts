@@ -1,6 +1,6 @@
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
-import { MAP_LINE, acTestCommits, acTestRepos, acs, isFeature, mapLines, mapProblem, referencedAcs, tamperIssues, testFiles, testGlobs, traced, type Ac, type TestRepo } from '../ac-tests.ts';
+import { MAP_LINE, acTestCommits, acTestRepos, acs, isFeature, mapLines, mapProblem, referencedAcs, tamperIssues, testFiles, testGlobs, traced, unreachedCommits, type Ac, type TestRepo } from '../ac-tests.ts';
 import { parse } from '../args.ts';
 import { CAPS, QUICK_ACS, REPORT_SUMMARY_OVER, SUMMARY_CAP, capLevel, capMessage, chars, type Cap } from '../caps.ts';
 import { isRepo } from '../git.ts';
@@ -87,6 +87,15 @@ interface Context {
   issues: Issue[];
   // The workspace: key is set (workspace mode), also for a broken workspace.
   workspace: boolean;
+  // The client AC-test commits that check cannot reach, by unit ID (unreached).
+  unreached: Map<string, { commits: string[]; off: boolean }>;
+}
+
+// The client AC-test commits of a unit that check cannot reach (M-019 report D-28), read once.
+function unreached(ctx: Context, unit: Unit, doc: Doc): { commits: string[]; off: boolean } {
+  let found = ctx.unreached.get(unit.id);
+  if (!found) ctx.unreached.set(unit.id, (found = unreachedCommits(ctx.project, unit, doc)));
+  return found;
 }
 
 function error(ctx: Context, doc: Doc | string, line: number | undefined, rule: string, message: string, next: string): void {
@@ -340,7 +349,9 @@ function checkUnit(ctx: Context, files: UnitFiles): void {
       if (id !== undefined && id !== unit.id) error(ctx, doc, doc.fields.find((f) => f.key === 'id')?.line, 'id', `id is ${id}, but the path says ${unit.id}.`, `write id: ${unit.id}; IDs come only from specstral new.`);
     }
     const own = FILE_CONTRACTS[kind];
-    const contracts = own && ctx.workspace && 'AC tests' in own ? { ...own, 'AC tests': CONTRACTS.acTestsWorkspace } : own;
+    // The map lines of a unit that check cannot reach stay valid with workspace mode off (M-019 report D-28).
+    const maps = own && 'AC tests' in own && (ctx.workspace || unreached(ctx, unit, main).commits.length > 0);
+    const contracts = maps ? { ...own, 'AC tests': CONTRACTS.acTestsWorkspace } : own;
     if (contracts) checkContracts(ctx, doc, contracts, kind);
     checkSizes(ctx, doc, kind);
   }
@@ -595,12 +606,30 @@ function checkAcTests(ctx: Context, scope: Unit[], withGit: boolean): void {
     error(ctx, join(project.dir, 'testing.md'), undefined, 'test-paths', `no globs under ## Test paths, and the AC-test rules of ${ids.join(', ')} need them.`, 'add one "- `<glob>`" line per test location under ## Test paths in .specstral/testing.md.');
     return;
   }
+  // A unit whose client AC-test commits check cannot reach: its client tamper check and its
+  // traceability are skipped, with one warning (M-019 report D-28).
+  const skipped = new Set<string>();
+  const skip = (unit: Unit, doc: Doc): string[] => {
+    const found = unreached(ctx, unit, doc);
+    if (found.commits.length === 0 || skipped.has(unit.id)) return found.commits;
+    skipped.add(unit.id);
+    const shown = found.commits.map((c) => c.slice(0, 12)).join(', ');
+    const why = found.off ? 'workspace mode is off' : 'its map lines name another workspace path, whose client repo is out of reach';
+    const next = found.off ? 'to check them, turn workspace mode on with the client repo that holds them (/specstral:setup).' : 'to check them, point the workspace: key of config.yaml at the client repo that holds them (/specstral:setup).';
+    warn(ctx, doc.path, 'workspace', `${unit.id} records the client AC-test commits ${shown}, and ${why}: check skips the client tamper check and the traceability of ${unit.id}.`, next, doc.fields.find((f) => f.key === 'ac_test_commits')?.line);
+    return found.commits;
+  };
   for (const { unit, doc } of watched) {
+    const out = skip(unit, doc);
     // A broken workspace has its own error (rule workspace), and its client history is not read.
-    for (const { repo, commits } of acTestRepos(project, unit, doc).groups) ctx.issues.push(...tamperIssues(project, unit, doc, globs, repo, commits));
+    for (const { repo, commits } of acTestRepos(project, unit, doc).groups) {
+      const reached = commits.filter((c) => !out.includes(c));
+      if (reached.length > 0) ctx.issues.push(...tamperIssues(project, unit, doc, globs, repo, reached));
+    }
   }
   let referenced: Set<string> | undefined;
   for (const { unit, doc } of traceable) {
+    if (skip(unit, doc).length > 0) continue;
     // A broken workspace has its own error (rule workspace), and its client repo is not read.
     const repos = acTestRepos(project, unit, doc);
     if (repos.broken) continue;
@@ -834,7 +863,7 @@ export function runCheck(argv: string[], cwd: string): CheckResult {
 
   const project = new Project(findRoot(cwd));
   if (!existsSync(project.dir)) throw refuse('setup', 'no .specstral/ folder.', 'run /specstral:setup.');
-  const ctx: Context = { project, issues: [], workspace: readWorkspace(project) !== undefined };
+  const ctx: Context = { project, issues: [], workspace: readWorkspace(project) !== undefined, unreached: new Map() };
   const withGit = isRepo(project.root);
   let knownIds: Set<string> | undefined;
   const known = () => (knownIds ??= knownUnitIds(project.root, withGit));
