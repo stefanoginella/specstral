@@ -344,7 +344,7 @@
   {
    "bullet": "Workspace: the start",
    "lines": ["- The start:"],
-   "cases": []
+   "cases": ["build-workspace", "quick-workspace", "uat-workspace"]
   },
   {
    "bullet": "Workspace: the client branch",
