@@ -1,5 +1,5 @@
 import { readFileSync, writeFileSync } from 'node:fs';
-import { acTestRepos, acs, hasCurrentRecord, isFeature, tamperIssues, testGlobs } from '../ac-tests.ts';
+import { acTestCommits, acTestRepos, acs, hasCurrentRecord, isFeature, tamperIssues, testGlobs } from '../ac-tests.ts';
 import { QUICK_ACS } from '../caps.ts';
 import { parse } from '../args.ts';
 import { writableProject } from '../context.ts';
@@ -74,13 +74,13 @@ function acTestsDone(project: Project, unit: Unit, doc: Doc): void {
 }
 
 // The start of a unit in workspace mode (.specstral/architecture/workspace-flow.md ## The start): it
-// refuses before the first client write, also on a resume, and only reads the client repo. With
-// --ac-tests, the changed-file and branch refusals do not apply (M-019 D-15).
-function workspaceStart(project: Project, unit: Unit, acTests: boolean): void {
+// refuses before the first client write, also on a resume and with --ac-tests (M-019 D-25), and only
+// reads the client repo.
+function workspaceStart(project: Project, unit: Unit, doc: Doc, acTests: boolean): void {
   const ws = readWorkspace(project);
   if (!ws) return;
   const id = unit.id;
-  const again = `then run specstral set ${id} building again.`;
+  const again = `then run specstral set ${id} building${acTests ? ' --ac-tests' : ''} again.`;
   if (ws.problem) throw refuse('workspace', `the workspace "${ws.path}": ${ws.problem.text}.`, '/specstral:setup');
   const config = refusedConfig(ws);
   if (config.length > 0) {
@@ -91,7 +91,6 @@ function workspaceStart(project: Project, unit: Unit, acTests: boolean): void {
     const unknown = unknownDefault(ws, base.others);
     throw refuse('workspace-default', unknown.message, `${unknown.fix}; ${again}`);
   }
-  if (acTests) return;
   const changes = clientChanges(ws);
   if ('error' in changes) throw refuse('workspace-changes', `the changed files of the client repo are unknown (git status failed: ${changes.error}).`, `fix git status in the client repo; ${again}`);
   if (changes.files.length > 0) {
@@ -100,10 +99,18 @@ function workspaceStart(project: Project, unit: Unit, acTests: boolean): void {
     throw refuse('workspace-changes', `the client repo has uncommitted changes, and nothing is stashed, reset, or switched over them (one file per line):\n${files.join('\n')}\n`, `the user commits, moves, or removes them; ${again}`);
   }
   const branch = clientBranch(project, unit);
-  if (branch && hasClientBranch(ws, branch) && listedClientCommits(project, unit).length === 0) {
+  if (!branch || !hasClientBranch(ws, branch)) return;
+  // The commits of the branch past the client default branch (the whole branch with none) that no
+  // record of the unit lists and that are no recorded AC-test commit of the unit (M-019 D-25).
+  const known = new Set([...listedClientCommits(project, unit), ...acTestCommits(doc)]);
+  const past = clientGit(ws.dir, ['rev-list', `refs/heads/${branch}`, ...(base.ref ? ['--not', base.ref] : [])]);
+  const unknown = past.ok ? past.stdout.split('\n').filter((c) => c !== '' && !known.has(c)) : [];
+  if (!past.ok || unknown.length > 0) {
     // The slug that names the branch: the initiative's for a milestone, the quick's for a quick.
     const slug = unit.type === 'M' ? `the slug of its initiative ${unit.parent}` : `the slug of ${id}`;
-    throw refuse('workspace-branch', `the client branch ${branch} exists, and no record of ${id} lists a client commit, so the unit did not make it.`, `the user renames or deletes ${branch}, or changes ${slug}; ${again}`);
+    const records = unit.type === 'M' ? `the milestone records of ${unit.parent}` : `the record of ${id}`;
+    const what = past.ok ? `${unknown.length === 1 ? 'a commit' : `${unknown.length} commits`} past the client default branch (${unknown.slice(0, 3).map((c) => c.slice(0, 12)).join(', ')}${unknown.length > 3 ? ', …' : ''}) that no ## Client commits of ${records} lists and that is no recorded AC-test commit of ${id}, so the unit did not make it` : `commits that git cannot list (${escapeControl(past.stderr.trim().split('\n')[0] ?? '')})`;
+    throw refuse('workspace-branch', `the client branch ${branch} holds ${what}.`, `the user renames or deletes ${branch}, or changes ${slug}; ${again}`);
   }
 }
 
@@ -163,7 +170,7 @@ function setWorkUnit(project: Project, unit: Unit, type: 'M' | 'Q', raw: string,
   }
   if (to === 'building') {
     if (!['defined', 'building'].includes(from)) throw refuse('transition', `${id} is ${from}; building needs defined (or building, for a resume).`, from === 'planned' ? `define and approve it first (/specstral:define ${id}).` : 'run specstral status for the next command.');
-    workspaceStart(project, unit, acTests);
+    workspaceStart(project, unit, doc, acTests);
     if (!acTests) return { status: 'building' };
     if (scalar(doc, 'type') !== 'feature') throw refuse('ac-tests', `${id} is type ${scalar(doc, 'type')}; only feature units have AC tests.`, 'drop --ac-tests.');
     const commit = acTestHead(project, unit);
