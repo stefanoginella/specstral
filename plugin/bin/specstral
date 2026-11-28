@@ -2855,7 +2855,6 @@ function checkTrace(ctx, ws, unit) {
     const text = nl < 0 ? "" : entry.slice(nl + 1);
     const ids = [...new Set(text.match(TRACE_ID) ?? [])];
     if (ids.length > 0) add2(commit2, `its message holds the Specstral ID ${ids.join(", ")}`);
-    if (/^\s*refs:/im.test(text)) add2(commit2, "its message holds a Refs: line");
     if (/specstral/i.test(text)) add2(commit2, "its message holds the word specstral");
   }
   let commit = "";

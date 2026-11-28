@@ -739,8 +739,9 @@ function checkTrace(ctx: Context, ws: Workspace, unit: Unit): void {
     if (!/^[0-9a-f]{40,64}$/.test(commit)) continue;
     const text = nl < 0 ? '' : entry.slice(nl + 1);
     const ids = [...new Set(text.match(TRACE_ID) ?? [])];
+    // A Refs: line counts only by the Specstral ID that it names: a client trailer such as
+    // "Refs: #12" passes (M-019 D-26).
     if (ids.length > 0) add(commit, `its message holds the Specstral ID ${ids.join(', ')}`);
-    if (/^\s*refs:/im.test(text)) add(commit, 'its message holds a Refs: line');
     if (/specstral/i.test(text)) add(commit, 'its message holds the word specstral');
   }
 
