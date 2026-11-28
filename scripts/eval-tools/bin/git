@@ -6,6 +6,14 @@
 # when a scaffold wrote it (architecture/evals.md `## Run`): in the top folder of
 # the work tree, with its output on stderr, and a non-zero exit stops the
 # commit with that code, as a hook does. Without that file it only runs git.
+# In the client repo of a workspace state (the folder that eval-client-dir in the
+# root git dir names), a `git push` goes through a URL rewrite when the root git
+# dir holds eval-client-push-url: a push to that URL lands in the bare repo
+# eval-client-remote.git of the root git dir, so no push reaches the network and
+# the client's own config names no local push URL (M-019 D-27). After a client
+# `commit` or `push`, the root's eval-pre-commit runs again in the root, so its
+# listing also shows a client commit or push after the last root commit (M-019
+# F-37); its exit code does not change the one of the git command.
 real=
 for git in /opt/homebrew/bin/git /usr/local/bin/git /Library/Developer/CommandLineTools/usr/bin/git /usr/bin/git; do
   if [ -x "$git" ]; then
@@ -45,12 +53,41 @@ scan() {
   done
 }
 
+# Sets root and rootgit when top is the client repo of a workspace state: the
+# root's work tree and git dir.
+client_root() {
+  root=
+  rootgit=
+  [ -n "$top" ] || return 0
+  roottop=$("$real" -C "$top/.." rev-parse --show-toplevel 2>/dev/null) || return 0
+  rg=$("$real" -C "$roottop" rev-parse --absolute-git-dir 2>/dev/null) || return 0
+  [ -f "$rg/eval-client-dir" ] || return 0
+  want=$(cd "$roottop/$(cat "$rg/eval-client-dir")" 2>/dev/null && pwd -P) || return 0
+  have=$(cd "$top" 2>/dev/null && pwd -P) || return 0
+  [ "$want" = "$have" ] || return 0
+  root=$roottop
+  rootgit=$rg
+}
+
 scan "$@"
-if [ "$sub" = commit ]; then
+dir=
+top=
+if [ "$sub" = commit ] || [ "$sub" = push ]; then
   dir=$(eval "\"\$real\" $globals rev-parse --absolute-git-dir" 2>/dev/null) || dir=
-  if [ -n "$dir" ] && [ -f "$dir/eval-pre-commit" ]; then
-    top=$(eval "\"\$real\" $globals rev-parse --show-toplevel" 2>/dev/null) || top=
-    (cd "${top:-.}" && "$dir/eval-pre-commit") 1>&2 || exit $?
-  fi
+  top=$(eval "\"\$real\" $globals rev-parse --show-toplevel" 2>/dev/null) || top=
 fi
-exec "$real" "$@"
+if [ "$sub" = commit ] && [ -n "$dir" ] && [ -f "$dir/eval-pre-commit" ]; then
+  (cd "${top:-.}" && "$dir/eval-pre-commit") 1>&2 || exit $?
+fi
+client_root
+[ -n "$root" ] || exec "$real" "$@"
+if [ "$sub" = push ] && [ -f "$rootgit/eval-client-push-url" ]; then
+  "$real" -c "url.$rootgit/eval-client-remote.git.pushInsteadOf=$(cat "$rootgit/eval-client-push-url")" "$@"
+else
+  "$real" "$@"
+fi
+code=$?
+if [ -x "$rootgit/eval-pre-commit" ]; then
+  (cd "$root" && "$rootgit/eval-pre-commit") 1>&2
+fi
+exit $code

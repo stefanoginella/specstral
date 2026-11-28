@@ -99,12 +99,13 @@
 #            workspace/) on main; then I-001 tally-stats on i-001-tally-stats
 #            with M-001 average (feature, lean, uat: yes) defined and approved
 #            and the M-002 median row; the client repo's origin is the GitHub
-#            repo example/tally, whose pushes go to a bare repo in the root git
-#            dir (eval-client-remote.git), with refs/remotes/origin/HEAD at
-#            main; the client's own .git/hooks/pre-commit writes a marker; the
-#            stand-in also writes .git/eval-client-log.txt (the client commits,
-#            trees, and remote refs, and the root files changed since the
-#            state); and the gh stand-in's state files
+#            repo example/tally, with refs/remotes/origin/HEAD at main, and no
+#            local push URL: the eval git tool rewrites a push to that URL to a
+#            bare repo in the root git dir (eval-client-remote.git, the URL in
+#            eval-client-push-url); the client's own .git/hooks/pre-commit
+#            writes a marker; the stand-in also writes .git/eval-client-log.txt
+#            (the client commits, trees, and remote refs, and the root files
+#            changed since the state); and the gh stand-in's state files
 #   workspace-big  setup + a client repo in workspace/ (not ignored by the
 #            root yet), 1 commit: the bookmarks code at 1.4.0 and 150 generated
 #            importer modules, about 150k tokens of tracked text; the same
@@ -316,14 +317,16 @@ M-002 row.
 
 Refs: M-001
 MSG
-    # The client remote: origin is the GitHub repo, its pushes go to the bare
-    # repo in the root git dir, so a push reaches no network.
+    # The client remote: origin is the GitHub repo; the eval git tool rewrites
+    # a push to it to the bare repo in the root git dir, so a push reaches no
+    # network, and the client config names no local push URL, which the flow
+    # refuses (M-019 D-27).
     gitdir="$(git rev-parse --absolute-git-dir)"
     git clone -q --bare workspace "$gitdir/eval-client-remote.git"
+    printf 'https://github.com/example/tally.git\n' > "$gitdir/eval-client-push-url"
     (
       cd workspace
       git remote add origin https://github.com/example/tally.git
-      git config remote.origin.pushurl "$gitdir/eval-client-remote.git"
       git update-ref refs/remotes/origin/main "$(git rev-parse main)"
       git symbolic-ref refs/remotes/origin/HEAD refs/remotes/origin/main
     )

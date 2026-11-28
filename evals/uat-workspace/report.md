@@ -11,16 +11,16 @@ changelog:
 - [x] review
 - [x] verify
 
-## Client commits
-
-- {{test_commit}}: test: add the average tests
-- {{code_commit}}: feat(tally): add the average
-
 ## AC tests
 
 - {{test_commit}}: npm test → 2 failing: average is not exported yet
 - M-001.AC-01: workspace/test/average.test.ts: average is the mean amount per row, rounded down to the cent
 - M-001.AC-02: workspace/test/average.test.ts: average of a file with only the header is 0.00
+
+## Client commits
+
+- {{test_commit}}: test: add the average tests
+- {{code_commit}}: feat(tally): add the average
 
 ## Learnings
 

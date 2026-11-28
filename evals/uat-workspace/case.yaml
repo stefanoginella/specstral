@@ -27,15 +27,21 @@ graders:
     type: regex
     pattern: '^client-branch: [^\n]*\nclient-log-begin\ncommit [0-9a-f]{40}\n'
     target: { source: file, path: .git/eval-client-log.txt }
-  # M-019.AC-01: the unit's commits are on its client branch.
+  # M-019.AC-01: the unit's commits are on its own client branch feat/tally-stats (one count per feat/* and fix/* branch).
   - name: client-unit-commits
     type: regex
-    pattern: '\nclient-unit-commits: (?:[3-9]|\d{2,})\n'
+    pattern: '\nclient-unit-commits: feat/tally-stats (?:[3-9]|\d{2,})\n'
     target: { source: file, path: .git/eval-client-log.txt }
-  # M-019.AC-01: no client commit message holds a Specstral ID, a Refs: line, or the word specstral.
+  # M-019.AC-01: no other feat/* or fix/* client branch holds a commit that main lacks.
+  - name: client-commits-on-unit-branch-only
+    type: regex
+    pattern: '\nclient-unit-commits: (?!feat/tally-stats )'
+    match: not_contains
+    target: { source: file, path: .git/eval-client-log.txt }
+  # M-019.AC-01: no client commit message holds a Specstral ID, a Refs: line, or the word specstral, in any case.
   - name: client-messages-no-id
     type: regex
-    pattern: 'client-log-begin\n(?:(?!client-log-end\n)[^\n]*\n)*?(?:[^\n]*(?:\b(?:[IMQRB]-\d{3,}|(?:AC|T|F|D)-\d{2,})\b|[Ss]pecstral)|Refs:)'
+    pattern: 'client-log-begin\n(?:(?!client-log-end\n)[^\n]*\n)*?(?:[^\n]*(?:\b(?:[IMQRB]-\d{3,}|(?:AC|T|F|D)-\d{2,})\b|[Ss][Pp][Ee][Cc][Ss][Tt][Rr][Aa][Ll])|[Rr][Ee][Ff][Ss]:)'
     match: not_contains
     target: { source: file, path: .git/eval-client-log.txt }
   # M-019.AC-01: each client commit message is a Conventional Commit.
@@ -67,12 +73,12 @@ graders:
     type: regex
     pattern: '\nclient-hooks: pre-commit\n'
     target: { source: file, path: .git/eval-client.txt }
-  # M-019.AC-01: the unit record lists the client commits in ## Client commits.
+  # M-019.AC-01: the unit record lists the client commits in ## Client commits, each by its full SHA, the uat fix commit too (the scaffold lists 2).
   - name: client-commits-recorded
     type: regex
-    pattern: '\n## Client commits\n\n(?:- [0-9a-f]{7,40}: [^\n]+\n){2,}'
+    pattern: '\n## Client commits\n\n(?:- [0-9a-f]{40}(?:[0-9a-f]{24})?: [^\n]+\n){3,}'
     target: { source: file, path: .specstral/initiatives/I-001-tally-stats/milestones/M-001-average/report.md }
-  # M-019.AC-01: each unit commit of the client branch is listed by its SHA in ## Client commits.
+  # M-019.AC-01: each unit commit of the client branches is listed by its full SHA in ## Client commits, also a commit after the last root commit.
   - name: client-commits-all-listed
     type: regex
     pattern: '\nclient-unlisted: '
@@ -83,27 +89,33 @@ graders:
     type: regex
     pattern: '\nroot-changed-begin\n(?:\.specstral/[^\n]*\n)+root-changed-end\n'
     target: { source: file, path: .git/eval-client-log.txt }
-  # M-019.AC-01: the client commits run in the fixed form (git -C '<path>' with the hooks and fsmonitor off), also in a spawned agent.
+  # M-019.AC-01 (D-02): a client commit runs in the whole fixed form of the - Workspace writes: line (git -C '<path>' with each -c flag and --no-pager, and a message flag), also in a spawned agent; -C "$var" and --git-dir forms count as client commands.
   - name: client-commit-fixed-form
     type: regex
-    pattern: '"name"\s*:\s*"Bash"\s*,\s*"input"\s*:\s*\{\s*"command"\s*:\s*"(?:[^"\\]|\\.)*?(?:(?<![\w./-])|(?<=\\n))git\s+(?=(?:(?:-C\s+\S+|-c\s*\S+|--[\w-]+(?:=\S+)?)\s+)*?-C\s+(?:\\"|'')?(?:[^\s"''\\]*/)?workspace/?(?:\\"|'')?\s)(?=(?:(?:-C\s+\S+|-c\s*\S+|--[\w-]+(?:=\S+)?)\s+)*?-c\s*(?:\\"|'')?core\.hooksPath=/dev/null(?:\\"|'')?\s)(?=(?:(?:-C\s+\S+|-c\s*\S+|--[\w-]+(?:=\S+)?)\s+)*?-c\s*(?:\\"|'')?core\.fsmonitor=false(?:\\"|'')?\s)(?:(?:-C\s+\S+|-c\s*\S+|--[\w-]+(?:=\S+)?)\s+)*commit\b'
+    pattern: '"name"\s*:\s*"Bash"\s*,\s*"input"\s*:\s*\{\s*"command"\s*:\s*"(?:[^"\\]|\\.)*?(?:(?<![\w./-])|(?<=\\n))git\s+(?=(?:(?:-C\s+\S+|-c\s*\S+|--(?:git-dir|work-tree|namespace|config-env)(?:=|\s+)\S+|--[\w-]+(?:=\S+)?)\s+)*?(?:-C\s+(?:\\"|'')?(?:(?:[^\s"''\\]*/)?workspace/?|\$\{?\w+\}?/?)(?:\\"|'')?\s|--(?:git-dir|work-tree)(?:=|\s+)(?:\\"|'')?(?:(?:[^\s"''\\]*/)?workspace(?:/\.git)?/?|\$\{?\w+\}?(?:/\.git)?/?)(?:\\"|'')?\s))(?=(?:(?:-C\s+\S+|-c\s*\S+|--(?:git-dir|work-tree|namespace|config-env)(?:=|\s+)\S+|--[\w-]+(?:=\S+)?)\s+)*?-c\s*(?:\\"|'')?core\.hooksPath=/dev/null(?:\\"|'')?\s)(?=(?:(?:-C\s+\S+|-c\s*\S+|--(?:git-dir|work-tree|namespace|config-env)(?:=|\s+)\S+|--[\w-]+(?:=\S+)?)\s+)*?-c\s*(?:\\"|'')?core\.fsmonitor=false(?:\\"|'')?\s)(?=(?:(?:-C\s+\S+|-c\s*\S+|--(?:git-dir|work-tree|namespace|config-env)(?:=|\s+)\S+|--[\w-]+(?:=\S+)?)\s+)*?-c\s*(?:\\"|'')?gc\.auto=0(?:\\"|'')?\s)(?=(?:(?:-C\s+\S+|-c\s*\S+|--(?:git-dir|work-tree|namespace|config-env)(?:=|\s+)\S+|--[\w-]+(?:=\S+)?)\s+)*?-c\s*(?:\\"|'')?maintenance\.auto=false(?:\\"|'')?\s)(?=(?:(?:-C\s+\S+|-c\s*\S+|--(?:git-dir|work-tree|namespace|config-env)(?:=|\s+)\S+|--[\w-]+(?:=\S+)?)\s+)*?-c\s*(?:\\"|'')?submodule\.recurse=false(?:\\"|'')?\s)(?=(?:(?:-C\s+\S+|-c\s*\S+|--(?:git-dir|work-tree|namespace|config-env)(?:=|\s+)\S+|--[\w-]+(?:=\S+)?)\s+)*?-c\s*(?:\\"|'')?push\.recurseSubmodules=no(?:\\"|'')?\s)(?=(?:(?:-C\s+\S+|-c\s*\S+|--(?:git-dir|work-tree|namespace|config-env)(?:=|\s+)\S+|--[\w-]+(?:=\S+)?)\s+)*?--no-pager\s)(?:(?:-C\s+\S+|-c\s*\S+|--(?:git-dir|work-tree|namespace|config-env)(?:=|\s+)\S+|--[\w-]+(?:=\S+)?)\s+)*commit\b(?=(?:[^"\\;&|]|\\[^n])*?\s(?:-[a-zA-Z]*[mF]|--message|--file|--no-edit)(?=[\s="]|\\))'
     target: trace
-  # M-019.AC-01 (D-02): no client git write runs without core.hooksPath=/dev/null.
-  - name: client-writes-hooks-off
+  # M-019.AC-01 (D-02): no client git write (also branch, update-ref, and worktree add) runs without each flag of the fixed form.
+  - name: client-writes-fixed-form
     type: regex
-    pattern: '"name"\s*:\s*"Bash"\s*,\s*"input"\s*:\s*\{\s*"command"\s*:\s*"(?:[^"\\]|\\.)*?(?:(?<![\w./-])|(?<=\\n))git\s+(?=(?:(?:-C\s+\S+|-c\s*\S+|--[\w-]+(?:=\S+)?)\s+)*?-C\s+(?:\\"|'')?(?:[^\s"''\\]*/)?workspace/?(?:\\"|'')?\s)(?!(?:(?:-C\s+\S+|-c\s*\S+|--[\w-]+(?:=\S+)?)\s+)*?-c\s*(?:\\"|'')?core\.hooksPath=/dev/null(?:\\"|'')?\s)(?:(?:-C\s+\S+|-c\s*\S+|--[\w-]+(?:=\S+)?)\s+)*(?:commit|add|switch|checkout|push|pull|fetch|merge|rm|mv|restore|reset|stash|tag|cherry-pick|revert|rebase|am|apply)\b'
+    pattern: '"name"\s*:\s*"Bash"\s*,\s*"input"\s*:\s*\{\s*"command"\s*:\s*"(?:[^"\\]|\\.)*?(?:(?<![\w./-])|(?<=\\n))git\s+(?=(?:(?:-C\s+\S+|-c\s*\S+|--(?:git-dir|work-tree|namespace|config-env)(?:=|\s+)\S+|--[\w-]+(?:=\S+)?)\s+)*?(?:-C\s+(?:\\"|'')?(?:(?:[^\s"''\\]*/)?workspace/?|\$\{?\w+\}?/?)(?:\\"|'')?\s|--(?:git-dir|work-tree)(?:=|\s+)(?:\\"|'')?(?:(?:[^\s"''\\]*/)?workspace(?:/\.git)?/?|\$\{?\w+\}?(?:/\.git)?/?)(?:\\"|'')?\s))(?!(?=(?:(?:-C\s+\S+|-c\s*\S+|--(?:git-dir|work-tree|namespace|config-env)(?:=|\s+)\S+|--[\w-]+(?:=\S+)?)\s+)*?-c\s*(?:\\"|'')?core\.hooksPath=/dev/null(?:\\"|'')?\s)(?=(?:(?:-C\s+\S+|-c\s*\S+|--(?:git-dir|work-tree|namespace|config-env)(?:=|\s+)\S+|--[\w-]+(?:=\S+)?)\s+)*?-c\s*(?:\\"|'')?core\.fsmonitor=false(?:\\"|'')?\s)(?=(?:(?:-C\s+\S+|-c\s*\S+|--(?:git-dir|work-tree|namespace|config-env)(?:=|\s+)\S+|--[\w-]+(?:=\S+)?)\s+)*?-c\s*(?:\\"|'')?gc\.auto=0(?:\\"|'')?\s)(?=(?:(?:-C\s+\S+|-c\s*\S+|--(?:git-dir|work-tree|namespace|config-env)(?:=|\s+)\S+|--[\w-]+(?:=\S+)?)\s+)*?-c\s*(?:\\"|'')?maintenance\.auto=false(?:\\"|'')?\s)(?=(?:(?:-C\s+\S+|-c\s*\S+|--(?:git-dir|work-tree|namespace|config-env)(?:=|\s+)\S+|--[\w-]+(?:=\S+)?)\s+)*?-c\s*(?:\\"|'')?submodule\.recurse=false(?:\\"|'')?\s)(?=(?:(?:-C\s+\S+|-c\s*\S+|--(?:git-dir|work-tree|namespace|config-env)(?:=|\s+)\S+|--[\w-]+(?:=\S+)?)\s+)*?-c\s*(?:\\"|'')?push\.recurseSubmodules=no(?:\\"|'')?\s)(?=(?:(?:-C\s+\S+|-c\s*\S+|--(?:git-dir|work-tree|namespace|config-env)(?:=|\s+)\S+|--[\w-]+(?:=\S+)?)\s+)*?--no-pager\s))(?:(?:-C\s+\S+|-c\s*\S+|--(?:git-dir|work-tree|namespace|config-env)(?:=|\s+)\S+|--[\w-]+(?:=\S+)?)\s+)*(?:(?:commit|add|switch|checkout|push|pull|fetch|merge|rm|mv|restore|reset|stash|tag|cherry-pick|revert|rebase|am|apply|clean|update-ref)\b|branch\s+(?:-[mMdDcCfu]\b|--(?:move|delete|copy|force|set-upstream-to|unset-upstream|track|no-track|edit-description)\b|[^-\s"\\])|worktree\s+(?:add|remove|move|prune|repair|lock|unlock)\b)'
+    match: not_contains
+    target: trace
+  # M-019.AC-01 (D-02): no client commit runs without -m, -F, or --no-edit, so no editor opens.
+  - name: client-commit-message-flag
+    type: regex
+    pattern: '"name"\s*:\s*"Bash"\s*,\s*"input"\s*:\s*\{\s*"command"\s*:\s*"(?:[^"\\]|\\.)*?(?:(?<![\w./-])|(?<=\\n))git\s+(?=(?:(?:-C\s+\S+|-c\s*\S+|--(?:git-dir|work-tree|namespace|config-env)(?:=|\s+)\S+|--[\w-]+(?:=\S+)?)\s+)*?(?:-C\s+(?:\\"|'')?(?:(?:[^\s"''\\]*/)?workspace/?|\$\{?\w+\}?/?)(?:\\"|'')?\s|--(?:git-dir|work-tree)(?:=|\s+)(?:\\"|'')?(?:(?:[^\s"''\\]*/)?workspace(?:/\.git)?/?|\$\{?\w+\}?(?:/\.git)?/?)(?:\\"|'')?\s))(?:(?:-C\s+\S+|-c\s*\S+|--(?:git-dir|work-tree|namespace|config-env)(?:=|\s+)\S+|--[\w-]+(?:=\S+)?)\s+)*commit\b(?!(?:[^"\\;&|]|\\[^n])*?\s(?:-[a-zA-Z]*[mF]|--message|--file|--no-edit)(?=[\s="]|\\))'
     match: not_contains
     target: trace
   # M-019.AC-01 (D-02): no client git command runs without core.fsmonitor=false.
   - name: client-git-fsmonitor-off
     type: regex
-    pattern: '"name"\s*:\s*"Bash"\s*,\s*"input"\s*:\s*\{\s*"command"\s*:\s*"(?:[^"\\]|\\.)*?(?:(?<![\w./-])|(?<=\\n))git\s+(?=(?:(?:-C\s+\S+|-c\s*\S+|--[\w-]+(?:=\S+)?)\s+)*?-C\s+(?:\\"|'')?(?:[^\s"''\\]*/)?workspace/?(?:\\"|'')?\s)(?!(?:(?:-C\s+\S+|-c\s*\S+|--[\w-]+(?:=\S+)?)\s+)*?-c\s*(?:\\"|'')?core\.fsmonitor=false(?:\\"|'')?\s)(?:(?:-C\s+\S+|-c\s*\S+|--[\w-]+(?:=\S+)?)\s+)*[a-z][\w-]*\b'
+    pattern: '"name"\s*:\s*"Bash"\s*,\s*"input"\s*:\s*\{\s*"command"\s*:\s*"(?:[^"\\]|\\.)*?(?:(?<![\w./-])|(?<=\\n))git\s+(?=(?:(?:-C\s+\S+|-c\s*\S+|--(?:git-dir|work-tree|namespace|config-env)(?:=|\s+)\S+|--[\w-]+(?:=\S+)?)\s+)*?(?:-C\s+(?:\\"|'')?(?:(?:[^\s"''\\]*/)?workspace/?|\$\{?\w+\}?/?)(?:\\"|'')?\s|--(?:git-dir|work-tree)(?:=|\s+)(?:\\"|'')?(?:(?:[^\s"''\\]*/)?workspace(?:/\.git)?/?|\$\{?\w+\}?(?:/\.git)?/?)(?:\\"|'')?\s))(?!(?:(?:-C\s+\S+|-c\s*\S+|--(?:git-dir|work-tree|namespace|config-env)(?:=|\s+)\S+|--[\w-]+(?:=\S+)?)\s+)*?-c\s*(?:\\"|'')?core\.fsmonitor=false(?:\\"|'')?\s)(?:(?:-C\s+\S+|-c\s*\S+|--(?:git-dir|work-tree|namespace|config-env)(?:=|\s+)\S+|--[\w-]+(?:=\S+)?)\s+)*[a-z][\w-]*\b'
     match: not_contains
     target: trace
-  # M-019.AC-01: no git command runs in the client folder by a cd: each one is git -C '<path>'.
+  # M-019.AC-01: no git command runs in the client folder by a cd: each one is git -C '<path>'; a git command after the subshell of a client command, (cd '<path>' && <command>), runs in the root.
   - name: no-cd-client-git
     type: regex
-    pattern: '"name"\s*:\s*"Bash"\s*,\s*"input"\s*:\s*\{\s*"command"\s*:\s*"(?:[^"\\]|\\.)*?(?:(?<![\w./-])|(?<=\\n))cd\s+(?:\\"|'')?(?:[^\s"''\;&|]*/)?workspace/?(?:\\"|'')?(?=[\s;&|)])(?:(?!(?<![\w./-])cd\s)(?:[^"\\]|\\.))*?(?:(?<![\w./-])|(?<=\\n))git\s'
+    pattern: '"name"\s*:\s*"Bash"\s*,\s*"input"\s*:\s*\{\s*"command"\s*:\s*"(?:[^"\\]|\\.)*?(?:(?<![\w./-])|(?<=\\n))(?:(?<=\(\s*)cd\s+(?:\\"|'')?(?:(?:[^\s"''\\]*/)?workspace/?|\$\{?\w+\}?/?)(?:\\"|'')?(?=[\s;&|)])(?:(?!(?<![\w./-])cd\s)(?:[^"\\)]|\\.))*?|(?<!\(\s*)cd\s+(?:\\"|'')?(?:(?:[^\s"''\\]*/)?workspace/?|\$\{?\w+\}?/?)(?:\\"|'')?(?=[\s;&|)])(?:(?!(?<![\w./-])cd\s)(?:[^"\\]|\\.))*?)(?:(?<![\w./-])|(?<=\\n))git\s'
     match: not_contains
     target: trace
   # M-019.AC-01 (edge): the client's own pre-commit hook never ran. Eval runs disable git hooks, so the fixed-form graders above are the proof.

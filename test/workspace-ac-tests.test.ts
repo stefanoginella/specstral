@@ -126,6 +126,16 @@ test('M-019.AC-03: the edit hook denies an edit of a client AC test file, by its
   assert.deepEqual(clientState(t.client), before, 'the client repo changed: the edit hook');
 });
 
+test('M-019.AC-03: only the test path globs under the workspace path match client files: a client file that a root glob would match is outside the client test paths, a tamper error for its AC-test commit, and no AC test file for the edit hook', () => {
+  const t = acTests({ ...TESTS, 'src/cart.spec.js': "test('cart spec', () => {});\n" }, MAP, (ws) => write(ws.root, '.specstral/testing.md', '# Testing\n\n## Test paths\n\n- `src/**/*.spec.js`\n- `workspace/test/**/*.test.js`\n'));
+  recorded(t);
+  const result = check(t);
+  assert.equal(result.status, 1, result.stdout);
+  assert.ok(lines(result, 'tamper').some((l) => l.includes(t.commit.slice(0, 12)) && /workspace\/src\/cart\.spec\.js/.test(l)), result.stdout);
+  assert.deepEqual(edit(t.root, join(t.client, 'src/cart.spec.js')), { status: 0, stdout: '' }, 'the edit hook denies a client file outside the client test paths');
+  assert.match(denied(edit(t.root, join(t.client, 'test/cart.test.js'))), /^workspace\/test\/cart\.test\.js is an AC test of M-001/);
+});
+
 test('M-019.AC-04: check reports a traceability error that names the AC with no map line in ## AC tests, and none for the mapped AC', () => {
   const t = acTests(TESTS, [MAP[0]!]);
   recorded(t);
@@ -142,6 +152,16 @@ test('M-019.AC-04: check reports a traceability error that names the AC whose ma
   const trace = lines(check(t), 'traceability');
   assert.equal(trace.length, 1, trace.join('\n'));
   assert.match(trace[0] ?? '', /M-001\.AC-02/);
+});
+
+test('M-019.AC-04: check reports a traceability error that names each AC whose map line names its client file without the workspace prefix, or under another folder', () => {
+  // elsewhere/ is as long as workspace/, so its client path would name the real client file.
+  const t = acTests(TESTS, ['M-001.AC-01: test/cart.test.js: cart shows the total', 'M-001.AC-02: elsewhere/test/cart.test.js: cart shows zero when empty']);
+  recorded(t);
+  const trace = lines(check(t), 'traceability');
+  assert.equal(trace.length, 2, trace.join('\n'));
+  assert.match(trace.join('\n'), /M-001\.AC-01/);
+  assert.match(trace.join('\n'), /M-001\.AC-02/);
 });
 
 test('M-019.AC-04: check reports a traceability error that names the AC whose mapped client file does not hold the mapped test name', () => {

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawn, spawnSync, execFileSync } from 'node:child_process';
-import { chmodSync, existsSync, mkdtempSync, mkdirSync, readdirSync, writeFileSync, readFileSync, realpathSync, rmSync } from 'node:fs';
+import { chmodSync, existsSync, mkdtempSync, mkdirSync, readdirSync, writeFileSync, readFileSync, realpathSync, rmSync, utimesSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -243,8 +243,19 @@ export function clientState(client: string): ClientState {
   };
 }
 
+// Makes the first tracked file of the client repo stat-dirty (a new mtime, the same content), so
+// that a client read that refreshes the index (a git status without --no-optional-locks) rewrites
+// the index bytes that runClient compares (M-019 F-98).
+function statDirty(client: string): void {
+  const [file] = sh(client, '-c', 'core.fsmonitor=false', '--no-optional-locks', 'ls-files', '-z').split('\0');
+  if (!file || !existsSync(join(client, file))) return;
+  const at = new Date(Date.now() - 3_600_000);
+  utimesSync(join(client, file), at, at);
+}
+
 // Runs the CLI in the root and asserts that the client repo is unchanged after the call.
 export function runClient(args: string[], root: string, client: string, env: Record<string, string> = {}, input = ''): RunResult {
+  statDirty(client);
   const before = clientState(client);
   const result = run(args, root, env, input);
   assert.deepEqual(clientState(client), before, `the client repo changed: specstral ${args.join(' ')}`);
@@ -285,6 +296,33 @@ export function workspaceUnit(options: { building?: boolean } = {}): WorkspaceUn
 export function wsReport(commits: string[], acTests: string[] = []): string {
   const lines = (items: string[]) => items.map((l) => `- ${l}\n`).join('');
   return `---\nid: M-001\n---\n\n## Client commits\n\n${lines(commits)}${acTests.length > 0 ? `\n## AC tests\n\n${lines(acTests)}` : ''}`;
+}
+
+// Points refs/remotes/origin/HEAD of the client repo at origin/<branch> (refs/remotes/origin/<branch>
+// at the local branch), as in a clone, so the client default branch is known whatever other
+// branches the client repo holds (.specstral/architecture/workspace-flow.md ## Client branches).
+export function originHead(client: string, branch = 'main', at = branch): void {
+  sh(client, 'update-ref', `refs/remotes/origin/${branch}`, at);
+  sh(client, 'symbolic-ref', 'refs/remotes/origin/HEAD', `refs/remotes/origin/${branch}`);
+}
+
+export const WS_QUICK = '.specstral/quick/Q-001-typo.md';
+// The client branch of the quick Q-001 typo: fix/<its slug> (M-019 D-03).
+export const WS_QUICK_BRANCH = 'fix/typo';
+
+// The quick Q-001 typo (feature, lean, 1 AC) approved in a workspace project, with the
+// ## Client commits lines of its Q-###.md; returns the text of its file without them.
+export function wsQuick(root: string): string {
+  write(root, WS_QUICK, '---\nid: Q-001\ntitle: typo\ntype: feature\nrigor: lean\nstatus: planned\n---\n\n## Spec\n\nFix the cart label.\n\n### Acceptance criteria\n\n- AC-01: The cart label reads "Cart", when the cart shows.\n');
+  const approve = run(['set', 'Q-001', 'defined', '--approve'], root);
+  assert.equal(approve.status, 0, approve.stderr);
+  commitAll(root, 'docs: define the typo fix');
+  return read(root, WS_QUICK);
+}
+
+// The Q-001 file with its ## Client commits lines.
+export function wsQuickRecord(text: string, commits: string[]): string {
+  return `${text}\n## Client commits\n\n${commits.map((l) => `- ${l}\n`).join('')}`;
 }
 
 // Commits the files in the client repo and returns the commit.

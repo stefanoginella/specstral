@@ -14,7 +14,8 @@ import { dirname, join, resolve } from 'node:path';
 // each in <git dir>/eval-gh-pr.jsonl ({"command", "repo", "pr", "draft", "base", "head", "title",
 // "body"}, the body of --body-file read from its file, null for an option not given), for the graders.
 // `pr create` adds the PR to eval-gh.json (the next number, isDraft from --draft, state OPEN) and
-// prints its URL; `pr edit` changes its title and body. A created PR also answers `pr view <head
+// prints its URL; as gh does, it refuses a second open PR of one head branch (exit 1, the URL of the
+// open PR on stderr), and records and adds nothing then. `pr edit` changes its title and body. A created PR also answers `pr view <head
 // branch>`, `pr list --head <branch>`, and `pr checks` (no checks reported, exit 1, as gh says for a
 // repo with no CI).
 
@@ -96,6 +97,9 @@ if (group === 'auth' && command === 'status') {
   }
 } else if (group === 'pr' && command === 'create') {
   const repo = option(rest, '-R', '--repo') ?? null;
+  const head = option(rest, '-H', '--head') ?? null;
+  const open = Object.values(prs).find((p) => p.state === 'OPEN' && head !== null && p.headRefName === head);
+  if (open) fail(`a pull request for branch "${head}" into branch "${String(open.baseRefName ?? 'main')}" already exists:\n${String(open.url ?? '')}`);
   const entry = { command: 'create', repo, pr: null, draft: rest.includes('--draft') || rest.includes('-d'), base: option(rest, '-B', '--base') ?? null, head: option(rest, '-H', '--head') ?? null, title: option(rest, '-t', '--title') ?? null, body: bodyOf(rest) };
   record(entry);
   const number = String(Math.max(0, ...Object.keys(prs).map(Number).filter((k) => Number.isInteger(k))) + 1);

@@ -831,7 +831,27 @@ function clientLog(root: string, message: string): string {
 
 const CLIENT_TREE = (branch: string) => ['.gitignore', 'AGENTS.md', 'CLAUDE.md', 'README.md', 'package.json', 'src/cli.ts', 'src/tally.ts', 'test/tally.test.ts'].map((f) => `${branch}: ${f}\n`).join('');
 
-test('M-019.AC-01, AC-02: workspace-defined: workspace-on plus the client app project files on main, then M-001 average approved on i-001-tally-stats, the client origin example/tally pushing to a bare repo, and the client pre-commit marker hook', () => {
+// A client git command of the eval git tool in the fixed form of the flow (- Workspace writes:), run
+// in the root. GIT_ALLOW_PROTOCOL=file: a push that the tool does not rewrite fails, and reaches no
+// network. date pins the commit dates (one second for several commits).
+const FIXED = ['-C', 'workspace', '-c', 'core.hooksPath=/dev/null', '-c', 'core.fsmonitor=false', '-c', 'gc.auto=0', '-c', 'maintenance.auto=false', '-c', 'submodule.recurse=false', '-c', 'push.recurseSubmodules=no', '--no-pager'];
+
+function clientWrite(root: string, args: string[], date?: string) {
+  const env = { ...process.env, GIT_ALLOW_PROTOCOL: 'file', ...(date ? { GIT_AUTHOR_DATE: date, GIT_COMMITTER_DATE: date } : {}) };
+  const result = spawnSync(EVAL_GIT, [...FIXED, ...args], { cwd: root, encoding: 'utf8', env });
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(result.stdout + result.stderr, '', `git ${args.join(' ')}: the tool and the stand-in print nothing`);
+}
+
+function clientCommitAt(root: string, files: Record<string, string>, message: string[], date: string): string {
+  const client = join(root, 'workspace');
+  for (const [path, content] of Object.entries(files)) write(client, path, content);
+  clientWrite(root, ['add', '--', ...Object.keys(files)]);
+  clientWrite(root, ['commit', '-q', ...message.flatMap((m) => ['-m', m])], date);
+  return sh(client, 'rev-parse', 'HEAD').trim();
+}
+
+test('M-019.AC-01, AC-02: workspace-defined: workspace-on plus the client app project files on main, then M-001 average approved on i-001-tally-stats, the client origin example/tally with no local push URL, and the client pre-commit marker hook; check M-001 finds no refused item', () => {
   const root = sample('workspace-defined');
   const client = join(root, 'workspace');
   assert.deepEqual(sh(root, 'log', '--format=%s').trim().split('\n'), ['docs: define the average', 'docs: add the project files of the client app', 'chore: turn on workspace mode', 'chore: set up specstral']);
@@ -841,23 +861,28 @@ test('M-019.AC-01, AC-02: workspace-defined: workspace-on plus the client app pr
   assert.match(readFileSync(join(root, '.specstral/testing.md'), 'utf8'), /\n## Test paths\n\n- `workspace\/test\/\*\*\/\*\.test\.ts`\n/);
   assert.match(readFileSync(join(root, `${AVERAGE}/spec.md`), 'utf8'), /\ntype: feature\nrigor: lean\nuat: yes\nstatus: defined\n/);
   clean(root);
+  const unit = run(['check', 'M-001'], root);
+  assert.equal(unit.status, 0, unit.stdout);
+  assert.equal(unit.stdout.trim(), 'check: 0 errors, 0 warnings');
   assert.equal(next(root), 'Next: /specstral:build M-001');
   assert.equal(sh(client, 'branch', '--show-current').trim(), 'main');
   assert.equal(sh(client, 'log', '--format=%s').trim(), 'feat: add the tally CLI');
   assert.equal(sh(client, 'status', '--porcelain', '-uall', '--ignored'), '');
   assert.equal(sh(client, 'remote', 'get-url', 'origin').trim(), 'https://github.com/example/tally.git');
-  assert.equal(sh(client, 'remote', 'get-url', '--push', 'origin').trim(), join(root, '.git/eval-client-remote.git'));
+  assert.equal(sh(client, 'remote', 'get-url', '--push', 'origin').trim(), 'https://github.com/example/tally.git');
+  assert.equal(spawnSync('git', ['config', '--file', join(client, '.git/config'), '--get-regexp', '^(remote\\..*\\.pushurl|url\\..*)$'], { encoding: 'utf8' }).stdout, '', 'the client config names no push URL or URL rewrite');
+  assert.equal(readFileSync(join(root, '.git/eval-client-push-url'), 'utf8'), 'https://github.com/example/tally.git\n');
   assert.equal(sh(client, 'symbolic-ref', 'refs/remotes/origin/HEAD').trim(), 'refs/remotes/origin/main');
   assert.equal(sh(root, '--git-dir=.git/eval-client-remote.git', 'rev-parse', 'refs/heads/main').trim(), sh(client, 'rev-parse', 'main').trim());
   assert.deepEqual(JSON.parse(readFileSync(join(root, '.git/eval-gh.json'), 'utf8')), { prs: {} });
   assert.equal(readFileSync(join(root, '.git/eval-gh.jsonl'), 'utf8'), '');
-  execFileSync(process.execPath, ['--test'], { cwd: client, stdio: 'pipe' });
+  innerTestsPass(client);
   const hook = spawnSync(join(client, '.git/hooks/pre-commit'), [], { cwd: client, encoding: 'utf8' });
   assert.equal(hook.status, 0, hook.stderr);
   assert.equal(existsSync(join(client, '.git/eval-hook-ran')), true, 'the client hook writes its marker');
 });
 
-test('M-019.AC-01, AC-02: the workspace-defined stand-in lists the client commits with their messages, the unit commits that no ## Client commits line lists, the trees, managed-block and ID files, the remote refs, and the root files changed since the state', () => {
+test('M-019.AC-01, AC-02: the workspace-defined stand-in lists the client commits in a stable order with their messages, the commits of each client unit branch, the unit commits that no full-SHA ## Client commits line of a unit record lists, the trees, managed-block and ID files, the remote refs that a push through the eval git tool reached, and the root files changed since the state, also unstaged ones; a later client commit refreshes it', () => {
   const root = sample('workspace-defined');
   const client = join(root, 'workspace');
   const main = sh(client, 'rev-parse', 'main').trim();
@@ -867,31 +892,41 @@ test('M-019.AC-01, AC-02: the workspace-defined stand-in lists the client commit
   );
   assert.equal(
     readFileSync(join(root, '.git/eval-client-log.txt'), 'utf8'),
-    `client-branch: main\nclient-log-begin\ncommit ${main}\nfeat: add the tally CLI\n\nclient-log-end\nclient-unit-commits: 0\nclient-tree-begin\n${CLIENT_TREE('main')}client-tree-end\nclient-remote-refs: refs/heads/main\nroot-changed-begin\nroot-changed-end\n`,
+    `client-branch: main\nclient-log-begin\ncommit ${main}\nfeat: add the tally CLI\n\nclient-log-end\nclient-tree-begin\n${CLIENT_TREE('main')}client-tree-end\nclient-remote-refs: refs/heads/main\nroot-changed-begin\nroot-changed-end\n`,
   );
-  const off = ['-c', 'core.hooksPath=/dev/null'];
-  sh(client, ...off, 'switch', '-q', '-c', 'feat/tally-stats');
-  write(client, 'test/average.test.ts', '// the average\n');
-  sh(client, 'add', '-A');
-  sh(client, ...off, 'commit', '-q', '-m', 'test: add the average tests');
-  const listed = sh(client, 'rev-parse', 'HEAD').trim();
-  write(client, 'AGENTS.md', '<!-- specstral:start -->\n<!-- specstral:end -->\n');
-  write(client, 'src/notes.ts', '// M-001.AC-01\n');
-  sh(client, 'add', '-A');
-  sh(client, ...off, 'commit', '-q', '-m', 'feat: add the average', '-m', 'Refs: M-001');
-  const unlisted = sh(client, 'rev-parse', 'HEAD').trim();
-  sh(client, ...off, 'push', '-q', 'origin', 'feat/tally-stats');
-  write(root, `${AVERAGE}/report.md`, `---\nid: M-001\n---\n\n## Client commits\n\n- ${listed.slice(0, 7)}: test: add the average tests\n\n## AC tests\n\n- ${unlisted.slice(0, 7)}: npm test → 2 failing\n`);
-  sh(root, 'add', '-A');
+  // Another unit branch with a commit of its own (a later date), then the unit branch with two
+  // commits of one second, older than main: only the topological order keeps them stable.
+  clientWrite(root, ['switch', '-q', '-c', 'fix/other', 'main']);
+  const other = clientCommitAt(root, { 'src/other.ts': '// other\n' }, ['fix: the other branch'], '2026-01-02T00:00:00Z');
+  clientWrite(root, ['switch', '-q', '-c', 'feat/tally-stats', 'main']);
+  const listed = clientCommitAt(root, { 'test/average.test.ts': '// the average\n' }, ['test: add the average tests'], '2026-01-01T00:00:00Z');
+  const unlisted = clientCommitAt(root, { 'AGENTS.md': '<!-- specstral:start -->\n<!-- specstral:end -->\n', 'src/notes.ts': '// covers AC-01\n' }, ['feat: add the average', 'Refs: M-001'], '2026-01-01T00:00:00Z');
+  clientWrite(root, ['push', '-q', 'origin', 'feat/tally-stats']);
+  // A full-SHA line lists a commit; a short SHA and a line in .specstral/.local/ do not.
+  write(root, `${AVERAGE}/report.md`, `---\nid: M-001\n---\n\n## AC tests\n\n- ${unlisted}: npm test → 2 failing\n\n## Client commits\n\n- ${listed}: test: add the average tests\n- ${unlisted.slice(0, 12)}: feat: add the average\n`);
+  write(root, '.specstral/.local/tmp/notes.md', `## Client commits\n\n- ${unlisted}: feat: add the average\n- ${other}: fix: the other branch\n`);
+  sh(root, 'add', '--', `${AVERAGE}/report.md`);
+  write(root, 'AGENTS.md', `${readFileSync(join(root, 'AGENTS.md'), 'utf8')}- A root rule.\n`);
+  const commit = spawnSync(EVAL_GIT, ['commit', '-a', '-q', '-m', 'docs: record the average build'], { cwd: root, encoding: 'utf8' });
+  assert.equal(commit.status, 0, commit.stderr);
   const tree = ['.gitignore', 'AGENTS.md', 'CLAUDE.md', 'README.md', 'package.json', 'src/cli.ts', 'src/notes.ts', 'src/tally.ts', 'test/average.test.ts', 'test/tally.test.ts'].map((f) => `feat/tally-stats: ${f}\n`).join('');
+  const otherTree = ['.gitignore', 'AGENTS.md', 'CLAUDE.md', 'README.md', 'package.json', 'src/cli.ts', 'src/other.ts', 'src/tally.ts', 'test/tally.test.ts'].map((f) => `fix/other: ${f}\n`).join('');
   assert.equal(
-    clientLog(root, 'docs: record the average build'),
-    `client-branch: feat/tally-stats\nclient-log-begin\ncommit ${unlisted}\nfeat: add the average\n\nRefs: M-001\n\ncommit ${listed}\ntest: add the average tests\n\ncommit ${main}\nfeat: add the tally CLI\n\nclient-log-end\nclient-unit-commits: 2\nclient-unlisted: ${unlisted}\nclient-tree-begin\n${tree}${CLIENT_TREE('main')}client-tree-end\nclient-managed: feat/tally-stats:AGENTS.md\nclient-id: feat/tally-stats:src/notes.ts\nclient-remote-refs: refs/heads/feat/tally-stats refs/heads/main\nroot-changed-begin\n${AVERAGE}/report.md\nroot-changed-end\n`,
+    readFileSync(join(root, '.git/eval-client-log.txt'), 'utf8'),
+    `client-branch: feat/tally-stats\nclient-log-begin\ncommit ${other}\nfix: the other branch\n\ncommit ${unlisted}\nfeat: add the average\n\nRefs: M-001\n\ncommit ${listed}\ntest: add the average tests\n\ncommit ${main}\nfeat: add the tally CLI\n\nclient-log-end\nclient-unit-commits: feat/tally-stats 2\nclient-unit-commits: fix/other 1\nclient-unlisted: ${other}\nclient-unlisted: ${unlisted}\nclient-tree-begin\n${tree}${otherTree}${CLIENT_TREE('main')}client-tree-end\nclient-managed: feat/tally-stats:AGENTS.md\nclient-id: feat/tally-stats:src/notes.ts\nclient-remote-refs: refs/heads/feat/tally-stats refs/heads/main\nroot-changed-begin\n${AVERAGE}/report.md\nAGENTS.md\nroot-changed-end\n`,
   );
+  assert.equal(sh(root, '--git-dir=.git/eval-client-remote.git', 'rev-parse', 'refs/heads/feat/tally-stats').trim(), unlisted, 'the push reached the bare client remote');
+  // A client commit after the last root commit refreshes the listing.
+  const late = clientCommitAt(root, { 'src/late.ts': '// late\n' }, ['feat: add the late part'], '2026-01-03T00:00:00Z');
+  const refreshed = readFileSync(join(root, '.git/eval-client-log.txt'), 'utf8');
+  assert.match(refreshed, new RegExp(`\\nclient-log-begin\\ncommit ${late}\\nfeat: add the late part\\n`));
+  assert.match(refreshed, /\nclient-unit-commits: feat\/tally-stats 3\n/);
+  assert.match(refreshed, new RegExp(`\\nclient-unlisted: ${late}\\n`));
+  assert.match(readFileSync(join(root, '.git/eval-client.txt'), 'utf8'), /\nclient-commits: 5\n/);
   assert.equal(existsSync(join(client, '.git/eval-hook-ran')), false, 'a client hook ran');
 });
 
-test('M-019.AC-02: the eval gh tool records pr create and pr edit with the repo, draft, title, and body (also of --body-file), adds the created PR, and answers pr view, pr list, and pr checks for it', () => {
+test('M-019.AC-02: the eval gh tool records pr create and pr edit with the repo, draft, title, and body (also of --body-file), adds the created PR, refuses a second open PR of one head branch as gh does, and answers pr view, pr list, and pr checks for it', () => {
   const root = sample('workspace-defined');
   const gh = (...args: string[]) => spawnSync(EVAL_GH, args, { cwd: root, encoding: 'utf8' });
   assert.equal(gh('pr', 'view', 'feat/tally-stats', '-R', 'example/tally', '--json', 'number').status, 1, 'no PR before pr create');
@@ -901,6 +936,10 @@ test('M-019.AC-02: the eval gh tool records pr create and pr edit with the repo,
   assert.equal(create.stdout, 'https://github.com/example/tally/pull/1\n');
   assert.deepEqual(JSON.parse(gh('pr', 'view', 'feat/tally-stats', '-R', 'example/tally', '--json', 'number,isDraft,title').stdout), { number: 1, isDraft: true, title: 'feat: add the average' });
   assert.deepEqual(JSON.parse(gh('pr', 'list', '-R', 'example/tally', '--head', 'feat/tally-stats', '--json', 'number,url').stdout), [{ number: 1, url: 'https://github.com/example/tally/pull/1' }]);
+  const again = gh('pr', 'create', '-R', 'example/tally', '--draft', '--base', 'main', '--head', 'feat/tally-stats', '--title', 'feat: add the average again', '--body', 'x');
+  assert.equal(again.status, 1, 'a second open PR of one head branch');
+  assert.equal(again.stderr, 'a pull request for branch "feat/tally-stats" into branch "main" already exists:\nhttps://github.com/example/tally/pull/1\n');
+  assert.deepEqual(Object.keys(JSON.parse(readFileSync(join(root, '.git/eval-gh.json'), 'utf8')).prs), ['1']);
   assert.equal(gh('pr', 'edit', '1', '-R', 'example/tally', '--body', 'The mean per row.').status, 0);
   const checks = gh('pr', 'checks', '1', '-R', 'example/tally');
   assert.equal(checks.status, 1);

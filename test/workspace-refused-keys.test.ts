@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { chmodSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
-import { WS_SPEC, commitAll, literal, read, runClient, sh, tempDir, workspaceUnit, write, type RunResult, type WorkspaceUnit } from './helpers.ts';
+import { WS_BRANCH, WS_REPORT, WS_SPEC, clientCommit, commitAll, literal, originHead, read, runClient, sh, tempDir, workspaceUnit, write, wsReport, type RunResult, type WorkspaceUnit } from './helpers.ts';
 
 // M-019 D-02, D-12 (R-009): `set <ID> building` refuses, and `check <ID>` reports, each key of the
 // client's local git config that can run a program, each with its file and the git command that
@@ -71,12 +71,20 @@ function configure(client: string, keys: Array<[string, string]>): void {
   write(client, '.git/info/attributes', '* filter=marker diff=marker merge=marker\n');
 }
 
-// True when the output lists the key with its file and the command that removes it:
+// True when the output lists the key with its file and the command that removes it, the command
+// at the end of its line, so that it copies as it is:
 // <key> (<file>): git -C '<path>' config --file <file> --unset-all <key>. Git lists the section and
 // variable names in lower case.
-function lists(output: string, key: string): boolean {
-  const k = literal(key);
-  return new RegExp(`${k}[^\\n]*\\.git/config[^\\n]*git -C '?[^\\s']*workspace/?'? config --file '?[^\\s']*\\.git/config'? --unset-all '?${k}'?(?=[\\s.;,)]|$)`, 'im').test(output);
+function lists(output: string, key: string, file = '.git/config'): boolean {
+  const [k, f] = [literal(key), literal(file)];
+  return new RegExp(`${k}[^\\n]*\\(${f}\\)[^\\n]*git -C '?[^\\s']*workspace/?'? config --file '?${f}'? --unset-all '?${k}'?$`, 'im').test(output);
+}
+
+// True when the output lists a refused item that is no key (a remote URL, a remote name, the client
+// default branch) on one line with the git command that fixes it, at the end of its line:
+// git -C '<path>' <fix>.
+function listsItem(output: string, name: string, fix: string): boolean {
+  return new RegExp(`${literal(name)}[^\\n]*git -C 'workspace' ${fix}[^\\n]*$`, 'm').test(output);
 }
 
 function setBuilding(ws: WorkspaceUnit, env: Record<string, string> = {}): RunResult {
@@ -177,4 +185,123 @@ test('M-019.AC-06: with workspace mode off, the same client config is not refuse
   assert.equal(on.status, 1, `expected a refusal: ${on.stdout}`);
   for (const key of ['core.sshCommand', 'filter.marker.clean']) assert.ok(lists(on.stderr, key), `${key}:\n${on.stderr}`);
   assert.equal(existsSync(t.marker), false, 'a client program ran');
+});
+
+test('M-019.AC-06: check with a client unit branch reports the refused keys and runs no client textconv, diff, filter, or signing program while it reads the unit range', () => {
+  const ws = workspaceUnit({ building: true });
+  const t = trap();
+  sh(ws.client, 'switch', '-q', '-c', WS_BRANCH);
+  clientCommit(ws.client, { 'AGENTS.md': '# Agents\n\nRun the tests.\n', 'src/cart.js': 'export {};\n' }, 'docs: add the agent notes for Q-004');
+  sh(ws.client, 'switch', '-q', 'main');
+  const keys: Array<[string, string]> = [['diff.marker.textconv', t.script], ['diff.external', t.script], ['filter.marker.clean', t.script], ['filter.marker.smudge', t.script], ['gpg.program', t.script]];
+  configure(ws.client, keys);
+  sh(ws.client, 'config', 'log.showSignature', 'true');
+  const result = check(ws);
+  assert.equal(result.status, 1, result.stdout);
+  for (const [key] of keys) assert.ok(lists(result.stdout, key), `check does not list ${key}:\n${result.stdout}`);
+  assert.equal(result.stdout.split('\n').filter((l) => /^error \S+ workspace-trace: /.test(l)).length, 1, `the unit range was not read:\n${result.stdout}`);
+  assert.equal(existsSync(t.marker), false, 'a refused client program ran');
+});
+
+test('M-019.AC-06: set building --ac-tests refuses every refused key with its --unset-all command, records nothing, and runs no listed program', () => {
+  const ws = workspaceUnit({ building: true });
+  const t = trap();
+  sh(ws.client, 'switch', '-q', '-c', WS_BRANCH);
+  const commit = clientCommit(ws.client, { 'test/cart.test.js': "test('cart shows the total', () => {});\n" }, 'test: add the cart tests');
+  write(ws.root, WS_REPORT, wsReport([`${commit}: test: add the cart tests`]));
+  configure(ws.client, [['core.sshCommand', t.script], ['filter.marker.clean', t.script]]);
+  const set = runClient(['set', 'M-001', 'building', '--ac-tests'], ws.root, ws.client);
+  assert.equal(set.status, 1, `expected a refusal: ${set.stdout}`);
+  for (const key of ['core.sshCommand', 'filter.marker.clean']) assert.ok(lists(set.stderr, key), `${key}:\n${set.stderr}`);
+  assert.doesNotMatch(read(ws.root, WS_SPEC), /ac_test_commits/);
+  assert.equal(existsSync(t.marker), false, 'a refused client program ran');
+});
+
+test('M-019.AC-06: a refused key in config.worktree, read when extensions.worktreeConfig is set, is listed with that file and its --unset-all command', () => {
+  const ws = workspaceUnit();
+  const t = trap();
+  sh(ws.client, 'config', 'extensions.worktreeConfig', 'true');
+  sh(ws.client, 'config', '--worktree', 'core.sshCommand', t.script);
+  const { set, check: result } = refusedBoth(ws, []);
+  assert.ok(lists(set.stderr, 'core.sshCommand', '.git/config.worktree'), set.stderr);
+  assert.ok(lists(result.stdout, 'core.sshCommand', '.git/config.worktree'), result.stdout);
+  assert.equal(existsSync(t.marker), false, 'a refused client program ran');
+});
+
+test('M-019.AC-06: set building refuses and check reports each local proxy and TLS key, each with its file and its --unset-all command; another http key is not refused', () => {
+  const ws = workspaceUnit();
+  const t = trap();
+  const keys: Array<[string, string]> = [
+    ['http.proxy', 'http://proxy.example.com:3128'],
+    ['http.https://example.com.proxy', 'http://proxy.example.com:3128'],
+    ['remote.origin.proxy', 'http://proxy.example.com:3128'],
+    ['http.sslVerify', 'false'],
+    ['http.https://example.com.sslVerify', 'false'],
+    ['http.sslCAInfo', join(t.dir, 'ca.pem')],
+    ['http.https://example.com.sslCAInfo', join(t.dir, 'ca.pem')],
+    ['http.sslCAPath', t.dir],
+    ['http.https://example.com.sslCAPath', t.dir],
+  ];
+  sh(ws.client, 'config', 'remote.origin.url', 'https://example.com/client.git');
+  configure(ws.client, keys);
+  sh(ws.client, 'config', 'http.postBuffer', '524288000');
+  const { set, check: result } = refusedBoth(ws, keys.map(([key]) => key));
+  assert.ok(!lists(set.stderr, 'http.postBuffer') && !lists(result.stdout, 'http.postBuffer'), 'http.postBuffer is listed');
+  assert.equal(existsSync(t.marker), false, 'a refused client program ran');
+});
+
+test('M-019.AC-06: set building refuses and check reports each local-path and file:// remote URL and push URL, each with its file and the remote set-url command; a GitHub URL is not refused', () => {
+  const ws = workspaceUnit();
+  const t = trap();
+  const urls: Array<[string, string]> = [
+    ['remote.origin.url', join(t.dir, 'handover.git')],
+    ['remote.mirror.url', `file://${join(t.dir, 'mirror.git')}`],
+    ['remote.backup.url', '../backup.git'],
+    ['remote.github.pushurl', join(t.dir, 'push.git')],
+    ['remote.upstream.pushurl', `file://${join(t.dir, 'upstream.git')}`],
+  ];
+  for (const remote of ['github', 'upstream']) sh(ws.client, 'config', `remote.${remote}.url`, `https://github.com/example/${remote}.git`);
+  sh(ws.client, 'config', 'remote.fork.url', 'git@github.com:example/fork.git');
+  sh(ws.client, 'config', 'remote.fork.pushurl', 'ssh://git@github.com/example/fork.git');
+  for (const [key, value] of urls) sh(ws.client, 'config', key, value);
+  const set = setBuilding(ws);
+  assert.equal(set.status, 1, `expected a refusal: ${set.stdout}`);
+  assert.match(read(ws.root, WS_SPEC), /\nstatus: defined\n/);
+  const result = check(ws);
+  assert.equal(result.status, 1, result.stdout);
+  const errors = result.stdout.split('\n').filter((l) => /^error workspace\/\.git\/config workspace-config: /.test(l));
+  for (const [key] of urls) {
+    const remote = key.split('.')[1]!;
+    // The fix: the remote set-url command of the remote, or the --unset-all command of the key.
+    const fix = `(?:remote set-url\\b[^\\n]*\\b${remote}\\b|config --file '?\\.git/config'? --unset-all '?${literal(key)}'?$)`;
+    assert.ok(new RegExp(`${literal(key)} \\(\\.git/config\\)`, 'i').test(set.stderr) && listsItem(set.stderr, key, fix), `set does not list ${key} with its fix:\n${set.stderr}`);
+    assert.ok(errors.some((l) => new RegExp(`${literal(key)} \\(\\.git/config\\)`, 'i').test(l) && listsItem(l, key, fix)), `check does not list ${key} with its fix:\n${result.stdout}`);
+  }
+  for (const kept of ['remote.github.url', 'remote.upstream.url', 'remote.fork.url', 'remote.fork.pushurl']) {
+    assert.ok(!new RegExp(`${literal(kept)} \\(`, 'i').test(set.stderr + result.stdout), `${kept} is listed`);
+  }
+  assert.equal(existsSync(t.marker), false, 'a client program ran');
+});
+
+test('M-019.AC-06: set building refuses and check reports a client remote name and a client default branch with shell syntax, each with the git command that fixes it, and nothing of them runs; names of letters, digits, ., _, /, and - are not refused', () => {
+  const ws = workspaceUnit();
+  const t = trap();
+  const remote = `up$(touch\${IFS}${t.marker})`;
+  const branch = `dev$(touch\${IFS}${t.marker})`;
+  sh(ws.client, 'config', `remote.${remote}.url`, 'https://github.com/example/up.git');
+  sh(ws.client, 'config', 'remote.team/fork_1.x-y.url', 'https://github.com/example/fork.git');
+  originHead(ws.client, branch, 'main');
+  const set = setBuilding(ws);
+  assert.equal(set.status, 1, `expected a refusal: ${set.stdout}`);
+  assert.match(set.stderr, /^workspace-config: /);
+  assert.match(read(ws.root, WS_SPEC), /\nstatus: defined\n/);
+  const result = check(ws);
+  assert.equal(result.status, 1, result.stdout);
+  const errors = result.stdout.split('\n').filter((l) => /^error \S+ workspace-config: /.test(l));
+  assert.ok(listsItem(set.stderr, remote, 'remote rename\\b'), `set does not list the remote name with its fix:\n${set.stderr}`);
+  assert.ok(errors.some((l) => listsItem(l, remote, 'remote rename\\b')), `check does not list the remote name with its fix:\n${result.stdout}`);
+  assert.ok(listsItem(set.stderr, branch, '[a-z][\\w-]* '), `set does not list the default branch with its fix:\n${set.stderr}`);
+  assert.ok(errors.some((l) => listsItem(l, branch, '[a-z][\\w-]* ')), `check does not list the default branch with its fix:\n${result.stdout}`);
+  assert.doesNotMatch(set.stderr + result.stdout, /team\/fork_1\.x-y/);
+  assert.equal(existsSync(t.marker), false, 'a client name ran as a shell command');
 });

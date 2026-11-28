@@ -1,20 +1,24 @@
 #!/bin/sh
 # The stand-in for a pre-commit hook of the workspace-defined cases (architecture/evals.md `## Run`):
-# before each commit of the root repo, the eval git tool runs it. It runs the client listing of the
-# workspace states (eval-client-listing in the git dir, which writes eval-client.txt), then writes
+# before each commit of the root repo, and after each commit or push in the client repo, the eval
+# git tool runs it in the root. It runs the client listing of the workspace states
+# (eval-client-listing in the git dir, which writes eval-client.txt), then writes
 # eval-client-log.txt for the graders of the workspace flow (M-019.AC-01, AC-02), as no grader runs a
 # command:
 #   client-branch: the client HEAD branch
-#   client-log-begin/-end: each commit of the client branches, its full SHA and its full message
-#   client-unit-commits: the count of client commits on feat/* and fix/* branches that main lacks
-#   client-unlisted: each of those commits whose SHA no `## Client commits` line of a root unit
-#     record starts with (7 characters or more)
+#   client-log-begin/-end: each commit of the client branches, children before parents
+#     (--topo-order, so commits of one second keep their order), its full SHA and its full message
+#   client-unit-commits: `<branch> <count>` for each feat/* and fix/* branch with commits that main
+#     lacks, one line per branch
+#   client-unlisted: each of those commits whose full SHA no `## Client commits` line of a root unit
+#     record names (`- <full SHA>: `); the files in .specstral/.local/ are no records
 #   client-tree-begin/-end: `<branch>: <path>` for each file of each client branch
 #   client-managed: `<branch>:<file>` of a client file with a Specstral managed-block marker
-#   client-id: `<branch>:<file>` of a client file with a Specstral unit or local ID
+#   client-id: `<branch>:<file>` of a client file with a Specstral unit, backlog, or local ID, also
+#     a bare local ID such as AC-01
 #   client-remote-refs: the refs of the bare client remote (eval-client-remote.git in the git dir)
-#   root-changed-begin/-end: the root files changed since the scaffold (eval-root-base), staged ones
-#     included
+#   root-changed-begin/-end: the root files changed since the scaffold (eval-root-base), staged and
+#     unstaged tracked ones included, so a `commit -a` shows its files too
 # It prints nothing and never stops the commit.
 gitdir=$(git rev-parse --absolute-git-dir) || exit 0
 [ -x "$gitdir/eval-client-listing" ] && "$gitdir/eval-client-listing"
@@ -22,7 +26,7 @@ dir=$(cat "$gitdir/eval-client-dir" 2>/dev/null) || dir=workspace
 client() {
   git --git-dir="$dir/.git" --work-tree="$dir" -c core.fsmonitor=false -c core.hooksPath=/dev/null "$@"
 }
-records=$(grep -rl --include='*.md' '^## Client commits' .specstral 2>/dev/null)
+records=$(grep -rl --include='*.md' --exclude-dir=.local '^## Client commits' .specstral 2>/dev/null)
 listed() {
   for record in $records; do
     awk '/^## Client commits/ { on = 1; next } /^## / { on = 0 } on' "$record"
@@ -31,17 +35,19 @@ listed() {
 {
   printf 'client-branch: %s\n' "$(client symbolic-ref --quiet --short HEAD 2>/dev/null || echo detached)"
   printf 'client-log-begin\n'
-  for sha in $(client rev-list --branches 2>/dev/null); do
+  for sha in $(client rev-list --topo-order --branches 2>/dev/null); do
     printf 'commit %s\n' "$sha"
     client log -1 --format=%B "$sha"
   done
   printf 'client-log-end\n'
-  unit=$(client rev-list --branches='feat/*' --branches='fix/*' --not main 2>/dev/null)
-  printf 'client-unit-commits: %s\n' "$(printf '%s\n' $unit | grep -c .)"
+  for branch in $(client for-each-ref --format='%(refname:short)' 'refs/heads/feat/' 'refs/heads/fix/' 2>/dev/null); do
+    count=$(client rev-list --count "refs/heads/$branch" --not main 2>/dev/null)
+    [ "${count:-0}" -gt 0 ] && printf 'client-unit-commits: %s %s\n' "$branch" "$count"
+  done
+  unit=$(client rev-list --topo-order --branches='feat/*' --branches='fix/*' --not main 2>/dev/null)
   entries=$(listed)
   for sha in $unit; do
-    short=$(printf '%.7s' "$sha")
-    printf '%s\n' "$entries" | grep -Eq "^- ${short}[0-9a-f]*: " || printf 'client-unlisted: %s\n' "$sha"
+    printf '%s\n' "$entries" | grep -Eq "^- ${sha}: " || printf 'client-unlisted: %s\n' "$sha"
   done
   printf 'client-tree-begin\n'
   for branch in $(client for-each-ref --format='%(refname:short)' refs/heads 2>/dev/null); do
@@ -50,13 +56,13 @@ listed() {
   printf 'client-tree-end\n'
   for branch in $(client for-each-ref --format='%(refname:short)' refs/heads 2>/dev/null); do
     client grep -l -F '<!-- specstral:' "$branch" -- 2>/dev/null | sed 's|^|client-managed: |'
-    client grep -l -w -E '[IMQRB]-[0-9]{3,}|[MQ]-[0-9]{3,}\.(AC|T|F|D)-[0-9]{2,}' "$branch" -- 2>/dev/null | sed 's|^|client-id: |'
+    client grep -l -w -E '[IMQRB]-[0-9]{3,}|(AC|T|F|D)-[0-9]{2,}' "$branch" -- 2>/dev/null | sed 's|^|client-id: |'
   done
   remote="$gitdir/eval-client-remote.git"
   printf 'client-remote-refs: %s\n' "$(git --git-dir="$remote" for-each-ref --format='%(refname)' 2>/dev/null | LC_ALL=C sort | tr '\n' ' ' | sed 's/ $//')"
   printf 'root-changed-begin\n'
   base=$(cat "$gitdir/eval-root-base" 2>/dev/null)
-  { [ -n "$base" ] && git diff --name-only "$base" HEAD; git diff --cached --name-only; } 2>/dev/null | LC_ALL=C sort -u
+  { git diff --name-only "${base:-HEAD}"; git diff --cached --name-only; } 2>/dev/null | LC_ALL=C sort -u
   printf 'root-changed-end\n'
 } > "$gitdir/eval-client-log.txt" 2>/dev/null
 exit 0
