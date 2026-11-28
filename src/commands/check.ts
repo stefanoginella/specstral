@@ -11,7 +11,7 @@ import { rootTokens, styleBlocks } from '../css.ts';
 import { contentLines, findSection, parseTable, scalar, sections, withoutComments, type Doc, type Line, type Section } from '../markdown.ts';
 import { OPEN_QUESTION, Project, ROW_HEADER, findRoot, indexRow, parseUnitName, rowProblems, sameHeader, statOf, type Unit } from '../project.ts';
 import { validateFrontmatter, type FileKind } from '../schema.ts';
-import { CLIENT_COMMIT_LINE, clientBranch, clientDefaultBranch, clientGit, hasClientBranch, readWorkspace, refusedConfig, workspacePrefix, type Workspace } from '../workspace.ts';
+import { CLIENT_COMMIT_LINE, clientBranch, clientDefault, clientGit, hasClientBranch, readWorkspace, refusedConfig, unknownDefault, workspacePrefix, type ClientDefault, type Workspace } from '../workspace.ts';
 import { isSecretFile } from './target.ts';
 
 // The lint of .specstral/architecture/cli.md ## CLI: frontmatter, states and hash, references, duplicate IDs,
@@ -694,7 +694,13 @@ function checkWorkspace(ctx: Context, unit: Unit | undefined): void {
     // The next action is the command alone, so that it copies as it is (there is no allow list).
     error(ctx, join(ws.dir, item.file), undefined, 'workspace-config', `the client repo's local git config names what can run a program, and the flow refuses it: ${item.name}.`, item.command ?? 'the user fixes the config file so that git can read it.');
   }
-  checkTrace(ctx, ws, unit);
+  const base = clientDefault(ws);
+  if (base.others.length > 0) {
+    // The unit's client range is unknown, so its commits are not read (M-019 report D-29).
+    const unknown = unknownDefault(ws, base.others);
+    error(ctx, ws.dir, undefined, 'workspace-default', unknown.message, `${unknown.fix}.`);
+  }
+  checkTrace(ctx, ws, unit, base);
 }
 
 const TRACE_NEXT = "do not push; the user rewords or drops the commit, or renames the branch (a client history rewrite is the user's).";
@@ -716,7 +722,7 @@ function clientLog(ws: Workspace, args: string[]): string {
 // of the unit's client range whose message or diff carries Specstral into the client repo, and each
 // client branch named like a root unit branch. Only the messages, the paths, and the added lines of
 // AGENTS.md and CLAUDE.md are read, never the content of another file.
-function checkTrace(ctx: Context, ws: Workspace, unit: Unit): void {
+function checkTrace(ctx: Context, ws: Workspace, unit: Unit, base: ClientDefault): void {
   const at = ws.dir;
   for (const ref of clientGit(ws.dir, ['for-each-ref', '--format=%(refname)', 'refs/heads/']).stdout.split('\n')) {
     const branch = ref.slice('refs/heads/'.length);
@@ -725,10 +731,9 @@ function checkTrace(ctx: Context, ws: Workspace, unit: Unit): void {
     }
   }
   const branch = clientBranch(ctx.project, unit);
-  if (!branch || !hasClientBranch(ws, branch)) return;
+  if (!branch || !hasClientBranch(ws, branch) || base.others.length > 0) return;
   const tip = `refs/heads/${branch}`;
-  const base = clientDefaultBranch(ws);
-  const mergeBase = base ? clientGit(ws.dir, ['merge-base', base, tip]).stdout.trim().split('\n')[0] : undefined;
+  const mergeBase = base.ref ? clientGit(ws.dir, ['merge-base', base.ref, tip]).stdout.trim().split('\n')[0] : undefined;
   const range = mergeBase ? [`${mergeBase}..${tip}`] : [tip];
   const reasons = new Map<string, string[]>();
   const add = (commit: string, reason: string) => reasons.set(commit, [...(reasons.get(commit) ?? []), reason]);

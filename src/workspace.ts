@@ -194,13 +194,48 @@ export function hasClientBranch(ws: Workspace, branch: string): boolean {
   return clientGit(ws.dir, ['rev-parse', '--verify', '--quiet', `refs/heads/${branch}`]).ok;
 }
 
-// The client default branch, as a full ref name: the target of refs/remotes/origin/HEAD when it is
-// set, else main, else master, the first that the client repo holds; none in a client repo with
-// no commit.
-export function clientDefaultBranch(ws: Workspace): string | undefined {
+// The client default branch (.specstral/architecture/workspace-flow.md ## Client branches): ref, as
+// a full ref name, is the target of refs/remotes/origin/HEAD when it is set, else main, else master,
+// the first that the client repo holds; none in a client repo with no commit. When origin/HEAD is
+// unset and the client repo has a branch other than main, master, feat/*, and fix/*, the default
+// branch is unknown: others names those branches, and ref is none (M-019 report D-29).
+export interface ClientDefault {
+  ref?: string;
+  others: string[];
+}
+
+const isCommit = (ws: Workspace, ref: string) => ref !== '' && clientGit(ws.dir, ['rev-parse', '--verify', '--quiet', `${ref}^{commit}`]).ok;
+
+export function clientDefault(ws: Workspace): ClientDefault {
   const origin = clientGit(ws.dir, ['symbolic-ref', '--quiet', 'refs/remotes/origin/HEAD']);
-  const candidates = [...(origin.ok ? [origin.stdout.trim()] : []), 'refs/heads/main', 'refs/heads/master'];
-  return candidates.find((ref) => ref !== '' && clientGit(ws.dir, ['rev-parse', '--verify', '--quiet', `${ref}^{commit}`]).ok);
+  const target = origin.ok ? origin.stdout.trim() : '';
+  if (isCommit(ws, target)) return { ref: target, others: [] };
+  const heads = clientGit(ws.dir, ['for-each-ref', '--format=%(refname)', 'refs/heads/']).stdout.split('\n').filter((r) => r.startsWith('refs/heads/'));
+  const others = heads.map((r) => r.slice('refs/heads/'.length)).filter((b) => b !== 'main' && b !== 'master' && !b.startsWith('feat/') && !b.startsWith('fix/'));
+  if (others.length > 0) return { others };
+  return { ref: ['refs/heads/main', 'refs/heads/master'].find((ref) => isCommit(ws, ref)), others: [] };
+}
+
+// The full ref name of the client default branch; none when it is unknown or the client repo has no
+// commit.
+export function clientDefaultBranch(ws: Workspace): string | undefined {
+  return clientDefault(ws).ref;
+}
+
+// The bare name of a client branch ref, without refs/heads/ or refs/remotes/<remote>/.
+export function bareBranch(ref: string): string {
+  return ref.replace(/^refs\/(?:heads\/|remotes\/[^/]+\/)/, '');
+}
+
+// The workspace-default refusal of an unknown client default branch: its message and the command
+// that points refs/remotes/origin/HEAD at the default branch (M-019 report D-29).
+export function unknownDefault(ws: Workspace, others: string[]): { message: string; fix: string } {
+  const git = `git -C ${quoted(workspacePrefix(ws))}`;
+  const shown = others.map((b) => escapeControl(b)).join(', ');
+  return {
+    message: `the client default branch is unknown: refs/remotes/origin/HEAD is not set, and the client repo has a branch other than main, master, feat/*, and fix/* (${shown}).`,
+    fix: `the user points refs/remotes/origin/HEAD at the client default branch, with ${git} symbolic-ref refs/remotes/origin/HEAD refs/heads/<default branch> (or ${git} remote set-head origin <default branch> in a clone)`,
+  };
 }
 
 // A line of ## Client commits: `- <commit>: <subject>`, the commit by its full SHA

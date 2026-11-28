@@ -10,7 +10,7 @@ import { escapeControl, refuse, usage } from '../issues.ts';
 import { contentLines, findSection, list, parseDoc, scalar, type Doc } from '../markdown.ts';
 import type { Project, Unit } from '../project.ts';
 import { STATES } from '../schema.ts';
-import { clientBranch, clientChanges, clientGit, hasClientBranch, listedClientCommits, readWorkspace, refusedConfig, workspacePrefix } from '../workspace.ts';
+import { clientBranch, clientChanges, clientDefault, clientGit, hasClientBranch, listedClientCommits, readWorkspace, refusedConfig, unknownDefault, workspacePrefix } from '../workspace.ts';
 
 // State transitions and the approval rules of .specstral/architecture/work-units.md ## States.
 
@@ -85,6 +85,11 @@ function workspaceStart(project: Project, unit: Unit, acTests: boolean): void {
   const config = refusedConfig(ws);
   if (config.length > 0) {
     throw refuse('workspace-config', `the client repo's local git config names what can run a program, and the flow refuses it (one per line, with the command that removes it):\n${config.map((c) => c.text).join('\n')}\n`, `the user removes each one (there is no allow list); ${again}`);
+  }
+  const base = clientDefault(ws);
+  if (base.others.length > 0) {
+    const unknown = unknownDefault(ws, base.others);
+    throw refuse('workspace-default', unknown.message, `${unknown.fix}; ${again}`);
   }
   if (acTests) return;
   const changes = clientChanges(ws);

@@ -636,10 +636,26 @@ function clientBranch(project, unit) {
 function hasClientBranch(ws, branch) {
   return clientGit(ws.dir, ["rev-parse", "--verify", "--quiet", `refs/heads/${branch}`]).ok;
 }
-function clientDefaultBranch(ws) {
+var isCommit = (ws, ref) => ref !== "" && clientGit(ws.dir, ["rev-parse", "--verify", "--quiet", `${ref}^{commit}`]).ok;
+function clientDefault(ws) {
   const origin = clientGit(ws.dir, ["symbolic-ref", "--quiet", "refs/remotes/origin/HEAD"]);
-  const candidates = [...origin.ok ? [origin.stdout.trim()] : [], "refs/heads/main", "refs/heads/master"];
-  return candidates.find((ref) => ref !== "" && clientGit(ws.dir, ["rev-parse", "--verify", "--quiet", `${ref}^{commit}`]).ok);
+  const target = origin.ok ? origin.stdout.trim() : "";
+  if (isCommit(ws, target)) return { ref: target, others: [] };
+  const heads = clientGit(ws.dir, ["for-each-ref", "--format=%(refname)", "refs/heads/"]).stdout.split("\n").filter((r) => r.startsWith("refs/heads/"));
+  const others = heads.map((r) => r.slice("refs/heads/".length)).filter((b) => b !== "main" && b !== "master" && !b.startsWith("feat/") && !b.startsWith("fix/"));
+  if (others.length > 0) return { others };
+  return { ref: ["refs/heads/main", "refs/heads/master"].find((ref) => isCommit(ws, ref)), others: [] };
+}
+function clientDefaultBranch(ws) {
+  return clientDefault(ws).ref;
+}
+function unknownDefault(ws, others) {
+  const git2 = `git -C ${quoted(workspacePrefix(ws))}`;
+  const shown = others.map((b) => escapeControl(b)).join(", ");
+  return {
+    message: `the client default branch is unknown: refs/remotes/origin/HEAD is not set, and the client repo has a branch other than main, master, feat/*, and fix/* (${shown}).`,
+    fix: `the user points refs/remotes/origin/HEAD at the client default branch, with ${git2} symbolic-ref refs/remotes/origin/HEAD refs/heads/<default branch> (or ${git2} remote set-head origin <default branch> in a clone)`
+  };
 }
 var CLIENT_COMMIT_LINE = /^- ([0-9a-f]{40}|[0-9a-f]{64}): \S/;
 function listedClientCommits(project, unit) {
@@ -1518,6 +1534,11 @@ function workspaceStart(project, unit, acTests) {
     throw refuse("workspace-config", `the client repo's local git config names what can run a program, and the flow refuses it (one per line, with the command that removes it):
 ${config.map((c) => c.text).join("\n")}
 `, `the user removes each one (there is no allow list); ${again}`);
+  }
+  const base2 = clientDefault(ws);
+  if (base2.others.length > 0) {
+    const unknown = unknownDefault(ws, base2.others);
+    throw refuse("workspace-default", unknown.message, `${unknown.fix}; ${again}`);
   }
   if (acTests) return;
   const changes = clientChanges(ws);
@@ -2823,7 +2844,12 @@ function checkWorkspace(ctx, unit) {
   for (const item of refusedConfig(ws)) {
     error(ctx, join7(ws.dir, item.file), void 0, "workspace-config", `the client repo's local git config names what can run a program, and the flow refuses it: ${item.name}.`, item.command ?? "the user fixes the config file so that git can read it.");
   }
-  checkTrace(ctx, ws, unit);
+  const base2 = clientDefault(ws);
+  if (base2.others.length > 0) {
+    const unknown = unknownDefault(ws, base2.others);
+    error(ctx, ws.dir, void 0, "workspace-default", unknown.message, `${unknown.fix}.`);
+  }
+  checkTrace(ctx, ws, unit, base2);
 }
 var TRACE_NEXT = "do not push; the user rewords or drops the commit, or renames the branch (a client history rewrite is the user's).";
 var TRACE_ID = /\b(?:[IMQR]-\d{3,}(?:\.(?:AC|T|F|D)-\d{2,})?|B-\d{3,}|(?:AC|T|F|D)-\d{2,})\b/g;
@@ -2832,7 +2858,7 @@ var TRACE_COMMIT = /^\n?\x01([0-9a-f]{40,64})$/;
 function clientLog(ws, args) {
   return clientGit(ws.dir, ["-c", "log.showSignature=false", "log", "--no-textconv", "--no-ext-diff", "--no-color", "--root", "--no-renames", ...args]).stdout;
 }
-function checkTrace(ctx, ws, unit) {
+function checkTrace(ctx, ws, unit, base2) {
   const at = ws.dir;
   for (const ref of clientGit(ws.dir, ["for-each-ref", "--format=%(refname)", "refs/heads/"]).stdout.split("\n")) {
     const branch2 = ref.slice("refs/heads/".length);
@@ -2841,10 +2867,9 @@ function checkTrace(ctx, ws, unit) {
     }
   }
   const branch = clientBranch(ctx.project, unit);
-  if (!branch || !hasClientBranch(ws, branch)) return;
+  if (!branch || !hasClientBranch(ws, branch) || base2.others.length > 0) return;
   const tip = `refs/heads/${branch}`;
-  const base2 = clientDefaultBranch(ws);
-  const mergeBase2 = base2 ? clientGit(ws.dir, ["merge-base", base2, tip]).stdout.trim().split("\n")[0] : void 0;
+  const mergeBase2 = base2.ref ? clientGit(ws.dir, ["merge-base", base2.ref, tip]).stdout.trim().split("\n")[0] : void 0;
   const range = mergeBase2 ? [`${mergeBase2}..${tip}`] : [tip];
   const reasons = /* @__PURE__ */ new Map();
   const add2 = (commit2, reason) => reasons.set(commit2, [...reasons.get(commit2) ?? [], reason]);
