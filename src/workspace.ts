@@ -198,22 +198,31 @@ export function hasClientBranch(ws: Workspace, branch: string): boolean {
 // a full ref name, is the target of refs/remotes/origin/HEAD when it is set, else main, else master,
 // the first that the client repo holds; none in a client repo with no commit. When origin/HEAD is
 // unset and the client repo has a branch other than main, master, feat/*, and fix/*, the default
-// branch is unknown: others names those branches, and ref is none (M-019 report D-29).
+// branch is unknown: others names those branches, and ref is none (M-019 report D-29). dangling is
+// a target of refs/remotes/origin/HEAD that names no commit (a gone ref, or one of another object).
 export interface ClientDefault {
   ref?: string;
   others: string[];
+  dangling?: string;
 }
 
 const isCommit = (ws: Workspace, ref: string) => ref !== '' && clientGit(ws.dir, ['rev-parse', '--verify', '--quiet', `${ref}^{commit}`]).ok;
 
-export function clientDefault(ws: Workspace): ClientDefault {
+// The raw target of refs/remotes/origin/HEAD, whether or not it names a commit; empty when it is
+// unset.
+function originHead(ws: Workspace): string {
   const origin = clientGit(ws.dir, ['symbolic-ref', '--quiet', 'refs/remotes/origin/HEAD']);
-  const target = origin.ok ? origin.stdout.trim() : '';
+  return origin.ok ? origin.stdout.trim() : '';
+}
+
+export function clientDefault(ws: Workspace): ClientDefault {
+  const target = originHead(ws);
   if (isCommit(ws, target)) return { ref: target, others: [] };
+  const dangling = target === '' ? {} : { dangling: target };
   const heads = clientGit(ws.dir, ['for-each-ref', '--format=%(refname)', 'refs/heads/']).stdout.split('\n').filter((r) => r.startsWith('refs/heads/'));
   const others = heads.map((r) => r.slice('refs/heads/'.length)).filter((b) => b !== 'main' && b !== 'master' && !b.startsWith('feat/') && !b.startsWith('fix/'));
-  if (others.length > 0) return { others };
-  return { ref: ['refs/heads/main', 'refs/heads/master'].find((ref) => isCommit(ws, ref)), others: [] };
+  if (others.length > 0) return { others, ...dangling };
+  return { ref: ['refs/heads/main', 'refs/heads/master'].find((ref) => isCommit(ws, ref)), others: [], ...dangling };
 }
 
 // The full ref name of the client default branch; none when it is unknown or the client repo has no
@@ -229,11 +238,12 @@ export function bareBranch(ref: string): string {
 
 // The workspace-default refusal of an unknown client default branch: its message and the command
 // that points refs/remotes/origin/HEAD at the default branch (M-019 report D-29).
-export function unknownDefault(ws: Workspace, others: string[]): { message: string; fix: string } {
+export function unknownDefault(ws: Workspace, base: ClientDefault): { message: string; fix: string } {
   const git = `git -C ${quoted(workspacePrefix(ws))}`;
-  const shown = others.map((b) => escapeControl(b)).join(', ');
+  const shown = base.others.map((b) => escapeControl(b)).join(', ');
+  const origin = base.dangling === undefined ? 'refs/remotes/origin/HEAD is not set' : `refs/remotes/origin/HEAD names ${escapeControl(base.dangling)}, which is no commit of the client repo`;
   return {
-    message: `the client default branch is unknown: refs/remotes/origin/HEAD is not set, and the client repo has a branch other than main, master, feat/*, and fix/* (${shown}).`,
+    message: `the client default branch is unknown: ${origin}, and the client repo has a branch other than main, master, feat/*, and fix/* (${shown}).`,
     fix: `the user points refs/remotes/origin/HEAD at the client default branch, with ${git} symbolic-ref refs/remotes/origin/HEAD refs/heads/<default branch> (or ${git} remote set-head origin <default branch> in a clone)`,
   };
 }
@@ -402,12 +412,15 @@ export function refusedConfig(ws: Workspace): RefusedConfig[] {
     }
   }
   // A client default branch name that a shell command would run (M-019 D-27), by its whole ref: the
-  // remote part of the target of refs/remotes/origin/HEAD too (M-023 F-27).
-  const base = clientDefault(ws).ref;
-  const bare = base ? bareBranch(base) : '';
-  if (base && !SAFE_NAME.test(base)) {
-    const fix = base.startsWith('refs/heads/') ? `${git} branch -m ${quoted(escapeControl(bare))} <new-name>` : `${git} remote set-head origin <branch>`;
-    add('', `the client default branch ${escapeControl(bare)} (${escapeControl(base)})`, fix);
+  // raw target of refs/remotes/origin/HEAD, its remote part too, whether or not it names a commit,
+  // since a session reads it with symbolic-ref (M-023 F-27, F-01). main and master are safe names.
+  const target = originHead(ws);
+  if (target !== '' && !SAFE_NAME.test(target)) {
+    const bare = escapeControl(bareBranch(target));
+    const shown = escapeControl(target);
+    if (!isCommit(ws, target)) add('', `the refs/remotes/origin/HEAD target ${shown}, which is no commit`, `${git} remote set-head origin <branch>`);
+    else if (target.startsWith('refs/heads/')) add('', `the client default branch ${bare} (${shown})`, `${git} branch -m ${quoted(bare)} <new-name>`);
+    else add('', `the client default branch ${bare} (${shown})`, `${git} remote set-head origin <branch>`);
   }
   return items;
 }

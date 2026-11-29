@@ -88,7 +88,7 @@ function workspaceStart(project: Project, unit: Unit, doc: Doc, acTests: boolean
   }
   const base = clientDefault(ws);
   if (base.others.length > 0) {
-    const unknown = unknownDefault(ws, base.others);
+    const unknown = unknownDefault(ws, base);
     throw refuse('workspace-default', unknown.message, `${unknown.fix}; ${again}`);
   }
   const changes = clientChanges(ws);

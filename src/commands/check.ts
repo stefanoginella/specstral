@@ -769,7 +769,7 @@ function checkWorkspace(ctx: Context, unit: Unit | undefined): void {
   const base = clientDefault(ws);
   if (base.others.length > 0) {
     // The unit's client range is unknown, so its commits are not read (M-019 report D-29).
-    const unknown = unknownDefault(ws, base.others);
+    const unknown = unknownDefault(ws, base);
     error(ctx, ws.dir, undefined, 'workspace-default', unknown.message, `${unknown.fix}.`);
   }
   checkTrace(ctx, ws, unit, base);

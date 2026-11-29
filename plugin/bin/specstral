@@ -637,14 +637,18 @@ function hasClientBranch(ws, branch) {
   return clientGit(ws.dir, ["rev-parse", "--verify", "--quiet", `refs/heads/${branch}`]).ok;
 }
 var isCommit = (ws, ref) => ref !== "" && clientGit(ws.dir, ["rev-parse", "--verify", "--quiet", `${ref}^{commit}`]).ok;
-function clientDefault(ws) {
+function originHead(ws) {
   const origin = clientGit(ws.dir, ["symbolic-ref", "--quiet", "refs/remotes/origin/HEAD"]);
-  const target = origin.ok ? origin.stdout.trim() : "";
+  return origin.ok ? origin.stdout.trim() : "";
+}
+function clientDefault(ws) {
+  const target = originHead(ws);
   if (isCommit(ws, target)) return { ref: target, others: [] };
+  const dangling = target === "" ? {} : { dangling: target };
   const heads = clientGit(ws.dir, ["for-each-ref", "--format=%(refname)", "refs/heads/"]).stdout.split("\n").filter((r) => r.startsWith("refs/heads/"));
   const others = heads.map((r) => r.slice("refs/heads/".length)).filter((b) => b !== "main" && b !== "master" && !b.startsWith("feat/") && !b.startsWith("fix/"));
-  if (others.length > 0) return { others };
-  return { ref: ["refs/heads/main", "refs/heads/master"].find((ref) => isCommit(ws, ref)), others: [] };
+  if (others.length > 0) return { others, ...dangling };
+  return { ref: ["refs/heads/main", "refs/heads/master"].find((ref) => isCommit(ws, ref)), others: [], ...dangling };
 }
 function clientDefaultBranch(ws) {
   return clientDefault(ws).ref;
@@ -652,11 +656,12 @@ function clientDefaultBranch(ws) {
 function bareBranch(ref) {
   return ref.replace(/^refs\/(?:heads\/|remotes\/[^/]+\/)/, "");
 }
-function unknownDefault(ws, others) {
+function unknownDefault(ws, base2) {
   const git2 = `git -C ${quoted(workspacePrefix(ws))}`;
-  const shown = others.map((b) => escapeControl(b)).join(", ");
+  const shown = base2.others.map((b) => escapeControl(b)).join(", ");
+  const origin = base2.dangling === void 0 ? "refs/remotes/origin/HEAD is not set" : `refs/remotes/origin/HEAD names ${escapeControl(base2.dangling)}, which is no commit of the client repo`;
   return {
-    message: `the client default branch is unknown: refs/remotes/origin/HEAD is not set, and the client repo has a branch other than main, master, feat/*, and fix/* (${shown}).`,
+    message: `the client default branch is unknown: ${origin}, and the client repo has a branch other than main, master, feat/*, and fix/* (${shown}).`,
     fix: `the user points refs/remotes/origin/HEAD at the client default branch, with ${git2} symbolic-ref refs/remotes/origin/HEAD refs/heads/<default branch> (or ${git2} remote set-head origin <default branch> in a clone)`
   };
 }
@@ -776,11 +781,13 @@ function refusedConfig(ws) {
       add2(file, `the legacy remote file ${shown}`, `rm ${shellWord(shown)} && ${git2} remote add ${shellWord(shownName)} <url>`);
     }
   }
-  const base2 = clientDefault(ws).ref;
-  const bare = base2 ? bareBranch(base2) : "";
-  if (base2 && !SAFE_NAME.test(base2)) {
-    const fix = base2.startsWith("refs/heads/") ? `${git2} branch -m ${quoted(escapeControl(bare))} <new-name>` : `${git2} remote set-head origin <branch>`;
-    add2("", `the client default branch ${escapeControl(bare)} (${escapeControl(base2)})`, fix);
+  const target = originHead(ws);
+  if (target !== "" && !SAFE_NAME.test(target)) {
+    const bare = escapeControl(bareBranch(target));
+    const shown = escapeControl(target);
+    if (!isCommit(ws, target)) add2("", `the refs/remotes/origin/HEAD target ${shown}, which is no commit`, `${git2} remote set-head origin <branch>`);
+    else if (target.startsWith("refs/heads/")) add2("", `the client default branch ${bare} (${shown})`, `${git2} branch -m ${quoted(bare)} <new-name>`);
+    else add2("", `the client default branch ${bare} (${shown})`, `${git2} remote set-head origin <branch>`);
   }
   return items;
 }
@@ -1633,7 +1640,7 @@ ${config.map((c) => c.text).join("\n")}
   }
   const base2 = clientDefault(ws);
   if (base2.others.length > 0) {
-    const unknown2 = unknownDefault(ws, base2.others);
+    const unknown2 = unknownDefault(ws, base2);
     throw refuse("workspace-default", unknown2.message, `${unknown2.fix}; ${again}`);
   }
   const changes = clientChanges(ws);
@@ -3003,7 +3010,7 @@ function checkWorkspace(ctx, unit) {
   }
   const base2 = clientDefault(ws);
   if (base2.others.length > 0) {
-    const unknown = unknownDefault(ws, base2.others);
+    const unknown = unknownDefault(ws, base2);
     error(ctx, ws.dir, void 0, "workspace-default", unknown.message, `${unknown.fix}.`);
   }
   checkTrace(ctx, ws, unit, base2);
