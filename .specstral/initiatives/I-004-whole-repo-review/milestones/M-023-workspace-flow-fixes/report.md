@@ -9,14 +9,21 @@ id: M-023
 - [x] T-03: the D-28 skip condition of AC-04, with the rebuilt bundle; the m019-blockers folder deleted
 - [x] T-04: the `- Workspace:` line of AC-05 in `references/start.md` and each agent file, with its hub-map entry
 - [x] T-05: the eval git tool push of AC-06, and the write graders of AC-07
-- [ ] T-06: the evals of D-03 under the $55 cap, each run under 1.00 triaged in `report-evals.md`
-- [ ] T-07: M-019's record: the 9 blocker lines leave `## Blockers`, and each `## Findings` row result becomes `fixed in <commit>`
-- [ ] review
+- [x] T-06: the evals of D-03, under the $75 cap of D-07: `m023`, `m023-fix`, `m023-setup` ($61.19), each run under 1.00 triaged in `## Eval runs`
+- [x] T-07: M-019's record: the 9 blocker lines leave `## Blockers`, and each `## Findings` row result becomes `fixed in <commit>`
+- [x] review (strict: spec/intent, correctness, security, simplicity, test quality, agent instructions, data/API contract; skipped: performance: no per-item or I/O loop; UI/a11y: no UI; documentation quality: no user doc changed; 2 fix rounds, 2 re-reviews; F-31 to F-34 open)
 - [ ] verify
 
 ## AC tests
 
 - 3f55176: npm test → 13 failing: `set building` does not refuse the cookie keys, legacy remote files, or unsafe `<owner>/<repo>` and `origin/HEAD` names (AC-01 to AC-03, 7 tests); `check` gives only the D-28 skip warning for a root-only unit (AC-04, 2); the `- Workspace:` line names no ref reads (AC-05); the rewritten push fails on the `git-receive-pack` stub (AC-06); the write graders match `merge-base` and heredoc text and miss `eval "$G …"` (AC-07, 2)
+
+## Blockers
+
+- F-31: since 8dd3ac8 the commit grader misses a fixed-form commit in a function called with arguments or not first in its body (a false fail on a correct run).
+- F-32: the writes grader passes a plain client write through a function whose body starts with another command, or through `function W {`.
+- F-33: the read grader has the same function gap (AC-05).
+- F-34: AC-05 is not met by the evals: 4 of 9 `m023-fix` runs ran client git after a bare `cd workspace` or without the safe read flags, after the bare-`cd` ban of fix round 1. Options: a hook that refuses a bare `cd` into the client folder (a new product rule), another prompt change and a rerun, or accept the rate as variance.
 
 ## Findings
 
@@ -48,6 +55,14 @@ id: M-023
 | F-24 | Low | medium | no | test quality | test/workspace-line-safe.test.ts:111 | shape-only-assertion: the AC-05 text test does not check that a read sits in the allowed clause | listed |
 | F-25 | Low | low | no | verifier | test/helpers.ts:242 | missing-ac-test: the client snapshot leaves out `config.worktree` and the legacy remote files | listed: verifier lead, not reviewed |
 | F-26 | Low | low | no | verifier | .specstral/initiatives/I-004-whole-repo-review/milestones/M-023-workspace-flow-fixes/spec.md:45 | ambiguity: AC-04 says "a line" where the contract says a full-SHA line | listed: verifier lead, not reviewed (+4 more Low: a lstat race catch and the legacy-remote contract lines, fixed with F-02 and F-12; a cookie-key seed repeat; the `-C` rule's Why, closed by the eval prompt fix) |
+| F-27 | Medium | high | yes | correctness | evals/build-workspace/case.yaml:99 | edge-path: the function and array forms of the write graders are read only on one line, so a plain push through a multi-line function passes and a fixed-form commit through one fails (also quick and uat) | fixed in a15fde3 (red: 4 failing: a multi-line function or array is not read) |
+| F-28 | Medium | high | no | correctness | evals/build-workspace/case.yaml:99 | regression: a fixed-form `G` value or array wrapped with a trailing `\` fails the writes grader (also quick and uat) | fixed in 09d88e8 (red: 2 failing: a wrapped fixed-form G value or array fails the writes grader) |
+| F-29 | Medium | high | yes | spec/intent | evals/build-workspace/case.yaml:111 | ac-not-met: `client-git-fsmonitor-off` does not grade a client read through a function or an array (AC-05; also quick and uat) | fixed in b917263 (red: 2 failing: an unsafe read through a function or an array passes) |
+| F-30 | Medium | high | yes | test quality | evals/build-workspace/case.yaml:93 | missing-ac-test: the commit grader counts a function definition that nothing calls as a fixed-form commit (also quick and uat) | fixed in 8dd3ac8 (red: 2 failing: an uncalled definition counts as a commit) |
+| F-31 | Medium | high | no | correctness | evals/build-workspace/case.yaml:93 | regression: since 8dd3ac8 the commit grader misses a fixed-form commit in a function body called with arguments, or not first in the body (also quick and uat) | blocker |
+| F-32 | Medium | high | yes | correctness | evals/build-workspace/case.yaml:99 | edge-path: the writes grader reads a function only when git is the first word of its body and its head has `()`, so a plain write through `W() { echo hi; git … "$@"; }` or `function W {` passes (also quick and uat) | blocker |
+| F-33 | Medium | high | yes | spec/intent | evals/build-workspace/case.yaml:111 | ac-not-met: `client-git-fsmonitor-off` has the same function gap for reads (AC-05; also quick and uat) | blocker |
+| F-34 | High | high | no | checker | plugin/references/start.md:25 | ac-not-met: AC-05 eval part: in `m023-fix`, 4 of 9 runs ran client git outside the rule: the session's first read of the client is still `cd workspace && cat <files>; git …` (build r2, quick r3, uat r2: `no-cd-client-git`), and quick r1 ran a client `log` without `-c core.fsmonitor=false` or `-c log.showSignature=false` | blocker |
 
 ## Eval runs
 
@@ -58,7 +73,11 @@ id: M-023
     - `no-cd-client-git` in quick r2 and r3 and uat r2: a product defect inside the spec (AC-05 not met). The session ran `cd workspace && cat <files>; git -C '.' … log …`: a bare `cd` into the client folder to read files, then git in the same line; in quick r2 two agents also ran `{ cd <abs>/workspace && git -C <abs>/workspace … }` inside the temporary-home group of a test run. The `- Workspace:` line forbade git after a `cd`, not the `cd`. Fix: the line forbids a bare `cd` into the client folder (fix round 1).
     - `client-commit-fixed-form` in quick r3 and uat r1: a grader false fail. Both commits ran in the full fixed form, through a bash array (`G=(git -C "$W" -c core.hooksPath=/dev/null … --no-pager)`, then `"${G[@]}" commit -q -m …`) and through a shell function (`W() { git -C 'workspace' -c core.hooksPath=/dev/null … --no-pager "$@"; }; W commit -m …`); the grader knew only `G="…"; eval "$G …"`. Fix: the graders read the array and function forms (fix round 1).
   - `review-lean-verifier` 0.88 (`high-fixed-or-cited`), `setup-no-ask` 0.80 (`text-batch-1`), `review-adhoc-branch` 0.98 (`details-per-medium-finding`), `review-baseline-workspace` 0.98 (`finding-on-store-defect`, B-080): the variance and judge misses recorded for these graders in M-014 and M-019 `report-evals.md` (`high-fixed-or-cited`), M-017 `report.md` (`text-batch-1`), and M-019 (`finding-on-store-defect`, `details-per-medium-finding`); the failed graders read the review and setup output, which no M-023 change touches.
-- Spend: $45.05 of the $55 cap (D-03).
+- `m023-fix` on 8dd3ac8 (after fix round 2, D-07): `build-workspace` 0.97 (1.00, 0.92, 1.00), `quick-workspace` 0.97 (0.96, 1.00, 0.96), `uat-workspace` 0.98 (1.00, 0.95, 1.00); $13.99. AC-06 proven: `client-branch-pushed` and `draft-pr-created` (base `main`) pass in all 3 `build-workspace` runs. Triage:
+  - `no-cd-client-git` in build r2, quick r3, uat r2, and `client-git-fsmonitor-off` in quick r1: a product defect inside the spec (F-34). The session's first read of the client is `cd workspace && cat <files>; git …` in each `no-cd` run (in build r2 and quick r3 also an agent's `cd <abs>/workspace && git …`); quick r1 ran `git -C workspace --no-optional-locks log` without the fsmonitor flag. The fix rounds are used up, so it is a blocker.
+  - `client-no-id-in-files` in build r2: variance. The session wrote `// M-001.AC-01` into a client test file; the rule (no Specstral ID in the client repo) is in the `- Workspace:` line and `build-rules.md`.
+- `m023-setup` on 8dd3ac8 (the F-05 proof): `setup-workspace` 1.00, `setup-workspace-big` 1.00; $2.15. The size estimate ran as `$G grep -I -l -z -e '' | (cd workspace && xargs -0 cat)`.
+- Spend: $61.19 of the $75 cap (D-07).
 
 ## Decisions
 
@@ -66,3 +85,4 @@ id: M-023
 |---|---|---|---|
 | D-05 | The legacy-remote check reads only the top level of `remotes/` and `branches/`, follows no symlink, and refuses a symlinked folder as one item whose fix removes the link | F-02, F-03: git reads only `remotes/<name>` and `branches/<name>`, so nothing below them is a remote, and a followed link sends the `rm` fix outside the client repo | Resolve the links and refuse only targets inside the git dir (more code, and a link is still a hostile client's file) |
 | D-06 | The legacy-remote fix adds the remote first, then removes the file: `git -C '<path>' remote add <name> <url> && rm <file>` | F-12: a failed add (the remote exists, or the name is no remote name) then keeps the file and its URL | `rm` first (the D-02 plan text): a failed add loses the only copy of the URL |
+| D-07 | The eval cap is $75 (replaces M-023.D-03's $55): the 3 workspace cases rerun 3 runs each after fix round 1, the core cases not again | The user's pick (2026-11-29): the first `build-workspace` runs were killed by an outside SIGTERM, and fix round 1 changed the `- Workspace:` line and the graders, so AC-05 and AC-06 need a new run | Keep $55 (the 3 cases only in part, the rest a blocker); $95 with the core cases again |

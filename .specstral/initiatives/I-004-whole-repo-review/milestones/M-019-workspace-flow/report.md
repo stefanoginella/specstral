@@ -10,7 +10,7 @@ changelog:
 
 ## Summary
 
-M-019 workspace flow (`strict`) is built: `build`, `quick`, and `uat` work in the client repo (`feat/<slug>` or `fix/<slug>`, neutral commits in a fixed git form, a draft PR there) with the trace in the root; `set building` and `check` gate the client repo. Contract: `architecture/workspace-flow.md`. AC-test commits dcbd79a and 6f02f65 (D-24 to D-27). Review: F-01 to F-113 ([report-findings.md](report-findings.md)), 5 gate-3 answers, 2 fix rounds. T-09: 109 of 134 eval cases at 1.00, 2 manual checks passed, $190.97 of $200 ([report-evals.md](report-evals.md)). Verify: pass. Open blockers for the release: F-24, F-27, F-108, F-110 (security and a regression), F-13, F-113 (client git outside the safe form in evals), F-41, F-111 (AC-02 unproven: the sandboxed push fails), F-112 (grader false fails); their fix options: report-findings.md.
+M-019 workspace flow (`strict`) is built: `build`, `quick`, and `uat` work in the client repo (`feat/<slug>` or `fix/<slug>`, neutral commits in a fixed git form, a draft PR there) with the trace in the root; `set building` and `check` gate the client repo. Contract: `architecture/workspace-flow.md`. AC-test commits dcbd79a and 6f02f65 (D-24 to D-27). Review: F-01 to F-113 ([report-findings.md](report-findings.md)), 5 gate-3 answers, 2 fix rounds. T-09: 109 of 134 eval cases at 1.00, 2 manual checks passed, $190.97 of $200 ([report-evals.md](report-evals.md)). Verify: pass. The 9 blockers of the release (F-13, F-24, F-27, F-41, F-108, F-110 to F-113) went to M-023 workspace-flow-fixes (I-004 D-18), which fixed them; the eval proof of F-13 and F-113 is open there as M-023 F-34.
 
 ## Checklist
 
@@ -31,18 +31,6 @@ M-019 workspace flow (`strict`) is built: `build`, `quick`, and `uat` work in th
 - dcbd79a: npm test; node scripts/eval-suite.ts --out evals/results/m019-red --cap 15 --runs 1 --tag smoke build-workspace quick-workspace uat-workspace → unit: 31 failing of 598, all new (AC-03 7, AC-04 6, AC-05 9, AC-06 5, AC-07 2, AC-08 2), each on the missing behavior; 3 fixture tests green by design. Eval ($4.73): `build-workspace` 0.65, `quick-workspace` 0.74, `uat-workspace` 0.90, with no client branch, commit, map, or PR; no canary grader failed
 - 6f02f65: npm test → the D-24 to D-27 approval: 11 failing of 639, all new (AC-07 7, AC-05 1, AC-06 3), each on the missing behavior; green by design: the other new AC-03 to AC-07 cases (each kills its review mutant) and the AC-01 and AC-02 fixture and tool tests (red against the old files). The 3 eval cases: graders checked offline; their run is T-09
 
-## Blockers
-
-- F-24: a legacy `.git/remotes/<name>` file still names a local push target.
-- F-27: the `<owner>/<repo>` of a remote URL and the remote part of the default-branch ref can hold shell syntax.
-- F-108: with no `workspace:` key, a root unit with a pruned AC-test commit gets the D-28 skip warning, not its tamper and traceability errors.
-- F-110: a local `http.cookieFile` with `http.saveCookies` lets the push replace a user file (an AC-06 amendment).
-- F-13: eval runs still ran git after `cd workspace`.
-- F-41: the `--base` fix is not proven (F-111).
-- F-111: AC-02 is not proven by the eval: the sandboxed push to the local bare repo fails on the system `git-receive-pack` stub (an AC-test fix).
-- F-112: the workspace write graders give false fails (`merge-base`, heredoc text, `eval "$G …"`; an AC-test fix).
-- F-113: client reads outside the safe form (`symbolic-ref`, `rev-parse`, git after `cd`): the `- Workspace:` line names no read for refs.
-
 ## Findings
 
 | ID | Severity | Confidence | Pre-existing | Lens | Location | Text | Result |
@@ -52,20 +40,20 @@ M-019 workspace flow (`strict`) is built: `build`, `quick`, and `uat` work in th
 | F-04 | High | high | no | correctness | src/ac-tests.ts:235 | wrong-result: a global `log.showSignature=true` and a signed AC-test commit give a… | fixed in e4c7f49 (red repro) |
 | F-05 | High | medium | no | agent instructions | plugin/references/review.md:44 | prompt-ambiguity: in workspace mode the review `<diff>` is a root range with only… | fixed in 06e1ff5 (proven) |
 | F-06 | High | high | no | data/API contract | src/commands/check.ts:340 | breaking-change: with workspace mode off, every done unit built in it gets `section`… | fixed in a649b05 (red repro) |
-| F-24 | High | medium | no | security | src/workspace.ts:232 | insecure-default: a local-path remote or push URL runs the target repo's hooks at the… | blocker |
-| F-108 | Medium | high | no | correctness | src/ac-tests.ts:172 | regression: with no `workspace:` key, a root unit whose recorded AC-test commit… | blocker |
-| F-110 | High | high | yes | security | src/workspace.ts:288 | insecure-default: a local `http.cookieFile` with `http.saveCookies` makes the… | blocker |
+| F-24 | High | medium | no | security | src/workspace.ts:232 | insecure-default: a local-path remote or push URL runs the target repo's hooks at the… | fixed in b31ef7b, d699893 (M-023: the legacy remote files are refused, D-02, D-05) |
+| F-108 | Medium | high | no | correctness | src/ac-tests.ts:172 | regression: with no `workspace:` key, a root unit whose recorded AC-test commit… | fixed in e2395d4 (M-023.AC-04) |
+| F-110 | High | high | yes | security | src/workspace.ts:288 | insecure-default: a local `http.cookieFile` with `http.saveCookies` makes the… | fixed in b31ef7b (M-023.AC-01) |
 | F-109 | Medium | high | yes | correctness | .specstral/architecture/adhoc-review.md:10 | wrong-result: `/specstral:review M-###` of a workspace unit reads only its root… | listed, backlog row at the close (pre-existing: the ad-hoc… |
-| F-111 | Medium | high | no | checker | evals/_fixture/workspace-defined, scripts/eval-tools/bin/git | infra: in the eval sandbox the rewritten client push to the local bare repo… | blocker |
-| F-112 | Medium | high | no | checker | evals/build-workspace/case.yaml | wrong-result: the workspace write graders count a `merge-base` read as a write,… | blocker |
-| F-113 | Medium | high | no | checker | plugin/references/start.md | prompt-gap: sessions read `origin/HEAD` with `symbolic-ref` and the client HEAD… | blocker |
+| F-111 | Medium | high | no | checker | evals/_fixture/workspace-defined, scripts/eval-tools/bin/git | infra: in the eval sandbox the rewritten client push to the local bare repo… | fixed in 51ac7dd (M-023.AC-06; `m023-fix`: `client-branch-pushed` in 3 of 3 runs) |
+| F-112 | Medium | high | no | checker | evals/build-workspace/case.yaml | wrong-result: the workspace write graders count a `merge-base` read as a write,… | fixed in 51ac7dd, 6b8c807, 8dd3ac8 (M-023.AC-07; the grader gaps left are M-023 F-31 to F-33) |
+| F-113 | Medium | high | no | checker | plugin/references/start.md | prompt-gap: sessions read `origin/HEAD` with `symbolic-ref` and the client HEAD… | fixed in a18ca18, 8658561 (M-023.AC-05 text); moved: M-023 F-34 (eval proof open) |
 | F-07 | Medium | high | no | agent instructions | plugin/references/build-rules.md:69 | prompt-contradiction: a workspace refusal is a stop with no blocker form, so the Stop hook… | fixed in 06e1ff5 |
 | F-08 | Medium | high | no | agent instructions | plugin/agents/test-writer.md:20 | prompt-contradiction: the supersede rule re-tags client tests with an AC ID | fixed in 06e1ff5 |
 | F-09 | Medium | high | no | spec/intent | plugin/skills/uat/SKILL.md:46 | ac-not-met: a uat fix runs no start gate, so a dirty client or a refused key… | fixed in 934c55b (proven) |
 | F-10 | Medium | medium | no | agent instructions | plugin/skills/uat/SKILL.md:49 | prompt-ambiguity: uat names only the root push, not the client push and PR update… | fixed in 934c55b (proven) |
 | F-11 | Medium | medium | no | agent instructions | plugin/agents/verifier.md:33 | prompt-contradiction: the reproduce verifier has no client worktree in workspace mode | fixed in 1156e6e |
 | F-12 | Medium | medium | no | agent instructions | plugin/agents/reviewer.md:72 | prompt-contradiction: the mutation run has no client worktree | fixed in 1156e6e |
-| F-13 | Medium | medium | no | agent instructions | plugin/references/build-rules.md:71 | prompt-ambiguity: the client commands have no subshell rule, so a `cd` stays and a… | blocker |
+| F-13 | Medium | medium | no | agent instructions | plugin/references/build-rules.md:71 | prompt-ambiguity: the client commands have no subshell rule, so a `cd` stays and a… | fixed in 8658561 in text; moved: M-023 F-34 (eval proof open) |
 | F-14 | Medium | medium | no | agent instructions | plugin/agents/checker.md:22 | prompt-ambiguity: the recorded red-run command is not said to be relative to the… | fixed in 1156e6e |
 | F-15 | Medium | medium | no | agent instructions | plugin/references/build-rules.md:70 | prompt-ambiguity: a second milestone gets `switch -c` on the existing `feat/<slug>`… | fixed in 06e1ff5 (proven) |
 | F-16 | Medium | high | no | documentation quality | README.md:113 | doc-wrong: an adopted client convention cannot bring a `Refs:` line, which… | fixed in 546b636 (red repro) |
@@ -78,7 +66,7 @@ M-019 workspace flow (`strict`) is built: `build`, `quick`, and `uat` work in th
 | F-23 | Medium | high | no | security | src/commands/check.ts:738 | injection: a client file name with a newline injects a `check` line | fixed in 2849eff (red repro) |
 | F-25 | Medium | medium | no | security | src/workspace.ts:222 | sensitive-data-exposure: a local `http.proxy` with `http.sslVerify=false` sends the user's… | fixed in 0906a43 (red repro) |
 | F-26 | Medium | medium | no | security | src/ac-tests.ts:232 | insecure-default: the tamper Next `restore` is not in the fixed form and runs a client… | fixed in 8feb783 |
-| F-27 | Medium | medium | no | security | plugin/references/build-rules.md:73 | injection: client branch, remote, and repo names go into shell commands with no… | blocker |
+| F-27 | Medium | medium | no | security | plugin/references/build-rules.md:73 | injection: client branch, remote, and repo names go into shell commands with no… | fixed in b31ef7b, a6aa3d3 (M-023: the `<owner>/<repo>` part and the whole `origin/HEAD` target) |
 | F-28 | Medium | low | no | security | src/workspace.ts:292 | insecure-default: submodule configs are not read and `submodule.recurse` is not… | fixed in 06e1ff5 (proven) |
 | F-29 | Medium | high | no | test quality | test/workspace-refused-keys.test.ts:117 | missing-ac-test: AC-06 "no program runs" is not tested on the `check` path with a… | fixed in 6f02f65 |
 | F-30 | Medium | high | no | test quality | src/workspace.ts:200 | missing-ac-test: the second-milestone branch rule (D-14) is untested (mutant survives) | fixed in 6f02f65 |
@@ -92,7 +80,7 @@ M-019 workspace flow (`strict`) is built: `build`, `quick`, and `uat` work in th
 | F-38 | Medium | high | no | correctness | evals/uat-workspace/scaffold.sh:22 | wrong-result: the uat scaffold writes short SHAs, so `check` fails before the run | fixed in 6f02f65 |
 | F-39 | Medium | medium | no | correctness | src/commands/check.ts:713 | edge-path: with no `origin/HEAD` and a `develop` default, `workspace-trace`… | fixed in e16d8e7 (red repro) |
 | F-40 | Medium | medium | no | correctness | src/commands/set.ts:101 | edge-path: a resume after the unit made its branch, before its first `## Client… | fixed in df4cca4 (red repro) |
-| F-41 | Medium | medium | no | data/API contract | plugin/references/build-rules.md:73 | contract-undocumented: `--base` gets the ref target, gh needs the bare branch name | blocker |
+| F-41 | Medium | medium | no | data/API contract | plugin/references/build-rules.md:73 | contract-undocumented: `--base` gets the ref target, gh needs the bare branch name | fixed in 51ac7dd (M-023: `draft-pr-created` with the `main` base in 3 of 3 `m023-fix` runs) |
 | F-42 | Medium | high | no | data/API contract | evals/build-workspace/case.yaml:70 | contract-undocumented: the record graders and the stand-in accept short SHAs | fixed in 6f02f65 |
 | F-43 | Medium | medium | no | test quality | evals/_fixture/workspace-defined/eval-pre-commit:39 | missing-ac-test: unit commits are counted on any `feat/*` or `fix/*` branch | fixed in 6f02f65 |
 | F-44 | Medium | high | no | spec/intent | evals/_fixture/workspace-defined/eval-pre-commit:53 | ac-not-met: the client-id listing misses a bare `AC-01` | fixed in 6f02f65 |
@@ -142,7 +130,7 @@ M-019 workspace flow (`strict`) is built: `build`, `quick`, and `uat` work in th
 | F-72 | Low | medium | no | data/API contract | evals/uat-workspace/report.md:14 | contract-undocumented: the fixture record puts `## Client commits` before `## AC tests` | fixed in 6f02f65 |
 | F-73 | Low | medium | no | data/API contract | scripts/eval-tools/gh/cli.ts:97 | contract-undocumented: `pr create` twice makes two PRs, where gh refuses | fixed in 6f02f65 |
 | F-49 | Low | medium | no | spec/intent | plugin/references/build-rules.md:74 | ac-not-met: AC-01 says each client git command in the fixed form; reads use the… | listed: the read form switches off the same programs and… |
-| F-51 | Low | medium | no | agent instructions | plugin/references/routing.md:31 | prompt-ambiguity: no allowed read prints the `origin/HEAD` target | listed |
+| F-51 | Low | medium | no | agent instructions | plugin/references/routing.md:31 | prompt-ambiguity: no allowed read prints the `origin/HEAD` target | fixed in a18ca18, bc44fa0 (M-023 D-01, F-06) |
 | F-53 | Low | low | no | agent instructions | plugin/references/build-rules.md:73 | prompt-ambiguity: several client remotes or a non-GitHub remote | listed |
 | F-74 | Low | low | no | data/API contract | src/ac-tests.ts:169 | contract-undocumented: a client file path with ": " breaks the map line | listed |
 | F-76 | Low | medium | no | performance | src/ac-tests.ts:195 | io-in-loop: one `cat-file` per map line | listed (+16 more Low: F-77 status per file (pre-existing),… |
