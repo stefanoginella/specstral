@@ -89,6 +89,8 @@
 - B-088: Rule: an agent searches only the project, its workspace path, and the session scratchpad, never the filesystem root (`find /`): a root search raised a macOS privacy denial that cut every process off the volume for the rest of the session (M-019 test writer) (added 2026-11-29)
 - B-089: `scripts/eval-suite.ts --dry-run` with case names and no `--reach` runs the cases instead of listing them; make it an error (M-022 spent $2.42 that way) (added 2026-11-29)
 - B-090: Rule: test each new eval grader pattern against a line of its case's own scaffold or fixture output before the AC-test commit, not only its syntax (M-022 F-06) (added 2026-11-29)
+- B-091: In workspace mode, a client `.git` file (`gitdir: <elsewhere>`) puts the client git dir outside the folder and passes the workspace check; decide whether `set building` and `check` refuse or name it, keeping git worktrees and absorbed submodules usable (M-023 D-04) (added 2026-11-29)
+- B-092: The verifier, the reviewer's mutation run, the checker, and the test writer patch, test, and revert in their temporary worktree, so a `git checkout -- <file>` hits a user's ask rule; use one fresh worktree per variant (patched or not), never revert, remove each at the end, and never run `git checkout --` or `git restore` (the user's note, M-023 define) (added 2026-11-29)
 
 ## Manual actions
 
