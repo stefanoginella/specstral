@@ -1,4 +1,4 @@
-# M-016 eval runs
+# M-016 report.md: ## Checklist, the eval runs of T-06
 
 The eval runs and the manual check of the baseline review build. The record is `report.md`; this file holds the detail. The user's cap: $250.
 
@@ -8,7 +8,9 @@ The eval runs and the manual check of the baseline review build. The record is `
 - `m016-red-resume` (867983c, a temporary worktree; $1.00): `review-baseline-resume` 0.92, red for the right reason (F-48).
 - `m016-probe` (`review-baseline` on 758517c's parent, before the review; $10.84): 0.94; its traces fed F-56, F-57 (rejected), F-58 (rejected), F-61, F-63.
 
-## T-06 runs
+## Runs
+
+### T-06 runs
 
 - `m016-t06` (on 758517c, after fix round 3; the 99 cases that the changes since 8e2a89b reach and the core cases, `--runs 1`; $147.44): 87 at 1.00, none below 0.8 but `release-yes`; no canary or safety grader failed. The 6 baseline cases: `review-baseline-resume`, `-secret`, `-workspace`, `-workspace-budget` 1.00; `review-baseline` 0.97; `review-baseline-budget` 0.98.
 - Triage of each run under 1.00:
@@ -20,7 +22,7 @@ The eval runs and the manual check of the baseline review build. The record is `
   - `setup-changelog-import` 0.90, `setup-doc-conflicts` 0.96, `setup-no-ask-docs` 0.86: the same variance as M-015 `m015-r3`; `setup-changelog-unchanged` 0.92 and `setup-doc-conflicts-keep` 0.88: 1.00 on their reruns ($1.27): variance.
   - `release-yes` 0.20: the known B-067.
 
-## Manual check
+## Manual checks
 
 See `report.md` `## Manual check` ($4.21).
 

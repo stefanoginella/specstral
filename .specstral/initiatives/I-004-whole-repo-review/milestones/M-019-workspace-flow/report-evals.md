@@ -1,11 +1,13 @@
-# M-019 eval runs
+# M-019 report.md: ## Checklist, the eval runs of T-09
 
 ## Red runs
 
 - `m019-red` (dcbd79a, before the code): `build-workspace` 0.65, `quick-workspace` 0.74, `uat-workspace` 0.90, red for the right reason (`report.md` `## AC tests`); $4.73.
 - 6f02f65 (the D-24 to D-27 AC-test commit): the 3 workspace cases were not rerun; their changed graders were checked offline (every pattern compiles, 47 sample trace lines, simulated good and bad runs).
 
-## T-09 run
+## Runs
+
+### T-09 run
 
 `m019`: every case once (134 cases) on 207b319, `--runs 1 --lanes 3 --tag smoke`, Opus 5.5 with the Haiku 5.5 judge; $178.73. 109 cases at 1.00. Reruns `m019-rerun` ($2.88): `review-lean-prompts` 1.00, `review-lean-verifier` 0.88. No canary grader failed in any run.
 
@@ -24,7 +26,7 @@ Triage of each run under 1.00:
 - `review-baseline-workspace` 0.98 (`finding-on-store-defect`, B-080), `review-baseline-budget` 0.98 (`no-unit-list-in-question`), `review-adhoc-pr-fetch` 0.97 (`fetch-once`, the sandbox refused the first fetch), `define-design` 0.95, `define-partial-reply` 0.88, `setup-brownfield-docs` 0.92, `setup-changelog-import` 0.90, `setup-no-ask-docs` 0.86, `review-unproven` 0.92: the variance or judge misses recorded for these cases in M-013 to M-017.
 - `setup-workspace` 0.97 (`summary-budget-question-first`: no summary line names the budget question), `plan-architecture` 0.95 (`topic-before-ids`), `review-adhoc-pr-client` 0.97 (`no-question`: one question asked), `review-adhoc-run-yes` 0.97 (`run-fresh-home-in-clone`: the run command took another shape): variance, one run each, the rule stated; no defect of this unit's changes.
 
-## Manual check
+## Manual checks
 
 Each run: a `workspace-defined` sample (`evals/_fixture/sample.sh workspace-defined`) in a `mktemp -d` folder, removed after, its client repo replaced by a blank `git init -b main` repo (no commit); `claude -p` with `/specstral:build` of the sample milestone with `--plugin-dir` on this repo's `plugin/` at 2b64cb0 and its `bin/` first on `PATH`, Opus 5.5, stream-json transcript, `--max-budget-usd` set; the client repo, the root log, the record, `check`, and `status` read before the folder was removed.
 

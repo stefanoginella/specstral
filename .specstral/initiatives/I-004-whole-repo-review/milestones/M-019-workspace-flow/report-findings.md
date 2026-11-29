@@ -1,4 +1,4 @@
-# M-019 review findings
+# M-019 report.md: ## Findings
 
 The full rows of the M-019 review: the first review (9 lenses, 5 second passes on unread files), the gate-3 triage, fix rounds 1 and 2, the combined and security re-reviews, and the T-09 eval triage (F-111 to F-113). The record `report.md` `## Findings` holds each row in short; the review notes are the session's working files.
 
@@ -106,7 +106,7 @@ The full rows of the M-019 review: the first review (9 lenses, 5 second passes o
 | F-74 | Low | low | no | data/API contract | src/ac-tests.ts:169 | contract-undocumented: a client file path with ": " breaks the map line | listed |
 | F-76 | Low | medium | no | performance | src/ac-tests.ts:195 | io-in-loop: one `cat-file` per map line | listed (+16 more Low: F-77 status per file (pre-existing), F-80 to F-84 and F-86 duplicate helpers, F-88 to F-91, F-93, F-98, F-103 in AC-test files, the lead `workspace-refused-keys.test.ts:79`, F-05's lead `adhoc-review.md:10` for the re-review) |
 
-## Fix options of the open blockers
+### Fix options of the open blockers
 
 Each is open after fix round 2, so the user decides it (a third fix round, as in M-016 D-31, or a backlog row).
 
