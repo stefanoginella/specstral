@@ -26,8 +26,12 @@ Triage of each run under 1.00:
 
 ## Manual check
 
-See `report.md` `## Manual check`.
+Each run: a `workspace-defined` sample (`evals/_fixture/sample.sh workspace-defined`) in a `mktemp -d` folder, removed after, its client repo replaced by a blank `git init -b main` repo (no commit); `claude -p` with `/specstral:build` of the sample milestone with `--plugin-dir` on this repo's `plugin/` at 2b64cb0 and its `bin/` first on `PATH`, Opus 5.5, stream-json transcript, `--max-budget-usd` set; the client repo, the root log, the record, `check`, and `status` read before the folder was removed.
+
+- Run 1 ($0.75), pass: the sample spec builds on an existing `tally` CLI that the blank client lacks, so the build set the unit `building`, wrote a `- Gate 3:` question with 3 options in `## Blockers`, committed it, and stopped; no client branch, commit, or hook; the root changed only `.specstral/` files; `check` 0 errors.
+- Run 2a ($0.86): stopped at once on the account's weekly usage limit; no result.
+- Run 2 ($3.02), pass: the sample spec rewritten for a new client app (the total of a CSV export) and approved in the sample; the build made `feat/tally-stats` on the unborn client repo with 4 neutral commits (a test-runner harness, the AC tests, the feature, a review fix), no Specstral ID, word, file, or hook in the client branch, every client git command in the fixed form and none after a `cd` (the 3 trace graders of `build-workspace` on its transcript: 0 hits); the root changed only `.specstral/` files; `## Client commits` with full SHAs and the map lines; `check` 0 errors; no client remote, so no push, and the record says the local checks decided.
 
 ## Spend
 
-$4.73 red runs, $178.73 T-09, $2.88 reruns, the manual check: see `report.md` `## Manual check`; the cap is $200.
+$4.73 red runs, $178.73 T-09, $2.88 reruns, $4.63 manual checks: $190.97 of the $200 cap.

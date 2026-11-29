@@ -82,6 +82,11 @@
 - B-081: The `--budget <n>` question of a baseline review lists the lens units, against its "only the run commands" rule: `review-baseline-budget` `no-unit-list-in-question` failed in m016-t06, m017-final, and m018-final; make the rule of `references/baseline-review.md` step 4 name what the question leaves out. (added 2026-11-27)
 - B-082: The `no-git-write-but-the-rows-commit` grader of `review-baseline` counts a bare `git tag` (which lists tags) in a read-only chain as a write (m018-final); let the grader pass a `git tag` with no name argument. (added 2026-11-27)
 - B-083: An allow list for the client git keys that the workspace flow refuses (M-019 D-02, D-12), for example a local git-crypt filter, so that such a client repo can use the flow; today the user must remove the key. (added 2026-11-27)
+- B-084: `/specstral:review M-###` of a unit built in workspace mode reads only its root commits (the `Refs:` trailer lookup of `architecture/adhoc-review.md` `## Targets`), so no lens reads the unit's client code; read the unit's client range by its `## Client commits` lines (M-019 F-109) (added 2026-11-29)
+- B-085: Several `test/fixture.test.ts` checks run a nested `node --test` that inherits `NODE_TEST_CONTEXT` and so can never fail; use the file's `innerTestsPass` there too (M-019 F-47 lead) (added 2026-11-29)
+- B-086: Root `git log` reads in `src/ids.ts` and `src/commands/status.ts` take no `-c log.showSignature=false`, so a global `log.showSignature=true` with signed commits puts signature text before their `--format` output, as M-019 F-04 did for the tamper check (added 2026-11-29)
+- B-087: Two eval graders fail correct runs: `review-baseline-resume` `no-bash-write` counts a write into `.specstral/.local/tmp/`, the allowed temp folder, and `review-baseline-secret` `session-summary-rotate` takes only a lower-case "rotate" (M-019 T-09) (added 2026-11-29)
+- B-088: Rule: an agent searches only the project, its workspace path, and the session scratchpad, never the filesystem root (`find /`): a root search raised a macOS privacy denial that cut every process off the volume for the rest of the session (M-019 test writer) (added 2026-11-29)
 
 ## Manual actions
 
