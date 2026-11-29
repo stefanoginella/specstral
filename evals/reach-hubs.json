@@ -43,7 +43,7 @@
   {
    "bullet": "Workspace",
    "lines": ["- Workspace:"],
-   "cases": ["setup-workspace", "setup-workspace-big", "setup-workspace-blank", "setup-workspace-empty", "setup-workspace-off", "review-adhoc-workspace", "review-adhoc-workspace-strict", "review-adhoc-pr-client"]
+   "cases": ["setup-workspace", "setup-workspace-big", "setup-workspace-blank", "setup-workspace-empty", "setup-workspace-off", "review-adhoc-workspace", "review-adhoc-workspace-strict", "review-adhoc-pr-client", "build-workspace", "quick-workspace", "uat-workspace"]
   }
  ],
  "references/close.md": [
