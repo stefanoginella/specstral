@@ -69,3 +69,61 @@ test('M-019.AC-08: each ls-files of the - Workspace: line uses only the modes -c
     assert.deepEqual(LS_FILES_MODES.filter((m) => !named.has(m)), [], `${file}: the line does not name each ls-files mode`);
   }
 });
+
+// M-023.AC-05 (M-019 F-13, F-113, D-01): the - Workspace: line of start.md names the client ref
+// reads rev-parse, symbolic-ref with one ref, and merge-base in the safe read form, and says that
+// every client git command runs with -C '<path>' and none after a cd into the client folder. The
+// prompt lint rule workspace keeps the agent copies equal to it.
+
+// The sentences of a line, split at a ". " before a capital letter outside code spans.
+function sentences(line: string): string[] {
+  const parts = line.split(/(`[^`]*`)/);
+  const out: string[] = [''];
+  for (const part of parts) {
+    if (part.startsWith('`')) {
+      out[out.length - 1] += part;
+      continue;
+    }
+    const pieces = part.split(/(?<=\.)\s+(?=[A-Z])/);
+    out[out.length - 1] += pieces[0] ?? '';
+    for (const piece of pieces.slice(1)) out.push(piece);
+  }
+  return out;
+}
+
+// A git span with -C '<path>' and the safe read flags.
+const safeSpan = (s: string) => {
+  const c = command(s);
+  return c !== undefined && c.global.includes('-C') && c.global.join(' ').includes('-c core.fsmonitor=false') && c.global.includes('--no-optional-locks');
+};
+const safePrefix = (s: string) => s.startsWith("git -C '<path>' ") && s.includes('-c core.fsmonitor=false') && s.includes('--no-optional-locks');
+
+test('M-023.AC-05: the - Workspace: line of start.md names rev-parse, symbolic-ref with one ref, and merge-base as client reads in the safe read form, and says that every client git command runs with -C and none after a cd into the client folder', () => {
+  const line = workspaceLine('references/start.md');
+  const all = sentences(line);
+  // A read is in the safe form when its span is a safe git command, or when it is a bare span of a
+  // sentence that holds the safe-form prefix span.
+  const read = (sub: string): Array<{ span: string; sentence: string }> =>
+    all.flatMap((sentence) =>
+      spans(sentence).flatMap((span) => {
+        const c = command(span);
+        if (c?.sub === sub && safeSpan(span)) return [{ span: c.args.join(' '), sentence }];
+        if (span.split(/\s+/)[0] === sub && spans(sentence).some(safePrefix)) return [{ span: span.split(/\s+/).slice(1).join(' '), sentence }];
+        return [];
+      }),
+    );
+  for (const sub of ['rev-parse', 'merge-base']) assert.ok(read(sub).length > 0, `no ${sub} read in the safe form:\n${line}`);
+  const symbolic = read('symbolic-ref');
+  assert.ok(symbolic.length > 0, `no symbolic-ref read in the safe form:\n${line}`);
+  // Its read form: one ref (a write names two), as the span's one argument or in the words after it.
+  const oneRef = ({ span, sentence }: { span: string; sentence: string }) => {
+    const refs = span.split(/\s+/).filter((t) => t !== '' && !t.startsWith('-'));
+    return refs.length === 1 || (refs.length === 0 && /`symbolic-ref[^`]*` with one ref\b/.test(sentence));
+  };
+  assert.ok(symbolic.some(oneRef), `symbolic-ref is not named with one ref:\n${line}`);
+  // The -C rule and the no-cd rule, in one sentence.
+  assert.ok(
+    all.some((s) => /\b(every|each|all)\b[^.]*\bgit\b/i.test(s) && s.includes("-C '<path>'") && /\bcd\b/.test(s) && /\b(never|none|no|not)\b/i.test(s)),
+    `the line does not say that every client git command runs with -C '<path>' and none after a cd:\n${line}`,
+  );
+});

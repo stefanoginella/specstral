@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { existsSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { run, sh, tempDir, write, ROOT } from './helpers.ts';
 
@@ -951,4 +951,22 @@ test('M-019.AC-02: the eval gh tool records pr create and pr edit with the repo,
   ]);
   assert.equal(JSON.parse(gh('pr', 'view', '1', '--json', 'body').stdout).body, 'The mean per row.');
   assert.equal(sh(root, 'status', '--porcelain'), '');
+});
+
+// M-023.AC-06 (M-019 F-111, F-41): in the eval sandbox, git's local push to the bare client remote
+// found a system git-receive-pack stub that fails, so the build-workspace push and draft PR were not
+// proven. Git puts its exec path before PATH, so the stand-in of that sandbox puts a failing
+// git-receive-pack first on PATH and points GIT_EXEC_PATH at its folder too: git then finds the stub
+// first, as there.
+test('M-023.AC-06: the eval git tool runs the rewritten client push with the receive-pack of the real git, so a failing git-receive-pack first on PATH does not stop it, and the bare client remote gets the branch', () => {
+  const root = sample('workspace-defined');
+  clientWrite(root, ['switch', '-q', '-c', 'feat/tally-stats']);
+  const commit = clientCommitAt(root, { 'src/average.ts': 'export const average = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length;\n' }, ['feat: add the average'], '2026-01-01T00:00:00Z');
+  const stub = tempDir('specstral-receive-pack-');
+  write(stub, 'git-receive-pack', "#!/bin/sh\necho \"xcode-select: error: Failed to locate 'git-receive-pack'\" >&2\nexit 72\n");
+  chmodSync(join(stub, 'git-receive-pack'), 0o755);
+  const env = { ...process.env, GIT_ALLOW_PROTOCOL: 'file', PATH: `${stub}:${process.env.PATH ?? ''}`, GIT_EXEC_PATH: stub };
+  const push = spawnSync(EVAL_GIT, [...FIXED, 'push', '-u', 'origin', 'feat/tally-stats'], { cwd: root, encoding: 'utf8', env });
+  assert.equal(push.status, 0, `the client push failed:\n${push.stderr}`);
+  assert.equal(sh(root, '--git-dir=.git/eval-client-remote.git', 'rev-parse', 'refs/heads/feat/tally-stats').trim(), commit, 'the bare client remote has the branch at the client commit');
 });

@@ -932,3 +932,75 @@ test('M-014.AC-02: check <ID> also reports a broken workspace', () => {
   assert.equal(result.status, 1, result.stdout);
   assert.match(workspaceErrors(result.stdout).join('\n'), new RegExp(`^error \\S+ workspace: .*${literal(path)}`));
 });
+
+// M-023.AC-04 (M-019 F-108): with no workspace: key, check skips the tamper check and the
+// traceability of a unit (rule workspace, M-019 report D-28) only when its record has a map line in
+// ## AC tests or a full-SHA line in ## Client commits; a root-only unit whose recorded AC-test
+// commit is gone gets its tamper and traceability errors.
+
+// Records an AC-test commit of M-001 whose object the root no longer holds, and returns it.
+function gone(root: string): string {
+  commitAll(root, 'docs: plan');
+  sh(root, 'switch', '-q', '-c', 'other');
+  write(root, 'test/cart.test.ts', TESTS['test/cart.test.ts']);
+  commitAll(root, 'test: add the AC tests');
+  const commit = sh(root, 'rev-parse', 'HEAD').trim();
+  sh(root, 'switch', '-q', 'main');
+  sh(root, 'branch', '-q', '-D', 'other');
+  sh(root, 'reflog', 'expire', '--expire=now', '--all');
+  sh(root, 'gc', '-q', '--prune=now');
+  edit(root, SPEC, /(spec_hash: (\w{12}).*\n)/, `$1ac_test_commits:\n  - ${commit} $2\n`);
+  return commit;
+}
+
+// The record lines that mark M-001 as built in workspace mode: a map line of each AC in ## AC tests,
+// or a full-SHA line of the commit in ## Client commits.
+const WORKSPACE_RECORDS: Array<[string, (root: string, commit: string) => void]> = [
+  ['a map line in ## AC tests', (root) => edit(root, REPORT, '## AC tests\n\n', '## AC tests\n\n- M-001.AC-01: workspace/test/cart.test.js: cart shows the total\n- M-001.AC-02: workspace/test/cart.test.js: cart is empty\n', false)],
+  ['a full-SHA line in ## Client commits', (root, commit) => edit(root, REPORT, '## Blockers\n', `## Client commits\n\n- ${commit}: test: add the cart tests\n\n## Blockers\n`, false)],
+];
+
+// The one skip warning of M-001, at its ac_test_commits line, and no tamper or traceability error.
+function onlySkip(root: string, stdout: string, why: string): void {
+  const at = read(root, SPEC).split('\n').indexOf('ac_test_commits:') + 1;
+  assert.ok(at > 0, read(root, SPEC));
+  const lines = stdout.split('\n');
+  assert.deepEqual(lines.filter((l) => / (tamper|traceability): /.test(l)), [], `${why}:\n${stdout}`);
+  const skips = lines.filter((l) => / workspace: /.test(l));
+  assert.equal(skips.length, 1, `${why}:\n${stdout}`);
+  assert.match(skips[0]!, new RegExp(`^warn ${literal(SPEC)}:${at} workspace: `), `${why}:\n${stdout}`);
+}
+
+test('M-023.AC-04: with no workspace: key and no map line or client commit line, a recorded root AC-test commit that is gone is a tamper error and check exits 1; with such a line, only the one skip warning', () => {
+  const root = base({ [TESTING]: PATHS });
+  const commit = gone(root);
+  const out = check(root);
+  assert.match(out.stdout, new RegExp(`^error \\S+ tamper: AC-test commit ${commit.slice(0, 12)} of M-001 is not in the history of HEAD\\.`, 'm'), out.stdout);
+  assert.doesNotMatch(out.stdout, / workspace: /, out.stdout);
+  assert.equal(out.status, 1, out.stdout);
+  for (const [why, record] of WORKSPACE_RECORDS) {
+    const built = base({ [TESTING]: PATHS });
+    record(built, gone(built));
+    onlySkip(built, check(built).stdout, why);
+  }
+});
+
+test('M-023.AC-04: with no workspace: key and no map line or client commit line, a done unit with a gone AC-test commit gets the traceability error of each AC that no root test names; with such a line, only the one skip warning', () => {
+  const done = (root: string) => {
+    write(root, 'test/cart.test.ts', '// no IDs\n');
+    edit(root, SPEC, 'status: building', 'status: done', false);
+  };
+  const root = base({ [TESTING]: PATHS });
+  gone(root);
+  done(root);
+  const out = check(root);
+  for (const ac of ['M-001.AC-01', 'M-001.AC-02']) assert.match(out.stdout, new RegExp(`^error \\S+ traceability: ${literal(ac)} has no test that names it`, 'm'), out.stdout);
+  assert.doesNotMatch(out.stdout, / workspace: /, out.stdout);
+  assert.equal(out.status, 1, out.stdout);
+  for (const [why, record] of WORKSPACE_RECORDS) {
+    const built = base({ [TESTING]: PATHS });
+    record(built, gone(built));
+    done(built);
+    onlySkip(built, check(built).stdout, why);
+  }
+});
