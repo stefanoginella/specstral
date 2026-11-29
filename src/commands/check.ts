@@ -234,7 +234,7 @@ function checkSiblings(ctx: Context, milestone: Unit): void {
       if (linked.includes(name)) continue;
       linked.push(name);
       if (linked.length === SIBLINGS_MAX + 1) {
-        warn(ctx, path, 'sibling-count', `report.md links a third sibling, ${name}; a record has at most ${SIBLINGS_MAX}.`, 'fold the detail of one sibling back into its section, or grow the sibling of the section; a record that needs more is a milestone too big: split the work with /specstral:plan.', line.line);
+        warn(ctx, path, 'sibling-count', `report.md links a third sibling, ${name}; a record has at most ${SIBLINGS_MAX}.`, 'fold the detail of one sibling back into its section, or move it to the sibling closer in topic; a record that needs more is a milestone too big: split the work with /specstral:plan.', line.line);
       }
     }
   }
