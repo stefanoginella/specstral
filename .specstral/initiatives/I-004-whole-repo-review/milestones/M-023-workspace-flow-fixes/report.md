@@ -1,6 +1,18 @@
 ---
 id: M-023
+changelog:
+  - "Security: in workspace mode, `specstral set <ID> building` and `specstral check <ID>` refuse a client repo whose local git config sets `http.cookieFile` or `http.saveCookies` (also per URL), each with its `--unset-all` fix."
+  - "Security: in workspace mode, a legacy remote file in the client's `.git/remotes/` or `.git/branches/` is refused, with a fix that adds the remote to the config before it removes the file; a symlinked folder there is refused as one item and never followed."
+  - "Security: in workspace mode, a client remote URL whose `<owner>/<repo>` part holds shell syntax, and an `origin/HEAD` target with shell syntax in any part (also one that names no commit), are refused."
+  - "Fixed: without workspace mode, `specstral check` again reports the tamper and traceability errors of a unit whose record has no client AC-test lines."
+  - "Changed: sessions and agents read the client repo's default branch, HEAD, and merge base in the safe read form, run every client git command with `-C`, and never `cd` into the client folder."
 ---
+
+## Summary
+
+M-023 is fix round 3 of M-019 (I-004 D-18), `strict`. Built: the client config refusals of `set building` and `check` (cookie keys, legacy remote files by D-02, D-05, D-06, the `<owner>/<repo>` part and the whole `origin/HEAD` target), the D-28 skip tied to a map or client commit line (AC-04), the `- Workspace:` line with the ref reads, `config --get`, the `-C` rule, and a bare-`cd` ban (AC-05), the eval git tool's push with the real `receive-pack` (AC-06), and the client write and read graders (AC-07). AC-test commit 3f55176; review: 7 lenses, F-01 to F-34, 2 fix rounds, 2 re-reviews. Evals ($61.19 of the $75 cap, D-07): AC-06 proven in 3 of 3 `build-workspace` runs; the 9 M-019 blockers are closed in M-019's record.
+
+Open blockers: F-31 to F-33 (gaps of the function forms in the eval graders, F-31 a regression of fix round 2) and F-34 (AC-05 not met by the evals: 4 of 9 runs still ran client git after a bare `cd workspace` or without the safe read flags). They wait for the user at release. F-04 (pre-existing credential keys) is backlog row B-093.
 
 ## Checklist
 
@@ -12,7 +24,7 @@ id: M-023
 - [x] T-06: the evals of D-03, under the $75 cap of D-07: `m023`, `m023-fix`, `m023-setup` ($61.19), each run under 1.00 triaged in `## Eval runs`
 - [x] T-07: M-019's record: the 9 blocker lines leave `## Blockers`, and each `## Findings` row result becomes `fixed in <commit>`
 - [x] review (strict: spec/intent, correctness, security, simplicity, test quality, agent instructions, data/API contract; skipped: performance: no per-item or I/O loop; UI/a11y: no UI; documentation quality: no user doc changed; 2 fix rounds, 2 re-reviews; F-31 to F-34 open)
-- [ ] verify
+- [x] verify (checker: pass; `npm run check` with `env -u GIT_CONFIG_COUNT GIT_CONFIG_GLOBAL=/dev/null`, 699 tests; DoD bundle commits; `specstral check M-023` clean; AC-test commit 3f55176 red, 13 failing; evals from `## Eval runs`, AC-05 eval part open as F-34; manual check skipped: no command flow beyond the evals changed; push skipped: waits for the user's yes, AGENTS.md)
 
 ## AC tests
 
@@ -86,3 +98,10 @@ id: M-023
 | D-05 | The legacy-remote check reads only the top level of `remotes/` and `branches/`, follows no symlink, and refuses a symlinked folder as one item whose fix removes the link | F-02, F-03: git reads only `remotes/<name>` and `branches/<name>`, so nothing below them is a remote, and a followed link sends the `rm` fix outside the client repo | Resolve the links and refuse only targets inside the git dir (more code, and a link is still a hostile client's file) |
 | D-06 | The legacy-remote fix adds the remote first, then removes the file: `git -C '<path>' remote add <name> <url> && rm <file>` | F-12: a failed add (the remote exists, or the name is no remote name) then keeps the file and its URL | `rm` first (the D-02 plan text): a failed add loses the only copy of the URL |
 | D-07 | The eval cap is $75 (replaces M-023.D-03's $55): the 3 workspace cases rerun 3 runs each after fix round 1, the core cases not again | The user's pick (2026-11-29): the first `build-workspace` runs were killed by an outside SIGTERM, and fix round 1 changed the `- Workspace:` line and the graders, so AC-05 and AC-06 need a new run | Keep $55 (the 3 cases only in part, the rest a blocker); $95 with the core cases again |
+
+## Learnings
+
+- Regex graders of shell forms (heredocs, `eval`, arrays, functions, line continuations) grew to about 10k chars per pattern over two fix rounds, and each round found new gaps: a tracked generator or a non-regex grader type would make them reviewable.
+- A background Bash command that runs the eval driver can be killed with its cases about 5 minutes in; a detached driver (`nohup … &`) with a monitor ran to the end.
+- A reviewer lens that builds ad-hoc git repos in a shell one-liner can stall on a permission prompt and return nothing; a brief that limits runs to `node --test` and read commands avoids it.
+- In this session the environment rewrites push URLs through `GIT_CONFIG_COUNT`, so the free checks need `env -u GIT_CONFIG_COUNT` to pass the M-019 fixture test.
