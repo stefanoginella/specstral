@@ -668,12 +668,12 @@ function unknownDefault(ws, base2) {
 var CLIENT_COMMIT_LINE = /^- ([0-9a-f]{40}|[0-9a-f]{64}): \S/;
 function listedClientCommits(project, unit) {
   const units2 = unit.type === "M" && unit.parent ? project.milestones(unit.parent) : [unit];
-  return units2.flatMap((u) => {
-    const doc = project.doc(project.recordFile(u));
-    const section = doc && findSection(doc, "Client commits");
-    if (!doc || !section) return [];
-    return contentLines(doc, section).flatMap((l) => CLIENT_COMMIT_LINE.exec(l.text)?.[1] ?? []);
-  });
+  return units2.flatMap((u) => recordClientCommits(project.doc(project.recordFile(u))));
+}
+function recordClientCommits(doc) {
+  const section = doc && findSection(doc, "Client commits");
+  if (!doc || !section) return [];
+  return contentLines(doc, section).flatMap((l) => CLIENT_COMMIT_LINE.exec(l.text)?.[1] ?? []);
 }
 var CORE_PROGRAMS = /* @__PURE__ */ new Set(["sshcommand", "askpass", "gitproxy", "alternaterefscommand", "pager", "editor"]);
 var REFUSED_KEYS = /* @__PURE__ */ new Map([
@@ -1396,17 +1396,15 @@ function unreachedCommits(project, unit, doc) {
   const rootless = commits.filter(notIn((args) => git(project.root, args)));
   const record2 = project.doc(project.recordFile(unit));
   const map = record2 ? mapLines(record2) : [];
-  if (!ws) return built(record2, map) ? { commits: rootless, off: true } : none;
+  if (!ws) return builtInWorkspace(record2, map) ? { commits: rootless, off: true } : none;
   const prefix = `${workspacePrefix(ws)}/`;
   if (rootless.length === 0 || map.length === 0 || map.some((m) => m.file.startsWith(prefix))) return none;
   const client = readWorkspace(project);
   if (!client || client.problem) return none;
   return { commits: rootless.filter(notIn((args) => clientGit(client.dir, args))), off: false };
 }
-function built(record2, map) {
-  if (map.length > 0) return true;
-  const section = record2 && findSection(record2, "Client commits");
-  return !!record2 && !!section && contentLines(record2, section).some((l) => CLIENT_COMMIT_LINE.test(l.text));
+function builtInWorkspace(record2, map) {
+  return map.length > 0 || recordClientCommits(record2).length > 0;
 }
 function rootPath(repo, file) {
   return repo.prefix === "" ? file : `${repo.prefix}/${file}`;

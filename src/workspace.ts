@@ -2,7 +2,7 @@ import { existsSync, lstatSync, readdirSync, realpathSync, statSync } from 'node
 import { isAbsolute, join, posix, relative } from 'node:path';
 import { git, gitBytes, gitLines, gitPrefix, type GitResult } from './git.ts';
 import { escapeControl } from './issues.ts';
-import { contentLines, field, findSection } from './markdown.ts';
+import { contentLines, field, findSection, type Doc } from './markdown.ts';
 import type { Project, Unit } from './project.ts';
 
 // The one reader of the `workspace:` key (.specstral/architecture/workspace.md ## CLI). `status`,
@@ -257,12 +257,15 @@ export const CLIENT_COMMIT_LINE = /^- ([0-9a-f]{40}|[0-9a-f]{64}): \S/;
 // branch; for a quick, its own file (.specstral/architecture/workspace-flow.md ## The start).
 export function listedClientCommits(project: Project, unit: Unit): string[] {
   const units = unit.type === 'M' && unit.parent ? project.milestones(unit.parent) : [unit];
-  return units.flatMap((u) => {
-    const doc = project.doc(project.recordFile(u));
-    const section = doc && findSection(doc, 'Client commits');
-    if (!doc || !section) return [];
-    return contentLines(doc, section).flatMap((l) => CLIENT_COMMIT_LINE.exec(l.text)?.[1] ?? []);
-  });
+  return units.flatMap((u) => recordClientCommits(project.doc(project.recordFile(u))));
+}
+
+// The client commits of the full-SHA lines of ## Client commits of one record; none without the
+// record or the section.
+export function recordClientCommits(doc: Doc | undefined): string[] {
+  const section = doc && findSection(doc, 'Client commits');
+  if (!doc || !section) return [];
+  return contentLines(doc, section).flatMap((l) => CLIENT_COMMIT_LINE.exec(l.text)?.[1] ?? []);
 }
 
 // A refused item of the client's local git config: a key that can run a program, route the user's

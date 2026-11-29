@@ -5,7 +5,7 @@ import { escapeControl, type Issue } from './issues.ts';
 import { contentLines, findSection, list, scalar, type Doc, type Line } from './markdown.ts';
 import type { Project, Unit } from './project.ts';
 import { AC_TEST_COMMIT } from './schema.ts';
-import { CLIENT_COMMIT_LINE, clientBranch, clientDefaultBranch, clientGit, clientWrite, hasClientBranch, quoted, readWorkspace, shellWord, workspaceKey, workspacePrefix, type Workspace } from './workspace.ts';
+import { clientBranch, clientDefaultBranch, clientGit, clientWrite, hasClientBranch, quoted, readWorkspace, recordClientCommits, shellWord, workspaceKey, workspacePrefix, type Workspace } from './workspace.ts';
 
 // AC tests (.specstral/architecture/acceptance-and-tests.md ## Acceptance criteria, .specstral/architecture/cli.md ## CLI): the test paths of testing.md, the AC lines of a unit,
 // the test files that reference full AC IDs, the AC test files, and the tamper check.
@@ -172,7 +172,7 @@ export function unreachedCommits(project: Project, unit: Unit, doc: Doc): { comm
   const rootless = commits.filter(notIn((args) => git(project.root, args)));
   const record = project.doc(project.recordFile(unit));
   const map = record ? mapLines(record) : [];
-  if (!ws) return built(record, map) ? { commits: rootless, off: true } : none;
+  if (!ws) return builtInWorkspace(record, map) ? { commits: rootless, off: true } : none;
   const prefix = `${workspacePrefix(ws)}/`;
   if (rootless.length === 0 || map.length === 0 || map.some((m) => m.file.startsWith(prefix))) return none;
   const client = readWorkspace(project);
@@ -182,10 +182,8 @@ export function unreachedCommits(project: Project, unit: Unit, doc: Doc): { comm
 
 // A record that marks its unit as built in workspace mode: a map line in ## AC tests, or a full-SHA
 // line in ## Client commits (M-023 F-108). Without one, mode off gets the root rules.
-function built(record: Doc | undefined, map: MapLine[]): boolean {
-  if (map.length > 0) return true;
-  const section = record && findSection(record, 'Client commits');
-  return !!record && !!section && contentLines(record, section).some((l) => CLIENT_COMMIT_LINE.test(l.text));
+function builtInWorkspace(record: Doc | undefined, map: MapLine[]): boolean {
+  return map.length > 0 || recordClientCommits(record).length > 0;
 }
 
 // A path of the repo as a root file names it: with the workspace prefix for a client path.
