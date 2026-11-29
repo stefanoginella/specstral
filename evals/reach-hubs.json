@@ -64,7 +64,7 @@
   },
   {
    "bullet": "Record siblings",
-   "lines": ["- A milestone `report.md` whose next write"],
+   "lines": ["- A milestone `report.md` that is over"],
    "cases": ["build-sibling"]
   },
   {

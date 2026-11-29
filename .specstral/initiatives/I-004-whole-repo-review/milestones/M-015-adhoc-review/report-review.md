@@ -1,4 +1,4 @@
-# M-015 report.md: ## Checklist, the review rounds and the task detail
+# M-015 report.md: the review rounds and the task detail
 
 ## Review rounds
 

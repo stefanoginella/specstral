@@ -1,4 +1,4 @@
-# M-019 report.md: ## Checklist, the eval runs of T-09
+# M-019 report.md: the eval runs of T-09
 
 ## Red runs
 

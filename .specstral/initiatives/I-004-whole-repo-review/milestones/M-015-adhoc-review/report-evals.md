@@ -1,4 +1,4 @@
-# M-015 report.md: ## Checklist, the eval runs of T-05 and the fix rounds
+# M-015 report.md: the eval runs of T-05 and the fix rounds
 
 The eval runs and the manual check of the ad-hoc review build; the review rounds and the task detail: [report-review.md](report-review.md).
 

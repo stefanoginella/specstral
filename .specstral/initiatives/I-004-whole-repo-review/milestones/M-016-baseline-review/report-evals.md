@@ -1,4 +1,4 @@
-# M-016 report.md: ## Checklist, the eval runs of T-06
+# M-016 report.md: the eval runs of T-06
 
 The eval runs and the manual check of the baseline review build. The record is `report.md`; this file holds the detail. The user's cap: $250.
 

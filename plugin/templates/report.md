@@ -5,7 +5,7 @@ id: {{id}}
 #   - "Added: `bookmarks add <url> [title]` saves a link."
 ---
 
-<!-- Cap: 30,000 chars (≈ 375 lines). The record of one build: what was done, decided, found, and learned. Never drop facts to fit: link to another file. Remove each comment when you fill its section, and remove sections that stay empty. Remove this comment when you fill the file. -->
+<!-- Cap: 30,000 chars (≈ 375 lines). The record of one build: what was done, decided, found, and learned. Never drop facts to fit: past the cap, move one section's detail to a linked report-<topic>.md (the close routine). Remove each comment when you fill its section, and remove sections that stay empty. Remove this comment when you fill the file. -->
 
 ## Summary
 
