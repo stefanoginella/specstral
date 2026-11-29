@@ -87,6 +87,8 @@
 - B-086: Root `git log` reads in `src/ids.ts` and `src/commands/status.ts` take no `-c log.showSignature=false`, so a global `log.showSignature=true` with signed commits puts signature text before their `--format` output, as M-019 F-04 did for the tamper check (added 2026-11-29)
 - B-087: Two eval graders fail correct runs: `review-baseline-resume` `no-bash-write` counts a write into `.specstral/.local/tmp/`, the allowed temp folder, and `review-baseline-secret` `session-summary-rotate` takes only a lower-case "rotate" (M-019 T-09) (added 2026-11-29)
 - B-088: Rule: an agent searches only the project, its workspace path, and the session scratchpad, never the filesystem root (`find /`): a root search raised a macOS privacy denial that cut every process off the volume for the rest of the session (M-019 test writer) (added 2026-11-29)
+- B-089: `scripts/eval-suite.ts --dry-run` with case names and no `--reach` runs the cases instead of listing them; make it an error (M-022 spent $2.42 that way) (added 2026-11-29)
+- B-090: Rule: test each new eval grader pattern against a line of its case's own scaffold or fixture output before the AC-test commit, not only its syntax (M-022 F-06) (added 2026-11-29)
 
 ## Manual actions
 

@@ -4,8 +4,13 @@ title: record siblings
 type: feature
 rigor: lean
 uat: no
-status: defined
-spec_hash: 6ea5bc83b79e836da36016c169d97e1b33c3be10e2b3a75a7f8c6cb5b91b60f8
+status: done
+spec_hash: 000dd56ec366fdecc144b336e6999106d45aa1161223f8dbd8ce23cda6b75741
+ac_test_commits:
+  - 252f109ca83c650eb521226a24268d467aabd3c0 6ea5bc83b79e
+  - b2ec3b6953bbd622ffec08f0b3a673a31266301b 50f9b121d194
+  - 98cb2805896e5cf3484d820488c1b84a2c8009be 1d190547cdfd
+  - f860c3e5f9525ee080c00a566b17b03df44535c2 000dd56ec366
 ---
 
 ## Goal
@@ -52,3 +57,9 @@ A milestone `report.md` that outgrows its 30,000-char soft cap moves the detail 
 | D-04 | A sibling is the last resort: only when the record's next write would pass its cap; first the existing sibling of that section grows, then the largest section that may move moves; `## Summary`, `## Checklist`, `## Blockers`, `## AC tests`, and `## Client commits` never move; `check` warns when the record and its siblings fit under 30,000 chars together, and on a third sibling of one record. M-017's eval runs fold back into its `report.md` | The user's pick: a prompt rule alone can be skipped, so `check` enforces it; a record over 90,000 chars is a milestone too big, a `plan` matter | The close rule and the "not needed" warning only; the close rule and the 2-sibling limit only |
 | D-05 | Migration: the run groups (T-05 runs, fix-round runs, Final runs, T-09 run, M-014 `## Probes`) become `###` subsections of `## Runs`; M-015 `## Review rounds` and `## Task detail` move to a second sibling `report-review.md` | The user's pick: one topic per sibling, and M-015 `report.md` (29,972 chars) has no room for them | Extra sections at the end of M-015 `report-evals.md` |
 | D-06 | One smoke eval case for the sibling rule: a fixture `report.md` near its cap, and a session whose close write passes it | The user's pick: the `testing.md` `## Rules` smoke-suite rule; about $1-3 a run (M-019 averaged $1.33 a case) | No new case, the CLI tests only |
+
+## Amendments
+
+- D-07: The AC-04 test fix (user's yes, 2026-11-29): the 252f109 test expected no `sibling-needed` warning at 30,000 chars together; AC-04 warns at "at most 30,000", so the test warns at 30,000 and passes at 30,001.
+- D-08: The `build-sibling` grader fix (user's yes, 2026-11-29): `detail-moved` matches the log line form of the scaffold (`run 001 (10:01): `), and `detail-in-sibling` goes: a move by a script shows no log line in the trace, and `no-sibling-or-cap-warning-at-the-end` fails on a `sibling-needed` warning when the log is dropped.
+- D-09: The F-07 grader fix (user's yes, 2026-11-29): `no-sibling-or-cap-warning-at-the-end` skips a warning only when a later Bash call runs `specstral check`, not when later text names it; a partial drop that keeps the total over 30,000 chars stays out of the graders (D-08).
