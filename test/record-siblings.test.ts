@@ -98,9 +98,9 @@ test('M-022.AC-03: a linked sibling over 30,000 chars, with a template comment, 
 
 // M-022.AC-04
 test('M-022.AC-04: a sibling that the record does not need warns, and so does a third sibling', () => {
-  const root = base({ [REPORT]: padded(report(), 20_000), [EVALS]: padded(SIBLING, 10_000) });
-  assert.deepEqual(issues(root).filter((l) => !/ summary: /.test(l)), [], '30,000 chars together is the cap: no warning at 30,000');
-  write(root, EVALS, padded(SIBLING, 9_999));
+  const root = base({ [REPORT]: padded(report(), 20_000), [EVALS]: padded(SIBLING, 10_001) });
+  assert.deepEqual(issues(root).filter((l) => !/ summary: /.test(l)), [], 'over 30,000 chars together: the sibling is needed');
+  write(root, EVALS, padded(SIBLING, 10_000));
   let found = issues(root).filter((l) => !/ summary: /.test(l));
   assert.equal(found.length, 1, found.join('\n'));
   assert.match(found[0] ?? '', /^warn \S+M-001-cart\/report-evals\.md sibling-needed: .*not needed.* Next: \S/);
