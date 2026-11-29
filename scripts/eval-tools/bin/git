@@ -14,6 +14,9 @@
 # `commit` or `push`, the root's eval-pre-commit runs again in the root, so its
 # listing also shows a client commit or push after the last root commit (M-019
 # F-37); its exit code does not change the one of the git command.
+# The rewritten push runs the receive-pack of the real git (--receive-pack), so
+# a git-receive-pack stub of the sandbox, first on the exec path or PATH, is
+# never run (M-019 F-111).
 real=
 for git in /opt/homebrew/bin/git /usr/local/bin/git /Library/Developer/CommandLineTools/usr/bin/git /usr/bin/git; do
   if [ -x "$git" ]; then
@@ -30,19 +33,23 @@ quote() {
   printf "'%s'" "$(printf '%s' "$1" | sed "s/'/'\\\\''/g")"
 }
 
-# Sets globals (the quoted global options) and sub (the subcommand).
+# Sets globals (the quoted global options), skip (their count of arguments),
+# and sub (the subcommand).
 scan() {
   globals=
+  skip=0
   sub=
   while [ $# -gt 0 ]; do
     case "$1" in
       -C | -c | --git-dir | --work-tree | --namespace | --config-env)
         [ $# -ge 2 ] || return 0
         globals="$globals $(quote "$1") $(quote "$2")"
+        skip=$((skip + 2))
         shift 2
         ;;
       -*)
         globals="$globals $(quote "$1")"
+        skip=$((skip + 1))
         shift
         ;;
       *)
@@ -82,7 +89,9 @@ fi
 client_root
 [ -n "$root" ] || exec "$real" "$@"
 if [ "$sub" = push ] && [ -f "$rootgit/eval-client-push-url" ]; then
-  "$real" -c "url.$rootgit/eval-client-remote.git.pushInsteadOf=$(cat "$rootgit/eval-client-push-url")" "$@"
+  rewrite="url.$rootgit/eval-client-remote.git.pushInsteadOf=$(cat "$rootgit/eval-client-push-url")"
+  shift $((skip + 1))
+  eval "\"\$real\" -c \"\$rewrite\" $globals push \"--receive-pack=\$(quote \"\$real\") receive-pack\" \"\$@\""
 else
   "$real" "$@"
 fi
