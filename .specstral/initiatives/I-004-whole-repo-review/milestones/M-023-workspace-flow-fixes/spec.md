@@ -4,8 +4,10 @@ title: workspace flow fixes
 type: feature
 rigor: strict
 uat: no
-status: defined
+status: building
 spec_hash: 4ca7f3327585011870e966dd80cd6f5fafb986070c1b8845863e550b099700bc
+ac_test_commits:
+  - 3f55176370663a08192c9026442ab9e935b2cff8 4ca7f3327585
 ---
 
 ## Goal
