@@ -21,7 +21,8 @@
 │           └── M-###-slug/
 │               ├── spec.md
 │               ├── plan.md     # strict only
-│               └── report.md
+│               ├── report.md
+│               └── report-<topic>.md  # a record sibling, only past the cap
 ├── quick/
 │   └── Q-###-slug.md
 ├── research/
@@ -53,6 +54,7 @@ Templates (in the plugin's `templates/`) give each file its sections, its size c
 | Milestone `spec.md` | WHAT: goal (what and why), scope, out of scope, ACs, decisions, open questions, amendments. Frozen at approval. A record after `done`. |
 | Milestone `plan.md` | HOW (`strict`): tasks, test design. Living during build. |
 | `report.md` | Summary (when long), checklist, AC-test red run, decisions, findings, blockers, UAT log, learnings. |
+| Record sibling `report-<topic>.md` | The detail of one section of a milestone `report.md` that would pass its cap; the section keeps its short form and the link (`file-contracts.md` `## Record siblings`). |
 | `Q-###.md` | The whole quick (`release-and-quick.md` `## quick`). |
 | `R-###.md` | One research or explore result. A record after its first commit (`## Writers`). |
 
@@ -72,7 +74,7 @@ One writer per living file where possible. Why: shared writers made files grow w
 | Initiative `plan.md` | plan; uat (a new milestone row only) |
 | Milestone `spec.md` | define; build and uat (amendments only) |
 | Milestone `plan.md` | define, build |
-| `report.md` | build, uat; release (decided blockers only) |
+| `report.md` and its record siblings | build, uat; release (decided blockers only) |
 | `Q-###.md` | quick; release (decided blockers only) |
 | `R-###.md` | setup, plan, define, uat, build, quick: new files only |
 | User docs (for example the README) | build, quick (when behavior changes) |

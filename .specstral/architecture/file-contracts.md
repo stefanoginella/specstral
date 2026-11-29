@@ -67,7 +67,8 @@ Starting caps (tune with real use):
 | Milestone `spec.md` | 30,000 | 375 |
 | Milestone `plan.md` | 30,000 | 375 |
 | `report.md` | 30,000 | 375 |
-| `Q-###.md` | 8,000 | 100 |
+| `report-<topic>.md` (a record sibling, `## Record siblings`) | 30,000 | 375 |
+| `Q-###.md` | 10,000 | 125 |
 | `R-###.md` | 30,000 | 375 |
 | Plugin: skill body | 12,000 | 150 |
 | Plugin: `start.md` | 8,500 | 106 |
@@ -77,4 +78,16 @@ A 12,000-char skill body (~3k tokens) stays inside the ~5k tokens of a skill tha
 
 No cap: `CHANGELOG.md`, `.local/`.
 
+A milestone `report.md` that would pass its cap moves a section's detail to a sibling (`## Record siblings`); other files split or link.
+
 Summaries: a `## Summary` (≤2,000 chars) at the top of the initiative `plan.md`, `R-###.md`, and a `report.md` over 6,000 chars. Why: the next session reads only the summary. Summary caps are soft: `check` warns on a summary over the cap, and on a `report.md` over 6,000 chars without one.
+
+## Record siblings
+
+A milestone `report.md` whose next write would pass its cap moves the detail of one section to a record sibling `report-<topic>.md` next to it, `<topic>` a lowercase slug (for example `report-findings.md`), from the template `report-sibling.md`. Why: the record keeps every fact, and a later session reads only the part it needs (I-004 D-19). Its writers are those of `report.md`, at the close routine (`project-files.md` `## Writers`).
+
+- The last resort (M-022 D-04): a sibling only when the record's next write would pass its cap. First the existing sibling of that section grows; else the largest section that may move moves. `## Summary`, `## Checklist`, `## Blockers`, `## AC tests`, and `## Client commits` never move. At most 2 siblings per record. Why: the CLI and the Stop hook read these sections, and a record over 90,000 chars is a milestone too big, a `plan` matter.
+- The moved section stays in `report.md` in short form, with the link `[<text>](report-<topic>.md)`. `## Findings` keeps one short row per finding, since its table contract stays, and the sibling holds the full rows; a result change updates both rows.
+- The sibling's first line names its record and section (for example `# M-019 report.md: ## Findings`); its headings and table columns repeat that section's.
+- A quick record has no sibling: its cap is higher (M-022 D-02).
+- `check` (`cli.md` `## CLI`): an error for a link to a missing sibling; warnings for a sibling that its record does not link, a sibling over its cap, a left template comment or an empty section in it, a sibling that is not needed (the record and its siblings hold at most 30,000 chars together), and a third sibling.

@@ -64,6 +64,8 @@
 
 **Reach**: a change reaches an eval case when the case's session read a changed file in a recorded run (the reach map), its command skill changed, the hub map lists it for a changed hub bullet, or its own files or fixture state changed (`architecture/eval-reach.md`).
 
+**Record sibling**: `report-<topic>.md` next to a milestone `report.md`: the detail of one section that would take the record past its cap; the section keeps its short form and the link. The last resort, at most 2 per record (`architecture/file-contracts.md` `## Record siblings`). _Avoid_: split file, eval-runs file.
+
 **Remediation group**: the verified Medium+ findings of one bug class in one area of a baseline review, routed to `plan` (with a Critical or High finding) or `quick`, with one neutral backlog row. _Avoid_: fix group, cluster.
 
 **Research file**: `R-###-slug.md`: one research or explore result, with findings and evidence that a later session reads again.
