@@ -91,6 +91,7 @@
 - B-090: Rule: test each new eval grader pattern against a line of its case's own scaffold or fixture output before the AC-test commit, not only its syntax (M-022 F-06) (added 2026-11-29)
 - B-091: In workspace mode, a client `.git` file (`gitdir: <elsewhere>`) puts the client git dir outside the folder and passes the workspace check; decide whether `set building` and `check` refuse or name it, keeping git worktrees and absorbed submodules usable (M-023 D-04) (added 2026-11-29)
 - B-092: The verifier, the reviewer's mutation run, the checker, and the test writer patch, test, and revert in their temporary worktree, so a `git checkout -- <file>` hits a user's ask rule; use one fresh worktree per variant (patched or not), never revert, remove each at the end, and never run `git checkout --` or `git restore` (the user's note, M-023 define) (added 2026-11-29)
+- B-093: In workspace mode, more local client git keys route the user's credential and are not refused by `set building` and `check`: `credential.protectProtocol` (with `false`, a carriage return in a remote URL's user part reaches the credential helper), `http.delegation`, and `http.curloptResolve`; decide whether they join the refused keys (M-023 F-04) (added 2026-11-29)
 
 ## Manual actions
 
