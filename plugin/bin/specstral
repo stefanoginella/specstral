@@ -110,7 +110,7 @@ function unmergedBranches(cwd, base2) {
 }
 
 // src/project.ts
-import { existsSync as existsSync2, readFileSync, readdirSync, statSync as statSync2 } from "node:fs";
+import { existsSync as existsSync2, readFileSync, readdirSync as readdirSync2, statSync as statSync2 } from "node:fs";
 import { dirname, join as join2, relative as relative2 } from "node:path";
 
 // src/yaml.ts
@@ -510,7 +510,7 @@ function validateFrontmatter(kind, doc, path) {
 }
 
 // src/workspace.ts
-import { existsSync, realpathSync, statSync } from "node:fs";
+import { existsSync, lstatSync, readdirSync, realpathSync, statSync } from "node:fs";
 import { isAbsolute, join, posix, relative } from "node:path";
 function clientGit(dir2, args) {
   return git(dir2, ["-c", "core.fsmonitor=false", "--no-optional-locks", ...args], void 0, noFilters(dir2));
@@ -682,8 +682,9 @@ var REFUSED_KEYS = /* @__PURE__ */ new Map([
   ["core", (v, s) => s === void 0 && CORE_PROGRAMS.has(v)],
   ["gpg", (v, s) => v === "program" || s === "ssh" && v === "defaultkeycommand"],
   ["remote", (v, s) => s !== void 0 && (v === "receivepack" || v === "uploadpack" || v === "vcs" || v === "proxy")],
-  // The proxy and TLS keys route the user's credential (M-019 D-27).
-  ["http", (v) => v === "proxy" || v === "sslverify" || v === "sslcainfo" || v === "sslcapath"],
+  // The proxy and TLS keys route the user's credential (M-019 D-27); the cookie keys write a host file
+  // or send a user file's content (M-023 F-110).
+  ["http", (v) => v === "proxy" || v === "sslverify" || v === "sslcainfo" || v === "sslcapath" || v === "cookiefile" || v === "savecookies"],
   ["protocol", (v) => v === "allow"],
   ["url", (v, s) => s !== void 0 && (v === "insteadof" || v === "pushinsteadof")],
   ["submodule", (v, s) => s !== void 0 && v === "update"],
@@ -753,7 +754,7 @@ function refusedConfig(ws) {
       if (isRefusedKey(key)) {
         seen.add(key);
         add2(file, `${shownKey} (${shownFile})`, unset(shownKey));
-      } else if (remote && /^(push)?url$/i.test(remote[2] ?? "") && value !== void 0 && value !== "" && isLocalUrl(value)) {
+      } else if (remote && /^(push)?url$/i.test(remote[2] ?? "") && value !== void 0 && value !== "" && (isLocalUrl(value) || !safeOwnerRepo(value))) {
         seen.add(key);
         const fix = common2 && remote[2]?.toLowerCase() === "url" ? `${git2} remote set-url ${shellWord(escapeControl(remote[1] ?? ""))} <url>` : unset(shownKey);
         add2(file, `${shownKey} (${shownFile})`, fix);
@@ -765,15 +766,47 @@ function refusedConfig(ws) {
   const worktree = common.findLast(([key]) => key.toLowerCase() === "extensions.worktreeconfig");
   const worktreeFile = join(gitDir || commonDir2, "config.worktree");
   if (worktree && gitTrue(worktree[1]) && existsSync(worktreeFile)) read(worktreeFile, false);
+  const prefix = workspacePrefix(ws);
+  for (const folder of ["remotes", "branches"]) {
+    const dir2 = join(commonDir2, folder);
+    for (const name of legacyFiles(dir2)) {
+      const shownName = escapeControl(name);
+      const file = escapeControl(relative(real(ws.dir), join(real(dir2), name)));
+      const shown = `${prefix}/${file}`;
+      add2(file, `the legacy remote file ${shown}`, `rm ${shellWord(shown)} && ${git2} remote add ${shellWord(shownName)} <url>`);
+    }
+  }
   const base2 = clientDefault(ws).ref;
   const bare = base2 ? bareBranch(base2) : "";
-  if (base2 && !SAFE_NAME.test(bare)) {
+  if (base2 && !SAFE_NAME.test(base2)) {
     const fix = base2.startsWith("refs/heads/") ? `${git2} branch -m ${quoted(escapeControl(bare))} <new-name>` : `${git2} remote set-head origin <branch>`;
     add2("", `the client default branch ${escapeControl(bare)} (${escapeControl(base2)})`, fix);
   }
   return items;
 }
 var SAFE_NAME = /^[A-Za-z0-9._/-]+$/;
+function legacyFiles(dir2, at = "") {
+  let entries;
+  try {
+    entries = readdirSync(join(dir2, at));
+  } catch {
+    return [];
+  }
+  return entries.sort().flatMap((entry) => {
+    const name = at === "" ? entry : `${at}/${entry}`;
+    try {
+      return lstatSync(join(dir2, name)).isDirectory() ? legacyFiles(dir2, name) : [name];
+    } catch {
+      return [name];
+    }
+  });
+}
+function safeOwnerRepo(url) {
+  return url.split("\n").every((line) => {
+    const part2 = /^[\s\S]*[:/]+([^/:]+\/[^/:]+)$/.exec(line.replace(/(\.git)?\/*$/, ""))?.[1];
+    return part2 === void 0 || /^[A-Za-z0-9._-]+\/[A-Za-z0-9._-]+$/.test(part2);
+  });
+}
 function isLocalUrl(url) {
   if (/^file:\/\//i.test(url)) return true;
   if (/^[A-Za-z][A-Za-z0-9+.-]*:\/\//.test(url)) return false;
@@ -927,11 +960,11 @@ function statOf(path) {
 }
 function dirs(path) {
   if (!existsSync2(path)) return [];
-  return readdirSync(path).filter((name) => statOf(join2(path, name))?.isDirectory());
+  return readdirSync2(path).filter((name) => statOf(join2(path, name))?.isDirectory());
 }
 function files(path) {
   if (!existsSync2(path)) return [];
-  return readdirSync(path).filter((name) => statOf(join2(path, name))?.isFile());
+  return readdirSync2(path).filter((name) => statOf(join2(path, name))?.isFile());
 }
 function discoverUnits(dir2) {
   const units2 = [];
@@ -961,7 +994,7 @@ function discoverUnits(dir2) {
 var SIBLING_NAME = /^report-[^/]+\.md$/;
 function siblingNames(dir2) {
   if (!existsSync2(dir2)) return [];
-  return readdirSync(dir2).filter((n) => SIBLING_NAME.test(n) && statOf(join2(dir2, n))?.isFile()).sort();
+  return readdirSync2(dir2).filter((n) => SIBLING_NAME.test(n) && statOf(join2(dir2, n))?.isFile()).sort();
 }
 
 // src/context.ts
@@ -973,7 +1006,7 @@ function writableProject(cwd) {
 }
 
 // src/ids.ts
-import { existsSync as existsSync3, mkdirSync, readFileSync as readFileSync2, readdirSync as readdirSync2, rmdirSync, writeFileSync } from "node:fs";
+import { existsSync as existsSync3, mkdirSync, readFileSync as readFileSync2, readdirSync as readdirSync3, rmdirSync, writeFileSync } from "node:fs";
 import { join as join3, relative as relative3 } from "node:path";
 var LOCK_NAME = "specstral-id.lock";
 var HIGH_WATER_NAME = "specstral-ids";
@@ -1011,7 +1044,7 @@ function collect(text, max, comment = COMMENT) {
   }
 }
 function scanDir(dir2, base2, max) {
-  for (const name of readdirSync2(dir2)) {
+  for (const name of readdirSync3(dir2)) {
     const path = join3(dir2, name);
     if (relative3(base2, path) === ".local") continue;
     collect(name, max);
@@ -1081,7 +1114,7 @@ function unitIdsInPath(path, ids) {
   }
 }
 function walkNames(dir2, base2, ids) {
-  for (const name of readdirSync2(dir2)) {
+  for (const name of readdirSync3(dir2)) {
     const path = join3(dir2, name);
     unitIdsInPath(relative3(base2, path), ids);
     if (statOf(path)?.isDirectory() && relative3(base2, path) !== ".local") walkNames(path, base2, ids);
@@ -1132,7 +1165,7 @@ function knownUnitIds(root, withGit) {
     if (!existsSync3(dir2)) continue;
     walkNames(dir2, dir2, ids);
     const initiatives = join3(dir2, "initiatives");
-    for (const name of existsSync3(initiatives) ? readdirSync2(initiatives) : []) {
+    for (const name of existsSync3(initiatives) ? readdirSync3(initiatives) : []) {
       const plan = join3(initiatives, name, "plan.md");
       if (INITIATIVE_PLAN.test(`initiatives/${name}/plan.md`) && existsSync3(plan)) rowIds(plan, readFileSync2(plan, "utf8"), ids);
     }
@@ -1589,7 +1622,7 @@ function workspaceStart(project, unit, doc, acTests) {
   if (ws.problem) throw refuse("workspace", `the workspace "${ws.path}": ${ws.problem.text}.`, "/specstral:setup");
   const config = refusedConfig(ws);
   if (config.length > 0) {
-    throw refuse("workspace-config", `the client repo's local git config or refs name what the flow refuses: a program, a proxy or TLS setting, a local remote URL, or a name with shell syntax (one per line, with the command that fixes it):
+    throw refuse("workspace-config", `the client repo's local git config, refs, or remote files name what the flow refuses: a program, a proxy, TLS, or cookie setting, a local remote URL or one with shell syntax, a legacy remote file, or a name with shell syntax (one per line, with the command that fixes it):
 ${config.map((c) => c.text).join("\n")}
 `, `the user fixes each one (there is no allow list); ${again}`);
   }
@@ -1859,7 +1892,7 @@ function runStatus(argv, cwd) {
 }
 
 // src/commands/check.ts
-import { existsSync as existsSync6, readFileSync as readFileSync8, readdirSync as readdirSync3, statSync as statSync4 } from "node:fs";
+import { existsSync as existsSync6, readFileSync as readFileSync8, readdirSync as readdirSync4, statSync as statSync4 } from "node:fs";
 import { join as join7, relative as relative5 } from "node:path";
 
 // src/css.ts
@@ -1899,7 +1932,7 @@ function collapse(text) {
 
 // src/commands/target.ts
 import { spawnSync as spawnSync2 } from "node:child_process";
-import { closeSync, existsSync as existsSync5, lstatSync, openSync, readFileSync as readFileSync7, readSync } from "node:fs";
+import { closeSync, existsSync as existsSync5, lstatSync as lstatSync2, openSync, readFileSync as readFileSync7, readSync } from "node:fs";
 import { isAbsolute as isAbsolute2, join as join6, posix as posix2, relative as relative4, resolve, sep } from "node:path";
 var LIMIT = 2e5;
 var SLUG_MAX2 = 50;
@@ -2082,7 +2115,7 @@ function pathFiles(repo, rel) {
     const path = `${repo.prefix}${f}`;
     const abs = join6(repo.dir, f);
     try {
-      const stat = lstatSync(abs);
+      const stat = lstatSync2(abs);
       if (!stat.isFile()) continue;
       if (total > LIMIT) return { files: files2, atLeast: total, secrets, links };
       if (stat.size > HEAD_BYTES && isBinary(fileHead(abs))) continue;
@@ -2468,7 +2501,7 @@ function checkAreaFiles(ctx) {
     const dir2 = join7(project.dir, folder);
     const isDir2 = existsSync6(dir2) && statSync4(dir2).isDirectory();
     if (existsSync6(dir2) && !isDir2) warn(ctx, dir2, "area-name", `.specstral/${folder} is a file, not the folder of the area files.`, "move it to .specstral/assets/.");
-    const files2 = isDir2 ? readdirSync3(dir2).filter((n) => !n.startsWith(".")) : [];
+    const files2 = isDir2 ? readdirSync4(dir2).filter((n) => !n.startsWith(".")) : [];
     const basePath = join7(project.dir, base2);
     const doc = project.doc(basePath);
     const linked = /* @__PURE__ */ new Set();
@@ -2718,7 +2751,7 @@ function checkMockupTokens(ctx, milestone) {
   const dir2 = join7(project.dir, "assets/design", `${milestone.id}-${milestone.slug}`);
   if (!file || !statOf(file)?.isFile() || !statOf(dir2)?.isDirectory()) return;
   const tokens = rootTokens(readFileSync8(file, "utf8"));
-  for (const name of readdirSync3(dir2).filter((n) => n.endsWith(".html")).sort()) {
+  for (const name of readdirSync4(dir2).filter((n) => n.endsWith(".html")).sort()) {
     const path = join7(dir2, name);
     if (!statOf(path)?.isFile()) continue;
     const mockup = rootTokens(styleBlocks(readFileSync8(path, "utf8")));
@@ -2932,7 +2965,7 @@ function strays(ctx) {
   const { project } = ctx;
   const look = (dir2, wantDir, types) => {
     if (!existsSync6(dir2)) return;
-    for (const name of readdirSync3(dir2).filter((n) => !n.startsWith("."))) {
+    for (const name of readdirSync4(dir2).filter((n) => !n.startsWith("."))) {
       const path = join7(dir2, name);
       const parsed = parseUnitName(name);
       const stat = statOf(path);
@@ -2961,7 +2994,7 @@ function checkWorkspace(ctx, unit) {
     warn(ctx, join7(ctx.project.dir, "testing.md"), "test-paths", `no glob under ## Test paths starts with the workspace path ${prefix}, so no client test file is an AC test file.`, `add the client's test paths under ## Test paths with the prefix ${prefix} (for example "- \`${prefix}test/**\`").`);
   }
   for (const item of refusedConfig(ws)) {
-    error(ctx, join7(ws.dir, item.file), void 0, "workspace-config", `the client repo's local git config or refs name what the flow refuses: ${item.name}.`, item.command ?? "the user fixes the config file so that git can read it.");
+    error(ctx, join7(ws.dir, item.file), void 0, "workspace-config", `the client repo's local git config, refs, or remote files name what the flow refuses: ${item.name}.`, item.command ?? "the user fixes the config file so that git can read it.");
   }
   const base2 = clientDefault(ws);
   if (base2.others.length > 0) {
@@ -3063,7 +3096,7 @@ function globalDuplicates(ctx) {
 }
 function allMarkdown(dir2, base2) {
   if (!existsSync6(dir2)) return [];
-  return readdirSync3(dir2).flatMap((name) => {
+  return readdirSync4(dir2).flatMap((name) => {
     const path = join7(dir2, name);
     if (relative5(base2, path) === ".local") return [];
     const stat = statOf(path);
@@ -3200,7 +3233,7 @@ function runQuote(argv, cwd) {
 }
 
 // src/commands/baseline.ts
-import { closeSync as closeSync2, lstatSync as lstatSync3, openSync as openSync2, readFileSync as readFileSync13, readSync as readSync2, rmSync as rmSync2 } from "node:fs";
+import { closeSync as closeSync2, lstatSync as lstatSync4, openSync as openSync2, readFileSync as readFileSync13, readSync as readSync2, rmSync as rmSync2 } from "node:fs";
 import { isAbsolute as isAbsolute5, join as join11, posix as posix3, relative as relative8, resolve as resolve4, sep as sep3 } from "node:path";
 import { StringDecoder } from "node:string_decoder";
 import { parseArgs as parseArgs2 } from "node:util";
@@ -4467,7 +4500,7 @@ function record(ctx, input) {
 }
 
 // src/baseline/report.ts
-import { existsSync as existsSync8, mkdirSync as mkdirSync4, readdirSync as readdirSync4, readFileSync as readFileSync11, rmSync, writeFileSync as writeFileSync5 } from "node:fs";
+import { existsSync as existsSync8, mkdirSync as mkdirSync4, readdirSync as readdirSync5, readFileSync as readFileSync11, rmSync, writeFileSync as writeFileSync5 } from "node:fs";
 import { join as join10 } from "node:path";
 var HANDOFF = ".specstral/.local/handoff";
 var ROADMAP = ".specstral/roadmap.md";
@@ -4629,7 +4662,7 @@ function report(root, scope, state) {
   const dir2 = join10(root, HANDOFF);
   const own = new RegExp(`^baseline-${scope.slug}-(?:plan|[0-9a-f]{12})\\.md$`);
   if (existsSync8(dir2)) {
-    for (const name of readdirSync4(dir2)) if (own.test(name)) rmSync(join10(dir2, name), { force: true });
+    for (const name of readdirSync5(dir2)) if (own.test(name)) rmSync(join10(dir2, name), { force: true });
   }
   const files2 = /* @__PURE__ */ new Map();
   for (const g of groups) files2.set(g.handoff, [...files2.get(g.handoff) ?? [], g]);
@@ -4646,7 +4679,7 @@ function report(root, scope, state) {
 }
 
 // src/baseline/import.ts
-import { existsSync as existsSync9, lstatSync as lstatSync2, readFileSync as readFileSync12, realpathSync as realpathSync2 } from "node:fs";
+import { existsSync as existsSync9, lstatSync as lstatSync3, readFileSync as readFileSync12, realpathSync as realpathSync2 } from "node:fs";
 import { basename, extname, isAbsolute as isAbsolute4, relative as relative7, resolve as resolve3, sep as sep2 } from "node:path";
 import { fileURLToPath as fileURLToPath2 } from "node:url";
 var MAX = 500;
@@ -4659,7 +4692,7 @@ function checkFile(root, ws, cwd, file) {
   const move = "move the file out of the project, or into .specstral/.local/, which git ignores, then run the import again.";
   let stat;
   try {
-    stat = lstatSync2(abs);
+    stat = lstatSync3(abs);
   } catch {
     return refused(`--file ${file} does not exist.`, "name the file that the tool wrote, then run the import again.");
   }
@@ -4954,7 +4987,7 @@ function inputOf(root, cwd, file) {
   if (rel === "" || rel.split(sep3)[0] === ".." || isAbsolute5(rel)) return refused(`--input ${file} is no file in ${TMP}/.`, next2);
   let text;
   try {
-    if (!lstatSync3(abs).isFile()) return refused(`--input ${file} is no regular file.`, next2);
+    if (!lstatSync4(abs).isFile()) return refused(`--input ${file} is no regular file.`, next2);
     text = readFileSync13(abs, "utf8");
   } catch {
     return refused(`--input ${file} cannot be read.`, next2);
@@ -4985,7 +5018,7 @@ function scanFiles(repo, rel) {
     const abs = join11(repo.dir, name);
     const path = `${repo.prefix}${name}`;
     try {
-      const stat = lstatSync3(abs);
+      const stat = lstatSync4(abs);
       if (!stat.isFile()) continue;
       if (stat.size > HEAD_BYTES && isBinary(fileHead(abs))) continue;
       if (minChars(stat.size) > LIMIT) {

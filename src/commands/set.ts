@@ -84,7 +84,7 @@ function workspaceStart(project: Project, unit: Unit, doc: Doc, acTests: boolean
   if (ws.problem) throw refuse('workspace', `the workspace "${ws.path}": ${ws.problem.text}.`, '/specstral:setup');
   const config = refusedConfig(ws);
   if (config.length > 0) {
-    throw refuse('workspace-config', `the client repo's local git config or refs name what the flow refuses: a program, a proxy or TLS setting, a local remote URL, or a name with shell syntax (one per line, with the command that fixes it):\n${config.map((c) => c.text).join('\n')}\n`, `the user fixes each one (there is no allow list); ${again}`);
+    throw refuse('workspace-config', `the client repo's local git config, refs, or remote files name what the flow refuses: a program, a proxy, TLS, or cookie setting, a local remote URL or one with shell syntax, a legacy remote file, or a name with shell syntax (one per line, with the command that fixes it):\n${config.map((c) => c.text).join('\n')}\n`, `the user fixes each one (there is no allow list); ${again}`);
   }
   const base = clientDefault(ws);
   if (base.others.length > 0) {

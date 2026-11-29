@@ -1,4 +1,4 @@
-import { existsSync, realpathSync, statSync } from 'node:fs';
+import { existsSync, lstatSync, readdirSync, realpathSync, statSync } from 'node:fs';
 import { isAbsolute, join, posix, relative } from 'node:path';
 import { git, gitBytes, gitLines, gitPrefix, type GitResult } from './git.ts';
 import { escapeControl } from './issues.ts';
@@ -255,10 +255,11 @@ export function listedClientCommits(project: Project, unit: Unit): string[] {
   });
 }
 
-// A refused item of the client's local git config: a key that can run a program or route the user's
-// credential, a local remote URL, a remote name or client default branch with shell syntax, or a
-// config file that git cannot read. file is the config file from the client root (empty for the
-// default branch); name is `<key> (<file>)`, the name, or the unreadable file with git's error;
+// A refused item of the client's local git config: a key that can run a program, route the user's
+// credential, or write or send a cookie file, a local remote URL or one whose <owner>/<repo> part has
+// shell syntax, a remote name or client default branch with shell syntax, a legacy remote file, or a
+// config file that git cannot read. file is the config file or the legacy remote file from the client
+// root (empty for the default branch); name is `<key> (<file>)`, the name, or the unreadable file with git's error;
 // command is the command that fixes it; text is the line to print, the name and its command.
 export interface RefusedConfig {
   file: string;
@@ -284,8 +285,9 @@ const REFUSED_KEYS = new Map<string, (variable: string, sub: string | undefined)
   ['core', (v, s) => s === undefined && CORE_PROGRAMS.has(v)],
   ['gpg', (v, s) => v === 'program' || (s === 'ssh' && v === 'defaultkeycommand')],
   ['remote', (v, s) => s !== undefined && (v === 'receivepack' || v === 'uploadpack' || v === 'vcs' || v === 'proxy')],
-  // The proxy and TLS keys route the user's credential (M-019 D-27).
-  ['http', (v) => v === 'proxy' || v === 'sslverify' || v === 'sslcainfo' || v === 'sslcapath'],
+  // The proxy and TLS keys route the user's credential (M-019 D-27); the cookie keys write a host file
+  // or send a user file's content (M-023 F-110).
+  ['http', (v) => v === 'proxy' || v === 'sslverify' || v === 'sslcainfo' || v === 'sslcapath' || v === 'cookiefile' || v === 'savecookies'],
   ['protocol', (v) => v === 'allow'],
   ['url', (v, s) => s !== undefined && (v === 'insteadof' || v === 'pushinsteadof')],
   ['submodule', (v, s) => s !== undefined && v === 'update'],
@@ -373,8 +375,9 @@ export function refusedConfig(ws: Workspace): RefusedConfig[] {
       if (isRefusedKey(key)) {
         seen.add(key);
         add(file, `${shownKey} (${shownFile})`, unset(shownKey));
-      } else if (remote && /^(push)?url$/i.test(remote[2] ?? '') && value !== undefined && value !== '' && isLocalUrl(value)) {
-        // A local push target runs the hooks of the target repo (M-019 D-27).
+      } else if (remote && /^(push)?url$/i.test(remote[2] ?? '') && value !== undefined && value !== '' && (isLocalUrl(value) || !safeOwnerRepo(value))) {
+        // A local push target runs the hooks of the target repo (M-019 D-27); an <owner>/<repo> part
+        // with shell syntax runs in the gh command of the draft PR (M-023 F-27).
         seen.add(key);
         const fix = common && remote[2]?.toLowerCase() === 'url' ? `${git} remote set-url ${shellWord(escapeControl(remote[1] ?? ''))} <url>` : unset(shownKey);
         add(file, `${shownKey} (${shownFile})`, fix);
@@ -386,10 +389,23 @@ export function refusedConfig(ws: Workspace): RefusedConfig[] {
   const worktree = common.findLast(([key]) => key.toLowerCase() === 'extensions.worktreeconfig');
   const worktreeFile = join(gitDir || commonDir, 'config.worktree');
   if (worktree && gitTrue(worktree[1]) && existsSync(worktreeFile)) read(worktreeFile, false);
-  // A client default branch name that a shell command would run (M-019 D-27).
+  // A legacy remote file, whatever it names: its content is never read or shown, since a URL can hold
+  // a token (M-023 D-02).
+  const prefix = workspacePrefix(ws);
+  for (const folder of ['remotes', 'branches']) {
+    const dir = join(commonDir, folder);
+    for (const name of legacyFiles(dir)) {
+      const shownName = escapeControl(name);
+      const file = escapeControl(relative(real(ws.dir), join(real(dir), name)));
+      const shown = `${prefix}/${file}`;
+      add(file, `the legacy remote file ${shown}`, `rm ${shellWord(shown)} && ${git} remote add ${shellWord(shownName)} <url>`);
+    }
+  }
+  // A client default branch name that a shell command would run (M-019 D-27), by its whole ref: the
+  // remote part of the target of refs/remotes/origin/HEAD too (M-023 F-27).
   const base = clientDefault(ws).ref;
   const bare = base ? bareBranch(base) : '';
-  if (base && !SAFE_NAME.test(bare)) {
+  if (base && !SAFE_NAME.test(base)) {
     const fix = base.startsWith('refs/heads/') ? `${git} branch -m ${quoted(escapeControl(bare))} <new-name>` : `${git} remote set-head origin <branch>`;
     add('', `the client default branch ${escapeControl(bare)} (${escapeControl(base)})`, fix);
   }
@@ -399,6 +415,35 @@ export function refusedConfig(ws: Workspace): RefusedConfig[] {
 // A client default branch or remote name that a shell command runs as it is: letters, digits, ., _,
 // /, and - (M-019 D-27).
 const SAFE_NAME = /^[A-Za-z0-9._/-]+$/;
+
+// The files of a legacy remote folder (.git/remotes/, .git/branches/), as names from the folder, at
+// any depth; none for a missing or empty folder.
+function legacyFiles(dir: string, at = ''): string[] {
+  let entries: string[];
+  try {
+    entries = readdirSync(join(dir, at));
+  } catch {
+    return [];
+  }
+  return entries.sort().flatMap((entry) => {
+    const name = at === '' ? entry : `${at}/${entry}`;
+    try {
+      return lstatSync(join(dir, name)).isDirectory() ? legacyFiles(dir, name) : [name];
+    } catch {
+      return [name];
+    }
+  });
+}
+
+// True when each line of a remote URL gives no <owner>/<repo> part, or one of letters, digits, ., _,
+// and -: the cut of the sed of references/build-rules.md (a trailing .git and slashes off, then the
+// last two path parts), so the check refuses exactly what that command would print into a shell line.
+function safeOwnerRepo(url: string): boolean {
+  return url.split('\n').every((line) => {
+    const part = /^[\s\S]*[:/]+([^/:]+\/[^/:]+)$/.exec(line.replace(/(\.git)?\/*$/, ''))?.[1];
+    return part === undefined || /^[A-Za-z0-9._-]+\/[A-Za-z0-9._-]+$/.test(part);
+  });
+}
 
 // A remote URL that names a local repo: a file:// URL, or a path as git reads it (no scheme://, and no
 // host: before the first /), whose push runs the hooks of the target repo.
