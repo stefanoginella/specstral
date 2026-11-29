@@ -2409,7 +2409,7 @@ function warn(ctx, path, rule, message, next2, line) {
   ctx.issues.push({ level: "warn", path: ctx.project.rel(path), line, rule, message, next: next2 });
 }
 var CAP_NEXT = "split the file or link to another file; never drop facts to fit.";
-var REPORT_CAP_NEXT = "move the detail of one section to a linked report-<topic>.md: first grow the sibling of that section, else move the largest section that may move (never ## Summary, ## Checklist, ## Blockers, ## AC tests, or ## Client commits), and keep its short form with the link; never drop facts to fit.";
+var REPORT_CAP_NEXT = "move the detail of one section to a linked report-<topic>.md: first grow the sibling of the section that the write adds to, else move the largest section that may move and has no sibling (never ## Summary, ## Checklist, ## Blockers, ## AC tests, or ## Client commits), and keep its short form with the link; never drop facts to fit.";
 function checkCap(ctx, path, cap, text, line, next2 = CAP_NEXT) {
   const size2 = chars(text);
   const level = capLevel(cap, size2);
@@ -2494,7 +2494,7 @@ function checkAreaFiles(ctx) {
     }
   }
 }
-var SIBLING_LINK = /\]\((?:\.\/)?(report-[^)\s#/]+\.md)(?:#[^)\s]*)?\)/g;
+var SIBLING_LINK = /\]\((?:\.\/)?(report-[^)\s#/]+\.md)(?:#[^)\s]*)?(?:\s+(?:"[^"]*"|'[^']*'))?\)|^\s{0,3}\[[^\]]+\]:\s*<?(?:\.\/)?(report-[^>\s#/]+\.md)(?:#\S*)?>?(?:\s|$)/g;
 var SIBLINGS_MAX = 2;
 function checkSiblings(ctx, milestone) {
   const { project } = ctx;
@@ -2504,7 +2504,7 @@ function checkSiblings(ctx, milestone) {
   const linked = [];
   for (const line of doc ? refLines(doc) : []) {
     for (const match of line.text.replace(/`[^`]*`/g, "").matchAll(SIBLING_LINK)) {
-      const name = match[1] ?? "";
+      const name = match[1] ?? match[2] ?? "";
       if (!names.includes(name)) {
         error(ctx, path, line.line, "sibling-link", `the link to ${name} names no file in the ${milestone.id} folder.`, `restore ${name} from git, or remove the link and keep the section's detail in report.md.`);
         continue;

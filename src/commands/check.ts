@@ -109,7 +109,7 @@ function warn(ctx: Context, path: string, rule: string, message: string, next: s
 
 const CAP_NEXT = 'split the file or link to another file; never drop facts to fit.';
 // A milestone report.md moves a section's detail to a record sibling (.specstral/architecture/file-contracts.md ## Record siblings).
-const REPORT_CAP_NEXT = 'move the detail of one section to a linked report-<topic>.md: first grow the sibling of that section, else move the largest section that may move (never ## Summary, ## Checklist, ## Blockers, ## AC tests, or ## Client commits), and keep its short form with the link; never drop facts to fit.';
+const REPORT_CAP_NEXT = 'move the detail of one section to a linked report-<topic>.md: first grow the sibling of the section that the write adds to, else move the largest section that may move and has no sibling (never ## Summary, ## Checklist, ## Blockers, ## AC tests, or ## Client commits), and keep its short form with the link; never drop facts to fit.';
 
 function checkCap(ctx: Context, path: string, cap: Cap, text: string, line?: number, next = CAP_NEXT): void {
   const size = chars(text);
@@ -209,8 +209,9 @@ function checkAreaFiles(ctx: Context): void {
   }
 }
 
-// A link to a record sibling: [<text>](report-<topic>.md), with an optional ./ and #anchor.
-const SIBLING_LINK = /\]\((?:\.\/)?(report-[^)\s#/]+\.md)(?:#[^)\s]*)?\)/g;
+// A link to a record sibling: [<text>](report-<topic>.md), with an optional ./, #anchor, and title,
+// or a reference definition [<label>]: report-<topic>.md.
+const SIBLING_LINK = /\]\((?:\.\/)?(report-[^)\s#/]+\.md)(?:#[^)\s]*)?(?:\s+(?:"[^"]*"|'[^']*'))?\)|^\s{0,3}\[[^\]]+\]:\s*<?(?:\.\/)?(report-[^>\s#/]+\.md)(?:#\S*)?>?(?:\s|$)/g;
 // At most 2 siblings per record (.specstral/architecture/file-contracts.md ## Record siblings).
 const SIBLINGS_MAX = 2;
 
@@ -225,7 +226,7 @@ function checkSiblings(ctx: Context, milestone: Unit): void {
   const linked: string[] = [];
   for (const line of doc ? refLines(doc) : []) {
     for (const match of line.text.replace(/`[^`]*`/g, '').matchAll(SIBLING_LINK)) {
-      const name = match[1] ?? '';
+      const name = match[1] ?? match[2] ?? '';
       if (!names.includes(name)) {
         error(ctx, path, line.line, 'sibling-link', `the link to ${name} names no file in the ${milestone.id} folder.`, `restore ${name} from git, or remove the link and keep the section's detail in report.md.`);
         continue;

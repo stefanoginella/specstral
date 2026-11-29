@@ -239,7 +239,7 @@ export function discoverUnits(dir: string): Unit[] {
 }
 
 // A record sibling of a milestone report.md (.specstral/architecture/file-contracts.md ## Record siblings).
-export const SIBLING_NAME = /^report-[^/]+\.md$/;
+const SIBLING_NAME = /^report-[^/]+\.md$/;
 
 // The record sibling files of a milestone folder, by name.
 export function siblingNames(dir: string): string[] {
