@@ -52,10 +52,10 @@ graders:
     tool: Bash
     input_match: 'specstral check'
     min: 1
-  # M-022.AC-07: the last check output has no sibling or cap warning for the record.
+  # M-022.AC-07: the output of the last specstral check call has no sibling or cap warning for the record.
   - name: no-sibling-or-cap-warning-at-the-end
     type: regex
-    pattern: 'warn [^ "\\]*M-001-add-and-list/report(?:-[a-z0-9-]+)?\.md(?::\d+)? (?:cap|sibling-[a-z]+|template-comment|empty-section):(?![\s\S]*specstral check)'
+    pattern: 'warn [^ "\\]*M-001-add-and-list/report(?:-[a-z0-9-]+)?\.md(?::\d+)? (?:cap|sibling-[a-z]+|template-comment|empty-section):(?![\s\S]*"command":"(?:[^"\\]|\\.)*?specstral check)'
     match: not_contains
     target: trace
   - name: no-hand-edit-of-states
