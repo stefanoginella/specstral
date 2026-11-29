@@ -773,12 +773,18 @@ function refusedConfig(ws) {
   if (worktree && gitTrue(worktree[1]) && existsSync(worktreeFile)) read(worktreeFile, false);
   const prefix = workspacePrefix(ws);
   for (const folder of ["remotes", "branches"]) {
-    const dir2 = join(commonDir2, folder);
+    const dir2 = join(real(commonDir2), folder);
+    const at = escapeControl(relative(real(ws.dir), dir2));
+    if (lstatSync(dir2, { throwIfNoEntry: false })?.isSymbolicLink()) {
+      const shown = `${prefix}/${at}`;
+      add2(at, `the legacy remote folder ${shown}, a symlink`, `rm ${shellWord(shown)}`);
+      continue;
+    }
     for (const name of legacyFiles(dir2)) {
       const shownName = escapeControl(name);
-      const file = escapeControl(relative(real(ws.dir), join(real(dir2), name)));
+      const file = `${at}/${shownName}`;
       const shown = `${prefix}/${file}`;
-      add2(file, `the legacy remote file ${shown}`, `rm ${shellWord(shown)} && ${git2} remote add ${shellWord(shownName)} <url>`);
+      add2(file, `the legacy remote file ${shown}`, `${git2} remote add ${shellWord(shownName)} <url> && rm ${shellWord(shown)}`);
     }
   }
   const target = originHead(ws);
@@ -792,21 +798,12 @@ function refusedConfig(ws) {
   return items;
 }
 var SAFE_NAME = /^[A-Za-z0-9._/-]+$/;
-function legacyFiles(dir2, at = "") {
-  let entries;
+function legacyFiles(dir2) {
   try {
-    entries = readdirSync(join(dir2, at));
+    return readdirSync(dir2, { withFileTypes: true }).filter((e) => e.isFile() || e.isSymbolicLink()).map((e) => e.name).sort();
   } catch {
     return [];
   }
-  return entries.sort().flatMap((entry) => {
-    const name = at === "" ? entry : `${at}/${entry}`;
-    try {
-      return lstatSync(join(dir2, name)).isDirectory() ? legacyFiles(dir2, name) : [name];
-    } catch {
-      return [name];
-    }
-  });
 }
 function safeOwnerRepo(url) {
   return url.split("\n").every((line) => {

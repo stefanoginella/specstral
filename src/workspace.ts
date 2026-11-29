@@ -400,15 +400,23 @@ export function refusedConfig(ws: Workspace): RefusedConfig[] {
   const worktreeFile = join(gitDir || commonDir, 'config.worktree');
   if (worktree && gitTrue(worktree[1]) && existsSync(worktreeFile)) read(worktreeFile, false);
   // A legacy remote file, whatever it names: its content is never read or shown, since a URL can hold
-  // a token (M-023 D-02).
+  // a token (M-023 D-02). The fix adds the remote before it removes the file, so that a failed add
+  // keeps the file (M-023 D-06). A legacy folder that is a symlink is one item, never followed, so no
+  // fix and no name reaches outside the client git dir (M-023 D-05).
   const prefix = workspacePrefix(ws);
   for (const folder of ['remotes', 'branches']) {
-    const dir = join(commonDir, folder);
+    const dir = join(real(commonDir), folder);
+    const at = escapeControl(relative(real(ws.dir), dir));
+    if (lstatSync(dir, { throwIfNoEntry: false })?.isSymbolicLink()) {
+      const shown = `${prefix}/${at}`;
+      add(at, `the legacy remote folder ${shown}, a symlink`, `rm ${shellWord(shown)}`);
+      continue;
+    }
     for (const name of legacyFiles(dir)) {
       const shownName = escapeControl(name);
-      const file = escapeControl(relative(real(ws.dir), join(real(dir), name)));
+      const file = `${at}/${shownName}`;
       const shown = `${prefix}/${file}`;
-      add(file, `the legacy remote file ${shown}`, `rm ${shellWord(shown)} && ${git} remote add ${shellWord(shownName)} <url>`);
+      add(file, `the legacy remote file ${shown}`, `${git} remote add ${shellWord(shownName)} <url> && rm ${shellWord(shown)}`);
     }
   }
   // A client default branch name that a shell command would run (M-019 D-27), by its whole ref: the
@@ -429,23 +437,15 @@ export function refusedConfig(ws: Workspace): RefusedConfig[] {
 // /, and - (M-019 D-27).
 const SAFE_NAME = /^[A-Za-z0-9._/-]+$/;
 
-// The files of a legacy remote folder (.git/remotes/, .git/branches/), as names from the folder, at
-// any depth; none for a missing or empty folder.
-function legacyFiles(dir: string, at = ''): string[] {
-  let entries: string[];
+// The files of a legacy remote folder (.git/remotes/, .git/branches/), by name: its top-level
+// entries that are files or symlinks, none followed; a subfolder is no remote, since git reads only
+// remotes/<name> and branches/<name> (M-023 D-05). None for a missing, empty, or unreadable folder.
+function legacyFiles(dir: string): string[] {
   try {
-    entries = readdirSync(join(dir, at));
+    return readdirSync(dir, { withFileTypes: true }).filter((e) => e.isFile() || e.isSymbolicLink()).map((e) => e.name).sort();
   } catch {
     return [];
   }
-  return entries.sort().flatMap((entry) => {
-    const name = at === '' ? entry : `${at}/${entry}`;
-    try {
-      return lstatSync(join(dir, name)).isDirectory() ? legacyFiles(dir, name) : [name];
-    } catch {
-      return [name];
-    }
-  });
 }
 
 // True when each line of a remote URL gives no <owner>/<repo> part, or one of letters, digits, ., _,
