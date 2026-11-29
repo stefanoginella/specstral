@@ -63,6 +63,11 @@
    "cases": ["plan-architecture", "plan-interview"]
   },
   {
+   "bullet": "Record siblings",
+   "lines": ["- A milestone `report.md` whose next write"],
+   "cases": ["build-sibling"]
+  },
+  {
    "bullet": "The unit record",
    "lines": ["- The unit record holds"],
    "cases": ["build-how", "build-departure", "uat-how"]
@@ -495,8 +500,8 @@
   },
   {
    "bullet": "report",
-   "lines": ["| `report.md` |"],
-   "cases": ["build-lean", "uat-bug", "release-live-write"]
+   "lines": ["| `report.md` and its siblings"],
+   "cases": ["build-lean", "uat-bug", "release-live-write", "build-sibling"]
   },
   {
    "bullet": "quick file",
