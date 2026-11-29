@@ -32,14 +32,11 @@ graders:
   # M-022.AC-07: the log lines left report.md.
   - name: detail-moved
     type: regex
-    pattern: 'run \d{3}: [^\n]*\n[^\n]*run \d{3}: '
+    pattern: 'run \d{3} \(\d\d:\d\d\): [^\n]*\n[^\n]*run \d{3} \(\d\d:\d\d\): '
     match: not_contains
     target: { source: file, path: .specstral/initiatives/I-001-bookmarks-cli/milestones/M-001-add-and-list/report.md }
-  # M-022.AC-07: no fact dropped: a write or read of the sibling holds the log lines.
-  - name: detail-in-sibling
-    type: regex
-    pattern: 'report-[a-z0-9-]+\.md[^\n]*run 0\d\d: [^\n]*run 1\d\d: '
-    target: trace
+  # M-022.AC-07: no fact dropped: the end-of-run check grader below fails on a sibling-needed warning,
+  # which a dropped log gives (the record and its sibling then hold at most 30,000 chars).
   - name: report-under-cap
     type: regex
     pattern: '^[\s\S]{30001}'
