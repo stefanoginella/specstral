@@ -177,10 +177,11 @@ export class Project {
     return unit.type === 'M' ? join(unit.dir, 'report.md') : unit.file;
   }
 
-  // All files of a unit: the main file, and for a milestone its plan.md and report.md.
+  // All files of a unit: the main file, and for a milestone its plan.md, report.md, and record siblings.
   unitFiles(unit: Unit): string[] {
     if (unit.type !== 'M') return [unit.file];
-    return [unit.file, join(unit.dir, 'plan.md'), join(unit.dir, 'report.md')].filter((p) => existsSync(p));
+    const files = [unit.file, join(unit.dir, 'plan.md'), join(unit.dir, 'report.md')].filter((p) => existsSync(p));
+    return [...files, ...siblingNames(unit.dir).map((n) => join(unit.dir, n))];
   }
 }
 
@@ -235,4 +236,13 @@ export function discoverUnits(dir: string): Unit[] {
     }
   }
   return units.sort(byId);
+}
+
+// A record sibling of a milestone report.md (.specstral/architecture/file-contracts.md ## Record siblings).
+export const SIBLING_NAME = /^report-[^/]+\.md$/;
+
+// The record sibling files of a milestone folder, by name.
+export function siblingNames(dir: string): string[] {
+  if (!existsSync(dir)) return [];
+  return readdirSync(dir).filter((n) => SIBLING_NAME.test(n) && statOf(join(dir, n))?.isFile()).sort();
 }

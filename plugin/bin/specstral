@@ -905,10 +905,11 @@ var Project = class {
   recordFile(unit) {
     return unit.type === "M" ? join2(unit.dir, "report.md") : unit.file;
   }
-  // All files of a unit: the main file, and for a milestone its plan.md and report.md.
+  // All files of a unit: the main file, and for a milestone its plan.md, report.md, and record siblings.
   unitFiles(unit) {
     if (unit.type !== "M") return [unit.file];
-    return [unit.file, join2(unit.dir, "plan.md"), join2(unit.dir, "report.md")].filter((p) => existsSync2(p));
+    const files2 = [unit.file, join2(unit.dir, "plan.md"), join2(unit.dir, "report.md")].filter((p) => existsSync2(p));
+    return [...files2, ...siblingNames(unit.dir).map((n) => join2(unit.dir, n))];
   }
 };
 function idNumber(id) {
@@ -956,6 +957,11 @@ function discoverUnits(dir2) {
     }
   }
   return units2.sort(byId);
+}
+var SIBLING_NAME = /^report-[^/]+\.md$/;
+function siblingNames(dir2) {
+  if (!existsSync2(dir2)) return [];
+  return readdirSync(dir2).filter((n) => SIBLING_NAME.test(n) && statOf(join2(dir2, n))?.isFile()).sort();
 }
 
 // src/context.ts
@@ -1456,7 +1462,8 @@ var CAPS = {
   milestoneSpec: { what: "the milestone spec.md", chars: 3e4, lines: 375, hard: false, template: "milestone-spec.md" },
   milestonePlan: { what: "the milestone plan.md", chars: 3e4, lines: 375, hard: false, template: "milestone-plan.md" },
   report: { what: "report.md", chars: 3e4, lines: 375, hard: false, template: "report.md" },
-  quick: { what: "the quick file", chars: 8e3, lines: 100, hard: false, template: "quick.md" },
+  reportSibling: { what: "a record sibling", chars: 3e4, lines: 375, hard: false, template: "report-sibling.md" },
+  quick: { what: "the quick file", chars: 1e4, lines: 125, hard: false, template: "quick.md" },
   research: { what: "the research file", chars: 3e4, lines: 375, hard: false, template: "research.md" },
   skillBody: { what: "skill body", chars: 12e3, lines: 150, hard: true },
   startMd: { what: "start.md", chars: 8500, lines: 106, hard: true },
@@ -2402,10 +2409,11 @@ function warn(ctx, path, rule, message, next2, line) {
   ctx.issues.push({ level: "warn", path: ctx.project.rel(path), line, rule, message, next: next2 });
 }
 var CAP_NEXT = "split the file or link to another file; never drop facts to fit.";
-function checkCap(ctx, path, cap, text, line) {
+var REPORT_CAP_NEXT = "move the detail of one section to a linked report-<topic>.md: first grow the sibling of that section, else move the largest section that may move (never ## Summary, ## Checklist, ## Blockers, ## AC tests, or ## Client commits), and keep its short form with the link; never drop facts to fit.";
+function checkCap(ctx, path, cap, text, line, next2 = CAP_NEXT) {
   const size2 = chars(text);
   const level = capLevel(cap, size2);
-  if (level) ctx.issues.push({ level, path: ctx.project.rel(path), line, rule: "cap", message: capMessage(cap, size2), next: CAP_NEXT });
+  if (level) ctx.issues.push({ level, path: ctx.project.rel(path), line, rule: "cap", message: capMessage(cap, size2), next: next2 });
 }
 var DOC_CAPS = {
   initiative: CAPS.initiativePlan,
@@ -2417,7 +2425,7 @@ var DOC_CAPS = {
 };
 function checkSizes(ctx, doc, kind) {
   const cap = DOC_CAPS[kind];
-  if (cap) checkCap(ctx, doc.path, cap, doc.text);
+  if (cap) checkCap(ctx, doc.path, cap, doc.text, void 0, kind === "report" ? REPORT_CAP_NEXT : CAP_NEXT);
   if (!["initiative", "research", "report"].includes(kind)) return;
   const summary3 = findSection(doc, "Summary");
   if (summary3) {
@@ -2485,6 +2493,39 @@ function checkAreaFiles(ctx) {
       if (!linked.has(name)) warn(ctx, path, "area-link", `${base2} does not link ${folder}/${name}, so no session reads it.`, `link it from the section of ${base2} that it details: [<text>](${folder}/${name}).`);
     }
   }
+}
+var SIBLING_LINK = /\]\((?:\.\/)?(report-[^)\s#/]+\.md)(?:#[^)\s]*)?\)/g;
+var SIBLINGS_MAX = 2;
+function checkSiblings(ctx, milestone) {
+  const { project } = ctx;
+  const path = join7(milestone.dir, "report.md");
+  const doc = project.doc(path);
+  const names = siblingNames(milestone.dir);
+  const linked = [];
+  for (const line of doc ? refLines(doc) : []) {
+    for (const match of line.text.replace(/`[^`]*`/g, "").matchAll(SIBLING_LINK)) {
+      const name = match[1] ?? "";
+      if (!names.includes(name)) {
+        error(ctx, path, line.line, "sibling-link", `the link to ${name} names no file in the ${milestone.id} folder.`, `restore ${name} from git, or remove the link and keep the section's detail in report.md.`);
+        continue;
+      }
+      if (linked.includes(name)) continue;
+      linked.push(name);
+      if (linked.length === SIBLINGS_MAX + 1) {
+        warn(ctx, path, "sibling-count", `report.md links a third sibling, ${name}; a record has at most ${SIBLINGS_MAX}.`, "fold the detail of one sibling back into its section, or grow the sibling of the section; a record that needs more is a milestone too big: split the work with /specstral:plan.", line.line);
+      }
+    }
+  }
+  const texts = names.map((name) => readFileSync8(join7(milestone.dir, name), "utf8").replaceAll("\r\n", "\n"));
+  const total = (doc ? chars(doc.text) : 0) + texts.reduce((sum, text) => sum + chars(text), 0);
+  names.forEach((name, i) => {
+    const file = join7(milestone.dir, name);
+    checkCap(ctx, file, CAPS.reportSibling, texts[i] ?? "");
+    if (!linked.includes(name)) warn(ctx, file, "sibling-link", `report.md does not link ${name}, so no session reads it.`, `link it from the section of report.md whose detail it holds: [<text>](${name}).`);
+    if (doc && total <= CAPS.report.chars) {
+      warn(ctx, file, "sibling-needed", `${name} is not needed: report.md and its siblings hold ${total.toLocaleString("en-US")} chars, within the ${CAPS.report.chars.toLocaleString("en-US")}-char cap of report.md.`, "fold its detail back into its section of report.md and remove the file; a sibling is the last resort.");
+    }
+  });
 }
 function checkTable(ctx, doc, section, header) {
   const content = contentLines(doc, section);
@@ -3074,6 +3115,7 @@ function runCheck(argv, cwd) {
     if (unit.type === "M") {
       checkFolderRow(ctx, unit);
       checkMockupTokens(ctx, unit);
+      checkSiblings(ctx, unit);
     }
   }
   checkAcTests(ctx, scope, withGit);

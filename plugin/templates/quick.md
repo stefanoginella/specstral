@@ -6,7 +6,7 @@ rigor: {{rigor}}
 status: {{status}}
 ---
 
-<!-- Cap: 8,000 chars (≈ 100 lines). The whole quick: spec, route, and build record. Never drop facts to fit: link to another file. Remove each comment when you fill its section, and remove sections that stay empty. Remove this comment when you fill the file. -->
+<!-- Cap: 10,000 chars (≈ 125 lines). The whole quick: spec, route, and build record. Never drop facts to fit: link to another file. Remove each comment when you fill its section, and remove sections that stay empty. Remove this comment when you fill the file. -->
 
 ## Spec
 

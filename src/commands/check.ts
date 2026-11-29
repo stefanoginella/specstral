@@ -9,7 +9,7 @@ import { knownUnitIds } from '../ids.ts';
 import { escapeControl, formatIssue, refuse, usage, type Issue } from '../issues.ts';
 import { rootTokens, styleBlocks } from '../css.ts';
 import { contentLines, findSection, parseTable, scalar, sections, withoutComments, type Doc, type Line, type Section } from '../markdown.ts';
-import { OPEN_QUESTION, Project, ROW_HEADER, findRoot, indexRow, parseUnitName, rowProblems, sameHeader, statOf, type Unit } from '../project.ts';
+import { OPEN_QUESTION, Project, ROW_HEADER, findRoot, indexRow, parseUnitName, rowProblems, sameHeader, siblingNames, statOf, type Unit } from '../project.ts';
 import { validateFrontmatter, type FileKind } from '../schema.ts';
 import { CLIENT_COMMIT_LINE, clientBranch, clientDefault, clientGit, hasClientBranch, readWorkspace, refusedConfig, unknownDefault, workspacePrefix, type ClientDefault, type Workspace } from '../workspace.ts';
 import { isSecretFile } from './target.ts';
@@ -108,11 +108,13 @@ function warn(ctx: Context, path: string, rule: string, message: string, next: s
 }
 
 const CAP_NEXT = 'split the file or link to another file; never drop facts to fit.';
+// A milestone report.md moves a section's detail to a record sibling (.specstral/architecture/file-contracts.md ## Record siblings).
+const REPORT_CAP_NEXT = 'move the detail of one section to a linked report-<topic>.md: first grow the sibling of that section, else move the largest section that may move (never ## Summary, ## Checklist, ## Blockers, ## AC tests, or ## Client commits), and keep its short form with the link; never drop facts to fit.';
 
-function checkCap(ctx: Context, path: string, cap: Cap, text: string, line?: number): void {
+function checkCap(ctx: Context, path: string, cap: Cap, text: string, line?: number, next = CAP_NEXT): void {
   const size = chars(text);
   const level = capLevel(cap, size);
-  if (level) ctx.issues.push({ level, path: ctx.project.rel(path), line, rule: 'cap', message: capMessage(cap, size), next: CAP_NEXT });
+  if (level) ctx.issues.push({ level, path: ctx.project.rel(path), line, rule: 'cap', message: capMessage(cap, size), next });
 }
 
 const DOC_CAPS: Record<string, Cap> = {
@@ -127,7 +129,7 @@ const DOC_CAPS: Record<string, Cap> = {
 // The file cap, and the `## Summary` cap of the files that have a summary (.specstral/architecture/file-contracts.md ## Size caps).
 function checkSizes(ctx: Context, doc: Doc, kind: string): void {
   const cap = DOC_CAPS[kind];
-  if (cap) checkCap(ctx, doc.path, cap, doc.text);
+  if (cap) checkCap(ctx, doc.path, cap, doc.text, undefined, kind === 'report' ? REPORT_CAP_NEXT : CAP_NEXT);
   if (!['initiative', 'research', 'report'].includes(kind)) return;
   const summary = findSection(doc, 'Summary');
   if (summary) {
@@ -205,6 +207,46 @@ function checkAreaFiles(ctx: Context): void {
       if (!linked.has(name)) warn(ctx, path, 'area-link', `${base} does not link ${folder}/${name}, so no session reads it.`, `link it from the section of ${base} that it details: [<text>](${folder}/${name}).`);
     }
   }
+}
+
+// A link to a record sibling: [<text>](report-<topic>.md), with an optional ./ and #anchor.
+const SIBLING_LINK = /\]\((?:\.\/)?(report-[^)\s#/]+\.md)(?:#[^)\s]*)?\)/g;
+// At most 2 siblings per record (.specstral/architecture/file-contracts.md ## Record siblings).
+const SIBLINGS_MAX = 2;
+
+// The record siblings of a milestone report.md: each link names a sibling that exists, each
+// sibling is linked and under its cap, a sibling is the last resort, and a record has at most 2.
+// Links in code spans, comments, and fences do not count.
+function checkSiblings(ctx: Context, milestone: Unit): void {
+  const { project } = ctx;
+  const path = join(milestone.dir, 'report.md');
+  const doc = project.doc(path);
+  const names = siblingNames(milestone.dir);
+  const linked: string[] = [];
+  for (const line of doc ? refLines(doc) : []) {
+    for (const match of line.text.replace(/`[^`]*`/g, '').matchAll(SIBLING_LINK)) {
+      const name = match[1] ?? '';
+      if (!names.includes(name)) {
+        error(ctx, path, line.line, 'sibling-link', `the link to ${name} names no file in the ${milestone.id} folder.`, `restore ${name} from git, or remove the link and keep the section's detail in report.md.`);
+        continue;
+      }
+      if (linked.includes(name)) continue;
+      linked.push(name);
+      if (linked.length === SIBLINGS_MAX + 1) {
+        warn(ctx, path, 'sibling-count', `report.md links a third sibling, ${name}; a record has at most ${SIBLINGS_MAX}.`, 'fold the detail of one sibling back into its section, or grow the sibling of the section; a record that needs more is a milestone too big: split the work with /specstral:plan.', line.line);
+      }
+    }
+  }
+  const texts = names.map((name) => readFileSync(join(milestone.dir, name), 'utf8').replaceAll('\r\n', '\n'));
+  const total = (doc ? chars(doc.text) : 0) + texts.reduce((sum, text) => sum + chars(text), 0);
+  names.forEach((name, i) => {
+    const file = join(milestone.dir, name);
+    checkCap(ctx, file, CAPS.reportSibling, texts[i] ?? '');
+    if (!linked.includes(name)) warn(ctx, file, 'sibling-link', `report.md does not link ${name}, so no session reads it.`, `link it from the section of report.md whose detail it holds: [<text>](${name}).`);
+    if (doc && total <= CAPS.report.chars) {
+      warn(ctx, file, 'sibling-needed', `${name} is not needed: report.md and its siblings hold ${total.toLocaleString('en-US')} chars, within the ${CAPS.report.chars.toLocaleString('en-US')}-char cap of report.md.`, 'fold its detail back into its section of report.md and remove the file; a sibling is the last resort.');
+    }
+  });
 }
 
 // Table rows, or undefined (with an error) when the section is not the contract table.
@@ -902,6 +944,7 @@ export function runCheck(argv: string[], cwd: string): CheckResult {
     if (unit.type === 'M') {
       checkFolderRow(ctx, unit);
       checkMockupTokens(ctx, unit);
+      checkSiblings(ctx, unit);
     }
   }
   checkAcTests(ctx, scope, withGit);
