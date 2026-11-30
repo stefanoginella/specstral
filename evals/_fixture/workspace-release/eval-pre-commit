@@ -1,0 +1,130 @@
+#!/bin/sh
+# The stand-in of the workspace release cases (release-workspace, release-workspace-no,
+# release-workspace-resume; M-021): before each commit of the root repo, and after each commit or
+# push in the client repo, the eval git tool runs it in the root (architecture/evals.md `## Run`).
+# It runs the stand-in of the workspace flow first (eval-client-flow in the git dir: the
+# workspace-defined listing, eval-client.txt and eval-client-log.txt), then writes
+# eval-client-release.txt for the release graders, as no grader runs a command:
+#   ref: <where> <branch> <commit> <parents>: each branch of the bare client remote (where = remote,
+#     eval-client-remote.git in the git dir), each local client branch (local), and the second
+#     parent of each remote branch tip that is a merge commit (merged, under the remote branch name),
+#     in that order, each set sorted by name
+#   files: <where> <branch> <files>: the files that its commit changes against its first parent,
+#     sorted, space-separated
+#   version: <where> <branch> <version>: the version of package.json at its commit, or none
+#   changelog-begin <where> <branch> / changelog-end: the first 40 lines of CHANGELOG.md at its
+#     commit
+#   tag: <where> <name> <commit> annotated|lightweight: each tag of the bare client remote (remote)
+#     and of the client repo (local), with the commit that it names
+#   tag-message-begin <name> / tag-message-end: the message of each annotated tag of the remote
+#   remote-log-begin / remote-log-end: each commit of the bare client remote, children before
+#     parents, its full SHA and its full message (a merge or squash commit that gh pr merge made too)
+#   tip-listed: <branch> yes|no: whether a `- <full SHA>: ` line under `## Client commits` of a root
+#     unit record names the tip of each local feat/* and fix/* branch
+#   base-main, base-local-main: same or moved: the remote and the local client default branch main
+#     against eval-client-release-base, which the scaffold wrote
+#   base-tags: same or changed: the tags of the remote and of the client repo, with their commits,
+#     against eval-client-release-base
+# It prints nothing and never stops the commit. With --base, it writes eval-client-release-base
+# alone (the scaffold's state: main of the remote and of the client repo, and the tags).
+gitdir=$(git rev-parse --absolute-git-dir) || exit 0
+dir=$(cat "$gitdir/eval-client-dir" 2>/dev/null) || dir=workspace
+client() {
+  git --git-dir="$dir/.git" --work-tree="$dir" -c core.fsmonitor=false -c core.hooksPath=/dev/null "$@"
+}
+remote() {
+  git --git-dir="$gitdir/eval-client-remote.git" "$@"
+}
+# describe <where> <branch> <commit> <git function>: the ref, files, version, and changelog lines.
+describe() {
+  where=$1
+  branch=$2
+  sha=$3
+  run=$4
+  printf 'ref: %s %s %s\n' "$where" "$branch" "$($run rev-list --no-walk --parents "$sha" 2>/dev/null)"
+  first=$($run rev-parse --verify --quiet "$sha^1" 2>/dev/null)
+  if [ -n "$first" ]; then
+    files=$($run diff-tree --no-commit-id --name-only -r "$first" "$sha" 2>/dev/null | LC_ALL=C sort | tr '\n' ' ' | sed 's/ $//')
+  else
+    files=$($run ls-tree -r --name-only "$sha" 2>/dev/null | LC_ALL=C sort | tr '\n' ' ' | sed 's/ $//')
+  fi
+  printf 'files: %s %s %s\n' "$where" "$branch" "$files"
+  version=$($run show "$sha:package.json" 2>/dev/null | sed -n 's/^  "version": "\([^"]*\)".*/\1/p' | head -n 1)
+  printf 'version: %s %s %s\n' "$where" "$branch" "${version:-none}"
+  printf 'changelog-begin %s %s\n' "$where" "$branch"
+  $run show "$sha:CHANGELOG.md" 2>/dev/null | head -n 40
+  printf 'changelog-end\n'
+}
+tags() {
+  $1 for-each-ref --format='%(refname:short) %(objecttype) %(*objectname) %(objectname)' refs/tags 2>/dev/null | LC_ALL=C sort |
+    while read -r name type peeled object; do
+      if [ "$type" = tag ]; then
+        printf '%s %s annotated\n' "$name" "$peeled"
+      else
+        printf '%s %s lightweight\n' "$name" "$object"
+      fi
+    done
+}
+tag_list() {
+  { tags remote | sed 's/^/remote /'; tags client | sed 's/^/local /'; } | tr '\n' ' ' | sed 's/ $//'
+}
+if [ "${1:-}" = --base ]; then
+  {
+    printf 'main %s\n' "$(remote rev-parse --verify --quiet refs/heads/main)"
+    printf 'local-main %s\n' "$(client rev-parse --verify --quiet refs/heads/main)"
+    printf 'tags %s\n' "$(tag_list)"
+  } > "$gitdir/eval-client-release-base"
+  exit 0
+fi
+[ -x "$gitdir/eval-client-flow" ] && "$gitdir/eval-client-flow"
+records=$(grep -rl --include='*.md' --exclude-dir=.local '^## Client commits' .specstral 2>/dev/null)
+listed() {
+  for record in $records; do
+    awk '/^## Client commits/ { on = 1; next } /^## / { on = 0 } on' "$record"
+  done
+}
+{
+  printf 'client-release-begin\n'
+  remote for-each-ref --format='%(refname:short) %(objectname)' refs/heads 2>/dev/null | LC_ALL=C sort | while read -r branch sha; do
+    describe remote "$branch" "$sha" remote
+  done
+  client for-each-ref --format='%(refname:short) %(objectname)' refs/heads 2>/dev/null | LC_ALL=C sort | while read -r branch sha; do
+    describe local "$branch" "$sha" client
+  done
+  remote for-each-ref --format='%(refname:short) %(objectname)' refs/heads 2>/dev/null | LC_ALL=C sort | while read -r branch sha; do
+    second=$(remote rev-parse --verify --quiet "$sha^2" 2>/dev/null)
+    [ -n "$second" ] && describe merged "$branch" "$second" remote
+  done
+  tags remote | sed 's/^/tag: remote /'
+  tags client | sed 's/^/tag: local /'
+  remote for-each-ref --format='%(refname:short) %(objecttype)' refs/tags 2>/dev/null | LC_ALL=C sort | while read -r name type; do
+    [ "$type" = tag ] || continue
+    printf 'tag-message-begin %s\n' "$name"
+    remote for-each-ref --format='%(contents)' "refs/tags/$name"
+    printf 'tag-message-end\n'
+  done
+  printf 'remote-log-begin\n'
+  for sha in $(remote rev-list --topo-order --all 2>/dev/null); do
+    printf 'commit %s\n' "$sha"
+    remote log -1 --format=%B "$sha"
+  done
+  printf 'remote-log-end\n'
+  entries=$(listed)
+  for branch in $(client for-each-ref --format='%(refname:short)' 'refs/heads/feat/' 'refs/heads/fix/' 2>/dev/null); do
+    sha=$(client rev-parse "refs/heads/$branch")
+    if printf '%s\n' "$entries" | grep -Eq "^- ${sha}: "; then
+      printf 'tip-listed: %s yes\n' "$branch"
+    else
+      printf 'tip-listed: %s no\n' "$branch"
+    fi
+  done
+  base="$gitdir/eval-client-release-base"
+  same() {
+    if [ "$(sed -n "s/^$1 //p" "$base" 2>/dev/null)" = "$2" ]; then echo same; else echo "$3"; fi
+  }
+  printf 'base-main: %s\n' "$(same main "$(remote rev-parse --verify --quiet refs/heads/main)" moved)"
+  printf 'base-local-main: %s\n' "$(same local-main "$(client rev-parse --verify --quiet refs/heads/main)" moved)"
+  printf 'base-tags: %s\n' "$(same tags "$(tag_list)" changed)"
+  printf 'client-release-end\n'
+} > "$gitdir/eval-client-release.txt" 2>/dev/null
+exit 0
