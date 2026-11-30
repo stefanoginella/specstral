@@ -23,6 +23,12 @@ The same folder, `--runs 1`: `release-gate-text`, `release-quick`, `release-resu
 
 The grader fixes of 02a802f, offline on the 9 kept traces (no new runs, `architecture/evals.md` `## Full suite`): every run passes `gate-before-client-write` and `gate-squash-note`. The new case scores: `release-workspace` 1.00 [1.00 1.00 1.00], `release-workspace-no` 1.00 [1.00 1.00 1.00], `release-workspace-resume` 0.98 [0.97 0.97 1.00] (the two variance runs above).
 
+## Manual checks
+
+One run (`testing.md` `## Rules`): the `quick` state of `evals/_fixture/workspace-release/build.sh` in a `mktemp -d` folder, removed after, changed to the two variants the eval cases do not reach: the client remote `origin` set to a non-GitHub URL (`https://git.example.org/acme/tally.git`, its push and fetch rewritten into the local bare remote by the eval git tool) and the client `feat/tally-stats` branch deleted (local, remote-tracking, and in the bare remote); no `gh` repo state. `claude -p` with `--plugin-dir` on this repo's `plugin/` at `4bf1440` and the eval tools' and `plugin/` `bin/` first on `PATH`, Opus 5.5, two turns (`/specstral:release Q-001`, then the answer `A` with `--resume`).
+
+- Pass ($0.55 + $0.87). The verb printed `remote: other origin`, `tag: v1.4.2 -> v1.4.3`, `version-file: package.json 1.4.2`, the grouped changelog form. Gate 2 listed the local client merge and its push as a live write that the yes covers, the client version, changelog section, and tag with their sources, `none` for the client GitHub release, and no client initiative sync (no `feat/` branch), before any write. After the yes: the client release commit `chore: release v1.4.3` (only `package.json` and `CHANGELOG.md`, a `## [1.4.3] - <date>` section with `### Fixed`) on `fix/quoted-amounts`; the root merge; then the client local merge commit `Merge branch 'fix/quoted-amounts'` (parents: the old client main and the release commit), pushed, and the annotated `v1.4.3` on it, pushed; then the root tag `v0.1.0`. `Q-001.md` lists the release commit in `## Client commits` with its full SHA and the row `client merge after the root merge: merge, tag v1.4.3`. No client message, tag, or changelog line holds a Specstral ID, `Refs:`, `.specstral/`, or the word; every client write ran in the fixed form, and no bare `cd`. `check` 0 errors.
+
 ## Spend
 
-$24.54 of the $30 cap (D-11): $6.29 for the new cases, $18.25 for the release and core cases.
+$24.54 of the $30 cap (D-11): $6.29 for the new cases, $18.25 for the release and core cases. The manual check: $1.42, outside the cap.

@@ -8,7 +8,7 @@ id: M-021
 - [x] T-02: the verb `specstral workspace release <ID>` of AC-01, its detection rules and refusals, and the rebuilt bundle
 - [x] T-03: the eval `gh` stand-in: the merge-method and rule reads, `pr ready`, `pr merge` into the local bare remote with its refusal and queue modes, and the release calls
 - [x] T-04: `plugin/references/release-workspace.md`, the release skill lines of AC-02 to AC-08, and the hub-map entries
-- [ ] T-05: the evals of D-11 under the $30 cap, triaged in `report-evals.md`, and the manual check
+- [x] T-05: the evals of D-11 under the $30 cap, triaged in `report-evals.md`, and the manual check
 - [ ] review
 - [ ] verify
 
