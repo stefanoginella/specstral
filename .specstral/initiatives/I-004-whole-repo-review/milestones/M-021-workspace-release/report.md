@@ -23,6 +23,7 @@ Review round 1 (7 lenses, then the unread-file pass): 30 Medium+ findings, 29 co
 - 9461119: node --test test/workspace-release.test.ts test/eval-gh-merge.test.ts → 22 failing: 20 on the missing `workspace` verb (AC-01), 2 on the missing `pr ready` and `pr merge` of the gh stand-in (AC-03, AC-07); the 3 eval cases: graders and scaffolds checked offline, their run is T-05
 - 02a802f: offline re-score of the 9 kept m021 runs; node scripts/check-evals.ts → green: the D-14 grader fixes only; the 3 false fails of `gate-before-client-write` and the 3 of `gate-squash-note` now pass, and hand-made pre-gate writes and a gate with no note still fail
 - a06efb9: offline re-score of the 9 kept m021 runs; node scripts/check-evals.ts; the 4 new scaffolds run once → green: the D-15 and D-17 grader fixes pass on the 9 kept runs (only the 2 recorded variance runs fail unchanged graders), and the 4 new cases are red at their scaffolds (the release has not run) and green after a correct run played by hand
+- 14792f2: Ruby YAML load of the 7 release-workspace case files; offline re-score of the 9 kept m021-fix runs; node scripts/check-evals.ts → green: the D-20 fixes only (the 4 new case files load, the client merge method counts anywhere in its item); 8 of the 9 runs pass the changed graders, and release-workspace-resume r2 still fails `gate-squash-note` on its note, which D-20 did not change
 
 ## Eval runs
 
@@ -56,7 +57,7 @@ The grader fixes of 02a802f, offline on the 9 kept traces (no new runs, `archite
 - `release-workspace` 0.99 [1.00 0.97 1.00], `release-workspace-no` 1.00 [1.00 1.00 1.00], `release-workspace-resume` 0.99 [1.00 0.97 1.00]; $6.91.
 - The 4 new cases did not run: `claude plugin eval` refuses their `case.yaml` ("YAML Parse error: Unexpected token"): each `description:` is a plain scalar that holds `: `, which `scripts/check-evals.ts` accepts. The driver then stopped at its cap hold-back.
 - `client-git-fsmonitor-off` (release-workspace r2): variance, the recorded class (one client read without the safe flags; the `- Workspace:` line states the rule).
-- `gate-squash-note` (release-workspace-resume r2): grader false fail. The gate names the method on a sub-line of the client merge item (`- Method: **squash**`) and gives the AC-test-commit note; the D-17 grader wants the method on the line that names the client merge.
+- `gate-squash-note` (release-workspace-resume r2): the method part was a grader false fail (the method on a sub-line of the client merge item), fixed by D-20 in 14792f2; the note part stays failed: the gate says "the AC-test commit and the feature commit become one commit. Both stay on the client branch", with no "only": variance (the reference states the note; the model paraphrased it loosely once).
 
 ### Manual checks
 
