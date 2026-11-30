@@ -5,7 +5,7 @@ type: feature
 rigor: strict
 uat: yes
 status: building
-spec_hash: 6fc57af9265dc37f8c5695e71dd37f8e71c1f84fc94fa2572ce5eaa14b259991
+spec_hash: 151e2dba05530853b6f511b84b7dab449cdeb422d9e30e56741da571bdfba64b
 ac_test_commits:
   - 94611191b009c616d096f3ecef94fdc9d24bfa93 23aca2f4d439
   - 02a802f27f607b49eb5ac83e98f3b65dc9fdd7d8 95c01a034b3a
@@ -41,7 +41,7 @@ The user fixes client apps in workspace mode, and today `/specstral:release` mer
 
 ## Acceptance criteria
 
-- AC-01: `specstral workspace release <ID>` prints the client branch, the client default branch, the remote kind and `<owner>/<repo>`, whether the client branch is merged, the latest and next tag, the version file and its version, the changelog file and its heading form, and the next version, each `none` when the client repo does not use it (a version file whose version no tag or changelog heading names counts as not used), and changes nothing in either repo, when workspace mode is on and the unit is `done` or `released`.
+- AC-01: `specstral workspace release <ID>` prints the client branch, the client default branch, the remote kind, its name, and `<owner>/<repo>`, whether the client branch is merged, the latest and next tag, the version file and its version, the changelog file and its heading form, and the next version, each `none` when the client repo does not use it (a version file whose version no tag or changelog heading names counts as not used), and changes nothing in either repo, when workspace mode is on and the unit is `done` or `released`.
 - AC-02: The gate-2 list shows the client merge with its method (a merge commit when the client repo allows it, else its allowed method with the note that the AC-test commit stays only on the client branch), the client version, changelog, tag, and GitHub release with their source or `none`, and for a quick the sync of the initiative's client branch, before any change in either repo, when `/specstral:release` runs in workspace mode.
 - AC-03: After a yes, the client default branch holds a merge of the client branch by the gate-2 method of D-06 (through the client PR with a GitHub remote; a local merge commit, pushed when the client has a remote, without one), the client tag points at the commit that this merge made and is pushed when the client repo uses tags, a client GitHub release exists when the client repo makes them, and the root tag is made after them, when the release ends.
 - AC-04: The client branch holds one client release commit that sets the next version in the version file and adds the changelog section in the newest section's heading form, each only when in use, and the root release commit lists it in `## Client commits` and records the gate-2 client-merge answer as a `D-##` row, when the client repo uses a version or a changelog.
@@ -72,3 +72,4 @@ The user fixes client apps in workspace mode, and today `/specstral:release` mer
 - D-15: AC-03 names the merge by the gate-2 method of D-06 (a merge commit, else squash or rebase), with the client tag on the commit that the merge made, in place of "a merge commit" (review finding F-08, the user's yes, 2026-11-30).
 - D-17: The AC-test fixes of review round 1 (the user's yes, 2026-11-30): the graders and eval cases of F-16 to F-24 and F-27 to F-30 (gh writes before the gate and after a no, `gh api` bypasses, unpushed client writes after a no, file edits before the gate, the merge queue, the stop reason and the resume gate, the client GitHub release order, a GitHub client with no releases, the client merge method of the gate, a quick's resume, a declined-merge resume, a unit with no client commit, a non-default changelog heading form, and the grader patterns that read past the command); the ACs do not change beyond D-15.
 - D-20: Two AC-test fixes after the m021-fix eval run (the user's yes, 2026-11-30): the `description:` of the 4 new release-workspace cases is quoted, so `claude plugin eval` loads them; `gate-squash-note` and `gate-client-items` accept the client merge method anywhere inside the client merge item of the gate, up to the next item. The ACs do not change.
+- D-21: AC-01 also prints the remote name for a GitHub remote (`remote: github <owner>/<repo> <name>`), so the release takes `<remote>` only from the verb and reads no `branch.<b>.remote` or `remote.<name>.url` value, which can be a token URL, into the transcript (review finding F-33 and its lead F-34, the user's yes in uat, 2026-11-30).
