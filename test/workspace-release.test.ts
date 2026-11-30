@@ -193,7 +193,7 @@ test('M-021.AC-01: a released quick prints its facts too', () => {
   assert.match(ok(release(ws, 'Q-001')), /^client-branch: fix\/typo\n[\s\S]*\ntag: v1\.4\.2 -> v1\.4\.3\n/);
 });
 
-test('M-021.AC-01: a GitHub remote prints github and its <owner>/<repo>, never its URL or token; another forge prints other and the remote name; the remote of the client branch comes before origin', () => {
+test('M-021.AC-01: a GitHub remote prints github, its <owner>/<repo>, and its remote name, never its URL or token; another forge prints other and the remote name; the remote of the client branch comes before origin', () => {
   const ws = quick(['Fixed: the cart label reads Cart.']);
   released(ws.client, WS_QUICK_BRANCH);
   const token = 'ghp_t0kenPart1234567890abcdefXYZ';
@@ -201,18 +201,18 @@ test('M-021.AC-01: a GitHub remote prints github and its <owner>/<repo>, never i
   const github = release(ws, 'Q-001');
   assert.equal(
     ok(github),
-    facts({ 'client-branch': 'fix/typo', 'default-branch': 'main', remote: 'github o/r', merged: 'no', tag: 'v1.4.2 -> v1.4.3', 'version-file': 'package.json 1.4.2', changelog: 'CHANGELOG.md ## [<version>] - <date> grouped', version: '1.4.2 -> 1.4.3' }),
+    facts({ 'client-branch': 'fix/typo', 'default-branch': 'main', remote: 'github o/r origin', merged: 'no', tag: 'v1.4.2 -> v1.4.3', 'version-file': 'package.json 1.4.2', changelog: 'CHANGELOG.md ## [<version>] - <date> grouped', version: '1.4.2 -> 1.4.3' }),
   );
   for (const part of [token, 'x-access-token', 'github.com', 'https:', 'r.git']) assert.ok(!(github.stdout + github.stderr).includes(part), `the output holds ${part}`);
   sh(ws.client, 'remote', 'set-url', 'origin', 'git@github.com:acme/shop.git');
-  assert.match(ok(release(ws, 'Q-001')), /\nremote: github acme\/shop\n/);
+  assert.match(ok(release(ws, 'Q-001')), /\nremote: github acme\/shop origin\n/);
   sh(ws.client, 'remote', 'set-url', 'origin', 'https://gitlab.example.com/acme/shop.git');
   const other = release(ws, 'Q-001');
   assert.match(ok(other), /\nremote: other origin\n/);
   assert.ok(!(other.stdout + other.stderr).includes('gitlab.example.com'), other.stdout);
   sh(ws.client, 'remote', 'add', 'upstream', 'ssh://git@github.com/team/shop.git');
   sh(ws.client, 'config', `branch.${WS_QUICK_BRANCH}.remote`, 'upstream');
-  assert.match(ok(release(ws, 'Q-001')), /\nremote: github team\/shop\n/);
+  assert.match(ok(release(ws, 'Q-001')), /\nremote: github team\/shop upstream\n/);
 });
 
 // The refusals of ## Verb, each with exit 1, its rule, and its next action, on stderr; nothing on stdout.

@@ -52,7 +52,7 @@ test('a branch remote value that names no remote of the client repo, such as ., 
   sh(ws.client, 'config', `branch.${WS_QUICK_BRANCH}.remote`, '.');
   const result = release(ws);
   assert.equal(result.status, 0, result.stderr);
-  assert.match(result.stdout, /\nremote: github o\/r\n/);
+  assert.match(result.stdout, /\nremote: github o\/r origin\n/);
 });
 
 test('a tag whose prefix starts with - does not count', () => {
