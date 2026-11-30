@@ -4,7 +4,7 @@ title: workspace release
 type: feature
 rigor: strict
 uat: yes
-status: building
+status: done
 spec_hash: fb6a4161d85f949665593caf388844660846fecc83547eb09adc52b19f1ad076
 ac_test_commits:
   - 94611191b009c616d096f3ecef94fdc9d24bfa93 23aca2f4d439
@@ -13,6 +13,7 @@ ac_test_commits:
   - 14792f21979089a85726a502aa9ce99cb22df213 6fc57af9265d
   - b91856037e6c0b6876ed3873d1fae52773f14b53 151e2dba0553
   - 070359ace1ff0edb276d98d00f2d0e8bea6f5b17 3699cd281b3f
+  - bf2bcca4a7b99e6f57ac16962796dfb6dbf6589f fb6a4161d85f
 ---
 
 ## Goal
