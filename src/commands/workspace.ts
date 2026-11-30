@@ -1,0 +1,292 @@
+import { isRepo } from '../git.ts';
+import { escapeControl, refuse, usage } from '../issues.ts';
+import { list } from '../markdown.ts';
+import { Project, findRoot, type Unit } from '../project.ts';
+import { bareBranch, clientDefault, clientGit, readWorkspace, refusedConfig, unknownDefault, type Workspace } from '../workspace.ts';
+import { githubRepo } from './target.ts';
+
+// `specstral workspace <subcommand>`: the workspace reads of the CLI. `workspace release <ID>`
+// (.specstral/architecture/workspace-release.md ## Verb and ## Detection) prints the client facts of
+// one release unit, one `key: value` line each, read at the client default branch. It only reads: no
+// gh, no network command, and no write in either repo; each client read runs in the safe read form of
+// the workspace reader (.specstral/architecture/workspace.md ## Layout).
+
+interface Version {
+  major: number;
+  minor: number;
+  patch: number;
+}
+
+const show = (v: Version) => `${v.major}.${v.minor}.${v.patch}`;
+const compare = (a: Version, b: Version) => a.major - b.major || a.minor - b.minor || a.patch - b.patch;
+
+// A tag in use: an optional prefix (letters, digits, -, _, /) plus X.Y.Z and nothing after. The lazy
+// prefix leaves the longest major to the version (v11.2.3 is prefix v, version 11.2.3).
+const TAG = /^([A-Za-z0-9_/-]*?)(\d+)\.(\d+)\.(\d+)$/;
+// The X.Y.Z of a changelog heading, not part of a longer dotted number.
+const HEADING_VERSION = /(?<![\d.])(\d+)\.(\d+)\.(\d+)(?![.\d])/;
+const DATE = /\b\d{4}-\d{2}-\d{2}\b/;
+
+function version(match: RegExpExecArray, at: number): Version {
+  return { major: Number(match[at]), minor: Number(match[at + 1]), patch: Number(match[at + 2]) };
+}
+
+type Bump = 'major' | 'minor' | 'patch';
+
+// The bump of .specstral/architecture/git.md ## Versioning from the unit's changelog entries: a
+// breaking entry major, Added, Changed, Deprecated, or Removed minor, else patch; an initiative at
+// least minor.
+function bumpOf(entries: string[], initiative: boolean): Bump {
+  let bump: Bump = initiative ? 'minor' : 'patch';
+  for (const entry of entries) {
+    const m = /^\s*([A-Za-z]+):\s*(.*)$/.exec(entry);
+    if (!m) continue;
+    if ((m[2] ?? '').startsWith('**Breaking:**')) return 'major';
+    if (['Added', 'Changed', 'Deprecated', 'Removed'].includes(m[1] ?? '')) bump = 'minor';
+  }
+  return bump;
+}
+
+// The next version: before 1.0 a major bump is a minor bump.
+function next(current: Version, bump: Bump): Version {
+  const kind = bump === 'major' && current.major === 0 ? 'minor' : bump;
+  if (kind === 'major') return { major: current.major + 1, minor: 0, patch: 0 };
+  if (kind === 'minor') return { major: current.major, minor: current.minor + 1, patch: 0 };
+  return { ...current, patch: current.patch + 1 };
+}
+
+// A client read in the safe form.
+const read = (ws: Workspace, args: string[]) => clientGit(ws.dir, args);
+
+// A file at the client root of the ref, as git stores it: no filter, textconv, or working tree.
+function fileAt(ws: Workspace, ref: string, file: string): string | undefined {
+  const result = read(ws, ['show', '--no-textconv', '--no-ext-diff', '--no-color', `${ref}:${file}`]);
+  return result.ok ? result.stdout : undefined;
+}
+
+// The latest tag in use in the history of the ref, by semver; its prefix and version.
+function latestTag(ws: Workspace, ref: string): { name: string; prefix: string; version: Version } | undefined {
+  const names = read(ws, ['for-each-ref', `--merged=${ref}`, '--format=%(refname:strip=2)', 'refs/tags/']).stdout.split('\n').sort();
+  let best: { name: string; prefix: string; version: Version } | undefined;
+  for (const name of names) {
+    const m = TAG.exec(name);
+    if (!m) continue;
+    const found = { name, prefix: m[1] ?? '', version: version(m, 2) };
+    if (!best || compare(found.version, best.version) > 0) best = found;
+  }
+  return best;
+}
+
+interface Changelog {
+  file: string;
+  version: Version;
+  form: string;
+  grouped: boolean;
+}
+
+// The changelog at the client root: CHANGELOG.md in any case, with a version heading, the first # or
+// ## heading that holds X.Y.Z; its heading form, and whether its newest section has ### groups.
+function changelogAt(ws: Workspace, ref: string, files: string[]): Changelog | undefined {
+  const named = files.filter((f) => f.toLowerCase() === 'changelog.md');
+  const file = named.find((f) => f === 'CHANGELOG.md') ?? named[0];
+  const text = file === undefined ? undefined : fileAt(ws, ref, file);
+  if (file === undefined || text === undefined) return undefined;
+  const lines = text.split('\n').map((l) => l.replace(/\r$/, ''));
+  let fence = false;
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i] ?? '';
+    if (/^\s*(```|~~~)/.test(line)) fence = !fence;
+    if (fence || !/^#{1,2}\s/.test(line)) continue;
+    const m = HEADING_VERSION.exec(line);
+    if (!m) continue;
+    const form = line.replaceAll(m[0], '<version>').replace(DATE, '<date>');
+    let grouped = false;
+    let inner = false;
+    for (const rest of lines.slice(i + 1)) {
+      if (/^\s*(```|~~~)/.test(rest)) inner = !inner;
+      if (inner) continue;
+      if (/^#{1,2}\s/.test(rest)) break;
+      if (/^###\s/.test(rest)) grouped = true;
+    }
+    return { file, version: version(m, 1), form: escapeControl(form), grouped };
+  }
+  return undefined;
+}
+
+// The version files of the client root, in the order of ## Detection, each with its parser.
+const VERSION_FILES: Array<[string, (text: string) => string | undefined]> = [
+  ['package.json', jsonVersion],
+  ['pyproject.toml', tomlVersion],
+  ['Cargo.toml', tomlVersion],
+  ['composer.json', jsonVersion],
+  ['pubspec.yaml', yamlVersion],
+  ['mix.exs', (t) => /\bversion:\s*"([^"]*)"/.exec(t)?.[1]],
+  ['Chart.yaml', yamlVersion],
+  ['pom.xml', pomVersion],
+  ['VERSION', (t) => t.trim()],
+  ['version.txt', (t) => t.trim()],
+];
+
+function jsonVersion(text: string): string | undefined {
+  try {
+    const value = (JSON.parse(text) as { version?: unknown } | null)?.version;
+    return typeof value === 'string' ? value : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+// The version of the [package] or [project] table.
+function tomlVersion(text: string): string | undefined {
+  let table = '';
+  for (const raw of text.split('\n')) {
+    const line = raw.trim();
+    const header = /^\[([^\]]*)\]/.exec(line);
+    if (header) {
+      table = (header[1] ?? '').trim();
+      continue;
+    }
+    if (table !== 'package' && table !== 'project') continue;
+    const m = /^version\s*=\s*(?:"([^"]*)"|'([^']*)')/.exec(line);
+    if (m) return m[1] ?? m[2];
+  }
+  return undefined;
+}
+
+// The top-level version: key.
+function yamlVersion(text: string): string | undefined {
+  for (const line of text.split('\n')) {
+    const m = /^version:\s*(.*?)\s*$/.exec(line.replace(/\r$/, ''));
+    if (!m) continue;
+    const value = (m[1] ?? '').replace(/\s+#.*$/, '');
+    return /^(["'])(.*)\1$/.exec(value)?.[2] ?? value;
+  }
+  return undefined;
+}
+
+// The project's own <version>: a child of <project>, never the one in <parent> or deeper.
+function pomVersion(text: string): string | undefined {
+  const clean = text.replace(/<!--[\s\S]*?-->/g, '').replace(/<\?[\s\S]*?\?>/g, '').replace(/<!\[CDATA\[[\s\S]*?\]\]>/g, '').replace(/<![^>]*>/g, '');
+  const tag = /<(\/?)([A-Za-z_][\w.:-]*)[^>]*?(\/?)>/g;
+  const stack: string[] = [];
+  for (let m = tag.exec(clean); m; m = tag.exec(clean)) {
+    const [, close, name = '', selfClose] = m;
+    if (close) {
+      stack.pop();
+      continue;
+    }
+    if (selfClose) continue;
+    if (name === 'version' && stack.length === 1 && stack[0] === 'project') {
+      const end = clean.indexOf('</version>', tag.lastIndex);
+      return end < 0 ? undefined : clean.slice(tag.lastIndex, end).trim();
+    }
+    stack.push(name);
+  }
+  return undefined;
+}
+
+// The remote of the client branch: branch.<branch>.remote when it is set, else origin when it
+// exists; github with its <owner>/<repo> when its URL is a github.com URL, never the URL.
+function remoteOf(ws: Workspace, branch: string): string {
+  const names = read(ws, ['remote']).stdout.split('\n').filter((n) => n !== '');
+  const set = read(ws, ['config', '--get', `branch.${branch}.remote`]);
+  const name = set.ok && set.stdout.trim() !== '' ? set.stdout.trim() : names.includes('origin') ? 'origin' : undefined;
+  if (name === undefined || !names.includes(name)) return 'none';
+  const url = read(ws, ['config', '--get', `remote.${name}.url`]).stdout.trim();
+  const github = githubRepo(url);
+  return github ? `github ${github}` : `other ${escapeControl(name)}`;
+}
+
+// The unit's changelog entries: the report.md of each milestone of an initiative, or the Q-###.md.
+function entries(project: Project, unit: Unit): string[] {
+  const records = unit.type === 'I' ? project.milestones(unit.id).map((m) => project.recordFile(m)) : [unit.file];
+  return records.flatMap((file) => {
+    const doc = project.doc(file);
+    return doc ? list(doc, 'changelog') : [];
+  });
+}
+
+// The state rule: a quick done or released; an initiative released, or with milestones that are all done.
+function releasable(project: Project, unit: Unit): void {
+  const status = project.status(unit) ?? 'no status';
+  const next = 'specstral status';
+  if (unit.type === 'Q') {
+    if (status !== 'done' && status !== 'released') throw refuse('state', `${unit.id} is ${status}, and the release reads a quick that is done or released.`, next);
+    return;
+  }
+  if (status === 'released') return;
+  const milestones = project.milestones(unit.id);
+  const rows = project.rows(unit).filter((r) => !r.index);
+  const open = [...milestones.filter((m) => project.status(m) !== 'done').map((m) => `${m.id} (${project.status(m) ?? 'no status'})`), ...rows.map((r) => `${r.id} (a row)`)];
+  if (milestones.length === 0) throw refuse('state', `${unit.id} has no milestones, and the release reads an initiative whose milestones are done.`, next);
+  if (open.length > 0) throw refuse('state', `${unit.id} has milestones that are not done: ${open.join(', ')}.`, next);
+}
+
+function release(cwd: string, id: string): string {
+  if (!isRepo(cwd)) throw refuse('setup', 'this folder is not a git repository.', 'run /specstral:setup.');
+  const project = new Project(findRoot(cwd));
+  const again = `then run specstral workspace release ${id} again.`;
+  const ws = readWorkspace(project);
+  if (!ws) throw refuse('workspace', 'config.yaml has no workspace: key, so there is no client repo to release.', `/specstral:release ${id} runs the root release alone.`);
+  if (ws.problem) throw refuse('workspace', `the workspace "${ws.path}": ${ws.problem.text}.`, '/specstral:setup');
+  const config = refusedConfig(ws);
+  if (config.length > 0) {
+    throw refuse('workspace-config', `the client repo's local git config, refs, or remote files name what the flow refuses: a program, a proxy, TLS, or cookie setting, a local remote URL or one with shell syntax, a legacy remote file, or a name with shell syntax (one per line, with the command that fixes it):\n${config.map((c) => c.text).join('\n')}\n`, `the user fixes each one (there is no allow list); ${again}`);
+  }
+  const base = clientDefault(ws);
+  if (base.others.length > 0) {
+    const unknown = unknownDefault(ws, base);
+    throw refuse('workspace-default', unknown.message, `${unknown.fix}; ${again}`);
+  }
+  const unit = project.unit(id);
+  if (!unit) throw refuse('unknown-unit', `${id} is not in this working tree.`, 'check the ID with specstral status, or switch to its branch.');
+  releasable(project, unit);
+
+  const branch = `${unit.type === 'I' ? 'feat' : 'fix'}/${unit.slug}`;
+  const hasBranch = read(ws, ['rev-parse', '--verify', '--quiet', `refs/heads/${branch}^{commit}`]).ok;
+  const ref = base.ref;
+  const facts: Array<[string, string]> = [
+    ['client-branch', hasBranch ? branch : 'none'],
+    ['default-branch', ref ? escapeControl(bareBranch(ref)) : 'none'],
+    ['remote', remoteOf(ws, branch)],
+    ['merged', !hasBranch ? 'none' : ref && read(ws, ['merge-base', '--is-ancestor', `refs/heads/${branch}`, ref]).ok ? 'yes' : 'no'],
+  ];
+  const files = ref ? read(ws, ['ls-tree', '-z', '--name-only', ref]).stdout.split('\0').filter((f) => f !== '') : [];
+  const tag = ref ? latestTag(ws, ref) : undefined;
+  const changelog = ref ? changelogAt(ws, ref, files) : undefined;
+  const current = tag?.version ?? changelog?.version;
+  if (!ref || !current) return [...facts, ['tag', 'none'], ['version-file', 'none'], ['changelog', 'none'], ['version', 'none']].map(([k, v]) => `${k}: ${v}`).join('\n');
+  const upcoming = next(current, bumpOf(entries(project, unit), unit.type === 'I'));
+  const wanted = new Set([show(current), show(upcoming)]);
+  let versionFile = 'none';
+  for (const [file, parse] of VERSION_FILES) {
+    const text = files.includes(file) ? fileAt(ws, ref, file) : undefined;
+    const found = text === undefined ? undefined : parse(text);
+    if (found !== undefined && wanted.has(found)) {
+      versionFile = `${file} ${found}`;
+      break;
+    }
+  }
+  let tagFact = 'none';
+  if (tag) {
+    const nextTag = `${tag.prefix}${show(upcoming)}`;
+    const exists = read(ws, ['rev-parse', '--verify', '--quiet', `refs/tags/${nextTag}`]).ok;
+    tagFact = `${tag.name} -> ${nextTag}${exists ? ' exists' : ''}`;
+  }
+  facts.push(
+    ['tag', tagFact],
+    ['version-file', versionFile],
+    ['changelog', changelog ? `${changelog.file} ${changelog.form} ${changelog.grouped ? 'grouped' : 'flat'}` : 'none'],
+    ['version', `${show(current)} -> ${show(upcoming)}`],
+  );
+  return facts.map(([k, v]) => `${k}: ${v}`).join('\n');
+}
+
+export function runWorkspace(argv: string[], cwd: string): string {
+  const [sub, id, ...rest] = argv;
+  if (sub !== 'release') throw usage(sub === undefined ? 'workspace needs a subcommand: release <ID>.' : `"${sub}" is not a workspace subcommand; the one subcommand is release <ID>.`);
+  if (id === undefined) throw usage('workspace release needs an I-### or a Q-### ID.');
+  if (rest.length > 0) throw usage(`unexpected argument "${rest[0]}".`);
+  if (!/^[IQ]-\d{3,}$/.test(id)) throw usage(`"${escapeControl(id)}" is not an initiative or quick ID; workspace release takes an I-### or a Q-###.`);
+  return release(cwd, id);
+}

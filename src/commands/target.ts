@@ -412,7 +412,7 @@ function unitTarget(project: Project, id: string): Resolved | Refusal {
 // so the github: line and a fetch command built from them hold no shell syntax (M-015 F-01).
 const GITHUB_URL = /^(?:(?:https?|git|ssh):\/\/(?:[^@/]+@)?|[^@/:]+@)(?:www\.|ssh\.)?github\.com(?::\d+)?[:/]([A-Za-z0-9_.-]+)\/([A-Za-z0-9_.-]+?)(?:\.git)?\/?$/i;
 
-function githubRepo(url: string): string | undefined {
+export function githubRepo(url: string): string | undefined {
   const m = GITHUB_URL.exec(url.trim());
   return m ? `${m[1]}/${m[2]}` : undefined;
 }

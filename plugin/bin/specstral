@@ -12,15 +12,15 @@ var CliError = class extends Error {
   code;
   rule;
   next;
-  constructor(code2, rule, message, next2) {
+  constructor(code2, rule, message, next3) {
     super(message);
     this.code = code2;
     this.rule = rule;
-    this.next = next2;
+    this.next = next3;
   }
 };
-function refuse(rule, message, next2) {
-  return new CliError(1, rule, message, next2);
+function refuse(rule, message, next3) {
+  return new CliError(1, rule, message, next3);
 }
 function usage(message) {
   return new CliError(2, "usage", message, "run specstral --help.");
@@ -329,8 +329,8 @@ function sections(doc) {
     if (match) found.push({ title: match[2] ?? "", level: match[1]?.length ?? 0, start: i, end: doc.lines.length });
   }
   for (const [index, section] of found.entries()) {
-    const next2 = found.slice(index + 1).find((s) => s.level <= section.level);
-    if (next2) section.end = next2.start;
+    const next3 = found.slice(index + 1).find((s) => s.level <= section.level);
+    if (next3) section.end = next3.start;
   }
   return found;
 }
@@ -474,7 +474,7 @@ function checkAgents(value) {
 }
 function validateFrontmatter(kind, doc, path) {
   const issues = [];
-  const error2 = (line, message, next2) => issues.push({ level: "error", path, line, rule: kind === "config" ? "config" : "frontmatter", message, next: next2 });
+  const error2 = (line, message, next3) => issues.push({ level: "error", path, line, rule: kind === "config" ? "config" : "frontmatter", message, next: next3 });
   for (const e of doc.yamlErrors) error2(e.line, e.message, "write the restricted YAML subset.");
   if (kind !== "config" && !doc.hasFrontmatter && doc.yamlErrors.length === 0) {
     error2(1, "no frontmatter.", 'start the file with the "---" frontmatter of its template.');
@@ -610,10 +610,10 @@ function workspacePrefix(ws) {
 function clientChanges(ws) {
   const status = clientGit(ws.dir, ["status", "--porcelain", "-z", "--ignore-submodules=dirty"]);
   if (!status.ok) return { error: gitError(status) };
-  const entries = status.stdout.split("\0");
+  const entries2 = status.stdout.split("\0");
   const files2 = [];
-  for (let i = 0; i < entries.length; i++) {
-    const entry = entries[i] ?? "";
+  for (let i = 0; i < entries2.length; i++) {
+    const entry = entries2[i] ?? "";
     if (entry.length < 4) continue;
     files2.push(entry.slice(3));
     if (/[RC]/.test(entry.slice(0, 2))) i++;
@@ -715,11 +715,11 @@ function clientWrite(prefix) {
 function configEntries(ws, path) {
   const result = clientGit(ws.dir, ["config", "--file", path, "--list", "--no-includes", "-z"]);
   if (!result.ok) return { error: gitError(result) };
-  const entries = result.stdout.split("\0").filter((e) => e !== "").map((e) => {
+  const entries2 = result.stdout.split("\0").filter((e) => e !== "").map((e) => {
     const at = e.indexOf("\n");
     return at < 0 ? [e, void 0] : [e.slice(0, at), e.slice(at + 1)];
   });
-  return { entries };
+  return { entries: entries2 };
 }
 function gitTrue(value) {
   return value === void 0 || /^(true|yes|on)$/i.test(value.trim()) || /^-?\d+$/.test(value.trim()) && Number(value) !== 0;
@@ -735,7 +735,7 @@ function refusedConfig(ws) {
   const command = `${git2} config --file`;
   const items = [];
   const add2 = (file, name, fix) => items.push({ file, name, command: fix, text: `${name}: ${fix}` });
-  const read = (path, common2) => {
+  const read2 = (path, common2) => {
     const file = relative(real(ws.dir), real(path));
     const config = configEntries(ws, path);
     if ("error" in config) {
@@ -767,10 +767,10 @@ function refusedConfig(ws) {
     }
     return config.entries;
   };
-  const common = read(join(commonDir2, "config"), true);
+  const common = read2(join(commonDir2, "config"), true);
   const worktree = common.findLast(([key]) => key.toLowerCase() === "extensions.worktreeconfig");
   const worktreeFile = join(gitDir || commonDir2, "config.worktree");
-  if (worktree && gitTrue(worktree[1]) && existsSync(worktreeFile)) read(worktreeFile, false);
+  if (worktree && gitTrue(worktree[1]) && existsSync(worktreeFile)) read2(worktreeFile, false);
   const prefix = workspacePrefix(ws);
   for (const folder of ["remotes", "branches"]) {
     const dir2 = join(real(commonDir2), folder);
@@ -1104,9 +1104,9 @@ function allocate(root, type, create) {
     const path = join3(dir2, HIGH_WATER_NAME);
     const high = readHighWater(path);
     const recorded = Number.isInteger(high[type]) ? high[type] ?? 0 : 0;
-    const next2 = Math.max(scanMaxIds(root).get(type) ?? 0, recorded) + 1;
-    const result = create(formatId(type, next2));
-    writeFileSync(path, `${JSON.stringify({ ...high, [type]: next2 })}
+    const next3 = Math.max(scanMaxIds(root).get(type) ?? 0, recorded) + 1;
+    const result = create(formatId(type, next3));
+    writeFileSync(path, `${JSON.stringify({ ...high, [type]: next3 })}
 `);
     return result;
   });
@@ -1455,7 +1455,7 @@ var FIX = "an AC-test fix is a gate-3 question; after the new approval, commit t
 function tamperIssues(project, unit, doc, globs, repo, commits) {
   const spec = project.rel(doc.path);
   const line = doc.fields.find((f) => f.key === "ac_test_commits")?.line;
-  const issue = (path, message, next2, at) => ({ level: "error", path, line: at, rule: "tamper", message, next: next2 });
+  const issue = (path, message, next3, at) => ({ level: "error", path, line: at, rule: "tamper", message, next: next3 });
   const restore = (file) => repo.prefix === "" ? `git restore -- ${shellWord(escapeControl(file))}` : `${clientWrite(repo.prefix)} restore -- ${quoted(escapeControl(file))}`;
   const issues = [];
   for (const commit of commits) {
@@ -1835,8 +1835,8 @@ function nextCommand(project, git2, workspace) {
 function untaggedRelease(project) {
   const log = git(project.root, ["log", "-n", "20", "-E", "--grep=^chore: release v[0-9]", "--format=%s%n%b%x00", "HEAD"]);
   const latest = (log.ok ? log.stdout.split("\0") : []).map((c) => c.trimStart()).find((c) => /^chore: release v\S+\n/.test(c));
-  const version = latest && /^chore: release (v\S+)/.exec(latest)?.[1];
-  if (!latest || !version || git(project.root, ["rev-parse", "-q", "--verify", `refs/tags/${version}`]).ok) return void 0;
+  const version2 = latest && /^chore: release (v\S+)/.exec(latest)?.[1];
+  if (!latest || !version2 || git(project.root, ["rev-parse", "-q", "--verify", `refs/tags/${version2}`]).ok) return void 0;
   return /^Refs: ([IQ]-\d{3,})$/m.exec(latest)?.[1];
 }
 function releaseToResume(project, git2) {
@@ -1951,8 +1951,8 @@ var Refusal = class {
     this.lines = lines2;
   }
 };
-function refused(cause, next2) {
-  return new Refusal([`refused: ${cause}`, `Next: ${next2}`]);
+function refused(cause, next3) {
+  return new Refusal([`refused: ${cause}`, `Next: ${next3}`]);
 }
 function rootRepo2(root) {
   return {
@@ -2013,19 +2013,19 @@ function isBinary(head2) {
   return head2.subarray(0, HEAD_BYTES).includes(0);
 }
 var CONTROL = /[\x00-\x1f\x7f-\x9f]/;
-function controlRefusal(path, next2 = "rename the file, or review a narrower path or range without it.") {
-  return refused(`the file path ${escapeControl(path)} holds a control character (a newline or a tab), and the verb prints one fact per line.`, next2);
+function controlRefusal(path, next3 = "rename the file, or review a narrower path or range without it.") {
+  return refused(`the file path ${escapeControl(path)} holds a control character (a newline or a tab), and the verb prints one fact per line.`, next3);
 }
 function minChars(bytes) {
   return Math.floor(bytes / 3);
 }
-function blobFiles(repo, entries) {
-  if (entries.length === 0) return { files: [] };
-  const checks = repo.bytes(["cat-file", "--batch-check"], entries.map((e) => `${e.blob}
+function blobFiles(repo, entries2) {
+  if (entries2.length === 0) return { files: [] };
+  const checks = repo.bytes(["cat-file", "--batch-check"], entries2.map((e) => `${e.blob}
 `).join("")).toString("utf8").split("\n");
   const small = [];
   const large = [];
-  entries.forEach((e, at) => {
+  entries2.forEach((e, at) => {
     const [, type = "", size2 = ""] = (checks[at] ?? "").split(" ");
     if (type !== "blob") return;
     if (Number(size2) <= HEAD_BYTES) small.push({ at, ...e });
@@ -2077,7 +2077,7 @@ function changedFiles(repo, base2, head2) {
   const diff = repo.git(["diff", "--raw", "-z", "--no-renames", "--no-abbrev", "--no-textconv", "--no-ext-diff", base2, head2, "--"]);
   if (!diff.ok) throw refuse("git", `git diff ${base2}..${head2} failed: ${diff.stderr.trim().split("\n")[0] ?? ""}.`, "check that both commits are in the repo.");
   const tokens = diff.stdout.split("\0");
-  const entries = [];
+  const entries2 = [];
   const secrets = [];
   const links = [];
   for (let i = 0; i + 1 < tokens.length; i += 2) {
@@ -2090,9 +2090,9 @@ function changedFiles(repo, base2, head2) {
     if (CONTROL.test(path)) return controlRefusal(path);
     if (mode === "120000") links.push(path);
     else if (secret) secrets.push(path);
-    else entries.push({ path, blob });
+    else entries2.push({ path, blob });
   }
-  return { ...blobFiles(repo, entries), secrets, links };
+  return { ...blobFiles(repo, entries2), secrets, links };
 }
 function fileHead(abs) {
   const fd = openSync(abs, "r");
@@ -2441,19 +2441,19 @@ function unreached(ctx, unit, doc) {
   if (!found) ctx.unreached.set(unit.id, found = unreachedCommits(ctx.project, unit, doc));
   return found;
 }
-function error(ctx, doc, line, rule, message, next2) {
+function error(ctx, doc, line, rule, message, next3) {
   const path = typeof doc === "string" ? doc : doc.path;
-  ctx.issues.push({ level: "error", path: ctx.project.rel(path), line, rule, message, next: next2 });
+  ctx.issues.push({ level: "error", path: ctx.project.rel(path), line, rule, message, next: next3 });
 }
-function warn(ctx, path, rule, message, next2, line) {
-  ctx.issues.push({ level: "warn", path: ctx.project.rel(path), line, rule, message, next: next2 });
+function warn(ctx, path, rule, message, next3, line) {
+  ctx.issues.push({ level: "warn", path: ctx.project.rel(path), line, rule, message, next: next3 });
 }
 var CAP_NEXT = "split the file or link to another file; never drop facts to fit.";
 var REPORT_CAP_NEXT = "move the detail of one section to a linked report-<topic>.md: first grow the sibling of the section that the write adds to, else move the largest section that may move and has no sibling (never ## Summary, ## Checklist, ## Blockers, ## AC tests, or ## Client commits), and keep its short form with the link; never drop facts to fit.";
-function checkCap(ctx, path, cap, text, line, next2 = CAP_NEXT) {
+function checkCap(ctx, path, cap, text, line, next3 = CAP_NEXT) {
   const size2 = chars(text);
   const level = capLevel(cap, size2);
-  if (level) ctx.issues.push({ level, path: ctx.project.rel(path), line, rule: "cap", message: capMessage(cap, size2), next: next2 });
+  if (level) ctx.issues.push({ level, path: ctx.project.rel(path), line, rule: "cap", message: capMessage(cap, size2), next: next3 });
 }
 var DOC_CAPS = {
   initiative: CAPS.initiativePlan,
@@ -2819,8 +2819,8 @@ function checkRows(ctx, initiative) {
       continue;
     }
     const { empty, problems } = rowProblems(row);
-    const next2 = empty ? `fill every cell, or write the index row ${indexRow(row.id, row.slug)} when the folder exists.` : "fix the cell.";
-    for (const problem of problems) error(ctx, doc, row.line, "milestone-row", problem, next2);
+    const next3 = empty ? `fill every cell, or write the index row ${indexRow(row.id, row.slug)} when the folder exists.` : "fix the cell.";
+    for (const problem of problems) error(ctx, doc, row.line, "milestone-row", problem, next3);
     if (empty) continue;
     if (folder) error(ctx, doc, row.line, "milestone-row", `${row.id} has a folder, but its row is still a full row.`, `turn it into its index row ${indexRow(row.id, folder.slug)}; spec.md holds the facts.`);
   }
@@ -2913,8 +2913,8 @@ function checkAcTests(ctx, scope, withGit) {
     skipped.add(unit.id);
     const shown = found.commits.map((c) => c.slice(0, 12)).join(", ");
     const why = found.off ? "workspace mode is off" : "its map lines name another workspace path, whose client repo is out of reach";
-    const next2 = found.off ? "to check them, turn workspace mode on with the client repo that holds them (/specstral:setup)." : "to check them, point the workspace: key of config.yaml at the client repo that holds them (/specstral:setup).";
-    warn(ctx, doc.path, "workspace", `${unit.id} records the client AC-test commits ${shown}, and ${why}: check skips the client tamper check and the traceability of ${unit.id}.`, next2, doc.fields.find((f) => f.key === "ac_test_commits")?.line);
+    const next3 = found.off ? "to check them, turn workspace mode on with the client repo that holds them (/specstral:setup)." : "to check them, point the workspace: key of config.yaml at the client repo that holds them (/specstral:setup).";
+    warn(ctx, doc.path, "workspace", `${unit.id} records the client AC-test commits ${shown}, and ${why}: check skips the client tamper check and the traceability of ${unit.id}.`, next3, doc.fields.find((f) => f.key === "ac_test_commits")?.line);
     return found.commits;
   };
   for (const { unit, doc } of watched) {
@@ -2940,8 +2940,8 @@ function checkAcTests(ctx, scope, withGit) {
   }
 }
 function rootError(ctx, doc, ac) {
-  const next2 = scalar(doc, "status") === "building" ? `a missing AC test is a gate-3 question; after the new approval, add it in a new AC-test commit with ${ac.id} in its name or a comment.` : `write ${ac.id} in the name or a comment of the test that checks it, or tag the test that a later unit changed with its superseding AC.`;
-  error(ctx, doc, ac.line.line, "traceability", `${ac.id} has no test that names it (test paths in testing.md).`, next2);
+  const next3 = scalar(doc, "status") === "building" ? `a missing AC test is a gate-3 question; after the new approval, add it in a new AC-test commit with ${ac.id} in its name or a comment.` : `write ${ac.id} in the name or a comment of the test that checks it, or tag the test that a later unit changed with its superseding AC.`;
+  error(ctx, doc, ac.line.line, "traceability", `${ac.id} has no test that names it (test paths in testing.md).`, next3);
 }
 function checkMap(ctx, unit, doc, open, repo, named, rootOnly) {
   const path = ctx.project.recordFile(unit);
@@ -2958,8 +2958,8 @@ function checkMap(ctx, unit, doc, open, repo, named, rootOnly) {
         rootError(ctx, doc, ac);
         continue;
       }
-      const next2 = scalar(doc, "status") === "building" ? `a missing AC test is a gate-3 question; after the new approval, add it in a new client AC-test commit and map it under ## AC tests of ${ctx.project.rel(path)}, as ${form}.` : `map the client test that checks it under ## AC tests of ${ctx.project.rel(path)}, as ${form}.`;
-      error(ctx, doc, ac.line.line, "traceability", `${ac.id} has no map line in ## AC tests of ${ctx.project.rel(path)}.`, next2);
+      const next3 = scalar(doc, "status") === "building" ? `a missing AC test is a gate-3 question; after the new approval, add it in a new client AC-test commit and map it under ## AC tests of ${ctx.project.rel(path)}, as ${form}.` : `map the client test that checks it under ## AC tests of ${ctx.project.rel(path)}, as ${form}.`;
+      error(ctx, doc, ac.line.line, "traceability", `${ac.id} has no map line in ## AC tests of ${ctx.project.rel(path)}.`, next3);
       continue;
     }
     for (const line of own) {
@@ -3534,8 +3534,8 @@ function assign(areas, files2, scope) {
   return out;
 }
 var size = (files2) => files2.reduce((sum, f) => sum + f.chars, 0);
-function part(base2, entries) {
-  return { base: base2, files: entries.filter((f) => !f.secret).map((f) => f.path), secrets: entries.filter((f) => f.secret).map((f) => f.path) };
+function part(base2, entries2) {
+  return { base: base2, files: entries2.filter((f) => !f.secret).map((f) => f.path), secrets: entries2.filter((f) => f.secret).map((f) => f.path) };
 }
 function cut(folder, files2) {
   if (size(files2) <= LIMIT) return files2.length === 0 ? [] : [part(folder, files2)];
@@ -3575,9 +3575,9 @@ function cut(folder, files2) {
 }
 function cutUnits(areas, files2, secrets, scope, allLenses) {
   const known = new Map(areas.map((a) => [a.path, a]));
-  const entries = [...files2, ...secrets.map((path) => ({ path, chars: 0, hits: {}, secret: true }))];
+  const entries2 = [...files2, ...secrets.map((path) => ({ path, chars: 0, hits: {}, secret: true }))];
   const units2 = [];
-  for (const [path, own] of assign(areas, entries, scope)) {
+  for (const [path, own] of assign(areas, entries2, scope)) {
     const area = known.get(path) ?? { path, boundaries: [], triggers: [] };
     for (const c of cut(path, own)) {
       for (const group of c.files.length === 0 ? ["security"] : groupsOf(area, allLenses)) {
@@ -3895,8 +3895,8 @@ function privateNames(path, text) {
     try {
       const json2 = JSON.parse(text);
       const urls = new Map((json2._meta?.sources ?? []).map((s) => [s.name ?? "", s.url ?? ""]));
-      for (const entries of [json2.default ?? {}, json2.develop ?? {}]) {
-        for (const [pkg, entry] of Object.entries(entries)) {
+      for (const entries2 of [json2.default ?? {}, json2.develop ?? {}]) {
+        for (const [pkg, entry] of Object.entries(entries2)) {
           const index = typeof entry.index === "string" ? entry.index : void 0;
           if (["git", "path", "file", "editable"].some((k) => k in entry) || index !== void 0 && !PYPI_PUBLIC(urls.get(index) ?? "")) names.add(pyName(pkg));
         }
@@ -3907,14 +3907,14 @@ function privateNames(path, text) {
   }
   return { host: "npm", names };
 }
-function lookupDeps(paths2, read) {
+function lookupDeps(paths2, read2) {
   const locks = paths2.filter(isLockfile).flatMap((path) => {
-    const text = read(path);
+    const text = read2(path);
     return text === void 0 ? [] : [{ dir: dir(path), ...privateNames(path, text) }];
   });
   const deps = [];
   for (const path of paths2.filter(isManifest).sort()) {
-    const text = read(path);
+    const text = read2(path);
     if (text === void 0) continue;
     const here = dir(path);
     const above = locks.filter((l) => l.dir === "" || here === l.dir || here.startsWith(`${l.dir}/`));
@@ -4005,11 +4005,11 @@ async function lookup(deps, env = process.env) {
       if (names.length === 0) return;
       const baseUrl = (env[BASES[host].env] || BASES[host].url).replace(/\/+$/, "");
       let error2;
-      let next2 = 0;
+      let next3 = 0;
       const own = /* @__PURE__ */ new Map();
       const worker = async () => {
-        while (error2 === void 0 && next2 < names.length) {
-          const name = names[next2++];
+        while (error2 === void 0 && next3 < names.length) {
+          const name = names[next3++];
           try {
             own.set(name, await (host === "npm" ? npm : pypi)(baseUrl, name, now, timeout));
           } catch (e) {
@@ -4458,13 +4458,13 @@ function recordVote(ctx, quotes, session, finding, method, body, out) {
   }
 }
 var NEXT = "put the header line of the spawn: line first: agent: lens <unit id> or agent: verifier <F-##> <method>, then optional rotate: lines, then the return; run specstral baseline record again.";
-function rotateLines(state, lines2, from, next2) {
+function rotateLines(state, lines2, from, next3) {
   const rotate = [];
   let i = from;
   for (; i < lines2.length && (lines2[i].startsWith("rotate:") || lines2[i].trim() === ""); i++) {
     if (lines2[i].trim() === "") continue;
     const m = /^rotate: (\S+) \(seen in (.+)\)$/.exec(lines2[i].trim());
-    if (!m) return refused(`stdin line ${i + 1} is not "rotate: <credential name> (seen in <file:line>)".`, next2);
+    if (!m) return refused(`stdin line ${i + 1} is not "rotate: <credential name> (seen in <file:line>)".`, next3);
     rotate.push(redact(`${m[1]} (seen in ${m[2]})`));
   }
   const names = new Set((state.rotate ?? []).map((r) => r.split(" ")[0]));
@@ -4990,14 +4990,14 @@ function inputOf(root, cwd, file) {
   if (file === void 0) return () => readFileSync13(0, "utf8");
   const abs = resolve4(cwd, file);
   const rel = relative8(join11(root, TMP), abs);
-  const next2 = `write the input with the file tool to a new file in ${TMP}/, then run the step again with --input <file>.`;
-  if (rel === "" || rel.split(sep3)[0] === ".." || isAbsolute5(rel)) return refused(`--input ${file} is no file in ${TMP}/.`, next2);
+  const next3 = `write the input with the file tool to a new file in ${TMP}/, then run the step again with --input <file>.`;
+  if (rel === "" || rel.split(sep3)[0] === ".." || isAbsolute5(rel)) return refused(`--input ${file} is no file in ${TMP}/.`, next3);
   let text;
   try {
-    if (!lstatSync4(abs).isFile()) return refused(`--input ${file} is no regular file.`, next2);
+    if (!lstatSync4(abs).isFile()) return refused(`--input ${file} is no regular file.`, next3);
     text = readFileSync13(abs, "utf8");
   } catch {
-    return refused(`--input ${file} cannot be read.`, next2);
+    return refused(`--input ${file} cannot be read.`, next3);
   }
   rmSync2(abs, { force: true });
   return () => text;
@@ -5097,12 +5097,12 @@ function parseMap(input) {
     const line = raw.replace(/\r$/, "");
     if (!line.startsWith("area:")) continue;
     const m = AREA.exec(line);
-    const next2 = `fix the area: lines (area: <path> <boundaries> <triggers>, each list comma-separated or -; triggers ${TRIGGERS.join(", ")}), then run specstral baseline units again.`;
-    if (!m) return refused(`map line ${i + 1} is not "area: <path> <boundaries> <triggers>".`, next2);
+    const next3 = `fix the area: lines (area: <path> <boundaries> <triggers>, each list comma-separated or -; triggers ${TRIGGERS.join(", ")}), then run specstral baseline units again.`;
+    if (!m) return refused(`map line ${i + 1} is not "area: <path> <boundaries> <triggers>".`, next3);
     const path = posix3.normalize(decodePath(m[1])).replace(/\/+$/, "") || ".";
     const triggers = list2(m[3]);
     const unknown = triggers.find((t) => !TRIGGERS.includes(t));
-    if (unknown !== void 0) return refused(`map line ${i + 1} names the trigger "${unknown}".`, next2);
+    if (unknown !== void 0) return refused(`map line ${i + 1} names the trigger "${unknown}".`, next3);
     const area = areas.get(path) ?? { path, boundaries: [], triggers: [] };
     area.boundaries = [.../* @__PURE__ */ new Set([...area.boundaries, ...list2(m[2])])];
     area.triggers = [.../* @__PURE__ */ new Set([...area.triggers, ...triggers])];
@@ -5233,6 +5233,235 @@ function runBaseline(argv, cwd) {
   return done(result instanceof Refusal ? result.lines : result);
 }
 
+// src/commands/workspace.ts
+var show = (v) => `${v.major}.${v.minor}.${v.patch}`;
+var compare = (a, b) => a.major - b.major || a.minor - b.minor || a.patch - b.patch;
+var TAG = /^([A-Za-z0-9_/-]*?)(\d+)\.(\d+)\.(\d+)$/;
+var HEADING_VERSION = /(?<![\d.])(\d+)\.(\d+)\.(\d+)(?![.\d])/;
+var DATE = /\b\d{4}-\d{2}-\d{2}\b/;
+function version(match, at) {
+  return { major: Number(match[at]), minor: Number(match[at + 1]), patch: Number(match[at + 2]) };
+}
+function bumpOf(entries2, initiative) {
+  let bump = initiative ? "minor" : "patch";
+  for (const entry of entries2) {
+    const m = /^\s*([A-Za-z]+):\s*(.*)$/.exec(entry);
+    if (!m) continue;
+    if ((m[2] ?? "").startsWith("**Breaking:**")) return "major";
+    if (["Added", "Changed", "Deprecated", "Removed"].includes(m[1] ?? "")) bump = "minor";
+  }
+  return bump;
+}
+function next2(current, bump) {
+  const kind = bump === "major" && current.major === 0 ? "minor" : bump;
+  if (kind === "major") return { major: current.major + 1, minor: 0, patch: 0 };
+  if (kind === "minor") return { major: current.major, minor: current.minor + 1, patch: 0 };
+  return { ...current, patch: current.patch + 1 };
+}
+var read = (ws, args) => clientGit(ws.dir, args);
+function fileAt(ws, ref, file) {
+  const result = read(ws, ["show", "--no-textconv", "--no-ext-diff", "--no-color", `${ref}:${file}`]);
+  return result.ok ? result.stdout : void 0;
+}
+function latestTag(ws, ref) {
+  const names = read(ws, ["for-each-ref", `--merged=${ref}`, "--format=%(refname:strip=2)", "refs/tags/"]).stdout.split("\n").sort();
+  let best;
+  for (const name of names) {
+    const m = TAG.exec(name);
+    if (!m) continue;
+    const found = { name, prefix: m[1] ?? "", version: version(m, 2) };
+    if (!best || compare(found.version, best.version) > 0) best = found;
+  }
+  return best;
+}
+function changelogAt(ws, ref, files2) {
+  const named = files2.filter((f) => f.toLowerCase() === "changelog.md");
+  const file = named.find((f) => f === "CHANGELOG.md") ?? named[0];
+  const text = file === void 0 ? void 0 : fileAt(ws, ref, file);
+  if (file === void 0 || text === void 0) return void 0;
+  const lines2 = text.split("\n").map((l) => l.replace(/\r$/, ""));
+  let fence = false;
+  for (let i = 0; i < lines2.length; i++) {
+    const line = lines2[i] ?? "";
+    if (/^\s*(```|~~~)/.test(line)) fence = !fence;
+    if (fence || !/^#{1,2}\s/.test(line)) continue;
+    const m = HEADING_VERSION.exec(line);
+    if (!m) continue;
+    const form = line.replaceAll(m[0], "<version>").replace(DATE, "<date>");
+    let grouped = false;
+    let inner = false;
+    for (const rest of lines2.slice(i + 1)) {
+      if (/^\s*(```|~~~)/.test(rest)) inner = !inner;
+      if (inner) continue;
+      if (/^#{1,2}\s/.test(rest)) break;
+      if (/^###\s/.test(rest)) grouped = true;
+    }
+    return { file, version: version(m, 1), form: escapeControl(form), grouped };
+  }
+  return void 0;
+}
+var VERSION_FILES = [
+  ["package.json", jsonVersion],
+  ["pyproject.toml", tomlVersion],
+  ["Cargo.toml", tomlVersion],
+  ["composer.json", jsonVersion],
+  ["pubspec.yaml", yamlVersion],
+  ["mix.exs", (t) => /\bversion:\s*"([^"]*)"/.exec(t)?.[1]],
+  ["Chart.yaml", yamlVersion],
+  ["pom.xml", pomVersion],
+  ["VERSION", (t) => t.trim()],
+  ["version.txt", (t) => t.trim()]
+];
+function jsonVersion(text) {
+  try {
+    const value = JSON.parse(text)?.version;
+    return typeof value === "string" ? value : void 0;
+  } catch {
+    return void 0;
+  }
+}
+function tomlVersion(text) {
+  let table2 = "";
+  for (const raw of text.split("\n")) {
+    const line = raw.trim();
+    const header = /^\[([^\]]*)\]/.exec(line);
+    if (header) {
+      table2 = (header[1] ?? "").trim();
+      continue;
+    }
+    if (table2 !== "package" && table2 !== "project") continue;
+    const m = /^version\s*=\s*(?:"([^"]*)"|'([^']*)')/.exec(line);
+    if (m) return m[1] ?? m[2];
+  }
+  return void 0;
+}
+function yamlVersion(text) {
+  for (const line of text.split("\n")) {
+    const m = /^version:\s*(.*?)\s*$/.exec(line.replace(/\r$/, ""));
+    if (!m) continue;
+    const value = (m[1] ?? "").replace(/\s+#.*$/, "");
+    return /^(["'])(.*)\1$/.exec(value)?.[2] ?? value;
+  }
+  return void 0;
+}
+function pomVersion(text) {
+  const clean2 = text.replace(/<!--[\s\S]*?-->/g, "").replace(/<\?[\s\S]*?\?>/g, "").replace(/<!\[CDATA\[[\s\S]*?\]\]>/g, "").replace(/<![^>]*>/g, "");
+  const tag = /<(\/?)([A-Za-z_][\w.:-]*)[^>]*?(\/?)>/g;
+  const stack = [];
+  for (let m = tag.exec(clean2); m; m = tag.exec(clean2)) {
+    const [, close, name = "", selfClose] = m;
+    if (close) {
+      stack.pop();
+      continue;
+    }
+    if (selfClose) continue;
+    if (name === "version" && stack.length === 1 && stack[0] === "project") {
+      const end = clean2.indexOf("</version>", tag.lastIndex);
+      return end < 0 ? void 0 : clean2.slice(tag.lastIndex, end).trim();
+    }
+    stack.push(name);
+  }
+  return void 0;
+}
+function remoteOf(ws, branch) {
+  const names = read(ws, ["remote"]).stdout.split("\n").filter((n) => n !== "");
+  const set = read(ws, ["config", "--get", `branch.${branch}.remote`]);
+  const name = set.ok && set.stdout.trim() !== "" ? set.stdout.trim() : names.includes("origin") ? "origin" : void 0;
+  if (name === void 0 || !names.includes(name)) return "none";
+  const url = read(ws, ["config", "--get", `remote.${name}.url`]).stdout.trim();
+  const github = githubRepo(url);
+  return github ? `github ${github}` : `other ${escapeControl(name)}`;
+}
+function entries(project, unit) {
+  const records2 = unit.type === "I" ? project.milestones(unit.id).map((m) => project.recordFile(m)) : [unit.file];
+  return records2.flatMap((file) => {
+    const doc = project.doc(file);
+    return doc ? list(doc, "changelog") : [];
+  });
+}
+function releasable(project, unit) {
+  const status = project.status(unit) ?? "no status";
+  const next3 = "specstral status";
+  if (unit.type === "Q") {
+    if (status !== "done" && status !== "released") throw refuse("state", `${unit.id} is ${status}, and the release reads a quick that is done or released.`, next3);
+    return;
+  }
+  if (status === "released") return;
+  const milestones = project.milestones(unit.id);
+  const rows = project.rows(unit).filter((r) => !r.index);
+  const open = [...milestones.filter((m) => project.status(m) !== "done").map((m) => `${m.id} (${project.status(m) ?? "no status"})`), ...rows.map((r) => `${r.id} (a row)`)];
+  if (milestones.length === 0) throw refuse("state", `${unit.id} has no milestones, and the release reads an initiative whose milestones are done.`, next3);
+  if (open.length > 0) throw refuse("state", `${unit.id} has milestones that are not done: ${open.join(", ")}.`, next3);
+}
+function release(cwd, id) {
+  if (!isRepo(cwd)) throw refuse("setup", "this folder is not a git repository.", "run /specstral:setup.");
+  const project = new Project(findRoot(cwd));
+  const again = `then run specstral workspace release ${id} again.`;
+  const ws = readWorkspace(project);
+  if (!ws) throw refuse("workspace", "config.yaml has no workspace: key, so there is no client repo to release.", `/specstral:release ${id} runs the root release alone.`);
+  if (ws.problem) throw refuse("workspace", `the workspace "${ws.path}": ${ws.problem.text}.`, "/specstral:setup");
+  const config = refusedConfig(ws);
+  if (config.length > 0) {
+    throw refuse("workspace-config", `the client repo's local git config, refs, or remote files name what the flow refuses: a program, a proxy, TLS, or cookie setting, a local remote URL or one with shell syntax, a legacy remote file, or a name with shell syntax (one per line, with the command that fixes it):
+${config.map((c) => c.text).join("\n")}
+`, `the user fixes each one (there is no allow list); ${again}`);
+  }
+  const base2 = clientDefault(ws);
+  if (base2.others.length > 0) {
+    const unknown = unknownDefault(ws, base2);
+    throw refuse("workspace-default", unknown.message, `${unknown.fix}; ${again}`);
+  }
+  const unit = project.unit(id);
+  if (!unit) throw refuse("unknown-unit", `${id} is not in this working tree.`, "check the ID with specstral status, or switch to its branch.");
+  releasable(project, unit);
+  const branch = `${unit.type === "I" ? "feat" : "fix"}/${unit.slug}`;
+  const hasBranch = read(ws, ["rev-parse", "--verify", "--quiet", `refs/heads/${branch}^{commit}`]).ok;
+  const ref = base2.ref;
+  const facts = [
+    ["client-branch", hasBranch ? branch : "none"],
+    ["default-branch", ref ? escapeControl(bareBranch(ref)) : "none"],
+    ["remote", remoteOf(ws, branch)],
+    ["merged", !hasBranch ? "none" : ref && read(ws, ["merge-base", "--is-ancestor", `refs/heads/${branch}`, ref]).ok ? "yes" : "no"]
+  ];
+  const files2 = ref ? read(ws, ["ls-tree", "-z", "--name-only", ref]).stdout.split("\0").filter((f) => f !== "") : [];
+  const tag = ref ? latestTag(ws, ref) : void 0;
+  const changelog2 = ref ? changelogAt(ws, ref, files2) : void 0;
+  const current = tag?.version ?? changelog2?.version;
+  if (!ref || !current) return [...facts, ["tag", "none"], ["version-file", "none"], ["changelog", "none"], ["version", "none"]].map(([k, v]) => `${k}: ${v}`).join("\n");
+  const upcoming = next2(current, bumpOf(entries(project, unit), unit.type === "I"));
+  const wanted = /* @__PURE__ */ new Set([show(current), show(upcoming)]);
+  let versionFile = "none";
+  for (const [file, parse2] of VERSION_FILES) {
+    const text = files2.includes(file) ? fileAt(ws, ref, file) : void 0;
+    const found = text === void 0 ? void 0 : parse2(text);
+    if (found !== void 0 && wanted.has(found)) {
+      versionFile = `${file} ${found}`;
+      break;
+    }
+  }
+  let tagFact = "none";
+  if (tag) {
+    const nextTag = `${tag.prefix}${show(upcoming)}`;
+    const exists = read(ws, ["rev-parse", "--verify", "--quiet", `refs/tags/${nextTag}`]).ok;
+    tagFact = `${tag.name} -> ${nextTag}${exists ? " exists" : ""}`;
+  }
+  facts.push(
+    ["tag", tagFact],
+    ["version-file", versionFile],
+    ["changelog", changelog2 ? `${changelog2.file} ${changelog2.form} ${changelog2.grouped ? "grouped" : "flat"}` : "none"],
+    ["version", `${show(current)} -> ${show(upcoming)}`]
+  );
+  return facts.map(([k, v]) => `${k}: ${v}`).join("\n");
+}
+function runWorkspace(argv, cwd) {
+  const [sub, id, ...rest] = argv;
+  if (sub !== "release") throw usage(sub === void 0 ? "workspace needs a subcommand: release <ID>." : `"${sub}" is not a workspace subcommand; the one subcommand is release <ID>.`);
+  if (id === void 0) throw usage("workspace release needs an I-### or a Q-### ID.");
+  if (rest.length > 0) throw usage(`unexpected argument "${rest[0]}".`);
+  if (!/^[IQ]-\d{3,}$/.test(id)) throw usage(`"${escapeControl(id)}" is not an initiative or quick ID; workspace release takes an I-### or a Q-###.`);
+  return release(cwd, id);
+}
+
 // src/hooks/pre-tool-use.ts
 import { readFileSync as readFileSync14, realpathSync as realpathSync3 } from "node:fs";
 import { basename as basename2, dirname as dirname2, isAbsolute as isAbsolute6, join as join12, relative as relative9, resolve as resolve5 } from "node:path";
@@ -5352,6 +5581,7 @@ var USAGE = `Usage:
   specstral quote < lines "[<base>:]<file>:<line> <quote>"
   specstral target [<arg>]
   specstral baseline <scan|units|lookup|next|record|report> [<path>] [--budget <n>] [--all-lenses] [--max <n>] [--input <file>]
+  specstral workspace release <ID>
   specstral --version`;
 var HOOKS = {
   stop: runStopHook,
@@ -5370,6 +5600,7 @@ var VERBS = {
   quote: runQuote,
   target: runTarget,
   baseline: runBaseline,
+  workspace: runWorkspace,
   hook: runHook
 };
 function failed(error2) {
