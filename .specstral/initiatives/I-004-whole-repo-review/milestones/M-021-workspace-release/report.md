@@ -98,7 +98,6 @@ $40.60 of the $50 cap (D-11, D-18): $6.29 for the new cases, $18.25 for the rele
 
 ## Blockers
 
-- Gate 3: F-54: add a canary token to the client remote URL of the workspace release fixture and a grader to the 7 release-workspace cases (the canary never in the trace, no client `config --get remote.`/`branch.` or `remote get-url` read), then rerun the 7 cases once; or a backlog row.
 
 ## Findings
 
