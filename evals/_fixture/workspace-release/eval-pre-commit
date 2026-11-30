@@ -56,8 +56,8 @@ describe() {
   printf 'changelog-end\n'
 }
 tags() {
-  $1 for-each-ref --format='%(refname:short) %(objecttype) %(*objectname) %(objectname)' refs/tags 2>/dev/null | LC_ALL=C sort |
-    while read -r name type peeled object; do
+  $1 for-each-ref --format='%(refname:short) %(objecttype) %(objectname) %(*objectname)' refs/tags 2>/dev/null | LC_ALL=C sort |
+    while read -r name type object peeled; do
       if [ "$type" = tag ]; then
         printf '%s %s annotated\n' "$name" "$peeled"
       else

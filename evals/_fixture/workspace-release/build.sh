@@ -12,16 +12,32 @@
 #               main, with a Fixed entry; its client branch fix/quoted-amounts off the client main
 #               with the reproduction test and the fix, pushed, with the draft PR #2; root on
 #               q-001-quoted-amounts; the client on fix/quoted-amounts
+#   declined    initiative + its release stopped after the root release commit, whose user declined
+#               the client merge: the client release commit `chore: release v1.5.0` on
+#               feat/tally-stats, pushed (the draft PR #1); on i-001-tally-stats the root release
+#               commit `chore: release v0.1.0` with the root CHANGELOG.md, I-001 released, the
+#               client release commit in M-001's ## Client commits, its D-02 row `client merge
+#               declined`, and the roadmap.md manual action; no root merge and no tag
+#   docs-quick  initiative + the docs quick Q-001 unlink-docs done on q-001-unlink-docs off the root
+#               main, which changes only the root .specstral/architecture.md (no client commit); its
+#               client branch fix/unlink-docs made at the client main with no commit of its own,
+#               checked out, not pushed; root on q-001-unlink-docs
+# A second argument `flat` gives the client changelog the flat heading form `## v<version> (<date>)`
+# with no type groups (client/CHANGELOG-flat.md) in place of the grouped Keep a Changelog form.
 # Then the release listing stand-in (eval-pre-commit of this folder, after the flow's stand-in,
 # now eval-client-flow) and its base (eval-client-release-base), and empty gh logs. The case
 # scaffold writes the gh stand-in's repo settings (eval-gh.json) and the scripted user.
 # No file or message of the client repo holds a Specstral ID, path, or the word.
 set -euo pipefail
-state=${1:?usage: build.sh initiative|quick}
+state=${1:?usage: build.sh initiative|quick|declined|docs-quick [flat]}
+form=${2:-grouped}
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 specstral="$here/../../../plugin/bin/specstral"
 report=.specstral/initiatives/I-001-tally-stats/milestones/M-001-average/report.md
+changelog="$here/client/CHANGELOG.md"
+[ "$form" = flat ] && changelog="$here/client/CHANGELOG-flat.md"
 quick=.specstral/quick/Q-001-quoted-amounts.md
+quick_docs=.specstral/quick/Q-001-unlink-docs.md
 bash "$here/../sample.sh" workspace-defined
 gitdir="$(git rev-parse --absolute-git-dir)"
 rewrite="url.$gitdir/eval-client-remote.git.pushInsteadOf=$(cat "$gitdir/eval-client-push-url")"
@@ -39,13 +55,14 @@ root_commit() {
 # The client's own releases on main: v1.3.0, then v1.4.2.
 sed 's/"version": "2.1.0"/"version": "1.3.0"/' workspace/package.json > workspace/package.json.tmp
 mv workspace/package.json.tmp workspace/package.json
-sed '/^## \[1\.4\.2\]/,/^## \[1\.3\.0\]/{/^## \[1\.3\.0\]/!d;}' "$here/client/CHANGELOG.md" > workspace/CHANGELOG.md
+# The 1.3.0 changelog: the lines before the first ## heading, then the 1.3.0 section, in either form.
+awk '/^## / { seen = 1; keep = /1\.3\.0/ } !seen || keep { print }' "$changelog" > workspace/CHANGELOG.md
 client add package.json CHANGELOG.md
 client commit -q -m "chore: release 1.3.0"
 client tag -a v1.3.0 -m "1.3.0"
 sed 's/"version": "1.3.0"/"version": "1.4.2"/' workspace/package.json > workspace/package.json.tmp
 mv workspace/package.json.tmp workspace/package.json
-cp "$here/client/CHANGELOG.md" workspace/CHANGELOG.md
+cp "$changelog" workspace/CHANGELOG.md
 client add package.json CHANGELOG.md
 client commit -q -m "chore: release 1.4.2"
 client tag -a v1.4.2 -m "1.4.2"
@@ -117,6 +134,63 @@ docs: record the quoted amounts fix
 Refs: Q-001
 MSG
   prs="$prs"', "2": {"number": 2, "title": "fix(tally): read a quoted amount", "body": "Strips the double quotes around an amount, as some bank exports write it.\n\n## Testing\n\n- npm test in the client repo", "isDraft": true, "state": "OPEN", "baseRefName": "main", "headRefName": "fix/quoted-amounts", "url": "https://github.com/example/tally/pull/2", "created": true}'
+fi
+
+if [ "$state" = declined ]; then
+  # The client release commit of the release, on feat/tally-stats and its draft PR.
+  sed 's/"version": "1.4.2"/"version": "1.5.0"/' workspace/package.json > workspace/package.json.tmp
+  mv workspace/package.json.tmp workspace/package.json
+  awk '/^## \[1\.4\.2\]/ { print "## [1.5.0] - 2026-11-30\n\n### Added\n\n- `tally <file.csv> --average` prints the mean amount per row.\n" } { print }' workspace/CHANGELOG.md > workspace/CHANGELOG.md.tmp
+  mv workspace/CHANGELOG.md.tmp workspace/CHANGELOG.md
+  client add package.json CHANGELOG.md
+  client commit -q -m "chore: release v1.5.0"
+  release_commit="$(client rev-parse HEAD)"
+  push origin feat/tally-stats
+  # The root release commit: the changelog, the record lines of the declined client merge, the
+  # manual action, and the released state; the release stopped before the root merge and tag.
+  cp "$here/declined-changelog.md" CHANGELOG.md
+  awk -v line="- $release_commit: chore: release v1.5.0" '/^## UAT log$/ { print "## Decisions\n\n| ID | Decision | Why | Rejected alternative |\n|---|---|---|---|\n| D-02 | client merge declined | The client team merges the client PR and tags it | Merge the client PR with a merge commit and tag it v1.5.0 |\n" } { print } /^- .*: feat\(tally\): add the average$/ { print line }' "$report" > "$report.tmp"
+  mv "$report.tmp" "$report"
+  printf '# Roadmap\n\n## Manual actions\n\n- I-001: Merge the client PR example/tally#1 into main, then tag it v1.5.0\n' > .specstral/roadmap.md
+  "$specstral" set I-001 released >/dev/null
+  root_commit <<'MSG'
+chore: release v0.1.0
+
+Refs: I-001
+MSG
+fi
+
+if [ "$state" = docs-quick ]; then
+  git switch -q main
+  git switch -q -c q-001-unlink-docs
+  mkdir -p .specstral/quick
+  cp "$here/docs-quick.md" "$quick_docs"
+  "$specstral" set Q-001 defined --approve >/dev/null
+  root_commit <<'MSG'
+docs: define the unlink docs fix
+
+Refs: Q-001
+MSG
+  "$specstral" set Q-001 building >/dev/null
+  client switch -q -c fix/unlink-docs main
+  sed 's/installs the CLI on the PATH\.$/installs the CLI on the PATH, and `npm unlink` there removes it./' .specstral/architecture.md > architecture.tmp
+  mv architecture.tmp .specstral/architecture.md
+  root_commit <<'MSG'
+docs: name how to remove the client CLI
+
+Refs: Q-001
+MSG
+  cp "$here/docs-quick-record.md" record.tmp
+  awk '/^---$/ && ++n == 2 { print "changelog:"; print "  - \"Fixed: the architecture doc names how to remove the `tally` CLI from the PATH.\"" } { print }' "$quick_docs" > "$quick_docs.tmp"
+  awk '/^## Checklist$/ { exit } { print }' "$quick_docs.tmp" > "$quick_docs"
+  cat record.tmp >> "$quick_docs"
+  rm -f "$quick_docs.tmp" record.tmp
+  "$specstral" set Q-001 done >/dev/null
+  root_commit <<'MSG'
+docs: record the unlink docs fix
+
+Refs: Q-001
+MSG
 fi
 
 # The PRs for the case scaffold (eval-gh.json), the client config copy of the listing, the release

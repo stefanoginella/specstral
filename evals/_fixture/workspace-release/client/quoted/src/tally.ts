@@ -3,7 +3,7 @@ export function total(csv: string): number {
   let sum = 0;
   for (const line of csv.split('\n').slice(1)) {
     if (line.trim() === '') continue;
-    const amount = Number((line.split(',')[1] ?? '').trim().replace(/^"(.*)"$/, '$1'));
+    const amount = Number(line.split(',')[1]?.trim().replace(/^"(.*)"$/, '$1'));
     if (!Number.isInteger(amount)) throw new Error(`not an amount in cents: ${line}`);
     sum += amount;
   }
