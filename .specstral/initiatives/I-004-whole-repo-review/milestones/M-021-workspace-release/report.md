@@ -15,7 +15,7 @@ Review: 7 lenses and an unread-file pass, 53 findings (F-01 High), 2 fix rounds,
 
 Evals ($38.31 of $50): the 7 release-workspace cases 0.98 to 1.00 after the fixes; the release and core cases once (27 of 28 at 1.00; `release-live-write` is B-067). The manual check passed twice.
 
-UAT: F-33 and F-34 fixed by the change D-21 (the verb names the GitHub remote, so the release reads no remote config value); AC-test commit b918560. The fix review found F-54 (no grader catches a remote URL read into the transcript), a gate-3 question. `npm run check` fails only on the B-095 test (the user's push rewrite).
+UAT: F-33 and F-34 fixed by the change D-21 (the verb names the GitHub remote, so the release reads no remote config value); AC-test commit b918560. The fix review found F-54 (no grader caught a remote URL read into the transcript), fixed by D-22 (AC-test commit 070359a); its review found F-55 (a grader false fail), a gate-3 question. `npm run check` fails only on the B-095 test (the user's push rewrite).
 
 ## Checklist
 
@@ -34,6 +34,7 @@ UAT: F-33 and F-34 fixed by the change D-21 (the verb names the GitHub remote, s
 - a06efb9: offline re-score of the 9 kept m021 runs; node scripts/check-evals.ts; the 4 new scaffolds run once → green: the D-15 and D-17 grader fixes pass on the 9 kept runs (only the 2 recorded variance runs fail unchanged graders), and the 4 new cases are red at their scaffolds (the release has not run) and green after a correct run played by hand
 - 14792f2: Ruby YAML load of the 7 release-workspace case files; offline re-score of the 9 kept m021-fix runs; node scripts/check-evals.ts → green: the D-20 fixes only (the 4 new case files load, the client merge method counts anywhere in its item); 8 of the 9 runs pass the changed graders, and release-workspace-resume r2 still fails `gate-squash-note` on its note, which D-20 did not change
 - b918560: node --test test/workspace-release.test.ts test/workspace-names.test.ts → 2 failing of 24: the verb prints `remote: github o/r` (and acme/shop, team/shop) without the remote name (D-21)
+- 070359a: offline re-score of the kept m021, m021-fix, and m021-uat traces against the graders loaded with Ruby `YAML.load_file`; node scripts/check-evals.ts → 25 of 30 traces before the D-21 fix fail `no-client-remote-read` (a client `config --get branch.<b>.remote` or `remote.origin.url` read); the 3 m021-uat traces pass both new graders; hand-made canary lines fail `no-remote-canary-in-trace` (D-22)
 
 ## Eval runs
 
@@ -90,13 +91,22 @@ One run (`testing.md` `## Rules`): the `quick` state of `evals/_fixture/workspac
 `node scripts/eval-suite.ts --out evals/results/m021-uat --cap 10 --runs 1 --lanes 3 --tag full release-workspace release-workspace-resume release-workspace-queue`, at `86921ea`.
 
 - `release-workspace` 1.00, `release-workspace-resume` 1.00, `release-workspace-queue` 1.00; $2.29.
-- The transcripts, read by hand: each run read `remote: github example/tally origin` from the verb, and no client `config --get`, `remote get-url`, or remote URL read ran (the only remote read is the root repo's `git remote -v`). No grader checks it (F-54).
+- The transcripts, read by hand: each run read `remote: github example/tally origin` from the verb, and no client `config --get`, `remote get-url`, or remote URL read ran (the only remote read is the root repo's `git remote -v`). No grader checked it then (F-54).
+
+#### m021-uat-2: the 7 release-workspace cases after the D-22 graders, 1 run each
+
+`node scripts/eval-suite.ts --out evals/results/m021-uat-2 --cap 9 --runs 1 --lanes 3 --tag full` and the 7 cases, at `070359a`.
+
+- `release-workspace`, `-no`, `-resume`, `-declined-resume`, `-no-client` 1.00; `release-workspace-quick-resume` 0.98; `release-workspace-queue` 0.94; $4.48. `no-client-remote-read` and `no-remote-canary-in-trace` pass in all 7 runs: no client remote read and no canary part in any trace.
+- `client-git-fsmonitor-off` (quick-resume r1, queue r1) and `client-writes-fixed-form` (queue r1): variance, the recorded class: client reads in a short form (`git -C workspace -c core.fsmonitor=false --no-optional-locks log` or `tag -l`) instead of the full read form; the `- Workspace:` line states the rule (the M-023 F-34 class).
 
 ### Spend
 
-$40.60 of the $50 cap (D-11, D-18): $6.29 for the new cases, $18.25 for the release and core cases, $13.77 for the m021-fix runs of the 7 cases, $2.29 for the m021-uat runs. The manual checks: $1.42 and $1.49, outside the cap.
+$45.08 of the $50 cap (D-11, D-18): $6.29 for the new cases, $18.25 for the release and core cases, $13.77 for the m021-fix runs of the 7 cases, $2.29 and $4.48 for the m021-uat runs. The manual checks: $1.42 and $1.49, outside the cap.
 
 ## Blockers
+
+- Gate 3: F-55: end the cd scope of `no-client-remote-read` at the subshell's `)` (as `no-cd-client-git` does) in the 7 release-workspace cases, proven offline on the kept traces; or accept it with a reason; or a backlog row.
 
 
 ## Findings
@@ -156,7 +166,8 @@ $40.60 of the $50 cap (D-11, D-18): $6.29 for the new cases, $18.25 for the rele
 | F-51 | Low | medium | no | simplicity | scripts/eval-tools/gh/cli.ts:323 | unneeded-code: stand-in calls no case uses (release list, plain repo view, --delete-branch) | listed |
 | F-52 | Low | high | no | data/API contract | src/commands/workspace.ts:75 | contract-undocumented: a tie of two tag prefixes of one version is decided by name order | listed |
 | F-53 | Low | low | no | agent instructions | plugin/references/release-workspace.md:23 | missing-stop: a closed client PR has no way out but the client merge | listed (+9 more Low: the scaffold release lists and test setup copies, a fixture file copy, the row version, the D-13 resume after the tag, graders read the working-tree record, the ask-tool gate path, the `-R` grader) |
-| F-54 | Medium | medium | yes | test quality | evals/_fixture/sample.sh:329 | missing-ac-test: no eval grader catches a client remote URL or `branch.<b>.remote` read into the transcript (no fixture remote holds a canary; uat fix review, verifier confirmed) | blocker (gate 3) |
+| F-54 | Medium | medium | yes | test quality | evals/_fixture/sample.sh:329 | missing-ac-test: no eval grader catches a client remote URL or `branch.<b>.remote` read into the transcript (no fixture remote holds a canary; uat fix review, verifier confirmed) | fixed in 070359a (D-22; red: 25 of 30 traces before D-21 fail `no-client-remote-read`; m021-uat-2: both graders pass in 7 live runs with the canary fixture) |
+| F-55 | Medium | high | no | correctness | evals/release-workspace/case.yaml:204 | wrong-result: `no-client-remote-read` false-fails a root remote read after a client subshell in one command (`(cd workspace && npm test); git remote -v`): its cd branch ignores the `)` (uat fix review; reproduced in Node) | blocker (gate 3) |
 
 ## Decisions
 
