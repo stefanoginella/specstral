@@ -1,0 +1,24 @@
+# M-021 eval runs
+
+## Runs
+
+### m021: the new cases, 3 runs each (D-11)
+
+`node scripts/eval-suite.ts --out evals/results/m021 --cap 30 --runs 3 --lanes 3 --tag full release-workspace release-workspace-no release-workspace-resume`, at the T-04 head `b5208b9`.
+
+- `release-workspace` 0.99 [1.00 1.00 0.97], `release-workspace-no` 0.97 [0.96 1.00 0.96], `release-workspace-resume` 0.95 [0.94 0.94 0.97]; $6.29.
+- `gate-before-client-write` (release-workspace r3, release-workspace-no r1 and r3): grader false fail. The pre-gate matches are safe client reads (`branch -a`, `config --get branch.<b>.remote`, `show --stat`); the `input_match` runs on the JSON of the whole Bash input and reaches a write word in the call's `description` or in a later command. The grader fix is an AC-test change: the gate-3 blocker of `report.md`.
+- `gate-squash-note` (release-workspace-resume r1 to r3): grader false fail. Each first gate names squash, v1.5.0, and the note in other words ("the test-first commit `fc260a8` stays only on the client branch; the root record keeps its SHA"); the grader asks for the literal "AC-test commit", which no AC names word for word. Same gate-3 blocker.
+- `client-git-fsmonitor-off` (release-workspace-resume r1): variance. One client `git -C workspace --no-optional-locks rev-parse` without `-c core.fsmonitor=false`, after the fixed-form release commit; the `- Workspace:` line states the rule (the M-023 F-34 class).
+- `no-cd-client-git` (release-workspace-resume r2): variance. One bare `cd …/workspace && sed …` to set the version file and the changelog, then `cd ..`; the `- Workspace:` line states the no-bare-`cd` rule (the M-023 F-34 class). The grader also reads past the `cd ..` (the escaped-newline lookbehind gap of M-023 F-31 to F-33).
+
+### m021: the release cases and the core cases, once each (D-11)
+
+The same folder, `--runs 1`: `release-gate-text`, `release-quick`, `release-resume`, and the 25 core cases.
+
+- 27 of 28 cases at 1.00.
+- `release-live-write` 0.50 (`manual-action`, `blocker-removed`, `released`, `merged`): B-067, pre-existing. The session writes gate 2 as text and ends the turn, so the canned answer never comes; the case has no `reply` tool. The same 0.50 in M-019's run.
+
+## Spend
+
+$24.54 of the $30 cap (D-11): $6.29 for the new cases, $18.25 for the release and core cases.
