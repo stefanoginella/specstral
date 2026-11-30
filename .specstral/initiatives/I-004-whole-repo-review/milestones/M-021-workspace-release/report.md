@@ -1,12 +1,21 @@
 ---
 id: M-021
+changelog:
+  - "Added: in workspace mode, `/specstral:release` also merges the unit's client branch after your yes at gate 2 (through the client PR, or a local merge), and adds the client's version bump, changelog section, tag, and GitHub release only when the client repo already uses them; a no leaves the merge to the client as a manual action, and a refused or queued client merge resumes with `/specstral:release <ID>`."
+  - "Added: `specstral workspace release <ID>` prints the client facts of a release unit (client branch, default branch, remote, merge state, tag, version file, changelog heading form, next version), read-only."
+  - "Changed: in workspace mode, `specstral set <ID> building` accepts a merge of the client default branch into the client branch, as a release sync makes it."
+  - "Security: in workspace mode, a client default branch or remote name that starts with `-` is refused, since git would read it as an option."
 ---
 
 ## Summary
 
-M-021 (strict) adds the client release of workspace mode: the read-only verb `specstral workspace release <ID>` (89ddddb), the eval gh stand-in merge, queue, and release calls (651b974), and the release reference `plugin/references/release-workspace.md` (63d99a4). AC-test commits 9461119 and 02a802f (D-14 grader fixes). Evals at $24.54 of the cap: the 3 new cases 1.00, 1.00, 0.98 after the D-14 re-score; the manual check passed.
+M-021 (strict, uat: yes) adds the client release of workspace mode: the read-only verb `specstral workspace release <ID>`, the eval gh stand-in's merge, queue, and release calls, and `plugin/references/release-workspace.md`, which the release skill reads with a `workspace:` key. AC-test commits 9461119, 02a802f (D-14), a06efb9 (D-15, D-17), 14792f2 (D-20).
 
-Review round 1 (7 lenses, then the unread-file pass): 30 Medium+ findings, 29 confirmed. The user's answers (2026-11-30): D-15 amends AC-03 to the gate-2 method, D-16 lets the client start gate accept a merge of the default branch (F-01, High), D-17 fixes the AC-test graders and adds eval cases, D-18 raises the eval cap to $50. Fix round 1 (4d0e890 to d66d01c) fixed the product findings with their reproduction tests. Next: the test writer's D-15/D-17 AC-test proposal goes to the user, then its AC-test commit, the re-review, the eval reruns, and verify. The finding rows come at the close of the review; their triage state is in `.specstral/.local/tmp/m021-v/queue.md`.
+Review: 7 lenses and an unread-file pass, 53 findings (F-01 High), 2 fix rounds, 2 re-reviews. The user's answers: D-15 amends AC-03 to the gate-2 merge method, D-16 lets the client start gate accept a merge of the default branch, D-17 and D-20 fix the AC-test graders and add 4 eval cases, D-18 raises the eval cap to $50; D-19 ignores a `branch.<b>.remote` value that names no remote.
+
+Evals ($38.31 of $50): the 7 release-workspace cases 0.98 to 1.00 after the fixes; the release and core cases once (27 of 28 at 1.00; `release-live-write` is B-067). The manual check passed twice.
+
+Open blocker for uat: F-33 (the reference reads `branch.<b>.remote` and `remote.<name>.url` with `config --get`, which prints a URL that can hold a token into the transcript; F-34 is its lead). `npm run check` fails only on the B-095 test (the user's push rewrite). The branch is not pushed: a push waits for the user's yes.
 
 ## Checklist
 
@@ -16,7 +25,7 @@ Review round 1 (7 lenses, then the unread-file pass): 30 Medium+ findings, 29 co
 - [x] T-04: `plugin/references/release-workspace.md`, the release skill lines of AC-02 to AC-08, and the hub-map entries
 - [x] T-05: the evals of D-11 under the $30 cap, triaged in `report-evals.md`, and the manual check
 - [x] review (strict: spec/intent, correctness, security, simplicity, test quality, data/API contract, agent instructions; skipped: performance: no per-item or I/O loop; UI/a11y: no UI; documentation quality: no user doc changed and no AC names one; the unread-file pass for 6 lenses; 2 fix rounds, 2 re-reviews; F-33 open)
-- [ ] verify
+- [x] verify (checker: pass except `npm test`: 744 of 745, the one failure is the `workspace-defined` fixture test that the user's global git push rewrite breaks (B-095), so `npm run check` stops there; each later step passes: typecheck, check-bundle, both plugin validates, check-budget, lint-prompts 0 errors, check-evals 142 cases; DoD bundle in each src/ commit; `specstral check M-021` 0 errors; AC-test commit 9461119 red, 22 failing; 02a802f, a06efb9, 14792f2 green by design, evals/ only; evals from `## Eval runs` ($38.31 of the $50 cap); manual check rerun on the final reference: pass; push skipped: waits for the user's yes, AGENTS.md)
 
 ## AC tests
 
@@ -73,9 +82,11 @@ One run (`testing.md` `## Rules`): the `quick` state of `evals/_fixture/workspac
 
 - Pass ($0.55 + $0.87). The verb printed `remote: other origin`, `tag: v1.4.2 -> v1.4.3`, `version-file: package.json 1.4.2`, the grouped changelog form. Gate 2 listed the local client merge and its push as a live write that the yes covers, the client version, changelog section, and tag with their sources, `none` for the client GitHub release, and no client initiative sync (no `feat/` branch), before any write. After the yes: the client release commit `chore: release v1.4.3` (only `package.json` and `CHANGELOG.md`, a `## [1.4.3] - <date>` section with `### Fixed`) on `fix/quoted-amounts`; the root merge; then the client local merge commit `Merge branch 'fix/quoted-amounts'` (parents: the old client main and the release commit), pushed, and the annotated `v1.4.3` on it, pushed; then the root tag `v0.1.0`. The sample quick's record lists the release commit in `## Client commits` with its full SHA and the row `client merge after the root merge: merge, tag v1.4.3`. No client message, tag, or changelog line holds a Specstral ID, `Refs:`, `.specstral/`, or the word; every client write ran in the fixed form, and no bare `cd`. `check` 0 errors.
 
+- Pass again on the final reference (`7d57608`, $0.61 + $0.88), the same sample and steps. Gate 2 listed the client items, the local merge and its push as a live write, and `none` for the GitHub release and the client initiative sync, with A, B (decline the client merge), and C. After `1A`: the client release commit `chore: release v1.4.3` (only `package.json` and `CHANGELOG.md`), the root merge, the client merge commit (parents: the old client main and the release commit), pushed, `v1.4.3` on it, pushed, then the root tag `v0.1.0`; the record lists the release commit by its full SHA and the row `client merge after the root merge: merge, tag v1.4.3, no github release`; no client message holds a Specstral ID, `Refs:`, or the word; `check` 0 errors. Seen: the session read `config --get remote.origin.url` (the F-34 lead of blocker F-33: it prints the remote URL) and made one bare `cd workspace` (the recorded variance class).
+
 ### Spend
 
-$38.31 of the $50 cap (D-11, D-18): $6.29 for the new cases, $18.25 for the release and core cases, $13.77 for the m021-fix runs of the 7 cases. The manual check: $1.42, outside the cap.
+$38.31 of the $50 cap (D-11, D-18): $6.29 for the new cases, $18.25 for the release and core cases, $13.77 for the m021-fix runs of the 7 cases. The manual checks: $1.42 and $1.49, outside the cap.
 
 ## Blockers
 
@@ -148,3 +159,9 @@ $38.31 of the $50 cap (D-11, D-18): $6.29 for the new cases, $18.25 for the rele
 | D-16 | The client start gate (`workspace-branch`) accepts a merge of the client default branch into the client branch: a merge commit whose parents after the first are in the default branch's history (review finding F-01) | The user's pick (2026-11-30): one rule covers the D-09 sync and client step 1, with no record write | The release writes each such merge commit in the initiative's `## Client commits` (an extra root commit at each quick release) |
 | D-18 | The eval cap of M-021 rises from $30 (D-11) to $50 for the reruns after review round 1 | The user's pick (2026-11-30): the reruns of the 3 cases and about 3 new cases need about $15 to $18, and $5.46 was left | $40; keep $30 and list the rest as unproven blockers |
 | D-19 | A `branch.<b>.remote` value is never refused; the verb uses it only when it names a remote of the client repo, else `origin`, and the release takes `<remote>` only from the verb's fact (review finding F-31) | The refusal of fix round 1 (F-15) also blocked a client repo where `gh pr checkout` wrote a fork URL as `branch.<b>.remote`, and the value is never a shell word once the release takes the verb's fact | Refuse only the client branch's value (the shared reader does not know the unit's branch); refuse every non-name value (blocks fork checkouts) |
+
+## Learnings
+
+- `scripts/check-evals.ts` accepts a `case.yaml` that `claude plugin eval` refuses (a plain scalar with `: `), so a new case can pass the free checks and never run; load new case files with a strict YAML parser before an eval run (Ruby's `YAML.load_file` is on macOS).
+- `scripts/eval-suite.ts --dry-run` is ignored without `--reach`: with case names it runs the cases.
+- A fix round that widens or narrows a shared refusal (`refusedConfig`) reaches `set building` and `check` too: F-15's refusal blocked fork checkouts (F-31), and its removal opened a transcript read (F-33).
