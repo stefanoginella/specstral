@@ -101,10 +101,20 @@ function workspaceStart(project: Project, unit: Unit, doc: Doc, acTests: boolean
   const branch = clientBranch(project, unit);
   if (!branch || !hasClientBranch(ws, branch)) return;
   // The commits of the branch past the client default branch (the whole branch with none) that no
-  // record of the unit lists and that are no recorded AC-test commit of the unit (M-019 D-25).
+  // record of the unit lists, that are no recorded AC-test commit of the unit (M-019 D-25), and that
+  // are no merge of the client default branch into the branch: a merge commit whose parents after
+  // the first are each in the history of the client default branch (the sync of a quick release and
+  // client step 1 of a release, M-021 D-16).
   const known = new Set([...listedClientCommits(project, unit), ...acTestCommits(doc)]);
-  const past = clientGit(ws.dir, ['rev-list', `refs/heads/${branch}`, ...(base.ref ? ['--not', base.ref] : [])]);
-  const unknown = past.ok ? past.stdout.split('\n').filter((c) => c !== '' && !known.has(c)) : [];
+  const past = clientGit(ws.dir, ['rev-list', '--parents', `refs/heads/${branch}`, ...(base.ref ? ['--not', base.ref] : [])]);
+  const inDefault = (commit: string) => base.ref !== undefined && clientGit(ws.dir, ['merge-base', '--is-ancestor', commit, base.ref]).ok;
+  const unknown = past.ok
+    ? past.stdout.split('\n').flatMap((line) => {
+        const [commit = '', first, ...merged] = line.split(' ');
+        if (commit === '' || known.has(commit)) return [];
+        return first !== undefined && merged.length > 0 && merged.every(inDefault) ? [] : [commit];
+      })
+    : [];
   if (!past.ok || unknown.length > 0) {
     // The slug that names the branch: the initiative's for a milestone, the quick's for a quick.
     const slug = unit.type === 'M' ? `the slug of its initiative ${unit.parent}` : `the slug of ${id}`;

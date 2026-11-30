@@ -1650,8 +1650,13 @@ ${files2.join("\n")}
   const branch = clientBranch(project, unit);
   if (!branch || !hasClientBranch(ws, branch)) return;
   const known = /* @__PURE__ */ new Set([...listedClientCommits(project, unit), ...acTestCommits(doc)]);
-  const past = clientGit(ws.dir, ["rev-list", `refs/heads/${branch}`, ...base2.ref ? ["--not", base2.ref] : []]);
-  const unknown = past.ok ? past.stdout.split("\n").filter((c) => c !== "" && !known.has(c)) : [];
+  const past = clientGit(ws.dir, ["rev-list", "--parents", `refs/heads/${branch}`, ...base2.ref ? ["--not", base2.ref] : []]);
+  const inDefault = (commit) => base2.ref !== void 0 && clientGit(ws.dir, ["merge-base", "--is-ancestor", commit, base2.ref]).ok;
+  const unknown = past.ok ? past.stdout.split("\n").flatMap((line) => {
+    const [commit = "", first, ...merged] = line.split(" ");
+    if (commit === "" || known.has(commit)) return [];
+    return first !== void 0 && merged.length > 0 && merged.every(inDefault) ? [] : [commit];
+  }) : [];
   if (!past.ok || unknown.length > 0) {
     const slug = unit.type === "M" ? `the slug of its initiative ${unit.parent}` : `the slug of ${id}`;
     const records2 = unit.type === "M" ? `the milestone records of ${unit.parent}` : `the record of ${id}`;
