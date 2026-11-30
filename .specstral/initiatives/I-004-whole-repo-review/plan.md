@@ -41,14 +41,11 @@ The user reviews existing apps, the target case a client's app built with AI too
 | M-019 | workspace-flow | | | → spec.md | |
 | M-022 | record-siblings | | | → spec.md | |
 | M-023 | workspace-flow-fixes | | | → spec.md | |
-| M-021 | workspace-release | feature | strict | `/specstral:release` merges the client branch of a workspace unit after the user's yes at gate 2, with the client's version, changelog, and tag when the client repo uses them, so the review's fixes reach the client's default branch (D-17) | Gate 2 lists the client merge: on yes, the client draft PR made ready and merged with a merge commit, or, with no GitHub remote, a local merge into the client default branch and its push; on no, a manual action; a refused merge (branch protection, a required review) stops, and `/specstral:release <ID>` resumes; no Specstral ID or trailer in a merge or release message; a version bump, a changelog entry, and a tag only when the client repo already uses them; the root release as today. Out: a deploy of the client app |
+| M-021 | workspace-release | | | → spec.md | |
 | M-020 | baseline-rerun | feature | lean | A later run checks only the gaps and the changed code, and marks each earlier finding fixed, open, or false positive (D-10) | The client commit SHA and per-file sha-256 hashes per unit in the local state; a unit reruns when a hash changed or its area has a new file; revalidation of earlier findings (B-056); `deferred` units first. Out: a scheduled run |
 
 ## Open questions
 
-- M-021: In which order do the release steps of the two repos run (the root release commit, the client merge, the root merge), and how do `status` and `/specstral:release <ID>` find a release that stopped between them?
-- M-021: A client repo whose GitHub settings allow only a squash or a rebase merge: does the release stop, or does gate 2 offer that method (the AC-test commit then leaves the client default branch)?
-- M-021: How does the release tell that the client repo uses a version, a changelog, or tags (which version file, which changelog format, which tag scheme), and where does it record that in the root files?
 - M-020: Are R-005 and R-007 still current? The define spawns one `researcher` on them (M-017 D-06); a new finding goes in a new R file, and a checklist change becomes a backlog row for a quick (B-079).
 
 ## Decisions

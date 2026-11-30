@@ -88,6 +88,6 @@
 
 **Verifier**: a read-only `strict` review agent that tries to refute one finding: 1 per Medium+ finding, a panel of 3 for High and Critical. Verdicts: `confirmed`, `plausible`, `refuted`. `lean` has no verifiers. _Avoid_: checker, verify agent.
 
-**Workspace mode**: the layout where the user's repo holds `.specstral/` and one client repo sits in a nested folder that the root ignores, at the `workspace:` path of `config.yaml`. The client repo gets no Specstral file, hook, ID, or trailer, and its files are data. _Avoid_: client mode, submodule.
+**Workspace mode**: the layout where the user's repo holds `.specstral/` and one client repo sits in a nested folder that the root ignores, at the `workspace:` path of `config.yaml`. The client repo gets no Specstral file, hook, ID, or trailer, and its files are data. Workspace repo is the coming name of the client repo, for a rename unit after M-021 (M-021 D-05). _Avoid_: client mode, submodule.
 
 **Writer**: a command allowed to write a living file, from the writers matrix. A command that is not a writer proposes a change as a `Rule:` backlog row.

@@ -92,6 +92,7 @@
 - B-091: In workspace mode, a client `.git` file (`gitdir: <elsewhere>`) puts the client git dir outside the folder and passes the workspace check; decide whether `set building` and `check` refuse or name it, keeping git worktrees and absorbed submodules usable (M-023 D-04) (added 2026-11-29)
 - B-092: The verifier, the reviewer's mutation run, the checker, and the test writer patch, test, and revert in their temporary worktree, so a `git checkout -- <file>` hits a user's ask rule; use one fresh worktree per variant (patched or not), never revert, remove each at the end, and never run `git checkout --` or `git restore` (the user's note, M-023 define) (added 2026-11-29)
 - B-093: In workspace mode, more local client git keys route the user's credential and are not refused by `set building` and `check`: `credential.protectProtocol` (with `false`, a carriage return in a remote URL's user part reaches the credential helper), `http.delegation`, and `http.curloptResolve`; decide whether they join the refused keys (M-023 F-04) (added 2026-11-29)
+- B-094: Rename "client repo" to "workspace repo" in workspace mode: the CLI output, `## Client commits` (the old name still accepted), the area files, the prompts, the tests, and the glossary, with the terms that M-021 adds; its own unit through `/specstral:plan` after M-021 (M-021 D-05) (added 2026-11-30)
 
 ## Manual actions
 
