@@ -12,6 +12,10 @@ id: M-021
 - [ ] review
 - [ ] verify
 
+## AC tests
+
+- 9461119: node --test test/workspace-release.test.ts test/eval-gh-merge.test.ts → 22 failing: 20 on the missing `workspace` verb (AC-01), 2 on the missing `pr ready` and `pr merge` of the gh stand-in (AC-03, AC-07); the 3 eval cases: graders and scaffolds checked offline, their run is T-05
+
 ## Decisions
 
 | ID | Decision | Why | Rejected alternative |
