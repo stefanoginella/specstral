@@ -85,21 +85,29 @@ interface Changelog {
   grouped: boolean;
 }
 
-// The lines of a markdown text that are outside code fences.
+// The lines of a markdown text that are outside code fences: a fence opens with three or more
+// backticks or tildes, indented up to three spaces, and closes with a run of the same character
+// at least as long and nothing after it.
 function outsideFences(lines: string[]): boolean[] {
-  let fence = false;
+  let fence = '';
   return lines.map((line) => {
-    if (/^\s*(```|~~~)/.test(line)) {
-      fence = !fence;
+    const marker = /^ {0,3}(`{3,}|~{3,})/.exec(line)?.[1];
+    if (fence === '') {
+      if (marker === undefined) return true;
+      fence = marker;
       return false;
     }
-    return !fence;
+    if (marker !== undefined && marker[0] === fence[0] && marker.length >= fence.length && line.trim() === marker) fence = '';
+    return false;
   });
 }
 
-// The version of a # or ## heading line: its first X.Y.Z; none for another line.
+// The version of a # or ## heading line: its first X.Y.Z; none for another line, and for a
+// pre-release or build version (2.0.0-rc.1, 1.0.0+build), which is skipped as a suffixed tag is.
 function headingVersion(line: string): RegExpExecArray | undefined {
-  return /^#{1,2}\s/.test(line) ? (HEADING_VERSION.exec(line) ?? undefined) : undefined;
+  const m = /^#{1,2}\s/.test(line) ? HEADING_VERSION.exec(line) : null;
+  if (!m || /^[-+][0-9A-Za-z]/.test(line.slice(m.index + m[0].length))) return undefined;
+  return m;
 }
 
 // The changelog at the client root: CHANGELOG.md in any case, with a version heading, the first # or

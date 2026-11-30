@@ -5280,17 +5280,22 @@ function latestTag(ws, ref) {
   return best;
 }
 function outsideFences(lines2) {
-  let fence = false;
+  let fence = "";
   return lines2.map((line) => {
-    if (/^\s*(```|~~~)/.test(line)) {
-      fence = !fence;
+    const marker = /^ {0,3}(`{3,}|~{3,})/.exec(line)?.[1];
+    if (fence === "") {
+      if (marker === void 0) return true;
+      fence = marker;
       return false;
     }
-    return !fence;
+    if (marker !== void 0 && marker[0] === fence[0] && marker.length >= fence.length && line.trim() === marker) fence = "";
+    return false;
   });
 }
 function headingVersion(line) {
-  return /^#{1,2}\s/.test(line) ? HEADING_VERSION.exec(line) ?? void 0 : void 0;
+  const m = /^#{1,2}\s/.test(line) ? HEADING_VERSION.exec(line) : null;
+  if (!m || /^[-+][0-9A-Za-z]/.test(line.slice(m.index + m[0].length))) return void 0;
+  return m;
 }
 function changelogAt(ws, ref, files2) {
   const named = files2.filter((f) => f.toLowerCase() === "changelog.md");
