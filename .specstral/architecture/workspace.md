@@ -4,7 +4,7 @@ Optional (I-004 D-06, D-14). The user's own repo, the root, holds `.specstral/`.
 
 ## Flow
 
-- `build`, `quick`, and `uat` put the unit's code and tests in the client repo, and its Specstral files and trace in the root: [workspace flow](workspace-flow.md). The client release: M-021 workspace-release.
+- `build`, `quick`, and `uat` put the unit's code and tests in the client repo, and its Specstral files and trace in the root: [workspace flow](workspace-flow.md). The client release: [workspace release](workspace-release.md).
 
 ## Layout
 
@@ -28,7 +28,7 @@ The `setup` steps of workspace mode, on top of `setup-and-plan.md` `## setup`:
   - the workspace line in the `AGENTS.md` managed block (M-014 D-10, `project-files.md` `## AGENTS.md managed block`).
 - Off: setup removes the key, the exclude entry from the file that holds it (and `claudeMdExcludes` when it is then empty; other keys kept), and the block line. The `.gitignore` entry and the client folder stay.
 - A missing or empty workspace folder is a new client project (M-014 D-06): setup creates the folder and runs `git init` there, branch `main`, with no file and no commit. Setup does not clone: a clone into the folder that setup created needs that empty folder removed first, and the summary says so.
-- A client repo with code is read as a brownfield project (M-014 D-02), also on a rerun whose settings text turns the mode on: that run asks one question with the client facts for the user to confirm, in place of batch 1 (M-014 F-75): the code facts, the big-repo size estimate (the tracked text of the client repo), and the `explorer` agents come from the client repo, read-only, and each explorer brief names the workspace path. The facts go into the root `.specstral/` files: the client app's stack in `architecture.md`, its test command in `testing.md`. No `version_files` and no `CHANGELOG.md` for the client repo: its release comes with M-021 workspace-release. A root with no version of its own gets neither either.
+- A client repo with code is read as a brownfield project (M-014 D-02), also on a rerun whose settings text turns the mode on: that run asks one question with the client facts for the user to confirm, in place of batch 1 (M-014 F-75): the code facts, the big-repo size estimate (the tracked text of the client repo), and the `explorer` agents come from the client repo, read-only, and each explorer brief names the workspace path. The facts go into the root `.specstral/` files: the client app's stack in `architecture.md`, its test command in `testing.md`. No `version_files` and no `CHANGELOG.md` for the client repo: its version, changelog, and tag are detected at each release ([workspace release](workspace-release.md) `## Detection`). A root with no version of its own gets neither either.
 - Never in the client repo: a written or changed file, a doc fate, a release-history step, a line fix, a hook, a git config change, a branch, or a commit.
 
 ## Client agent files
@@ -43,7 +43,7 @@ The conflict check (M-014 D-03, D-05, B-026). Each `AGENTS.md` and `CLAUDE.md` o
 
 ## CLI
 
-One workspace reader serves `status`, `check`, `quote`, `target`, `baseline`, and `set`, so they agree on what a broken workspace is. No other verb reads the client repo; the edit hook reads it for client AC test files. The reads of the flow: [workspace flow](workspace-flow.md).
+One workspace reader serves `status`, `check`, `quote`, `target`, `baseline`, `set`, and `workspace release` ([workspace release](workspace-release.md) `## Verb`), so they agree on what a broken workspace is. No other verb reads the client repo; the edit hook reads it for client AC test files. The reads of the flow: [workspace flow](workspace-flow.md).
 
 - Problems, checked in this order, the first one wins: an invalid path (also a `workspace:` line that the config parser rejects, shown as its raw text); the folder is missing; the folder is not a git repo of its own; the root does not ignore the folder (a `git check-ignore` that fails in the root is named as `git check-ignore failed in the root: <error>`); the root tracks a file under the path.
 - The root: every verb and hook run inside the client folder finds the root above it, the repo whose `config.yaml` names that folder as its workspace, never the client repo as a project (M-014 F-12).

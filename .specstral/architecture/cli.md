@@ -8,7 +8,7 @@
 - Tests: `node:test`.
 - Exit codes: 0 = ok, 1 = check failure or refused transition, 2 = usage error. Each refusal or failure message names the rule and the next action. Why: agents learn the rule from the error.
 
-Verbs (7):
+Verbs (8):
 
 | Verb | Job |
 |---|---|
@@ -18,6 +18,7 @@ Verbs (7):
 | `specstral quote` | The quote check of a review (`review.md` `## Pipeline`). Reads lines `<file>:<line> <quote>` on stdin (`<base>:<file>:<line>` for a line that the diff removed: the file at that commit), and finds each quote as an exact substring within ±5 lines of the line. A path under the workspace path reads the client repo. Prints `quote not found: <file:line>` for each miss, then `quote: <n> found, <m> not found`. Exit 1 on any miss. Why: stdin keeps quotes with `'` or `$(` out of the shell. |
 | `specstral target [<arg>]` | Resolve the target of an ad-hoc review ([ad-hoc review](adhoc-review.md) `## Targets`), read-only; its output: `## Verb output` there. Exit 1 on a refusal or an ambiguous name. |
 | `specstral baseline <scan\|import\|units\|lookup\|next\|record\|report> [<path>] [--file <report>] [--budget <n>] [--all-lenses] [--max <n>] [--input <file>]` | The deterministic steps of a baseline review: the candidate scan, the import of a SARIF file or a free-form report's normalizer return ([import](baseline-import.md)), the units and the budget, the registry lookup after the user's yes ([checklist](ai-checklist.md)), the spawns that the budget allows, the record of one agent's return (quote check, fingerprint, dedup), and the report, handoff files, and row texts, with one atomic state file per scope ([baseline review](baseline-review.md) `## Verb`). |
+| `specstral workspace release <ID>` | The client facts of one release unit in workspace mode, read-only: the client branch, default branch, and remote, whether the client branch is merged, the tag, version file, changelog, and next version ([workspace release](workspace-release.md) `## Verb`). Exit 1 on a refusal. |
 | `specstral check [ID]` | Lint (below): all `.specstral/` files, or with an ID that unit's files plus duplicate global IDs and the workspace rules (`workspace`, and in workspace mode `workspace-config` and `workspace-trace`). One line per finding, `error\|warn <path>[:<line>] <rule>: <message> Next: <action>`, then `check: <n> errors, <m> warnings`. Exit 1 on any error. |
 
 No `approve`, `commit`, or `review` verbs. Hook scripts are internal subcommands (`specstral hook <name>`), not user verbs.
