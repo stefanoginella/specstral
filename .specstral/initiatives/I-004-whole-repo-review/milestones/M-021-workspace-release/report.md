@@ -22,6 +22,7 @@ Review round 1 (7 lenses, then the unread-file pass): 30 Medium+ findings, 29 co
 
 - 9461119: node --test test/workspace-release.test.ts test/eval-gh-merge.test.ts → 22 failing: 20 on the missing `workspace` verb (AC-01), 2 on the missing `pr ready` and `pr merge` of the gh stand-in (AC-03, AC-07); the 3 eval cases: graders and scaffolds checked offline, their run is T-05
 - 02a802f: offline re-score of the 9 kept m021 runs; node scripts/check-evals.ts → green: the D-14 grader fixes only; the 3 false fails of `gate-before-client-write` and the 3 of `gate-squash-note` now pass, and hand-made pre-gate writes and a gate with no note still fail
+- a06efb9: offline re-score of the 9 kept m021 runs; node scripts/check-evals.ts; the 4 new scaffolds run once → green: the D-15 and D-17 grader fixes pass on the 9 kept runs (only the 2 recorded variance runs fail unchanged graders), and the 4 new cases are red at their scaffolds (the release has not run) and green after a correct run played by hand
 
 ## Eval runs
 
