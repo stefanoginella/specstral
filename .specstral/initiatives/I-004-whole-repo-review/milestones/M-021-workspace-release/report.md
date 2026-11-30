@@ -20,10 +20,6 @@ id: M-021
 
 The eval runs and their triage: [report-evals.md](report-evals.md).
 
-## Blockers
-
-- Gate 3: two grader false fails in the new eval cases (AC-test files of 9461119): `gate-before-client-write` matches a write word in a Bash call's `description` and across commands (3 runs flagged pure reads), and `gate-squash-note` requires the literal "AC-test commit" where all 3 runs give the note as "the test-first commit … stays only on the client branch". Change both graders (test-writer proposal), then re-score the kept runs offline?
-
 ## Decisions
 
 | ID | Decision | Why | Rejected alternative |

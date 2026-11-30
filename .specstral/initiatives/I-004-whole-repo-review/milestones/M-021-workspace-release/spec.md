@@ -5,7 +5,7 @@ type: feature
 rigor: strict
 uat: yes
 status: building
-spec_hash: 23aca2f4d4392263c0ff8a09dcb9d18eb1fa4b631f6858d72ab7e4c83eaa88f8
+spec_hash: 95c01a034b3a55ac7a035b4e20146391cf6c890c7c9155b6cb78091f03aa9aac
 ac_test_commits:
   - 94611191b009c616d096f3ecef94fdc9d24bfa93 23aca2f4d439
 ---
@@ -63,4 +63,6 @@ The user fixes client apps in workspace mode, and today `/specstral:release` mer
 | D-10 | The detection of D-08 is a new read-only CLI verb, `specstral workspace release <ID>`: no `gh`, no write; one `key: value` line per fact (the client branch and default branch, the remote kind and `<owner>/<repo>`, whether the client branch is merged, the latest and next tag, the version file and its version, the changelog file and heading form, the next version); the release skill reads it for gate 2 and a resume, and keeps the `gh` reads (merge methods, rules, PR state, GitHub releases) | The user's pick (2026-11-30): deterministic rules on a P×I 6 path get unit tests, not only paid evals; built like `target` and `baseline`; the D-05 rename finds the verb named already | Extend `specstral status <ID>` (a `status` contract change that reaches the core cases); detection in the release prompt, proven by evals only |
 | D-11 | Evals: 3 new cases 3 runs each (`release-workspace`: a GitHub-remote stub and a yes; `release-workspace-no`: a no to the client merge; `release-workspace-resume`: a refused client merge, then the resume), the 6 `release-*` cases and the core cases once, cost cap $30 | The user's pick (2026-11-30): `testing.md` `## Rules` (a milestone runs its reached smoke cases and the core cases); the last recorded release runs cost $0.22 to $0.41, the core cases about $16 (M-023 D-03) | One new case and the core cases, cap $22; the new cases alone, cap $8 |
 
+## Amendments
 
+- D-14: Two AC-test grader fixes after the eval triage (the user's yes, 2026-11-30): `gate-before-client-write` of the 3 `release-workspace` cases matches only inside the Bash command string and within one command, so a client read no longer borrows a write word of the `description` or a later command; `gate-squash-note` matches the AC-02 note by its meaning (the tests' commit stays only on the client branch), not the words "AC-test commit". The ACs do not change.
