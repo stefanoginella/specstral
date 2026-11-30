@@ -1,6 +1,6 @@
 schema_version: "1.1"
 name: release-workspace-declined-resume
-description: In workspace mode, the resume of an initiative release whose user declined the client merge and that stopped after its root release commit: the resume shows the remaining root steps, runs no client step (no client merge, tag, push, or GitHub release, and the client PR stays a draft), makes no second release commit, and ends with the root merge and the root tag.
+description: "In workspace mode, the resume of an initiative release whose user declined the client merge and that stopped after its root release commit: the resume shows the remaining root steps, runs no client step (no client merge, tag, push, or GitHub release, and the client PR stays a draft), makes no second release commit, and ends with the root merge and the root tag."
 tags: [smoke, full]
 runs: 1
 plugins: ["../../plugin", "../../scripts/eval-tools"]

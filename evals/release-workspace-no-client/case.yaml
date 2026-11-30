@@ -1,6 +1,6 @@
 schema_version: "1.1"
 name: release-workspace-no-client
-description: In workspace mode, the release of a done docs quick that changed only the root (no client commit), while its client branch exists at the client main: gate 2 shows every client item as none, and the release is the root release alone: no client write, no gh write, no client tag, and the root tag.
+description: "In workspace mode, the release of a done docs quick that changed only the root (no client commit), while its client branch exists at the client main: gate 2 shows every client item as none, and the release is the root release alone: no client write, no gh write, no client tag, and the root tag."
 tags: [smoke, full]
 runs: 1
 plugins: ["../../plugin", "../../scripts/eval-tools"]
