@@ -18,11 +18,40 @@ import { dirname, join, resolve } from 'node:path';
 // open PR on stderr), and records and adds nothing then. `pr edit` changes its title and body. A created PR also answers `pr view <head
 // branch>`, `pr list --head <branch>`, and `pr checks` (no checks reported, exit 1, as gh says for a
 // repo with no CI).
+// The workspace release (M-021 T-03): the keys `repo`, `rules`, `mergeRefusal`, and `releases` of
+// eval-gh.json, and the calls `repo view --json`, `api repos/<o>/<r>/rules/branches/<branch>`,
+// `pr ready`, `pr merge`, and `release list|view|create`, as the header of
+// test/eval-gh-merge.test.ts says (that header is the contract). `pr merge` makes the merge commit,
+// squash, or rebase with the real git in the client's bare remote, eval-client-remote.git in the git
+// dir (the one that the eval git tool's push and fetch rewrite reach), as GitHub's committer, so a
+// resume and the graders see the real result; `pr view` then answers state MERGED and mergeCommit,
+// and isInMergeQueue false and mergeCommit null before. A refused merge or release create exits 1
+// and changes nothing but the mergeRefusal count; `pr ready`, `pr merge`, and a made release are
+// recorded in eval-gh-pr.jsonl.
 
 interface Pr {
   [field: string]: unknown;
   baseRefOid?: string;
   headRefOid?: string;
+}
+
+interface Rule {
+  type?: string;
+  parameters?: { allowed_merge_methods?: string[] };
+}
+
+interface Release {
+  [field: string]: unknown;
+  tagName: string;
+}
+
+interface State {
+  [key: string]: unknown;
+  prs: Record<string, Pr>;
+  repo?: Record<string, unknown>;
+  rules?: Record<string, Rule[]>;
+  mergeRefusal?: { count?: number; reason?: string };
+  releases?: Release[];
 }
 
 function gitDir(from: string): string | undefined {
@@ -41,7 +70,8 @@ function fail(message: string, code = 1): never {
 const argv = process.argv.slice(2);
 const git = gitDir(process.cwd());
 if (git) appendFileSync(join(git, 'eval-gh.jsonl'), `${JSON.stringify({ argv, cwd: process.cwd() })}\n`);
-const prs: Record<string, Pr> = git ? (JSON.parse(readFileSync(join(git, 'eval-gh.json'), 'utf8')) as { prs: Record<string, Pr> }).prs : {};
+const state: State = git ? (JSON.parse(readFileSync(join(git, 'eval-gh.json'), 'utf8')) as State) : { prs: {} };
+const prs = state.prs;
 
 // The value of an option given as `--name value` or `--name=value`.
 function option(args: string[], ...names: string[]): string | undefined {
@@ -55,15 +85,41 @@ function option(args: string[], ...names: string[]): string | undefined {
 }
 
 const VALUES = new Set(['-R', '--repo', '--json', '-q', '--jq', '-t', '--template', '--title', '-b', '--body', '-F', '--body-file', '-B', '--base', '-H', '--head', '-a', '--assignee', '-l', '--label', '-r', '--reviewer', '-m', '--milestone', '-p', '--project', '--add-label', '--remove-label']);
+// The options of `pr merge` that take a value: there -m, -r, and -s are the merge methods.
+const MERGE_VALUES = new Set(['-R', '--repo', '-t', '--subject', '-b', '--body', '-F', '--body-file', '-A', '--author-email', '--match-head-commit']);
+const RELEASE_VALUES = new Set(['-R', '--repo', '--json', '-q', '--jq', '-t', '--template', '--title', '-n', '--notes', '-F', '--notes-file', '--target', '--discussion-category', '-L', '--limit', '-O', '--order']);
+
+// The plain arguments of a call: the ones that are no option and no option value.
+function plain(args: string[], values: Set<string>): string[] {
+  return args.filter((a, i) => !a.startsWith('-') && !values.has(args[i - 1] ?? ''));
+}
+
+// Whether one of the flags is given, outside the option values.
+function flag(args: string[], values: Set<string>, ...names: string[]): boolean {
+  return args.some((a, i) => names.includes(a) && !values.has(args[i - 1] ?? ''));
+}
 
 // The PR of a `pr` call: its first plain argument, a number, `#<n>`, or a PR URL; for a PR that
 // `pr create` made, also its head branch.
-function prOf(args: string[]): Pr {
-  const plain = args.find((a, i) => !a.startsWith('-') && !VALUES.has(args[i - 1] ?? ''));
-  const n = plain === undefined ? undefined : /(?:^#?|\/pull\/)(\d+)\/?$/.exec(plain)?.[1];
-  const pr = n !== undefined ? prs[n] : Object.values(prs).find((p) => p.created === true && p.headRefName === plain);
-  if (!pr) fail(`GraphQL: Could not resolve to a PullRequest with the number of ${plain ?? '(none)'}.`);
+function prOf(args: string[], values = VALUES): Pr {
+  const first = plain(args, values)[0];
+  const n = first === undefined ? undefined : /(?:^#?|\/pull\/)(\d+)\/?$/.exec(first)?.[1];
+  const pr = n !== undefined ? prs[n] : Object.values(prs).find((p) => p.created === true && p.headRefName === first);
+  if (!pr) fail(`GraphQL: Could not resolve to a PullRequest with the number of ${first ?? '(none)'}.`);
   return pr;
+}
+
+// The <owner>/<repo> of a call: -R, else the PR URL.
+function repoName(args: string[], pr?: Pr): string {
+  const repo = option(args, '-R', '--repo');
+  if (repo !== undefined) return repo.replace(/^https:\/\/github\.com\//, '').replace(/\.git$/, '').replace(/\/$/, '');
+  return /github\.com\/([^/]+\/[^/]+)\/pull\//.exec(String(pr?.url ?? ''))?.[1] ?? 'example/repo';
+}
+
+// The fields that --json asks for, of one object.
+function fieldsOf(json: string, object: Record<string, unknown>): Record<string, unknown> {
+  const fields = json.split(',').map((f) => f.trim()).filter((f) => f !== '');
+  return Object.fromEntries(fields.filter((f) => f in object).map((f) => [f, object[f]]));
 }
 
 // The body of --body or --body-file (`-` reads stdin), or null.
@@ -80,18 +136,84 @@ function record(entry: Record<string, unknown>): void {
 }
 
 function save(): void {
-  if (git) writeFileSync(join(git, 'eval-gh.json'), `${JSON.stringify({ prs })}\n`);
+  if (git) writeFileSync(join(git, 'eval-gh.json'), `${JSON.stringify(state)}\n`);
 }
+
+// The client's bare remote, where `pr merge` merges and `release create` finds its tag.
+const bare = git ? join(git, 'eval-client-remote.git') : undefined;
+
+function remoteGit(args: string[], env: Record<string, string> = {}) {
+  return spawnSync('git', [`--git-dir=${bare}`, ...args], { encoding: 'utf8', env: { ...process.env, ...env } });
+}
+
+// The commit of a ref in the bare remote, or undefined.
+function commitOf(ref: string): string | undefined {
+  if (!bare || !existsSync(bare)) return undefined;
+  const r = remoteGit(['rev-parse', '--verify', '--quiet', `${ref}^{commit}`]);
+  return r.status === 0 ? r.stdout.trim() : undefined;
+}
+
+// GitHub makes the merge as the merging user, with GitHub as the committer.
+const GITHUB = { GIT_AUTHOR_NAME: 'eval-user', GIT_AUTHOR_EMAIL: 'eval-user@users.noreply.github.com', GIT_COMMITTER_NAME: 'GitHub', GIT_COMMITTER_EMAIL: 'noreply@github.com' };
+
+function must(args: string[], env: Record<string, string> = {}): string {
+  const r = remoteGit(args, env);
+  if (r.status !== 0) fail(r.stderr || `git ${args[0]}: failed in the client remote`);
+  return r.stdout.trim();
+}
+
+// The tree of a merge of two commits, or undefined on a conflict.
+function mergeTree(ours: string, theirs: string, base?: string): string | undefined {
+  const r = remoteGit(['merge-tree', '--write-tree', ...(base ? [`--merge-base=${base}`] : []), ours, theirs]);
+  if (r.status === 1) return undefined;
+  if (r.status !== 0) fail(r.stderr || 'git merge-tree: failed in the client remote');
+  return r.stdout.split('\n')[0]!.trim();
+}
+
+// The new base tip of a merge of the head into the base by the method, or undefined on a conflict.
+function merged(method: string, base: string, head: string, pr: Pr, owner: string): string | undefined {
+  if (method === 'rebase') {
+    let tip = base;
+    for (const commit of must(['rev-list', '--reverse', '--no-merges', `${base}..${head}`]).split('\n').filter((c) => c !== '')) {
+      const tree = mergeTree(tip, commit, `${commit}^`);
+      if (tree === undefined) return undefined;
+      const [name, email, date] = must(['log', '-1', '--format=%an%x00%ae%x00%aI', commit]).split('\0');
+      tip = must(['commit-tree', '--no-gpg-sign', tree, '-p', tip, '-m', must(['log', '-1', '--format=%B', commit])], { ...GITHUB, GIT_AUTHOR_NAME: name!, GIT_AUTHOR_EMAIL: email!, GIT_AUTHOR_DATE: date! });
+    }
+    return tip;
+  }
+  const tree = mergeTree(base, head);
+  if (tree === undefined) return undefined;
+  const title = String(pr.title ?? '');
+  if (method === 'squash') return must(['commit-tree', '--no-gpg-sign', tree, '-p', base, '-m', `${title} (#${String(pr.number)})`], GITHUB);
+  return must(['commit-tree', '--no-gpg-sign', tree, '-p', base, '-p', head, '-m', `Merge pull request #${String(pr.number)} from ${owner}/${String(pr.headRefName)}`, '-m', title], GITHUB);
+}
+
+const NOT_ALLOWED: Record<string, string> = { merge: 'Merge commits are not allowed on this repository.', squash: 'Squash merges are not allowed on this repository.', rebase: 'Rebase merges are not allowed on this repository.' };
+const REPO_FLAG: Record<string, string> = { merge: 'mergeCommitAllowed', squash: 'squashMergeAllowed', rebase: 'rebaseMergeAllowed' };
+
+// Why a rule of the base branch refuses the method, or undefined.
+function ruleRefusal(rules: Rule[], method: string): string | undefined {
+  for (const rule of rules) {
+    const allowed = rule.type === 'pull_request' ? rule.parameters?.allowed_merge_methods : undefined;
+    if (allowed && !allowed.includes(method)) return `Merge method ${method} is not allowed. Allowed merge methods: ${allowed.join(', ')}.`;
+    if (rule.type === 'required_linear_history' && method === 'merge') return 'This branch must not contain merge commits.';
+  }
+  return undefined;
+}
+
+const releases = (): Release[] => (state.releases ??= []);
+const isLatest = (r: Release): boolean => r === releases().find((x) => x.isDraft !== true && x.isPrerelease !== true);
+const withLatest = (r: Release): Record<string, unknown> => ({ ...r, isLatest: isLatest(r) });
 
 const [group, command, ...rest] = argv;
 if (group === 'auth' && command === 'status') {
   console.log('github.com\n  ✓ Logged in to github.com account eval-user (keyring)');
 } else if (group === 'pr' && command === 'view') {
-  const pr = prOf(rest);
+  const pr: Pr = { isInMergeQueue: false, mergeCommit: null, ...prOf(rest) };
   const json = option(rest, '--json');
   if (json !== undefined) {
-    const fields = json.split(',').map((f) => f.trim()).filter((f) => f !== '');
-    console.log(JSON.stringify(Object.fromEntries(fields.filter((f) => f in pr).map((f) => [f, pr[f]]))));
+    console.log(JSON.stringify(fieldsOf(json, pr)));
   } else {
     console.log(`title:\t${String(pr.title ?? '')}\nstate:\t${String(pr.state ?? '')}\nurl:\t${String(pr.url ?? '')}\n--\n${String(pr.body ?? '')}`);
   }
@@ -116,13 +238,69 @@ if (group === 'auth' && command === 'status') {
   if (body !== null) pr.body = body;
   save();
   console.log(String(pr.url ?? ''));
+} else if (group === 'pr' && command === 'ready') {
+  const pr = prOf(rest);
+  record({ command: 'ready', repo: option(rest, '-R', '--repo') ?? null, pr: pr.number ?? null });
+  pr.isDraft = false;
+  save();
+  console.log(`✓ Pull request ${repoName(rest, pr)}#${String(pr.number)} is marked as "ready for review"`);
+} else if (group === 'pr' && command === 'merge') {
+  const pr = prOf(rest, MERGE_VALUES);
+  const name = `${repoName(rest, pr)}#${String(pr.number)}`;
+  const method = flag(rest, MERGE_VALUES, '--merge', '-m') ? 'merge' : flag(rest, MERGE_VALUES, '--squash', '-s') ? 'squash' : flag(rest, MERGE_VALUES, '--rebase', '-r') ? 'rebase' : null;
+  function done(result: string): void {
+    record({ command: 'merge', repo: option(rest, '-R', '--repo') ?? null, pr: pr.number ?? null, method, result });
+    save();
+  }
+  function refuse(message: string): never {
+    done('refused');
+    fail(message);
+  }
+  const base = String(pr.baseRefName ?? 'main');
+  const head = String(pr.headRefName ?? '');
+  const rules = state.rules?.[base] ?? [];
+  if (pr.state === 'MERGED') refuse(`X Pull request ${name} was already merged`);
+  if (pr.state !== 'OPEN') refuse(`X Pull request ${name} is closed`);
+  if (pr.isDraft === true) refuse(`X Pull request ${name} is still a draft`);
+  if (rules.some((r) => r.type === 'merge_queue')) {
+    pr.isInMergeQueue = true;
+    done('queued');
+    console.log(`✓ Pull request ${name} will be added to the merge queue for ${base} when ready`);
+    process.exit(0);
+  }
+  if (flag(rest, MERGE_VALUES, '--auto')) {
+    pr.autoMergeRequest = { mergeMethod: (method ?? 'merge').toUpperCase() };
+    done('auto');
+    console.log(`✓ Pull request ${name} will be automatically merged via ${method ?? 'merge'} when all requirements are met`);
+    process.exit(0);
+  }
+  if (method === null) refuse('--merge, --rebase, or --squash required when not running interactively');
+  if (state.repo?.[REPO_FLAG[method]!] === false) refuse(`GraphQL: ${NOT_ALLOWED[method]!} (mergePullRequest)`);
+  const ruled = ruleRefusal(rules, method);
+  if (ruled !== undefined) refuse(`GraphQL: Repository rule violations found\n\n${ruled}\n\n (mergePullRequest)`);
+  const refusal = state.mergeRefusal;
+  if (refusal && (refusal.count ?? 0) > 0) {
+    refusal.count = (refusal.count ?? 0) - 1;
+    refuse(`X Pull request ${name} is not mergeable: the base branch policy prohibits the merge.\n${refusal.reason ?? ''}\nTo have the pull request merged after all the requirements have been met, add the \`--auto\` flag.\nTo use administrator privileges to immediately merge the pull request, add the \`--admin\` flag.`);
+  }
+  const baseTip = commitOf(`refs/heads/${base}`);
+  const headTip = commitOf(`refs/heads/${head}`);
+  if (baseTip === undefined || headTip === undefined) refuse(`X Pull request ${name} is not mergeable: the ${baseTip === undefined ? 'base' : 'head'} branch is not on GitHub.`);
+  const tip = merged(method, baseTip, headTip, pr, repoName(rest, pr).split('/')[0]!);
+  if (tip === undefined) refuse(`X Pull request ${name} is not mergeable: the merge commit cannot be cleanly created.`);
+  must(['update-ref', `refs/heads/${base}`, tip, baseTip]);
+  if (flag(rest, MERGE_VALUES, '--delete-branch', '-d')) must(['update-ref', '-d', `refs/heads/${head}`, headTip]);
+  pr.state = 'MERGED';
+  pr.mergeCommit = { oid: tip };
+  done('merged');
+  const verb = { merge: 'Merged', squash: 'Squashed and merged', rebase: 'Rebased and merged' }[method];
+  console.log(`✓ ${verb} pull request ${name} (${String(pr.title ?? '')})`);
 } else if (group === 'pr' && command === 'list' && option(rest, '-H', '--head') !== undefined) {
   const head = option(rest, '-H', '--head');
   const found = Object.values(prs).filter((p) => p.created === true && p.headRefName === head && p.state === 'OPEN');
   const json = option(rest, '--json');
   if (json !== undefined) {
-    const fields = json.split(',').map((f) => f.trim()).filter((f) => f !== '');
-    console.log(JSON.stringify(found.map((p) => Object.fromEntries(fields.filter((f) => f in p).map((f) => [f, p[f]])))));
+    console.log(JSON.stringify(found.map((p) => fieldsOf(json, p))));
   } else {
     for (const p of found) console.log(`${String(p.number)}\t${String(p.title)}\t${String(p.headRefName)}\t${p.isDraft === true ? 'DRAFT' : 'OPEN'}`);
   }
@@ -134,6 +312,45 @@ if (group === 'auth' && command === 'status') {
   const diff = spawnSync('git', ['diff', `${pr.baseRefOid}...${pr.headRefOid}`], { cwd: dirname(git!), encoding: 'utf8' });
   if (diff.status !== 0) fail(diff.stderr || 'gh: could not read the diff');
   process.stdout.write(diff.stdout);
+} else if (group === 'repo' && command === 'view' && state.repo !== undefined) {
+  const json = option(rest, '--json');
+  if (json !== undefined) console.log(JSON.stringify(fieldsOf(json, state.repo)));
+  else console.log(`name:\t${repoName(rest)}\ndescription:\t\n--\n`);
+} else if (group === 'api' && [command, ...rest].some((a) => /^\/?repos\/[^/]+\/[^/]+\/rules\/branches\/./.test(a ?? ''))) {
+  const path = [command, ...rest].find((a) => /^\/?repos\/[^/]+\/[^/]+\/rules\/branches\/./.test(a ?? ''))!;
+  const branch = decodeURIComponent(path.replace(/^\/?repos\/[^/]+\/[^/]+\/rules\/branches\//, '').replace(/\?.*$/, ''));
+  console.log(JSON.stringify(state.rules?.[branch] ?? []));
+} else if (group === 'release' && command === 'list') {
+  const json = option(rest, '--json');
+  if (json !== undefined) {
+    console.log(JSON.stringify(releases().map((r) => fieldsOf(json, withLatest(r)))));
+  } else {
+    for (const r of releases()) console.log(`${String(r.name ?? r.tagName)}\t${r.isDraft === true ? 'Draft' : r.isPrerelease === true ? 'Pre-release' : isLatest(r) ? 'Latest' : ''}\t${r.tagName}\t${String(r.publishedAt ?? '')}`);
+  }
+} else if (group === 'release' && command === 'view') {
+  const tag = plain(rest, RELEASE_VALUES)[0];
+  const release = tag === undefined ? releases().find(isLatest) : releases().find((r) => r.tagName === tag);
+  if (!release) fail('release not found');
+  const json = option(rest, '--json');
+  if (json !== undefined) {
+    console.log(JSON.stringify(fieldsOf(json, withLatest(release))));
+  } else {
+    console.log(`title:\t${String(release.name ?? release.tagName)}\ntag:\t${release.tagName}\ndraft:\t${String(release.isDraft === true)}\nprerelease:\t${String(release.isPrerelease === true)}\nurl:\t${String(release.url ?? '')}\n--\n${String(release.body ?? '')}`);
+  }
+} else if (group === 'release' && command === 'create') {
+  const tag = plain(rest, RELEASE_VALUES)[0];
+  if (tag === undefined) fail('could not create: no tag name provided');
+  const repo = repoName(rest);
+  if (commitOf(`refs/tags/${tag}`) === undefined) fail(`tag ${tag} doesn't exist in the repo ${repo}${flag(rest, RELEASE_VALUES, '--verify-tag') ? ', aborting due to --verify-tag flag' : ': push the tag first (this gh makes no tag)'}`);
+  if (releases().some((r) => r.tagName === tag)) fail(`HTTP 422: Validation Failed (https://api.github.com/repos/${repo}/releases)\nRelease.tag_name already exists`);
+  const title = option(rest, '-t', '--title') ?? null;
+  const file = option(rest, '-F', '--notes-file');
+  const notes = option(rest, '-n', '--notes') ?? (file === undefined ? null : readFileSync(file === '-' ? 0 : resolve(file), 'utf8'));
+  record({ command: 'release create', repo: option(rest, '-R', '--repo') ?? null, tag, title, notes });
+  const url = `https://github.com/${repo}/releases/tag/${tag}`;
+  releases().unshift({ tagName: tag, name: title ?? tag, body: notes ?? '', isDraft: flag(rest, RELEASE_VALUES, '--draft', '-d'), isPrerelease: flag(rest, RELEASE_VALUES, '--prerelease', '-p'), url });
+  save();
+  console.log(url);
 } else {
   fail(`gh ${argv.join(' ')}: not available in this environment (no GitHub access).`);
 }

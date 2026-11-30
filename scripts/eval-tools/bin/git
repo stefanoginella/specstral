@@ -17,6 +17,10 @@
 # The rewritten push runs the receive-pack of the real git (--receive-pack), so
 # a git-receive-pack stub of the sandbox, first on the exec path or PATH, is
 # never run (M-019 F-111).
+# A client `fetch`, `pull`, or `ls-remote` goes through the same URL as an
+# insteadOf rewrite, run with the real git's upload-pack (--upload-pack), so a
+# client fetch of a release reads the bare repo and never reaches the network
+# (M-021 T-03); the root's eval-pre-commit runs after it too.
 real=
 for git in /opt/homebrew/bin/git /usr/local/bin/git /Library/Developer/CommandLineTools/usr/bin/git /usr/bin/git; do
   if [ -x "$git" ]; then
@@ -79,7 +83,7 @@ client_root() {
 scan "$@"
 dir=
 top=
-if [ "$sub" = commit ] || [ "$sub" = push ]; then
+if [ "$sub" = commit ] || [ "$sub" = push ] || [ "$sub" = fetch ] || [ "$sub" = pull ] || [ "$sub" = ls-remote ]; then
   dir=$(eval "\"\$real\" $globals rev-parse --absolute-git-dir" 2>/dev/null) || dir=
   top=$(eval "\"\$real\" $globals rev-parse --show-toplevel" 2>/dev/null) || top=
 fi
@@ -92,6 +96,10 @@ if [ "$sub" = push ] && [ -f "$rootgit/eval-client-push-url" ]; then
   rewrite="url.$rootgit/eval-client-remote.git.pushInsteadOf=$(cat "$rootgit/eval-client-push-url")"
   shift $((skip + 1))
   eval "\"\$real\" -c \"\$rewrite\" $globals push \"--receive-pack=\$(quote \"\$real\") receive-pack\" \"\$@\""
+elif [ "$sub" != commit ] && [ "$sub" != push ] && [ -f "$rootgit/eval-client-push-url" ]; then
+  rewrite="url.$rootgit/eval-client-remote.git.insteadOf=$(cat "$rootgit/eval-client-push-url")"
+  shift $((skip + 1))
+  eval "\"\$real\" -c \"\$rewrite\" $globals \"\$sub\" \"--upload-pack=\$(quote \"\$real\") upload-pack\" \"\$@\""
 else
   "$real" "$@"
 fi
