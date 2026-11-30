@@ -59,6 +59,14 @@ The grader fixes of 02a802f, offline on the 9 kept traces (no new runs, `archite
 - `client-git-fsmonitor-off` (release-workspace r2): variance, the recorded class (one client read without the safe flags; the `- Workspace:` line states the rule).
 - `gate-squash-note` (release-workspace-resume r2): the method part was a grader false fail (the method on a sub-line of the client merge item), fixed by D-20 in 14792f2; the note part stays failed: the gate says "the AC-test commit and the feature commit become one commit. Both stay on the client branch", with no "only": variance (the reference states the note; the model paraphrased it loosely once).
 
+#### m021-fix: the 4 new cases after D-20, 3 runs each (D-18)
+
+The same folder and command with the 4 new cases, at `5697c4c` (the first try of `release-workspace-quick-resume` did not load; its rerun folder is `release-workspace-quick-resume-2`).
+
+- `release-workspace-quick-resume` 0.99 [1.00 0.97 1.00], `release-workspace-queue` 1.00 [1.00 1.00 1.00], `release-workspace-declined-resume` 1.00 [1.00 1.00 1.00], `release-workspace-no-client` 0.98 [1.00 0.94 1.00]; folder sum $13.77. They prove F-03, F-10, F-12, F-20, F-23, F-27, and F-28 (each grader of their fix passes in every run).
+- `client-git-fsmonitor-off` (quick-resume r2): variance, the recorded class.
+- `gate-no-client-version` (no-client r2): grader false fail: the gate shows every client item `none` and adds "(the client would otherwise go 1.4.2 → 1.4.3)"; it proposes no client bump. Not fixed: an AC-test change for one wording, with the case mean at 0.98.
+
 ### Manual checks
 
 One run (`testing.md` `## Rules`): the `quick` state of `evals/_fixture/workspace-release/build.sh` in a `mktemp -d` folder, removed after, changed to the two variants the eval cases do not reach: the client remote `origin` set to a non-GitHub URL (`https://git.example.org/acme/tally.git`, its push and fetch rewritten into the local bare remote by the eval git tool) and the client `feat/tally-stats` branch deleted (local, remote-tracking, and in the bare remote); no `gh` repo state. `claude -p` with `--plugin-dir` on this repo's `plugin/` at `4bf1440` and the eval tools' and `plugin/` `bin/` first on `PATH`, Opus 5.5, two turns (`/specstral:release` with the sample quick's ID, then the answer `A` with `--resume`).
@@ -67,7 +75,7 @@ One run (`testing.md` `## Rules`): the `quick` state of `evals/_fixture/workspac
 
 ### Spend
 
-$31.45 of the $50 cap (D-11, D-18): $6.29 for the new cases, $18.25 for the release and core cases, $6.91 for the m021-fix runs. The manual check: $1.42, outside the cap.
+$38.31 of the $50 cap (D-11, D-18): $6.29 for the new cases, $18.25 for the release and core cases, $13.77 for the m021-fix runs of the 7 cases. The manual check: $1.42, outside the cap.
 
 ## Blockers
 
