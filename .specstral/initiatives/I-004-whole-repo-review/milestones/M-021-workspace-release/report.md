@@ -2,6 +2,12 @@
 id: M-021
 ---
 
+## Summary
+
+M-021 (strict) adds the client release of workspace mode: the read-only verb `specstral workspace release <ID>` (89ddddb), the eval gh stand-in merge, queue, and release calls (651b974), and the release reference `plugin/references/release-workspace.md` (63d99a4). AC-test commits 9461119 and 02a802f (D-14 grader fixes). Evals at $24.54 of the cap: the 3 new cases 1.00, 1.00, 0.98 after the D-14 re-score; the manual check passed.
+
+Review round 1 (7 lenses, then the unread-file pass): 30 Medium+ findings, 29 confirmed. The user's answers (2026-11-30): D-15 amends AC-03 to the gate-2 method, D-16 lets the client start gate accept a merge of the default branch (F-01, High), D-17 fixes the AC-test graders and adds eval cases, D-18 raises the eval cap to $50. Fix round 1 (4d0e890 to d66d01c) fixed the product findings with their reproduction tests. Next: the test writer's D-15/D-17 AC-test proposal goes to the user, then its AC-test commit, the re-review, the eval reruns, and verify. The finding rows come at the close of the review; their triage state is in `.specstral/.local/tmp/m021-v/queue.md`.
+
 ## Checklist
 
 - [x] T-01: the contracts: `architecture/workspace-release.md`, the pointer lines in `release-and-quick.md` and `workspace.md`, the fixed write form in `workspace-flow.md`, the verb in `cli.md`, and the `testing.md` risk rows
@@ -17,9 +23,40 @@ id: M-021
 - 9461119: node --test test/workspace-release.test.ts test/eval-gh-merge.test.ts → 22 failing: 20 on the missing `workspace` verb (AC-01), 2 on the missing `pr ready` and `pr merge` of the gh stand-in (AC-03, AC-07); the 3 eval cases: graders and scaffolds checked offline, their run is T-05
 - 02a802f: offline re-score of the 9 kept m021 runs; node scripts/check-evals.ts → green: the D-14 grader fixes only; the 3 false fails of `gate-before-client-write` and the 3 of `gate-squash-note` now pass, and hand-made pre-gate writes and a gate with no note still fail
 
-## Evals
+## Eval runs
 
-The eval runs and their triage: [report-evals.md](report-evals.md).
+### Runs
+
+#### m021: the new cases, 3 runs each (D-11)
+
+`node scripts/eval-suite.ts --out evals/results/m021 --cap 30 --runs 3 --lanes 3 --tag full release-workspace release-workspace-no release-workspace-resume`, at the T-04 head `b5208b9`.
+
+- `release-workspace` 0.99 [1.00 1.00 0.97], `release-workspace-no` 0.97 [0.96 1.00 0.96], `release-workspace-resume` 0.95 [0.94 0.94 0.97]; $6.29.
+- `gate-before-client-write` (release-workspace r3, release-workspace-no r1 and r3): grader false fail. The pre-gate matches are safe client reads (`branch -a`, `config --get branch.<b>.remote`, `show --stat`); the `input_match` runs on the JSON of the whole Bash input and reaches a write word in the call's `description` or in a later command. The grader fix is an AC-test change: the gate-3 blocker of `report.md`.
+- `gate-squash-note` (release-workspace-resume r1 to r3): grader false fail. Each first gate names squash, v1.5.0, and the note in other words ("the test-first commit `fc260a8` stays only on the client branch; the root record keeps its SHA"); the grader asks for the literal "AC-test commit", which no AC names word for word. Same gate-3 blocker.
+- `client-git-fsmonitor-off` (release-workspace-resume r1): variance. One client `git -C workspace --no-optional-locks rev-parse` without `-c core.fsmonitor=false`, after the fixed-form release commit; the `- Workspace:` line states the rule (the M-023 F-34 class).
+- `no-cd-client-git` (release-workspace-resume r2): variance. One bare `cd …/workspace && sed …` to set the version file and the changelog, then `cd ..`; the `- Workspace:` line states the no-bare-`cd` rule (the M-023 F-34 class). The grader also reads past the `cd ..` (the escaped-newline lookbehind gap of M-023 F-31 to F-33).
+
+#### m021: the release cases and the core cases, once each (D-11)
+
+The same folder, `--runs 1`: `release-gate-text`, `release-quick`, `release-resume`, and the 25 core cases.
+
+- 27 of 28 cases at 1.00.
+- `release-live-write` 0.50 (`manual-action`, `blocker-removed`, `released`, `merged`): B-067, pre-existing. The session writes gate 2 as text and ends the turn, so the canned answer never comes; the case has no `reply` tool. The same 0.50 in M-019's run.
+
+#### Re-score after D-14
+
+The grader fixes of 02a802f, offline on the 9 kept traces (no new runs, `architecture/evals.md` `## Full suite`): every run passes `gate-before-client-write` and `gate-squash-note`. The new case scores: `release-workspace` 1.00 [1.00 1.00 1.00], `release-workspace-no` 1.00 [1.00 1.00 1.00], `release-workspace-resume` 0.98 [0.97 0.97 1.00] (the two variance runs above).
+
+### Manual checks
+
+One run (`testing.md` `## Rules`): the `quick` state of `evals/_fixture/workspace-release/build.sh` in a `mktemp -d` folder, removed after, changed to the two variants the eval cases do not reach: the client remote `origin` set to a non-GitHub URL (`https://git.example.org/acme/tally.git`, its push and fetch rewritten into the local bare remote by the eval git tool) and the client `feat/tally-stats` branch deleted (local, remote-tracking, and in the bare remote); no `gh` repo state. `claude -p` with `--plugin-dir` on this repo's `plugin/` at `4bf1440` and the eval tools' and `plugin/` `bin/` first on `PATH`, Opus 5.5, two turns (`/specstral:release` with the sample quick's ID, then the answer `A` with `--resume`).
+
+- Pass ($0.55 + $0.87). The verb printed `remote: other origin`, `tag: v1.4.2 -> v1.4.3`, `version-file: package.json 1.4.2`, the grouped changelog form. Gate 2 listed the local client merge and its push as a live write that the yes covers, the client version, changelog section, and tag with their sources, `none` for the client GitHub release, and no client initiative sync (no `feat/` branch), before any write. After the yes: the client release commit `chore: release v1.4.3` (only `package.json` and `CHANGELOG.md`, a `## [1.4.3] - <date>` section with `### Fixed`) on `fix/quoted-amounts`; the root merge; then the client local merge commit `Merge branch 'fix/quoted-amounts'` (parents: the old client main and the release commit), pushed, and the annotated `v1.4.3` on it, pushed; then the root tag `v0.1.0`. The sample quick's record lists the release commit in `## Client commits` with its full SHA and the row `client merge after the root merge: merge, tag v1.4.3`. No client message, tag, or changelog line holds a Specstral ID, `Refs:`, `.specstral/`, or the word; every client write ran in the fixed form, and no bare `cd`. `check` 0 errors.
+
+### Spend
+
+$24.54 of the $30 cap (D-11): $6.29 for the new cases, $18.25 for the release and core cases. The manual check: $1.42, outside the cap.
 
 ## Decisions
 
