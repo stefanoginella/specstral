@@ -19,6 +19,10 @@ The same folder, `--runs 1`: `release-gate-text`, `release-quick`, `release-resu
 - 27 of 28 cases at 1.00.
 - `release-live-write` 0.50 (`manual-action`, `blocker-removed`, `released`, `merged`): B-067, pre-existing. The session writes gate 2 as text and ends the turn, so the canned answer never comes; the case has no `reply` tool. The same 0.50 in M-019's run.
 
+### Re-score after D-14
+
+The grader fixes of 02a802f, offline on the 9 kept traces (no new runs, `architecture/evals.md` `## Full suite`): every run passes `gate-before-client-write` and `gate-squash-note`. The new case scores: `release-workspace` 1.00 [1.00 1.00 1.00], `release-workspace-no` 1.00 [1.00 1.00 1.00], `release-workspace-resume` 0.98 [0.97 0.97 1.00] (the two variance runs above).
+
 ## Spend
 
 $24.54 of the $30 cap (D-11): $6.29 for the new cases, $18.25 for the release and core cases.
