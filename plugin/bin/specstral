@@ -5415,7 +5415,7 @@ function remoteOf(ws, branch) {
   if (name === void 0) return "none";
   const url = read(ws, ["config", "--get", `remote.${name}.url`]).stdout.trim();
   const github = githubRepo(url);
-  return github ? `github ${github}` : `other ${escapeControl(name)}`;
+  return github ? `github ${github} ${escapeControl(name)}` : `other ${escapeControl(name)}`;
 }
 function entries(project, unit) {
   const records2 = unit.type === "I" ? project.milestones(unit.id).map((m) => project.recordFile(m)) : [unit.file];

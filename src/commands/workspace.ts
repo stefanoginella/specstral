@@ -240,8 +240,9 @@ function pomVersion(text: string): string | undefined {
 
 // The remote of the client branch: branch.<branch>.remote when it names a remote of the client
 // repo, else origin when it exists (also for the value ., a URL, or any other text, which is never
-// printed or used, M-021 D-19); github with its <owner>/<repo> when its URL is a github.com URL,
-// never the URL.
+// printed or used, M-021 D-19); github with its <owner>/<repo> and the remote name when its URL is
+// a github.com URL, never the URL; else other and the remote name. The release takes its remote only
+// from this last word, so it never reads a remote URL itself (D-21).
 function remoteOf(ws: Workspace, branch: string): string {
   const names = read(ws, ['remote']).stdout.split('\n').filter((n) => n !== '');
   const set = read(ws, ['config', '--get', `branch.${branch}.remote`]).stdout.trim();
@@ -249,7 +250,7 @@ function remoteOf(ws: Workspace, branch: string): string {
   if (name === undefined) return 'none';
   const url = read(ws, ['config', '--get', `remote.${name}.url`]).stdout.trim();
   const github = githubRepo(url);
-  return github ? `github ${github}` : `other ${escapeControl(name)}`;
+  return github ? `github ${github} ${escapeControl(name)}` : `other ${escapeControl(name)}`;
 }
 
 // The unit's changelog entries: the report.md of each milestone of an initiative, or the Q-###.md.
