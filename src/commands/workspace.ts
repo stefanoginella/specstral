@@ -257,7 +257,9 @@ function release(cwd: string, id: string): string {
   const current = tag?.version ?? changelog?.version;
   if (!ref || !current) return [...facts, ['tag', 'none'], ['version-file', 'none'], ['changelog', 'none'], ['version', 'none']].map(([k, v]) => `${k}: ${v}`).join('\n');
   const upcoming = next(current, bumpOf(entries(project, unit), unit.type === 'I'));
-  const wanted = new Set([show(current), show(upcoming)]);
+  // A version file in use: its version equals the latest tag's or the newest changelog heading's
+  // (D-08), never the next version.
+  const wanted = new Set([tag, changelog].flatMap((source) => (source ? [show(source.version)] : [])));
   let versionFile = 'none';
   for (const [file, parse] of VERSION_FILES) {
     const text = files.includes(file) ? fileAt(ws, ref, file) : undefined;

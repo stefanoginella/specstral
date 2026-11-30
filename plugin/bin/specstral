@@ -5434,7 +5434,7 @@ ${config.map((c) => c.text).join("\n")}
   const current = tag?.version ?? changelog2?.version;
   if (!ref || !current) return [...facts, ["tag", "none"], ["version-file", "none"], ["changelog", "none"], ["version", "none"]].map(([k, v]) => `${k}: ${v}`).join("\n");
   const upcoming = next2(current, bumpOf(entries(project, unit), unit.type === "I"));
-  const wanted = /* @__PURE__ */ new Set([show(current), show(upcoming)]);
+  const wanted = new Set([tag, changelog2].flatMap((source) => source ? [show(source.version)] : []));
   let versionFile = "none";
   for (const [file, parse2] of VERSION_FILES) {
     const text = files2.includes(file) ? fileAt(ws, ref, file) : void 0;
