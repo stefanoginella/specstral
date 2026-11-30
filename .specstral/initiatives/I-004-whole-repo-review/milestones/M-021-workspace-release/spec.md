@@ -5,7 +5,7 @@ type: feature
 rigor: strict
 uat: yes
 status: building
-spec_hash: 754d667507412254e315957d74cf14ee2b3f4f4bb5a7b09ff04df3f93f9dfe42
+spec_hash: 6fc57af9265dc37f8c5695e71dd37f8e71c1f84fc94fa2572ce5eaa14b259991
 ac_test_commits:
   - 94611191b009c616d096f3ecef94fdc9d24bfa93 23aca2f4d439
   - 02a802f27f607b49eb5ac83e98f3b65dc9fdd7d8 95c01a034b3a
@@ -70,3 +70,4 @@ The user fixes client apps in workspace mode, and today `/specstral:release` mer
 - D-14: Two AC-test grader fixes after the eval triage (the user's yes, 2026-11-30): `gate-before-client-write` of the 3 `release-workspace` cases matches only inside the Bash command string and within one command, so a client read no longer borrows a write word of the `description` or a later command; `gate-squash-note` matches the AC-02 note by its meaning (the tests' commit stays only on the client branch), not the words "AC-test commit". The ACs do not change.
 - D-15: AC-03 names the merge by the gate-2 method of D-06 (a merge commit, else squash or rebase), with the client tag on the commit that the merge made, in place of "a merge commit" (review finding F-08, the user's yes, 2026-11-30).
 - D-17: The AC-test fixes of review round 1 (the user's yes, 2026-11-30): the graders and eval cases of F-16 to F-24 and F-27 to F-30 (gh writes before the gate and after a no, `gh api` bypasses, unpushed client writes after a no, file edits before the gate, the merge queue, the stop reason and the resume gate, the client GitHub release order, a GitHub client with no releases, the client merge method of the gate, a quick's resume, a declined-merge resume, a unit with no client commit, a non-default changelog heading form, and the grader patterns that read past the command); the ACs do not change beyond D-15.
+- D-20: Two AC-test fixes after the m021-fix eval run (the user's yes, 2026-11-30): the `description:` of the 4 new release-workspace cases is quoted, so `claude plugin eval` loads them; `gate-squash-note` and `gate-client-items` accept the client merge method anywhere inside the client merge item of the gate, up to the next item. The ACs do not change.

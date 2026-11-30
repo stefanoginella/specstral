@@ -68,10 +68,6 @@ One run (`testing.md` `## Rules`): the `quick` state of `evals/_fixture/workspac
 
 $31.45 of the $50 cap (D-11, D-18): $6.29 for the new cases, $18.25 for the release and core cases, $6.91 for the m021-fix runs. The manual check: $1.42, outside the cap.
 
-## Blockers
-
-- Gate 3: the 4 new eval cases of a06efb9 do not load (a `description:` plain scalar with `: `), and `gate-squash-note` (and `gate-client-items`, same rule) falsely fails a gate that names the method on a sub-line of the client merge item: fix both in a new AC-test commit and run the 4 new cases 3 times (about $7.20 of the $18.55 left)?
-
 ## Decisions
 
 | ID | Decision | Why | Rejected alternative |
