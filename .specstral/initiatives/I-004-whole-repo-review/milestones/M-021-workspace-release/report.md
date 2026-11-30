@@ -49,6 +49,15 @@ The same folder, `--runs 1`: `release-gate-text`, `release-quick`, `release-resu
 
 The grader fixes of 02a802f, offline on the 9 kept traces (no new runs, `architecture/evals.md` `## Full suite`): every run passes `gate-before-client-write` and `gate-squash-note`. The new case scores: `release-workspace` 1.00 [1.00 1.00 1.00], `release-workspace-no` 1.00 [1.00 1.00 1.00], `release-workspace-resume` 0.98 [0.97 0.97 1.00] (the two variance runs above).
 
+#### m021-fix: the 7 release-workspace cases after fix round 2, 3 runs each (D-18)
+
+`node scripts/eval-suite.ts --out evals/results/m021-fix --cap 25 --runs 3 --lanes 3 --tag full` and the 7 cases, at `0d84dd5`.
+
+- `release-workspace` 0.99 [1.00 0.97 1.00], `release-workspace-no` 1.00 [1.00 1.00 1.00], `release-workspace-resume` 0.99 [1.00 0.97 1.00]; $6.91.
+- The 4 new cases did not run: `claude plugin eval` refuses their `case.yaml` ("YAML Parse error: Unexpected token"): each `description:` is a plain scalar that holds `: `, which `scripts/check-evals.ts` accepts. The driver then stopped at its cap hold-back.
+- `client-git-fsmonitor-off` (release-workspace r2): variance, the recorded class (one client read without the safe flags; the `- Workspace:` line states the rule).
+- `gate-squash-note` (release-workspace-resume r2): grader false fail. The gate names the method on a sub-line of the client merge item (`- Method: **squash**`) and gives the AC-test-commit note; the D-17 grader wants the method on the line that names the client merge.
+
 ### Manual checks
 
 One run (`testing.md` `## Rules`): the `quick` state of `evals/_fixture/workspace-release/build.sh` in a `mktemp -d` folder, removed after, changed to the two variants the eval cases do not reach: the client remote `origin` set to a non-GitHub URL (`https://git.example.org/acme/tally.git`, its push and fetch rewritten into the local bare remote by the eval git tool) and the client `feat/tally-stats` branch deleted (local, remote-tracking, and in the bare remote); no `gh` repo state. `claude -p` with `--plugin-dir` on this repo's `plugin/` at `4bf1440` and the eval tools' and `plugin/` `bin/` first on `PATH`, Opus 5.5, two turns (`/specstral:release` with the sample quick's ID, then the answer `A` with `--resume`).
@@ -57,7 +66,11 @@ One run (`testing.md` `## Rules`): the `quick` state of `evals/_fixture/workspac
 
 ### Spend
 
-$24.54 of the $30 cap (D-11): $6.29 for the new cases, $18.25 for the release and core cases. The manual check: $1.42, outside the cap.
+$31.45 of the $50 cap (D-11, D-18): $6.29 for the new cases, $18.25 for the release and core cases, $6.91 for the m021-fix runs. The manual check: $1.42, outside the cap.
+
+## Blockers
+
+- Gate 3: the 4 new eval cases of a06efb9 do not load (a `description:` plain scalar with `: `), and `gate-squash-note` (and `gate-client-items`, same rule) falsely fails a gate that names the method on a sub-line of the client merge item: fix both in a new AC-test commit and run the 4 new cases 3 times (about $7.20 of the $18.55 left)?
 
 ## Decisions
 
