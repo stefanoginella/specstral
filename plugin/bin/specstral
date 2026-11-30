@@ -5273,7 +5273,7 @@ function fileAt(ws, ref, file) {
   return result.ok ? result.stdout : void 0;
 }
 function latestTag(ws, ref) {
-  const names = read(ws, ["for-each-ref", `--merged=${ref}`, "--format=%(refname:strip=2)", "refs/tags/"]).stdout.split("\n").sort();
+  const names = read(ws, ["for-each-ref", `--merged=${ref}`, "--format=%(refname:strip=2)", "refs/tags/"]).stdout.split("\n");
   let best;
   for (const name of names) {
     const m = TAG.exec(name);
@@ -5366,28 +5366,44 @@ function tomlVersion(text) {
   return void 0;
 }
 function yamlVersion(text) {
-  for (const line of text.split("\n")) {
-    const m = /^version:\s*(.*?)\s*$/.exec(line.replace(/\r$/, ""));
-    if (!m) continue;
-    const value = (m[1] ?? "").replace(/\s+#.*$/, "");
+  for (const raw of text.split("\n")) {
+    const line = raw.replace(/\r$/, "");
+    if (!line.startsWith("version:")) continue;
+    const rest = line.slice("version:".length);
+    const comment = rest.search(/\s#/);
+    const value = (comment < 0 ? rest : rest.slice(0, comment)).trim();
     return /^(["'])(.*)\1$/.exec(value)?.[2] ?? value;
   }
   return void 0;
 }
+var POM_SKIPPED = [
+  ["<!--", "-->"],
+  ["<?", "?>"],
+  ["<![CDATA[", "]]>"],
+  ["<!", ">"]
+];
 function pomVersion(text) {
-  const clean2 = text.replace(/<!--[\s\S]*?-->/g, "").replace(/<\?[\s\S]*?\?>/g, "").replace(/<!\[CDATA\[[\s\S]*?\]\]>/g, "").replace(/<![^>]*>/g, "");
-  const tag = /<(\/?)([A-Za-z_][\w.:-]*)[^>]*?(\/?)>/g;
   const stack = [];
-  for (let m = tag.exec(clean2); m; m = tag.exec(clean2)) {
-    const [, close, name = "", selfClose] = m;
-    if (close) {
+  let at = 0;
+  for (let open = text.indexOf("<"); open >= 0; open = text.indexOf("<", at)) {
+    const skipped = POM_SKIPPED.find(([start]) => text.startsWith(start, open));
+    const end = skipped ? skipped[1] : ">";
+    const close = text.indexOf(end, open + (skipped ? skipped[0].length : 1));
+    if (close < 0) return void 0;
+    at = close + end.length;
+    if (skipped) continue;
+    const inner = text.slice(open + 1, close);
+    const m = /^(\/?)([A-Za-z_][\w.:-]*)/.exec(inner);
+    if (!m) continue;
+    if (m[1]) {
       stack.pop();
       continue;
     }
-    if (selfClose) continue;
+    if (inner.endsWith("/")) continue;
+    const name = m[2] ?? "";
     if (name === "version" && stack.length === 1 && stack[0] === "project") {
-      const end = clean2.indexOf("</version>", tag.lastIndex);
-      return end < 0 ? void 0 : clean2.slice(tag.lastIndex, end).trim();
+      const stop = text.indexOf("</version>", at);
+      return stop < 0 ? void 0 : text.slice(at, stop).trim();
     }
     stack.push(name);
   }
@@ -5411,17 +5427,17 @@ function entries(project, unit) {
 }
 function releasable(project, unit) {
   const status = project.status(unit) ?? "no status";
-  const next3 = "specstral status";
+  const action = "specstral status";
   if (unit.type === "Q") {
-    if (status !== "done" && status !== "released") throw refuse("state", `${unit.id} is ${status}, and the release reads a quick that is done or released.`, next3);
+    if (status !== "done" && status !== "released") throw refuse("state", `${unit.id} is ${status}, and the release reads a quick that is done or released.`, action);
     return;
   }
   if (status === "released") return;
   const milestones = project.milestones(unit.id);
   const rows = project.rows(unit).filter((r) => !r.index);
   const open = [...milestones.filter((m) => project.status(m) !== "done").map((m) => `${m.id} (${project.status(m) ?? "no status"})`), ...rows.map((r) => `${r.id} (a row)`)];
-  if (milestones.length === 0) throw refuse("state", `${unit.id} has no milestones, and the release reads an initiative whose milestones are done.`, next3);
-  if (open.length > 0) throw refuse("state", `${unit.id} has milestones that are not done: ${open.join(", ")}.`, next3);
+  if (milestones.length === 0) throw refuse("state", `${unit.id} has no milestones, and the release reads an initiative whose milestones are done.`, action);
+  if (open.length > 0) throw refuse("state", `${unit.id} has milestones that are not done: ${open.join(", ")}.`, action);
 }
 function release(cwd, id) {
   if (!isRepo(cwd)) throw refuse("setup", "this folder is not a git repository.", "run /specstral:setup.");
@@ -5453,11 +5469,15 @@ ${config.map((c) => c.text).join("\n")}
     ["remote", remoteOf(ws, branch)],
     ["merged", !hasBranch ? "none" : ref && read(ws, ["merge-base", "--is-ancestor", `refs/heads/${branch}`, ref]).ok ? "yes" : "no"]
   ];
+  facts.push(...versionFacts(project, unit, ws, ref));
+  return facts.map(([k, v]) => `${k}: ${v}`).join("\n");
+}
+function versionFacts(project, unit, ws, ref) {
   const files2 = ref ? read(ws, ["ls-tree", "-z", "--name-only", ref]).stdout.split("\0").filter((f) => f !== "") : [];
   const tag = ref ? latestTag(ws, ref) : void 0;
   const changelog2 = ref ? changelogAt(ws, ref, files2) : void 0;
   const current = tag?.version ?? changelog2?.version;
-  if (!ref || !current) return [...facts, ["tag", "none"], ["version-file", "none"], ["changelog", "none"], ["version", "none"]].map(([k, v]) => `${k}: ${v}`).join("\n");
+  if (!ref || !current) return [["tag", "none"], ["version-file", "none"], ["changelog", "none"], ["version", "none"]];
   const upcoming = next2(current, bumpOf(entries(project, unit), unit.type === "I"));
   const wanted = new Set([tag, changelog2].flatMap((source) => source ? [show(source.version)] : []));
   let versionFile = "none";
@@ -5475,13 +5495,12 @@ ${config.map((c) => c.text).join("\n")}
     const exists = read(ws, ["rev-parse", "--verify", "--quiet", `refs/tags/${nextTag}`]).ok;
     tagFact = `${tag.name} -> ${nextTag}${exists ? " exists" : ""}`;
   }
-  facts.push(
+  return [
     ["tag", tagFact],
     ["version-file", versionFile],
     ["changelog", changelog2 ? `${changelog2.file} ${changelog2.form} ${changelog2.grouped ? "grouped" : "flat"}` : "none"],
     ["version", `${show(current)} -> ${show(upcoming)}`]
-  );
-  return facts.map(([k, v]) => `${k}: ${v}`).join("\n");
+  ];
 }
 function runWorkspace(argv, cwd) {
   const [sub, id, ...rest] = argv;

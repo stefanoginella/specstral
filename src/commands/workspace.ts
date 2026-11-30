@@ -68,7 +68,7 @@ function fileAt(ws: Workspace, ref: string, file: string): string | undefined {
 
 // The latest tag in use in the history of the ref, by semver; its prefix and version.
 function latestTag(ws: Workspace, ref: string): { name: string; prefix: string; version: Version } | undefined {
-  const names = read(ws, ['for-each-ref', `--merged=${ref}`, '--format=%(refname:strip=2)', 'refs/tags/']).stdout.split('\n').sort();
+  const names = read(ws, ['for-each-ref', `--merged=${ref}`, '--format=%(refname:strip=2)', 'refs/tags/']).stdout.split('\n');
   let best: { name: string; prefix: string; version: Version } | undefined;
   for (const name of names) {
     const m = TAG.exec(name);
@@ -185,32 +185,53 @@ function tomlVersion(text: string): string | undefined {
   return undefined;
 }
 
-// The top-level version: key.
+// The top-level version: key. Each step is linear in the line, so a crafted file cannot make it
+// backtrack.
 function yamlVersion(text: string): string | undefined {
-  for (const line of text.split('\n')) {
-    const m = /^version:\s*(.*?)\s*$/.exec(line.replace(/\r$/, ''));
-    if (!m) continue;
-    const value = (m[1] ?? '').replace(/\s+#.*$/, '');
+  for (const raw of text.split('\n')) {
+    const line = raw.replace(/\r$/, '');
+    if (!line.startsWith('version:')) continue;
+    const rest = line.slice('version:'.length);
+    const comment = rest.search(/\s#/);
+    const value = (comment < 0 ? rest : rest.slice(0, comment)).trim();
     return /^(["'])(.*)\1$/.exec(value)?.[2] ?? value;
   }
   return undefined;
 }
 
-// The project's own <version>: a child of <project>, never the one in <parent> or deeper.
+// The markup of pom.xml that holds no element: a comment, a processing instruction, a CDATA
+// section, a declaration; each with the text that ends it.
+const POM_SKIPPED: Array<[string, string]> = [
+  ['<!--', '-->'],
+  ['<?', '?>'],
+  ['<![CDATA[', ']]>'],
+  ['<!', '>'],
+];
+
+// The project's own <version>: a child of <project>, never the one in <parent> or deeper. One scan
+// with indexOf, so a crafted file cannot make a pattern backtrack; an unclosed markup ends it.
 function pomVersion(text: string): string | undefined {
-  const clean = text.replace(/<!--[\s\S]*?-->/g, '').replace(/<\?[\s\S]*?\?>/g, '').replace(/<!\[CDATA\[[\s\S]*?\]\]>/g, '').replace(/<![^>]*>/g, '');
-  const tag = /<(\/?)([A-Za-z_][\w.:-]*)[^>]*?(\/?)>/g;
   const stack: string[] = [];
-  for (let m = tag.exec(clean); m; m = tag.exec(clean)) {
-    const [, close, name = '', selfClose] = m;
-    if (close) {
+  let at = 0;
+  for (let open = text.indexOf('<'); open >= 0; open = text.indexOf('<', at)) {
+    const skipped = POM_SKIPPED.find(([start]) => text.startsWith(start, open));
+    const end = skipped ? skipped[1] : '>';
+    const close = text.indexOf(end, open + (skipped ? skipped[0].length : 1));
+    if (close < 0) return undefined;
+    at = close + end.length;
+    if (skipped) continue;
+    const inner = text.slice(open + 1, close);
+    const m = /^(\/?)([A-Za-z_][\w.:-]*)/.exec(inner);
+    if (!m) continue;
+    if (m[1]) {
       stack.pop();
       continue;
     }
-    if (selfClose) continue;
+    if (inner.endsWith('/')) continue;
+    const name = m[2] ?? '';
     if (name === 'version' && stack.length === 1 && stack[0] === 'project') {
-      const end = clean.indexOf('</version>', tag.lastIndex);
-      return end < 0 ? undefined : clean.slice(tag.lastIndex, end).trim();
+      const stop = text.indexOf('</version>', at);
+      return stop < 0 ? undefined : text.slice(at, stop).trim();
     }
     stack.push(name);
   }
@@ -242,17 +263,17 @@ function entries(project: Project, unit: Unit): string[] {
 // The state rule: a quick done or released; an initiative released, or with milestones that are all done.
 function releasable(project: Project, unit: Unit): void {
   const status = project.status(unit) ?? 'no status';
-  const next = 'specstral status';
+  const action = 'specstral status';
   if (unit.type === 'Q') {
-    if (status !== 'done' && status !== 'released') throw refuse('state', `${unit.id} is ${status}, and the release reads a quick that is done or released.`, next);
+    if (status !== 'done' && status !== 'released') throw refuse('state', `${unit.id} is ${status}, and the release reads a quick that is done or released.`, action);
     return;
   }
   if (status === 'released') return;
   const milestones = project.milestones(unit.id);
   const rows = project.rows(unit).filter((r) => !r.index);
   const open = [...milestones.filter((m) => project.status(m) !== 'done').map((m) => `${m.id} (${project.status(m) ?? 'no status'})`), ...rows.map((r) => `${r.id} (a row)`)];
-  if (milestones.length === 0) throw refuse('state', `${unit.id} has no milestones, and the release reads an initiative whose milestones are done.`, next);
-  if (open.length > 0) throw refuse('state', `${unit.id} has milestones that are not done: ${open.join(', ')}.`, next);
+  if (milestones.length === 0) throw refuse('state', `${unit.id} has no milestones, and the release reads an initiative whose milestones are done.`, action);
+  if (open.length > 0) throw refuse('state', `${unit.id} has milestones that are not done: ${open.join(', ')}.`, action);
 }
 
 function release(cwd: string, id: string): string {
@@ -284,11 +305,18 @@ function release(cwd: string, id: string): string {
     ['remote', remoteOf(ws, branch)],
     ['merged', !hasBranch ? 'none' : ref && read(ws, ['merge-base', '--is-ancestor', `refs/heads/${branch}`, ref]).ok ? 'yes' : 'no'],
   ];
+  facts.push(...versionFacts(project, unit, ws, ref));
+  return facts.map(([k, v]) => `${k}: ${v}`).join('\n');
+}
+
+// The tag, version-file, changelog, and version facts of the unit at the client default branch; all
+// none when the client repo makes no versioned release (no tag and no changelog heading).
+function versionFacts(project: Project, unit: Unit, ws: Workspace, ref: string | undefined): Array<[string, string]> {
   const files = ref ? read(ws, ['ls-tree', '-z', '--name-only', ref]).stdout.split('\0').filter((f) => f !== '') : [];
   const tag = ref ? latestTag(ws, ref) : undefined;
   const changelog = ref ? changelogAt(ws, ref, files) : undefined;
   const current = tag?.version ?? changelog?.version;
-  if (!ref || !current) return [...facts, ['tag', 'none'], ['version-file', 'none'], ['changelog', 'none'], ['version', 'none']].map(([k, v]) => `${k}: ${v}`).join('\n');
+  if (!ref || !current) return [['tag', 'none'], ['version-file', 'none'], ['changelog', 'none'], ['version', 'none']];
   const upcoming = next(current, bumpOf(entries(project, unit), unit.type === 'I'));
   // A version file in use: its version equals the latest tag's or the newest changelog heading's
   // (D-08), never the next version.
@@ -308,13 +336,12 @@ function release(cwd: string, id: string): string {
     const exists = read(ws, ['rev-parse', '--verify', '--quiet', `refs/tags/${nextTag}`]).ok;
     tagFact = `${tag.name} -> ${nextTag}${exists ? ' exists' : ''}`;
   }
-  facts.push(
+  return [
     ['tag', tagFact],
     ['version-file', versionFile],
     ['changelog', changelog ? `${changelog.file} ${changelog.form} ${changelog.grouped ? 'grouped' : 'flat'}` : 'none'],
     ['version', `${show(current)} -> ${show(upcoming)}`],
-  );
-  return facts.map(([k, v]) => `${k}: ${v}`).join('\n');
+  ];
 }
 
 export function runWorkspace(argv: string[], cwd: string): string {

@@ -5,7 +5,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { ROOT, sh, tempDir, write } from './helpers.ts';
 
-// The refusal mode of the eval gh stand-in (scripts/eval-tools/gh/cli.ts, M-021 T-03), which the
+// The refusal mode of the eval gh stand-in (scripts/eval-tools/gh/cli.ts, M-021), which the
 // resume of release-workspace-resume depends on (risk: a client tag or root tag after a refused
 // client merge, testing.md ## Risks): mergeRefusal {count, reason} in .git/eval-gh.json refuses
 // that many pr merge calls, then the next one merges in the bare client remote.

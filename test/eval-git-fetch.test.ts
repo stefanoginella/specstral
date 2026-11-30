@@ -5,7 +5,7 @@ import { chmodSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { ROOT, sh, tempDir, write } from './helpers.ts';
 
-// The fetch rewrite of the eval git tool (scripts/eval-tools/bin/git, M-021 T-03): the release
+// The fetch rewrite of the eval git tool (scripts/eval-tools/bin/git, M-021): the release
 // cases fetch the client remote after the client PR merge, and the fetch must read the bare client
 // remote of the root git dir, never the network (risk: a live write or push without a yes, and a
 // client git command that reaches a real remote, testing.md ## Risks). GIT_ALLOW_PROTOCOL=file
