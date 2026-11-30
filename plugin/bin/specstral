@@ -753,10 +753,11 @@ function refusedConfig(ws) {
       if (remote && !remotes.has(remote[1] ?? "")) {
         const name = remote[1] ?? "";
         remotes.add(name);
-        if (!SAFE_NAME.test(name)) add2(file, `the remote name ${escapeControl(name)} (${shownFile})`, `${git2} remote rename ${shellWord(escapeControl(name))} <new-name>`);
+        if (!safeName(name)) add2(file, `the remote name ${escapeControl(name)} (${shownFile})`, `${git2} remote rename ${dashes(name)}${shellWord(escapeControl(name))} <new-name>`);
       }
       if (seen.has(key)) continue;
-      if (isRefusedKey(key)) {
+      const branchRemote = /^branch\..+\.remote$/i.test(key) && value !== void 0 && value !== "" && !safeName(value);
+      if (isRefusedKey(key) || branchRemote) {
         seen.add(key);
         add2(file, `${shownKey} (${shownFile})`, unset(shownKey));
       } else if (remote && /^(push)?url$/i.test(remote[2] ?? "") && value !== void 0 && value !== "" && (isLocalUrl(value) || !safeOwnerRepo(value))) {
@@ -788,16 +789,19 @@ function refusedConfig(ws) {
     }
   }
   const target = originHead(ws);
-  if (target !== "" && !SAFE_NAME.test(target)) {
+  const remotePart = /^refs\/remotes\/([^/]+)\//.exec(target)?.[1] ?? "";
+  if (target !== "" && (!SAFE_NAME.test(target) || bareBranch(target).startsWith("-") || remotePart.startsWith("-"))) {
     const bare = escapeControl(bareBranch(target));
     const shown = escapeControl(target);
     if (!isCommit(ws, target)) add2("", `the refs/remotes/origin/HEAD target ${shown}, which is no commit`, `${git2} remote set-head origin <branch>`);
-    else if (target.startsWith("refs/heads/")) add2("", `the client default branch ${bare} (${shown})`, `${git2} branch -m ${quoted(bare)} <new-name>`);
+    else if (target.startsWith("refs/heads/")) add2("", `the client default branch ${bare} (${shown})`, `${git2} branch -m ${dashes(bare)}${quoted(bare)} <new-name>`);
     else add2("", `the client default branch ${bare} (${shown})`, `${git2} remote set-head origin <branch>`);
   }
   return items;
 }
 var SAFE_NAME = /^[A-Za-z0-9._/-]+$/;
+var safeName = (name) => SAFE_NAME.test(name) && !name.startsWith("-");
+var dashes = (name) => name.startsWith("-") ? "-- " : "";
 function legacyFiles(dir2) {
   try {
     return readdirSync(dir2, { withFileTypes: true }).filter((e) => e.isFile() || e.isSymbolicLink()).map((e) => e.name).sort();
@@ -1629,7 +1633,7 @@ function workspaceStart(project, unit, doc, acTests) {
   if (ws.problem) throw refuse("workspace", `the workspace "${ws.path}": ${ws.problem.text}.`, "/specstral:setup");
   const config = refusedConfig(ws);
   if (config.length > 0) {
-    throw refuse("workspace-config", `the client repo's local git config, refs, or remote files name what the flow refuses: a program, a proxy, TLS, or cookie setting, a local remote URL or one with shell syntax, a legacy remote file, or a name with shell syntax (one per line, with the command that fixes it):
+    throw refuse("workspace-config", `the client repo's local git config, refs, or remote files name what the flow refuses: a program, a proxy, TLS, or cookie setting, a local remote URL or one with shell syntax, a legacy remote file, or a name with shell syntax or a leading - (one per line, with the command that fixes it):
 ${config.map((c) => c.text).join("\n")}
 `, `the user fixes each one (there is no allow list); ${again}`);
   }
@@ -5241,7 +5245,7 @@ function runBaseline(argv, cwd) {
 // src/commands/workspace.ts
 var show = (v) => `${v.major}.${v.minor}.${v.patch}`;
 var compare = (a, b) => a.major - b.major || a.minor - b.minor || a.patch - b.patch;
-var TAG = /^([A-Za-z0-9_/-]*?)(\d+)\.(\d+)\.(\d+)$/;
+var TAG = /^(?!-)([A-Za-z0-9_/-]*?)(\d+)\.(\d+)\.(\d+)$/;
 var HEADING_VERSION = /(?<!\d\.?)(\d+)\.(\d+)\.(\d+)(?!\.?\d)/;
 var DATE = /\b\d{4}-\d{2}-\d{2}\b/;
 function version(match, at) {
@@ -5391,9 +5395,9 @@ function pomVersion(text) {
 }
 function remoteOf(ws, branch) {
   const names = read(ws, ["remote"]).stdout.split("\n").filter((n) => n !== "");
-  const set = read(ws, ["config", "--get", `branch.${branch}.remote`]);
-  const name = set.ok && set.stdout.trim() !== "" ? set.stdout.trim() : names.includes("origin") ? "origin" : void 0;
-  if (name === void 0 || !names.includes(name)) return "none";
+  const set = read(ws, ["config", "--get", `branch.${branch}.remote`]).stdout.trim();
+  const name = names.includes(set) ? set : names.includes("origin") ? "origin" : void 0;
+  if (name === void 0) return "none";
   const url = read(ws, ["config", "--get", `remote.${name}.url`]).stdout.trim();
   const github = githubRepo(url);
   return github ? `github ${github}` : `other ${escapeControl(name)}`;
@@ -5428,7 +5432,7 @@ function release(cwd, id) {
   if (ws.problem) throw refuse("workspace", `the workspace "${ws.path}": ${ws.problem.text}.`, "/specstral:setup");
   const config = refusedConfig(ws);
   if (config.length > 0) {
-    throw refuse("workspace-config", `the client repo's local git config, refs, or remote files name what the flow refuses: a program, a proxy, TLS, or cookie setting, a local remote URL or one with shell syntax, a legacy remote file, or a name with shell syntax (one per line, with the command that fixes it):
+    throw refuse("workspace-config", `the client repo's local git config, refs, or remote files name what the flow refuses: a program, a proxy, TLS, or cookie setting, a local remote URL or one with shell syntax, a legacy remote file, or a name with shell syntax or a leading - (one per line, with the command that fixes it):
 ${config.map((c) => c.text).join("\n")}
 `, `the user fixes each one (there is no allow list); ${again}`);
   }

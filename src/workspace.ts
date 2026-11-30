@@ -381,11 +381,15 @@ export function refusedConfig(ws: Workspace): RefusedConfig[] {
       if (remote && !remotes.has(remote[1] ?? '')) {
         const name = remote[1] ?? '';
         remotes.add(name);
-        // A remote name that a shell command would run (M-019 D-27).
-        if (!SAFE_NAME.test(name)) add(file, `the remote name ${escapeControl(name)} (${shownFile})`, `${git} remote rename ${shellWord(escapeControl(name))} <new-name>`);
+        // A remote name that a shell command would run (M-019 D-27), or that git would read as an
+        // option (M-021 F-14).
+        if (!safeName(name)) add(file, `the remote name ${escapeControl(name)} (${shownFile})`, `${git} remote rename ${dashes(name)}${shellWord(escapeControl(name))} <new-name>`);
       }
       if (seen.has(key)) continue;
-      if (isRefusedKey(key)) {
+      // The remote of a branch, a word of the release's client fetch and push, by the same rule
+      // (M-021 F-15).
+      const branchRemote = /^branch\..+\.remote$/i.test(key) && value !== undefined && value !== '' && !safeName(value);
+      if (isRefusedKey(key) || branchRemote) {
         seen.add(key);
         add(file, `${shownKey} (${shownFile})`, unset(shownKey));
       } else if (remote && /^(push)?url$/i.test(remote[2] ?? '') && value !== undefined && value !== '' && (isLocalUrl(value) || !safeOwnerRepo(value))) {
@@ -425,12 +429,14 @@ export function refusedConfig(ws: Workspace): RefusedConfig[] {
   // A client default branch name that a shell command would run (M-019 D-27), by its whole ref: the
   // raw target of refs/remotes/origin/HEAD, its remote part too, whether or not it names a commit,
   // since a session reads it with symbolic-ref (M-023 F-27, F-01). main and master are safe names.
+  // A bare name or remote part that starts with - is an option to git (M-021 F-14).
   const target = originHead(ws);
-  if (target !== '' && !SAFE_NAME.test(target)) {
+  const remotePart = /^refs\/remotes\/([^/]+)\//.exec(target)?.[1] ?? '';
+  if (target !== '' && (!SAFE_NAME.test(target) || bareBranch(target).startsWith('-') || remotePart.startsWith('-'))) {
     const bare = escapeControl(bareBranch(target));
     const shown = escapeControl(target);
     if (!isCommit(ws, target)) add('', `the refs/remotes/origin/HEAD target ${shown}, which is no commit`, `${git} remote set-head origin <branch>`);
-    else if (target.startsWith('refs/heads/')) add('', `the client default branch ${bare} (${shown})`, `${git} branch -m ${quoted(bare)} <new-name>`);
+    else if (target.startsWith('refs/heads/')) add('', `the client default branch ${bare} (${shown})`, `${git} branch -m ${dashes(bare)}${quoted(bare)} <new-name>`);
     else add('', `the client default branch ${bare} (${shown})`, `${git} remote set-head origin <branch>`);
   }
   return items;
@@ -439,6 +445,13 @@ export function refusedConfig(ws: Workspace): RefusedConfig[] {
 // A client default branch or remote name that a shell command runs as it is: letters, digits, ., _,
 // /, and - (M-019 D-27).
 const SAFE_NAME = /^[A-Za-z0-9._/-]+$/;
+
+// A remote name or branch.<name>.remote value that is a plain word to the shell and to git: a safe
+// name that does not start with -, which git reads as an option (M-021 F-14, F-15).
+const safeName = (name: string) => SAFE_NAME.test(name) && !name.startsWith('-');
+
+// The end of options before a name that starts with -, in a fix command.
+const dashes = (name: string) => (name.startsWith('-') ? '-- ' : '');
 
 // The files of a legacy remote folder (.git/remotes/, .git/branches/), by name: its top-level
 // entries that are files or symlinks, none followed; a subfolder is no remote, since git reads only

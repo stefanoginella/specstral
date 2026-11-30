@@ -20,9 +20,10 @@ interface Version {
 const show = (v: Version) => `${v.major}.${v.minor}.${v.patch}`;
 const compare = (a: Version, b: Version) => a.major - b.major || a.minor - b.minor || a.patch - b.patch;
 
-// A tag in use: an optional prefix (letters, digits, -, _, /) plus X.Y.Z and nothing after. The lazy
-// prefix leaves the longest major to the version (v11.2.3 is prefix v, version 11.2.3).
-const TAG = /^([A-Za-z0-9_/-]*?)(\d+)\.(\d+)\.(\d+)$/;
+// A tag in use: an optional prefix (letters, digits, -, _, /, not starting with -) plus X.Y.Z and
+// nothing after. The lazy prefix leaves the longest major to the version (v11.2.3 is prefix v,
+// version 11.2.3).
+const TAG = /^(?!-)([A-Za-z0-9_/-]*?)(\d+)\.(\d+)\.(\d+)$/;
 // The X.Y.Z of a changelog heading, not part of a longer dotted number (a range such as
 // v1.4.1...v1.4.2 holds two).
 const HEADING_VERSION = /(?<!\d\.?)(\d+)\.(\d+)\.(\d+)(?!\.?\d)/;
@@ -216,13 +217,14 @@ function pomVersion(text: string): string | undefined {
   return undefined;
 }
 
-// The remote of the client branch: branch.<branch>.remote when it is set, else origin when it
-// exists; github with its <owner>/<repo> when its URL is a github.com URL, never the URL.
+// The remote of the client branch: branch.<branch>.remote when it names a remote of the client
+// repo, else origin when it exists (also for the value ., the local repo); github with its
+// <owner>/<repo> when its URL is a github.com URL, never the URL.
 function remoteOf(ws: Workspace, branch: string): string {
   const names = read(ws, ['remote']).stdout.split('\n').filter((n) => n !== '');
-  const set = read(ws, ['config', '--get', `branch.${branch}.remote`]);
-  const name = set.ok && set.stdout.trim() !== '' ? set.stdout.trim() : names.includes('origin') ? 'origin' : undefined;
-  if (name === undefined || !names.includes(name)) return 'none';
+  const set = read(ws, ['config', '--get', `branch.${branch}.remote`]).stdout.trim();
+  const name = names.includes(set) ? set : names.includes('origin') ? 'origin' : undefined;
+  if (name === undefined) return 'none';
   const url = read(ws, ['config', '--get', `remote.${name}.url`]).stdout.trim();
   const github = githubRepo(url);
   return github ? `github ${github}` : `other ${escapeControl(name)}`;
@@ -262,7 +264,7 @@ function release(cwd: string, id: string): string {
   if (ws.problem) throw refuse('workspace', `the workspace "${ws.path}": ${ws.problem.text}.`, '/specstral:setup');
   const config = refusedConfig(ws);
   if (config.length > 0) {
-    throw refuse('workspace-config', `the client repo's local git config, refs, or remote files name what the flow refuses: a program, a proxy, TLS, or cookie setting, a local remote URL or one with shell syntax, a legacy remote file, or a name with shell syntax (one per line, with the command that fixes it):\n${config.map((c) => c.text).join('\n')}\n`, `the user fixes each one (there is no allow list); ${again}`);
+    throw refuse('workspace-config', `the client repo's local git config, refs, or remote files name what the flow refuses: a program, a proxy, TLS, or cookie setting, a local remote URL or one with shell syntax, a legacy remote file, or a name with shell syntax or a leading - (one per line, with the command that fixes it):\n${config.map((c) => c.text).join('\n')}\n`, `the user fixes each one (there is no allow list); ${again}`);
   }
   const base = clientDefault(ws);
   if (base.others.length > 0) {
