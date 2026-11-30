@@ -130,6 +130,15 @@ test('M-021.AC-01: an initiative with no milestones is refused with rule state, 
   assert.match(refused(release(ws, 'Q-009'), 'unknown-unit'), /Q-009 is not in this working tree/);
 });
 
+test('M-021.AC-01: an initiative with an open plan row is refused with rule state, though its milestones are done', () => {
+  const ws = workspaceUnit();
+  const plan = '.specstral/initiatives/I-001-shop/plan.md';
+  write(ws.root, plan, `${read(ws.root, plan)}| M-002 | checkout | feature | lean | Pay for the cart | card payment |\n`);
+  write(ws.root, WS_SPEC, read(ws.root, WS_SPEC).replace(/\nstatus: \w+\n/, '\nstatus: done\n'));
+  commitAll(ws.root, 'docs: plan the checkout');
+  assert.match(refused(release(ws, 'I-001'), 'state'), /I-001 has milestones that are not done: M-002 \(a row\)\./);
+});
+
 test('M-021.AC-01: the first refusal in the order of ## Verb wins: workspace, workspace-config, workspace-default, then state', () => {
   const ws = quick([FIXED], 'building');
   const config = read(ws.root, '.specstral/config.yaml');
