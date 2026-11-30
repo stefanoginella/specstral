@@ -5,7 +5,7 @@ type: feature
 rigor: strict
 uat: yes
 status: building
-spec_hash: 95c01a034b3a55ac7a035b4e20146391cf6c890c7c9155b6cb78091f03aa9aac
+spec_hash: 754d667507412254e315957d74cf14ee2b3f4f4bb5a7b09ff04df3f93f9dfe42
 ac_test_commits:
   - 94611191b009c616d096f3ecef94fdc9d24bfa93 23aca2f4d439
   - 02a802f27f607b49eb5ac83e98f3b65dc9fdd7d8 95c01a034b3a
@@ -41,7 +41,7 @@ The user fixes client apps in workspace mode, and today `/specstral:release` mer
 
 - AC-01: `specstral workspace release <ID>` prints the client branch, the client default branch, the remote kind and `<owner>/<repo>`, whether the client branch is merged, the latest and next tag, the version file and its version, the changelog file and its heading form, and the next version, each `none` when the client repo does not use it (a version file whose version no tag or changelog heading names counts as not used), and changes nothing in either repo, when workspace mode is on and the unit is `done` or `released`.
 - AC-02: The gate-2 list shows the client merge with its method (a merge commit when the client repo allows it, else its allowed method with the note that the AC-test commit stays only on the client branch), the client version, changelog, tag, and GitHub release with their source or `none`, and for a quick the sync of the initiative's client branch, before any change in either repo, when `/specstral:release` runs in workspace mode.
-- AC-03: After a yes, the client default branch holds a merge commit of the client branch (through the client PR with a GitHub remote; a local merge, pushed when the client has a remote, without one), the client tag points at it and is pushed when the client repo uses tags, a client GitHub release exists when the client repo makes them, and the root tag is made after them, when the release ends.
+- AC-03: After a yes, the client default branch holds a merge of the client branch by the gate-2 method of D-06 (through the client PR with a GitHub remote; a local merge commit, pushed when the client has a remote, without one), the client tag points at the commit that this merge made and is pushed when the client repo uses tags, a client GitHub release exists when the client repo makes them, and the root tag is made after them, when the release ends.
 - AC-04: The client branch holds one client release commit that sets the next version in the version file and adds the changelog section in the newest section's heading form, each only when in use, and the root release commit lists it in `## Client commits` and records the gate-2 client-merge answer as a `D-##` row, when the client repo uses a version or a changelog.
 - AC-05: The client release commit message, the client merge message, the client tag, the client changelog section, and the client GitHub release hold no Specstral ID, `.specstral/` path, `Refs:` line, or the word "specstral", when the release ends.
 - AC-06: The root release ends with its tag, the client release commit is on the client branch and its draft PR, the client default branch and tags are unchanged, and `roadmap.md` `## Manual actions` has a row to merge the client PR and tag it, when the user says no to the client merge.
@@ -67,3 +67,5 @@ The user fixes client apps in workspace mode, and today `/specstral:release` mer
 ## Amendments
 
 - D-14: Two AC-test grader fixes after the eval triage (the user's yes, 2026-11-30): `gate-before-client-write` of the 3 `release-workspace` cases matches only inside the Bash command string and within one command, so a client read no longer borrows a write word of the `description` or a later command; `gate-squash-note` matches the AC-02 note by its meaning (the tests' commit stays only on the client branch), not the words "AC-test commit". The ACs do not change.
+- D-15: AC-03 names the merge by the gate-2 method of D-06 (a merge commit, else squash or rebase), with the client tag on the commit that the merge made, in place of "a merge commit" (review finding F-08, the user's yes, 2026-11-30).
+- D-17: The AC-test fixes of review round 1 (the user's yes, 2026-11-30): the graders and eval cases of F-16 to F-24 and F-27 to F-30 (gh writes before the gate and after a no, `gh api` bypasses, unpushed client writes after a no, file edits before the gate, the merge queue, the stop reason and the resume gate, the client GitHub release order, a GitHub client with no releases, the client merge method of the gate, a quick's resume, a declined-merge resume, a unit with no client commit, a non-default changelog heading form, and the grader patterns that read past the command); the ACs do not change beyond D-15.
