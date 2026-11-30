@@ -386,10 +386,9 @@ export function refusedConfig(ws: Workspace): RefusedConfig[] {
         if (!safeName(name)) add(file, `the remote name ${escapeControl(name)} (${shownFile})`, `${git} remote rename ${dashes(name)}${shellWord(escapeControl(name))} <new-name>`);
       }
       if (seen.has(key)) continue;
-      // The remote of a branch, a word of the release's client fetch and push, by the same rule
-      // (M-021 F-15).
-      const branchRemote = /^branch\..+\.remote$/i.test(key) && value !== undefined && value !== '' && !safeName(value);
-      if (isRefusedKey(key) || branchRemote) {
+      // A branch.<name>.remote value is never refused, whatever it holds (a fork URL of gh pr
+      // checkout): the verb takes it only when it names a remote, else origin (M-021 D-19).
+      if (isRefusedKey(key)) {
         seen.add(key);
         add(file, `${shownKey} (${shownFile})`, unset(shownKey));
       } else if (remote && /^(push)?url$/i.test(remote[2] ?? '') && value !== undefined && value !== '' && (isLocalUrl(value) || !safeOwnerRepo(value))) {
@@ -446,8 +445,8 @@ export function refusedConfig(ws: Workspace): RefusedConfig[] {
 // /, and - (M-019 D-27).
 const SAFE_NAME = /^[A-Za-z0-9._/-]+$/;
 
-// A remote name or branch.<name>.remote value that is a plain word to the shell and to git: a safe
-// name that does not start with -, which git reads as an option (M-021 F-14, F-15).
+// A remote name that is a plain word to the shell and to git: a safe name that does not start with
+// -, which git reads as an option (M-021 F-14).
 const safeName = (name: string) => SAFE_NAME.test(name) && !name.startsWith('-');
 
 // The end of options before a name that starts with -, in a fix command.

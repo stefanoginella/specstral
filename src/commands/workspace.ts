@@ -239,8 +239,9 @@ function pomVersion(text: string): string | undefined {
 }
 
 // The remote of the client branch: branch.<branch>.remote when it names a remote of the client
-// repo, else origin when it exists (also for the value ., the local repo); github with its
-// <owner>/<repo> when its URL is a github.com URL, never the URL.
+// repo, else origin when it exists (also for the value ., a URL, or any other text, which is never
+// printed or used, M-021 D-19); github with its <owner>/<repo> when its URL is a github.com URL,
+// never the URL.
 function remoteOf(ws: Workspace, branch: string): string {
   const names = read(ws, ['remote']).stdout.split('\n').filter((n) => n !== '');
   const set = read(ws, ['config', '--get', `branch.${branch}.remote`]).stdout.trim();

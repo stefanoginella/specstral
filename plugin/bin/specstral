@@ -756,8 +756,7 @@ function refusedConfig(ws) {
         if (!safeName(name)) add2(file, `the remote name ${escapeControl(name)} (${shownFile})`, `${git2} remote rename ${dashes(name)}${shellWord(escapeControl(name))} <new-name>`);
       }
       if (seen.has(key)) continue;
-      const branchRemote = /^branch\..+\.remote$/i.test(key) && value !== void 0 && value !== "" && !safeName(value);
-      if (isRefusedKey(key) || branchRemote) {
+      if (isRefusedKey(key)) {
         seen.add(key);
         add2(file, `${shownKey} (${shownFile})`, unset(shownKey));
       } else if (remote && /^(push)?url$/i.test(remote[2] ?? "") && value !== void 0 && value !== "" && (isLocalUrl(value) || !safeOwnerRepo(value))) {
