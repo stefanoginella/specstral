@@ -5242,7 +5242,7 @@ function runBaseline(argv, cwd) {
 var show = (v) => `${v.major}.${v.minor}.${v.patch}`;
 var compare = (a, b) => a.major - b.major || a.minor - b.minor || a.patch - b.patch;
 var TAG = /^([A-Za-z0-9_/-]*?)(\d+)\.(\d+)\.(\d+)$/;
-var HEADING_VERSION = /(?<![\d.])(\d+)\.(\d+)\.(\d+)(?![.\d])/;
+var HEADING_VERSION = /(?<!\d\.?)(\d+)\.(\d+)\.(\d+)(?!\.?\d)/;
 var DATE = /\b\d{4}-\d{2}-\d{2}\b/;
 function version(match, at) {
   return { major: Number(match[at]), minor: Number(match[at + 1]), patch: Number(match[at + 2]) };
@@ -5279,31 +5279,47 @@ function latestTag(ws, ref) {
   }
   return best;
 }
+function outsideFences(lines2) {
+  let fence = false;
+  return lines2.map((line) => {
+    if (/^\s*(```|~~~)/.test(line)) {
+      fence = !fence;
+      return false;
+    }
+    return !fence;
+  });
+}
+function headingVersion(line) {
+  return /^#{1,2}\s/.test(line) ? HEADING_VERSION.exec(line) ?? void 0 : void 0;
+}
 function changelogAt(ws, ref, files2) {
   const named = files2.filter((f) => f.toLowerCase() === "changelog.md");
   const file = named.find((f) => f === "CHANGELOG.md") ?? named[0];
   const text = file === void 0 ? void 0 : fileAt(ws, ref, file);
   if (file === void 0 || text === void 0) return void 0;
   const lines2 = text.split("\n").map((l) => l.replace(/\r$/, ""));
-  let fence = false;
-  for (let i = 0; i < lines2.length; i++) {
-    const line = lines2[i] ?? "";
-    if (/^\s*(```|~~~)/.test(line)) fence = !fence;
-    if (fence || !/^#{1,2}\s/.test(line)) continue;
-    const m = HEADING_VERSION.exec(line);
-    if (!m) continue;
-    const form = line.replaceAll(m[0], "<version>").replace(DATE, "<date>");
-    let grouped = false;
-    let inner = false;
-    for (const rest of lines2.slice(i + 1)) {
-      if (/^\s*(```|~~~)/.test(rest)) inner = !inner;
-      if (inner) continue;
-      if (/^#{1,2}\s/.test(rest)) break;
-      if (/^###\s/.test(rest)) grouped = true;
-    }
-    return { file, version: version(m, 1), form: escapeControl(form), grouped };
+  const outside = outsideFences(lines2);
+  const found = lines2.flatMap((line2, at) => {
+    const m = outside[at] ? headingVersion(line2) : void 0;
+    return m ? [{ at, m }] : [];
+  });
+  const [newest] = found;
+  if (!newest) return void 0;
+  const current = version(newest.m, 1);
+  const line = lines2[newest.at] ?? "";
+  const slot = (v, major, minor, patch) => {
+    const order = compare({ major: Number(major), minor: Number(minor), patch: Number(patch) }, current);
+    return order === 0 ? "<version>" : order < 0 ? "<previous>" : v;
+  };
+  const form = line.replace(new RegExp(HEADING_VERSION.source, "g"), slot).replace(DATE, "<date>");
+  let grouped = false;
+  for (let at = newest.at + 1; at < lines2.length; at++) {
+    const rest = lines2[at] ?? "";
+    if (!outside[at]) continue;
+    if (/^#{1,2}\s/.test(rest)) break;
+    if (/^###\s/.test(rest)) grouped = true;
   }
-  return void 0;
+  return { file, version: current, form: escapeControl(form), grouped };
 }
 var VERSION_FILES = [
   ["package.json", jsonVersion],

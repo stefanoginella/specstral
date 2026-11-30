@@ -23,8 +23,9 @@ const compare = (a: Version, b: Version) => a.major - b.major || a.minor - b.min
 // A tag in use: an optional prefix (letters, digits, -, _, /) plus X.Y.Z and nothing after. The lazy
 // prefix leaves the longest major to the version (v11.2.3 is prefix v, version 11.2.3).
 const TAG = /^([A-Za-z0-9_/-]*?)(\d+)\.(\d+)\.(\d+)$/;
-// The X.Y.Z of a changelog heading, not part of a longer dotted number.
-const HEADING_VERSION = /(?<![\d.])(\d+)\.(\d+)\.(\d+)(?![.\d])/;
+// The X.Y.Z of a changelog heading, not part of a longer dotted number (a range such as
+// v1.4.1...v1.4.2 holds two).
+const HEADING_VERSION = /(?<!\d\.?)(\d+)\.(\d+)\.(\d+)(?!\.?\d)/;
 const DATE = /\b\d{4}-\d{2}-\d{2}\b/;
 
 function version(match: RegExpExecArray, at: number): Version {
@@ -84,33 +85,55 @@ interface Changelog {
   grouped: boolean;
 }
 
+// The lines of a markdown text that are outside code fences.
+function outsideFences(lines: string[]): boolean[] {
+  let fence = false;
+  return lines.map((line) => {
+    if (/^\s*(```|~~~)/.test(line)) {
+      fence = !fence;
+      return false;
+    }
+    return !fence;
+  });
+}
+
+// The version of a # or ## heading line: its first X.Y.Z; none for another line.
+function headingVersion(line: string): RegExpExecArray | undefined {
+  return /^#{1,2}\s/.test(line) ? (HEADING_VERSION.exec(line) ?? undefined) : undefined;
+}
+
 // The changelog at the client root: CHANGELOG.md in any case, with a version heading, the first # or
-// ## heading that holds X.Y.Z; its heading form, and whether its newest section has ### groups.
+// ## heading outside code fences that holds X.Y.Z; its heading form, and whether its newest section
+// has ### groups. The form holds <version> for the heading's version, <previous> for a lower X.Y.Z
+// that the heading also names (the previous release of a compare link), and <date>.
 function changelogAt(ws: Workspace, ref: string, files: string[]): Changelog | undefined {
   const named = files.filter((f) => f.toLowerCase() === 'changelog.md');
   const file = named.find((f) => f === 'CHANGELOG.md') ?? named[0];
   const text = file === undefined ? undefined : fileAt(ws, ref, file);
   if (file === undefined || text === undefined) return undefined;
   const lines = text.split('\n').map((l) => l.replace(/\r$/, ''));
-  let fence = false;
-  for (let i = 0; i < lines.length; i++) {
-    const line = lines[i] ?? '';
-    if (/^\s*(```|~~~)/.test(line)) fence = !fence;
-    if (fence || !/^#{1,2}\s/.test(line)) continue;
-    const m = HEADING_VERSION.exec(line);
-    if (!m) continue;
-    const form = line.replaceAll(m[0], '<version>').replace(DATE, '<date>');
-    let grouped = false;
-    let inner = false;
-    for (const rest of lines.slice(i + 1)) {
-      if (/^\s*(```|~~~)/.test(rest)) inner = !inner;
-      if (inner) continue;
-      if (/^#{1,2}\s/.test(rest)) break;
-      if (/^###\s/.test(rest)) grouped = true;
-    }
-    return { file, version: version(m, 1), form: escapeControl(form), grouped };
+  const outside = outsideFences(lines);
+  const found = lines.flatMap((line, at) => {
+    const m = outside[at] ? headingVersion(line) : undefined;
+    return m ? [{ at, m }] : [];
+  });
+  const [newest] = found;
+  if (!newest) return undefined;
+  const current = version(newest.m, 1);
+  const line = lines[newest.at] ?? '';
+  const slot = (v: string, major: string, minor: string, patch: string) => {
+    const order = compare({ major: Number(major), minor: Number(minor), patch: Number(patch) }, current);
+    return order === 0 ? '<version>' : order < 0 ? '<previous>' : v;
+  };
+  const form = line.replace(new RegExp(HEADING_VERSION.source, 'g'), slot).replace(DATE, '<date>');
+  let grouped = false;
+  for (let at = newest.at + 1; at < lines.length; at++) {
+    const rest = lines[at] ?? '';
+    if (!outside[at]) continue;
+    if (/^#{1,2}\s/.test(rest)) break;
+    if (/^###\s/.test(rest)) grouped = true;
   }
-  return undefined;
+  return { file, version: current, form: escapeControl(form), grouped };
 }
 
 // The version files of the client root, in the order of ## Detection, each with its parser.
