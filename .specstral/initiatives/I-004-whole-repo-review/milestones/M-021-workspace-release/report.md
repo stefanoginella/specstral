@@ -106,8 +106,6 @@ $45.08 of the $50 cap (D-11, D-18): $6.29 for the new cases, $18.25 for the rele
 
 ## Blockers
 
-- Gate 3: F-55: end the cd scope of `no-client-remote-read` at the subshell's `)` (as `no-cd-client-git` does) in the 7 release-workspace cases, proven offline on the kept traces; or accept it with a reason; or a backlog row.
-
 
 ## Findings
 

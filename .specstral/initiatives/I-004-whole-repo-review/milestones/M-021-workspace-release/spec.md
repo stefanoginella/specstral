@@ -5,7 +5,7 @@ type: feature
 rigor: strict
 uat: yes
 status: building
-spec_hash: 3699cd281b3faa92f96c4e8a692712a22cac5fec9fc364468562ef4901cb387a
+spec_hash: fb6a4161d85f949665593caf388844660846fecc83547eb09adc52b19f1ad076
 ac_test_commits:
   - 94611191b009c616d096f3ecef94fdc9d24bfa93 23aca2f4d439
   - 02a802f27f607b49eb5ac83e98f3b65dc9fdd7d8 95c01a034b3a
@@ -76,3 +76,4 @@ The user fixes client apps in workspace mode, and today `/specstral:release` mer
 - D-20: Two AC-test fixes after the m021-fix eval run (the user's yes, 2026-11-30): the `description:` of the 4 new release-workspace cases is quoted, so `claude plugin eval` loads them; `gate-squash-note` and `gate-client-items` accept the client merge method anywhere inside the client merge item of the gate, up to the next item. The ACs do not change.
 - D-21: AC-01 also prints the remote name for a GitHub remote (`remote: github <owner>/<repo> <name>`), so the release takes `<remote>` only from the verb and reads no `branch.<b>.remote` or `remote.<name>.url` value, which can be a token URL, into the transcript (review finding F-33 and its lead F-34, the user's yes in uat, 2026-11-30).
 - D-22: An AC-test addition for D-21 (review finding F-54, the user's yes in uat, 2026-11-30): the client remote URL of the workspace release fixture holds a canary token, and the 7 release-workspace cases grade that the canary never reaches the trace and that no client `config --get remote.`, `config --get branch.`, or `remote get-url` read runs. The ACs do not change.
+- D-23: An AC-test fix of the D-22 grader (review finding F-55, the user's yes in uat, 2026-11-30): in the 7 release-workspace cases, the cd branch of `no-client-remote-read` ends at the `)` of a subshell, so a root remote read after `(cd workspace && <command>)` in one command passes. The ACs do not change.
