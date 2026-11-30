@@ -15,7 +15,7 @@ Review round 1 (7 lenses, then the unread-file pass): 30 Medium+ findings, 29 co
 - [x] T-03: the eval `gh` stand-in: the merge-method and rule reads, `pr ready`, `pr merge` into the local bare remote with its refusal and queue modes, and the release calls
 - [x] T-04: `plugin/references/release-workspace.md`, the release skill lines of AC-02 to AC-08, and the hub-map entries
 - [x] T-05: the evals of D-11 under the $30 cap, triaged in `report-evals.md`, and the manual check
-- [ ] review
+- [x] review (strict: spec/intent, correctness, security, simplicity, test quality, data/API contract, agent instructions; skipped: performance: no per-item or I/O loop; UI/a11y: no UI; documentation quality: no user doc changed and no AC names one; the unread-file pass for 6 lenses; 2 fix rounds, 2 re-reviews; F-33 open)
 - [ ] verify
 
 ## AC tests
@@ -67,6 +67,68 @@ One run (`testing.md` `## Rules`): the `quick` state of `evals/_fixture/workspac
 ### Spend
 
 $31.45 of the $50 cap (D-11, D-18): $6.29 for the new cases, $18.25 for the release and core cases, $6.91 for the m021-fix runs. The manual check: $1.42, outside the cap.
+
+## Blockers
+
+- F-33: the release reference reads `config --get branch.<client branch>.remote` (and `remote.<value>.url`, F-34) into the transcript before it checks the value, so a token URL there is printed; found by the re-review of fix round 2, no fix round left. Options: take the remote only from the verb (print its name in the `remote:` fact), or read with a name-only filter that prints no URL.
+
+## Findings
+
+| ID | Severity | Confidence | Pre-existing | Lens | Location | Text | Result |
+|---|---|---|---|---|---|---|---|
+| F-01 | High | high | no | data/API contract | plugin/references/release-workspace.md:34 | breaking-change: the D-09 sync and client step 1 leave an unlisted merge commit on feat/<slug>, so `set building` refuses the initiative's later milestones | fixed in 4d0e890 (red: 2 failing: workspace-branch on the sync merge and the step-1 merge; D-16) |
+| F-02 | Medium | high | no | spec/intent | src/commands/workspace.ts:260 | ac-not-met: a version file counted at the next version, and a heading-only match dropped when a tag exists (D-08; panel lowered from High) | fixed in ca4d671 (red: 2 failing: package.json 1.4.3 printed; none printed for 1.5.0) |
+| F-03 | Medium | high | no | agent instructions | plugin/references/release-workspace.md:24 | prompt-contradiction: the client tag goes on the default-branch tip, not on the commit the merge made | fixed in 07744b2 |
+| F-04 | Medium | high | no | agent instructions | plugin/references/release-workspace.md:31 | missing-stop: a stop between the client and the root release commit makes a second client release commit on a rerun | fixed in 817fadf (round 2: reuse anywhere in the client range) |
+| F-05 | Medium | medium | no | agent instructions | plugin/references/release-workspace.md:16 | missing-stop: gate-2 facts read before the fetch are never checked again after client step 1 | fixed in 07744b2 |
+| F-06 | Medium | high | no | agent instructions | plugin/references/release-workspace.md:11 | missing-stop: the verb's ` exists` suffix is ignored, so the tag write fails after the merges | fixed in 07744b2 |
+| F-07 | Medium | medium | no | agent instructions | plugin/references/release-workspace.md:30 | missing-stop: a dirty client tree goes into the client release commit | fixed in 07744b2 (scoped by F-32) |
+| F-08 | Medium | high | no | spec/intent | spec.md:44 | ac-not-met: AC-03 named a merge commit, D-06 allows squash or rebase | fixed in 660bec8 (spec amendment D-15) |
+| F-09 | Medium | medium | no | spec/intent | src/commands/status.ts:106 | ac-not-met: with `version_scheme: none` status does not name the resume | rejected: release-and-quick.md:16 "With `version_scheme: none` (no tag), only `release <ID>` resumes" |
+| F-10 | Medium | medium | no | spec/intent | plugin/references/release-workspace.md:18 | ac-not-met: a unit with a client branch but no client commit got client items; a deleted branch had no rule | fixed in 07744b2 |
+| F-11 | Medium | high | no | data/API contract | src/commands/workspace.ts:102 | contract-undocumented: a compare-link heading keeps the previous version literally | fixed in 9277889 (red: 1 failing: the form links v1.4.1...v1.4.3) |
+| F-12 | Medium | medium | no | data/API contract | plugin/references/release-workspace.md:50 | contract-undocumented: a resume cannot tell whether the client makes GitHub releases | fixed in 07744b2 |
+| F-13 | Medium | high | no | correctness | src/commands/workspace.ts:27 | edge-path: a pre-release heading is read as released and its suffix kept | fixed in c6f541e (red: 1 failing: `<version>-rc.1` form) |
+| F-14 | Medium | medium | no | security | plugin/references/release-workspace.md:22 | injection: a default branch or remote name that starts with `-` passes the refusals | fixed in dd53007 (red: 1 failing: exit 0 with default-branch --mirror) |
+| F-15 | Medium | low | no | security | plugin/references/release-workspace.md:3 | injection: the raw `branch.<b>.remote` value becomes a shell word | fixed in dd53007 and 670989a (red: 1 failing: not refused; D-19) |
+| F-16 | Medium | high | no | spec/intent | evals/release-workspace-no/case.yaml:27 | plan-drift: no gh-write gate grader in -no, `gh api` writes missed, no draft check after a no | fixed in a06efb9 (D-17) |
+| F-17 | Medium | medium | no | security | evals/release-workspace-resume/case.yaml:101 | broken-access: a merge through `gh api` passes the bypass graders | fixed in a06efb9 (D-17) |
+| F-18 | Medium | high | no | test quality | evals/release-workspace-no/case.yaml:54 | conditional-assertion: an unpushed client merge or tag after a no is not seen | fixed in a06efb9 (D-17) |
+| F-19 | Medium | high | no | test quality | evals/release-workspace/case.yaml:23 | missing-ac-test: no grader for a file edit before the gate | fixed in a06efb9 (D-17) |
+| F-20 | Medium | high | no | test quality | evals/release-workspace-resume/scaffold.sh:19 | missing-ac-test: the merge-queue stop has no eval | fixed in a06efb9 (D-17: release-workspace-queue) |
+| F-21 | Medium | medium | no | test quality | evals/release-workspace-resume/case.yaml:41 | missing-ac-test: no grader for the stop reason or the resume gate | fixed in a06efb9 (D-17) |
+| F-22 | Medium | high | no | test quality | evals/release-workspace/case.yaml:74 | missing-ac-test: the root-tag order check reads the description and skips the GitHub release | fixed in a06efb9 (D-17) |
+| F-23 | Medium | high | no | test quality | evals/release-workspace/scaffold.sh:19 | missing-ac-test: no GitHub client without releases | fixed in a06efb9 (D-17: release-workspace-queue) |
+| F-24 | Medium | medium | no | test quality | evals/release-workspace/case.yaml:20 | missing-ac-test: the client merge method is satisfied by the root merge item | fixed in a06efb9 (D-17) |
+| F-25 | Medium | high | no | test quality | src/commands/workspace.ts:25 | missing-ac-test: AC-01 edges of the verb untested (4 mutants survived) | fixed in c05050d and 0d84dd5 (the mutants die) |
+| F-26 | Medium | high | no | test quality | evals/reach-hubs.json:647 | missing-ac-test: the reference as a hub reaches no case for several lines | fixed in d66d01c |
+| F-27 | Medium | medium | no | test quality | evals/reach-hubs.json:727 | missing-ac-test: no eval of a quick resume, a declined resume, or a unit with no client commit | fixed in a06efb9 (D-17: 3 new cases) |
+| F-28 | Medium | medium | no | test quality | evals/_fixture/workspace-release/client/CHANGELOG.md:8 | missing-ac-test: only the default changelog heading form | fixed in a06efb9 (D-17: the flat form) |
+| F-29 | Medium | high | no | correctness | evals/release-workspace-resume/case.yaml:52 | wrong-result: no-tag-before-resume fails on tag reads | fixed in a06efb9 (D-17) |
+| F-30 | Medium | medium | no | correctness | evals/release-workspace/case.yaml:91 | wrong-result: bypass and gate graders read the Bash description (also gate-before-root-commit) | fixed in a06efb9 (D-17) |
+| F-31 | Medium | high | no | correctness | src/workspace.ts:391 | regression: the F-15 refusal blocks a fork URL in any `branch.<b>.remote` | fixed in 670989a (red: 1 failing: exit 1 on branch.pr-7.remote; D-19) |
+| F-32 | Medium | medium | no | spec/intent | plugin/references/release-workspace.md:19 | ac-not-met: the dirty-tree stop also stops a root-only release | fixed in f47e040 |
+| F-33 | Medium | high | no | security | plugin/references/release-workspace.md:3 | sensitive-data-exposure: the read of `branch.<b>.remote` prints a token URL into the transcript (since D-19) | blocker |
+| F-34 | Medium | low | no | verifier | plugin/references/release-workspace.md:3 | sensitive-data-exposure: the `config --get remote.<value>.url` check prints the remote URL | listed: verifier lead, not reviewed |
+| F-35 | Low | medium | no | simplicity | src/commands/workspace.ts:69 | unneeded-code: a second sort after for-each-ref | fixed in 14c7e13 |
+| F-36 | Low | high | no | simplicity | src/commands/workspace.ts:258 | duplicate-logic: the output rendered twice | fixed in 14c7e13 |
+| F-37 | Low | medium | no | simplicity | src/commands/workspace.ts:212 | naming: a local `next` shadows `next()` | fixed in 14c7e13 |
+| F-38 | Low | medium | no | security | src/commands/workspace.ts:169 | redos: quadratic version-file parsers | fixed in 14c7e13 |
+| F-39 | Low | low | no | spec/intent | test/eval-gh-merge.test.ts:8 | constitution-break: plan task IDs in test comments | fixed in 14c7e13 (the two non-AC files; the AC test file keeps it) |
+| F-40 | Low | medium | no | agent instructions | plugin/references/release-workspace.md:35 | prompt-contradiction: the root push moved after the client merge | fixed in 07744b2 |
+| F-41 | Low | medium | no | agent instructions | plugin/references/release-workspace.md:22 | prompt-ambiguity: "first" in the local merge line | fixed in 07744b2 |
+| F-42 | Low | medium | no | agent instructions | plugin/references/release-workspace.md:30 | prompt-ambiguity: the client CI wait | fixed in 07744b2 |
+| F-43 | Low | high | no | agent instructions | plugin/references/release-workspace.md:14 | prompt-contradiction: an invariant without a Why | fixed in 07744b2 |
+| F-44 | Low | medium | no | data/API contract | src/commands/workspace.ts:193 | contract-undocumented: `branch.<b>.remote = .` gives remote none | fixed in dd53007 |
+| F-45 | Low | low | no | security | src/commands/workspace.ts:25 | injection: a tag prefix that starts with `-` | fixed in dd53007 |
+| F-46 | Low | high | no | spec/intent | evals/_fixture/workspace-release/eval-pre-commit:64 | plan-drift: a lightweight tag lists no commit | fixed in a06efb9 |
+| F-47 | Low | high | no | correctness | evals/_fixture/workspace-release/client/quoted/src/tally.ts:6 | regression: a row with no amount counts as 0 | fixed in a06efb9 |
+| F-48 | Low | low | no | verifier | plugin/references/release-workspace.md:23 | prompt-ambiguity: a stop shows the status Next line, which names no resume with `version_scheme: none` | fixed in 07744b2 |
+| F-49 | Low | high | no | simplicity | src/commands/workspace.ts:219 | duplicate-logic: the initiative release rule copied from set.ts | listed |
+| F-50 | Low | medium | no | simplicity | src/commands/workspace.ts:245 | duplicate-logic: the client branch name rebuilt next to clientBranch() | listed |
+| F-51 | Low | medium | no | simplicity | scripts/eval-tools/gh/cli.ts:323 | unneeded-code: stand-in calls no case uses (release list, plain repo view, --delete-branch) | listed |
+| F-52 | Low | high | no | data/API contract | src/commands/workspace.ts:75 | contract-undocumented: a tie of two tag prefixes of one version is decided by name order | listed |
+| F-53 | Low | low | no | agent instructions | plugin/references/release-workspace.md:23 | missing-stop: a closed client PR has no way out but the client merge | listed (+9 more Low: the scaffold release lists and test setup copies, a fixture file copy, the row version, the D-13 resume after the tag, graders read the working-tree record, the ask-tool gate path, the `-R` grader) |
 
 ## Decisions
 
