@@ -61,6 +61,8 @@ export interface ScanFile {
   chars: number;
   // Per class, the line numbers of its hits.
   hits: Record<string, number[]>;
+  // The sha-256 of the file's bytes in the working tree (M-020); none in a state of 0.6.0.
+  hash?: string;
 }
 
 export interface Area {
@@ -84,6 +86,12 @@ export interface Unit {
   out?: boolean;
   // The returns with no shape: a second one ends the unit.
   tries?: number;
+  // The sha-256 of each of its files when its lens returned (M-020): a later scan compares them;
+  // none in a state of 0.6.0, and no secret file (its name only).
+  hashes?: Record<string, string>;
+  // The count of its files edited, added, or removed since it was covered, or of its files when a
+  // later run cut it: it runs again (M-020); cleared when its lens returns.
+  changed?: number;
 }
 
 export interface Budget {
@@ -116,6 +124,9 @@ export interface Vote {
   severity: Severity;
   evidence: string;
   trigger?: string;
+  // The later run of a revalidation (M-020), and how a refuting vote closes the finding.
+  round?: number;
+  closed?: 'fixed' | 'false positive';
 }
 
 // One finding (.specstral/architecture/review.md ## Pipeline) without its quote: the location
@@ -146,6 +157,20 @@ export interface Finding {
   out?: string[];
   // Per method, the returns with no shape: a second one ends that verifier.
   tries?: Record<string, number>;
+  // The later run that revalidates the finding (M-020): its votes carry that round.
+  recheck?: number;
+  // The result of a closed finding: `fixed`, `fixed: file removed`, `fixed: line gone, not
+  // verified`, or `false positive: <reason>`, and the later run that closed it.
+  closed?: string;
+  closedIn?: number;
+}
+
+// A later run of the scope (M-020): the head commit of the run before, the first F-## number of the
+// run, and whether the report before still waits to be kept as report-<date>-<n>.md.
+export interface Run {
+  before: string;
+  firstNew: number;
+  keep?: boolean;
 }
 
 export interface State {
@@ -163,6 +188,10 @@ export interface State {
   rotate?: string[];
   // Set by `report`, cleared by `record`: a report written after the last record.
   reported?: boolean;
+  // The local date of the last report, YYYY-MM-DD (M-020 D-05).
+  reportedOn?: string;
+  // The later runs, in order (M-020).
+  runs?: Run[];
 }
 
 // The scope folder from the project root, where a file at the top of the scope has its area.

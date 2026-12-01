@@ -3,7 +3,7 @@ import { fileLines, quoteLine } from '../commands/quote.ts';
 import { LIMIT, Refusal, isSecretFile, refused } from '../commands/target.ts';
 import type { Workspace } from '../workspace.ts';
 import { SEVERITIES, decodePath, encodePath, lastSession, sha12, topOf, type Finding, type Scope, type Session, type Severity, type State, type Unit, type Vote } from './state.ts';
-import { budgetLine, fit, methodsOf } from './spawn.ts';
+import { budgetLine, fit, methodsOf, roundOf } from './spawn.ts';
 import { OVER, areaFinder, areaHits, charsOf, hitsOf, unitChars, unitLine } from './units.ts';
 
 // `specstral baseline record` (.specstral/architecture/baseline-review.md ## Verb, ## Findings): one
@@ -175,7 +175,7 @@ export function parseLens(body: string[]): LensReturn | undefined {
   return { blocks, notRead: list === '' || list === 'none' ? [] : list.split(/,\s*/).filter((p) => p !== '') };
 }
 
-const VOTE_KEYS = ['verdict', 'method', 'severity', 'evidence', 'trigger', 'test path', 'test result', 'test text', 'other defect'];
+const VOTE_KEYS = ['verdict', 'method', 'severity', 'evidence', 'trigger', 'closed', 'test path', 'test result', 'test text', 'other defect'];
 
 // The block of plugin/agents/verifier.md ## Return: its fields, the indented test text skipped.
 function parseVote(body: string[]): Map<string, string> | undefined {
@@ -232,8 +232,8 @@ export function repoPath(ctx: Context, file: string): string {
 
 // A finding of a reviewer block, of a lens unit or of a free-form import's normalizer (M-018): its
 // location quote found, fingerprinted, and not a duplicate; or the rejected line; or undefined for a
-// duplicate.
-export function lensFinding(ctx: Context, quotes: Quotes, unit: string, b: Map<string, string>): Finding | string | undefined {
+// duplicate. With keep, a duplicate comes back too, for the caller to match (M-020).
+export function lensFinding(ctx: Context, quotes: Quotes, unit: string, b: Map<string, string>, keep = false): Finding | string | undefined {
   const location = b.get('location')!;
   const quote = b.get('quote')!;
   const bugClass = b.get('bug class')!;
@@ -255,7 +255,7 @@ export function lensFinding(ctx: Context, quotes: Quotes, unit: string, b: Map<s
   const rationale = cut(b.get('rationale')!, quotes);
   if (rationale.misses.length > 0) return `rejected: quote not found: ${encodePath(rationale.misses[0]!)}`;
   const print = fingerprint(repoPath(ctx, file), bugClass, lines, line);
-  if (ctx.state.findings.some((f) => f.fingerprint === print)) return undefined;
+  if (!keep && ctx.state.findings.some((f) => f.fingerprint === print)) return undefined;
   const threat = b.get('threat model');
   return {
     id: '',
@@ -311,6 +311,39 @@ function notReadUnits(ctx: Context, quotes: Quotes, session: Session, unit: Unit
   }
 }
 
+// The finding of an earlier run that a lens finding is (M-020.AC-04): the same fingerprint drops it,
+// and a fixed one opens again under its ID; a revalidated finding that its round finds open, of the
+// same file and bug class, whose flagged line is gone and whose open vote cites the lens finding's
+// line, takes its location and fingerprint. True when the lens finding is no new finding.
+function earlier(ctx: Context, quotes: Quotes, f: Finding, block: number, out: Out): boolean {
+  const { state } = ctx;
+  const same = state.findings.find((g) => g.fingerprint === f.fingerprint);
+  if (same) {
+    if (same.closed?.startsWith('fixed')) {
+      const round = same.closedIn;
+      delete same.closed;
+      delete same.closedIn;
+      delete same.recheck;
+      same.votes = same.votes.filter((v) => v.round === undefined || v.round !== round);
+      same.location = f.location;
+      out.found.push(`reopened: ${same.id} ${encodePath(f.location)} (block ${block + 1})`);
+    }
+    return true;
+  }
+  const run = state.runs?.length;
+  if (!run) return false;
+  const file = f.location.replace(/:\d+$/, '');
+  const cites = (text: string) => [...text.matchAll(/([^\s"'`(\[]+):(\d+)/g)].some((m) => `${quotes.path(m[1]!)}:${m[2]}` === f.location);
+  const lines = quotes.lines(file);
+  const gone = (g: Finding) => !lines || !lines.some((_, at) => fingerprint(repoPath(ctx, file), g.bugClass, lines, at + 1) === g.fingerprint);
+  const moved = state.findings.find((g) => g.recheck === run && !g.closed && g.location.replace(/:\d+$/, '') === file && g.bugClass === f.bugClass && g.votes.some((v) => v.round === run && v.verdict !== 'refuted' && cites(v.evidence)) && gone(g));
+  if (!moved) return false;
+  moved.location = f.location;
+  moved.fingerprint = f.fingerprint;
+  out.found.push(`moved: ${moved.id} ${encodePath(f.location)} (block ${block + 1})`);
+  return true;
+}
+
 function recordLens(ctx: Context, quotes: Quotes, session: Session, unit: Unit, body: string[], out: Out): void {
   session.spent.lens++;
   delete unit.out;
@@ -326,10 +359,15 @@ function recordLens(ctx: Context, quotes: Quotes, session: Session, unit: Unit, 
     return;
   }
   unit.status = 'covered';
+  // The files as the lens read them: a later scan compares them (M-020).
+  const hashes = new Map(ctx.state.files.map((f) => [f.path, f.hash]));
+  unit.hashes = Object.fromEntries(unit.files.flatMap((p) => (hashes.get(p) === undefined ? [] : [[p, hashes.get(p)!]])));
+  delete unit.changed;
   // Each new finding names its block of the return, so the session briefs its verifiers with it.
   parsed.blocks.forEach((b, i) => {
-    const f = lensFinding(ctx, quotes, unit.id, b);
+    const f = lensFinding(ctx, quotes, unit.id, b, true);
     if (typeof f === 'string') out.found.push(f);
+    else if (f && earlier(ctx, quotes, f, i, out)) return;
     else if (f) {
       f.id = newId(ctx.state);
       ctx.state.findings.push(f);
@@ -379,7 +417,13 @@ function recordVote(ctx: Context, quotes: Quotes, session: Session, finding: Fin
   }
   const trigger = fields.get('trigger');
   const vote: Vote = { method, used: used!, verdict: fields.get('verdict') as Vote['verdict'], severity: parseSeverity(fields.get('severity'))!, evidence: redact(evidence.text), ...(trigger ? { trigger: redact(cut(trigger).text) } : {}) };
+  // A revalidation vote (M-020): its round, and how a refuting vote closes the finding.
+  if (finding.recheck !== undefined) {
+    vote.round = finding.recheck;
+    if (vote.verdict === 'refuted') vote.closed = fields.get('closed')?.toLowerCase() === 'false positive' ? 'false positive' : 'fixed';
+  }
   finding.votes.push(vote);
+  if (finding.recheck !== undefined) closeRound(finding, finding.recheck);
   if (vote.evidence !== evidence.text || (trigger && vote.trigger !== cut(trigger).text)) out.found.push(`redacted: ${finding.id}`);
   if (lead) {
     lead.id = newId(ctx.state);
@@ -387,6 +431,15 @@ function recordVote(ctx: Context, quotes: Quotes, session: Session, finding: Fin
     out.found.push(`finding: ${lead.id} ${encodePath(lead.location)} ${LEAD} (block 1)`);
     if (redactFinding(lead)) out.found.push(`redacted: ${lead.id}`);
   }
+}
+
+// A revalidation round that closes its finding (M-020.AC-03): the one vote of a Medium, or 2 refuting
+// votes of a panel; `false positive` only when every refuting vote says so, else `fixed`.
+function closeRound(f: Finding, round: number): void {
+  if (roundOf(f, round) !== 'closed') return;
+  const refuted = f.votes.filter((v) => v.round === round && v.verdict === 'refuted');
+  f.closed = refuted.every((v) => v.closed === 'false positive') ? `false positive: ${refuted[0]!.evidence}` : 'fixed';
+  f.closedIn = round;
 }
 
 const NEXT = 'put the header line of the spawn: line first: agent: lens <unit id> or agent: verifier <F-##> <method>, then optional rotate: lines, then the return; run specstral baseline record again.';

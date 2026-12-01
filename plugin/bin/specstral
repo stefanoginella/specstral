@@ -623,9 +623,9 @@ function clientChanges(ws) {
 function workspaceState(ws) {
   const branch = clientGit(ws.dir, ["symbolic-ref", "--quiet", "--short", "HEAD"]);
   const at = branch.ok ? `branch ${branch.stdout.trim()}` : `detached ${clientGit(ws.dir, ["rev-parse", "--short", "HEAD"]).stdout.trim()}`;
-  const changes = clientChanges(ws);
-  if ("error" in changes) return `${at}, changed files unknown (git status failed: ${changes.error})`;
-  const changed = changes.files.length;
+  const changes2 = clientChanges(ws);
+  if ("error" in changes2) return `${at}, changed files unknown (git status failed: ${changes2.error})`;
+  const changed = changes2.files.length;
   return `${at}, ${changed === 0 ? "clean" : `${changed} changed files`}`;
 }
 function clientBranch(project, unit) {
@@ -1114,22 +1114,22 @@ function allocate(root, type, create) {
     return result;
   });
 }
-function unitIdsInPath(path, ids) {
+function unitIdsInPath(path, ids2) {
   for (const segment of path.split("/")) {
     const parsed = parseUnitName(segment);
-    if (parsed) ids.add(parsed.id);
+    if (parsed) ids2.add(parsed.id);
   }
 }
-function walkNames(dir2, base2, ids) {
+function walkNames(dir2, base2, ids2) {
   for (const name of readdirSync3(dir2)) {
     const path = join3(dir2, name);
-    unitIdsInPath(relative3(base2, path), ids);
-    if (statOf(path)?.isDirectory() && relative3(base2, path) !== ".local") walkNames(path, base2, ids);
+    unitIdsInPath(relative3(base2, path), ids2);
+    if (statOf(path)?.isDirectory() && relative3(base2, path) !== ".local") walkNames(path, base2, ids2);
   }
 }
 var INITIATIVE_PLAN = /^initiatives\/I-\d{3,}-[a-z0-9-]+\/plan\.md$/;
-function rowIds(path, text, ids) {
-  for (const row of milestoneRows(parseDoc(path, text), "")) ids.add(row.id);
+function rowIds(path, text, ids2) {
+  for (const row of milestoneRows(parseDoc(path, text), "")) ids2.add(row.id);
 }
 function blobs(root, shas) {
   if (shas.length === 0) return [];
@@ -1150,7 +1150,7 @@ function blobs(root, shas) {
   }
   return texts;
 }
-function historyIds(root, ids) {
+function historyIds(root, ids2) {
   const log = git(root, ["log", "--all", "--no-renames", "--raw", "--no-abbrev", "--format=", "--", ".specstral"]);
   if (!log.ok) return;
   const plans = /* @__PURE__ */ new Set();
@@ -1158,38 +1158,38 @@ function historyIds(root, ids) {
     const [meta = "", path = ""] = line.split("	");
     if (!meta.startsWith(":") || !path.startsWith(".specstral/")) continue;
     const rel = path.slice(".specstral/".length);
-    unitIdsInPath(rel, ids);
+    unitIdsInPath(rel, ids2);
     if (!INITIATIVE_PLAN.test(rel)) continue;
     for (const sha of meta.split(" ").slice(2, 4)) if (!/^0+$/.test(sha)) plans.add(sha);
   }
-  for (const text of blobs(root, [...plans])) rowIds("plan.md", text, ids);
+  for (const text of blobs(root, [...plans])) rowIds("plan.md", text, ids2);
 }
 function knownUnitIds(root, withGit) {
-  const ids = /* @__PURE__ */ new Set();
+  const ids2 = /* @__PURE__ */ new Set();
   const roots = withGit ? [root, ...worktrees(root)] : [root];
   for (const wt of roots) {
     const dir2 = join3(wt, ".specstral");
     if (!existsSync3(dir2)) continue;
-    walkNames(dir2, dir2, ids);
+    walkNames(dir2, dir2, ids2);
     const initiatives = join3(dir2, "initiatives");
     for (const name of existsSync3(initiatives) ? readdirSync3(initiatives) : []) {
       const plan = join3(initiatives, name, "plan.md");
-      if (INITIATIVE_PLAN.test(`initiatives/${name}/plan.md`) && existsSync3(plan)) rowIds(plan, readFileSync2(plan, "utf8"), ids);
+      if (INITIATIVE_PLAN.test(`initiatives/${name}/plan.md`) && existsSync3(plan)) rowIds(plan, readFileSync2(plan, "utf8"), ids2);
     }
   }
-  if (!withGit) return ids;
+  if (!withGit) return ids2;
   const plans = /* @__PURE__ */ new Set();
   for (const tree of refTrees(root)) {
     for (const line of gitLines(root, ["ls-tree", "-r", tree])) {
       const [meta = "", path = ""] = line.split("	");
-      unitIdsInPath(path, ids);
+      unitIdsInPath(path, ids2);
       const sha = meta.split(" ")[2];
       if (sha && INITIATIVE_PLAN.test(path)) plans.add(sha);
     }
   }
-  for (const text of blobs(root, [...plans])) rowIds("plan.md", text, ids);
-  historyIds(root, ids);
-  return ids;
+  for (const text of blobs(root, [...plans])) rowIds("plan.md", text, ids2);
+  historyIds(root, ids2);
+  return ids2;
 }
 
 // src/templates.ts
@@ -1358,11 +1358,11 @@ function testFiles(root, globs) {
   return paths(rootRepo(root), ["ls-files", "-z", "-co", "--exclude-standard"]).filter((file) => isTestPath(globs, file) && isFile(join5(root, file)));
 }
 function referencedAcs(root, files2) {
-  const ids = /* @__PURE__ */ new Set();
+  const ids2 = /* @__PURE__ */ new Set();
   for (const file of files2) {
-    for (const match of readFileSync5(join5(root, file), "utf8").matchAll(FULL_AC_ID)) ids.add(match[0]);
+    for (const match of readFileSync5(join5(root, file), "utf8").matchAll(FULL_AC_ID)) ids2.add(match[0]);
   }
-  return ids;
+  return ids2;
 }
 var NO_SIGNATURE = ["-c", "log.showSignature=false"];
 function rootRepo(root) {
@@ -1641,11 +1641,11 @@ ${config.map((c) => c.text).join("\n")}
     const unknown2 = unknownDefault(ws, base2);
     throw refuse("workspace-default", unknown2.message, `${unknown2.fix}; ${again}`);
   }
-  const changes = clientChanges(ws);
-  if ("error" in changes) throw refuse("workspace-changes", `the changed files of the client repo are unknown (git status failed: ${changes.error}).`, `fix git status in the client repo; ${again}`);
-  if (changes.files.length > 0) {
+  const changes2 = clientChanges(ws);
+  if ("error" in changes2) throw refuse("workspace-changes", `the changed files of the client repo are unknown (git status failed: ${changes2.error}).`, `fix git status in the client repo; ${again}`);
+  if (changes2.files.length > 0) {
     const prefix = workspacePrefix(ws);
-    const files2 = changes.files.map((f) => escapeControl(`${prefix}/${f}`));
+    const files2 = changes2.files.map((f) => escapeControl(`${prefix}/${f}`));
     throw refuse("workspace-changes", `the client repo has uncommitted changes, and nothing is stashed, reset, or switched over them (one file per line):
 ${files2.join("\n")}
 `, `the user commits, moves, or removes them; ${again}`);
@@ -2112,17 +2112,17 @@ function fileHead(abs) {
   }
 }
 function pathNames(repo, rel) {
-  const listed = repo.git(["--literal-pathspecs", "ls-files", "-co", "--exclude-standard", "-z", "--", ...rel === "" ? [] : [rel]]);
-  const all = [...new Set(listed.stdout.split("\0").filter((f) => f !== ""))];
+  const listed2 = repo.git(["--literal-pathspecs", "ls-files", "-co", "--exclude-standard", "-z", "--", ...rel === "" ? [] : [rel]]);
+  const all = [...new Set(listed2.stdout.split("\0").filter((f) => f !== ""))];
   const bad = all.find((f) => CONTROL.test(f));
   if (bad !== void 0) return controlRefusal(`${repo.prefix}${bad}`);
   const secret = (f) => isSecretFile(`${repo.prefix}${f}`);
   return { names: all.filter((f) => !secret(f)), secrets: all.filter(secret).map((f) => `${repo.prefix}${f}`) };
 }
 function pathFiles(repo, rel) {
-  const listed = pathNames(repo, rel);
-  if (listed instanceof Refusal) return listed;
-  const { names, secrets } = listed;
+  const listed2 = pathNames(repo, rel);
+  if (listed2 instanceof Refusal) return listed2;
+  const { names, secrets } = listed2;
   const files2 = [];
   const links = [];
   let total = 0;
@@ -2910,8 +2910,8 @@ function checkAcTests(ctx, scope, withGit) {
   if (traceable.length === 0 && watched.length === 0 || !withGit) return;
   const globs = testGlobs(project);
   if (globs.length === 0) {
-    const ids = [...new Set([...traceable, ...watched].map(({ unit }) => unit.id))];
-    error(ctx, join7(project.dir, "testing.md"), void 0, "test-paths", `no globs under ## Test paths, and the AC-test rules of ${ids.join(", ")} need them.`, 'add one "- `<glob>`" line per test location under ## Test paths in .specstral/testing.md.');
+    const ids2 = [...new Set([...traceable, ...watched].map(({ unit }) => unit.id))];
+    error(ctx, join7(project.dir, "testing.md"), void 0, "test-paths", `no globs under ## Test paths, and the AC-test rules of ${ids2.join(", ")} need them.`, 'add one "- `<glob>`" line per test location under ## Test paths in .specstral/testing.md.');
     return;
   }
   const skipped = /* @__PURE__ */ new Set();
@@ -3045,8 +3045,8 @@ function checkTrace(ctx, ws, unit, base2) {
     const commit2 = (nl < 0 ? entry : entry.slice(0, nl)).trim();
     if (!/^[0-9a-f]{40,64}$/.test(commit2)) continue;
     const text = nl < 0 ? "" : entry.slice(nl + 1);
-    const ids = [...new Set(text.match(TRACE_ID) ?? [])];
-    if (ids.length > 0) add2(commit2, `its message holds the Specstral ID ${ids.join(", ")}`);
+    const ids2 = [...new Set(text.match(TRACE_ID) ?? [])];
+    if (ids2.length > 0) add2(commit2, `its message holds the Specstral ID ${ids2.join(", ")}`);
     if (/specstral/i.test(text)) add2(commit2, "its message holds the word specstral");
   }
   let commit = "";
@@ -3248,7 +3248,8 @@ function runQuote(argv, cwd) {
 }
 
 // src/commands/baseline.ts
-import { closeSync as closeSync2, lstatSync as lstatSync4, openSync as openSync2, readFileSync as readFileSync13, readSync as readSync2, rmSync as rmSync2 } from "node:fs";
+import { createHash as createHash3 } from "node:crypto";
+import { closeSync as closeSync2, existsSync as existsSync10, lstatSync as lstatSync4, openSync as openSync2, readFileSync as readFileSync13, readSync as readSync2, rmSync as rmSync2 } from "node:fs";
 import { isAbsolute as isAbsolute5, join as join11, posix as posix3, relative as relative8, resolve as resolve4, sep as sep3 } from "node:path";
 import { StringDecoder } from "node:string_decoder";
 import { parseArgs as parseArgs2 } from "node:util";
@@ -3467,6 +3468,9 @@ function inClass(cls, rel, hits = {}) {
   const hit = HITS[cls];
   return PATHS[cls].some((re) => re.test(rel)) || hit !== void 0 && (hits[hit]?.length ?? 0) > 0;
 }
+function classesOf(rel, hits = {}) {
+  return CLASSES.filter((cls) => inClass(cls, rel, hits));
+}
 function classUnits(files2, secrets, top, prefix) {
   const rel = (path) => prefix !== "" && path.startsWith(prefix) ? path.slice(prefix.length) : path;
   const units2 = [];
@@ -3507,12 +3511,12 @@ function classUnits(files2, secrets, top, prefix) {
 // src/baseline/units.ts
 var GROUPS = ["security", "correctness", "contract", "performance", "ui", "simplicity", "tests", "docs"];
 var TRIGGERS = ["performance", "ui", "tests", "docs"];
-function groupsOf(area, allLenses) {
+function groupsOf(area, allLenses2) {
   const on = new Set(area.triggers);
   return GROUPS.filter((g) => {
     if (g === "security" || g === "correctness" || g === "contract") return true;
     if (g === "performance" || g === "ui") return on.has(g);
-    if (!allLenses) return false;
+    if (!allLenses2) return false;
     return g === "simplicity" || on.has(g);
   });
 }
@@ -3581,14 +3585,14 @@ function cut(folder, files2) {
   parts.forEach((p, i) => cuts.push(part(`${folder}@${i + 1}`, p)));
   return cuts;
 }
-function cutUnits(areas, files2, secrets, scope, allLenses) {
+function cutUnits(areas, files2, secrets, scope, allLenses2) {
   const known = new Map(areas.map((a) => [a.path, a]));
   const entries2 = [...files2, ...secrets.map((path) => ({ path, chars: 0, hits: {}, secret: true }))];
   const units2 = [];
   for (const [path, own] of assign(areas, entries2, scope)) {
     const area = known.get(path) ?? { path, boundaries: [], triggers: [] };
     for (const c of cut(path, own)) {
-      for (const group of c.files.length === 0 ? ["security"] : groupsOf(area, allLenses)) {
+      for (const group of c.files.length === 0 ? ["security"] : groupsOf(area, allLenses2)) {
         units2.push({ id: `${c.base}#${group}`, area: path, group, files: c.files, ...c.secrets.length > 0 ? { secrets: c.secrets } : {}, status: c.over ? OVER : "pending" });
       }
     }
@@ -4059,6 +4063,16 @@ function methodsOf(f) {
   if (f.lead || f.suppressed || f.severity === "Low") return [];
   return f.severity === "Medium" ? ["any"] : PANEL;
 }
+function roundOf(f, round) {
+  const methods = methodsOf(f);
+  if (methods.length === 0) return void 0;
+  const votes = f.votes.filter((v) => v.round === round);
+  const need = methods.length === 1 ? 1 : 2;
+  const refuted = votes.filter((v) => v.verdict === "refuted").length;
+  if (refuted >= need) return "closed";
+  if (votes.length - refuted > methods.length - need) return "open";
+  return void 0;
+}
 function ended(f, method) {
   return (f.tries?.[method] ?? 0) >= 2;
 }
@@ -4067,16 +4081,17 @@ function byNumber(a, b) {
 }
 var isImported = (f) => f.source !== void 0;
 function dueVerifiers(state, kind = "all") {
-  const order = [...state.findings].filter((f) => kind === "all" || isImported(f) === (kind === "imported")).sort((a, b) => SEVERITIES.indexOf(a.severity) - SEVERITIES.indexOf(b.severity) || byNumber(a, b));
+  const order = [...state.findings].filter((f) => !f.closed && (kind === "all" || isImported(f) === (kind === "imported"))).sort((a, b) => SEVERITIES.indexOf(a.severity) - SEVERITIES.indexOf(b.severity) || byNumber(a, b));
   const due = [];
   for (const finding of order) {
     for (const method of methodsOf(finding)) {
-      if (finding.votes.some((v) => v.method === method) || finding.out?.includes(method) || ended(finding, method)) continue;
+      if (finding.votes.some((v) => v.method === method && v.round === finding.recheck) || finding.out?.includes(method) || ended(finding, method)) continue;
       due.push({ finding, method });
     }
   }
   return due;
 }
+var spawnLine = (f, method) => `spawn: verifier ${f.id} ${method}${f.recheck !== void 0 ? " revalidate" : ""}`;
 function roomOf(state, session) {
   const budget = session.budget;
   const moved = session.moved ?? 0;
@@ -4126,9 +4141,11 @@ function nextSpawns(state, session, max, path) {
     (finding.out ??= []).push(method);
     room.verifiers--;
     handed++;
-    lines2.push(`spawn: verifier ${finding.id} ${method}`);
+    lines2.push(spawnLine(finding, method));
   }
+  const held = new Set(state.findings.filter((f) => f.recheck !== void 0 && (f.out?.length ?? 0) > 0).map((f) => f.unit));
   for (const u of room.waiting) {
+    if (held.has(u.id)) continue;
     if (handed >= max || room.lens <= 0) break;
     u.out = true;
     room.lens--;
@@ -4143,7 +4160,7 @@ function nextSpawns(state, session, max, path) {
       (finding.out ??= []).push(method);
       pool--;
       handed++;
-      lines2.push(`spawn: verifier ${finding.id} ${method}`);
+      lines2.push(spawnLine(finding, method));
     }
   }
   lines2.push(...deferred);
@@ -4289,7 +4306,7 @@ function parseLens(body) {
   const list2 = notRead[1].trim();
   return { blocks, notRead: list2 === "" || list2 === "none" ? [] : list2.split(/,\s*/).filter((p) => p !== "") };
 }
-var VOTE_KEYS = ["verdict", "method", "severity", "evidence", "trigger", "test path", "test result", "test text", "other defect"];
+var VOTE_KEYS = ["verdict", "method", "severity", "evidence", "trigger", "closed", "test path", "test result", "test text", "other defect"];
 function parseVote(body) {
   const fields = /* @__PURE__ */ new Map();
   for (const line of body) {
@@ -4323,7 +4340,7 @@ function repoPath(ctx, file) {
   const prefix = ctx.scope.repo.prefix;
   return prefix !== "" && file.startsWith(prefix) ? file.slice(prefix.length) : file;
 }
-function lensFinding(ctx, quotes, unit, b) {
+function lensFinding(ctx, quotes, unit, b, keep = false) {
   const location = b.get("location");
   const quote = b.get("quote");
   const bugClass = b.get("bug class");
@@ -4344,7 +4361,7 @@ function lensFinding(ctx, quotes, unit, b) {
   const rationale = cut2(b.get("rationale"), quotes);
   if (rationale.misses.length > 0) return `rejected: quote not found: ${encodePath(rationale.misses[0])}`;
   const print = fingerprint(repoPath(ctx, file), bugClass, lines2, line);
-  if (ctx.state.findings.some((f) => f.fingerprint === print)) return void 0;
+  if (!keep && ctx.state.findings.some((f) => f.fingerprint === print)) return void 0;
   const threat = b.get("threat model");
   return {
     id: "",
@@ -4366,7 +4383,7 @@ function lensFinding(ctx, quotes, unit, b) {
 function notReadUnits(ctx, quotes, session, unit, paths2, out) {
   const { state } = ctx;
   const byPath = new Map(state.files.map((f) => [f.path, f]));
-  const ids = new Set(state.units.map((u) => u.id));
+  const ids2 = new Set(state.units.map((u) => u.id));
   const areaOf = areaFinder(state.areas, topOf(ctx.scope));
   const waiting = state.units.filter((u) => u.status === "pending" && !u.out).length;
   const spawned = state.units.filter((u) => u.out).length;
@@ -4378,8 +4395,8 @@ function notReadUnits(ctx, quotes, session, unit, paths2, out) {
     if (/\(secret file\)\s*$/.test(entry) || quotes.isSecret(path)) continue;
     const file = byPath.get(path);
     const id = `${path}#${unit.group}`;
-    if (!file || ids.has(id)) continue;
-    ids.add(id);
+    if (!file || ids2.has(id)) continue;
+    ids2.add(id);
     const status = file.chars > LIMIT ? OVER : room > 0 ? "pending" : "deferred";
     if (status === "pending") room--;
     const u = { id, area: areaOf(path), group: unit.group, files: [path], status };
@@ -4395,6 +4412,34 @@ function notReadUnits(ctx, quotes, session, unit, paths2, out) {
     else out.found.push(`not run: ${encodePath(u.id)} ${u.status.slice("not run: ".length)}`);
   }
 }
+function earlier(ctx, quotes, f, block, out) {
+  const { state } = ctx;
+  const same = state.findings.find((g) => g.fingerprint === f.fingerprint);
+  if (same) {
+    if (same.closed?.startsWith("fixed")) {
+      const round = same.closedIn;
+      delete same.closed;
+      delete same.closedIn;
+      delete same.recheck;
+      same.votes = same.votes.filter((v) => v.round === void 0 || v.round !== round);
+      same.location = f.location;
+      out.found.push(`reopened: ${same.id} ${encodePath(f.location)} (block ${block + 1})`);
+    }
+    return true;
+  }
+  const run = state.runs?.length;
+  if (!run) return false;
+  const file = f.location.replace(/:\d+$/, "");
+  const cites = (text) => [...text.matchAll(/([^\s"'`(\[]+):(\d+)/g)].some((m) => `${quotes.path(m[1])}:${m[2]}` === f.location);
+  const lines2 = quotes.lines(file);
+  const gone = (g) => !lines2 || !lines2.some((_, at) => fingerprint(repoPath(ctx, file), g.bugClass, lines2, at + 1) === g.fingerprint);
+  const moved = state.findings.find((g) => g.recheck === run && !g.closed && g.location.replace(/:\d+$/, "") === file && g.bugClass === f.bugClass && g.votes.some((v) => v.round === run && v.verdict !== "refuted" && cites(v.evidence)) && gone(g));
+  if (!moved) return false;
+  moved.location = f.location;
+  moved.fingerprint = f.fingerprint;
+  out.found.push(`moved: ${moved.id} ${encodePath(f.location)} (block ${block + 1})`);
+  return true;
+}
 function recordLens(ctx, quotes, session, unit, body, out) {
   session.spent.lens++;
   delete unit.out;
@@ -4409,9 +4454,13 @@ function recordLens(ctx, quotes, session, unit, body, out) {
     return;
   }
   unit.status = "covered";
+  const hashes = new Map(ctx.state.files.map((f) => [f.path, f.hash]));
+  unit.hashes = Object.fromEntries(unit.files.flatMap((p) => hashes.get(p) === void 0 ? [] : [[p, hashes.get(p)]]));
+  delete unit.changed;
   parsed.blocks.forEach((b, i) => {
-    const f = lensFinding(ctx, quotes, unit.id, b);
+    const f = lensFinding(ctx, quotes, unit.id, b, true);
     if (typeof f === "string") out.found.push(f);
+    else if (f && earlier(ctx, quotes, f, i, out)) return;
     else if (f) {
       f.id = newId(ctx.state);
       ctx.state.findings.push(f);
@@ -4456,7 +4505,12 @@ function recordVote(ctx, quotes, session, finding, method, body, out) {
   }
   const trigger = fields.get("trigger");
   const vote = { method, used, verdict: fields.get("verdict"), severity: parseSeverity(fields.get("severity")), evidence: redact(evidence.text), ...trigger ? { trigger: redact(cut2(trigger).text) } : {} };
+  if (finding.recheck !== void 0) {
+    vote.round = finding.recheck;
+    if (vote.verdict === "refuted") vote.closed = fields.get("closed")?.toLowerCase() === "false positive" ? "false positive" : "fixed";
+  }
   finding.votes.push(vote);
+  if (finding.recheck !== void 0) closeRound(finding, finding.recheck);
   if (vote.evidence !== evidence.text || trigger && vote.trigger !== cut2(trigger).text) out.found.push(`redacted: ${finding.id}`);
   if (lead) {
     lead.id = newId(ctx.state);
@@ -4464,6 +4518,12 @@ function recordVote(ctx, quotes, session, finding, method, body, out) {
     out.found.push(`finding: ${lead.id} ${encodePath(lead.location)} ${LEAD} (block 1)`);
     if (redactFinding(lead)) out.found.push(`redacted: ${lead.id}`);
   }
+}
+function closeRound(f, round) {
+  if (roundOf(f, round) !== "closed") return;
+  const refuted = f.votes.filter((v) => v.round === round && v.verdict === "refuted");
+  f.closed = refuted.every((v) => v.closed === "false positive") ? `false positive: ${refuted[0].evidence}` : "fixed";
+  f.closedIn = round;
 }
 var NEXT = "put the header line of the spawn: line first: agent: lens <unit id> or agent: verifier <F-##> <method>, then optional rotate: lines, then the return; run specstral baseline record again.";
 function rotateLines(state, lines2, from, next3) {
@@ -4515,7 +4575,7 @@ function record(ctx, input) {
 }
 
 // src/baseline/report.ts
-import { existsSync as existsSync8, mkdirSync as mkdirSync4, readdirSync as readdirSync5, readFileSync as readFileSync11, rmSync, writeFileSync as writeFileSync5 } from "node:fs";
+import { existsSync as existsSync8, mkdirSync as mkdirSync4, readdirSync as readdirSync5, readFileSync as readFileSync11, renameSync as renameSync2, rmSync, statSync as statSync6, writeFileSync as writeFileSync5 } from "node:fs";
 import { join as join10 } from "node:path";
 var HANDOFF = ".specstral/.local/handoff";
 var ROADMAP = ".specstral/roadmap.md";
@@ -4526,25 +4586,40 @@ function votedSeverity(f) {
   return SEVERITIES[Math.max(rank(f.severity), Math.min(...kept))];
 }
 function resultOf(f) {
+  if (f.closed) return f.closed;
   if (f.lead) return "listed: verifier lead, not reviewed";
   if (f.suppressed) return "listed: suppressed in source";
   const methods = methodsOf(f);
   if (methods.length === 0) return "listed";
-  const refuted = f.votes.filter((v) => v.verdict === "refuted");
-  const confirmed = f.votes.find((v) => v.verdict === "confirmed");
-  const plausible = f.votes.find((v) => v.verdict === "plausible");
+  const first = f.votes.filter((v) => v.round === void 0);
+  const refuted = first.filter((v) => v.verdict === "refuted");
+  const confirmed = first.find((v) => v.verdict === "confirmed");
+  const plausible = first.find((v) => v.verdict === "plausible");
+  let result;
   if (refuted.length * 2 > methods.length) {
-    if (f.severity === "Critical" && confirmed) return `plausible: ${confirmed.trigger ?? confirmed.evidence}`;
-    return `rejected: ${refuted[0].evidence}`;
+    if (f.severity === "Critical" && confirmed) result = `plausible: ${confirmed.trigger ?? confirmed.evidence}`;
+    else return `rejected: ${refuted[0].evidence}`;
+  } else if (confirmed) result = "confirmed";
+  else if (plausible) result = `plausible: ${plausible.trigger ?? plausible.evidence}`;
+  else result = methods.some((m) => ended(f, m)) ? "listed: no verifier result" : "listed: not verified (budget)";
+  const rounds = [...new Set(f.votes.flatMap((v) => v.round === void 0 ? [] : [v.round]))].sort((a, b) => a - b);
+  for (const round of rounds) {
+    if (roundOf(f, round) !== "open") continue;
+    const votes = f.votes.filter((v) => v.round === round && v.verdict !== "refuted");
+    const sure = votes.find((v) => v.verdict === "confirmed");
+    result = sure ? "confirmed" : `plausible: ${votes[0].trigger ?? votes[0].evidence}`;
   }
-  if (confirmed) return "confirmed";
-  if (plausible) return `plausible: ${plausible.trigger ?? plausible.evidence}`;
-  return methods.some((m) => ended(f, m)) ? "listed: no verifier result" : "listed: not verified (budget)";
+  return result;
+}
+function notRevalidated(state, f) {
+  const run = state.runs?.length;
+  return run !== void 0 && f.recheck === run && !f.closed && roundOf(f, run) === void 0;
 }
 var verified = (f) => {
   const r = resultOf(f);
   return r === "confirmed" || r.startsWith("plausible");
 };
+var groupKey = (scope, area, f) => sha12(`${scope.slug}\0${area}\0${f.bugClass}`);
 function areaOfFinding(state, scope, known, areaOf, f) {
   const path = f.location.replace(/:\d+$/, "");
   if (known.has(path)) return areaOf(path);
@@ -4558,7 +4633,7 @@ function remediationGroups(state, scope) {
     const severity = votedSeverity(f);
     if (f.lead || rank(severity) > rank("Medium") || !verified(f)) continue;
     const area = areaOfFinding(state, scope, known, areaOf, f);
-    const fingerprint2 = sha12(`${scope.slug}\0${area}\0${f.bugClass}`);
+    const fingerprint2 = groupKey(scope, area, f);
     const g = groups.get(fingerprint2) ?? { fingerprint: fingerprint2, area, bugClass: f.bugClass, severity, findings: [], route: "quick", handoff: "" };
     g.findings.push(f);
     if (rank(severity) < rank(g.severity)) g.severity = severity;
@@ -4589,15 +4664,34 @@ function summary(state, scope) {
   });
   const count3 = (s) => state.findings.filter((f) => votedSeverity(f) === s).length;
   const rejected = state.findings.filter((f) => resultOf(f).startsWith("rejected")).length;
-  lines2.push(`- Findings: ${SEVERITIES.map((s) => `${count3(s)} ${s}`).join(", ")} (${rejected} rejected)`);
+  const closed = (word) => state.findings.filter((f) => f.closed?.startsWith(word)).length;
+  const closedCounts = state.runs?.length ? `, ${closed("fixed")} fixed, ${closed("false positive")} false positive` : "";
+  lines2.push(`- Findings: ${SEVERITIES.map((s) => `${count3(s)} ${s}`).join(", ")} (${rejected} rejected${closedCounts})`);
   const status = (p) => state.units.filter((u) => p(u.status)).length;
   lines2.push(`- Units: ${status((s) => s === "covered")} covered, ${status((s) => s === "deferred")} deferred, ${status((s) => s.startsWith("not run"))} not run`);
   for (const r of state.rotate ?? []) lines2.push(`- rotate ${r}`);
   return lines2;
 }
+var ids = (list2) => list2.length === 0 ? "none" : [...list2].sort(byNumber).map((f) => f.id).join(", ");
+function changes(state) {
+  const n = state.runs.length;
+  const run = state.runs.at(-1);
+  const isNew = (f) => Number(f.id.slice(2)) >= run.firstNew;
+  const closedNow = (f, word) => f.closedIn === n && f.closed.startsWith(word);
+  const waiting = state.findings.filter((f) => notRevalidated(state, f));
+  const open = state.findings.filter((f) => !isNew(f) && !f.closed && !resultOf(f).startsWith("rejected") && !waiting.includes(f));
+  return [
+    `- Run before: head ${run.before}`,
+    `- Fixed: ${ids(state.findings.filter((f) => f.closed !== void 0 && closedNow(f, "fixed")))}`,
+    `- False positive: ${ids(state.findings.filter((f) => f.closed !== void 0 && closedNow(f, "false positive")))}`,
+    `- Still open: ${ids(open)}`,
+    `- New: ${ids(state.findings.filter(isNew))}`,
+    `- Not revalidated: ${ids(waiting)}`
+  ];
+}
 function resultWord(f) {
   const r = resultOf(f);
-  return /^(rejected|plausible): /.test(r) ? r.slice(0, r.indexOf(":")) : r;
+  return /^(rejected|plausible|false positive): /.test(r) ? r.slice(0, r.indexOf(":")) : r;
 }
 function details(f) {
   const votes = f.votes.map((v) => `${v.method} (${v.used}) ${v.verdict} ${v.severity}`).join("; ");
@@ -4623,7 +4717,9 @@ function details(f) {
   return lines2;
 }
 function render(state, scope, groups) {
-  const lines2 = [`# Baseline review: ${scope.slug}`, "", "## Summary", "", ...summary(state, scope), "", "## Coverage", ""];
+  const lines2 = [`# Baseline review: ${scope.slug}`, "", "## Summary", "", ...summary(state, scope), ""];
+  if (state.runs?.length) lines2.push("## Changes", "", ...changes(state), "");
+  lines2.push("## Coverage", "");
   const units2 = riskOrder(state, state.units);
   lines2.push(...units2.length > 0 ? units2.map((u) => `- ${u.id}: ${u.status}`) : ["No units."]);
   lines2.push("", "## Findings", "");
@@ -4663,7 +4759,33 @@ function handoffText(route, path, report2, groups) {
   return `${lines2.join("\n")}
 `;
 }
+function dateOf(d) {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+function keepReport(root, scope, state) {
+  const run = state.runs?.at(-1);
+  if (!run?.keep) return;
+  delete run.keep;
+  const path = join10(root, reportPathOf(scope));
+  if (!existsSync8(path)) return;
+  const kept = readdirSync5(join10(root, scope.folder)).filter((f) => /^report-\d{4}-\d{2}-\d{2}-\d+\.md$/.test(f)).length;
+  renameSync2(path, join10(root, scope.folder, `report-${state.reportedOn ?? dateOf(statSync6(path).mtime)}-${kept + 1}.md`));
+}
+function closedGroups(state, scope, groups) {
+  const open = new Set(groups.map((g) => g.fingerprint));
+  const known = /* @__PURE__ */ new Set([...state.files.map((f) => f.path), ...state.secrets]);
+  const areaOf = areaFinder(state.areas, topOf(scope));
+  const out = /* @__PURE__ */ new Set();
+  for (const f of state.findings) {
+    if (!f.closed || f.lead || rank(votedSeverity(f)) > rank("Medium") || !verified({ ...f, closed: void 0 })) continue;
+    const key = groupKey(scope, areaOfFinding(state, scope, known, areaOf, f), f);
+    if (!open.has(key)) out.add(key);
+  }
+  return [...out];
+}
 function report(root, scope, state) {
+  keepReport(root, scope, state);
+  state.reportedOn = dateOf(/* @__PURE__ */ new Date());
   for (const u of state.units) {
     if (u.status === "pending") u.status = "deferred";
     delete u.out;
@@ -4690,6 +4812,10 @@ function report(root, scope, state) {
   }
   const roadmap = existsSync8(join10(root, ROADMAP)) ? readFileSync11(join10(root, ROADMAP), "utf8") : "";
   for (const g of groups) if (!roadmap.includes(g.fingerprint)) lines2.push(`row: Baseline group ${g.fingerprint}: ${g.area}, ${g.severity}`);
+  for (const fp of closedGroups(state, scope, groups)) {
+    const row = new RegExp(`^- (B-\\d{3,}): Baseline group ${fp}:`, "m").exec(roadmap);
+    if (row) lines2.push(`remove: ${row[1]} Baseline group ${fp}`);
+  }
   return lines2;
 }
 
@@ -4974,6 +5100,208 @@ function importReport(ctx, file, input) {
   return { lines: summary2(tally), changed: true };
 }
 
+// src/baseline/rerun.ts
+var NO_FILE = "not run: no file left";
+var NO_SIGNAL2 = "not run: no signal file";
+var cutOf = (id) => id.slice(0, id.lastIndexOf("#"));
+var folderOf = (cut3) => cut3.replace(/@\d+$/, "");
+var partOf = (cut3) => Number(/@(\d+)$/.exec(cut3)?.[1] ?? 0);
+var holds2 = (folder, path) => folder === "." || path.startsWith(`${folder}/`);
+var fileOf = (location) => location.replace(/:\d+$/, "");
+var listed = (u) => [...u.files, ...u.secrets ?? []];
+var allLenses = (state) => state.units.some((u) => u.group === "simplicity");
+function hashesOf(u, files2) {
+  const out = {};
+  for (const p of u.files) {
+    const h = files2.get(p)?.hash;
+    if (h !== void 0) out[p] = h;
+  }
+  return out;
+}
+function applyChanges(state, scope, legacy) {
+  const top = topOf(scope);
+  const prefix = scope.repo.prefix;
+  const rel = (p) => prefix !== "" && p.startsWith(prefix) ? p.slice(prefix.length) : p;
+  const files2 = new Map(state.files.map((f) => [f.path, f]));
+  const secrets = new Set(state.secrets);
+  const changed = /* @__PURE__ */ new Set();
+  const counts2 = /* @__PURE__ */ new Map();
+  const bump = (u) => counts2.set(u, (counts2.get(u) ?? 0) + 1);
+  const had = new Map(state.units.map((u) => [u, listed(u).length]));
+  let legacySet = null;
+  const legacyEdited = (p) => {
+    if (legacySet === null) legacySet = legacy();
+    return legacySet === void 0 || legacySet.has(p);
+  };
+  for (const u of state.units) {
+    const covered = u.status === "covered";
+    const keep = [];
+    for (const p of u.files) {
+      const now = files2.get(p);
+      if (!now) {
+        if (covered) {
+          changed.add(p);
+          bump(u);
+        }
+        continue;
+      }
+      keep.push(p);
+      if (covered && (u.hashes ? u.hashes[p] !== now.hash : legacyEdited(p))) {
+        changed.add(p);
+        bump(u);
+      }
+    }
+    u.files = keep;
+    if (u.secrets) {
+      for (const p of u.secrets) {
+        if (secrets.has(p) || !covered) continue;
+        changed.add(p);
+        bump(u);
+      }
+      const left = u.secrets.filter((p) => secrets.has(p));
+      if (left.length > 0) u.secrets = left;
+      else delete u.secrets;
+    }
+  }
+  const take = (u, e) => {
+    if (e.secret) u.secrets = [...u.secrets ?? [], e.path].sort();
+    else u.files = [...u.files, e.path].sort();
+    if (u.status === NO_FILE || u.status === NO_SIGNAL2) {
+      u.status = "pending";
+      u.changed = 0;
+    }
+    if (u.status === "covered" || u.changed !== void 0) changed.add(e.path);
+    bump(u);
+  };
+  const entries2 = [...state.files, ...state.secrets.map((path) => ({ path, chars: 0, hits: {}, secret: true }))];
+  for (const cls of CLASSES) {
+    const own = state.units.filter((u) => u.group === cls);
+    for (const u of own) u.files = u.files.filter((p) => classesOf(rel(p), files2.get(p)?.hits).includes(cls));
+    const inClass2 = new Set(own.flatMap(listed));
+    for (const e of entries2) {
+      if (inClass2.has(e.path) || !classesOf(rel(e.path), e.hits).includes(cls)) continue;
+      if (!e.secret && e.chars > LIMIT) {
+        if (!state.units.some((u) => u.id === `${e.path}#${cls}`)) state.units.push({ id: `${e.path}#${cls}`, area: top, group: cls, files: [e.path], status: OVER });
+        continue;
+      }
+      const parts = own.filter((u) => u.status !== OVER).sort((a, b) => partOf(cutOf(a.id)) - partOf(cutOf(b.id)));
+      const target = e.secret ? parts[0] : parts.at(-1);
+      if (target) take(target, e);
+    }
+  }
+  const areaUnits = state.units.filter((u) => !isClass(u.group));
+  const inArea = new Set(areaUnits.flatMap(listed));
+  const known = /* @__PURE__ */ new Set([...state.areas.map((a) => a.path), ...areaUnits.map((u) => u.area)]);
+  const areaOf = areaFinder(state.areas, top);
+  const fresh2 = /* @__PURE__ */ new Map();
+  const folders = /* @__PURE__ */ new Set();
+  for (const e of entries2) {
+    if (inArea.has(e.path)) continue;
+    const area = areaOf(e.path);
+    if (!known.has(area)) {
+      folders.add(area);
+      changed.add(e.path);
+      continue;
+    }
+    const cuts = areaUnits.filter((u) => u.area === area && u.status !== OVER && holds2(folderOf(cutOf(u.id)), e.path)).map((u) => cutOf(u.id));
+    const best = cuts.sort((a, b) => folderOf(b).length - folderOf(a).length || partOf(b) - partOf(a))[0];
+    if (best === void 0 || !e.secret && e.chars > LIMIT) {
+      fresh2.set(area, [...fresh2.get(area) ?? [], e]);
+      continue;
+    }
+    for (const u of areaUnits) if (u.area === area && cutOf(u.id) === best) take(u, e);
+  }
+  for (const [path, list2] of fresh2) {
+    const area = state.areas.find((a) => a.path === path) ?? { path, boundaries: [], triggers: [] };
+    addUnits(state, cutUnits([area], list2.filter((e) => !e.secret), list2.filter((e) => e.secret).map((e) => e.path), top, allLenses(state)), changed);
+  }
+  for (const [u, n] of counts2) {
+    if (u.status === "covered") {
+      u.status = "pending";
+      u.changed = n;
+    } else if (u.changed !== void 0) u.changed += n;
+  }
+  for (const u of state.units) {
+    if (listed(u).length === 0 && (had.get(u) ?? 0) > 0 && !u.status.startsWith("not run")) {
+      u.status = NO_FILE;
+      delete u.changed;
+    }
+    if (u.status === "covered" && !u.hashes) u.hashes = hashesOf(u, files2);
+  }
+  return { changed: [...changed].sort(), folders: [...folders].sort() };
+}
+function addUnits(state, units2, changed) {
+  for (const nu of units2) {
+    for (const p of listed(nu)) changed.add(p);
+    const same = state.units.find((u) => u.id === nu.id);
+    if (same) {
+      same.files = [.../* @__PURE__ */ new Set([...same.files, ...nu.files])].sort();
+      if (nu.secrets) same.secrets = [.../* @__PURE__ */ new Set([...same.secrets ?? [], ...nu.secrets])].sort();
+      if (same.status === NO_FILE) same.status = "pending";
+      same.changed = (same.changed ?? 0) + listed(nu).length;
+      continue;
+    }
+    if (nu.status === "pending") nu.changed = listed(nu).length;
+    state.units.push(nu);
+  }
+}
+function unplaced(state) {
+  const inArea = new Set(state.units.filter((u) => !isClass(u.group)).flatMap(listed));
+  return [...state.files.filter((f) => !inArea.has(f.path)), ...state.secrets.filter((p) => !inArea.has(p)).map((path) => ({ path, chars: 0, hits: {}, secret: true }))];
+}
+function placeNew(state, scope, map) {
+  const left = unplaced(state);
+  if (left.length === 0) return;
+  const top = topOf(scope);
+  const known = /* @__PURE__ */ new Set([...state.areas.map((a) => a.path), ...state.units.filter((u) => !isClass(u.group)).map((u) => u.area)]);
+  const areaOf = areaFinder(state.areas, top);
+  const folders = [...new Set(left.map((e) => areaOf(e.path)).filter((a) => !known.has(a)))];
+  for (const a of map ?? []) {
+    if (!folders.some((f) => holds2(f, a.path) || a.path === f) || state.areas.some((x) => x.path === a.path)) continue;
+    state.areas.push(a);
+  }
+  addUnits(state, cutUnits(state.areas, left.filter((e) => !e.secret), left.filter((e) => e.secret).map((e) => e.path), top, allLenses(state)), /* @__PURE__ */ new Set());
+}
+function flaggedLine(root, ws, scope, file, bugClass, print, location) {
+  if (!/:\d+$/.test(location)) return null;
+  const lines2 = fileLines(root, void 0, file, ws);
+  if (!lines2) return void 0;
+  const prefix = scope.repo.prefix;
+  const path = prefix !== "" && file.startsWith(prefix) ? file.slice(prefix.length) : file;
+  for (let at = 1; at <= lines2.length; at++) if (fingerprint(path, bugClass, lines2, at) === print) return at;
+  return void 0;
+}
+function startRun(root, ws, scope, state, changes2, keep) {
+  const runs = state.runs ??= [];
+  runs.push({ before: state.heads.latest, firstNew: state.nextFinding, ...keep ? { keep: true } : {} });
+  const n = runs.length;
+  const again = new Set(state.units.filter((u) => u.changed !== void 0).map((u) => u.id));
+  const files2 = new Set(state.files.map((f) => f.path));
+  const secrets = new Set(state.secrets);
+  const changed = new Set(changes2.changed);
+  for (const f of state.findings) {
+    if (f.closed || resultOf(f).startsWith("rejected")) continue;
+    const file = fileOf(f.location);
+    if (!files2.has(file) && !secrets.has(file)) {
+      f.closed = "fixed: file removed";
+      f.closedIn = n;
+      delete f.recheck;
+      continue;
+    }
+    if (!(f.source === void 0 ? again.has(f.unit) : changed.has(file))) continue;
+    if (methodsOf(f).length > 0) {
+      f.recheck = n;
+      delete f.tries;
+      continue;
+    }
+    const at = flaggedLine(root, ws, scope, file, f.bugClass, f.fingerprint, f.location);
+    if (at === void 0) {
+      f.closed = "fixed: line gone, not verified";
+      f.closedIn = n;
+    } else if (at !== null) f.location = `${file}:${at}`;
+  }
+}
+
 // src/commands/baseline.ts
 var STEPS = ["scan", "import", "units", "lookup", "next", "record", "report"];
 function options(step, argv) {
@@ -5014,21 +5342,26 @@ function streamChars(abs) {
   const fd = openSync2(abs, "r");
   try {
     const decoder = new StringDecoder("utf8");
+    const hash = createHash3("sha256");
     const buf = Buffer.alloc(1 << 20);
     let chars2 = 0;
-    for (let n = readSync2(fd, buf); n > 0; n = readSync2(fd, buf)) chars2 += decoder.write(buf.subarray(0, n)).length;
-    return chars2 + decoder.end().length;
+    for (let n = readSync2(fd, buf); n > 0; n = readSync2(fd, buf)) {
+      chars2 += decoder.write(buf.subarray(0, n)).length;
+      hash.update(buf.subarray(0, n));
+    }
+    return { chars: chars2 + decoder.end().length, hash: hash.digest("hex") };
   } finally {
     closeSync2(fd);
   }
 }
+var sha2562 = (bytes) => createHash3("sha256").update(bytes).digest("hex");
 var OWN = ".specstral/";
 function scanFiles(repo, rel) {
-  const listed = pathNames(repo, rel);
-  if (listed instanceof Refusal) return listed;
+  const listed2 = pathNames(repo, rel);
+  if (listed2 instanceof Refusal) return listed2;
   const files2 = [];
   const keys = [];
-  for (const name of listed.names) {
+  for (const name of listed2.names) {
     if (name.startsWith(OWN)) continue;
     const abs = join11(repo.dir, name);
     const path = `${repo.prefix}${name}`;
@@ -5037,7 +5370,7 @@ function scanFiles(repo, rel) {
       if (!stat.isFile()) continue;
       if (stat.size > HEAD_BYTES && isBinary(fileHead(abs))) continue;
       if (minChars(stat.size) > LIMIT) {
-        files2.push({ path, chars: streamChars(abs), hits: {} });
+        files2.push({ path, ...streamChars(abs), hits: {} });
         continue;
       }
       const content = readFileSync13(abs);
@@ -5045,37 +5378,48 @@ function scanFiles(repo, rel) {
       const text = content.toString("utf8");
       const hits = scanText(path, text);
       if (hits.has("private-key")) keys.push(path);
-      else files2.push({ path, chars: text.length, hits: Object.fromEntries(hits) });
+      else files2.push({ path, chars: text.length, hits: Object.fromEntries(hits), hash: sha2562(content) });
     } catch {
       continue;
     }
   }
-  const secrets = [...listed.secrets.filter((p) => !p.slice(repo.prefix.length).startsWith(OWN)), ...keys].sort((a, b) => a < b ? -1 : a > b ? 1 : 0);
+  const secrets = [...listed2.secrets.filter((p) => !p.slice(repo.prefix.length).startsWith(OWN)), ...keys].sort((a, b) => a < b ? -1 : a > b ? 1 : 0);
   return { files: files2, secrets };
 }
 function counts(state) {
   return { pending: state.units.filter((u) => u.status === "pending").length, deferred: state.units.filter((u) => u.status === "deferred").length };
 }
-function scan(root, scope) {
+function differsFrom(repo, rel, commit) {
+  if (!commitOf(repo, commit)) return void 0;
+  const pathspec = ["--", ...rel === "" ? [] : [rel]];
+  const diff = repo.git(["--literal-pathspecs", "diff", "--name-only", "-z", "--no-renames", "--no-ext-diff", "--no-textconv", commit, ...pathspec]);
+  const untracked = repo.git(["--literal-pathspecs", "ls-files", "-o", "--exclude-standard", "-z", ...pathspec]);
+  if (!diff.ok || !untracked.ok) return void 0;
+  return new Set([...diff.stdout.split("\0"), ...untracked.stdout.split("\0")].filter((p) => p !== "").map((p) => `${repo.prefix}${p}`));
+}
+function scan(root, ws, scope) {
   const loaded = loadState(root, scope);
   if (loaded instanceof Refusal) return loaded;
   if (loaded) {
     for (const u of loaded.units) delete u.out;
     for (const f of loaded.findings) delete f.out;
   }
-  if (loaded && isFinished(loaded, dueVerifiers(loaded).length)) {
-    return refused(`the baseline of ${scope.slug} is finished: no unit or verifier is left to run, and its report is written.`, newRun(scope));
-  }
+  const finished = loaded !== void 0 && isFinished(loaded, dueVerifiers(loaded).length);
   const head2 = commitOf(scope.repo, "HEAD");
   if (!head2) return refused(`${scope.repo.client ? `the client repo ${scope.repo.label}` : "the root"} has no commit yet, so the baseline has no head.`, "commit the files, then run /specstral:review --baseline again.");
   const found = scanFiles(scope.repo, scope.rel);
   if (found instanceof Refusal) return found;
-  const listed = uncommitted(scope.repo, scope.rel);
-  if (listed instanceof Refusal) return listed;
-  const changed = listed.filter((p) => !p.slice(scope.repo.prefix.length).startsWith(OWN));
+  const listed2 = uncommitted(scope.repo, scope.rel);
+  if (listed2 instanceof Refusal) return listed2;
+  const changed = listed2.filter((p) => !p.slice(scope.repo.prefix.length).startsWith(OWN));
   const state = loaded ?? newState(scope, head2);
   state.files = found.files;
   state.secrets = found.secrets;
+  const later2 = loaded && loaded.units.length > 0 ? applyChanges(state, scope, () => differsFrom(scope.repo, scope.rel, loaded.heads.latest)) : { changed: [], folders: [] };
+  if (finished && later2.changed.length === 0) {
+    return refused(`the baseline of ${scope.slug} is finished at ${state.heads.latest}: no file of a covered unit changed since, and its report is written.`, `delete ${scope.folder}/ for a full new run, then run specstral baseline scan again.`);
+  }
+  if (later2.changed.length > 0) startRun(root, ws, scope, state, later2, existsSync10(join11(root, reportPathOf(scope))));
   if (loaded) {
     state.heads.latest = head2;
     const last = lastSession(state);
@@ -5090,6 +5434,8 @@ function scan(root, scope) {
     const { pending, deferred } = counts(state);
     lines2.push(`resume: ${pending} pending, ${deferred} deferred`);
   }
+  for (const path of later2.changed) lines2.push(`changed: ${encodePath(path)}`);
+  for (const path of later2.folders) lines2.push(`new folder: ${encodePath(path)}`);
   for (const f of found.files) {
     lines2.push(`file: ${encodePath(f.path)} ${f.chars}`);
     for (const [cls, at] of Object.entries(f.hits)) lines2.push(`hit: ${encodePath(f.path)} ${cls} ${at.join(",")}`);
@@ -5128,9 +5474,14 @@ function units(root, scope, opts, stdin) {
     if (areas instanceof Refusal) return areas;
     state.areas = areas;
     state.units = [...classUnits(state.files, state.secrets, topOf(scope), scope.repo.prefix), ...cutUnits(areas, state.files, state.secrets, topOf(scope), opts.allLenses)];
+  } else {
+    const map = opts.input === void 0 ? void 0 : parseMap(stdin());
+    if (map instanceof Refusal) return map;
+    placeNew(state, scope, map);
   }
   const hits = areaHits(state);
-  const runnable = riskOrder(state, state.units.filter((u) => u.status === "pending" || u.status === "deferred"), hits);
+  const open = state.units.filter((u) => u.status === "pending" || u.status === "deferred");
+  const runnable = [...riskOrder(state, open.filter((u) => u.changed === void 0), hits), ...riskOrder(state, open.filter((u) => u.changed !== void 0), hits)];
   const due = dueVerifiers(state, "lens");
   const imported = dueVerifiers(state, "imported");
   const budget = budgetOf(runnable.length, opts.budget, due.length, imported.length);
@@ -5140,15 +5491,15 @@ function units(root, scope, opts, stdin) {
   delete session.moved;
   saveState(root, scope, state);
   const chars2 = charsOf(state);
-  const lines2 = runnable.map((u) => unitLine2(u, unitChars(chars2, u), hitsOf(hits, u)));
+  const lines2 = runnable.map((u) => `${unitLine2(u, unitChars(chars2, u), hitsOf(hits, u))}${u.changed !== void 0 ? ` changed ${u.changed}` : ""}`);
   for (const u of riskOrder(state, state.units.filter((u2) => u2.status.startsWith("not run")), hits)) lines2.push(`not run: ${encodePath(u.id)} ${u.status.slice("not run: ".length)}`);
-  const methods = /* @__PURE__ */ new Map();
-  for (const { finding, method } of due) {
-    const list2 = methods.get(finding.id);
-    if (list2) list2.push(method);
-    else methods.set(finding.id, [method]);
-  }
-  for (const [id, list2] of methods) lines2.push(`due: ${id} ${list2.join(",")}`);
+  const methods = (list2) => {
+    const out = /* @__PURE__ */ new Map();
+    for (const { finding, method } of list2) out.set(finding.id, [...out.get(finding.id) ?? [], method]);
+    return out;
+  };
+  for (const [id, list2] of methods(due.filter((d) => d.finding.recheck === void 0))) lines2.push(`due: ${id} ${list2.join(",")}`);
+  for (const [id, list2] of methods([...due, ...imported].filter((d) => d.finding.recheck !== void 0))) lines2.push(`revalidate: ${id} ${list2.join(",")}`);
   lines2.push(...importedLines(state, imported));
   const names = state.units.some((u) => u.group === "packages" && (u.status === "pending" || u.status === "deferred")) ? lookupLine(depsOf(scope, state)) : void 0;
   if (names) lines2.push(names);
@@ -5234,7 +5585,7 @@ function runBaseline(argv, cwd) {
   if (scope instanceof Refusal) return done(scope.lines);
   if (step === "lookup") return lookupStep(project.root, scope).then((r) => done(r instanceof Refusal ? r.lines : r));
   let result;
-  if (step === "scan") result = scan(project.root, scope);
+  if (step === "scan") result = scan(project.root, ws, scope);
   else if (step === "import") result = importStep(project.root, cwd, ws, scope, opts, opts.input === void 0 ? void 0 : input);
   else if (step === "units") result = units(project.root, scope, opts, input);
   else result = later(project.root, ws, scope, step, opts, input);

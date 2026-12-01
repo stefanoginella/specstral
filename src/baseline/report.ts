@@ -1,7 +1,7 @@
-import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { SEVERITIES, encodePath, reportPathOf, sha12, topOf, writeAtomic, type Finding, type Scope, type Severity, type State } from './state.ts';
-import { byNumber, ended, methodsOf } from './spawn.ts';
+import { byNumber, ended, methodsOf, roundOf } from './spawn.ts';
 import { areaFinder, riskOrder } from './units.ts';
 
 // `specstral baseline report` (.specstral/architecture/baseline-review.md ## Report): report.md
@@ -26,27 +26,48 @@ export function votedSeverity(f: Finding): Severity {
 // finding is rejected by 2 refuting votes of a panel or the one vote of a Medium; a Critical with a
 // confirmed vote and 2 refuting ones is plausible. A panel cut short is confirmed with a confirmed
 // vote, plausible with a plausible one, else not verified (M-016 D-28).
+// A closed finding (M-020) has its closing result; a revalidation round that finds it open gives it
+// the round's result; an undecided round keeps the result before it.
 export function resultOf(f: Finding): string {
+  if (f.closed) return f.closed;
   if (f.lead) return 'listed: verifier lead, not reviewed';
   if (f.suppressed) return 'listed: suppressed in source';
   const methods = methodsOf(f);
   if (methods.length === 0) return 'listed';
-  const refuted = f.votes.filter((v) => v.verdict === 'refuted');
-  const confirmed = f.votes.find((v) => v.verdict === 'confirmed');
-  const plausible = f.votes.find((v) => v.verdict === 'plausible');
+  const first = f.votes.filter((v) => v.round === undefined);
+  const refuted = first.filter((v) => v.verdict === 'refuted');
+  const confirmed = first.find((v) => v.verdict === 'confirmed');
+  const plausible = first.find((v) => v.verdict === 'plausible');
+  let result: string;
   if (refuted.length * 2 > methods.length) {
-    if (f.severity === 'Critical' && confirmed) return `plausible: ${confirmed.trigger ?? confirmed.evidence}`;
-    return `rejected: ${refuted[0]!.evidence}`;
+    if (f.severity === 'Critical' && confirmed) result = `plausible: ${confirmed.trigger ?? confirmed.evidence}`;
+    else return `rejected: ${refuted[0]!.evidence}`;
+  } else if (confirmed) result = 'confirmed';
+  else if (plausible) result = `plausible: ${plausible.trigger ?? plausible.evidence}`;
+  else result = methods.some((m) => ended(f, m)) ? 'listed: no verifier result' : 'listed: not verified (budget)';
+  const rounds = [...new Set(f.votes.flatMap((v) => (v.round === undefined ? [] : [v.round])))].sort((a, b) => a - b);
+  for (const round of rounds) {
+    if (roundOf(f, round) !== 'open') continue;
+    const votes = f.votes.filter((v) => v.round === round && v.verdict !== 'refuted');
+    const sure = votes.find((v) => v.verdict === 'confirmed');
+    result = sure ? 'confirmed' : `plausible: ${votes[0]!.trigger ?? votes[0]!.evidence}`;
   }
-  if (confirmed) return 'confirmed';
-  if (plausible) return `plausible: ${plausible.trigger ?? plausible.evidence}`;
-  return methods.some((m) => ended(f, m)) ? 'listed: no verifier result' : 'listed: not verified (budget)';
+  return result;
+}
+
+// A finding whose revalidation of the current later run has no decision: no verifier was left.
+export function notRevalidated(state: State, f: Finding): boolean {
+  const run = state.runs?.length;
+  return run !== undefined && f.recheck === run && !f.closed && roundOf(f, run) === undefined;
 }
 
 const verified = (f: Finding) => {
   const r = resultOf(f);
   return r === 'confirmed' || r.startsWith('plausible');
 };
+
+// The group fingerprint of a finding (M-016 D-08).
+const groupKey = (scope: Scope, area: string, f: Finding) => sha12(`${scope.slug}\0${area}\0${f.bugClass}`);
 
 export interface Group {
   fingerprint: string;
@@ -75,7 +96,7 @@ export function remediationGroups(state: State, scope: Scope): Group[] {
     const severity = votedSeverity(f);
     if (f.lead || rank(severity) > rank('Medium') || !verified(f)) continue;
     const area = areaOfFinding(state, scope, known, areaOf, f);
-    const fingerprint = sha12(`${scope.slug}\0${area}\0${f.bugClass}`);
+    const fingerprint = groupKey(scope, area, f);
     const g = groups.get(fingerprint) ?? { fingerprint, area, bugClass: f.bugClass, severity, findings: [], route: 'quick', handoff: '' };
     g.findings.push(f);
     if (rank(severity) < rank(g.severity)) g.severity = severity;
@@ -113,17 +134,42 @@ function summary(state: State, scope: Scope): string[] {
   });
   const count = (s: Severity) => state.findings.filter((f) => votedSeverity(f) === s).length;
   const rejected = state.findings.filter((f) => resultOf(f).startsWith('rejected')).length;
-  lines.push(`- Findings: ${SEVERITIES.map((s) => `${count(s)} ${s}`).join(', ')} (${rejected} rejected)`);
+  // A later run counts its closed findings too (M-020.AC-06).
+  const closed = (word: string) => state.findings.filter((f) => f.closed?.startsWith(word)).length;
+  const closedCounts = state.runs?.length ? `, ${closed('fixed')} fixed, ${closed('false positive')} false positive` : '';
+  lines.push(`- Findings: ${SEVERITIES.map((s) => `${count(s)} ${s}`).join(', ')} (${rejected} rejected${closedCounts})`);
   const status = (p: (s: string) => boolean) => state.units.filter((u) => p(u.status)).length;
   lines.push(`- Units: ${status((s) => s === 'covered')} covered, ${status((s) => s === 'deferred')} deferred, ${status((s) => s.startsWith('not run'))} not run`);
   for (const r of state.rotate ?? []) lines.push(`- rotate ${r}`);
   return lines;
 }
 
-// The result without its agent text: the word of a `rejected: <evidence>` or `plausible: <trigger>`.
+const ids = (list: Finding[]) => (list.length === 0 ? 'none' : [...list].sort(byNumber).map((f) => f.id).join(', '));
+
+// ## Changes of a later run (M-020.AC-06): the head commit of the run before, and the findings that
+// the run closed, kept open, found, and could not revalidate.
+function changes(state: State): string[] {
+  const n = state.runs!.length;
+  const run = state.runs!.at(-1)!;
+  const isNew = (f: Finding) => Number(f.id.slice(2)) >= run.firstNew;
+  const closedNow = (f: Finding, word: string) => f.closedIn === n && f.closed!.startsWith(word);
+  const waiting = state.findings.filter((f) => notRevalidated(state, f));
+  const open = state.findings.filter((f) => !isNew(f) && !f.closed && !resultOf(f).startsWith('rejected') && !waiting.includes(f));
+  return [
+    `- Run before: head ${run.before}`,
+    `- Fixed: ${ids(state.findings.filter((f) => f.closed !== undefined && closedNow(f, 'fixed')))}`,
+    `- False positive: ${ids(state.findings.filter((f) => f.closed !== undefined && closedNow(f, 'false positive')))}`,
+    `- Still open: ${ids(open)}`,
+    `- New: ${ids(state.findings.filter(isNew))}`,
+    `- Not revalidated: ${ids(waiting)}`,
+  ];
+}
+
+// The result without its agent text: the word of a `rejected: <evidence>`, `plausible: <trigger>`, or
+// `false positive: <reason>`.
 function resultWord(f: Finding): string {
   const r = resultOf(f);
-  return /^(rejected|plausible): /.test(r) ? r.slice(0, r.indexOf(':')) : r;
+  return /^(rejected|plausible|false positive): /.test(r) ? r.slice(0, r.indexOf(':')) : r;
 }
 
 // A Details block (baseline-findings.md ## Report): the CLI's own facts, then the text of the review
@@ -153,7 +199,9 @@ function details(f: Finding): string[] {
 }
 
 function render(state: State, scope: Scope, groups: Group[]): string {
-  const lines = [`# Baseline review: ${scope.slug}`, '', '## Summary', '', ...summary(state, scope), '', '## Coverage', ''];
+  const lines = [`# Baseline review: ${scope.slug}`, '', '## Summary', '', ...summary(state, scope), ''];
+  if (state.runs?.length) lines.push('## Changes', '', ...changes(state), '');
+  lines.push('## Coverage', '');
   const units = riskOrder(state, state.units);
   lines.push(...(units.length > 0 ? units.map((u) => `- ${u.id}: ${u.status}`) : ['No units.']));
   lines.push('', '## Findings', '');
@@ -195,9 +243,43 @@ function handoffText(route: 'plan' | 'quick', path: string, report: string, grou
   return `${lines.join('\n')}\n`;
 }
 
+// The local date, YYYY-MM-DD.
+function dateOf(d: Date): string {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+// The report of the run before a later run stays in the run folder, unchanged, as
+// report-<YYYY-MM-DD>-<n>.md: the date it was written, <n> the count of the kept reports (M-020 D-05).
+function keepReport(root: string, scope: Scope, state: State): void {
+  const run = state.runs?.at(-1);
+  if (!run?.keep) return;
+  delete run.keep;
+  const path = join(root, reportPathOf(scope));
+  if (!existsSync(path)) return;
+  const kept = readdirSync(join(root, scope.folder)).filter((f) => /^report-\d{4}-\d{2}-\d{2}-\d+\.md$/.test(f)).length;
+  renameSync(path, join(root, scope.folder, `report-${state.reportedOn ?? dateOf(statSync(path).mtime)}-${kept + 1}.md`));
+}
+
+// The routed groups of earlier reports whose findings are all fixed or false positive now (M-020
+// D-06): a closed finding that was verified before it closed, in a group with no open finding.
+function closedGroups(state: State, scope: Scope, groups: Group[]): string[] {
+  const open = new Set(groups.map((g) => g.fingerprint));
+  const known = new Set([...state.files.map((f) => f.path), ...state.secrets]);
+  const areaOf = areaFinder(state.areas, topOf(scope));
+  const out = new Set<string>();
+  for (const f of state.findings) {
+    if (!f.closed || f.lead || rank(votedSeverity(f)) > rank('Medium') || !verified({ ...f, closed: undefined })) continue;
+    const key = groupKey(scope, areaOfFinding(state, scope, known, areaOf, f), f);
+    if (!open.has(key)) out.add(key);
+  }
+  return [...out];
+}
+
 // Writes the report and the handoff files of the scope, its earlier handoff files removed first;
 // each pending unit becomes deferred. The caller saves the state.
 export function report(root: string, scope: Scope, state: State): string[] {
+  keepReport(root, scope, state);
+  state.reportedOn = dateOf(new Date());
   for (const u of state.units) {
     if (u.status === 'pending') u.status = 'deferred';
     delete u.out;
@@ -222,5 +304,10 @@ export function report(root: string, scope: Scope, state: State): string[] {
   }
   const roadmap = existsSync(join(root, ROADMAP)) ? readFileSync(join(root, ROADMAP), 'utf8') : '';
   for (const g of groups) if (!roadmap.includes(g.fingerprint)) lines.push(`row: Baseline group ${g.fingerprint}: ${g.area}, ${g.severity}`);
+  // The rows of the groups that the later runs closed (M-020 D-06).
+  for (const fp of closedGroups(state, scope, groups)) {
+    const row = new RegExp(`^- (B-\\d{3,}): Baseline group ${fp}:`, 'm').exec(roadmap);
+    if (row) lines.push(`remove: ${row[1]} Baseline group ${fp}`);
+  }
   return lines;
 }

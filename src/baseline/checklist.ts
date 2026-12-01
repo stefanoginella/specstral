@@ -37,6 +37,11 @@ function inClass(cls: (typeof CLASSES)[number], rel: string, hits: Record<string
   return PATHS[cls].some((re) => re.test(rel)) || (hit !== undefined && (hits[hit]?.length ?? 0) > 0);
 }
 
+// The checklist classes of a path in its repo, with its scan hits (none for a secret file).
+export function classesOf(rel: string, hits: Record<string, number[]> = {}): (typeof CLASSES)[number][] {
+  return CLASSES.filter((cls) => inClass(cls, rel, hits));
+}
+
 // The class units of the scope: per class, its signal files cut at the unit size in path order
 // (`<top>@<n>#<class>` parts), a file over the size alone not run, and the secret files of the class
 // on the first part; a class with no signal file is one unit not run. Paths carry the repo prefix.

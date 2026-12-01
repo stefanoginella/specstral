@@ -15,6 +15,19 @@ export function methodsOf(f: Finding): string[] {
   return f.severity === 'Medium' ? ['any'] : PANEL;
 }
 
+// The state of a revalidation round (M-020.AC-03): closed by the one vote of a Medium or 2 refuting
+// votes of a panel; open once the refuting votes left cannot close it; else undefined.
+export function roundOf(f: Finding, round: number): 'open' | 'closed' | undefined {
+  const methods = methodsOf(f);
+  if (methods.length === 0) return undefined;
+  const votes = f.votes.filter((v) => v.round === round);
+  const need = methods.length === 1 ? 1 : 2;
+  const refuted = votes.filter((v) => v.verdict === 'refuted').length;
+  if (refuted >= need) return 'closed';
+  if (votes.length - refuted > methods.length - need) return 'open';
+  return undefined;
+}
+
 // A verifier that returned with no shape twice: it runs no more (M-016 D-22).
 export function ended(f: Finding, method: string): boolean {
   return (f.tries?.[method] ?? 0) >= 2;
@@ -34,18 +47,22 @@ export interface Due {
 export const isImported = (f: Finding) => f.source !== undefined;
 
 // The verifiers due: Critical first, then High, then Medium, then by F-##; each method with no
-// vote, not out, and not ended. `lens` and `imported` keep only the findings of that kind.
+// vote (of its revalidation round, M-020), not out, and not ended; none for a closed finding.
+// `lens` and `imported` keep only the findings of that kind.
 export function dueVerifiers(state: State, kind: 'all' | 'lens' | 'imported' = 'all'): Due[] {
-  const order = [...state.findings].filter((f) => kind === 'all' || isImported(f) === (kind === 'imported')).sort((a, b) => SEVERITIES.indexOf(a.severity) - SEVERITIES.indexOf(b.severity) || byNumber(a, b));
+  const order = [...state.findings].filter((f) => !f.closed && (kind === 'all' || isImported(f) === (kind === 'imported'))).sort((a, b) => SEVERITIES.indexOf(a.severity) - SEVERITIES.indexOf(b.severity) || byNumber(a, b));
   const due: Due[] = [];
   for (const finding of order) {
     for (const method of methodsOf(finding)) {
-      if (finding.votes.some((v) => v.method === method) || finding.out?.includes(method) || ended(finding, method)) continue;
+      if (finding.votes.some((v) => v.method === method && v.round === finding.recheck) || finding.out?.includes(method) || ended(finding, method)) continue;
       due.push({ finding, method });
     }
   }
   return due;
 }
+
+// A verifier spawn line; a revalidation (M-020) ends with ` revalidate`.
+const spawnLine = (f: Finding, method: string) => `spawn: verifier ${f.id} ${method}${f.recheck !== undefined ? ' revalidate' : ''}`;
 
 // The agents of the session left now: its budget with the lens agents moved to the verifiers,
 // less the agents spent and the agents out; and the pending lens units not out, in risk order.
@@ -118,9 +135,13 @@ export function nextSpawns(state: State, session: Session, max: number, path: (p
     (finding.out ??= []).push(method);
     room.verifiers--;
     handed++;
-    lines.push(`spawn: verifier ${finding.id} ${method}`);
+    lines.push(spawnLine(finding, method));
   }
+  // The lens of a unit waits while a revalidation of its findings is out, so that it finds the
+  // revalidated finding open on its new line (M-020.AC-04).
+  const held = new Set(state.findings.filter((f) => f.recheck !== undefined && (f.out?.length ?? 0) > 0).map((f) => f.unit));
   for (const u of room.waiting) {
+    if (held.has(u.id)) continue;
     if (handed >= max || room.lens <= 0) break;
     u.out = true;
     room.lens--;
@@ -135,7 +156,7 @@ export function nextSpawns(state: State, session: Session, max: number, path: (p
       (finding.out ??= []).push(method);
       pool--;
       handed++;
-      lines.push(`spawn: verifier ${finding.id} ${method}`);
+      lines.push(spawnLine(finding, method));
     }
   }
   lines.push(...deferred);

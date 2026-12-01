@@ -1,4 +1,5 @@
-import { closeSync, lstatSync, openSync, readFileSync, readSync, rmSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { closeSync, existsSync, lstatSync, openSync, readFileSync, readSync, rmSync } from 'node:fs';
 import { isAbsolute, join, posix, relative, resolve, sep } from 'node:path';
 import { StringDecoder } from 'node:string_decoder';
 import { parseArgs } from 'node:util';
@@ -33,6 +34,7 @@ import { record } from '../baseline/record.ts';
 import { report } from '../baseline/report.ts';
 import { dueVerifiers, nextSpawns, type Due } from '../baseline/spawn.ts';
 import { importReport } from '../baseline/import.ts';
+import { applyChanges, placeNew, startRun } from '../baseline/rerun.ts';
 import type { CheckResult } from './check.ts';
 import { HEAD_BYTES, LIMIT, Refusal, commitOf, fileHead, isBinary, minChars, pathNames, refused, uncommitted, type Repo } from './target.ts';
 
@@ -92,25 +94,31 @@ function inputOf(root: string, cwd: string, file: string | undefined): (() => st
   return () => text;
 }
 
-// The chars of a large file, read in bounded chunks: no more than one chunk in memory.
-function streamChars(abs: string): number {
+// The chars and the sha-256 of a large file, read in bounded chunks: no more than one chunk in memory.
+function streamChars(abs: string): { chars: number; hash: string } {
   const fd = openSync(abs, 'r');
   try {
     const decoder = new StringDecoder('utf8');
+    const hash = createHash('sha256');
     const buf = Buffer.alloc(1 << 20);
     let chars = 0;
-    for (let n = readSync(fd, buf); n > 0; n = readSync(fd, buf)) chars += decoder.write(buf.subarray(0, n)).length;
-    return chars + decoder.end().length;
+    for (let n = readSync(fd, buf); n > 0; n = readSync(fd, buf)) {
+      chars += decoder.write(buf.subarray(0, n)).length;
+      hash.update(buf.subarray(0, n));
+    }
+    return { chars: chars + decoder.end().length, hash: hash.digest('hex') };
   } finally {
     closeSync(fd);
   }
 }
 
+const sha256 = (bytes: Buffer) => createHash('sha256').update(bytes).digest('hex');
+
 // Specstral's own files: no part of the app under review (M-016 D-20).
 const OWN = '.specstral/';
 
 // The files of the scope as they are in the working tree, regular text files only, with their
-// chars and hits; the secret files by name, never read, and each file with a private-key hit as
+// chars, hits, and sha-256 (M-020); the secret files by name, never read, and each file with a private-key hit as
 // a secret file (M-016 D-29); no .specstral/ file. A file whose bytes alone make it over the unit
 // size is counted in chunks and not scanned: no lens reads it (baseline-review.md ## Units).
 function scanFiles(repo: Repo, rel: string): { files: ScanFile[]; secrets: string[] } | Refusal {
@@ -127,7 +135,7 @@ function scanFiles(repo: Repo, rel: string): { files: ScanFile[]; secrets: strin
       if (!stat.isFile()) continue;
       if (stat.size > HEAD_BYTES && isBinary(fileHead(abs))) continue;
       if (minChars(stat.size) > LIMIT) {
-        files.push({ path, chars: streamChars(abs), hits: {} });
+        files.push({ path, ...streamChars(abs), hits: {} });
         continue;
       }
       const content = readFileSync(abs);
@@ -135,7 +143,7 @@ function scanFiles(repo: Repo, rel: string): { files: ScanFile[]; secrets: strin
       const text = content.toString('utf8');
       const hits = scanText(path, text);
       if (hits.has('private-key')) keys.push(path);
-      else files.push({ path, chars: text.length, hits: Object.fromEntries(hits) });
+      else files.push({ path, chars: text.length, hits: Object.fromEntries(hits), hash: sha256(content) });
     } catch {
       // A file gone since ls-files, or one the user cannot read: no lens reads it either.
       continue;
@@ -149,7 +157,19 @@ function counts(state: State): { pending: number; deferred: number } {
   return { pending: state.units.filter((u) => u.status === 'pending').length, deferred: state.units.filter((u) => u.status === 'deferred').length };
 }
 
-function scan(root: string, scope: Scope): string[] | Refusal {
+// The files of the scope that differ from a commit, uncommitted edits and untracked files too, from
+// the project root (M-020 D-03): no diff driver or text conversion runs; undefined when the commit is
+// gone, so that every file counts.
+function differsFrom(repo: Repo, rel: string, commit: string): Set<string> | undefined {
+  if (!commitOf(repo, commit)) return undefined;
+  const pathspec = ['--', ...(rel === '' ? [] : [rel])];
+  const diff = repo.git(['--literal-pathspecs', 'diff', '--name-only', '-z', '--no-renames', '--no-ext-diff', '--no-textconv', commit, ...pathspec]);
+  const untracked = repo.git(['--literal-pathspecs', 'ls-files', '-o', '--exclude-standard', '-z', ...pathspec]);
+  if (!diff.ok || !untracked.ok) return undefined;
+  return new Set([...diff.stdout.split('\0'), ...untracked.stdout.split('\0')].filter((p) => p !== '').map((p) => `${repo.prefix}${p}`));
+}
+
+function scan(root: string, ws: Workspace | undefined, scope: Scope): string[] | Refusal {
   const loaded = loadState(root, scope);
   if (loaded instanceof Refusal) return loaded;
   if (loaded) {
@@ -157,9 +177,7 @@ function scan(root: string, scope: Scope): string[] | Refusal {
     for (const u of loaded.units) delete u.out;
     for (const f of loaded.findings) delete f.out;
   }
-  if (loaded && isFinished(loaded, dueVerifiers(loaded).length)) {
-    return refused(`the baseline of ${scope.slug} is finished: no unit or verifier is left to run, and its report is written.`, newRun(scope));
-  }
+  const finished = loaded !== undefined && isFinished(loaded, dueVerifiers(loaded).length);
   const head = commitOf(scope.repo, 'HEAD');
   if (!head) return refused(`${scope.repo.client ? `the client repo ${scope.repo.label}` : 'the root'} has no commit yet, so the baseline has no head.`, 'commit the files, then run /specstral:review --baseline again.');
   const found = scanFiles(scope.repo, scope.rel);
@@ -170,6 +188,12 @@ function scan(root: string, scope: Scope): string[] | Refusal {
   const state = loaded ?? newState(scope, head);
   state.files = found.files;
   state.secrets = found.secrets;
+  // A later run (M-020): the files changed since their units were covered.
+  const later = loaded && loaded.units.length > 0 ? applyChanges(state, scope, () => differsFrom(scope.repo, scope.rel, loaded.heads.latest)) : { changed: [], folders: [] };
+  if (finished && later.changed.length === 0) {
+    return refused(`the baseline of ${scope.slug} is finished at ${state.heads.latest}: no file of a covered unit changed since, and its report is written.`, `delete ${scope.folder}/ for a full new run, then run specstral baseline scan again.`);
+  }
+  if (later.changed.length > 0) startRun(root, ws, scope, state, later, existsSync(join(root, reportPathOf(scope))));
   if (loaded) {
     state.heads.latest = head;
     const last = lastSession(state);
@@ -186,6 +210,8 @@ function scan(root: string, scope: Scope): string[] | Refusal {
     const { pending, deferred } = counts(state);
     lines.push(`resume: ${pending} pending, ${deferred} deferred`);
   }
+  for (const path of later.changed) lines.push(`changed: ${encodePath(path)}`);
+  for (const path of later.folders) lines.push(`new folder: ${encodePath(path)}`);
   for (const f of found.files) {
     lines.push(`file: ${encodePath(f.path)} ${f.chars}`);
     for (const [cls, at] of Object.entries(f.hits)) lines.push(`hit: ${encodePath(f.path)} ${cls} ${at.join(',')}`);
@@ -231,9 +257,16 @@ function units(root: string, scope: Scope, opts: Options, stdin: () => string): 
     state.areas = areas;
     // The class units of the checklist first (M-017 D-01, D-03), then the area units.
     state.units = [...classUnits(state.files, state.secrets, topOf(scope), scope.repo.prefix), ...cutUnits(areas, state.files, state.secrets, topOf(scope), opts.allLenses)];
+  } else {
+    // A later run (M-020 D-04): the recon map of the new folders, with --input only.
+    const map = opts.input === undefined ? undefined : parseMap(stdin());
+    if (map instanceof Refusal) return map;
+    placeNew(state, scope, map);
   }
   const hits = areaHits(state);
-  const runnable = riskOrder(state, state.units.filter((u) => u.status === 'pending' || u.status === 'deferred'), hits);
+  // The earlier pending and deferred units first, then the units that run again (M-020.AC-02).
+  const open = state.units.filter((u) => u.status === 'pending' || u.status === 'deferred');
+  const runnable = [...riskOrder(state, open.filter((u) => u.changed === undefined), hits), ...riskOrder(state, open.filter((u) => u.changed !== undefined), hits)];
   // The verifiers due before this session's first spawn: those of the lens findings of earlier
   // sessions, and those of the imported findings, a part of their own (M-018 D-03).
   const due = dueVerifiers(state, 'lens');
@@ -246,15 +279,16 @@ function units(root: string, scope: Scope, opts: Options, stdin: () => string): 
   delete session.moved;
   saveState(root, scope, state);
   const chars = charsOf(state);
-  const lines = runnable.map((u) => unitLine(u, unitChars(chars, u), hitsOf(hits, u)));
+  const lines = runnable.map((u) => `${unitLine(u, unitChars(chars, u), hitsOf(hits, u))}${u.changed !== undefined ? ` changed ${u.changed}` : ''}`);
   for (const u of riskOrder(state, state.units.filter((u) => u.status.startsWith('not run')), hits)) lines.push(`not run: ${encodePath(u.id)} ${u.status.slice('not run: '.length)}`);
-  const methods = new Map<string, string[]>();
-  for (const { finding, method } of due) {
-    const list = methods.get(finding.id);
-    if (list) list.push(method);
-    else methods.set(finding.id, [method]);
-  }
-  for (const [id, list] of methods) lines.push(`due: ${id} ${list.join(',')}`);
+  // The verifiers due for the lens findings of earlier sessions, then the revalidations (M-020).
+  const methods = (list: Due[]) => {
+    const out = new Map<string, string[]>();
+    for (const { finding, method } of list) out.set(finding.id, [...(out.get(finding.id) ?? []), method]);
+    return out;
+  };
+  for (const [id, list] of methods(due.filter((d) => d.finding.recheck === undefined))) lines.push(`due: ${id} ${list.join(',')}`);
+  for (const [id, list] of methods([...due, ...imported].filter((d) => d.finding.recheck !== undefined))) lines.push(`revalidate: ${id} ${list.join(',')}`);
   lines.push(...importedLines(state, imported));
   // The lookup only for a packages unit that can still run (M-017 F-04): a covered one reads no hint.
   const names = state.units.some((u) => u.group === 'packages' && (u.status === 'pending' || u.status === 'deferred')) ? lookupLine(depsOf(scope, state)) : undefined;
@@ -357,7 +391,7 @@ export function runBaseline(argv: string[], cwd: string): CheckResult | Promise<
   if (scope instanceof Refusal) return done(scope.lines);
   if (step === 'lookup') return lookupStep(project.root, scope).then((r) => done(r instanceof Refusal ? r.lines : r));
   let result: string[] | Refusal;
-  if (step === 'scan') result = scan(project.root, scope);
+  if (step === 'scan') result = scan(project.root, ws, scope);
   else if (step === 'import') result = importStep(project.root, cwd, ws, scope, opts, opts.input === undefined ? undefined : input);
   else if (step === 'units') result = units(project.root, scope, opts, input);
   else result = later(project.root, ws, scope, step, opts, input);
