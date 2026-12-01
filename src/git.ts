@@ -3,21 +3,33 @@ import { refuse } from './issues.ts';
 
 export interface GitResult {
   ok: boolean;
+  // The exit code; null when a signal ended git.
+  code: number | null;
   stdout: string;
+  stderr: string;
 }
 
-export function git(cwd: string, args: string[], input?: string): GitResult {
-  const result = spawnSync('git', args, { cwd, encoding: 'utf8', input, maxBuffer: 256 * 1024 * 1024 });
+export function git(cwd: string, args: string[], input?: string, env?: NodeJS.ProcessEnv): GitResult {
+  const result = spawnSync('git', args, { cwd, encoding: 'utf8', input, env, maxBuffer: 256 * 1024 * 1024 });
   // A spawn error (git missing, output over maxBuffer) would give partial output.
   if (result.error) throw refuse('git', `git ${args[0]} failed: ${result.error.message}.`, 'check that git works in this folder.');
-  return { ok: result.status === 0, stdout: result.stdout ?? '' };
+  return { ok: result.status === 0, code: result.status, stdout: result.stdout ?? '', stderr: result.stderr ?? '' };
 }
 
 // The raw stdout bytes, for output with byte counts (cat-file --batch).
-export function gitBytes(cwd: string, args: string[], input: string): Buffer {
-  const result = spawnSync('git', args, { cwd, input, maxBuffer: 256 * 1024 * 1024 });
+export function gitBytes(cwd: string, args: string[], input: string, env?: NodeJS.ProcessEnv): Buffer {
+  const result = spawnSync('git', args, { cwd, input, env, maxBuffer: 256 * 1024 * 1024 });
   if (result.error) throw refuse('git', `git ${args[0]} failed: ${result.error.message}.`, 'check that git works in this folder.');
   return result.status === 0 ? result.stdout : Buffer.alloc(0);
+}
+
+// The first max bytes of stdout, or fewer: git is stopped once its output passes max, so a read of
+// a large blob holds at most max bytes and one pipe chunk in memory.
+export function gitPrefix(cwd: string, args: string[], max: number, env?: NodeJS.ProcessEnv): Buffer {
+  const result = spawnSync('git', args, { cwd, env, maxBuffer: max });
+  const stopped = (result.error as NodeJS.ErrnoException | undefined)?.code === 'ENOBUFS';
+  if (result.error && !stopped) throw refuse('git', `git ${args[0]} failed: ${result.error.message}.`, 'check that git works in this folder.');
+  return stopped || result.status === 0 ? (result.stdout ?? Buffer.alloc(0)).subarray(0, max) : Buffer.alloc(0);
 }
 
 export function gitLines(cwd: string, args: string[]): string[] {

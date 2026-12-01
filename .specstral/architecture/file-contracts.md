@@ -24,7 +24,8 @@ Section contracts. The CLI and the Stop hook parse these, so headings and line f
 | `report.md`, `Q-###.md` | `## Blockers` | `- <F-##, Gate 3, or Agent>: <text>` (only open blockers; a decided blocker moves to Findings or Decisions: an `Agent:` blocker (`prompt-rules.md`) to a `D-##` row) |
 | `report.md`, `Q-###.md` | `## Findings` | table: ID, severity, confidence, pre-existing, lens, location, text, result |
 | `report.md`, `Q-###.md`, initiative `plan.md`, milestone `spec.md` | `## Decisions` | table: ID, decision, why, rejected alternative |
-| `report.md`, `Q-###.md` | `## AC tests` | `- <commit>: <red-run command> → <failure summary>`, one line per AC-test commit |
+| `report.md`, `Q-###.md` | `## AC tests` | `- <commit>: <red-run command> → <failure summary>`, one line per AC-test commit; in workspace mode also `- <full AC ID>: <client file with the workspace prefix>: <test name>`, one line per client AC test ([workspace flow](workspace-flow.md) `## AC tests`) |
+| `report.md`, `Q-###.md` | `## Client commits` | workspace mode only: `- <commit>: <subject>`, the full SHA, one line per client commit of the unit ([workspace flow](workspace-flow.md) `## Commits`) |
 | `report.md`, `Q-###.md` | `## Learnings` | `- <text>` |
 | Milestone `spec.md` | `## Acceptance criteria` | ACs (`acceptance-and-tests.md` `## Acceptance criteria`) |
 | Milestone `spec.md` | `## Open questions` | `- <question>`; the section exists only while a question is open |
@@ -55,7 +56,7 @@ Starting caps (tune with real use):
 
 | File | Cap (chars) | ≈ lines |
 |---|---|---|
-| `AGENTS.md` managed block | 4,000 | 50 |
+| `AGENTS.md` managed block | 4,500 | 56 |
 | `constitution.md` | 10,000 | 125 |
 | `vision.md` | 5,000 | 60 |
 | `architecture.md`, each area file, `design.md` | 12,000 each | 150 |
@@ -66,14 +67,27 @@ Starting caps (tune with real use):
 | Milestone `spec.md` | 30,000 | 375 |
 | Milestone `plan.md` | 30,000 | 375 |
 | `report.md` | 30,000 | 375 |
-| `Q-###.md` | 8,000 | 100 |
+| `report-<topic>.md` (a record sibling, `## Record siblings`) | 30,000 | 375 |
+| `Q-###.md` | 10,000 | 125 |
 | `R-###.md` | 30,000 | 375 |
 | Plugin: skill body | 12,000 | 150 |
-| Plugin: `start.md` | 5,000 | 60 |
+| Plugin: `start.md` | 8,500 | 106 |
 | Plugin: skill description | 250 | 3 |
 
 A 12,000-char skill body (~3k tokens) stays inside the ~5k tokens of a skill that come back after compaction (`prompt-rules.md`).
 
 No cap: `CHANGELOG.md`, `.local/`.
 
+A milestone `report.md` that would pass its cap moves a section's detail to a sibling (`## Record siblings`); other files split or link.
+
 Summaries: a `## Summary` (≤2,000 chars) at the top of the initiative `plan.md`, `R-###.md`, and a `report.md` over 6,000 chars. Why: the next session reads only the summary. Summary caps are soft: `check` warns on a summary over the cap, and on a `report.md` over 6,000 chars without one.
+
+## Record siblings
+
+A milestone `report.md` that is over its cap, or whose next write would pass it, moves the detail of one section to a record sibling `report-<topic>.md` next to it, `<topic>` a lowercase slug (for example `report-findings.md`), from the template `report-sibling.md`. Why: the record keeps every fact, and a later session reads only the part it needs (I-004 D-19). Its writers are those of `report.md`, at the close routine (`project-files.md` `## Writers`).
+
+- The last resort (M-022 D-04): a sibling only when the record is over its cap or its next write would pass it. First the sibling of the section that the write adds to grows; else the largest section that may move and has no sibling moves. `## Summary`, `## Checklist`, `## Blockers`, `## AC tests`, and `## Client commits` never move. At most 2 siblings per record: with 2, the detail goes to the sibling closer in topic, also past its cap, and the session summary names the milestone as too big for one record. Why: the CLI and the Stop hook read these sections, and a record over 90,000 chars is a milestone too big, a `plan` matter.
+- The moved section stays in `report.md` in short form (a line or two on what the sibling holds), with the link `[<text>](report-<topic>.md)`. `## Findings` keeps one short row per finding, since its table contract stays, and the sibling holds the full rows; a result change updates both rows.
+- The sibling's first line names its record and the section whose detail it holds (for example `# M-019 report.md: ## Findings`), or the checklist items (`# M-019 report.md: the eval runs of T-09`); its headings and table columns repeat that section's.
+- A quick record has no sibling: its cap is higher (M-022 D-02).
+- `check` (`cli.md` `## CLI`): an error for a link to a missing sibling; warnings for a sibling that its record does not link, a sibling over its cap, a left template comment or an empty section in it, a sibling that is not needed (the record and its siblings hold at most 30,000 chars together), and a third sibling.

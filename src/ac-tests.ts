@@ -1,10 +1,11 @@
-import { existsSync, readFileSync, statSync } from 'node:fs';
+import { readFileSync, statSync } from 'node:fs';
 import { join, matchesGlob } from 'node:path';
-import { git } from './git.ts';
-import type { Issue } from './issues.ts';
+import { git, type GitResult } from './git.ts';
+import { escapeControl, type Issue } from './issues.ts';
 import { contentLines, findSection, list, scalar, type Doc, type Line } from './markdown.ts';
 import type { Project, Unit } from './project.ts';
 import { AC_TEST_COMMIT } from './schema.ts';
+import { clientBranch, clientDefaultBranch, clientGit, clientWrite, hasClientBranch, quoted, readWorkspace, recordClientCommits, shellWord, workspaceKey, workspacePrefix, type Workspace } from './workspace.ts';
 
 // AC tests (.specstral/architecture/acceptance-and-tests.md ## Acceptance criteria, .specstral/architecture/cli.md ## CLI): the test paths of testing.md, the AC lines of a unit,
 // the test files that reference full AC IDs, the AC test files, and the tamper check.
@@ -81,7 +82,7 @@ export function traced(doc: Doc): boolean {
 
 // The test files of the working tree (tracked or untracked, not ignored) that exist.
 export function testFiles(root: string, globs: string[]): string[] {
-  return paths(root, ['ls-files', '-z', '-co', '--exclude-standard'])
+  return paths(rootRepo(root), ['ls-files', '-z', '-co', '--exclude-standard'])
     .filter((file) => isTestPath(globs, file) && isFile(join(root, file)));
 }
 
@@ -94,9 +95,112 @@ export function referencedAcs(root: string, files: string[]): Set<string> {
   return ids;
 }
 
+// The repo that holds the AC tests of a unit: the root, or in workspace mode the client repo
+// (.specstral/architecture/workspace-flow.md ## AC tests). Its git calls read only, each with
+// log.showSignature=false: a signature check runs gpg.program, and its output breaks a --format line.
+export interface TestRepo {
+  dir: string;
+  // The workspace path without its trailing slash, the prefix of a client path in a root file;
+  // empty for the root.
+  prefix: string;
+  // The ref whose history the checks read: HEAD in the root; in the client repo the unit's client
+  // branch, or the client default branch when that branch is gone (M-019 D-22).
+  tip: string;
+  // The tip as a message names it.
+  label: string;
+  // True when the work tree is checked out on the tip, so that an uncommitted change counts.
+  checkedOut: boolean;
+  git(args: string[]): GitResult;
+}
+
+const NO_SIGNATURE = ['-c', 'log.showSignature=false'];
+
+export function rootRepo(root: string): TestRepo {
+  return { dir: root, prefix: '', tip: 'HEAD', label: 'HEAD', checkedOut: true, git: (args) => git(root, [...NO_SIGNATURE, ...args]) };
+}
+
+// The client repo of a unit, read at the unit's client branch, or at the client default branch when
+// that branch is gone (M-019 D-22).
+function clientTestRepo(project: Project, unit: Unit, ws: Workspace): TestRepo {
+  const run = (args: string[]) => clientGit(ws.dir, [...NO_SIGNATURE, ...args]);
+  const branch = clientBranch(project, unit);
+  const tip = (branch && hasClientBranch(ws, branch) ? `refs/heads/${branch}` : clientDefaultBranch(ws)) ?? 'HEAD';
+  const at = run(['symbolic-ref', '--quiet', 'HEAD']);
+  const checkedOut = tip === 'HEAD' || (at.ok && at.stdout.trim() === tip);
+  const label = tip === 'HEAD' ? 'the client HEAD' : `the client branch ${tip.replace(/^refs\/(?:heads|remotes)\//, '')}`;
+  return { dir: ws.dir, prefix: workspacePrefix(ws), tip, label, checkedOut, git: run };
+}
+
+// The recorded AC-test commits of a unit, each with the repo that holds it (M-019 D-16, D-21): in
+// workspace mode a commit that the root holds stays a root commit, and the others are client
+// commits. client is the client repo in workspace mode, which the map lines of ## AC tests name.
+// broken names the workspace and its problem when the unit records a client commit and the
+// workspace is broken: its client history is not read, and no group holds those commits.
+export interface AcTestRepos {
+  groups: Array<{ repo: TestRepo; commits: string[] }>;
+  client?: TestRepo;
+  broken?: string;
+}
+
+// With readClient false, the client repo is not read, and only the root commits are in the groups.
+export function acTestRepos(project: Project, unit: Unit, doc: Doc, readClient = true): AcTestRepos {
+  const root = rootRepo(project.root);
+  const commits = acTestCommits(doc);
+  const ws = readClient ? readWorkspace(project) : workspaceKey(project);
+  if (!ws) return { groups: commits.length > 0 ? [{ repo: root, commits }] : [] };
+  const held = commits.filter((c) => git(project.root, ['cat-file', '-e', `${c}^{commit}`]).ok);
+  const others = commits.filter((c) => !held.includes(c));
+  const groups = held.length > 0 ? [{ repo: root, commits: held }] : [];
+  if (!readClient) return { groups };
+  if (ws.problem) return others.length > 0 ? { groups, broken: `the workspace "${ws.path}": ${ws.problem.text}` } : { groups };
+  const client = clientTestRepo(project, unit, ws);
+  return { groups: others.length > 0 ? [...groups, { repo: client, commits: others }] : groups, client };
+}
+
+// The client AC-test commits of a unit that `check` cannot reach (.specstral/architecture/workspace-flow.md
+// ## AC tests, M-019 report D-28): with workspace mode off, the recorded commits that the root does
+// not hold, when the unit's record has a map line in ## AC tests or a full-SHA line in
+// ## Client commits; with it on, the recorded commits that neither the root nor the client repo
+// holds, when the unit has map lines and none names the workspace path. off tells the two apart; commits is
+// empty for a unit that check reaches, and for a broken workspace (its own error).
+export function unreachedCommits(project: Project, unit: Unit, doc: Doc): { commits: string[]; off: boolean } {
+  const commits = acTestCommits(doc);
+  const none = { commits: [], off: false };
+  if (commits.length === 0) return none;
+  const ws = workspaceKey(project);
+  const notIn = (run: (args: string[]) => GitResult) => (c: string) => !run(['cat-file', '-e', `${c}^{commit}`]).ok;
+  const rootless = commits.filter(notIn((args) => git(project.root, args)));
+  const record = project.doc(project.recordFile(unit));
+  const map = record ? mapLines(record) : [];
+  if (!ws) return builtInWorkspace(record, map) ? { commits: rootless, off: true } : none;
+  const prefix = `${workspacePrefix(ws)}/`;
+  if (rootless.length === 0 || map.length === 0 || map.some((m) => m.file.startsWith(prefix))) return none;
+  const client = readWorkspace(project);
+  if (!client || client.problem) return none;
+  return { commits: rootless.filter(notIn((args) => clientGit(client.dir, args))), off: false };
+}
+
+// A record that marks its unit as built in workspace mode: a map line in ## AC tests, or a full-SHA
+// line in ## Client commits (M-023 F-108). Without one, mode off gets the root rules.
+function builtInWorkspace(record: Doc | undefined, map: MapLine[]): boolean {
+  return map.length > 0 || recordClientCommits(record).length > 0;
+}
+
+// A path of the repo as a root file names it: with the workspace prefix for a client path.
+export function rootPath(repo: TestRepo, file: string): string {
+  return repo.prefix === '' ? file : `${repo.prefix}/${file}`;
+}
+
+// A test file of the repo. A client path matches only the globs under the workspace path, with its
+// prefix (M-019 D-17).
+function isRepoTest(repo: TestRepo, globs: string[], file: string): boolean {
+  const own = repo.prefix === '' ? globs : globs.filter((g) => g.startsWith(`${repo.prefix}/`));
+  return isTestPath(own, rootPath(repo, file));
+}
+
 // File paths from a git command with -z: NUL-separated, so that git does not quote them.
-function paths(root: string, args: string[]): string[] {
-  const result = git(root, args);
+function paths(repo: TestRepo, args: string[]): string[] {
+  const result = repo.git(args);
   return result.ok ? result.stdout.split('\0').filter((p) => p !== '') : [];
 }
 
@@ -110,54 +214,93 @@ function isFile(path: string): boolean {
 }
 
 // The files that a commit touches (added, changed, or deleted). Empty for a merge.
-function touched(root: string, commit: string): string[] {
-  return paths(root, ['diff-tree', '--root', '-r', '--name-only', '--no-commit-id', '-z', commit]);
+function touched(repo: TestRepo, commit: string): string[] {
+  return paths(repo, ['diff-tree', '--root', '-r', '--name-only', '--no-commit-id', '-z', commit]);
 }
 
-function isMerge(root: string, commit: string): boolean {
-  return git(root, ['rev-list', '--parents', '-n', '1', commit]).stdout.trim().split(' ').length > 2;
+function isMerge(repo: TestRepo, commit: string): boolean {
+  return repo.git(['rev-list', '--parents', '-n', '1', commit]).stdout.trim().split(' ').length > 2;
 }
 
-// The AC test files of a unit: the test files that its recorded AC-test commits touch.
-export function acTestFiles(root: string, globs: string[], commits: string[]): string[] {
-  return [...new Set(commits.flatMap((commit) => touched(root, commit)))].filter((file) => isTestPath(globs, file)).sort();
+// The AC test files of a unit, from the root of its repo: the test files that its recorded AC-test
+// commits touch.
+export function acTestFiles(repo: TestRepo, globs: string[], commits: string[]): string[] {
+  return [...new Set(commits.flatMap((commit) => touched(repo, commit)))].filter((file) => isRepoTest(repo, globs, file)).sort();
+}
+
+// A map line of ## AC tests in workspace mode (.specstral/architecture/workspace-flow.md ## AC tests):
+// `- <full AC ID>: <client file with the workspace prefix>: <test name>`. The file ends at the first
+// ": " after the ID, and the test name is the rest of the line, so it can hold ":".
+export const MAP_LINE = /^- ([MQ]-\d{3,}\.AC-\d{2,}): (.+?): (.+)$/;
+
+export interface MapLine {
+  ac: string;
+  file: string;
+  name: string;
+  line: Line;
+}
+
+// The map lines of the ## AC tests section of a unit record (report.md, or the Q-###.md of a quick).
+export function mapLines(record: Doc): MapLine[] {
+  const section = findSection(record, 'AC tests');
+  if (!section) return [];
+  return contentLines(record, section).flatMap((line) => {
+    const match = MAP_LINE.exec(line.text);
+    return match ? [{ ac: match[1] ?? '', file: match[2] ?? '', name: match[3] ?? '', line }] : [];
+  });
+}
+
+// Why a map line does not trace its AC in the client repo, or undefined when it does: its file
+// exists at the tip of the repo (tip, the commit; empty when there is none) and holds the test name
+// as an exact substring. The read is a blob read of git's object store, with no filter or textconv.
+export function mapProblem(repo: TestRepo, tip: string, map: MapLine): string | undefined {
+  const prefix = `${repo.prefix}/`;
+  if (!map.file.startsWith(prefix)) return `${map.file} is not under the workspace path ${prefix}`;
+  if (tip === '') return `${repo.label} has no commit`;
+  const blob = repo.git(['cat-file', 'blob', `${tip}:${map.file.slice(prefix.length)}`]);
+  if (!blob.ok) return `${map.file} does not exist on ${repo.label}`;
+  if (!blob.stdout.includes(map.name)) return `${map.file} does not hold the test name "${map.name}" on ${repo.label}`;
+  return undefined;
 }
 
 const FIX = 'an AC-test fix is a gate-3 question; after the new approval, commit the fix and record it with --ac-tests.';
 
-// Tamper check (.specstral/architecture/cli.md ## CLI) of a feature unit with recorded AC-test commits. The
-// caller decides the scope (building, or the set done transition).
-export function tamperIssues(project: Project, unit: Unit, doc: Doc, globs: string[]): Issue[] {
-  const { root } = project;
-  const commits = acTestCommits(doc);
+// Tamper check (.specstral/architecture/cli.md ## CLI) of a feature unit: its recorded AC-test
+// commits that the repo holds (acTestRepos), on the history of the repo's tip. The caller decides
+// the scope (building, or the set done transition). A finding names a client file with the
+// workspace prefix.
+export function tamperIssues(project: Project, unit: Unit, doc: Doc, globs: string[], repo: TestRepo, commits: string[]): Issue[] {
   const spec = project.rel(doc.path);
   const line = doc.fields.find((f) => f.key === 'ac_test_commits')?.line;
   const issue = (path: string, message: string, next: string, at?: number): Issue => ({ level: 'error', path, line: at, rule: 'tamper', message, next });
+  // The restore command: in the client repo in the fixed write form, with the file quoted.
+  const restore = (file: string) => (repo.prefix === '' ? `git restore -- ${shellWord(escapeControl(file))}` : `${clientWrite(repo.prefix)} restore -- ${quoted(escapeControl(file))}`);
   const issues: Issue[] = [];
   for (const commit of commits) {
     const short = commit.slice(0, 12);
-    if (!git(root, ['merge-base', '--is-ancestor', commit, 'HEAD']).ok) {
-      issues.push(issue(spec, `AC-test commit ${short} of ${unit.id} is not in the history of HEAD.`, `restore the history that holds it (no rebase or reset past an AC-test commit); ${FIX}`, line));
+    if (!repo.git(['merge-base', '--is-ancestor', commit, repo.tip]).ok) {
+      issues.push(issue(spec, `AC-test commit ${short} of ${unit.id} is not in the history of ${repo.label}.`, `restore the history that holds it (no rebase or reset past an AC-test commit); ${FIX}`, line));
       continue;
     }
-    if (isMerge(root, commit)) {
+    if (isMerge(repo, commit)) {
       issues.push(issue(spec, `AC-test commit ${short} of ${unit.id} is a merge.`, `the AC-test commit is one plain commit of test files; ${FIX}`, line));
       continue;
     }
-    for (const file of touched(root, commit).filter((f) => !isTestPath(globs, f))) {
-      issues.push(issue(spec, `AC-test commit ${short} of ${unit.id} touches ${file}, which is not under the test paths.`, `an AC-test commit holds only test files; add the path to ## Test paths in testing.md when it is a test helper or fixture, else ${FIX}`, line));
+    for (const file of touched(repo, commit).filter((f) => !isRepoTest(repo, globs, f))) {
+      issues.push(issue(spec, `AC-test commit ${short} of ${unit.id} touches ${escapeControl(rootPath(repo, file))}, which is not under the test paths.`, `an AC-test commit holds only test files; add the path to ## Test paths in testing.md when it is a test helper or fixture, else ${FIX}`, line));
     }
   }
   const recorded = new Set(commits);
-  for (const file of acTestFiles(root, globs, commits)) {
-    if (git(root, ['--literal-pathspecs', 'status', '--porcelain', '--', file]).stdout.trim() !== '') {
-      issues.push(issue(file, `AC test of ${unit.id} has an uncommitted change.`, `undo it with git restore -- ${file}; ${FIX}`));
+  for (const file of acTestFiles(repo, globs, commits)) {
+    const path = escapeControl(rootPath(repo, file));
+    if (repo.checkedOut && repo.git(['--literal-pathspecs', 'status', '--porcelain', '--', file]).stdout.trim() !== '') {
+      issues.push(issue(path, `AC test of ${unit.id} has an uncommitted change.`, `undo it with ${restore(file)}; ${FIX}`));
       continue;
     }
-    const last = git(root, ['--literal-pathspecs', 'log', '-1', '--format=%H', '--', file]).stdout.trim();
+    const last = repo.git(['--literal-pathspecs', 'log', '-1', '--format=%H', '--end-of-options', repo.tip, '--', file]).stdout.trim();
     if (last === '' || recorded.has(last)) continue;
-    const what = existsSync(join(root, file)) ? 'changed' : 'deleted';
-    issues.push(issue(file, `AC test of ${unit.id} was ${what} in ${last.slice(0, 12)}, after its AC-test commit.`, `restore it from the AC-test commit; ${FIX}`));
+    const what = repo.git(['cat-file', '-e', `${repo.tip}:${file}`]).ok ? 'changed' : 'deleted';
+    issues.push(issue(path, `AC test of ${unit.id} was ${what} in ${last.slice(0, 12)}, after its AC-test commit.`, `restore it from the AC-test commit; ${FIX}`));
   }
   return issues;
 }

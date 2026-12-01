@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, rmSync, symlinkSync } from 'node:fs';
 import { join } from 'node:path';
-import { run, project, write, read, sh, commitAll, tempDir } from './helpers.ts';
+import { run, project, write, read, sh, commitAll, tempDir, clientRepo, workspaceKey, ignore, literal, BROKEN_WORKSPACES, INVALID_WORKSPACES } from './helpers.ts';
 import { milestoneHash, quickHash } from '../src/hash.ts';
 
 const I = '.specstral/initiatives/I-001-shop';
@@ -382,15 +382,18 @@ test('cap: a hard cap warns over the cap and fails over 1.5×', () => {
   assert.equal(check(root).status, 1);
 });
 
+// The block cap is 4,500 chars since the workspace line (M-014 D-10).
 test('cap: the AGENTS.md cap counts the managed block with its markers', () => {
   const block = (n: number) => `<!-- specstral:start -->\n${'b'.repeat(n - 48)}\n<!-- specstral:end -->`;
-  assert.equal([...block(4_000)].length, 4_000);
-  const root = base({ 'AGENTS.md': `# Agents\n\n${'c'.repeat(5_000)}\n\n${block(4_000)}\n` });
+  assert.equal([...block(4_500)].length, 4_500);
+  const root = base({ 'AGENTS.md': `# Agents\n\n${'c'.repeat(5_000)}\n\n${block(4_500)}\n` });
   assert.deepEqual(issues(root), [], 'text outside the block does not count');
-  write(root, 'AGENTS.md', `# Agents\n\n${block(4_001)}\n`);
-  only(root, /^warn AGENTS\.md:3 cap: the AGENTS\.md managed block is 4,001 chars, over the hard cap of 4,000\./);
-  write(root, 'AGENTS.md', `# Agents\n\n${block(6_001)}\n`);
-  only(root, /^error AGENTS\.md:3 cap: the AGENTS\.md managed block is 6,001 chars, over 1\.5× the hard cap/);
+  write(root, 'AGENTS.md', `# Agents\n\n${block(4_501)}\n`);
+  only(root, /^warn AGENTS\.md:3 cap: the AGENTS\.md managed block is 4,501 chars, over the hard cap of 4,500\./);
+  write(root, 'AGENTS.md', `# Agents\n\n${block(6_750)}\n`);
+  only(root, /^warn AGENTS\.md:3 cap: the AGENTS\.md managed block is 6,750 chars, over the hard cap of 4,500\./);
+  write(root, 'AGENTS.md', `# Agents\n\n${block(6_751)}\n`);
+  only(root, /^error AGENTS\.md:3 cap: the AGENTS\.md managed block is 6,751 chars, over 1\.5× the hard cap of 4,500\./);
 });
 
 test('cap: a soft cap only warns, also over 1.5×', () => {
@@ -892,4 +895,112 @@ test('empty-section and template-comment: the hashed text of an approved unit is
   const found = issues(root);
   assert.equal(found.length, 2, found.join('\n'));
   assert.match(found.join('\n'), /Q-003-footer\.md:\d+ empty-section: ## Learnings[\s\S]*Q-003-footer\.md:\d+ template-comment: /);
+});
+
+// The workspace errors of a check output (M-014.AC-02).
+function workspaceErrors(stdout: string): string[] {
+  return stdout.split('\n').filter((l) => / workspace: /.test(l));
+}
+
+test('M-014.AC-02: a valid workspace passes check with no issue', () => {
+  const root = base();
+  workspaceKey(root, 'workspace/');
+  ignore(root, 'workspace/');
+  clientRepo(join(root, 'workspace'));
+  const result = check(root);
+  assert.equal(result.stdout, 'check: 0 errors, 0 warnings\n');
+  assert.equal(result.status, 0);
+});
+
+for (const broken of [...BROKEN_WORKSPACES, ...INVALID_WORKSPACES]) {
+  test(`M-014.AC-02: check reports one workspace error that names the path and the problem: ${broken.name}`, () => {
+    const root = base();
+    const path = broken.build(root);
+    const result = check(root);
+    assert.equal(result.status, 1, result.stdout);
+    const errors = workspaceErrors(result.stdout);
+    assert.equal(errors.length, 1, result.stdout);
+    assert.match(errors[0] ?? '', new RegExp(`^error \\S+ workspace: .*${literal(path)}.* Next: .*/specstral:setup`));
+    assert.match(errors[0] ?? '', broken.problem, 'the error names the problem');
+  });
+}
+
+test('M-014.AC-02: check <ID> also reports a broken workspace', () => {
+  const root = base();
+  const path = BROKEN_WORKSPACES[0]!.build(root);
+  const result = check(root, 'M-001');
+  assert.equal(result.status, 1, result.stdout);
+  assert.match(workspaceErrors(result.stdout).join('\n'), new RegExp(`^error \\S+ workspace: .*${literal(path)}`));
+});
+
+// M-023.AC-04 (M-019 F-108): with no workspace: key, check skips the tamper check and the
+// traceability of a unit (rule workspace, M-019 report D-28) only when its record has a map line in
+// ## AC tests or a full-SHA line in ## Client commits; a root-only unit whose recorded AC-test
+// commit is gone gets its tamper and traceability errors.
+
+// Records an AC-test commit of M-001 whose object the root no longer holds, and returns it.
+function gone(root: string): string {
+  commitAll(root, 'docs: plan');
+  sh(root, 'switch', '-q', '-c', 'other');
+  write(root, 'test/cart.test.ts', TESTS['test/cart.test.ts']);
+  commitAll(root, 'test: add the AC tests');
+  const commit = sh(root, 'rev-parse', 'HEAD').trim();
+  sh(root, 'switch', '-q', 'main');
+  sh(root, 'branch', '-q', '-D', 'other');
+  sh(root, 'reflog', 'expire', '--expire=now', '--all');
+  sh(root, 'gc', '-q', '--prune=now');
+  edit(root, SPEC, /(spec_hash: (\w{12}).*\n)/, `$1ac_test_commits:\n  - ${commit} $2\n`);
+  return commit;
+}
+
+// The record lines that mark M-001 as built in workspace mode: a map line of each AC in ## AC tests,
+// or a full-SHA line of the commit in ## Client commits.
+const WORKSPACE_RECORDS: Array<[string, (root: string, commit: string) => void]> = [
+  ['a map line in ## AC tests', (root) => edit(root, REPORT, '## AC tests\n\n', '## AC tests\n\n- M-001.AC-01: workspace/test/cart.test.js: cart shows the total\n- M-001.AC-02: workspace/test/cart.test.js: cart is empty\n', false)],
+  ['a full-SHA line in ## Client commits', (root, commit) => edit(root, REPORT, '## Blockers\n', `## Client commits\n\n- ${commit}: test: add the cart tests\n\n## Blockers\n`, false)],
+];
+
+// The one skip warning of M-001, at its ac_test_commits line, and no tamper or traceability error.
+function onlySkip(root: string, stdout: string, why: string): void {
+  const at = read(root, SPEC).split('\n').indexOf('ac_test_commits:') + 1;
+  assert.ok(at > 0, read(root, SPEC));
+  const lines = stdout.split('\n');
+  assert.deepEqual(lines.filter((l) => / (tamper|traceability): /.test(l)), [], `${why}:\n${stdout}`);
+  const skips = lines.filter((l) => / workspace: /.test(l));
+  assert.equal(skips.length, 1, `${why}:\n${stdout}`);
+  assert.match(skips[0]!, new RegExp(`^warn ${literal(SPEC)}:${at} workspace: `), `${why}:\n${stdout}`);
+}
+
+test('M-023.AC-04: with no workspace: key and no map line or client commit line, a recorded root AC-test commit that is gone is a tamper error and check exits 1; with such a line, only the one skip warning', () => {
+  const root = base({ [TESTING]: PATHS });
+  const commit = gone(root);
+  const out = check(root);
+  assert.match(out.stdout, new RegExp(`^error \\S+ tamper: AC-test commit ${commit.slice(0, 12)} of M-001 is not in the history of HEAD\\.`, 'm'), out.stdout);
+  assert.doesNotMatch(out.stdout, / workspace: /, out.stdout);
+  assert.equal(out.status, 1, out.stdout);
+  for (const [why, record] of WORKSPACE_RECORDS) {
+    const built = base({ [TESTING]: PATHS });
+    record(built, gone(built));
+    onlySkip(built, check(built).stdout, why);
+  }
+});
+
+test('M-023.AC-04: with no workspace: key and no map line or client commit line, a done unit with a gone AC-test commit gets the traceability error of each AC that no root test names; with such a line, only the one skip warning', () => {
+  const done = (root: string) => {
+    write(root, 'test/cart.test.ts', '// no IDs\n');
+    edit(root, SPEC, 'status: building', 'status: done', false);
+  };
+  const root = base({ [TESTING]: PATHS });
+  gone(root);
+  done(root);
+  const out = check(root);
+  for (const ac of ['M-001.AC-01', 'M-001.AC-02']) assert.match(out.stdout, new RegExp(`^error \\S+ traceability: ${literal(ac)} has no test that names it`, 'm'), out.stdout);
+  assert.doesNotMatch(out.stdout, / workspace: /, out.stdout);
+  assert.equal(out.status, 1, out.stdout);
+  for (const [why, record] of WORKSPACE_RECORDS) {
+    const built = base({ [TESTING]: PATHS });
+    record(built, gone(built));
+    done(built);
+    onlySkip(built, check(built).stdout, why);
+  }
 });

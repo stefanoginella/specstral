@@ -1,8 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, utimesSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { run, project, write, sh, commitAll, tempDir, ROOT } from './helpers.ts';
+import { run, project, write, sh, commitAll, tempDir, ROOT, clientRepo, workspaceKey, ignore, literal, BROKEN_WORKSPACES, INVALID_WORKSPACES } from './helpers.ts';
 
 // Golden files hold the full output. UPDATE_GOLDEN=1 rewrites them; review the diff.
 function golden(name: string, root: string, args: string[] = []): void {
@@ -283,4 +283,124 @@ test('rows: a row with a raw "|" stays a planned row, and a row without an M-###
   assert.equal(created.status, 1);
   assert.match(created.stderr, /^milestone-row: M-001 row has 7 cells, not 6; escape a "\|" inside a cell as "\\\|"\. Next: fix the row in /);
   assert.equal(run(['set', 'M-001', 'building'], root).status, 1);
+});
+
+// Workspace mode (M-014): a root project whose config.yaml names the workspace, whose .gitignore
+// ignores it, with a client repo there (one commit unless commit is false).
+function workspaceProject(path = 'workspace/', commit = true): string {
+  const root = project();
+  workspaceKey(root, path);
+  ignore(root, 'workspace/');
+  clientRepo(join(root, 'workspace'), commit);
+  return root;
+}
+
+// The client repo's git state as files: its status, the file list of its .git folder, and the
+// bytes of its index. --no-optional-locks: the test's own status writes no index refresh.
+function clientState(dir: string): { status: string; files: string[]; index: string } {
+  return {
+    status: sh(dir, '--no-optional-locks', 'status', '--porcelain', '-uall', '--ignored'),
+    files: readdirSync(join(dir, '.git'), { recursive: true }).map(String).sort(),
+    index: readFileSync(join(dir, '.git/index')).toString('base64'),
+  };
+}
+
+function statusLines(root: string): string[] {
+  const result = run(['status'], root);
+  assert.equal(result.status, 0, result.stderr);
+  return result.stdout.trim().split('\n');
+}
+
+test('M-014.AC-01: status prints the workspace line after its header, with the branch and clean, and changes nothing in the client repo', () => {
+  const root = workspaceProject();
+  const client = join(root, 'workspace');
+  // Stale stat data: the file keeps its content, but its mtime no longer matches the index, so a
+  // git status that may take the index lock would refresh and rewrite .git/index.
+  const past = new Date(Date.now() - 3_600_000);
+  utimesSync(join(client, 'src/app.ts'), past, past);
+  const before = clientState(client);
+  const result = run(['status'], root);
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(result.stdout, 'specstral dev\nWorkspace workspace/: branch main, clean\nNext: /specstral:plan\n');
+  assert.deepEqual(clientState(client), before, 'status leaves the client repo as it was');
+  write(root, '.specstral/config.yaml', 'default_branch: main\ndefault_rigor: lean\n');
+  assert.equal(run(['status'], root).stdout, 'specstral dev\nNext: /specstral:plan\n', 'no workspace key: no workspace line');
+});
+
+test('M-014.AC-01: the workspace line follows the header also with an initiative, and names the current branch of the client repo', () => {
+  const root = workspaceProject();
+  initiative(root);
+  milestone(root, 1, 'planned');
+  sh(join(root, 'workspace'), 'switch', '-q', '-c', 'feature-x');
+  const lines = statusLines(root);
+  assert.deepEqual(lines.slice(0, 3), ['specstral dev', 'Workspace workspace/: branch feature-x, clean', 'I-001 active "shop"']);
+  assert.equal(lines.at(-1), 'Next: /specstral:define M-001');
+});
+
+test('M-014.AC-01: a modified and an untracked file print 2 changed files in place of clean', () => {
+  const root = workspaceProject();
+  const client = join(root, 'workspace');
+  write(client, 'src/app.ts', 'export const total = 0;\n');
+  write(client, 'src/new.ts', 'export const added = 1;\n');
+  assert.equal(statusLines(root)[1], 'Workspace workspace/: branch main, 2 changed files');
+});
+
+test('M-014.AC-01: a detached HEAD in the client repo prints its commit', () => {
+  const root = workspaceProject();
+  const client = join(root, 'workspace');
+  const commit = sh(client, 'rev-parse', 'HEAD').trim();
+  sh(client, 'switch', '-q', '--detach');
+  const line = statusLines(root)[1] ?? '';
+  assert.match(line, new RegExp(`^Workspace workspace/: [^,]*\\b${commit.slice(0, 7)}[0-9a-f]*\\b[^,]*, clean$`));
+  assert.doesNotMatch(line, /branch (main|HEAD)\b/);
+});
+
+test('M-014.AC-01: a path without the trailing slash, and a new client repo with no commit, print branch main and clean', () => {
+  const root = workspaceProject('workspace');
+  assert.equal(statusLines(root)[1], 'Workspace workspace: branch main, clean', 'the path as config.yaml writes it');
+  const fresh = workspaceProject('workspace/', false);
+  assert.equal(statusLines(fresh)[1], 'Workspace workspace/: branch main, clean');
+});
+
+for (const broken of BROKEN_WORKSPACES) {
+  test(`M-014.AC-02: status names the problem when ${broken.name}, and the next command is setup`, () => {
+    const root = project();
+    const path = broken.build(root);
+    const tracked = sh(root, 'status', '--porcelain');
+    const lines = statusLines(root);
+    assert.match(lines[1] ?? '', new RegExp(`^Workspace ${literal(path)}: `));
+    assert.match(lines[1] ?? '', broken.problem);
+    assert.doesNotMatch(lines[1] ?? '', /: branch /);
+    assert.equal(lines.at(-1), 'Next: /specstral:setup');
+    assert.equal(sh(root, 'status', '--porcelain'), tracked, 'status writes nothing into the root');
+  });
+}
+
+for (const invalid of INVALID_WORKSPACES) {
+  test(`M-014.AC-02: status gives a problem line and setup next: ${invalid.name}`, () => {
+    const root = project();
+    const path = invalid.build(root);
+    const lines = statusLines(root);
+    const head = `Workspace ${path}: `;
+    assert.ok((lines[1] ?? '').startsWith(head), lines[1]);
+    assert.match((lines[1] ?? '').slice(head.length), invalid.problem);
+    assert.doesNotMatch(lines[1] ?? '', /: branch /);
+    assert.equal(lines.at(-1), 'Next: /specstral:setup');
+  });
+}
+
+test('M-014.AC-02: a broken workspace makes setup next right after row 1: after an unmerged specstral-setup branch, before an untagged release and a planned milestone', () => {
+  const root = project();
+  initiative(root);
+  milestone(root, 1, 'planned');
+  quick(root, 2, 'released');
+  commitAll(root, 'chore: release v0.2.0\n\nRefs: Q-002');
+  assert.equal(statusLines(root).at(-1), 'Next: /specstral:release Q-002');
+  workspaceKey(root, 'workspace/');
+  ignore(root, 'workspace/');
+  assert.equal(statusLines(root).at(-1), 'Next: /specstral:setup');
+  sh(root, 'switch', '-q', '-c', 'specstral-setup');
+  commitAll(root, 'chore: set up specstral');
+  sh(root, 'switch', '-q', 'main');
+  assert.equal(statusLines(root).at(-1), 'Next: merge the specstral-setup PR (gate 2), then run specstral status', 'the specstral-setup branch still comes first');
 });

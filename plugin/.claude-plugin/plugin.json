@@ -1,6 +1,6 @@
 {
   "name": "specstral",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "description": "Spec-driven, test-first planning and coding: from a rough idea to a tested, released solution.",
   "author": {
     "name": "Stefano Ginella",

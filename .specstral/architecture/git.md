@@ -12,8 +12,9 @@
   | `r-###-<slug>` | an explore in `plan` | the explore result; rebased and renamed to the initiative branch by the next `plan` |
   | `specstral-setup` | `setup`, when the default branch is protected | the setup commit |
 
+- Workspace mode: the client repo also gets `feat/<slug>` (an initiative) and `fix/<slug>` (a quick), from the client default branch ([workspace flow](workspace-flow.md) `## Client branches`).
 - Unit branches start from the default branch. Their work reaches the default branch at release.
-- The default branch gets commits only from `setup` (`setup-and-plan.md` `## setup`) and through merges at release.
+- The default branch gets commits only from `setup` (`setup-and-plan.md` `## setup`), the rows commit of a baseline review (neutral backlog rows only, [baseline flow](baseline-flow.md), M-016 D-23), and through merges at release.
 - The agent pushes unit branches and opens draft PRs by itself (when a remote exists), and waits for CI. Merges, pushes of the default branch, tags, releases, and deploys need the user (gate 2).
 - The default branch stays releasable. Why: hotfix = quick + release never ships half an initiative.
 - `specstral status` lists unmerged unit branches by name, and tells the user which branch to check out.
@@ -24,6 +25,7 @@
 - Scope = code area, never an ID. Trace with a trailer: `Refs: M-###.T-##`, `Refs: M-###.AC-##`, or `Refs: Q-###`.
 - Cadence: the AC-test commit first, then one commit per task (`strict`) or per AC or slice (`lean`). Review fixes are normal commits. No force push.
 - Specstral commits autonomously on unit branches. Never `--no-verify`.
+- Client commits in workspace mode: no trailer and no Specstral ID, in the fixed git form; the unit record holds the trace ([workspace flow](workspace-flow.md) `## Commits`).
 - The `commit-msg` hook (`setup-and-plan.md` `## setup`) checks the format and the length limits. It lets through the merge and revert messages that git writes.
 
 ## Versioning

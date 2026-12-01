@@ -3,6 +3,7 @@ import { dirname, join, relative } from 'node:path';
 import { contentLines, findSection, parseConfig, parseDoc, parseTable, scalar, type Doc } from './markdown.ts';
 import { topLevel } from './git.ts';
 import { MILESTONE_TYPES, RIGORS } from './schema.ts';
+import { isClient, readWorkspace } from './workspace.ts';
 
 // The `.specstral/` tree of .specstral/architecture/project-files.md ## Tree, read from one working tree.
 
@@ -88,14 +89,24 @@ export function parseUnitName(name: string): { id: string; type: UnitType; slug:
   return { id: `${match[1]}-${match[2]}`, type: match[1] as UnitType, slug: match[3] ?? '', file: match[4] !== undefined };
 }
 
-// The project root: the git top level, else the nearest folder with `.specstral/`, else cwd.
+// The project root: the git top level, else the nearest folder with `.specstral/`, else cwd. In
+// the client repo of workspace mode, the root above it (.specstral/architecture/workspace.md ## CLI).
 export function findRoot(cwd: string): string {
   const top = topLevel(cwd);
-  if (top) return top;
+  if (top) return rootAbove(top) ?? top;
   for (let dir = cwd; ; dir = dirname(dir)) {
     if (existsSync(join(dir, '.specstral'))) return dir;
     if (dirname(dir) === dir) return cwd;
   }
+}
+
+// The repo above a git top level with no `.specstral/`, when its config.yaml names that top level
+// as its workspace.
+function rootAbove(top: string): string | undefined {
+  if (existsSync(join(top, '.specstral')) || dirname(top) === top) return undefined;
+  const root = topLevel(dirname(top));
+  if (!root) return undefined;
+  return isClient(readWorkspace(new Project(root)), top) ? root : undefined;
 }
 
 export class Project {
@@ -166,10 +177,11 @@ export class Project {
     return unit.type === 'M' ? join(unit.dir, 'report.md') : unit.file;
   }
 
-  // All files of a unit: the main file, and for a milestone its plan.md and report.md.
+  // All files of a unit: the main file, and for a milestone its plan.md, report.md, and record siblings.
   unitFiles(unit: Unit): string[] {
     if (unit.type !== 'M') return [unit.file];
-    return [unit.file, join(unit.dir, 'plan.md'), join(unit.dir, 'report.md')].filter((p) => existsSync(p));
+    const files = [unit.file, join(unit.dir, 'plan.md'), join(unit.dir, 'report.md')].filter((p) => existsSync(p));
+    return [...files, ...siblingNames(unit.dir).map((n) => join(unit.dir, n))];
   }
 }
 
@@ -224,4 +236,13 @@ export function discoverUnits(dir: string): Unit[] {
     }
   }
   return units.sort(byId);
+}
+
+// A record sibling of a milestone report.md (.specstral/architecture/file-contracts.md ## Record siblings).
+const SIBLING_NAME = /^report-[^/]+\.md$/;
+
+// The record sibling files of a milestone folder, by name.
+export function siblingNames(dir: string): string[] {
+  if (!existsSync(dir)) return [];
+  return readdirSync(dir).filter((n) => SIBLING_NAME.test(n) && statOf(join(dir, n))?.isFile()).sort();
 }

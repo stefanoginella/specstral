@@ -6,7 +6,7 @@ rigor: {{rigor}}
 status: {{status}}
 ---
 
-<!-- Cap: 8,000 chars (≈ 100 lines). The whole quick: spec, route, and build record. Never drop facts to fit: link to another file. Remove each comment when you fill its section, and remove sections that stay empty. Remove this comment when you fill the file. -->
+<!-- Cap: 10,000 chars (≈ 125 lines). The whole quick: spec, route, and build record. Never drop facts to fit: link to another file. Remove each comment when you fill its section, and remove sections that stay empty. Remove this comment when you fill the file. -->
 
 ## Spec
 
@@ -34,7 +34,11 @@ status: {{status}}
 
 ## AC tests
 
-<!-- One line per AC-test commit. Example: - 1a2b3c4: npm test → 1 failing: footer year missing -->
+<!-- One line per AC-test commit. Example: - 1a2b3c4: npm test → 1 failing: footer year missing. Workspace mode only: also one map line per client AC test. Example: - Q-001.AC-01: workspace/test/footer.test.js: footer shows the year -->
+
+## Client commits
+
+<!-- Workspace mode only, else remove the section: one line per client commit, its full SHA and its subject. Example: - 4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2d3e: fix: show the current year -->
 
 ## Blockers
 

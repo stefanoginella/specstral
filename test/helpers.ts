@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawn, spawnSync, execFileSync } from 'node:child_process';
-import { chmodSync, mkdtempSync, mkdirSync, readdirSync, writeFileSync, readFileSync, realpathSync, rmSync } from 'node:fs';
+import { chmodSync, existsSync, mkdtempSync, mkdirSync, readdirSync, writeFileSync, readFileSync, realpathSync, rmSync, utimesSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -96,4 +96,298 @@ export function onlyLeftovers(stdout: string): void {
 export function commitAll(root: string, message = 'chore: update'): void {
   sh(root, 'add', '-A');
   sh(root, 'commit', '-q', '--allow-empty', '-m', message);
+}
+
+// Workspace mode (M-014): a client repo in dir, a git repo of its own on main, with one commit
+// unless commit is false.
+export function clientRepo(dir: string, commit = true): void {
+  mkdirSync(dir, { recursive: true });
+  sh(dir, 'init', '-q', '-b', 'main');
+  sh(dir, 'config', 'user.email', 'client@example.com');
+  sh(dir, 'config', 'user.name', 'Client');
+  sh(dir, 'config', 'commit.gpgsign', 'false');
+  if (!commit) return;
+  write(dir, 'src/app.ts', 'export const total = (a: number, b: number) => a + b;\n');
+  sh(dir, 'add', '-A');
+  sh(dir, 'commit', '-q', '-m', 'feat: add the app');
+}
+
+// Adds the workspace: key to the config.yaml of a project.
+export function workspaceKey(root: string, path: string): void {
+  write(root, '.specstral/config.yaml', `${read(root, '.specstral/config.yaml')}workspace: ${path}\n`);
+}
+
+// Adds a line to the root .gitignore and commits it.
+export function ignore(root: string, entry: string): void {
+  let text = '';
+  try {
+    text = read(root, '.gitignore');
+  } catch {
+    // No .gitignore yet.
+  }
+  write(root, '.gitignore', `${text}${entry}\n`);
+  commitAll(root, 'chore: ignore a folder');
+}
+
+// The broken workspaces of M-014.AC-02, each named by its problem. build() turns a project into one
+// and returns the workspace path of its config.yaml.
+export interface BrokenWorkspace {
+  name: string;
+  problem: RegExp;
+  build(root: string): string;
+}
+
+export const BROKEN_WORKSPACES: BrokenWorkspace[] = [
+  {
+    name: 'the folder is missing',
+    problem: /missing/i,
+    build(root) {
+      workspaceKey(root, 'workspace/');
+      ignore(root, 'workspace/');
+      return 'workspace/';
+    },
+  },
+  {
+    name: 'the folder is not a git repo of its own',
+    problem: /not a git repo/i,
+    build(root) {
+      workspaceKey(root, 'workspace/');
+      ignore(root, 'workspace/');
+      write(root, 'workspace/src/app.ts', 'export const x = 1;\n');
+      return 'workspace/';
+    },
+  },
+  {
+    name: 'the root does not ignore the folder',
+    problem: /not ignored/i,
+    build(root) {
+      workspaceKey(root, 'workspace/');
+      commitAll(root, 'chore: name the workspace');
+      clientRepo(join(root, 'workspace'));
+      return 'workspace/';
+    },
+  },
+  {
+    name: 'the root tracks a file in the folder',
+    problem: /track/i,
+    build(root) {
+      write(root, 'workspace/readme.md', '# Client\n');
+      commitAll(root, 'docs: add the client readme');
+      workspaceKey(root, 'workspace/');
+      ignore(root, 'workspace/');
+      clientRepo(join(root, 'workspace'));
+      return 'workspace/';
+    },
+  },
+];
+
+// Workspace paths that config.yaml may not name (M-014 scope): absolute, outside the project, the
+// root, and in .specstral/. Each other check would pass: the folder holds an ignored repo of its own
+// where it can. Each problem names the invalid path and its kind, so a removed check of one kind
+// (which then reports a later problem, as "folder missing") fails.
+export const INVALID_WORKSPACES: BrokenWorkspace[] = [
+  {
+    name: 'an absolute path',
+    problem: /invalid[^\n]*absolute/i,
+    build(root) {
+      const outside = tempDir();
+      clientRepo(outside);
+      workspaceKey(root, outside);
+      return outside;
+    },
+  },
+  {
+    name: 'a path that leaves the project',
+    problem: /invalid[^\n]*(leaves|outside)/i,
+    build(root) {
+      workspaceKey(root, '../x');
+      return '../x';
+    },
+  },
+  {
+    name: 'the project root',
+    problem: /invalid[^\n]*root/i,
+    build(root) {
+      workspaceKey(root, '.');
+      return '.';
+    },
+  },
+  {
+    name: 'a folder in .specstral/',
+    problem: /invalid[^\n]*\.specstral/i,
+    build(root) {
+      workspaceKey(root, '.specstral/x');
+      ignore(root, '.specstral/x/');
+      clientRepo(join(root, '.specstral/x'));
+      return '.specstral/x';
+    },
+  },
+];
+
+// The workspace flow (M-019): the client repo state that a CLI call must leave as it was: its HEAD
+// and refs, its index bytes, and its config bytes. A read that writes there changes one of them.
+export interface ClientState {
+  head: string;
+  refs: string;
+  index: string;
+  config: string;
+}
+
+export function clientState(client: string): ClientState {
+  const file = (path: string) => (existsSync(join(client, path)) ? readFileSync(join(client, path)).toString('base64') : '');
+  return {
+    head: file('.git/HEAD'),
+    refs: sh(client, '-c', 'core.fsmonitor=false', '--no-optional-locks', 'for-each-ref', '--format=%(refname) %(objectname)'),
+    index: file('.git/index'),
+    config: file('.git/config'),
+  };
+}
+
+// Makes the first tracked file of the client repo stat-dirty (a new mtime, the same content), so
+// that a client read that refreshes the index (a git status without --no-optional-locks) rewrites
+// the index bytes that runClient compares (M-019 F-98).
+function statDirty(client: string): void {
+  const [file] = sh(client, '-c', 'core.fsmonitor=false', '--no-optional-locks', 'ls-files', '-z').split('\0');
+  if (!file || !existsSync(join(client, file))) return;
+  const at = new Date(Date.now() - 3_600_000);
+  utimesSync(join(client, file), at, at);
+}
+
+// Runs the CLI in the root and asserts that the client repo is unchanged after the call.
+export function runClient(args: string[], root: string, client: string, env: Record<string, string> = {}, input = ''): RunResult {
+  statDirty(client);
+  const before = clientState(client);
+  const result = run(args, root, env, input);
+  assert.deepEqual(clientState(client), before, `the client repo changed: specstral ${args.join(' ')}`);
+  return result;
+}
+
+export const WS_SPEC = '.specstral/initiatives/I-001-shop/milestones/M-001-cart/spec.md';
+export const WS_REPORT = '.specstral/initiatives/I-001-shop/milestones/M-001-cart/report.md';
+// The client branch of a milestone of I-001 shop: feat/<the slug of its initiative> (M-019 D-03).
+export const WS_BRANCH = 'feat/shop';
+
+export interface WorkspaceUnit {
+  root: string;
+  client: string;
+}
+
+// A root project in workspace mode (the client repo in workspace/, ignored by the root, on main with
+// one commit), its test paths under the workspace path, and M-001 cart (feature, lean, 2 ACs) of
+// I-001 shop approved; with building, also `set M-001 building`, before any client branch exists.
+export function workspaceUnit(options: { building?: boolean } = {}): WorkspaceUnit {
+  const root = project();
+  write(root, '.specstral/testing.md', '# Testing\n\n## Test paths\n\n- `workspace/test/**/*.test.js`\n');
+  write(root, '.specstral/initiatives/I-001-shop/plan.md', '---\nid: I-001\ntitle: shop\nstatus: active\n---\n\n## Milestones\n\n| ID | Slug | Type | Rigor | Goal | Scope sketch |\n|---|---|---|---|---|---|\n| M-001 | cart | | | → spec.md | |\n');
+  write(root, WS_SPEC, '---\nid: M-001\ntitle: cart\ntype: feature\nrigor: lean\nuat: no\nstatus: planned\n---\n\n## Acceptance criteria\n\n- AC-01: The cart shows the total, when an item is added.\n- AC-02: The cart shows zero, when it is empty.\n');
+  workspaceKey(root, 'workspace/');
+  ignore(root, '/workspace/');
+  const client = join(root, 'workspace');
+  clientRepo(client);
+  for (const args of [['set', 'M-001', 'defined', '--approve'], ...(options.building ? [['set', 'M-001', 'building']] : [])]) {
+    const result = run(args, root);
+    assert.equal(result.status, 0, `${args.join(' ')}: ${result.stderr}`);
+  }
+  commitAll(root, 'docs: define the cart');
+  return { root, client };
+}
+
+// The unit record of M-001: its ## Client commits lines, then its ## AC tests lines.
+export function wsReport(commits: string[], acTests: string[] = []): string {
+  const lines = (items: string[]) => items.map((l) => `- ${l}\n`).join('');
+  return `---\nid: M-001\n---\n\n## Client commits\n\n${lines(commits)}${acTests.length > 0 ? `\n## AC tests\n\n${lines(acTests)}` : ''}`;
+}
+
+// Points refs/remotes/origin/HEAD of the client repo at origin/<branch> (refs/remotes/origin/<branch>
+// at the local branch), as in a clone, so the client default branch is known whatever other
+// branches the client repo holds (.specstral/architecture/workspace-flow.md ## Client branches).
+export function originHead(client: string, branch = 'main', at = branch): void {
+  sh(client, 'update-ref', `refs/remotes/origin/${branch}`, at);
+  sh(client, 'symbolic-ref', 'refs/remotes/origin/HEAD', `refs/remotes/origin/${branch}`);
+}
+
+export const WS_QUICK = '.specstral/quick/Q-001-typo.md';
+// The client branch of the quick Q-001 typo: fix/<its slug> (M-019 D-03).
+export const WS_QUICK_BRANCH = 'fix/typo';
+
+// The quick Q-001 typo (feature, lean, 1 AC) approved in a workspace project, with the
+// ## Client commits lines of its Q-###.md; returns the text of its file without them.
+export function wsQuick(root: string): string {
+  write(root, WS_QUICK, '---\nid: Q-001\ntitle: typo\ntype: feature\nrigor: lean\nstatus: planned\n---\n\n## Spec\n\nFix the cart label.\n\n### Acceptance criteria\n\n- AC-01: The cart label reads "Cart", when the cart shows.\n');
+  const approve = run(['set', 'Q-001', 'defined', '--approve'], root);
+  assert.equal(approve.status, 0, approve.stderr);
+  commitAll(root, 'docs: define the typo fix');
+  return read(root, WS_QUICK);
+}
+
+// The Q-001 file with its ## Client commits lines.
+export function wsQuickRecord(text: string, commits: string[]): string {
+  return `${text}\n## Client commits\n\n${commits.map((l) => `- ${l}\n`).join('')}`;
+}
+
+// Commits the files in the client repo and returns the commit.
+export function clientCommit(client: string, files: Record<string, string>, message: string): string {
+  for (const [path, content] of Object.entries(files)) write(client, path, content);
+  sh(client, 'add', '-A');
+  sh(client, 'commit', '-q', '-m', message);
+  return sh(client, 'rev-parse', 'HEAD').trim();
+}
+
+// A regex source that matches the text as it is.
+export function literal(text: string): string {
+  return text.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&');
+}
+
+// A gh stub on PATH (M-015): a `gh` command in a temp folder. It logs each call (its arguments
+// and its working folder) as one JSON line, and answers `gh pr view` with the fields that
+// --json asks for, from the pull request that answer() sets; `gh auth status` exits 0; any other
+// call fails with exit 1, as gh does without a known GitHub repo. Pass env to run().
+export interface GhCall {
+  args: string[];
+  cwd: string;
+}
+
+export interface GhStub {
+  env: Record<string, string>;
+  answer(pr: Record<string, unknown>): void;
+  calls(): GhCall[];
+}
+
+export function ghStub(): GhStub {
+  const dir = tempDir('specstral-gh-');
+  const log = join(dir, 'calls.jsonl');
+  const pr = join(dir, 'pr.json');
+  const script = join(dir, 'gh.cjs');
+  writeFileSync(
+    script,
+    `const fs = require('node:fs');
+const args = process.argv.slice(2);
+fs.appendFileSync(${JSON.stringify(log)}, JSON.stringify({ args, cwd: process.cwd() }) + '\\n');
+if (args[0] === 'auth' && args[1] === 'status') process.exit(0);
+if (args[0] === 'pr' && args[1] === 'view' && fs.existsSync(${JSON.stringify(pr)})) {
+  const answer = JSON.parse(fs.readFileSync(${JSON.stringify(pr)}, 'utf8'));
+  const at = args.findIndex((a) => a === '--json' || a.startsWith('--json='));
+  const list = at < 0 ? '' : args[at].startsWith('--json=') ? args[at].slice(7) : (args[at + 1] ?? '');
+  const fields = list === '' ? Object.keys(answer) : list.split(',');
+  process.stdout.write(JSON.stringify(Object.fromEntries(fields.filter((f) => f in answer).map((f) => [f, answer[f]]))) + '\\n');
+  process.exit(0);
+}
+process.stderr.write('gh stub: no answer for: ' + args.join(' ') + '\\n');
+process.exit(1);
+`,
+  );
+  mkdirSync(join(dir, 'bin'));
+  writeFileSync(join(dir, 'bin/gh'), `#!/bin/sh\nexec ${JSON.stringify(process.execPath)} ${JSON.stringify(script)} "$@"\n`);
+  chmodSync(join(dir, 'bin/gh'), 0o755);
+  return {
+    env: { PATH: `${join(dir, 'bin')}:${process.env.PATH ?? ''}` },
+    answer: (answer) => writeFileSync(pr, JSON.stringify(answer)),
+    calls: () => {
+      try {
+        return readFileSync(log, 'utf8').trim().split('\n').filter((l) => l !== '').map((l) => JSON.parse(l) as GhCall);
+      } catch {
+        return [];
+      }
+    },
+  };
 }

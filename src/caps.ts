@@ -13,7 +13,7 @@ export interface Cap {
 }
 
 export const CAPS = {
-  agentsBlock: { what: 'the AGENTS.md managed block', chars: 4_000, lines: 50, hard: true, template: 'agents-block.md' },
+  agentsBlock: { what: 'the AGENTS.md managed block', chars: 4_500, lines: 56, hard: true, template: 'agents-block.md' },
   constitution: { what: 'constitution.md', chars: 10_000, lines: 125, hard: true, template: 'constitution.md' },
   vision: { what: 'vision.md', chars: 5_000, lines: 60, hard: false, template: 'vision.md' },
   architecture: { what: 'architecture.md', chars: 12_000, lines: 150, hard: false, template: 'architecture.md' },
@@ -26,10 +26,11 @@ export const CAPS = {
   milestoneSpec: { what: 'the milestone spec.md', chars: 30_000, lines: 375, hard: false, template: 'milestone-spec.md' },
   milestonePlan: { what: 'the milestone plan.md', chars: 30_000, lines: 375, hard: false, template: 'milestone-plan.md' },
   report: { what: 'report.md', chars: 30_000, lines: 375, hard: false, template: 'report.md' },
-  quick: { what: 'the quick file', chars: 8_000, lines: 100, hard: false, template: 'quick.md' },
+  reportSibling: { what: 'a record sibling', chars: 30_000, lines: 375, hard: false, template: 'report-sibling.md' },
+  quick: { what: 'the quick file', chars: 10_000, lines: 125, hard: false, template: 'quick.md' },
   research: { what: 'the research file', chars: 30_000, lines: 375, hard: false, template: 'research.md' },
   skillBody: { what: 'skill body', chars: 12_000, lines: 150, hard: true },
-  startMd: { what: 'start.md', chars: 5_000, lines: 60, hard: true },
+  startMd: { what: 'start.md', chars: 8_500, lines: 106, hard: true },
   skillDescription: { what: 'skill description', chars: 250, lines: 3, hard: true },
 } satisfies Record<string, Cap>;
 

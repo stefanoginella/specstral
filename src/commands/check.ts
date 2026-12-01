@@ -1,20 +1,22 @@
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
-import { acTestCommits, acs, isFeature, referencedAcs, tamperIssues, testFiles, testGlobs, traced } from '../ac-tests.ts';
+import { MAP_LINE, acTestCommits, acTestRepos, acs, isFeature, mapLines, mapProblem, referencedAcs, tamperIssues, testFiles, testGlobs, traced, unreachedCommits, type Ac, type TestRepo } from '../ac-tests.ts';
 import { parse } from '../args.ts';
 import { CAPS, QUICK_ACS, REPORT_SUMMARY_OVER, SUMMARY_CAP, capLevel, capMessage, chars, type Cap } from '../caps.ts';
 import { isRepo } from '../git.ts';
 import { unitHash } from '../hash.ts';
 import { knownUnitIds } from '../ids.ts';
-import { formatIssue, refuse, usage, type Issue } from '../issues.ts';
+import { escapeControl, formatIssue, refuse, usage, type Issue } from '../issues.ts';
 import { rootTokens, styleBlocks } from '../css.ts';
 import { contentLines, findSection, parseTable, scalar, sections, withoutComments, type Doc, type Line, type Section } from '../markdown.ts';
-import { OPEN_QUESTION, Project, ROW_HEADER, findRoot, indexRow, parseUnitName, rowProblems, sameHeader, statOf, type Unit } from '../project.ts';
+import { OPEN_QUESTION, Project, ROW_HEADER, findRoot, indexRow, parseUnitName, rowProblems, sameHeader, siblingNames, statOf, type Unit } from '../project.ts';
 import { validateFrontmatter, type FileKind } from '../schema.ts';
+import { CLIENT_COMMIT_LINE, clientBranch, clientDefault, clientGit, hasClientBranch, readWorkspace, refusedConfig, unknownDefault, workspacePrefix, type ClientDefault, type Workspace } from '../workspace.ts';
+import { isSecretFile } from './target.ts';
 
 // The lint of .specstral/architecture/cli.md ## CLI: frontmatter, states and hash, references, duplicate IDs,
 // section contracts, uat by milestone type, config.yaml keys, file and summary caps,
-// area files, AC traceability, the tamper check, empty sections, and template comments.
+// area files, AC traceability, the tamper check, empty sections, template comments, and the workspace.
 
 export interface CheckResult {
   text: string;
@@ -26,12 +28,18 @@ type LineRule = { kind: 'lines'; format: RegExp; example: string } | { kind: 'ta
 const lines = (format: RegExp, example: string): LineRule => ({ kind: 'lines', format, example });
 const table = (...header: string[]): LineRule => ({ kind: 'table', header });
 
+// A commit line of ## AC tests: `- <commit>: <red-run command> → <failure summary>`.
+const AC_TEST_LINE = /^- [0-9a-f]{7,64}: .+ → .+$/;
+
 const CONTRACTS = {
   checklist: lines(/^- \[[ xX]\] \S/, '- [ ] <item>'),
   blockers: lines(/^- (F-\d{2,}|Gate 3|Agent): \S/, '- F-01: <text>'),
   findings: table('ID', 'severity', 'confidence', 'pre-existing', 'lens', 'location', 'text', 'result'),
   decisions: table('ID', 'decision', 'why', 'rejected alternative'),
-  acTests: lines(/^- [0-9a-f]{7,64}: .+ → .+$/, '- <commit>: <red-run command> → <failure summary>'),
+  acTests: lines(AC_TEST_LINE, '- <commit>: <red-run command> → <failure summary>'),
+  // In workspace mode, the map lines beside the commit lines (.specstral/architecture/workspace-flow.md ## AC tests).
+  acTestsWorkspace: lines(new RegExp(`${AC_TEST_LINE.source}|${MAP_LINE.source}`), '- <commit>: <red-run command> → <failure summary>, or - <full AC ID>: <client file with the workspace prefix>: <test name>'),
+  clientCommits: lines(CLIENT_COMMIT_LINE, '- <commit (the full SHA)>: <subject>'),
   learnings: lines(/^- \S/, '- <text>'),
   acs: lines(/^- AC-\d{2,}: \S/, '- AC-01: <observable result>, when <condition>.'),
   questions: lines(/^- \S/, '- <question>'),
@@ -50,6 +58,7 @@ const RECORD: Record<string, LineRule> = {
   Findings: CONTRACTS.findings,
   Decisions: CONTRACTS.decisions,
   'AC tests': CONTRACTS.acTests,
+  'Client commits': CONTRACTS.clientCommits,
   Learnings: CONTRACTS.learnings,
 };
 
@@ -76,6 +85,17 @@ const QUICK_SPEC: Record<string, LineRule> = {
 interface Context {
   project: Project;
   issues: Issue[];
+  // The workspace: key is set (workspace mode), also for a broken workspace.
+  workspace: boolean;
+  // The client AC-test commits that check cannot reach, by unit ID (unreached).
+  unreached: Map<string, { commits: string[]; off: boolean }>;
+}
+
+// The client AC-test commits of a unit that check cannot reach (M-019 report D-28), read once.
+function unreached(ctx: Context, unit: Unit, doc: Doc): { commits: string[]; off: boolean } {
+  let found = ctx.unreached.get(unit.id);
+  if (!found) ctx.unreached.set(unit.id, (found = unreachedCommits(ctx.project, unit, doc)));
+  return found;
 }
 
 function error(ctx: Context, doc: Doc | string, line: number | undefined, rule: string, message: string, next: string): void {
@@ -88,11 +108,13 @@ function warn(ctx: Context, path: string, rule: string, message: string, next: s
 }
 
 const CAP_NEXT = 'split the file or link to another file; never drop facts to fit.';
+// A milestone report.md moves a section's detail to a record sibling (.specstral/architecture/file-contracts.md ## Record siblings).
+const REPORT_CAP_NEXT = 'move the detail of one section to a linked report-<topic>.md: first grow the sibling of the section that the write adds to, else move the largest section that may move and has no sibling (never ## Summary, ## Checklist, ## Blockers, ## AC tests, or ## Client commits), and keep its short form with the link; never drop facts to fit.';
 
-function checkCap(ctx: Context, path: string, cap: Cap, text: string, line?: number): void {
+function checkCap(ctx: Context, path: string, cap: Cap, text: string, line?: number, next = CAP_NEXT): void {
   const size = chars(text);
   const level = capLevel(cap, size);
-  if (level) ctx.issues.push({ level, path: ctx.project.rel(path), line, rule: 'cap', message: capMessage(cap, size), next: CAP_NEXT });
+  if (level) ctx.issues.push({ level, path: ctx.project.rel(path), line, rule: 'cap', message: capMessage(cap, size), next });
 }
 
 const DOC_CAPS: Record<string, Cap> = {
@@ -107,7 +129,7 @@ const DOC_CAPS: Record<string, Cap> = {
 // The file cap, and the `## Summary` cap of the files that have a summary (.specstral/architecture/file-contracts.md ## Size caps).
 function checkSizes(ctx: Context, doc: Doc, kind: string): void {
   const cap = DOC_CAPS[kind];
-  if (cap) checkCap(ctx, doc.path, cap, doc.text);
+  if (cap) checkCap(ctx, doc.path, cap, doc.text, undefined, kind === 'report' ? REPORT_CAP_NEXT : CAP_NEXT);
   if (!['initiative', 'research', 'report'].includes(kind)) return;
   const summary = findSection(doc, 'Summary');
   if (summary) {
@@ -185,6 +207,47 @@ function checkAreaFiles(ctx: Context): void {
       if (!linked.has(name)) warn(ctx, path, 'area-link', `${base} does not link ${folder}/${name}, so no session reads it.`, `link it from the section of ${base} that it details: [<text>](${folder}/${name}).`);
     }
   }
+}
+
+// A link to a record sibling: [<text>](report-<topic>.md), with an optional ./, #anchor, and title,
+// or a reference definition [<label>]: report-<topic>.md.
+const SIBLING_LINK = /\]\((?:\.\/)?(report-[^)\s#/]+\.md)(?:#[^)\s]*)?(?:\s+(?:"[^"]*"|'[^']*'))?\)|^\s{0,3}\[[^\]]+\]:\s*<?(?:\.\/)?(report-[^>\s#/]+\.md)(?:#\S*)?>?(?:\s|$)/g;
+// At most 2 siblings per record (.specstral/architecture/file-contracts.md ## Record siblings).
+const SIBLINGS_MAX = 2;
+
+// The record siblings of a milestone report.md: each link names a sibling that exists, each
+// sibling is linked and under its cap, a sibling is the last resort, and a record has at most 2.
+// Links in code spans, comments, and fences do not count.
+function checkSiblings(ctx: Context, milestone: Unit): void {
+  const { project } = ctx;
+  const path = join(milestone.dir, 'report.md');
+  const doc = project.doc(path);
+  const names = siblingNames(milestone.dir);
+  const linked: string[] = [];
+  for (const line of doc ? refLines(doc) : []) {
+    for (const match of line.text.replace(/`[^`]*`/g, '').matchAll(SIBLING_LINK)) {
+      const name = match[1] ?? match[2] ?? '';
+      if (!names.includes(name)) {
+        error(ctx, path, line.line, 'sibling-link', `the link to ${name} names no file in the ${milestone.id} folder.`, `restore ${name} from git, or remove the link and keep the section's detail in report.md.`);
+        continue;
+      }
+      if (linked.includes(name)) continue;
+      linked.push(name);
+      if (linked.length === SIBLINGS_MAX + 1) {
+        warn(ctx, path, 'sibling-count', `report.md links a third sibling, ${name}; a record has at most ${SIBLINGS_MAX}.`, 'fold the detail of one sibling back into its section, or move it to the sibling closer in topic; a record that needs more is a milestone too big: split the work with /specstral:plan.', line.line);
+      }
+    }
+  }
+  const texts = names.map((name) => readFileSync(join(milestone.dir, name), 'utf8').replaceAll('\r\n', '\n'));
+  const total = (doc ? chars(doc.text) : 0) + texts.reduce((sum, text) => sum + chars(text), 0);
+  names.forEach((name, i) => {
+    const file = join(milestone.dir, name);
+    checkCap(ctx, file, CAPS.reportSibling, texts[i] ?? '');
+    if (!linked.includes(name)) warn(ctx, file, 'sibling-link', `report.md does not link ${name}, so no session reads it.`, `link it from the section of report.md whose detail it holds: [<text>](${name}).`);
+    if (doc && total <= CAPS.report.chars) {
+      warn(ctx, file, 'sibling-needed', `${name} is not needed: report.md and its siblings hold ${total.toLocaleString('en-US')} chars, within the ${CAPS.report.chars.toLocaleString('en-US')}-char cap of report.md.`, 'fold its detail back into its section of report.md and remove the file; a sibling is the last resort.');
+    }
+  });
 }
 
 // Table rows, or undefined (with an error) when the section is not the contract table.
@@ -328,7 +391,10 @@ function checkUnit(ctx: Context, files: UnitFiles): void {
       const id = scalar(doc, 'id');
       if (id !== undefined && id !== unit.id) error(ctx, doc, doc.fields.find((f) => f.key === 'id')?.line, 'id', `id is ${id}, but the path says ${unit.id}.`, `write id: ${unit.id}; IDs come only from specstral new.`);
     }
-    const contracts = FILE_CONTRACTS[kind];
+    const own = FILE_CONTRACTS[kind];
+    // The map lines of a unit that check cannot reach stay valid with workspace mode off (M-019 report D-28).
+    const maps = own && 'AC tests' in own && (ctx.workspace || unreached(ctx, unit, main).commits.length > 0);
+    const contracts = maps ? { ...own, 'AC tests': CONTRACTS.acTestsWorkspace } : own;
     if (contracts) checkContracts(ctx, doc, contracts, kind);
     checkSizes(ctx, doc, kind);
   }
@@ -552,8 +618,10 @@ function checkRefs(ctx: Context, doc: Doc, known: () => Set<string>, cache: Map<
 }
 
 // AC traceability (.specstral/architecture/acceptance-and-tests.md ## Acceptance criteria, .specstral/architecture/cli.md ## CLI): each AC of a traced unit that is not superseded
-// has a test file that names its full ID. A supersede marker names an AC of finished work.
-// Tamper check: the AC tests of a building feature unit are as its AC-test commits left them.
+// has a test file that names its full ID, in workspace mode a map line of ## AC tests (checkMap). A
+// supersede marker names an AC of finished work.
+// Tamper check: the AC tests of a building feature unit are as its AC-test commits left them, in
+// workspace mode on the client history.
 function checkAcTests(ctx: Context, scope: Unit[], withGit: boolean): void {
   const { project } = ctx;
   const work = (units: Unit[]) => units.flatMap((unit) => {
@@ -581,13 +649,76 @@ function checkAcTests(ctx: Context, scope: Unit[], withGit: boolean): void {
     error(ctx, join(project.dir, 'testing.md'), undefined, 'test-paths', `no globs under ## Test paths, and the AC-test rules of ${ids.join(', ')} need them.`, 'add one "- `<glob>`" line per test location under ## Test paths in .specstral/testing.md.');
     return;
   }
-  for (const { unit, doc } of watched) ctx.issues.push(...tamperIssues(project, unit, doc, globs));
-  const referenced = referencedAcs(project.root, testFiles(project.root, globs));
+  // A unit whose client AC-test commits check cannot reach: its client tamper check and its
+  // traceability are skipped, with one warning (M-019 report D-28).
+  const skipped = new Set<string>();
+  const skip = (unit: Unit, doc: Doc): string[] => {
+    const found = unreached(ctx, unit, doc);
+    if (found.commits.length === 0 || skipped.has(unit.id)) return found.commits;
+    skipped.add(unit.id);
+    const shown = found.commits.map((c) => c.slice(0, 12)).join(', ');
+    const why = found.off ? 'workspace mode is off' : 'its map lines name another workspace path, whose client repo is out of reach';
+    const next = found.off ? 'to check them, turn workspace mode on with the client repo that holds them (/specstral:setup).' : 'to check them, point the workspace: key of config.yaml at the client repo that holds them (/specstral:setup).';
+    warn(ctx, doc.path, 'workspace', `${unit.id} records the client AC-test commits ${shown}, and ${why}: check skips the client tamper check and the traceability of ${unit.id}.`, next, doc.fields.find((f) => f.key === 'ac_test_commits')?.line);
+    return found.commits;
+  };
+  for (const { unit, doc } of watched) {
+    const out = skip(unit, doc);
+    // A broken workspace has its own error (rule workspace), and its client history is not read.
+    for (const { repo, commits } of acTestRepos(project, unit, doc).groups) {
+      const reached = commits.filter((c) => !out.includes(c));
+      if (reached.length > 0) ctx.issues.push(...tamperIssues(project, unit, doc, globs, repo, reached));
+    }
+  }
+  let referenced: Set<string> | undefined;
   for (const { unit, doc } of traceable) {
-    for (const ac of acs(unit, doc)) {
-      if (superseded.has(ac.id) || referenced.has(ac.id)) continue;
-      const next = scalar(doc, 'status') === 'building' ? `a missing AC test is a gate-3 question; after the new approval, add it in a new AC-test commit with ${ac.id} in its name or a comment.` : `write ${ac.id} in the name or a comment of the test that checks it, or tag the test that a later unit changed with its superseding AC.`;
-      error(ctx, doc, ac.line.line, 'traceability', `${ac.id} has no test that names it (test paths in testing.md).`, next);
+    if (skip(unit, doc).length > 0) continue;
+    // A broken workspace has its own error (rule workspace), and its client repo is not read.
+    const repos = acTestRepos(project, unit, doc);
+    if (repos.broken) continue;
+    const named = (ac: Ac) => (referenced ??= referencedAcs(project.root, testFiles(project.root, globs))).has(ac.id);
+    const open = acs(unit, doc).filter((ac) => !superseded.has(ac.id));
+    if (repos.client) {
+      // A unit whose recorded AC-test commits the root holds keeps the root error (M-019 D-16).
+      const rootOnly = repos.groups.length > 0 && repos.groups.every(({ repo }) => repo.prefix === '');
+      checkMap(ctx, unit, doc, open, repos.client, named, rootOnly);
+      continue;
+    }
+    for (const ac of open.filter((ac) => !named(ac))) rootError(ctx, doc, ac);
+  }
+}
+
+function rootError(ctx: Context, doc: Doc, ac: Ac): void {
+  const next = scalar(doc, 'status') === 'building' ? `a missing AC test is a gate-3 question; after the new approval, add it in a new AC-test commit with ${ac.id} in its name or a comment.` : `write ${ac.id} in the name or a comment of the test that checks it, or tag the test that a later unit changed with its superseding AC.`;
+  error(ctx, doc, ac.line.line, 'traceability', `${ac.id} has no test that names it (test paths in testing.md).`, next);
+}
+
+// AC traceability in workspace mode (.specstral/architecture/workspace-flow.md ## AC tests, M-019
+// D-21): each open AC has a map line in ## AC tests of the unit record, or a root test that names
+// it; each map line of it names a file that exists at the tip of the client repo (the unit's client
+// branch, M-019 D-22) and holds the test name.
+function checkMap(ctx: Context, unit: Unit, doc: Doc, open: Ac[], repo: TestRepo, named: (ac: Ac) => boolean, rootOnly: boolean): void {
+  const path = ctx.project.recordFile(unit);
+  const record = ctx.project.doc(path);
+  const map = record ? mapLines(record) : [];
+  const tip = repo.git(['rev-parse', '--verify', '--quiet', '--end-of-options', `${repo.tip}^{commit}`]);
+  const commit = tip.ok ? tip.stdout.trim() : '';
+  const form = `"- <full AC ID>: <client file with the workspace prefix>: <test name>"`;
+  for (const ac of open) {
+    const own = map.filter((m) => m.ac === ac.id);
+    if (own.length === 0) {
+      if (named(ac)) continue;
+      if (rootOnly) {
+        rootError(ctx, doc, ac);
+        continue;
+      }
+      const next = scalar(doc, 'status') === 'building' ? `a missing AC test is a gate-3 question; after the new approval, add it in a new client AC-test commit and map it under ## AC tests of ${ctx.project.rel(path)}, as ${form}.` : `map the client test that checks it under ## AC tests of ${ctx.project.rel(path)}, as ${form}.`;
+      error(ctx, doc, ac.line.line, 'traceability', `${ac.id} has no map line in ## AC tests of ${ctx.project.rel(path)}.`, next);
+      continue;
+    }
+    for (const line of own) {
+      const problem = mapProblem(repo, commit, line);
+      if (problem) error(ctx, path, line.line.line, 'traceability', `${ac.id} maps to a client test that is not there: ${problem}.`, `name the client file with the workspace prefix and the exact test name of the client test of ${ac.id}, as it is on ${repo.label}.`);
     }
   }
 }
@@ -611,6 +742,120 @@ function strays(ctx: Context): void {
   for (const unit of project.units.filter((u) => u.type === 'I')) look(join(unit.dir, 'milestones'), true, 'M');
   look(join(project.dir, 'quick'), false, 'Q');
   look(join(project.dir, 'research'), false, 'R');
+}
+
+// A broken workspace blocks every unit, so it is also checked by `check <ID>`
+// (.specstral/architecture/workspace.md ## CLI).
+// With an ID, a valid workspace also gets a warning when no test glob starts with the workspace
+// path, the refused keys of the client's local git config (rule workspace-config), and the trace
+// rule (workspace-trace), .specstral/architecture/workspace-flow.md ## Where the work goes, ## Check.
+function checkWorkspace(ctx: Context, unit: Unit | undefined): void {
+  const ws = readWorkspace(ctx.project);
+  if (!ws) return;
+  if (ws.problem) {
+    error(ctx, join(ctx.project.dir, 'config.yaml'), ws.line, 'workspace', `the workspace "${ws.path}": ${ws.problem.text}.`, '/specstral:setup');
+    return;
+  }
+  if (!unit) return;
+  // The tamper check and the edit hook find the client AC test files by these globs (M-019 D-17).
+  const prefix = `${workspacePrefix(ws)}/`;
+  if (!testGlobs(ctx.project).some((g) => g.startsWith(prefix))) {
+    warn(ctx, join(ctx.project.dir, 'testing.md'), 'test-paths', `no glob under ## Test paths starts with the workspace path ${prefix}, so no client test file is an AC test file.`, `add the client's test paths under ## Test paths with the prefix ${prefix} (for example "- \`${prefix}test/**\`").`);
+  }
+  for (const item of refusedConfig(ws)) {
+    // The next action is the command alone, so that it copies as it is (there is no allow list).
+    error(ctx, join(ws.dir, item.file), undefined, 'workspace-config', `the client repo's local git config, refs, or remote files name what the flow refuses: ${item.name}.`, item.command ?? 'the user fixes the config file so that git can read it.');
+  }
+  const base = clientDefault(ws);
+  if (base.others.length > 0) {
+    // The unit's client range is unknown, so its commits are not read (M-019 report D-29).
+    const unknown = unknownDefault(ws, base);
+    error(ctx, ws.dir, undefined, 'workspace-default', unknown.message, `${unknown.fix}.`);
+  }
+  checkTrace(ctx, ws, unit, base);
+}
+
+const TRACE_NEXT = "do not push; the user rewords or drops the commit, or renames the branch (a client history rewrite is the user's).";
+// A Specstral ID in a client commit message: a unit or backlog ID, a dotted local ID, or a bare
+// local ID.
+const TRACE_ID = /\b(?:[IMQR]-\d{3,}(?:\.(?:AC|T|F|D)-\d{2,})?|B-\d{3,}|(?:AC|T|F|D)-\d{2,})\b/g;
+// A client branch named like a root unit branch (.specstral/architecture/git.md ## Branching).
+const ROOT_BRANCH = /^(?:[iqr]-\d{3,}-|specstral-setup$)/;
+// A commit line of the --format of the trace reads.
+const TRACE_COMMIT = /^\n?\x01([0-9a-f]{40,64})$/;
+
+// A git log read in the client repo in the safe form: no signature check, no textconv, no external
+// diff, no color; the root commit shows its diff.
+function clientLog(ws: Workspace, args: string[]): string {
+  return clientGit(ws.dir, ['-c', 'log.showSignature=false', 'log', '--no-textconv', '--no-ext-diff', '--no-color', '--root', '--no-renames', ...args]).stdout;
+}
+
+// Rule workspace-trace (.specstral/architecture/workspace-flow.md ## Check, M-019 D-07): each commit
+// of the unit's client range whose message or diff carries Specstral into the client repo, and each
+// client branch named like a root unit branch. Only the messages, the paths, and the added lines of
+// AGENTS.md and CLAUDE.md are read, never the content of another file.
+function checkTrace(ctx: Context, ws: Workspace, unit: Unit, base: ClientDefault): void {
+  const at = ws.dir;
+  for (const ref of clientGit(ws.dir, ['for-each-ref', '--format=%(refname)', 'refs/heads/']).stdout.split('\n')) {
+    const branch = ref.slice('refs/heads/'.length);
+    if (ref.startsWith('refs/heads/') && ROOT_BRANCH.test(branch)) {
+      error(ctx, at, undefined, 'workspace-trace', `the client branch ${escapeControl(branch)} is named like a Specstral unit branch.`, TRACE_NEXT);
+    }
+  }
+  const branch = clientBranch(ctx.project, unit);
+  if (!branch || !hasClientBranch(ws, branch) || base.others.length > 0) return;
+  const tip = `refs/heads/${branch}`;
+  const mergeBase = base.ref ? clientGit(ws.dir, ['merge-base', base.ref, tip]).stdout.trim().split('\n')[0] : undefined;
+  const range = mergeBase ? [`${mergeBase}..${tip}`] : [tip];
+  const reasons = new Map<string, string[]>();
+  const add = (commit: string, reason: string) => reasons.set(commit, [...(reasons.get(commit) ?? []), reason]);
+
+  for (const entry of clientLog(ws, ['-z', '--format=%H%n%B', '--end-of-options', ...range, '--']).split('\0')) {
+    const nl = entry.indexOf('\n');
+    const commit = (nl < 0 ? entry : entry.slice(0, nl)).trim();
+    if (!/^[0-9a-f]{40,64}$/.test(commit)) continue;
+    const text = nl < 0 ? '' : entry.slice(nl + 1);
+    const ids = [...new Set(text.match(TRACE_ID) ?? [])];
+    // A Refs: line counts only by the Specstral ID that it names: a client trailer such as
+    // "Refs: #12" passes (M-019 D-26).
+    if (ids.length > 0) add(commit, `its message holds the Specstral ID ${ids.join(', ')}`);
+    if (/specstral/i.test(text)) add(commit, 'its message holds the word specstral');
+  }
+
+  let commit = '';
+  for (const token of clientLog(ws, ['-z', '--name-only', '--diff-filter=A', '--format=%x01%H', '--end-of-options', ...range, '--']).split('\0')) {
+    const marker = TRACE_COMMIT.exec(token);
+    if (marker) {
+      commit = marker[1] ?? '';
+      continue;
+    }
+    const path = token.replace(/^\n/, '');
+    if (commit === '' || path === '') continue;
+    if (path.split('/').slice(0, -1).includes('.specstral')) add(commit, `its diff adds the Specstral file ${escapeControl(path)}`);
+    if (isSecretFile(path)) add(commit, `its diff adds the secret file ${escapeControl(path)}`);
+  }
+
+  // -a: an attribute that marks the file binary still shows its lines; -U0: only the changed lines.
+  const patch = clientLog(ws, ['-a', '-p', '-U0', '--src-prefix=a/', '--dst-prefix=b/', '--format=%x01%H', '--end-of-options', ...range, '--', ':(glob)**/AGENTS.md', ':(glob)**/CLAUDE.md']);
+  commit = '';
+  let file = '';
+  let inHunk = false;
+  const flagged = new Set<string>();
+  for (const line of patch.split('\n')) {
+    const marker = TRACE_COMMIT.exec(line);
+    if (marker) [commit, file, inHunk] = [marker[1] ?? '', '', false];
+    else if (line.startsWith('diff --git ')) [file, inHunk] = ['', false];
+    else if (!inHunk && line.startsWith('+++ ')) file = line.slice(4).replace(/^"?b\//, '').replace(/"$/, '');
+    else if (line.startsWith('@@')) inHunk = true;
+    else if (inHunk && line.startsWith('+') && (line.includes(BLOCK_START) || line.includes(BLOCK_END)) && !flagged.has(`${commit}\0${file}`)) {
+      flagged.add(`${commit}\0${file}`);
+      add(commit, `its diff adds a managed-block marker line to ${escapeControl(file)}`);
+    }
+  }
+
+  for (const [sha, list] of reasons) {
+    error(ctx, at, undefined, 'workspace-trace', `the client commit ${sha.slice(0, 12)} on ${escapeControl(branch)} carries Specstral into the client repo: ${list.join('; ')}.`, TRACE_NEXT);
+  }
 }
 
 function globalDuplicates(ctx: Context): void {
@@ -661,7 +906,7 @@ export function runCheck(argv: string[], cwd: string): CheckResult {
 
   const project = new Project(findRoot(cwd));
   if (!existsSync(project.dir)) throw refuse('setup', 'no .specstral/ folder.', 'run /specstral:setup.');
-  const ctx: Context = { project, issues: [] };
+  const ctx: Context = { project, issues: [], workspace: readWorkspace(project) !== undefined, unreached: new Map() };
   const withGit = isRepo(project.root);
   let knownIds: Set<string> | undefined;
   const known = () => (knownIds ??= knownUnitIds(project.root, withGit));
@@ -700,6 +945,7 @@ export function runCheck(argv: string[], cwd: string): CheckResult {
     if (unit.type === 'M') {
       checkFolderRow(ctx, unit);
       checkMockupTokens(ctx, unit);
+      checkSiblings(ctx, unit);
     }
   }
   checkAcTests(ctx, scope, withGit);
@@ -712,6 +958,7 @@ export function runCheck(argv: string[], cwd: string): CheckResult {
     if (doc) checkRefs(ctx, doc, known, cache);
   }
   globalDuplicates(ctx);
+  checkWorkspace(ctx, id !== undefined ? scope[0] : undefined);
 
   const issues = ctx.issues.sort((a, b) => a.path.localeCompare(b.path) || (a.line ?? 0) - (b.line ?? 0));
   const errors = issues.filter((i) => i.level === 'error').length;

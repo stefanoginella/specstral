@@ -1,8 +1,8 @@
 # Review
 
-`build`, `uat` fixes, and `quick` use the review reference file. An ad-hoc review command, with a whole-repo baseline mode, is the whole-repo review row of `roadmap.md` `## Next` (design: `research/R-001-decided-extensions.md` `## Details`).
+`build`, `uat` fixes, `quick`, and the ad-hoc `review` command ([ad-hoc review](adhoc-review.md)) use the review reference file. The whole-repo mode, `/specstral:review --baseline`: [baseline review](baseline-review.md).
 
-- Security audit tools of the host (for example `/security-review`, or a whole-repo security audit skill) are optional. The user runs them by hand; Specstral never calls them. Why: the security lens does the same job on each diff (`## Lenses`). In v0.1.0, the baseline review of a brownfield project is such an audit: the user gives its report to `plan` as input, and `plan` reads it as data (`principles.md` `## Safety`).
+- Security audit tools of the host (for example `/security-review`, or a whole-repo security audit skill) are optional. The user runs them by hand; Specstral never calls them. Why: the security lens does the same job on each diff (`## Lenses`). A brownfield project gets its baseline from `/specstral:review --baseline`; the report of a host audit tool goes to `plan` as input, and `plan` reads it as data (`principles.md` `## Safety`).
 
 ## Lenses
 
@@ -41,7 +41,7 @@ lenses → quote check → dedup → verifiers → triage → fix rounds
 
 - Lenses report all findings, at all severities. Triage filters them.
 - Each lens returns one `Checked:` line: what it checked (the lenses, the files, the runs). Why: a lens that failed and a clean lens then differ (`prompt-rules.md`, return shape).
-- Quote check, before dedup: each `file:line` piece of evidence comes with a short exact quote of that line. The session runs `specstral quote` (`cli.md` `## CLI`) on all quotes of a step at once, and rejects each finding whose quote it does not find (`quote not found: <file:line>`). Why: a made-up finding can cite a real file and line.
+- Quote check, before dedup: each `file:line` piece of evidence comes with a short exact quote of that line. The session runs `specstral quote` (`cli.md` `## CLI`) on all quotes of a step at once, and rejects each finding whose quote it does not find (`quote not found: <file:line>`). Why: a made-up finding can cite a real file and line. A line that holds a secret, and a changed secret file: [secrets](secrets.md) `## Review`.
 - Dedup comes before verifiers. Why: fewer findings to verify.
   - A duplicate has the same location and the same bug class. Dedup also runs across rounds and against rejected findings. A duplicate is never posted again.
 - Each finding has: `F-##`, severity, confidence, a `pre-existing` tag, the lens, the location, the quote, the bug class, and a short description. A security finding also states its threat model: the attacker, the boundary it crosses, and the assumption that breaks. Why: a security finding without an attacker is a pattern, not a defect. The lens also returns a short rationale; `report.md` does not store it, nor the quote and the threat model. In the `## Findings` table, the text starts with the bug class: `<bug class>: <description>`.

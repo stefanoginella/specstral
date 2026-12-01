@@ -5,7 +5,7 @@ id: {{id}}
 #   - "Added: `bookmarks add <url> [title]` saves a link."
 ---
 
-<!-- Cap: 30,000 chars (≈ 375 lines). The record of one build: what was done, decided, found, and learned. Never drop facts to fit: link to another file. Remove each comment when you fill its section, and remove sections that stay empty. Remove this comment when you fill the file. -->
+<!-- Cap: 30,000 chars (≈ 375 lines). The record of one build: what was done, decided, found, and learned. Never drop facts to fit: past the cap, move one section's detail to a linked report-<topic>.md (the close routine). Remove each comment when you fill its section, and remove sections that stay empty. Remove this comment when you fill the file. -->
 
 ## Summary
 
@@ -17,7 +17,11 @@ id: {{id}}
 
 ## AC tests
 
-<!-- One line per AC-test commit: the commit, the red-run command, and a short failure summary. Example: - 1a2b3c4: npm test → 2 failing: add and list are not implemented -->
+<!-- One line per AC-test commit: the commit, the red-run command, and a short failure summary. Example: - 1a2b3c4: npm test → 2 failing: add and list are not implemented. Workspace mode only: also one map line per client AC test, the full AC ID, the client file with the workspace prefix, and the test name. Example: - M-001.AC-01: workspace/test/list.test.js: list prints the saved URL -->
+
+## Client commits
+
+<!-- Workspace mode only, else remove the section: one line per client commit of the unit, its full SHA and its subject, written after each client commit. Example: - 4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2d3e: feat: add the bookmark list -->
 
 ## Blockers
 

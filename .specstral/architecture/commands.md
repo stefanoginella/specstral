@@ -2,7 +2,7 @@
 
 ## Conventions
 
-- v0.1.0 commands: `setup`, `plan`, `define`, `build`, `uat`, `release`, `quick`, `status`, `handoff`. Claude Code: `/specstral:<command>`. Codex: `$specstral:<command>`.
+- Commands: `setup`, `plan`, `define`, `build`, `uat`, `release`, `quick`, `status`, `handoff` (v0.1.0), and `review` (M-015). Claude Code: `/specstral:<command>`. Codex: `$specstral:<command>`.
 - Rerun to continue: `plan` (also an explore), `define`, `build`, `uat`, and `quick` can stop before their end. Run again, the command continues from its files, and asks nothing that the files already answer. Its argument can end with a focus text (`/specstral:define M-### the error cases`): the session starts with that part of the work, inside the command's goal. Or the argument is a handoff file (`## handoff`). Why: one command is one session, and a session can end early (a `/clear`, a crash, the user's stop).
 - Commands are user-only. The model cannot invoke them.
 - All commands run in the main session, never as a forked subagent. Only the agents they spawn are subagents. Why: subagents cannot ask the user, and every command except `status` and `handoff` can reach a gate.
@@ -14,7 +14,7 @@
 ```
 setup → plan → milestone loop → release
 Milestone loop (per M-###): define → build (review inside) → uat (if needed)
-Any time: quick (on released work), status, handoff
+Any time: quick (on released work), review, status, handoff
 ```
 
 ## Start, interview, and close routines
@@ -41,7 +41,7 @@ One method: a decision tree. The user makes the decisions; the session finds the
 - Save as you go: each decision goes into the draft (the initiative `plan.md`, the R file, the milestone `spec.md`, or `Q-###.md`) when it is settled, and each research result when it arrives. The draft holds its open questions (`## Open questions`; `### Open questions` in a quick) while one is open. Drafts stay uncommitted until the command's end, except a quick without a yes at gate 1 (`release-and-quick.md` `## quick`). Why: a rerun continues from the files (`## Conventions`), and a commit marks a finished step.
 - Done when: each branch of the tree is decided, out of scope, or (in `plan`) an open question of a named milestone, and the user confirms.
 
-**`close.md`** (every command that writes tracked files; all except `status` and `handoff`)
+**`close.md`** (every command that writes tracked files; all except `review`, `status`, and `handoff`)
 
 Done when:
 
@@ -53,6 +53,10 @@ Done when:
 - Current-state facts in `architecture.md` and `testing.md` are updated (when the command is a writer of these files).
 - `.specstral/` changes are committed (Conventional Commit).
 - The session prints a short summary and the exact next command (from `specstral status`).
+
+## review
+
+`/specstral:review [<target>] [--strict|--lean]`: the read-only review of one target (a unit, PR, branch, commit, range, or path), with a local report in `.specstral/.local/reviews/`; no fix, no commit, and no close routine: [ad-hoc review](adhoc-review.md). `/specstral:review --baseline [<path>] [--budget <n>] [--all-lenses]`: the whole-repo mode, which also writes handoff files and commits its neutral backlog rows (one `docs` commit of `roadmap.md`): [baseline review](baseline-review.md).
 
 ## status
 

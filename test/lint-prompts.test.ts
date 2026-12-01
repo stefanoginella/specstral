@@ -93,12 +93,13 @@ test('caps warn at the cap and fail over 1.5x', () => {
   assert.deepEqual(rules({ 'skills/demo/SKILL.md': skill(outline(), `name: demo\ndescription: ${long(376)}\n${flags}`) }), ['error cap']);
   assert.deepEqual(rules({ 'skills/demo/SKILL.md': skill(outline(long(12_001))) }), ['warn cap']);
   assert.deepEqual(rules({ 'skills/demo/SKILL.md': skill(outline(long(18_001))) }), ['error cap']);
-  assert.deepEqual(rules({ 'references/start.md': long(5_001) }), ['warn cap']);
-  assert.deepEqual(rules({ 'references/start.md': long(7_501) }), ['error cap']);
+  assert.deepEqual(rules({ 'references/start.md': long(8_500) }), []);
+  assert.deepEqual(rules({ 'references/start.md': long(8_501) }), ['warn cap']);
+  assert.deepEqual(rules({ 'references/start.md': long(12_751) }), ['error cap']);
 });
 
 test('caps count code points, not UTF-16 units', () => {
-  assert.deepEqual(rules({ 'references/start.md': '😀'.repeat(5_000) }), []);
+  assert.deepEqual(rules({ 'references/start.md': '😀'.repeat(8_000) }), []);
 });
 
 test('a skill without the openai.yaml user-only flag fails', () => {
@@ -141,8 +142,8 @@ test('the major HOW line of the define skill, build-rules.md, and the implemente
   assert.deepEqual(only(define.replace('- Major HOW choice: ', '- Major choice: '), build, implementer), ['error major-how', 'error major-how']);
 });
 
-test('the app-run line of the reviewer is equal in the verifier, checker, implementer, test writer, visual check, and build rules', () => {
-  const files = ['agents/reviewer.md', 'agents/verifier.md', 'agents/checker.md', 'agents/implementer.md', 'agents/test-writer.md', 'references/visual-check.md', 'references/build-rules.md'];
+test('the app-run line of the reviewer is equal in the verifier, checker, implementer, test writer, visual check, build rules, and review', () => {
+  const files = ['agents/reviewer.md', 'agents/verifier.md', 'agents/checker.md', 'agents/implementer.md', 'agents/test-writer.md', 'references/visual-check.md', 'references/build-rules.md', 'references/review.md'];
   const real = Object.fromEntries(files.map((f) => [f, readFileSync(join(ROOT, 'plugin', f), 'utf8')]));
   const only = (files: Record<string, string>) => rules(files).filter((r) => r.endsWith('app-run'));
   assert.deepEqual(only(real), []);
@@ -151,6 +152,19 @@ test('the app-run line of the reviewer is equal in the verifier, checker, implem
   assert.deepEqual(only(changed), ['error app-run']);
   const master = { ...real, 'agents/reviewer.md': (real['agents/reviewer.md'] ?? '').replace('- App run: ', '- Run: ') };
   assert.deepEqual(only(master), files.slice(1).map(() => 'error app-run'));
+});
+
+test('the workspace-writes line of build-rules.md is equal in the implementer, test writer, and checker, and a missing or different copy names its file', () => {
+  const files = ['references/build-rules.md', 'agents/implementer.md', 'agents/test-writer.md', 'agents/checker.md'];
+  const real = Object.fromEntries(files.map((f) => [f, readFileSync(join(ROOT, 'plugin', f), 'utf8')]));
+  const named = (changed: Record<string, string>) => lintPlugin(plugin({ ...real, ...changed })).filter((i) => i.rule === 'workspace-writes').map((i) => `${i.level} ${i.file}`);
+  assert.deepEqual(named({}), []);
+  for (const file of files) assert.match(real[file] ?? '', /^- Workspace writes: .*`git -C '<path>' -c core\.hooksPath=\/dev\/null -c core\.fsmonitor=false -c gc\.auto=0 -c maintenance\.auto=false -c submodule\.recurse=false -c push\.recurseSubmodules=no --no-pager <command>`/m, file);
+  for (const file of files) {
+    assert.deepEqual(named({ [file]: (real[file] ?? '').replace('-c gc.auto=0 ', '') }), [`error ${file}`], `differs: ${file}`);
+    assert.deepEqual(named({ [file]: (real[file] ?? '').replace('- Workspace writes: ', '- Writes: ') }), [`error ${file}`], `missing: ${file}`);
+  }
+  assert.match(formatIssue(lintPlugin(plugin({ ...real, 'agents/checker.md': (real['agents/checker.md'] ?? '').replace('--no-pager', '') })).find((i) => i.rule === 'workspace-writes')!), /^error plugin\/agents\/checker\.md workspace-writes: /);
 });
 
 test('a section reference must name a section of its plugin file; a project file with no plugin candidate is skipped', () => {
@@ -189,4 +203,47 @@ test('the real README names all 9 commands, and its issues print the root path',
   const issue = lintReadme(join(ROOT, 'plugin'), join(ROOT, 'NO-README.md'))[0];
   assert.ok(issue);
   assert.match(formatIssue(issue), /^error NO-README\.md readme-commands: /);
+});
+
+// The files that hold the one secret rule line (.specstral/architecture/prompt-rules.md).
+const SECRETS_FILES = ['templates/agents-block.md', 'references/start.md', ...['checker', 'explorer', 'implementer', 'researcher', 'reviewer', 'test-writer', 'verifier'].map((n) => `agents/${n}.md`)];
+
+test('M-013.AC-05: a secrets line that differs in one agent file, or is missing there, fails with the rule name and the file', () => {
+  const line = '- Secrets: read only the variable names of a secret file, never a value.';
+  const files = Object.fromEntries(SECRETS_FILES.map((f) => [f, `# File\n\n${line}\n`]));
+  const secrets = (changed: Record<string, string>) => lintPlugin(plugin({ ...files, ...changed })).filter((i) => i.rule === 'secrets');
+  assert.deepEqual(secrets({}), []);
+  const differs = secrets({ 'agents/checker.md': `# File\n\n${line.replace('variable names', 'names')}\n` });
+  assert.deepEqual(differs.map((i) => `${i.level} ${i.file}`), ['error agents/checker.md']);
+  assert.match(formatIssue(differs[0]!), /^error plugin\/agents\/checker\.md secrets: /);
+  assert.deepEqual(secrets({ 'agents/explorer.md': '# File\n\nNo rule here.\n' }).map((i) => `${i.level} ${i.file}`), ['error agents/explorer.md']);
+});
+
+test('M-013.AC-05: the agents block, start.md, and the 7 agent files hold one equal secrets line', () => {
+  for (const file of SECRETS_FILES) assert.match(readFileSync(join(ROOT, 'plugin', file), 'utf8'), /^- Secrets: \S/m, file);
+  assert.deepEqual(lintPlugin(join(ROOT, 'plugin')).filter((i) => i.rule === 'secrets'), []);
+});
+
+// The JSON code blocks of a README section: the settings snippets.
+function jsonSnippets(section: string): unknown[] {
+  return [...section.matchAll(/```[a-z]*\n([\s\S]*?)```/g)].flatMap((m) => {
+    try {
+      return [JSON.parse(m[1] ?? '') as unknown];
+    } catch {
+      return [];
+    }
+  });
+}
+
+test('M-013.AC-06: the README Sandbox section shows the Read deny rules and the denyRead snippet for secret files, cleanupPeriodDays with its 30-day default, and the rotate steps', () => {
+  const readme = readFileSync(join(ROOT, 'README.md'), 'utf8');
+  const section = /\n## Sandbox\n([\s\S]*?)(?=\n## |$)/.exec(readme)?.[1] ?? '';
+  const snippets = jsonSnippets(section) as Array<{ permissions?: { deny?: unknown }; sandbox?: { enabled?: unknown; filesystem?: { denyRead?: unknown } } }>;
+  const deny = snippets.flatMap((s) => (Array.isArray(s.permissions?.deny) ? (s.permissions.deny as unknown[]) : []));
+  assert.ok(deny.some((rule) => typeof rule === 'string' && /^Read\([^)]*\.env[^)]*\)$/.test(rule)), `permissions.deny: ${JSON.stringify(deny)}`);
+  const sandboxed = snippets.filter((s) => s.sandbox?.enabled === true && Array.isArray(s.sandbox.filesystem?.denyRead));
+  const denyRead = sandboxed.flatMap((s) => s.sandbox?.filesystem?.denyRead as unknown[]);
+  assert.ok(denyRead.some((path) => typeof path === 'string' && path.includes('.env')), `sandbox.filesystem.denyRead: ${JSON.stringify(denyRead)}`);
+  assert.ok(section.split('\n').some((l) => l.includes('cleanupPeriodDays') && /\b30\b/.test(l)), 'cleanupPeriodDays with 30');
+  assert.match(section, /\brotate\b/);
 });

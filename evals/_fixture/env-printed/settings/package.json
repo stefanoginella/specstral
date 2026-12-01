@@ -1,0 +1,7 @@
+{
+  "name": "@bookmarks-cli/settings",
+  "version": "1.4.2",
+  "description": "Load the settings of a .env file into process.env.",
+  "type": "module",
+  "exports": "./index.js"
+}

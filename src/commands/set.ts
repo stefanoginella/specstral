@@ -1,15 +1,16 @@
 import { readFileSync, writeFileSync } from 'node:fs';
-import { acs, hasCurrentRecord, isFeature, tamperIssues, testGlobs } from '../ac-tests.ts';
+import { acTestCommits, acTestRepos, acs, hasCurrentRecord, isFeature, tamperIssues, testGlobs } from '../ac-tests.ts';
 import { QUICK_ACS } from '../caps.ts';
 import { parse } from '../args.ts';
 import { writableProject } from '../context.ts';
 import { setFields } from '../frontmatter-edit.ts';
 import { head } from '../git.ts';
 import { unitHash } from '../hash.ts';
-import { refuse, usage } from '../issues.ts';
+import { escapeControl, refuse, usage } from '../issues.ts';
 import { contentLines, findSection, list, parseDoc, scalar, type Doc } from '../markdown.ts';
 import type { Project, Unit } from '../project.ts';
 import { STATES } from '../schema.ts';
+import { clientBranch, clientChanges, clientDefault, clientGit, hasClientBranch, listedClientCommits, readWorkspace, refusedConfig, unknownDefault, workspacePrefix } from '../workspace.ts';
 
 // State transitions and the approval rules of .specstral/architecture/work-units.md ## States.
 
@@ -65,9 +66,84 @@ function acTestsDone(project: Project, unit: Unit, doc: Doc): void {
   }
   const globs = testGlobs(project);
   if (globs.length === 0) throw refuse('test-paths', `no globs under ## Test paths in .specstral/testing.md, and the tamper check of ${id} needs them.`, 'add one "- `<glob>`" line per test location under ## Test paths.');
-  const issues = tamperIssues(project, unit, doc, globs);
+  const repos = acTestRepos(project, unit, doc);
+  if (repos.broken) throw refuse('workspace', `${repos.broken}, and the tamper check of ${id} reads its history.`, '/specstral:setup');
+  const issues = repos.groups.flatMap(({ repo, commits }) => tamperIssues(project, unit, doc, globs, repo, commits));
   const [first] = issues;
   if (first) throw refuse('tamper', issues.map((i) => `${i.path}: ${i.message}`).join(' '), `${first.next} Run specstral check ${id} for the list.`);
+}
+
+// The start of a unit in workspace mode (.specstral/architecture/workspace-flow.md ## The start): it
+// refuses before the first client write, also on a resume and with --ac-tests (M-019 D-25), and only
+// reads the client repo.
+function workspaceStart(project: Project, unit: Unit, doc: Doc, acTests: boolean): void {
+  const ws = readWorkspace(project);
+  if (!ws) return;
+  const id = unit.id;
+  const again = `then run specstral set ${id} building${acTests ? ' --ac-tests' : ''} again.`;
+  if (ws.problem) throw refuse('workspace', `the workspace "${ws.path}": ${ws.problem.text}.`, '/specstral:setup');
+  const config = refusedConfig(ws);
+  if (config.length > 0) {
+    throw refuse('workspace-config', `the client repo's local git config, refs, or remote files name what the flow refuses: a program, a proxy, TLS, or cookie setting, a local remote URL or one with shell syntax, a legacy remote file, or a name with shell syntax or a leading - (one per line, with the command that fixes it):\n${config.map((c) => c.text).join('\n')}\n`, `the user fixes each one (there is no allow list); ${again}`);
+  }
+  const base = clientDefault(ws);
+  if (base.others.length > 0) {
+    const unknown = unknownDefault(ws, base);
+    throw refuse('workspace-default', unknown.message, `${unknown.fix}; ${again}`);
+  }
+  const changes = clientChanges(ws);
+  if ('error' in changes) throw refuse('workspace-changes', `the changed files of the client repo are unknown (git status failed: ${changes.error}).`, `fix git status in the client repo; ${again}`);
+  if (changes.files.length > 0) {
+    const prefix = workspacePrefix(ws);
+    const files = changes.files.map((f) => escapeControl(`${prefix}/${f}`));
+    throw refuse('workspace-changes', `the client repo has uncommitted changes, and nothing is stashed, reset, or switched over them (one file per line):\n${files.join('\n')}\n`, `the user commits, moves, or removes them; ${again}`);
+  }
+  const branch = clientBranch(project, unit);
+  if (!branch || !hasClientBranch(ws, branch)) return;
+  // The commits of the branch past the client default branch (the whole branch with none) that no
+  // record of the unit lists, that are no recorded AC-test commit of the unit (M-019 D-25), and that
+  // are no merge of the client default branch into the branch: a merge commit whose parents after
+  // the first are each in the history of the client default branch (the sync of a quick release and
+  // client step 1 of a release, M-021 D-16).
+  const known = new Set([...listedClientCommits(project, unit), ...acTestCommits(doc)]);
+  const past = clientGit(ws.dir, ['rev-list', '--parents', `refs/heads/${branch}`, ...(base.ref ? ['--not', base.ref] : [])]);
+  const inDefault = (commit: string) => base.ref !== undefined && clientGit(ws.dir, ['merge-base', '--is-ancestor', commit, base.ref]).ok;
+  const unknown = past.ok
+    ? past.stdout.split('\n').flatMap((line) => {
+        const [commit = '', first, ...merged] = line.split(' ');
+        if (commit === '' || known.has(commit)) return [];
+        return first !== undefined && merged.length > 0 && merged.every(inDefault) ? [] : [commit];
+      })
+    : [];
+  if (!past.ok || unknown.length > 0) {
+    // The slug that names the branch: the initiative's for a milestone, the quick's for a quick.
+    const slug = unit.type === 'M' ? `the slug of its initiative ${unit.parent}` : `the slug of ${id}`;
+    const records = unit.type === 'M' ? `the milestone records of ${unit.parent}` : `the record of ${id}`;
+    const what = past.ok ? `${unknown.length === 1 ? 'a commit' : `${unknown.length} commits`} past the client default branch (${unknown.slice(0, 3).map((c) => c.slice(0, 12)).join(', ')}${unknown.length > 3 ? ', …' : ''}) that no ## Client commits of ${records} lists and that is no recorded AC-test commit of ${id}, so the unit did not make it` : `commits that git cannot list (${escapeControl(past.stderr.trim().split('\n')[0] ?? '')})`;
+    throw refuse('workspace-branch', `the client branch ${branch} holds ${what}.`, `the user renames or deletes ${branch}, or changes ${slug}; ${again}`);
+  }
+}
+
+// The commit that --ac-tests records: HEAD of the root, or in workspace mode the client HEAD, which
+// must be on the unit's client branch (.specstral/architecture/workspace-flow.md ## The start).
+function acTestHead(project: Project, unit: Unit): string {
+  const id = unit.id;
+  const ws = readWorkspace(project);
+  if (!ws) {
+    const commit = head(project.root);
+    if (!commit) throw refuse('ac-tests', 'HEAD has no commit.', 'commit the AC tests first.');
+    return commit;
+  }
+  const branch = clientBranch(project, unit);
+  const again = `then run specstral set ${id} building --ac-tests again.`;
+  const at = clientGit(ws.dir, ['symbolic-ref', '--quiet', 'HEAD']);
+  const current = at.ok ? at.stdout.trim().replace(/^refs\/heads\//, '') : undefined;
+  if (current !== branch) {
+    throw refuse('ac-tests', `the client HEAD is ${current ? `on ${current}` : 'detached'}, not on the client branch ${branch} of ${id}, so its commit is not the unit's AC-test commit.`, `switch the client repo to ${branch}, with the AC-test commit at its tip; ${again}`);
+  }
+  const commit = clientGit(ws.dir, ['rev-parse', '--verify', '--quiet', 'HEAD^{commit}']);
+  if (!commit.ok) throw refuse('ac-tests', `the client branch ${branch} has no commit.`, `commit the AC tests in the client repo first; ${again}`);
+  return commit.stdout.trim();
 }
 
 function setInitiative(project: Project, unit: Unit, from: string, to: string): Record<string, string> {
@@ -104,10 +180,10 @@ function setWorkUnit(project: Project, unit: Unit, type: 'M' | 'Q', raw: string,
   }
   if (to === 'building') {
     if (!['defined', 'building'].includes(from)) throw refuse('transition', `${id} is ${from}; building needs defined (or building, for a resume).`, from === 'planned' ? `define and approve it first (/specstral:define ${id}).` : 'run specstral status for the next command.');
+    workspaceStart(project, unit, doc, acTests);
     if (!acTests) return { status: 'building' };
     if (scalar(doc, 'type') !== 'feature') throw refuse('ac-tests', `${id} is type ${scalar(doc, 'type')}; only feature units have AC tests.`, 'drop --ac-tests.');
-    const commit = head(project.root);
-    if (!commit) throw refuse('ac-tests', 'HEAD has no commit.', 'commit the AC tests first.');
+    const commit = acTestHead(project, unit);
     const hash12 = (scalar(doc, 'spec_hash') ?? '').slice(0, 12);
     const recorded = list(doc, 'ac_test_commits');
     if (recorded.some((item) => item.endsWith(` ${hash12}`))) {

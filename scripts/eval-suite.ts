@@ -4,19 +4,23 @@
 //   node scripts/eval-suite.ts --out evals/results/<run> --cap <usd> [--runs 3] [--lanes 2] [--tag full] [case…]
 //   node scripts/eval-suite.ts --out evals/results/<run> --summary
 //   node scripts/eval-suite.ts --out evals/results/<run> --clean
+//   node scripts/eval-suite.ts --out evals/results/<run> --cap <usd> --reach <base> [--core] [--dry-run] [--runs n] [--tag t]
+//   node scripts/eval-suite.ts --out evals/results/<run> --map
+// Reach and the reach map: .specstral/architecture/eval-reach.md.
 import { spawn } from 'node:child_process';
 import { chmodSync, existsSync, mkdirSync, openSync, readdirSync, readFileSync, realpathSync, rmSync, closeSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, dirname, join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { ROOT } from './build.ts';
+import { addRun, loadCases, loadInputs, MAP_FILE, pluginFiles, pruneMap, reach, readMap, traceReads, writeMap, type ReachMap } from './eval-reach.ts';
 
 export const MODEL = 'claude-opus-5-5';
 export const JUDGE = 'claude-haiku-5-5';
 export const MIN_LEFT = 1;
 
 interface Grader { name: string; passed: boolean; scored?: boolean }
-interface Run { score: number; costUsd?: number; error?: unknown; tracePath?: string | null; graders?: Grader[] }
+interface Run { score: number; costUsd?: number; durationSeconds?: number; startedAt?: string; error?: unknown; tracePath?: string | null; graders?: Grader[] }
 interface Case { name: string; arms: { with: Run[] }; aggregates: { score: number } }
 export interface Aggregate { costUsd: number | null; startedAt?: string; partial?: boolean; cases: Case[] }
 
@@ -127,6 +131,45 @@ export function cleanTargets(aggregates: { data: Aggregate }[], tmpRoots: string
   return [...out].sort();
 }
 
+// Adds each run of `out` whose kept trace still exists to the reach map; returns the count of runs added.
+export function mapRuns(map: ReachMap, out: string, files: Set<string>): number {
+  let added = 0;
+  for (const { dir, data } of readAggregates(out)) {
+    for (const c of data.cases) {
+      c.arms.with.forEach((r, i) => {
+        if (!r.tracePath || !existsSync(r.tracePath)) return;
+        const reads = traceReads(readFileSync(r.tracePath, 'utf8'), files);
+        // A run with no tool call (an infra error before the first one) records nothing.
+        if (reads.files.length + reads.agents.length + reads.verbs.length === 0) return;
+        addRun(map, c.name, { run: `${basename(out)}/${dir}#${i + 1}`, at: r.startedAt ?? data.startedAt ?? '', cost: r.costUsd ?? 0, secs: r.durationSeconds ?? 0, ...reads });
+        added += 1;
+      });
+    }
+  }
+  return added;
+}
+
+function updateMap(out: string): number {
+  const path = join(ROOT, MAP_FILE);
+  const map = readMap(path);
+  const added = mapRuns(map, out, pluginFiles(ROOT));
+  pruneMap(map, loadCases(join(ROOT, 'evals')).map((c) => c.name));
+  writeMap(path, map);
+  return added;
+}
+
+// The reached cases, longest recorded run first (a case with no recorded run first of all), with the rules and the
+// mean cost and duration of its recorded runs.
+export function reachPlan(reached: Map<string, string[]>, map: ReachMap): { name: string; why: string[]; cost: number | undefined; secs: number | undefined }[] {
+  const mean = (xs: number[]): number | undefined => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : undefined);
+  return [...reached]
+    .map(([name, why]) => {
+      const runs = map.cases[name] ?? [];
+      return { name, why, cost: mean(runs.map((r) => r.cost)), secs: mean(runs.map((r) => r.secs)) };
+    })
+    .sort((a, b) => (b.secs ?? Infinity) - (a.secs ?? Infinity) || a.name.localeCompare(b.name));
+}
+
 function chmodTree(path: string): void {
   try { chmodSync(path, 0o700); } catch { return; }
   if (!statSync(path).isDirectory()) return;
@@ -191,6 +234,7 @@ async function drive(o: { out: string; cap: number; runs: number; lanes: number;
   };
   await Promise.all(Array.from({ length: o.lanes }, lane));
   console.log(summary(readAggregates(o.out)));
+  console.log(`reach map: ${updateMap(o.out)} runs added`);
   return status;
 }
 
@@ -206,14 +250,21 @@ if (import.meta.main) {
       model: { type: 'string', default: MODEL },
       summary: { type: 'boolean', default: false },
       clean: { type: 'boolean', default: false },
+      map: { type: 'boolean', default: false },
+      reach: { type: 'string' },
+      core: { type: 'boolean', default: false },
+      'dry-run': { type: 'boolean', default: false },
     },
   });
   const fail = (msg: string): never => { console.error(msg); process.exit(2); };
-  if (!values.out) fail('usage: node scripts/eval-suite.ts --out <dir> (--cap <usd> [--runs n] [--lanes n] [--tag t] [case…] | --summary | --clean)');
+  if (!values.out) fail('usage: node scripts/eval-suite.ts --out <dir> (--cap <usd> [--runs n] [--lanes n] [--tag t] [--reach <base> [--core] [--dry-run] | case…] | --summary | --clean | --map)');
   const out = resolve(ROOT, values.out!);
   if (values.summary) {
     console.log(summary(readAggregates(out)));
+  } else if (values.map) {
+    console.log(`reach map: ${updateMap(out)} runs added`);
   } else if (values.clean) {
+    console.log(`reach map: ${updateMap(out)} runs added`);
     const targets = cleanTargets(readAggregates(out), [tmpdir(), '/tmp']);
     clean(targets);
     console.log(`removed ${targets.length} kept run folders`);
@@ -221,9 +272,23 @@ if (import.meta.main) {
     const cap = Number(values.cap);
     const runs = Number(values.runs);
     const lanes = Number(values.lanes);
-    if (!(cap > 0) || !(runs >= 1) || !(lanes >= 1)) fail('--cap, --runs, and --lanes take positive numbers');
     let cases: string[] = [];
-    try { cases = listCases(join(ROOT, 'evals'), positionals); } catch (e) { fail((e as Error).message); }
+    if (values.reach !== undefined) {
+      if (positionals.length > 0) fail('--reach takes no case names');
+      let reached = new Map<string, string[]>();
+      try { reached = reach(loadInputs(ROOT, values.reach)); } catch (e) { fail((e as Error).message); }
+      if (values.core) for (const c of loadCases(join(ROOT, 'evals'))) if (c.tags.includes('core')) reached.set(c.name, [...(reached.get(c.name) ?? []), '--core']);
+      const plan = reachPlan(reached, readMap(join(ROOT, MAP_FILE)));
+      for (const p of plan) console.log(`${p.name.padEnd(34)} ${p.cost === undefined ? '    ?' : `$${r2(p.cost)}`}  ${p.why.join('; ')}`);
+      const known = plan.filter((p) => p.cost !== undefined);
+      const unknown = plan.length - known.length;
+      console.log(`reach: ${plan.length} cases since ${values.reach}, recorded cost $${r2(known.reduce((a, p) => a + p.cost!, 0) * runs)} for ${runs} run(s)${unknown ? `, ${unknown} with no recorded cost` : ''}`);
+      if (values['dry-run'] || plan.length === 0) process.exit(0);
+      cases = plan.map((p) => p.name);
+    } else {
+      try { cases = listCases(join(ROOT, 'evals'), positionals); } catch (e) { fail((e as Error).message); }
+    }
+    if (!(cap > 0) || !(runs >= 1) || !(lanes >= 1)) fail('--cap, --runs, and --lanes take positive numbers');
     process.exit(await drive({ out, cap, runs, lanes, tag: values.tag!, model: values.model!, cases }));
   }
 }

@@ -40,6 +40,7 @@ A `defined` milestone turned into its checked work on the initiative branch (tes
 - Gate 3 (`build-rules.md`): the amendment goes in `spec.md` `## Amendments`, after the last `D-##` of the milestone. A big change is a re-define: the user re-runs `/specstral:define M-###`. Why: `spec.md` holds the approved WHAT.
 - After step 9 of `build-rules.md`, close: the Output items below, `specstral set M-### done` (only with `uat: no` and the checklist closed), and the close routine; then push the close commit when a remote exists. With `uat: yes`, the next command is `/specstral:uat M-###`. Why: with `uat: yes` the user accepts the milestone in `uat`.
 - Open blockers wait for the user: in `uat` with `uat: yes`, else at release. Why: `build` does not decide for the user.
+- Workspace mode (a `workspace:` key in `config.yaml`): the code, the tests, their commits, and a draft PR go to the client repo by the workspace rules of `build-rules.md`, and the client PR title and body hold none of the Specstral text of the Output (no ID, `.specstral/` path, or `Refs:` line); `report.md` gets `## Client commits` and the `## AC tests` map lines. Why: the client repo stays free of Specstral, and the root keeps the trace.
 
 ## Output
 

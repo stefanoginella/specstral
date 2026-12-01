@@ -36,6 +36,7 @@
 ## Data storage
 
 - None of its own: the CLI reads and writes the `.specstral/` files and the git state of the user's project: [project files](architecture/project-files.md).
+- Workspace mode (optional): also the git state of one client repo at the `workspace:` path of `config.yaml`, where Specstral writes no file of its own: [workspace mode](architecture/workspace.md).
 
 ## Access
 
@@ -50,6 +51,7 @@
 ## External services
 
 - GitHub, through `gh` and git, with the user's login: the remote, PRs, releases, CI. No test mode: a push to `main`, a tag, or a release waits for the user's yes.
+- The npm and PyPI registries (`registry.npmjs.org`, `pypi.org`), read only: `specstral baseline lookup` sends the names of a reviewed project's direct dependencies, only after the user's yes in the baseline question ([checklist](architecture/ai-checklist.md) `## Registry lookup`). No write, so no test mode; the tests use a stub (`SPECSTRAL_NPM_REGISTRY`, `SPECSTRAL_PYPI_REGISTRY`).
 - Claude Code (`claude plugin eval`, `claude plugin validate`, `claude plugin details`): the eval runs use the paid API with the user's login. No test mode: each eval run waits for the user's cost cap.
 
 ## Background work
@@ -77,6 +79,7 @@ WHAT Specstral is and how it behaves. These files are the source of truth for th
 
 - Quality, safety, human gates, artifacts and context, extensibility: [principles](architecture/principles.md)
 - The prompt-writing rules of every plugin prompt: [prompt rules](architecture/prompt-rules.md)
+- The secret rule, the names command, and the `rotate` manual action: [secrets](architecture/secrets.md)
 - Hierarchy, units, states, IDs, rigor: [work units](architecture/work-units.md)
 - The milestone types and their rules: [milestone types](architecture/milestone-types.md)
 - Acceptance criteria and test design: [acceptance and tests](architecture/acceptance-and-tests.md)
@@ -86,9 +89,13 @@ WHAT Specstral is and how it behaves. These files are the source of truth for th
 - `define`, `build`, and `uat`: [define, build, and uat](architecture/define-build-uat.md)
 - `release` and `quick`: [release and quick](architecture/release-and-quick.md)
 - Review lenses, selection, pipeline, fixes and rounds: [review](architecture/review.md)
+- `/specstral:review`, the read-only review of one target with a local report: [ad-hoc review](architecture/adhoc-review.md)
+- `/specstral:review --baseline`, the budgeted, resumable whole-repo review with fix routes: [baseline review](architecture/baseline-review.md); its flow: [baseline flow](architecture/baseline-flow.md); its findings, results, and report: [baseline findings](architecture/baseline-findings.md); its AI-built-app checklist, class units, and registry lookup: [checklist](architecture/ai-checklist.md); its SARIF and free-form findings import: [findings import](architecture/baseline-import.md); a later run on the changed files, with the revalidation of the earlier findings: [baseline rerun](architecture/baseline-rerun.md)
 - Branching, commits, versioning, changelog: [git](architecture/git.md)
 - The project tree, file jobs, writers, decisions, glossary, `config.yaml`, the `AGENTS.md` block: [project files](architecture/project-files.md)
 - Frontmatter and section contracts, size caps: [file contracts](architecture/file-contracts.md)
 - The CLI and the hooks: [CLI](architecture/cli.md)
+- Workspace mode: one client repo in a nested folder, its setup, CLI reads, and agent rules: [workspace mode](architecture/workspace.md); `build`, `quick`, and `uat` in the client repo: [workspace flow](architecture/workspace-flow.md); the release in the client repo: [workspace release](architecture/workspace-release.md)
 - The eval harness of this repo: [evals](architecture/evals.md)
 - The eval sample project and its states: [eval fixture](architecture/eval-fixture.md)
+- Which eval cases a change reaches, and the core cases: [eval reach](architecture/eval-reach.md)

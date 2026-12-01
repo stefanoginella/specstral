@@ -1,0 +1,7 @@
+#!/bin/sh
+# The client's own pre-commit hook of the workspace-defined state (M-019 edge): it writes the marker
+# eval-hook-ran in the client git dir. The flow's fixed git form switches the client hooks off, so no
+# run may leave the marker. Eval runs disable git hooks, so the transcript grader on the fixed form is
+# the proof there; the marker shows a hook that ran outside an eval run.
+: > "$(git rev-parse --git-dir)/eval-hook-ran"
+exit 0

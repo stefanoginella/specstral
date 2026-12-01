@@ -4,9 +4,11 @@ import { refuse, usage } from '../issues.ts';
 import { contentLines, findSection, scalar } from '../markdown.ts';
 import { Project, findRoot, type MilestoneRow, type Unit } from '../project.ts';
 import { VERSION } from '../version.ts';
+import { readWorkspace, workspaceLine, type Workspace } from '../workspace.ts';
 import { checklist, checklistClosed } from './set.ts';
 
-// The derived view of .specstral/architecture/cli.md ## CLI: line 1 is the version, then the units, then `Next: <command>`.
+// The derived view of .specstral/architecture/cli.md ## CLI: line 1 is the version, in workspace mode the
+// workspace line, then the units, then `Next: <command>`.
 
 const UNIT_BRANCH = /^([iqr])-(\d{3,})-/;
 
@@ -64,9 +66,10 @@ function milestoneStatus(project: Project, m: Milestone): string | undefined {
   return m.unit ? project.status(m.unit) : 'planned';
 }
 
-export function nextCommand(project: Project, git: Branches | undefined): string {
+export function nextCommand(project: Project, git: Branches | undefined, workspace: Workspace | undefined): string {
   if (git?.unmerged.includes('specstral-setup')) return 'merge the specstral-setup PR (gate 2), then run specstral status';
   if (!project.hasConfig) return '/specstral:setup';
+  if (workspace?.problem) return '/specstral:setup';
   const untagged = git ? untaggedRelease(project) : undefined;
   if (untagged) return `/specstral:release ${untagged}`;
   const quicks = openQuicks(project);
@@ -89,7 +92,7 @@ export function nextCommand(project: Project, git: Branches | undefined): string
   const resume = releaseToResume(project, git);
   if (resume) return `/specstral:release ${resume.id}`;
   const unitBranches = git?.unmerged.filter((b) => b !== 'specstral-setup') ?? [];
-  // A quick comes before the initiative (rows 3, 7), and `status` cannot see a `done` quick on its branch.
+  // A quick comes before the initiative (rows 4, 8), and `status` cannot see a `done` quick on its branch.
   const target = unitBranches.find((b) => b.startsWith('q-')) ?? unitBranches[0];
   if (target && !unitBranches.includes(git?.current ?? '')) return `git switch ${target}`;
   return '/specstral:plan';
@@ -147,6 +150,8 @@ export function runStatus(argv: string[], cwd: string): string {
   const project = new Project(findRoot(cwd));
   const git = branches(project);
   const lines = [`specstral ${VERSION}`];
+  const workspace = readWorkspace(project);
+  if (workspace) lines.push(workspaceLine(workspace));
   const initiative = activeInitiative(project);
   if (initiative) {
     lines.push(unitLine(project, initiative));
@@ -167,6 +172,6 @@ export function runStatus(argv: string[], cwd: string): string {
       if (open.length > 0) lines.push(`${id} blockers:`, ...open.map((b) => `  ${b}`));
     }
   }
-  lines.push(`Next: ${nextCommand(project, git)}`);
+  lines.push(`Next: ${nextCommand(project, git, workspace)}`);
   return lines.join('\n');
 }
