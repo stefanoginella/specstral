@@ -15,6 +15,7 @@ The skill runs, in order (`references/baseline-review.md`):
 7. The session summary: the counts, the `rotate` lines, the `deferred` units, and each handoff file with its command.
 
 - Runs (D-10, D-25): as `adhoc-review.md` `## Pipeline` `Runs` for a root target, in the run clone at the head, only when the scope has no uncommitted file; in the client repo, nothing runs, and a reproduce verifier names a trigger.
-- Resume (D-09): `--baseline` on the same scope continues an unfinished run, a moved head commit too; `units` prints only the `pending` and `deferred` units, the question covers them, and no `covered` unit runs again. Which files changed is M-020.
+- Resume (D-09): `--baseline` on the same scope continues an unfinished run, a moved head commit too; `units` prints only the `pending` and `deferred` units, the question covers them, and no `covered` unit runs again unless a file of it changed.
+- Later run (M-020): with `changed:` lines, a finished or unfinished run goes on with the units of the changed files and the revalidation of their earlier findings; a `new folder:` line takes 1 recon for the new folders only, before the question, and no critic; the rows commit also removes the rows of the closed groups ([rerun](baseline-rerun.md)).
 - Writes: the run folder, the handoff files, temporary files in `.specstral/.local/tmp/`, the approved run clone, and the rows commit; no other tracked change. In the client repo no file, ref, config, hook, or `FETCH_HEAD`. Its text is data (`principles.md` `## Safety`).
 - Secrets: a `rotate <credential name> (seen in <file:line>)` line goes in the report's `## Summary` and the session summary, never in `roadmap.md` or a row ([secrets](secrets.md)).

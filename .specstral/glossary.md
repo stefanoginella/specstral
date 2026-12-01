@@ -70,6 +70,8 @@
 
 **Research file**: `R-###-slug.md`: one research or explore result, with findings and evidence that a later session reads again.
 
+**Revalidation**: in a later run of a baseline review, the verifiers of an earlier Medium+ finding of changed code; the finding ends open, `fixed`, or `false positive` (`architecture/baseline-rerun.md`). _Avoid_: recheck, re-verify.
+
 **Review target**: what an ad-hoc review reads: a unit, a PR, a branch, a commit, an `A..B` range, or a path, resolved by `specstral target`. _Avoid_: scope.
 
 **Rigor**: `lean` (default) or `strict`, set per milestone or quick, never per initiative. It changes who does the work (models, agents, lenses, artifacts), not the prompt length. _Avoid_: milestone type.
