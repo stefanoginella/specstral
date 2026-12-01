@@ -38,6 +38,8 @@ export interface Changes {
   changed: string[];
   // The folders right below the scope with a new file and no area in the stored map.
   folders: string[];
+  // The covered units that this scan put back.
+  reopened: string[];
 }
 
 // The hashes of a unit's files from the scan.
@@ -168,10 +170,12 @@ export function applyChanges(state: State, scope: Scope, legacy: () => Set<strin
     addUnits(state, cutUnits([area], list.filter((e) => !e.secret), list.filter((e) => e.secret).map((e) => e.path), top, allLenses(state)), changed);
   }
 
+  const reopened: string[] = [];
   for (const [u, n] of counts) {
     if (u.status === 'covered') {
       u.status = 'pending';
       u.changed = n;
+      reopened.push(u.id);
     } else if (u.changed !== undefined) u.changed += n;
   }
   for (const u of state.units) {
@@ -181,7 +185,7 @@ export function applyChanges(state: State, scope: Scope, legacy: () => Set<strin
     }
     if (u.status === 'covered' && !u.hashes) u.hashes = hashesOf(u, files);
   }
-  return { changed: [...changed].sort(), folders: [...folders].sort() };
+  return { changed: [...changed].sort(), folders: [...folders].sort(), reopened };
 }
 
 // New units of a later run: each counts its files as changed; a unit of the same ID takes them.
@@ -249,6 +253,7 @@ export function startRun(root: string, ws: Workspace | undefined, scope: Scope, 
   const files = new Set(state.files.map((f) => f.path));
   const secrets = new Set(state.secrets);
   const changed = new Set(changes.changed);
+  const fresh = new Set(changes.reopened);
   for (const f of state.findings) {
     if (f.closed || resultOf(f).startsWith('rejected')) continue;
     const file = fileOf(f.location);
@@ -260,6 +265,11 @@ export function startRun(root: string, ws: Workspace | undefined, scope: Scope, 
     }
     if (!(f.source === undefined ? again.has(f.unit) : changed.has(file))) continue;
     if (methodsOf(f).length > 0) {
+      // A scan that goes on with the run and changes the code again starts the round again (M-020 F-13).
+      if (f.recheck === n && (f.source === undefined ? fresh.has(f.unit) : true)) {
+        f.votes = f.votes.filter((v) => v.round !== n);
+        for (const key of Object.keys(f.tries ?? {})) if (key.endsWith(`@${n}`)) delete f.tries![key];
+      }
       f.recheck = n;
       continue;
     }

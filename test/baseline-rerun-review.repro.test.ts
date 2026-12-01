@@ -332,3 +332,20 @@ test('M-020 F-03: an earlier finding listed with no verifier result keeps that r
   assert.equal(byId(findingRows(report)).get('F-02')?.result, 'listed: no verifier result', report);
   assert.deepEqual(changes(report, 'Not revalidated'), ['F-02'], report);
 });
+
+// F-13: a scan that goes on with an open later run revalidates again a finding whose unit it puts back.
+test('M-020 F-13: a second scan of an open later run that edits a unit again revalidates its finding again, though its round was decided', () => {
+  const root = app();
+  fullRun(root, 'src', FOUR, { lens: { 'src/api#security': [at(4, 'list.splice(0)', 'missing-auth', 'Medium')] }, votes: { 'F-01 any': confirmed('src/api/server.ts:4 "list.splice(0)"') } });
+  write(root, 'src/api/server.ts', edited(7, '  const size = list.length;'));
+  commitAll(root, 'refactor: size');
+  ok(baseline(root, ['scan', 'src']));
+  ok(baseline(root, ['units', 'src']));
+  drive(root, 'src', { votes: { 'F-01 any': confirmed('src/api/server.ts:4 "list.splice(0)"') } });
+  write(root, 'src/api/server.ts', edited(4, '  if (req.method === "DELETE" && req.token === expected) return list.splice(0);'));
+  commitAll(root, 'fix: check the token before a delete');
+  const scan = ok(baseline(root, ['scan', 'src']));
+  assert.deepEqual(values(scan, 'changed'), ['src/api/server.ts'], scan);
+  const units = ok(baseline(root, ['units', 'src']));
+  assert.deepEqual(values(units, 'revalidate'), ['F-01 any'], units);
+});

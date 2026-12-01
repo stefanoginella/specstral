@@ -189,7 +189,7 @@ function scan(root: string, ws: Workspace | undefined, scope: Scope): string[] |
   state.files = found.files;
   state.secrets = found.secrets;
   // A later run (M-020): the files changed since their units were covered.
-  const later = loaded && loaded.units.length > 0 ? applyChanges(state, scope, () => differsFrom(scope.repo, scope.rel, loaded.heads.latest)) : { changed: [], folders: [] };
+  const later = loaded && loaded.units.length > 0 ? applyChanges(state, scope, () => differsFrom(scope.repo, scope.rel, loaded.heads.latest)) : { changed: [], folders: [], reopened: [] };
   if (finished && later.changed.length === 0) {
     return refused(`the baseline of ${scope.slug} is finished at ${state.heads.latest}: no file of a covered unit changed since, and its report is written.`, `delete ${scope.folder}/ for a full new run, then run specstral baseline scan again.`);
   }

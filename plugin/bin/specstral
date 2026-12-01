@@ -5219,10 +5219,12 @@ function applyChanges(state, scope, legacy) {
     const area = state.areas.find((a) => a.path === path) ?? { path, boundaries: [], triggers: [] };
     addUnits(state, cutUnits([area], list2.filter((e) => !e.secret), list2.filter((e) => e.secret).map((e) => e.path), top, allLenses(state)), changed);
   }
+  const reopened = [];
   for (const [u, n] of counts2) {
     if (u.status === "covered") {
       u.status = "pending";
       u.changed = n;
+      reopened.push(u.id);
     } else if (u.changed !== void 0) u.changed += n;
   }
   for (const u of state.units) {
@@ -5232,7 +5234,7 @@ function applyChanges(state, scope, legacy) {
     }
     if (u.status === "covered" && !u.hashes) u.hashes = hashesOf(u, files2);
   }
-  return { changed: [...changed].sort(), folders: [...folders].sort() };
+  return { changed: [...changed].sort(), folders: [...folders].sort(), reopened };
 }
 function addUnits(state, units2, changed) {
   for (const nu of units2) {
@@ -5283,6 +5285,7 @@ function startRun(root, ws, scope, state, changes2, keep) {
   const files2 = new Set(state.files.map((f) => f.path));
   const secrets = new Set(state.secrets);
   const changed = new Set(changes2.changed);
+  const fresh2 = new Set(changes2.reopened);
   for (const f of state.findings) {
     if (f.closed || resultOf(f).startsWith("rejected")) continue;
     const file = fileOf(f.location);
@@ -5294,6 +5297,10 @@ function startRun(root, ws, scope, state, changes2, keep) {
     }
     if (!(f.source === void 0 ? again.has(f.unit) : changed.has(file))) continue;
     if (methodsOf(f).length > 0) {
+      if (f.recheck === n && (f.source === void 0 ? fresh2.has(f.unit) : true)) {
+        f.votes = f.votes.filter((v) => v.round !== n);
+        for (const key of Object.keys(f.tries ?? {})) if (key.endsWith(`@${n}`)) delete f.tries[key];
+      }
       f.recheck = n;
       continue;
     }
@@ -5418,7 +5425,7 @@ function scan(root, ws, scope) {
   const state = loaded ?? newState(scope, head2);
   state.files = found.files;
   state.secrets = found.secrets;
-  const later2 = loaded && loaded.units.length > 0 ? applyChanges(state, scope, () => differsFrom(scope.repo, scope.rel, loaded.heads.latest)) : { changed: [], folders: [] };
+  const later2 = loaded && loaded.units.length > 0 ? applyChanges(state, scope, () => differsFrom(scope.repo, scope.rel, loaded.heads.latest)) : { changed: [], folders: [], reopened: [] };
   if (finished && later2.changed.length === 0) {
     return refused(`the baseline of ${scope.slug} is finished at ${state.heads.latest}: no file of a covered unit changed since, and its report is written.`, `delete ${scope.folder}/ for a full new run, then run specstral baseline scan again.`);
   }

@@ -15,7 +15,7 @@ A later `/specstral:review --baseline` on the same scope of a [baseline review](
 
 ## Later run
 
-- A scan with a `changed:` line starts a later run (`state.json` `runs[]`): the head commit of the run before, and the first F-## of the run; a run that is finished or that stopped with `deferred` units alike. Until its first report, a later run goes on: another scan adds its changes to it. Earlier F-## IDs stay, and a new finding takes the next F-## of the scope.
+- A scan with a `changed:` line starts a later run (`state.json` `runs[]`): the head commit of the run before, and the first F-## of the run; a run that is finished or that stopped with `deferred` units alike. Until its first report, a later run goes on: another scan adds its changes to it, and a finding whose code changed again gets its revalidation round again. Earlier F-## IDs stay, and a new finding takes the next F-## of the scope.
 - Units (D-04): the stored map and its unit IDs. `units` with `--input` on a later run reads the recon's `area:` lines of the new folders only: a line of a path in a new folder joins the stored map, any other line changes nothing. Then the files of the new folders are cut into new units, each with its files as changed; without `--input` they go to the area of their first folder.
 - `units` prints the earlier `pending` and `deferred` units first, then the units that run again, each in risk order; a unit that runs again ends its line with ` changed <n>`: `unit: <id> <lens> <chars> <hits> changed <n>`. A unit with no changed file is not listed. Then the `due:` lines, then one `revalidate: <F-##> <methods>` line per earlier finding of the run with verifiers due; the budget counts them with the verifiers due (`budget: … (lens <a>, verifiers <v>…)`).
 
