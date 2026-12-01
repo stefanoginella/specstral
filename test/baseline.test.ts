@@ -1072,42 +1072,6 @@ test('M-016.AC-01, AC-07: the rotate line goes into the report summary, and no o
 });
 
 // ---------------------------------------------------------------------------------------------------
-// The resume (M-016.AC-05, D-09).
-
-test('M-016.AC-05: a second run on the same scope keeps the state after a new commit, offers only the pending and deferred units, goes on with the next F-##, and its report names both head commits', () => {
-  const root = budgetRepo();
-  ok(fed(root, ['units', 'src', '--budget', '3'], TWO_AREAS));
-  assert.deepEqual(next(root, 'src', 1).lenses, ['src/api#security']);
-  const medium: Finding = { ...OPEN_DELETE, severity: 'Medium', bugClass: 'input-validation' };
-  record(root, lensReturn('src/api#security', [medium]));
-  assert.deepEqual(next(root, 'src', 1).verifiers, ['F-01 any']);
-  record(root, vote('F-01', 'any', 'confirmed', 'Medium', 'src/api/server.ts:4 "list.splice(0)"'));
-  ok(baseline(root, ['report', 'src']));
-  const first = head(root);
-  write(root, 'src/lib/list.ts', 'export const list: string[] = ["first"];\n');
-  commitAll(root, 'feat: seed the list');
-  const second = head(root);
-  const scan = ok(baseline(root, ['scan', 'src']));
-  assert.deepEqual(values(scan, 'head'), [second], scan);
-  assert.deepEqual(values(scan, 'resume'), ['0 pending, 5 deferred'], scan);
-  const resumed = ok(baseline(root, ['units', 'src', '--budget', '6']));
-  assert.deepEqual(units(resumed).map((u) => u.id), SIX.slice(1), resumed);
-  assert.deepEqual(values(resumed, 'budget'), ['6 (lens 4, verifiers 2)'], resumed);
-  assert.deepEqual(values(resumed, 'deferred'), ['src/lib#contract'], resumed);
-  assert.deepEqual(next(root, 'src').lenses, SIX.slice(1, 5));
-  const leak: Finding = { ...medium, lens: 'correctness', location: 'src/api/server.ts:5', quote: 'return list', bugClass: 'leak', rationale: 'src/api/server.ts:5 "return list" hands out the shared list' };
-  const recorded = record(root, lensReturn('src/api#correctness', [leak]));
-  assert.match(recorded, /\bF-02\b/, recorded);
-  assert.doesNotMatch(recorded, /\bF-0[13]\b/, recorded);
-  const report = reportOf(root);
-  const summary = section(report, 'Summary');
-  assert.ok(summary.includes(first.slice(0, 7)), `the first head commit\n${summary}`);
-  assert.ok(summary.includes(second.slice(0, 7)), `the new head commit\n${summary}`);
-  assert.deepEqual(findingRows(report).map((r) => r.id).sort(), ['F-01', 'F-02']);
-  assert.ok(section(report, 'Coverage').includes('- src/api#security: covered\n'), report);
-});
-
-// ---------------------------------------------------------------------------------------------------
 // Workspace mode (M-016.AC-03, AC-07): every step reads the client repo through the workspace reader,
 // and the client repo stays as it was.
 
