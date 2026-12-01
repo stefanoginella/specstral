@@ -4,8 +4,10 @@ title: baseline rerun
 type: feature
 rigor: lean
 uat: no
-status: defined
+status: done
 spec_hash: 4ae7ac8eac6b6c750d4cf6945e5246cbc6c503f724c654ec8dd81bb4ad533112
+ac_test_commits:
+  - 96f44ba8014cc9d8e91424ba1c60844f6065441c 4ae7ac8eac6b
 ---
 
 ## Goal
