@@ -3,7 +3,7 @@ import { fileLines, quoteLine } from '../commands/quote.ts';
 import { LIMIT, Refusal, isSecretFile, refused } from '../commands/target.ts';
 import type { Workspace } from '../workspace.ts';
 import { SEVERITIES, decodePath, encodePath, lastSession, sha12, topOf, type Finding, type Scope, type Session, type Severity, type State, type Unit, type Vote } from './state.ts';
-import { budgetLine, fit, methodsOf, roundOf } from './spawn.ts';
+import { budgetLine, fit, methodsOf, roundOf, tryKey } from './spawn.ts';
 import { OVER, areaFinder, areaHits, charsOf, hitsOf, unitChars, unitLine } from './units.ts';
 
 // `specstral baseline record` (.specstral/architecture/baseline-review.md ## Verb, ## Findings): one
@@ -336,7 +336,7 @@ function earlier(ctx: Context, quotes: Quotes, f: Finding, block: number, out: O
   const cites = (text: string) => [...text.matchAll(/([^\s"'`(\[]+):(\d+)/g)].some((m) => `${quotes.path(m[1]!)}:${m[2]}` === f.location);
   const lines = quotes.lines(file);
   const gone = (g: Finding) => !lines || !lines.some((_, at) => fingerprint(repoPath(ctx, file), g.bugClass, lines, at + 1) === g.fingerprint);
-  const moved = state.findings.find((g) => g.recheck === run && !g.closed && g.location.replace(/:\d+$/, '') === file && g.bugClass === f.bugClass && g.votes.some((v) => v.round === run && v.verdict !== 'refuted' && cites(v.evidence)) && gone(g));
+  const moved = state.findings.find((g) => g.recheck === run && !g.closed && g.location.replace(/:\d+$/, '') === file && g.bugClass === f.bugClass && roundOf(g, run) === 'open' && g.votes.some((v) => v.round === run && v.verdict !== 'refuted' && cites(v.evidence)) && gone(g));
   if (!moved) return false;
   moved.location = f.location;
   moved.fingerprint = f.fingerprint;
@@ -412,7 +412,8 @@ function recordVote(ctx: Context, quotes: Quotes, session: Session, finding: Fin
   if (!fields || !evidence || evidence.misses.length > 0 || !leadOk || !methodOk) {
     out.found.push('return: no shape');
     // A second return with no shape ends this verifier (M-016 D-22).
-    (finding.tries ??= {})[method] = (finding.tries[method] ?? 0) + 1;
+    const key = tryKey(method, finding.recheck);
+    (finding.tries ??= {})[key] = (finding.tries[key] ?? 0) + 1;
     return;
   }
   const trigger = fields.get('trigger');
@@ -420,7 +421,7 @@ function recordVote(ctx: Context, quotes: Quotes, session: Session, finding: Fin
   // A revalidation vote (M-020): its round, and how a refuting vote closes the finding.
   if (finding.recheck !== undefined) {
     vote.round = finding.recheck;
-    if (vote.verdict === 'refuted') vote.closed = fields.get('closed')?.toLowerCase() === 'false positive' ? 'false positive' : 'fixed';
+    if (vote.verdict === 'refuted') vote.closed = /^false positive\b/i.test(fields.get('closed') ?? '') ? 'false positive' : 'fixed';
   }
   finding.votes.push(vote);
   if (finding.recheck !== undefined) closeRound(finding, finding.recheck);

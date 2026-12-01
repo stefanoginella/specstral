@@ -1,7 +1,7 @@
 import { fileLines } from '../commands/quote.ts';
 import { LIMIT } from '../commands/target.ts';
 import type { Workspace } from '../workspace.ts';
-import { CLASSES, classesOf, isClass } from './checklist.ts';
+import { CLASSES, NO_SIGNAL, classesOf, isClass } from './checklist.ts';
 import { fingerprint } from './record.ts';
 import { resultOf } from './report.ts';
 import { methodsOf } from './spawn.ts';
@@ -14,7 +14,6 @@ import { areaFinder, cutUnits } from './units.ts';
 // findings that the run revalidates.
 
 export const NO_FILE = 'not run: no file left';
-const NO_SIGNAL = 'not run: no signal file';
 
 // The cut of a unit ID (before `#`), its folder (without an `@<n>` part), and its part number.
 const cutOf = (id: string) => id.slice(0, id.lastIndexOf('#'));
@@ -65,6 +64,8 @@ export function applyChanges(state: State, scope: Scope, legacy: () => Set<strin
   const secrets = new Set(state.secrets);
   const changed = new Set<string>();
   const counts = new Map<Unit, number>();
+  // The edited files of each covered unit: they stay in it for its run, also out of its class.
+  const edited = new Map<Unit, Set<string>>();
   const bump = (u: Unit) => counts.set(u, (counts.get(u) ?? 0) + 1);
   const had = new Map(state.units.map((u) => [u, listed(u).length]));
   let legacySet: Set<string> | undefined | null = null;
@@ -90,6 +91,7 @@ export function applyChanges(state: State, scope: Scope, legacy: () => Set<strin
       if (covered && (u.hashes ? u.hashes[p] !== now.hash : legacyEdited(p))) {
         changed.add(p);
         bump(u);
+        edited.set(u, (edited.get(u) ?? new Set()).add(p));
       }
     }
     u.files = keep;
@@ -118,10 +120,12 @@ export function applyChanges(state: State, scope: Scope, legacy: () => Set<strin
   };
   const entries: Entry[] = [...state.files, ...state.secrets.map((path) => ({ path, chars: 0, hits: {}, secret: true }))];
 
-  // The class units of the checklist: a file that a class now picks joins its last part.
+  // The class units of the checklist: a file that a class now picks joins its last part; a file that
+  // left the class leaves its unit, but an edited file of a covered unit stays for its run, so that
+  // the fix that took it out of the class is revalidated (M-020 F-01).
   for (const cls of CLASSES) {
     const own = state.units.filter((u) => u.group === cls);
-    for (const u of own) u.files = u.files.filter((p) => classesOf(rel(p), files.get(p)?.hits).includes(cls));
+    for (const u of own) u.files = u.files.filter((p) => edited.get(u)?.has(p) || classesOf(rel(p), files.get(p)?.hits).includes(cls));
     const inClass = new Set(own.flatMap(listed));
     for (const e of entries) {
       if (inClass.has(e.path) || !classesOf(rel(e.path), e.hits).includes(cls)) continue;
@@ -236,9 +240,10 @@ function flaggedLine(root: string, ws: Workspace | undefined, scope: Scope, file
 // removed file is fixed with no agent; each earlier Medium+ finding that is not rejected, of a unit
 // that runs again (an imported one: of a changed file), gets a revalidation round; one that takes no
 // verifier stays while its flagged line is in the file, else it is fixed, not verified.
+// A later run with no report yet goes on: a second scan keeps its head before and its first F-## (M-020 F-02).
 export function startRun(root: string, ws: Workspace | undefined, scope: Scope, state: State, changes: Changes, keep: boolean): void {
   const runs = (state.runs ??= []);
-  runs.push({ before: state.heads.latest, firstNew: state.nextFinding, ...(keep ? { keep: true } : {}) });
+  if (!runs.at(-1)?.open) runs.push({ before: state.heads.latest, firstNew: state.nextFinding, open: true, ...(keep ? { keep: true } : {}) });
   const n = runs.length;
   const again = new Set(state.units.filter((u) => u.changed !== undefined).map((u) => u.id));
   const files = new Set(state.files.map((f) => f.path));
@@ -256,7 +261,6 @@ export function startRun(root: string, ws: Workspace | undefined, scope: Scope, 
     if (!(f.source === undefined ? again.has(f.unit) : changed.has(file))) continue;
     if (methodsOf(f).length > 0) {
       f.recheck = n;
-      delete f.tries;
       continue;
     }
     const at = flaggedLine(root, ws, scope, file, f.bugClass, f.fingerprint, f.location);

@@ -4073,9 +4073,10 @@ function roundOf(f, round) {
   if (votes.length - refuted > methods.length - need) return "open";
   return void 0;
 }
-function ended(f, method) {
-  return (f.tries?.[method] ?? 0) >= 2;
+function ended(f, method, first = false) {
+  return (f.tries?.[tryKey(method, first ? void 0 : f.recheck)] ?? 0) >= 2;
 }
+var tryKey = (method, round) => round === void 0 ? method : `${method}@${round}`;
 function byNumber(a, b) {
   return Number(a.id.slice(2)) - Number(b.id.slice(2));
 }
@@ -4433,7 +4434,7 @@ function earlier(ctx, quotes, f, block, out) {
   const cites = (text) => [...text.matchAll(/([^\s"'`(\[]+):(\d+)/g)].some((m) => `${quotes.path(m[1])}:${m[2]}` === f.location);
   const lines2 = quotes.lines(file);
   const gone = (g) => !lines2 || !lines2.some((_, at) => fingerprint(repoPath(ctx, file), g.bugClass, lines2, at + 1) === g.fingerprint);
-  const moved = state.findings.find((g) => g.recheck === run && !g.closed && g.location.replace(/:\d+$/, "") === file && g.bugClass === f.bugClass && g.votes.some((v) => v.round === run && v.verdict !== "refuted" && cites(v.evidence)) && gone(g));
+  const moved = state.findings.find((g) => g.recheck === run && !g.closed && g.location.replace(/:\d+$/, "") === file && g.bugClass === f.bugClass && roundOf(g, run) === "open" && g.votes.some((v) => v.round === run && v.verdict !== "refuted" && cites(v.evidence)) && gone(g));
   if (!moved) return false;
   moved.location = f.location;
   moved.fingerprint = f.fingerprint;
@@ -4500,14 +4501,15 @@ function recordVote(ctx, quotes, session, finding, method, body, out) {
   const methodOk = used !== void 0 && (method === "any" || used === METHODS[method]);
   if (!fields || !evidence || evidence.misses.length > 0 || !leadOk || !methodOk) {
     out.found.push("return: no shape");
-    (finding.tries ??= {})[method] = (finding.tries[method] ?? 0) + 1;
+    const key = tryKey(method, finding.recheck);
+    (finding.tries ??= {})[key] = (finding.tries[key] ?? 0) + 1;
     return;
   }
   const trigger = fields.get("trigger");
   const vote = { method, used, verdict: fields.get("verdict"), severity: parseSeverity(fields.get("severity")), evidence: redact(evidence.text), ...trigger ? { trigger: redact(cut2(trigger).text) } : {} };
   if (finding.recheck !== void 0) {
     vote.round = finding.recheck;
-    if (vote.verdict === "refuted") vote.closed = fields.get("closed")?.toLowerCase() === "false positive" ? "false positive" : "fixed";
+    if (vote.verdict === "refuted") vote.closed = /^false positive\b/i.test(fields.get("closed") ?? "") ? "false positive" : "fixed";
   }
   finding.votes.push(vote);
   if (finding.recheck !== void 0) closeRound(finding, finding.recheck);
@@ -4601,7 +4603,7 @@ function resultOf(f) {
     else return `rejected: ${refuted[0].evidence}`;
   } else if (confirmed) result = "confirmed";
   else if (plausible) result = `plausible: ${plausible.trigger ?? plausible.evidence}`;
-  else result = methods.some((m) => ended(f, m)) ? "listed: no verifier result" : "listed: not verified (budget)";
+  else result = methods.some((m) => ended(f, m, true)) ? "listed: no verifier result" : "listed: not verified (budget)";
   const rounds = [...new Set(f.votes.flatMap((v) => v.round === void 0 ? [] : [v.round]))].sort((a, b) => a - b);
   for (const round of rounds) {
     if (roundOf(f, round) !== "open") continue;
@@ -4764,6 +4766,7 @@ function dateOf(d) {
 }
 function keepReport(root, scope, state) {
   const run = state.runs?.at(-1);
+  if (run) delete run.open;
   if (!run?.keep) return;
   delete run.keep;
   const path = join10(root, reportPathOf(scope));
@@ -5102,7 +5105,6 @@ function importReport(ctx, file, input) {
 
 // src/baseline/rerun.ts
 var NO_FILE = "not run: no file left";
-var NO_SIGNAL2 = "not run: no signal file";
 var cutOf = (id) => id.slice(0, id.lastIndexOf("#"));
 var folderOf = (cut3) => cut3.replace(/@\d+$/, "");
 var partOf = (cut3) => Number(/@(\d+)$/.exec(cut3)?.[1] ?? 0);
@@ -5126,6 +5128,7 @@ function applyChanges(state, scope, legacy) {
   const secrets = new Set(state.secrets);
   const changed = /* @__PURE__ */ new Set();
   const counts2 = /* @__PURE__ */ new Map();
+  const edited = /* @__PURE__ */ new Map();
   const bump = (u) => counts2.set(u, (counts2.get(u) ?? 0) + 1);
   const had = new Map(state.units.map((u) => [u, listed(u).length]));
   let legacySet = null;
@@ -5149,6 +5152,7 @@ function applyChanges(state, scope, legacy) {
       if (covered && (u.hashes ? u.hashes[p] !== now.hash : legacyEdited(p))) {
         changed.add(p);
         bump(u);
+        edited.set(u, (edited.get(u) ?? /* @__PURE__ */ new Set()).add(p));
       }
     }
     u.files = keep;
@@ -5166,7 +5170,7 @@ function applyChanges(state, scope, legacy) {
   const take = (u, e) => {
     if (e.secret) u.secrets = [...u.secrets ?? [], e.path].sort();
     else u.files = [...u.files, e.path].sort();
-    if (u.status === NO_FILE || u.status === NO_SIGNAL2) {
+    if (u.status === NO_FILE || u.status === NO_SIGNAL) {
       u.status = "pending";
       u.changed = 0;
     }
@@ -5176,7 +5180,7 @@ function applyChanges(state, scope, legacy) {
   const entries2 = [...state.files, ...state.secrets.map((path) => ({ path, chars: 0, hits: {}, secret: true }))];
   for (const cls of CLASSES) {
     const own = state.units.filter((u) => u.group === cls);
-    for (const u of own) u.files = u.files.filter((p) => classesOf(rel(p), files2.get(p)?.hits).includes(cls));
+    for (const u of own) u.files = u.files.filter((p) => edited.get(u)?.has(p) || classesOf(rel(p), files2.get(p)?.hits).includes(cls));
     const inClass2 = new Set(own.flatMap(listed));
     for (const e of entries2) {
       if (inClass2.has(e.path) || !classesOf(rel(e.path), e.hits).includes(cls)) continue;
@@ -5273,7 +5277,7 @@ function flaggedLine(root, ws, scope, file, bugClass, print, location) {
 }
 function startRun(root, ws, scope, state, changes2, keep) {
   const runs = state.runs ??= [];
-  runs.push({ before: state.heads.latest, firstNew: state.nextFinding, ...keep ? { keep: true } : {} });
+  if (!runs.at(-1)?.open) runs.push({ before: state.heads.latest, firstNew: state.nextFinding, open: true, ...keep ? { keep: true } : {} });
   const n = runs.length;
   const again = new Set(state.units.filter((u) => u.changed !== void 0).map((u) => u.id));
   const files2 = new Set(state.files.map((f) => f.path));
@@ -5291,7 +5295,6 @@ function startRun(root, ws, scope, state, changes2, keep) {
     if (!(f.source === void 0 ? again.has(f.unit) : changed.has(file))) continue;
     if (methodsOf(f).length > 0) {
       f.recheck = n;
-      delete f.tries;
       continue;
     }
     const at = flaggedLine(root, ws, scope, file, f.bugClass, f.fingerprint, f.location);

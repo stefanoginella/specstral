@@ -155,7 +155,8 @@ export interface Finding {
   votes: Vote[];
   // The methods that `next` handed out and that have not returned (M-016 D-22).
   out?: string[];
-  // Per method, the returns with no shape: a second one ends that verifier.
+  // Per method, the returns with no shape: a second one ends that verifier; a revalidation counts
+  // under `<method>@<round>`.
   tries?: Record<string, number>;
   // The later run that revalidates the finding (M-020): its votes carry that round.
   recheck?: number;
@@ -171,6 +172,8 @@ export interface Run {
   before: string;
   firstNew: number;
   keep?: boolean;
+  // Set until the run's first report: a scan before it goes on with this run.
+  open?: boolean;
 }
 
 export interface State {

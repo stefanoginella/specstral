@@ -44,7 +44,7 @@ export function resultOf(f: Finding): string {
     else return `rejected: ${refuted[0]!.evidence}`;
   } else if (confirmed) result = 'confirmed';
   else if (plausible) result = `plausible: ${plausible.trigger ?? plausible.evidence}`;
-  else result = methods.some((m) => ended(f, m)) ? 'listed: no verifier result' : 'listed: not verified (budget)';
+  else result = methods.some((m) => ended(f, m, true)) ? 'listed: no verifier result' : 'listed: not verified (budget)';
   const rounds = [...new Set(f.votes.flatMap((v) => (v.round === undefined ? [] : [v.round])))].sort((a, b) => a - b);
   for (const round of rounds) {
     if (roundOf(f, round) !== 'open') continue;
@@ -252,6 +252,7 @@ function dateOf(d: Date): string {
 // report-<YYYY-MM-DD>-<n>.md: the date it was written, <n> the count of the kept reports (M-020 D-05).
 function keepReport(root: string, scope: Scope, state: State): void {
   const run = state.runs?.at(-1);
+  if (run) delete run.open;
   if (!run?.keep) return;
   delete run.keep;
   const path = join(root, reportPathOf(scope));

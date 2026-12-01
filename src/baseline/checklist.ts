@@ -6,7 +6,7 @@ import { OVER, type ScanFile, type Unit } from './state.ts';
 // across areas by the class's path patterns and scan hits.
 
 export const CLASSES = ['baas', 'client-secrets', 'spend', 'packages', 'agent-config'] as const;
-const NO_SIGNAL = 'not run: no signal file';
+export const NO_SIGNAL = 'not run: no signal file';
 
 // The path patterns of each class, on the path in its repo, the folder of a pattern at any depth.
 const PATHS: Record<(typeof CLASSES)[number], RegExp[]> = {

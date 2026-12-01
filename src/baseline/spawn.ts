@@ -29,9 +29,13 @@ export function roundOf(f: Finding, round: number): 'open' | 'closed' | undefine
 }
 
 // A verifier that returned with no shape twice: it runs no more (M-016 D-22).
-export function ended(f: Finding, method: string): boolean {
-  return (f.tries?.[method] ?? 0) >= 2;
+// With first, the verifier of the first verification, not of the revalidation round.
+export function ended(f: Finding, method: string, first = false): boolean {
+  return (f.tries?.[tryKey(method, first ? undefined : f.recheck)] ?? 0) >= 2;
 }
+
+// The key of a verifier's returns with no shape: its method, and the round of a revalidation (M-020 F-03).
+export const tryKey = (method: string, round: number | undefined) => (round === undefined ? method : `${method}@${round}`);
 
 // F-## by number, so F-100 comes after F-99.
 export function byNumber(a: { id: string }, b: { id: string }): number {
