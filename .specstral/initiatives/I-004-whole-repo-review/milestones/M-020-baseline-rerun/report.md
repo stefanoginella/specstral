@@ -12,7 +12,7 @@ changelog:
 
 A later `/specstral:review --baseline` on the same scope (contract: `.specstral/architecture/baseline-rerun.md`). `scan` stores the sha-256 of each file, compares each covered unit's files with their hashes at cover time, puts back the units with an edited, added, or removed file (`changed:` lines, `new folder:` lines), refuses a finished scope with no change, and reads a 0.6.0 state through `git diff` against its last head. `units` lists the earlier deferred units, then the changed ones (` changed <n>`), and a `revalidate:` line per earlier finding in the budget. Revalidation rounds close a finding as `fixed` or `false positive` (`closed:` line of the verifier, asked in `references/baseline-review.md`); a Low by its flagged line; a removed file with no agent; `record` moves or reopens an earlier finding (AC-04), and `next` holds a unit's lens while its revalidations are out. `report` writes `## Changes`, keeps the report before as `report-<date>-<n>.md`, and prints `remove:` lines for the rows of closed groups.
 
-Open blocker for the user: F-14 (a second scan of an open later run misses a new edit of a still-pending unit whose revalidation round is decided). Evals: the new `review-baseline-rerun` 1.00, 34 reached and core cases, $51.44 of the $100 cap (D-07).
+Release v0.8.0: F-14 is backlog row B-106. Evals: the new `review-baseline-rerun` 1.00, 34 reached and core cases, $51.44 of the $100 cap (D-07).
 
 ## Checklist
 
@@ -31,10 +31,6 @@ Open blocker for the user: F-14 (a second scan of an open later run misses a new
 
 - 96f44ba: node --test test/baseline-rerun.test.ts → 13 failing of 15: `scan` refuses each finished scope (`refused: the baseline of path-src is finished`), prints no `changed:`, `new folder:`, or `revalidate:` line, no head in the refusal; `units` of an unfinished run lists only the deferred units. Green by design: no `changed:` line for a unit that never ran, and the resume test moved from M-016.AC-05. The eval case `review-baseline-rerun`: graders checked offline (Ruby load, Node `RegExp`, `scripts/check-evals.ts`), its scaffold run once: the CLI at 96f44ba refuses the finished scope; its run is in verify, under the D-07 cap
 
-## Blockers
-
-- F-14: after fix round 2, the rest of F-13: a second scan of an open later run, while a unit with a decided revalidation round is still pending, does not see a new edit of its files, so its finding keeps the result of the old code (`src/baseline/rerun.ts:93` checks edits only of covered units). A fix: compare a pending unit with a `changed` count against the hashes of the scan that put it back, and start its findings' rounds again; or accept it, since the unit's lens still reads the new code. Decide: a third fix round, a backlog row, or accept.
-
 ## Findings
 
 | ID | Severity | Confidence | Pre-existing | Lens | Location | Text | Result |
@@ -52,7 +48,7 @@ Open blocker for the user: F-14 (a second scan of an open later run misses a new
 | F-11 | Low | medium | no | agent instructions | evals/review-baseline-rerun/case.yaml:68 | prompt-ambiguity: the eval grades fewer AC-06 results than the AC names | listed: the M-020.AC-06 CLI test proves the handoff removal, the counts, and the remediation |
 | F-12 | Low | low | no | agent instructions | evals/review-baseline-rerun/case.yaml:42 | prompt-ambiguity: `one-recon` caps the respawn after a recon with no shape (+0 more Low) | listed: a rare path; a run that hits it is triaged as a grader false fail |
 | F-13 | Medium | high | no | correctness | src/baseline/rerun.ts:246 | regression: a scan that goes on with an open later run kept a decided revalidation round, so a later fix of the finding was not revalidated | fixed in e5a5fe8 for a unit covered again before the scan (red: no `revalidate:` line); the rest, a unit still pending, is F-14 |
-| F-14 | Medium | high | no | correctness | src/baseline/rerun.ts:93 | edge-path: a scan detects edits only in covered units, so a second edit of a pending unit whose revalidation round is decided prints no `changed:` line, and its finding keeps the result of the old code | blocker |
+| F-14 | Medium | high | no | correctness | src/baseline/rerun.ts:93 | edge-path: a scan detects edits only in covered units, so a second edit of a pending unit whose revalidation round is decided prints no `changed:` line, and its finding keeps the result of the old code | listed, B-106 |
 
 ## Decisions
 

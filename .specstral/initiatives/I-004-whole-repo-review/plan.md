@@ -1,7 +1,7 @@
 ---
 id: I-004
 title: whole repo review
-status: active
+status: released
 ---
 
 ## Summary

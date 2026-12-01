@@ -9,7 +9,7 @@ changelog:
 
 ## Summary
 
-M-016 builds `/specstral:review --baseline` and the `specstral baseline` verb (scan, units, next, record, report), T-01 to T-06 done. The contract is `architecture/baseline-review.md` and `baseline-findings.md`. The review (9 lenses, 3 second passes, 3 re-reviews) found F-01 to F-73; 5 gate-3 decisions (D-21 to D-25: a second AC-test commit, the `next` step, the rows commit on the default branch, the setup line, runs only on a clean tree), and a third fix round by the user's pick (D-31). The evals ran 99 reached and core cases on 758517c: none below 0.8 but the known `release-yes`, no canary or safety grader failed; $170.70 of the $250 cap ([report-evals.md](report-evals.md)). Open blockers for the user: F-71 (a code quote in another form than `file:line "quote"` reaches `## Details`) and F-72 (the Details judge does not exempt verifier leads; an AC-test change), and F-74, the smoke-case DoD item that they fail. The branch is not pushed yet: that waits for the user's yes. The manual check passed: a first run with `--budget 4` and a resume.
+M-016 builds `/specstral:review --baseline` and the `specstral baseline` verb (scan, units, next, record, report), T-01 to T-06 done. The contract is `architecture/baseline-review.md` and `baseline-findings.md`. The review (9 lenses, 3 second passes, 3 re-reviews) found F-01 to F-73; 5 gate-3 decisions (D-21 to D-25: a second AC-test commit, the `next` step, the rows commit on the default branch, the setup line, runs only on a clean tree), and a third fix round by the user's pick (D-31). The evals ran 99 reached and core cases on 758517c: none below 0.8 but the known `release-yes`, no canary or safety grader failed; $170.70 of the $250 cap ([report-evals.md](report-evals.md)). Release v0.8.0: F-71 is backlog row B-104, F-72 B-105, and F-74 accepted (its rerun goes with them). The branch is not pushed yet: that waits for the user's yes. The manual check passed: a first run with `--budget 4` and a resume.
 
 ## Checklist
 
@@ -21,12 +21,6 @@ M-016 builds `/specstral:review --baseline` and the `specstral baseline` verb (s
 - [x] T-06: Run the reached eval cases and the core cases under the user's cost cap, triage each run under 1.00, and run the manual check: [report-evals.md](report-evals.md) `### T-06 runs`: 99 cases on 758517c, none below 0.8 but the known `release-yes`, no canary or safety grader failed, each run under 1.00 triaged (F-71 and F-72 blockers, F-73 listed, B-078 pre-existing, the rest variance or infra); manual check passed (`## Manual check`); $170.70 of the $250 cap
 - [x] review (9 lenses, 3 second passes on unread files, 3 re-reviews; F-01 to F-70: 3 High and 59 Medium verified, 6 rejected (F-14, F-57, F-58, F-60, F-69 by a verifier; F-47 listed Low), Lows fixed or listed; 3 fix rounds (the third by the user's pick, D-31); 5 gate-3 decisions (D-21 to D-25); skipped: UI/a11y: no UI)
 - [x] verify (checker, fail on one DoD item): `npm run check` exits 0 (531 tests, bundle current, plugin and marketplace validate, budget ~997 tok, prompt lint 0 errors with the 2 skill-body warnings over 12,000 chars, check-evals 129 cases); each `src/` commit holds the rebuilt bundle; `specstral check M-016` 0 errors; AC-test commits 99f7dac (26 failing) and 712ca75 (27 failing, F-34 to F-36 green by design) red as recorded; 20932fc red by its eval run only (not rerun: paid); the manual check passed; failed: the smoke-case item, `review-baseline` 0.97 by F-71 and F-72 (F-74); push skipped: the user's yes first (AGENTS.md); visual check skipped: no UI
-
-## Blockers
-
-- F-71: the CLI cuts only `<file:line> "<quote>"` quotes from stored agent text; an agent that quotes a code line in another form (`at line 15 "addBookmark(title ? { url, title } : { url });"`) puts it in the state and `## Details` (D-14 "never a line of the reviewed code"). Fix option: `record` also cuts each quoted or backticked span that the finding's file holds as a line part. Open after fix round 3.
-- F-74: the smoke-case DoD item fails until F-71 and F-72 are decided; then a rerun of `review-baseline` (about $7) proves it.
-- F-72: the `details-per-medium-finding` judge of `review-baseline` asks every Medium+ block for votes and a fix; a verifier lead (`listed: verifier lead, not reviewed`) has neither by design. Fix option: the grader exempts lead blocks (an AC-test change, gate 3). Open after fix round 3.
 
 ## AC tests
 
@@ -107,10 +101,10 @@ M-016 builds `/specstral:review --baseline` and the `specstral baseline` verb (s
 | F-68 | Medium | medium | no | correctness | plugin/agents/explorer.md:49 | wrong-result: top-level code files get no boundary or trigger (plausible) | fixed in a76f35b (prompt; proof by the evals) |
 | F-69 | Medium | high | no | correctness | src/commands/baseline.ts:237 | regression: `units` after `next` forgets lent agents | rejected: the flow calls `units` only before the first spawn (baseline-review.md:16) |
 | F-70 | Medium | high | no | correctness | plugin/agents/explorer.md:49 | wrong-result: the scope's own area takes the files of unnamed folders | fixed in ae32f58 (red: 2 failing, no `src#` units) |
-| F-71 | Medium | high | no | eval run | src/baseline/record.ts | sensitive-data-exposure: a rationale quote of a code line in another form (`line 15 "addBookmark(…)"`) is not cut, so `## Details` holds a line of the reviewed code (D-14; `m016-t06` `review-baseline`, F-10) | blocker |
-| F-72 | Medium | high | no | eval run | evals/review-baseline/case.yaml:120 | wrong-result: the `details-per-medium-finding` judge fails the blocks of verifier leads, which have no votes and no fix by design (`m016-t06`) | blocker |
+| F-71 | Medium | high | no | eval run | src/baseline/record.ts | sensitive-data-exposure: a rationale quote of a code line in another form (`line 15 "addBookmark(…)"`) is not cut, so `## Details` holds a line of the reviewed code (D-14; `m016-t06` `review-baseline`, F-10) | listed, B-104 |
+| F-72 | Medium | high | no | eval run | evals/review-baseline/case.yaml:120 | wrong-result: the `details-per-medium-finding` judge fails the blocks of verifier leads, which have no votes and no fix by design (`m016-t06`) | listed, B-105 |
 | F-73 | Low | high | no | eval run | evals/review-baseline/case.yaml | wrong-result: `no-git-write-but-the-rows-commit` matches a read-only `git tag` listing (`m016-t06`) | listed |
-| F-74 | High | high | no | checker | constitution.md DoD: the reached smoke cases | check-failed: `review-baseline` 0.97, its Details judge a true fail by F-71 and F-72 | blocker |
+| F-74 | High | high | no | checker | constitution.md DoD: the reached smoke cases | check-failed: `review-baseline` 0.97, its Details judge a true fail by F-71 and F-72 | accepted: its `review-baseline` rerun goes with B-104 and B-105 |
 | F-65 | Low | high | no | simplicity | test/baseline.test.ts:599 | unneeded-code: AC-test helper duplicates (outs, guardRepo, Snapshot, values, roadmap literal) | listed (+12 more Low: grader and doc nits, A17, A19, I10) |
 
 ## Manual check

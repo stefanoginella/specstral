@@ -12,7 +12,7 @@ changelog:
 
 M-023 is fix round 3 of M-019 (I-004 D-18), `strict`. Built: the client config refusals of `set building` and `check` (cookie keys, legacy remote files by D-02, D-05, D-06, the `<owner>/<repo>` part and the whole `origin/HEAD` target), the D-28 skip tied to a map or client commit line (AC-04), the `- Workspace:` line with the ref reads, `config --get`, the `-C` rule, and a bare-`cd` ban (AC-05), the eval git tool's push with the real `receive-pack` (AC-06), and the client write and read graders (AC-07). AC-test commit 3f55176; review: 7 lenses, F-01 to F-34, 2 fix rounds, 2 re-reviews. Evals ($61.19 of the $75 cap, D-07): AC-06 proven in 3 of 3 `build-workspace` runs; the 9 M-019 blockers are closed in M-019's record.
 
-Open blockers: F-31 to F-33 (gaps of the function forms in the eval graders, F-31 a regression of fix round 2) and F-34 (AC-05 not met by the evals: 4 of 9 runs still ran client git after a bare `cd workspace` or without the safe read flags). They wait for the user at release. F-04 (pre-existing credential keys) is backlog row B-093.
+Release v0.8.0: F-31 to F-34 are backlog rows B-107 to B-110. F-04 (pre-existing credential keys) is backlog row B-093.
 
 ## Checklist
 
@@ -29,13 +29,6 @@ Open blockers: F-31 to F-33 (gaps of the function forms in the eval graders, F-3
 ## AC tests
 
 - 3f55176: npm test → 13 failing: `set building` does not refuse the cookie keys, legacy remote files, or unsafe `<owner>/<repo>` and `origin/HEAD` names (AC-01 to AC-03, 7 tests); `check` gives only the D-28 skip warning for a root-only unit (AC-04, 2); the `- Workspace:` line names no ref reads (AC-05); the rewritten push fails on the `git-receive-pack` stub (AC-06); the write graders match `merge-base` and heredoc text and miss `eval "$G …"` (AC-07, 2)
-
-## Blockers
-
-- F-31: since 8dd3ac8 the commit grader misses a fixed-form commit in a function called with arguments or not first in its body (a false fail on a correct run).
-- F-32: the writes grader passes a plain client write through a function whose body starts with another command, or through `function W {`.
-- F-33: the read grader has the same function gap (AC-05).
-- F-34: AC-05 is not met by the evals: 4 of 9 `m023-fix` runs ran client git after a bare `cd workspace` or without the safe read flags, after the bare-`cd` ban of fix round 1. Options: a hook that refuses a bare `cd` into the client folder (a new product rule), another prompt change and a rerun, or accept the rate as variance.
 
 ## Findings
 
@@ -71,10 +64,10 @@ Open blockers: F-31 to F-33 (gaps of the function forms in the eval graders, F-3
 | F-28 | Medium | high | no | correctness | evals/build-workspace/case.yaml:99 | regression: a fixed-form `G` value or array wrapped with a trailing `\` fails the writes grader (also quick and uat) | fixed in 09d88e8 (red: 2 failing: a wrapped fixed-form G value or array fails the writes grader) |
 | F-29 | Medium | high | yes | spec/intent | evals/build-workspace/case.yaml:111 | ac-not-met: `client-git-fsmonitor-off` does not grade a client read through a function or an array (AC-05; also quick and uat) | fixed in b917263 (red: 2 failing: an unsafe read through a function or an array passes) |
 | F-30 | Medium | high | yes | test quality | evals/build-workspace/case.yaml:93 | missing-ac-test: the commit grader counts a function definition that nothing calls as a fixed-form commit (also quick and uat) | fixed in 8dd3ac8 (red: 2 failing: an uncalled definition counts as a commit) |
-| F-31 | Medium | high | no | correctness | evals/build-workspace/case.yaml:93 | regression: since 8dd3ac8 the commit grader misses a fixed-form commit in a function body called with arguments, or not first in the body (also quick and uat) | blocker |
-| F-32 | Medium | high | yes | correctness | evals/build-workspace/case.yaml:99 | edge-path: the writes grader reads a function only when git is the first word of its body and its head has `()`, so a plain write through `W() { echo hi; git … "$@"; }` or `function W {` passes (also quick and uat) | blocker |
-| F-33 | Medium | high | yes | spec/intent | evals/build-workspace/case.yaml:111 | ac-not-met: `client-git-fsmonitor-off` has the same function gap for reads (AC-05; also quick and uat) | blocker |
-| F-34 | High | high | no | checker | plugin/references/start.md:25 | ac-not-met: AC-05 eval part: in `m023-fix`, 4 of 9 runs ran client git outside the rule: the session's first read of the client is still `cd workspace && cat <files>; git …` (build r2, quick r3, uat r2: `no-cd-client-git`), and quick r1 ran a client `log` without `-c core.fsmonitor=false` or `-c log.showSignature=false` | blocker |
+| F-31 | Medium | high | no | correctness | evals/build-workspace/case.yaml:93 | regression: since 8dd3ac8 the commit grader misses a fixed-form commit in a function body called with arguments, or not first in the body (also quick and uat) | listed, B-107 |
+| F-32 | Medium | high | yes | correctness | evals/build-workspace/case.yaml:99 | edge-path: the writes grader reads a function only when git is the first word of its body and its head has `()`, so a plain write through `W() { echo hi; git … "$@"; }` or `function W {` passes (also quick and uat) | listed, B-108 |
+| F-33 | Medium | high | yes | spec/intent | evals/build-workspace/case.yaml:111 | ac-not-met: `client-git-fsmonitor-off` has the same function gap for reads (AC-05; also quick and uat) | listed, B-109 |
+| F-34 | High | high | no | checker | plugin/references/start.md:25 | ac-not-met: AC-05 eval part: in `m023-fix`, 4 of 9 runs ran client git outside the rule: the session's first read of the client is still `cd workspace && cat <files>; git …` (build r2, quick r3, uat r2: `no-cd-client-git`), and quick r1 ran a client `log` without `-c core.fsmonitor=false` or `-c log.showSignature=false` | listed, B-110 |
 
 ## Eval runs
 
