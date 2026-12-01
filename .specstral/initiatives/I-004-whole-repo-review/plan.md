@@ -42,11 +42,7 @@ The user reviews existing apps, the target case a client's app built with AI too
 | M-022 | record-siblings | | | → spec.md | |
 | M-023 | workspace-flow-fixes | | | → spec.md | |
 | M-021 | workspace-release | | | → spec.md | |
-| M-020 | baseline-rerun | feature | lean | A later run checks only the gaps and the changed code, and marks each earlier finding fixed, open, or false positive (D-10) | The client commit SHA and per-file sha-256 hashes per unit in the local state; a unit reruns when a hash changed or its area has a new file; revalidation of earlier findings (B-056); `deferred` units first. Out: a scheduled run |
-
-## Open questions
-
-- M-020: Are R-005 and R-007 still current? The define spawns one `researcher` on them (M-017 D-06); a new finding goes in a new R file, and a checklist change becomes a backlog row for a quick (B-079).
+| M-020 | baseline-rerun | | | → spec.md | |
 
 ## Decisions
 
