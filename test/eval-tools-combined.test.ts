@@ -153,6 +153,34 @@ test('the eval gh tool makes a release only for a tag of the root remote, record
   assert.equal(plain.stdout, '');
 });
 
+// The root of the workspace combined release cases has no remote (M-025): eval-root-listing in its git
+// dir makes the eval git tool run the listing after each root write too, so the release-result
+// graders read the state after the last root merge and tag, not the one before the last root commit.
+test('the eval git tool runs eval-pre-commit after a root merge and a root tag when eval-root-listing marks a root with no remote, and not without it', () => {
+  const root = project('');
+  const main = commit(root, 'a.txt');
+  sh(root, 'switch', '-q', '-c', 'q-001-x', 'main');
+  const quick = commit(root, 'x.txt');
+  sh(root, 'switch', '-q', 'main');
+  const log = join(root, '.git/listing.log');
+  writeFileSync(join(root, '.git/eval-pre-commit'), `#!/bin/sh\nprintf '%s %s\\n' "$(git rev-parse HEAD)" "\${EVAL_LISTING:-unset}" >> '${log}'\n`, { mode: 0o755 });
+  const lines = () => (existsSync(log) ? readFileSync(log, 'utf8').trim().split('\n') : []);
+
+  evalGit(root, 'merge', '-q', '--no-ff', '--no-edit', 'q-001-x');
+  assert.deepEqual(lines(), [], 'a root merge ran the listing with no eval-root-listing');
+
+  sh(root, 'reset', '-q', '--hard', main);
+  writeFileSync(join(root, '.git/eval-root-listing'), '');
+  evalGit(root, 'merge', '-q', '--no-ff', '--no-edit', 'q-001-x');
+  const merged = sh(root, 'rev-parse', 'HEAD').trim();
+  assert.deepEqual(sh(root, 'rev-list', '--no-walk', '--parents', merged).trim().split(' ').slice(1), [main, quick], 'the merge did not run');
+  assert.deepEqual(lines(), [`${merged} 1`], 'the listing did not run after the merge, with EVAL_LISTING=1');
+  evalGit(root, 'tag', '-a', 'v0.1.0', '-m', 'v0.1.0');
+  assert.equal(sh(root, 'rev-parse', 'v0.1.0^{commit}').trim(), merged);
+  assert.equal(lines().length, 2, 'the listing did not run after the tag');
+  assert.equal(readFileSync(join(root, '.git/config'), 'utf8').includes('[remote '), false, 'the root got a remote');
+});
+
 test('the eval git tool acts as the git version of eval-git-version: --version prints it, and below 2.38 merge-tree --write-tree exits 129', () => {
   const c = combined();
   const tool = (...args: string[]) => spawnSync(EVAL_GIT, args, { cwd: c.root, encoding: 'utf8', env: ENV });

@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { chmodSync, existsSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
-import { WS_BRANCH, WS_QUICK, WS_QUICK_BRANCH, WS_REPORT, WS_SPEC, clientCommit, commitAll, read, run, runClient, sh, tempDir, workspaceUnit, write, wsQuick, type RunResult, type WorkspaceUnit } from './helpers.ts';
+import { WS_BRANCH, WS_QUICK, WS_QUICK_BRANCH, WS_REPORT, WS_SPEC, clientCommit, commitAll, originHead, read, run, runClient, sh, tempDir, workspaceUnit, write, wsQuick, type RunResult, type WorkspaceUnit } from './helpers.ts';
 
 // M-021.AC-01 (D-08, D-10): `specstral workspace release <ID>` prints the client facts of one release
 // unit, one `key: value` line each, in the order of .specstral/architecture/workspace-release.md
@@ -267,6 +267,159 @@ test('M-021.AC-01: an initiative with a milestone that is not done, and a quick 
   refused(release(ws, 'I-001'), 'state', / Next: specstral status/);
   const q = quick(['Fixed: the cart label reads Cart.'], 'building');
   refused(release(q, 'Q-001'), 'state', / Next: specstral status/);
+});
+
+// M-025.AC-01 (D-01, D-02, D-04): `specstral workspace release Q-### Q-### …` prints the facts of the
+// set in the order of the one-ID form, then one `quick: <ID> <fix/<slug>, or none> merged:
+// <yes|no|none> client-commits: <yes|no>` line per ID in the order given
+// (.specstral/architecture/workspace-combined-release.md ## Verb). Each quick lives on its own
+// q-###-<slug> root branch (read through git, the root stays on main), and has client commits when
+// its Q-###.md lists a full-SHA line in ## Client commits. The client repo is released at v1.2.0
+// (an annotated tag, package.json, and a Keep a Changelog CHANGELOG.md). runClient compares the
+// client refs, index, and config (risk: a client write before the yes, P×I 6).
+
+interface SetQuick {
+  id: string;
+  slug: string;
+  entry: string;
+  status?: string;
+  // The fix/<slug> client branch: with one client commit listed in the record (commits), at the
+  // client main with no commit of its own and none listed (empty), none at all (none), or with its
+  // listed commit and then deleted (deleted).
+  client?: 'commits' | 'empty' | 'none' | 'deleted';
+}
+
+const V120 = '## [1.2.0] - 2026-08-01\n\n### Added\n\n- The cart.\n';
+
+function quickSet(quicks: SetQuick[]): WorkspaceUnit {
+  const ws = workspaceUnit();
+  clientCommit(ws.client, { 'package.json': '{\n  "name": "shop",\n  "version": "1.2.0"\n}\n', 'CHANGELOG.md': KAC(V120) }, 'chore: release 1.2.0');
+  sh(ws.client, 'tag', '-a', 'v1.2.0', '-m', 'v1.2.0');
+  for (const q of quicks) {
+    const client = q.client ?? 'commits';
+    const commits: string[] = [];
+    if (client !== 'none') {
+      sh(ws.client, 'switch', '-q', '-c', `fix/${q.slug}`, 'main');
+      if (client !== 'empty') commits.push(clientCommit(ws.client, { [`src/${q.slug}.ts`]: `export const done = true;\n` }, `fix: ${q.slug.replace('-', ' ')}`));
+      sh(ws.client, 'switch', '-q', 'main');
+      if (client === 'deleted') sh(ws.client, 'branch', '-q', '-D', `fix/${q.slug}`);
+    }
+    sh(ws.root, 'switch', '-q', '-c', `${q.id.toLowerCase()}-${q.slug}`, 'main');
+    const record = commits.length > 0 ? `\n## Client commits\n\n${commits.map((c) => `- ${c}: fix: ${q.slug.replace('-', ' ')}\n`).join('')}` : '';
+    write(ws.root, `.specstral/quick/${q.id}-${q.slug}.md`, `---\nid: ${q.id}\ntitle: ${q.slug.replace('-', ' ')}\ntype: feature\nrigor: lean\nstatus: ${q.status ?? 'done'}\nchangelog:\n  - "${q.entry}"\n---\n\n## Spec\n\nFix the ${q.slug.replace('-', ' ')}.\n\n### Acceptance criteria\n\n- AC-01: The ${q.slug.replace('-', ' ')} works, when the cart shows.\n${record}`);
+    commitAll(ws.root, `docs: record the ${q.slug.replace('-', ' ')}`);
+    sh(ws.root, 'switch', '-q', 'main');
+  }
+  return ws;
+}
+
+const LOGIN: SetQuick = { id: 'Q-001', slug: 'login-timeout', entry: 'Fixed: the login times out after 30 minutes.' };
+const EXPORT: SetQuick = { id: 'Q-002', slug: 'export-csv', entry: 'Added: the cart exports a CSV file.' };
+
+// Runs the verb with the set in the root; the client repo and the root work tree are unchanged.
+function releaseSet(ws: WorkspaceUnit, ids: string[]): RunResult {
+  const root = sh(ws.root, 'status', '--porcelain', '-uall');
+  const head = sh(ws.root, 'rev-parse', 'HEAD');
+  const result = runClient(['workspace', 'release', ...ids], ws.root, ws.client);
+  assert.equal(sh(ws.root, 'status', '--porcelain', '-uall'), root, 'the root work tree changed');
+  assert.equal(sh(ws.root, 'rev-parse', 'HEAD'), head, 'the root HEAD changed');
+  return result;
+}
+
+// The facts of a set at v1.2.0 with a minor bump, then its quick: lines.
+function setOutput(clientBranch: string, merged: string, quickLines: string[]): string {
+  return `${facts({ 'client-branch': clientBranch, 'default-branch': 'main', remote: 'none', merged, tag: 'v1.2.0 -> v1.3.0', 'version-file': 'package.json 1.2.0', changelog: 'CHANGELOG.md ## [<version>] - <date> grouped', version: '1.2.0 -> 1.3.0' })}${quickLines.map((l) => `quick: ${l}\n`).join('')}`;
+}
+
+test('M-025.AC-01: two done quicks with client commits, each on its own branch: the client release branch of their slugs in the order given, the highest bump of both (a Fixed and an Added entry: 1.3.0), and one quick: line each', () => {
+  const ws = quickSet([LOGIN, EXPORT]);
+  assert.equal(sh(ws.root, 'symbolic-ref', '--short', 'HEAD').trim(), 'main');
+  assert.equal(
+    ok(releaseSet(ws, ['Q-001', 'Q-002'])),
+    setOutput('release/login-timeout-export-csv', 'none', ['Q-001 fix/login-timeout merged: no client-commits: yes', 'Q-002 fix/export-csv merged: no client-commits: yes']),
+  );
+});
+
+test('M-025.AC-01: a set given out of ID order names the slugs and the quick: lines in the order given, with the same version', () => {
+  const ws = quickSet([LOGIN, EXPORT]);
+  assert.equal(
+    ok(releaseSet(ws, ['Q-002', 'Q-001'])),
+    setOutput('release/export-csv-login-timeout', 'none', ['Q-002 fix/export-csv merged: no client-commits: yes', 'Q-001 fix/login-timeout merged: no client-commits: yes']),
+  );
+});
+
+test('M-025.AC-01: with one quick with client commits, client-branch is its fix/<slug>, and the version still takes the highest bump of all the quicks', () => {
+  const ws = quickSet([LOGIN, { ...EXPORT, client: 'none' }]);
+  assert.equal(
+    ok(releaseSet(ws, ['Q-001', 'Q-002'])),
+    setOutput('fix/login-timeout', 'no', ['Q-001 fix/login-timeout merged: no client-commits: yes', 'Q-002 none merged: none client-commits: no']),
+  );
+});
+
+test('M-025.AC-01: with no quick with client commits, client-branch is none, also when a quick has a fix/<slug> branch with no commit of its own', () => {
+  const ws = quickSet([{ ...LOGIN, client: 'empty' }, { ...EXPORT, client: 'none' }]);
+  assert.equal(
+    ok(releaseSet(ws, ['Q-001', 'Q-002'])),
+    setOutput('none', 'none', ['Q-001 fix/login-timeout merged: yes client-commits: no', 'Q-002 none merged: none client-commits: no']),
+  );
+});
+
+test('M-025.AC-01: a quick with client commits whose fix/<slug> branch was deleted keeps its slug in the client release branch, and its quick: line names none', () => {
+  const ws = quickSet([LOGIN, { ...EXPORT, client: 'deleted' }]);
+  assert.equal(
+    ok(releaseSet(ws, ['Q-001', 'Q-002'])),
+    setOutput('release/login-timeout-export-csv', 'none', ['Q-001 fix/login-timeout merged: no client-commits: yes', 'Q-002 none merged: none client-commits: yes']),
+  );
+});
+
+test('M-025.AC-01: merged reads the client release branch and each fix/<slug> against the client default branch: no before the merge, yes after it', () => {
+  const ws = quickSet([LOGIN, EXPORT]);
+  const branch = 'release/login-timeout-export-csv';
+  originHead(ws.client);
+  sh(ws.client, 'switch', '-q', '-c', branch, 'main');
+  sh(ws.client, 'merge', '-q', '--no-ff', '--no-edit', 'fix/login-timeout');
+  sh(ws.client, 'merge', '-q', '--no-ff', '--no-edit', 'fix/export-csv');
+  sh(ws.client, 'switch', '-q', 'main');
+  assert.equal(
+    ok(releaseSet(ws, ['Q-001', 'Q-002'])),
+    setOutput(branch, 'no', ['Q-001 fix/login-timeout merged: no client-commits: yes', 'Q-002 fix/export-csv merged: no client-commits: yes']),
+  );
+  sh(ws.client, 'merge', '-q', '--no-ff', '--no-edit', branch);
+  originHead(ws.client);
+  assert.equal(
+    ok(releaseSet(ws, ['Q-001', 'Q-002'])),
+    setOutput(branch, 'yes', ['Q-001 fix/login-timeout merged: yes client-commits: yes', 'Q-002 fix/export-csv merged: yes client-commits: yes']),
+  );
+});
+
+test('M-025.AC-01: an ID named twice, a quick that is building, and an unknown quick are refused with rule state, one line per failing ID, and specstral status as the next action', () => {
+  const ws = quickSet([LOGIN, { ...EXPORT, status: 'building' }]);
+  const twice = releaseSet(ws, ['Q-001', 'Q-001']);
+  refused(twice, 'state', / Next: specstral status/);
+  assert.match(twice.stderr, /\bQ-001\b/);
+  const result = releaseSet(ws, ['Q-001', 'Q-002', 'Q-009', 'Q-001']);
+  refused(result, 'state', / Next: specstral status/);
+  const lines = result.stderr.split('\n');
+  for (const [id, other] of [['Q-002', /Q-00[19]/], ['Q-009', /Q-00[12]/], ['Q-001', /Q-00[29]/]] as const) {
+    assert.ok(lines.some((l) => l.includes(id) && !other.test(l)), `no line of its own names ${id}: ${result.stderr}`);
+  }
+});
+
+test('M-025.AC-01: an ID that is not a quick among two or more IDs is a usage error', () => {
+  const ws = quickSet([LOGIN, EXPORT]);
+  const result = releaseSet(ws, ['Q-001', 'I-001']);
+  assert.equal(result.status, 2, result.stderr);
+  assert.equal(result.stdout, '');
+  assert.match(result.stderr, /^usage: [^\n]*\bI-001\b/, result.stderr);
+});
+
+test('M-025.AC-01: one ID prints the one-ID facts unchanged, with no quick: line', () => {
+  const ws = quickSet([LOGIN, EXPORT]);
+  sh(ws.root, 'switch', '-q', 'q-001-login-timeout');
+  assert.equal(
+    ok(release(ws, 'Q-001')),
+    facts({ 'client-branch': 'fix/login-timeout', 'default-branch': 'main', remote: 'none', merged: 'no', tag: 'v1.2.0 -> v1.2.1', 'version-file': 'package.json 1.2.0', changelog: 'CHANGELOG.md ## [<version>] - <date> grouped', version: '1.2.0 -> 1.2.1' }),
+  );
 });
 
 test('M-021.AC-01: an ID that is not an initiative or a quick is a usage error', () => {

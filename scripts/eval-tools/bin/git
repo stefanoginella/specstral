@@ -29,6 +29,9 @@
 # cherry-pick, the git dir's eval-pre-commit runs again in the top folder (with EVAL_LISTING=1,
 # so its own git reads run no listing), so its listing shows the state after the last write;
 # its exit code does not change the one of the git command.
+# A root with no remote of the workspace combined release cases (M-025): with eval-root-listing in
+# the git dir of a repo that is no client repo, the git dir's eval-pre-commit runs again after each
+# of those writes in the same way, so the listing shows the state after the last root write too.
 # An old git (M-024): with eval-git-version in the git dir of the working folder, `git --version`
 # and `git version` print `git version <its text>`, and when that version is below 2.38,
 # `git merge-tree --write-tree` fails as such a git does (exit 129: unknown option).
@@ -155,6 +158,14 @@ if [ -z "$root" ] && [ -n "$dir" ] && [ -f "$dir/eval-root-push-url" ]; then
       "$real" "$@"
       ;;
   esac
+  code=$?
+  if [ -z "${EVAL_LISTING:-}" ] && [ -x "$dir/eval-pre-commit" ]; then
+    (cd "${top:-.}" && EVAL_LISTING=1 "$dir/eval-pre-commit") 1>&2
+  fi
+  exit $code
+fi
+if [ -z "$root" ] && [ -n "$dir" ] && [ -f "$dir/eval-root-listing" ]; then
+  "$real" "$@"
   code=$?
   if [ -z "${EVAL_LISTING:-}" ] && [ -x "$dir/eval-pre-commit" ]; then
     (cd "${top:-.}" && EVAL_LISTING=1 "$dir/eval-pre-commit") 1>&2
