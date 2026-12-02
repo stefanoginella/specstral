@@ -29,6 +29,9 @@ Evals at a1024ba: 5 of 7 new cases at 1.00, $8.72 of the $40 cap (D-09). Review:
 ## Blockers
 
 - Gate 3: AC-test changes for 14 confirmed test findings (F-04, F-16 to F-19, F-24 to F-31, F-33): fix them in a new AC-test commit, fix only the grader defects of the existing cases, or list them?
+- F-49: after `gh pr ready` the CI wait returns at once on the finished draft checks, so a CI that skips drafts can run after the merge; open after fix round 2.
+- F-52: the per-file filter of the pair try hides a real pair conflict in a file that a quick also conflicts on with the default branch; open after fix round 2.
+- F-53: a CI workflow whose path or type filters make no checks for the head is waited for until the time limit at every wait; open after fix round 2.
 - Gate 3: amend AC-01 (no combined `Next:` line in workspace mode, F-02) and AC-06 (`status` names the set of an unmerged `release-q-…` branch also from the default branch, F-01)?
 
 ## Findings
@@ -83,9 +86,11 @@ Evals at a1024ba: 5 of 7 new cases at 1.00, $8.72 of the $40 cap (D-09). Review:
 | F-46 | Low | medium | no | spec/intent | scripts/eval-tools/bin/git:104 | plan-drift: `git -v` bypasses the fake version | listed |
 | F-47 | Low | medium | no | test quality | evals/release-combined-workspace/case.yaml:20 | shape-only-assertion: the refusal graders pass on any mention of the words | listed (+13 more Low: the working-tree skip untested, the Breaking stop untested, the eval tool rewrite header, the fixture zero case, the AC-01 and AC-06 wording leads, the eval-pre-commit head line, a no-op switch in build.sh, two gh stand-in nits, the triple stand-in doc, the workspace scaffold repeat) |
 | F-48 | High | high | no | spec/intent | plugin/skills/release/SKILL.md:17 | ac-not-met: with `version_scheme: none` every release commit has no tag, so a no-ID run takes a row-9 line as a stopped release and runs it as printed (re-review; panel 3 confirmed, reproduced) | fixed in 0469578 |
-| F-49 | Medium | medium | no | correctness | plugin/references/release-combined.md:31 | wrong-result: "no checks reported is no CI" right after a push, and no wait between ready and merge (re-review; the F-12 lead) | fixed in 0469578 |
+| F-49 | Medium | medium | no | correctness | plugin/references/release-combined.md:31 | wrong-result: "no checks reported is no CI" right after a push, and no wait between ready and merge (re-review; the F-12 lead) | blocker (fixed in 0469578 for the wait after a push; open after round 2: after `gh pr ready` the wait returns at once on the finished draft checks) |
 | F-50 | Medium | high | no | correctness | plugin/references/release-combined.md:16 | edge-path: a pair try reports a quick's conflict with the default branch as a pair conflict and offers to drop the other quick (re-review; reproduced) | fixed in 0469578 |
 | F-51 | Medium | medium | yes | verifier | plugin/references/release-workspace.md:31 | wrong-result: the same "no checks reported" race on the client CI wait (verifier lead of F-49) | listed, B-121 |
+| F-52 | Medium | high | no | correctness | plugin/references/release-combined.md:19 | edge-path: the per-file filter of the pair try hides a real pair conflict in a file that one quick also conflicts on with the default branch (re-review round 2; reproduced) | blocker |
+| F-53 | Medium | medium | no | correctness | plugin/references/release-combined.md:36 | edge-path: a CI workflow that never makes checks for the head (path or type filters) is waited for until the time limit at every wait, so the release always stops (re-review round 2) | blocker |
 
 ## Decisions
 
