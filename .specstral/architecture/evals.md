@@ -43,7 +43,7 @@ The cases that a change reaches, the reach map, the hub map, and the core cases:
 
 ## Full suite
 
-`--tag full`: the same cases (each case has the tags `smoke` and `full`; a core case also `core`), 3 runs, threshold 0.8. Rules:
+`--tag full`: the same cases (each case has the tags `smoke` and `full`; a core case also `core`, a heavy case also `heavy`), 3 runs, threshold 0.8. Rules:
 
 - Command, one invocation per case (`--case` takes one plain glob, and `{a,b}` matches no case): `PATH="$PWD/scripts/eval-tools/bin:$PWD/plugin/bin:$PATH" claude plugin eval . --tag full --case <name> --runs 3 -j 3 --ablation none --threshold 0.8 --scaffold --allow-real-servers --allow-tools Bash Write Edit WebSearch WebFetch mcp__plugin_specstral-eval-tools_user__ask mcp__plugin_specstral-eval-tools_user__reply --trust-plugin --no-publish --model <id> --judge-model claude-haiku-5-5 --keep-temp --max-cost-usd <left> --output-dir evals/results/<run>/<name>`. A driver treats "No eval cases found" as an error. Why `--keep-temp`: without it the run folder and its `trace.jsonl` are deleted, and the triage needs them.
 - Driver (`testing.md` `## Commands`; default: every case): runs this command once per case in parallel lanes, with `--max-cost-usd` set from the cap left (the max cost of each running case, and of each case that ended with no result, is held back); it stops when $1 or less is left; a rerun gets a new folder (`<name>-2`), so its cost stays counted; logs go to `<out>/logs/`.

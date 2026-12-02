@@ -36,13 +36,15 @@
 
 **Finding**: one review result, with an `F-##` ID; its fields are in `architecture/review.md` `## Pipeline`. Triage filters findings; one still open after fix round 2 becomes a blocker.
 
-**Full suite**: the eval run with `--tag full`: the smoke cases, 3 runs each, threshold 0.8. Before each release, it runs each case that the changes since the last release tag reach, and the core cases.
+**Full suite**: the eval run with `--tag full`: the smoke cases, 3 runs each, threshold 0.8. Before each release, it runs each case that the changes since the last release tag reach, the heavy cases included, and the core cases.
 
 **Fingerprint**: the 12-hex sha-256 of a baseline finding's path, bug class, and whitespace-free flagged line, with a `:<n>` repeat counter; it survives line moves, not line edits. _Avoid_: finding ID (`F-##`).
 
 **Gate**: one of the 3 points where the session stops and waits for the user: 1 approve the WHAT; 2 merge, push of the default branch, tags, releases, deploys; 3 a change after approval, a departure from a decision, a major HOW choice, or a live write other than a deploy. One question each. _Avoid_: interview question.
 
 **Handoff file**: a single-use file in `.specstral/.local/handoff/`: a self-contained prompt with the chat-only state, pointers to the unit files, the focus, and the exact next step. The session that it starts deletes it as the last step of that work.
+
+**Heavy cases**: the eval cases with the tag `heavy`: the most expensive ones. In the smoke suite, a rule that also reaches a case without the tag skips them, and a narrow rule still reaches them (their own files, their fixture, a hub-map entry that names them, a line with a topic that their name holds, no recorded run); the full suite runs them as every case (`architecture/eval-reach.md`).
 
 **Initiative**: `I-###`: a releasable effort, a full feature or a full first implementation, split into milestones. Minor or major bump. One is `active` at a time, on its `i-###-<slug>` branch. _Avoid_: epic, project.
 
@@ -80,7 +82,7 @@
 
 **Settings text**: the argument of `/specstral:setup`, a key and value or a plain sentence (`set default_rigor to strict`). A rerun with it changes only the settings it names and asks no batch-1 question; text that answers a batch that setup wrote as text with no ask tool is that batch's answers ([setup-and-plan.md](architecture/setup-and-plan.md) `## setup`).
 
-**Smoke suite**: the eval run with `--tag smoke`: 1 run, threshold 0.8. A change to `plugin/`, `evals/`, or `src/` runs the smoke cases that it reaches at the end; a milestone also runs the core cases.
+**Smoke suite**: the eval run with `--tag smoke`: 1 run, threshold 0.8. A change to `plugin/`, `evals/`, or `src/` runs the smoke cases that it reaches at the end; a milestone also runs the core cases. A heavy case runs in it only by a narrow rule.
 
 **Tamper check**: a `check` rule for `feature` units while `building` and at `set done`: each AC-test commit is in the history of `HEAD` and touches only test files, and each AC test file was last changed in a recorded AC-test commit, with no uncommitted change.
 
