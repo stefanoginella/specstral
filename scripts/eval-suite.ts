@@ -182,9 +182,12 @@ export function reachRun(input: ReachInput, o: { base: string; tag: string; runs
   const plan = reachPlan(reached, input.map);
   const cost = (ps: { cost: number | undefined }[]): string => r2(ps.reduce((a, p) => a + (p.cost ?? 0), 0) * o.runs);
   const lines = plan.map((p) => `${p.name.padEnd(34)} ${p.cost === undefined ? '    ?' : `$${r2(p.cost)}`}  ${p.why.join('; ')}`);
-  const unknown = plan.filter((p) => p.cost === undefined).length;
-  lines.push(`reach: ${plan.length} cases since ${o.base}, recorded cost $${cost(plan)} for ${o.runs} run(s)${unknown ? `, ${unknown} with no recorded cost` : ''}`);
-  if (skipped.length > 0) lines.push(`skipped heavy: ${skipped.length} cases, recorded cost $${cost(skipped)} for ${o.runs} run(s): ${skipped.map((p) => p.name).sort().join(', ')}`);
+  const unknown = (ps: { cost: number | undefined }[]): string => {
+    const n = ps.filter((p) => p.cost === undefined).length;
+    return n ? `, ${n} with no recorded cost` : '';
+  };
+  lines.push(`reach: ${plan.length} cases since ${o.base}, recorded cost $${cost(plan)} for ${o.runs} run(s)${unknown(plan)}`);
+  if (skipped.length > 0) lines.push(`skipped heavy: ${skipped.length} cases, recorded cost $${cost(skipped)} for ${o.runs} run(s)${unknown(skipped)}: ${skipped.map((p) => p.name).sort().join(', ')}`);
   return { cases: plan.map((p) => p.name), lines };
 }
 
