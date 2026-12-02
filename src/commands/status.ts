@@ -1,8 +1,8 @@
 import { parse } from '../args.ts';
 import { currentBranch, defaultBranch, git as runGit, isRepo, unmergedBranches } from '../git.ts';
 import { refuse, usage } from '../issues.ts';
-import { contentLines, findSection, parseDoc, scalar } from '../markdown.ts';
-import { Project, byId, findRoot, parseUnitName, type MilestoneRow, type Unit } from '../project.ts';
+import { contentLines, findSection, scalar } from '../markdown.ts';
+import { Project, byId, findRoot, quickOnRef, type MilestoneRow, type Unit } from '../project.ts';
 import { VERSION } from '../version.ts';
 import { readWorkspace, workspaceLine, type Workspace } from '../workspace.ts';
 import { checklist, checklistClosed } from './set.ts';
@@ -36,8 +36,6 @@ interface DoneQuick {
   title: string;
 }
 
-const QUICK_DIR = '.specstral/quick/';
-
 // The `done` quicks of the unmerged `q-###-` branches that the working tree does not hold, in ID
 // order. Each `Q-###.md` is read on its branch through git (ls-tree and show, no checkout), so
 // status stays read-only.
@@ -48,18 +46,9 @@ function doneQuicks(project: Project, git: Branches | undefined): DoneQuick[] {
     if (match?.[1] !== 'q') continue;
     const id = `Q-${match[2]}`;
     if (project.unit(id)) continue;
-    const ref = `refs/heads/${branch}`;
-    const listing = runGit(project.root, ['ls-tree', '-z', '--name-only', ref, '--', QUICK_DIR]);
-    // ls-tree lists only the paths under QUICK_DIR.
-    const entry = (listing.ok ? listing.stdout.split('\0') : [])
-      .map((path) => ({ path, name: parseUnitName(path.slice(QUICK_DIR.length)) }))
-      .find((e) => e.name?.id === id && e.name.file);
-    if (!entry?.name) continue;
-    const shown = runGit(project.root, ['show', '--no-textconv', `${ref}:${entry.path}`]);
-    if (!shown.ok) continue;
-    const doc = parseDoc(entry.path, shown.stdout);
-    if (scalar(doc, 'status') !== 'done') continue;
-    found.push({ id, title: scalar(doc, 'title') ?? entry.name.slug });
+    const quick = quickOnRef(project.root, `refs/heads/${branch}`, id);
+    if (!quick || scalar(quick.doc, 'status') !== 'done') continue;
+    found.push({ id, title: scalar(quick.doc, 'title') ?? quick.slug });
   }
   return found.sort(byId);
 }

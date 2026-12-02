@@ -1,7 +1,7 @@
-import { git as rootGit, gitLines, isRepo } from '../git.ts';
+import { gitLines, isRepo } from '../git.ts';
 import { escapeControl, refuse, usage } from '../issues.ts';
-import { list, parseDoc, scalar, type Doc } from '../markdown.ts';
-import { Project, findRoot, parseUnitName, type Unit } from '../project.ts';
+import { list, scalar, type Doc } from '../markdown.ts';
+import { Project, findRoot, quickOnRef, type Unit } from '../project.ts';
 import { bareBranch, clientDefault, clientGit, readWorkspace, recordClientCommits, refusedConfig, unknownDefault, type ClientDefault, type Workspace } from '../workspace.ts';
 import { githubRepo } from './target.ts';
 
@@ -240,16 +240,20 @@ function pomVersion(text: string): string | undefined {
   return undefined;
 }
 
-// The remote of the client branch: branch.<branch>.remote when it names a remote of the client
-// repo, else origin when it exists (also for the value ., a URL, or any other text, which is never
-// printed or used, M-021 D-19); github with its <owner>/<repo> and the remote name when its URL is
-// a github.com URL, never the URL; else other and the remote name. The release takes its remote only
-// from this last word, so it never reads a remote URL itself (D-21). With no client branch (a set
-// with no client commit), origin when it exists.
-function remoteOf(ws: Workspace, branch: string | undefined): string {
-  const names = read(ws, ['remote']).stdout.split('\n').filter((n) => n !== '');
-  const set = branch === undefined ? '' : read(ws, ['config', '--get', `branch.${branch}.remote`]).stdout.trim();
-  const name = names.includes(set) ? set : names.includes('origin') ? 'origin' : undefined;
+// The names of the client repo's remotes.
+const remoteNames = (ws: Workspace) => read(ws, ['remote']).stdout.split('\n').filter((n) => n !== '');
+
+// The remote of the client branches: branch.<branch>.remote of the first branch whose value names a
+// remote of the client repo, else origin when it exists (also for the value ., a URL, or any other
+// text, which is never printed or used, M-021 D-19); github with its <owner>/<repo> and the remote
+// name when its URL is a github.com URL, never the URL; else other and the remote name. The release
+// takes its remote only from this last word, so it never reads a remote URL itself (D-21). The set
+// form passes the fix/<slug> of each quick of the client set, then the client release branch, which
+// does not exist yet at gate 2 (M-025 F-10); with no client branch, origin when it exists.
+function remoteOf(ws: Workspace, branches: string[]): string {
+  const names = remoteNames(ws);
+  const set = branches.map((b) => read(ws, ['config', '--get', `branch.${b}.remote`]).stdout.trim()).find((n) => names.includes(n));
+  const name = set ?? (names.includes('origin') ? 'origin' : undefined);
   if (name === undefined) return 'none';
   const url = read(ws, ['config', '--get', `remote.${name}.url`]).stdout.trim();
   const github = githubRepo(url);
@@ -265,14 +269,16 @@ function entries(project: Project, unit: Unit): string[] {
   });
 }
 
+// The state rule of a quick: done or released.
+function releasableQuick(id: string, status: string): void {
+  if (status !== 'done' && status !== 'released') throw refuse('state', `${id} is ${status}, and the release reads a quick that is done or released.`, 'specstral status');
+}
+
 // The state rule: a quick done or released; an initiative released, or with milestones that are all done.
 function releasable(project: Project, unit: Unit): void {
   const status = project.status(unit) ?? 'no status';
   const action = 'specstral status';
-  if (unit.type === 'Q') {
-    if (status !== 'done' && status !== 'released') throw refuse('state', `${unit.id} is ${status}, and the release reads a quick that is done or released.`, action);
-    return;
-  }
+  if (unit.type === 'Q') return releasableQuick(unit.id, status);
   if (status === 'released') return;
   const milestones = project.milestones(unit.id);
   const rows = project.rows(unit).filter((r) => !r.index);
@@ -310,26 +316,36 @@ function branchState(ws: Workspace, branch: string, ref: string | undefined): { 
   return { exists, merged: ref && read(ws, ['merge-base', '--is-ancestor', `refs/heads/${branch}`, ref]).ok ? 'yes' : 'no' };
 }
 
+// The unit of the one-ID form, after the state rule: its slug and changelog entries. A quick that the
+// working tree does not hold is read on its q-###- branch, as the set form reads it (M-025 F-23: a
+// combined release whose drop leaves one quick runs this form from the root default branch).
+function releaseUnit(project: Project, id: string): { slug: string; changes: string[]; initiative: boolean } {
+  const unit = project.unit(id);
+  if (unit) {
+    releasable(project, unit);
+    return { slug: unit.slug, changes: entries(project, unit), initiative: unit.type === 'I' };
+  }
+  const quick = id.startsWith('Q-') ? quickRecord(project, id, rootHeads(project)) : undefined;
+  if (!quick) throw refuse('unknown-unit', `${id} is not in this working tree${id.startsWith('Q-') ? ` or on a ${quickBranch(id)} branch` : ''}.`, 'check the ID with specstral status, or switch to its branch.');
+  releasableQuick(id, scalar(quick.doc, 'status') ?? 'no status');
+  return { slug: quick.slug, changes: list(quick.doc, 'changelog'), initiative: false };
+}
+
 function release(cwd: string, id: string): string {
   const { project, ws, base } = clientRepo(cwd, [id]);
-  const unit = project.unit(id);
-  if (!unit) throw refuse('unknown-unit', `${id} is not in this working tree.`, 'check the ID with specstral status, or switch to its branch.');
-  releasable(project, unit);
-
-  const branch = `${unit.type === 'I' ? 'feat' : 'fix'}/${unit.slug}`;
+  const { slug, changes, initiative } = releaseUnit(project, id);
+  const branch = `${initiative ? 'feat' : 'fix'}/${slug}`;
   const ref = base.ref;
   const state = branchState(ws, branch, ref);
   const facts: Array<[string, string]> = [
     ['client-branch', state.exists ? branch : 'none'],
     ['default-branch', ref ? escapeControl(bareBranch(ref)) : 'none'],
-    ['remote', remoteOf(ws, branch)],
+    ['remote', remoteOf(ws, [branch])],
     ['merged', state.merged],
   ];
-  facts.push(...versionFacts(entries(project, unit), unit.type === 'I', ws, ref));
+  facts.push(...versionFacts(changes, initiative, ws, ref));
   return facts.map(([k, v]) => `${k}: ${v}`).join('\n');
 }
-
-const QUICK_DIR = '.specstral/quick/';
 
 interface SetQuick {
   id: string;
@@ -337,25 +353,28 @@ interface SetQuick {
   doc: Doc;
 }
 
+// The q-###- prefix of a quick's root branch.
+const quickBranch = (id: string) => `q-${id.slice('Q-'.length)}-`;
+
+// The local branches of the root, listed once per run, on the first call.
+function rootHeads(project: Project): () => string[] {
+  let heads: string[] | undefined;
+  return () => (heads ??= gitLines(project.root, ['for-each-ref', '--format=%(refname)', 'refs/heads/']));
+}
+
 // The Q-###.md of a quick (D-12): in the working tree when it holds the quick, else on the first
 // local q-###- branch of the root that holds it, read through git (ls-tree and show, no checkout),
 // as specstral status reads the done quicks of other branches.
-function quickRecord(project: Project, id: string): SetQuick | undefined {
+function quickRecord(project: Project, id: string, heads: () => string[]): SetQuick | undefined {
   const unit = project.unit(id);
   if (unit) {
     const doc = project.doc(unit.file);
     return doc ? { id, slug: unit.slug, doc } : undefined;
   }
-  const prefix = `refs/heads/q-${id.slice('Q-'.length)}-`;
-  const refs = gitLines(project.root, ['for-each-ref', '--format=%(refname)', 'refs/heads/']).filter((r) => r.startsWith(prefix));
-  for (const ref of refs) {
-    const listing = rootGit(project.root, ['ls-tree', '-z', '--name-only', ref, '--', QUICK_DIR]);
-    const entry = (listing.ok ? listing.stdout.split('\0') : [])
-      .map((path) => ({ path, name: parseUnitName(path.slice(QUICK_DIR.length)) }))
-      .find((e) => e.name?.id === id && e.name.file);
-    if (!entry?.name) continue;
-    const shown = rootGit(project.root, ['show', '--no-textconv', `${ref}:${entry.path}`]);
-    if (shown.ok) return { id, slug: entry.name.slug, doc: parseDoc(entry.path, shown.stdout) };
+  const prefix = `refs/heads/${quickBranch(id)}`;
+  for (const ref of heads().filter((r) => r.startsWith(prefix))) {
+    const quick = quickOnRef(project.root, ref, id);
+    if (quick) return { id, ...quick };
   }
   return undefined;
 }
@@ -365,12 +384,13 @@ function quickRecord(project: Project, id: string): SetQuick | undefined {
 function quickSet(project: Project, ids: string[]): SetQuick[] {
   const quicks: SetQuick[] = [];
   const problems: string[] = [];
+  const heads = rootHeads(project);
   for (const id of new Set(ids)) {
     const reasons: string[] = [];
     if (ids.filter((other) => other === id).length > 1) reasons.push('is named twice');
-    const quick = quickRecord(project, id);
+    const quick = quickRecord(project, id, heads);
     const status = quick ? (scalar(quick.doc, 'status') ?? 'no status') : undefined;
-    if (!quick) reasons.push(`is not in this working tree or on a q-${id.slice('Q-'.length)}- branch`);
+    if (!quick) reasons.push(`is not in this working tree or on a ${quickBranch(id)} branch`);
     else if (status !== 'done' && status !== 'released') reasons.push(`is ${status}`);
     if (reasons.length > 0) problems.push(`${id} ${reasons.join(', and ')}.`);
     else if (quick) quicks.push(quick);
@@ -379,6 +399,19 @@ function quickSet(project: Project, ids: string[]): SetQuick[] {
     throw refuse('state', `the release reads each quick once, done or released, in this working tree or on its q-###- branch (one per line):\n${problems.join('\n')}\n`, 'specstral status');
   }
   return quicks;
+}
+
+// The longest part after release/ of a client release branch that git can make: a longer one fails
+// with "File name too long" on common file systems (M-025 F-11).
+const RELEASE_NAME_MAX = 200;
+
+// True when git cannot make the client release branch: the client repo holds a branch release
+// (refs/heads/release, or refs/remotes/<remote>/release of any remote), whose ref file is in the way
+// of release/<slugs> ("cannot lock ref"), or the name is too long (M-025 F-11, F-24).
+function releaseBlocked(ws: Workspace, branch: string): boolean {
+  if (Buffer.byteLength(branch.slice('release/'.length)) > RELEASE_NAME_MAX) return true;
+  const clashes = new Set(['refs/heads/release', ...remoteNames(ws).map((n) => `refs/remotes/${n}/release`)]);
+  return read(ws, ['for-each-ref', '--format=%(refname)', 'refs/heads/', 'refs/remotes/']).stdout.split('\n').some((r) => clashes.has(r));
 }
 
 // The set form (.specstral/architecture/workspace-combined-release.md ## Client set and ## Verb): the
@@ -390,15 +423,18 @@ function releaseSet(cwd: string, ids: string[]): string {
   const ref = base.ref;
   const lines = quicks.map((q) => ({ quick: q, fix: `fix/${q.slug}`, state: branchState(ws, `fix/${q.slug}`, ref), client: recordClientCommits(q.doc).length > 0 }));
   const clientSet = lines.filter((l) => l.client);
-  // Two or more: release/<slugs> in the order given (D-01), also before it exists; one: its
-  // fix/<slug> (D-04); none: no client branch.
+  // Two or more: release/<slugs> in the order given (D-01), also before it exists, with " blocked"
+  // when git cannot make it; one: its fix/<slug> (D-04); none: no client branch.
   const [single] = clientSet;
-  const branch = clientSet.length > 1 ? `release/${clientSet.map((l) => l.quick.slug).join('-')}` : single?.fix;
-  const state = branch === undefined ? { exists: false, merged: 'none' } : single && clientSet.length === 1 ? single.state : branchState(ws, branch, ref);
+  const releaseBranch = clientSet.length > 1 ? `release/${clientSet.map((l) => l.quick.slug).join('-')}` : undefined;
+  const branch = releaseBranch ?? single?.fix;
+  const state = branch === undefined ? { exists: false, merged: 'none' } : branchState(ws, branch, ref);
+  const shown = releaseBranch ? `${releaseBranch}${releaseBlocked(ws, releaseBranch) ? ' blocked' : ''}` : state.exists && branch ? branch : 'none';
   const facts: Array<[string, string]> = [
-    ['client-branch', branch !== undefined && (clientSet.length > 1 || state.exists) ? branch : 'none'],
+    ['client-branch', shown],
     ['default-branch', ref ? escapeControl(bareBranch(ref)) : 'none'],
-    ['remote', remoteOf(ws, branch)],
+    // The first fix/<slug> of the client set with a remote, else the client release branch (F-10).
+    ['remote', remoteOf(ws, [...clientSet.map((l) => l.fix), ...(releaseBranch ? [releaseBranch] : [])])],
     ['merged', state.merged],
     ...versionFacts(quicks.flatMap((q) => list(q.doc, 'changelog')), false, ws, ref),
   ];
