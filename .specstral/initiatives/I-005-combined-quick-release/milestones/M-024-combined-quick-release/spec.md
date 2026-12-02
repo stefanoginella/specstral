@@ -4,7 +4,7 @@ title: combined quick release
 type: feature
 rigor: strict
 uat: no
-status: building
+status: done
 spec_hash: c85931b0e925cc4c36fca7221deec9529ac956b8515c7cdd498c694ed86aa954
 ac_test_commits:
   - 2af2676b3fadab3d47990974aa240b5a7458d44a 02b9a5da7bae

@@ -1,5 +1,10 @@
 ---
 id: M-024
+changelog:
+  - "Added: `/specstral:release Q-### Q-### …` releases several done quicks together, with one confirmation, one version, one changelog section, one PR, and one tag."
+  - "Added: a conflict between two quicks of a combined release is asked before the confirmation, and the later quick can be left out for a later release."
+  - "Added: `specstral status` lists the done quicks of other branches, suggests a combined release when two or more are done, and names a stopped combined release from any branch."
+  - "Changed: Specstral needs git 2.38 or later."
 ---
 
 ## Summary
@@ -16,7 +21,7 @@ Review: 9 lenses, 3 fix rounds (the third the user's pick of 2026-12-02), 61 fin
 - [x] review (strict: spec/intent, correctness, security, simplicity, test quality, performance, agent instructions, data/API contract, documentation quality; the unread-file pass for 6 lenses, skipped for agent instructions, documentation quality, and performance: their unread files hold no prompt, user doc, or loop; plugin/bin/specstral unread by all: built from src/, proven by check-bundle; skipped: UI/a11y: no UI; 31 Medium verifiers, 1 panel; 2 fix rounds, 2 re-reviews; F-49, F-52, F-53 open)
 - [x] T-04: the AC-06 amendment (D-13): `specstral status` names the set of an unmerged `release-q-…` branch from any branch; rebuild the bundle: dfbd946
 - [x] T-05: fix round 3 (F-49, F-52, F-53; the user's pick, 2026-12-02) and its re-review: 666175c; re-review (lens set `combined`; security re-review skipped: no sensitive path) found F-54 to F-60, 7 verifiers (F-59 refuted); F-52 fixed, F-49 and F-53 closed in text; F-54, F-55, F-56, F-58 blockers, F-60 gate 3
-- [x] verify (checker at `eb112b8`: pass: `npm run check` exit 0 (780 tests), DoD bundle at dfbd946, `specstral check M-024` 0 errors, 2af2676 red with 3 failing and 6b0a1ab red with 1 failing for the AC reasons, the D-12 graders green; the smoke and core evals: the 25 core cases and the 7 combined cases at 1.00 or a grader false fail, release-yes 0.20 in 2 of 3 runs (B-067, seen since m015); the reached cases beyond them skipped: the $40 cap (D-09), the full suite runs them before the release; manual check after fix round 3 passed up to the push, which the host blocked)
+- [x] verify (checker at `eb112b8`: pass: `npm run check` exit 0 (780 tests), DoD bundle at dfbd946, `specstral check M-024` 0 errors, 2af2676 red with 3 failing and 6b0a1ab red with 1 failing for the AC reasons, the D-12 graders green; the smoke and core evals: the 25 core cases and the 7 combined cases at 1.00 or a grader false fail, release-yes 0.20 in 2 of 3 runs (B-067, seen since m015); the reached cases beyond them skipped: the $40 cap (D-09), the full suite runs them before the release; manual check after fix round 3 passed up to the push, which the host blocked; pushed, draft PR #10, CI green on the push and the PR runs)
 
 ## AC tests
 
