@@ -1,6 +1,6 @@
 # Workspace release
 
-`/specstral:release` in [workspace mode](workspace.md) (M-021, I-004 D-17): the root release of `release-and-quick.md` `## release`, plus the merge of the unit's client branch, and the client's version, changelog, tag, and GitHub release only when the client repo already uses them (I-004 D-12). A bare D-## is a decision of M-021. Without a `workspace:` key, no rule of this file applies (I-004 D-14). `<path>` is the workspace path without its trailing slash; the client branch, the client default branch, and the fixed write form are those of [workspace flow](workspace-flow.md).
+`/specstral:release` in [workspace mode](workspace.md) (M-021, I-004 D-17): the root release of `release-and-quick.md` `## release`, plus the merge of the unit's client branch, and the client's version, changelog, tag, and GitHub release only when the client repo already uses them (I-004 D-12). A bare D-## is a decision of M-021. Without a `workspace:` key, no rule of this file applies (I-004 D-14). A [combined release](combined-release.md) (several quick IDs) refuses in workspace mode, with one release per quick, until M-025. `<path>` is the workspace path without its trailing slash; the client branch, the client default branch, and the fixed write form are those of [workspace flow](workspace-flow.md).
 
 ## Verb
 

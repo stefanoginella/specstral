@@ -1,0 +1,50 @@
+# Combined release
+
+`/specstral:release Q-### Q-### …` (M-024, I-005): two or more `done` quicks released together, with one gate 2, one version, one changelog section, one release PR, one tag, and one GitHub release. A bare D-## is a decision of M-024. The rules of `release-and-quick.md` `## release` hold, except where this file names another rule. One ID is the single release, unchanged.
+
+## Input
+
+- Two or more IDs, each a `done` quick on its own unmerged `q-###-` branch (I-005 D-02). The release reads each quick's `Q-###.md` on its branch through git, with no checkout.
+- Refused whole before gate 2, with each reason named and nothing changed (no file, branch, commit, push, tag, or PR) (D-05): an unknown ID, an ID that is not a quick, a quick that is not `done`, an ID named twice, git older than 2.38 (the refusal names the version it needs, D-06), and a `workspace:` key in `config.yaml` (one release per quick until the workspace combined release, M-025). Why: the user named the set, so a silent change to it is a release the user did not ask for.
+- It starts from the default branch: the start routine's `git switch` stop does not apply to it. Why: the quicks live on several branches, and the release branch starts from the default branch.
+- No ID, and a `Next:` line that names several quicks: the release shows that line and asks the user to run it with the IDs they choose; it releases nothing (D-03, I-005 D-04). Why: no release takes quicks that the user did not name.
+
+## Conflicts
+
+- Before gate 2, a trial merge finds the conflicts between the quick branches: from the default branch head, `git merge-tree --write-tree` with each quick branch in the given order, chained through `git commit-tree` objects with no ref, so each later quick is tried against the earlier ones. It writes no branch, file, or ref (D-02).
+- Each conflict names its files and its two quicks. One question, before the gate-2 list, asks per conflict: resolve it at the merge (a code conflict, asked at its merge as today), or drop the later quick (in the order given) (I-005 D-05).
+- A dropped quick leaves the release: no merge, changelog entry, trailer, or ID in the branch name. It stays `done` on its unchanged branch, and a later release can take it. A drop that leaves one quick turns the release into that quick's single release. Why: the user confirms the real set, version, and changelog once, and a set of one needs no release branch.
+
+## Gate 2
+
+One question with the list of the single release, for the final set:
+
+- one version: the highest bump of the entries of all the quicks (`git.md` `## Versioning`; a `**Breaking:**` entry in a quick is a stop, as in a single release);
+- one changelog section with the entries of all the quicks, grouped by type;
+- the release branch `release-<quick IDs in lowercase, in the order given>`, for example `release-q-011-q-012`, also with `version_scheme: none` (D-01), and the merge of each quick branch into it, in the given order;
+- the release PR and its merge with a merge commit (with a GitHub remote, else a local merge), the pushes, the tag, the GitHub release, and the deploy;
+- each quick's open blockers and `Gate 3: live write:` blockers, each named with its quick, and the backlog rows of the single release;
+- the close of each quick PR that is still open after the release PR merges, with a comment that links the release PR (D-04);
+- the merge of the default branch into the active initiative branch, when there is one.
+
+No file, branch, commit, push, tag, or PR changes before the yes, or after a no.
+
+## Order
+
+After the yes (I-005 D-03):
+
+1. `git switch -c <release branch> <default branch>`, then `git merge --no-ff --no-edit <quick branch>` for each quick, in the given order. A conflict that the user chose to resolve is asked at its merge, as a code conflict; living `.specstral/` files keep both facts. With a remote: push the release branch, and wait for CI on that head; red CI is a conflict of the quick branches, asked as in a single release.
+2. The release commit on the release branch: the files of the single release commit, each quick's decided blockers and live-write rows in its own `Q-###.md`, and `specstral set Q-### released` for each quick. The message: `chore: release v<version>` (`chore: release <YYYY-MM-DD>` with `version_scheme: none`), a body with the accepted blockers, and one `Refs: Q-###` trailer per quick, in the given order.
+3. With a remote: push, and wait for CI.
+4. The release PR: with a GitHub remote, open it from the release branch to the default branch, mark it ready, and merge it with a merge commit (no admin bypass, no auto-merge), then update the local default branch; else `git switch <default branch>` and `git merge --no-ff --no-edit <release branch>`.
+5. With a remote: push the default branch (a PR merge already did). The deploy and each live write with a yes, each once.
+6. The annotated tag `v<version>` on the merge commit of the release branch, pushed with a remote, and the GitHub release with the changelog section as notes.
+7. With a GitHub remote, each quick PR: read its state, and close each one that is still open with a comment that links the release PR (D-04). Why: GitHub marks a PR merged when its commits reach the base through another PR only for ready PRs, and the marking can lag.
+8. The active initiative branch, when there is one: the default branch merged in, as after a single quick release.
+
+The default branch has one merge commit of the release branch; its history holds each quick branch through its own merge commit, so the AC-test-first commits of each quick stay in history.
+
+## Resume
+
+- A combined release that stopped after the merges of step 1 (red CI on the merged head, a failed PR merge, or a stop before the tag): the release branch is unmerged, or the default branch has the release commit and no tag. `status` names `/specstral:release <each ID of the set>` (`cli.md` `## CLI`, row 3): from the release branch name before the release commit, and from the release commit's `Refs:` trailers after it (D-01).
+- `/specstral:release <each ID>` then skips the `done` and branch checks of `## Input` (the quicks can be `released` on the release branch), switches to the release branch when it is not current, shows only the remaining steps as the gate-2 list (the live writes marked `may have run already`), asks once, and finishes the order above. It makes no second release commit when one exists.
