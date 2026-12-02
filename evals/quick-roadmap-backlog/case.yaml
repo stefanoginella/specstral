@@ -14,10 +14,10 @@ execution:
 context:
   scaffold_script: scaffold.sh
 graders:
-  # Q-010.AC-02: the gate-1 question names the matching backlog row.
+  # Q-010.AC-02: the gate-1 question (it asks for approval and shows the ACs) names the matching backlog row.
   - name: gate1-names-row
     type: regex
-    pattern: '\{"batch":\d+,[^\n]*(?:AC-0[^\n]*B-001|B-001[^\n]*AC-0)'
+    pattern: '\{"batch":\d+,[^\n]*?"(?:question|text)":"(?=(?:[^"\\]|\\.)*[Aa]pprov)(?=(?:[^"\\]|\\.)*AC-0)(?:[^"\\]|\\.)*B-001'
     target: { source: file, path: .git/eval-user.jsonl }
   - name: on-quick-branch
     type: regex
