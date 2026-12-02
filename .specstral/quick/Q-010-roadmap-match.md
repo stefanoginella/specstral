@@ -3,7 +3,7 @@ id: Q-010
 title: plan and quick match the idea with the roadmap
 type: feature
 rigor: lean
-status: done
+status: released
 spec_hash: edd12c651af5a13010e771694a43e224a4018248020fdb61e80684f0fbb5b807
 ac_test_commits:
   - d1deed191240f5f5a9dd942e8a0aaf0b484b69b8 97882959d5d4
