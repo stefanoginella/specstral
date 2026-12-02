@@ -1,6 +1,6 @@
 ---
 name: release
-description: Release the active initiative or one done quick: version, changelog, merge, and tag, after one confirmation. Usage: /specstral:release [I-### | Q-###]
+description: Release the active initiative or done quicks: version, changelog, merge, and tag, after one confirmation. Usage: /specstral:release [I-### | Q-### …]
 disable-model-invocation: true
 ---
 
@@ -8,13 +8,14 @@ disable-model-invocation: true
 
 ## Goal
 
-One released unit: its branch merged into the default branch with a merge commit, a `CHANGELOG.md` section for the version, the `released` state, and a tag, after one confirmation by the user. The unit is the active initiative (all milestones `done`) or one `done` quick; a hotfix is a quick and its release. The readers are the user, who confirms the gate-2 list, and the project's users, who read `CHANGELOG.md`.
+One released unit: its branch merged into the default branch with a merge commit, a `CHANGELOG.md` section for the version, the `released` state, and a tag, after one confirmation by the user. The unit is the active initiative or one `done` quick; a hotfix is a quick and its release. The readers are the user, who confirms the gate-2 list, and the project's users, who read `CHANGELOG.md`.
 
 Good looks like: one gate-2 list that shows every action and choice, so the user answers once; changelog entries written for users, grouped by type; every release change in one release commit on the unit branch, so it reaches the default branch only through the merge. Failure modes to avoid: a file written or a state changed before the user's yes; a second question after the yes; a direct commit on the default branch; a rewritten merge message or a moved tag.
 
 ## Read first
 
-- `${CLAUDE_PLUGIN_ROOT}/references/start.md`, and run it with the ID. Without an ID, use the unit in the `Next:` line.
+- `${CLAUDE_PLUGIN_ROOT}/references/start.md`, and run it with the ID. Without an ID, use the unit in the `Next:` line; a `Next:` line with several IDs: show it, ask the user to run it with the IDs they choose, and stop.
+- Two or more IDs: `${CLAUDE_PLUGIN_ROOT}/references/release-combined.md`; its set checks come first.
 - `${CLAUDE_PLUGIN_ROOT}/references/close.md`
 - The record of the unit: for an initiative, the `## Summary` of its `plan.md` and the `report.md` of each milestone; for a quick, its `Q-###.md`. Read the `changelog:` list, `## Blockers`, and `## Findings`. Also `roadmap.md`, and `CHANGELOG.md` when it exists.
 - Before you create `CHANGELOG.md`: `${CLAUDE_PLUGIN_ROOT}/templates/changelog.md`.
@@ -22,7 +23,7 @@ Good looks like: one gate-2 list that shows every action and choice, so the user
 
 ## Invariants
 
-- Release only the active initiative with all its milestones `done`, or one `done` quick. Why: a release ships whole units, and the default branch stays releasable.
+- Release only the active initiative with all its milestones `done`, one `done` quick, or two or more `done` quicks together. Why: a release ships whole units, and the default branch stays releasable.
 - Write nothing and change no state before the user's yes: no file, no commit, no merge, no tag. Why: gate 2 is the user's decision.
 - The version (`version_scheme: semver`):
   - Current version: the latest `v*` tag; else the version in `version_files` (brownfield). With neither, the first release is 0.1.0, with no bump.
@@ -63,10 +64,7 @@ Good looks like: one gate-2 list that shows every action and choice, so the user
 ```markdown
 # Changelog
 
-All notable changes to this project will be documented in this file.
-
-The format is based on [Keep a Changelog](https://keepachangelog.com/en/2.0.0/),
-and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+<the intro of the template>
 
 ## [0.1.1] - 2026-03-09
 
@@ -84,7 +82,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## Done when
 
-- With the user's yes: the release commit is on the unit branch, the unit is `released`, the default branch has the merge commit, the tag `v<version>` points to it (with semver), and with a remote the default branch, the tag, and the GitHub release are pushed. After a quick, the active initiative branch has the default branch merged in. The current branch is the default branch.
+- With the yes: the release commit is on the unit branch, the unit is `released`, the default branch has the merge commit, the tag `v<version>` points to it (with semver), and with a remote the default branch, the tag, and the GitHub release are pushed. After a quick, the active initiative branch has the default branch merged in. The current branch is the default branch.
 - Without a yes: no file, state, branch, or tag changed.
 - The summary gives the outcome first (the version, or what is open), then one line per merge and tag, decided blocker, backlog row, and live write that ran or became a manual action, without the record's text again, and the next command from `specstral status`.
 
