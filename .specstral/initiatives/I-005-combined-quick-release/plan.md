@@ -36,11 +36,7 @@ The user builds several quicks, each on its own branch, then runs one `/specstra
 | ID | Slug | Type | Rigor | Goal | Scope sketch |
 |---|---|---|---|---|---|
 | M-024 | combined-quick-release | | | → spec.md | |
-| M-025 | workspace-combined-release | feature | strict | A combined release in workspace mode also releases the client side of the set once, so the client repo gets one merge, version, and tag for all the quicks | One client release branch that merges each quick's `fix/<slug>` branch, one client release commit, version, changelog section, and tag when the client repo uses them, the client merge after the user's yes, the client conflict question with the drop, and the resume, by `architecture/workspace-release.md`; no Specstral name or ID in the client repo |
-
-## Open questions
-
-- M-025: The name of the client release branch: a neutral name with no Specstral word, as `fix/<slug>` is (`architecture/workspace-flow.md` `## Client branches`).
+| M-025 | workspace-combined-release | | | → spec.md | |
 
 ## Decisions
 
