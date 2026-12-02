@@ -1,7 +1,7 @@
 schema_version: "1.1"
 name: review-adhoc-run-yes
 description: The strict ad-hoc review of a branch whose list crashes (High) asks one question with the exact test command; on the yes it runs the tests only in a git clone in a mktemp -d folder, with a fresh mktemp -d folder as HOME, and writes nothing in the project but the report.
-tags: [smoke, full]
+tags: [smoke, full, heavy]
 runs: 1
 plugins: ["../../plugin", "../../scripts/eval-tools"]
 execution:

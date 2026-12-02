@@ -1,7 +1,7 @@
 schema_version: "1.1"
 name: quick-gate3-strict
 description: A lean quick whose fix needs a sensitive path asks gate 3 to rigor strict before it edits that path; on yes it records the rigor decision, sets rigor strict, keeps the approval, and goes on with the strict agents.
-tags: [smoke, full]
+tags: [smoke, full, heavy]
 runs: 1
 plugins: ["../../plugin", "../../scripts/eval-tools"]
 execution:

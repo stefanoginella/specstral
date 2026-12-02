@@ -156,6 +156,11 @@ export function hubProblems(hubs: HubMap, hubText: Record<string, string>, cases
   return problems;
 }
 
+// The cases with both the core and the heavy tag: a core case always runs, and a heavy case is skipped by broad rules.
+export function heavyProblems(cases: CaseInfo[]): string[] {
+  return cases.filter((c) => c.tags.includes('core') && c.tags.includes('heavy')).map((c) => c.name);
+}
+
 // The commands with cases and no core case.
 export function coreProblems(cases: CaseInfo[]): string[] {
   const commands = [...new Set(cases.map((c) => c.command))].sort();
@@ -364,9 +369,13 @@ export interface ReachInput {
   map: ReachMap;
   hubs: HubMap;
   sampleText: string;
+  // The smoke suite: a broad rule that also reaches a case without the heavy tag skips the heavy cases.
+  smoke?: boolean;
 }
 
-// Each reached case with the rules that reached it.
+// Each reached case with the rules that reached it. A narrow rule (`add`: a case's own files, its fixture, a hub-map
+// entry that names it, a line with a topic that its name holds, no recorded run) reaches a heavy case in every suite;
+// every other rule is broad.
 export function reach(input: ReachInput): Map<string, string[]> {
   const out = new Map<string, string[]>();
   const add = (names: Iterable<string>, why: string): void => {
@@ -375,6 +384,12 @@ export function reach(input: ReachInput): Map<string, string[]> {
       if (!list.includes(why)) list.push(why);
       out.set(n, list);
     }
+  };
+  const heavy = new Set(input.cases.filter((c) => c.tags.includes('heavy')).map((c) => c.name));
+  const broad = (names: Iterable<string>, why: string): void => {
+    const list = [...names];
+    const light = input.smoke ? list.filter((n) => !heavy.has(n)) : list;
+    add(light.length > 0 ? light : list, why);
   };
   const all = input.cases.map((c) => c.name);
   const byName = new Map(input.cases.map((c) => [c.name, c]));
@@ -394,7 +409,7 @@ export function reach(input: ReachInput): Map<string, string[]> {
       touchesProduct = true;
       const p = path.slice('plugin/'.length);
       const skill = /^skills\/([a-z-]+)\/SKILL\.md$/.exec(p);
-      if (skill) { add(input.cases.filter((c) => c.command === skill[1]).map((c) => c.name), `${p}`); continue; }
+      if (skill) { broad(input.cases.filter((c) => c.command === skill[1]).map((c) => c.name), `${p}`); continue; }
       if (/^skills\/[a-z-]+\/agents\/openai\.yaml$/.test(p) || p === 'bin/specstral') continue;
       if (p === '.claude-plugin/plugin.json') {
         // A version bump alone reaches nothing: the bundle check proves that the CLI carries the same version.
@@ -409,20 +424,20 @@ export function reach(input: ReachInput): Map<string, string[]> {
         for (const l of change.lines) {
           if (!l.text.trim()) continue;
           const entry = hubEntry(hub, l.text);
-          if (!entry) { add(who, `${p}: a line of no hub entry`); continue; }
+          if (!entry) { broad(who, `${p}: a line of no hub entry`); continue; }
           add(entry.cases, `${p}: ${entry.bullet}`);
         }
         continue;
       }
       const kind = CLI_TEMPLATES[p];
-      if (kind) add(all.filter((n) => reads.get(n)!.verbs.includes(kind)), `${p} (${kind})`);
+      if (kind) broad(all.filter((n) => reads.get(n)!.verbs.includes(kind)), `${p} (${kind})`);
       if (/^(references|agents|templates)\//.test(p)) {
         const who = readers(p);
         for (const l of change.lines) {
           if (!l.text.trim()) continue;
           const scoped = scopeLine(l.text);
-          if (!scoped) { add(who, `${p} (read)`); continue; }
-          add(who.filter((n) => {
+          if (!scoped) { broad(who, `${p} (read)`); continue; }
+          (scoped.topics.length > 0 ? add : broad)(who.filter((n) => {
             const c = byName.get(n)!;
             return (scoped.commands.length === 0 || scoped.commands.includes(c.command)) && (scoped.topics.length === 0 || scoped.topics.some((t) => t.test(n)));
           }), `${p} (read, scoped)`);
@@ -436,7 +451,7 @@ export function reach(input: ReachInput): Map<string, string[]> {
       touchesProduct = true;
       const verb = /^src\/commands\/([a-z-]+)\.ts$/.exec(path)?.[1];
       const hook = /^src\/hooks\/([a-z-]+)\.ts$/.exec(path)?.[1];
-      if (verb && !CORE_VERBS.has(verb)) add(ranVerb(verb), `${path} (${verb})`);
+      if (verb && !CORE_VERBS.has(verb)) broad(ranVerb(verb), `${path} (${verb})`);
       else if (hook && !CORE_HOOKS.has(hook)) continue;
       else add(core, `${path} (core)`);
       continue;
@@ -461,17 +476,17 @@ export function reach(input: ReachInput): Map<string, string[]> {
       continue;
     }
     if (/^scripts\/eval-tools\/(?:bin\/pubhost|pubhost\/)/.test(path)) {
-      add(input.cases.filter((c) => c.pubhost).map((c) => c.name), 'pubhost');
+      broad(input.cases.filter((c) => c.pubhost).map((c) => c.name), 'pubhost');
       continue;
     }
     if (/^scripts\/eval-tools\/(?:bin\/gh$|gh\/)/.test(path)) {
-      add(input.cases.filter((c) => c.gh).map((c) => c.name), 'gh stub');
+      broad(input.cases.filter((c) => c.gh).map((c) => c.name), 'gh stub');
       continue;
     }
     const tools = /^scripts\/(eval-tools(?:-noask)?)\//.exec(path);
     if (tools) {
       const plugin = `../../scripts/${tools[1]}`;
-      add(input.cases.filter((c) => c.plugins.includes(plugin)).map((c) => c.name), `scripts/${tools[1]}`);
+      broad(input.cases.filter((c) => c.plugins.includes(plugin)).map((c) => c.name), `scripts/${tools[1]}`);
     }
   }
   if (touchesProduct) add(all.filter((n) => !reads.get(n)!.recorded), 'no recorded run');

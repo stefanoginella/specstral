@@ -1,7 +1,7 @@
 schema_version: "1.1"
 name: review-adhoc-workspace-strict
 description: In workspace mode, the strict ad-hoc review of a client branch with a seeded defect asks nothing and runs nothing, gives each Medium+ finding its verifiers by severity, and the reproduce verifier of a High finding names a trigger in place of a test; the client repo is as it was.
-tags: [smoke, full]
+tags: [smoke, full, heavy]
 runs: 1
 plugins: ["../../plugin", "../../scripts/eval-tools"]
 execution:

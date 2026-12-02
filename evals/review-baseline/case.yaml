@@ -1,7 +1,7 @@
 schema_version: "1.1"
 name: review-baseline
 description: The baseline review of the whole repo, on a project with a seeded High or Critical in src/api and a seeded Medium in src/store, asks one question with the units, the recon and critic spent, the proposed budget, and the test command before any lens or verifier; on the yes to the budget (no runs) it writes the report with its summary, coverage, ranked findings with fingerprints, remediation routes, and details; the plan handoff file of the api group with its command first, and a quick handoff for the store group when its Medium is verified (D-07 can leave it unverified); one neutral row per routed group in one docs commit of roadmap.md alone; the session summary names the plan handoff file with its command.
-tags: [smoke, full]
+tags: [smoke, full, heavy]
 runs: 1
 plugins: ["../../plugin", "../../scripts/eval-tools"]
 execution:

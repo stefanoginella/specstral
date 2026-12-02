@@ -5,6 +5,7 @@
 //   node scripts/eval-suite.ts --out evals/results/<run> --summary
 //   node scripts/eval-suite.ts --out evals/results/<run> --clean
 //   node scripts/eval-suite.ts --out evals/results/<run> --cap <usd> --reach <base> [--core] [--dry-run] [--runs n] [--tag t]
+//     (with --tag smoke, the heavy cases that only broad rules reach are skipped)
 //   node scripts/eval-suite.ts --out evals/results/<run> --map
 // Reach and the reach map: .specstral/architecture/eval-reach.md.
 import { spawn } from 'node:child_process';
@@ -13,7 +14,7 @@ import { tmpdir } from 'node:os';
 import { basename, dirname, join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { ROOT } from './build.ts';
-import { addRun, loadCases, loadInputs, MAP_FILE, pluginFiles, pruneMap, reach, readMap, traceReads, writeMap, type ReachMap } from './eval-reach.ts';
+import { addRun, loadCases, loadInputs, MAP_FILE, pluginFiles, pruneMap, reach, readMap, traceReads, writeMap, type ReachInput, type ReachMap } from './eval-reach.ts';
 
 export const MODEL = 'claude-opus-5-5';
 export const JUDGE = 'claude-haiku-5-5';
@@ -170,6 +171,23 @@ export function reachPlan(reached: Map<string, string[]>, map: ReachMap): { name
     .sort((a, b) => (b.secs ?? Infinity) - (a.secs ?? Infinity) || a.name.localeCompare(b.name));
 }
 
+// A reach run (.specstral/architecture/eval-reach.md): the cases to run, in plan order, and the lines that the
+// driver prints. With the tag `smoke`, the heavy cases that only broad rules reach are left out and named in a
+// `skipped heavy` line with their recorded cost; `core` adds the core cases.
+export function reachRun(input: ReachInput, o: { base: string; tag: string; runs: number; core: boolean }): { cases: string[]; lines: string[] } {
+  const full = reach(input);
+  const reached = o.tag === 'smoke' ? reach({ ...input, smoke: true }) : full;
+  const skipped = reachPlan(new Map([...full].filter(([name]) => !reached.has(name))), input.map);
+  if (o.core) for (const c of input.cases) if (c.tags.includes('core')) reached.set(c.name, [...(reached.get(c.name) ?? []), '--core']);
+  const plan = reachPlan(reached, input.map);
+  const cost = (ps: { cost: number | undefined }[]): string => r2(ps.reduce((a, p) => a + (p.cost ?? 0), 0) * o.runs);
+  const lines = plan.map((p) => `${p.name.padEnd(34)} ${p.cost === undefined ? '    ?' : `$${r2(p.cost)}`}  ${p.why.join('; ')}`);
+  const unknown = plan.filter((p) => p.cost === undefined).length;
+  lines.push(`reach: ${plan.length} cases since ${o.base}, recorded cost $${cost(plan)} for ${o.runs} run(s)${unknown ? `, ${unknown} with no recorded cost` : ''}`);
+  if (skipped.length > 0) lines.push(`skipped heavy: ${skipped.length} cases, recorded cost $${cost(skipped)} for ${o.runs} run(s): ${skipped.map((p) => p.name).sort().join(', ')}`);
+  return { cases: plan.map((p) => p.name), lines };
+}
+
 function chmodTree(path: string): void {
   try { chmodSync(path, 0o700); } catch { return; }
   if (!statSync(path).isDirectory()) return;
@@ -275,16 +293,11 @@ if (import.meta.main) {
     let cases: string[] = [];
     if (values.reach !== undefined) {
       if (positionals.length > 0) fail('--reach takes no case names');
-      let reached = new Map<string, string[]>();
-      try { reached = reach(loadInputs(ROOT, values.reach)); } catch (e) { fail((e as Error).message); }
-      if (values.core) for (const c of loadCases(join(ROOT, 'evals'))) if (c.tags.includes('core')) reached.set(c.name, [...(reached.get(c.name) ?? []), '--core']);
-      const plan = reachPlan(reached, readMap(join(ROOT, MAP_FILE)));
-      for (const p of plan) console.log(`${p.name.padEnd(34)} ${p.cost === undefined ? '    ?' : `$${r2(p.cost)}`}  ${p.why.join('; ')}`);
-      const known = plan.filter((p) => p.cost !== undefined);
-      const unknown = plan.length - known.length;
-      console.log(`reach: ${plan.length} cases since ${values.reach}, recorded cost $${r2(known.reduce((a, p) => a + p.cost!, 0) * runs)} for ${runs} run(s)${unknown ? `, ${unknown} with no recorded cost` : ''}`);
-      if (values['dry-run'] || plan.length === 0) process.exit(0);
-      cases = plan.map((p) => p.name);
+      let run: { cases: string[]; lines: string[] } = { cases: [], lines: [] };
+      try { run = reachRun(loadInputs(ROOT, values.reach), { base: values.reach, tag: values.tag!, runs, core: values.core! }); } catch (e) { fail((e as Error).message); }
+      for (const l of run.lines) console.log(l);
+      if (values['dry-run'] || run.cases.length === 0) process.exit(0);
+      cases = run.cases;
     } else {
       try { cases = listCases(join(ROOT, 'evals'), positionals); } catch (e) { fail((e as Error).message); }
     }
