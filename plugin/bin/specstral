@@ -1776,13 +1776,37 @@ var VERSION = true ? "0.10.0" : "dev";
 
 // src/commands/status.ts
 var UNIT_BRANCH = /^([iqr])-(\d{3,})-/;
+var RELEASE_BRANCH = /^release-q-\d{3,}(?:-q-\d{3,})+$/;
 function branches(project) {
   if (!isRepo(project.root)) return void 0;
   const base2 = defaultBranch(project.root, project.configValue("default_branch"));
   return {
     current: currentBranch(project.root),
-    unmerged: unmergedBranches(project.root, base2).filter((b) => UNIT_BRANCH.test(b) || b === "specstral-setup").sort()
+    unmerged: unmergedBranches(project.root, base2).filter((b) => UNIT_BRANCH.test(b) || RELEASE_BRANCH.test(b) || b === "specstral-setup").sort()
   };
+}
+var QUICK_DIR = ".specstral/quick/";
+function doneQuicks(project, git2) {
+  const found = [];
+  for (const branch of git2?.unmerged ?? []) {
+    const match = UNIT_BRANCH.exec(branch);
+    if (match?.[1] !== "q") continue;
+    const id = `Q-${match[2]}`;
+    if (project.unit(id)) continue;
+    const ref = `refs/heads/${branch}`;
+    const listing = git(project.root, ["ls-tree", "-z", "--name-only", ref, "--", QUICK_DIR]);
+    const path = (listing.ok ? listing.stdout.split("\0") : []).find((p) => {
+      const parsed = parseUnitName(p.slice(QUICK_DIR.length));
+      return p.startsWith(QUICK_DIR) && parsed?.id === id && parsed.file;
+    });
+    if (!path) continue;
+    const shown = git(project.root, ["show", "--no-textconv", `${ref}:${path}`]);
+    if (!shown.ok) continue;
+    const doc = parseDoc(path, shown.stdout);
+    if (scalar(doc, "status") !== "done") continue;
+    found.push({ id, title: scalar(doc, "title") ?? parseUnitName(path.slice(QUICK_DIR.length))?.slug ?? id });
+  }
+  return found.sort(byId);
 }
 function blockers(project, unit) {
   const doc = project.doc(project.recordFile(unit));
@@ -1810,12 +1834,12 @@ function milestoneList(project, initiative) {
 function milestoneStatus(project, m) {
   return m.unit ? project.status(m.unit) : "planned";
 }
-function nextCommand(project, git2, workspace) {
+function nextCommand(project, git2, workspace, branchDone) {
   if (git2?.unmerged.includes("specstral-setup")) return "merge the specstral-setup PR (gate 2), then run specstral status";
   if (!project.hasConfig) return "/specstral:setup";
   if (workspace?.problem) return "/specstral:setup";
-  const untagged = git2 ? untaggedRelease(project) : void 0;
-  if (untagged) return `/specstral:release ${untagged}`;
+  const set = combinedRelease(git2) ?? (git2 ? untaggedRelease(project) : void 0);
+  if (set && set.length > 0) return `/specstral:release ${set.join(" ")}`;
   const quicks = openQuicks(project);
   const working = quicks.find((q) => ["planned", "defined", "building"].includes(project.status(q) ?? ""));
   if (working) return `/specstral:quick ${working.id}`;
@@ -1836,16 +1860,23 @@ function nextCommand(project, git2, workspace) {
   const resume = releaseToResume(project, git2);
   if (resume) return `/specstral:release ${resume.id}`;
   const unitBranches = git2?.unmerged.filter((b) => b !== "specstral-setup") ?? [];
-  const target = unitBranches.find((b) => b.startsWith("q-")) ?? unitBranches[0];
-  if (target && !unitBranches.includes(git2?.current ?? "")) return `git switch ${target}`;
+  if (unitBranches.length > 0 && !unitBranches.includes(git2?.current ?? "")) {
+    if (branchDone.length >= 2) return `/specstral:release ${branchDone.map((q) => q.id).join(" ")}`;
+    return `git switch ${unitBranches.find((b) => b.startsWith("q-")) ?? unitBranches[0]}`;
+  }
   return "/specstral:plan";
+}
+function combinedRelease(git2) {
+  const current = git2?.current;
+  if (current === void 0 || !git2?.unmerged.includes(current) || !RELEASE_BRANCH.test(current)) return void 0;
+  return [...current.matchAll(/q-(\d{3,})/g)].map((m) => `Q-${m[1]}`);
 }
 function untaggedRelease(project) {
   const log = git(project.root, ["log", "-n", "20", "-E", "--grep=^chore: release v[0-9]", "--format=%s%n%b%x00", "HEAD"]);
   const latest = (log.ok ? log.stdout.split("\0") : []).map((c) => c.trimStart()).find((c) => /^chore: release v\S+\n/.test(c));
   const version2 = latest && /^chore: release (v\S+)/.exec(latest)?.[1];
   if (!latest || !version2 || git(project.root, ["rev-parse", "-q", "--verify", `refs/tags/${version2}`]).ok) return void 0;
-  return /^Refs: ([IQ]-\d{3,})$/m.exec(latest)?.[1];
+  return [...new Set([...latest.matchAll(/^Refs: ([IQ]-\d{3,})$/gm)].map((m) => m[1]))];
 }
 function releaseToResume(project, git2) {
   const match = git2?.current !== void 0 && git2.unmerged.includes(git2.current) ? UNIT_BRANCH.exec(git2.current) : null;
@@ -1889,6 +1920,8 @@ function runStatus(argv, cwd) {
     for (const m of milestoneList(project, initiative)) lines2.push(`  ${milestoneLine(project, m)}`);
   }
   for (const q of openQuicks(project)) lines2.push(unitLine(project, q));
+  const done = doneQuicks(project, git2);
+  for (const q of done) lines2.push(`${q.id} done "${q.title}"`);
   for (const b of git2?.unmerged ?? []) lines2.push(`Branch ${b}: unmerged${b === git2?.current ? " (current)" : ""}`);
   if (id !== void 0) {
     const unit = project.unit(id);
@@ -1902,7 +1935,7 @@ function runStatus(argv, cwd) {
       if (open.length > 0) lines2.push(`${id} blockers:`, ...open.map((b) => `  ${b}`));
     }
   }
-  lines2.push(`Next: ${nextCommand(project, git2, workspace)}`);
+  lines2.push(`Next: ${nextCommand(project, git2, workspace, done)}`);
   return lines2.join("\n");
 }
 
