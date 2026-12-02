@@ -3,7 +3,7 @@ id: Q-009
 title: eval heavy tier
 type: feature
 rigor: lean
-status: done
+status: released
 spec_hash: 5592447b2068b5913179a0e55a23e582b6360834affe4a2a786dd362a5c469b5
 ac_test_commits:
   - 2e5ee9e96635377c85ec008259645bd2f3595109 5592447b2068
