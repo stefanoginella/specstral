@@ -10,7 +10,7 @@ disable-model-invocation: true
 
 A convergent plan for one initiative, split into milestone rows in build order. The readers are `define`, which turns each milestone row into an approved spec, and `build`, which reads the project files in every session. The user reads the summary, and replies only to change something: the plan is not a gate.
 
-Good looks like: a guard milestone first when the project lacks guardrails, then a first feature milestone that is a thin end-to-end slice of real user value; project files with the facts that later sessions need and nothing else. Failure modes to avoid: milestones split by layer (a "backend" milestone, then a "frontend" milestone); a plan that copies facts from one file to another; questions the user already answered.
+Good looks like: a guard milestone first when the project lacks guardrails, then a first feature milestone that is a thin end-to-end slice of real user value; project files with the facts that later sessions need and nothing else. Failure modes to avoid: milestones split by layer (a "backend", then a "frontend" milestone); a plan that copies facts from one file to another; questions the user already answered.
 
 ## Read first
 
@@ -19,7 +19,8 @@ Good looks like: a guard milestone first when the project lacks guardrails, then
 - `${CLAUDE_PLUGIN_ROOT}/references/close.md`
 - `${CLAUDE_PLUGIN_ROOT}/references/writers.md`
 - `${CLAUDE_PLUGIN_ROOT}/references/agents.md`, before the first spawn.
-- The existing `.specstral/` project files (the area files only for the topics that this run asks or changes) and the `## Backlog` and `## Next` rows of `roadmap.md`.
+- The existing `.specstral/` project files (the area files only for the topics that this run asks or changes) and `roadmap.md`.
+- `${CLAUDE_PLUGIN_ROOT}/references/roadmap-match.md`
 - On an `r-###-explore-` branch: its R file in `.specstral/research/`.
 - `${CLAUDE_PLUGIN_ROOT}/references/explore.md`, on an `r-###-explore-` branch (its `## Plan after an explore`), or when an explore runs.
 - `${CLAUDE_PLUGIN_ROOT}/templates/architecture.md`, in every run: its sections before `## Token file` are the architecture topics.
@@ -33,7 +34,7 @@ Good looks like: a guard milestone first when the project lacks guardrails, then
 - A new initiative, in this order (a contract):
   1. The first batch, and the explore proposal when it is due (below). On an explore branch with its explore commit: `git rebase <default branch>` instead.
   2. `specstral new I <slug>`.
-  3. `git switch -c <the folder name of the new initiative, in lowercase>` from the default branch (for example `i-001-bookmarks-cli`). On an explore branch: `git branch -m <that name>`.
+  3. `git switch -c <the folder name of the new initiative, in lowercase>` from the default branch (like `i-001-bookmarks-cli`). On an explore branch: `git branch -m <that name>`.
   4. The rest of the interview, each answer saved in the new `plan.md`; the project files; the split batch; the rows and their IDs.
   5. One commit, with the trailer `Refs: I-###`.
   Why: the answers need a draft to go into, all planning work lives on the initiative branch, and the default branch stays releasable.
