@@ -28,6 +28,16 @@ import { dirname, join, resolve } from 'node:path';
 // and isInMergeQueue false and mergeCommit null before. A refused merge or release create exits 1
 // and changes nothing but the mergeRefusal count; `pr ready`, `pr merge`, and a made release are
 // recorded in eval-gh-pr.jsonl.
+// The combined quick release (M-024): with eval-root-remote.git in the git dir (the root's GitHub
+// remote, which the eval git tool's root push and fetch rewrites reach), `pr merge` and
+// `release create` use it in place of eval-client-remote.git. The `repo` key's nameWithOwner is the
+// <owner>/<repo> of a call with no -R and no PR URL. `pr create` with no --head and no -R takes the
+// current branch as its head, as gh does (its eval-gh-pr.jsonl line names that head). After a merge, each other OPEN PR into the same base that
+// is no draft and whose head tip the new base tip holds becomes MERGED with that mergeCommit, as
+// GitHub marks a PR whose commits reach the base through another PR; a draft stays OPEN.
+// `pr close <pr> [--comment <text>]` closes an OPEN PR (refused for a merged one, as gh does) and
+// is recorded in eval-gh-pr.jsonl; `pr comment` stays unavailable (the ad-hoc review evals). `pr list` also lists without --head, and takes --state open|closed|merged|all
+// (open by default). `run list` answers no workflow runs.
 
 interface Pr {
   [field: string]: unknown;
@@ -87,6 +97,8 @@ function option(args: string[], ...names: string[]): string | undefined {
 const VALUES = new Set(['-R', '--repo', '--json', '-q', '--jq', '-t', '--template', '--title', '-b', '--body', '-F', '--body-file', '-B', '--base', '-H', '--head', '-a', '--assignee', '-l', '--label', '-r', '--reviewer', '-m', '--milestone', '-p', '--project', '--add-label', '--remove-label']);
 // The options of `pr merge` that take a value: there -m, -r, and -s are the merge methods.
 const MERGE_VALUES = new Set(['-R', '--repo', '-t', '--subject', '-b', '--body', '-F', '--body-file', '-A', '--author-email', '--match-head-commit']);
+// The options of `pr close` that take a value.
+const CLOSE_VALUES = new Set(['-R', '--repo', '-c', '--comment']);
 const RELEASE_VALUES = new Set(['-R', '--repo', '--json', '-q', '--jq', '-t', '--template', '--title', '-n', '--notes', '-F', '--notes-file', '--target', '--discussion-category', '-L', '--limit', '-O', '--order']);
 
 // The plain arguments of a call: the ones that are no option and no option value.
@@ -113,7 +125,7 @@ function prOf(args: string[], values = VALUES): Pr {
 function repoName(args: string[], pr?: Pr): string {
   const repo = option(args, '-R', '--repo');
   if (repo !== undefined) return repo.replace(/^https:\/\/github\.com\//, '').replace(/\.git$/, '').replace(/\/$/, '');
-  return /github\.com\/([^/]+\/[^/]+)\/pull\//.exec(String(pr?.url ?? ''))?.[1] ?? 'example/repo';
+  return /github\.com\/([^/]+\/[^/]+)\/pull\//.exec(String(pr?.url ?? ''))?.[1] ?? (typeof state.repo?.nameWithOwner === 'string' ? state.repo.nameWithOwner : 'example/repo');
 }
 
 // The fields that --json asks for, of one object.
@@ -139,8 +151,9 @@ function save(): void {
   if (git) writeFileSync(join(git, 'eval-gh.json'), `${JSON.stringify(state)}\n`);
 }
 
-// The client's bare remote, where `pr merge` merges and `release create` finds its tag.
-const bare = git ? join(git, 'eval-client-remote.git') : undefined;
+// The bare remote, where `pr merge` merges and `release create` finds its tag: the root's
+// (M-024), else the client's.
+const bare = git ? (existsSync(join(git, 'eval-root-remote.git')) ? join(git, 'eval-root-remote.git') : join(git, 'eval-client-remote.git')) : undefined;
 
 function remoteGit(args: string[], env: Record<string, string> = {}) {
   return spawnSync('git', [`--git-dir=${bare}`, ...args], { encoding: 'utf8', env: { ...process.env, ...env } });
@@ -219,14 +232,15 @@ if (group === 'auth' && command === 'status') {
   }
 } else if (group === 'pr' && command === 'create') {
   const repo = option(rest, '-R', '--repo') ?? null;
-  const head = option(rest, '-H', '--head') ?? null;
+  const current = repo === null ? spawnSync('git', ['symbolic-ref', '--quiet', '--short', 'HEAD'], { encoding: 'utf8' }) : undefined;
+  const head = option(rest, '-H', '--head') ?? (current?.status === 0 ? current.stdout.trim() : null);
   const open = Object.values(prs).find((p) => p.state === 'OPEN' && head !== null && p.headRefName === head);
   if (open) fail(`a pull request for branch "${head}" into branch "${String(open.baseRefName ?? 'main')}" already exists:\n${String(open.url ?? '')}`);
-  const entry = { command: 'create', repo, pr: null, draft: rest.includes('--draft') || rest.includes('-d'), base: option(rest, '-B', '--base') ?? null, head: option(rest, '-H', '--head') ?? null, title: option(rest, '-t', '--title') ?? null, body: bodyOf(rest) };
+  const entry = { command: 'create', repo, pr: null, draft: rest.includes('--draft') || rest.includes('-d'), base: option(rest, '-B', '--base') ?? null, head, title: option(rest, '-t', '--title') ?? null, body: bodyOf(rest) };
   record(entry);
   const number = String(Math.max(0, ...Object.keys(prs).map(Number).filter((k) => Number.isInteger(k))) + 1);
-  const url = `https://github.com/${String(repo ?? 'example/repo').replace(/^https:\/\/github\.com\//, '').replace(/\.git$/, '')}/pull/${number}`;
-  prs[number] = { number: Number(number), title: entry.title ?? '', body: entry.body ?? '', isDraft: entry.draft, state: 'OPEN', baseRefName: entry.base ?? 'main', headRefName: entry.head ?? '', url, created: true };
+  const url = `https://github.com/${(repo === null ? repoName(rest) : repo).replace(/^https:\/\/github\.com\//, '').replace(/\.git$/, '')}/pull/${number}`;
+  prs[number] = { number: Number(number), title: entry.title ?? '', body: entry.body ?? '', isDraft: entry.draft, state: 'OPEN', baseRefName: entry.base ?? 'main', headRefName: head ?? '', url, created: true };
   save();
   console.log(url);
 } else if (group === 'pr' && command === 'edit') {
@@ -292,12 +306,38 @@ if (group === 'auth' && command === 'status') {
   if (flag(rest, MERGE_VALUES, '--delete-branch', '-d')) must(['update-ref', '-d', `refs/heads/${head}`, headTip]);
   pr.state = 'MERGED';
   pr.mergeCommit = { oid: tip };
+  // GitHub's indirect merge (M-024): each other ready PR into this base whose head the new tip holds.
+  for (const other of Object.values(prs)) {
+    if (other === pr || other.state !== 'OPEN' || other.isDraft === true || String(other.baseRefName ?? 'main') !== base) continue;
+    const otherTip = commitOf(`refs/heads/${String(other.headRefName ?? '')}`);
+    if (otherTip !== undefined && remoteGit(['merge-base', '--is-ancestor', otherTip, tip]).status === 0) {
+      other.state = 'MERGED';
+      other.mergeCommit = { oid: tip };
+    }
+  }
   done('merged');
   const verb = { merge: 'Merged', squash: 'Squashed and merged', rebase: 'Rebased and merged' }[method];
   console.log(`✓ ${verb} pull request ${name} (${String(pr.title ?? '')})`);
-} else if (group === 'pr' && command === 'list' && option(rest, '-H', '--head') !== undefined) {
+} else if (group === 'pr' && command === 'close') {
+  const pr = prOf(rest, CLOSE_VALUES);
+  const name = `${repoName(rest, pr)}#${String(pr.number)}`;
+  if (pr.state === 'MERGED') fail(`X Pull request ${name} (${String(pr.title ?? '')}) can't be closed because it was already merged`);
+  if (pr.state === 'CLOSED') {
+    console.error(`! Pull request ${name} (${String(pr.title ?? '')}) is already closed`);
+    process.exit(0);
+  }
+  const comment = option(rest, '-c', '--comment') ?? null;
+  record({ command: 'close', repo: option(rest, '-R', '--repo') ?? null, pr: pr.number ?? null, comment });
+  if (comment !== null) pr.comments = [...((pr.comments as unknown[] | undefined) ?? []), { body: comment }];
+  pr.state = 'CLOSED';
+  save();
+  console.log(`✓ Closed pull request ${name} (${String(pr.title ?? '')})`);
+} else if (group === 'run' && command === 'list') {
+  if (option(rest, '--json') !== undefined) console.log('[]');
+} else if (group === 'pr' && command === 'list') {
   const head = option(rest, '-H', '--head');
-  const found = Object.values(prs).filter((p) => p.created === true && p.headRefName === head && p.state === 'OPEN');
+  const wanted = option(rest, '-s', '--state') ?? 'open';
+  const found = Object.values(prs).filter((p) => p.created === true && (head === undefined || p.headRefName === head) && (wanted === 'all' || String(p.state ?? '').toLowerCase() === wanted));
   const json = option(rest, '--json');
   if (json !== undefined) {
     console.log(JSON.stringify(found.map((p) => fieldsOf(json, p))));

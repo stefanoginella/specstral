@@ -45,6 +45,17 @@ import { ROOT, sh, tempDir, write } from './helpers.ts';
 //    "result": "merged"|"refused"|"queued"|"auto"}
 //   {"command": "release create", "repo", "tag", "title", "notes"} (the notes of --notes-file read
 //    from the file)
+// The combined quick release (M-024, evals/_fixture/combined-release/build.sh) adds:
+//   eval-root-remote.git in the git dir: the root's GitHub remote; when it exists, `pr merge` and
+//     `release create` use it in place of eval-client-remote.git.
+//   repo.nameWithOwner: the <owner>/<repo> of a call with no -R and no PR URL.
+//   `pr create` with no --head and no -R: the current branch is its head (also in its record).
+//   `pr merge`: after the merge, each other OPEN PR into the same base that is no draft and whose
+//     head tip the new base tip holds becomes MERGED with that mergeCommit (GitHub's indirect
+//     merge); a draft PR stays OPEN.
+//   `pr close <pr> [--comment <text>]`: refused (exit 1) for a merged PR; state CLOSED, recorded as
+//     {"command": "close", "repo", "pr", "comment"}. `pr comment` stays unavailable.
+//   `pr list [--head <branch>] [--state open|closed|merged|all]`; `run list` answers no runs.
 
 const EVAL_GH = join(ROOT, 'scripts/eval-tools/bin/gh');
 
