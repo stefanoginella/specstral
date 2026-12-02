@@ -31,7 +31,7 @@ quick
 - [x] AC-02: a narrow rule, a rule with no lighter case, or another tag still reaches a heavy case
 - [x] AC-03: the eval-case check refuses a case with both the core and the heavy tag
 - [x] review (1 `combined` reviewer: F-03 fixed, F-01 and F-02 rejected by the quote check with their substance covered by D-01; re-review of the fix diff: no findings)
-- [x] verify (HEAD 6807d76): `npm run check` passes (772 tests, bundle current, budget ~997 tok, prompt lint 0 errors, 143 cases with the canary graders); `specstral check Q-009` 0 errors; the branch reaches no eval case (`--reach main --dry-run`, smoke and full: 0 cases), so no eval run and no eval cost; no `src/` change, so no bundle rebuild; no command changed, so no manual check; push and draft PR skipped: `AGENTS.md` asks for the user's yes before a push
+- [x] verify (HEAD 6807d76): `npm run check` passes (772 tests, bundle current, budget ~997 tok, prompt lint 0 errors, 143 cases with the canary graders); `specstral check Q-009` 0 errors; the branch reaches no eval case (`--reach main --dry-run`, smoke and full: 0 cases), so no eval run and no eval cost; no `src/` change, so no bundle rebuild; no command changed, so no manual check; after the user's yes, the branch is pushed with draft PR #8, and its CI is green (both `check` runs pass)
 
 ## AC tests
 
