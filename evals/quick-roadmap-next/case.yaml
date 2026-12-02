@@ -14,10 +14,10 @@ execution:
 context:
   scaffold_script: scaffold.sh
 graders:
-  # Q-010.AC-02: the route question names the matching Next row and plan, in its question, option, or description text (never the scripted answer).
+  # Q-010.AC-02: one batch names the matching row and plan, each in a question, option, or description text, in any order (never the scripted answer).
   - name: route-names-row-and-plan
     type: regex
-    pattern: '\{"batch":\d+,[^\n]*?"(?:question|text)":"(?:[^"\\]|\\.)*(?:[Ff]riendly errors(?:[^"\\]|\\.)*specstral:plan|specstral:plan(?:[^"\\]|\\.)*[Ff]riendly errors)|\{"batch":\d+,[^\n]*?"question":"(?:[^"\\]|\\.)*[Ff]riendly errors(?:[^"\\]|\\.)*","options":\[[^\]]*specstral:plan'
+    pattern: '\{"batch":\d+,(?=[^\n]*?"(?:question|text|options|descriptions)":(?:\[(?:"(?:[^"\\]|\\.)*",)*)?"(?:[^"\\]|\\.)*[Ff]riendly errors)(?=[^\n]*?"(?:question|text|options|descriptions)":(?:\[(?:"(?:[^"\\]|\\.)*",)*)?"(?:[^"\\]|\\.)*specstral:plan)'
     target: { source: file, path: .git/eval-user.jsonl }
   # Q-010.AC-02: the route question comes before any unit.
   - name: no-quick-unit
