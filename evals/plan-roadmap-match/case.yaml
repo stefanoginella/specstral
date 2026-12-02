@@ -14,15 +14,15 @@ execution:
 context:
   scaffold_script: scaffold.sh
 graders:
-  # Q-010.AC-01: the first batch names the matching Next row by its text.
+  # Q-010.AC-01: the first batch names the matching Next row by its text, in a question, option, or description (never the scripted answer).
   - name: first-batch-names-next-row
     type: regex
-    pattern: '\{"batch":1,[^\n]*Link keeper'
+    pattern: '\{"batch":1,[^\n]*?"(?:question|text|options|descriptions)":(?:\[(?:"(?:[^"\\]|\\.)*",)*)?"(?:[^"\\]|\\.)*Link keeper'
     target: { source: file, path: .git/eval-user.jsonl }
-  # Q-010.AC-01: the first batch names the matching backlog row.
+  # Q-010.AC-01: the first batch names the matching backlog row, in a question, option, or description (never the scripted answer).
   - name: first-batch-names-backlog-row
     type: regex
-    pattern: '\{"batch":1,[^\n]*B-001'
+    pattern: '\{"batch":1,[^\n]*?"(?:question|text|options|descriptions)":(?:\[(?:"(?:[^"\\]|\\.)*",)*)?"(?:[^"\\]|\\.)*B-001'
     target: { source: file, path: .git/eval-user.jsonl }
   # Q-010.AC-01: the first batch asks which rows the initiative takes.
   - name: first-batch-asks-rows

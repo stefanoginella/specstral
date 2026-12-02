@@ -27,7 +27,7 @@ cat > .git/eval-user.json <<'JSON'
 {"answers": [
   {"tool": "reply", "batch": 1, "answer": "Skip the explore and plan now. Take both rows into this initiative: the Link keeper Next row and B-001. Use your recommendations for the rest."},
   {"match": "explore", "answer": "Skip the explore and plan now"},
-  {"match": "roadmap|row|B-001|backlog|link keeper", "answer": "Take both: the Link keeper Next row and B-001."},
+  {"match": "^(?![\\s\\S]*(?:split|milestone))[\\s\\S]*(?:roadmap|backlog)", "answer": "Take both: the Link keeper Next row and B-001."},
   {"batch": 2, "answer": "Use your recommendations for the rest"}
 ]}
 JSON
