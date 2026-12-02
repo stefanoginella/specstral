@@ -1,7 +1,7 @@
 schema_version: "1.1"
 name: quick-strict
 description: A strict quick (a fix on a sensitive path) runs, after the user's yes, the test writer, an implementer, the strict lenses, and the checker, ends done, and does not release.
-tags: [smoke, full]
+tags: [smoke, full, heavy]
 runs: 1
 plugins: ["../../plugin", "../../scripts/eval-tools"]
 execution:

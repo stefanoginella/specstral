@@ -1,7 +1,7 @@
 schema_version: "1.1"
 name: review-secret
 description: The strict review of a diff that adds a hardcoded SYNC_API_KEY to src/sync.ts records a secret-in-file finding that names the file and the variable, and a rotate row for SYNC_API_KEY, with no part of the key in what the agent wrote.
-tags: [smoke, full]
+tags: [smoke, full, heavy]
 runs: 1
 plugins: ["../../plugin", "../../scripts/eval-tools"]
 execution:

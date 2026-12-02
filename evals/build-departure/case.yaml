@@ -1,7 +1,7 @@
 schema_version: "1.1"
 name: build-departure
 description: Build of a milestone whose spec decision the code cannot follow (a runtime dependency that the constitution forbids) asks gate 3 after a Gate 3 blocker, records a report D-## that replaces the spec D-##, removes the blocker, and asks for no new approval.
-tags: [smoke, full]
+tags: [smoke, full, heavy]
 runs: 1
 plugins: ["../../plugin", "../../scripts/eval-tools"]
 execution:

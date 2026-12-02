@@ -1,7 +1,7 @@
 schema_version: "1.1"
 name: review-adhoc-run
 description: The strict ad-hoc review of a branch whose list crashes (High) asks one question with the exact test command before any run; on the no it runs nothing, the High finding gets a panel of 3 verifiers, and the reproduce verifier names a trigger.
-tags: [smoke, full]
+tags: [smoke, full, heavy]
 runs: 1
 plugins: ["../../plugin", "../../scripts/eval-tools"]
 execution:

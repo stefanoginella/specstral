@@ -1,7 +1,7 @@
 schema_version: "1.1"
 name: review-docs-strict
 description: The strict review of a built docs milestone runs 1 reviewer per lens (spec/intent, documentation quality) and no other lens, sends the README claim that the code refutes to a verifier, fixes it, and sets the milestone done.
-tags: [smoke, full]
+tags: [smoke, full, heavy]
 runs: 1
 plugins: ["../../plugin", "../../scripts/eval-tools"]
 execution:

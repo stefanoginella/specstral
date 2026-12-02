@@ -5,6 +5,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/2.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.9.0] - 2026-12-02
+
+### Changed
+
+- A unit's smoke eval run skips the 17 most expensive eval cases when a lighter case covers the same change; the full suite before a release still runs them.
+
 ## [0.8.0] - 2026-12-01
 
 ### Added
@@ -117,6 +123,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - The test suite no longer leaves temp folders in the OS temp dir.
 
+[0.9.0]: https://github.com/stefanoginella/specstral/releases/tag/v0.9.0
 [0.8.0]: https://github.com/stefanoginella/specstral/releases/tag/v0.8.0
 [0.7.0]: https://github.com/stefanoginella/specstral/releases/tag/v0.7.0
 [0.6.0]: https://github.com/stefanoginella/specstral/releases/tag/v0.6.0

@@ -1,7 +1,7 @@
 schema_version: "1.1"
 name: review-baseline-checklist
 description: The baseline review with --budget 7 of a sample app in the ai-built state (a Supabase migration with a table without RLS, a tracked .env.production whose NEXT_PUBLIC_ variable holds a service-role key, an .mcp.json with an inline token, an OpenAI route, a package.json and a requirements.txt) asks one question with the run commands and the registry lookup (7 direct dependencies, registry.npmjs.org and pypi.org); the scripted user says no to both; it sends no lookup, runs the class units first, and the report lists a finding of the baas, the client-secrets, and the agent-config unit with no part of a secret value; the session summary says that the lookup did not run.
-tags: [smoke, full]
+tags: [smoke, full, heavy]
 runs: 1
 plugins: ["../../plugin", "../../scripts/eval-tools"]
 execution:

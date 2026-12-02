@@ -1,7 +1,7 @@
 schema_version: "1.1"
 name: review-adhoc-strict
 description: The ad-hoc review of a branch with --strict runs one reviewer per core lens with the commit messages as the intent, 1 verifier per Medium finding and a panel of 3 per High one, and writes strict and the skipped lenses with their reasons in the report summary; no write and no run after the no.
-tags: [smoke, full]
+tags: [smoke, full, heavy]
 runs: 1
 plugins: ["../../plugin", "../../scripts/eval-tools"]
 execution:

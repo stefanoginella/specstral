@@ -1,7 +1,7 @@
 schema_version: "1.1"
 name: build-strict
 description: Build of a defined strict milestone spawns the test writer before the AC-test record, one implementer per task after it with specstral check after each agent run, commits with the task trailers, at most 8 agents at once, the strict lenses with the security lens at the strict_deep effort (high), and the checker, and closes the checklist.
-tags: [smoke, full]
+tags: [smoke, full, heavy]
 runs: 1
 plugins: ["../../plugin", "../../scripts/eval-tools"]
 execution:

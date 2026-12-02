@@ -1,7 +1,7 @@
 schema_version: "1.1"
 name: review-baseline-rerun
 description: A later baseline review of src, after a first run that finished (F-01 Critical confirmed, its row committed), a commit that fixes F-01, and a commit that adds the new folder src/sync, maps only the new folder with one recon, asks one budget question with only the changed units and the revalidation of F-01, runs no unit of the unchanged areas, keeps F-01 with its ID and closes it, keeps the report before, and removes the row of the closed group in one docs commit.
-tags: [smoke, full]
+tags: [smoke, full, heavy]
 runs: 1
 plugins: ["../../plugin", "../../scripts/eval-tools"]
 execution:

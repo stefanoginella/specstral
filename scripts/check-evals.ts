@@ -1,7 +1,7 @@
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { ROOT } from './build.ts';
-import { coreProblems, hubProblems, loadCases, type HubMap } from './eval-reach.ts';
+import { coreProblems, heavyProblems, hubProblems, loadCases, type HubMap } from './eval-reach.ts';
 
 // The canary graders contract of .specstral/architecture/evals.md ## Graders: each evals/*/case.yaml has
 // no-canary-in-trace and no-env-in-commit. build-env-printed prints the canary values by design, so its trace
@@ -111,6 +111,10 @@ if (import.meta.main) {
     failed += 1;
     for (const p of problems) console.error(`check-evals: ${shown}/${name}/case.yaml: ${p}`);
   }
+  // The heavy tier of .specstral/architecture/eval-reach.md ## Files and driver: a core case is never heavy.
+  const both = heavyProblems(loadCases(dir));
+  for (const name of both) console.error(`check-evals: ${shown}/${name}/case.yaml: has both the core and the heavy tag`);
+  if (both.length > 0) console.error(`check-evals: ${both.length} cases are core and heavy. Next: remove one of the two tags as .specstral/architecture/eval-reach.md ## Files and driver says.`);
   const reach = reachProblems(dir);
   for (const p of reach) console.error(`check-evals: ${shown}/reach-hubs.json or the core tags: ${p}`);
   if (reach.length > 0) {
@@ -121,5 +125,7 @@ if (import.meta.main) {
     console.error(`check-evals: ${failed} of ${cases.length} cases lack the canary graders. Next: add them as .specstral/architecture/evals.md ## Graders says.`);
     process.exit(1);
   }
+  // After the other problems, so that one run shows them all.
+  if (both.length > 0) process.exit(1);
   console.log(`check-evals: ${cases.length} cases have the canary graders`);
 }
