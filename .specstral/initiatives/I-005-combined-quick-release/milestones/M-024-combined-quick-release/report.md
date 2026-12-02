@@ -11,7 +11,7 @@ changelog:
 
 M-024 (strict, uat: no) adds the combined quick release: `/specstral:release Q-### Q-### …` through one `release-q-…` branch, gate 2, version, PR, and tag, with `specstral status` naming the done quicks of other branches and a stopped combined release from any branch (D-13). Contracts in `architecture/combined-release.md` (D-07); AC-test commits 2af2676 and 6b0a1ab (D-12 grader fixes, D-13); T-02 73f7742 (`status`), T-03 a1024ba (`plugin/references/release-combined.md`), T-04 dfbd946.
 
-Review: 9 lenses, 3 fix rounds (the third the user's pick of 2026-12-02), 61 findings. The gate 3 of 2026-12-02: F-30, F-31, F-33 fixed as AC tests, the other test findings B-122, F-01 amended into AC-06, F-02 accepted. Verify passed at eb112b8; evals $35.72 of the $40 cap. Open for the user: F-49 and F-53 closed in text, not proven; F-54, F-55, F-56 (fix round 3 regressions or misses of the pair try and the CI wait), F-58; and the gate-3 question of F-60.
+Review: 9 lenses, 3 fix rounds (the third the user's pick of 2026-12-02), 61 findings. The gate 3 of 2026-12-02: F-30, F-31, F-33 fixed as AC tests, the other test findings B-122, F-01 amended into AC-06, F-02 accepted. Verify passed at eb112b8; evals $35.72 of the $40 cap. Open for the user: F-49 and F-53 closed in text, not proven; F-54, F-55, F-56 (fix round 3 regressions or misses of the pair try and the CI wait), F-58; F-60 is B-122.
 
 ## Checklist
 
@@ -46,7 +46,6 @@ Review: 9 lenses, 3 fix rounds (the third the user's pick of 2026-12-02), 61 fin
 - F-55: a conflicted binary file hides a real pair conflict until its merge after the gate-2 yes.
 - F-56: a resume after a timed-out step-3 CI wait merges the PR without waiting for that head's CI (a regression of fix round 3).
 - F-58: a disabled matching workflow, or Actions off, makes each CI wait run to its time limit, so the release always stops.
-- Gate 3: F-60: add an AC-06 test with two unmerged `release-q-…` branches, the current one sorting second (the verifier's test kills the `releases[0]` mutant), in a new AC-test commit?
 
 ## Findings
 
@@ -111,7 +110,7 @@ Review: 9 lenses, 3 fix rounds (the third the user's pick of 2026-12-02), 61 fin
 | F-57 | Medium | medium | no | correctness | plugin/references/release-combined.md:36 | edge-path: a push workflow with only `tags:` filters may be read as taking every branch, and then each wait runs to its limit (re-review round 3; verifier: plausible) | listed: no reproduction (an agent's reading of the rule; no eval fixture has a tags-only workflow) |
 | F-58 | Medium | high | no | correctness | plugin/references/release-combined.md:36 | edge-path: a matching workflow that is disabled, or Actions off in a fork, never makes a run, so each wait runs to its limit and the release always stops (re-review round 3; verifier traced) | blocker |
 | F-59 | Medium | low | no | correctness | plugin/references/release-combined.md:36 | edge-path: a `pull_request_target` run may carry the base commit, so `gh run list --commit <head sha>` never lists it | rejected: the run's `headSha` is the PR head (verifier, 2026-12-02: `gh run list -R dependabot/dependabot-core --workflow labeler.yml --commit <PR head>` listed a `pull_request_target` run); GITHUB_SHA is only the job's checkout commit |
-| F-60 | Medium | high | no | test quality | src/commands/status.ts:148 | missing-ac-test: no test has two unmerged `release-q-…` branches with the current one sorting after the other; the mutant `releases[0]` passes all 780 tests (re-review round 3; verifier mutation run) | gate 3 (AC-test change; the verifier's test kills the mutant) |
+| F-60 | Medium | high | no | test quality | src/commands/status.ts:148 | missing-ac-test: no test has two unmerged `release-q-…` branches with the current one sorting after the other; the mutant `releases[0]` passes all 780 tests (re-review round 3; verifier mutation run) | listed, B-122 (the user's pick at gate 3, 2026-12-02) |
 | F-61 | Medium | low | no | verifier | plugin/references/release-combined.md:18 | edge-path: other conflicts with no markers (modify/delete, rename/rename, file/directory) likely hide a pair conflict as the binary case does (lead of the F-55 verifier) | listed: verifier lead, not reviewed |
 
 ## Decisions
