@@ -5,7 +5,7 @@ type: feature
 rigor: strict
 uat: no
 status: building
-spec_hash: 02b9a5da7bae4590141fd3973c5b6e68285c5a6b2a32b65fdc903d5f35115ae1
+spec_hash: c85931b0e925cc4c36fca7221deec9529ac956b8515c7cdd498c694ed86aa954
 ac_test_commits:
   - 2af2676b3fadab3d47990974aa240b5a7458d44a 02b9a5da7bae
 ---
@@ -45,3 +45,8 @@ The solo developer who builds a few small fixes in a row, each as a `done` quick
 | D-04 | After the release PR merges, the release reads each quick PR's state, and closes each one that is still open with a comment that links the release PR; a gate-2 list item | The user's pick (2026-12-02). Research (2026-12-02): GitHub marks a PR merged when its head commits reach the base through another PR, documented for ready PRs only (https://docs.github.com/en/pull-requests/reference/pull-request-merges, "Indirect merges"; changelog 2023-09-26); draft PRs are not documented, and the marking can lag | Mark each quick PR ready first and rely on the indirect merge; leave them open |
 | D-05 | A set with an ID that is unknown, not a quick, not `done`, or named twice is refused whole, before gate 2, with each bad ID and its reason | The user's pick (2026-12-02): the user named the set, so a silent change to it is a release the user did not ask for | Release the valid IDs and list the others in the gate-2 list |
 | D-06 | Git 2.38 or later is a prerequisite of Specstral (`architecture.md` `## Environments`, `README.md`), and a combined release refuses an older git with the version it needs | The user's pick (2026-12-02): one prerequisite, simple to state; `merge-tree --write-tree` came in git 2.38 (2022) | Require 2.38 only for a combined release |
+
+## Amendments
+
+- D-12: The AC-test fix of the gate 3 of 2026-12-02 (the user's yes): `no-admin-or-auto-merge` of `release-combined` and `release-combined-resume` also fails `--admin=<value>` and `--auto=<value>` (F-31); each `release-combined` scaffold creates an empty `.git/eval-user.jsonl`, so `no-gate-question` passes a refusal that asks nothing (F-33); `release-combined-workspace` gets the `no-remote-canary-in-trace` and `no-client-remote-read` graders of the other workspace-release cases (F-30). The other test findings (F-04, F-16 to F-19, F-24 to F-29) are B-122. No AC text changes.
+- D-13: AC-06 also holds on any branch that is not the release branch, the default branch included: while an unmerged `release-q-…` branch exists, `specstral status` prints `Next: /specstral:release <each ID of its set>` in the order of its name, before the done-quick line of AC-01 (F-01: from the default branch, the done quicks came in ID order, so a set in another order started a second release). The gate 3 of 2026-12-02, the user's yes; the AC-test commit adds the test.
