@@ -1,15 +1,17 @@
-import { isRepo } from '../git.ts';
+import { git as rootGit, gitLines, isRepo } from '../git.ts';
 import { escapeControl, refuse, usage } from '../issues.ts';
-import { list } from '../markdown.ts';
-import { Project, findRoot, type Unit } from '../project.ts';
-import { bareBranch, clientDefault, clientGit, readWorkspace, refusedConfig, unknownDefault, type Workspace } from '../workspace.ts';
+import { list, parseDoc, scalar, type Doc } from '../markdown.ts';
+import { Project, findRoot, parseUnitName, type Unit } from '../project.ts';
+import { bareBranch, clientDefault, clientGit, readWorkspace, recordClientCommits, refusedConfig, unknownDefault, type ClientDefault, type Workspace } from '../workspace.ts';
 import { githubRepo } from './target.ts';
 
 // `specstral workspace <subcommand>`: the workspace reads of the CLI. `workspace release <ID>`
 // (.specstral/architecture/workspace-release.md ## Verb and ## Detection) prints the client facts of
-// one release unit, one `key: value` line each, read at the client default branch. It only reads: no
-// gh, no network command, and no write in either repo; each client read runs in the safe read form of
-// the workspace reader (.specstral/architecture/workspace.md ## Layout).
+// one release unit, one `key: value` line each, read at the client default branch; `workspace release
+// Q-### Q-### …` the facts of a set of quicks, then one `quick:` line per ID
+// (.specstral/architecture/workspace-combined-release.md ## Verb). It only reads: no gh, no network
+// command, and no write in either repo; each client read runs in the safe read form of the workspace
+// reader (.specstral/architecture/workspace.md ## Layout).
 
 interface Version {
   major: number;
@@ -242,10 +244,11 @@ function pomVersion(text: string): string | undefined {
 // repo, else origin when it exists (also for the value ., a URL, or any other text, which is never
 // printed or used, M-021 D-19); github with its <owner>/<repo> and the remote name when its URL is
 // a github.com URL, never the URL; else other and the remote name. The release takes its remote only
-// from this last word, so it never reads a remote URL itself (D-21).
-function remoteOf(ws: Workspace, branch: string): string {
+// from this last word, so it never reads a remote URL itself (D-21). With no client branch (a set
+// with no client commit), origin when it exists.
+function remoteOf(ws: Workspace, branch: string | undefined): string {
   const names = read(ws, ['remote']).stdout.split('\n').filter((n) => n !== '');
-  const set = read(ws, ['config', '--get', `branch.${branch}.remote`]).stdout.trim();
+  const set = branch === undefined ? '' : read(ws, ['config', '--get', `branch.${branch}.remote`]).stdout.trim();
   const name = names.includes(set) ? set : names.includes('origin') ? 'origin' : undefined;
   if (name === undefined) return 'none';
   const url = read(ws, ['config', '--get', `remote.${name}.url`]).stdout.trim();
@@ -278,12 +281,14 @@ function releasable(project: Project, unit: Unit): void {
   if (open.length > 0) throw refuse('state', `${unit.id} has milestones that are not done: ${open.join(', ')}.`, action);
 }
 
-function release(cwd: string, id: string): string {
+// The refusals of the verb before any unit is read, in the order of ## Verb (rules setup, workspace,
+// workspace-config, workspace-default); the project, the workspace, and the client default branch.
+function clientRepo(cwd: string, ids: string[]): { project: Project; ws: Workspace; base: ClientDefault } {
   if (!isRepo(cwd)) throw refuse('setup', 'this folder is not a git repository.', 'run /specstral:setup.');
   const project = new Project(findRoot(cwd));
-  const again = `then run specstral workspace release ${id} again.`;
+  const again = `then run specstral workspace release ${ids.join(' ')} again.`;
   const ws = readWorkspace(project);
-  if (!ws) throw refuse('workspace', 'config.yaml has no workspace: key, so there is no client repo to release.', `/specstral:release ${id} runs the root release alone.`);
+  if (!ws) throw refuse('workspace', 'config.yaml has no workspace: key, so there is no client repo to release.', `/specstral:release ${ids.join(' ')} runs the root release alone.`);
   if (ws.problem) throw refuse('workspace', `the workspace "${ws.path}": ${ws.problem.text}.`, '/specstral:setup');
   const config = refusedConfig(ws);
   if (config.length > 0) {
@@ -294,32 +299,123 @@ function release(cwd: string, id: string): string {
     const unknown = unknownDefault(ws, base);
     throw refuse('workspace-default', unknown.message, `${unknown.fix}; ${again}`);
   }
+  return { project, ws, base };
+}
+
+// A local client branch: whether it exists, and whether it is merged (an ancestor of the client
+// default branch); none when it does not exist.
+function branchState(ws: Workspace, branch: string, ref: string | undefined): { exists: boolean; merged: string } {
+  const exists = read(ws, ['rev-parse', '--verify', '--quiet', `refs/heads/${branch}^{commit}`]).ok;
+  if (!exists) return { exists, merged: 'none' };
+  return { exists, merged: ref && read(ws, ['merge-base', '--is-ancestor', `refs/heads/${branch}`, ref]).ok ? 'yes' : 'no' };
+}
+
+function release(cwd: string, id: string): string {
+  const { project, ws, base } = clientRepo(cwd, [id]);
   const unit = project.unit(id);
   if (!unit) throw refuse('unknown-unit', `${id} is not in this working tree.`, 'check the ID with specstral status, or switch to its branch.');
   releasable(project, unit);
 
   const branch = `${unit.type === 'I' ? 'feat' : 'fix'}/${unit.slug}`;
-  const hasBranch = read(ws, ['rev-parse', '--verify', '--quiet', `refs/heads/${branch}^{commit}`]).ok;
   const ref = base.ref;
+  const state = branchState(ws, branch, ref);
   const facts: Array<[string, string]> = [
-    ['client-branch', hasBranch ? branch : 'none'],
+    ['client-branch', state.exists ? branch : 'none'],
     ['default-branch', ref ? escapeControl(bareBranch(ref)) : 'none'],
     ['remote', remoteOf(ws, branch)],
-    ['merged', !hasBranch ? 'none' : ref && read(ws, ['merge-base', '--is-ancestor', `refs/heads/${branch}`, ref]).ok ? 'yes' : 'no'],
+    ['merged', state.merged],
   ];
-  facts.push(...versionFacts(project, unit, ws, ref));
+  facts.push(...versionFacts(entries(project, unit), unit.type === 'I', ws, ref));
   return facts.map(([k, v]) => `${k}: ${v}`).join('\n');
 }
 
-// The tag, version-file, changelog, and version facts of the unit at the client default branch; all
-// none when the client repo makes no versioned release (no tag and no changelog heading).
-function versionFacts(project: Project, unit: Unit, ws: Workspace, ref: string | undefined): Array<[string, string]> {
+const QUICK_DIR = '.specstral/quick/';
+
+interface SetQuick {
+  id: string;
+  slug: string;
+  doc: Doc;
+}
+
+// The Q-###.md of a quick (D-12): in the working tree when it holds the quick, else on the first
+// local q-###- branch of the root that holds it, read through git (ls-tree and show, no checkout),
+// as specstral status reads the done quicks of other branches.
+function quickRecord(project: Project, id: string): SetQuick | undefined {
+  const unit = project.unit(id);
+  if (unit) {
+    const doc = project.doc(unit.file);
+    return doc ? { id, slug: unit.slug, doc } : undefined;
+  }
+  const prefix = `refs/heads/q-${id.slice('Q-'.length)}-`;
+  const refs = gitLines(project.root, ['for-each-ref', '--format=%(refname)', 'refs/heads/']).filter((r) => r.startsWith(prefix));
+  for (const ref of refs) {
+    const listing = rootGit(project.root, ['ls-tree', '-z', '--name-only', ref, '--', QUICK_DIR]);
+    const entry = (listing.ok ? listing.stdout.split('\0') : [])
+      .map((path) => ({ path, name: parseUnitName(path.slice(QUICK_DIR.length)) }))
+      .find((e) => e.name?.id === id && e.name.file);
+    if (!entry?.name) continue;
+    const shown = rootGit(project.root, ['show', '--no-textconv', `${ref}:${entry.path}`]);
+    if (shown.ok) return { id, slug: entry.name.slug, doc: parseDoc(entry.path, shown.stdout) };
+  }
+  return undefined;
+}
+
+// The quicks of a set, in the order given; rule state with one line per failing ID: an ID named
+// twice, an unknown quick, a quick that is not done or released.
+function quickSet(project: Project, ids: string[]): SetQuick[] {
+  const quicks: SetQuick[] = [];
+  const problems: string[] = [];
+  for (const id of new Set(ids)) {
+    const reasons: string[] = [];
+    if (ids.filter((other) => other === id).length > 1) reasons.push('is named twice');
+    const quick = quickRecord(project, id);
+    const status = quick ? (scalar(quick.doc, 'status') ?? 'no status') : undefined;
+    if (!quick) reasons.push(`is not in this working tree or on a q-${id.slice('Q-'.length)}- branch`);
+    else if (status !== 'done' && status !== 'released') reasons.push(`is ${status}`);
+    if (reasons.length > 0) problems.push(`${id} ${reasons.join(', and ')}.`);
+    else if (quick) quicks.push(quick);
+  }
+  if (problems.length > 0) {
+    throw refuse('state', `the release reads each quick once, done or released, in this working tree or on its q-###- branch (one per line):\n${problems.join('\n')}\n`, 'specstral status');
+  }
+  return quicks;
+}
+
+// The set form (.specstral/architecture/workspace-combined-release.md ## Client set and ## Verb): the
+// facts of the one-ID form for the client branch of the set, the version from the highest bump of
+// all the quicks' entries, then one quick: line per ID in the order given.
+function releaseSet(cwd: string, ids: string[]): string {
+  const { project, ws, base } = clientRepo(cwd, ids);
+  const quicks = quickSet(project, ids);
+  const ref = base.ref;
+  const lines = quicks.map((q) => ({ quick: q, fix: `fix/${q.slug}`, state: branchState(ws, `fix/${q.slug}`, ref), client: recordClientCommits(q.doc).length > 0 }));
+  const clientSet = lines.filter((l) => l.client);
+  // Two or more: release/<slugs> in the order given (D-01), also before it exists; one: its
+  // fix/<slug> (D-04); none: no client branch.
+  const [single] = clientSet;
+  const branch = clientSet.length > 1 ? `release/${clientSet.map((l) => l.quick.slug).join('-')}` : single?.fix;
+  const state = branch === undefined ? { exists: false, merged: 'none' } : single && clientSet.length === 1 ? single.state : branchState(ws, branch, ref);
+  const facts: Array<[string, string]> = [
+    ['client-branch', branch !== undefined && (clientSet.length > 1 || state.exists) ? branch : 'none'],
+    ['default-branch', ref ? escapeControl(bareBranch(ref)) : 'none'],
+    ['remote', remoteOf(ws, branch)],
+    ['merged', state.merged],
+    ...versionFacts(quicks.flatMap((q) => list(q.doc, 'changelog')), false, ws, ref),
+  ];
+  const quickLines = lines.map((l) => `quick: ${l.quick.id} ${l.state.exists ? l.fix : 'none'} merged: ${l.state.merged} client-commits: ${l.client ? 'yes' : 'no'}`);
+  return [...facts.map(([k, v]) => `${k}: ${v}`), ...quickLines].join('\n');
+}
+
+// The tag, version-file, changelog, and version facts at the client default branch, with the bump of
+// the changelog entries (an initiative at least minor); all none when the client repo makes no
+// versioned release (no tag and no changelog heading).
+function versionFacts(changes: string[], initiative: boolean, ws: Workspace, ref: string | undefined): Array<[string, string]> {
   const files = ref ? read(ws, ['ls-tree', '-z', '--name-only', ref]).stdout.split('\0').filter((f) => f !== '') : [];
   const tag = ref ? latestTag(ws, ref) : undefined;
   const changelog = ref ? changelogAt(ws, ref, files) : undefined;
   const current = tag?.version ?? changelog?.version;
   if (!ref || !current) return [['tag', 'none'], ['version-file', 'none'], ['changelog', 'none'], ['version', 'none']];
-  const upcoming = next(current, bumpOf(entries(project, unit), unit.type === 'I'));
+  const upcoming = next(current, bumpOf(changes, initiative));
   // A version file in use: its version equals the latest tag's or the newest changelog heading's
   // (D-08), never the next version.
   const wanted = new Set([tag, changelog].flatMap((source) => (source ? [show(source.version)] : [])));
@@ -347,10 +443,15 @@ function versionFacts(project: Project, unit: Unit, ws: Workspace, ref: string |
 }
 
 export function runWorkspace(argv: string[], cwd: string): string {
-  const [sub, id, ...rest] = argv;
+  const [sub, ...ids] = argv;
   if (sub !== 'release') throw usage(sub === undefined ? 'workspace needs a subcommand: release <ID>.' : `"${sub}" is not a workspace subcommand; the one subcommand is release <ID>.`);
-  if (id === undefined) throw usage('workspace release needs an I-### or a Q-### ID.');
-  if (rest.length > 0) throw usage(`unexpected argument "${rest[0]}".`);
-  if (!/^[IQ]-\d{3,}$/.test(id)) throw usage(`"${escapeControl(id)}" is not an initiative or quick ID; workspace release takes an I-### or a Q-###.`);
-  return release(cwd, id);
+  const [id] = ids;
+  if (id === undefined) throw usage('workspace release needs an I-### or a Q-### ID, or two or more Q-### IDs.');
+  if (ids.length === 1) {
+    if (!/^[IQ]-\d{3,}$/.test(id)) throw usage(`"${escapeControl(id)}" is not an initiative or quick ID; workspace release takes an I-### or a Q-###.`);
+    return release(cwd, id);
+  }
+  const other = ids.find((i) => !/^Q-\d{3,}$/.test(i));
+  if (other !== undefined) throw usage(`"${escapeControl(other)}" is not a quick ID; workspace release with two or more IDs takes Q-### IDs only.`);
+  return releaseSet(cwd, ids);
 }
