@@ -19,6 +19,7 @@ Small changes to released work run as quicks, and everything bigger goes to the 
   | Hard | No new UI surface that needs design | route away |
   | Hard | One concern (one changelog entry) | route away |
   | Hard | Not covered by a `planned` milestone | propose to edit that milestone instead |
+  | Hard | Not a `## Next` or `## Later` row of `roadmap.md` | propose `/specstral:plan` with that row; when the user insists: stay quick for a small part, the row stays |
   | Hard | Does not change unreleased initiative work | route away |
   | Soft | Touches no sensitive path in `constitution.md` | stay quick, rigor `strict` |
   | Info | One-sentence change | the spec is the goal and the ACs only |
@@ -29,18 +30,20 @@ Small changes to released work run as quicks, and everything bigger goes to the 
   - Breaking: existing commands, options, output formats, files, or APIs change in a way that a current user or script notices. A fix that makes a documented behavior true is not breaking.
   - New public interface, schema, or data format: a new command, option, endpoint, exported function, config key, file format, or field in stored data. A fix inside an existing interface is not new. The route proposal also says that the user can insist on a quick; then it stays a quick with rigor `strict`. Why: a new interface is hard to change after release, so it gets planning or full rigor.
   - The active initiative: the unmerged `i-###-` branch in the `specstral status` output. Read it only through git, never with `git switch`: `git show <branch>:<path of its plan.md>` reads its `## Milestones` rows (each full row is a `planned` milestone), `git ls-tree -r --name-only <branch> -- .specstral/initiatives` lists its milestone files, and `git diff --name-only <default branch>...<branch>` lists the files it changed. In workspace mode (`<path>`: the `workspace:` path of `config.yaml`, without its trailing slash), the files changed on the client branch of the active initiative (`feat/<slug>`, the slug of its branch) count too: `git -C '<path>' -c core.fsmonitor=false -c log.showSignature=false --no-optional-locks diff --no-textconv --no-ext-diff --name-only '<client default branch>'...feat/<slug>` lists them, the client default branch being the target of `refs/remotes/origin/HEAD`, else `main`, else `master`, in single quotes, and only when it has only letters, digits, `.`, `_`, `/`, or `-` (else count no client files of the active initiative, and say why); without that branch, none. The idea fails the last hard rule when it touches one of those files or their behavior. Why: the working tree stays on the default branch, unreleased work is fixed in its own `uat` or in a new milestone, and in workspace mode that work's code is in the client repo.
-  - Without an active initiative, the last two hard rules pass.
+  - Without an active initiative, the `planned` milestone rule and the unreleased-work rule pass.
+  - The roadmap rule, and a `## Backlog` row that the quick takes: `<plugin root>/references/roadmap-match.md`.
 - The sensitive-path rule never routes away: the quick gets rigor `strict`, and gate 1 shows it with the path. A new interface that the user insists on also gets rigor `strict`. Else the quick's rigor is `default_rigor` of `config.yaml`. Why: a defect on a sensitive path costs most, and the strict agents cost less than a plan.
 - A routed-away idea creates no unit and no branch: the rules run before `specstral new Q`. Why: a routed-away idea has no end state.
 - The route proposal is one question: the failed rule, the route, and the backlog row text. Why: the user decides the route once, with the facts in front of them. With no way to ask (`interview.md`): write the proposal as text, write nothing, and give the exact rerun command for each answer, with the answer in words after `Answers:` in its focus text. Why: a rerun is a new session, and no file holds the proposal. Routes:
   - With an active initiative: a new milestone in it (through its `uat` or `/specstral:plan`), or a Next row in `roadmap.md` (through `/specstral:plan`).
   - Without an active initiative: `/specstral:plan` with the idea.
   - A covered `planned` milestone: `/specstral:define M-###` on the initiative branch, with the idea. No row.
+  - A matching `## Next` or `## Later` row: `/specstral:plan` with that row. No new row: the matching row is the trace.
 - On the user's yes, with an active initiative, the quick writes only one backlog row, on the initiative branch (the order is a contract):
   1. `specstral new B` for the ID.
   2. `git switch <initiative branch>`; in `.specstral/roadmap.md` `## Backlog`, add `- B-###: <idea> → <route> (<failed rule>) (added <YYYY-MM-DD>)`; create the file from `<plugin root>/templates/roadmap.md` with only the sections that have rows when it does not exist.
   3. Commit `docs: add a backlog row for <idea>` with the trailer `Refs: B-###`, push it when a remote exists, and `git switch` back.
-  Without an active initiative, or for a covered `planned` milestone, nothing is written. Without a yes, nothing is written either. Why: the backlog row is the only trace, and it lives with the work that will take it.
+  Without an active initiative, for a covered `planned` milestone, or for a matching `## Next` or `## Later` row, nothing is written. Without a yes, nothing is written either. Why: the backlog row is the only trace, and it lives with the work that will take it.
 - A `lean` quick that touches a sensitive path during the work: gate 3 to change its rigor to `strict` (`- Gate 3: <path> is sensitive → rigor strict?`). On yes: remove the blocker, write `rigor: strict` in the frontmatter and a `D-##` row in `## Decisions` (the approval hash leaves rigor out, so the approval and the AC-test commits stay), and the work goes on with the `strict` agents. Why: the user decides the rigor, and the WHAT did not change.
 - A hard rule that fails during the quick is gate 3: write `- Gate 3: <failed rule> → <route>?` in `## Blockers`, and ask one question that names what a yes does: the backlog-row text, the quick branch deleted (local, and remote when it was pushed), its draft PR closed, and the quick's code dropped. Without a yes, the blocker stays and the quick ends. On yes (the order is a contract):
   1. Commit the quick's open changes on its branch (`chore: stop <title>`, trailer `Refs: Q-###`), so each switch starts from a clean tree.
@@ -52,5 +55,4 @@ Small changes to released work run as quicks, and everything bigger goes to the 
 
 ## Done when
 
-- Each hard rule passed (or the user insisted on a new interface, with rigor `strict`), and `## Route` says `quick`; or the user saw one route proposal, and the backlog row is committed on the initiative branch (only with a yes and an active initiative).
-- No `specstral new Q` ran for a routed-away idea, and no `git switch` ran to read the initiative branch.
+- Each hard rule passed (or the user insisted on a new interface, with rigor `strict`, or on a quick for a small part of a roadmap row), and `## Route` says `quick`; or the user saw one route proposal, and the backlog row is committed on the initiative branch (only with a yes, an active initiative, and no matching roadmap row).- No `specstral new Q` ran for a routed-away idea, and no `git switch` ran to read the initiative branch.

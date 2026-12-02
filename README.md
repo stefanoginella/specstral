@@ -56,12 +56,12 @@ Any time: quick (on released work), review, status, handoff
 | Command | What it does |
 |---|---|
 | `/specstral:setup [settings]` | Set up Specstral in the project. Rerun to reconfigure or repair, or with settings text to change only what it names. |
-| `/specstral:plan [idea \| focus]` | Plan one initiative: an interview, the project files, and the milestones. With a vague idea, it offers an explore first. |
+| `/specstral:plan [idea \| focus]` | Plan one initiative: an interview, the project files, and the milestones. With a vague idea, it offers an explore first. It names the roadmap rows that match the idea, and asks which ones the initiative takes. |
 | `/specstral:define M-### [focus]` | Define one milestone (goal, scope, acceptance criteria). You approve it. |
 | `/specstral:build M-### [focus]` | Build one approved milestone: AC tests first, then code, review, and checks, until it is done. Runs without questions, except for the cases in [Safety](#safety). |
 | `/specstral:uat M-### [focus]` | Check what no test or eval can prove on the built milestone, often nothing. It fixes what you report, and records your acceptance. |
 | `/specstral:release [I-### \| Q-###]` | Version, changelog, merge, and tag, after one confirmation. |
-| `/specstral:quick <idea \| #issue \| URL \| Q-###>` | One small change to released work, end to end. A bigger idea goes to `plan`. |
+| `/specstral:quick <idea \| #issue \| URL \| Q-###>` | One small change to released work, end to end. A bigger idea, or one that a Next or Later roadmap row holds, goes to `plan`; a backlog row that the quick fixes leaves the roadmap. |
 | `/specstral:review [target] [--strict\|--lean]` | Review one unit, PR, branch, commit, range, or path, read-only, and write a local report; with `--baseline`, the whole repo by risk, within an agent budget you confirm, with the findings of your scanners' SARIF files or reports imported (`--import <file>`). It fixes nothing. See [Review](#review). |
 | `/specstral:status [ID]` | Where the project is, what waits for you, and the next command. Read-only. |
 | `/specstral:handoff [focus]` | Move the work of this session into a new session, with nothing lost. |
