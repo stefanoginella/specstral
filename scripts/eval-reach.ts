@@ -103,8 +103,9 @@ export function caseReads(map: ReachMap, name: string): Reads & { recorded: bool
 
 export interface CaseInfo { name: string; command: string; tags: string[]; states: string[]; fixtureDirs: string[]; plugins: string[]; pubhost: boolean; gh: boolean }
 
-// A case uses the gh stub when its files name the stub's path or its .git/eval-gh.json(l) files.
-const GH_STUB = /eval-tools\/(?:bin\/gh(?![\w.-])|gh\/)|\beval-gh\.json/;
+// A case uses the gh stub when its files name the stub's path, its state file .git/eval-gh.json, or
+// its logs .git/eval-gh.jsonl and .git/eval-gh-pr.jsonl (M-025 F-26).
+const GH_STUB = /eval-tools\/(?:bin\/gh(?![\w.-])|gh\/)|\beval-gh(?:-pr)?\.json/;
 
 export function caseInfo(name: string, yaml: string, scaffold: string): CaseInfo {
   const command = /\/specstral:([a-z-]+)/.exec(yaml)?.[1] ?? '';
@@ -115,13 +116,23 @@ export function caseInfo(name: string, yaml: string, scaffold: string): CaseInfo
   return { name, command, tags, states: [...new Set(states)], fixtureDirs: [...new Set(fixtureDirs)], plugins, pubhost: /pubhost/.test(yaml) || /pubhost/.test(scaffold), gh: GH_STUB.test(yaml) || GH_STUB.test(scaffold) };
 }
 
+// The fixture dirs that the build.sh of a fixture dir reads as ../<dir> (M-025 F-25).
+function fixtureReads(fixtures: string, dir: string): string[] {
+  const build = join(fixtures, dir, 'build.sh');
+  if (!existsSync(build)) return [];
+  const read = [...readFileSync(build, 'utf8').matchAll(/\.\.\/([a-z0-9-]+)(?![a-z0-9.-])/g)].map((m) => m[1]!);
+  return read.filter((d) => d !== dir && existsSync(join(fixtures, d)));
+}
+
 export function loadCases(evalsDir: string): CaseInfo[] {
+  const fixtures = join(evalsDir, '_fixture');
   return readdirSync(evalsDir)
     .filter((d) => existsSync(join(evalsDir, d, 'case.yaml')))
     .sort()
     .map((d) => {
       const scaffold = join(evalsDir, d, 'scaffold.sh');
-      return caseInfo(d, readFileSync(join(evalsDir, d, 'case.yaml'), 'utf8'), existsSync(scaffold) ? readFileSync(scaffold, 'utf8') : '');
+      const info = caseInfo(d, readFileSync(join(evalsDir, d, 'case.yaml'), 'utf8'), existsSync(scaffold) ? readFileSync(scaffold, 'utf8') : '');
+      return { ...info, fixtureDirs: [...new Set(info.fixtureDirs.flatMap((f) => [f, ...fixtureReads(fixtures, f)]))] };
     });
 }
 
