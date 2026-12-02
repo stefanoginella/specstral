@@ -646,7 +646,7 @@ function clientDefault(ws) {
   if (isCommit(ws, target)) return { ref: target, others: [] };
   const dangling = target === "" ? {} : { dangling: target };
   const heads = clientGit(ws.dir, ["for-each-ref", "--format=%(refname)", "refs/heads/"]).stdout.split("\n").filter((r) => r.startsWith("refs/heads/"));
-  const others = heads.map((r) => r.slice("refs/heads/".length)).filter((b) => b !== "main" && b !== "master" && !b.startsWith("feat/") && !b.startsWith("fix/"));
+  const others = heads.map((r) => r.slice("refs/heads/".length)).filter((b) => b !== "main" && b !== "master" && !["feat/", "fix/", "release/"].some((p) => b.startsWith(p)));
   if (others.length > 0) return { others, ...dangling };
   return { ref: ["refs/heads/main", "refs/heads/master"].find((ref) => isCommit(ws, ref)), others: [], ...dangling };
 }
@@ -661,7 +661,7 @@ function unknownDefault(ws, base2) {
   const shown = base2.others.map((b) => escapeControl(b)).join(", ");
   const origin = base2.dangling === void 0 ? "refs/remotes/origin/HEAD is not set" : `refs/remotes/origin/HEAD names ${escapeControl(base2.dangling)}, which is no commit of the client repo`;
   return {
-    message: `the client default branch is unknown: ${origin}, and the client repo has a branch other than main, master, feat/*, and fix/* (${shown}).`,
+    message: `the client default branch is unknown: ${origin}, and the client repo has a branch other than main, master, feat/*, fix/*, and release/* (${shown}).`,
     fix: `the user points refs/remotes/origin/HEAD at the client default branch, with ${git2} symbolic-ref refs/remotes/origin/HEAD refs/heads/<default branch> (or ${git2} remote set-head origin <default branch> in a clone)`
   };
 }
