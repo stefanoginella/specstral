@@ -50,16 +50,16 @@ function doneQuicks(project: Project, git: Branches | undefined): DoneQuick[] {
     if (project.unit(id)) continue;
     const ref = `refs/heads/${branch}`;
     const listing = runGit(project.root, ['ls-tree', '-z', '--name-only', ref, '--', QUICK_DIR]);
-    const path = (listing.ok ? listing.stdout.split('\0') : []).find((p) => {
-      const parsed = parseUnitName(p.slice(QUICK_DIR.length));
-      return p.startsWith(QUICK_DIR) && parsed?.id === id && parsed.file;
-    });
-    if (!path) continue;
-    const shown = runGit(project.root, ['show', '--no-textconv', `${ref}:${path}`]);
+    // ls-tree lists only the paths under QUICK_DIR.
+    const entry = (listing.ok ? listing.stdout.split('\0') : [])
+      .map((path) => ({ path, name: parseUnitName(path.slice(QUICK_DIR.length)) }))
+      .find((e) => e.name?.id === id && e.name.file);
+    if (!entry?.name) continue;
+    const shown = runGit(project.root, ['show', '--no-textconv', `${ref}:${entry.path}`]);
     if (!shown.ok) continue;
-    const doc = parseDoc(path, shown.stdout);
+    const doc = parseDoc(entry.path, shown.stdout);
     if (scalar(doc, 'status') !== 'done') continue;
-    found.push({ id, title: scalar(doc, 'title') ?? parseUnitName(path.slice(QUICK_DIR.length))?.slug ?? id });
+    found.push({ id, title: scalar(doc, 'title') ?? entry.name.slug });
   }
   return found.sort(byId);
 }
@@ -157,7 +157,7 @@ function untaggedRelease(project: Project): string[] | undefined {
   const latest = (log.ok ? log.stdout.split('\0') : []).map((c) => c.trimStart()).find((c) => /^chore: release v\S+\n/.test(c));
   const version = latest && /^chore: release (v\S+)/.exec(latest)?.[1];
   if (!latest || !version || runGit(project.root, ['rev-parse', '-q', '--verify', `refs/tags/${version}`]).ok) return undefined;
-  return [...new Set([...latest.matchAll(/^Refs: ([IQ]-\d{3,})$/gm)].map((m) => m[1] as string))];
+  return [...latest.matchAll(/^Refs: ([IQ]-\d{3,})$/gm)].map((m) => m[1] as string);
 }
 
 // A release stopped after its `released` commit: the current branch is still unmerged (.specstral/architecture/release-and-quick.md ## release).
