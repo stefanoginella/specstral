@@ -4,11 +4,15 @@ id: M-025
 
 ## Checklist
 
-- [ ] T-01: Update the contracts: the new `architecture/workspace-combined-release.md`, the pointer lines in `combined-release.md` and `workspace-release.md` and the link in `architecture.md` `## Product contracts`, the verb's set form in `cli.md` and `workspace-release.md` `## Verb`, `merge-tree` and `commit-tree` in the client write list of `workspace-flow.md`, and the `testing.md` risk rows
+- [x] T-01: Update the contracts: the new `architecture/workspace-combined-release.md`, the pointer lines in `combined-release.md` and `workspace-release.md` and the link in `architecture.md` `## Product contracts`, the verb's set form in `cli.md` and `workspace-release.md` `## Verb`, `merge-tree` and `commit-tree` in the client write list of `workspace-flow.md`, and the `testing.md` risk rows: 62b04cb (the set form in the new file, D-10)
 - [ ] T-02: The verb `specstral workspace release` with a set: the per-ID refusals, the quicks read on their branches, the set facts and `quick:` lines; rebuild the bundle (AC-01)
 - [ ] T-03: The plugin text: `plugin/references/release-combined-workspace.md`, the read rule in the release skill and in `release-combined.md` (its workspace refusal removed), the fixed-form copy for the trial merge where the lint keeps it equal; the eval hub and reach map rows of the new cases (AC-02 to AC-08)
 - [ ] review
 - [ ] verify
+
+## AC tests
+
+- 026b6e4: npm test → 7 failing of 790: each M-025.AC-01 set-form test, the verb refuses the second ID (`usage: unexpected argument "Q-002"`, exit 2); the 7 `release-combined-workspace` eval cases (AC-02 to AC-08) on the new `evals/_fixture/workspace-combined-release` fixture: each case.yaml loads, each scaffold ran once, 240 graders matched against the scaffold states (every release-result grader fails) and simulated correct and bad runs; `release-combined-refuse` and `-no-id` re-tagged to M-025.AC-02 (supersedes M-024.AC-02)
 
 ## Decisions
 
