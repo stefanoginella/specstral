@@ -3,8 +3,12 @@ id: Q-009
 title: eval heavy tier
 type: feature
 rigor: lean
-status: defined
+status: done
 spec_hash: 5592447b2068b5913179a0e55a23e582b6360834affe4a2a786dd362a5c469b5
+ac_test_commits:
+  - 2e5ee9e96635377c85ec008259645bd2f3595109 5592447b2068
+changelog:
+  - "Changed: a unit's smoke eval run skips the 17 most expensive eval cases when a lighter case covers the same change; the full suite before a release still runs them."
 ---
 
 ## Spec
@@ -20,3 +24,34 @@ The eval runs of `evals/results` cost $2,637 (list price) in three weeks, and on
 ## Route
 
 quick
+
+## Checklist
+
+- [x] AC-01: a smoke reach skips a heavy case that only broad rules reach, and names it with its cost
+- [x] AC-02: a narrow rule, a rule with no lighter case, or another tag still reaches a heavy case
+- [x] AC-03: the eval-case check refuses a case with both the core and the heavy tag
+- [x] review (1 `combined` reviewer: F-03 fixed, F-01 and F-02 rejected by the quote check with their substance covered by D-01; re-review of the fix diff: no findings)
+- [x] verify (HEAD 6807d76): `npm run check` passes (772 tests, bundle current, budget ~997 tok, prompt lint 0 errors, 143 cases with the canary graders); `specstral check Q-009` 0 errors; the branch reaches no eval case (`--reach main --dry-run`, smoke and full: 0 cases), so no eval run and no eval cost; no `src/` change, so no bundle rebuild; no command changed, so no manual check; push and draft PR skipped: `AGENTS.md` asks for the user's yes before a push
+
+## AC tests
+
+- 2e5ee9e: `node --test test/eval-heavy.test.ts` → 7 failing: 6 with `suite.reachRun is not a function`, and the eval-case check exits 0 for a case with the core and the heavy tag
+
+## Findings
+
+| ID | Severity | Confidence | Pre-existing | Lens | Location | Text | Result |
+|---|---|---|---|---|---|---|---|
+| F-01 | Medium | high | no | test quality | test/eval-heavy.test.ts:403 | shape-only-assertion: the AC-02 test accepts a case line that holds the name and the cost without its rules | rejected: quote not found: test/eval-heavy.test.ts:403 |
+| F-02 | Low | medium | no | correctness | scripts/eval-suite.ts:271 | edge-path: the skipped heavy line counts a skipped case with no recorded cost as $0 and does not say so | rejected: quote not found: scripts/eval-suite.ts:271 |
+| F-03 | Low | medium | no | correctness | scripts/check-evals.ts:120 | unhandled-error: a core and heavy case ends the eval-case check before the hub-map problems and the canary summary | fixed in 85b86ce |
+
+## Decisions
+
+| ID | Decision | Why | Rejected alternative |
+|---|---|---|---|
+| D-01 | The substance of F-01 and F-02 is covered in 6807d76, although the quote check rejected both: a unit test of the rules that a reach run prints (`test/eval-reach-run.test.ts`), and the count of skipped cases with no recorded cost in the `skipped heavy` line | Both quotes exist, at `test/eval-heavy.test.ts:98` and `scripts/eval-suite.ts:187`: the reviewer cited lines of the diff output, not a made-up defect. The AC test is unchanged | Drop both findings; change the AC test (a gate 3) |
+
+## Learnings
+
+- The 1-hour cache writes of the session, not the re-read context, are the largest part of an eval run's cost (41% at list price); the reference text that a session loads is about 20% of those writes (B-113).
+- A tags-only change of a case file reaches no case, so a tier set by tags costs no eval run.
