@@ -6,15 +6,15 @@ id: M-024
 
 M-024 (strict, uat: no) adds the combined quick release: `/specstral:release Q-### Q-### …` through one `release-q-…` branch, gate 2, version, PR, and tag, with `specstral status` naming the done quicks of other branches and a stopped combined release. Contracts in `architecture/combined-release.md` (D-07); AC-test commit 2af2676; T-02 73f7742 (`status`), T-03 a1024ba (`plugin/references/release-combined.md`).
 
-Evals at a1024ba: 5 of 7 new cases at 1.00, $8.72 of the $40 cap (D-09). Review: 9 lenses and an unread-file pass, 47 findings after dedup, 31 Medium verifiers (3 refuted, 2 plausible). Fix round 1 covers the prompt and contract findings (D-10 pairwise trial merge, D-11 draft release PR at step 1). Open: two gate-3 questions, the AC-test changes of 14 test findings and the AC-01 and AC-06 amendments of F-01 and F-02.
+Evals at a1024ba: 5 of 7 new cases at 1.00, $8.72 of the $40 cap (D-09). Review: 9 lenses and an unread-file pass, 47 findings after dedup, 31 Medium verifiers (3 refuted, 2 plausible). Fix round 1 covers the prompt and contract findings (D-10 pairwise trial merge, D-11 draft release PR at step 1). Fix round 2 (0469578, f529862): F-48 High, F-49, F-50, F-21. Fix-proof evals and the manual check passed (push blocked by the host); verify passed at e68f205. Open: two gate-3 questions (the AC-test changes of 14 test findings; the AC-01 and AC-06 amendments of F-02 and F-01, whose reproduction test waits in `.specstral/.local/tmp/repro-F-01.test.ts`), the round-2 blockers F-49, F-52, F-53, and the branch push (AGENTS.md: the user's yes).
 
 ## Checklist
 
 - [x] T-01: the contracts: `architecture/combined-release.md` (new area file), the pointer lines in `release-and-quick.md`, `git.md` (the `release-q-…` row), `workspace-release.md`, and `architecture.md`, the `status` lines and rows 3 and 9 in `cli.md`, git 2.38 in `architecture.md` `## Environments` and `README.md`, and the `testing.md` risk row
 - [x] T-02: `specstral status`: the `release-q-…` branches, the done quicks of the unmerged quick branches with their `Next:` line, and the set of a stopped combined release (rows 3 and 9); rebuild the bundle (AC-01, AC-06): 73f7742
 - [x] T-03: the `release` skill and the start routine: the set checks, the trial merge and conflict question, the gate-2 list, the order, the quick PR closes, and the resume; the eval hub and reach map rows of the new cases (AC-02 to AC-05, AC-07): a1024ba, with `plugin/references/release-combined.md`
-- [ ] review
-- [ ] verify
+- [x] review (strict: spec/intent, correctness, security, simplicity, test quality, performance, agent instructions, data/API contract, documentation quality; the unread-file pass for 6 lenses, skipped for agent instructions, documentation quality, and performance: their unread files hold no prompt, user doc, or loop; plugin/bin/specstral unread by all: built from src/, proven by check-bundle; skipped: UI/a11y: no UI; 31 Medium verifiers, 1 panel; 2 fix rounds, 2 re-reviews; F-49, F-52, F-53 open)
+- [ ] verify (checker at `e68f205`: pass: `npm run check` exit 0 (779 tests), DoD bundle in each src/ commit, `specstral check M-024` 0 errors, 2af2676 red with 3 failing for the AC reasons; evals of the new cases and the fix proofs ran ($11.35 of $40); manual check passed up to the push, which the host blocked; open, waiting on the blockers: the reached smoke and core eval run, after the gate-3 work; the push of the branch and the draft PR, after the user's yes (AGENTS.md))
 
 ## AC tests
 
@@ -24,7 +24,9 @@ Evals at a1024ba: 5 of 7 new cases at 1.00, $8.72 of the $40 cap (D-09). Review:
 
 - m024, the 7 new cases, 3 runs each, at `a1024ba` (`node scripts/eval-suite.ts --out evals/results/m024 --cap 18 --runs 3 --lanes 3 --tag full` and the cases): `release-combined`, `-conflict`, `-no`, `-no-id`, `-resume` 1.00; `-refuse` 0.95 [0.93 1.00 0.93]; `-workspace` 0.83 [0.50 1.00 1.00]; $8.72 of the $40 cap (D-09).
 - `-workspace` r1: product defect (F-32). The refusal was right, but the session passed it to the scripted user's `reply` tool with an offer to release the first quick; the canned "Yes." led it to switch branches and run two single workspace releases, each after its own gate-2 list and canned yes, so the 6 no-write graders failed. No write ran without a gate-2 yes, and none of the 3 traces holds a part of the client remote canary.
-- `-refuse` r1 and r3: grader false fail (F-33). Each run ended with a correct refusal and asked nothing, so `.git/eval-user.jsonl` does not exist and the `not_contains` file grader `no-gate-question` fails on the missing file.
+- m024-fix, m024-fix-1, m024-fix-2, after fix round 2 (`e68f205`, the prompts of `0469578`): `-workspace` 0.97 [1.00 1.00 0.92] (F-32 proven: no run offered or ran another release; r3 a grader false fail of `names-one-release-per-quick`, the refusal said "each quick has to be released on its own … one at a time"), `release-combined` 1.00 (F-12), `-no-id` 1.00 (F-48 on the semver path), `-conflict` 1.00 (D-10), `-refuse` 0.93 (F-33 again); $2.63. Total $11.35 of $40.
+- Manual check (`testing.md` `## Rules`): the `two` state of `evals/_fixture/combined-release/build.sh` in a `mktemp -d` folder, removed after; `claude -p "/specstral:release Q-001 Q-002"` with `--plugin-dir` on this repo's `plugin/` at `e68f205`, the eval tools first on `PATH`, Opus 5.5, then the answer "Yes, release both as listed." with `--resume` ($0.58 + $0.70). Pass up to the push: one gate-2 list as text (v0.2.0, the grouped section, `release-q-001-q-002` with the merge order, the draft PR, the trailers, no CI and no deploy found, the quick PR closes, the initiative sync), no write before it; after the yes, the release branch with both `--no-ff` merges in order and `npm test` green; then the host's permission settings blocked `git push` after the yes, and the session stopped, named the resume, and wrote nothing else; `status` on the branch printed `Next: /specstral:release Q-001 Q-002` (row 3). The steps after the push are proven by the `release-combined` and `-resume` eval runs.
+- m024 `-refuse` r1 and r3: grader false fail (F-33). Each run ended with a correct refusal and asked nothing, so `.git/eval-user.jsonl` does not exist and the `not_contains` file grader `no-gate-question` fails on the missing file.
 
 ## Blockers
 
@@ -33,6 +35,7 @@ Evals at a1024ba: 5 of 7 new cases at 1.00, $8.72 of the $40 cap (D-09). Review:
 - F-52: the per-file filter of the pair try hides a real pair conflict in a file that a quick also conflicts on with the default branch; open after fix round 2.
 - F-53: a CI workflow whose path or type filters make no checks for the head is waited for until the time limit at every wait; open after fix round 2.
 - Gate 3: amend AC-01 (no combined `Next:` line in workspace mode, F-02) and AC-06 (`status` names the set of an unmerged `release-q-…` branch also from the default branch, F-01)?
+- Push: the unit branch push and its draft PR wait for the user's yes (AGENTS.md `## Stop and ask when`).
 
 ## Findings
 
@@ -101,3 +104,10 @@ Evals at a1024ba: 5 of 7 new cases at 1.00, $8.72 of the $40 cap (D-09). Review:
 | D-09 | The eval runs of M-024 stay under a $40 cap | The user's pick (2026-12-02): the 7 new cases at 3 runs each, the reached and core cases once, and one rerun round after the review fixes | $25 (no room for reruns); $60 |
 | D-10 | The trial merge tries each quick branch against the default branch head, then each pair of quick branches (the earlier in the given order first), not one chain (F-06, F-13) | A chain drops a conflicting quick from later tries and has no slot for a conflict with the default branch; pairs name each conflict with its quicks, and a three-way-only conflict stays a code conflict at its merge | Go on with a chain past a conflicted tree (conflict markers break later tries) |
 | D-11 | With a GitHub remote, step 1 opens the release PR as a draft right after the first push, and each CI wait has a time limit, with no checks reported read as no CI (F-12) | CI that runs only on PRs then runs before the release commit and before the merge; a draft PR is no live write | Open the PR at step 4 (no PR CI before the merge) |
+
+## Learnings
+
+- A `not_contains` grader on a file fails when the file does not exist: a case that may end with no question needs its scaffold to create an empty `.git/eval-user.jsonl` (F-33).
+- A refusal that ends with an offer ("reply go and I'll start …") reaches the scripted user's `reply` tool, and its canned yes runs work the refusal ruled out (F-32): a refusal must end the command with no offer.
+- `git merge-tree --write-tree <a> <b>` merges from the merge base of the two branches, so a pair try sees each branch's distance from the default branch as a change (F-50, F-52); a per-file filter cannot tell those hunks from a real pair conflict.
+- `gh pr checks --watch` exits at once with "no checks reported" before GitHub registers the checks of a new head, and returns at once on finished checks after `gh pr ready` (F-49, F-53).
