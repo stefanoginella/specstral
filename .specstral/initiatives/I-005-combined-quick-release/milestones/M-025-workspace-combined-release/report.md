@@ -13,6 +13,7 @@ id: M-025
 ## AC tests
 
 - 026b6e4: npm test → 7 failing of 790: each M-025.AC-01 set-form test, the verb refuses the second ID as an unexpected argument (exit 2); the 7 `release-combined-workspace` eval cases (AC-02 to AC-08) on the new `evals/_fixture/workspace-combined-release` fixture: each case.yaml loads, each scaffold ran once, 240 graders matched against the scaffold states (every release-result grader fails) and simulated correct and bad runs; `release-combined-refuse` and `-no-id` re-tagged to M-025.AC-02 (supersedes M-024.AC-02)
+- 4537906: node --test test/workspace-release.test.ts test/eval-tools-combined.test.ts test/eval-gh-merge.test.ts → green: the AC-test fix of D-13 (gate 3 of 2026-12-02): the CLI tests of F-13 to F-16 and F-57 cover behavior the code already has (each fails on its finding's mutant), and the eval changes are graders and fixture tools (each new grader passes a simulated correct run and fails its finding's bad input); the 2 new eval git tool tests fail on the old tool; npm test 796 pass
 
 ## Decisions
 
