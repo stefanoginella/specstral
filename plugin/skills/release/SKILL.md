@@ -14,8 +14,8 @@ Good looks like: one gate-2 list that shows every action and choice, so the user
 
 ## Read first
 
-- `${CLAUDE_PLUGIN_ROOT}/references/start.md`, run with the ID (several IDs: none). Without an ID, use the unit in the `Next:` line. A `Next:` line with several IDs: when the current branch is a `release-q-…` branch or the latest `chore: release` commit has no tag (a stopped combined release), run it as printed; else show it, ask the user to run it with the IDs they choose, and stop.
-- Two or more IDs: `${CLAUDE_PLUGIN_ROOT}/references/release-combined.md`, first.
+- `${CLAUDE_PLUGIN_ROOT}/references/start.md`, run with the ID (several IDs: none). Without an ID, use the unit in the `Next:` line.
+- Two or more IDs, or a `Next:` line with several: `${CLAUDE_PLUGIN_ROOT}/references/release-combined.md`, first.
 - `${CLAUDE_PLUGIN_ROOT}/references/close.md`
 - The record of the unit: for an initiative, the `## Summary` of its `plan.md` and the `report.md` of each milestone; for a quick, its `Q-###.md`. Read the `changelog:` list, `## Blockers`, and `## Findings`. Also `roadmap.md`, and `CHANGELOG.md` when it exists.
 - Before you create `CHANGELOG.md`: `${CLAUDE_PLUGIN_ROOT}/templates/changelog.md`.
