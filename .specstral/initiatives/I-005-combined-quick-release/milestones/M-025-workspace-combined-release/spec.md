@@ -4,7 +4,7 @@ title: workspace combined release
 type: feature
 rigor: strict
 uat: no
-status: defined
+status: building
 spec_hash: b0b37ad1aaf9657c4f8e24454d3c2ccfbf5e11f2c11338e00a430f8d1580cfb2
 ---
 

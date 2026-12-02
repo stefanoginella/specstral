@@ -1,0 +1,20 @@
+---
+id: M-025
+---
+
+## Checklist
+
+- [ ] T-01: Update the contracts: the new `architecture/workspace-combined-release.md`, the pointer lines in `combined-release.md` and `workspace-release.md` and the link in `architecture.md` `## Product contracts`, the verb's set form in `cli.md` and `workspace-release.md` `## Verb`, `merge-tree` and `commit-tree` in the client write list of `workspace-flow.md`, and the `testing.md` risk rows
+- [ ] T-02: The verb `specstral workspace release` with a set: the per-ID refusals, the quicks read on their branches, the set facts and `quick:` lines; rebuild the bundle (AC-01)
+- [ ] T-03: The plugin text: `plugin/references/release-combined-workspace.md`, the read rule in the release skill and in `release-combined.md` (its workspace refusal removed), the fixed-form copy for the trial merge where the lint keeps it equal; the eval hub and reach map rows of the new cases (AC-02 to AC-08)
+- [ ] review
+- [ ] verify
+
+## Decisions
+
+| ID | Decision | Why | Rejected alternative |
+|---|---|---|---|
+| D-09 | The eval runs of M-025 stay under a $40 cap | The user's pick (2026-12-02), as M-024 D-09: the new cases at 3 runs each, the core and reached smoke cases once, and one rerun round after the review fixes | $25 (no room for reruns); $60 |
+| D-10 | The set form of the verb lives in `workspace-combined-release.md` `## Verb`, with a pointer line in `workspace-release.md` `## Verb` | `workspace-release.md` holds 13,751 chars of a 12,000 soft cap; the new file keeps the whole workspace combined release in one place | The set form in `workspace-release.md` `## Verb` (the plan's T-01 wording: further over its cap) |
+| D-11 | The client changelog section holds the entries of the client set only (the quicks with client commits); the client version keeps the verb's bump from all the quicks (AC-01) | D-04: only the quicks with client commits go to the client release, so a root-only entry does not reach the client's users | The entries of all the quicks, as in the root section |
+| D-12 | The verb reads each quick in the working tree when it holds it, else on its `q-###-` branch through git; its state rule takes `done` or `released`, as the one-ID form | A resume after the root merge finds the quicks `released` on the default branch, where no unmerged quick branch is left | Only unmerged `q-###-` branches (a resume after the root merge would refuse the set) |
