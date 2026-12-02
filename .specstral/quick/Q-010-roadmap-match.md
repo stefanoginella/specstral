@@ -69,12 +69,11 @@ quick
 | F-15 | Low | medium | no | spec/intent | plugin/skills/plan/SKILL.md:13 | scope-creep: wording edits that no AC asks for | rejected: they keep the plan skill body at 11,996 chars, under the 12,000 cap (`file-contracts.md` `## Size caps`) |
 | F-16 | Medium | medium | no | agent instructions | plugin/references/roadmap-match.md:11 | prompt-contradiction: plan reads only its current branch, so a row on the other branch (one that a quick routed to plan) is never named; with F-09's open plan part | fixed in 1df4aaa (D-08) |
 | F-17 | Medium | medium | no | test quality | evals/quick-roadmap-next/case.yaml:20 | missing-ac-test: the route grader skips option descriptions, a false red for a correct route question | fixed in 27a6adb (gate 3, D-07) |
-| F-18 | Medium | medium | no | spec/intent | .specstral/architecture/release-and-quick.md:33 | constitution-break: the quick's architecture line says that a taken backlog row always leaves with the quick's merge, while D-08 and `roadmap-match.md` keep a row that only the initiative branch holds and name it in the summary | blocker |
+| F-18 | Medium | medium | no | spec/intent | .specstral/architecture/release-and-quick.md:33 | constitution-break: the quick's architecture line says that a taken backlog row always leaves with the quick's merge, while D-08 and `roadmap-match.md` keep a row that only the initiative branch holds and name it in the summary | fixed in 88b7546 (the user's decision) |
 | F-19 | Medium | high | no | checker | manual check: `claude -p` `/specstral:plan` | ac-not-met: with no ask tool, batch 1 named the Link keeper and B-001 rows but asked no question on which ones the initiative takes, and its rerun example held no row answer | blocker |
 
 ## Blockers
 
-- F-18: `release-and-quick.md` `## quick` lacks the D-08 clause of `setup-and-plan.md` (a taken row that only the other branch holds stays, and the summary names it); found by the last re-review, after fix round 2
 - F-19: in the no-ask text batch, `plan` names the matching rows but does not ask which ones the initiative takes (1 manual run; the ask-tool eval asks); found at verify, after fix round 2
 
 ## Decisions
