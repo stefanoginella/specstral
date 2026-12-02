@@ -8,26 +8,26 @@ disable-model-invocation: true
 
 ## Goal
 
-One released unit: its branch merged into the default branch with a merge commit, a `CHANGELOG.md` section for the version, the `released` state, and a tag, after one confirmation by the user. The unit is the active initiative or one `done` quick; a hotfix is a quick and its release. The readers are the user, who confirms the gate-2 list, and the project's users, who read `CHANGELOG.md`.
+One released unit: its branch merged into the default branch with a merge commit, a `CHANGELOG.md` section for the version, the `released` state, and a tag, after one confirmation by the user. The unit is the active initiative, one `done` quick, or two or more `done` quicks together (`release-combined.md`); a hotfix is a quick and its release. The readers are the user, who confirms the gate-2 list, and the project's users, who read `CHANGELOG.md`.
 
 Good looks like: one gate-2 list that shows every action and choice, so the user answers once; changelog entries written for users, grouped by type; every release change in one release commit on the unit branch, so it reaches the default branch only through the merge. Failure modes to avoid: a file written or a state changed before the user's yes; a second question after the yes; a direct commit on the default branch; a rewritten merge message or a moved tag.
 
 ## Read first
 
-- `${CLAUDE_PLUGIN_ROOT}/references/start.md`, and run it with the ID. Without an ID, use the unit in the `Next:` line; a `Next:` line with several IDs: show it, ask the user to run it with the IDs they choose, and stop.
-- Two or more IDs: `${CLAUDE_PLUGIN_ROOT}/references/release-combined.md`; its set checks come first.
+- `${CLAUDE_PLUGIN_ROOT}/references/start.md`, run with the ID (several IDs: none). Without an ID, use the unit in the `Next:` line. A `Next:` line with several IDs: when the current branch is a `release-q-…` branch or the latest `chore: release` commit has no tag (a stopped combined release), run it as printed; else show it, ask the user to run it with the IDs they choose, and stop.
+- Two or more IDs: `${CLAUDE_PLUGIN_ROOT}/references/release-combined.md`, first.
 - `${CLAUDE_PLUGIN_ROOT}/references/close.md`
 - The record of the unit: for an initiative, the `## Summary` of its `plan.md` and the `report.md` of each milestone; for a quick, its `Q-###.md`. Read the `changelog:` list, `## Blockers`, and `## Findings`. Also `roadmap.md`, and `CHANGELOG.md` when it exists.
 - Before you create `CHANGELOG.md`: `${CLAUDE_PLUGIN_ROOT}/templates/changelog.md`.
-- With a `workspace:` key in `.specstral/config.yaml`: `${CLAUDE_PLUGIN_ROOT}/references/release-workspace.md`, for the client steps.
+- With a `workspace:` key in `.specstral/config.yaml`: `${CLAUDE_PLUGIN_ROOT}/references/release-workspace.md`.
 
 ## Invariants
 
-- Release only the active initiative with all its milestones `done`, one `done` quick, or two or more `done` quicks together. Why: a release ships whole units, and the default branch stays releasable.
+- Release only the active initiative with all its milestones `done`, or `done` quicks. Why: a release ships whole units, and the default branch stays releasable.
 - Write nothing and change no state before the user's yes: no file, no commit, no merge, no tag. Why: gate 2 is the user's decision.
 - The version (`version_scheme: semver`):
   - Current version: the latest `v*` tag; else the version in `version_files` (brownfield). With neither, the first release is 0.1.0, with no bump.
-  - Bump, from the unit's entries: an entry with `**Breaking:**` → major; `Added`, `Changed`, `Deprecated`, or `Removed` → minor; only `Fixed` or `Security` → patch. An initiative bumps at least minor. A quick bumps patch or minor; a breaking entry in a quick is a stop-and-ask. Before 1.0, a major bump becomes a minor bump; going to 1.0 is the user's choice.
+  - Bump, from the unit's entries: an entry with `**Breaking:**` → major; `Added`, `Changed`, `Deprecated`, or `Removed` → minor; only `Fixed` or `Security` → patch. An initiative bumps at least minor. A quick bumps patch or minor. Before 1.0, a major bump becomes a minor bump; going to 1.0 is the user's choice.
   - With `version_scheme: none`: no version and no tag; the changelog heading is the date.
   Why: the bump comes from the units, not from commit messages.
 - The changelog: the unit's entries (the milestones' `report.md` files, or the `Q-###.md`), grouped by type in this order: Added, Changed, Deprecated, Removed, Fixed, Security, only types with entries. Merge duplicate entries; keep each entry one line, for users. The heading is `## [<version>] - <YYYY-MM-DD>`, above older releases. Link references only with a GitHub remote. Why: Keep a Changelog 2.0.0, the format the template names.
@@ -45,7 +45,7 @@ Good looks like: one gate-2 list that shows every action and choice, so the user
 - Without a yes (changes declined, "not yet", or no answer): nothing changes, and the summary says what is open. Why: the next `release` starts from the same state.
 - After the yes, the order is a contract:
   1. On the unit branch, `git merge --no-edit <default branch>`. Merge conflicts in living `.specstral/` files keep both facts as the current state; a code conflict is a question for the user. With a remote: push, and wait for CI on that head. Red CI there is a conflict of the two branches, asked like a code conflict: show the failure and ask how to fix it. The fix is a normal commit on the unit branch: the real checks (tests, lint, type check, build) green, push, CI green; then go on. A fix that changes an AC test, an AC, or the scope stops the release: nothing is released, and the fix comes as a new milestone through `/specstral:plan`, or a quick. Why: the unit is `done`, the CLI has no transition back to `building`, and an AC-test change needs gate 3. Workspace: then client step 1 and the client release commit.
-  2. The release commit: `CHANGELOG.md` (from the template when it is new), the version in each file of `version_files` (when the config lists any), `roadmap.md` pruned (done rows leave; backlog rows follow the gate-2 choices; a backlog row from `specstral new B` for each blocker that became one; a manual action for each declined live write; this release's learnings as `Rule:` backlog rows), each decided blocker recorded in the unit's record as `${CLAUDE_PLUGIN_ROOT}/references/review.md` says (the line leaves `## Blockers`; the `## Findings` result becomes `accepted: <reason>` or `listed, B-###`), and `specstral set <ID> released`. The message: `chore: release v<version>` (with `version_scheme: none`: `chore: release <YYYY-MM-DD>`), a body with the accepted blockers and their reasons, and the trailer `Refs: <ID>`. Workspace: it records the client release commit and client-merge answer.
+  2. The release commit: `CHANGELOG.md` (from the template when it is new), the version in each file of `version_files`, `roadmap.md` pruned (done rows leave; backlog rows follow the gate-2 choices; a backlog row from `specstral new B` for each blocker that became one; a manual action for each declined live write; this release's learnings as `Rule:` backlog rows), each decided blocker recorded in the unit's record as `${CLAUDE_PLUGIN_ROOT}/references/review.md` says (the line leaves `## Blockers`; the `## Findings` result becomes `accepted: <reason>` or `listed, B-###`), and `specstral set <ID> released`. The message: `chore: release v<version>` (with `version_scheme: none`: `chore: release <YYYY-MM-DD>`), a body with the accepted blockers and their reasons, and the trailer `Refs: <ID>`. Workspace: it records the client release commit and client-merge answer.
   3. With a remote: push the unit branch and wait for CI.
   4. The merge into the default branch, with a merge commit, never a squash: with a GitHub remote, mark the PR ready and merge it with a merge commit, then update the local default branch; else `git switch <default branch>` and `git merge --no-ff --no-edit <unit branch>`. Workspace: then the step 5 push, the client merge, tag, GitHub release, and quick sync.
   5. With a remote: push the default branch (a PR merge already did). The deploy, when the project has one, and each live write that the user said yes to, each run once.
@@ -53,7 +53,7 @@ Good looks like: one gate-2 list that shows every action and choice, so the user
   7. A quick, when an initiative is active: `git switch <initiative branch>`, `git merge --no-edit <default branch>` (conflicts as in step 1), push it with a remote, and `git switch <default branch>`. Why: fewer conflicts at the initiative's own release.
   Why: every release change reaches the default branch through the merge, the AC-test-first commits stay in history, and a red merge result in step 1 leaves nothing released.
 - Keep the merge message that git or GitHub writes. Never move, delete, or recreate a tag. Why: the commit-msg hook accepts git's messages, and a published tag is history.
-- A release to resume: the unit is `released`, and its branch is the current, unmerged branch; or the default branch has its release commit and no tag `v<version>` (`specstral status` names both; with `version_scheme: none`, only `/specstral:release <ID>`). Show the steps that are still to do (from step 3; skip what is done, for example a PR that is already merged; the live writes are the `live write after the merge` rows of the record, each marked `may have run already`, because a resume cannot see whether one ran) as the gate-2 list (workspace: the client steps too), ask once, and go on from there. Why: the CLI has no transition back from `released`.
+- A release to resume: the unit is `released`, and its branch is the current, unmerged branch; or the default branch has its release commit and no tag `v<version>` (`specstral status` names both; with `version_scheme: none`, only `/specstral:release <ID>`). Show the steps that are still to do (from step 3; skip what is done, for example a PR that is already merged; the live writes are the `live write after the merge` rows of the record, each marked `may have run already`) as the gate-2 list (workspace: the client steps too), ask once, and go on from there. Why: the CLI has no transition back from `released`.
 - A live write (a `Gate 3: live write:` command, or the deploy) runs only after the user's yes to its own gate-2 item, and only once. Why: a live write can be hard to undo, and it reaches real people.
 - Never `--no-verify`, never force push. Why: the hooks and the history are the backstop.
 
@@ -82,7 +82,7 @@ Good looks like: one gate-2 list that shows every action and choice, so the user
 
 ## Done when
 
-- With the yes: the release commit is on the unit branch, the unit is `released`, the default branch has the merge commit, the tag `v<version>` points to it (with semver), and with a remote the default branch, the tag, and the GitHub release are pushed. After a quick, the active initiative branch has the default branch merged in. The current branch is the default branch.
+- With the yes (several quicks: as `release-combined.md` says): the release commit is on the unit branch, the unit is `released`, the default branch has the merge commit, the tag `v<version>` points to it (with semver), and with a remote the default branch, the tag, and the GitHub release are pushed. After a quick, the active initiative branch has the default branch merged in. The current branch is the default branch.
 - Without a yes: no file, state, branch, or tag changed.
 - The summary gives the outcome first (the version, or what is open), then one line per merge and tag, decided blocker, backlog row, and live write that ran or became a manual action, without the record's text again, and the next command from `specstral status`.
 
@@ -91,7 +91,7 @@ Good looks like: one gate-2 list that shows every action and choice, so the user
 - A milestone of the initiative is not `done`, or the quick is not `done`: give the user the next command from `specstral status`.
 - A quick has a `**Breaking:**` entry: a breaking change needs an initiative.
 - A code merge conflict.
-- CI is red on the merged head before the release commit (step 1): nothing is released. Show the failure, and ask the user how to fix it; after the fix, go on.
+- CI is red on the merged head before the release commit: nothing is released (step 1).
 - CI is red, or the PR merge fails, after the release commit: do not merge or tag. Show the failure; the unit stays `released` on its branch, and after the fix `/specstral:release <ID>` resumes.
 - The deploy or a live write fails after the merge, or the host refuses it after the user's yes (for example a permission mode): do not tag, and ask no second question. Show the failure, or the exact command with the reason `the host blocked it after the user's yes`; after the fix, or after the user runs or allows the command, `/specstral:release <ID>` resumes from step 5. Why: the missing tag is the record of the open step, because no commit may go to the default branch after the merge.
 - The user stops the release over a blocker.
