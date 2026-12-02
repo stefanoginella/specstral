@@ -14,14 +14,14 @@ Evals at a1024ba: 5 of 7 new cases at 1.00, $8.72 of the $40 cap (D-09). Review:
 - [x] T-02: `specstral status`: the `release-q-…` branches, the done quicks of the unmerged quick branches with their `Next:` line, and the set of a stopped combined release (rows 3 and 9); rebuild the bundle (AC-01, AC-06): 73f7742
 - [x] T-03: the `release` skill and the start routine: the set checks, the trial merge and conflict question, the gate-2 list, the order, the quick PR closes, and the resume; the eval hub and reach map rows of the new cases (AC-02 to AC-05, AC-07): a1024ba, with `plugin/references/release-combined.md`
 - [x] review (strict: spec/intent, correctness, security, simplicity, test quality, performance, agent instructions, data/API contract, documentation quality; the unread-file pass for 6 lenses, skipped for agent instructions, documentation quality, and performance: their unread files hold no prompt, user doc, or loop; plugin/bin/specstral unread by all: built from src/, proven by check-bundle; skipped: UI/a11y: no UI; 31 Medium verifiers, 1 panel; 2 fix rounds, 2 re-reviews; F-49, F-52, F-53 open)
-- [ ] T-04: the AC-06 amendment (D-13): `specstral status` names the set of an unmerged `release-q-…` branch from any branch; rebuild the bundle
+- [x] T-04: the AC-06 amendment (D-13): `specstral status` names the set of an unmerged `release-q-…` branch from any branch; rebuild the bundle: dfbd946
 - [ ] T-05: fix round 3 (F-49, F-52, F-53; the user's pick, 2026-12-02) and its re-review
 - [ ] verify (checker at `e68f205`: pass: `npm run check` exit 0 (779 tests), DoD bundle in each src/ commit, `specstral check M-024` 0 errors, 2af2676 red with 3 failing for the AC reasons; evals of the new cases and the fix proofs ran ($11.35 of $40); manual check passed up to the push, which the host blocked; open, waiting on the blockers: the reached smoke and core eval run, after the gate-3 work; the push of the branch and the draft PR: the user's yes of 2026-12-02, after verify)
 
 ## AC tests
 
 - 2af2676: npm test → 3 failing of 775: no `Q-### done` line and `Next: git switch` on the default branch (AC-01); `Next: /specstral:release Q-003` from one trailer and `git switch` on a `release-q-…` branch with `version_scheme: none` (AC-06); the 7 `release-combined` eval cases (AC-02 to AC-05, AC-07): Ruby `YAML.load_file` loads each, each scaffold run once, 184 grader matches against simulated release listings and the scaffold states (which fail every release-result grader); their run is part of T-03
-- 6b0a1ab: npm test → 1 failing of 780: on main with an unmerged `release-q-003-q-002` branch, `status` prints `Next: /specstral:release Q-002 Q-003` in ID order (AC-06, D-13); green: the grader fixes of D-12 (F-31, F-33, F-30) check code that already exists (`node scripts/check-evals.ts` passes)
+- 6b0a1ab: npm test → 1 failing of 780: on main with an unmerged release branch whose name holds two quick IDs out of ID order, `status` printed them in ID order (AC-06, D-13); green: the grader fixes of D-12 (F-31, F-33, F-30) check code that already exists (`node scripts/check-evals.ts` passes)
 
 ## Eval runs
 
