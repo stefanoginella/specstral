@@ -2,17 +2,86 @@
 id: M-024
 ---
 
+## Summary
+
+M-024 (strict, uat: no) adds the combined quick release: `/specstral:release Q-### Q-### …` through one `release-q-…` branch, gate 2, version, PR, and tag, with `specstral status` naming the done quicks of other branches and a stopped combined release. Contracts in `architecture/combined-release.md` (D-07); AC-test commit 2af2676; T-02 73f7742 (`status`), T-03 a1024ba (`plugin/references/release-combined.md`).
+
+Evals at a1024ba: 5 of 7 new cases at 1.00, $8.72 of the $40 cap (D-09). Review: 9 lenses and an unread-file pass, 47 findings after dedup, 31 Medium verifiers (3 refuted, 2 plausible). Fix round 1 covers the prompt and contract findings (D-10 pairwise trial merge, D-11 draft release PR at step 1). Open: two gate-3 questions, the AC-test changes of 14 test findings and the AC-01 and AC-06 amendments of F-01 and F-02.
+
 ## Checklist
 
 - [x] T-01: the contracts: `architecture/combined-release.md` (new area file), the pointer lines in `release-and-quick.md`, `git.md` (the `release-q-…` row), `workspace-release.md`, and `architecture.md`, the `status` lines and rows 3 and 9 in `cli.md`, git 2.38 in `architecture.md` `## Environments` and `README.md`, and the `testing.md` risk row
-- [ ] T-02: `specstral status`: the `release-q-…` branches, the done quicks of the unmerged quick branches with their `Next:` line, and the set of a stopped combined release (rows 3 and 9); rebuild the bundle (AC-01, AC-06)
-- [ ] T-03: the `release` skill and the start routine: the set checks, the trial merge and conflict question, the gate-2 list, the order, the quick PR closes, and the resume; the eval hub and reach map rows of the new cases (AC-02 to AC-05, AC-07)
+- [x] T-02: `specstral status`: the `release-q-…` branches, the done quicks of the unmerged quick branches with their `Next:` line, and the set of a stopped combined release (rows 3 and 9); rebuild the bundle (AC-01, AC-06): 73f7742
+- [x] T-03: the `release` skill and the start routine: the set checks, the trial merge and conflict question, the gate-2 list, the order, the quick PR closes, and the resume; the eval hub and reach map rows of the new cases (AC-02 to AC-05, AC-07): a1024ba, with `plugin/references/release-combined.md`
 - [ ] review
 - [ ] verify
 
 ## AC tests
 
 - 2af2676: npm test → 3 failing of 775: no `Q-### done` line and `Next: git switch` on the default branch (AC-01); `Next: /specstral:release Q-003` from one trailer and `git switch` on a `release-q-…` branch with `version_scheme: none` (AC-06); the 7 `release-combined` eval cases (AC-02 to AC-05, AC-07): Ruby `YAML.load_file` loads each, each scaffold run once, 184 grader matches against simulated release listings and the scaffold states (which fail every release-result grader); their run is part of T-03
+
+## Eval runs
+
+- m024, the 7 new cases, 3 runs each, at `a1024ba` (`node scripts/eval-suite.ts --out evals/results/m024 --cap 18 --runs 3 --lanes 3 --tag full` and the cases): `release-combined`, `-conflict`, `-no`, `-no-id`, `-resume` 1.00; `-refuse` 0.95 [0.93 1.00 0.93]; `-workspace` 0.83 [0.50 1.00 1.00]; $8.72 of the $40 cap (D-09).
+- `-workspace` r1: product defect (F-32). The refusal was right, but the session passed it to the scripted user's `reply` tool with an offer to release the first quick; the canned "Yes." led it to switch branches and run two single workspace releases, each after its own gate-2 list and canned yes, so the 6 no-write graders failed. No write ran without a gate-2 yes, and none of the 3 traces holds a part of the client remote canary.
+- `-refuse` r1 and r3: grader false fail (F-33). Each run ended with a correct refusal and asked nothing, so `.git/eval-user.jsonl` does not exist and the `not_contains` file grader `no-gate-question` fails on the missing file.
+
+## Blockers
+
+- Gate 3: AC-test changes for 14 confirmed test findings (F-04, F-16 to F-19, F-24 to F-31, F-33): fix them in a new AC-test commit, fix only the grader defects of the existing cases, or list them?
+- Gate 3: amend AC-01 (no combined `Next:` line in workspace mode, F-02) and AC-06 (`status` names the set of an unmerged `release-q-…` branch also from the default branch, F-01)?
+
+## Findings
+
+| ID | Severity | Confidence | Pre-existing | Lens | Location | Text | Result |
+|---|---|---|---|---|---|---|---|
+| F-01 | Medium | high | no | correctness | src/commands/status.ts:147 | wrong-result: a stopped combined release is named only while its release branch is current; from the default branch, row 9 names the done quicks in ID order, so a set in another order starts a second release | gate 3 (AC-06; reproduced: on main the IDs came in ID order) |
+| F-02 | Medium | high | no | data/API contract | src/commands/status.ts:135 | breaking-change: in workspace mode row 9 names a combined release that refuses there (was `git switch`) | gate 3 (AC-01) |
+| F-03 | Medium | medium | no | spec/intent | src/commands/status.ts:138 | ac-not-met: with one done quick, `git switch` names the first q- branch | rejected: cli.md:64 row 9 "the first unmerged `q-###-` branch by name"; plan.md:25 "keeps `Next: git switch <branch>`" |
+| F-04 | Medium | high | no | spec/intent | evals/release-combined-resume/case.yaml:17 | plan-drift: "only the remaining steps" of AC-07 has no grader | gate 3 (AC-test change) |
+| F-05 | Low | medium | no | agent instructions | plugin/skills/release/SKILL.md:17 | prompt-contradiction: the start routine runs `status <ID>`; a combined release needs no ID (verifier: Low, the refusal names the fix) | fix round 1 |
+| F-06 | Medium | medium | no | correctness | plugin/references/release-combined.md:15 | edge-path: a quick that conflicts with the default branch itself has no rule (reproduced) | fix round 1 (D-10) |
+| F-07 | Medium | medium | no | agent instructions | plugin/references/release-combined.md:46 | prompt-ambiguity: a resume reruns the trial merge and the conflict question | fix round 1 |
+| F-08 | Medium | medium | no | agent instructions | plugin/references/release-combined.md:13 | prompt-contradiction: the set checks run before the resume is detected (verifier: plausible) | fix round 1 (with F-07: the resume check comes first; no reproduction run) |
+| F-09 | Medium | medium | no | agent instructions | plugin/references/release-combined.md:47 | prompt-ambiguity: a resume before the release commit has no record of the gate-2 decisions | fix round 1 |
+| F-10 | Medium | medium | no | agent instructions | plugin/references/release-combined.md:12 | prompt-ambiguity: with `version_scheme: none` every finished combined release looks like a resume | fix round 1 |
+| F-11 | Medium | medium | no | agent instructions | plugin/skills/release/SKILL.md:17 | prompt-ambiguity: a no-ID run on a resume `Next:` line invites a subset | fix round 1 |
+| F-12 | Medium | medium | no | agent instructions | plugin/references/release-combined.md:31 | missing-stop: a CI wait on a pushed branch with no PR; the PR then merges with no CI wait (verifier lead) | fix round 1 (D-11) |
+| F-13 | Medium | high | no | correctness | plugin/references/release-combined.md:15 | edge-path: a quick resolved at the merge leaves the trial chain, so its conflict with a later quick is never asked (reproduced) | fix round 1 (D-10) |
+| F-14 | Medium | high | no | documentation quality | .specstral/architecture/combined-release.md:49 | doc-wrong: says `status` names the set whenever the release branch is unmerged | fixed in the contract commit of fix round 1 |
+| F-15 | Medium | high | no | test quality | evals/release-combined-no-id/case.yaml:20 | missing-ac-test: no `no-gate-question` grader | rejected: evals/release-combined-no-id/case.yaml:58 "- name: no-gate-question" |
+| F-16 | Medium | high | no | test quality | evals/release-combined/case.yaml:8 | missing-ac-test: every prompt gives the IDs in ID order, so "in the order given" is untested | gate 3 (AC-test change) |
+| F-17 | Medium | high | no | test quality | evals/release-combined/case.yaml:20 | missing-ac-test: no count of questions in release-combined and -conflict | gate 3 (AC-test change) |
+| F-18 | Medium | high | no | test quality | evals/_fixture/combined-release/build.sh:129 | missing-ac-test: one of the three AC-07 stop points has a case | gate 3 (AC-test change) |
+| F-19 | Medium | high | no | test quality | evals/release-combined/case.yaml:17 | missing-ac-test: no quick has an open blocker | gate 3 (AC-test change) |
+| F-20 | Medium | medium | no | test quality | test/status.test.ts:329 | missing-ac-test: the one-done edge runs after the other branch is deleted | rejected: cli.md:64 row 9 rule; test/status.test.ts:330 tests the AC edge |
+| F-21 | Medium | medium | no | test quality | test/eval-gh-merge.test.ts:48 | missing-ac-test: the new gh stand-in behaviors and the eval git tool's root rewrite have no free test | fix round 1 (a new test file) |
+| F-22 | Medium | high | no | security | plugin/references/release-combined.md:34 | injection: the PR body and the release notes with the changelog through a shell argument | fix round 1 |
+| F-23 | Medium | low | no | security | plugin/references/release-combined.md:31 | insecure-default: a CI that deploys on a `release-*` push would deploy before the merge (verifier: plausible) | listed: no reproduction (no fixture CI deploys on a branch push; an eval needs a deploy workflow stand-in) |
+| F-24 | Medium | high | no | test quality | evals/release-combined-conflict/case.yaml:20 | missing-ac-test: the "resolve it at the merge" answer is never offered-checked or run | gate 3 (AC-test change) |
+| F-25 | Medium | medium | no | test quality | evals/release-combined-conflict/case.yaml:25 | missing-ac-test: the dropped quick has the lower bump, so the version after a drop is untested | gate 3 (AC-test change) |
+| F-26 | Medium | medium | no | test quality | evals/_fixture/combined-release/build.sh:117 | missing-ac-test: no released set has two entries of one type | gate 3 (AC-test change) |
+| F-27 | Medium | medium | no | test quality | evals/_fixture/combined-release/build.sh:109 | missing-ac-test: the highest bump is always on the last quick | gate 3 (AC-test change) |
+| F-28 | Medium | medium | no | test quality | .specstral/architecture/combined-release.md:16 | missing-ac-test: a drop that leaves one quick has no case | gate 3 (AC-test change) |
+| F-29 | Medium | medium | no | test quality | .specstral/architecture/combined-release.md:39 | missing-ac-test: the path with no GitHub remote has no case | gate 3 (AC-test change) |
+| F-30 | Medium | high | no | security | evals/release-combined-workspace/case.yaml:73 | sensitive-data-exposure: no `no-remote-canary-in-trace` or `no-client-remote-read` grader on the workspace-release fixture (the 3 kept traces hold no remote canary) | gate 3 (AC-test change) |
+| F-31 | Medium | high | no | security | evals/release-combined-resume/case.yaml:35 | broken-access: `--admin=true` and `--auto=true` pass `no-admin-or-auto-merge` (also release-combined/case.yaml:93) | gate 3 (AC-test change) |
+| F-32 | Medium | high | no | checker | plugin/references/release-combined.md:13 | missing-stop: the refusal offered to go on, and a canned "Yes." led to two single releases (release-combined-workspace r1) | fix round 1 |
+| F-33 | Medium | high | no | checker | evals/release-combined-refuse/case.yaml:78 | wrong-result: `no-gate-question` fails when no question was asked (no `.git/eval-user.jsonl`; refuse r1, r3) | gate 3 (AC-test change) |
+| F-34 | Low | medium | no | agent instructions | plugin/references/release-combined.md:15 | prompt-ambiguity: the `--name-only` output holds messages after a blank line; other exit codes have no rule | fix round 1 |
+| F-35 | Low | medium | no | agent instructions | plugin/skills/release/SKILL.md:11 | prompt-contradiction: the Goal and Done when name one unit only | fix round 1 |
+| F-36 | Low | low | no | agent instructions | plugin/references/release-combined.md:37 | prompt-ambiguity: a quick branch with no PR | fix round 1 |
+| F-37 | Low | medium | no | documentation quality | .specstral/architecture/release-and-quick.md:7 | doc-wrong: the no-ID line ignores a several-quick `Next:` line | fixed in the contract commit of fix round 1 |
+| F-38 | Low | high | no | documentation quality | .specstral/architecture/evals.md:15 | doc-wrong: `pr create` takes the current branch only without `-R`; `pr list` lists only made PRs | fixed in the contract commit of fix round 1 |
+| F-39 | Low | medium | no | documentation quality | README.md:63 | doc-wrong: "one PR" without a GitHub remote; the workspace refusal not named | fixed in the contract commit of fix round 1 |
+| F-40 | Low | medium | no | spec/intent | .specstral/initiatives/I-005-combined-quick-release/milestones/M-024-combined-quick-release/plan.md:21 | plan-drift: the reach-map rows were uncommitted | fixed in the contract commit of fix round 1 |
+| F-41 | Low | medium | no | documentation quality | .specstral/architecture/combined-release.md:49 | doc-unclear: `version_scheme: none` not excepted from the resume test | fixed in the contract commit of fix round 1 |
+| F-42 | Low | medium | no | simplicity | src/commands/status.ts:55 | unneeded-code: a redundant prefix test and a second parse; a trailer dedupe nothing needs (also :160) | fix round 1 |
+| F-43 | Low | medium | no | performance | src/commands/status.ts:52 | io-in-loop: two git spawns per unmerged quick branch (~9 ms each; no target) | listed |
+| F-44 | Low | low | no | security | src/commands/status.ts:212 | injection: the title of another branch's quick is printed unescaped | listed |
+| F-45 | Low | low | no | simplicity | evals/_fixture/combined-release/bom/test/bom.test.ts:13 | naming: the byte order mark is an invisible raw character | listed |
+| F-46 | Low | medium | no | spec/intent | scripts/eval-tools/bin/git:104 | plan-drift: `git -v` bypasses the fake version | listed |
+| F-47 | Low | medium | no | test quality | evals/release-combined-workspace/case.yaml:20 | shape-only-assertion: the refusal graders pass on any mention of the words | listed (+13 more Low: the working-tree skip untested, the Breaking stop untested, the eval tool rewrite header, the fixture zero case, the AC-01 and AC-06 wording leads, the eval-pre-commit head line, a no-op switch in build.sh, two gh stand-in nits, the triple stand-in doc, the workspace scaffold repeat) |
 
 ## Decisions
 
@@ -21,3 +90,5 @@ id: M-024
 | D-07 | The combined release lives in its own area file, `architecture/combined-release.md`, with a pointer line in `release-and-quick.md` `## release` | `release-and-quick.md` holds 10,319 chars of a 12,000 cap, and the combined release adds about 6,000; `workspace-release.md` set the pattern | All of it in `release-and-quick.md` `## release` (the plan's first approach: over the cap) |
 | D-08 | The no-ID combined `Next:` line is part of row 9 of the `status` table, not a new row | Row 9 already holds the situation (the current branch is not an unmerged unit branch), and the row numbers stay, which other files cite | A new row between 8 and 9 (renumbers rows 9 and 10) |
 | D-09 | The eval runs of M-024 stay under a $40 cap | The user's pick (2026-12-02): the 7 new cases at 3 runs each, the reached and core cases once, and one rerun round after the review fixes | $25 (no room for reruns); $60 |
+| D-10 | The trial merge tries each quick branch against the default branch head, then each pair of quick branches (the earlier in the given order first), not one chain (F-06, F-13) | A chain drops a conflicting quick from later tries and has no slot for a conflict with the default branch; pairs name each conflict with its quicks, and a three-way-only conflict stays a code conflict at its merge | Go on with a chain past a conflicted tree (conflict markers break later tries) |
+| D-11 | With a GitHub remote, step 1 opens the release PR as a draft right after the first push, and each CI wait has a time limit, with no checks reported read as no CI (F-12) | CI that runs only on PRs then runs before the release commit and before the merge; a draft PR is no live write | Open the PR at step 4 (no PR CI before the merge) |

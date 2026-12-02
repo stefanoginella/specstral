@@ -4,7 +4,7 @@
 
 `/specstral:release [ID…]`
 
-Goal: release one unit: the active initiative (all milestones `done`) or one `done` quick; or two or more `done` quicks together (below). Without an ID, it releases the unit that `status` names.
+Goal: release one unit: the active initiative (all milestones `done`) or one `done` quick; or two or more `done` quicks together (below). Without an ID, it releases the unit that `status` names; a `Next:` line with several quicks follows [combined release](combined-release.md) `## Input`.
 
 - Refuses an initiative with a milestone that is not `done`.
 - Gate 2: one list with the version, the changelog, the merge, the tag, the GitHub release, the deploy, the unit's open blockers, and the backlog rows added before the previous release. The user confirms once, or edits the list. Each blocker: accept with a reason, a backlog row, or stop the release (the fix then comes as a new milestone through `plan`). Why: `release` does not fix findings. A `Gate 3: live write:` blocker (`principles.md` `## Safety`), also a deploy that the unit asks for, is a yes-or-no item with its exact command instead: on yes, the write runs after the merge, with the deploy and before the tag, and the release commit records it as a `D-##` row of the unit record, which a resumed release reads; on no, it becomes a manual action. Why: a unit with `uat: no` and a quick have no `uat` to ask it in. Each old backlog row: keep, reject, or promote.
