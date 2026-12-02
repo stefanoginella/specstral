@@ -5,7 +5,7 @@ type: feature
 rigor: strict
 uat: no
 status: building
-spec_hash: b0b37ad1aaf9657c4f8e24454d3c2ccfbf5e11f2c11338e00a430f8d1580cfb2
+spec_hash: cc4bf1537d245bac4a3754c40f7b9400db9e7f0cba4a05a001b28c0b7d0689c2
 ac_test_commits:
   - 026b6e42b37b3a618381fdc24148aed3a04b8d40 b0b37ad1aaf9
 ---
@@ -52,3 +52,8 @@ A combined release in workspace mode also releases the client side of the set on
 | D-06 | After the client release PR merges, the release reads each quick's client PR state and closes each one that is still open with a comment that links the client release PR; a gate-2 item | The user's pick (2026-12-02). Research (2026-12-02, same page): GitHub marks a PR merged only when its head commits reach the base, so after a squash a quick's client PR stays open; drafts are not documented. As in the root (M-024 D-04) | Leave the quick PRs open |
 | D-07 | The client CI waits of the combined release use the M-024 wait (`combined-release.md` `## Order`): the client workflows that the event starts on the head, read at the head in the read form, a run newer than the event, then the checks; after each client push and after `gh pr ready`. The single workspace release keeps its wait (B-121) | The user's pick (2026-12-02): a new client release PR is where "no checks reported" before GitHub registers the run is likeliest (M-024 F-49, B-121) | Also fix B-121 in the single release now (scope); the single release's wait (the race on each combined release) |
 | D-08 | Each quick with client commits records the client release commit in `## Client commits` and the client-merge answer as a `D-##` row of its `Q-###.md`; a declined client merge adds one `roadmap.md` manual action under the first quick's ID, naming the client release PR and the client tag | The user's pick (2026-12-02): each record stays whole, a resume can read any of them, and a manual-action row holds one unit ID (`check` contract `- <unit ID or setup>: <action>`) | Only the first quick's record |
+
+## Amendments
+
+- D-13: The AC-test fix of the gate 3 of 2026-12-02 (the user's yes, answer 1A): the CLI tests of the set form also cover released quicks in the working tree with no quick branch, one client quick whose `fix/<slug>` was deleted, a patch-only set, and the `remote` fact (F-13 to F-16); the graders of the `release-combined-workspace` cases tie the gate-2 items to the client items and the resume list to the remaining steps, fail a write before the gate-2 question on the resume and after the drop answer, catch an ID at the start of a line and in lower case in client text, read the root changelog of the conflict case and the client changelog of the mixed case, and name the rebase-only reason (F-09, F-17, F-19, F-27 to F-32, and the Low grader findings). The cases that need new fixture states are B-124. No AC text changes.
+- D-14: AC-02 and AC-04 follow D-04 and D-05 (F-08, the F-05 lead; the gate 3 of 2026-12-02, the user's yes, answer 2A): in AC-02, the client working tree stop applies when a quick of the set has client commits, and the rebase-only stop when two or more quicks have client commits and the client has a GitHub remote; AC-04's merge-commit result holds for the merge-commit method with two or more quicks with client commits (a squash puts one commit on the client default branch; one quick with client commits takes its single client release).

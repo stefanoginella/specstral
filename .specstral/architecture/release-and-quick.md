@@ -19,7 +19,7 @@ Goal: release one unit: the active initiative (all milestones `done`) or one `do
 - Creates a GitHub release when the remote is GitHub. Deploys via CI or a local script, when the project has one.
 - After a quick release, merges the default branch into the active initiative branch, if there is one. Why: fewer conflicts at its own release.
 - Hotfix = quick + release.
-- Workspace mode: the release also merges the unit's client branch after the user's yes, with the client's version, changelog, tag, and GitHub release only when the client repo uses them, in the order of [workspace release](workspace-release.md) `## Order`.
+- Workspace mode: the release also merges the unit's client branch after the user's yes, with the client's version, changelog, tag, and GitHub release only when the client repo uses them, in the order of [workspace release](workspace-release.md) `## Order`; several quicks: [workspace combined release](workspace-combined-release.md).
 - Several quick IDs (`/specstral:release Q-### Q-### …`): one combined release of two or more `done` quicks through one release branch, with one gate 2, version, changelog section, PR, and tag, by [combined release](combined-release.md).
 
 ## quick

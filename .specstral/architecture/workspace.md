@@ -4,7 +4,7 @@ Optional (I-004 D-06, D-14). The user's own repo, the root, holds `.specstral/`.
 
 ## Flow
 
-- `build`, `quick`, and `uat` put the unit's code and tests in the client repo, and its Specstral files and trace in the root: [workspace flow](workspace-flow.md). The client release: [workspace release](workspace-release.md).
+- `build`, `quick`, and `uat` put the unit's code and tests in the client repo, and its Specstral files and trace in the root: [workspace flow](workspace-flow.md). The client release: [workspace release](workspace-release.md); of several quicks: [workspace combined release](workspace-combined-release.md).
 
 ## Layout
 
