@@ -327,8 +327,8 @@ function releaseSet(ws: WorkspaceUnit, ids: string[]): RunResult {
 }
 
 // The facts of a set at v1.2.0 with a minor bump, then its quick: lines.
-function setOutput(clientBranch: string, merged: string, quickLines: string[]): string {
-  return `${facts({ 'client-branch': clientBranch, 'default-branch': 'main', remote: 'none', merged, tag: 'v1.2.0 -> v1.3.0', 'version-file': 'package.json 1.2.0', changelog: 'CHANGELOG.md ## [<version>] - <date> grouped', version: '1.2.0 -> 1.3.0' })}${quickLines.map((l) => `quick: ${l}\n`).join('')}`;
+function setOutput(clientBranch: string, merged: string, quickLines: string[], remote = 'none'): string {
+  return `${facts({ 'client-branch': clientBranch, 'default-branch': 'main', remote, merged, tag: 'v1.2.0 -> v1.3.0', 'version-file': 'package.json 1.2.0', changelog: 'CHANGELOG.md ## [<version>] - <date> grouped', version: '1.2.0 -> 1.3.0' })}${quickLines.map((l) => `quick: ${l}\n`).join('')}`;
 }
 
 test('M-025.AC-01: two done quicks with client commits, each on its own branch: the client release branch of their slugs in the order given, the highest bump of both (a Fixed and an Added entry: 1.3.0), and one quick: line each', () => {
@@ -372,6 +372,55 @@ test('M-025.AC-01: a quick with client commits whose fix/<slug> branch was delet
   );
 });
 
+test('M-025.AC-01: with one quick with client commits whose fix/<slug> branch was deleted and one quick without client commits, client-branch is none', () => {
+  const ws = quickSet([{ ...LOGIN, client: 'deleted' }, { ...EXPORT, client: 'none' }]);
+  assert.equal(
+    ok(releaseSet(ws, ['Q-001', 'Q-002'])),
+    setOutput('none', 'none', ['Q-001 none merged: none client-commits: yes', 'Q-002 none merged: none client-commits: no']),
+  );
+});
+
+test('M-025.AC-01: a set of released quicks in the root working tree, their q-###- branches merged into main and deleted, prints the set facts', () => {
+  const ws = quickSet([LOGIN, EXPORT]);
+  for (const q of [LOGIN, EXPORT]) {
+    const branch = `${q.id.toLowerCase()}-${q.slug}`;
+    const path = `.specstral/quick/${q.id}-${q.slug}.md`;
+    sh(ws.root, 'merge', '-q', '--no-ff', '--no-edit', branch);
+    sh(ws.root, 'branch', '-q', '-D', branch);
+    write(ws.root, path, read(ws.root, path).replace('\nstatus: done\n', '\nstatus: released\n'));
+    assert.match(read(ws.root, path), /\nstatus: released\n/);
+    commitAll(ws.root, `chore: release the ${q.slug.replace('-', ' ')}`);
+  }
+  assert.equal(sh(ws.root, 'branch', '--list', 'q-*').trim(), '');
+  assert.equal(
+    ok(releaseSet(ws, ['Q-001', 'Q-002'])),
+    setOutput('release/login-timeout-export-csv', 'none', ['Q-001 fix/login-timeout merged: no client-commits: yes', 'Q-002 fix/export-csv merged: no client-commits: yes']),
+  );
+});
+
+test('M-025.AC-01: a set of quicks with only Fixed entries bumps the patch version', () => {
+  const ws = quickSet([LOGIN, { ...EXPORT, entry: 'Fixed: the cart export skips blank rows.' }]);
+  assert.equal(
+    ok(releaseSet(ws, ['Q-001', 'Q-002'])),
+    `${facts({ 'client-branch': 'release/login-timeout-export-csv', 'default-branch': 'main', remote: 'none', merged: 'none', tag: 'v1.2.0 -> v1.2.1', 'version-file': 'package.json 1.2.0', changelog: 'CHANGELOG.md ## [<version>] - <date> grouped', version: '1.2.0 -> 1.2.1' })}quick: Q-001 fix/login-timeout merged: no client-commits: yes\nquick: Q-002 fix/export-csv merged: no client-commits: yes\n`,
+  );
+});
+
+test('M-025.AC-01: a client repo with a GitHub origin prints its remote for a set whose client release branch does not exist yet, and for a set with no client commits', () => {
+  const ws = quickSet([LOGIN, EXPORT]);
+  sh(ws.client, 'remote', 'add', 'origin', 'git@github.com:acme/shop.git');
+  assert.equal(
+    ok(releaseSet(ws, ['Q-001', 'Q-002'])),
+    setOutput('release/login-timeout-export-csv', 'none', ['Q-001 fix/login-timeout merged: no client-commits: yes', 'Q-002 fix/export-csv merged: no client-commits: yes'], 'github acme/shop origin'),
+  );
+  const none = quickSet([{ ...LOGIN, client: 'none' }, { ...EXPORT, client: 'none' }]);
+  sh(none.client, 'remote', 'add', 'origin', 'git@github.com:acme/shop.git');
+  assert.equal(
+    ok(releaseSet(none, ['Q-001', 'Q-002'])),
+    setOutput('none', 'none', ['Q-001 none merged: none client-commits: no', 'Q-002 none merged: none client-commits: no'], 'github acme/shop origin'),
+  );
+});
+
 test('M-025.AC-01: merged reads the client release branch and each fix/<slug> against the client default branch: no before the merge, yes after it', () => {
   const ws = quickSet([LOGIN, EXPORT]);
   const branch = 'release/login-timeout-export-csv';
@@ -410,7 +459,7 @@ test('M-025.AC-01: an ID that is not a quick among two or more IDs is a usage er
   const result = releaseSet(ws, ['Q-001', 'I-001']);
   assert.equal(result.status, 2, result.stderr);
   assert.equal(result.stdout, '');
-  assert.match(result.stderr, /^usage: [^\n]*\bI-001\b/, result.stderr);
+  assert.match(result.stderr, /^usage: [^\n]*\bI-001\b[^\n]*\bnot a quick\b/, result.stderr);
 });
 
 test('M-025.AC-01: one ID prints the one-ID facts unchanged, with no quick: line', () => {

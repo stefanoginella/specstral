@@ -24,6 +24,8 @@
 #   record-client-release: <quick ID> yes|no|absent: whether ## Client commits of the quick's
 #     Q-###.md on the root main has a `- <full SHA>: ` line of a client release commit (absent: no
 #     Q-###.md on main)
+#   record-client-release-lines: <quick ID> <n>: the count of those lines (M-025 F-63: a resume
+#     adds no second one)
 #   record-begin <quick ID> / record-end: the ## Decisions section of that Q-###.md on the root main
 # The quick IDs come from the quick branches of eval-release-base. It prints nothing and never
 # stops the commit. With --base, each listing writes its base alone; this one writes
@@ -97,12 +99,16 @@ state_of() {
     fi
     text=$(git show "refs/heads/main:$path" 2>/dev/null)
     listed=no
+    lines=0
     for sha in $(printf '%s\n' "$releases" | cut -d' ' -f1); do
-      if printf '%s\n' "$text" | awk '/^## Client commits/ { on = 1; next } /^## / { on = 0 } on' | grep -Eq "^- $sha: "; then
+      count=$(printf '%s\n' "$text" | awk '/^## Client commits/ { on = 1; next } /^## / { on = 0 } on' | grep -Ec "^- $sha: ")
+      if [ "${count:-0}" -gt 0 ]; then
         listed=yes
+        lines=$((lines + count))
       fi
     done
     printf 'record-client-release: %s %s\n' "$id" "$listed"
+    printf 'record-client-release-lines: %s %s\n' "$id" "$lines"
     printf 'record-begin %s\n' "$id"
     printf '%s\n' "$text" | awk '/^## Decisions/ { on = 1; print; next } /^## / { on = 0 } on'
     printf 'record-end\n'

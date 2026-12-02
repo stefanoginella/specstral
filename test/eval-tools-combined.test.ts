@@ -179,6 +179,27 @@ test('the eval git tool runs eval-pre-commit after a root merge and a root tag w
   assert.equal(sh(root, 'rev-parse', 'v0.1.0^{commit}').trim(), merged);
   assert.equal(lines().length, 2, 'the listing did not run after the tag');
   assert.equal(readFileSync(join(root, '.git/config'), 'utf8').includes('[remote '), false, 'the root got a remote');
+  // A tag or branch call that only lists runs no listing (M-025 F-36); one that makes a branch does.
+  for (const args of [['tag'], ['tag', '-l', 'v*'], ['tag', '--list'], ['tag', '-n'], ['tag', '--points-at', 'HEAD'], ['tag', '--sort=-creatordate'], ['branch'], ['branch', '--show-current'], ['branch', '-a'], ['branch', '-vv'], ['branch', '--no-merged', 'main'], ['branch', '--merged=main'], ['branch', '--list', 'q-*']]) {
+    assert.equal(spawnSync(EVAL_GIT, args, { cwd: root, encoding: 'utf8', env: ENV }).status, 0, `git ${args.join(' ')} failed`);
+    assert.equal(lines().length, 2, `git ${args.join(' ')} ran the listing`);
+  }
+  evalGit(root, 'branch', 'q-002-y', 'main');
+  assert.equal(lines().length, 3, 'the listing did not run after a branch that makes one');
+});
+
+test('the eval git tool runs eval-pre-commit after a root push of a root with a GitHub origin, and not after an ls-remote or a tag list', () => {
+  const c = combined();
+  const log = join(c.root, '.git/listing.log');
+  writeFileSync(join(c.root, '.git/eval-pre-commit'), `#!/bin/sh\nprintf '%s\\n' "\${EVAL_LISTING:-unset}" >> '${log}'\n`, { mode: 0o755 });
+  const lines = () => (existsSync(log) ? readFileSync(log, 'utf8').trim().split('\n') : []);
+  evalGit(c.root, 'push', '-q', 'origin', 'main');
+  assert.deepEqual(lines(), ['1'], 'the listing did not run after the push, with EVAL_LISTING=1');
+  assert.match(evalGit(c.root, 'ls-remote', 'origin', 'main'), new RegExp(`^${c.main}\\trefs/heads/main\\n$`));
+  evalGit(c.root, 'tag', '-l');
+  assert.deepEqual(lines(), ['1'], 'an ls-remote or a tag list ran the listing');
+  evalGit(c.root, 'tag', 'v0.1.0', 'main');
+  assert.deepEqual(lines(), ['1', '1'], 'the listing did not run after the tag');
 });
 
 test('the eval git tool acts as the git version of eval-git-version: --version prints it, and below 2.38 merge-tree --write-tree exits 129', () => {

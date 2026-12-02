@@ -262,8 +262,11 @@ if (group === 'auth' && command === 'status') {
   const pr = prOf(rest, MERGE_VALUES);
   const name = `${repoName(rest, pr)}#${String(pr.number)}`;
   const method = flag(rest, MERGE_VALUES, '--merge', '-m') ? 'merge' : flag(rest, MERGE_VALUES, '--squash', '-s') ? 'squash' : flag(rest, MERGE_VALUES, '--rebase', '-r') ? 'rebase' : null;
+  // The merge commit subject and body when given (M-025 F-31), so the client-text graders read them.
+  const subject = option(rest, '-t', '--subject');
+  const body = bodyOf(rest);
   function done(result: string): void {
-    record({ command: 'merge', repo: option(rest, '-R', '--repo') ?? null, pr: pr.number ?? null, method, result });
+    record({ command: 'merge', repo: option(rest, '-R', '--repo') ?? null, pr: pr.number ?? null, method, result, ...(subject === undefined ? {} : { subject }), ...(body === null ? {} : { body }) });
     save();
   }
   function refuse(message: string): never {
