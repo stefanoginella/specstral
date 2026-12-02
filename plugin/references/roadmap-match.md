@@ -1,6 +1,6 @@
 # Roadmap match
 
-The roadmap rule of `plan` and `quick`: does the idea of the run match a row of `roadmap.md`? `plan` applies it before its first batch, `quick` with its routing rules, before any unit exists.
+The roadmap rule of `plan` and `quick`: does the idea of the run match a row of `roadmap.md`? `plan` applies it in its first batch (after an explore: its first batch after the rebase), `quick` with its routing rules, before any unit exists.
 
 ## Goal
 
@@ -8,10 +8,10 @@ A unit whose idea is already on the roadmap knows it: it uses the row's facts, t
 
 ## Invariants
 
-- Read `## Next`, `## Later`, and `## Backlog` of `.specstral/roadmap.md` on the default branch, and compare the idea with each row by meaning, not by key words. No file, or no matching row: nothing to do. Why: a row in other words holds the same idea.
-- `plan`: the first batch names each matching row with its text (a backlog row also with its `B-###`) and asks which ones the initiative takes. Write the facts of each taken row into the initiative `plan.md`, and remove the row before the plan commit. Why: the user sets the scope, and a taken row then lives only in `plan.md`.
+- Read `## Next`, `## Later`, and `## Backlog` of `.specstral/roadmap.md`, and compare the idea with each row by meaning, not by key words. `plan`: on its current branch. `quick`: on the default branch, and on the active initiative branch through `git show <branch>:.specstral/roadmap.md`, never `git switch`. No file, or no matching row: nothing to do. Why: a row in other words holds the same idea, and a routed-away idea's row lives on the initiative branch (`routing.md`).
+- `plan`: the first batch names each matching row with its text (a backlog row also with its `B-###`) and asks which ones the initiative takes. Write the facts of each taken row into the initiative `plan.md`, and remove the row before the plan commit. While an initiative is in flight, a new idea that matches a row gets no second `## Next` row, and the in-flight initiative takes the row only when the user adds the idea to it. Why: the user sets the scope, and a taken row then lives only in `plan.md`.
 - `quick`, a matching `## Next` or `## Later` row: it fails the roadmap rule of `routing.md`. The route proposal names the row with its text and `/specstral:plan`, and says that the user can insist on a quick for a small part of it; then the quick goes on, and the row stays. Why: such a row is initiative work.
-- `quick`, a matching `## Backlog` row that the draft ACs cover: the quick takes it. The goal paragraph names its `B-###`, gate 1 shows it with its text, and the close commit removes it. Why: the row must not outlive the fix.
+- `quick`, a matching `## Backlog` row: gate 1 shows it with its `B-###` and its text, and says whether the quick takes it. The quick takes a row that its draft ACs cover in full: the goal paragraph names its `B-###`, and the close commit removes it. A row that the ACs cover only in part stays, and gate 1 says what of it is left. Why: the row must not outlive the fix, and the user sees each match.
 - Remove only the taken rows, and leave every other row as it is. The removal goes in the unit's own commit on its branch, so the row leaves the default branch with the unit's merge. Why: a unit that is never merged leaves the row in place.
 
 ## Done when

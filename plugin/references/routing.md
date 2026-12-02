@@ -34,7 +34,7 @@ Small changes to released work run as quicks, and everything bigger goes to the 
   - The roadmap rule, and a `## Backlog` row that the quick takes: `<plugin root>/references/roadmap-match.md`.
 - The sensitive-path rule never routes away: the quick gets rigor `strict`, and gate 1 shows it with the path. A new interface that the user insists on also gets rigor `strict`. Else the quick's rigor is `default_rigor` of `config.yaml`. Why: a defect on a sensitive path costs most, and the strict agents cost less than a plan.
 - A routed-away idea creates no unit and no branch: the rules run before `specstral new Q`. Why: a routed-away idea has no end state.
-- The route proposal is one question: the failed rule, the route, and the backlog row text. Why: the user decides the route once, with the facts in front of them. With no way to ask (`interview.md`): write the proposal as text, write nothing, and give the exact rerun command for each answer, with the answer in words after `Answers:` in its focus text. Why: a rerun is a new session, and no file holds the proposal. Routes:
+- The route proposal is one question: the failed rule, the route, and the backlog row text (for a matching roadmap row: that row and the choice to insist, `roadmap-match.md`). Why: the user decides the route once, with the facts in front of them. With no way to ask (`interview.md`): write the proposal as text, write nothing, and give the exact rerun command for each answer, with the answer in words after `Answers:` in its focus text. Why: a rerun is a new session, and no file holds the proposal. Routes:
   - With an active initiative: a new milestone in it (through its `uat` or `/specstral:plan`), or a Next row in `roadmap.md` (through `/specstral:plan`).
   - Without an active initiative: `/specstral:plan` with the idea.
   - A covered `planned` milestone: `/specstral:define M-###` on the initiative branch, with the idea. No row.
@@ -45,9 +45,9 @@ Small changes to released work run as quicks, and everything bigger goes to the 
   3. Commit `docs: add a backlog row for <idea>` with the trailer `Refs: B-###`, push it when a remote exists, and `git switch` back.
   Without an active initiative, for a covered `planned` milestone, or for a matching `## Next` or `## Later` row, nothing is written. Without a yes, nothing is written either. Why: the backlog row is the only trace, and it lives with the work that will take it.
 - A `lean` quick that touches a sensitive path during the work: gate 3 to change its rigor to `strict` (`- Gate 3: <path> is sensitive → rigor strict?`). On yes: remove the blocker, write `rigor: strict` in the frontmatter and a `D-##` row in `## Decisions` (the approval hash leaves rigor out, so the approval and the AC-test commits stay), and the work goes on with the `strict` agents. Why: the user decides the rigor, and the WHAT did not change.
-- A hard rule that fails during the quick is gate 3: write `- Gate 3: <failed rule> → <route>?` in `## Blockers`, and ask one question that names what a yes does: the backlog-row text, the quick branch deleted (local, and remote when it was pushed), its draft PR closed, and the quick's code dropped. Without a yes, the blocker stays and the quick ends. On yes (the order is a contract):
+- A hard rule that fails during the quick is gate 3: write `- Gate 3: <failed rule> → <route>?` in `## Blockers`, and ask one question that names what a yes does: the backlog-row text (none for a matching roadmap row), the quick branch deleted (local, and remote when it was pushed), its draft PR closed, and the quick's code dropped. Without a yes, the blocker stays and the quick ends. On yes (the order is a contract):
   1. Commit the quick's open changes on its branch (`chore: stop <title>`, trailer `Refs: Q-###`), so each switch starts from a clean tree.
-  2. The backlog row (above), with the quick's own backlog rows from its `roadmap.md` in the same commit; without an active initiative, list them in the summary.
+  2. The backlog row (above), with the quick's own backlog rows from its `roadmap.md` in the same commit; without an active initiative, or with no new backlog row (a matching roadmap row), list them in the summary.
   3. `git switch <default branch>`, then `git branch -D <quick branch>` (it is unmerged by design).
   4. The remote branch deleted when it was pushed, and its draft PR closed.
   Why: a routed-away quick has no end state, its branch holds its only file, and the user must see what the yes deletes.
@@ -55,4 +55,6 @@ Small changes to released work run as quicks, and everything bigger goes to the 
 
 ## Done when
 
-- Each hard rule passed (or the user insisted on a new interface, with rigor `strict`, or on a quick for a small part of a roadmap row), and `## Route` says `quick`; or the user saw one route proposal, and the backlog row is committed on the initiative branch (only with a yes, an active initiative, and no matching roadmap row).- No `specstral new Q` ran for a routed-away idea, and no `git switch` ran to read the initiative branch.
+- Each hard rule passed (or the user insisted on a new interface, with rigor `strict`), and `## Route` says `quick`; or the user saw one route proposal, and the backlog row is committed on the initiative branch (only with a yes and an active initiative).
+- A matching `## Next` or `## Later` row: the user saw its route proposal, and no backlog row was written; the quick goes on only when the user insisted on a quick for a small part of it.
+- No `specstral new Q` ran for a routed-away idea, and no `git switch` ran to read the initiative branch.
