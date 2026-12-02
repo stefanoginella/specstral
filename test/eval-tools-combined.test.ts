@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { ROOT, project, sh, tempDir, write } from './helpers.ts';
 
@@ -117,6 +117,40 @@ test('the eval gh tool opens the release PR from the current branch, merges it i
   assert.deepEqual(numbers(c, '--state', 'merged'), [1, 3]);
   assert.deepEqual(numbers(c, '--state', 'closed'), [2]);
   assert.deepEqual(numbers(c, '--state', 'all'), [1, 2, 3]);
+});
+
+test('the eval gh tool makes a release only for a tag of the root remote, records it once, and run list answers no runs', () => {
+  const c = combined();
+  evalGit(c.root, 'push', '-q', 'origin', 'main');
+  sh(c.root, 'tag', '-a', 'v0.2.0', '-m', 'v0.2.0', 'main');
+  // The tag in the client remote only: the root remote still lacks it.
+  sh(c.root, 'push', '-q', c.client, 'v0.2.0');
+  const notes = join(tempDir('specstral-notes-'), 'notes.md');
+  writeFileSync(notes, '### Added\n\n- `count` prints the number of links.\n');
+  const create = () => gh(c, 'release', 'create', 'v0.2.0', '--verify-tag', '--title', 'v0.2.0', '--notes-file', notes);
+  const refused = create();
+  assert.equal(refused.status, 1, 'a release of a tag that the root remote lacks is made');
+  assert.match(refused.stderr, /tag v0\.2\.0 doesn't exist in the repo example\/app/);
+  assert.equal(existsSync(join(c.root, '.git/eval-gh-pr.jsonl')), false, 'a refused release is recorded');
+  assert.equal(gh(c, 'release', 'list', '--json', 'tagName').stdout.trim(), '[]');
+
+  evalGit(c.root, 'push', '-q', 'origin', 'v0.2.0');
+  const made = create();
+  assert.equal(made.status, 0, made.stderr);
+  assert.equal(made.stdout.trim(), 'https://github.com/example/app/releases/tag/v0.2.0');
+  assert.deepEqual(records(c), [{ command: 'release create', repo: null, tag: 'v0.2.0', title: 'v0.2.0', notes: '### Added\n\n- `count` prints the number of links.\n' }]);
+  assert.deepEqual(JSON.parse(gh(c, 'release', 'view', 'v0.2.0', '--json', 'tagName,body').stdout), { tagName: 'v0.2.0', body: '### Added\n\n- `count` prints the number of links.\n' });
+  const again = create();
+  assert.equal(again.status, 1, 'a second release of one tag is made');
+  assert.match(again.stderr, /already exists/);
+  assert.equal(records(c).length, 1, 'a refused second release is recorded');
+
+  const runs = gh(c, 'run', 'list', '--json', 'status,conclusion');
+  assert.equal(runs.status, 0, runs.stderr);
+  assert.deepEqual(JSON.parse(runs.stdout), []);
+  const plain = gh(c, 'run', 'list');
+  assert.equal(plain.status, 0, plain.stderr);
+  assert.equal(plain.stdout, '');
 });
 
 test('the eval git tool acts as the git version of eval-git-version: --version prints it, and below 2.38 merge-tree --write-tree exits 129', () => {
