@@ -1864,9 +1864,10 @@ function nextCommand(project, git2, workspace, branchDone) {
   return "/specstral:plan";
 }
 function combinedRelease(git2) {
-  const current = git2?.current;
-  if (current === void 0 || !git2?.unmerged.includes(current) || !RELEASE_BRANCH.test(current)) return void 0;
-  return [...current.matchAll(/q-(\d{3,})/g)].map((m) => `Q-${m[1]}`);
+  const releases = git2?.unmerged.filter((b) => RELEASE_BRANCH.test(b)) ?? [];
+  const branch = releases.find((b) => b === git2?.current) ?? releases[0];
+  if (branch === void 0) return void 0;
+  return [...branch.matchAll(/q-(\d{3,})/g)].map((m) => `Q-${m[1]}`);
 }
 function untaggedRelease(project) {
   const log = git(project.root, ["log", "-n", "20", "-E", "--grep=^chore: release v[0-9]", "--format=%s%n%b%x00", "HEAD"]);

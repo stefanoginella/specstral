@@ -140,12 +140,14 @@ export function nextCommand(project: Project, git: Branches | undefined, workspa
   return '/specstral:plan';
 }
 
-// A combined release that stopped (.specstral/architecture/combined-release.md ## Resume): the
-// current branch is an unmerged release-q-… branch. Returns the quick IDs of its name, in order.
+// A combined release that stopped (.specstral/architecture/combined-release.md ## Resume): an
+// unmerged release-q-… branch exists, from any branch (M-024 D-13); the current one first, else
+// the first by name. Returns the quick IDs of its name, in order.
 function combinedRelease(git: Branches | undefined): string[] | undefined {
-  const current = git?.current;
-  if (current === undefined || !git?.unmerged.includes(current) || !RELEASE_BRANCH.test(current)) return undefined;
-  return [...current.matchAll(/q-(\d{3,})/g)].map((m) => `Q-${m[1]}`);
+  const releases = git?.unmerged.filter((b) => RELEASE_BRANCH.test(b)) ?? [];
+  const branch = releases.find((b) => b === git?.current) ?? releases[0];
+  if (branch === undefined) return undefined;
+  return [...branch.matchAll(/q-(\d{3,})/g)].map((m) => `Q-${m[1]}`);
 }
 
 // A release stopped before its tag (.specstral/architecture/release-and-quick.md ## release): the latest `chore: release v<version>` commit of
