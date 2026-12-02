@@ -55,7 +55,7 @@ ID allocation:
 | 0 | An unmerged `specstral-setup` branch exists | merge its PR (gate 2), then run `status` again |
 | 1 | No `.specstral/config.yaml` | `/specstral:setup` |
 | 2 | A broken workspace ([workspace mode](workspace.md) `## CLI`) | `/specstral:setup` |
-| 3 | The current branch is an unmerged `release-q-###-…` branch (a combined release that stopped, before or after its release commit, [combined release](combined-release.md) `## Resume`); or the latest `chore: release v<version>` commit in the history of the current branch has no tag `v<version>` (a release stopped after its release commit, `release-and-quick.md` `## release`) | `/specstral:release <IDs>`: the quick IDs of the branch name, in its order; else the ID of each `Refs:` trailer of that commit, in trailer order |
+| 3 | An unmerged `release-q-###-…` branch exists, the current one first, else the first by name, from any branch (a combined release that stopped, before or after its release commit, [combined release](combined-release.md) `## Resume`; M-024 D-13); or the latest `chore: release v<version>` commit in the history of the current branch has no tag `v<version>` (a release stopped after its release commit, `release-and-quick.md` `## release`) | `/specstral:release <IDs>`: the quick IDs of the branch name, in its order; else the ID of each `Refs:` trailer of that commit, in trailer order |
 | 4 | A quick is `planned`, `defined`, or `building` | `/specstral:quick Q-###` (resume) |
 | 5 | The first not-done milestone of the active initiative is `planned` | `/specstral:define M-###` |
 | 6 | … is `defined`; or `building` with open checklist items; or `building` with `uat: no` | `/specstral:build M-###` |

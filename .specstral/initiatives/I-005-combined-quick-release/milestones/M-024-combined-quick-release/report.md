@@ -21,6 +21,7 @@ Evals at a1024ba: 5 of 7 new cases at 1.00, $8.72 of the $40 cap (D-09). Review:
 ## AC tests
 
 - 2af2676: npm test → 3 failing of 775: no `Q-### done` line and `Next: git switch` on the default branch (AC-01); `Next: /specstral:release Q-003` from one trailer and `git switch` on a `release-q-…` branch with `version_scheme: none` (AC-06); the 7 `release-combined` eval cases (AC-02 to AC-05, AC-07): Ruby `YAML.load_file` loads each, each scaffold run once, 184 grader matches against simulated release listings and the scaffold states (which fail every release-result grader); their run is part of T-03
+- 6b0a1ab: npm test → 1 failing of 780: on main with an unmerged `release-q-003-q-002` branch, `status` prints `Next: /specstral:release Q-002 Q-003` in ID order (AC-06, D-13); green: the grader fixes of D-12 (F-31, F-33, F-30) check code that already exists (`node scripts/check-evals.ts` passes)
 
 ## Eval runs
 
