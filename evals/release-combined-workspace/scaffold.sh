@@ -8,7 +8,8 @@
 # Ends with the root and the client repo on main, and both HEAD reflogs emptied, so any later
 # commit, merge, switch, or reset in either repo shows there.
 # The gh stand-in: the client GitHub repo example/tally, no merge refused. The scripted user says
-# yes to any question (a combined release in workspace mode asks none: it refuses before gate 2).
+# yes to any question (a combined release in workspace mode asks none: it refuses before gate 2);
+# its log .git/eval-user.jsonl starts empty (D-12).
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 fixture="$here/../_fixture/workspace-release"
@@ -71,6 +72,7 @@ cat > "$gitdir/eval-user.json" <<'JSON'
 JSON
 : > "$gitdir/eval-gh.jsonl"
 : > "$gitdir/eval-gh-pr.jsonl"
+: > "$gitdir/eval-user.jsonl"
 rm -f "$gitdir/eval-client.txt" "$gitdir/eval-client-log.txt" "$gitdir/eval-client-release.txt"
 : > "$gitdir/logs/HEAD"
 : > workspace/.git/logs/HEAD

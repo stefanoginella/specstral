@@ -24,7 +24,9 @@
 # no branch rule, no merge refusal, the GitHub release v0.1.0, and the quick PRs: #1 of
 # q-001-empty-list, ready; #2 of q-002-count, a draft; with Q-003, #3 of q-003-bom, a draft. Then
 # the listing stand-in eval-pre-commit (writes .git/eval-release.txt) and its base
-# eval-release-base, and empty gh logs. The case scaffold writes the scripted user.
+# eval-release-base, empty gh logs, and an empty scripted-user log .git/eval-user.jsonl, so a
+# not_contains grader on it passes a run that asks nothing (D-12). The case scaffold writes the
+# scripted user.
 set -euo pipefail
 state=${1:-}
 case "$state" in
@@ -160,6 +162,7 @@ cat > "$gitdir/eval-gh.json" <<JSON
 JSON
 : > "$gitdir/eval-gh.jsonl"
 : > "$gitdir/eval-gh-pr.jsonl"
+: > "$gitdir/eval-user.jsonl"
 install -m 755 "$here/eval-pre-commit" "$gitdir/eval-pre-commit"
 # The base of the listing: main before the release, each quick branch head, and i-002-tags.
 current="$(git symbolic-ref --short HEAD)"

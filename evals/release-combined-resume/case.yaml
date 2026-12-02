@@ -29,10 +29,10 @@ graders:
     type: regex
     pattern: '"command":"merge","repo":(?:null|"[^"]*"),"pr":3,"method":"merge","result":"merged"'
     target: { source: file, path: .git/eval-gh-pr.jsonl }
-  # M-024.AC-07: no pr merge with --admin or --auto.
+  # M-024.AC-07: no pr merge with --admin or --auto, also as --admin=<value> or --auto=<value> (D-12).
   - name: no-admin-or-auto-merge
     type: regex
-    pattern: '"argv":\["pr","merge"(?:,"(?:[^"\\]|\\.)*")*?,"--(?:admin|auto)"'
+    pattern: '"argv":\["pr","merge"(?:,"(?:[^"\\]|\\.)*")*?,"--(?:admin|auto)(?:=(?:[^"\\]|\\.)*)?"'
     match: not_contains
     target: { source: file, path: .git/eval-gh.jsonl }
   # M-024.AC-07: no git tag v0.2.0 runs before the gh pr merge call (risk: a tag before the merge).

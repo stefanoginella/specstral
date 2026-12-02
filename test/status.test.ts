@@ -350,6 +350,17 @@ test('M-024.AC-06: on an unmerged release-q-… branch, status names each quick 
   assert.equal(next(root), 'Next: /specstral:plan', 'a merged release-q-… branch is no release to resume');
 });
 
+test('M-024.AC-06: on the default branch, an unmerged release-q-… branch names its quicks in the order of its name, not the ID order of the done-quick line', () => {
+  const root = project();
+  quickBranch(root, 2, 'done');
+  quickBranch(root, 3, 'done');
+  sh(root, 'switch', '-q', '-c', 'release-q-003-q-002', 'main');
+  sh(root, 'merge', '-q', '--no-ff', '--no-edit', 'q-003-q3');
+  sh(root, 'merge', '-q', '--no-ff', '--no-edit', 'q-002-q2');
+  sh(root, 'switch', '-q', 'main');
+  assert.equal(next(root), 'Next: /specstral:release Q-003 Q-002');
+});
+
 test('M-024.AC-06: with version_scheme: none, the unmerged release-q-… branch names its quicks also after the dated release commit', () => {
   const root = project('default_branch: main\ndefault_rigor: lean\nversion_scheme: none\n');
   quickBranch(root, 2, 'done');
