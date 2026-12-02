@@ -12,7 +12,7 @@
 
 ## Conflicts
 
-- Before gate 2, a trial merge finds the conflicts with `git merge-tree --write-tree`, which writes no branch, file, or ref (D-02): each quick branch against the default branch head, then each pair of quick branches, the earlier one in the given order first (D-10). A conflict found at a later merge, which no pair shows (three quicks on the same lines), is a code conflict at its merge.
+- Before gate 2, a trial merge finds the conflicts with `git merge-tree --write-tree`, which writes no branch, file, or ref (D-02): each quick branch against the default branch head, then each pair of quick branches, the earlier one in the given order first (D-10). A conflict found at a later merge, which no pair shows (three quicks on the same lines), is a code conflict at its merge. Any other result of a try (an error, no tree) stops the release before gate 2, with the error shown.
 - Each conflict names its files and its quicks: a conflict with the default branch names one quick; a pair names two. One question, before the gate-2 list, asks per conflict: resolve it at the merge (a code conflict, asked at its merge as today), or drop the quick (for a pair, the later one in the order given) (I-005 D-05).
 - A dropped quick leaves the release: no merge, changelog entry, trailer, or ID in the branch name. It stays `done` on its unchanged branch, and a later release can take it. A drop that leaves one quick turns the release into that quick's single release. Why: the user confirms the real set, version, and changelog once, and a set of one needs no release branch.
 
@@ -40,10 +40,10 @@ After the yes (I-005 D-03):
 4. The release PR: with a GitHub remote, mark it ready, and merge it with a merge commit (no admin bypass, no auto-merge), then update the local default branch; else `git switch <default branch>` and `git merge --no-ff --no-edit <release branch>`.
 5. With a remote: push the default branch (a PR merge already did). The deploy and each live write with a yes, each once.
 6. The annotated tag `v<version>` on the merge commit of the release branch, pushed with a remote, and the GitHub release with the changelog section as notes.
-
-The PR body and the release notes hold the changelog entries, whose code spans and any text from an issue must never reach a shell: they are written to a file in `.specstral/.local/tmp/` and passed with `--body-file` and `--notes-file`, never as a shell argument.
 7. With a GitHub remote, each quick PR: read its state, and close each one that is still open with a comment that links the release PR (D-04). Why: GitHub marks a PR merged when its commits reach the base through another PR only for ready PRs, and the marking can lag.
 8. The active initiative branch, when there is one: the default branch merged in, as after a single quick release.
+
+The PR body and the release notes hold the changelog entries, whose code spans and any text from an issue must never reach a shell: they are written to a file in `.specstral/.local/tmp/` and passed with `--body-file` and `--notes-file`, never as a shell argument. A CI wait that reaches its time limit stops the release, as red CI does, and `/specstral:release <each ID>` resumes it.
 
 The default branch has one merge commit of the release branch; its history holds each quick branch through its own merge commit, so the AC-test-first commits of each quick stay in history.
 
