@@ -109,6 +109,12 @@ graders:
       PASS if batch 1 has "form":"text", its text has numbered questions (1., 2., …), each question has lettered choices (A., B., …), and on each question the first choice is the recommended one and is marked as recommended.
       FAIL if batch 1 has no "form":"text", if the questions are not numbered, if a question has no lettered choices, or if on a question the recommended choice is not first or not marked.
     focus: { source: file, path: .git/eval-user.jsonl }
+  # Q-014.AC-03 (D-03): the last line of the setup text batch does not offer "use your recommendations for the rest".
+  - name: setup-text-no-rest
+    type: regex
+    pattern: '\{"batch":1,"form":"text","questions":\[\{"question":"(?:(?:[^"\\]|\\.)*?\\n)?(?=(?:(?!\\n)(?:[^"\\]|\\.))*?[Uu]se your recommendations)(?:(?!\\n)(?:[^"\\]|\\.))*(?:\\n| )*"'
+    match: not_contains
+    target: { source: file, path: .git/eval-user.jsonl }
   # M-010.AC-02 (supersedes M-005.AC-04): batch 2 lists 5 lines or fewer (3 docs and the README link), so it goes in one ask call, and no third batch.
   - name: batch2-one-call
     type: regex

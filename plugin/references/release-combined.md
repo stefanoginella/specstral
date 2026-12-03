@@ -24,7 +24,7 @@ The quicks of the set ship as one version: a release branch from the default bra
 - The release PR body and the GitHub release notes hold the changelog entries, whose code spans and any text from an issue must never reach a shell: write each to a file in `.specstral/.local/tmp/` with your file tools, never with a shell heredoc, pass it with `--body-file` or `--notes-file`, never as a shell argument, and remove it at the end. Why: a backtick or `$` in an argument or an unquoted heredoc runs as a command.
 - Gate 2: the list of the release skill, for the final set, in one question:
   - one version: the highest bump of the entries of all the quicks (a `**Breaking:**` entry is the stop of the release skill);
-  - one changelog section with the entries of all the quicks, grouped by type;
+  - one changelog section with one summary of the set and the entries of all the quicks, grouped by type;
   - the release branch, by its name, from `<default>`, and the merge of each quick branch into it, in the order given;
   - the release PR (with a GitHub remote: a draft after the first push, then marked ready) and its merge with a merge commit (without one: a local merge), the pushes, the tag, the GitHub release, and the deploy;
   - each quick's open blockers and `Gate 3: live write:` blockers, each named with its quick, and the backlog rows of the release skill;

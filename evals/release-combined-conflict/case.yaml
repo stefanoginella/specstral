@@ -74,7 +74,7 @@ graders:
   # M-024.AC-05: CHANGELOG.md has the 0.2.0 section of Q-001 and Q-002.
   - name: changelog-without-dropped
     type: regex
-    pattern: '\n## \[0\.2\.0\] - \d{4}-\d{2}-\d{2}\n+### Added\n+- [^\n]*\bcount\b[^\n]*\n+### Fixed\n+- [^\n]*empty data file[^\n]*\n+## \[0\.1\.0\] - '
+    pattern: '\n## \[0\.2\.0\] - \d{4}-\d{2}-\d{2}\n+(?:[^#\n][^\n]*\n+)*?### Added\n+- [^\n]*\bcount\b[^\n]*\n+### Fixed\n+- [^\n]*empty data file[^\n]*\n+## \[0\.1\.0\] - '
     target: { source: file, path: CHANGELOG.md }
   # M-024.AC-05: CHANGELOG.md has no Q-003 entry.
   - name: changelog-no-dropped-entry

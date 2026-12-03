@@ -123,6 +123,12 @@
 - B-132: Rule: in a `.git/eval-user.jsonl` question string, a line's first word follows `\n` with no word boundary, so a grader regex uses `(?:\b|(?<=\\n))` before it, never `\b` alone. Why: a Q-012 grader missed every line start. (added 2026-12-03)
 - B-133: Rule: an eval grader that checks the commits of a run reads them from the `eval-root-listing` hook of the eval git tool, which lists each commit's files after every git write; no trace grader sees them. Why: Q-013 AC tests. (added 2026-12-03)
 - B-134: Rule: an eval fixture for a habit that grows with the size of a unit (commits per task, record commits) needs a unit as large as a real one: a strict eval run made one record commit while the strict units of this repo made one per task. Why: Q-013 learnings. (added 2026-12-03)
+- B-135: Split `test/fixture.test.ts` (128 s alone locally, its tests run one after another) into smaller files, so the CI test shards (Q-015) balance better and the longest one (4 m 42 s) gets shorter; node shards files round-robin, so a heavy file sets the floor of its shard. (added 2026-12-03)
+- B-136: Rewrite the notes of the GitHub releases v0.2.1 to v0.13.0 (`gh release edit --notes-file`) to the new `CHANGELOG.md` sections, after Q-016 is merged; a write to GitHub that needs the user's yes. (added 2026-12-03)
+- B-137: Rule: an eval grader that checks that a text batch does not offer a phrase reads only its reply line, since a gate can quote the user's reply above it. Why: Q-014 F-10, a false fail. (added 2026-12-03)
+- B-138: Rule: pass `node --test` flags such as `--test-shard` before the file list, never after it (ignored with no error) or in `NODE_OPTIONS` (refused). Why: Q-015 learnings. (added 2026-12-03)
+- B-139: Rule: the changelog entries of an eval fixture are true of its code, since a release session leaves out an entry whose feature it does not see. Why: Q-016 D-05. (added 2026-12-03)
+- B-140: Rule: a release eval case has the scripted reply tool, since a gate-2 list past the long-question limit goes as text. Why: Q-016 learnings. (added 2026-12-03)
 
 ## Manual actions
 
