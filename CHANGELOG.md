@@ -5,6 +5,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/2.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.12.0] - 2026-12-03
+
+### Changed
+
+- A session that waits on your answer ends with the questions, to answer in the same session; every other session ends with a summary that asks nothing, lists open blockers with the command that decides them and suggested extras as backlog rows, and gives the next command to run in a new session.
+
 ## [0.11.0] - 2026-12-03
 
 ### Added
@@ -145,6 +151,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - The test suite no longer leaves temp folders in the OS temp dir.
 
+[0.12.0]: https://github.com/stefanoginella/specstral/releases/tag/v0.12.0
 [0.11.0]: https://github.com/stefanoginella/specstral/releases/tag/v0.11.0
 [0.10.0]: https://github.com/stefanoginella/specstral/releases/tag/v0.10.0
 [0.9.0]: https://github.com/stefanoginella/specstral/releases/tag/v0.9.0

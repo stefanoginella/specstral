@@ -35,7 +35,7 @@ The session stops and waits for the user only at these 3 gates:
 - Interview questions (`commands.md` `## Start, interview, and close routines`) are not gates: the session records each answer and goes on, with no hash and no state change.
 - The agent pushes unit branches and opens draft PRs by itself (`git.md` `## Branching`). Branch protection on the default branch stops direct and forced pushes to it. It does not stop a PR merge with the user's login, so gate 2 alone guards the merge.
 - The initiative plan is not a gate. `plan` ends with a summary; the user replies only to change something.
-- Every command ends with a summary and the exact next command. The user replies only if something must change.
+- Every command ends in one of two forms (Q-012). While it waits on the user's answer, it ends with the questions and how to reply in the same session, and gives no next command. Else it ends with a summary that asks nothing, and its last line is the exact next command, to run in a new session. The user replies only if something must change. Why: an ending that asks and also names the next command leaves the user to guess whether to reply or move on, and whether the next session asks again.
 
 ## Artifacts and context
 
