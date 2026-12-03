@@ -89,6 +89,8 @@ test('M-013.AC-05: the agent-written form in a case other than the AC-03 case fa
 test('M-013.AC-05: every eval case of the repo has the canary graders, and npm run check runs the check', () => {
   const result = check();
   assert.equal(result.status, 0, result.output);
-  const scripts = (JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')) as { scripts: { check: string } }).scripts;
-  assert.match(scripts.check, /(^| && )node scripts\/check-evals\.ts( && |$)/);
+  const scripts = (JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')) as { scripts: { check: string; 'check:static': string } }).scripts;
+  // npm run check runs check:static, which CI runs as its own job (Q-015).
+  assert.match(scripts.check, /(^| && )npm run check:static( && |$)/);
+  assert.match(scripts['check:static'], /(^| && )node scripts\/check-evals\.ts( && |$)/);
 });

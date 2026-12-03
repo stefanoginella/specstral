@@ -23,7 +23,8 @@ HOW this repo tests Specstral: the free checks, the skill evals, and the manual 
 
 ## Commands
 
-- `npm run check`: the free checks: `npm run typecheck`, `npm test`, `node scripts/check-bundle.ts`, `claude plugin validate ./plugin --strict`, `claude plugin validate . --strict`, `node scripts/check-budget.ts`, `node scripts/lint-prompts.ts`, `node scripts/check-evals.ts`.
+- `npm run check`: the free checks: `npm run check:static`, then `npm test`.
+- `npm run check:static`: the free checks other than the test suite: `npm run typecheck`, `node scripts/check-bundle.ts`, `claude plugin validate ./plugin --strict`, `claude plugin validate . --strict`, `node scripts/check-budget.ts`, `node scripts/lint-prompts.ts`, `node scripts/check-evals.ts`.
 - `npm test`: `node --test "test/**/*.test.ts"`.
 - `npm run typecheck`: `tsc --noEmit`.
 - `npm run build`: `node scripts/build.ts` (builds `plugin/bin/specstral`).
@@ -66,7 +67,7 @@ HOW this repo tests Specstral: the free checks, the skill evals, and the manual 
 
 ## Rules
 
-- Free checks (`npm run check`): cost nothing. Run before each commit. CI also runs it.
+- Free checks (`npm run check`): cost nothing. Run before each commit. CI also runs them, once per PR head and per push to `main`: `npm run check:static` in one job, and `npm test` in 4 parallel shards that together run every test file. Why: the private repo's runner has 2 vCPUs, where `node --test` runs one file at a time, and a single job took 17 minutes (Q-015).
 - Evals run locally only. CI runs only the free checks. The unit report (`report.md` of a milestone, `Q-###.md` of a quick) records the eval score and cost. Why: a skipped CI job looks green, and evals need a paid API key.
 - Eval triage in a record sibling: the eval detail that moves out of a milestone `report.md` (`architecture/file-contracts.md` `## Record siblings`) goes to `report-evals.md`, with `## Red runs`, `## Runs` (a group of runs as a `###` subsection), `## Manual checks`, and `## Spend`, in that order, each only with content. Why: skill evals are this repo's own, not a product concept, and one layout lets a later session find a run (I-004 D-19).
 - Smoke suite: a unit that adds behavior to a skill adds smoke cases for it. A unit or branch that changes `plugin/`, `evals/`, or `src/` runs the smoke cases that it reaches (`architecture/eval-reach.md`) at the end, with `--tag smoke`, so without the heavy cases that only a broad rule reaches; a milestone also runs the core cases. Why: eval runs are expensive, a case that a change does not reach gives the same result, the core cases catch a miss of the reach map once per milestone, and the full suite runs the skipped heavy cases before the release.

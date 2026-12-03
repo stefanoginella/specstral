@@ -1,7 +1,10 @@
 name: check
 
+# One run per head: a PR runs its head, and main runs after each merge.
+# A unit-branch push runs through its PR, and a tag push runs nothing.
 on:
   push:
+    branches: [main]
   pull_request:
     branches: [main]
 
@@ -9,7 +12,8 @@ permissions:
   contents: read
 
 jobs:
-  check:
+  # The free checks of `npm run check` other than the test suite.
+  static:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -19,4 +23,23 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm i -g @anthropic-ai/claude-code@2.1.310
-      - run: npm run check
+      - run: npm run check:static
+
+  # The test suite of `npm test`, in shards that together run every test file.
+  # The runner has 2 vCPUs, where node --test runs one file at a time by default.
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      # The glob is the one of the `test` script in package.json; node reads
+      # the shard option only before the file list.
+      - run: node --test --test-concurrency=2 --test-shard=${{ matrix.shard }}/4 "test/**/*.test.ts"
