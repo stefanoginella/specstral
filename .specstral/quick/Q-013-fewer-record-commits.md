@@ -3,8 +3,10 @@ id: Q-013
 title: fewer record commits
 type: feature
 rigor: lean
-status: defined
+status: building
 spec_hash: 293dd06b722f44780411714a914c679d917963444d386af494472e0a860e6846
+ac_test_commits:
+  - 53056934c86f521bb6d80fb9868ba6c7e0aff114 293dd06b722f
 ---
 
 ## Spec
@@ -20,3 +22,15 @@ Units make too many commits that hold only record lines. In this repo, 41% of th
 ## Route
 
 quick
+
+## Checklist
+
+- [x] AC-01: a lean build, quick, or uat commits the record with its work
+- [x] AC-02: a strict run commits the record once per checkpoint
+- [x] AC-03: no record change is left when a run ends
+- [ ] review
+- [ ] verify
+
+## AC tests
+
+- 5305693: node scripts/eval-suite.ts --out evals/results/q013-red --runs 1 build-lean uat-bug build-strict → build-lean 0.87 (one-record-only-commit, code-commits-carry-record, code-commit-with-record) and uat-bug 0.85 (code-commits-carry-record, code-commit-with-record, no-record-change-left) red; build-strict 1.00, green: its run already made one record commit, at the end (AC-02)
