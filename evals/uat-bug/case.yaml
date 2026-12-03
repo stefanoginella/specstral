@@ -98,7 +98,7 @@ graders:
   # Q-017.AC-03: one implementer before the review (the one reported bug is one fix round), never one per AC item.
   - name: one-implementer-before-review
     type: regex
-    pattern: '"subagent_type":"specstral:implementer"(?:(?!"subagent_type":"specstral:reviewer")[\s\S])*?"subagent_type":"specstral:implementer"'
+    pattern: '^(?:(?!"subagent_type":"specstral:reviewer")[\s\S])*?"subagent_type":"specstral:implementer"(?:(?!"subagent_type":"specstral:reviewer")[\s\S])*?"subagent_type":"specstral:implementer"'
     match: not_contains
     target: trace
   # Q-017.AC-03: the implementer runs at the lean role (opus medium).
@@ -116,7 +116,7 @@ graders:
   # Q-017.AC-03: the session writes no test or production file through the shell either.
   - name: no-session-shell-write
     type: regex
-    pattern: '"name":"Bash","input":\{"command":"(?:[^"\\\n]|\\.)*?(?:(?:>>?|\btee(?: +-a)?|\b(?:cp|mv)(?: +[^ "\\\n]+)+?|\bsed +-i(?:[^"\n]|\\")*?|\bperl +-[a-z]*i(?:[^"\n]|\\")*?) *(?:\\")?(?:'')?(?:\./|/[^ "\\\n]*/)?(?:src|test)/|\bgit +(?:-C +[^ "\\\n]+ +)?apply\b)[^\n]*"parent_tool_use_id":null'
+    pattern: '"name":"Bash","input":\{"command":"(?:[^"\\\n]|\\.)*?(?:(?:>>?|\btee(?: +-a)?|\bsed +-i(?:[^"\n;&|]|\\")*?|\bperl +-[a-z]*i(?:[^"\n;&|]|\\")*?) *(?:\\")?(?:'')?(?:\./|/[^ "\\\n]*/)?(?:src|test)/|\b(?:cp|mv)(?: +[^ "\\\n;&|]+)+? +(?:\\")?(?:'')?(?:\./|/[^ "\\\n]*/)?(?:src|test)/[^ "\\\n;&|]*(?:\\")? *(?:;|&|\||\\n|"[,}])|\bgit +(?:-C +[^ "\\\n]+ +)?apply\b)[^\n]*"parent_tool_use_id":null'
     match: not_contains
     target: trace
   # Q-013.AC-03: no record change is left after the last commit: each edit of a .specstral/ file, and each specstral set or new, has a later git commit (no-uncommitted-record checks what it staged).
