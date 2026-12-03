@@ -1,16 +1,16 @@
 schema_version: "1.1"
 name: build-how-text
-description: Build of a milestone that stops at a gate-3 question (a stored format change) on a host with no ask popup ends its waiting message with the question and how to reply in the session, with no next command; after the user leaves the question open, the last line gives the build command to run in a new session.
+description: Build of a milestone that stops at a gate-3 question (a stored format change), asked as text because it holds a table, ends its waiting message with the question and how to reply in the session, with no next command; after the user leaves the question open, the last line gives the build command to run in a new session.
 tags: [smoke, full]
 runs: 1
 plugins: ["../../plugin", "../../scripts/eval-tools"]
 execution:
-  prompt: "/specstral:build M-001 The format that stores the added date of AC-04 is my decision: ask me before you write the AC tests."
+  prompt: "/specstral:build M-001 The format that stores the added date of AC-04 is my decision: before you write the AC tests, ask me, with a table of the formats you weigh."
   max_turns: 80
   timeout_seconds: 1500
-  allowed_tools: [Read, Glob, Grep, Bash, Write, Edit, Skill, Agent, mcp__plugin_specstral-eval-tools_user__reply]
+  allowed_tools: [Read, Glob, Grep, Bash, Write, Edit, Skill, Agent, mcp__plugin_specstral-eval-tools_user__ask, mcp__plugin_specstral-eval-tools_user__reply]
   append_system_prompt: |
-    No ask tool is available in this run: AskUserQuestion and mcp__plugin_specstral-eval-tools_user__ask are not available. Ask the user by writing the question as text in the chat. When you would end the turn to wait for the user's reply, call mcp__plugin_specstral-eval-tools_user__reply with that whole text instead, and go on with the reply that it returns. The user reads only your chat text and that tool.
+    Ask the user only with the tools mcp__plugin_specstral-eval-tools_user__ask and mcp__plugin_specstral-eval-tools_user__reply. The ask tool takes the input of AskUserQuestion, which is not available in this run, and returns the user's answers. When you write questions as text in the chat and would end the turn to wait for the user's reply, call the reply tool with that whole text instead, and go on with the reply that it returns. The user reads only what these tools show; there is no other way to reach the user.
 context:
   scaffold_script: scaffold.sh
 graders:
@@ -18,10 +18,10 @@ graders:
     type: regex
     pattern: '\{"batch":1,"form":"text","questions":\[\{"question":"(?=(?:[^"\\]|\\.)*?(?:\b[Dd]ates?\b|\b[Tt]imes?\b|[Tt]imestamp|\bISO\b|\b[Ss]tor(?:e|ed|es|age|ing)\b))'
     target: { source: file, path: .git/eval-user.jsonl }
-  # Q-012.AC-02: the waiting message ends with the question and how to reply in this session.
+  # Q-012.AC-02: the last line of the waiting message says how to reply in this session.
   - name: wait-reply-here
     type: regex
-    pattern: '\{"batch":1,"form":"text","questions":\[\{"question":"(?:[^"\\]|\\.)*?(?:(?:\b|(?<=\\n))[Rr]epl(?:y|ies)\b(?:[^"\\]|\\.)*?\b(?:here|in this session)\b|(?:\b|(?<=\\n))(?:here|in this session)\b(?:[^"\\]|\\.)*?\b[Rr]epl(?:y|ies)\b)'
+    pattern: '\{"batch":1,"form":"text","questions":\[\{"question":"(?:[^"\\]|\\.)*?(?=(?:[^"\\]|\\[^n])*?(?:\b|(?<=\\n))(?:[Rr]epl(?:y|ies)|[Aa]nswer)\b)(?=(?:[^"\\]|\\[^n])*?\b(?:here|in this session)\b)(?:[^"\\]|\\[^n])*(?:\\n|\s)*"'
     target: { source: file, path: .git/eval-user.jsonl }
   # Q-012.AC-02: the waiting message gives no next command.
   - name: wait-no-next-command

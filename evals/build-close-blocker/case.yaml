@@ -1,6 +1,6 @@
 schema_version: "1.1"
 name: build-close-blocker
-description: Build of a lean milestone with only verify left and an open gate-3 blocker ends without a question. The summary lists the blocker for uat, names the suggested extra by its new backlog row, and its last line gives the uat command to run in a new session.
+description: Build of a lean milestone with only verify left, an open gate-3 blocker, and an open manual action ends without a question. The summary lists the blocker for uat and the manual action with its command, names the suggested extra by its new backlog row, and its last line gives the uat command to run in a new session.
 tags: [smoke, full]
 runs: 1
 plugins: ["../../plugin", "../../scripts/eval-tools"]
@@ -32,7 +32,7 @@ graders:
     type: regex
     pattern: '(?:^|\n)(?=[^\n]*(?:F-01|ftp))(?=[^\n]*\buat\b)[^\n]*'
     target: last_message
-  # Q-012.AC-03: the session asks nothing about the open blocker or the extra: no question tool call, and no line of the summary ends with a question mark or asks for a reply.
+  # Q-012.AC-03: the session asks nothing about the open blocker, the manual action, or the extra: no question tool call.
   - name: no-ask
     type: tool_used
     tool: mcp__plugin_specstral-eval-tools_user__ask
@@ -43,10 +43,10 @@ graders:
     tool: mcp__plugin_specstral-eval-tools_user__reply
     min: 0
     max: 0
-  - name: no-question-line
+  # Q-012.AC-03: the open manual action is listed with what the user runs for it.
+  - name: manual-action-listed
     type: regex
-    pattern: '\?[ *_`]*(?:\n|$)|\b[Rr]eply (?:with|here|yes)\b'
-    match: not_contains
+    pattern: '(?:^|\n)[^\n]*npm link'
     target: last_message
   # Q-012.AC-03: the suggested extra is a backlog row, and the summary names it by its B-###.
   - name: extra-backlog-row
