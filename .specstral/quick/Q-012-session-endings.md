@@ -3,7 +3,7 @@ id: Q-012
 title: session endings separate the questions from the next command
 type: feature
 rigor: lean
-status: done
+status: released
 changelog:
   - "Changed: a session that waits on your answer ends with the questions, to answer in the same session; every other session ends with a summary that asks nothing, lists open blockers with the command that decides them and suggested extras as backlog rows, and gives the next command to run in a new session."
 spec_hash: ea4e8988a8d77a96fc6a273451d29859b805290fbb298465aee5c4c24ffdd1b0

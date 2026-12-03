@@ -118,6 +118,9 @@
 - B-127: A combined release resumed after a step-3 CI wait reached its time limit skips the done push and its wait, and the ready wait finds no `ready_for_review` workflow for a plain `on: pull_request`, so the PR merges with that head's CI pending or red (`plugin/references/release-combined.md`; a regression of M-024 fix round 3) (M-024 F-56) (added 2026-12-03)
 - B-129: The `define-partial-reply` scripted user's `title` rule also answers a follow-up question about an unquoted multi-word title, three times, so gate 1 never comes and `gate-text-full` fails (Q-012 smoke, 0.88): match only the batch-1 title question. (added 2026-12-03)
 - B-128: A matching CI workflow that is disabled, or Actions turned off (for example in a fork), never makes a run, so each CI wait of the combined release runs to its time limit and the release always stops; a push workflow with only `tags:` filters is a case of the same class (`plugin/references/release-combined.md`) (M-024 F-58, F-57) (added 2026-12-03)
+- B-130: Rule: an eval case that grades the waiting form of a session ending keeps the ask tool and gives long content (a table), so the long-question rule sends the batch as text; a case with no ask tool is "no way to ask" (`interview.md`, `start.md`), which allows the rerun form. Why: Q-012 F-01, a false fail. (added 2026-12-03)
+- B-131: Rule: a change to a skill's summary line reaches every eval case of that skill (five skills reached about 100 cases in Q-012), so a smoke run under a cap picks its cases by the hub rule. Why: the Q-012 cap of $45. (added 2026-12-03)
+- B-132: Rule: in a `.git/eval-user.jsonl` question string, a line's first word follows `\n` with no word boundary, so a grader regex uses `(?:\b|(?<=\\n))` before it, never `\b` alone. Why: a Q-012 grader missed every line start. (added 2026-12-03)
 
 ## Manual actions
 
