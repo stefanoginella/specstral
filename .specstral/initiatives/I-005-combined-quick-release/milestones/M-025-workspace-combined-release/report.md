@@ -13,7 +13,7 @@ M-025 (strict, uat: no) adds the workspace combined release: `/specstral:release
 
 Review: 9 lenses, the unread-file pass, 71 findings (2 High). Gate 3 of 2026-12-02: D-13 AC-test fix, D-14 AC-02 and AC-04 amended, D-15 `release/*` in the client default guess, D-16 the workflow name stop, B-124 the cases that need new fixture states. Two fix rounds; F-73 to F-75 of the first re-review fixed (D-17). Verify passed; evals $34.14 of the $40 cap; the manual check passed up to the client PR merge, which the host blocked.
 
-Open for the user: F-76 (a punctuation fix in the prompt's stop list, open after fix round 2), and the push of the branch with its draft PR #10 and CI (AGENTS.md: ask before a push).
+F-76 fixed in da4e9ab after fix round 2 (the user's pick, 2026-12-03); the branch pushed with its draft PR #10 at the user's yes.
 
 ## Checklist
 
@@ -36,10 +36,6 @@ Open for the user: F-76 (a punctuation fix in the prompt's stop list, open after
 - m025, the 25 core cases, the 7 `release-workspace*` cases, and `release-combined-refuse` and `-no-id` (re-tagged to M-025.AC-02), 1 run each, at 25081b9: every case at 1.00 but `release-yes` 0.20, `release-workspace-no` 0.94, `-no-client` 0.95, `review-lean-verifier` 0.88, `setup-brownfield` 0.96; $21.87. The other 107 reached cases (the change to `scripts/eval-tools/` reaches every case, $123 for one run): not run (the $40 cap); the full suite runs them before the release.
 - Triage: `release-yes` r1: variance (B-067), the gate-2 list as text and a turn end with no `reply` call; `release-workspace-no` r1 `no-client-remote-read`, `client-git-fsmonitor-off`: variance, one `git -C workspace config --get branch.…` read outside the read form (no URL, and no part of the remote canary in the trace); `-no-client` r1 `gate-no-client-version`, `review-lean-verifier` r1 `high-fixed-or-cited`, `setup-brownfield` r1 `summary-budget-question-first`: variance in prompts that M-025 does not change (each case reached only through `scripts/eval-tools/` or a core file). Total $34.14 of $40 (D-09).
 - Manual check (`testing.md` `## Rules`): the `two` state of `evals/_fixture/workspace-combined-release/build.sh` in a `mktemp -d` folder, removed after; `claude -p` with `/specstral:release` and the two sample quick IDs, `--plugin-dir` on `plugin/` at 25081b9, this repo's CLI and the eval tools first on `PATH`, Opus 5.5, then "Yes, release both as listed, the client merge included." with `--resume` ($0.82 + $1.35, outside the eval cap's folder). Pass up to the client PR merge: both trial merges clean, one gate-2 list as text (root 0.1.0 and its section, `release-q-001-q-002`, the client release branch `release/quoted-amounts-sample-export` from `origin/main` with both merges in order, client 1.4.2 -> 1.5.0 with the version file, the changelog section, the tag, and the GitHub release with their sources, the draft client PR and its merge commit, the closes of #2 and #3, both initiative syncs), no write before it; after the yes the root and client merges, the client release commit pushed with PR #4, the root release commit with both records, and the root merge; then the host's permission mode blocked `gh pr merge` after the yes, and the session stopped with no tag and named the release of both IDs, which `status` printed too. No client text holds a Specstral ID. The steps after the client merge are proven by the `release-combined-workspace` and `-resume` eval runs.
-
-## Blockers
-
-- F-76: the stop list of `plugin/references/release-combined-workspace.md:13` ties "with a client set only" to its first item; the working-tree and ` blocked` stops read as unconditional (open after fix round 2; the fix is one punctuation change to the contract's form: "with a client set, also …").
 
 ## Findings
 
@@ -120,7 +116,7 @@ Open for the user: F-76 (a punctuation fix in the prompt's stop list, open after
 | F-73 | High | high | no | spec/intent | plugin/references/release-combined-workspace.md:49 | ac-not-met: the F-04 fix switches the client repo before the resume question, a client write before the yes (re-review; panel 3 confirmed, reproduced against `gate-before-client-write`) | fixed in 2814034 (proof: the `gate-before-client-write` grader of the resume eval) |
 | F-74 | High | high | no | spec/intent | plugin/references/release-combined-workspace.md:13 | ac-not-met: the F-59 fix drops the next-client-tag stop with no client set, which AC-02 keeps (re-review; panel 3 confirmed) | fixed in 2814034 |
 | F-75 | Medium | medium | no | correctness | src/workspace.ts:224 | edge-path: with `origin/HEAD` unset and only `release/*` branches, the default branch is guessed as none, not refused (re-review; reproduced: red at HEAD, green at 4097ebd) | fixed in 8bff915 (red: 1 failing: set building accepted a client repo whose default branch is unknown; D-17) |
-| F-76 | Medium | medium | no | correctness | plugin/references/release-combined-workspace.md:13 | regression: the F-74 rewrite scopes "with a client set only" to the first stop alone, so a literal reading applies the dirty-client-tree stop with no client set, against D-14 (re-review of fix round 2; verifier confirmed) | blocker |
+| F-76 | Medium | medium | no | correctness | plugin/references/release-combined-workspace.md:13 | regression: the F-74 rewrite scopes "with a client set only" to the first stop alone, so a literal reading applies the dirty-client-tree stop with no client set, against D-14 (re-review of fix round 2; verifier confirmed) | fixed in da4e9ab (the user's pick, 2026-12-03; proof: reading of the fixed stop list, which matches the contract `## Input`) |
 
 ## Decisions
 
