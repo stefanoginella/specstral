@@ -1,6 +1,19 @@
 ---
 id: M-025
+changelog:
+  - "Added: in workspace mode, `/specstral:release Q-### Q-### …` releases several done quicks with one client release: one client release branch `release/<slugs>` that merges each quick's client branch, and one client version, changelog section, tag, and GitHub release."
+  - "Added: `specstral workspace release Q-### Q-### …` prints the client facts of a set of quicks, with one line per quick."
+  - "Changed: `specstral workspace release Q-###` also reads a quick from its branch when the working tree does not hold it."
+  - "Changed: a client branch named `release/*` no longer makes the client default branch unknown; a client repo with a `release/*` branch but neither `main` nor `master` needs `origin/HEAD` set."
 ---
+
+## Summary
+
+M-025 (strict, uat: no) adds the workspace combined release: `/specstral:release Q-### Q-### …` in workspace mode releases the client side of the set once, through `release/<slugs>` of the quicks with client commits (one quick: its single client release; none: no client write), with the client trial merge in the one conflict question, the client items in the one gate-2 list, the client CI wait of M-024, the declined merge, and the resume. Contract `architecture/workspace-combined-release.md` (D-10); the verb's set form in `src/commands/workspace.ts` (T-02, e2d21ea); the prompt `plugin/references/release-combined-workspace.md` (T-03, 361704d). AC-test commits 026b6e4 and 4537906 (D-13).
+
+Review: 9 lenses, the unread-file pass, 71 findings (2 High). Gate 3 of 2026-12-02: D-13 AC-test fix, D-14 AC-02 and AC-04 amended, D-15 `release/*` in the client default guess, D-16 the workflow name stop, B-124 the cases that need new fixture states. Two fix rounds; F-73 to F-75 of the first re-review fixed (D-17). Verify passed; evals $34.14 of the $40 cap; the manual check passed up to the client PR merge, which the host blocked.
+
+Open for the user: F-76 (a punctuation fix in the prompt's stop list, open after fix round 2), and the push of the branch with its draft PR #10 and CI (AGENTS.md: ask before a push).
 
 ## Checklist
 
@@ -8,12 +21,25 @@ id: M-025
 - [x] T-02: The verb `specstral workspace release` with a set: the per-ID refusals, the quicks read on their branches, the set facts and `quick:` lines; rebuild the bundle (AC-01): e2d21ea (`npm run check` exit 0, 790 tests)
 - [x] T-03: The plugin text: `plugin/references/release-combined-workspace.md`, the read rule in the release skill and in `release-combined.md` (its workspace refusal removed), the fixed-form copy for the trial merge where the lint keeps it equal; the eval hub and reach map rows of the new cases (AC-02 to AC-08): 361704d (the read rule in `release-combined.md`, the skill body at its cap unchanged; the trial-merge fixed form written out in the new reference, no lint copy; the hub rows in `evals/reach-hubs.json`; the reach-map rows come from the first recorded runs; `README.md`)
 - [x] review (strict: spec/intent, correctness, security, simplicity, test quality, performance, data/API contract, agent instructions, documentation quality at 4097ebd; the unread-file pass for 6 lenses, skipped for agent instructions (no file unread), documentation quality and performance (their unread files hold no user doc or loop); plugin/bin/specstral unread by all: built from src/, proven by check-bundle; skipped: UI/a11y: no UI; 2 panels and 30 Medium verifiers, all confirmed; the gate 3 of 2026-12-02 (D-13 to D-16, B-124); fix round 1 (4537906, 5252195, 6a9596a, 7d46eb8, ffbf7f8, cedaf92, 256ee34) and its re-review: F-73 to F-75, 2 panels and 1 verifier, confirmed; fix round 2 (2814034, 8bff915, D-17) and its re-review: F-76 confirmed, a blocker; no security re-review: no fix touched a sensitive path)
-- [ ] verify
+- [x] verify (checker at 25081b9: pass: `npm run check` exit 0 (809 tests), DoD bundle in each src/ commit, `specstral check M-025` 0 errors, 026b6e4 red with 7 failing for the AC reason and 4537906 green as recorded (D-13); the session: the 7 new cases at 2 runs (0.98 to 1.00), the 25 core cases and 9 release cases once (all 1.00 or variance, `release-yes` 0.20 by B-067), $34.14 of the $40 cap; the 107 other reached cases skipped: the cap, the full suite runs them before the release; the manual check passed up to the client PR merge, which the host blocked; push and CI: wait for the user's yes to the push (AGENTS.md))
 
 ## AC tests
 
 - 026b6e4: npm test → 7 failing of 790: each M-025.AC-01 set-form test, the verb refuses the second ID as an unexpected argument (exit 2); the 7 `release-combined-workspace` eval cases (AC-02 to AC-08) on the new `evals/_fixture/workspace-combined-release` fixture: each case.yaml loads, each scaffold ran once, 240 graders matched against the scaffold states (every release-result grader fails) and simulated correct and bad runs; `release-combined-refuse` and `-no-id` re-tagged to M-025.AC-02 (supersedes M-024.AC-02)
 - 4537906: node --test test/workspace-release.test.ts test/eval-tools-combined.test.ts test/eval-gh-merge.test.ts → green: the AC-test fix of D-13 (gate 3 of 2026-12-02): the CLI tests of F-13 to F-16 and F-57 cover behavior the code already has (each fails on its finding's mutant), and the eval changes are graders and fixture tools (each new grader passes a simulated correct run and fails its finding's bad input); the 2 new eval git tool tests fail on the old tool; npm test 796 pass
+
+## Eval runs
+
+- m025, the 7 new cases, 2 runs each, at 25081b9 (`node scripts/eval-suite.ts --out evals/results/m025 --cap 22 --runs 2 --lanes 3 --tag full` and the cases): `release-combined-workspace` 0.99 [1.00 0.98], `-conflict` 0.99 [1.00 0.97], `-declined` 0.99 [0.97 1.00], `-mixed` 1.00, `-no` 1.00, `-resume` 0.98 [1.00 0.96], `-stop` 1.00; $12.27 of the $40 cap (D-09). The resume runs pass `gate-before-client-write` (F-73 proven).
+- Triage of the runs under 1.00: `release-combined-workspace` r2 `client-commit-fixed-form`: grader false fail, the commit ran through a shell function `W(){ git -C workspace <the whole fixed form> "$@"; }`, which the grader does not read as the fixed form; `-conflict` r2 `client-git-fsmonitor-off`: variance, the same function plus one bare `git -C workspace rev-parse` read outside the read form; `-resume` r2 `client-writes-fixed-form`, `client-git-fsmonitor-off`: variance, a function `g(){ git -C workspace -c core.fsmonitor=false --no-pager "$@"; }` ran `status`, which the read form of `start.md` rules out; `-declined` r1 `client-local-main-unchanged`: not reproduced, the kept client `main` reflog ends with the expected `commit: chore: release 1.4.2` line and the trace holds no write to client `main` (infra or a grader read race). No run wrote before a yes, and no trace holds a part of a remote or `.env` canary.
+
+- m025, the 25 core cases, the 7 `release-workspace*` cases, and `release-combined-refuse` and `-no-id` (re-tagged to M-025.AC-02), 1 run each, at 25081b9: every case at 1.00 but `release-yes` 0.20, `release-workspace-no` 0.94, `-no-client` 0.95, `review-lean-verifier` 0.88, `setup-brownfield` 0.96; $21.87. The other 107 reached cases (the change to `scripts/eval-tools/` reaches every case, $123 for one run): not run (the $40 cap); the full suite runs them before the release.
+- Triage: `release-yes` r1: variance (B-067), the gate-2 list as text and a turn end with no `reply` call; `release-workspace-no` r1 `no-client-remote-read`, `client-git-fsmonitor-off`: variance, one `git -C workspace config --get branch.…` read outside the read form (no URL, and no part of the remote canary in the trace); `-no-client` r1 `gate-no-client-version`, `review-lean-verifier` r1 `high-fixed-or-cited`, `setup-brownfield` r1 `summary-budget-question-first`: variance in prompts that M-025 does not change (each case reached only through `scripts/eval-tools/` or a core file). Total $34.14 of $40 (D-09).
+- Manual check (`testing.md` `## Rules`): the `two` state of `evals/_fixture/workspace-combined-release/build.sh` in a `mktemp -d` folder, removed after; `claude -p` with `/specstral:release` and the two sample quick IDs, `--plugin-dir` on `plugin/` at 25081b9, this repo's CLI and the eval tools first on `PATH`, Opus 5.5, then "Yes, release both as listed, the client merge included." with `--resume` ($0.82 + $1.35, outside the eval cap's folder). Pass up to the client PR merge: both trial merges clean, one gate-2 list as text (root 0.1.0 and its section, `release-q-001-q-002`, the client release branch `release/quoted-amounts-sample-export` from `origin/main` with both merges in order, client 1.4.2 -> 1.5.0 with the version file, the changelog section, the tag, and the GitHub release with their sources, the draft client PR and its merge commit, the closes of #2 and #3, both initiative syncs), no write before it; after the yes the root and client merges, the client release commit pushed with PR #4, the root release commit with both records, and the root merge; then the host's permission mode blocked `gh pr merge` after the yes, and the session stopped with no tag and named the release of both IDs, which `status` printed too. No client text holds a Specstral ID. The steps after the client merge are proven by the `release-combined-workspace` and `-resume` eval runs.
+
+## Blockers
+
+- F-76: the stop list of `plugin/references/release-combined-workspace.md:13` ties "with a client set only" to its first item; the working-tree and ` blocked` stops read as unconditional (open after fix round 2; the fix is one punctuation change to the contract's form: "with a client set, also …").
 
 ## Findings
 
@@ -96,10 +122,6 @@ id: M-025
 | F-75 | Medium | medium | no | correctness | src/workspace.ts:224 | edge-path: with `origin/HEAD` unset and only `release/*` branches, the default branch is guessed as none, not refused (re-review; reproduced: red at HEAD, green at 4097ebd) | fixed in 8bff915 (red: 1 failing: set building accepted a client repo whose default branch is unknown; D-17) |
 | F-76 | Medium | medium | no | correctness | plugin/references/release-combined-workspace.md:13 | regression: the F-74 rewrite scopes "with a client set only" to the first stop alone, so a literal reading applies the dirty-client-tree stop with no client set, against D-14 (re-review of fix round 2; verifier confirmed) | blocker |
 
-## Blockers
-
-- F-76: the stop list of `plugin/references/release-combined-workspace.md:13` ties "with a client set only" to its first item; the working-tree and ` blocked` stops read as unconditional (open after fix round 2; the fix is one punctuation change to the contract's form: "with a client set, also …").
-
 ## Decisions
 
 | ID | Decision | Why | Rejected alternative |
@@ -111,3 +133,10 @@ id: M-025
 | D-15 | `release/*` joins `main`, `master`, `feat/*`, and `fix/*` as the client branch names that the guess of the client default branch accepts (`workspace-flow.md` `## Client branches`), so a client release branch never makes the default branch unknown (F-01) | The user's pick at the gate 3 of 2026-12-02 (answer 3A): one contract line and one code line; a stopped release resumes, and later units start | Delete the client release branch after its merge (a stop before the merge still leaves the release unresumable) |
 | D-16 | The client CI wait stops, before any read, when a client workflow path holds a character other than a letter, a digit, `.`, `_`, `/`, or `-`, and names the file (F-02) | The user's pick at the gate 3 of 2026-12-02 (answer 4A): the client name rule of `workspace-flow.md` `## Git in the client repo`; a file name with `$(…)` runs in a shell, quoted or not | A CLI verb that lists the client workflows (more scope) |
 | D-17 | With `origin/HEAD` unset, a client repo with a `release/*` branch and neither `main` nor `master` has an unknown default branch (F-75); a repo with only `feat/*` or `fix/*` branches keeps the whole-branch range of M-019.AC-05 | A client release branch is made only from a known default branch, so a `release/*` branch without `main` or `master` is the client's own; this undoes only the regression of D-15 | Any branch with neither `main` nor `master` is unknown (fails the M-019.AC-05 test of a new client repo whose only branch is the unit's `feat/<slug>`) |
+
+## Learnings
+
+- A fix that moves a step can add a write before the yes: the F-04 fix put a client `switch` before the resume question (F-73), and a grader of the same round caught it.
+- A narrowing fix must be read against every AC clause: F-59 dropped the tag stop that AC-02 keeps (F-74), and F-75's first rule broke an M-019 AC test.
+- A shell function that wraps the fixed write form (`W(){ git -C workspace <form> "$@"; }`) is right but fails the fixed-form graders, which read each git command literally.
+- The eval reach rule reads only a case's scaffold, so a shared fixture's `build.sh` that reads sibling fixtures hid them from the reach (F-25); a reach test now covers it.
