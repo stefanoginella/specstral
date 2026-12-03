@@ -35,7 +35,7 @@ quick
 - [x] AC-01: a text interview batch says what the phrase covers
 - [x] AC-02: the first ask-tool batch says the same
 - [x] AC-03: gate and setup text batches do not offer the phrase
-- [ ] review
+- [x] review: lean, the combined and agent-instructions lenses; 11 findings, 9 fixed in 2 fix rounds, F-06 and F-10 fixed by gate 3 (D-02, D-03), F-07 listed; both re-reviews closed every fixed finding
 - [ ] verify
 
 ## AC tests
@@ -58,7 +58,7 @@ quick
 | F-08 | Low | medium | no | agent instructions | plugin/references/interview.md:16 | edge-path: "each text batch" also takes in the no-ask text form, whose rerun has no rule for the phrase | fixed in 4730509: the no-ask text form leaves the sentence out |
 | F-09 | Low | low | yes | agent instructions | plugin/references/interview.md:16 | prompt-ambiguity: "each open question" also names the milestone open questions of `plan` | fixed in 4730509: "each question left unanswered, in that batch and in the later batches" |
 | F-10 | Medium | high | no | test quality | evals/define-long-batch/case.yaml:51 | false-fail: gate-text-no-rest failed on a gate text that quotes the user's reply above a last line that offers nothing (q014-ac2) | fixed in fe46f88 (gate 3, D-03) |
-| F-11 | Medium | medium | no | correctness | plugin/references/interview.md:16 | wrong-result: the `plan` addition "The milestone split still comes." also lands on the split batch itself (re-review of 4730509) | fixed in this round: only the batches before the split batch get it |
+| F-11 | Medium | medium | no | correctness | plugin/references/interview.md:16 | wrong-result: the `plan` addition "The milestone split still comes." also lands on the split batch itself (re-review of 4730509) | fixed in a304473: only the batches before the split batch get it |
 
 ## Decisions
 
