@@ -608,7 +608,7 @@
   {
    "bullet": "Use your recommendations",
    "lines": ["- With the"],
-   "cases": ["define-long-batch", "define-partial-reply"]
+   "cases": ["define-interview", "define-long-batch", "define-partial-reply"]
   },
   {
    "bullet": "Facts and researchers",
