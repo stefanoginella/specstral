@@ -54,8 +54,13 @@
   },
   {
    "bullet": "Session ending: the waiting form and the summary form",
-   "lines": ["- The session ends in one of two forms", "- While the session waits on the user's answer", "- Else: a short summary that asks nothing"],
+   "lines": ["- The session ends", "- While the session waits on the user's answer", "- Else: a short summary that asks nothing"],
    "cases": ["build-close-blocker", "build-how-text"]
+  },
+  {
+   "bullet": "Suggested extra as a backlog row",
+   "lines": ["- A suggested extra"],
+   "cases": ["build-close-blocker"]
   },
   {
    "bullet": "One writer, one place, never drop facts",

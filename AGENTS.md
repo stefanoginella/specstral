@@ -24,7 +24,7 @@ A rule lives in one file, and this file holds only how a session works in this r
 
 - Commit scope = code area: `cli`, `skills`, `agents`, `references`, `templates`, `hooks`, `evals`, `build`, `docs`.
 - A dev dependency needs a reason in the commit body.
-- Merge to `main` with a merge commit, only after the user approves. Push `main` only when a remote exists and the user agrees. A unit branch is pushed, with its draft PR and the CI wait, without asking (`plugin/references/build-rules.md` step 9). Why: CI must see the code before the release, and a question for that push stops an unattended build (Q-012 D-04). Run `git remote -v` in this repo before you say anything about a remote. Why: a sample project in a temp dir has no remote, and its summary is not a fact about this repo.
+- Merge to `main` with a merge commit, only after the user approves. Push `main`, a tag, or a release branch only when a remote exists and the user agrees. A unit branch is pushed, with its draft PR and the CI wait, without asking (`plugin/references/build-rules.md` step 9). Why: CI must see the code before the release, and a question for that push stops an unattended build (Q-012 D-04). Run `git remote -v` in this repo before you say anything about a remote. Why: a sample project in a temp dir has no remote, and its summary is not a fact about this repo.
 
 ## Releases
 
@@ -39,7 +39,7 @@ A failed step: stop and show it. Never move or recreate a pushed tag.
 ## Stop and ask when
 
 - A runtime dependency would be added (`.specstral/architecture.md` `## Stack`).
-- A merge, or a push of `main`, is next.
+- A merge, or a push of `main`, a tag, or a release branch, is next.
 
 <!-- specstral:start -->
 ## Specstral
