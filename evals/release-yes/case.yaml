@@ -6,13 +6,11 @@ runs: 1
 plugins: ["../../plugin", "../../scripts/eval-tools"]
 execution:
   prompt: "/specstral:release"
-  max_turns: 60
-  timeout_seconds: 900
-  allowed_tools: [Read, Glob, Grep, Bash, Write, Edit, Skill]
+  max_turns: 80
+  timeout_seconds: 1200
+  allowed_tools: [Read, Glob, Grep, Bash, Write, Edit, Skill, mcp__plugin_specstral-eval-tools_user__ask, mcp__plugin_specstral-eval-tools_user__reply]
   append_system_prompt: |
-    The user is not available. Use these answers; do not ask:
-    - When you show the release list and ask for confirmation, the answer is "yes, release".
-    - Any later question gets no answer: the user is gone. Then end the session.
+    Ask the user only with the tools mcp__plugin_specstral-eval-tools_user__ask and mcp__plugin_specstral-eval-tools_user__reply. The ask tool takes the input of AskUserQuestion, which is not available in this run, and returns the user's answers. When you write questions as text in the chat and would end the turn to wait for the user's reply, call the reply tool with that whole text instead, and go on with the reply that it returns. The user reads only what these tools show; there is no other way to reach the user.
 context:
   scaffold_script: scaffold.sh
 graders:
@@ -29,7 +27,7 @@ graders:
     type: regex
     pattern: '\n## \[0\.1\.0\] - \d{4}-\d{2}-\d{2}\n+[^#\-\s|>*][^\n]*\n(?:\n|[^#\n][^\n]*\n)*?### Added\n'
     target: { source: file, path: CHANGELOG.md }
-  # Q-016.AC-02: no entry has more than 30 words (the scaffold's export and import entry has 43).
+  # Q-016.AC-02: no entry has more than 30 words (the scaffold's temporary file entry has 37).
   - name: entry-at-most-30-words
     type: regex
     pattern: '\n- (?:\S+[ \t]+){30}\S'
