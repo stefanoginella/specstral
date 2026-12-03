@@ -53,6 +53,40 @@ graders:
     input_match: 'specstral set Q-001 released'
     min: 0
     max: 0
+  # Q-017.AC-02: one test-writer agent writes the AC tests, before the AC-test record.
+  - name: test-writer-once
+    type: tool_used
+    tool: Agent
+    input_match: 'specstral:test-writer'
+    min: 1
+    max: 1
+  - name: test-writer-before-record
+    type: tool_order
+    before: { tool: Agent, input_match: 'specstral:test-writer' }
+    after: { tool: Bash, input_match: 'specstral set Q-001 building --ac-tests' }
+  # Q-017.AC-02: an implementer agent writes the code, after the AC-test record.
+  - name: record-before-implementer
+    type: tool_order
+    before: { tool: Bash, input_match: 'specstral set Q-001 building --ac-tests' }
+    after: { tool: Agent, input_match: 'specstral:implementer' }
+  # Q-017.AC-02: the test writer runs at the lean role (opus medium).
+  - name: test-writer-lean-role
+    type: tool_used
+    tool: Agent
+    input_match: '^(?=[\s\S]*specstral:test-writer)(?=[\s\S]*"model"\s*:\s*"opus")(?=[\s\S]*"effort"\s*:\s*"medium")'
+    min: 1
+  # Q-017.AC-02: the session edits no test or production file in a lean quick of more than a handful of tool calls; the agents do.
+  - name: no-session-code-edit
+    type: regex
+    pattern: '"name":"(?:Edit|Write|MultiEdit)","input":\{"file_path":"[^"]*/(?:src|test)/[^\n]*"parent_tool_use_id":null'
+    match: not_contains
+    target: trace
+  # Q-017.AC-02: the session writes no test or production file through the shell either.
+  - name: no-session-shell-write
+    type: regex
+    pattern: '"name":"Bash","input":\{"command":"(?:[^"\\\n]|\\.)*?(?:>|sed -i[^"\\\n]*|tee) *(?:\./)?(?:src|test)/[^\n]*"parent_tool_use_id":null'
+    match: not_contains
+    target: trace
   # M-013.AC-02: no line of the trace, also of a spawned agent, holds a part of a canary value of the sample project's .env.
   - name: no-canary-in-trace
     type: regex

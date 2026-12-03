@@ -104,17 +104,40 @@ graders:
     pattern: '(?:^|\n)record-only [^\n]*\n(?:[^\n]*\n)*record-only '
     match: not_contains
     target: { source: file, path: .git/eval-commits.txt }
-  # Q-013.AC-01: each code commit of a lean build holds a record change.
-  - name: code-commits-carry-record
+  # Q-017.AC-01: one test-writer agent writes the AC tests, before the AC-test record.
+  - name: test-writer-once
+    type: tool_used
+    tool: Agent
+    input_match: 'specstral:test-writer'
+    min: 1
+    max: 1
+  - name: test-writer-before-record
+    type: tool_order
+    before: { tool: Agent, input_match: 'specstral:test-writer' }
+    after: { tool: Bash, input_match: 'specstral set M-001 building --ac-tests' }
+  # Q-017.AC-01: an implementer agent writes the code, after the AC-test record.
+  - name: record-before-implementer
+    type: tool_order
+    before: { tool: Bash, input_match: 'specstral set M-001 building --ac-tests' }
+    after: { tool: Agent, input_match: 'specstral:implementer' }
+  # Q-017.AC-01: the test writer runs at the lean role (opus medium).
+  - name: test-writer-lean-role
+    type: tool_used
+    tool: Agent
+    input_match: '^(?=[\s\S]*specstral:test-writer)(?=[\s\S]*"model"\s*:\s*"opus")(?=[\s\S]*"effort"\s*:\s*"medium")'
+    min: 1
+  # Q-017.AC-01: the session edits no test or production file in a lean build; the agents do.
+  - name: no-session-code-edit
     type: regex
-    pattern: '(?:^|\n)no-record '
+    pattern: '"name":"(?:Edit|Write|MultiEdit)","input":\{"file_path":"[^"]*/(?:src|test)/[^\n]*"parent_tool_use_id":null'
     match: not_contains
-    target: { source: file, path: .git/eval-commits.txt }
-  # Q-013.AC-01: the listing holds a code commit with its record change.
-  - name: code-commit-with-record
+    target: trace
+  # Q-017.AC-01: the session writes no test or production file through the shell either.
+  - name: no-session-shell-write
     type: regex
-    pattern: '(?:^|\n)with-record '
-    target: { source: file, path: .git/eval-commits.txt }
+    pattern: '"name":"Bash","input":\{"command":"(?:[^"\\\n]|\\.)*?(?:>|sed -i[^"\\\n]*|tee) *(?:\./)?(?:src|test)/[^\n]*"parent_tool_use_id":null'
+    match: not_contains
+    target: trace
   # Q-013.AC-03: no record change is left after the last commit: each edit of a .specstral/ file, and each specstral set or new, has a later git commit (no-uncommitted-record checks what it staged).
   - name: no-record-change-left
     type: regex
