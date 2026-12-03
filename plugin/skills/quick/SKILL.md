@@ -29,7 +29,7 @@ Good looks like: a spec of one paragraph and at most 3 ACs that a test checks fr
 - `${CLAUDE_PLUGIN_ROOT}/references/interview.md`, when the interview runs.
 - `${CLAUDE_PLUGIN_ROOT}/references/build-rules.md`, after gate 1. The record is `Q-###.md`. Read it again when it is no longer in your context, for example after a compaction: it holds the test-first order and the stops to avoid.
 - `${CLAUDE_PLUGIN_ROOT}/references/close.md`
-- `${CLAUDE_PLUGIN_ROOT}/references/test-quality.md`, before you write tests.
+- `${CLAUDE_PLUGIN_ROOT}/references/test-quality.md`, before the AC tests.
 - `${CLAUDE_PLUGIN_ROOT}/references/review.md`, before the review.
 - `${CLAUDE_PLUGIN_ROOT}/references/agents.md`, before the first spawn.
 - `constitution.md`, `architecture.md` (its area files only for the areas that this quick touches), `testing.md`, `AGENTS.md`, and `glossary.md` when it exists.

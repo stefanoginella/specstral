@@ -232,8 +232,8 @@
    "cases": ["build-strict"]
   },
   {
-   "bullet": "Checker fails",
-   "lines": ["- `checker` fails:"],
+   "bullet": "The fix loop",
+   "lines": ["- The fix loop:"],
    "cases": ["build-strict", "quick-strict"]
   },
   {
