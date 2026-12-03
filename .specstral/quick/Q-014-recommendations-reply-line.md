@@ -3,12 +3,14 @@ id: Q-014
 title: recommendations reply line
 type: feature
 rigor: lean
-status: building
+status: done
 spec_hash: d96b91b7077951129655f62e0d2c7013ddfcfdee14475b6386d7ac94d0b1f488
 ac_test_commits:
   - 4230ddec91da818881ab617201b7b4edced46258 e635defce930
   - 85a99a050b47d201e4ccd9ad7fe9f3bf8edccbd7 e3913325caa3
   - fe46f88772b870f835ca08aa561cc98466e4175d d96b91b70779
+changelog:
+  - "Changed: interview questions now say what \"use your recommendations for the rest\" covers: the recommended choice for each question you leave unanswered, in that batch and in the later ones. Gates and `setup` no longer offer it."
 ---
 
 ## Spec
