@@ -3,7 +3,9 @@ id: Q-015
 title: faster ci
 type: guard
 rigor: lean
-status: building
+status: done
+changelog:
+  - "Changed: CI runs the test suite in 4 parallel shards and once per PR head, so a run takes about 5 minutes instead of 17."
 spec_hash: e100f644baa3473534aafe8dc0847ae296cfff9c22a01c53e8cc81db1f692b48
 ---
 
@@ -23,11 +25,11 @@ quick
 
 ## Checklist
 
-- [ ] AC-01: a PR-head CI run under 6 minutes that runs every free check and every test
-- [ ] AC-02: one CI run per pushed PR head, none for a tag push
+- [x] AC-01: `gh run view 47196201610` (PR #14, head of the CI commit) → green in 4 m 45 s (was 17 to 18 m): `static` 29 s, test shards 2 m 16 s, 4 m 14 s, 4 m 42 s, 2 m 57 s; shard tests 196 + 208 + 199 + 206 = 809, 0 failed
+- [x] AC-02: `gh run list --commit <CI commit>` → 1 run (`pull_request`), no `push` run for the branch push; a tag push: by the workflow's `push: branches: [main]` filter with no `tags:`, as no tag was pushed (a tag push needs the user's yes)
 - [x] AC-03: `npm run check` → exit 0, every free check of `testing.md` `## Commands`, 809 tests, 0 failed
-- [ ] review
-- [ ] verify
+- [x] review: 1 guard reviewer, 1 Low finding (F-01, listed)
+- [x] verify: `npm run check` exit 0; `specstral check Q-015` 0 errors; CI green on PR #14; no `src/`, `plugin/`, or `evals/` change and no command change, so no bundle rebuild, smoke evals, or manual check
 
 ## Decisions
 
@@ -36,3 +38,14 @@ quick
 | D-01 | Keep every free check in CI on GitHub-hosted runners, and make the run fast | CI is the clean Linux check that `build` and `release` wait for; the local run before each commit stays as it is | The test suite only in a local pre-push hook; a self-hosted runner on the user's Mac |
 | D-02 | 4 test shards, each with `--test-concurrency=2` | Locally, `test/fixture.test.ts` alone takes 128 s, and node's round-robin shards put more files into the largest shard; 6 shards gave a longest shard of 153 s against 180 s for 4, and each job adds its setup and a rounded-up billed minute | 6 shards; splitting `test/fixture.test.ts` |
 | D-03 | `npm run check` runs `npm run check:static`, then `npm test`; the M-013.AC-05 test follows that step to `node scripts/check-evals.ts` | One list of the static checks for the local command and the CI job; the AC result (npm run check runs the eval-case check) is unchanged | A second copy of the static check list in the workflow |
+
+## Findings
+
+| ID | Severity | Confidence | Pre-existing | Lens | Location | Text | Result |
+|---|---|---|---|---|---|---|---|
+| F-01 | Low | medium | no | simplicity | .github/workflows/check.yml:45 | duplicate-logic: the shard step keeps its own copy of the `test` script's glob, and no check compares them | listed: node reads `--test-shard` only before the file list, and a shell variable in the `test` script would tie `npm test` to a POSIX shell; the workflow comment names the copy |
+
+## Learnings
+
+- `test/fixture.test.ts` alone takes 128 s locally, and node shards files round-robin, so its shard is the longest; splitting it is B-135.
+- `node --test` reads `--test-shard` only before the file list (a trailing flag is ignored with no error), and refuses `--test-concurrency` in `NODE_OPTIONS`.
