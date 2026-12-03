@@ -4,7 +4,7 @@ title: session endings separate the questions from the next command
 type: feature
 rigor: lean
 status: building
-spec_hash: 147673cee39df4fda310e770624c4165bdd4cdd1ab3972815c75c9e8ff0347a2
+spec_hash: ea4e8988a8d77a96fc6a273451d29859b805290fbb298465aee5c4c24ffdd1b0
 ac_test_commits:
   - c3bbca6339d9d12214e25d709b17c9b76e767c13 147673cee39d
 ---
@@ -18,6 +18,10 @@ Every command ends with a summary and the exact next command, and the user repli
 - AC-01: The last line of the summary gives the next command and says to run it in a new session, when the session ends with no question open for the user.
 - AC-02: The summary ends with the open questions and how to reply in this session, and gives no next command, when the session waits on the user's answer.
 - AC-03: The summary lists each open blocker and manual action with the command that decides it, and each suggested extra with its backlog row, and asks nothing about them, when the session ends with them open.
+
+### Amendments
+
+- D-07: The AC tests change, the ACs do not (review F-01, F-07, F-08, F-09): `build-how-text` keeps the ask tool and asks for the date question with a table, so the long-question rule sends it as text; `wait-reply-here` checks the last line of the waiting text; `no-question-line` leaves; `build-close-blocker` adds an open manual action and a grader that the summary lists it with what the user runs.
 
 ## Route
 
@@ -34,10 +38,6 @@ quick
 ## AC tests
 
 - c3bbca6: node scripts/eval-suite.ts --out evals/results/q012-red --cap 6 --runs 1 --tag smoke build-close-blocker build-how-text → 2 cases below 0.8: build-close-blocker 0.69 (no next command, the gate-3 blocker not listed for uat, the extra not a backlog row), build-how-text 0.78 (the waiting text has no reply-here line, the last message no next command)
-
-## Blockers
-
-- Gate 3: fix the AC tests of F-01, F-07, F-08, F-09 (amendment D-07): `build-how-text` keeps the ask tool and asks for the date question with a table, so the long-question rule sends it as text; `wait-reply-here` checks the last line of the waiting text; `no-question-line` leaves; `build-close-blocker` adds an open manual action and a grader for it?
 
 ## Findings
 
