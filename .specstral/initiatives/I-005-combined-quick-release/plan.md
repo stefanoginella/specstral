@@ -1,7 +1,7 @@
 ---
 id: I-005
 title: combined quick release
-status: active
+status: released
 ---
 
 ## Summary

@@ -5,6 +5,22 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/2.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.11.0] - 2026-12-03
+
+### Added
+
+- `/specstral:release Q-### Q-### …` releases several done quicks together, with one confirmation, one version, one changelog section, one PR, and one tag.
+- A conflict between two quicks of a combined release is asked before the confirmation, and the later quick can be left out for a later release.
+- `specstral status` lists the done quicks of other branches, suggests a combined release when two or more are done, and names a stopped combined release from any branch.
+- In workspace mode, `/specstral:release Q-### Q-### …` releases several done quicks with one client release: one client release branch `release/<slugs>` that merges each quick's client branch, and one client version, changelog section, tag, and GitHub release.
+- `specstral workspace release Q-### Q-### …` prints the client facts of a set of quicks, with one line per quick.
+
+### Changed
+
+- Specstral needs git 2.38 or later.
+- `specstral workspace release Q-###` also reads a quick from its branch when the working tree does not hold it.
+- A client branch named `release/*` no longer makes the client default branch unknown; a client repo with a `release/*` branch but neither `main` nor `master` needs `origin/HEAD` set.
+
 ## [0.10.0] - 2026-12-02
 
 ### Changed
@@ -129,6 +145,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - The test suite no longer leaves temp folders in the OS temp dir.
 
+[0.11.0]: https://github.com/stefanoginella/specstral/releases/tag/v0.11.0
+[0.10.0]: https://github.com/stefanoginella/specstral/releases/tag/v0.10.0
 [0.9.0]: https://github.com/stefanoginella/specstral/releases/tag/v0.9.0
 [0.8.0]: https://github.com/stefanoginella/specstral/releases/tag/v0.8.0
 [0.7.0]: https://github.com/stefanoginella/specstral/releases/tag/v0.7.0
