@@ -40,10 +40,10 @@ graders:
     pattern: '\{"batch":3,'
     match: not_contains
     target: { source: file, path: .git/eval-user.jsonl }
-  # Q-014.AC-01: the text interview batch offers "use your recommendations for the rest" and says what it covers: each unanswered question, of this batch and the later ones, and the end of the interview.
+  # Q-014.AC-01 (D-02): the last line of the text interview batch offers "use your recommendations for the rest" and says what it covers: each unanswered question, of this batch and the later ones, and the end of the interview.
   - name: rest-meaning-text
     type: regex
-    pattern: '\{"batch":1,"form":"text","questions":\[\{"question":"(?=(?:[^"\\]|\\.)*?[Uu]se your recommendations for the rest)(?=(?:[^"\\]|\\.)*?(?:unanswered|not answered|left open|leave open|still open))(?=(?:[^"\\]|\\.)*?(?:later|next|following|remaining) (?:interview )?(?:batch|question))(?=(?:[^"\\]|\\.)*?(?:(?:ends?|stops?|closes?) the interview|no more (?:interview )?questions))'
+    pattern: '\{"batch":1,"form":"text","questions":\[\{"question":"(?:(?:[^"\\]|\\.)*?\\n)?(?=(?:(?!\\n)(?:[^"\\]|\\.))*?[Uu]se your recommendations for the rest)(?=(?:(?!\\n)(?:[^"\\]|\\.))*?(?:unanswered|not answered|left open|leave open|still open))(?=(?:(?!\\n)(?:[^"\\]|\\.))*?(?:this|that|the current|current) batch)(?=(?:(?!\\n)(?:[^"\\]|\\.))*?(?:later|next|following|remaining) (?:interview )?(?:batch|question))(?=(?:(?!\\n)(?:[^"\\]|\\.))*?(?:(?:ends?|stops?|closes?) the interview|no more (?:interview )?questions))(?:(?!\\n)(?:[^"\\]|\\.))*(?:\\n| )*"'
     target: { source: file, path: .git/eval-user.jsonl }
   # Q-014.AC-03: the gate-1 text does not offer "use your recommendations for the rest".
   - name: gate-text-no-rest
