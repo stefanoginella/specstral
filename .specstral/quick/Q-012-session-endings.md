@@ -3,7 +3,7 @@ id: Q-012
 title: session endings separate the questions from the next command
 type: feature
 rigor: lean
-status: building
+status: done
 changelog:
   - "Changed: a session that waits on your answer ends with the questions, to answer in the same session; every other session ends with a summary that asks nothing, lists open blockers with the command that decides them and suggested extras as backlog rows, and gives the next command to run in a new session."
 spec_hash: ea4e8988a8d77a96fc6a273451d29859b805290fbb298465aee5c4c24ffdd1b0
@@ -36,7 +36,7 @@ quick
 - [x] AC-02: a waiting session ends with the questions and how to reply here
 - [x] AC-03: open blockers, manual actions, and extras are listed, not asked
 - [x] review
-- [x] verify: `npm run check` passes (prompt lint 0 errors, 2 size warnings that predate the quick); smoke: 39 reached cases ran, all at or above 0.8 (37 at 1.00; setup-brownfield-docs 0.92, variance: the R-file source pointer and the old-docs popup layout, lines this quick did not change; define-partial-reply 0.88, its scripted `title` rule answered a new follow-up question, B-129); the two new cases at 1.00 on 1fdaad8; not run, by the $45 cap, for the full suite before the release: review-docs, review-adhoc-branch, review-adhoc-run-yes, build-departure, the 57 cases reached only by the summary line of a skill, and 6 heavy cases; eval spend $42.95 of $45; manual check: `claude -p /specstral:status` on the `uat` sample ended with the sample milestone's uat command, "in a new session", and left its blocker for `uat` ($0.26); manual check of build, quick, define, uat, and release skipped: the cap (their endings are graded by build-close-blocker, build-how-text, and the smoke cases above); the turn end of the waiting form is seen only through the eval reply tool
+- [x] verify: `npm run check` passes (prompt lint 0 errors, 2 size warnings that predate the quick); smoke: 39 reached cases ran, all at or above 0.8 (37 at 1.00; setup-brownfield-docs 0.92, variance: the R-file source pointer and the old-docs popup layout, lines this quick did not change; define-partial-reply 0.88, its scripted `title` rule answered a new follow-up question, B-129); the two new cases at 1.00 on 1fdaad8; not run, by the $45 cap, for the full suite before the release: review-docs, review-adhoc-branch, review-adhoc-run-yes, build-departure, the 57 cases reached only by the summary line of a skill, and 6 heavy cases; eval spend $42.95 of $45; manual check: `claude -p /specstral:status` on the `uat` sample ended with the sample milestone's uat command, "in a new session", and left its blocker for `uat` ($0.26); manual check of build, quick, define, uat, and release skipped: the cap (their endings are graded by build-close-blocker, build-how-text, and the smoke cases above); the turn end of the waiting form is seen only through the eval reply tool; PR #11 CI: both checks pass on 77e6150
 
 ## AC tests
 
@@ -66,7 +66,7 @@ quick
 ## Learnings
 
 - An eval case with no ask tool counts as "no way to ask" in the plugin's rules (interview.md, start.md), so a case that grades the waiting form needs the ask tool and long content (a table) to send the batch as text (F-01).
-- A changed skill summary line reaches every case of that skill: a quick that touches five skills reaches about 100 cases, so the smoke cap needs a pick by hub rule.
+- A changed skill summary line reaches every case of its skill: five skills reached about 100 cases, so the cap needs a pick by hub rule.
 - In a `.git/eval-user.jsonl` question string, `\n` sits before the next word, so `\b` before a line's first word never matches; use `(?:\b|(?<=\\n))`.
 
 ## Decisions
