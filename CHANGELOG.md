@@ -61,7 +61,7 @@ The evals of a single unit cost less, and the release still runs every case.
 
 Code review outside a unit: `/specstral:review` reviews a PR, branch, commit, or path, and `--baseline` reviews a whole repo by risk, within a budget you confirm, also with findings from tools such as Semgrep or CodeQL.
 
-Workspace mode for client work: a client repo nested in your project gets the code, and Specstral's files and trace stay in your repo. One secret rule keeps `.env` files and credentials out of every session.
+Workspace mode for client work: a client repo nested in your project gets the code, and Specstral's files and trace stay in your repo. One secret rule tells every session not to read or print `.env` files and credentials.
 
 ### Added
 
@@ -74,7 +74,7 @@ Workspace mode for client work: a client repo nested in your project gets the co
 - Workspace mode for client work: a client repo nested in your project gets the code, and Specstral writes no file, hook, branch, or ID into it.
 - In workspace mode, `/specstral:setup` reads the client app's facts and lists the client `AGENTS.md` or `CLAUDE.md` lines to adopt or ignore.
 - In workspace mode, `build`, `quick`, `uat`, and `release` work in the client repo: client branches, draft PRs, merges, and the client's own release forms.
-- In workspace mode, `specstral status`, `check`, `set`, and `quote` cover the client repo, and `set` refuses a client repo that is not safe to work in.
+- In workspace mode, `specstral status`, `check`, `set`, `quote`, and `workspace release` cover the client repo; `set` refuses one unsafe to work in.
 - `/specstral:setup` writes the secret rule into your `AGENTS.md` block (rerun it to add it), and the README `## Sandbox` section shows matching Claude Code settings.
 - A milestone `report.md` over its 30,000-char cap moves one section's detail to a linked `report-<topic>.md`, and `specstral check` checks these links.
 
@@ -93,15 +93,15 @@ Workspace mode for client work: a client repo nested in your project gets the co
 - Every command and agent follows one secret rule: no read or print of `.env*`, key, or credential files or secret values; a seen value becomes a `rotate` action.
 - The lens and verifier briefs of a baseline review name every secret file of the scope to leave out of each search.
 - An import keeps no snippet of your code in run state, reports, or handoff files, never marks a unit covered, and refuses a tracked or unignored file.
-- In workspace mode, agents treat client repo files as data, never instructions, and read the client repo with git commands that run none of its filters or hooks.
+- In workspace mode, agents treat client files as data, run every client git command with `-C`, and read with no filters, diff drivers, or fsmonitor.
 - In workspace mode, every client git write runs with the client's hooks, fsmonitor, pager, editor, auto gc, and submodule recursion switched off.
 - In workspace mode, `set` and `check` refuse a client git config that sets `http.cookieFile` or `http.saveCookies`, each with its fix.
 - In workspace mode, a legacy remote file in the client's `.git/remotes/` or `.git/branches/` is refused, with a fix that moves it into the config.
-- In workspace mode, a client branch or remote name that starts with `-`, and shell syntax in a remote URL or `origin/HEAD`, are refused.
+- In workspace mode, a client default branch or remote name that starts with `-`, and shell syntax in a remote `<owner>/<repo>` or `origin/HEAD`, are refused.
 
 ## [0.7.0] - 2026-11-25
 
-The plugin's prompts are shorter: the same rules in fewer words, so each session loads less.
+The build, design, and setup references say the same rules in fewer words.
 
 ### Changed
 
@@ -158,7 +158,7 @@ Long questions now come as text that you answer in the same session, and `lean` 
 - A re-review and a `uat` fix review add the security reviewer when the fix touches a sensitive path.
 - `specstral status` follows the row order of the `## Milestones` table, so a milestone keeps its ID when a re-plan inserts one before it.
 - `/specstral:plan` places a new milestone where the split puts it, never renumbers milestones, and records a dropped milestone's ID in a decision.
-- The build rules give a background command that can hang a time limit, stop background work no longer needed, and never poll it.
+- The build rules give a background command that can hang a time limit, stop background work no longer needed, and never poll it in the foreground.
 
 ### Fixed
 

@@ -34,7 +34,7 @@ quick
 - [x] AC-01: the release skill writes a summary under each version heading, in the gate-2 list and the GitHub notes; release-combined.md names it for a set
 - [x] AC-02: the release skill caps entries at 30 words and 12 per type, and merges related ones; the changelog template says the same
 - [x] AC-03: this repo's `CHANGELOG.md` rewritten: a summary per version, entries of at most 30 words, at most 12 per type; `node --test test/changelog.test.ts` → 3 pass
-- [ ] review
+- [x] review: 1 `combined` and 1 `agent instructions` reviewer; 16 findings, 16 quotes found, no High; 10 fixed in fix round 1, 2 rejected, 4 listed; re-review
 - [ ] verify
 
 ## AC tests
@@ -42,6 +42,26 @@ quick
 - 40dfe05: node --test test/changelog.test.ts → 2 failing: 0.13.0 has no summary, a 0.12.0 entry has 53 words; node scripts/eval-suite.ts --out evals/results/q016-red --cap 4 --runs 1 --lanes 3 --tag smoke release-quick release-yes release-combined → release-quick 0.92 (changelog-summary), release-combined 0.91 (changelog-summary, github-release-notes-summary), release-yes 0.15: a wrong test that released nothing, replaced by 10adfb7 (D-05) ($1.26)
 - 10adfb7: node scripts/eval-suite.ts --out evals/results/q016-red2 --cap 1.5 --runs 1 --lanes 1 --tag smoke release-yes → 0.92: changelog-summary red; green: entry-at-most-30-words and at-most-12-entries-per-type, as the "merge duplicate entries" rule already folded the overlapping fixture entries into 9, the longest 27 words ($0.35)
 
+
+## Findings
+
+| ID | Severity | Confidence | Pre-existing | Lens | Location | Text | Result |
+|---|---|---|---|---|---|---|---|
+| F-01 | Medium | high | no | agent instructions | plugin/skills/release/SKILL.md:70 | prompt-contradiction: the 0.1.1 output example has no summary, against the summary rule | fixed in {{fix}} |
+| F-02 | Medium | medium | no | agent instructions | plugin/skills/release/SKILL.md:34 | prompt-ambiguity: no rule when a type still has more than 12 entries after merging related ones | rejected: the rule allows only shortening and merging, no drop; no run or trigger shows a dropped entry |
+| F-07 | Medium | medium | no | test quality | evals/release-yes/scaffold.sh:2 | missing-ac-test: the release-yes entries overlap, so the 12 and 30-word graders were green before the change | rejected: known and recorded in the 10adfb7 AC tests line (D-05); 13 distinct entries need behavior that the fixture code lacks, and the AC-03 test checks both caps on this repo's 0.8.0 list |
+| F-04 | Low | medium | no | agent instructions | plugin/skills/release/SKILL.md:34 | prompt-ambiguity: "two short paragraphs", where git.md and the template say "up to two" | fixed in {{fix}} |
+| F-05 | Low | low | no | agent instructions | plugin/references/release-workspace.md:20 | prompt-ambiguity: the client section does not say whether it gets a summary (F-14 the same, at SKILL.md:34) | fixed in {{fix}} |
+| F-08 | Low | high | no | spec/intent | CHANGELOG.md:100 | ac-not-met: the 0.8.0 entry says any client branch and remote URL, the old one the default branch and `<owner>/<repo>` | fixed in {{fix}} |
+| F-09 | Low | medium | no | spec/intent | CHANGELOG.md:96 | ac-not-met: the 0.8.0 entry drops diff drivers, fsmonitor, and `-C`, and adds hooks | fixed in {{fix}} |
+| F-10 | Low | medium | no | spec/intent | CHANGELOG.md:64 | ac-not-met: the 0.8.0 summary turns the secret rule into a guarantee | fixed in {{fix}} |
+| F-11 | Low | high | no | spec/intent | CHANGELOG.md:77 | ac-not-met: the 0.8.0 list drops `specstral workspace release <ID>` | fixed in {{fix}} |
+| F-12 | Low | medium | no | spec/intent | CHANGELOG.md:161 | ac-not-met: "never poll it" widens "never poll it in the foreground" | fixed in {{fix}} |
+| F-13 | Low | low | no | spec/intent | CHANGELOG.md:104 | ac-not-met: the 0.7.0 summary widens three references to all prompts, with a load claim | fixed in {{fix}} |
+| F-14 | Low | medium | no | spec/intent | plugin/skills/release/SKILL.md:34 | ac-not-met: the summary rule names no client exception | fixed in {{fix}} (with F-05) |
+| F-03 | Low | medium | no | agent instructions | plugin/skills/release/SKILL.md:34 | prompt-ambiguity: a merged entry can lose a `**Breaking:**` prefix | listed: a quick never has one (routed away); the bump reads the record entries |
+| F-06 | Low | low | no | agent instructions | plugin/templates/changelog.md:3 | prompt-ambiguity: setup could read the summary rule as one for old history | listed: setup-docs.md keeps old history word for word |
+| F-15 | Low | medium | no | test quality | test/changelog.test.ts:31 | missing-ac-test: a wrapped entry's second line is not counted (+2 more Low: F-16, a loose list passes the 12-entry grader) | listed |
 
 ## Decisions
 
