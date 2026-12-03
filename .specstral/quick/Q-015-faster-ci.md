@@ -3,7 +3,7 @@ id: Q-015
 title: faster ci
 type: guard
 rigor: lean
-status: done
+status: released
 changelog:
   - "Changed: CI runs the test suite in 4 parallel shards and once per PR head, so a run takes about 5 minutes instead of 17."
 spec_hash: e100f644baa3473534aafe8dc0847ae296cfff9c22a01c53e8cc81db1f692b48

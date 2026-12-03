@@ -3,7 +3,7 @@ id: Q-014
 title: recommendations reply line
 type: feature
 rigor: lean
-status: done
+status: released
 spec_hash: d96b91b7077951129655f62e0d2c7013ddfcfdee14475b6386d7ac94d0b1f488
 ac_test_commits:
   - 4230ddec91da818881ab617201b7b4edced46258 e635defce930

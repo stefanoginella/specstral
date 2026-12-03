@@ -3,7 +3,7 @@ id: Q-016
 title: changelog summary
 type: feature
 rigor: lean
-status: done
+status: released
 spec_hash: 29e0fd98f9b379df21b43c8891497ede0e42e999d96c9cf5fcb36ef0fe8de3ae
 ac_test_commits:
   - 40dfe0510e527c27313ef340963cd3d73a1607e2 c7c89f047353

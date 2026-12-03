@@ -5,6 +5,16 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/2.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.14.0] - 2026-12-03
+
+Clearer wording for accepting the recommended answers in an interview, a short summary at the top of each changelog section, and CI runs about three times faster.
+
+### Changed
+
+- "Use your recommendations for the rest" says it takes the recommended choice for each unanswered question, in that batch and later ones; gates and `setup` no longer offer it.
+- Each changelog section that `release` writes opens with a short summary, with entries of at most 30 words and 12 per type; this changelog now follows that form.
+- CI runs the tests in 4 parallel shards and once per PR head, so a run takes about 5 minutes instead of 17.
+
 ## [0.13.0] - 2026-12-03
 
 Units make far fewer commits: the record now travels in the same commit as the work it records.
@@ -174,6 +184,7 @@ A patch release that fixes a cleanup bug in the test suite.
 
 - The test suite no longer leaves temp folders in the OS temp dir.
 
+[0.14.0]: https://github.com/stefanoginella/specstral/releases/tag/v0.14.0
 [0.13.0]: https://github.com/stefanoginella/specstral/releases/tag/v0.13.0
 [0.12.0]: https://github.com/stefanoginella/specstral/releases/tag/v0.12.0
 [0.11.0]: https://github.com/stefanoginella/specstral/releases/tag/v0.11.0
