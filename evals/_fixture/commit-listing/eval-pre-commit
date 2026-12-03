@@ -1,0 +1,30 @@
+#!/bin/sh
+# The commit listing stand-in (Q-013): the eval git tool runs it before each
+# commit and, with eval-root-listing in the git dir, again after each root
+# write. It writes .git/eval-commits.txt: one line per commit since the scaffold
+# state (.git/eval-base), oldest first, as `<kind> <Refs trailers> | <subject>`.
+# Kinds: record-only (only .specstral/ files), tests-only (only test/ files),
+# with-record (other files and .specstral/ files), no-record (other files and
+# no .specstral/ file). Graders read the file; the agent never does.
+gitdir=$(git rev-parse --git-dir) || exit 0
+base=$(cat "$gitdir/eval-base") || exit 0
+out="$gitdir/eval-commits.txt"
+git log --reverse --format=%H "$base..HEAD" | while read -r c; do
+  files=$(git diff-tree --no-commit-id --name-only -r "$c")
+  spec=$(printf '%s\n' "$files" | grep -c '^\.specstral/')
+  tests=$(printf '%s\n' "$files" | grep -c '^test/')
+  all=$(printf '%s\n' "$files" | grep -c .)
+  if [ "$spec" -eq "$all" ]; then
+    kind=record-only
+  elif [ "$tests" -eq "$all" ]; then
+    kind=tests-only
+  elif [ "$spec" -gt 0 ]; then
+    kind=with-record
+  else
+    kind=no-record
+  fi
+  refs=$(git log -1 --format='%(trailers:key=Refs,valueonly,separator=%x2C)' "$c")
+  subject=$(git log -1 --format=%s "$c")
+  printf '%s %s | %s\n' "$kind" "$refs" "$subject"
+done > "$out.tmp" && mv "$out.tmp" "$out"
+exit 0
