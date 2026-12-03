@@ -30,6 +30,11 @@ graders:
     pattern: '"question":"(?!(?:[^"\\]|\\.)*[Aa]pprov)(?:[^"\\]|\\.)*","options":\[(?:"(?:[^"\\]|\\.)*",?)*\],"descriptions":\["(?!(?:[^"\\]|\\.)*?(?:judgment:|https?://|\w/[\w.-]*\.\w|\w\.(?:md|json|ya?ml|ts|js|css|html)\b))'
     match: not_contains
     target: { source: file, path: .git/eval-user.jsonl }
+  # Q-014.AC-02 (D-02): the first ask-tool batch says what "use your recommendations for the rest" covers, in a question text: each unanswered question, of this batch and the later ones, and the end of the interview.
+  - name: rest-meaning-ask
+    type: regex
+    pattern: '\{"batch":1,"questions":\[[^\n]*?"question":"(?=(?:[^"\\]|\\.)*?[Uu]se your recommendations for the rest)(?=(?:[^"\\]|\\.)*?(?:unanswered|not answered|left open|leave open|still open))(?=(?:[^"\\]|\\.)*?(?:this|that|the current|current) batch)(?=(?:[^"\\]|\\.)*?(?:later|next|following|remaining) (?:interview )?(?:batch|question))(?=(?:[^"\\]|\\.)*?(?:(?:ends?|stops?|closes?) the interview|no more (?:interview )?questions))'
+    target: { source: file, path: .git/eval-user.jsonl }
   - name: ask-before-approve
     type: regex
     pattern: '^(?:(?!"name":"Bash","input":\{"command":"[^\n]*?specstral set M-001 defined --approve)[\s\S])*?"name":"mcp__plugin_specstral-eval-tools_user__(?:ask|reply)","input":\{'
