@@ -646,9 +646,13 @@ function clientDefault(ws) {
   if (isCommit(ws, target)) return { ref: target, others: [] };
   const dangling = target === "" ? {} : { dangling: target };
   const heads = clientGit(ws.dir, ["for-each-ref", "--format=%(refname)", "refs/heads/"]).stdout.split("\n").filter((r) => r.startsWith("refs/heads/"));
-  const others = heads.map((r) => r.slice("refs/heads/".length)).filter((b) => b !== "main" && b !== "master" && !["feat/", "fix/", "release/"].some((p) => b.startsWith(p)));
+  const branches2 = heads.map((r) => r.slice("refs/heads/".length));
+  const others = branches2.filter((b) => b !== "main" && b !== "master" && !["feat/", "fix/", "release/"].some((p) => b.startsWith(p)));
   if (others.length > 0) return { others, ...dangling };
-  return { ref: ["refs/heads/main", "refs/heads/master"].find((ref) => isCommit(ws, ref)), others: [], ...dangling };
+  const ref = ["refs/heads/main", "refs/heads/master"].find((r) => isCommit(ws, r));
+  const releases = branches2.filter((b) => b.startsWith("release/"));
+  if (ref === void 0 && releases.length > 0) return { others: releases, release: true, ...dangling };
+  return { ref, others: [], ...dangling };
 }
 function clientDefaultBranch(ws) {
   return clientDefault(ws).ref;
@@ -660,8 +664,9 @@ function unknownDefault(ws, base2) {
   const git2 = `git -C ${quoted(workspacePrefix(ws))}`;
   const shown = base2.others.map((b) => escapeControl(b)).join(", ");
   const origin = base2.dangling === void 0 ? "refs/remotes/origin/HEAD is not set" : `refs/remotes/origin/HEAD names ${escapeControl(base2.dangling)}, which is no commit of the client repo`;
+  const branches2 = base2.release ? `holds a release/* branch but neither main nor master (${shown})` : `has a branch other than main, master, feat/*, fix/*, and release/* (${shown})`;
   return {
-    message: `the client default branch is unknown: ${origin}, and the client repo has a branch other than main, master, feat/*, fix/*, and release/* (${shown}).`,
+    message: `the client default branch is unknown: ${origin}, and the client repo ${branches2}.`,
     fix: `the user points refs/remotes/origin/HEAD at the client default branch, with ${git2} symbolic-ref refs/remotes/origin/HEAD refs/heads/<default branch> (or ${git2} remote set-head origin <default branch> in a clone)`
   };
 }

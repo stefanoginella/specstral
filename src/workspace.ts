@@ -198,12 +198,15 @@ export function hasClientBranch(ws: Workspace, branch: string): boolean {
 // a full ref name, is the target of refs/remotes/origin/HEAD when it is set, else main, else master,
 // the first that the client repo holds; none in a client repo with no commit. When origin/HEAD is
 // unset and the client repo has a branch other than main, master, feat/*, fix/*, and release/* (the
-// client release branch of a workspace combined release, M-025 D-15), the default branch is unknown:
-// others names those branches, and ref is none (M-019 report D-29). dangling is
+// client release branch of a workspace combined release, M-025 D-15), or holds a release/* branch
+// but neither main nor master (a client release branch is made only from a known default branch, so
+// that one is the client's own; M-025 F-75, D-17), the default branch is unknown: others names those
+// branches (release marks the second case), and ref is none (M-019 report D-29). dangling is
 // a target of refs/remotes/origin/HEAD that names no commit (a gone ref, or one of another object).
 export interface ClientDefault {
   ref?: string;
   others: string[];
+  release?: true;
   dangling?: string;
 }
 
@@ -221,9 +224,14 @@ export function clientDefault(ws: Workspace): ClientDefault {
   if (isCommit(ws, target)) return { ref: target, others: [] };
   const dangling = target === '' ? {} : { dangling: target };
   const heads = clientGit(ws.dir, ['for-each-ref', '--format=%(refname)', 'refs/heads/']).stdout.split('\n').filter((r) => r.startsWith('refs/heads/'));
-  const others = heads.map((r) => r.slice('refs/heads/'.length)).filter((b) => b !== 'main' && b !== 'master' && !['feat/', 'fix/', 'release/'].some((p) => b.startsWith(p)));
+  const branches = heads.map((r) => r.slice('refs/heads/'.length));
+  const others = branches.filter((b) => b !== 'main' && b !== 'master' && !['feat/', 'fix/', 'release/'].some((p) => b.startsWith(p)));
   if (others.length > 0) return { others, ...dangling };
-  return { ref: ['refs/heads/main', 'refs/heads/master'].find((ref) => isCommit(ws, ref)), others: [], ...dangling };
+  const ref = ['refs/heads/main', 'refs/heads/master'].find((r) => isCommit(ws, r));
+  // Only feat/* and fix/* branches: a new client repo whose unit range is the whole client branch.
+  const releases = branches.filter((b) => b.startsWith('release/'));
+  if (ref === undefined && releases.length > 0) return { others: releases, release: true, ...dangling };
+  return { ref, others: [], ...dangling };
 }
 
 // The full ref name of the client default branch; none when it is unknown or the client repo has no
@@ -243,8 +251,9 @@ export function unknownDefault(ws: Workspace, base: ClientDefault): { message: s
   const git = `git -C ${quoted(workspacePrefix(ws))}`;
   const shown = base.others.map((b) => escapeControl(b)).join(', ');
   const origin = base.dangling === undefined ? 'refs/remotes/origin/HEAD is not set' : `refs/remotes/origin/HEAD names ${escapeControl(base.dangling)}, which is no commit of the client repo`;
+  const branches = base.release ? `holds a release/* branch but neither main nor master (${shown})` : `has a branch other than main, master, feat/*, fix/*, and release/* (${shown})`;
   return {
-    message: `the client default branch is unknown: ${origin}, and the client repo has a branch other than main, master, feat/*, fix/*, and release/* (${shown}).`,
+    message: `the client default branch is unknown: ${origin}, and the client repo ${branches}.`,
     fix: `the user points refs/remotes/origin/HEAD at the client default branch, with ${git} symbolic-ref refs/remotes/origin/HEAD refs/heads/<default branch> (or ${git} remote set-head origin <default branch> in a clone)`,
   };
 }
