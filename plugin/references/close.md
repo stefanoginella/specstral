@@ -25,7 +25,9 @@ The next session, which starts with a fresh context, finds the full state in the
 - Each file the session wrote has no template comment and no empty section (a table with only its header is empty), and `specstral check` shows no `empty-section` or `template-comment` warning for it.
 - `specstral check` reports no errors. Why: the next session starts from these files.
 - The changes are committed with a Conventional Commit, and the `commit-msg` hook accepts it. Never `--no-verify`: the hook is the backstop of the commit rules. When the hook refuses the message, fix the message as its `Next:` says.
-- The session ends with a short summary and the exact next command, from the `Next:` line of `specstral status` after the commit.
+- The session ends in one of two forms. Why: an ending that asks and also names the next command leaves the user to guess whether to reply here or to start that command, and whether the new session asks again.
+  - While the session waits on the user's answer (a gate, a gate-3 question, an interview batch, a live-write yes): its last text is the questions and how to reply in this session (for example `Reply here with a letter for each.`), with no next command. The next command comes in the message after the reply is handled. With no way to ask (`<plugin root>/references/interview.md`), the command's no-ask form stays: its rerun command carries the answers.
+  - Else: a short summary that asks nothing. It lists each open blocker with the command that asks it next (a rerun of this command when its open work waits on it, `uat` with `uat: yes`, else `release`), each open manual action, and each suggested extra by its backlog row. Its last line is the `Next:` command of `specstral status` after the commit, to run in a new session: `Next, in a new session: /specstral:release Q-004`. A merge or `git switch` line stays as the CLI prints it, with why it comes first.
 
 ## Commit example
 

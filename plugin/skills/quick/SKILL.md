@@ -116,7 +116,7 @@ quick
 
 - A routed-away idea: the `Done when` items of `routing.md` are true, and the summary gives the route and the next command.
 - A quick: `specstral set Q-### defined --approve` ran only after the user's yes, the `Done when` items of `build-rules.md` are true, the `changelog:` list is written, `specstral set Q-### done` succeeded, and the close routine is done. The quick is not released.
-- The summary gives the outcome first, then one line per change, open blocker, and suggested extra, without the record's text again, and the next command from `specstral status`.
+- The summary gives the outcome first, then one line per change, open blocker (with the command that asks it next), and suggested extra (by its backlog row), without the record's text again, and ends in the form of `close.md`.
 
 ## Stop and ask when
 

@@ -23,7 +23,7 @@ Good looks like: short sentences in the user's terms (what a milestone delivers,
 - Read-only: write, edit, or delete no file, run no `specstral set` or `specstral new`, and make no commit, branch switch, or merge. Read commands (`specstral status`, `specstral check`, `git log`, `git status`) are fine. No close routine. Why: status must be safe to run at any time, also in the middle of a build.
 - The state comes from `specstral status` and the files, never from memory of earlier sessions. Why: the CLI derives the state from the files and branches.
 - Say what waits for the user: open blockers (with the choices the next command offers), open manual actions, findings listed but not fixed, and open gate-3 questions. Why: these are the items that stop the work.
-- The next command is the `Next:` line of `specstral status`, word for word. When the `Next:` line is a merge or a `git switch`, explain why it comes first. Why: the CLI rule decides the order.
+- The next command is the `Next:` line of `specstral status`, word for word, as the last line of the answer, to run in a new session: `Next, in a new session: /specstral:build M-002`. When the `Next:` line is a merge or a `git switch`, explain why it comes first. Why: the CLI rule decides the order, and one command is one session.
 
 ## Output
 
@@ -34,10 +34,10 @@ Initiative I-001 (bookmarks CLI) is active on branch i-001-bookmarks-cli.
 
 - Done: nothing released yet.
 - M-001 (add and list) is built; it waits for your acceptance.
-- Waiting for you: F-02 (titles longer than 200 chars are cut) is a blocker: fix it, accept it with a reason, or make it a backlog row.
+- Waiting for you: F-02 (titles longer than 200 chars are cut) is a blocker; `uat` asks you to fix it, accept it with a reason, or make it a backlog row.
 - Manual actions: none.
 
-Next: /specstral:uat M-001
+Next, in a new session: /specstral:uat M-001
 ```
 
 ## Done when
