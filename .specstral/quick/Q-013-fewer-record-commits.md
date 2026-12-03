@@ -3,7 +3,7 @@ id: Q-013
 title: fewer record commits
 type: feature
 rigor: lean
-status: done
+status: released
 spec_hash: 740b6bc4fe4a1213da373e455a529533d1e7cd11e02f9f2f573e5ba2ad384f42
 ac_test_commits:
   - 53056934c86f521bb6d80fb9868ba6c7e0aff114 293dd06b722f
