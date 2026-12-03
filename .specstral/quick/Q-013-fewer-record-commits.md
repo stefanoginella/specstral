@@ -43,13 +43,13 @@ quick
 
 | ID | Severity | Confidence | Pre-existing | Lens | Location | Text | Result |
 |---|---|---|---|---|---|---|---|
-| F-01 | Medium | high | no | agent instructions | plugin/references/build-rules.md:41 | prompt-contradiction: the rule made the `.specstral/` work commits of a design or spike unit record-only commits | fixed |
-| F-02 | Medium | high | no | agent instructions | plugin/agents/test-writer.md:21 | prompt-contradiction: the staging line left no way to stage the runner files of a harness commit | fixed |
-| F-03 | Medium | high | yes | agent instructions | plugin/skills/uat/SKILL.md:42 | prompt-contradiction: the uat small change commits the approved spec mid-run, which the rule did not allow | fixed |
-| F-04 | Medium | medium | no | agent instructions | plugin/references/build-rules.md:41 | prompt-ambiguity: a `lean` implementer's commits left the session's ticks with no commit | fixed |
-| F-05 | Low | medium | no | agent instructions | plugin/references/build-rules.md:41 | prompt-ambiguity: a fixed finding row was both "with its fix" and "a line that names a commit" | fixed |
-| F-06 | Medium | medium | yes | spec/intent | plugin/skills/uat/SKILL.md:42 | ac-not-met: the uat small-change spec commit breaks AC-01 (F-03) | fixed |
-| F-07 | Medium | medium | no | spec/intent | plugin/references/build-rules.md:41 | ac-not-met: checkpoint commits in a `lean` workspace unit break AC-01 | fixed |
+| F-01 | Medium | high | no | agent instructions | plugin/references/build-rules.md:41 | prompt-contradiction: the rule made the `.specstral/` work commits of a design or spike unit record-only commits | fixed in 9c26af1 |
+| F-02 | Medium | high | no | agent instructions | plugin/agents/test-writer.md:21 | prompt-contradiction: the staging line left no way to stage the runner files of a harness commit | fixed in 9c26af1 |
+| F-03 | Medium | high | yes | agent instructions | plugin/skills/uat/SKILL.md:42 | prompt-contradiction: the uat small change commits the approved spec mid-run, which the rule did not allow | fixed in 9c26af1 |
+| F-04 | Medium | medium | no | agent instructions | plugin/references/build-rules.md:41 | prompt-ambiguity: a `lean` implementer's commits left the session's ticks with no commit | fixed in 9c26af1 |
+| F-05 | Low | medium | no | agent instructions | plugin/references/build-rules.md:41 | prompt-ambiguity: a fixed finding row was both "with its fix" and "a line that names a commit" | fixed in 9c26af1 |
+| F-06 | Medium | medium | yes | spec/intent | plugin/skills/uat/SKILL.md:42 | ac-not-met: the uat small-change spec commit breaks AC-01 (F-03) | fixed in 9c26af1 |
+| F-07 | Medium | medium | no | spec/intent | plugin/references/build-rules.md:41 | ac-not-met: checkpoint commits in a `lean` workspace unit break AC-01 | fixed in 9c26af1 |
 | F-08 | Medium | high | no | test quality | evals/build-strict/case.yaml:105 | missing-ac-test: the AC-02 grader was green before the change and does not count commits per checkpoint | blocker |
 | F-09 | Medium | medium | no | test quality | evals/build-lean/case.yaml:119 | shape-only-assertion: the AC-03 grader passes on any later commit, also one that stages only code | blocker |
 | F-10 | Medium | medium | no | test quality | evals/build-lean/case.yaml:102 | missing-ac-test: no quick case grades AC-01 or AC-03 | rejected: a quick runs the same build-rules contract that build-lean grades, and quick-small-fix has one AC, outside the condition of AC-01 |
