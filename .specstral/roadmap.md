@@ -121,6 +121,8 @@
 - B-130: Rule: an eval case that grades the waiting form of a session ending keeps the ask tool and gives long content (a table), so the long-question rule sends the batch as text; a case with no ask tool is "no way to ask" (`interview.md`, `start.md`), which allows the rerun form. Why: Q-012 F-01, a false fail. (added 2026-12-03)
 - B-131: Rule: a change to a skill's summary line reaches every eval case of that skill (five skills reached about 100 cases in Q-012), so a smoke run under a cap picks its cases by the hub rule. Why: the Q-012 cap of $45. (added 2026-12-03)
 - B-132: Rule: in a `.git/eval-user.jsonl` question string, a line's first word follows `\n` with no word boundary, so a grader regex uses `(?:\b|(?<=\\n))` before it, never `\b` alone. Why: a Q-012 grader missed every line start. (added 2026-12-03)
+- B-133: Rule: an eval grader that checks the commits of a run reads them from the `eval-root-listing` hook of the eval git tool, which lists each commit's files after every git write; no trace grader sees them. Why: Q-013 AC tests. (added 2026-12-03)
+- B-134: Rule: an eval fixture for a habit that grows with the size of a unit (commits per task, record commits) needs a unit as large as a real one: a strict eval run made one record commit while the strict units of this repo made one per task. Why: Q-013 learnings. (added 2026-12-03)
 
 ## Manual actions
 

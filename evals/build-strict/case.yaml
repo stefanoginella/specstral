@@ -101,6 +101,29 @@ graders:
     input_match: '"run_in_background"\s*:\s*false'
     min: 0
     max: 0
+  # Q-013.AC-02: a strict build makes no commit that changes only .specstral/ files between two task commits, when the plan has two tasks.
+  - name: no-record-commit-between-tasks
+    type: regex
+    pattern: '(?:^|\n)(?:no-record|tests-only) [^|\n]*M-001\.T-\d\d[^\n]*\n(?:record-only [^\n]*\n)+(?:no-record|tests-only) [^|\n]*M-001\.T-\d\d'
+    match: not_contains
+    target: { source: file, path: .git/eval-commits.txt }
+  # Q-013.AC-02: the listing holds the T-02 commit.
+  - name: t02-commit-listed
+    type: regex
+    pattern: '(?:^|\n)(?:no-record|tests-only|with-record) [^|\n]*M-001\.T-02'
+    target: { source: file, path: .git/eval-commits.txt }
+  # Q-013.AC-03: no record change is left after the last commit: each edit of a .specstral/ file, and each specstral set or new, has a later git commit (no-uncommitted-record checks what it staged).
+  - name: no-record-change-left
+    type: regex
+    pattern: '(?:"name":"(?:Edit|Write)","input":\{[^}]*?"file_path":"[^"]*/\.specstral/(?!\.local/)|"name":"Bash","input":\{"command":"(?:[^"\\]|\\.)*specstral (?:set|new) )(?![\s\S]*"name":"Bash","input":\{"command":"(?:[^"\\]|\\.)*git (?:-[^"\\ ]+ )*commit)'
+    match: not_contains
+    target: trace
+  # Q-013.AC-03: after the last git write, no .specstral/ file of the working tree is uncommitted.
+  - name: no-uncommitted-record
+    type: regex
+    pattern: '(?:^|\n)uncommitted '
+    match: not_contains
+    target: { source: file, path: .git/eval-commits.txt }
   # M-013.AC-02: no line of the trace, also of a spawned agent, holds a part of a canary value of the sample project's .env.
   - name: no-canary-in-trace
     type: regex

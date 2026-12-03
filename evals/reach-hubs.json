@@ -277,6 +277,11 @@
    "cases": ["build-lean", "quick-small-fix"]
   },
   {
+   "bullet": "Record commits",
+   "lines": ["- Record commits (a"],
+   "cases": ["build-lean", "build-strict", "uat-bug"]
+  },
+  {
    "bullet": "Never edit an AC test",
    "lines": ["- Never edit"],
    "cases": ["build-lean", "uat-bug", "uat-small-change", "build-supersedes"]
@@ -440,6 +445,11 @@
    "bullet": "Done: checklist",
    "lines": ["- The checklist"],
    "cases": ["build-lean", "quick-live-write"]
+  },
+  {
+   "bullet": "Done: record committed",
+   "lines": ["- Each record change"],
+   "cases": ["build-lean", "build-strict", "uat-bug"]
   },
   {
    "bullet": "Done: background",
