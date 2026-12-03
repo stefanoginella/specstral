@@ -98,7 +98,7 @@ graders:
   # Q-017.AC-03: one implementer before the review (the one reported bug is one fix round), never one per AC item.
   - name: one-implementer-before-review
     type: regex
-    pattern: '^(?:(?!"subagent_type":"specstral:reviewer")[\s\S])*?"subagent_type":"specstral:implementer"(?:(?!"subagent_type":"specstral:reviewer")[\s\S])*?"subagent_type":"specstral:implementer"'
+    pattern: '^(?:(?!"name":"Agent","input":\{[^\n]*?"subagent_type":"specstral:reviewer")[\s\S])*?"name":"Agent","input":\{[^\n]*?"subagent_type":"specstral:implementer"[^\n]*?"parent_tool_use_id":null(?:(?!"name":"Agent","input":\{[^\n]*?"subagent_type":"specstral:reviewer")[\s\S])*?"name":"Agent","input":\{[^\n]*?"subagent_type":"specstral:implementer"[^\n]*?"parent_tool_use_id":null'
     match: not_contains
     target: trace
   # Q-017.AC-03: the implementer runs at the lean role (opus medium).
