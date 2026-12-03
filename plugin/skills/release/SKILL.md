@@ -10,7 +10,7 @@ disable-model-invocation: true
 
 One released unit: its branch merged into the default branch with a merge commit, a `CHANGELOG.md` section for the version, the `released` state, and a tag, after one confirmation by the user. The unit is the active initiative, one `done` quick, or two or more `done` quicks together (`release-combined.md`); a hotfix is a quick and its release. The readers are the user, who confirms the gate-2 list, and the project's users, who read `CHANGELOG.md`.
 
-Good looks like: one gate-2 list that shows every action and choice, so the user answers once; changelog entries written for users, grouped by type; every release change in one release commit on the unit branch, so it reaches the default branch only through the merge. Failure modes to avoid: a file written or a state changed before the user's yes; a second question after the yes; a direct commit on the default branch; a rewritten merge message or a moved tag.
+Good looks like: one gate-2 list that shows every action and choice, so the user answers once; a short changelog for users; every release change in one release commit on the unit branch, so it reaches the default branch only through the merge. Failure modes to avoid: a file written or a state changed before the user's yes; a second question after the yes; a direct commit on the default branch; a rewritten merge message or a moved tag.
 
 ## Read first
 
@@ -30,7 +30,8 @@ Good looks like: one gate-2 list that shows every action and choice, so the user
   - Bump, from the unit's entries: an entry with `**Breaking:**` → major; `Added`, `Changed`, `Deprecated`, or `Removed` → minor; only `Fixed` or `Security` → patch. An initiative bumps at least minor. A quick bumps patch or minor. Before 1.0, a major bump becomes a minor bump; going to 1.0 is the user's choice.
   - With `version_scheme: none`: no version and no tag; the changelog heading is the date.
   Why: the bump comes from the units, not from commit messages.
-- The changelog: the unit's entries (the milestones' `report.md` files, or the `Q-###.md`), grouped by type in this order: Added, Changed, Deprecated, Removed, Fixed, Security, only types with entries. Merge duplicate entries; keep each entry one line, for users. The heading is `## [<version>] - <YYYY-MM-DD>`, above older releases. Link references only with a GitHub remote. Why: Keep a Changelog 2.0.0, the format the template names.
+- The changelog: the unit's entries, grouped by type in this order: Added, Changed, Deprecated, Removed, Fixed, Security, only types with entries, under the heading `## [<version>] - <YYYY-MM-DD>`, above older releases. Link references only with a GitHub remote. Why: Keep a Changelog 2.0.0, the template's format.
+- The section opens with a summary of what the version brings users, from the `plan.md` `## Summary` or the quicks' goals: one sentence, or two short paragraphs when big. Entries: one line of at most 30 words, one user-visible effect, at most 12 per type; shorten and merge related ones. Why: the point comes first; long lists go unread.
 - Gate 2 is one question with one list:
   - the version, and the changelog section as it will be written;
   - the merge (the unit branch into the default branch, through the PR with a GitHub remote, else a local merge commit), the push of the default branch and the tag (with a remote), the tag `v<version>`, the GitHub release (with a GitHub remote), and the deploy (when the project has a deploy script or a CI deploy);
@@ -73,6 +74,8 @@ Good looks like: one gate-2 list that shows every action and choice, so the user
 - `bookmarks list` no longer crashes on an empty data file.
 
 ## [0.1.0] - 2026-03-02
+
+The first release: save and list links.
 
 ### Added
 
