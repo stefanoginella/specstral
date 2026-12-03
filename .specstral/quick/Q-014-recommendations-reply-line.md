@@ -48,16 +48,17 @@ quick
 
 | ID | Severity | Confidence | Pre-existing | Lens | Location | Text | Result |
 |---|---|---|---|---|---|---|---|
-| F-01 | Medium | high | no | correctness | plugin/references/interview.md:16 | wrong-result: in `plan`, the fixed sentence says "ask no more interview questions", but the milestone split still comes | fixed in this round: `plan` adds "The milestone split still comes." |
-| F-02 | Medium | medium | no | agent instructions | plugin/references/interview.md:16 | prompt-contradiction: the same `plan` split promise, from the instructions lens | fixed with F-01 |
-| F-03 | Medium | medium | no | agent instructions | plugin/references/interview.md:16 | prompt-ambiguity: "the first question of the first batch" misses a first ask-tool batch that is not batch 1, unlike AC-02 | fixed in this round: "the first ask-tool batch of a session" (the line contradicted AC-02 as written) |
-| F-04 | Low | medium | no | spec/intent | .specstral/architecture/commands.md:36 | plan-drift: the architecture and the prompt place the ask-tool sentence differently | fixed in this round, with F-03 |
-| F-05 | Medium | medium | no | correctness | plugin/references/start.md:17 | regression: the no-ask pointer lost its `<plugin root>/references/` path, in a file that every command loads | fixed in this round: the full path is back, within the size cap |
+| F-01 | Medium | high | no | correctness | plugin/references/interview.md:16 | wrong-result: in `plan`, the fixed sentence says "ask no more interview questions", but the milestone split still comes | fixed in 4730509: `plan` adds "The milestone split still comes." |
+| F-02 | Medium | medium | no | agent instructions | plugin/references/interview.md:16 | prompt-contradiction: the same `plan` split promise, from the instructions lens | fixed in 4730509, with F-01 |
+| F-03 | Medium | medium | no | agent instructions | plugin/references/interview.md:16 | prompt-ambiguity: "the first question of the first batch" misses a first ask-tool batch that is not batch 1, unlike AC-02 | fixed in 4730509: "the first ask-tool batch of a session" (the line contradicted AC-02 as written) |
+| F-04 | Low | medium | no | spec/intent | .specstral/architecture/commands.md:36 | plan-drift: the architecture and the prompt place the ask-tool sentence differently | fixed in 4730509, with F-03 |
+| F-05 | Medium | medium | no | correctness | plugin/references/start.md:17 | regression: the no-ask pointer lost its `<plugin root>/references/` path, in a file that every command loads | fixed in 4730509: the full path is back, within the size cap |
 | F-06 | Medium | high | no | test quality | evals/define-long-batch/case.yaml:46 | missing-ac-test: the AC-01 and AC-02 graders never check the "this batch" scope, and AC-01's never checks the last line | fixed in 85a99a0 (gate 3, D-02) |
 | F-07 | Low | medium | no | test quality | evals/setup-brownfield-docs/case.yaml:115 | missing-ac-test: the AC-03 graders catch only the literal phrase, not a reworded offer | listed |
-| F-08 | Low | medium | no | agent instructions | plugin/references/interview.md:16 | edge-path: "each text batch" also takes in the no-ask text form, whose rerun has no rule for the phrase | fixed in this round: the no-ask text form leaves the sentence out |
-| F-09 | Low | low | yes | agent instructions | plugin/references/interview.md:16 | prompt-ambiguity: "each open question" also names the milestone open questions of `plan` | fixed in this round: "each question left unanswered, in that batch and in the later batches" |
+| F-08 | Low | medium | no | agent instructions | plugin/references/interview.md:16 | edge-path: "each text batch" also takes in the no-ask text form, whose rerun has no rule for the phrase | fixed in 4730509: the no-ask text form leaves the sentence out |
+| F-09 | Low | low | yes | agent instructions | plugin/references/interview.md:16 | prompt-ambiguity: "each open question" also names the milestone open questions of `plan` | fixed in 4730509: "each question left unanswered, in that batch and in the later batches" |
 | F-10 | Medium | high | no | test quality | evals/define-long-batch/case.yaml:51 | false-fail: gate-text-no-rest failed on a gate text that quotes the user's reply above a last line that offers nothing (q014-ac2) | fixed in fe46f88 (gate 3, D-03) |
+| F-11 | Medium | medium | no | correctness | plugin/references/interview.md:16 | wrong-result: the `plan` addition "The milestone split still comes." also lands on the split batch itself (re-review of 4730509) | fixed in this round: only the batches before the split batch get it |
 
 ## Decisions
 
