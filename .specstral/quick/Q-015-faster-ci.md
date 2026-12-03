@@ -3,7 +3,7 @@ id: Q-015
 title: faster ci
 type: guard
 rigor: lean
-status: defined
+status: building
 spec_hash: e100f644baa3473534aafe8dc0847ae296cfff9c22a01c53e8cc81db1f692b48
 ---
 
@@ -21,8 +21,18 @@ A CI run takes 17 to 18 minutes, and the build and release wait for it on each p
 
 quick
 
+## Checklist
+
+- [ ] AC-01: a PR-head CI run under 6 minutes that runs every free check and every test
+- [ ] AC-02: one CI run per pushed PR head, none for a tag push
+- [x] AC-03: `npm run check` → exit 0, every free check of `testing.md` `## Commands`, 809 tests, 0 failed
+- [ ] review
+- [ ] verify
+
 ## Decisions
 
 | ID | Decision | Why | Rejected alternative |
 |---|---|---|---|
 | D-01 | Keep every free check in CI on GitHub-hosted runners, and make the run fast | CI is the clean Linux check that `build` and `release` wait for; the local run before each commit stays as it is | The test suite only in a local pre-push hook; a self-hosted runner on the user's Mac |
+| D-02 | 4 test shards, each with `--test-concurrency=2` | Locally, `test/fixture.test.ts` alone takes 128 s, and node's round-robin shards put more files into the largest shard; 6 shards gave a longest shard of 153 s against 180 s for 4, and each job adds its setup and a rounded-up billed minute | 6 shards; splitting `test/fixture.test.ts` |
+| D-03 | `npm run check` runs `npm run check:static`, then `npm test`; the M-013.AC-05 test follows that step to `node scripts/check-evals.ts` | One list of the static checks for the local command and the CI job; the AC result (npm run check runs the eval-case check) is unchanged | A second copy of the static check list in the workflow |

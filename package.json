@@ -9,7 +9,8 @@
     "build": "node scripts/build.ts",
     "test": "node --test \"test/**/*.test.ts\"",
     "typecheck": "tsc --noEmit",
-    "check": "npm run typecheck && npm test && node scripts/check-bundle.ts && claude plugin validate ./plugin --strict && claude plugin validate . --strict && node scripts/check-budget.ts && node scripts/lint-prompts.ts && node scripts/check-evals.ts"
+    "check": "npm run check:static && npm test",
+    "check:static": "npm run typecheck && node scripts/check-bundle.ts && claude plugin validate ./plugin --strict && claude plugin validate . --strict && node scripts/check-budget.ts && node scripts/lint-prompts.ts && node scripts/check-evals.ts"
   },
   "devDependencies": {
     "@types/node": "24.19.2",
