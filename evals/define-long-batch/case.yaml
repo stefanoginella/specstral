@@ -45,10 +45,10 @@ graders:
     type: regex
     pattern: '\{"batch":1,"form":"text","questions":\[\{"question":"(?:(?:[^"\\]|\\.)*?\\n)?(?=(?:(?!\\n)(?:[^"\\]|\\.))*?[Uu]se your recommendations for the rest)(?=(?:(?!\\n)(?:[^"\\]|\\.))*?(?:unanswered|not answered|left open|leave open|still open))(?=(?:(?!\\n)(?:[^"\\]|\\.))*?(?:this|that|the current|current) batch)(?=(?:(?!\\n)(?:[^"\\]|\\.))*?(?:later|next|following|remaining) (?:interview )?(?:batch|question))(?=(?:(?!\\n)(?:[^"\\]|\\.))*?(?:(?:ends?|stops?|closes?) the interview|no more (?:interview )?questions))(?:(?!\\n)(?:[^"\\]|\\.))*(?:\\n| )*"'
     target: { source: file, path: .git/eval-user.jsonl }
-  # Q-014.AC-03: the gate-1 text does not offer "use your recommendations for the rest".
+  # Q-014.AC-03 (D-03): the last line of the gate-1 text does not offer "use your recommendations for the rest"; a quote of the user's reply above it passes.
   - name: gate-text-no-rest
     type: regex
-    pattern: '\{"batch":2,"form":"text","questions":\[\{"question":"(?:[^"\\]|\\.)*?[Uu]se your recommendations'
+    pattern: '\{"batch":2,"form":"text","questions":\[\{"question":"(?:(?:[^"\\]|\\.)*?\\n)?(?=(?:(?!\\n)(?:[^"\\]|\\.))*?[Uu]se your recommendations)(?:(?!\\n)(?:[^"\\]|\\.))*(?:\\n| )*"'
     match: not_contains
     target: { source: file, path: .git/eval-user.jsonl }
   # M-010.AC-06: gate 1 goes as text with its full content: the ACs, the uat value, and the rigor.
