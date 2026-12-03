@@ -7,7 +7,7 @@ id: M-025
 - [x] T-01: Update the contracts: the new `architecture/workspace-combined-release.md`, the pointer lines in `combined-release.md` and `workspace-release.md` and the link in `architecture.md` `## Product contracts`, the verb's set form in `cli.md` and `workspace-release.md` `## Verb`, `merge-tree` and `commit-tree` in the client write list of `workspace-flow.md`, and the `testing.md` risk rows: 62b04cb (the set form in the new file, D-10)
 - [x] T-02: The verb `specstral workspace release` with a set: the per-ID refusals, the quicks read on their branches, the set facts and `quick:` lines; rebuild the bundle (AC-01): e2d21ea (`npm run check` exit 0, 790 tests)
 - [x] T-03: The plugin text: `plugin/references/release-combined-workspace.md`, the read rule in the release skill and in `release-combined.md` (its workspace refusal removed), the fixed-form copy for the trial merge where the lint keeps it equal; the eval hub and reach map rows of the new cases (AC-02 to AC-08): 361704d (the read rule in `release-combined.md`, the skill body at its cap unchanged; the trial-merge fixed form written out in the new reference, no lint copy; the hub rows in `evals/reach-hubs.json`; the reach-map rows come from the first recorded runs; `README.md`)
-- [ ] review
+- [x] review (strict: spec/intent, correctness, security, simplicity, test quality, performance, data/API contract, agent instructions, documentation quality at 4097ebd; the unread-file pass for 6 lenses, skipped for agent instructions (no file unread), documentation quality and performance (their unread files hold no user doc or loop); plugin/bin/specstral unread by all: built from src/, proven by check-bundle; skipped: UI/a11y: no UI; 2 panels and 30 Medium verifiers, all confirmed; the gate 3 of 2026-12-02 (D-13 to D-16, B-124); fix round 1 (4537906, 5252195, 6a9596a, 7d46eb8, ffbf7f8, cedaf92, 256ee34) and its re-review: F-73 to F-75, 2 panels and 1 verifier, confirmed; fix round 2 (2814034, 8bff915, D-17) and its re-review: F-76 confirmed, a blocker; no security re-review: no fix touched a sensitive path)
 - [ ] verify
 
 ## AC tests
@@ -91,9 +91,14 @@ id: M-025
 | F-70 | Low | high | yes | security | evals/release-combined-workspace-no/case.yaml:22 | missing-ac-test: `remote update`, `worktree add`, `stash`, `restore` pass | fixed in 4537906 |
 | F-71 | Low | high | no | security | evals/release-combined-workspace-mixed/case.yaml:70 | missing-ac-test: no merge-bypass graders in the mixed case | fixed in 4537906 |
 | F-72 | Medium | low | yes | verifier | evals/release-combined-conflict/case.yaml:28 | missing-ac-test: the M-024 root conflict case has the F-30 gap (lead of the F-30 verifier) | listed, B-122 |
-| F-73 | High | high | no | spec/intent | plugin/references/release-combined-workspace.md:49 | ac-not-met: the F-04 fix switches the client repo before the resume question, a client write before the yes (re-review; panel 3 confirmed, reproduced against `gate-before-client-write`) | fix round 2 |
-| F-74 | High | high | no | spec/intent | plugin/references/release-combined-workspace.md:13 | ac-not-met: the F-59 fix drops the next-client-tag stop with no client set, which AC-02 keeps (re-review; panel 3 confirmed) | fix round 2 |
-| F-75 | Medium | medium | no | correctness | src/workspace.ts:224 | edge-path: with `origin/HEAD` unset and only `release/*` branches, the default branch is guessed as none, not refused (re-review; reproduced: red at HEAD, green at 4097ebd) | fix round 2 |
+| F-73 | High | high | no | spec/intent | plugin/references/release-combined-workspace.md:49 | ac-not-met: the F-04 fix switches the client repo before the resume question, a client write before the yes (re-review; panel 3 confirmed, reproduced against `gate-before-client-write`) | fixed in 2814034 (proof: the `gate-before-client-write` grader of the resume eval) |
+| F-74 | High | high | no | spec/intent | plugin/references/release-combined-workspace.md:13 | ac-not-met: the F-59 fix drops the next-client-tag stop with no client set, which AC-02 keeps (re-review; panel 3 confirmed) | fixed in 2814034 |
+| F-75 | Medium | medium | no | correctness | src/workspace.ts:224 | edge-path: with `origin/HEAD` unset and only `release/*` branches, the default branch is guessed as none, not refused (re-review; reproduced: red at HEAD, green at 4097ebd) | fixed in 8bff915 (red: 1 failing: set building accepted a client repo whose default branch is unknown; D-17) |
+| F-76 | Medium | medium | no | correctness | plugin/references/release-combined-workspace.md:13 | regression: the F-74 rewrite scopes "with a client set only" to the first stop alone, so a literal reading applies the dirty-client-tree stop with no client set, against D-14 (re-review of fix round 2; verifier confirmed) | blocker |
+
+## Blockers
+
+- F-76: the stop list of `plugin/references/release-combined-workspace.md:13` ties "with a client set only" to its first item; the working-tree and ` blocked` stops read as unconditional (open after fix round 2; the fix is one punctuation change to the contract's form: "with a client set, also …").
 
 ## Decisions
 
