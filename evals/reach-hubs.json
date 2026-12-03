@@ -120,6 +120,11 @@
    "cases": ["setup-greenfield", "setup-brownfield", "setup-brownfield-docs", "setup-explore-agents", "build-lean", "plan-interview", "review-baseline", "review-baseline-budget"]
   },
   {
+   "bullet": "When an agent pays",
+   "lines": ["- When an agent"],
+   "cases": ["build-lean", "quick-how", "quick-small-fix", "uat-bug"]
+  },
+  {
    "bullet": "Workspace briefs",
    "lines": ["- Workspace mode"],
    "cases": ["setup-workspace-big", "review-adhoc-workspace"]
@@ -207,9 +212,9 @@
    "cases": ["build-strict", "quick-strict", "quick-gate3-strict", "build-strict-live-write"]
   },
   {
-   "bullet": "Lean implementer",
-   "lines": ["- `lean`: the"],
-   "cases": ["build-lean", "quick-small-fix"]
+   "bullet": "Lean delegation",
+   "lines": ["- `lean`: one"],
+   "cases": ["build-lean", "quick-how", "quick-small-fix", "uat-bug"]
   },
   {
    "bullet": "Briefs",

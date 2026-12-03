@@ -35,7 +35,7 @@ A `defined` milestone turned into its checked work on the initiative branch (tes
 
 ## Invariants
 
-- The rigor in the `spec.md` frontmatter decides who does the work (`build-rules.md`). `strict`: the checklist has one item per task of `plan.md`, and the session orchestrates the agents. `plan.md` is living: a task the build adds or splits gets the next `T-##`. Why: the user approved the rigor with the spec.
+- The rigor in the `spec.md` frontmatter decides who does the work (`build-rules.md`). `strict`: the checklist has one item per task of `plan.md`, and the session orchestrates the agents. `lean`: one item per AC, and the session orchestrates one test writer and one implementer. `plan.md` is living: a task the build adds or splits gets the next `T-##`. Why: the user approved the rigor with the spec.
 - The record is `report.md`, from `${CLAUDE_PLUGIN_ROOT}/templates/report.md` (write the `id`), next to `spec.md`. Why: one record per milestone.
 - Gate 3 (`build-rules.md`): the amendment goes in `spec.md` `## Amendments`, after the last `D-##` of the milestone. A big change is a re-define: the user re-runs `/specstral:define M-###`. Why: `spec.md` holds the approved WHAT.
 - After step 9 of `build-rules.md`, close: the Output items below, `specstral set M-### done` (only with `uat: no` and the checklist closed), and the close routine; then push the close commit when a remote exists. With `uat: yes`, the next command is `/specstral:uat M-###`. Why: with `uat: yes` the user accepts the milestone in `uat`.
