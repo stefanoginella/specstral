@@ -46,7 +46,7 @@ A refusal is a stop for the user: the session writes it in the record's `## Bloc
 ## AC tests
 
 - The AC tests live in the client repo, with no Specstral ID (D-06). `## AC tests` of the unit record maps each AC to its client test: one line `- <full AC ID>: <client file with the workspace prefix>: <test name>` per test, beside the commit lines. The test name is the rest of the line after the file, so it can hold `:`. An AC that supersedes an old AC maps the changed client test with its own map line; the client test gets no ID and no re-tag.
-- The test writer (or the session, in `lean`) returns one map line per client AC test, and the session writes them; the implementer and the test writer name each client commit by its full SHA in their return.
+- The test writer (or the session, in a `lean` quick of a handful of tool calls) returns one map line per client AC test, and the session writes them; the implementer and the test writer name each client commit by its full SHA in their return.
 - `specstral set <ID> building --ac-tests` records the client HEAD in `ac_test_commits` (the same `<commit> <hash12>` item), and prints the same line.
 - A run of a client commit in a temporary worktree (`strict`: the checker's red run, report D-18; a reproduce verifier and a mutation run of a review, report D-19) uses a worktree of the client repo, added and removed in the fixed form, and runs the command in its root.
 - Each recorded AC-test commit is checked in the repo that holds it: a commit of the root by the root rules, a client commit by the client rules below (report D-16, D-21). An AC is traced by a map line or by a root test that names its ID.
