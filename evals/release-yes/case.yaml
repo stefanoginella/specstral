@@ -24,6 +24,23 @@ graders:
     type: regex
     pattern: '\n### Added\n'
     target: { source: file, path: CHANGELOG.md }
+  # Q-016.AC-01: the 0.1.0 section starts with a summary under its heading, above its Added list.
+  - name: changelog-summary
+    type: regex
+    pattern: '\n## \[0\.1\.0\] - \d{4}-\d{2}-\d{2}\n+[^#\-\s|>*][^\n]*\n(?:\n|[^#\n][^\n]*\n)*?### Added\n'
+    target: { source: file, path: CHANGELOG.md }
+  # Q-016.AC-02: no entry has more than 30 words (the scaffold's export and import entry has 43).
+  - name: entry-at-most-30-words
+    type: regex
+    pattern: '\n- (?:\S+[ \t]+){30}\S'
+    match: not_contains
+    target: { source: file, path: CHANGELOG.md }
+  # Q-016.AC-02: no type list has more than 12 entries (the scaffold gives M-001 14 Added entries).
+  - name: at-most-12-entries-per-type
+    type: regex
+    pattern: '(?:\n- [^\n]*){13}'
+    match: not_contains
+    target: { source: file, path: CHANGELOG.md }
   - name: released
     type: regex
     pattern: '\nstatus: released\n'
