@@ -1,0 +1,30 @@
+---
+id: Q-016
+title: changelog summary
+type: feature
+rigor: lean
+status: defined
+spec_hash: c7c89f04735384449024448478df073bd310a60221364d4025a19732b118114f
+---
+
+## Spec
+
+A `CHANGELOG.md` section that `release` writes is a wall of long entries: 0.8.0 has 25 `Added` entries of up to 80 words each, with no overview, so a reader cannot see what a version is about. `release` writes a short summary at the top of each version section, under its heading and above its type lists, from the unit's record (an initiative's `plan.md` `## Summary`, a quick's goal), in the gate-2 list and in the GitHub release notes too. Each entry states one user-visible effect in a short line, without internals; `build`, `quick`, and `uat` write their `changelog:` items that way, and `release` merges related entries and shortens long ones (D-01 to D-03). This repo's `CHANGELOG.md` is rewritten to the same form, with its versions, dates, and types unchanged. In workspace mode the client changelog keeps the client repo's own form. Prior art: pnpm puts one short paragraph above the lists of a minor release, Node.js one optional sentence; uv, Ruff, Deno, and Vite keep entries at 8 to 20 words (researched 2026-12-03 from their changelogs and GitHub releases).
+
+### Acceptance criteria
+
+- AC-01: The section of the released version starts with a summary under its heading and above its type lists, in `CHANGELOG.md`, the gate-2 list, and the GitHub release notes, when a unit is released (one or several quicks, or an initiative).
+- AC-02: Each entry of that section is one line of at most 30 words about a user-visible effect, and each type list has at most 12 entries, when the unit's records hold longer entries or more entries of one type.
+- AC-03: This repo's `CHANGELOG.md` has a summary above the lists of each version from 0.2.1 to 0.13.0, entries of at most 30 words, and at most 12 entries per type, with the same versions, dates, and types, when a reader opens it.
+
+## Route
+
+quick
+
+## Decisions
+
+| ID | Decision | Why | Rejected alternative |
+|---|---|---|---|
+| D-01 | Every version section gets a summary: one sentence for a small release, up to two short paragraphs for a big one; it says what the version is about, not the entries again. | The user's choice; most releases here are one quick. | A summary only with 3 or more entries, as Node.js and pnpm skip it on small releases. |
+| D-02 | An entry is at most 30 words. | The user's choice; Tailwind and Astro entries run 20 to 35 words. | 20 words (uv, Ruff, Deno, Vite); no number, which no test can check. |
+| D-03 | `release` merges related entries into one, to at most 12 per type; the summary gives the theme, and the detail stays in the user docs. | The user's choice; 25 shortened entries are still a wall of text, and 12 keeps each separate feature of a big release (0.8.0) its own entry. | Keep each entry and only shorten it. |
