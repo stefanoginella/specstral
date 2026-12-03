@@ -124,6 +124,7 @@
 - B-133: Rule: an eval grader that checks the commits of a run reads them from the `eval-root-listing` hook of the eval git tool, which lists each commit's files after every git write; no trace grader sees them. Why: Q-013 AC tests. (added 2026-12-03)
 - B-134: Rule: an eval fixture for a habit that grows with the size of a unit (commits per task, record commits) needs a unit as large as a real one: a strict eval run made one record commit while the strict units of this repo made one per task. Why: Q-013 learnings. (added 2026-12-03)
 - B-135: Split `test/fixture.test.ts` (128 s alone locally, its tests run one after another) into smaller files, so the CI test shards (Q-015) balance better and the longest one (4 m 42 s) gets shorter; node shards files round-robin, so a heavy file sets the floor of its shard. (added 2026-12-03)
+- B-136: Rewrite the notes of the GitHub releases v0.2.1 to v0.13.0 (`gh release edit --notes-file`) to the new `CHANGELOG.md` sections, after Q-016 is merged; a write to GitHub that needs the user's yes. (added 2026-12-03)
 
 ## Manual actions
 

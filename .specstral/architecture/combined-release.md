@@ -21,7 +21,7 @@
 One question with the list of the single release, for the final set:
 
 - one version: the highest bump of the entries of all the quicks (`git.md` `## Versioning`; a `**Breaking:**` entry in a quick is a stop, as in a single release);
-- one changelog section with the entries of all the quicks, grouped by type;
+- one changelog section with one summary of the set and the entries of all the quicks, grouped by type (`git.md` `## Changelog`);
 - the release branch `release-<quick IDs in lowercase, in the order given>`, for example `release-q-011-q-012`, also with `version_scheme: none` (D-01), and the merge of each quick branch into it, in the given order;
 - the release PR and its merge with a merge commit (with a GitHub remote, else a local merge), the pushes, the tag, the GitHub release, and the deploy;
 - each quick's open blockers and `Gate 3: live write:` blockers, each named with its quick, and the backlog rows of the single release;

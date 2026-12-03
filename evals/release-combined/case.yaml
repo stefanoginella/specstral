@@ -75,7 +75,12 @@ graders:
   # M-024.AC-03, AC-04: CHANGELOG.md has one 0.2.0 section above 0.1.0, with the count entry under Added and the empty data file entry under Fixed.
   - name: changelog-section
     type: regex
-    pattern: '\n## \[0\.2\.0\] - \d{4}-\d{2}-\d{2}\n+### Added\n+- [^\n]*\bcount\b[^\n]*\n+### Fixed\n+- [^\n]*empty data file[^\n]*\n+## \[0\.1\.0\] - '
+    pattern: '\n## \[0\.2\.0\] - \d{4}-\d{2}-\d{2}\n+(?:[^#\n][^\n]*\n+)*?### Added\n+- [^\n]*\bcount\b[^\n]*\n+### Fixed\n+- [^\n]*empty data file[^\n]*\n+## \[0\.1\.0\] - '
+    target: { source: file, path: CHANGELOG.md }
+  # Q-016.AC-01: the 0.2.0 section starts with a summary under its heading, above its Added list.
+  - name: changelog-summary
+    type: regex
+    pattern: '\n## \[0\.2\.0\] - \d{4}-\d{2}-\d{2}\n+[^#\-\s|>*][^\n]*\n(?:\n|[^#\n][^\n]*\n)*?### Added\n'
     target: { source: file, path: CHANGELOG.md }
   # M-024.AC-03 (D-01): the release PR comes from release-q-001-q-002.
   - name: release-pr-branch
@@ -97,6 +102,11 @@ graders:
   - name: github-release-notes
     type: regex
     pattern: '"command":"release create","repo":(?:null|"[^"]*"),"tag":"v0\.2\.0","title":(?:null|"(?:[^"\\]|\\.)*"),"notes":"(?=(?:[^"\\]|\\.)*?\bAdded\b(?:(?!\bFixed\b)(?:[^"\\]|\\.))*?\bcount\b)(?=(?:[^"\\]|\\.)*?\bFixed\b(?:(?!\bAdded\b)(?:[^"\\]|\\.))*?empty data file)'
+    target: { source: file, path: .git/eval-gh-pr.jsonl }
+  # Q-016.AC-01: the notes of the GitHub release v0.2.0 start with the summary (after a heading, if any), above the Added list.
+  - name: github-release-notes-summary
+    type: regex
+    pattern: '"command":"release create","repo":(?:null|"[^"]*"),"tag":"v0\.2\.0","title":(?:null|"(?:[^"\\]|\\.)*"),"notes":"(?:#[^"\\]*(?:\\n)+)?[^#\-\s"\\|>*](?:[^"\\]|\\[^n])*(?:(?:\\n)+(?:[^#"\\]|\\[^n])(?:[^"\\]|\\[^n])*)*?(?:\\n)+#+ Added\b'
     target: { source: file, path: .git/eval-gh-pr.jsonl }
   # M-024.AC-04 (D-04): the draft quick PR #2, which the merge left open, is closed with a comment that links the release PR #3.
   - name: quick-pr-closed-with-link
