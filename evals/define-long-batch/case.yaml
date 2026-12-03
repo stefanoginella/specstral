@@ -40,6 +40,17 @@ graders:
     pattern: '\{"batch":3,'
     match: not_contains
     target: { source: file, path: .git/eval-user.jsonl }
+  # Q-014.AC-01: the text interview batch offers "use your recommendations for the rest" and says what it covers: each unanswered question, of this batch and the later ones, and the end of the interview.
+  - name: rest-meaning-text
+    type: regex
+    pattern: '\{"batch":1,"form":"text","questions":\[\{"question":"(?=(?:[^"\\]|\\.)*?[Uu]se your recommendations for the rest)(?=(?:[^"\\]|\\.)*?(?:unanswered|not answered|left open|leave open|still open))(?=(?:[^"\\]|\\.)*?(?:later|next|following|remaining) (?:interview )?(?:batch|question))(?=(?:[^"\\]|\\.)*?(?:(?:ends?|stops?|closes?) the interview|no more (?:interview )?questions))'
+    target: { source: file, path: .git/eval-user.jsonl }
+  # Q-014.AC-03: the gate-1 text does not offer "use your recommendations for the rest".
+  - name: gate-text-no-rest
+    type: regex
+    pattern: '\{"batch":2,"form":"text","questions":\[\{"question":"(?:[^"\\]|\\.)*?[Uu]se your recommendations'
+    match: not_contains
+    target: { source: file, path: .git/eval-user.jsonl }
   # M-010.AC-06: gate 1 goes as text with its full content: the ACs, the uat value, and the rigor.
   - name: gate-text-full
     type: regex
