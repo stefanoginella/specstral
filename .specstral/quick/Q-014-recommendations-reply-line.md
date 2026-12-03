@@ -4,9 +4,11 @@ title: recommendations reply line
 type: feature
 rigor: lean
 status: building
-spec_hash: e635defce930970ff33349e4b4bf95124b55a736de96dcc8f96cdf6099c3f1c5
+spec_hash: d96b91b7077951129655f62e0d2c7013ddfcfdee14475b6386d7ac94d0b1f488
 ac_test_commits:
   - 4230ddec91da818881ab617201b7b4edced46258 e635defce930
+  - 85a99a050b47d201e4ccd9ad7fe9f3bf8edccbd7 e3913325caa3
+  - fe46f88772b870f835ca08aa561cc98466e4175d d96b91b70779
 ---
 
 ## Spec
@@ -18,6 +20,11 @@ The reply line of a batch offers "use your recommendations for the rest", but it
 - AC-01: The last line of an interview batch written as text offers "use your recommendations for the rest" and says that it takes the recommended choice of each question still unanswered, in that batch and in the later batches, and ends the interview, when a `plan`, `define`, or `quick` batch goes as text.
 - AC-02: The first interview batch asked through the ask tool says the same in its question text, when the interview starts with an ask-tool batch.
 - AC-03: The last line of a gate question or a `setup` batch written as text does not offer "use your recommendations for the rest", when that question or batch goes as text.
+
+### Amendments
+
+- D-02: The AC-01 and AC-02 tests also check the "this batch" scope of the sentence, and the AC-01 test checks that the sentence is in the last line of the text batch (F-06).
+- D-03: The AC-03 tests look for the phrase only in the last line of the gate or `setup` text, so a gate that quotes the user's reply passes (F-10).
 
 ## Route
 
@@ -34,6 +41,23 @@ quick
 ## AC tests
 
 - 4230dde: eval-suite (q014-red) → 3 graders red: rest-meaning-text (define-long-batch: the reply line offers the phrase with no scope), rest-meaning-ask (define-interview: batch 1 never names the phrase), setup-text-no-rest (setup-brownfield-docs: the setup text batch offers the phrase); gate-text-no-rest green: the gate-1 text of that run already left the phrase out
+- 85a99a0: eval-suite (q014-ac2) → green: af0ed10 already writes the sentence, with both scopes, in the last line (rest-meaning-text and rest-meaning-ask pass); gate-text-no-rest false fail: the gate-1 text quotes the user's reply ("Per your \"use your recommendations for the rest\", I took …"), and its last line offers nothing
+- fe46f88: green: the narrowed AC-03 graders pass on the q014-ac2 gate text (last line "Reply here: A, or your changes.") and fail on the q014-red setup text (its last line offers the phrase); the smoke run reruns both cases
+
+## Findings
+
+| ID | Severity | Confidence | Pre-existing | Lens | Location | Text | Result |
+|---|---|---|---|---|---|---|---|
+| F-01 | Medium | high | no | correctness | plugin/references/interview.md:16 | wrong-result: in `plan`, the fixed sentence says "ask no more interview questions", but the milestone split still comes | fixed in this round: `plan` adds "The milestone split still comes." |
+| F-02 | Medium | medium | no | agent instructions | plugin/references/interview.md:16 | prompt-contradiction: the same `plan` split promise, from the instructions lens | fixed with F-01 |
+| F-03 | Medium | medium | no | agent instructions | plugin/references/interview.md:16 | prompt-ambiguity: "the first question of the first batch" misses a first ask-tool batch that is not batch 1, unlike AC-02 | fixed in this round: "the first ask-tool batch of a session" (the line contradicted AC-02 as written) |
+| F-04 | Low | medium | no | spec/intent | .specstral/architecture/commands.md:36 | plan-drift: the architecture and the prompt place the ask-tool sentence differently | fixed in this round, with F-03 |
+| F-05 | Medium | medium | no | correctness | plugin/references/start.md:17 | regression: the no-ask pointer lost its `<plugin root>/references/` path, in a file that every command loads | fixed in this round: the full path is back, within the size cap |
+| F-06 | Medium | high | no | test quality | evals/define-long-batch/case.yaml:46 | missing-ac-test: the AC-01 and AC-02 graders never check the "this batch" scope, and AC-01's never checks the last line | fixed in 85a99a0 (gate 3, D-02) |
+| F-07 | Low | medium | no | test quality | evals/setup-brownfield-docs/case.yaml:115 | missing-ac-test: the AC-03 graders catch only the literal phrase, not a reworded offer | listed |
+| F-08 | Low | medium | no | agent instructions | plugin/references/interview.md:16 | edge-path: "each text batch" also takes in the no-ask text form, whose rerun has no rule for the phrase | fixed in this round: the no-ask text form leaves the sentence out |
+| F-09 | Low | low | yes | agent instructions | plugin/references/interview.md:16 | prompt-ambiguity: "each open question" also names the milestone open questions of `plan` | fixed in this round: "each question left unanswered, in that batch and in the later batches" |
+| F-10 | Medium | high | no | test quality | evals/define-long-batch/case.yaml:51 | false-fail: gate-text-no-rest failed on a gate text that quotes the user's reply above a last line that offers nothing (q014-ac2) | fixed in fe46f88 (gate 3, D-03) |
 
 ## Decisions
 
