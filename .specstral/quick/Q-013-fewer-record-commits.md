@@ -3,12 +3,14 @@ id: Q-013
 title: fewer record commits
 type: feature
 rigor: lean
-status: building
+status: done
 spec_hash: 740b6bc4fe4a1213da373e455a529533d1e7cd11e02f9f2f573e5ba2ad384f42
 ac_test_commits:
   - 53056934c86f521bb6d80fb9868ba6c7e0aff114 293dd06b722f
   - 650ef3b685da18bf3aff757cb55f6467abd49108 cd3798a320d0
   - 21c6b5d93b2f60848a8ede3f274927a6964fd46f 740b6bc4fe4a
+changelog:
+  - "Changed: `build`, `quick`, and `uat` commit the record with the work it records, so a unit makes far fewer commits that change only `.specstral/` files."
 ---
 
 ## Spec
@@ -36,7 +38,7 @@ quick
 - [x] AC-02: a strict run commits the record once per checkpoint
 - [x] AC-03: no record change is left when a run ends
 - [x] review: the combined and agent-instructions lenses, 13 findings, then 2 fix rounds with re-reviews (2 more findings): 10 fixed, 4 rejected, 1 accepted (F-08); two gate-3 amendments (D-01, D-02)
-- [x] verify: `npm run check` passes (809 tests; prompt lint 0 errors, 2 size warnings that predate the quick); `specstral check Q-013` 0 errors; smoke (q013-smoke): the 14 reached cases, all at or above 0.8, 13 at 1.00 (review-lean-verifier 0.88, variance: its reviewer gave the planted High finding confidence high, so no verifier ran and its row is `High | high`; the finding was fixed with its red run); build-strict ran with the 650ef3b form of the AC-03 trace grader, which is stricter (it started before 21c6b5d); eval spend $44.29 of $55; not run, for the full suite before the release: the 5 heavy cases (quick-gate3-strict, review-docs-strict, review-guard-strict, review-panel, review-secret); manual check of build, quick, and uat skipped: the cap (the commit listing grades their commits in build-lean, uat-bug, and build-strict)
+- [x] verify: `npm run check` passes (809 tests; prompt lint 0 errors, 2 size warnings that predate the quick); `specstral check Q-013` 0 errors; smoke (q013-smoke): the 14 reached cases, all at or above 0.8, 13 at 1.00 (review-lean-verifier 0.88, variance: its reviewer gave the planted High finding confidence high, so no verifier ran and its row is `High | high`; the finding was fixed with its red run); build-strict ran with the 650ef3b form of the AC-03 trace grader, which is stricter (it started before 21c6b5d); eval spend $44.29 of $55; not run, for the full suite before the release: the 5 heavy cases (quick-gate3-strict, review-docs-strict, review-guard-strict, review-panel, review-secret); manual check of build, quick, and uat skipped: the cap (the commit listing grades their commits in build-lean, uat-bug, and build-strict); PR #12 CI: both checks pass on 29a89a0
 
 ## AC tests
 
@@ -65,3 +67,8 @@ quick
 | F-13 | Low | low | no | simplicity | plugin/agents/implementer.md:38 | scope-creep: the staging line is not in the spec | rejected: the reviewer calls it needed; without it an agent's `git add -A` sweeps the waiting record into a code commit |
 | F-14 | Medium | high | no | correctness | evals/build-lean/case.yaml:121 | wrong-result: the AC-03 trace grader fails a run that stages `.specstral/` and commits it in two Bash calls | fixed in 21c6b5d |
 | F-15 | Medium | medium | no | spec/intent | plugin/references/build-rules.md:41 | ac-not-met: the rule's lean implementer, workspace, and `.specstral/` work cases depart from the AC-01 text | fixed in e95bc73 |
+
+## Learnings
+
+- The eval git tool's `eval-root-listing` hook gives a grader the commits of a run: a stand-in lists each commit's files after every git write, which no trace grader can see.
+- A strict eval run already made one record commit, while the strict units of this repo made one per task: an eval fixture can miss a habit that grows with the size of a unit.
