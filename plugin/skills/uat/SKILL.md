@@ -81,7 +81,7 @@ Refs: M-001
 - A `design` milestone: the `design.md` Done-when items of `uat`. Each bug fix has a reproduction test in a new test file that failed before the fix (not for `design`). Each change has a `D-##` amendment and a new approval, and a `feature` change a new `--ac-tests` record.
 - The fix review, the real checks, and `specstral check M-###` passed; with a remote, CI is green.
 - On acceptance: the `- accepted:` line, the milestone `done`, the close routine done, and the commit pushed with a remote.
-- The summary gives the outcome first, then one line per fix, routed change, and decided blocker, without the record's text again, and the next command.
+- The summary gives the outcome first, then one line per fix, routed change, and decided blocker, without the record's text again, and the `close.md` ending.
 
 ## Stop and ask when
 

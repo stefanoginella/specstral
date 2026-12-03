@@ -49,8 +49,18 @@
  "references/close.md": [
   {
    "bullet": "frame, states, check, template comments, commit, summary, commit example",
-   "lines": ["# Close routine", "Every command that writes tracked files", "## Goal", "The next session, which starts", "## Invariants", "## Done when", "- States are set through the CLI", "- Each file the session wrote", "- `specstral check` reports no errors", "- The changes are committed", "- The session ends with", "## Commit example", "The `commit-msg` hook and the `AGENTS.md` block", "```", "docs: plan the bookmarks CLI", "Add the initiative plan", "Refs: I-001"],
+   "lines": ["# Close routine", "Every command that writes tracked files", "## Goal", "The next session, which starts", "## Invariants", "## Done when", "- States are set through the CLI", "- Each file the session wrote", "- `specstral check` reports no errors", "- The changes are committed", "## Commit example", "The `commit-msg` hook and the `AGENTS.md` block", "```", "docs: plan the bookmarks CLI", "Add the initiative plan", "Refs: I-001"],
    "cases": []
+  },
+  {
+   "bullet": "Session ending: the waiting form and the summary form",
+   "lines": ["- The session ends", "- While the session waits on the user's answer", "- Else: a short summary that asks nothing"],
+   "cases": ["build-close-blocker", "build-how-text"]
+  },
+  {
+   "bullet": "Suggested extra as a backlog row",
+   "lines": ["- A suggested extra"],
+   "cases": ["build-close-blocker"]
   },
   {
    "bullet": "One writer, one place, never drop facts",
@@ -284,7 +294,7 @@
   {
    "bullet": "Deliver what the spec asks",
    "lines": ["- Deliver what"],
-   "cases": ["build-copy"]
+   "cases": ["build-copy", "build-close-blocker"]
   },
   {
    "bullet": "No hard-coded values",
@@ -384,7 +394,7 @@
   {
    "bullet": "Open blockers do not stop the close",
    "lines": ["- Open blockers"],
-   "cases": ["quick-live-write", "uat-live-write", "review-unproven"]
+   "cases": ["quick-live-write", "uat-live-write", "review-unproven", "build-close-blocker"]
   },
   {
    "bullet": "Keep working",

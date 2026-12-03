@@ -84,7 +84,7 @@ Good looks like: one gate-2 list that shows every action and choice, so the user
 
 - With the yes (several quicks: as `release-combined.md` says): the release commit is on the unit branch, the unit is `released`, the default branch has the merge commit, the tag `v<version>` points to it (with semver), and with a remote the default branch, the tag, and the GitHub release are pushed. After a quick, the active initiative branch has the default branch merged in. The current branch is the default branch.
 - Without a yes: no file, state, branch, or tag changed.
-- The summary gives the outcome first (the version, or what is open), then one line per merge and tag, decided blocker, backlog row, and live write that ran or became a manual action, without the record's text again, and the next command from `specstral status`.
+- The summary gives the outcome first (the version, or what is open), then one line per merge and tag, decided blocker, backlog row, and live write that ran or became a manual action, without the record's text again, and ends in the form of `close.md`.
 
 ## Stop and ask when
 

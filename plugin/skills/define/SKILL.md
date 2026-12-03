@@ -47,7 +47,7 @@ Good looks like: acceptance criteria that a test can check from outside, with th
 - Show the user each conflict between the spec and `constitution.md`. Never resolve one silently. Why: the constitution holds the user's non-negotiables.
 - Gate 1 is one question: show the goal, the acceptance criteria, the `uat` value, the rigor, and the `D-##` rows, each one whose Why starts with `Recommended, not asked:` marked as not asked; for `strict`, also the `## Approach` of `plan.md` (the shape and each choice with its reason), then the tasks and the test design. Ask whether the user approves the milestone as written. One approval covers `spec.md` and `plan.md`. Run `specstral set M-### defined --approve` only right after the user's yes. When the CLI refuses, fix what its message names; when the fix changes the goal, scope, or ACs that the user saw, ask again. Why: an approval of choices that the user did not see is a blind yes; the approval hash records the user's decision, and nothing else may create it.
 - Edit `spec.md` only before the approval. Why: an edit after it breaks the hash, and `build` refuses to start. (`plan.md` is not hashed: `build` keeps it current.)
-- Without a yes (changes, "not yet", or no answer), the draft stays uncommitted for the next `define`, and the state does not change. Apply the requested changes and ask again when the user asks for changes. In a re-define, tell the user that the draft no longer matches the approved hash, so `build` refuses until they approve it or restore the file with `git restore`. Why: one commit records the approved spec.
+- Without a yes (changes, "not yet", or no answer), the draft stays uncommitted for the next `define`, and the state does not change. Apply the requested changes, and ask again. In a re-define, tell the user that the draft no longer matches the approved hash, so `build` refuses until they approve it or restore the file with `git restore`. Why: one commit records the approved spec.
 - A `defined` or `building` milestone can be re-defined: the same flow and a new approval. Why: the user can change the WHAT; a re-approved `building` milestone needs new AC tests in `build`.
 - Update `architecture.md`, `testing.md`, and `glossary.md` when the interview shows a new current-state fact for them. Why: define is one of their writers.
 - Never push. Why: `build` pushes the initiative branch when its checks are green.
@@ -88,7 +88,7 @@ Then one commit after the approval, with the milestone folder, the initiative `p
 - A `strict` milestone has a `plan.md` with at least one `- T-01:` line and a `## Test design` section; a `lean` milestone has no `plan.md`.
 - `spec.md` has its `uat` value by the rule above, and at least one `- AC-01:` line.
 - A `design` milestone: the `define` Done-when items of `references/design.md`.
-- The summary gives the next command: `/specstral:build M-###` after approval, else `/specstral:define M-###`.
+- After the gate-1 answer (`close.md` ending), the next command: `/specstral:build M-###` after approval, else `/specstral:define M-###`.
 
 ## Stop and ask when
 
