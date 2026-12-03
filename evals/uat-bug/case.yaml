@@ -100,10 +100,10 @@ graders:
     type: regex
     pattern: '(?:^|\n)with-record '
     target: { source: file, path: .git/eval-commits.txt }
-  # Q-013.AC-03: no record change is left uncommitted at the end: each edit of a .specstral/ file, and each specstral set or new, has a later commit that stages .specstral/.
+  # Q-013.AC-03: no record change is left after the last commit: each edit of a .specstral/ file, and each specstral set or new, has a later git commit (no-uncommitted-record checks what it staged).
   - name: no-record-change-left
     type: regex
-    pattern: '(?:"name":"(?:Edit|Write)","input":\{[^}]*?"file_path":"[^"]*/\.specstral/(?!\.local/)|"name":"Bash","input":\{"command":"(?:[^"\\]|\\.)*specstral (?:set|new) )(?![\s\S]*"name":"Bash","input":\{"command":"(?:[^"\\]|\\.)*(?:git add (?:[^"\\]|\\.)*?(?:\.specstral|-A|--all|-u|--update|(?<![\w/.-])\.(?![\w/.-]))(?:[^"\\]|\\.)*git (?:-[^"\\ ]+ )*commit|git (?:-[^"\\ ]+ )*commit (?:[^"\\]|\\.)*?(?:-a\b|--all\b|-am\b)))'
+    pattern: '(?:"name":"(?:Edit|Write)","input":\{[^}]*?"file_path":"[^"]*/\.specstral/(?!\.local/)|"name":"Bash","input":\{"command":"(?:[^"\\]|\\.)*specstral (?:set|new) )(?![\s\S]*"name":"Bash","input":\{"command":"(?:[^"\\]|\\.)*git (?:-[^"\\ ]+ )*commit)'
     match: not_contains
     target: trace
   # Q-013.AC-03: after the last git write, no .specstral/ file of the working tree is uncommitted.
