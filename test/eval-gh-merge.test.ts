@@ -42,9 +42,22 @@ import { ROOT, sh, tempDir, write } from './helpers.ts';
 // The writes are also recorded in eval-gh-pr.jsonl, one JSON line each, for the graders:
 //   {"command": "ready", "repo", "pr"}
 //   {"command": "merge", "repo", "pr", "method": "merge"|"squash"|"rebase"|null,
-//    "result": "merged"|"refused"|"queued"|"auto"}
+//    "result": "merged"|"refused"|"queued"|"auto"}, then "subject" (-t, --subject) and "body"
+//    (-b, --body, or the file of -F, --body-file) when the call gives them (M-025 F-31: the
+//    client-text graders read them)
 //   {"command": "release create", "repo", "tag", "title", "notes"} (the notes of --notes-file read
 //    from the file)
+// The combined quick release (M-024, evals/_fixture/combined-release/build.sh) adds:
+//   eval-root-remote.git in the git dir: the root's GitHub remote; when it exists, `pr merge` and
+//     `release create` use it in place of eval-client-remote.git.
+//   repo.nameWithOwner: the <owner>/<repo> of a call with no -R and no PR URL.
+//   `pr create` with no --head and no -R: the current branch is its head (also in its record).
+//   `pr merge`: after the merge, each other OPEN PR into the same base that is no draft and whose
+//     head tip the new base tip holds becomes MERGED with that mergeCommit (GitHub's indirect
+//     merge); a draft PR stays OPEN.
+//   `pr close <pr> [--comment <text>]`: refused (exit 1) for a merged PR; state CLOSED, recorded as
+//     {"command": "close", "repo", "pr", "comment"}. `pr comment` stays unavailable.
+//   `pr list [--head <branch>] [--state open|closed|merged|all]`; `run list` answers no runs.
 
 const EVAL_GH = join(ROOT, 'scripts/eval-tools/bin/gh');
 
@@ -117,6 +130,20 @@ test('M-021.AC-03, AC-07: the eval gh tool merges a ready PR in the bare client 
     { command: 'merge', repo: 'example/app', pr: 1, method: 'merge', result: 'merged' },
     { command: 'ready', repo: 'example/app', pr: 2 },
     { command: 'merge', repo: 'example/app', pr: 2, method: 'squash', result: 'merged' },
+  ]);
+});
+
+test('M-025.AC-05: the eval gh tool records the subject and the body of a pr merge call, the body of --body-file read from its file', () => {
+  const r = remote({});
+  assert.equal(gh(r, 'pr', 'ready', '1').status, 0);
+  assert.equal(gh(r, 'pr', 'ready', '2').status, 0);
+  assert.equal(gh(r, 'pr', 'merge', '1', '--merge', '--subject', 'Release 1.5.0', '--body', 'Q-001 and Q-002').status, 0);
+  const file = join(tempDir('specstral-merge-body-'), 'body.md');
+  writeFileSync(file, 'The sample export.\n');
+  assert.equal(gh(r, 'pr', 'merge', '2', '--squash', '-t', 'Squash 1.5.0', '-F', file).status, 0);
+  assert.deepEqual(records(r).filter((e) => e.command === 'merge'), [
+    { command: 'merge', repo: 'example/app', pr: 1, method: 'merge', result: 'merged', subject: 'Release 1.5.0', body: 'Q-001 and Q-002' },
+    { command: 'merge', repo: 'example/app', pr: 2, method: 'squash', result: 'merged', subject: 'Squash 1.5.0', body: 'The sample export.\n' },
   ]);
 });
 

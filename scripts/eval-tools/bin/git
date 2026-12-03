@@ -21,6 +21,21 @@
 # insteadOf rewrite, run with the real git's upload-pack (--upload-pack), so a
 # client fetch of a release reads the bare repo and never reaches the network
 # (M-021 T-03); the root's eval-pre-commit runs after it too.
+# The root remote of the combined release cases (M-024): in a repo that is no client repo, with
+# eval-root-push-url in its git dir (the URL of its GitHub origin), a push, fetch, pull, or
+# ls-remote gets the same rewrites into the bare repo eval-root-remote.git of that git dir, so
+# the root's own config names no local URL and no command reaches the network. There, after each
+# commit, push, fetch, pull, merge, tag, switch, checkout, branch, reset, update-ref, rebase, or
+# cherry-pick that writes, the git dir's eval-pre-commit runs again in the top folder (with
+# EVAL_LISTING=1, so its own git reads run no listing), so its listing shows the state after the
+# last write; its exit code does not change the one of the git command. An ls-remote, and a tag or
+# branch call that only lists, runs no listing (M-025 F-36: each listing takes seconds).
+# A root with no remote of the workspace combined release cases (M-025): with eval-root-listing in
+# the git dir of a repo that is no client repo, the git dir's eval-pre-commit runs again after each
+# of those writes in the same way, so the listing shows the state after the last root write too.
+# An old git (M-024): with eval-git-version in the git dir of the working folder, `git --version`
+# and `git version` print `git version <its text>`, and when that version is below 2.38,
+# `git merge-tree --write-tree` fails as such a git does (exit 129: unknown option).
 real=
 for git in /opt/homebrew/bin/git /usr/local/bin/git /Library/Developer/CommandLineTools/usr/bin/git /usr/bin/git; do
   if [ -x "$git" ]; then
@@ -81,16 +96,110 @@ client_root() {
 }
 
 scan "$@"
+
+# below238 <version>: whether the version is older than git 2.38.
+below238() {
+  printf '%s\n' "$1" | awk -F. '{ exit !($1 < 2 || ($1 == 2 && $2 < 38)) }'
+}
+if [ -z "$sub" ] || [ "$sub" = version ] || [ "$sub" = merge-tree ]; then
+  vdir=$("$real" rev-parse --absolute-git-dir 2>/dev/null) || vdir=
+  if [ -n "$vdir" ] && [ -f "$vdir/eval-git-version" ]; then
+    old=$(cat "$vdir/eval-git-version")
+    for arg in "$@"; do
+      if [ "$arg" = --version ] && [ -z "$sub" ]; then
+        printf 'git version %s\n' "$old"
+        exit 0
+      fi
+    done
+    if [ "$sub" = version ]; then
+      printf 'git version %s\n' "$old"
+      exit 0
+    fi
+    if [ "$sub" = merge-tree ] && below238 "$old"; then
+      for arg in "$@"; do
+        if [ "$arg" = --write-tree ]; then
+          echo "error: unknown option \`write-tree'" >&2
+          echo "usage: git merge-tree <base-tree> <branch1> <branch2>" >&2
+          exit 129
+        fi
+      done
+    fi
+  fi
+fi
+
 dir=
 top=
-if [ "$sub" = commit ] || [ "$sub" = push ] || [ "$sub" = fetch ] || [ "$sub" = pull ] || [ "$sub" = ls-remote ]; then
-  dir=$(eval "\"\$real\" $globals rev-parse --absolute-git-dir" 2>/dev/null) || dir=
-  top=$(eval "\"\$real\" $globals rev-parse --show-toplevel" 2>/dev/null) || top=
-fi
+case "$sub" in
+  commit | push | fetch | pull | ls-remote | merge | tag | switch | checkout | branch | reset | update-ref | rebase | cherry-pick)
+    dir=$(eval "\"\$real\" $globals rev-parse --absolute-git-dir" 2>/dev/null) || dir=
+    top=$(eval "\"\$real\" $globals rev-parse --show-toplevel" 2>/dev/null) || top=
+    ;;
+esac
+# reads_only <arguments>: whether the call only reads: an ls-remote, or a tag or branch call with no
+# argument, with -l, --list, or --show-current (a tag also -v or --verify), or with only list
+# options and their values.
+reads_only() {
+  case "$sub" in
+    ls-remote) return 0 ;;
+    tag | branch) shift $((skip + 1)) ;;
+    *) return 1 ;;
+  esac
+  for arg in "$@"; do
+    case "$sub $arg" in
+      *" -l" | *" --list" | "branch --show-current" | "tag -v" | "tag --verify") return 0 ;;
+    esac
+  done
+  while [ $# -gt 0 ]; do
+    case "$sub $1" in
+      *" --contains" | *" --no-contains" | *" --merged" | *" --no-merged" | *" --points-at" | *" --sort" | *" --format")
+        shift
+        case "${1:-}" in
+          -*) ;;
+          *) [ $# -eq 0 ] || shift ;;
+        esac
+        ;;
+      *" --contains="* | *" --no-contains="* | *" --merged="* | *" --no-merged="* | *" --points-at="* | *" --sort="* | *" --format="* | *" --column"* | *" --no-column" | *" --color"* | *" --no-color" | *" -i" | *" --ignore-case" | *" --omit-empty" | "branch -v" | "branch -vv" | "branch --verbose" | "branch -a" | "branch --all" | "branch -r" | "branch --remotes" | "branch --abbrev"* | "branch --no-abbrev" | "tag -n"*)
+        shift
+        ;;
+      *) return 1 ;;
+    esac
+  done
+  return 0
+}
+write=yes
+reads_only "$@" && write=
 if [ "$sub" = commit ] && [ -n "$dir" ] && [ -f "$dir/eval-pre-commit" ]; then
   (cd "${top:-.}" && "$dir/eval-pre-commit") 1>&2 || exit $?
 fi
-client_root
+root=
+rootgit=
+case "$sub" in
+  commit | push | fetch | pull | ls-remote) client_root ;;
+esac
+if [ -z "$root" ] && [ -n "$dir" ] && { [ -f "$dir/eval-root-push-url" ] || [ -f "$dir/eval-root-listing" ]; }; then
+  remote=
+  [ -f "$dir/eval-root-push-url" ] && remote=$sub
+  case "$remote" in
+    push)
+      rewrite="url.$dir/eval-root-remote.git.pushInsteadOf=$(cat "$dir/eval-root-push-url")"
+      shift $((skip + 1))
+      eval "\"\$real\" -c \"\$rewrite\" $globals push \"--receive-pack=\$(quote \"\$real\") receive-pack\" \"\$@\""
+      ;;
+    fetch | pull | ls-remote)
+      rewrite="url.$dir/eval-root-remote.git.insteadOf=$(cat "$dir/eval-root-push-url")"
+      shift $((skip + 1))
+      eval "\"\$real\" -c \"\$rewrite\" $globals \"\$sub\" \"--upload-pack=\$(quote \"\$real\") upload-pack\" \"\$@\""
+      ;;
+    *)
+      "$real" "$@"
+      ;;
+  esac
+  code=$?
+  if [ -n "$write" ] && [ -z "${EVAL_LISTING:-}" ] && [ -x "$dir/eval-pre-commit" ]; then
+    (cd "${top:-.}" && EVAL_LISTING=1 "$dir/eval-pre-commit") 1>&2
+  fi
+  exit $code
+fi
 [ -n "$root" ] || exec "$real" "$@"
 if [ "$sub" = push ] && [ -f "$rootgit/eval-client-push-url" ]; then
   rewrite="url.$rootgit/eval-client-remote.git.pushInsteadOf=$(cat "$rootgit/eval-client-push-url")"

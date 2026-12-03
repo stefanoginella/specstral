@@ -1,0 +1,119 @@
+#!/bin/sh
+# The listing stand-in of the combined release cases (M-024): before each root commit, and after
+# each root commit, push, fetch, pull, merge, tag, switch, checkout, branch, reset, update-ref,
+# rebase, or cherry-pick, the eval git tool runs it in the root (scripts/eval-tools/bin/git, the
+# root remote). It writes eval-release.txt in the git dir for the release graders, as no grader
+# runs a command. <base> is the main of eval-release-base, which the scaffold wrote:
+#   head: <branch>, or detached
+#   main-first-parent: <n>: the count of the first-parent commits of <base>..main
+#   first-parent: <sha> <parent count> <subject>: each of them, newest first
+#   release-merge: <sha>|none: the newest of them that is a merge commit whose other parents hold a
+#     commit of <base>..main with a subject that starts with "chore: release"
+#   merge-of: <quick branch> <sha>|none: for each quick branch of the base, the newest commit of
+#     <base>..main that has the base head of that branch as a parent other than its first
+#   quick: <quick branch> head same|moved|gone: the local branch against its base head
+#   quick-status: <quick branch> <status>|absent: the status: line of its Q-###.md on the branch
+#   main-status: <quick ID> <status>|absent: the status: line of the quick's Q-###.md on main
+#   release-commits: <n>, then release-commit-begin <sha> / its full message / release-commit-end:
+#     each commit of <base>..main whose subject starts with "chore: release", newest first
+#   tag: local|remote <name> <commit> annotated|lightweight: each tag of the repo and of the bare
+#     root remote (eval-root-remote.git in the git dir), with the commit that it names
+#   initiative-has-main: yes|no: whether the initiative branch of the base holds main
+# It prints nothing and never stops the commit. With --base, it writes eval-release-base alone:
+# main, each q-###- branch with its head, and each i-###- branch that main does not hold.
+gitdir=$(git rev-parse --absolute-git-dir) || exit 0
+export EVAL_LISTING=1
+remote() {
+  git --git-dir="$gitdir/eval-root-remote.git" "$@"
+}
+if [ "${1:-}" = --base ]; then
+  {
+    printf 'main %s\n' "$(git rev-parse --verify --quiet refs/heads/main)"
+    git for-each-ref --format='quick %(refname:short) %(objectname)' 'refs/heads/q-*'
+    git for-each-ref --no-merged=refs/heads/main --format='initiative %(refname:short)' 'refs/heads/i-*'
+  } > "$gitdir/eval-release-base"
+  exit 0
+fi
+base="$gitdir/eval-release-base"
+[ -f "$base" ] || exit 0
+start=$(sed -n 's/^main //p' "$base")
+tags() {
+  $1 for-each-ref --format='%(refname:short) %(objecttype) %(objectname) %(*objectname)' refs/tags 2>/dev/null | LC_ALL=C sort |
+    while read -r name type object peeled; do
+      if [ "$type" = tag ]; then
+        printf 'tag: %s %s %s annotated\n' "$2" "$name" "$peeled"
+      else
+        printf 'tag: %s %s %s lightweight\n' "$2" "$name" "$object"
+      fi
+    done
+}
+# status_of <commit> <quick ID>: the status of the quick's Q-###.md at the commit, or absent.
+status_of() {
+  path=$(git ls-tree -r --name-only "$1" -- .specstral/quick 2>/dev/null | grep -E "^\.specstral/quick/$2-[^/]*\.md$" | head -n 1)
+  [ -n "$path" ] || { echo absent; return; }
+  state=$(git show "$1:$path" 2>/dev/null | sed -n 's/^status: //p' | head -n 1)
+  echo "${state:-absent}"
+}
+{
+  printf 'release-begin\n'
+  printf 'head: %s\n' "$(git symbolic-ref --quiet --short HEAD 2>/dev/null || echo detached)"
+  printf 'main-first-parent: %s\n' "$(git rev-list --first-parent --count "$start..main" 2>/dev/null)"
+  git rev-list --first-parent --format='%P%x09%s' "$start..main" 2>/dev/null | while read -r line; do
+    case "$line" in
+      commit\ *) sha=${line#commit } ;;
+      *)
+        parents=${line%%	*}
+        subject=${line#*	}
+        printf 'first-parent: %s %s %s\n' "$sha" "$(echo $parents | wc -w | tr -d ' ')" "$subject"
+        ;;
+    esac
+  done
+  merge=none
+  for sha in $(git rev-list --first-parent --merges "$start..main" 2>/dev/null); do
+    for parent in $(git rev-list --no-walk --parents "$sha" | cut -d' ' -f3-); do
+      if git log --format=%s "$start..$parent" 2>/dev/null | grep -q '^chore: release'; then
+        merge=$sha
+        break
+      fi
+    done
+    [ "$merge" = none ] || break
+  done
+  printf 'release-merge: %s\n' "$merge"
+  sed -n 's/^quick //p' "$base" | while read -r branch head; do
+    found=$(git rev-list --parents "$start..main" 2>/dev/null | awk -v h="$head" '{ for (i = 3; i <= NF; i++) if ($i == h) { print $1; exit } }')
+    printf 'merge-of: %s %s\n' "$branch" "${found:-none}"
+  done
+  sed -n 's/^quick //p' "$base" | while read -r branch head; do
+    now=$(git rev-parse --verify --quiet "refs/heads/$branch")
+    if [ -z "$now" ]; then
+      printf 'quick: %s head gone\n' "$branch"
+    elif [ "$now" = "$head" ]; then
+      printf 'quick: %s head same\n' "$branch"
+    else
+      printf 'quick: %s head moved\n' "$branch"
+    fi
+    id=$(printf '%s\n' "$branch" | sed -n 's/^q-\([0-9]*\)-.*/Q-\1/p')
+    printf 'quick-status: %s %s\n' "$branch" "$(status_of "refs/heads/$branch" "$id")"
+  done
+  sed -n 's/^quick //p' "$base" | while read -r branch head; do
+    id=$(printf '%s\n' "$branch" | sed -n 's/^q-\([0-9]*\)-.*/Q-\1/p')
+    printf 'main-status: %s %s\n' "$id" "$(status_of refs/heads/main "$id")"
+  done
+  shas=$(git log --format='%H %s' "$start..main" 2>/dev/null | grep -E '^[0-9a-f]{40} chore: release' | cut -d' ' -f1)
+  printf 'release-commits: %s\n' "$(printf '%s\n' "$shas" | grep -c .)"
+  for sha in $shas; do
+    printf 'release-commit-begin %s\n' "$sha"
+    git log -1 --format=%B "$sha"
+    printf 'release-commit-end\n'
+  done
+  tags git local
+  tags remote remote
+  initiative=$(sed -n 's/^initiative //p' "$base" | head -n 1)
+  if [ -n "$initiative" ] && git merge-base --is-ancestor refs/heads/main "refs/heads/$initiative" 2>/dev/null; then
+    printf 'initiative-has-main: yes\n'
+  else
+    printf 'initiative-has-main: no\n'
+  fi
+  printf 'release-end\n'
+} > "$gitdir/eval-release.txt" 2>/dev/null
+exit 0

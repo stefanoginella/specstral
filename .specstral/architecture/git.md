@@ -11,6 +11,7 @@
   | `q-###-<slug>` | `quick` | one quick |
   | `r-###-<slug>` | an explore in `plan` | the explore result; rebased and renamed to the initiative branch by the next `plan` |
   | `specstral-setup` | `setup`, when the default branch is protected | the setup commit |
+  | `release-q-###-q-###…` | a combined release (`release` with several quick IDs) | the merge of each quick branch, in the order given, and the one release commit; merged into the default branch through one PR ([combined release](combined-release.md), M-024 D-01) |
 
 - Workspace mode: the client repo also gets `feat/<slug>` (an initiative) and `fix/<slug>` (a quick), from the client default branch ([workspace flow](workspace-flow.md) `## Client branches`).
 - Unit branches start from the default branch. Their work reaches the default branch at release.

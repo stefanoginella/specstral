@@ -1,7 +1,7 @@
 import { existsSync, readFileSync, readdirSync, statSync, type Stats } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
 import { contentLines, findSection, parseConfig, parseDoc, parseTable, scalar, type Doc } from './markdown.ts';
-import { topLevel } from './git.ts';
+import { git, topLevel } from './git.ts';
 import { MILESTONE_TYPES, RIGORS } from './schema.ts';
 import { isClient, readWorkspace } from './workspace.ts';
 
@@ -87,6 +87,22 @@ export function parseUnitName(name: string): { id: string; type: UnitType; slug:
   const match = UNIT_NAME.exec(name);
   if (!match) return undefined;
   return { id: `${match[1]}-${match[2]}`, type: match[1] as UnitType, slug: match[3] ?? '', file: match[4] !== undefined };
+}
+
+const QUICK_DIR = '.specstral/quick/';
+
+// The Q-###.md of a quick on a root ref, read through git (ls-tree and show, no checkout), so the
+// read changes no file: its slug and doc; none when the ref does not hold it. specstral status and
+// workspace release read the quicks of other branches with it.
+export function quickOnRef(root: string, ref: string, id: string): { slug: string; doc: Doc } | undefined {
+  const listing = git(root, ['ls-tree', '-z', '--name-only', ref, '--', QUICK_DIR]);
+  // ls-tree lists only the paths under QUICK_DIR.
+  const entry = (listing.ok ? listing.stdout.split('\0') : [])
+    .map((path) => ({ path, name: parseUnitName(path.slice(QUICK_DIR.length)) }))
+    .find((e) => e.name?.id === id && e.name.file);
+  if (!entry?.name) return undefined;
+  const shown = git(root, ['show', '--no-textconv', `${ref}:${entry.path}`]);
+  return shown.ok ? { slug: entry.name.slug, doc: parseDoc(entry.path, shown.stdout) } : undefined;
 }
 
 // The project root: the git top level, else the nearest folder with `.specstral/`, else cwd. In

@@ -2,7 +2,7 @@ import { parse } from '../args.ts';
 import { currentBranch, defaultBranch, git as runGit, isRepo, unmergedBranches } from '../git.ts';
 import { refuse, usage } from '../issues.ts';
 import { contentLines, findSection, scalar } from '../markdown.ts';
-import { Project, findRoot, type MilestoneRow, type Unit } from '../project.ts';
+import { Project, byId, findRoot, quickOnRef, type MilestoneRow, type Unit } from '../project.ts';
 import { VERSION } from '../version.ts';
 import { readWorkspace, workspaceLine, type Workspace } from '../workspace.ts';
 import { checklist, checklistClosed } from './set.ts';
@@ -11,6 +11,9 @@ import { checklist, checklistClosed } from './set.ts';
 // workspace line, then the units, then `Next: <command>`.
 
 const UNIT_BRANCH = /^([iqr])-(\d{3,})-/;
+// The branch of a combined release (.specstral/architecture/git.md ## Branching): the quick IDs in
+// lowercase, in the order given.
+const RELEASE_BRANCH = /^release-q-\d{3,}(?:-q-\d{3,})+$/;
 
 interface Branches {
   current?: string;
@@ -22,8 +25,32 @@ function branches(project: Project): Branches | undefined {
   const base = defaultBranch(project.root, project.configValue('default_branch'));
   return {
     current: currentBranch(project.root),
-    unmerged: unmergedBranches(project.root, base).filter((b) => UNIT_BRANCH.test(b) || b === 'specstral-setup').sort(),
+    unmerged: unmergedBranches(project.root, base)
+      .filter((b) => UNIT_BRANCH.test(b) || RELEASE_BRANCH.test(b) || b === 'specstral-setup')
+      .sort(),
   };
+}
+
+interface DoneQuick {
+  id: string;
+  title: string;
+}
+
+// The `done` quicks of the unmerged `q-###-` branches that the working tree does not hold, in ID
+// order. Each `Q-###.md` is read on its branch through git (ls-tree and show, no checkout), so
+// status stays read-only.
+function doneQuicks(project: Project, git: Branches | undefined): DoneQuick[] {
+  const found: DoneQuick[] = [];
+  for (const branch of git?.unmerged ?? []) {
+    const match = UNIT_BRANCH.exec(branch);
+    if (match?.[1] !== 'q') continue;
+    const id = `Q-${match[2]}`;
+    if (project.unit(id)) continue;
+    const quick = quickOnRef(project.root, `refs/heads/${branch}`, id);
+    if (!quick || scalar(quick.doc, 'status') !== 'done') continue;
+    found.push({ id, title: scalar(quick.doc, 'title') ?? quick.slug });
+  }
+  return found.sort(byId);
 }
 
 export function blockers(project: Project, unit: Unit): string[] {
@@ -66,12 +93,12 @@ function milestoneStatus(project: Project, m: Milestone): string | undefined {
   return m.unit ? project.status(m.unit) : 'planned';
 }
 
-export function nextCommand(project: Project, git: Branches | undefined, workspace: Workspace | undefined): string {
+export function nextCommand(project: Project, git: Branches | undefined, workspace: Workspace | undefined, branchDone: DoneQuick[]): string {
   if (git?.unmerged.includes('specstral-setup')) return 'merge the specstral-setup PR (gate 2), then run specstral status';
   if (!project.hasConfig) return '/specstral:setup';
   if (workspace?.problem) return '/specstral:setup';
-  const untagged = git ? untaggedRelease(project) : undefined;
-  if (untagged) return `/specstral:release ${untagged}`;
+  const set = combinedRelease(git) ?? (git ? untaggedRelease(project) : undefined);
+  if (set && set.length > 0) return `/specstral:release ${set.join(' ')}`;
   const quicks = openQuicks(project);
   const working = quicks.find((q) => ['planned', 'defined', 'building'].includes(project.status(q) ?? ''));
   if (working) return `/specstral:quick ${working.id}`;
@@ -92,22 +119,36 @@ export function nextCommand(project: Project, git: Branches | undefined, workspa
   const resume = releaseToResume(project, git);
   if (resume) return `/specstral:release ${resume.id}`;
   const unitBranches = git?.unmerged.filter((b) => b !== 'specstral-setup') ?? [];
-  // A quick comes before the initiative (rows 4, 8), and `status` cannot see a `done` quick on its branch.
-  const target = unitBranches.find((b) => b.startsWith('q-')) ?? unitBranches[0];
-  if (target && !unitBranches.includes(git?.current ?? '')) return `git switch ${target}`;
+  if (unitBranches.length > 0 && !unitBranches.includes(git?.current ?? '')) {
+    // Two or more quick branches with a `done` quick: one combined release (M-024 D-03).
+    if (branchDone.length >= 2) return `/specstral:release ${branchDone.map((q) => q.id).join(' ')}`;
+    // A quick comes before the initiative (rows 4, 8), and `status` sees a quick's other states
+    // only on its branch.
+    return `git switch ${unitBranches.find((b) => b.startsWith('q-')) ?? unitBranches[0]}`;
+  }
   return '/specstral:plan';
 }
 
+// A combined release that stopped (.specstral/architecture/combined-release.md ## Resume): an
+// unmerged release-q-… branch exists, from any branch (M-024 D-13); the current one first, else
+// the first by name. Returns the quick IDs of its name, in order.
+function combinedRelease(git: Branches | undefined): string[] | undefined {
+  const releases = git?.unmerged.filter((b) => RELEASE_BRANCH.test(b)) ?? [];
+  const branch = releases.find((b) => b === git?.current) ?? releases[0];
+  if (branch === undefined) return undefined;
+  return [...branch.matchAll(/q-(\d{3,})/g)].map((m) => `Q-${m[1]}`);
+}
+
 // A release stopped before its tag (.specstral/architecture/release-and-quick.md ## release): the latest `chore: release v<version>` commit of
-// the current branch has no tag `v<version>`. Returns the ID of its `Refs:` trailer.
-function untaggedRelease(project: Project): string | undefined {
+// the current branch has no tag `v<version>`. Returns the ID of each of its `Refs:` trailers, in order.
+function untaggedRelease(project: Project): string[] | undefined {
   // The grep also matches a body line, so the subject decides; %x00 ends each commit. The
   // newest 20 matches bound the read on a long history.
   const log = runGit(project.root, ['log', '-n', '20', '-E', '--grep=^chore: release v[0-9]', '--format=%s%n%b%x00', 'HEAD']);
   const latest = (log.ok ? log.stdout.split('\0') : []).map((c) => c.trimStart()).find((c) => /^chore: release v\S+\n/.test(c));
   const version = latest && /^chore: release (v\S+)/.exec(latest)?.[1];
   if (!latest || !version || runGit(project.root, ['rev-parse', '-q', '--verify', `refs/tags/${version}`]).ok) return undefined;
-  return /^Refs: ([IQ]-\d{3,})$/m.exec(latest)?.[1];
+  return [...latest.matchAll(/^Refs: ([IQ]-\d{3,})$/gm)].map((m) => m[1] as string);
 }
 
 // A release stopped after its `released` commit: the current branch is still unmerged (.specstral/architecture/release-and-quick.md ## release).
@@ -158,6 +199,8 @@ export function runStatus(argv: string[], cwd: string): string {
     for (const m of milestoneList(project, initiative)) lines.push(`  ${milestoneLine(project, m)}`);
   }
   for (const q of openQuicks(project)) lines.push(unitLine(project, q));
+  const done = doneQuicks(project, git);
+  for (const q of done) lines.push(`${q.id} done "${q.title}"`);
   for (const b of git?.unmerged ?? []) lines.push(`Branch ${b}: unmerged${b === git?.current ? ' (current)' : ''}`);
 
   if (id !== undefined) {
@@ -172,6 +215,6 @@ export function runStatus(argv: string[], cwd: string): string {
       if (open.length > 0) lines.push(`${id} blockers:`, ...open.map((b) => `  ${b}`));
     }
   }
-  lines.push(`Next: ${nextCommand(project, git, workspace)}`);
+  lines.push(`Next: ${nextCommand(project, git, workspace, done)}`);
   return lines.join('\n');
 }

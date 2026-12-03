@@ -45,7 +45,7 @@
 ## Environments
 
 - Platforms: macOS and Linux. Windows only through WSL.
-- Prerequisites on the user's machine: Node ≥ 24, git. `gh` for PRs and CI.
+- Prerequisites on the user's machine: Node ≥ 24, git ≥ 2.38 (`git merge-tree --write-tree`, the trial merge of a combined release, M-024 D-06). `gh` for PRs and CI.
 - Users install the plugin from the marketplace (`README.md` `## Install`).
 
 ## External services
@@ -87,7 +87,7 @@ WHAT Specstral is and how it behaves. These files are the source of truth for th
 - `setup` and `plan`: [setup and plan](architecture/setup-and-plan.md)
 - The brownfield doc fates and the line fixes of `setup`: [doc fates](architecture/doc-fates.md)
 - `define`, `build`, and `uat`: [define, build, and uat](architecture/define-build-uat.md)
-- `release` and `quick`: [release and quick](architecture/release-and-quick.md)
+- `release` and `quick`: [release and quick](architecture/release-and-quick.md); the release of several `done` quicks together: [combined release](architecture/combined-release.md)
 - Review lenses, selection, pipeline, fixes and rounds: [review](architecture/review.md)
 - `/specstral:review`, the read-only review of one target with a local report: [ad-hoc review](architecture/adhoc-review.md)
 - `/specstral:review --baseline`, the budgeted, resumable whole-repo review with fix routes: [baseline review](architecture/baseline-review.md); its flow: [baseline flow](architecture/baseline-flow.md); its findings, results, and report: [baseline findings](architecture/baseline-findings.md); its AI-built-app checklist, class units, and registry lookup: [checklist](architecture/ai-checklist.md); its SARIF and free-form findings import: [findings import](architecture/baseline-import.md); a later run on the changed files, with the revalidation of the earlier findings: [baseline rerun](architecture/baseline-rerun.md)
@@ -95,7 +95,7 @@ WHAT Specstral is and how it behaves. These files are the source of truth for th
 - The project tree, file jobs, writers, decisions, glossary, `config.yaml`, the `AGENTS.md` block: [project files](architecture/project-files.md)
 - Frontmatter and section contracts, size caps: [file contracts](architecture/file-contracts.md)
 - The CLI and the hooks: [CLI](architecture/cli.md)
-- Workspace mode: one client repo in a nested folder, its setup, CLI reads, and agent rules: [workspace mode](architecture/workspace.md); `build`, `quick`, and `uat` in the client repo: [workspace flow](architecture/workspace-flow.md); the release in the client repo: [workspace release](architecture/workspace-release.md)
+- Workspace mode: one client repo in a nested folder, its setup, CLI reads, and agent rules: [workspace mode](architecture/workspace.md); `build`, `quick`, and `uat` in the client repo: [workspace flow](architecture/workspace-flow.md); the release in the client repo: [workspace release](architecture/workspace-release.md); the combined release of several quicks in the client repo: [workspace combined release](architecture/workspace-combined-release.md)
 - The eval harness of this repo: [evals](architecture/evals.md)
 - The eval sample project and its states: [eval fixture](architecture/eval-fixture.md)
 - Which eval cases a change reaches, and the core cases: [eval reach](architecture/eval-reach.md)

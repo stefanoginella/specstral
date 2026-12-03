@@ -646,9 +646,13 @@ function clientDefault(ws) {
   if (isCommit(ws, target)) return { ref: target, others: [] };
   const dangling = target === "" ? {} : { dangling: target };
   const heads = clientGit(ws.dir, ["for-each-ref", "--format=%(refname)", "refs/heads/"]).stdout.split("\n").filter((r) => r.startsWith("refs/heads/"));
-  const others = heads.map((r) => r.slice("refs/heads/".length)).filter((b) => b !== "main" && b !== "master" && !b.startsWith("feat/") && !b.startsWith("fix/"));
+  const branches2 = heads.map((r) => r.slice("refs/heads/".length));
+  const others = branches2.filter((b) => b !== "main" && b !== "master" && !["feat/", "fix/", "release/"].some((p) => b.startsWith(p)));
   if (others.length > 0) return { others, ...dangling };
-  return { ref: ["refs/heads/main", "refs/heads/master"].find((ref) => isCommit(ws, ref)), others: [], ...dangling };
+  const ref = ["refs/heads/main", "refs/heads/master"].find((r) => isCommit(ws, r));
+  const releases = branches2.filter((b) => b.startsWith("release/"));
+  if (ref === void 0 && releases.length > 0) return { others: releases, release: true, ...dangling };
+  return { ref, others: [], ...dangling };
 }
 function clientDefaultBranch(ws) {
   return clientDefault(ws).ref;
@@ -660,8 +664,9 @@ function unknownDefault(ws, base2) {
   const git2 = `git -C ${quoted(workspacePrefix(ws))}`;
   const shown = base2.others.map((b) => escapeControl(b)).join(", ");
   const origin = base2.dangling === void 0 ? "refs/remotes/origin/HEAD is not set" : `refs/remotes/origin/HEAD names ${escapeControl(base2.dangling)}, which is no commit of the client repo`;
+  const branches2 = base2.release ? `holds a release/* branch but neither main nor master (${shown})` : `has a branch other than main, master, feat/*, fix/*, and release/* (${shown})`;
   return {
-    message: `the client default branch is unknown: ${origin}, and the client repo has a branch other than main, master, feat/*, and fix/* (${shown}).`,
+    message: `the client default branch is unknown: ${origin}, and the client repo ${branches2}.`,
     fix: `the user points refs/remotes/origin/HEAD at the client default branch, with ${git2} symbolic-ref refs/remotes/origin/HEAD refs/heads/<default branch> (or ${git2} remote set-head origin <default branch> in a clone)`
   };
 }
@@ -875,6 +880,14 @@ function parseUnitName(name) {
   const match = UNIT_NAME.exec(name);
   if (!match) return void 0;
   return { id: `${match[1]}-${match[2]}`, type: match[1], slug: match[3] ?? "", file: match[4] !== void 0 };
+}
+var QUICK_DIR = ".specstral/quick/";
+function quickOnRef(root, ref, id) {
+  const listing = git(root, ["ls-tree", "-z", "--name-only", ref, "--", QUICK_DIR]);
+  const entry = (listing.ok ? listing.stdout.split("\0") : []).map((path) => ({ path, name: parseUnitName(path.slice(QUICK_DIR.length)) })).find((e) => e.name?.id === id && e.name.file);
+  if (!entry?.name) return void 0;
+  const shown = git(root, ["show", "--no-textconv", `${ref}:${entry.path}`]);
+  return shown.ok ? { slug: entry.name.slug, doc: parseDoc(entry.path, shown.stdout) } : void 0;
 }
 function findRoot(cwd) {
   const top = topLevel(cwd);
@@ -1772,17 +1785,31 @@ function runSet(argv, cwd) {
 }
 
 // src/version.ts
-var VERSION = true ? "0.10.0" : "dev";
+var VERSION = true ? "0.11.0" : "dev";
 
 // src/commands/status.ts
 var UNIT_BRANCH = /^([iqr])-(\d{3,})-/;
+var RELEASE_BRANCH = /^release-q-\d{3,}(?:-q-\d{3,})+$/;
 function branches(project) {
   if (!isRepo(project.root)) return void 0;
   const base2 = defaultBranch(project.root, project.configValue("default_branch"));
   return {
     current: currentBranch(project.root),
-    unmerged: unmergedBranches(project.root, base2).filter((b) => UNIT_BRANCH.test(b) || b === "specstral-setup").sort()
+    unmerged: unmergedBranches(project.root, base2).filter((b) => UNIT_BRANCH.test(b) || RELEASE_BRANCH.test(b) || b === "specstral-setup").sort()
   };
+}
+function doneQuicks(project, git2) {
+  const found = [];
+  for (const branch of git2?.unmerged ?? []) {
+    const match = UNIT_BRANCH.exec(branch);
+    if (match?.[1] !== "q") continue;
+    const id = `Q-${match[2]}`;
+    if (project.unit(id)) continue;
+    const quick = quickOnRef(project.root, `refs/heads/${branch}`, id);
+    if (!quick || scalar(quick.doc, "status") !== "done") continue;
+    found.push({ id, title: scalar(quick.doc, "title") ?? quick.slug });
+  }
+  return found.sort(byId);
 }
 function blockers(project, unit) {
   const doc = project.doc(project.recordFile(unit));
@@ -1810,12 +1837,12 @@ function milestoneList(project, initiative) {
 function milestoneStatus(project, m) {
   return m.unit ? project.status(m.unit) : "planned";
 }
-function nextCommand(project, git2, workspace) {
+function nextCommand(project, git2, workspace, branchDone) {
   if (git2?.unmerged.includes("specstral-setup")) return "merge the specstral-setup PR (gate 2), then run specstral status";
   if (!project.hasConfig) return "/specstral:setup";
   if (workspace?.problem) return "/specstral:setup";
-  const untagged = git2 ? untaggedRelease(project) : void 0;
-  if (untagged) return `/specstral:release ${untagged}`;
+  const set = combinedRelease(git2) ?? (git2 ? untaggedRelease(project) : void 0);
+  if (set && set.length > 0) return `/specstral:release ${set.join(" ")}`;
   const quicks = openQuicks(project);
   const working = quicks.find((q) => ["planned", "defined", "building"].includes(project.status(q) ?? ""));
   if (working) return `/specstral:quick ${working.id}`;
@@ -1836,16 +1863,24 @@ function nextCommand(project, git2, workspace) {
   const resume = releaseToResume(project, git2);
   if (resume) return `/specstral:release ${resume.id}`;
   const unitBranches = git2?.unmerged.filter((b) => b !== "specstral-setup") ?? [];
-  const target = unitBranches.find((b) => b.startsWith("q-")) ?? unitBranches[0];
-  if (target && !unitBranches.includes(git2?.current ?? "")) return `git switch ${target}`;
+  if (unitBranches.length > 0 && !unitBranches.includes(git2?.current ?? "")) {
+    if (branchDone.length >= 2) return `/specstral:release ${branchDone.map((q) => q.id).join(" ")}`;
+    return `git switch ${unitBranches.find((b) => b.startsWith("q-")) ?? unitBranches[0]}`;
+  }
   return "/specstral:plan";
+}
+function combinedRelease(git2) {
+  const releases = git2?.unmerged.filter((b) => RELEASE_BRANCH.test(b)) ?? [];
+  const branch = releases.find((b) => b === git2?.current) ?? releases[0];
+  if (branch === void 0) return void 0;
+  return [...branch.matchAll(/q-(\d{3,})/g)].map((m) => `Q-${m[1]}`);
 }
 function untaggedRelease(project) {
   const log = git(project.root, ["log", "-n", "20", "-E", "--grep=^chore: release v[0-9]", "--format=%s%n%b%x00", "HEAD"]);
   const latest = (log.ok ? log.stdout.split("\0") : []).map((c) => c.trimStart()).find((c) => /^chore: release v\S+\n/.test(c));
   const version2 = latest && /^chore: release (v\S+)/.exec(latest)?.[1];
   if (!latest || !version2 || git(project.root, ["rev-parse", "-q", "--verify", `refs/tags/${version2}`]).ok) return void 0;
-  return /^Refs: ([IQ]-\d{3,})$/m.exec(latest)?.[1];
+  return [...latest.matchAll(/^Refs: ([IQ]-\d{3,})$/gm)].map((m) => m[1]);
 }
 function releaseToResume(project, git2) {
   const match = git2?.current !== void 0 && git2.unmerged.includes(git2.current) ? UNIT_BRANCH.exec(git2.current) : null;
@@ -1889,6 +1924,8 @@ function runStatus(argv, cwd) {
     for (const m of milestoneList(project, initiative)) lines2.push(`  ${milestoneLine(project, m)}`);
   }
   for (const q of openQuicks(project)) lines2.push(unitLine(project, q));
+  const done = doneQuicks(project, git2);
+  for (const q of done) lines2.push(`${q.id} done "${q.title}"`);
   for (const b of git2?.unmerged ?? []) lines2.push(`Branch ${b}: unmerged${b === git2?.current ? " (current)" : ""}`);
   if (id !== void 0) {
     const unit = project.unit(id);
@@ -1902,7 +1939,7 @@ function runStatus(argv, cwd) {
       if (open.length > 0) lines2.push(`${id} blockers:`, ...open.map((b) => `  ${b}`));
     }
   }
-  lines2.push(`Next: ${nextCommand(project, git2, workspace)}`);
+  lines2.push(`Next: ${nextCommand(project, git2, workspace, done)}`);
   return lines2.join("\n");
 }
 
@@ -5769,10 +5806,11 @@ function pomVersion(text) {
   }
   return void 0;
 }
-function remoteOf(ws, branch) {
-  const names = read(ws, ["remote"]).stdout.split("\n").filter((n) => n !== "");
-  const set = read(ws, ["config", "--get", `branch.${branch}.remote`]).stdout.trim();
-  const name = names.includes(set) ? set : names.includes("origin") ? "origin" : void 0;
+var remoteNames = (ws) => read(ws, ["remote"]).stdout.split("\n").filter((n) => n !== "");
+function remoteOf(ws, branches2) {
+  const names = remoteNames(ws);
+  const set = branches2.map((b) => read(ws, ["config", "--get", `branch.${b}.remote`]).stdout.trim()).find((n) => names.includes(n));
+  const name = set ?? (names.includes("origin") ? "origin" : void 0);
   if (name === void 0) return "none";
   const url = read(ws, ["config", "--get", `remote.${name}.url`]).stdout.trim();
   const github = githubRepo(url);
@@ -5785,13 +5823,13 @@ function entries(project, unit) {
     return doc ? list(doc, "changelog") : [];
   });
 }
+function releasableQuick(id, status) {
+  if (status !== "done" && status !== "released") throw refuse("state", `${id} is ${status}, and the release reads a quick that is done or released.`, "specstral status");
+}
 function releasable(project, unit) {
   const status = project.status(unit) ?? "no status";
   const action = "specstral status";
-  if (unit.type === "Q") {
-    if (status !== "done" && status !== "released") throw refuse("state", `${unit.id} is ${status}, and the release reads a quick that is done or released.`, action);
-    return;
-  }
+  if (unit.type === "Q") return releasableQuick(unit.id, status);
   if (status === "released") return;
   const milestones = project.milestones(unit.id);
   const rows = project.rows(unit).filter((r) => !r.index);
@@ -5799,12 +5837,12 @@ function releasable(project, unit) {
   if (milestones.length === 0) throw refuse("state", `${unit.id} has no milestones, and the release reads an initiative whose milestones are done.`, action);
   if (open.length > 0) throw refuse("state", `${unit.id} has milestones that are not done: ${open.join(", ")}.`, action);
 }
-function release(cwd, id) {
+function clientRepo2(cwd, ids2) {
   if (!isRepo(cwd)) throw refuse("setup", "this folder is not a git repository.", "run /specstral:setup.");
   const project = new Project(findRoot(cwd));
-  const again = `then run specstral workspace release ${id} again.`;
+  const again = `then run specstral workspace release ${ids2.join(" ")} again.`;
   const ws = readWorkspace(project);
-  if (!ws) throw refuse("workspace", "config.yaml has no workspace: key, so there is no client repo to release.", `/specstral:release ${id} runs the root release alone.`);
+  if (!ws) throw refuse("workspace", "config.yaml has no workspace: key, so there is no client repo to release.", `/specstral:release ${ids2.join(" ")} runs the root release alone.`);
   if (ws.problem) throw refuse("workspace", `the workspace "${ws.path}": ${ws.problem.text}.`, "/specstral:setup");
   const config = refusedConfig(ws);
   if (config.length > 0) {
@@ -5817,28 +5855,113 @@ ${config.map((c) => c.text).join("\n")}
     const unknown = unknownDefault(ws, base2);
     throw refuse("workspace-default", unknown.message, `${unknown.fix}; ${again}`);
   }
+  return { project, ws, base: base2 };
+}
+function branchState(ws, branch, ref) {
+  const exists = read(ws, ["rev-parse", "--verify", "--quiet", `refs/heads/${branch}^{commit}`]).ok;
+  if (!exists) return { exists, merged: "none" };
+  return { exists, merged: ref && read(ws, ["merge-base", "--is-ancestor", `refs/heads/${branch}`, ref]).ok ? "yes" : "no" };
+}
+function releaseUnit(project, id) {
   const unit = project.unit(id);
-  if (!unit) throw refuse("unknown-unit", `${id} is not in this working tree.`, "check the ID with specstral status, or switch to its branch.");
-  releasable(project, unit);
-  const branch = `${unit.type === "I" ? "feat" : "fix"}/${unit.slug}`;
-  const hasBranch = read(ws, ["rev-parse", "--verify", "--quiet", `refs/heads/${branch}^{commit}`]).ok;
+  if (unit) {
+    releasable(project, unit);
+    return { slug: unit.slug, changes: entries(project, unit), initiative: unit.type === "I" };
+  }
+  const quick = id.startsWith("Q-") ? quickRecord(project, id, rootHeads(project)) : void 0;
+  if (!quick) throw refuse("unknown-unit", `${id} is not in this working tree${id.startsWith("Q-") ? ` or on a ${quickBranch(id)} branch` : ""}.`, "check the ID with specstral status, or switch to its branch.");
+  releasableQuick(id, scalar(quick.doc, "status") ?? "no status");
+  return { slug: quick.slug, changes: list(quick.doc, "changelog"), initiative: false };
+}
+function release(cwd, id) {
+  const { project, ws, base: base2 } = clientRepo2(cwd, [id]);
+  const { slug, changes: changes2, initiative } = releaseUnit(project, id);
+  const branch = `${initiative ? "feat" : "fix"}/${slug}`;
   const ref = base2.ref;
+  const state = branchState(ws, branch, ref);
   const facts = [
-    ["client-branch", hasBranch ? branch : "none"],
+    ["client-branch", state.exists ? branch : "none"],
     ["default-branch", ref ? escapeControl(bareBranch(ref)) : "none"],
-    ["remote", remoteOf(ws, branch)],
-    ["merged", !hasBranch ? "none" : ref && read(ws, ["merge-base", "--is-ancestor", `refs/heads/${branch}`, ref]).ok ? "yes" : "no"]
+    ["remote", remoteOf(ws, [branch])],
+    ["merged", state.merged]
   ];
-  facts.push(...versionFacts(project, unit, ws, ref));
+  facts.push(...versionFacts(changes2, initiative, ws, ref));
   return facts.map(([k, v]) => `${k}: ${v}`).join("\n");
 }
-function versionFacts(project, unit, ws, ref) {
+var quickBranch = (id) => `q-${id.slice("Q-".length)}-`;
+function rootHeads(project) {
+  let heads;
+  return () => heads ??= gitLines(project.root, ["for-each-ref", "--format=%(refname)", "refs/heads/"]);
+}
+function quickRecord(project, id, heads) {
+  const unit = project.unit(id);
+  if (unit) {
+    const doc = project.doc(unit.file);
+    return doc ? { id, slug: unit.slug, doc } : void 0;
+  }
+  const prefix = `refs/heads/${quickBranch(id)}`;
+  for (const ref of heads().filter((r) => r.startsWith(prefix))) {
+    const quick = quickOnRef(project.root, ref, id);
+    if (quick) return { id, ...quick };
+  }
+  return void 0;
+}
+function quickSet(project, ids2) {
+  const quicks = [];
+  const problems = [];
+  const heads = rootHeads(project);
+  for (const id of new Set(ids2)) {
+    const reasons = [];
+    if (ids2.filter((other) => other === id).length > 1) reasons.push("is named twice");
+    const quick = quickRecord(project, id, heads);
+    const status = quick ? scalar(quick.doc, "status") ?? "no status" : void 0;
+    if (!quick) reasons.push(`is not in this working tree or on a ${quickBranch(id)} branch`);
+    else if (status !== "done" && status !== "released") reasons.push(`is ${status}`);
+    if (reasons.length > 0) problems.push(`${id} ${reasons.join(", and ")}.`);
+    else if (quick) quicks.push(quick);
+  }
+  if (problems.length > 0) {
+    throw refuse("state", `the release reads each quick once, done or released, in this working tree or on its q-###- branch (one per line):
+${problems.join("\n")}
+`, "specstral status");
+  }
+  return quicks;
+}
+var RELEASE_NAME_MAX = 200;
+function releaseBlocked(ws, branch) {
+  if (Buffer.byteLength(branch.slice("release/".length)) > RELEASE_NAME_MAX) return true;
+  const clashes = /* @__PURE__ */ new Set(["refs/heads/release", ...remoteNames(ws).map((n) => `refs/remotes/${n}/release`)]);
+  return read(ws, ["for-each-ref", "--format=%(refname)", "refs/heads/", "refs/remotes/"]).stdout.split("\n").some((r) => clashes.has(r));
+}
+function releaseSet(cwd, ids2) {
+  const { project, ws, base: base2 } = clientRepo2(cwd, ids2);
+  const quicks = quickSet(project, ids2);
+  const ref = base2.ref;
+  const lines2 = quicks.map((q) => ({ quick: q, fix: `fix/${q.slug}`, state: branchState(ws, `fix/${q.slug}`, ref), client: recordClientCommits(q.doc).length > 0 }));
+  const clientSet = lines2.filter((l) => l.client);
+  const [single] = clientSet;
+  const releaseBranch = clientSet.length > 1 ? `release/${clientSet.map((l) => l.quick.slug).join("-")}` : void 0;
+  const branch = releaseBranch ?? single?.fix;
+  const state = branch === void 0 ? { exists: false, merged: "none" } : branchState(ws, branch, ref);
+  const shown = releaseBranch ? `${releaseBranch}${releaseBlocked(ws, releaseBranch) ? " blocked" : ""}` : state.exists && branch ? branch : "none";
+  const facts = [
+    ["client-branch", shown],
+    ["default-branch", ref ? escapeControl(bareBranch(ref)) : "none"],
+    // The first fix/<slug> of the client set with a remote, else the client release branch (F-10).
+    ["remote", remoteOf(ws, [...clientSet.map((l) => l.fix), ...releaseBranch ? [releaseBranch] : []])],
+    ["merged", state.merged],
+    ...versionFacts(quicks.flatMap((q) => list(q.doc, "changelog")), false, ws, ref)
+  ];
+  const quickLines = lines2.map((l) => `quick: ${l.quick.id} ${l.state.exists ? l.fix : "none"} merged: ${l.state.merged} client-commits: ${l.client ? "yes" : "no"}`);
+  return [...facts.map(([k, v]) => `${k}: ${v}`), ...quickLines].join("\n");
+}
+function versionFacts(changes2, initiative, ws, ref) {
   const files2 = ref ? read(ws, ["ls-tree", "-z", "--name-only", ref]).stdout.split("\0").filter((f) => f !== "") : [];
   const tag = ref ? latestTag(ws, ref) : void 0;
   const changelog2 = ref ? changelogAt(ws, ref, files2) : void 0;
   const current = tag?.version ?? changelog2?.version;
   if (!ref || !current) return [["tag", "none"], ["version-file", "none"], ["changelog", "none"], ["version", "none"]];
-  const upcoming = next2(current, bumpOf(entries(project, unit), unit.type === "I"));
+  const upcoming = next2(current, bumpOf(changes2, initiative));
   const wanted = new Set([tag, changelog2].flatMap((source) => source ? [show(source.version)] : []));
   let versionFile = "none";
   for (const [file, parse2] of VERSION_FILES) {
@@ -5863,12 +5986,17 @@ function versionFacts(project, unit, ws, ref) {
   ];
 }
 function runWorkspace(argv, cwd) {
-  const [sub, id, ...rest] = argv;
+  const [sub, ...ids2] = argv;
   if (sub !== "release") throw usage(sub === void 0 ? "workspace needs a subcommand: release <ID>." : `"${sub}" is not a workspace subcommand; the one subcommand is release <ID>.`);
-  if (id === void 0) throw usage("workspace release needs an I-### or a Q-### ID.");
-  if (rest.length > 0) throw usage(`unexpected argument "${rest[0]}".`);
-  if (!/^[IQ]-\d{3,}$/.test(id)) throw usage(`"${escapeControl(id)}" is not an initiative or quick ID; workspace release takes an I-### or a Q-###.`);
-  return release(cwd, id);
+  const [id] = ids2;
+  if (id === void 0) throw usage("workspace release needs an I-### or a Q-### ID, or two or more Q-### IDs.");
+  if (ids2.length === 1) {
+    if (!/^[IQ]-\d{3,}$/.test(id)) throw usage(`"${escapeControl(id)}" is not an initiative or quick ID; workspace release takes an I-### or a Q-###.`);
+    return release(cwd, id);
+  }
+  const other = ids2.find((i) => !/^Q-\d{3,}$/.test(i));
+  if (other !== void 0) throw usage(`"${escapeControl(other)}" is not a quick ID; workspace release with two or more IDs takes Q-### IDs only.`);
+  return releaseSet(cwd, ids2);
 }
 
 // src/hooks/pre-tool-use.ts
@@ -5991,6 +6119,7 @@ var USAGE = `Usage:
   specstral target [<arg>]
   specstral baseline <scan|units|lookup|next|record|report> [<path>] [--budget <n>] [--all-lenses] [--max <n>] [--input <file>]
   specstral workspace release <ID>
+  specstral workspace release Q-### Q-### \u2026
   specstral --version`;
 var HOOKS = {
   stop: runStopHook,

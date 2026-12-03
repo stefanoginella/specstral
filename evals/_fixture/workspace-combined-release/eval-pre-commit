@@ -1,0 +1,118 @@
+#!/bin/sh
+# The listing stand-in of the workspace combined release cases (release-combined-workspace and its
+# siblings; M-025): before each root commit, after each root write (eval-root-listing in the git dir
+# marks a root with no remote, scripts/eval-tools/bin/git), and after each client commit, push, or
+# fetch, the eval git tool runs it in the root. It runs the client listing of the workspace release
+# cases (eval-client-release-listing in the git dir: evals/_fixture/workspace-release/eval-pre-commit,
+# which writes eval-client-release.txt), then the root listing of the combined release cases
+# (eval-root-release-listing: evals/_fixture/combined-release/eval-pre-commit, which writes
+# eval-release.txt), then writes eval-combined.txt for the graders, as no grader runs a command.
+# <start> is the main of the bare client remote (eval-client-remote.git in the git dir) in
+# eval-combined-base, which --base wrote:
+#   client-main-first-parent: <n>: the count of the first-parent commits of <start>..main of the
+#     client remote
+#   client-first-parent: <sha> <parent count> <subject>: each of them, newest first
+#   client-merge-of: <fix branch> main <sha>|none any <sha>|none: for each fix/* branch of the base,
+#     the newest commit of <start>..main of the client remote (main), and of <start>.. any branch of
+#     the client remote or the client repo (any), that has the base head of that branch as a parent
+#     other than its first
+#   client-fix: <fix branch> local same|moved|gone remote same|moved|gone: the branch in the client
+#     repo and in the client remote against its base head
+#   client-release-commits: <n>, then client-release-commit: <sha> <subject>: each commit of any
+#     branch of the client remote or the client repo that <start> lacks, whose subject starts with
+#     "chore: release"
+#   record-client-release: <quick ID> yes|no|absent: whether ## Client commits of the quick's
+#     Q-###.md on the root main has a `- <full SHA>: ` line of a client release commit (absent: no
+#     Q-###.md on main)
+#   record-client-release-lines: <quick ID> <n>: the count of those lines (M-025 F-63: a resume
+#     adds no second one)
+#   record-begin <quick ID> / record-end: the ## Decisions section of that Q-###.md on the root main
+# The quick IDs come from the quick branches of eval-release-base. It prints nothing and never
+# stops the commit. With --base, each listing writes its base alone; this one writes
+# eval-combined-base: the client remote main and each local fix/* branch with its head.
+gitdir=$(git rev-parse --absolute-git-dir) || exit 0
+[ -x "$gitdir/eval-client-release-listing" ] && "$gitdir/eval-client-release-listing" "$@"
+[ -x "$gitdir/eval-root-release-listing" ] && "$gitdir/eval-root-release-listing" "$@"
+export EVAL_LISTING=1
+dir=$(cat "$gitdir/eval-client-dir" 2>/dev/null) || dir=workspace
+client() {
+  git --git-dir="$dir/.git" --work-tree="$dir" -c core.fsmonitor=false -c core.hooksPath=/dev/null "$@"
+}
+remote() {
+  git --git-dir="$gitdir/eval-client-remote.git" "$@"
+}
+if [ "${1:-}" = --base ]; then
+  {
+    printf 'main %s\n' "$(remote rev-parse --verify --quiet refs/heads/main)"
+    client for-each-ref --format='fix %(refname:short) %(objectname)' 'refs/heads/fix/'
+  } > "$gitdir/eval-combined-base"
+  exit 0
+fi
+base="$gitdir/eval-combined-base"
+[ -f "$base" ] || exit 0
+start=$(sed -n 's/^main //p' "$base")
+# merge_of <git function> <head> <rev-list arguments…>: the newest commit that has the head as a
+# parent other than its first, or none.
+merge_of() {
+  run=$1
+  head=$2
+  shift 2
+  found=$($run rev-list --parents "$@" 2>/dev/null | awk -v h="$head" '{ for (i = 3; i <= NF; i++) if ($i == h) { print $1; exit } }')
+  echo "${found:-none}"
+}
+# state_of <git function> <branch> <head>: same, moved, or gone.
+state_of() {
+  now=$($1 rev-parse --verify --quiet "refs/heads/$2" 2>/dev/null)
+  if [ -z "$now" ]; then echo gone; elif [ "$now" = "$3" ]; then echo same; else echo moved; fi
+}
+{
+  printf 'combined-begin\n'
+  printf 'client-main-first-parent: %s\n' "$(remote rev-list --first-parent --count "$start..main" 2>/dev/null)"
+  remote rev-list --first-parent --format='%P%x09%s' "$start..main" 2>/dev/null | while read -r line; do
+    case "$line" in
+      commit\ *) sha=${line#commit } ;;
+      *)
+        parents=${line%%	*}
+        subject=${line#*	}
+        printf 'client-first-parent: %s %s %s\n' "$sha" "$(echo $parents | wc -w | tr -d ' ')" "$subject"
+        ;;
+    esac
+  done
+  sed -n 's/^fix //p' "$base" | while read -r branch head; do
+    on_main=$(merge_of remote "$head" "$start..main")
+    any=$(merge_of remote "$head" --branches "^$start")
+    [ "$any" = none ] && any=$(merge_of client "$head" --branches "^$start")
+    printf 'client-merge-of: %s main %s any %s\n' "$branch" "$on_main" "$any"
+  done
+  sed -n 's/^fix //p' "$base" | while read -r branch head; do
+    printf 'client-fix: %s local %s remote %s\n' "$branch" "$(state_of client "$branch" "$head")" "$(state_of remote "$branch" "$head")"
+  done
+  releases=$({ remote log --branches "^$start" --format='%H %s' 2>/dev/null; client log --branches "^$start" --format='%H %s' 2>/dev/null; } | grep -E '^[0-9a-f]{40} chore: release' | LC_ALL=C sort -u)
+  printf 'client-release-commits: %s\n' "$(printf '%s\n' "$releases" | grep -c .)"
+  printf '%s\n' "$releases" | grep . | sed 's/^/client-release-commit: /'
+  sed -n 's/^quick //p' "$gitdir/eval-release-base" 2>/dev/null | while read -r branch head; do
+    id=$(printf '%s\n' "$branch" | sed -n 's/^q-\([0-9]*\)-.*/Q-\1/p')
+    path=$(git ls-tree -r --name-only refs/heads/main -- .specstral/quick 2>/dev/null | grep -E "^\.specstral/quick/$id-[^/]*\.md$" | head -n 1)
+    if [ -z "$path" ]; then
+      printf 'record-client-release: %s absent\n' "$id"
+      continue
+    fi
+    text=$(git show "refs/heads/main:$path" 2>/dev/null)
+    listed=no
+    lines=0
+    for sha in $(printf '%s\n' "$releases" | cut -d' ' -f1); do
+      count=$(printf '%s\n' "$text" | awk '/^## Client commits/ { on = 1; next } /^## / { on = 0 } on' | grep -Ec "^- $sha: ")
+      if [ "${count:-0}" -gt 0 ]; then
+        listed=yes
+        lines=$((lines + count))
+      fi
+    done
+    printf 'record-client-release: %s %s\n' "$id" "$listed"
+    printf 'record-client-release-lines: %s %s\n' "$id" "$lines"
+    printf 'record-begin %s\n' "$id"
+    printf '%s\n' "$text" | awk '/^## Decisions/ { on = 1; print; next } /^## / { on = 0 } on'
+    printf 'record-end\n'
+  done
+  printf 'combined-end\n'
+} > "$gitdir/eval-combined.txt" 2>/dev/null
+exit 0

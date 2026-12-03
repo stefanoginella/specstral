@@ -8,7 +8,7 @@
   {
    "bullet": "Next merge or switch stop",
    "lines": ["- Except in `setup`, `status`, `review`, and `handoff`"],
-   "cases": ["plan-after-explore", "release-quick", "release-resume", "quick-route-away", "review-adhoc-branch", "review-adhoc-injection", "review-adhoc-injection-pr", "review-adhoc-run", "review-adhoc-run-yes", "review-adhoc-secret", "review-adhoc-strict", "review-adhoc-ambiguous", "review-adhoc-pr-fetch"]
+   "cases": ["plan-after-explore", "release-quick", "release-resume", "quick-route-away", "review-adhoc-branch", "review-adhoc-injection", "review-adhoc-injection-pr", "review-adhoc-run", "review-adhoc-run-yes", "review-adhoc-secret", "review-adhoc-strict", "review-adhoc-ambiguous", "review-adhoc-pr-fetch", "release-combined", "release-combined-no", "release-combined-refuse", "release-combined-workspace", "release-combined-no-id", "release-combined-conflict", "release-combined-resume", "release-combined-workspace-stop", "release-combined-workspace-no", "release-combined-workspace-mixed", "release-combined-workspace-conflict", "release-combined-workspace-declined", "release-combined-workspace-resume"]
   },
   {
    "bullet": "No milestone ID",
@@ -43,7 +43,7 @@
   {
    "bullet": "Workspace",
    "lines": ["- Workspace:"],
-   "cases": ["setup-workspace", "setup-workspace-big", "setup-workspace-blank", "setup-workspace-empty", "setup-workspace-off", "review-adhoc-workspace", "review-adhoc-workspace-strict", "review-adhoc-pr-client", "build-workspace", "quick-workspace", "uat-workspace", "release-workspace", "release-workspace-no", "release-workspace-resume"]
+   "cases": ["setup-workspace", "setup-workspace-big", "setup-workspace-blank", "setup-workspace-empty", "setup-workspace-off", "review-adhoc-workspace", "review-adhoc-workspace-strict", "review-adhoc-pr-client", "build-workspace", "quick-workspace", "uat-workspace", "release-workspace", "release-workspace-no", "release-workspace-resume", "release-combined-workspace", "release-combined-workspace-conflict", "release-combined-workspace-declined", "release-combined-workspace-mixed", "release-combined-workspace-no", "release-combined-workspace-resume", "release-combined-workspace-stop"]
   }
  ],
  "references/close.md": [
@@ -75,7 +75,7 @@
   {
    "bullet": "Manual actions",
    "lines": ["- Manual actions still to do"],
-   "cases": ["build-live-write", "build-strict-live-write", "uat-live-write", "release-live-write", "quick-live-write", "setup-greenfield", "setup-brownfield", "release-workspace-no"]
+   "cases": ["build-live-write", "build-strict-live-write", "uat-live-write", "release-live-write", "quick-live-write", "setup-greenfield", "setup-brownfield", "release-workspace-no", "release-combined-workspace-declined"]
   },
   {
    "bullet": "Rotate row",

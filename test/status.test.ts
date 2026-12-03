@@ -42,6 +42,7 @@ test('row 1: no config.yaml, also in an empty folder without git', () => {
   assert.equal(next(project('')), 'Next: /specstral:setup');
 });
 
+// M-024.AC-06 edge: a release commit with one Refs: trailer keeps the single ID.
 test('row 2: a release commit without its tag comes before other work, with the ID of its Refs trailer', () => {
   const root = project();
   initiative(root);
@@ -283,6 +284,94 @@ test('rows: a row with a raw "|" stays a planned row, and a row without an M-###
   assert.equal(created.status, 1);
   assert.match(created.stderr, /^milestone-row: M-001 row has 7 cells, not 6; escape a "\|" inside a cell as "\\\|"\. Next: fix the row in /);
   assert.equal(run(['set', 'M-001', 'building'], root).status, 1);
+});
+
+// The combined quick release (M-024): a quick branch q-<n>-q<n> off main whose only change is its
+// Q-<n>-q<n>.md at the status, committed; ends on main, so the working tree does not hold the quick.
+function quickBranch(root: string, n: number, status: string): string {
+  const id = String(n).padStart(3, '0');
+  const branch = `q-${id}-q${n}`;
+  sh(root, 'switch', '-q', '-c', branch, 'main');
+  write(root, `.specstral/quick/Q-${id}-q${n}.md`, `---\nid: Q-${id}\ntitle: quick ${n}\ntype: feature\nrigor: lean\nstatus: ${status}\n---\n`);
+  commitAll(root, `docs: record Q-${id}`);
+  sh(root, 'switch', '-q', 'main');
+  return branch;
+}
+
+// The git state that a read-only status keeps: HEAD, every ref, and the working tree and index.
+function repoState(root: string): { head: string; refs: string; tree: string } {
+  return {
+    head: sh(root, 'symbolic-ref', '-q', 'HEAD'),
+    refs: sh(root, 'for-each-ref', '--format=%(refname) %(objectname)'),
+    tree: sh(root, '--no-optional-locks', 'status', '--porcelain=v1', '-uall', '--ignored'),
+  };
+}
+
+test('M-024.AC-01: on the default branch, status prints a done line for each done quick of an unmerged quick branch and names them in ID order in Next, whatever the branch order; a building or merged quick gets no done line; with one done quick Next stays git switch; status changes nothing', () => {
+  const root = project();
+  // The branch q-1000-q1000 sorts before q-999-q999 by name; ID order is Q-999, then Q-1000.
+  const q1000 = quickBranch(root, 1000, 'done');
+  quickBranch(root, 999, 'done');
+  const q3 = quickBranch(root, 3, 'building');
+  // A quick branch that a release merged: done on its branch, released on main.
+  quickBranch(root, 4, 'done');
+  sh(root, 'merge', '-q', '--no-ff', '--no-edit', 'q-004-q4');
+  quick(root, 4, 'released');
+  commitAll(root, 'docs: mark Q-004 released');
+  const before = repoState(root);
+  const lines = statusLines(root);
+  assert.deepEqual(repoState(root), before, 'status leaves HEAD, the refs, and the working tree as they were');
+  assert.ok(lines.includes('Q-999 done "quick 999"'), lines.join('\n'));
+  assert.ok(lines.includes('Q-1000 done "quick 1000"'), lines.join('\n'));
+  assert.ok(!lines.some((l) => /^Q-003 done\b/.test(l)), 'a building quick on its branch gets no done line');
+  assert.ok(!lines.some((l) => /^Q-004 done\b/.test(l)), 'a merged quick branch is not listed');
+  assert.equal(lines.at(-1), 'Next: /specstral:release Q-999 Q-1000');
+  sh(root, 'branch', '-q', '-D', q1000, q3);
+  assert.equal(next(root), 'Next: git switch q-999-q999', 'one done quick: switch to its branch');
+});
+
+test('M-024.AC-06: on an unmerged release-q-… branch, status names each quick of the branch name in its order, before and after the release commit; then on the default branch each Refs: trailer of the untagged release commit, in trailer order', () => {
+  const root = project();
+  quickBranch(root, 3, 'done');
+  quickBranch(root, 2, 'done');
+  sh(root, 'switch', '-q', '-c', 'release-q-003-q-002', 'main');
+  sh(root, 'merge', '-q', '--no-ff', '--no-edit', 'q-003-q3');
+  assert.equal(next(root), 'Next: /specstral:release Q-003 Q-002', 'only Q-003 merged: Q-002 is not in the working tree');
+  sh(root, 'merge', '-q', '--no-ff', '--no-edit', 'q-002-q2');
+  quick(root, 3, 'released');
+  quick(root, 2, 'released');
+  commitAll(root, 'chore: release v0.2.0\n\nRefs: Q-003\nRefs: Q-002');
+  assert.equal(next(root), 'Next: /specstral:release Q-003 Q-002', 'after the release commit');
+  sh(root, 'switch', '-q', 'main');
+  sh(root, 'merge', '-q', '--no-ff', '--no-edit', 'release-q-003-q-002');
+  assert.equal(next(root), 'Next: /specstral:release Q-003 Q-002', 'the merged release commit has no tag');
+  sh(root, 'tag', '-a', 'v0.2.0', '-m', 'v0.2.0');
+  sh(root, 'switch', '-q', 'release-q-003-q-002');
+  assert.equal(next(root), 'Next: /specstral:plan', 'a merged release-q-… branch is no release to resume');
+});
+
+test('M-024.AC-06: on the default branch, an unmerged release-q-… branch names its quicks in the order of its name, not the ID order of the done-quick line', () => {
+  const root = project();
+  quickBranch(root, 2, 'done');
+  quickBranch(root, 3, 'done');
+  sh(root, 'switch', '-q', '-c', 'release-q-003-q-002', 'main');
+  sh(root, 'merge', '-q', '--no-ff', '--no-edit', 'q-003-q3');
+  sh(root, 'merge', '-q', '--no-ff', '--no-edit', 'q-002-q2');
+  sh(root, 'switch', '-q', 'main');
+  assert.equal(next(root), 'Next: /specstral:release Q-003 Q-002');
+});
+
+test('M-024.AC-06: with version_scheme: none, the unmerged release-q-… branch names its quicks also after the dated release commit', () => {
+  const root = project('default_branch: main\ndefault_rigor: lean\nversion_scheme: none\n');
+  quickBranch(root, 2, 'done');
+  quickBranch(root, 3, 'done');
+  sh(root, 'switch', '-q', '-c', 'release-q-002-q-003', 'main');
+  sh(root, 'merge', '-q', '--no-ff', '--no-edit', 'q-002-q2');
+  sh(root, 'merge', '-q', '--no-ff', '--no-edit', 'q-003-q3');
+  quick(root, 2, 'released');
+  quick(root, 3, 'released');
+  commitAll(root, 'chore: release 2026-12-02\n\nRefs: Q-002\nRefs: Q-003');
+  assert.equal(next(root), 'Next: /specstral:release Q-002 Q-003');
 });
 
 // Workspace mode (M-014): a root project whose config.yaml names the workspace, whose .gitignore
