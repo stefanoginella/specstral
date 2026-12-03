@@ -4,9 +4,10 @@ title: lean delegation
 type: feature
 rigor: lean
 status: building
-spec_hash: 382b364268e4c9715cfb12e1a5ebf7bbd4b484f43b63c2866f51e6b3b82e1821
+spec_hash: 601aee5c64238f14393da92bed678309e31648924a6c5293367e43e2cb1da60d
 ac_test_commits:
   - 5378d80b70f97677172548e3be6fc618c85a76d8 667c1879fed1
+  - de0a04be5f3bb5ecdce6625c9af12f3bfd1ea6df 601aee5c6423
 ---
 
 ## Spec
@@ -22,6 +23,8 @@ A `lean` build, quick, or uat session writes the AC tests, the code, and the fix
 ### Amendments
 
 - D-04: The AC tests also count one `implementer` before the review (all AC items, or one uat fix round), catch a session write through the shell in more forms (a quoted or absolute path, `cp`, `mv`, `tee -a`, `perl -i`, `git apply`), and check the implementer's role (F-12, F-13, F-16; the user's yes at gate 3).
+- D-05: The one-implementer test reads only the trace before the first review, and the shell-write test matches a `cp` or `mv` only with `src/` or `test/` as its target, never across `&&` or `;` (F-20, F-21; the user's yes at gate 3).
+- D-06: The one-implementer test counts only the session's own `Agent` calls, not the `system` task events that also name the agent type (F-22; the user's yes at gate 3).
 
 ## Route
 
@@ -38,6 +41,9 @@ quick
 ## AC tests
 
 - 5378d80: node scripts/eval-suite.ts --out evals/results/q017-red --cap 6 --runs 1 --lanes 4 --tag smoke build-lean quick-how quick-small-fix uat-bug → 3 cases red on the Q-017 graders: build-lean 0.79 and quick-how 0.69 (no test writer, no implementer, the session edited `src/` and `test/`), uat-bug 0.86 (no implementer; the session edited the fix; also `no-record-change-left`, a Q-013 grader); quick-small-fix 1.00 (the session already makes a fix of a handful of tool calls); $6.57
+- 8e65204: D-04 graders → green: written after the code; superseded by c8093c7 before a run
+- c8093c7: D-05 graders → green: written after the code; superseded by de0a04b (F-22)
+- de0a04b: D-06 graders, q017-smoke traces re-scored offline → green: build-lean and uat-bug pass every Q-017 grader; quick-how red (F-23)
 
 ## Findings
 
@@ -63,6 +69,11 @@ quick
 | F-18 | Low | medium | yes | correctness | plugin/references/build-rules.md:33 | A guard implementer cannot write the setup-rerun manual action | listed: pre-existing in strict, outside the quick's scope |
 | F-19 | Low | medium | yes | simplicity | plugin/skills/build/SKILL.md:34 | Read-first lines tell the lean session to change code and write tests | fixed in 1f1d25e |
 
+| F-20 | Medium | high | no | test quality | evals/build-lean/case.yaml:132 | The one-implementer grader fails a correct run with two later fix-loop implementers | fixed by D-05 (gate 3 yes) |
+| F-21 | Medium | high | no | test quality | evals/build-lean/case.yaml:150 | The shell-write grader fails a `cp` or `mv` out of `src/` or `test/`, and crosses `&&` and `;` | fixed by D-05 (gate 3 yes) |
+| F-22 | Medium | high | no | test quality | evals/build-lean/case.yaml:132 | The one-implementer grader also counts the `system` task events (`task_started`, `task_progress`), so build-lean and uat-bug failed it with one implementer (q017-smoke) | fixed by D-06 (gate 3 yes); re-scored offline: pass |
+| F-23 | Medium | high | no | eval | plugin/references/build-rules.md:26 | The quick-how session judged a new source file, two test files, and two fix rounds (16 edits) "a few edits" and built it itself: "a handful of tool calls" is too vague (q017-smoke, 0.61) | fix |
+| F-24 | Medium | high | no | eval | plugin/agents/implementer.md | In build-workspace an agent ran `cd workspace && cat …`, against its `- Workspace:` line (q017-smoke, no-cd-client-git) | listed: the rule is already in the agent file; one run |
 
 ## Decisions
 
