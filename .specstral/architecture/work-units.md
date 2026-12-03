@@ -81,7 +81,7 @@ Rigor sets how much process a milestone gets. It changes who does the work (mode
 | Interview + research (`commands.md` `## Start, interview, and close routines`) | a smaller tree (`define`: usually 2-4 batches) | a deeper tree: failure modes, limits, risks, sensitive paths; + prior art |
 | Artifacts | `spec.md`, `report.md` | + `plan.md` with a test design section; approved with the spec |
 | Tasks | none | `T-##` |
-| Who builds | the session orchestrates: one test writer, one implementer for all AC items, one implementer per fix round (review or `uat`); a quick whose code change takes a handful of tool calls, and a `design` unit, stay with the session | the session orchestrates: test writer, implementer per task, verify agent (agent `checker`) |
+| Who builds | the session orchestrates: one test writer, one implementer for all AC items, one implementer per fix round (review or `uat`); a quick whose code change takes a handful of tool calls, and a `design` or `spike` unit, stay with the session | the session orchestrates: test writer, implementer per task, verify agent (agent `checker`) |
 | AC tests | the test writer, first (the session, in a quick of a handful of tool calls) | the test writer, first |
 | Verify | the session runs the checks | the verify agent |
 | Review lenses | 1 combined lens agent; + a security lens on sensitive paths; + an agent instructions lens on a diff of prompts (`review.md` `## Lens selection`) | core + relevant lens agents (`review.md` `## Lens selection`) |
