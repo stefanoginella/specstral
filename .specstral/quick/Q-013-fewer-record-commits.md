@@ -4,7 +4,7 @@ title: fewer record commits
 type: feature
 rigor: lean
 status: building
-spec_hash: cd3798a320d0ce2eaff36470caef84475895aef0dbd5d3eede7ab5ed43726c66
+spec_hash: 740b6bc4fe4a1213da373e455a529533d1e7cd11e02f9f2f573e5ba2ad384f42
 ac_test_commits:
   - 53056934c86f521bb6d80fb9868ba6c7e0aff114 293dd06b722f
   - 650ef3b685da18bf3aff757cb55f6467abd49108 cd3798a320d0
@@ -12,17 +12,18 @@ ac_test_commits:
 
 ## Spec
 
-Units make too many commits that hold only record lines. In this repo, 41% of the commits of a milestone or a quick change only `.specstral/` files (M-024: 16 of 31); in a sample user project, 25% (one milestone: 23 of 62, 15 of them `docs: record …`). The cause is a habit, not a rule: `architecture/git.md` `## Commits` sets the cadence of the code commits only, so a session commits the record after each task, AC, fix, or test commit. Instead, a record change goes in the commit of the work that it records: the checklist tick of T-01 in the T-01 commit, a finding row in its fix commit. A line that names a commit hash cannot be in that commit, so it goes in the next commit of the unit (the `## AC tests` line in the first code commit, a `fixed in <hash>` result in the next fix or the close). When an agent makes the code commits (`strict`), the session's record changes wait and go in one commit per checkpoint. The code commits keep their cadence: one per task, AC, or slice, and one per fix with its reproduction test.
+Units make too many commits that hold only record lines. In this repo, 41% of the commits of a milestone or a quick change only `.specstral/` files (M-024: 16 of 31); in a sample user project, 25% (one milestone: 23 of 62, 15 of them `docs: record …`). The cause is a habit, not a rule: `architecture/git.md` `## Commits` sets the cadence of the code commits only, so a session commits the record after each task, AC, fix, or test commit. The record changes are the unit's record file, the lines that `specstral set` writes, and the unit's `roadmap.md` rows; the unit's own work in `.specstral/` (a mockup, a research file) is work. Instead, a record change goes in the commit of the work that it records: the checklist tick of T-01 in the T-01 commit, a finding row in its fix commit. A line that names a commit hash cannot be in that commit, so it goes in the next commit of the unit (the `## AC tests` line in the first code commit, a `fixed in <hash>` result in the next fix or the close). When an agent makes the code commits (`strict`), the session's record changes wait and go in one commit per checkpoint. The code commits keep their cadence: one per task, AC, or slice, and one per fix with its reproduction test.
 
 ### Acceptance criteria
 
-- AC-01: A `lean` `build`, `quick`, or `uat` run makes a commit that changes only `.specstral/` files only for the define, a stop at a blocker, or the close, and each of its code commits holds the record change of the work that it commits, when the unit has two or more ACs.
+- AC-01: A `lean` `build`, `quick`, or `uat` run makes a commit of only record changes only for the define or a gate-3 approval, a stop at a blocker, or the close, and each code commit that the session makes holds the record change of the work that it commits, when the unit has two or more ACs.
 - AC-02: A `strict` run makes at most one commit that changes only `.specstral/` files per checkpoint (the AC-test record, the end of the implementation, the end of a review or fix round, a stop at a blocker, the close), when the unit has two or more tasks.
 - AC-03: The working tree holds no record change when a `build`, `quick`, or `uat` run ends, at its close or at a stop at a blocker.
 
 ### Amendments
 
 - D-01: The AC-03 tests also read the uncommitted `.specstral/` files after each git write, and accept only a later commit that stages `.specstral/`; the commit listing labels a merge or an empty commit `other` (F-09, F-12). The AC-02 test stays green on the old prompts, with its reason (F-08), and the one-record-only test stays (F-11).
+- D-02: AC-01 names a gate-3 approval and only the session's own code commits, and the goal defines the record changes (F-06, F-15); the AC-03 trace grader accepts any later commit, and the listing grader checks what it staged (F-14).
 
 ## Route
 
@@ -41,9 +42,6 @@ quick
 - 5305693: node scripts/eval-suite.ts --out evals/results/q013-red --runs 1 build-lean uat-bug build-strict → build-lean 0.87 (one-record-only-commit, code-commits-carry-record, code-commit-with-record) and uat-bug 0.85 (code-commits-carry-record, code-commit-with-record, no-record-change-left) red; build-strict 1.00, green: its run already made one record commit, at the end (AC-02)
 
 
-## Blockers
-
-- Gate 3: AC-01 does not name a gate-3 approval, a lean unit whose code an agent or the client repo commits, or `.specstral/` work (F-06, F-15), and the AC-03 trace grader is red on a split add and commit (F-14): amend AC-01 and the grader?
 
 ## Findings
 
