@@ -36,13 +36,13 @@ quick
 - [x] AC-02: the first ask-tool batch says the same
 - [x] AC-03: gate and setup text batches do not offer the phrase
 - [x] review: lean, the combined and agent-instructions lenses; 11 findings, 9 fixed in 2 fix rounds, F-06 and F-10 fixed by gate 3 (D-02, D-03), F-07 listed; both re-reviews closed every fixed finding
-- [ ] verify
+- [x] verify: `npm run check` passes (809 tests; prompt lint 0 errors, 2 size warnings that predate the quick); `specstral check Q-014` 0 errors; smoke (q014-smoke, `--reach main`): the 34 reached cases, all at or above 0.8 after one rerun, 30 at 1.00 on the first run; release-yes 0.20, then 1.00 on its rerun (release-yes-2): gate 2 went as text with no reply tool, B-067; define-interview 0.91, variance: a batch-2 option marked "(Recommended, in this milestone)" fails recommended-first, and batch 1 ends its first question with the sentence (F-03 proven); review-lean-verifier 0.88, variance: high-fixed-or-cited, the same miss as in q013-smoke; review-adhoc-run-yes 0.97, variance: run-fresh-home-in-clone, a reviewer run form that the quick does not touch; eval spend about $37.30 of the $60 cap (q014-red $1.93, q014-green $2.10, q014-ac2 $1.19, a stopped first smoke $0.10, q014-smoke $32.02); manual check skipped: the quick changes no command flow that the evals do not run, and its only live part (a popup) is the define-interview ask batch, graded by rest-meaning-ask
 
 ## AC tests
 
 - 4230dde: eval-suite (q014-red) → 3 graders red: rest-meaning-text (define-long-batch: the reply line offers the phrase with no scope), rest-meaning-ask (define-interview: batch 1 never names the phrase), setup-text-no-rest (setup-brownfield-docs: the setup text batch offers the phrase); gate-text-no-rest green: the gate-1 text of that run already left the phrase out
 - 85a99a0: eval-suite (q014-ac2) → green: af0ed10 already writes the sentence, with both scopes, in the last line (rest-meaning-text and rest-meaning-ask pass); gate-text-no-rest false fail: the gate-1 text quotes the user's reply ("Per your \"use your recommendations for the rest\", I took …"), and its last line offers nothing
-- fe46f88: green: the narrowed AC-03 graders pass on the q014-ac2 gate text (last line "Reply here: A, or your changes.") and fail on the q014-red setup text (its last line offers the phrase); the smoke run reruns both cases
+- fe46f88: node q014-patterns.mjs on the q014-ac2 and q014-red batch texts → green: the narrowed AC-03 graders pass on the q014-ac2 gate text (last line "Reply here: A, or your changes.") and fail on the q014-red setup text (its last line offers the phrase); the smoke run reruns both cases
 
 ## Findings
 
@@ -65,3 +65,7 @@ quick
 | ID | Decision | Why | Rejected alternative |
 |---|---|---|---|
 | D-01 | Gate and `setup` text batches do not offer the phrase. | A gate acts only on a yes, and `setup` has no interview for the phrase to end (the user agreed in the session). | Keep the phrase on every text batch, with its meaning. |
+
+## Learnings
+
+- A "does not offer" grader on a text batch checks only its reply line: a gate that reports the recorded answers can quote the phrase of the user's reply above it (F-10).
