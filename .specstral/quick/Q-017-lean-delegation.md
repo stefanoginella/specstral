@@ -3,8 +3,10 @@ id: Q-017
 title: lean delegation
 type: feature
 rigor: lean
-status: defined
+status: building
 spec_hash: 667c1879fed1399eb8aec2cd9572f31be655c0933e767286ed056360c0ac9f58
+ac_test_commits:
+  - 5378d80b70f97677172548e3be6fc618c85a76d8 667c1879fed1
 ---
 
 ## Spec
@@ -28,3 +30,15 @@ quick
 | D-01 | `lean` code work: one `test-writer` for the AC tests, then one `implementer` for all AC items; one `implementer` per review or uat fix round; role `lean`. | One agent per sizeable part, the test writer apart from the implementer, and a small session context (the user's choice). | The session writes the AC tests and one implementer the code; one implementer per AC item, as `strict` (more agents, more cost). |
 | D-02 | A `lean` quick follows D-01, except a code change of a handful of tool calls, which the session makes itself. | Anthropic's own threshold: no agent for a handful of tool calls, and a one-line fix needs no two fresh contexts (the user's choice). | Always agents; the quick unchanged. |
 | D-03 | One shared delegation rule in `agents.md` and `prompt-rules.md`; the named agents per command stay a closed list; `plan`, `define`, and `release` get no new spawns. | Their past sessions are 0.4 to 2.4 MB of transcript against 3 to 12 MB for builds, and Opus 5 delegates more readily than earlier models (the user's choice). | Also an `explorer` for `plan` and `define`; an open rule with no closed list. |
+
+## Checklist
+
+- [ ] AC-01: a lean build: one test writer, one implementer, implementers for fix rounds; the session edits no test or production file
+- [ ] AC-02: a lean quick: the same, except a change of a handful of tool calls
+- [ ] AC-03: a lean uat: one implementer per fix round
+- [ ] review
+- [ ] verify
+
+## AC tests
+
+- 5378d80: node scripts/eval-suite.ts --out evals/results/q017-red --cap 6 --runs 1 --lanes 4 --tag smoke build-lean quick-how quick-small-fix uat-bug → 3 cases red on the Q-017 graders: build-lean 0.79 and quick-how 0.69 (no test writer, no implementer, the session edited `src/` and `test/`), uat-bug 0.86 (no implementer; the session edited the fix; also `no-record-change-left`, a Q-013 grader); quick-small-fix 1.00 (the session already makes a fix of a handful of tool calls); $6.57

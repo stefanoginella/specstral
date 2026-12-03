@@ -28,7 +28,7 @@ Project (the repo root)
 
 **Task `T-##`**
 
-- A unit of work in a `strict` milestone. `lean` milestones have no tasks: the session plans the work itself and `report.md` lists what it did. Why: Claude 5.5 models do long multistep work well when they get the full spec up front.
+- A unit of work in a `strict` milestone. `lean` milestones have no tasks: the implementer plans the work itself and `report.md` lists what it did. Why: Claude 5.5 models do long multistep work well when they get the full spec up front.
 
 **Quick `Q-###`**
 
@@ -81,14 +81,14 @@ Rigor sets how much process a milestone gets. It changes who does the work (mode
 | Interview + research (`commands.md` `## Start, interview, and close routines`) | a smaller tree (`define`: usually 2-4 batches) | a deeper tree: failure modes, limits, risks, sensitive paths; + prior art |
 | Artifacts | `spec.md`, `report.md` | + `plan.md` with a test design section; approved with the spec |
 | Tasks | none | `T-##` |
-| Who builds | the session itself; one implementer agent only when the work does not fit its context | the session orchestrates: test writer, implementer, verify agent (agent `checker`) |
-| AC tests | the builder, first | the test writer, first |
-| Verify | the builder runs the checks | the verify agent |
+| Who builds | the session orchestrates: one test writer, one implementer for all AC items, one implementer per fix round (review or `uat`); a quick whose code change takes a handful of tool calls, and a `design` unit, stay with the session | the session orchestrates: test writer, implementer per task, verify agent (agent `checker`) |
+| AC tests | the test writer, first (the session, in a quick of a handful of tool calls) | the test writer, first |
+| Verify | the session runs the checks | the verify agent |
 | Review lenses | 1 combined lens agent; + a security lens on sensitive paths; + an agent instructions lens on a diff of prompts (`review.md` `## Lens selection`) | core + relevant lens agents (`review.md` `## Lens selection`) |
 | Verifiers | 1 per High or Critical finding without confidence `high` | 1 per Medium+ finding; panel of 3 for High and Critical |
 | Agent role (`project-files.md` `## config.yaml`) | `lean`; `strict_deep` for the verifiers | `strict`; `strict_deep` for the security lens and the panels |
 
-Why `lean` has no orchestrator: when the work is one chain that fits one context, a single session does better than delegation. The review stays a separate agent, because a fresh context finds what the author missed.
+Why `lean` orchestrates too (Q-017): a `lean` session that wrote the code itself filled its context (340k to 500k tokens in this repo's builds), and the fallback implementer never ran. One agent per sizeable part keeps each chain of work in one context and the session small; a change of a handful of tool calls costs less than a fresh context. The review stays a separate agent, because a fresh context finds what the author missed.
 
 A `strict` quick gets the `strict` column, except `plan.md` and tasks: its checklist has one item per AC. Its interview keeps the quick's batch cap (`release-and-quick.md` `## quick`). Why: a quick has at most 3 ACs, and `strict` has one meaning.
 
