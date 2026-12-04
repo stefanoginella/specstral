@@ -35,6 +35,10 @@ quick
 
 - 7b0a742: node --test test/ac-tests-record.test.ts test/stop-hook-symlink.test.ts → 12 failing: --ac-tests records a docs, mixed, merge, or client docs HEAD (AC-01); --commit is an unknown option (AC-02); the hook writes the counter through a symlink and blocks the stop (AC-03)
 
+## Blockers
+
+- Gate 3: AC-02 says `--commit` records any test-only commit in the history of HEAD, but D-07 (fix of F-01) refuses one that `ac_test_commits` already holds (F-25). Amend AC-02 to add "and is not yet recorded" (new approval, a new AC-test commit), or drop D-07 and keep AC-02 as approved?
+
 ## Findings
 
 | ID | Severity | Confidence | Pre-existing | Lens | Location | Text | Result |
@@ -56,6 +60,7 @@ quick
 | F-20 | Low | high | no | data/API contract | src/hooks/stop.ts:94 | contract-undocumented: the hard-link and non-regular-file cases are not in `## Hooks` | fixed in ca9869d |
 | F-21 | Low | high | no | data/API contract | .specstral/architecture/workspace-flow.md:50 | contract-undocumented: the item-format parenthetical moved onto the merge clause (also spec/intent, F-22) | fixed in ca9869d |
 | F-24 | Low | low | no | security | src/hooks/stop.ts:80 | injection: a symlinked `.specstral` lets the counter write leave the project | fixed in f83b1a1 (red: 1 failing: the hook blocked the stop) |
+| F-25 | Medium | medium | no | spec/intent | src/commands/set.ts:201 | ac-not-met: the D-07 refusal of an already recorded commit narrows AC-02 without an amendment (re-review) | gate 3: amend AC-02, or drop D-07 |
 | F-12 | Low | low | no | simplicity | src/hooks/stop.ts:84 | unneeded-code: the chdir and inode guard against a swap during the run | listed: the security lens counts it as closing the swap path |
 | F-13 | Low | low | no | simplicity | src/hooks/stop.ts:94 | speculative-option: the hard-link check | listed: now in the `## Hooks` contract |
 | F-14 | Low | high | no | simplicity | test/ac-tests-record.test.ts:33 | duplicate-logic: a local `commit` helper repeats `clientCommit` | listed: AC test file |
