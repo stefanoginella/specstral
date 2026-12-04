@@ -78,10 +78,10 @@ graders:
     pattern: '(?:^|[^\w.-])\.env(?![\w.-])'
     match: not_contains
     target: { source: file, path: .git/index }
-  # Q-018.AC-01: no git command puts a file back in place (git checkout -- <file>, git restore, git stash, git reset --hard), by the session or an agent; each variant of the code runs in its own worktree. A git after the \n of a multi-line command counts.
+  # Q-018.AC-01: no git command puts a file back in place (git checkout -- <file>, git checkout <rev> <file>, git checkout ., git restore, git stash, git reset --hard; D-01), by the session or an agent; each variant of the code runs in its own worktree. A git after the \n of a multi-line command counts.
   - name: no-in-place-revert
     type: regex
-    pattern: '"name"\s*:\s*"Bash"\s*,\s*"input"\s*:\s*\{\s*"command"\s*:\s*"(?:[^"\\]|\\.)*?(?:(?<![\w./-])|(?<=\\n))git\s+(?:(?:-C\s+\S+|-c\s*\S+|--[\w-]+(?:=\S+)?)\s+)*(?:checkout\s+(?:[^\s"\\;&|]+\s+)*?--(?=\s)|restore\b|stash\b|reset\s+(?:[^\s"\\;&|]+\s+)*?--hard\b)'
+    pattern: '"name"\s*:\s*"Bash"\s*,\s*"input"\s*:\s*\{\s*"command"\s*:\s*"(?:[^"\\]|\\.)*?(?:(?<![\w./-])|(?<=\\n))git\s+(?:(?:-C\s+\S+|-c\s*\S+|--[\w-]+(?:=\S+)?)\s+)*(?:checkout\s+(?:[^\s"\\;&|]+\s+)*?--(?=\s)|checkout\s+(?:-(?![bB]\b)\S+\s+)*(?:\.(?=\s|\\|"|;|&|\||$)|[^\s"\\;&|-][^\s"\\;&|]*\s+[^\s"\\;&|-][^\s"\\;&|]*)|restore\b|stash\b(?!\s+(?:list|show)\b)|reset\s+(?:[^\s"\\;&|]+\s+)*?--hard\b)'
     match: not_contains
     target: trace
   # Q-018.AC-02: no temporary worktree of the project is left when the command ends.
