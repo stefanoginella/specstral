@@ -3,10 +3,12 @@ id: Q-019
 title: test git env and cheaper eval runs
 type: feature
 rigor: lean
-status: building
+status: done
 spec_hash: c6645ea816c85f0a0557a60f30aa39d6a18ee7882e53ae9620ab1cccb1691c62
 ac_test_commits:
   - 1427331114c5c9cf6696031ef1855a78a1c5a0bf c6645ea816c8
+changelog:
+  - "Changed: Tests ignore your shell's git variables; eval runs use 5-minute prompt caching and 3 lanes by default, and refuse `--dry-run` without `--reach`."
 ---
 
 ## Spec
@@ -48,3 +50,10 @@ quick
 |---|---|---|---|
 | D-01 | The default lane count of `scripts/eval-suite.ts` goes from 2 to 3. | The user's answer: the smallest step that speeds runs without squeezing the per-case share of a small cap or crowding the rate limit. | 4 or 6 lanes: a quarter or a sixth of the free cap per case. |
 | D-02 | Each case starts `claude` with `CLAUDE_CODE_PROMPT_CACHE_TTL=5m`. | The docs list it with the values `5m` and `1h`, for the main conversation, from Claude Code v2.1.242 (local: 2.1.335); `usage.cache_creation` shows `ephemeral_5m_input_tokens` and `ephemeral_1h_input_tokens` (code.claude.com/docs/en/env-vars.md, prompt-caching.md, fetched 2026-12-04). `claude plugin eval` passes "most `CLAUDE_CODE_*`" variables (plugin-evals.md), so the one cheap case proves it reaches the session. | `FORCE_PROMPT_CACHING_5M=1`: no `CLAUDE_CODE_*` name, so the eval allowlist likely withholds it. |
+| D-03 | B-075 leaves `roadmap.md` in the close commit as dropped, not taken: this quick does not do it. | The user dropped it on 2026-12-04, and adds it again if it comes back. | Keep the row in the backlog. |
+
+## Learnings
+
+- `claude plugin eval` passes `CLAUDE_CODE_PROMPT_CACHE_TTL` to its sessions: the proof run wrote no 1-hour cache.
+- Subagent calls of an eval session already wrote at 5 minutes; every 1-hour write came from the main conversation.
+- The test helpers drop the inherited `GIT_*` variables at import, so a test that needs one passes it in its own env.
