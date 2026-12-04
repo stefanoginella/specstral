@@ -28,12 +28,19 @@ quick
 - [x] AC-01: the test git helpers drop the inherited GIT_* variables
 - [x] AC-02: eval cases start with the 5-minute cache TTL, 3 default lanes; status-read-only, 1 run, $0.15: its trace holds 69,506 tokens of 5-minute cache writes and none at 1 hour (earlier kept traces: 1-hour writes in every case)
 - [x] AC-03: --dry-run without --reach is a usage error
-- [ ] review
-- [ ] verify
+- [x] review: 1 combined reviewer; F-01 rejected, F-02 listed; no fix round
+- [x] verify: npm run check (817 tests pass, static checks clean); specstral check Q-019 clean; --reach main --dry-run: 0 cases; no bundle rebuild (no src/ change); manual check skipped: no command changed
 
 ## AC tests
 
 - 1427331: node --test test/git-env.test.ts test/eval-suite-run.test.ts → 4 failing: the push URL reads push-needs-approval://github.com/example/tally.git; 2 cases start at TTL 1h; --dry-run runs the cases (exit 0 and 3, not 2)
+
+## Findings
+
+| ID | Severity | Confidence | Pre-existing | Lens | Location | Text | Result |
+|---|---|---|---|---|---|---|---|
+| F-01 | Medium | low | no | spec/intent | scripts/eval-suite.ts:217 | ac-not-met: the proof case starts no agents, so subagent calls are not proven to write 5-minute cache | rejected: the kept traces of review-verifier-variants, build-workspace, quick-workspace, and review-adhoc-workspace hold subagent cache writes only at 5 minutes (0 at 1 hour); every 1-hour write was the main conversation's, which the variable sets |
+| F-02 | Low | low | no | test quality | test/eval-suite-run.test.ts:38 | flaky-timing: the 3-lane assertion needs 3 stub starts within the stub's 1-second sleep | listed: an AC test, whose change is a gate-3 question; no failure seen |
 
 ## Decisions
 
