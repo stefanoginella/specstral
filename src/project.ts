@@ -80,7 +80,6 @@ export const OPEN_QUESTION = /^- (M-\d{3,}): (.*\S)/;
 
 export const SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 export const SLUG_MAX = 40;
-export const GLOBAL_ID = /\b([IMQRB])-(\d{3,})\b/g;
 const UNIT_NAME = /^([IMQR])-(\d{3,})-([a-z0-9]+(?:-[a-z0-9]+)*)(\.md)?$/;
 
 export function parseUnitName(name: string): { id: string; type: UnitType; slug: string; file: boolean } | undefined {

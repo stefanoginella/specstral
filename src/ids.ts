@@ -3,12 +3,12 @@ import { join, relative } from 'node:path';
 import { git, gitBytes, gitLines, worktrees, commonDir } from './git.ts';
 import { refuse } from './issues.ts';
 import { parseDoc } from './markdown.ts';
-import { GLOBAL_ID, milestoneRows, parseUnitName, statOf } from './project.ts';
+import { milestoneRows, parseUnitName, statOf } from './project.ts';
 
-// Global ID allocation (.specstral/architecture/cli.md ## CLI): a mkdir lock in the git common dir, a scan of
-// `.specstral/` (paths and contents) in every worktree and in the history of all refs,
-// and a high-water file in the git common dir. The history keeps the IDs of rows and
-// files that left, so IDs are never reused.
+// Global ID allocation (.specstral/architecture/cli.md ## CLI): a mkdir lock in the git common dir,
+// the IDs that `.specstral/` defines (unit file and folder names, milestone rows, backlog rows) in
+// every worktree, in all refs, and in their history, and a high-water file in the git common dir.
+// The history keeps the IDs of rows and files that left, so IDs are never reused.
 
 export type IdType = 'I' | 'M' | 'Q' | 'R' | 'B';
 
@@ -41,31 +41,6 @@ export function withLock<T>(gitCommonDir: string, fn: () => T, timeoutMs = 10_00
   }
 }
 
-// HTML comments hold sample IDs (template guidance in planned milestone files), so they do not count.
-// A patch can cut a multi-line comment at a hunk edge, so history drops only one-line comments:
-// an ID counted by mistake skips a number, an ID dropped by mistake can be reused.
-const COMMENT = /<!--[\s\S]*?-->/g;
-const LINE_COMMENT = /<!--.*?-->/g;
-
-function collect(text: string, max: Map<string, number>, comment = COMMENT): void {
-  for (const match of text.replace(comment, '').matchAll(GLOBAL_ID)) {
-    const type = match[1] ?? '';
-    const n = Number(match[2]);
-    if (n > (max.get(type) ?? 0)) max.set(type, n);
-  }
-}
-
-function scanDir(dir: string, base: string, max: Map<string, number>): void {
-  for (const name of readdirSync(dir)) {
-    const path = join(dir, name);
-    if (relative(base, path) === '.local') continue;
-    collect(name, max);
-    const stat = statOf(path);
-    if (stat?.isDirectory()) scanDir(path, base, max);
-    else if (stat?.isFile()) collect(readFileSync(path, 'utf8'), max);
-  }
-}
-
 // The `.specstral/` trees of all refs and of each worktree's HEAD, each unique tree once.
 export function refTrees(root: string): string[] {
   const commits = new Set(gitLines(root, ['for-each-ref', '--format=%(objectname)']));
@@ -84,18 +59,15 @@ export function refTrees(root: string): string[] {
   return [...trees];
 }
 
-function scanHistory(root: string, max: Map<string, number>): void {
-  const log = git(root, ['log', '--all', '--format=', '--patch', '--no-color', '--no-ext-diff', '--no-textconv', '--', '.specstral']);
-  if (log.ok) collect(log.stdout, max, LINE_COMMENT);
-}
-
+// The max ID per type among the IDs that `.specstral/` defines: unit file and folder names,
+// milestone rows, and backlog rows, in every worktree, in all refs, and in their history. An ID
+// that only text names does not count (.specstral/architecture/cli.md ## CLI).
 export function scanMaxIds(root: string): Map<string, number> {
   const max = new Map<string, number>();
-  for (const wt of worktrees(root)) {
-    const dir = join(wt, '.specstral');
-    if (existsSync(dir)) scanDir(dir, dir, max);
+  for (const id of definedIds(root, true, true)) {
+    const [type = '', n = ''] = id.split('-');
+    if (Number(n) > (max.get(type) ?? 0)) max.set(type, Number(n));
   }
-  scanHistory(root, max);
   return max;
 }
 
@@ -171,28 +143,55 @@ function blobs(root: string, shas: string[]): string[] {
   return texts;
 }
 
-// The unit IDs of the paths, and the row IDs of each initiative plan.md version, that any commit of
+const ROADMAP = 'roadmap.md';
+
+// A backlog row of roadmap.md, outside HTML comments: the template comment holds a sample row.
+const COMMENT = /<!--[\s\S]*?-->/g;
+const BACKLOG_ROW = /^- (B-\d{3,}):/gm;
+
+function backlogIds(text: string, ids: Set<string>): void {
+  for (const match of text.replace(COMMENT, '').matchAll(BACKLOG_ROW)) ids.add(match[1] ?? '');
+}
+
+// The blobs of the files that define IDs as rows: initiative plan.md files and, with
+// backlog, roadmap.md. Paths are relative to `.specstral/`.
+interface RowFiles {
+  backlog: boolean;
+  plans: Set<string>;
+  roadmaps: Set<string>;
+}
+
+function addRowFile(rel: string, sha: string, files: RowFiles): void {
+  if (INITIATIVE_PLAN.test(rel)) files.plans.add(sha);
+  else if (files.backlog && rel === ROADMAP) files.roadmaps.add(sha);
+}
+
+function readRowFiles(root: string, files: RowFiles, ids: Set<string>): void {
+  for (const text of blobs(root, [...files.plans])) rowIds('plan.md', text, ids);
+  for (const text of blobs(root, [...files.roadmaps])) backlogIds(text, ids);
+}
+
+// The unit IDs of the paths, and the row IDs of each row file version, that any commit of
 // the history of all refs changed under `.specstral/`: the retired IDs of removed rows, files,
-// and folders (.specstral/architecture/cli.md ## CLI). A merge that alone adds a row is not seen.
-function historyIds(root: string, ids: Set<string>): void {
+// and folders (.specstral/architecture/cli.md ## CLI). A merge that alone adds a row is not
+// seen here; the ref trees cover a merge at a ref tip.
+function historyIds(root: string, files: RowFiles, ids: Set<string>): void {
   const log = git(root, ['log', '--all', '--no-renames', '--raw', '--no-abbrev', '--format=', '--', '.specstral']);
   if (!log.ok) return;
-  const plans = new Set<string>();
   for (const line of log.stdout.split('\n')) {
     const [meta = '', path = ''] = line.split('\t');
     if (!meta.startsWith(':') || !path.startsWith('.specstral/')) continue;
     const rel = path.slice('.specstral/'.length);
     unitIdsInPath(rel, ids);
-    if (!INITIATIVE_PLAN.test(rel)) continue;
-    for (const sha of meta.split(' ').slice(2, 4)) if (!/^0+$/.test(sha)) plans.add(sha);
+    for (const sha of meta.split(' ').slice(2, 4)) if (!/^0+$/.test(sha)) addRowFile(rel, sha, files);
   }
-  for (const text of blobs(root, [...plans])) rowIds('plan.md', text, ids);
 }
 
-// Unit IDs (I, M, Q, R) that exist as a file or folder under `.specstral/`, and the IDs of
-// milestone rows in initiative plan.md files: in the given working tree, and, with git, in
-// every worktree, in all refs, and in any commit of their history.
-export function knownUnitIds(root: string, withGit: boolean): Set<string> {
+// The IDs that `.specstral/` defines: unit file and folder names (I, M, Q, R), milestone rows of
+// initiative plan.md files (M), and, with backlog, the backlog rows of roadmap.md (B). In the
+// given working tree, and, with git, in every worktree, in all refs, and in any commit of their
+// history. An ID that only text names is not defined.
+function definedIds(root: string, withGit: boolean, backlog: boolean): Set<string> {
   const ids = new Set<string>();
   const roots = withGit ? [root, ...worktrees(root)] : [root];
   for (const wt of roots) {
@@ -204,18 +203,27 @@ export function knownUnitIds(root: string, withGit: boolean): Set<string> {
       const plan = join(initiatives, name, 'plan.md');
       if (INITIATIVE_PLAN.test(`initiatives/${name}/plan.md`) && existsSync(plan)) rowIds(plan, readFileSync(plan, 'utf8'), ids);
     }
+    const roadmap = join(dir, ROADMAP);
+    if (backlog && statOf(roadmap)?.isFile()) backlogIds(readFileSync(roadmap, 'utf8'), ids);
   }
   if (!withGit) return ids;
-  const plans = new Set<string>();
+  const files: RowFiles = { backlog, plans: new Set(), roadmaps: new Set() };
   for (const tree of refTrees(root)) {
     for (const line of gitLines(root, ['ls-tree', '-r', tree])) {
       const [meta = '', path = ''] = line.split('\t');
       unitIdsInPath(path, ids);
       const sha = meta.split(' ')[2];
-      if (sha && INITIATIVE_PLAN.test(path)) plans.add(sha);
+      if (sha) addRowFile(path, sha, files);
     }
   }
-  for (const text of blobs(root, [...plans])) rowIds('plan.md', text, ids);
-  historyIds(root, ids);
+  historyIds(root, files, ids);
+  readRowFiles(root, files, ids);
   return ids;
+}
+
+// Unit IDs (I, M, Q, R) that exist as a file or folder under `.specstral/`, and the IDs of
+// milestone rows in initiative plan.md files: in the given working tree, and, with git, in
+// every worktree, in all refs, and in any commit of their history.
+export function knownUnitIds(root: string, withGit: boolean): Set<string> {
+  return definedIds(root, withGit, false);
 }

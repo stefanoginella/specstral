@@ -174,12 +174,52 @@ test('IDs in HTML comments do not count, in the working tree and in history', ()
   assert.equal(ok(root, 'M', '--in', 'I-001'), 'M-002');
 });
 
-test('a multi-line comment in history still counts, so a cut comment never hides an ID', () => {
+test('a backlog row in a multi-line comment does not count, in the working tree and in history', () => {
   const root = project();
-  write(root, '.specstral/roadmap.md', '<!--\nQ-009\n-->\n');
+  write(root, '.specstral/roadmap.md', '## Backlog\n\n- B-001: a (added 2026-01-01)\n<!--\n- B-009: example (added 2026-01-01)\n-->\n');
   commitAll(root);
-  write(root, '.specstral/roadmap.md', '');
-  assert.equal(ok(root, 'Q', 'fix').split(' ')[0], 'Q-010');
+  write(root, '.specstral/roadmap.md', '## Backlog\n\n- B-001: a (added 2026-01-01)\n<!--\n- B-008: example (added 2026-01-01)\n-->\n');
+  assert.equal(ok(root, 'B'), 'B-002');
+});
+
+test('an ID that a record names in prose does not raise the next ID, in the working tree and in history', () => {
+  const root = project();
+  sh(root, 'switch', '-q', '-c', 'q-001-robustness');
+  const record = ok(root, 'Q', 'robustness').split(' ')[1] ?? '';
+  write(root, record, `${read(root, record)}\n## AC tests\n\n- new allocates Q-091 (test/new.test.ts)\n`);
+  commitAll(root);
+  sh(root, 'switch', '-q', 'main');
+  assert.equal(ok(root, 'Q', 'next').split(' ')[0], 'Q-002');
+  write(root, '.specstral/quick/Q-002-next.md', `${read(root, '.specstral/quick/Q-002-next.md')}\nSee Q-077 and R-040.\n`);
+  assert.equal(ok(root, 'Q', 'third').split(' ')[0], 'Q-003');
+  assert.equal(ok(root, 'R', 'idea').split(' ')[0], 'R-001');
+});
+
+test('IDs in roadmap rows, plan prose, and research text do not count; only definitions do', () => {
+  const root = withRows('| M-001 | cart | feature | lean | A cart after M-040 | add |');
+  write(root, PLAN, read(root, PLAN).replace('## Decisions\n', '## Decisions\n\n| D-01 | drop M-030 and I-009 |\n\n## Open questions\n\n- M-020: later?\n'));
+  write(root, '.specstral/roadmap.md', '## Backlog\n\n- B-002: follow up Q-050, M-060, and B-070 (added 2026-01-01)\nB-080 in text\n');
+  write(root, '.specstral/research/R-001-idea.md', '---\nid: R-001\n---\n\nCompare I-012, M-013, Q-014, R-015, B-016.\n');
+  commitAll(root);
+  assert.equal(ok(root, 'M', '--in', 'I-001'), 'M-002');
+  assert.equal(ok(root, 'B'), 'B-003');
+  assert.equal(ok(root, 'Q', 'q').split(' ')[0], 'Q-001');
+  assert.equal(ok(root, 'R', 'r').split(' ')[0], 'R-002');
+});
+
+test('a backlog row on another branch, or only in history, counts', () => {
+  const root = project();
+  sh(root, 'switch', '-q', '-c', 'side');
+  write(root, '.specstral/roadmap.md', '## Backlog\n\n- B-006: side (added 2026-01-01)\n');
+  commitAll(root);
+  sh(root, 'switch', '-q', 'main');
+  assert.equal(ok(root, 'B'), 'B-007');
+  write(root, '.specstral/roadmap.md', '## Backlog\n\n- B-012: here (added 2026-01-01)\n');
+  commitAll(root);
+  write(root, '.specstral/roadmap.md', '## Backlog\n');
+  commitAll(root);
+  sh(root, 'branch', '-q', '-D', 'side');
+  assert.equal(ok(root, 'B'), 'B-013');
 });
 
 test('repeated new B calls get new IDs before any row is written', () => {
@@ -314,8 +354,8 @@ test('new needs git and .specstral/config.yaml', () => {
 
 test('an unexpected error names a next action and exits 1, without a stack trace', () => {
   const root = project();
-  write(root, '.specstral/locked.md', 'x');
-  chmodSync(join(root, '.specstral/locked.md'), 0o000);
+  mkdirSync(join(root, '.specstral/locked'));
+  chmodSync(join(root, '.specstral/locked'), 0o000);
   const result = run(['new', 'Q', 'a'], root);
   assert.equal(result.status, 1);
   assert.match(result.stderr, /^internal: .* Next: run specstral check/);
