@@ -71,11 +71,12 @@ function lstatOrNone(path: string): Stats | undefined {
   }
 }
 
-// Runs `use` with the counter file open, read and write, or returns undefined (the stop is allowed) when the
-// `.local` folder is no real folder of the project's `.specstral/`, or the counter is no regular file of its own.
+// Runs `use` with the counter file open, read and write, or returns undefined (the stop is allowed) when
+// `.specstral` or its `.local` folder is no real folder, or the counter is no regular file of its own.
 // No step follows a link, also in a race with a swap: mkdir never follows one, the process works from the
 // verified folder itself (chdir, then the same device and inode as the lstat), and the open refuses a final link.
 function withCounter<T>(specstral: string, use: (fd: number) => T): T | undefined {
+  if (!lstatSync(specstral).isDirectory()) return undefined;
   const local = join(specstral, LOCAL);
   if (!lstatOrNone(local)) mkdirSync(local);
   const folder = lstatSync(local);
