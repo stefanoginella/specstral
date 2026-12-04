@@ -1,3 +1,5 @@
+import { realpathSync } from 'node:fs';
+import { isAbsolute, relative, sep } from 'node:path';
 import { redact } from './patterns.ts';
 import { fileLines, quoteLine } from '../commands/quote.ts';
 import { LIMIT, Refusal, isSecretFile, refused } from '../commands/target.ts';
@@ -35,11 +37,30 @@ export class Quotes {
     return this.secrets.has(path) || isSecretFile(path);
   }
 
-  // A cited path as it is, or in the encoded form of a path field (M-016 D-27).
+  // A cited path as it is, or in the encoded form of a path field (M-016 D-27); an absolute path
+  // under the project root as its project-relative path (Q-020).
   path(cited: string): string {
-    const decoded = decodePath(cited);
-    if (decoded === cited || this.isSecret(cited) || this.lines(cited) !== undefined) return cited;
+    const raw = this.own(cited);
+    const decoded = this.own(decodePath(cited));
+    if (decoded === raw || this.isSecret(raw) || this.lines(raw) !== undefined) return raw;
     return decoded;
+  }
+
+  // An absolute path under the root, also through a symlink, as its path from the root; any other
+  // path as it is, so that an absolute path outside the root stays no evidence.
+  private own(path: string): string {
+    if (!isAbsolute(path)) return path;
+    let real = path;
+    try {
+      real = realpathSync(path);
+    } catch {
+      // A missing file: only its cited form can be under the root.
+    }
+    for (const candidate of [path, real]) {
+      const rel = relative(this.root, candidate);
+      if (rel !== '' && rel !== '..' && !rel.startsWith(`..${sep}`) && !isAbsolute(rel)) return rel.split(sep).join('/');
+    }
+    return path;
   }
 
   lines(file: string): string[] | undefined {

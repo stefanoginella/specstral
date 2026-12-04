@@ -3287,7 +3287,7 @@ function runQuote(argv2, cwd2) {
 // src/commands/baseline.ts
 import { createHash as createHash3 } from "node:crypto";
 import { closeSync as closeSync2, existsSync as existsSync10, lstatSync as lstatSync4, openSync as openSync2, readFileSync as readFileSync13, readSync as readSync2, rmSync as rmSync2 } from "node:fs";
-import { isAbsolute as isAbsolute5, join as join11, posix as posix3, relative as relative8, resolve as resolve4, sep as sep3 } from "node:path";
+import { isAbsolute as isAbsolute6, join as join11, posix as posix3, relative as relative9, resolve as resolve4, sep as sep4 } from "node:path";
 import { StringDecoder } from "node:string_decoder";
 import { parseArgs as parseArgs2 } from "node:util";
 
@@ -4094,6 +4094,10 @@ function hitLines(hits) {
   return out;
 }
 
+// src/baseline/record.ts
+import { realpathSync as realpathSync2 } from "node:fs";
+import { isAbsolute as isAbsolute4, relative as relative7, sep as sep2 } from "node:path";
+
 // src/baseline/spawn.ts
 var PANEL = ["reproduce", "trace", "spec"];
 function methodsOf(f) {
@@ -4236,11 +4240,28 @@ var Quotes = class {
   isSecret(path) {
     return this.secrets.has(path) || isSecretFile(path);
   }
-  // A cited path as it is, or in the encoded form of a path field (M-016 D-27).
+  // A cited path as it is, or in the encoded form of a path field (M-016 D-27); an absolute path
+  // under the project root as its project-relative path (Q-020).
   path(cited) {
-    const decoded = decodePath(cited);
-    if (decoded === cited || this.isSecret(cited) || this.lines(cited) !== void 0) return cited;
+    const raw = this.own(cited);
+    const decoded = this.own(decodePath(cited));
+    if (decoded === raw || this.isSecret(raw) || this.lines(raw) !== void 0) return raw;
     return decoded;
+  }
+  // An absolute path under the root, also through a symlink, as its path from the root; any other
+  // path as it is, so that an absolute path outside the root stays no evidence.
+  own(path) {
+    if (!isAbsolute4(path)) return path;
+    let real2 = path;
+    try {
+      real2 = realpathSync2(path);
+    } catch {
+    }
+    for (const candidate of [path, real2]) {
+      const rel = relative7(this.root, candidate);
+      if (rel !== "" && rel !== ".." && !rel.startsWith(`..${sep2}`) && !isAbsolute4(rel)) return rel.split(sep2).join("/");
+    }
+    return path;
   }
   lines(file) {
     if (this.isSecret(file)) return void 0;
@@ -4860,8 +4881,8 @@ function report(root, scope, state) {
 }
 
 // src/baseline/import.ts
-import { existsSync as existsSync9, lstatSync as lstatSync3, readFileSync as readFileSync12, realpathSync as realpathSync2 } from "node:fs";
-import { basename, extname, isAbsolute as isAbsolute4, relative as relative7, resolve as resolve3, sep as sep2 } from "node:path";
+import { existsSync as existsSync9, lstatSync as lstatSync3, readFileSync as readFileSync12, realpathSync as realpathSync3 } from "node:fs";
+import { basename, extname, isAbsolute as isAbsolute5, relative as relative8, resolve as resolve3, sep as sep3 } from "node:path";
 import { fileURLToPath as fileURLToPath2 } from "node:url";
 var MAX = 500;
 function clean(text) {
@@ -4878,9 +4899,9 @@ function checkFile(root, ws, cwd2, file) {
     return refused(`--file ${file} does not exist.`, "name the file that the tool wrote, then run the import again.");
   }
   if (!stat.isFile()) return refused(`--file ${file} is no regular file.`, "name the report file itself, not a link or a folder, then run the import again.");
-  const rel = relative7(root, abs);
-  if (rel === "" || rel.split(sep2)[0] === ".." || isAbsolute4(rel)) return { abs, shown: abs };
-  const path = rel.split(sep2).join("/");
+  const rel = relative8(root, abs);
+  if (rel === "" || rel.split(sep3)[0] === ".." || isAbsolute5(rel)) return { abs, shown: abs };
+  const path = rel.split(sep3).join("/");
   const client = ws && !ws.problem ? clientPath(ws, root, path) : void 0;
   const ignored = client !== void 0 ? clientGit(ws.dir, ["check-ignore", "-q", "--", client]) : git(root, ["check-ignore", "-q", "--", path]);
   if (!ignored.ok) return refused(`--file ${path} is in the project, and git tracks it or does not ignore it: a commit could publish its findings.`, move);
@@ -4979,14 +5000,14 @@ function uriPath(uri, repoDir) {
   }
   const real2 = (p) => {
     try {
-      return realpathSync2(p);
+      return realpathSync3(p);
     } catch {
       return p;
     }
   };
   for (const [dir2, path] of [[real2(repoDir), existsSync9(abs) ? real2(abs) : abs], [repoDir, abs]]) {
-    const rel = relative7(dir2, path);
-    if (rel !== "" && rel.split(sep2)[0] !== ".." && !isAbsolute4(rel)) return rel.split(sep2).join("/");
+    const rel = relative8(dir2, path);
+    if (rel !== "" && rel.split(sep3)[0] !== ".." && !isAbsolute5(rel)) return rel.split(sep3).join("/");
   }
   return void 0;
 }
@@ -5372,9 +5393,9 @@ var MAX2 = 8;
 function inputOf(root, cwd2, file) {
   if (file === void 0) return () => readFileSync13(0, "utf8");
   const abs = resolve4(cwd2, file);
-  const rel = relative8(join11(root, TMP), abs);
+  const rel = relative9(join11(root, TMP), abs);
   const next3 = `write the input with the file tool to a new file in ${TMP}/, then run the step again with --input <file>.`;
-  if (rel === "" || rel.split(sep3)[0] === ".." || isAbsolute5(rel)) return refused(`--input ${file} is no file in ${TMP}/.`, next3);
+  if (rel === "" || rel.split(sep4)[0] === ".." || isAbsolute6(rel)) return refused(`--input ${file} is no file in ${TMP}/.`, next3);
   let text;
   try {
     if (!lstatSync4(abs).isFile()) return refused(`--input ${file} is no regular file.`, next3);
@@ -6000,8 +6021,8 @@ function runWorkspace(argv2, cwd2) {
 }
 
 // src/hooks/pre-tool-use.ts
-import { readFileSync as readFileSync14, realpathSync as realpathSync3 } from "node:fs";
-import { basename as basename2, dirname as dirname2, isAbsolute as isAbsolute6, join as join12, relative as relative9, resolve as resolve5 } from "node:path";
+import { readFileSync as readFileSync14, realpathSync as realpathSync4 } from "node:fs";
+import { basename as basename2, dirname as dirname2, isAbsolute as isAbsolute7, join as join12, relative as relative10, resolve as resolve5 } from "node:path";
 var EDIT_TOOLS = ["Edit", "Write", "MultiEdit", "NotebookEdit"];
 function parseInput(raw, cwd2) {
   const data2 = JSON.parse(raw);
@@ -6015,10 +6036,10 @@ function parseInput(raw, cwd2) {
 }
 function realPath(path) {
   try {
-    return realpathSync3.native(path);
+    return realpathSync4.native(path);
   } catch {
     try {
-      return join12(realpathSync3.native(dirname2(path)), basename2(path));
+      return join12(realpathSync4.native(dirname2(path)), basename2(path));
     } catch {
       return path;
     }
@@ -6028,8 +6049,8 @@ function decide(raw, cwd2) {
   const input = parseInput(raw, cwd2);
   if (!input) return "";
   const project = new Project(findRoot(input.cwd));
-  const file = relative9(realPath(project.root), realPath(resolve5(input.cwd, input.file)));
-  if (file === "" || file.startsWith("..") || isAbsolute6(file)) return "";
+  const file = relative10(realPath(project.root), realPath(resolve5(input.cwd, input.file)));
+  if (file === "" || file.startsWith("..") || isAbsolute7(file)) return "";
   const globs = testGlobs(project);
   if (!isTestPath(globs, file)) return "";
   const ws = workspaceKey(project);

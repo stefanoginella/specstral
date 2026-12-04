@@ -27,7 +27,7 @@ quick
 
 - [x] AC-01: new and status ignore signature display
 - [x] AC-02: hooks fail open on an unreadable working directory
-- [ ] AC-03: baseline record takes absolute paths under the root
+- [x] AC-03: baseline record takes absolute paths under the root
 - [ ] review
 - [ ] verify
 
