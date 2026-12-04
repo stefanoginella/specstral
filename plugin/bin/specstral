@@ -6088,10 +6088,12 @@ function runPreToolUseHook(cwd) {
 }
 
 // src/hooks/stop.ts
-import { mkdirSync as mkdirSync5, readFileSync as readFileSync15, writeFileSync as writeFileSync6 } from "node:fs";
+import { closeSync as closeSync3, constants, fstatSync, ftruncateSync, lstatSync as lstatSync5, mkdirSync as mkdirSync5, openSync as openSync3, readFileSync as readFileSync15, statSync as statSync7, writeSync } from "node:fs";
 import { join as join13 } from "node:path";
 var MAX_CONTINUATIONS = 3;
-var COUNTER = ".local/stop-hook.json";
+var LOCAL = ".local";
+var COUNTER = "stop-hook.json";
+var NO_FOLLOW = constants.O_NOFOLLOW ?? 0;
 var BLOCKER = /^- (F-\d{2,}|Gate 3|Agent): \S/;
 function backgroundWork(tasks) {
   if (!Array.isArray(tasks)) return false;
@@ -6105,10 +6107,10 @@ function parseInput2(raw, cwd) {
   if (dir2 !== void 0 && typeof dir2 !== "string") return void 0;
   return { session, cwd: dir2 ?? cwd, active, backgroundWork: backgroundWork(tasks) };
 }
-function count2(path, input) {
+function count2(fd, input) {
   if (!input.active) return 0;
   try {
-    const saved = JSON.parse(readFileSync15(path, "utf8"));
+    const saved = JSON.parse(readFileSync15(fd, "utf8"));
     return saved.session === input.session && typeof saved.count === "number" ? saved.count : 0;
   } catch {
     return 0;
@@ -6120,19 +6122,51 @@ function openWork(project, unit) {
   if (open === 0 || blockers(project, unit).some((line) => BLOCKER.test(line))) return void 0;
   return `${unit.id}: ${open} open checklist item${open === 1 ? "" : "s"}, no blocker. Continue, or write the blocker before you ask the user. When this session does not build ${unit.id}, end the turn.`;
 }
+function lstatOrNone(path) {
+  try {
+    return lstatSync5(path);
+  } catch (error2) {
+    if (error2.code === "ENOENT") return void 0;
+    throw error2;
+  }
+}
+function withCounter(specstral, use) {
+  const local = join13(specstral, LOCAL);
+  if (!lstatOrNone(local)) mkdirSync5(local);
+  const folder = lstatSync5(local);
+  if (!folder.isDirectory()) return void 0;
+  const back = process.cwd();
+  process.chdir(local);
+  let fd;
+  try {
+    const here = statSync7(".");
+    if (here.dev !== folder.dev || here.ino !== folder.ino) return void 0;
+    const file = lstatOrNone(COUNTER);
+    if (file && !file.isFile()) return void 0;
+    fd = openSync3(COUNTER, constants.O_RDWR | constants.O_CREAT | constants.O_NONBLOCK | NO_FOLLOW, 420);
+    const opened = fstatSync(fd);
+    if (!opened.isFile() || opened.nlink !== 1) return void 0;
+    return use(fd);
+  } finally {
+    if (fd !== void 0) closeSync3(fd);
+    process.chdir(back);
+  }
+}
 function decide2(raw, cwd) {
   const input = parseInput2(raw, cwd);
   if (!input || input.backgroundWork) return "";
   const project = new Project(findRoot(input.cwd));
   const reason = project.units.map((unit) => openWork(project, unit)).find((r) => r !== void 0);
   if (reason === void 0) return "";
-  const path = join13(project.dir, COUNTER);
-  const done = count2(path, input);
-  if (done >= MAX_CONTINUATIONS) return "";
-  mkdirSync5(join13(project.dir, ".local"), { recursive: true });
-  writeFileSync6(path, `${JSON.stringify({ session: input.session, count: done + 1 })}
-`);
-  return JSON.stringify({ decision: "block", reason });
+  const blocked = withCounter(project.dir, (fd) => {
+    const done = count2(fd, input);
+    if (done >= MAX_CONTINUATIONS) return false;
+    ftruncateSync(fd, 0);
+    writeSync(fd, `${JSON.stringify({ session: input.session, count: done + 1 })}
+`, 0);
+    return true;
+  });
+  return blocked === true ? JSON.stringify({ decision: "block", reason }) : "";
 }
 function runStopHook(cwd) {
   try {
