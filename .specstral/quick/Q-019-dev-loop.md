@@ -27,7 +27,7 @@ quick
 
 - [x] AC-01: the test git helpers drop the inherited GIT_* variables
 - [ ] AC-02: eval cases start with the 5-minute cache TTL, 3 default lanes
-- [ ] AC-03: --dry-run without --reach is a usage error
+- [x] AC-03: --dry-run without --reach is a usage error
 - [ ] review
 - [ ] verify
 

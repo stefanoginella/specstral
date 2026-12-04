@@ -294,6 +294,8 @@ if (import.meta.main) {
     const runs = Number(values.runs);
     const lanes = Number(values.lanes);
     let cases: string[] = [];
+    // A dry run lists the reached cases only: without --reach it would run cases (B-089).
+    if (values['dry-run'] && values.reach === undefined) fail('--dry-run needs --reach <base>');
     if (values.reach !== undefined) {
       if (positionals.length > 0) fail('--reach takes no case names');
       let run: { cases: string[]; lines: string[] } = { cases: [], lines: [] };
