@@ -3,10 +3,12 @@ id: Q-020
 title: cli robustness in user setups
 type: feature
 rigor: lean
-status: building
+status: done
 spec_hash: 111ea0e2c3eba72992710adaec3a7d35624f5640500fe825bec52dcf47290133
 ac_test_commits:
   - 4b15a2eea72c0781919a9bbcb75f98afb7fd91cf 111ea0e2c3eb
+changelog:
+  - "Fixed: The CLI works with signed commits shown by `log.showSignature`, its hooks no longer crash in a folder the OS will not let them read, and `baseline record` takes absolute paths."
 ---
 
 ## Spec
@@ -49,3 +51,7 @@ quick
 | ID | Decision | Why | Rejected alternative |
 |---|---|---|---|
 | D-01 | An absolute path counts as under the root also when its real path is (through a symlink or an OS alias such as /var to /private/var) | The quote check reads that in-root file, and a lens may cite the alias path of a temp root | Only the cited form, which loses findings on an aliased root |
+
+## Learnings
+
+- A removed working directory makes `process.cwd()` throw as a macOS privacy denial does, so a test reproduces the denial without the OS.
