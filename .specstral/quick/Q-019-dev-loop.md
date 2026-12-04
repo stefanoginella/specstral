@@ -26,7 +26,7 @@ quick
 ## Checklist
 
 - [x] AC-01: the test git helpers drop the inherited GIT_* variables
-- [ ] AC-02: eval cases start with the 5-minute cache TTL, 3 default lanes
+- [x] AC-02: eval cases start with the 5-minute cache TTL, 3 default lanes; status-read-only, 1 run, $0.15: its trace holds 69,506 tokens of 5-minute cache writes and none at 1 hour (earlier kept traces: 1-hour writes in every case)
 - [x] AC-03: --dry-run without --reach is a usage error
 - [ ] review
 - [ ] verify
