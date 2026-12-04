@@ -3,8 +3,10 @@ id: Q-019
 title: test git env and cheaper eval runs
 type: feature
 rigor: lean
-status: defined
+status: building
 spec_hash: c6645ea816c85f0a0557a60f30aa39d6a18ee7882e53ae9620ab1cccb1691c62
+ac_test_commits:
+  - 1427331114c5c9cf6696031ef1855a78a1c5a0bf c6645ea816c8
 ---
 
 ## Spec
@@ -20,6 +22,18 @@ The maintainer's dev loop in this repo costs permission prompts and eval money. 
 ## Route
 
 quick
+
+## Checklist
+
+- [x] AC-01: the test git helpers drop the inherited GIT_* variables
+- [ ] AC-02: eval cases start with the 5-minute cache TTL, 3 default lanes
+- [ ] AC-03: --dry-run without --reach is a usage error
+- [ ] review
+- [ ] verify
+
+## AC tests
+
+- 1427331: node --test test/git-env.test.ts test/eval-suite-run.test.ts → 4 failing: the push URL reads push-needs-approval://github.com/example/tally.git; 2 cases start at TTL 1h; --dry-run runs the cases (exit 0 and 3, not 2)
 
 ## Decisions
 
