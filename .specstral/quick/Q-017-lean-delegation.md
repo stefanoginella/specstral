@@ -3,7 +3,7 @@ id: Q-017
 title: lean delegation
 type: feature
 rigor: lean
-status: done
+status: released
 changelog:
   - "Changed: In a lean build, quick, or uat, agents now write the AC tests, the code, and the fixes, so the session's context stays small; a one-file quick fix stays with the session."
 spec_hash: 601aee5c64238f14393da92bed678309e31648924a6c5293367e43e2cb1da60d
@@ -47,10 +47,6 @@ quick
 - c8093c7: D-05 graders → green: written after the code; superseded by de0a04b (F-22)
 - de0a04b: D-06 graders, q017-smoke traces re-scored offline → green: build-lean and uat-bug pass every Q-017 grader; quick-how red (F-23)
 
-## Blockers
-
-- F-25: the shell-write grader of build-lean, quick-how, and uat-bug misses a session `sed -i` or `perl -i` edit whose script holds `|`, `;`, or `&`; its fix changes an AC test (gate 3).
-
 ## Findings
 
 | ID | Severity | Confidence | Pre-existing | Lens | Location | Text | Result |
@@ -80,7 +76,7 @@ quick
 | F-22 | Medium | high | no | test quality | evals/build-lean/case.yaml:132 | The one-implementer grader also counts the `system` task events (`task_started`, `task_progress`), so build-lean and uat-bug failed it with one implementer (q017-smoke) | fixed by D-06 (gate 3 yes); re-scored offline: pass |
 | F-23 | Medium | high | no | eval | plugin/references/build-rules.md:26 | The quick-how session judged a new source file, two test files, and two fix rounds (16 edits) "a few edits" and built it itself: "a handful of tool calls" is too vague (q017-smoke, 0.61) | fixed in 807c146 (quick-how 1.00, q017-smoke2) |
 | F-24 | Medium | high | no | eval | plugin/agents/implementer.md | In build-workspace an agent ran `cd workspace && cat …`, against its `- Workspace:` line (q017-smoke, no-cd-client-git) | listed: the rule is already in the agent file; one run |
-| F-25 | Medium | high | no | test quality | evals/build-lean/case.yaml:150 | The D-05 shell-write grader misses a session `sed -i` or `perl -i` edit whose script holds `\|`, `;`, or `&` (also quick-how, uat-bug) | blocker (after fix round 2; an AC-test change is gate 3) |
+| F-25 | Medium | high | no | test quality | evals/build-lean/case.yaml:150 | The D-05 shell-write grader misses a session `sed -i` or `perl -i` edit whose script holds `\|`, `;`, or `&` (also quick-how, uat-bug) | listed, B-141 |
 | F-26 | Medium | medium | no | agent instructions | plugin/references/build-rules.md:26 | "its test" leaves open whether a new test file breaks the handful | rejected: quick-small-fix, whose fix adds a new test file, stayed on the session path at 1.00 (q017-smoke2) |
 | F-27 | Low | medium | no | agent instructions | plugin/references/build-rules.md:26 | "grows past a handful of tool calls" now reads two ways, by calls or by files | listed |
 | F-28 | Low | medium | no | spec/intent | .specstral/architecture/work-units.md:84 | The handful definition was in `plugin/` only | fixed in f602817 |

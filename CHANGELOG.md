@@ -5,6 +5,15 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/2.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.15.0] - 2026-12-04
+
+Lean units now hand their tests, code, and fixes to agents, and an unattended build no longer stops on an ask rule for `git checkout --`.
+
+### Changed
+
+- In a lean build, quick, or uat, agents write the AC tests, code, and fixes, so the session's context stays small; a one-file quick fix stays with the session.
+- Agents that test patched code (verifier, reviewer, checker, test writer) use a worktree per version, so an ask rule on `git checkout --` or `git restore` no longer stops unattended builds.
+
 ## [0.14.0] - 2026-12-03
 
 Clearer wording for accepting the recommended answers in an interview, a short summary at the top of each changelog section, and CI runs about three times faster.
@@ -184,6 +193,7 @@ A patch release that fixes a cleanup bug in the test suite.
 
 - The test suite no longer leaves temp folders in the OS temp dir.
 
+[0.15.0]: https://github.com/stefanoginella/specstral/releases/tag/v0.15.0
 [0.14.0]: https://github.com/stefanoginella/specstral/releases/tag/v0.14.0
 [0.13.0]: https://github.com/stefanoginella/specstral/releases/tag/v0.13.0
 [0.12.0]: https://github.com/stefanoginella/specstral/releases/tag/v0.12.0

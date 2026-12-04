@@ -128,6 +128,11 @@
 - B-138: Rule: pass `node --test` flags such as `--test-shard` before the file list, never after it (ignored with no error) or in `NODE_OPTIONS` (refused). Why: Q-015 learnings. (added 2026-12-03)
 - B-139: Rule: the changelog entries of an eval fixture are true of its code, since a release session leaves out an entry whose feature it does not see. Why: Q-016 D-05. (added 2026-12-03)
 - B-140: Rule: a release eval case has the scripted reply tool, since a gate-2 list past the long-question limit goes as text. Why: Q-016 learnings. (added 2026-12-03)
+- B-141: The shell-write grader of `evals/build-lean` (also `quick-how` and `uat-bug`) misses a session `sed -i` or `perl -i` edit whose script holds `|`, `;`, or `&`; fix the grader, an AC-test change (Q-017 F-25) (added 2026-12-04)
+- B-142: `evals/review-verifier-variants` reaches its trigger only when the verifier picks the reproduce method (a verifier with the method "any" often traces and runs nothing): make the case force a code run, an AC-test change (Q-018 F-13) (added 2026-12-04)
+- B-143: Rule: an eval grader that counts agent spawns keys on `"name":"Agent","input":` with `"parent_tool_use_id":null`, since the `system` task events of the stream-json trace (`task_started`, `task_progress`) also name `subagent_type`. Why: Q-017 F-22. (added 2026-12-04)
+- B-144: Rule: no edit of `plugin/` while an eval run is in flight, since an eval run reads `plugin/` live. Why: Q-018 learnings. (added 2026-12-04)
+- B-145: Rule: a conflict in `evals/reach-map.json` at a merge keeps every run of both sides by the `addRun` rule (the 3 newest per case). Why: the v0.14.0 and v0.15.0 combined releases. (added 2026-12-04)
 
 ## Manual actions
 

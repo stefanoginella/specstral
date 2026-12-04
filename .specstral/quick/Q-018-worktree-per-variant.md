@@ -3,7 +3,7 @@ id: Q-018
 title: worktree per variant
 type: feature
 rigor: lean
-status: done
+status: released
 spec_hash: c43f06ee9092f27482b994787f841ce0040c55fda3cd3ecf24ea6665fd7f6712
 changelog:
   - "Changed: the verifier, reviewer, checker, and test writer now run each changed version of the code in its own temporary worktree, and never put a file back with `git checkout --`, `git restore`, `git stash`, or `git reset --hard`, so an ask rule on those commands no longer stops an unattended build."
@@ -58,11 +58,7 @@ quick
 | F-10 | Low | low | no | correctness | plugin/agents/reviewer.md:19 | wrong-result: the line suggests patches that the reviewer's Read-only line does not allow | fixed in e3bfe7f |
 | F-11 | Low | medium | no | spec/intent | .specstral/quick/Q-018-worktree-per-variant.md:43 | plan-drift: `## AC tests` lists 1d0b7d7, which `ac_test_commits:` does not | rejected: quote not found: .specstral/quick/Q-018-worktree-per-variant.md:43 |
 | F-12 | Medium | medium | no | agent instructions | plugin/agents/reviewer.md:19 | prompt-contradiction: "the mutants of a mutation run" asks for one worktree per mutant, but the mutation rule runs the tool in one worktree | fixed in cb0a17b (re-review: closed) |
-| F-13 | Medium | high | no | checker | evals/review-verifier-variants/case.yaml `worktree-added` | check-failed: in q018-smoke2 the verifier traced and ran no code, and the session wrote the reproduction test, so the case has no trigger; it passes only when the verifier picks the reproduce method (1 of 2 runs on the new prompts) | blocker |
-
-## Blockers
-
-- F-13: review-verifier-variants reaches its trigger only when the verifier picks the reproduce method; accept that variance, or make the case force a run (an AC-test change, gate 3)?
+| F-13 | Medium | high | no | checker | evals/review-verifier-variants/case.yaml `worktree-added` | check-failed: in q018-smoke2 the verifier traced and ran no code, and the session wrote the reproduction test, so the case has no trigger; it passes only when the verifier picks the reproduce method (1 of 2 runs on the new prompts) | listed, B-142 |
 
 ## Decisions
 
