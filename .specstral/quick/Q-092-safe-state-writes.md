@@ -26,8 +26,8 @@ quick
 ## Checklist
 
 - [x] AC-01: --ac-tests refuses a commit that is no AC-test commit, and names --commit
-- [ ] AC-02: --ac-tests --commit records a named AC-test commit in the history of HEAD
-- [ ] AC-03: the Stop hook writes nothing through a symlinked counter file or .local folder
+- [x] AC-02: --ac-tests --commit records a named AC-test commit in the history of HEAD
+- [x] AC-03: the Stop hook writes nothing through a symlinked counter file or .local folder
 - [ ] review
 - [ ] verify
 
