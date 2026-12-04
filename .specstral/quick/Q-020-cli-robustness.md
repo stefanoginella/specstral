@@ -3,8 +3,10 @@ id: Q-020
 title: cli robustness in user setups
 type: feature
 rigor: lean
-status: defined
+status: building
 spec_hash: 111ea0e2c3eba72992710adaec3a7d35624f5640500fe825bec52dcf47290133
+ac_test_commits:
+  - 4b15a2eea72c0781919a9bbcb75f98afb7fd91cf 111ea0e2c3eb
 ---
 
 ## Spec
@@ -20,3 +22,15 @@ Three CLI failures that users hit in their own setups, fixed together as one rob
 ## Route
 
 quick
+
+## Checklist
+
+- [x] AC-01: new and status ignore signature display
+- [ ] AC-02: hooks fail open on an unreadable working directory
+- [ ] AC-03: baseline record takes absolute paths under the root
+- [ ] review
+- [ ] verify
+
+## AC tests
+
+- 4b15a2e: node --test test/signed-root-log.repro.test.ts test/hook-unreadable-cwd.repro.test.ts test/baseline-absolute-path.repro.test.ts → 5 failing: new allocates Q-091, status misses the untagged release, both hooks exit 1 with a uv_cwd stack trace, record rejects the absolute path as quote not found

@@ -3,7 +3,7 @@ import { join, relative } from 'node:path';
 import { MAP_LINE, acTestCommits, acTestRepos, acs, isFeature, mapLines, mapProblem, referencedAcs, tamperIssues, testFiles, testGlobs, traced, unreachedCommits, type Ac, type TestRepo } from '../ac-tests.ts';
 import { parse } from '../args.ts';
 import { CAPS, QUICK_ACS, REPORT_SUMMARY_OVER, SUMMARY_CAP, capLevel, capMessage, chars, type Cap } from '../caps.ts';
-import { isRepo } from '../git.ts';
+import { NO_SIGNATURE, isRepo } from '../git.ts';
 import { unitHash } from '../hash.ts';
 import { knownUnitIds } from '../ids.ts';
 import { escapeControl, formatIssue, refuse, usage, type Issue } from '../issues.ts';
@@ -787,7 +787,7 @@ const TRACE_COMMIT = /^\n?\x01([0-9a-f]{40,64})$/;
 // A git log read in the client repo in the safe form: no signature check, no textconv, no external
 // diff, no color; the root commit shows its diff.
 function clientLog(ws: Workspace, args: string[]): string {
-  return clientGit(ws.dir, ['-c', 'log.showSignature=false', 'log', '--no-textconv', '--no-ext-diff', '--no-color', '--root', '--no-renames', ...args]).stdout;
+  return clientGit(ws.dir, [...NO_SIGNATURE, 'log', '--no-textconv', '--no-ext-diff', '--no-color', '--root', '--no-renames', ...args]).stdout;
 }
 
 // Rule workspace-trace (.specstral/architecture/workspace-flow.md ## Check, M-019 D-07): each commit

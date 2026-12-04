@@ -1,6 +1,6 @@
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmdirSync, writeFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
-import { git, gitBytes, gitLines, worktrees, commonDir } from './git.ts';
+import { NO_SIGNATURE, git, gitBytes, gitLines, worktrees, commonDir } from './git.ts';
 import { refuse } from './issues.ts';
 import { parseDoc } from './markdown.ts';
 import { GLOBAL_ID, milestoneRows, parseUnitName, statOf } from './project.ts';
@@ -85,7 +85,7 @@ export function refTrees(root: string): string[] {
 }
 
 function scanHistory(root: string, max: Map<string, number>): void {
-  const log = git(root, ['log', '--all', '--format=', '--patch', '--no-color', '--no-ext-diff', '--no-textconv', '--', '.specstral']);
+  const log = git(root, [...NO_SIGNATURE, 'log', '--all', '--format=', '--patch', '--no-color', '--no-ext-diff', '--no-textconv', '--', '.specstral']);
   if (log.ok) collect(log.stdout, max, LINE_COMMENT);
 }
 
@@ -175,7 +175,7 @@ function blobs(root: string, shas: string[]): string[] {
 // the history of all refs changed under `.specstral/`: the retired IDs of removed rows, files,
 // and folders (.specstral/architecture/cli.md ## CLI). A merge that alone adds a row is not seen.
 function historyIds(root: string, ids: Set<string>): void {
-  const log = git(root, ['log', '--all', '--no-renames', '--raw', '--no-abbrev', '--format=', '--', '.specstral']);
+  const log = git(root, [...NO_SIGNATURE, 'log', '--all', '--no-renames', '--raw', '--no-abbrev', '--format=', '--', '.specstral']);
   if (!log.ok) return;
   const plans = new Set<string>();
   for (const line of log.stdout.split('\n')) {

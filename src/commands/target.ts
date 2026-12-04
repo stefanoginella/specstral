@@ -2,7 +2,7 @@ import { spawnSync } from 'node:child_process';
 import { closeSync, existsSync, lstatSync, openSync, readFileSync, readSync } from 'node:fs';
 import { isAbsolute, join, posix, relative, resolve, sep } from 'node:path';
 import { parse } from '../args.ts';
-import { defaultBranch, git, gitBytes, gitPrefix, isRepo, type GitResult } from '../git.ts';
+import { NO_SIGNATURE, defaultBranch, git, gitBytes, gitPrefix, isRepo, type GitResult } from '../git.ts';
 import { escapeControl, refuse, usage } from '../issues.ts';
 import { scalar } from '../markdown.ts';
 import { Project, findRoot } from '../project.ts';
@@ -85,7 +85,7 @@ export function rootRepo(root: string): Repo {
     dir: root,
     prefix: '',
     client: false,
-    git: (args) => git(root, ['-c', 'log.showSignature=false', ...args]),
+    git: (args) => git(root, [...NO_SIGNATURE, ...args]),
     bytes: (args, input) => gitBytes(root, args, input),
     first: (args, max) => gitPrefix(root, args, max),
   };
@@ -98,7 +98,7 @@ export function clientRepo(ws: Workspace): Repo {
     dir: ws.dir,
     prefix: `${label}/`,
     client: true,
-    git: (args) => clientGit(ws.dir, ['-c', 'log.showSignature=false', ...args]),
+    git: (args) => clientGit(ws.dir, [...NO_SIGNATURE, ...args]),
     bytes: (args, input) => clientGitBytes(ws.dir, args, input),
     first: (args, max) => clientGitPrefix(ws.dir, args, max),
   };

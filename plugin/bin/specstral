@@ -53,6 +53,7 @@ function parse(argv, allowed) {
 
 // src/git.ts
 import { spawnSync } from "node:child_process";
+var NO_SIGNATURE = ["-c", "log.showSignature=false"];
 function git(cwd, args, input, env) {
   const result = spawnSync("git", args, { cwd, encoding: "utf8", input, env, maxBuffer: 256 * 1024 * 1024 });
   if (result.error) throw refuse("git", `git ${args[0]} failed: ${result.error.message}.`, "check that git works in this folder.");
@@ -1090,7 +1091,7 @@ function refTrees(root) {
   return [...trees];
 }
 function scanHistory(root, max) {
-  const log = git(root, ["log", "--all", "--format=", "--patch", "--no-color", "--no-ext-diff", "--no-textconv", "--", ".specstral"]);
+  const log = git(root, [...NO_SIGNATURE, "log", "--all", "--format=", "--patch", "--no-color", "--no-ext-diff", "--no-textconv", "--", ".specstral"]);
   if (log.ok) collect(log.stdout, max, LINE_COMMENT);
 }
 function scanMaxIds(root) {
@@ -1164,7 +1165,7 @@ function blobs(root, shas) {
   return texts;
 }
 function historyIds(root, ids2) {
-  const log = git(root, ["log", "--all", "--no-renames", "--raw", "--no-abbrev", "--format=", "--", ".specstral"]);
+  const log = git(root, [...NO_SIGNATURE, "log", "--all", "--no-renames", "--raw", "--no-abbrev", "--format=", "--", ".specstral"]);
   if (!log.ok) return;
   const plans = /* @__PURE__ */ new Set();
   for (const line of log.stdout.split("\n")) {
@@ -1377,7 +1378,6 @@ function referencedAcs(root, files2) {
   }
   return ids2;
 }
-var NO_SIGNATURE = ["-c", "log.showSignature=false"];
 function rootRepo(root) {
   return { dir: root, prefix: "", tip: "HEAD", label: "HEAD", checkedOut: true, git: (args) => git(root, [...NO_SIGNATURE, ...args]) };
 }
@@ -1876,7 +1876,7 @@ function combinedRelease(git2) {
   return [...branch.matchAll(/q-(\d{3,})/g)].map((m) => `Q-${m[1]}`);
 }
 function untaggedRelease(project) {
-  const log = git(project.root, ["log", "-n", "20", "-E", "--grep=^chore: release v[0-9]", "--format=%s%n%b%x00", "HEAD"]);
+  const log = git(project.root, [...NO_SIGNATURE, "log", "-n", "20", "-E", "--grep=^chore: release v[0-9]", "--format=%s%n%b%x00", "HEAD"]);
   const latest = (log.ok ? log.stdout.split("\0") : []).map((c) => c.trimStart()).find((c) => /^chore: release v\S+\n/.test(c));
   const version2 = latest && /^chore: release (v\S+)/.exec(latest)?.[1];
   if (!latest || !version2 || git(project.root, ["rev-parse", "-q", "--verify", `refs/tags/${version2}`]).ok) return void 0;
@@ -2005,7 +2005,7 @@ function rootRepo2(root) {
     dir: root,
     prefix: "",
     client: false,
-    git: (args) => git(root, ["-c", "log.showSignature=false", ...args]),
+    git: (args) => git(root, [...NO_SIGNATURE, ...args]),
     bytes: (args, input) => gitBytes(root, args, input),
     first: (args, max) => gitPrefix(root, args, max)
   };
@@ -2017,7 +2017,7 @@ function clientRepo(ws) {
     dir: ws.dir,
     prefix: `${label}/`,
     client: true,
-    git: (args) => clientGit(ws.dir, ["-c", "log.showSignature=false", ...args]),
+    git: (args) => clientGit(ws.dir, [...NO_SIGNATURE, ...args]),
     bytes: (args, input) => clientGitBytes(ws.dir, args, input),
     first: (args, max) => clientGitPrefix(ws.dir, args, max)
   };
@@ -3060,7 +3060,7 @@ var TRACE_ID = /\b(?:[IMQR]-\d{3,}(?:\.(?:AC|T|F|D)-\d{2,})?|B-\d{3,}|(?:AC|T|F|
 var ROOT_BRANCH = /^(?:[iqr]-\d{3,}-|specstral-setup$)/;
 var TRACE_COMMIT = /^\n?\x01([0-9a-f]{40,64})$/;
 function clientLog(ws, args) {
-  return clientGit(ws.dir, ["-c", "log.showSignature=false", "log", "--no-textconv", "--no-ext-diff", "--no-color", "--root", "--no-renames", ...args]).stdout;
+  return clientGit(ws.dir, [...NO_SIGNATURE, "log", "--no-textconv", "--no-ext-diff", "--no-color", "--root", "--no-renames", ...args]).stdout;
 }
 function checkTrace(ctx, ws, unit, base2) {
   const at = ws.dir;
