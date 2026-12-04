@@ -1,0 +1,30 @@
+---
+id: Q-092
+title: safe state writes
+type: feature
+rigor: strict
+status: defined
+spec_hash: 42b8dd033ee4161447d5cbf7cf534da4d8a9cea4660265e9dc844465e0768fa5
+---
+
+## Spec
+
+Two writes of unit state are unsafe. `specstral set <ID> building --ac-tests` records HEAD with no check, so a run after a later docs commit records that commit, `check` then reports tamper, and only a hand edit of `ac_test_commits` repairs it (Q-005, B-065). The Stop hook writes its continuation counter in `.specstral/.local/` with a plain write that follows a symlink, so a planted link there makes the hook overwrite a file outside the project (M-012 F-06, B-058). After this quick, `--ac-tests` records only a commit that `check` accepts as an AC-test commit, `--commit <sha>` names that commit when HEAD is not it, and the Stop hook never writes through a symlink.
+
+### Acceptance criteria
+
+- AC-01: `set <ID> building --ac-tests` refuses, records nothing, and names `--commit <sha>` in its message, when the commit it would record (HEAD, or the client HEAD in workspace mode) is a merge, touches no file under the test paths, or touches a file outside them.
+- AC-02: `set <ID> building --ac-tests --commit <sha>` records the named commit, when it passes the AC-01 rules and is in the history of HEAD (in workspace mode: of the unit's client branch, checked out); else it refuses and records nothing; `--commit` without `--ac-tests` is a usage error.
+- AC-03: the Stop hook allows the stop and leaves every file outside `.specstral/.local/` unchanged, when its counter file or the `.specstral/.local` folder is a symlink.
+
+## Route
+
+quick
+
+## Decisions
+
+| ID | Decision | Why | Rejected alternative |
+|---|---|---|---|
+| D-01 | `--ac-tests` refuses any commit that is not one plain commit of test files only: a merge, no test file, or a file outside the test paths | `check` reports each non-test file of an AC-test commit, and a merge, as tamper (`src/ac-tests.ts` `tamperIssues`), and `build-rules.md` says the AC-test commit holds only test files; a mixed commit, once recorded, fails `check` at once and needs a hand edit | Refuse only a commit with no test file (the handoff draft), which still records a mixed commit that `check` then rejects |
+| D-02 | Add `--commit <sha>`, and the refusal names it | A refusal alone leaves the user stuck when the docs commit is already on top; the option alone keeps the silent wrong record. A new option: rigor `strict` (also by the sensitive path `src/hooks/**`) | A refusal only, with a rebase or a new AC-test commit as the repair |
+| D-03 | A symlinked counter file or `.local` folder: the hook writes nothing and allows the stop | The hook fails open by contract (`architecture/cli.md` `## Hooks`), and a link there is not state that Specstral wrote | Replace the link with a regular file and keep blocking |
