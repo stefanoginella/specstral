@@ -874,7 +874,6 @@ function indexRow(id, slug) {
 var OPEN_QUESTION = /^- (M-\d{3,}): (.*\S)/;
 var SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 var SLUG_MAX = 40;
-var GLOBAL_ID = /\b([IMQRB])-(\d{3,})\b/g;
 var UNIT_NAME = /^([IMQR])-(\d{3,})-([a-z0-9]+(?:-[a-z0-9]+)*)(\.md)?$/;
 function parseUnitName(name) {
   const match = UNIT_NAME.exec(name);
@@ -1054,25 +1053,6 @@ function withLock(gitCommonDir, fn, timeoutMs = 1e4) {
     rmdirSync(lock);
   }
 }
-var COMMENT = /<!--[\s\S]*?-->/g;
-var LINE_COMMENT = /<!--.*?-->/g;
-function collect(text, max, comment = COMMENT) {
-  for (const match of text.replace(comment, "").matchAll(GLOBAL_ID)) {
-    const type = match[1] ?? "";
-    const n = Number(match[2]);
-    if (n > (max.get(type) ?? 0)) max.set(type, n);
-  }
-}
-function scanDir(dir2, base2, max) {
-  for (const name of readdirSync3(dir2)) {
-    const path = join3(dir2, name);
-    if (relative3(base2, path) === ".local") continue;
-    collect(name, max);
-    const stat = statOf(path);
-    if (stat?.isDirectory()) scanDir(path, base2, max);
-    else if (stat?.isFile()) collect(readFileSync2(path, "utf8"), max);
-  }
-}
 function refTrees(root) {
   const commits = new Set(gitLines(root, ["for-each-ref", "--format=%(objectname)"]));
   for (const wt of worktrees(root)) {
@@ -1089,17 +1069,12 @@ function refTrees(root) {
   }
   return [...trees];
 }
-function scanHistory(root, max) {
-  const log = git(root, ["log", "--all", "--format=", "--patch", "--no-color", "--no-ext-diff", "--no-textconv", "--", ".specstral"]);
-  if (log.ok) collect(log.stdout, max, LINE_COMMENT);
-}
 function scanMaxIds(root) {
   const max = /* @__PURE__ */ new Map();
-  for (const wt of worktrees(root)) {
-    const dir2 = join3(wt, ".specstral");
-    if (existsSync3(dir2)) scanDir(dir2, dir2, max);
+  for (const id of definedIds(root, true, true)) {
+    const [type = "", n = ""] = id.split("-");
+    if (Number(n) > (max.get(type) ?? 0)) max.set(type, Number(n));
   }
-  scanHistory(root, max);
   return max;
 }
 function formatId(type, n) {
@@ -1163,21 +1138,32 @@ function blobs(root, shas) {
   }
   return texts;
 }
-function historyIds(root, ids2) {
+var ROADMAP = "roadmap.md";
+var COMMENT = /<!--[\s\S]*?-->/g;
+var BACKLOG_ROW = /^- (B-\d{3,}):/gm;
+function backlogIds(text, ids2) {
+  for (const match of text.replace(COMMENT, "").matchAll(BACKLOG_ROW)) ids2.add(match[1] ?? "");
+}
+function addRowFile(rel, sha, files2) {
+  if (INITIATIVE_PLAN.test(rel)) files2.plans.add(sha);
+  else if (files2.backlog && rel === ROADMAP) files2.roadmaps.add(sha);
+}
+function readRowFiles(root, files2, ids2) {
+  for (const text of blobs(root, [...files2.plans])) rowIds("plan.md", text, ids2);
+  for (const text of blobs(root, [...files2.roadmaps])) backlogIds(text, ids2);
+}
+function historyIds(root, files2, ids2) {
   const log = git(root, ["log", "--all", "--no-renames", "--raw", "--no-abbrev", "--format=", "--", ".specstral"]);
   if (!log.ok) return;
-  const plans = /* @__PURE__ */ new Set();
   for (const line of log.stdout.split("\n")) {
     const [meta = "", path = ""] = line.split("	");
     if (!meta.startsWith(":") || !path.startsWith(".specstral/")) continue;
     const rel = path.slice(".specstral/".length);
     unitIdsInPath(rel, ids2);
-    if (!INITIATIVE_PLAN.test(rel)) continue;
-    for (const sha of meta.split(" ").slice(2, 4)) if (!/^0+$/.test(sha)) plans.add(sha);
+    for (const sha of meta.split(" ").slice(2, 4)) if (!/^0+$/.test(sha)) addRowFile(rel, sha, files2);
   }
-  for (const text of blobs(root, [...plans])) rowIds("plan.md", text, ids2);
 }
-function knownUnitIds(root, withGit) {
+function definedIds(root, withGit, backlog) {
   const ids2 = /* @__PURE__ */ new Set();
   const roots = withGit ? [root, ...worktrees(root)] : [root];
   for (const wt of roots) {
@@ -1189,20 +1175,25 @@ function knownUnitIds(root, withGit) {
       const plan = join3(initiatives, name, "plan.md");
       if (INITIATIVE_PLAN.test(`initiatives/${name}/plan.md`) && existsSync3(plan)) rowIds(plan, readFileSync2(plan, "utf8"), ids2);
     }
+    const roadmap = join3(dir2, ROADMAP);
+    if (backlog && statOf(roadmap)?.isFile()) backlogIds(readFileSync2(roadmap, "utf8"), ids2);
   }
   if (!withGit) return ids2;
-  const plans = /* @__PURE__ */ new Set();
+  const files2 = { backlog, plans: /* @__PURE__ */ new Set(), roadmaps: /* @__PURE__ */ new Set() };
   for (const tree of refTrees(root)) {
     for (const line of gitLines(root, ["ls-tree", "-r", tree])) {
       const [meta = "", path = ""] = line.split("	");
       unitIdsInPath(path, ids2);
       const sha = meta.split(" ")[2];
-      if (sha && INITIATIVE_PLAN.test(path)) plans.add(sha);
+      if (sha) addRowFile(path, sha, files2);
     }
   }
-  for (const text of blobs(root, [...plans])) rowIds("plan.md", text, ids2);
-  historyIds(root, ids2);
+  historyIds(root, files2, ids2);
+  readRowFiles(root, files2, ids2);
   return ids2;
+}
+function knownUnitIds(root, withGit) {
+  return definedIds(root, withGit, false);
 }
 
 // src/templates.ts
@@ -4617,7 +4608,7 @@ function record(ctx, input) {
 import { existsSync as existsSync8, mkdirSync as mkdirSync4, readdirSync as readdirSync5, readFileSync as readFileSync11, renameSync as renameSync2, rmSync, statSync as statSync6, writeFileSync as writeFileSync5 } from "node:fs";
 import { join as join10 } from "node:path";
 var HANDOFF = ".specstral/.local/handoff";
-var ROADMAP = ".specstral/roadmap.md";
+var ROADMAP2 = ".specstral/roadmap.md";
 var rank = (s) => SEVERITIES.indexOf(s);
 function votedSeverity(f) {
   const kept = f.votes.filter((v) => v.verdict !== "refuted").map((v) => rank(v.severity));
@@ -4850,7 +4841,7 @@ function report(root, scope, state) {
     writeFileSync5(join10(root, file), handoffText(route, file, path, gs));
     lines2.push(`handoff: ${encodePath(file)} /specstral:${route} ${encodePath(file)}`);
   }
-  const roadmap = existsSync8(join10(root, ROADMAP)) ? readFileSync11(join10(root, ROADMAP), "utf8") : "";
+  const roadmap = existsSync8(join10(root, ROADMAP2)) ? readFileSync11(join10(root, ROADMAP2), "utf8") : "";
   for (const g of groups) if (!roadmap.includes(g.fingerprint)) lines2.push(`row: Baseline group ${g.fingerprint}: ${g.area}, ${g.severity}`);
   for (const fp of closedGroups(state, scope, groups)) {
     const row = new RegExp(`^- (B-\\d{3,}): Baseline group ${fp}:`, "m").exec(roadmap);
