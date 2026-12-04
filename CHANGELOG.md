@@ -12,7 +12,7 @@ Lean units now hand their tests, code, and fixes to agents, and an unattended bu
 ### Changed
 
 - In a lean build, quick, or uat, agents write the AC tests, code, and fixes, so the session's context stays small; a one-file quick fix stays with the session.
-- Agents that test patched code (verifier, reviewer, checker, test writer) use a worktree per version, so an ask rule on `git checkout --` or `git restore` no longer stops unattended builds.
+- Agents that test patched code (verifier, reviewer, checker, test writer) use a worktree per version, so ask rules on `git checkout --` or `git restore` no longer stop unattended builds.
 
 ## [0.14.0] - 2026-12-03
 
