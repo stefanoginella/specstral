@@ -3,7 +3,7 @@ id: Q-092
 title: safe state writes
 type: feature
 rigor: strict
-status: defined
+status: building
 spec_hash: 42b8dd033ee4161447d5cbf7cf534da4d8a9cea4660265e9dc844465e0768fa5
 ---
 
@@ -20,6 +20,14 @@ Two writes of unit state are unsafe. `specstral set <ID> building --ac-tests` re
 ## Route
 
 quick
+
+## Checklist
+
+- [ ] AC-01: --ac-tests refuses a commit that is no AC-test commit, and names --commit
+- [ ] AC-02: --ac-tests --commit records a named AC-test commit in the history of HEAD
+- [ ] AC-03: the Stop hook writes nothing through a symlinked counter file or .local folder
+- [ ] review
+- [ ] verify
 
 ## Decisions
 
