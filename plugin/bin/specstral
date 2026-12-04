@@ -1665,12 +1665,12 @@ ${files2.join("\n")}
   }
   const branch = clientBranch(project, unit);
   if (!branch || !hasClientBranch(ws, branch)) return;
-  const known = /* @__PURE__ */ new Set([...listedClientCommits(project, unit), ...acTestCommits(doc)]);
+  const known2 = /* @__PURE__ */ new Set([...listedClientCommits(project, unit), ...acTestCommits(doc)]);
   const past = clientGit(ws.dir, ["rev-list", "--parents", `refs/heads/${branch}`, ...base2.ref ? ["--not", base2.ref] : []]);
   const inDefault = (commit) => base2.ref !== void 0 && clientGit(ws.dir, ["merge-base", "--is-ancestor", commit, base2.ref]).ok;
   const unknown = past.ok ? past.stdout.split("\n").flatMap((line) => {
     const [commit = "", first, ...merged] = line.split(" ");
-    if (commit === "" || known.has(commit)) return [];
+    if (commit === "" || known2.has(commit)) return [];
     return first !== void 0 && merged.length > 0 && merged.every(inDefault) ? [] : [commit];
   }) : [];
   if (!past.ok || unknown.length > 0) {
@@ -2901,12 +2901,12 @@ function checkFolderRow(ctx, milestone) {
 function definitionsOf(project, unit) {
   return new Set(unitFiles(project, unit).docs.flatMap(({ doc, kind }) => localDefinitions(doc, kind).map((d) => d.id)));
 }
-function checkRefs(ctx, doc, known, cache) {
+function checkRefs(ctx, doc, known2, cache) {
   const { project } = ctx;
   for (const line of refLines(doc)) {
     for (const match of line.text.matchAll(UNIT_REF)) {
       const id = match[1] ?? "";
-      if (!known().has(id)) error(ctx, doc, line.line, "reference", `${id} does not exist in any worktree or branch.`, "fix the ID; specstral status lists the units.");
+      if (!known2().has(id)) error(ctx, doc, line.line, "reference", `${id} does not exist in any worktree or branch.`, "fix the ID; specstral status lists the units.");
     }
     for (const match of line.text.matchAll(FULL_REF)) {
       const [ref, id = "", kind, n] = match;
@@ -3166,7 +3166,7 @@ function runCheck(argv2, cwd2) {
   const ctx = { project, issues: [], workspace: readWorkspace(project) !== void 0, unreached: /* @__PURE__ */ new Map() };
   const withGit = isRepo(project.root);
   let knownIds;
-  const known = () => knownIds ??= knownUnitIds(project.root, withGit);
+  const known2 = () => knownIds ??= knownUnitIds(project.root, withGit);
   const cache = /* @__PURE__ */ new Map();
   let scope;
   let refDocs;
@@ -3210,7 +3210,7 @@ function runCheck(argv2, cwd2) {
   }
   for (const path of refDocs) {
     const doc = project.doc(path);
-    if (doc) checkRefs(ctx, doc, known, cache);
+    if (doc) checkRefs(ctx, doc, known2, cache);
   }
   globalDuplicates(ctx);
   checkWorkspace(ctx, id !== void 0 ? scope[0] : void 0);
@@ -3623,11 +3623,11 @@ function cut(folder, files2) {
   return cuts;
 }
 function cutUnits(areas, files2, secrets, scope, allLenses2) {
-  const known = new Map(areas.map((a) => [a.path, a]));
+  const known2 = new Map(areas.map((a) => [a.path, a]));
   const entries2 = [...files2, ...secrets.map((path) => ({ path, chars: 0, hits: {}, secret: true }))];
   const units2 = [];
   for (const [path, own] of assign(areas, entries2, scope)) {
-    const area = known.get(path) ?? { path, boundaries: [], triggers: [] };
+    const area = known2.get(path) ?? { path, boundaries: [], triggers: [] };
     for (const c of cut(path, own)) {
       for (const group of c.files.length === 0 ? ["security"] : groupsOf(area, allLenses2)) {
         units2.push({ id: `${c.base}#${group}`, area: path, group, files: c.files, ...c.secrets.length > 0 ? { secrets: c.secrets } : {}, status: c.over ? OVER : "pending" });
@@ -4680,19 +4680,19 @@ var verified = (f) => {
   return r === "confirmed" || r.startsWith("plausible");
 };
 var groupKey = (scope, area, f) => sha12(`${scope.slug}\0${area}\0${f.bugClass}`);
-function areaOfFinding(state, scope, known, areaOf, f) {
+function areaOfFinding(state, scope, known2, areaOf, f) {
   const path = f.location.replace(/:\d+$/, "");
-  if (known.has(path)) return areaOf(path);
+  if (known2.has(path)) return areaOf(path);
   return state.units.find((u) => u.id === f.unit)?.area ?? topOf(scope);
 }
 function remediationGroups(state, scope) {
   const groups = /* @__PURE__ */ new Map();
-  const known = /* @__PURE__ */ new Set([...state.files.map((f) => f.path), ...state.secrets]);
+  const known2 = /* @__PURE__ */ new Set([...state.files.map((f) => f.path), ...state.secrets]);
   const areaOf = areaFinder(state.areas, topOf(scope));
   for (const f of [...state.findings].sort(byNumber)) {
     const severity = votedSeverity(f);
     if (f.lead || rank(severity) > rank("Medium") || !verified(f)) continue;
-    const area = areaOfFinding(state, scope, known, areaOf, f);
+    const area = areaOfFinding(state, scope, known2, areaOf, f);
     const fingerprint2 = groupKey(scope, area, f);
     const g = groups.get(fingerprint2) ?? { fingerprint: fingerprint2, area, bugClass: f.bugClass, severity, findings: [], route: "quick", handoff: "" };
     g.findings.push(f);
@@ -4834,12 +4834,12 @@ function keepReport(root, scope, state) {
 }
 function closedGroups(state, scope, groups) {
   const open = new Set(groups.map((g) => g.fingerprint));
-  const known = /* @__PURE__ */ new Set([...state.files.map((f) => f.path), ...state.secrets]);
+  const known2 = /* @__PURE__ */ new Set([...state.files.map((f) => f.path), ...state.secrets]);
   const areaOf = areaFinder(state.areas, topOf(scope));
   const out = /* @__PURE__ */ new Set();
   for (const f of state.findings) {
     if (!f.closed || f.lead || rank(votedSeverity(f)) > rank("Medium") || !verified({ ...f, closed: void 0 })) continue;
-    const key = groupKey(scope, areaOfFinding(state, scope, known, areaOf, f), f);
+    const key = groupKey(scope, areaOfFinding(state, scope, known2, areaOf, f), f);
     if (!open.has(key)) out.add(key);
   }
   return [...out];
@@ -5253,14 +5253,14 @@ function applyChanges(state, scope, legacy) {
   }
   const areaUnits = state.units.filter((u) => !isClass(u.group));
   const inArea = new Set(areaUnits.flatMap(listed));
-  const known = /* @__PURE__ */ new Set([...state.areas.map((a) => a.path), ...areaUnits.map((u) => u.area)]);
+  const known2 = /* @__PURE__ */ new Set([...state.areas.map((a) => a.path), ...areaUnits.map((u) => u.area)]);
   const areaOf = areaFinder(state.areas, top);
   const fresh2 = /* @__PURE__ */ new Map();
   const folders = /* @__PURE__ */ new Set();
   for (const e of entries2) {
     if (inArea.has(e.path)) continue;
     const area = areaOf(e.path);
-    if (!known.has(area)) {
+    if (!known2.has(area)) {
       folders.add(area);
       changed.add(e.path);
       continue;
@@ -5317,9 +5317,9 @@ function placeNew(state, scope, map) {
   const left = unplaced(state);
   if (left.length === 0) return;
   const top = topOf(scope);
-  const known = /* @__PURE__ */ new Set([...state.areas.map((a) => a.path), ...state.units.filter((u) => !isClass(u.group)).map((u) => u.area)]);
+  const known2 = /* @__PURE__ */ new Set([...state.areas.map((a) => a.path), ...state.units.filter((u) => !isClass(u.group)).map((u) => u.area)]);
   const areaOf = areaFinder(state.areas, top);
-  const folders = [...new Set(left.map((e) => areaOf(e.path)).filter((a) => !known.has(a)))];
+  const folders = [...new Set(left.map((e) => areaOf(e.path)).filter((a) => !known2.has(a)))];
   for (const a of map ?? []) {
     if (!folders.some((f) => holds2(f, a.path) || a.path === f) || state.areas.some((x) => x.path === a.path)) continue;
     state.areas.push(a);
@@ -6215,7 +6215,8 @@ function workingDir() {
 }
 var argv = process.argv.slice(2);
 var cwd = workingDir();
-var code = cwd === void 0 && argv[0] === "hook" ? 0 : main(argv, cwd ?? process.cwd());
+var known = argv[0] === "hook" && argv.length === 2 && Object.hasOwn(HOOKS, argv[1] ?? "");
+var code = cwd !== void 0 ? main(argv, cwd) : known ? 0 : main(argv, argv[0] === "hook" ? "" : process.cwd());
 if (typeof code === "number") process.exitCode = code;
 else void code.then((c) => process.exitCode = c);
 export {

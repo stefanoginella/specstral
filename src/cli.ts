@@ -101,9 +101,11 @@ function workingDir(): string | undefined {
 }
 
 // A hook fails open (.specstral/architecture/cli.md ## Hooks): without a working directory it allows
-// the stop or the edit, with no output. Another verb keeps the error of process.cwd().
+// the stop or the edit, with no output. A wrong hook command is still refused before any cwd use;
+// another verb keeps the error of process.cwd().
 const argv = process.argv.slice(2);
 const cwd = workingDir();
-const code = cwd === undefined && argv[0] === 'hook' ? 0 : main(argv, cwd ?? process.cwd());
+const known = argv[0] === 'hook' && argv.length === 2 && Object.hasOwn(HOOKS, argv[1] ?? '');
+const code = cwd !== undefined ? main(argv, cwd) : known ? 0 : main(argv, argv[0] === 'hook' ? '' : process.cwd());
 if (typeof code === 'number') process.exitCode = code;
 else void code.then((c) => (process.exitCode = c));
