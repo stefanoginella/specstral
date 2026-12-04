@@ -35,6 +35,32 @@ quick
 
 - 7b0a742: node --test test/ac-tests-record.test.ts test/stop-hook-symlink.test.ts → 12 failing: --ac-tests records a docs, mixed, merge, or client docs HEAD (AC-01); --commit is an unknown option (AC-02); the hook writes the counter through a symlink and blocks the stop (AC-03)
 
+## Findings
+
+| ID | Severity | Confidence | Pre-existing | Lens | Location | Text | Result |
+|---|---|---|---|---|---|---|---|
+| F-01 | Medium | medium | no | correctness | src/commands/set.ts:230 | edge-path: `--commit` re-records an AC-test commit of an earlier approval, so `done` passes after an amendment with no new AC tests | fixed in 633bc87 (red: 1 failing: the old commit was re-recorded) |
+| F-02 | Medium | medium | no | security | src/commands/set.ts:163 | broken-access: `--commit` records any test-only commit in the history of HEAD, also another unit's | rejected: AC-02 allows any such commit (Q-092-safe-state-writes.md:19), and the HEAD path gives the build agent the same power (src/commands/set.ts:135) |
+| F-03 | Medium | high | no | data/API contract | src/commands/set.ts:163 | contract-undocumented: whether an already recorded commit may be named (same defect as F-01) | fixed in 633bc87 |
+| F-04 | Medium | medium | no | correctness | src/commands/set.ts:175 | edge-path: in workspace mode with no client glob, the refusal points only to `--commit`, which cannot pass (also data/API contract, Low) | fixed in 3f5832a (D-06) |
+| F-05 | Medium | medium | no | spec/intent | src/commands/set.ts:175 | ac-not-met: the D-05 `test-paths` refusal does not name `--commit <sha>`, which AC-01 asks for | fixed in 3f5832a (D-06; red: 2 failing on the D-05 code) |
+| F-06 | Medium | high | no | test quality | test/ac-tests-record.test.ts:96 | missing-ac-test: no workspace test of a mixed or merge client HEAD | fixed in eb8e20f |
+| F-07 | Medium | high | no | test quality | test/ac-tests-record.test.ts:146 | missing-ac-test: no workspace test that names a client commit failing the AC-01 rules | fixed in eb8e20f |
+| F-08 | Medium | high | no | test quality | src/commands/set.ts:162 | missing-ac-test: no test of a `--commit` value that names no commit | fixed in eb8e20f |
+| F-09 | Medium | high | no | test quality | src/commands/set.ts:175 | missing-ac-test: no test of the D-05 refusal | fixed in 3f5832a (D-06 replaced it; its test is `test/ac-tests-no-test-paths.test.ts`) |
+| F-10 | Low | medium | no | simplicity | src/commands/set.ts:186 | duplicate-logic: a message label used as a control flag | fixed in 3f5832a |
+| F-11 | Low | high | no | simplicity | src/commands/set.ts:175 | duplicate-logic: the `test-paths` refusal copied | fixed in 3f5832a (removed by D-06) |
+| F-15 | Low | medium | no | simplicity | test/workspace-ac-tests.test.ts:43 | duplicate-logic: the D-04 fixture write inline in two files | fixed in eb8e20f |
+| F-16 | Low | high | no | data/API contract | src/commands/set.ts:83 | contract-undocumented: a workspace refusal's Next drops `--commit <sha>` | fixed in 3f5832a |
+| F-17 | Low | high | no | data/API contract | src/commands/set.ts:153 | contract-undocumented: `--commit` takes any revision, the comment and contract said a full SHA (also spec/intent, F-18) | fixed in 3f5832a and ca9869d |
+| F-20 | Low | high | no | data/API contract | src/hooks/stop.ts:94 | contract-undocumented: the hard-link and non-regular-file cases are not in `## Hooks` | fixed in ca9869d |
+| F-21 | Low | high | no | data/API contract | .specstral/architecture/workspace-flow.md:50 | contract-undocumented: the item-format parenthetical moved onto the merge clause (also spec/intent, F-22) | fixed in ca9869d |
+| F-24 | Low | low | no | security | src/hooks/stop.ts:80 | injection: a symlinked `.specstral` lets the counter write leave the project | fixed in f83b1a1 (red: 1 failing: the hook blocked the stop) |
+| F-12 | Low | low | no | simplicity | src/hooks/stop.ts:84 | unneeded-code: the chdir and inode guard against a swap during the run | listed: the security lens counts it as closing the swap path |
+| F-13 | Low | low | no | simplicity | src/hooks/stop.ts:94 | speculative-option: the hard-link check | listed: now in the `## Hooks` contract |
+| F-14 | Low | high | no | simplicity | test/ac-tests-record.test.ts:33 | duplicate-logic: a local `commit` helper repeats `clientCommit` | listed: AC test file |
+| F-23 | Low | medium | no | test quality | test/ac-tests-record.test.ts:90 | test-bloat: the test-only HEAD guard repeats a set.test.ts case | listed: AC test file |
+
 ## Decisions
 
 | ID | Decision | Why | Rejected alternative |
