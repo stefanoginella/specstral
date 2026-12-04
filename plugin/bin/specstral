@@ -1644,11 +1644,11 @@ function acTestsDone(project, unit, doc) {
   const [first] = issues;
   if (first) throw refuse("tamper", issues.map((i) => `${i.path}: ${i.message}`).join(" "), `${first.next} Run specstral check ${id} for the list.`);
 }
-function workspaceStart(project, unit, doc, acTests) {
+function workspaceStart(project, unit, doc, acTests, named) {
   const ws = readWorkspace(project);
   if (!ws) return;
   const id = unit.id;
-  const again = `then run specstral set ${id} building${acTests ? " --ac-tests" : ""} again.`;
+  const again = `then run specstral set ${id} building${acTests ? " --ac-tests" : ""}${named ? " --commit <sha>" : ""} again.`;
   if (ws.problem) throw refuse("workspace", `the workspace "${ws.path}": ${ws.problem.text}.`, "/specstral:setup");
   const config = refusedConfig(ws);
   if (config.length > 0) {
@@ -1694,7 +1694,7 @@ function acTestHead(project, unit, named) {
     const commit2 = head(project.root);
     if (!commit2) throw refuse("ac-tests", "HEAD has no commit.", "commit the AC tests first.");
     const repo2 = rootRepo(project.root);
-    return named === void 0 ? { commit: commit2, repo: repo2, at: "HEAD" } : namedCommit(unit, repo2, named, "HEAD");
+    return named === void 0 ? { commit: commit2, repo: repo2, at: "HEAD", head: "HEAD" } : { commit: namedCommit(unit, repo2, named, "HEAD"), repo: repo2, at: "the named commit", head: "HEAD" };
   }
   const branch = clientBranch(project, unit);
   const again = `then run specstral set ${id} building --ac-tests${named === void 0 ? "" : " --commit <sha>"} again.`;
@@ -1706,7 +1706,8 @@ function acTestHead(project, unit, named) {
   const commit = clientGit(ws.dir, ["rev-parse", "--verify", "--quiet", "HEAD^{commit}"]);
   if (!commit.ok) throw refuse("ac-tests", `the client branch ${branch} has no commit.`, `commit the AC tests in the client repo first; ${again}`);
   const repo = clientTestRepo(project, unit, ws);
-  return named === void 0 ? { commit: commit.stdout.trim(), repo, at: "the client HEAD" } : namedCommit(unit, repo, named, `the client branch ${branch}`);
+  const client = "the client HEAD";
+  return named === void 0 ? { commit: commit.stdout.trim(), repo, at: client, head: client } : { commit: namedCommit(unit, repo, named, `the client branch ${branch}`), repo, at: "the named commit", head: client };
 }
 function namedCommit(unit, repo, named, tip) {
   const id = unit.id;
@@ -1718,18 +1719,27 @@ function namedCommit(unit, repo, named, tip) {
   if (!repo.git(["merge-base", "--is-ancestor", commit, repo.tip]).ok) {
     throw refuse("ac-tests", `the named commit ${commit.slice(0, 12)} is not in the history of ${tip}, so it is not the unit's AC-test commit.`, next3);
   }
-  return { commit, repo, at: "the named commit" };
+  return commit;
 }
-function acTestShape(project, unit, repo, commit, at) {
-  const id = unit.id;
+function acTestNext(project, id, { repo, head: head2 }, tests) {
   const globs = testGlobs(project);
-  if (globs.length === 0) throw refuse("test-paths", `no globs under ## Test paths in .specstral/testing.md, and --ac-tests checks that ${id}'s AC-test commit holds only test files.`, 'add one "- `<glob>`" line per test location under ## Test paths.');
-  const shape = commitShape(repo, globs, commit);
+  const client = repo.prefix !== "";
+  const prefix = escapeControl(repo.prefix);
+  const covered = client ? globs.some((g) => g.startsWith(`${repo.prefix}/`)) : globs.length > 0;
+  const paths2 = covered ? "" : `no glob under ## Test paths in .specstral/testing.md covers the ${client ? "client repo" : "project"}, so add one "- \`<glob>\`" line per ${client ? `client test location there, under the workspace path ${prefix}/` : "test location there"}; then `;
+  return `${paths2}commit ${tests} alone and run specstral set ${id} building --ac-tests again; when the AC-test commit is already under ${head2}, name it with specstral set ${id} building --ac-tests --commit <sha>.`;
+}
+function acTestCheck(project, unit, doc, target) {
+  const id = unit.id;
+  const { commit, repo, at } = target;
+  if (acTestCommits(doc).includes(commit)) {
+    throw refuse("ac-tests", `${at} ${commit.slice(0, 12)} is already an AC-test commit of ${id}, recorded under an earlier approval, and the new approval needs new AC tests.`, acTestNext(project, id, target, "the new AC tests"));
+  }
+  const shape = commitShape(repo, testGlobs(project), commit);
   const outside = shape.outside.map((f) => escapeControl(rootPath(repo, f)));
   const what = shape.merge ? "is a merge" : outside.length > 0 ? `touches files outside the test paths: ${outside.slice(0, 5).join(", ")}${outside.length > 5 ? ", \u2026" : ""}` : shape.tests.length === 0 ? `touches no file under the ${repo.prefix === "" ? "" : "client "}test paths` : void 0;
   if (!what) return;
-  const under = at === "the named commit" ? repo.prefix === "" ? "HEAD" : "the client HEAD" : at;
-  throw refuse("ac-tests", `${at} ${commit.slice(0, 12)} ${what}, so it is no AC-test commit of ${id}, which is one plain commit of test files only.`, `commit the AC tests alone and run specstral set ${id} building --ac-tests again; when the AC-test commit is already under ${under}, name it with specstral set ${id} building --ac-tests --commit <sha>.`);
+  throw refuse("ac-tests", `${at} ${commit.slice(0, 12)} ${what}, so it is no AC-test commit of ${id}, which is one plain commit of test files only.`, acTestNext(project, id, target, "the AC tests"));
 }
 function setInitiative(project, unit, from, to) {
   if (to !== "released") throw refuse("transition", `${unit.id} cannot go to ${to}; new writes the initial state active.`, `an initiative only moves to released (/specstral:release ${unit.id}).`);
@@ -1763,20 +1773,17 @@ function setWorkUnit(project, unit, type, raw, doc, from, to, approve, acTests, 
   }
   if (to === "building") {
     if (!["defined", "building"].includes(from)) throw refuse("transition", `${id} is ${from}; building needs defined (or building, for a resume).`, from === "planned" ? `define and approve it first (/specstral:define ${id}).` : "run specstral status for the next command.");
-    workspaceStart(project, unit, doc, acTests);
+    workspaceStart(project, unit, doc, acTests, named !== void 0);
     if (!acTests) return { status: "building" };
     if (scalar(doc, "type") !== "feature") throw refuse("ac-tests", `${id} is type ${scalar(doc, "type")}; only feature units have AC tests.`, "drop --ac-tests.");
-    const { commit, repo, at } = acTestHead(project, unit, named);
+    const target = acTestHead(project, unit, named);
     const hash122 = (scalar(doc, "spec_hash") ?? "").slice(0, 12);
     const recorded = list(doc, "ac_test_commits");
     if (recorded.some((item) => item.endsWith(` ${hash122}`))) {
       throw refuse("ac-tests", `${id} already has an AC-test commit for this approval (${hash122}).`, "an AC-test fix is a gate-3 question; after the new approval, record the new commit.");
     }
-    if (acTestCommits(doc).includes(commit)) {
-      throw refuse("ac-tests", `${at} ${commit.slice(0, 12)} is already an AC-test commit of ${id}, recorded under an earlier approval, and the new approval needs new AC tests.`, `commit the new AC tests alone and run specstral set ${id} building --ac-tests again; when they are already in the history, name them with specstral set ${id} building --ac-tests --commit <sha>.`);
-    }
-    acTestShape(project, unit, repo, commit, at);
-    return { status: "building", ac_test_commits: [...recorded, `${commit} ${hash122}`] };
+    acTestCheck(project, unit, doc, target);
+    return { status: "building", ac_test_commits: [...recorded, `${target.commit} ${hash122}`] };
   }
   if (to === "done") {
     if (from !== "building") throw refuse("transition", `${id} is ${from}; done needs building.`, "run specstral status for the next command.");
