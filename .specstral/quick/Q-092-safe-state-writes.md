@@ -5,6 +5,8 @@ type: feature
 rigor: strict
 status: building
 spec_hash: 42b8dd033ee4161447d5cbf7cf534da4d8a9cea4660265e9dc844465e0768fa5
+ac_test_commits:
+  - 7b0a742098ff5bd21fe0151dd9bc5deee6b27f9d 42b8dd033ee4
 ---
 
 ## Spec
@@ -28,6 +30,10 @@ quick
 - [ ] AC-03: the Stop hook writes nothing through a symlinked counter file or .local folder
 - [ ] review
 - [ ] verify
+
+## AC tests
+
+- 7b0a742: node --test test/ac-tests-record.test.ts test/stop-hook-symlink.test.ts → 12 failing: --ac-tests records a docs, mixed, merge, or client docs HEAD (AC-01); --commit is an unknown option (AC-02); the hook writes the counter through a symlink and blocks the stop (AC-03)
 
 ## Decisions
 
