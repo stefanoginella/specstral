@@ -1,0 +1,29 @@
+---
+id: Q-019
+title: test git env and cheaper eval runs
+type: feature
+rigor: lean
+status: defined
+spec_hash: c6645ea816c85f0a0557a60f30aa39d6a18ee7882e53ae9620ab1cccb1691c62
+---
+
+## Spec
+
+The maintainer's dev loop in this repo costs permission prompts and eval money. The test suite runs git with the caller's environment, so a user's `GIT_CONFIG_COUNT`, `GIT_CONFIG_KEY_<n>`, and `GIT_CONFIG_VALUE_<n>` (for example a push gate that rewrites push URLs) change test results, and agents strip them before each run, which hits an ask rule each time (B-095); the tests drop the inherited `GIT_*` variables in one shared test helper, while the CLI's `noFilters()` still adds its entries after the user's at run time. The eval sessions write their prompt cache at the 1-hour rate while no gap between two calls reaches 5 minutes (B-113), and two lanes make a run slow. `--dry-run` with case names and no `--reach` runs the cases (B-089). Source: `.specstral/roadmap.md` B-095, B-113, B-089.
+
+### Acceptance criteria
+
+- AC-01: The test suite's git helpers give the same results, when the caller's environment holds `GIT_CONFIG_COUNT`, `GIT_CONFIG_KEY_<n>`, `GIT_CONFIG_VALUE_<n>`, `GIT_CONFIG_PARAMETERS`, or another `GIT_*` variable (for example a `url.<x>.pushInsteadOf` rewrite).
+- AC-02: Each eval session that `scripts/eval-suite.ts` starts writes its prompt cache only at the 5-minute TTL, and the driver runs 3 lanes, when `--lanes` is not given.
+- AC-03: `scripts/eval-suite.ts --dry-run` exits with a usage error and starts no case, when `--reach` is not given, with or without case names.
+
+## Route
+
+quick
+
+## Decisions
+
+| ID | Decision | Why | Rejected alternative |
+|---|---|---|---|
+| D-01 | The default lane count of `scripts/eval-suite.ts` goes from 2 to 3. | The user's answer: the smallest step that speeds runs without squeezing the per-case share of a small cap or crowding the rate limit. | 4 or 6 lanes: a quarter or a sixth of the free cap per case. |
+| D-02 | Each case starts `claude` with `CLAUDE_CODE_PROMPT_CACHE_TTL=5m`. | The docs list it with the values `5m` and `1h`, for the main conversation, from Claude Code v2.1.242 (local: 2.1.335); `usage.cache_creation` shows `ephemeral_5m_input_tokens` and `ephemeral_1h_input_tokens` (code.claude.com/docs/en/env-vars.md, prompt-caching.md, fetched 2026-12-04). `claude plugin eval` passes "most `CLAUDE_CODE_*`" variables (plugin-evals.md), so the one cheap case proves it reaches the session. | `FORCE_PROMPT_CACHING_5M=1`: no `CLAUDE_CODE_*` name, so the eval allowlist likely withholds it. |
