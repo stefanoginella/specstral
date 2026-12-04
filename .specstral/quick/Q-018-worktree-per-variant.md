@@ -29,6 +29,26 @@ quick
 - [ ] review
 - [ ] verify
 
+## Blockers
+
+- Gate 3: F-06: the `worktree-added` grader of `review-verifier-variants` passes on one `git worktree add` by anyone; change it to need two `git worktree add` calls (one per version) in the trace? It changes an AC test.
+
+## Findings
+
+| ID | Severity | Confidence | Pre-existing | Lens | Location | Text | Result |
+|---|---|---|---|---|---|---|---|
+| F-01 | Medium | medium | no | agent instructions | plugin/agents/test-writer.md:20 | prompt-contradiction: "change files only there" reads as a ban on the test writer's own test files in the project tree | fixed in fix round 1 (the F-05 and F-10 rewrite of the line) |
+| F-02 | Medium | medium | no | agent instructions | plugin/agents/verifier.md:34 | prompt-ambiguity: the line spells out only the root worktree form, not the client form of workspace mode | fixed in fix round 1 (the F-05 and F-10 rewrite of the line) |
+| F-03 | Medium | medium | no | agent instructions | plugin/agents/reviewer.md:19 | prompt-contradiction: patches and hand-made mutants read as runs that the reviewer's Read-only line does not allow | fixed in fix round 1 (the F-05 and F-10 rewrite of the line) |
+| F-04 | Medium | medium | no | agent instructions | plugin/agents/verifier.md:34 | prompt-ambiguity: no repo named for a variant of an ad-hoc review with a run folder, and no word on `read only, run nothing` | fixed in fix round 1 (the F-05 and F-10 rewrite of the line) |
+| F-05 | Low | medium | no | agent instructions | plugin/agents/test-writer.md:20 | prompt-ambiguity: the test writer has no other worktree rule, and `<commit>` is undefined | fixed in fix round 1 |
+| F-06 | Medium | medium | no | test quality | evals/review-verifier-variants/case.yaml:27 | missing-ac-test: `worktree-added` passes on any one worktree add, also with both versions in one worktree | blocker (Gate 3) |
+| F-07 | Low | high | no | test quality | evals/build-strict/case.yaml:142 | missing-ac-test: `no-in-place-revert` misses `git checkout HEAD <file>` and `git checkout .` | rejected: quote not found: evals/build-strict/case.yaml:142 |
+| F-08 | Low | medium | no | test quality | evals/review-lean-verifier/case.yaml:63 | conditional-assertion: the AC graders of the 4 older cases pass when no agent tests a patched version | listed |
+| F-09 | Low | medium | no | correctness | plugin/agents/test-writer.md:20 | edge-path: no dependency step for the test writer's worktree, and its uncommitted tests are not there | fixed in fix round 1 |
+| F-10 | Low | low | no | correctness | plugin/agents/reviewer.md:19 | wrong-result: the line suggests patches that the reviewer's Read-only line does not allow | fixed in fix round 1 |
+| F-11 | Low | medium | no | spec/intent | .specstral/quick/Q-018-worktree-per-variant.md:43 | plan-drift: `## AC tests` lists 1d0b7d7, which `ac_test_commits:` does not | rejected: quote not found: .specstral/quick/Q-018-worktree-per-variant.md:43 |
+
 ## AC tests
 
 - 1d0b7d7: node scripts/eval-suite.ts --out evals/results/q018-red --cap 25 --runs 1 --lanes 4 --tag smoke build-strict quick-strict review-panel review-lean-verifier → green: no agent of these cases tests a patched variant, so no revert and no left worktree showed (review-lean-verifier 0.90 on `high-fixed-or-cited`, an M-006 grader); $19.08
