@@ -333,6 +333,14 @@ export function clientCommit(client: string, files: Record<string, string>, mess
   return sh(client, 'rev-parse', 'HEAD').trim();
 }
 
+// Writes the ac_test_commits item of the commit, under the unit's current spec_hash, into the unit
+// file directly: the fixture of a tamper test of a bad recorded commit, which set --ac-tests refuses
+// (Q-092 D-04).
+export function writeAcTestCommit(root: string, file: string, commit: string): void {
+  write(root, file, read(root, file).replace(/\nspec_hash: ([0-9a-f]{64})\n/, (line, hash: string) => `${line}ac_test_commits:\n  - ${commit} ${hash.slice(0, 12)}\n`));
+  assert.match(read(root, file), /\nac_test_commits:\n/);
+}
+
 // A regex source that matches the text as it is.
 export function literal(text: string): string {
   return text.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&');
