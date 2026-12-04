@@ -6,6 +6,16 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 export const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
+
+// The caller's git environment stays out of the tests (B-095): each GIT_* variable that the test
+// process inherits (GIT_CONFIG_COUNT, GIT_CONFIG_KEY_<n>, GIT_CONFIG_VALUE_<n>,
+// GIT_CONFIG_PARAMETERS, GIT_DIR, ...) would change what git gives, for example a push URL that a
+// url.<x>.pushInsteadOf rewrites. Each test file that spawns git imports this module, and each git
+// it spawns (sh, the CLI of run, a direct spawn) takes this process.env. A test that needs a
+// GIT_* variable passes it in its own env; the CLI's noFilters() still adds its entries after
+// the given ones.
+for (const name of Object.keys(process.env)) if (name.startsWith('GIT_')) delete process.env[name];
+
 const CLI = join(ROOT, 'src/cli.ts');
 
 export interface RunResult {

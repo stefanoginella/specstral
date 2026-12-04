@@ -1,7 +1,7 @@
 // Eval suite driver: one `claude plugin eval` invocation per case (.specstral/architecture/evals.md ## Full suite),
 // in parallel lanes, with a cost cap checked before each case.
 //
-//   node scripts/eval-suite.ts --out evals/results/<run> --cap <usd> [--runs 3] [--lanes 2] [--tag full] [case…]
+//   node scripts/eval-suite.ts --out evals/results/<run> --cap <usd> [--runs 3] [--lanes 3] [--tag full] [case…]
 //   node scripts/eval-suite.ts --out evals/results/<run> --summary
 //   node scripts/eval-suite.ts --out evals/results/<run> --clean
 //   node scripts/eval-suite.ts --out evals/results/<run> --cap <usd> --reach <base> [--core] [--dry-run] [--runs n] [--tag t]
@@ -208,10 +208,13 @@ export function clean(targets: string[]): void {
   }
 }
 
+// Each case writes its prompt cache at the 5-minute TTL: no gap between two calls of an eval session
+// reaches 5 minutes, and a 1-hour write costs more (B-113). `claude plugin eval` passes the
+// CLAUDE_CODE_* variables to its sessions.
 function runCase(args: string[], log: string): Promise<number> {
   return new Promise((done) => {
     const fd = openSync(log, 'w');
-    const env = { ...process.env, PATH: `${join(ROOT, 'scripts/eval-tools/bin')}:${join(ROOT, 'plugin/bin')}:${process.env.PATH ?? ''}` };
+    const env = { ...process.env, CLAUDE_CODE_PROMPT_CACHE_TTL: '5m', PATH: `${join(ROOT, 'scripts/eval-tools/bin')}:${join(ROOT, 'plugin/bin')}:${process.env.PATH ?? ''}` };
     const child = spawn('claude', args, { cwd: ROOT, env, stdio: ['ignore', fd, fd] });
     child.on('close', (code) => { closeSync(fd); done(code ?? 1); });
     child.on('error', () => { closeSync(fd); done(127); });
@@ -266,7 +269,7 @@ if (import.meta.main) {
       out: { type: 'string' },
       cap: { type: 'string' },
       runs: { type: 'string', default: '3' },
-      lanes: { type: 'string', default: '2' },
+      lanes: { type: 'string', default: '3' },
       tag: { type: 'string', default: 'full' },
       model: { type: 'string', default: MODEL },
       summary: { type: 'boolean', default: false },
@@ -294,6 +297,8 @@ if (import.meta.main) {
     const runs = Number(values.runs);
     const lanes = Number(values.lanes);
     let cases: string[] = [];
+    // A dry run lists the reached cases only: without --reach it would run cases (B-089).
+    if (values['dry-run'] && values.reach === undefined) fail('--dry-run needs --reach <base>');
     if (values.reach !== undefined) {
       if (positionals.length > 0) fail('--reach takes no case names');
       let run: { cases: string[]; lines: string[] } = { cases: [], lines: [] };

@@ -747,8 +747,8 @@
  ],
  "status-read-only": [
   {"run":"id-allocation-smoke/status-read-only#1","at":"2026-12-04T17:00:26.135Z","cost":0.16,"secs":14,"files":["references/start.md"],"agents":[],"verbs":["status"]},
-  {"run":"q014-smoke/status-read-only#1","at":"2026-12-03T17:00:45.458Z","cost":0.16,"secs":12,"files":["references/start.md"],"agents":[],"verbs":["status"]},
-  {"run":"q012-smoke/status-read-only#1","at":"2026-12-03T11:21:57.999Z","cost":0.17,"secs":20,"files":["references/start.md"],"agents":[],"verbs":["status"]}
+  {"run":"q019-ttl/status-read-only#1","at":"2026-12-04T10:37:14.157Z","cost":0.15,"secs":12,"files":["references/start.md"],"agents":[],"verbs":["status"]},
+  {"run":"q014-smoke/status-read-only#1","at":"2026-12-03T17:00:45.458Z","cost":0.16,"secs":12,"files":["references/start.md"],"agents":[],"verbs":["status"]}
  ],
  "uat-bigger-change": [
   {"run":"m019/uat-bigger-change#1","at":"2026-11-28T11:58:08.239Z","cost":0.6,"secs":65,"files":["references/build-rules.md","references/close.md","references/review.md","references/start.md"],"agents":[],"verbs":["check","new M","set","status"]},
