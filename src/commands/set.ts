@@ -1,5 +1,5 @@
 import { readFileSync, writeFileSync } from 'node:fs';
-import { acTestCommits, acTestRepos, acs, hasCurrentRecord, isFeature, tamperIssues, testGlobs } from '../ac-tests.ts';
+import { acTestCommits, acTestRepos, acs, clientTestRepo, commitShape, hasCurrentRecord, isFeature, rootPath, rootRepo, tamperIssues, testGlobs, type TestRepo } from '../ac-tests.ts';
 import { QUICK_ACS } from '../caps.ts';
 import { parse } from '../args.ts';
 import { writableProject } from '../context.ts';
@@ -124,15 +124,16 @@ function workspaceStart(project: Project, unit: Unit, doc: Doc, acTests: boolean
   }
 }
 
-// The commit that --ac-tests records: HEAD of the root, or in workspace mode the client HEAD, which
-// must be on the unit's client branch (.specstral/architecture/workspace-flow.md ## The start).
-function acTestHead(project: Project, unit: Unit): string {
+// The commit that --ac-tests records, with the repo that holds it: HEAD of the root, or in workspace
+// mode the client HEAD, which must be on the unit's client branch
+// (.specstral/architecture/workspace-flow.md ## The start).
+function acTestHead(project: Project, unit: Unit): { commit: string; repo: TestRepo } {
   const id = unit.id;
   const ws = readWorkspace(project);
   if (!ws) {
     const commit = head(project.root);
     if (!commit) throw refuse('ac-tests', 'HEAD has no commit.', 'commit the AC tests first.');
-    return commit;
+    return { commit, repo: rootRepo(project.root) };
   }
   const branch = clientBranch(project, unit);
   const again = `then run specstral set ${id} building --ac-tests again.`;
@@ -143,7 +144,28 @@ function acTestHead(project: Project, unit: Unit): string {
   }
   const commit = clientGit(ws.dir, ['rev-parse', '--verify', '--quiet', 'HEAD^{commit}']);
   if (!commit.ok) throw refuse('ac-tests', `the client branch ${branch} has no commit.`, `commit the AC tests in the client repo first; ${again}`);
-  return commit.stdout.trim();
+  return { commit: commit.stdout.trim(), repo: clientTestRepo(project, unit, ws) };
+}
+
+// --ac-tests records only a commit that the tamper check accepts as an AC-test commit: one plain
+// commit that touches a test file and no file outside the test paths (Q-092 D-01). In workspace
+// mode, the client test paths: the globs under the workspace path.
+function acTestShape(project: Project, unit: Unit, repo: TestRepo, commit: string): void {
+  const id = unit.id;
+  const globs = testGlobs(project);
+  if (globs.length === 0) throw refuse('test-paths', `no globs under ## Test paths in .specstral/testing.md, and --ac-tests checks that ${id}'s AC-test commit holds only test files.`, 'add one "- `<glob>`" line per test location under ## Test paths.');
+  const shape = commitShape(repo, globs, commit);
+  const outside = shape.outside.map((f) => escapeControl(rootPath(repo, f)));
+  const what = shape.merge
+    ? 'is a merge'
+    : outside.length > 0
+      ? `touches files outside the test paths: ${outside.slice(0, 5).join(', ')}${outside.length > 5 ? ', …' : ''}`
+      : shape.tests.length === 0
+        ? `touches no file under the ${repo.prefix === '' ? '' : 'client '}test paths`
+        : undefined;
+  if (!what) return;
+  const at = repo.prefix === '' ? 'HEAD' : 'the client HEAD';
+  throw refuse('ac-tests', `${at} ${commit.slice(0, 12)} ${what}, so it is no AC-test commit of ${id}, which is one plain commit of test files only.`, `commit the AC tests alone and run specstral set ${id} building --ac-tests again; when the AC-test commit is already under ${at}, name it with specstral set ${id} building --ac-tests --commit <sha>.`);
 }
 
 function setInitiative(project: Project, unit: Unit, from: string, to: string): Record<string, string> {
@@ -183,12 +205,13 @@ function setWorkUnit(project: Project, unit: Unit, type: 'M' | 'Q', raw: string,
     workspaceStart(project, unit, doc, acTests);
     if (!acTests) return { status: 'building' };
     if (scalar(doc, 'type') !== 'feature') throw refuse('ac-tests', `${id} is type ${scalar(doc, 'type')}; only feature units have AC tests.`, 'drop --ac-tests.');
-    const commit = acTestHead(project, unit);
+    const { commit, repo } = acTestHead(project, unit);
     const hash12 = (scalar(doc, 'spec_hash') ?? '').slice(0, 12);
     const recorded = list(doc, 'ac_test_commits');
     if (recorded.some((item) => item.endsWith(` ${hash12}`))) {
       throw refuse('ac-tests', `${id} already has an AC-test commit for this approval (${hash12}).`, 'an AC-test fix is a gate-3 question; after the new approval, record the new commit.');
     }
+    acTestShape(project, unit, repo, commit);
     return { status: 'building', ac_test_commits: [...recorded, `${commit} ${hash12}`] };
   }
   if (to === 'done') {

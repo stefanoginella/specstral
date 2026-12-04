@@ -121,7 +121,7 @@ export function rootRepo(root: string): TestRepo {
 
 // The client repo of a unit, read at the unit's client branch, or at the client default branch when
 // that branch is gone (M-019 D-22).
-function clientTestRepo(project: Project, unit: Unit, ws: Workspace): TestRepo {
+export function clientTestRepo(project: Project, unit: Unit, ws: Workspace): TestRepo {
   const run = (args: string[]) => clientGit(ws.dir, [...NO_SIGNATURE, ...args]);
   const branch = clientBranch(project, unit);
   const tip = (branch && hasClientBranch(ws, branch) ? `refs/heads/${branch}` : clientDefaultBranch(ws)) ?? 'HEAD';
@@ -222,6 +222,22 @@ function isMerge(repo: TestRepo, commit: string): boolean {
   return repo.git(['rev-list', '--parents', '-n', '1', commit]).stdout.trim().split(' ').length > 2;
 }
 
+// The shape of a commit that the tamper check reads: a merge, or the files that it touches, split
+// into the test files of the repo and the files outside the test paths. `set --ac-tests` records
+// only one plain commit with a test file and no file outside (Q-092 D-01), and the tamper check
+// reports a merge and each file outside, so the two read one rule.
+export interface CommitShape {
+  merge: boolean;
+  tests: string[];
+  outside: string[];
+}
+
+export function commitShape(repo: TestRepo, globs: string[], commit: string): CommitShape {
+  if (isMerge(repo, commit)) return { merge: true, tests: [], outside: [] };
+  const files = touched(repo, commit);
+  return { merge: false, tests: files.filter((f) => isRepoTest(repo, globs, f)), outside: files.filter((f) => !isRepoTest(repo, globs, f)) };
+}
+
 // The AC test files of a unit, from the root of its repo: the test files that its recorded AC-test
 // commits touch.
 export function acTestFiles(repo: TestRepo, globs: string[], commits: string[]): string[] {
@@ -282,11 +298,12 @@ export function tamperIssues(project: Project, unit: Unit, doc: Doc, globs: stri
       issues.push(issue(spec, `AC-test commit ${short} of ${unit.id} is not in the history of ${repo.label}.`, `restore the history that holds it (no rebase or reset past an AC-test commit); ${FIX}`, line));
       continue;
     }
-    if (isMerge(repo, commit)) {
+    const shape = commitShape(repo, globs, commit);
+    if (shape.merge) {
       issues.push(issue(spec, `AC-test commit ${short} of ${unit.id} is a merge.`, `the AC-test commit is one plain commit of test files; ${FIX}`, line));
       continue;
     }
-    for (const file of touched(repo, commit).filter((f) => !isRepoTest(repo, globs, f))) {
+    for (const file of shape.outside) {
       issues.push(issue(spec, `AC-test commit ${short} of ${unit.id} touches ${escapeControl(rootPath(repo, file))}, which is not under the test paths.`, `an AC-test commit holds only test files; add the path to ## Test paths in testing.md when it is a test helper or fixture, else ${FIX}`, line));
     }
   }
