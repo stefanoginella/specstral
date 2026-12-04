@@ -230,6 +230,11 @@ function setWorkUnit(project: Project, unit: Unit, type: 'M' | 'Q', raw: string,
     if (recorded.some((item) => item.endsWith(` ${hash12}`))) {
       throw refuse('ac-tests', `${id} already has an AC-test commit for this approval (${hash12}).`, 'an AC-test fix is a gate-3 question; after the new approval, record the new commit.');
     }
+    // An amendment needs new AC tests, so a commit recorded under an earlier approval is no AC-test
+    // commit of this one (Q-092 D-07).
+    if (acTestCommits(doc).includes(commit)) {
+      throw refuse('ac-tests', `${at} ${commit.slice(0, 12)} is already an AC-test commit of ${id}, recorded under an earlier approval, and the new approval needs new AC tests.`, `commit the new AC tests alone and run specstral set ${id} building --ac-tests again; when they are already in the history, name them with specstral set ${id} building --ac-tests --commit <sha>.`);
+    }
     acTestShape(project, unit, repo, commit, at);
     return { status: 'building', ac_test_commits: [...recorded, `${commit} ${hash12}`] };
   }
