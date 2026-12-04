@@ -3,7 +3,7 @@
 Spec-driven, test-first planning and coding for Claude Code. Specstral takes you from a rough idea to a working, tested, released solution. You make the decisions; the agent finds the facts, writes the tests first, builds, and reviews.
 
 - One initiative is split into milestones. Each milestone is defined, approved by you, built, reviewed, and accepted.
-- Each milestone runs fast (`lean`) or with full rigor (`strict`: a test writer, an implementer, and verified review findings, each a separate agent).
+- Each milestone runs fast (`lean`: one test writer and one implementer agent, and a combined review) or with full rigor (`strict`: an implementer per task, a verify agent, and more verified review findings). In both, the session orchestrates the agents and keeps the record; a tiny quick it makes itself.
 - The state lives in Markdown files under `.specstral/` in your repo. Each command is one session, and a rerun continues from the files.
 - Stack agnostic: web apps, websites, CLI tools, libraries, APIs, MCP servers, plugins.
 

@@ -8,7 +8,7 @@ disable-model-invocation: true
 
 ## Goal
 
-The user's acceptance of one milestone that `build` finished and that has a check only a person can make. The user checks what only a person can check, decides the open blockers, and reports issues in the chat; the session fixes bugs and small changes under the build rules, routes bigger changes, and sets the milestone `done` when the user accepts. The readers are the user, who wants to spend time only on what needs a person, and later sessions and `release`, which read the `## UAT log` and the decided findings in `report.md`.
+The user's acceptance of one milestone that `build` finished and that has a check only a person can make. The user checks what only a person can check, decides the open blockers, and reports issues in the chat; the session gets bugs and small changes fixed under the build rules, routes bigger changes, and sets the milestone `done` when the user accepts. The readers are the user, who wants to spend time only on what needs a person, and later sessions and `release`, which read the `## UAT log` and the decided findings in `report.md`.
 
 Good looks like: human actions only for what no automated check can see, often none; each issue handled in one pass, with one log line; each fix proven by a test that failed before it. Failure modes to avoid: a human action for an AC that a test, an eval case, or a session run already proves; a fix without a failing test first; an AC test edited to fit a fix; a behavior change without gate 3; a bigger change built in this session; `done` before the user accepts.
 
@@ -17,13 +17,13 @@ Good looks like: human actions only for what no automated check can see, often n
 - `${CLAUDE_PLUGIN_ROOT}/references/start.md`, and run it with the milestone ID, or by its no-ID rule without one.
 - `${CLAUDE_PLUGIN_ROOT}/references/build-rules.md`, before the first fix or blocker decision: the rules of the work, the live write too.
 - `${CLAUDE_PLUGIN_ROOT}/references/close.md`
-- `${CLAUDE_PLUGIN_ROOT}/references/test-quality.md`, before you write a test.
+- `${CLAUDE_PLUGIN_ROOT}/references/test-quality.md`, before the first fix.
 - `${CLAUDE_PLUGIN_ROOT}/references/review.md`, before the first fix review and before you record a decided blocker.
 - `${CLAUDE_PLUGIN_ROOT}/references/agents.md`, before the first spawn.
 - `${CLAUDE_PLUGIN_ROOT}/references/design.md`, only for a `design` milestone.
 - `${CLAUDE_PLUGIN_ROOT}/references/visual-check.md`, only for a fix that changes UI, before its verify.
 - The milestone `spec.md` and `report.md`, the `## Summary` of the initiative `plan.md`, `constitution.md`, `architecture.md` (its area files only for the areas that this milestone touches), `testing.md`, and `AGENTS.md`.
-- Explore the code that a fix changes before you change it.
+- Explore the code that a fix changes before its brief or change.
 
 ## Invariants
 
@@ -45,7 +45,7 @@ Good looks like: human actions only for what no automated check can see, often n
 - Fixes follow the build rules: never edit an AC test outside the AC-test commit of an approved change (a wrong AC test is a gate-3 question); never hard-code a value to pass a test; states only through `specstral set`, never by editing `status:`, `spec_hash:`, or `ac_test_commits:` lines; one commit per fix, with the trailer `Refs: M-###`; never `--no-verify`. Why: uat is not a back door around the test-first rule.
 - Workspace mode: run `specstral set M-### building` before the first client write; the human actions use the client app; each fix is a client commit by the workspace rules of `build-rules.md`, with no trailer; after the fixes, push the client branch and update its draft PR. Why: the start refusals apply, and the code lives in the client repo.
 - Live write: the live-write rule of `build-rules.md` holds, also when the user asked for the change, and its deploy rule too: a deploy blocker stays open for `release`. The `uat` part: a manual action names `M-###`, and a yes names the command in the summary and in the log line of the issue that asked for it. Agents never run one: an agent that reports a live write hands it to this rule. Why: a live write can be hard to undo, and it reaches real people.
-- A `strict` milestone, except `design` (the session fixes and verifies it itself): the session orchestrates the fixes with the agents of `build-rules.md`: an `implementer` writes each reproduction test and fix and the code of an approved change, the `test-writer` writes the AC tests of an approved change (and proposes an AC-test fix), `specstral check M-###` runs after each agent, and the `checker` runs the verify after the fix review. Why: rigor changes who does the work, also in `uat`.
+- Except in a `design` milestone, the agents of `build-rules.md` at the milestone's rigor do the work: 1 `implementer` per fix round (the issues reported when it starts) writes the reproduction tests, the fixes, and the code of an approved change, the `test-writer` its AC tests, and `specstral check M-###` runs after each; the session edits no test or production file. Verify: the `checker` (`strict`) or the session (`lean`). Why: rigor changes who does the work, also in `uat`.
 - After the fixes for the reported issues: the fix review of `review.md` (1 `reviewer`, lens set `combined`, or `design` for a `design` milestone, on the fix diff; plus 1 `security` reviewer when the fix diff of a `feature` or `guard` milestone touches a sensitive path; and its verifiers), then the real checks (tests, lint, type check, build; the render check of `design.md` for a `design` milestone; the visual check of `visual-check.md` for a fix that changes UI) and `specstral check M-###` with no errors. With a remote: push the initiative branch and wait for CI green. Why: a fix can break what the build proved.
 - When a fix or change alters a user-visible entry, update the `changelog:` list in `report.md`. Why: `release` builds the changelog from it.
 - On acceptance: add `- accepted: <YYYY-MM-DD>` as the last `## UAT log` line, run `specstral set M-### done`, then the close routine, and push the close commit when a remote exists. Without acceptance, the milestone stays `building`; the close routine still commits the record. Why: `done` records the user's acceptance, and the next `uat` resumes from the log.

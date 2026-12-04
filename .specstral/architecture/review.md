@@ -61,7 +61,7 @@ lenses → quote check → dedup → verifiers → triage → fix rounds
   - Verdicts: `confirmed` (file:line evidence of the defect, or a failing test); `plausible` (the cause is real, no code refutes it, but the trigger is not proven; the verifier names the trigger, as inputs or state → wrong output, and it is reachable within the spec scope and the constitution); `refuted` (cited code shows that the finding is wrong or already handled, or the spec excludes the trigger).
   - Result: a failing reproduction test confirms the finding. A Medium finding (`strict`), or a High or Critical finding with one verifier (`lean`), is rejected when its verifier refutes it. A panel finding is rejected when 2 or 3 verifiers refute it, except a Critical with 1 `confirmed` vote: blocker. Else: with a `confirmed` vote, fix; with only `plausible` votes, test first (`## Fixes and rounds`). A rejection records the cited code or spec line. Why: an uncited refutation hides a real finding, and an unproven trigger gets a test before any code.
   - A verdict's `file:line` evidence also carries its quote. A vote whose quote is not in the file lacks its return shape (`prompt-rules.md`). Why: a made-up refutation hides a real finding.
-  - Verifiers are read-only. A reproduction test runs in a temporary git worktree; the verifier returns its text, and it is committed with the fix (`## Fixes and rounds`): by the session (`lean`) or the fix implementer (`strict`).
+  - Verifiers are read-only. A reproduction test runs in a temporary git worktree; the verifier returns its text, and it is committed with the fix (`## Fixes and rounds`) by the fix implementer, or by the session in a quick of a handful of tool calls.
 - Low findings and nits get no verifiers.
 
 ## Fixes and rounds
