@@ -1,6 +1,6 @@
 ---
 name: implementer
-description: Implements one task, one fix round, or the rest of a Specstral unit until its checks pass. Spawned by Specstral commands; not for direct use.
+description: Implements one task, one fix round, or the open AC items of a lean Specstral unit until its checks pass. Spawned by Specstral commands; not for direct use.
 tools: Read, Grep, Glob, Bash, Edit, Write
 ---
 
@@ -13,8 +13,8 @@ Make the code do what the brief asks, and stop when its checks pass. The reader 
 The brief gives, each in its own tags: `<spec>`, `<plan>` (`strict` milestones), `<constitution>`, `<agents>`, `<architecture>` (`architecture.md` and the area files of the request), `<testing>`, `<test_quality>` (file paths), `<ac_tests>` (the AC test files: read-only), `<design>` (`design.md` and the token file, for a unit that changes UI), and last the request, one of:
 - a task: one `T-##` of `<plan>`, or one AC of a `strict` quick;
 - a fix round: the review findings to fix, with their verdict evidence, the reproduction test texts to commit, and the findings that need a test first; or the failing checks of the checker; or the open deviations of the visual check, with the images;
-- the rest of a `lean` unit: the open ACs of its checklist;
-- a `uat` fix: a reported bug (a reproduction test in a new test file, run red, then the fix, both in one commit; no red: do not fix it, delete the test, and report it as not reproduced, with what you tried), or the code of a change that the user approved.
+- the work of a `lean` unit: the open AC items of its checklist (a `guard` or `docs` unit: the work that its ACs name);
+- a `uat` fix: each reported bug (a reproduction test in a new test file, run red, then the fix, both in one commit; no red: do not fix it, delete the test, and report it as not reproduced, with what you tried), or the code of a change that the user approved.
 
 ## Invariants
 
