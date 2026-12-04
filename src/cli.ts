@@ -14,7 +14,7 @@ import { VERSION } from './version.ts';
 const USAGE = `Usage:
   specstral new <type> [slug] [--in <unit>]
   specstral new M-###
-  specstral set <ID> <state> [--approve] [--ac-tests]
+  specstral set <ID> <state> [--approve] [--ac-tests [--commit <sha>]]
   specstral status [ID]
   specstral check [ID]
   specstral quote < lines "[<base>:]<file>:<line> <quote>"

@@ -126,17 +126,19 @@ function workspaceStart(project: Project, unit: Unit, doc: Doc, acTests: boolean
 
 // The commit that --ac-tests records, with the repo that holds it: HEAD of the root, or in workspace
 // mode the client HEAD, which must be on the unit's client branch
-// (.specstral/architecture/workspace-flow.md ## The start).
-function acTestHead(project: Project, unit: Unit): { commit: string; repo: TestRepo } {
+// (.specstral/architecture/workspace-flow.md ## The start). With --commit, the named commit in its
+// place, in the history of that HEAD (Q-092 D-02).
+function acTestHead(project: Project, unit: Unit, named: string | undefined): { commit: string; repo: TestRepo; at: string } {
   const id = unit.id;
   const ws = readWorkspace(project);
   if (!ws) {
     const commit = head(project.root);
     if (!commit) throw refuse('ac-tests', 'HEAD has no commit.', 'commit the AC tests first.');
-    return { commit, repo: rootRepo(project.root) };
+    const repo = rootRepo(project.root);
+    return named === undefined ? { commit, repo, at: 'HEAD' } : namedCommit(unit, repo, named, 'HEAD');
   }
   const branch = clientBranch(project, unit);
-  const again = `then run specstral set ${id} building --ac-tests again.`;
+  const again = `then run specstral set ${id} building --ac-tests${named === undefined ? '' : ' --commit <sha>'} again.`;
   const at = clientGit(ws.dir, ['symbolic-ref', '--quiet', 'HEAD']);
   const current = at.ok ? at.stdout.trim().replace(/^refs\/heads\//, '') : undefined;
   if (current !== branch) {
@@ -144,13 +146,30 @@ function acTestHead(project: Project, unit: Unit): { commit: string; repo: TestR
   }
   const commit = clientGit(ws.dir, ['rev-parse', '--verify', '--quiet', 'HEAD^{commit}']);
   if (!commit.ok) throw refuse('ac-tests', `the client branch ${branch} has no commit.`, `commit the AC tests in the client repo first; ${again}`);
-  return { commit: commit.stdout.trim(), repo: clientTestRepo(project, unit, ws) };
+  const repo = clientTestRepo(project, unit, ws);
+  return named === undefined ? { commit: commit.stdout.trim(), repo, at: 'the client HEAD' } : namedCommit(unit, repo, named, `the client branch ${branch}`);
+}
+
+// The commit that --commit names, by its full SHA, when it is in the history of the tip: HEAD in
+// the root, the checked-out client branch in workspace mode. The value is untrusted, so it never
+// reaches git as an option.
+function namedCommit(unit: Unit, repo: TestRepo, named: string, tip: string): { commit: string; repo: TestRepo; at: string } {
+  const id = unit.id;
+  const shown = escapeControl(named);
+  const next = `name a commit of ${tip} with specstral set ${id} building --ac-tests --commit <sha>.`;
+  const resolved = named.startsWith('-') || named === '' ? undefined : repo.git(['rev-parse', '--verify', '--quiet', '--end-of-options', `${named}^{commit}`]);
+  const commit = resolved?.ok ? resolved.stdout.trim() : undefined;
+  if (!commit) throw refuse('ac-tests', `--commit "${shown}" names no commit${repo.prefix === '' ? '' : ' of the client repo'}.`, next);
+  if (!repo.git(['merge-base', '--is-ancestor', commit, repo.tip]).ok) {
+    throw refuse('ac-tests', `the named commit ${commit.slice(0, 12)} is not in the history of ${tip}, so it is not the unit's AC-test commit.`, next);
+  }
+  return { commit, repo, at: 'the named commit' };
 }
 
 // --ac-tests records only a commit that the tamper check accepts as an AC-test commit: one plain
 // commit that touches a test file and no file outside the test paths (Q-092 D-01). In workspace
 // mode, the client test paths: the globs under the workspace path.
-function acTestShape(project: Project, unit: Unit, repo: TestRepo, commit: string): void {
+function acTestShape(project: Project, unit: Unit, repo: TestRepo, commit: string, at: string): void {
   const id = unit.id;
   const globs = testGlobs(project);
   if (globs.length === 0) throw refuse('test-paths', `no globs under ## Test paths in .specstral/testing.md, and --ac-tests checks that ${id}'s AC-test commit holds only test files.`, 'add one "- `<glob>`" line per test location under ## Test paths.');
@@ -164,8 +183,8 @@ function acTestShape(project: Project, unit: Unit, repo: TestRepo, commit: strin
         ? `touches no file under the ${repo.prefix === '' ? '' : 'client '}test paths`
         : undefined;
   if (!what) return;
-  const at = repo.prefix === '' ? 'HEAD' : 'the client HEAD';
-  throw refuse('ac-tests', `${at} ${commit.slice(0, 12)} ${what}, so it is no AC-test commit of ${id}, which is one plain commit of test files only.`, `commit the AC tests alone and run specstral set ${id} building --ac-tests again; when the AC-test commit is already under ${at}, name it with specstral set ${id} building --ac-tests --commit <sha>.`);
+  const under = at === 'the named commit' ? (repo.prefix === '' ? 'HEAD' : 'the client HEAD') : at;
+  throw refuse('ac-tests', `${at} ${commit.slice(0, 12)} ${what}, so it is no AC-test commit of ${id}, which is one plain commit of test files only.`, `commit the AC tests alone and run specstral set ${id} building --ac-tests again; when the AC-test commit is already under ${under}, name it with specstral set ${id} building --ac-tests --commit <sha>.`);
 }
 
 function setInitiative(project: Project, unit: Unit, from: string, to: string): Record<string, string> {
@@ -184,7 +203,7 @@ function setInitiative(project: Project, unit: Unit, from: string, to: string): 
   return { status: 'released' };
 }
 
-function setWorkUnit(project: Project, unit: Unit, type: 'M' | 'Q', raw: string, doc: Doc, from: string, to: string, approve: boolean, acTests: boolean): Record<string, string | string[]> {
+function setWorkUnit(project: Project, unit: Unit, type: 'M' | 'Q', raw: string, doc: Doc, from: string, to: string, approve: boolean, acTests: boolean, named: string | undefined): Record<string, string | string[]> {
   const id = unit.id;
   const verifies = ['defined', 'building'].includes(from) && !approve;
   if (verifies) verifyHash(unit, type, raw, doc);
@@ -205,13 +224,13 @@ function setWorkUnit(project: Project, unit: Unit, type: 'M' | 'Q', raw: string,
     workspaceStart(project, unit, doc, acTests);
     if (!acTests) return { status: 'building' };
     if (scalar(doc, 'type') !== 'feature') throw refuse('ac-tests', `${id} is type ${scalar(doc, 'type')}; only feature units have AC tests.`, 'drop --ac-tests.');
-    const { commit, repo } = acTestHead(project, unit);
+    const { commit, repo, at } = acTestHead(project, unit, named);
     const hash12 = (scalar(doc, 'spec_hash') ?? '').slice(0, 12);
     const recorded = list(doc, 'ac_test_commits');
     if (recorded.some((item) => item.endsWith(` ${hash12}`))) {
       throw refuse('ac-tests', `${id} already has an AC-test commit for this approval (${hash12}).`, 'an AC-test fix is a gate-3 question; after the new approval, record the new commit.');
     }
-    acTestShape(project, unit, repo, commit);
+    acTestShape(project, unit, repo, commit, at);
     return { status: 'building', ac_test_commits: [...recorded, `${commit} ${hash12}`] };
   }
   if (to === 'done') {
@@ -231,7 +250,7 @@ function setWorkUnit(project: Project, unit: Unit, type: 'M' | 'Q', raw: string,
 }
 
 export function runSet(argv: string[], cwd: string): string {
-  const args = parse(argv, ['approve', 'ac-tests']);
+  const args = parse(argv, ['approve', 'ac-tests', 'commit']);
   const [id, to, ...rest] = args.positionals;
   if (!id || !to) throw usage('set needs <ID> and <state>.');
   if (rest.length > 0) throw usage(`unexpected argument "${rest[0]}".`);
@@ -242,6 +261,7 @@ export function runSet(argv: string[], cwd: string): string {
   if (!states.includes(to)) throw usage(`"${to}" is not a state of ${type}: ${states.join(', ')}.`);
   if (args.approve && to !== 'defined') throw usage('--approve goes only with defined.');
   if (args.acTests && to !== 'building') throw usage('--ac-tests goes only with building.');
+  if (args.commit !== undefined && !args.acTests) throw usage('--commit goes only with --ac-tests.');
 
   const project = writableProject(cwd);
   const unit = project.unit(id);
@@ -254,7 +274,7 @@ export function runSet(argv: string[], cwd: string): string {
   const from = scalar(doc, 'status');
   if (!from || !states.includes(from)) throw refuse('frontmatter', `${project.rel(unit.file)} has no valid status.`, `run specstral check ${id} and fix the errors.`);
 
-  const updates = type === 'I' ? setInitiative(project, unit, from, to) : setWorkUnit(project, unit, type, raw, doc, from, to, args.approve, args.acTests);
+  const updates = type === 'I' ? setInitiative(project, unit, from, to) : setWorkUnit(project, unit, type, raw, doc, from, to, args.approve, args.acTests, args.commit);
   writeFileSync(unit.file, setFields(raw, updates));
   const extra = updates.spec_hash ? ` (spec_hash ${String(updates.spec_hash).slice(0, 12)})` : args.acTests ? ` (AC-test commit ${String(updates.ac_test_commits?.at(-1)).slice(0, 12)})` : '';
   return `${id}: ${from} → ${to}${extra}`;
