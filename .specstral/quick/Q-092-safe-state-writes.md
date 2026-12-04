@@ -7,6 +7,7 @@ status: building
 spec_hash: 46e870bc6086c104ae4d304a22addf493b6d51bdde189ee6343fbdc9ace73db6
 ac_test_commits:
   - 7b0a742098ff5bd21fe0151dd9bc5deee6b27f9d 42b8dd033ee4
+  - 6bd249ae283ed19148149520bcc07c8c3320d534 46e870bc6086
 ---
 
 ## Spec
@@ -38,6 +39,7 @@ quick
 ## AC tests
 
 - 7b0a742: node --test test/ac-tests-record.test.ts test/stop-hook-symlink.test.ts → 12 failing: --ac-tests records a docs, mixed, merge, or client docs HEAD (AC-01); --commit is an unknown option (AC-02); the hook writes the counter through a symlink and blocks the stop (AC-03)
+- 6bd249a: node --test test/ac-tests-reuse-workspace.test.ts → green: 633bc87 already refuses a commit that ac_test_commits holds (D-07, amended into AC-02 by D-08); with that check turned off, the test fails
 
 ## Findings
 
@@ -55,7 +57,7 @@ quick
 | F-10 | Low | medium | no | simplicity | src/commands/set.ts:186 | duplicate-logic: a message label used as a control flag | fixed in 3f5832a |
 | F-11 | Low | high | no | simplicity | src/commands/set.ts:175 | duplicate-logic: the `test-paths` refusal copied | fixed in 3f5832a (removed by D-06) |
 | F-15 | Low | medium | no | simplicity | test/workspace-ac-tests.test.ts:43 | duplicate-logic: the D-04 fixture write inline in two files | fixed in eb8e20f |
-| F-16 | Low | high | no | data/API contract | src/commands/set.ts:83 | contract-undocumented: a workspace refusal's Next drops `--commit <sha>` | fixed in 3f5832a |
+| F-16 | Low | high | no | data/API contract | src/commands/set.ts:83 | contract-undocumented: a workspace refusal's Next drops `--commit <sha>` | fixed in 3f5832a (proven in 8a7dacb: red with the fix reverted) |
 | F-17 | Low | high | no | data/API contract | src/commands/set.ts:153 | contract-undocumented: `--commit` takes any revision, the comment and contract said a full SHA (also spec/intent, F-18) | fixed in 3f5832a and ca9869d |
 | F-20 | Low | high | no | data/API contract | src/hooks/stop.ts:94 | contract-undocumented: the hard-link and non-regular-file cases are not in `## Hooks` | fixed in ca9869d |
 | F-21 | Low | high | no | data/API contract | .specstral/architecture/workspace-flow.md:50 | contract-undocumented: the item-format parenthetical moved onto the merge clause (also spec/intent, F-22) | fixed in ca9869d |
