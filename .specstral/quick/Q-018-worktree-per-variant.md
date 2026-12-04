@@ -3,8 +3,10 @@ id: Q-018
 title: worktree per variant
 type: feature
 rigor: lean
-status: building
+status: done
 spec_hash: c43f06ee9092f27482b994787f841ce0040c55fda3cd3ecf24ea6665fd7f6712
+changelog:
+  - "Changed: the verifier, reviewer, checker, and test writer now run each changed version of the code in its own temporary worktree, and never put a file back with `git checkout --`, `git restore`, `git stash`, or `git reset --hard`, so an ask rule on those commands no longer stops an unattended build."
 ac_test_commits:
   - fcbb99d93f92b7788fb3baa766d3a704a6827e79 3d1d8c4fa4ba
   - c157b65bc6baa1ad90f6625b8c3f6eaff2ed605f c43f06ee9092
@@ -31,8 +33,8 @@ quick
 
 - [x] AC-01: the verifier, reviewer, checker, and test writer run each code variant in its own worktree and never put a file back (the `- Variants:` line, prompt lint rule `variants`)
 - [x] AC-02: each worktree is removed before the agent returns (the same line)
-- [ ] review
-- [ ] verify
+- [x] review: lean, 1 `combined` and 1 `agent instructions` reviewer, 11 findings (20 quotes found, 2 not found: F-07, F-11); fix round 1 (e3bfe7f, and c157b65 by D-01), fix round 2 (cb0a17b, F-12 from the first re-review); both re-reviews closed every fixed finding, the second found no new Medium+
+- [x] verify: `npm run check:static` passes (prompt lint 0 errors, 2 size warnings older than the quick; budget ~998 of 1000 tok; bundle current), `npm test` 813 pass; `specstral check Q-018` 0 errors; evals: q018-smoke (the 5 Q-018 cases on e3bfe7f) all 1.00; q018-smoke2 (review-verifier-variants on cb0a17b) 0.86, `worktree-added` (F-13); q018-smoke3: review-adhoc-workspace and uat-workspace 1.00, build-workspace 0.84 and quick-workspace 0.92 on session client-commit graders that no Q-018 agent touches (the session put an ID in a client test and stopped before the push; the Q-017 records hold the same variance); not run: review-baseline-workspace, review-adhoc-workspace-strict, review-baseline-workspace-budget, by the cost cap ($50; eval spend $47.62); manual check skipped: no command changed (agent files only)
 
 ## AC tests
 
@@ -55,4 +57,21 @@ quick
 | F-09 | Low | medium | no | correctness | plugin/agents/test-writer.md:20 | edge-path: no dependency step for the test writer's worktree, and its uncommitted tests are not there | fixed in e3bfe7f |
 | F-10 | Low | low | no | correctness | plugin/agents/reviewer.md:19 | wrong-result: the line suggests patches that the reviewer's Read-only line does not allow | fixed in e3bfe7f |
 | F-11 | Low | medium | no | spec/intent | .specstral/quick/Q-018-worktree-per-variant.md:43 | plan-drift: `## AC tests` lists 1d0b7d7, which `ac_test_commits:` does not | rejected: quote not found: .specstral/quick/Q-018-worktree-per-variant.md:43 |
-| F-12 | Medium | medium | no | agent instructions | plugin/agents/reviewer.md:19 | prompt-contradiction: "the mutants of a mutation run" asks for one worktree per mutant, but the mutation rule runs the tool in one worktree | fixed in fix round 2 |
+| F-12 | Medium | medium | no | agent instructions | plugin/agents/reviewer.md:19 | prompt-contradiction: "the mutants of a mutation run" asks for one worktree per mutant, but the mutation rule runs the tool in one worktree | fixed in cb0a17b (re-review: closed) |
+| F-13 | Medium | high | no | checker | evals/review-verifier-variants/case.yaml `worktree-added` | check-failed: in q018-smoke2 the verifier traced and ran no code, and the session wrote the reproduction test, so the case has no trigger; it passes only when the verifier picks the reproduce method (1 of 2 runs on the new prompts) | blocker |
+
+## Blockers
+
+- F-13: review-verifier-variants reaches its trigger only when the verifier picks the reproduce method; accept that variance, or make the case force a run (an AC-test change, gate 3)?
+
+## Decisions
+
+| ID | Decision | Why | Rejected alternative |
+|---|---|---|---|
+| D-02 | One shared `- Variants:` line in the 4 agents, kept equal by the prompt lint (rule `variants`) | the repo keeps each repeated rule equal by lint, and the `testing.md` risk table names a drifting shared line | a wording per agent |
+
+## Learnings
+
+- The old prompts showed no `git checkout --` in 6 eval runs: one verifier copied the code with `git archive` and patched the copy, the others ran no code.
+- A verifier with the method "any" often traces and runs nothing, so a case whose trigger is a run passes or fails by the verifier's choice.
+- An eval run reads `plugin/` live: no plugin edit while a run is in flight.
