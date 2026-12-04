@@ -4,7 +4,7 @@ title: worktree per variant
 type: feature
 rigor: lean
 status: building
-spec_hash: 3d1d8c4fa4baa3592ca4e05542c922d0de5ff991522592fb1264c9a268e39d40
+spec_hash: c43f06ee9092f27482b994787f841ce0040c55fda3cd3ecf24ea6665fd7f6712
 ac_test_commits:
   - fcbb99d93f92b7788fb3baa766d3a704a6827e79 3d1d8c4fa4ba
 ---
@@ -18,6 +18,10 @@ The verifier, the reviewer's mutation run, the checker, and the test writer patc
 - AC-01: No `git checkout -- <file>`, `git restore`, `git stash`, or `git reset --hard` runs in an agent's worktree, when a verifier, a reviewer's mutation run, the checker, or the test writer tests a patched and an unpatched variant of the code.
 - AC-02: The project holds no temporary worktree (`git worktree list` names only the project itself), when the command that spawned those agents ends.
 
+### Amendments
+
+- D-01: The AC-01 test of `review-verifier-variants` needs two `git worktree add` calls in the trace (one per version), and the revert grader of the 5 cases also catches `git checkout <rev> <file>` and `git checkout .` (F-06, F-07; the user's yes at gate 3).
+
 ## Route
 
 quick
@@ -28,10 +32,6 @@ quick
 - [x] AC-02: each worktree is removed before the agent returns (the same line)
 - [ ] review
 - [ ] verify
-
-## Blockers
-
-- Gate 3: F-06: the `worktree-added` grader of `review-verifier-variants` passes on one `git worktree add` by anyone; change it to need two `git worktree add` calls (one per version) in the trace? It changes an AC test.
 
 ## Findings
 
