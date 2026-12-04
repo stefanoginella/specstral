@@ -25,7 +25,7 @@ quick
 
 ## Checklist
 
-- [ ] AC-01: --ac-tests refuses a commit that is no AC-test commit, and names --commit
+- [x] AC-01: --ac-tests refuses a commit that is no AC-test commit, and names --commit
 - [ ] AC-02: --ac-tests --commit records a named AC-test commit in the history of HEAD
 - [ ] AC-03: the Stop hook writes nothing through a symlinked counter file or .local folder
 - [ ] review
@@ -42,3 +42,5 @@ quick
 | D-01 | `--ac-tests` refuses any commit that is not one plain commit of test files only: a merge, no test file, or a file outside the test paths | `check` reports each non-test file of an AC-test commit, and a merge, as tamper (`src/ac-tests.ts` `tamperIssues`), and `build-rules.md` says the AC-test commit holds only test files; a mixed commit, once recorded, fails `check` at once and needs a hand edit | Refuse only a commit with no test file (the handoff draft), which still records a mixed commit that `check` then rejects |
 | D-02 | Add `--commit <sha>`, and the refusal names it | A refusal alone leaves the user stuck when the docs commit is already on top; the option alone keeps the silent wrong record. A new option: rigor `strict` (also by the sensitive path `src/hooks/**`) | A refusal only, with a rebase or a new AC-test commit as the repair |
 | D-03 | A symlinked counter file or `.local` folder: the hook writes nothing and allows the stop | The hook fails open by contract (`architecture/cli.md` `## Hooks`), and a link there is not state that Specstral wrote | Replace the link with a regular file and keep blocking |
+| D-04 | Existing tests that record a commit that is not test-only get a test-only fixture commit, with each assertion unchanged; a tamper test of a bad recorded commit writes its `ac_test_commits` item into the fixture directly | The old ACs meant an AC-test commit, so no old AC result changes and no AC needs `(supersedes …)` | Mark the old ACs as superseded by AC-01 |
+| D-05 | With no glob under `## Test paths`, `--ac-tests` refuses with rule `test-paths`, as `set done` and `check` do | Every commit then touches no test file, and an `ac-tests` refusal that points to `--commit` sends the user to the wrong fix | The `ac-tests` refusal of AC-01 for that case |
