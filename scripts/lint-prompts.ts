@@ -5,7 +5,7 @@ import { CAPS, capLevel, capMessage, chars, type Cap } from '../src/caps.ts';
 
 // Prompt rules of .specstral/architecture/prompt-rules.md, plugin-file caps of
 // .specstral/architecture/file-contracts.md ## Size caps, the user-only flags of
-// .specstral/architecture.md ## Codex-ready, equal review tables, and equal major HOW, app-run, secrets, workspace, workspace-writes, and variants lines, for the files in plugin/;
+// .specstral/architecture.md ## Codex-ready, equal review tables, and equal major HOW, app-run, secrets, workspace, workspace-writes, variants, dry-run, and search-scope lines, for the files in plugin/;
 // and the command list of the root README (.specstral/architecture.md ## Structure).
 
 export interface LintIssue {
@@ -262,12 +262,18 @@ function agentFiles(pluginDir: string): string[] {
   return existsSync(dir) ? readdirSync(dir).filter((name) => name.endsWith('.md')).sort().map((name) => join('agents', name)) : [];
 }
 
+// Each agent file but the master, so that the master is counted once.
+function otherAgents(pluginDir: string, master: string): string[] {
+  return agentFiles(pluginDir).filter((file) => file !== join('agents', master));
+}
+
 // The "- Major HOW choice:" line of the define skill, build-rules.md, and the implementer agent (.specstral/architecture/define-build-uat.md ## define, .specstral/architecture/define-build-uat.md ## build),
 // the "- App run:" line of every prompt that runs the project outside its test suite (.specstral/architecture/principles.md ## Safety),
 // the "- Secrets:" line of the AGENTS.md block, start.md, and each agent (.specstral/architecture/prompt-rules.md),
 // the "- Workspace:" line of start.md and each agent (.specstral/architecture/workspace.md ## Agents),
 // the "- Workspace writes:" line of build-rules.md and the agents that write in the client repo (.specstral/architecture/workspace-flow.md ## Git in the client repo),
-// and the "- Variants:" line of the agents that run changed code in a temporary worktree (.specstral/architecture/prompt-rules.md).
+// the "- Variants:" line of the agents that run changed code in a temporary worktree (.specstral/architecture/prompt-rules.md),
+// and the "- Dry run:" and "- Search scope:" lines of each agent (.specstral/architecture/prompt-rules.md, Q-022).
 function lintEqualLines(pluginDir: string): LintIssue[] {
   return [
     ...lintEqualLine(pluginDir, '- Major HOW choice:', join('skills', 'define', 'SKILL.md'), [join('references', 'build-rules.md'), join('agents', 'implementer.md')], 'major-how'),
@@ -276,6 +282,8 @@ function lintEqualLines(pluginDir: string): LintIssue[] {
     ...lintEqualLine(pluginDir, '- Workspace:', join('references', 'start.md'), agentFiles(pluginDir), 'workspace', { majority: true }),
     ...lintEqualLine(pluginDir, '- Workspace writes:', join('references', 'build-rules.md'), ['implementer.md', 'test-writer.md', 'checker.md'].map((n) => join('agents', n)), 'workspace-writes', { majority: true }),
     ...lintEqualLine(pluginDir, '- Variants:', join('agents', 'verifier.md'), ['reviewer.md', 'checker.md', 'test-writer.md'].map((n) => join('agents', n)), 'variants', { majority: true }),
+    ...lintEqualLine(pluginDir, '- Dry run:', join('agents', 'reviewer.md'), otherAgents(pluginDir, 'reviewer.md'), 'dry-run', { majority: true }),
+    ...lintEqualLine(pluginDir, '- Search scope:', join('agents', 'reviewer.md'), otherAgents(pluginDir, 'reviewer.md'), 'search-scope', { majority: true }),
   ];
 }
 
