@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { run, project, write, read, sh, commitAll, tempDir } from './helpers.ts';
+import { run, project, write, read, sh, commitAll, tempDir, writeAcTestCommit } from './helpers.ts';
 
 const M = '.specstral/initiatives/I-001-shop/milestones/M-001-cart/spec.md';
 const REPORT = '.specstral/initiatives/I-001-shop/milestones/M-001-cart/report.md';
@@ -351,8 +351,7 @@ test('done refuses on each tamper issue', () => {
   write(production, 'src/cart.js', 'export {};\n');
   commitAll(production, 'test: add the AC tests');
   // set --ac-tests refuses a mixed commit (Q-021 D-01), so the fixture records it directly.
-  const mixed = sh(production, 'rev-parse', 'HEAD').trim();
-  write(production, M, read(production, M).replace(/\nspec_hash: ([0-9a-f]{64})\n/, (line, hash: string) => `${line}ac_test_commits:\n  - ${mixed} ${hash.slice(0, 12)}\n`));
+  writeAcTestCommit(production, M, sh(production, 'rev-parse', 'HEAD').trim());
   write(production, REPORT, '## Checklist\n\n- [x] AC-01\n');
   assert.match(refused(production, ['M-001', 'done'], 'tamper'), /touches src\/cart\.js, which is not under the test paths/);
   assert.equal(field(read(production, M), 'status'), 'building');

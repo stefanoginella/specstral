@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { join } from 'node:path';
-import { ROOT, WS_BRANCH, WS_REPORT, WS_SPEC, clientCommit, clientState, commitAll, onlyLeftovers, read, runClient, sh, workspaceUnit, write, wsReport, type RunResult, type WorkspaceUnit } from './helpers.ts';
+import { ROOT, WS_BRANCH, WS_REPORT, WS_SPEC, clientCommit, clientState, commitAll, onlyLeftovers, read, runClient, sh, workspaceUnit, write, writeAcTestCommit, wsReport, type RunResult, type WorkspaceUnit } from './helpers.ts';
 
 // M-019 D-06: in workspace mode the AC tests live in the client repo with no Specstral ID.
 // `set <ID> building --ac-tests` records the client HEAD, the tamper check and the edit hook read the
@@ -40,8 +40,7 @@ function acTests(files: Record<string, string> = TESTS, map: string[] = MAP, bef
 // spec directly, for the tamper check of a bad recorded commit.
 function writtenAcTests(files: Record<string, string>, before = (_ws: WorkspaceUnit) => {}): WorkspaceUnit & { commit: string } {
   const t = acTestCommit(files, MAP, before);
-  write(t.root, WS_SPEC, read(t.root, WS_SPEC).replace(/\nspec_hash: ([0-9a-f]{64})\n/, (line, hash: string) => `${line}ac_test_commits:\n  - ${t.commit} ${hash.slice(0, 12)}\n`));
-  assert.match(read(t.root, WS_SPEC), /\nac_test_commits:\n/);
+  writeAcTestCommit(t.root, WS_SPEC, t.commit);
   commitAll(t.root, 'docs: record the AC-test commit');
   return t;
 }
