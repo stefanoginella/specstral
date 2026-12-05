@@ -3,8 +3,10 @@ id: Q-024
 title: setup and handoff gaps
 type: feature
 rigor: lean
-status: defined
+status: building
 spec_hash: 8ad88735d28e6749464d4a17ae9006ecc247be9d40a3fb9222b8eee968587d82
+ac_test_commits:
+  - fa0e1040658f3718deccc4f1b3321b0f6cfa0da3 8ad88735d28e
 ---
 
 ## Spec
@@ -20,6 +22,18 @@ Setup and handoff each miss a case. On a setup rerun with settings text, "Choose
 ## Route
 
 quick
+
+## Checklist
+
+- [ ] AC-01: setup asks 5 or more missing values in ask-tool calls of at most 4 questions
+- [ ] AC-02: handoff adds the `.specstral/.local/` entry to `.gitignore` before it writes the file
+- [ ] AC-03: a focus scopes what the handoff file holds
+- [ ] review
+- [ ] verify
+
+## AC tests
+
+- fa0e104: node --test test/setup-handoff-gaps.test.ts → 7 failing: no 4-question cap per ask-tool call in "Choose each value"; no handoff `.gitignore` entry rule, and "No tracked file changed" still forbids it; no focus scope of the file or summary line for left-out items
 
 ## Decisions
 
