@@ -16,8 +16,8 @@ One handoff file that lets a new session, with a fresh context, continue the wor
 
 ## Invariants
 
-- The file holds only the state that the files do not hold: the user's preferences that are not decisions yet, the answers of the current batch that are not in the draft, the next question or the next step, the results of agents that still run, and the focus. Wait for each agent that this session spawned and that still runs, and write its result into the file. Why: a rerun already gets everything that is in the unit files, and a running agent's result lives only in this chat.
-- With a focus, the file holds only the chat-only state of the focused work, and leaves out that of other work; the summary names each left-out item. Why: the new session gets only what its work needs, and a silent drop loses state that the user may still want.
+- The file holds only the state that the files do not hold: the user's preferences that are not decisions yet, the answers of the current batch that are not in the draft, the next question or the next step, the results of agents that still run, and the focus. Wait for each agent that this session spawned and that still runs, also with a focus, and write its result into the file, except as the focus rule below says. Why: a rerun already gets everything that is in the unit files, and a running agent's result lives only in this chat.
+- With a focus, the file holds only the chat-only state of the focused work, and leaves out that of other work, the result of an agent of other work included; the summary names each left-out item, an agent's result with its content in short. Where this rule and the one above differ, this rule wins. Why: the new session gets only what its work needs, and a silent drop loses state that the user may still want.
 - Point to the unit files by path; never copy their content. Why: one fact lives in one place, and a copy drifts.
 - The file is a self-contained prompt for the new session: it states the goal of the work and what to do first, in plain sentences, with no reference to "the chat" or "above". Why: the new session has no other context.
 - When the work belongs to a command, line 1 of the file is the exact command for the user to type, with the file path as its argument: `/specstral:<command> <file path>`, with the unit ID before the path only for a command that takes one (`define`, `build`, `uat`, `quick`). Take the command from the work the session was doing, else from the `Next:` line of `specstral status`. Why: commands are user-only, so only the user can start one.
@@ -45,7 +45,7 @@ Focus: the storage format.
 When this work is done, after the plan commit, delete this file: rm .specstral/.local/handoff/2026-11-07-1530-i-001.md
 ```
 
-Then a summary for the user: the file path and the command to type in a new session (or, with no command, to point the new session to the file); the `.gitignore` entry, as uncommitted, when handoff added it; and with a focus, each left-out item, one per line.
+Then a summary for the user: the file path and the command to type in a new session (or, with no command, to point the new session to the file); the `.gitignore` entry, as uncommitted, when handoff added it; and with a focus, each left-out item, one per line, an agent's result with its content in short.
 
 ## Done when
 
