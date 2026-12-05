@@ -3,10 +3,12 @@ id: Q-025
 title: release hygiene
 type: feature
 rigor: lean
-status: building
+status: done
 spec_hash: db71b7b046b901381bad5f14b24a4b586bf559c441f7b3e8215c1286888f26cb
 ac_test_commits:
   - e861f1f8a3dc1a3b2d8d7a1b3bf5d5d47aadf800 db71b7b046b9
+changelog:
+  - "Changed: `/specstral:release` waits for the CI runs that marking the PR ready starts, and merges only when they pass; each release then deletes the branches it merged, locally and on the remote."
 ---
 
 ## Spec
