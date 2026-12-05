@@ -25,15 +25,31 @@ quick
 
 ## Checklist
 
-- [ ] AC-01: setup asks 5 or more missing values in ask-tool calls of at most 4 questions
-- [ ] AC-02: handoff adds the `.specstral/.local/` entry to `.gitignore` before it writes the file
-- [ ] AC-03: a focus scopes what the handoff file holds
+- [x] AC-01: setup asks 5 or more missing values in ask-tool calls of at most 4 questions
+- [x] AC-02: handoff adds the `.specstral/.local/` entry to `.gitignore` before it writes the file
+- [x] AC-03: a focus scopes what the handoff file holds
 - [ ] review
 - [ ] verify
 
 ## AC tests
 
 - fa0e104: node --test test/setup-handoff-gaps.test.ts → 7 failing: no 4-question cap per ask-tool call in "Choose each value"; no handoff `.gitignore` entry rule, and "No tracked file changed" still forbids it; no focus scope of the file or summary line for left-out items
+
+## Findings
+
+| ID | Severity | Confidence | Pre-existing | Lens | Location | Text | Result |
+|---|---|---|---|---|---|---|---|
+| F-01 | Medium | high | no | agent instructions | plugin/skills/handoff/SKILL.md:20 | prompt-contradiction: with a focus, the wait rule writes a running agent's result of other work into the file, and the focus rule leaves it out | fixed in d245110 |
+| F-02 | Medium | medium | no | agent instructions | plugin/skills/handoff/SKILL.md:25 | prompt-ambiguity: a global excludes file named `~/.gitignore` passes the "a `.gitignore` file as its source" test, so no entry is added | fixed in 577d771 |
+| F-03 | Medium | medium | no | correctness | plugin/skills/handoff/SKILL.md:25 | edge-path: "the root `.gitignore`" read as the git top level, in a subfolder project, gives an entry that ignores nothing | fixed in 577d771 |
+| F-04 | Low | low | no | agent instructions | plugin/skills/handoff/SKILL.md:25 | prompt-ambiguity: "root" can mean the repo or the project root (same fix as F-03) | fixed in 577d771 |
+| F-05 | Low | low | no | agent instructions | plugin/skills/handoff/SKILL.md:25 | prompt-ambiguity: a matching `!` pattern names a `.gitignore` source, so the folder counts as ignored | fixed in 577d771 |
+| F-06 | Low | low | no | agent instructions | plugin/skills/handoff/SKILL.md:25 | prompt-ambiguity: no own-line rule, so an append joins the entry to a last line without a newline | fixed in 577d771 |
+| F-07 | Medium | medium | no | test quality | plugin/skills/handoff/SKILL.md:21 | missing-ac-test: AC-03 has text tests only, no eval | rejected: quote not found: test/setup-handoff-gaps.test.ts:400 |
+| F-08 | Low | high | no | test quality | evals/handoff-gitignore/case.yaml:94 | shape-only-assertion: `summary-names-gitignore` passes on any `.gitignore` text | rejected: quote not found: evals/handoff-gitignore/case.yaml:94 |
+| F-09 | Low | medium | no | test quality | evals/handoff-gitignore/case.yaml:83 | missing-ac-test: the order grader misses a quoted path or `tee -a` write | rejected: quote not found: evals/handoff-gitignore/case.yaml:83 |
+| F-10 | Low | low | no | spec/intent | plugin/skills/setup/SKILL.md:38 | prompt-ambiguity: "each batch is one ask-tool call" can fold the "Choose each value" calls back into one | fixed in eec6026 |
+| F-11 | Low | high | no | correctness | .specstral/architecture/secrets.md:11 | regression: "`status` and `handoff` write no tracked file" is false after the `.gitignore` entry | open |
 
 ## Decisions
 
