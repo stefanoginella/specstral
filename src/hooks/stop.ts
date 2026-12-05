@@ -1,4 +1,4 @@
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { closeSync, constants, fstatSync, ftruncateSync, lstatSync, mkdirSync, openSync, readFileSync, statSync, writeSync, type Stats } from 'node:fs';
 import { join } from 'node:path';
 import { checklist } from '../commands/set.ts';
 import { blockers } from '../commands/status.ts';
@@ -10,7 +10,11 @@ import { Project, findRoot, type Unit } from '../project.ts';
 // the work's end or event restarts the session. It fails open: any error or bad input allows the stop.
 
 const MAX_CONTINUATIONS = 3;
-const COUNTER = '.local/stop-hook.json';
+// The counter file, in the project's own `.specstral/.local/` folder (Q-021 D-03).
+const LOCAL = '.local';
+const COUNTER = 'stop-hook.json';
+// Opens without following a final link; where the platform has no O_NOFOLLOW (Windows), the lstat checks stand alone.
+const NO_FOLLOW = constants.O_NOFOLLOW ?? 0;
 // A stated blocker, in the `## Blockers` line format of .specstral/architecture/file-contracts.md ## Frontmatter and section contracts.
 const BLOCKER = /^- (F-\d{2,}|Gate 3|Agent): \S/;
 
@@ -40,10 +44,10 @@ function parseInput(raw: string, cwd: string): Input | undefined {
 
 // The continuations already made in this session. A new user prompt, a restart by a background task's end
 // or event (stop_hook_active false), or another session counts as 0.
-function count(path: string, input: Input): number {
+function count(fd: number, input: Input): number {
   if (!input.active) return 0;
   try {
-    const saved = JSON.parse(readFileSync(path, 'utf8')) as { session?: unknown; count?: unknown };
+    const saved = JSON.parse(readFileSync(fd, 'utf8')) as { session?: unknown; count?: unknown };
     return saved.session === input.session && typeof saved.count === 'number' ? saved.count : 0;
   } catch {
     return 0;
@@ -58,19 +62,58 @@ function openWork(project: Project, unit: Unit): string | undefined {
   return `${unit.id}: ${open} open checklist item${open === 1 ? '' : 's'}, no blocker. Continue, or write the blocker before you ask the user. When this session does not build ${unit.id}, end the turn.`;
 }
 
+function lstatOrNone(path: string): Stats | undefined {
+  try {
+    return lstatSync(path);
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return undefined;
+    throw error;
+  }
+}
+
+// Runs `use` with the counter file open, read and write, or returns undefined (the stop is allowed) when the
+// `.local` folder is no real folder of the project's `.specstral/`, or the counter is no regular file of its own.
+// No step follows a link, also in a race with a swap: mkdir never follows one, the process works from the
+// verified folder itself (chdir, then the same device and inode as the lstat), and the open refuses a final link.
+function withCounter<T>(specstral: string, use: (fd: number) => T): T | undefined {
+  const local = join(specstral, LOCAL);
+  if (!lstatOrNone(local)) mkdirSync(local);
+  const folder = lstatSync(local);
+  if (!folder.isDirectory()) return undefined;
+  const back = process.cwd();
+  process.chdir(local);
+  let fd: number | undefined;
+  try {
+    const here = statSync('.');
+    if (here.dev !== folder.dev || here.ino !== folder.ino) return undefined;
+    const file = lstatOrNone(COUNTER);
+    if (file && !file.isFile()) return undefined;
+    fd = openSync(COUNTER, constants.O_RDWR | constants.O_CREAT | constants.O_NONBLOCK | NO_FOLLOW, 0o644);
+    const opened = fstatSync(fd);
+    // A hard link would write to a file elsewhere too.
+    if (!opened.isFile() || opened.nlink !== 1) return undefined;
+    return use(fd);
+  } finally {
+    if (fd !== undefined) closeSync(fd);
+    process.chdir(back);
+  }
+}
+
 function decide(raw: string, cwd: string): string {
   const input = parseInput(raw, cwd);
   if (!input || input.backgroundWork) return '';
   const project = new Project(findRoot(input.cwd));
   const reason = project.units.map((unit) => openWork(project, unit)).find((r) => r !== undefined);
   if (reason === undefined) return '';
-  const path = join(project.dir, COUNTER);
-  const done = count(path, input);
-  if (done >= MAX_CONTINUATIONS) return '';
-  // The count is written before the block, so a failed write allows the stop.
-  mkdirSync(join(project.dir, '.local'), { recursive: true });
-  writeFileSync(path, `${JSON.stringify({ session: input.session, count: done + 1 })}\n`);
-  return JSON.stringify({ decision: 'block', reason });
+  const blocked = withCounter(project.dir, (fd) => {
+    const done = count(fd, input);
+    if (done >= MAX_CONTINUATIONS) return false;
+    // The count is written before the block, so a failed write allows the stop.
+    ftruncateSync(fd, 0);
+    writeSync(fd, `${JSON.stringify({ session: input.session, count: done + 1 })}\n`, 0);
+    return true;
+  });
+  return blocked === true ? JSON.stringify({ decision: 'block', reason }) : '';
 }
 
 // Reads the hook input from stdin. Returns the decision JSON, or '' to allow the stop.
