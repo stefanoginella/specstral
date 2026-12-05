@@ -4,7 +4,7 @@ title: agent safety
 type: feature
 rigor: lean
 status: building
-spec_hash: 337e360ea8f3e64127a7de0711966eb71dbf03f40820817fefc6df0098171289
+spec_hash: be46ac6c78c8a764685ecea1f6d533b990fd16332db8c99812dfeb6bb955dbf8
 ac_test_commits:
   - d613d382dd8097b9cd94b7cf5870cc1b67619691 5759d823d616
   - f4fc0ae692b4b756ce3d6c8f89aa33c9573f7cf7 337e360ea8f3
@@ -23,6 +23,7 @@ Three safety rules for the agents and sessions of every Specstral project. A dry
 ### Amendments
 
 - D-01: AC-01 counts no dry run through a script runner as proof: the agent or session reads the script and runs the writing command itself, with its own dry-run flag (pnpm passes a `--` on to the script, F-02); the graders of F-12 to F-14 and their tests (F-16) are fixed.
+- D-03: the dry-run grader of AC-01 counts a command start only outside quoted text and heredoc bodies, so a mention of a runner dry run passes (F-18).
 
 ## Route
 
@@ -40,10 +41,6 @@ quick
 
 - d613d38: npm test → 9 failing: the 8 Q-022 lint tests (no `dry-run` or `search-scope` rule, no `- Dry run:` or `- Search scope:` line in the agent files, no dry-run, search, or read-first rule in the block or the setup skill), and Q-003.AC-01, which runs that test file; the 5 eval-grader tests pass (their graders are in the commit); the M-014 `build-strict-live-write` run is the live-deploy evidence
 - f4fc0ae: npm test → 3 failing: the 2 Q-022.AC-01 real-line lint tests (the dry-run line and the block's live-write line still give `--` as the safe form, and name no run of the writing command itself), and Q-003.AC-01, which runs that test file; the D-01 grader tests pass, also on 2 lines of kept eval traces
-
-## Blockers
-
-- Gate 3: D-03: anchor the dry-run grader to real command starts only, outside quotes and heredoc bodies (F-18)?
 
 ## Findings
 
