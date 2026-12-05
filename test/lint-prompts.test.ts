@@ -275,8 +275,16 @@ function realLine(file: string, prefix: string): string | undefined {
   return readFileSync(join(ROOT, 'plugin', file), 'utf8').split('\n').find((l) => l.startsWith(`${prefix} `));
 }
 
-// `--` as its own word: the end of a script runner's options, not a part of `--dry-run`.
-const DASHES = /(?:^|[\s`'"])--(?=[\s`'"]|$)/;
+// The dry-run rule of D-01: a line names a script runner and the run of the writing command itself
+// with its own dry-run flag; no runner dry run counts as proof, also with the flag after `--` (F-02).
+function assertDryRun(line: string): void {
+  assert.match(line, /script runner|`npm run`|`pnpm run`/);
+  assert.match(line, /\bwriting command\b/);
+  assert.match(line, /\bitself\b|\bdirectly\b/);
+  assert.match(line, /dry-run/);
+  assert.match(line, /\bnever\b|\bno\b/);
+  assert.doesNotMatch(line, /\bonly with the flag after `--`|\bput the flag after `--`/);
+}
 
 test('Q-022.AC-01: a dry-run line that differs in one agent file, or is missing there, fails with rule dry-run and names the file', () => {
   const line = '- Dry run: a script runner dry run passes the flag after `--`.';
@@ -290,22 +298,19 @@ test('Q-022.AC-01: a dry-run line that differs in one agent file, or is missing 
   assert.match(formatIssue(issue), /^error plugin\/agents\/verifier\.md dry-run: /);
 });
 
-test('Q-022.AC-01: the 7 real agent files hold one equal dry-run line that puts the flag after --', () => {
+test('Q-022.AC-01: the 7 real agent files hold one equal dry-run line: no runner dry run is proof, run the writing command itself with its dry-run flag', () => {
   for (const file of AGENT_FILES) assert.ok(realLine(file, '- Dry run:'), `${file} has no "- Dry run:" line`);
   const line = realLine('agents/reviewer.md', '- Dry run:') ?? '';
   for (const file of AGENT_FILES) assert.equal(realLine(file, '- Dry run:'), line, file);
-  assert.match(line, DASHES);
-  assert.match(line, /script runner|npm run/);
+  assertDryRun(line);
   assert.deepEqual(lintPlugin(join(ROOT, 'plugin')).filter((i) => i.rule === 'dry-run'), []);
 });
 
-test('Q-022.AC-01: the live-write line of the AGENTS.md block says a script runner dry run is no test mode unless its flag goes after --', () => {
+test('Q-022.AC-01: the live-write line of the AGENTS.md block says no script runner dry run is a test mode, and to run the writing command itself with its dry-run flag', () => {
   const block = readFileSync(join(ROOT, 'plugin/templates/agents-block.md'), 'utf8');
   const live = block.split('\n').find((l) => l.startsWith('- ') && l.includes('live external service'));
   assert.ok(live, 'the block has no live-write line');
-  assert.match(live, /dry run/i);
-  assert.match(live, /script runner|npm run/);
-  assert.match(live, DASHES);
+  assertDryRun(live);
 });
 
 test('Q-022.AC-02: a search-scope line that differs in one agent file, or is missing there, fails with rule search-scope and names the file', () => {
