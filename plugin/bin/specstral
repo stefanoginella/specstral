@@ -1437,6 +1437,11 @@ function touched(repo, commit) {
 function isMerge(repo, commit) {
   return repo.git(["rev-list", "--parents", "-n", "1", commit]).stdout.trim().split(" ").length > 2;
 }
+function commitShape(repo, globs, commit) {
+  if (isMerge(repo, commit)) return { merge: true, tests: [], outside: [] };
+  const files2 = touched(repo, commit);
+  return { merge: false, tests: files2.filter((f) => isRepoTest(repo, globs, f)), outside: files2.filter((f) => !isRepoTest(repo, globs, f)) };
+}
 function acTestFiles(repo, globs, commits) {
   return [...new Set(commits.flatMap((commit) => touched(repo, commit)))].filter((file) => isRepoTest(repo, globs, file)).sort();
 }
@@ -1471,11 +1476,12 @@ function tamperIssues(project, unit, doc, globs, repo, commits) {
       issues.push(issue(spec, `AC-test commit ${short} of ${unit.id} is not in the history of ${repo.label}.`, `restore the history that holds it (no rebase or reset past an AC-test commit); ${FIX}`, line));
       continue;
     }
-    if (isMerge(repo, commit)) {
+    const shape = commitShape(repo, globs, commit);
+    if (shape.merge) {
       issues.push(issue(spec, `AC-test commit ${short} of ${unit.id} is a merge.`, `the AC-test commit is one plain commit of test files; ${FIX}`, line));
       continue;
     }
-    for (const file of touched(repo, commit).filter((f) => !isRepoTest(repo, globs, f))) {
+    for (const file of shape.outside) {
       issues.push(issue(spec, `AC-test commit ${short} of ${unit.id} touches ${escapeControl(rootPath(repo, file))}, which is not under the test paths.`, `an AC-test commit holds only test files; add the path to ## Test paths in testing.md when it is a test helper or fixture, else ${FIX}`, line));
     }
   }
@@ -1677,7 +1683,7 @@ function acTestHead(project, unit) {
   if (!ws) {
     const commit2 = head(project.root);
     if (!commit2) throw refuse("ac-tests", "HEAD has no commit.", "commit the AC tests first.");
-    return commit2;
+    return { commit: commit2, repo: rootRepo(project.root) };
   }
   const branch = clientBranch(project, unit);
   const again = `then run specstral set ${id} building --ac-tests again.`;
@@ -1688,7 +1694,18 @@ function acTestHead(project, unit) {
   }
   const commit = clientGit(ws.dir, ["rev-parse", "--verify", "--quiet", "HEAD^{commit}"]);
   if (!commit.ok) throw refuse("ac-tests", `the client branch ${branch} has no commit.`, `commit the AC tests in the client repo first; ${again}`);
-  return commit.stdout.trim();
+  return { commit: commit.stdout.trim(), repo: clientTestRepo(project, unit, ws) };
+}
+function acTestShape(project, unit, repo, commit) {
+  const id = unit.id;
+  const globs = testGlobs(project);
+  if (globs.length === 0) throw refuse("test-paths", `no globs under ## Test paths in .specstral/testing.md, and --ac-tests checks that ${id}'s AC-test commit holds only test files.`, 'add one "- `<glob>`" line per test location under ## Test paths.');
+  const shape = commitShape(repo, globs, commit);
+  const outside = shape.outside.map((f) => escapeControl(rootPath(repo, f)));
+  const what = shape.merge ? "is a merge" : outside.length > 0 ? `touches files outside the test paths: ${outside.slice(0, 5).join(", ")}${outside.length > 5 ? ", \u2026" : ""}` : shape.tests.length === 0 ? `touches no file under the ${repo.prefix === "" ? "" : "client "}test paths` : void 0;
+  if (!what) return;
+  const at = repo.prefix === "" ? "HEAD" : "the client HEAD";
+  throw refuse("ac-tests", `${at} ${commit.slice(0, 12)} ${what}, so it is no AC-test commit of ${id}, which is one plain commit of test files only.`, `commit the AC tests alone and run specstral set ${id} building --ac-tests again; when the AC-test commit is already under ${at}, name it with specstral set ${id} building --ac-tests --commit <sha>.`);
 }
 function setInitiative(project, unit, from, to) {
   if (to !== "released") throw refuse("transition", `${unit.id} cannot go to ${to}; new writes the initial state active.`, `an initiative only moves to released (/specstral:release ${unit.id}).`);
@@ -1725,12 +1742,13 @@ function setWorkUnit(project, unit, type, raw, doc, from, to, approve, acTests) 
     workspaceStart(project, unit, doc, acTests);
     if (!acTests) return { status: "building" };
     if (scalar(doc, "type") !== "feature") throw refuse("ac-tests", `${id} is type ${scalar(doc, "type")}; only feature units have AC tests.`, "drop --ac-tests.");
-    const commit = acTestHead(project, unit);
+    const { commit, repo } = acTestHead(project, unit);
     const hash122 = (scalar(doc, "spec_hash") ?? "").slice(0, 12);
     const recorded = list(doc, "ac_test_commits");
     if (recorded.some((item) => item.endsWith(` ${hash122}`))) {
       throw refuse("ac-tests", `${id} already has an AC-test commit for this approval (${hash122}).`, "an AC-test fix is a gate-3 question; after the new approval, record the new commit.");
     }
+    acTestShape(project, unit, repo, commit);
     return { status: "building", ac_test_commits: [...recorded, `${commit} ${hash122}`] };
   }
   if (to === "done") {

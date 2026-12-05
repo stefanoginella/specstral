@@ -140,6 +140,7 @@ test('--ac-tests records HEAD with the hash prefix, once per approval', () => {
   const root = milestone();
   ok(root, 'M-001', 'defined', '--approve');
   ok(root, 'M-001', 'building');
+  commitAll(root, 'docs: approve');
   write(root, 'test/cart.test.js', '// M-001.AC-01\n');
   commitAll(root, 'test: add the AC tests');
   const commit = sh(root, 'rev-parse', 'HEAD').trim();
@@ -150,6 +151,8 @@ test('--ac-tests records HEAD with the hash prefix, once per approval', () => {
 
   write(root, M, read(root, M).replace('when an item is added', 'when an item is added or removed'));
   ok(root, 'M-001', 'defined', '--approve');
+  commitAll(root, 'docs: amend the cart');
+  write(root, 'test/cart.test.js', '// M-001.AC-01 fixed\n');
   commitAll(root, 'test: fix the AC test');
   ok(root, 'M-001', 'building', '--ac-tests');
   const items = /\nac_test_commits:\n((?: {2}- .*\n)+)/.exec(read(root, M))?.[1]?.trim().split('\n');
@@ -212,6 +215,9 @@ test('each wrong transition of a quick is refused', () => {
 test('--ac-tests works from defined, and needs a commit', () => {
   const root = milestone();
   ok(root, 'M-001', 'defined', '--approve');
+  commitAll(root, 'docs: approve');
+  write(root, 'test/cart.test.js', '// M-001.AC-01\n');
+  commitAll(root, 'test: add the AC tests');
   assert.match(ok(root, 'M-001', 'building', '--ac-tests'), /^M-001: defined → building \(AC-test commit [0-9a-f]{12}\)$/);
   const fresh = tempDir();
   sh(fresh, 'init', '-q', '-b', 'main');
@@ -264,6 +270,8 @@ test('set rewrites only the CLI-owned lines; all other bytes stay', () => {
   ok(root, 'M-001', 'defined', '--approve');
   ok(root, 'M-001', 'building');
   commitAll(root);
+  write(root, 'test/cart.test.js', '// M-001.AC-01\n');
+  commitAll(root, 'test: add the AC tests');
   ok(root, 'M-001', 'building', '--ac-tests');
   const hash = field(read(root, M), 'spec_hash') ?? '';
   const commit = sh(root, 'rev-parse', 'HEAD').trim();
@@ -342,7 +350,9 @@ test('done refuses on each tamper issue', () => {
   write(production, 'test/M-001.test.js', '// M-001.AC-01\n');
   write(production, 'src/cart.js', 'export {};\n');
   commitAll(production, 'test: add the AC tests');
-  ok(production, 'M-001', 'building', '--ac-tests');
+  // set --ac-tests refuses a mixed commit (Q-021 D-01), so the fixture records it directly.
+  const mixed = sh(production, 'rev-parse', 'HEAD').trim();
+  write(production, M, read(production, M).replace(/\nspec_hash: ([0-9a-f]{64})\n/, (line, hash: string) => `${line}ac_test_commits:\n  - ${mixed} ${hash.slice(0, 12)}\n`));
   write(production, REPORT, '## Checklist\n\n- [x] AC-01\n');
   assert.match(refused(production, ['M-001', 'done'], 'tamper'), /touches src\/cart\.js, which is not under the test paths/);
   assert.equal(field(read(production, M), 'status'), 'building');
