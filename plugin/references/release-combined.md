@@ -30,7 +30,7 @@ The quicks of the set ship as one version: a release branch from the default bra
   - each quick's open blockers and `Gate 3: live write:` blockers, each named with its quick, and the backlog rows of the release skill;
   - the close of each quick PR that is still open after the release PR merges, with a comment that links the release PR;
   - the merge of `<default>` into the active initiative branch, when there is one;
-  - last, the delete of the release branch and of each merged quick branch, locally and on the remote.
+  - last, the delete of the release branch and of each merged quick branch, locally, and on the remote with a remote.
 
 ## Order
 
@@ -44,7 +44,7 @@ After the yes, this order replaces the order of `<plugin root>/references/releas
 6. Step 6 of `release-order.md`: the annotated tag on the merge commit of the release branch (the PR's `mergeCommit`, else the local merge), its push, and the GitHub release with `--notes-file <file>` (the changelog section).
 7. With a GitHub remote, each quick PR: `gh pr view <quick branch> --json number,state`, and `gh pr close <n> --comment "Released in <release PR URL>"` for each one still `OPEN`. A quick branch with no PR (`gh pr view` finds none) has none to close: skip it, and name it in the summary. Why: GitHub marks a PR merged when its commits reach the base through another PR only for a ready PR, and the marking can lag.
 8. Step 7 of `release-order.md`: the active initiative branch gets `<default>` merged in.
-9. Last, the branch delete of step 8 of `release-order.md`, on `<default>`, for the release branch and then each merged quick branch: each deleted locally with `git branch -d`, and on the remote only when the remote still has it. A dropped quick's branch stays. A release that stops before this step keeps its branches.
+9. Last, the branch delete of step 8 of `release-order.md`, on `<default>`, for the release branch and then each merged quick branch: each deleted locally with `git branch -d`, and on the remote only when the remote still has it at a merged sha, by that step. A dropped quick's branch stays. A release that stops before the tag keeps its branches; a stop after the tag has no resume, as that step says.
 
 Why: the default branch is untouched until the PR merge, PR CI runs before the release commit and before the merge, its history holds each quick branch through its own merge commit, and the tag comes after every live action.
 
@@ -53,13 +53,13 @@ Why: the default branch is untouched until the PR merge, PR CI runs before the r
 A combined release that stopped after the merges of step 1 (red CI on the merged head, a failed PR merge, or a stop before the tag), by the resume test above. `specstral status` names `/specstral:release <each ID of the set>`. This replaces the resume of the release skill (which starts at step 3). Then:
 
 - Of the set checks, run only git 2.38; no trial merge and no conflict question: the conflicts were decided before the first yes. `git switch <release branch>` when it is unmerged and not current.
-- Show only the steps still to do as the gate-2 list: the merges of the quick branches that the release branch lacks; the release commit, unless the release branch or `<default>` holds one with a `Refs:` trailer per quick (then its version is the release's); the pushes whose head the remote lacks; the PR steps that are not done (`gh pr view <release branch> --json number,state,isDraft,mergeCommit`; none found: the draft PR of step 1 first); the deploy and the `live write after the merge` rows of the records, each marked `may have run already`; the tag, unless it exists; the GitHub release, unless `gh release view` finds it; the quick PR closes; the initiative sync, unless `<default>` is an ancestor of the initiative branch; and the branch deletes of step 9.
+- Read `<plugin root>/references/release-order.md` first. Show only the steps still to do as the gate-2 list: the merges of the quick branches that the release branch lacks; the release commit, unless the release branch or `<default>` holds one with a `Refs:` trailer per quick (then its version is the release's); the pushes whose head the remote lacks; the PR steps that are not done (`gh pr view <release branch> --json number,state,isDraft,mergeCommit`; none found: the draft PR of step 1 first; a PR that is ready already: the ready again, by `release-order.md` `## CI wait`); the deploy and the `live write after the merge` rows of the records, each marked `may have run already`; the tag, unless it exists; the GitHub release, unless `gh release view` finds it; the quick PR closes; the initiative sync, unless `<default>` is an ancestor of the initiative branch; and the branch deletes of step 9.
 - With no release commit yet, the first gate-2 answers have no record: the list also holds every gate-2 item of the release commit again (the version, the changelog section, each quick's open blockers and live writes, and the backlog rows), in the same one question.
 - Ask once, and go on in the order above. Make no second release commit. Why: the CLI has no transition back from `released`.
 
 ## Done when
 
 - A refused set: each failure named with its ID, no other release offered or run, and no file, branch, commit, push, tag, or PR changed.
-- With the yes: `<default>` has one merge commit of the release branch, whose history holds each quick branch through its own merge commit and the one release commit with a `Refs:` trailer per quick; the tag points to that merge; each quick is `released`; each quick PR is merged, or closed with a comment that links the release PR; the active initiative branch has `<default>` merged in; the release branch and each merged quick branch are deleted, locally and on the remote; the current branch is `<default>`.
+- With the yes: `<default>` has one merge commit of the release branch, whose history holds each quick branch through its own merge commit and the one release commit with a `Refs:` trailer per quick; the tag points to that merge; each quick is `released`; each quick PR is merged, or closed with a comment that links the release PR; the active initiative branch has `<default>` merged in; the release branch and each merged quick branch are deleted, locally, and on the remote when the remote still had it at a merged sha; the current branch is `<default>`.
 - A dropped quick: `done` on its unchanged branch, which stays.
 - Without a yes: no file, state, branch, push, tag, or PR changed.
