@@ -128,6 +128,7 @@
 - B-147: The eval driver counts a case that ends with no result, such as a `claude` CLI crash at startup, at its full held budget, so one crash stopped a capped run with $23 left (seen in the ID allocation smoke run). (added 2026-12-05)
 - B-148: `claude plugin validate ./plugin --strict` fails with Claude Code 2.1.337 (CI pins 2.1.310), on `main` too: "claude.ai refuses a plugin with files in its bin/ folder" and `LICENSE_MISSING` in `plugin/`, so `npm run check` stops there locally (Q-021 F-26). Decide the bundle's place and the plugin LICENSE before CI moves to a newer Claude Code. (added 2026-12-05)
 - B-149: Rule: a spec names no unit ID that no branch holds, since `check` refuses it as a reference, and its fix after approval costs a re-approval and a second AC-test commit. Why: Q-021 learnings (D-09). (added 2026-12-05)
+- B-150: The `config-role-comments` grader of `evals/setup-settings-text` wants `reviewer` or `implementer` on the `# lean:` comment line, but since 6a0578b (Q-017) the config template wraps them to the next line, so a run that keeps the template comments fails (Q-022 smoke, 0.92). Match the role's comment block, not one line (added 2026-12-05)
 
 ## Manual actions
 
