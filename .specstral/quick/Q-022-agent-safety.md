@@ -7,6 +7,7 @@ status: building
 spec_hash: 337e360ea8f3e64127a7de0711966eb71dbf03f40820817fefc6df0098171289
 ac_test_commits:
   - d613d382dd8097b9cd94b7cf5870cc1b67619691 5759d823d616
+  - f4fc0ae692b4b756ce3d6c8f89aa33c9573f7cf7 337e360ea8f3
 ---
 
 ## Spec
@@ -38,6 +39,7 @@ quick
 ## AC tests
 
 - d613d38: npm test → 9 failing: the 8 Q-022 lint tests (no `dry-run` or `search-scope` rule, no `- Dry run:` or `- Search scope:` line in the agent files, no dry-run, search, or read-first rule in the block or the setup skill), and Q-003.AC-01, which runs that test file; the 5 eval-grader tests pass (their graders are in the commit); the M-014 `build-strict-live-write` run is the live-deploy evidence
+- f4fc0ae: npm test → 3 failing: the 2 Q-022.AC-01 real-line lint tests (the dry-run line and the block's live-write line still give `--` as the safe form, and name no run of the writing command itself), and Q-003.AC-01, which runs that test file; the D-01 grader tests pass, also on 2 lines of kept eval traces
 
 ## Findings
 
