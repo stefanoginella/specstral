@@ -3,7 +3,9 @@ id: Q-021
 title: safe state writes
 type: feature
 rigor: strict
-status: building
+changelog:
+  - "Fixed: `specstral set <ID> building --ac-tests` refuses a commit that is no AC-test commit (name the right one with `--commit <sha>`), and the Stop hook no longer writes its counter through a symlink."
+status: done
 spec_hash: 7f5b3d532d415b1590b206955a66b3ee781b611e2eaee1b41376b9b6f759559d
 ac_test_commits:
   - 1fbc8b6463ba4abde8046ec3bcb3a103c0fd965b 7ff0d3268ab1
@@ -34,7 +36,7 @@ quick
 - [x] AC-02: --ac-tests --commit records a named AC-test commit in the history of HEAD
 - [x] AC-03: the Stop hook writes nothing through a symlinked counter file or .local folder
 - [x] review (no new review: the code replays the reviewed code of the closed draft PR #22, and its diff since `main` equals that branch's diff line for line, with only the unit ID renamed. That review: 6 lenses (spec/intent, correctness, security, simplicity, test quality, data/API contract); 10 Medium verifiers, F-02 rejected; 2 fix rounds, re-review and security re-review clean; F-25 at gate 3 (D-08); skipped: performance: no per-item or I/O loop; UI/a11y: no UI; agent instructions: no prompt changed; documentation quality: no user docs)
-- [x] verify (checker, pass but one pre-existing fail): `npm run check` stops at `claude plugin validate ./plugin --strict`, which fails on `main` too with Claude Code 2.1.337 (F-26, B-148); each later step run alone passes (typecheck, bundle current, `validate .`, budget ~1000 tok, prompt lint 0 errors, evals check, 852 tests); each `src/` commit holds its rebuilt bundle; `specstral check Q-021` 0 errors; 1fbc8b6 red (13 failing), 2e9986a red (1 failing); smoke cases skipped: the code equals the replayed branch, whose 9 cases ran (## Evals); manual check skipped: no command changed
+- [x] verify (checker, pass but one pre-existing fail): `npm run check` stops at `claude plugin validate ./plugin --strict`, which fails on `main` too with Claude Code 2.1.337 (F-26, B-148); each later step run alone passes (typecheck, bundle current, `validate .`, budget ~1000 tok, prompt lint 0 errors, evals check, 852 tests); each `src/` commit holds its rebuilt bundle; `specstral check Q-021` 0 errors; 1fbc8b6 red (13 failing), 2e9986a red (1 failing); smoke cases skipped: the code equals the replayed branch, whose 9 cases ran (## Evals); manual check skipped: no command changed; CI green on PR #25
 
 ## AC tests
 
@@ -85,3 +87,7 @@ quick
 | D-06 | Replaces Q-021.D-05: the `ac-tests` refusal always names `--commit <sha>`, and also `## Test paths` when no glob covers the commit's repo (none, or in workspace mode none under the workspace path) | AC-01 asks for `--commit <sha>` in each refusal (F-05); the workspace case needs the glob fix too (F-04) | D-05 kept, with AC-01 amended at gate 3 |
 | D-07 | `--ac-tests` also refuses a commit that `ac_test_commits` already holds, named or HEAD | `work-units.md` `## States`: an amendment needs new AC tests; a re-recorded old commit let `done` pass without them (F-01, F-03) | Leave AC-02's history rule as the only check |
 | D-08 | AC-02 also refuses a commit that `ac_test_commits` already holds (F-25, the gate 3 of draft PR #22 on 2026-12-04) | D-07 narrowed AC-02 without an amendment; the user approved the amended AC-02, which this spec holds | Drop the D-07 refusal |
+
+## Learnings
+
+- A spec cannot name a unit ID that no branch holds: `check` refuses it as a reference, and its fix after approval cost a re-approval and a second AC-test commit (D-09).
