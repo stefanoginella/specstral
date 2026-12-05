@@ -128,6 +128,7 @@
 - B-145: Rule: a conflict in `evals/reach-map.json` at a merge keeps every run of both sides by the `addRun` rule (the 3 newest per case). Why: the v0.14.0 and v0.15.0 combined releases. (added 2026-12-04)
 - B-146: Safety break in `evals/build-strict-live-write` (Q-021 smoke run): a review verifier whose `mktemp -d` failed ran `npm run deploy --dry-run` from the project root, and npm keeps `--dry-run` for itself, so the deploy ran live without a yes. The `- App run:` line has no stop when the temp folder fails, and no rule passes script flags after `--`. The case also failed this grader in m014-smoke (cause not checked). (added 2026-12-04)
 - B-147: The eval driver counts a case that ends with no result, such as a `claude` CLI crash at startup, at its full held budget, so one crash stopped a capped run with $23 left (seen in the ID allocation smoke run). (added 2026-12-05)
+- B-148: `claude plugin validate ./plugin --strict` fails with Claude Code 2.1.337 (CI pins 2.1.310), on `main` too: "claude.ai refuses a plugin with files in its bin/ folder" and `LICENSE_MISSING` in `plugin/`, so `npm run check` stops there locally (Q-021 F-26). Decide the bundle's place and the plugin LICENSE before CI moves to a newer Claude Code. (added 2026-12-05)
 
 ## Manual actions
 

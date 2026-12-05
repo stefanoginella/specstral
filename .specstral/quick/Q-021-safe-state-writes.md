@@ -34,7 +34,7 @@ quick
 - [x] AC-02: --ac-tests --commit records a named AC-test commit in the history of HEAD
 - [x] AC-03: the Stop hook writes nothing through a symlinked counter file or .local folder
 - [x] review (no new review: the code replays the reviewed code of the closed draft PR #22, and its diff since `main` equals that branch's diff line for line, with only the unit ID renamed. That review: 6 lenses (spec/intent, correctness, security, simplicity, test quality, data/API contract); 10 Medium verifiers, F-02 rejected; 2 fix rounds, re-review and security re-review clean; F-25 at gate 3 (D-08); skipped: performance: no per-item or I/O loop; UI/a11y: no UI; agent instructions: no prompt changed; documentation quality: no user docs)
-- [ ] verify
+- [x] verify (checker, pass but one pre-existing fail): `npm run check` stops at `claude plugin validate ./plugin --strict`, which fails on `main` too with Claude Code 2.1.337 (F-26, B-148); each later step run alone passes (typecheck, bundle current, `validate .`, budget ~1000 tok, prompt lint 0 errors, evals check, 852 tests); each `src/` commit holds its rebuilt bundle; `specstral check Q-021` 0 errors; 1fbc8b6 red (13 failing), 2e9986a red (1 failing); smoke cases skipped: the code equals the replayed branch, whose 9 cases ran (## Evals); manual check skipped: no command changed
 
 ## AC tests
 
@@ -67,6 +67,7 @@ quick
 | F-21 | Low | high | no | data/API contract | .specstral/architecture/workspace-flow.md:50 | contract-undocumented: the item-format note moved onto the merge clause (also spec/intent, F-22) | fixed in 8abf478 |
 | F-24 | Low | low | no | security | src/hooks/stop.ts:80 | injection: a symlinked `.specstral` lets the counter write leave the project | fixed in 275dde5 (red: 1 failing: the hook blocked the stop) |
 | F-25 | Medium | medium | no | spec/intent | src/commands/set.ts:201 | ac-not-met: the D-07 refusal narrows AC-02 without an amendment (re-review) | fixed: AC-02 amended at the gate 3 of draft PR #22 (D-08), the code of 6b72f80 kept |
+| F-26 | Medium | high | yes | checker | claude plugin validate ./plugin --strict | check-failed: "Validation failed": files in `plugin/bin/` and `LICENSE_MISSING`, on `main` too, with Claude Code 2.1.337 (CI pins 2.1.310) | listed: B-148 |
 | F-12 | Low | low | no | simplicity | src/hooks/stop.ts:84 | unneeded-code: the chdir and inode guard against a swap during the run | listed: the security lens counts it as closing the swap path |
 | F-13 | Low | low | no | simplicity | src/hooks/stop.ts:94 | speculative-option: the hard-link check | listed: now in the `## Hooks` contract |
 | F-14 | Low | high | no | simplicity | test/ac-tests-record.test.ts:33 | duplicate-logic: a local `commit` helper repeats `clientCommit` | listed: AC test file |
