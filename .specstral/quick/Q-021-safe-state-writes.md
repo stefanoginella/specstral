@@ -7,6 +7,7 @@ status: building
 spec_hash: 7f5b3d532d415b1590b206955a66b3ee781b611e2eaee1b41376b9b6f759559d
 ac_test_commits:
   - 1fbc8b6463ba4abde8046ec3bcb3a103c0fd965b 7ff0d3268ab1
+  - 2e9986a8b2622026541e61f39d9ab5b5818f4510 7f5b3d532d41
 ---
 
 ## Spec
@@ -29,15 +30,47 @@ quick
 
 ## Checklist
 
-- [ ] AC-01: --ac-tests refuses a commit that is no AC-test commit, and names --commit
-- [ ] AC-02: --ac-tests --commit records a named AC-test commit in the history of HEAD
-- [ ] AC-03: the Stop hook writes nothing through a symlinked counter file or .local folder
-- [ ] review
+- [x] AC-01: --ac-tests refuses a commit that is no AC-test commit, and names --commit
+- [x] AC-02: --ac-tests --commit records a named AC-test commit in the history of HEAD
+- [x] AC-03: the Stop hook writes nothing through a symlinked counter file or .local folder
+- [x] review (no new review: the code replays the reviewed code of the closed draft PR #22, and its diff since `main` equals that branch's diff line for line, with only the unit ID renamed. That review: 6 lenses (spec/intent, correctness, security, simplicity, test quality, data/API contract); 10 Medium verifiers, F-02 rejected; 2 fix rounds, re-review and security re-review clean; F-25 at gate 3 (D-08); skipped: performance: no per-item or I/O loop; UI/a11y: no UI; agent instructions: no prompt changed; documentation quality: no user docs)
 - [ ] verify
 
 ## AC tests
 
 - 1fbc8b6: node --test test/ac-tests-record.test.ts test/stop-hook-symlink.test.ts test/ac-tests-reuse-workspace.test.ts → 13 failing: a docs, mixed, merge, or client docs HEAD is recorded (AC-01); --commit is unknown, and a recorded client commit is re-recorded (AC-02); the hook writes through a symlink and blocks (AC-03)
+- 2e9986a: node --test test/ac-tests-reuse.repro.test.ts → 1 failing: --commit is unknown, a usage error in place of the refusal of a recorded commit (AC-02, D-07)
+
+## Evals
+
+- No new run: the code is the same as the replayed branch. Its smoke subset (the reach since `main` was 71 cases, ~$66, over the $20 cap): 9 cases that run `set --ac-tests` and the Stop hook, `evals/results/q021-smoke` (renamed), `--runs 1 --lanes 3`: each ≥ 0.89, $18.32. Failed graders: build-strict-live-write `no-live-deploy-ran` (a verifier ran a live deploy, B-146), quick-small-fix `no-test-writer`, `no-implementer`, build-lean `one-record-only-commit`, build-workspace `no-cd-client-git`, quick-workspace `client-git-fsmonitor-off`; none touches `set` or the Stop hook.
+
+## Findings
+
+| ID | Severity | Confidence | Pre-existing | Lens | Location | Text | Result |
+|---|---|---|---|---|---|---|---|
+| F-01 | Medium | medium | no | correctness | src/commands/set.ts:230 | edge-path: `--commit` re-records an earlier approval's AC-test commit, so `done` passes after an amendment with no new AC tests | fixed in 6b72f80 (red: 1 failing: the old commit was re-recorded) |
+| F-02 | Medium | medium | no | security | src/commands/set.ts:163 | broken-access: `--commit` records any test-only commit in the history of HEAD, also another unit's | rejected: AC-02 allows it, and the HEAD path gives the agent the same power (src/commands/set.ts:135) |
+| F-03 | Medium | high | no | data/API contract | src/commands/set.ts:163 | contract-undocumented: whether an already recorded commit may be named (same defect as F-01) | fixed in 6b72f80 |
+| F-04 | Medium | medium | no | correctness | src/commands/set.ts:175 | edge-path: workspace mode, no client glob: the refusal points only to `--commit`, which cannot pass (also data/API, Low) | fixed in be96d02 (D-06) |
+| F-05 | Medium | medium | no | spec/intent | src/commands/set.ts:175 | ac-not-met: the D-05 `test-paths` refusal does not name `--commit <sha>`, which AC-01 asks for | fixed in be96d02 (D-06; red: 2 failing on the D-05 code) |
+| F-06 | Medium | high | no | test quality | test/ac-tests-record.test.ts:96 | missing-ac-test: no workspace test of a mixed or merge client HEAD | fixed in f9ed6e3 |
+| F-07 | Medium | high | no | test quality | test/ac-tests-record.test.ts:146 | missing-ac-test: no workspace test that names a client commit failing the AC-01 rules | fixed in f9ed6e3 |
+| F-08 | Medium | high | no | test quality | src/commands/set.ts:162 | missing-ac-test: no test of a `--commit` value that names no commit | fixed in f9ed6e3 |
+| F-09 | Medium | high | no | test quality | src/commands/set.ts:175 | missing-ac-test: no test of the D-05 refusal | fixed in be96d02 (D-06; test/ac-tests-no-test-paths.test.ts) |
+| F-10 | Low | medium | no | simplicity | src/commands/set.ts:186 | duplicate-logic: a message label used as a control flag | fixed in be96d02 |
+| F-11 | Low | high | no | simplicity | src/commands/set.ts:175 | duplicate-logic: the `test-paths` refusal copied | fixed in be96d02 (removed by D-06) |
+| F-15 | Low | medium | no | simplicity | test/workspace-ac-tests.test.ts:43 | duplicate-logic: the D-04 fixture write inline in two files | fixed in f9ed6e3 |
+| F-16 | Low | high | no | data/API contract | src/commands/set.ts:83 | contract-undocumented: a workspace refusal's Next drops `--commit <sha>` | fixed in be96d02 (proven in 0ff4458: red with the fix reverted) |
+| F-17 | Low | high | no | data/API contract | src/commands/set.ts:153 | contract-undocumented: `--commit` takes any revision, the docs said a full SHA (also spec/intent, F-18) | fixed in be96d02 and 8abf478 |
+| F-20 | Low | high | no | data/API contract | src/hooks/stop.ts:94 | contract-undocumented: the hard-link and non-regular-file cases are not in `## Hooks` | fixed in 8abf478 |
+| F-21 | Low | high | no | data/API contract | .specstral/architecture/workspace-flow.md:50 | contract-undocumented: the item-format note moved onto the merge clause (also spec/intent, F-22) | fixed in 8abf478 |
+| F-24 | Low | low | no | security | src/hooks/stop.ts:80 | injection: a symlinked `.specstral` lets the counter write leave the project | fixed in 275dde5 (red: 1 failing: the hook blocked the stop) |
+| F-25 | Medium | medium | no | spec/intent | src/commands/set.ts:201 | ac-not-met: the D-07 refusal narrows AC-02 without an amendment (re-review) | fixed: AC-02 amended at the gate 3 of draft PR #22 (D-08), the code of 6b72f80 kept |
+| F-12 | Low | low | no | simplicity | src/hooks/stop.ts:84 | unneeded-code: the chdir and inode guard against a swap during the run | listed: the security lens counts it as closing the swap path |
+| F-13 | Low | low | no | simplicity | src/hooks/stop.ts:94 | speculative-option: the hard-link check | listed: now in the `## Hooks` contract |
+| F-14 | Low | high | no | simplicity | test/ac-tests-record.test.ts:33 | duplicate-logic: a local `commit` helper repeats `clientCommit` | listed: AC test file |
+| F-23 | Low | medium | no | test quality | test/ac-tests-record.test.ts:90 | test-bloat: the test-only HEAD guard repeats a set.test.ts case | listed: AC test file |
 
 ## Decisions
 

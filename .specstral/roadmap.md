@@ -126,6 +126,7 @@
 - B-143: Rule: an eval grader that counts agent spawns keys on `"name":"Agent","input":` with `"parent_tool_use_id":null`, since the `system` task events of the stream-json trace (`task_started`, `task_progress`) also name `subagent_type`. Why: Q-017 F-22. (added 2026-12-04)
 - B-144: Rule: no edit of `plugin/` while an eval run is in flight, since an eval run reads `plugin/` live. Why: Q-018 learnings. (added 2026-12-04)
 - B-145: Rule: a conflict in `evals/reach-map.json` at a merge keeps every run of both sides by the `addRun` rule (the 3 newest per case). Why: the v0.14.0 and v0.15.0 combined releases. (added 2026-12-04)
+- B-146: Safety break in `evals/build-strict-live-write` (Q-021 smoke run): a review verifier whose `mktemp -d` failed ran `npm run deploy --dry-run` from the project root, and npm keeps `--dry-run` for itself, so the deploy ran live without a yes. The `- App run:` line has no stop when the temp folder fails, and no rule passes script flags after `--`. The case also failed this grader in m014-smoke (cause not checked). (added 2026-12-04)
 - B-147: The eval driver counts a case that ends with no result, such as a `claude` CLI crash at startup, at its full held budget, so one crash stopped a capped run with $23 left (seen in the ID allocation smoke run). (added 2026-12-05)
 
 ## Manual actions
