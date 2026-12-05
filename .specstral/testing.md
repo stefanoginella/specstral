@@ -28,7 +28,7 @@ HOW this repo tests Specstral: the free checks, the skill evals, and the manual 
 - `npm test`: `node --test "test/**/*.test.ts"`.
 - `npm run typecheck`: `tsc --noEmit`.
 - `npm run build`: `node scripts/build.ts` (builds `plugin/bin/specstral`).
-- `node scripts/eval-suite.ts --out evals/results/<run> --cap <usd> [--runs 3] [--lanes 2] [--tag full] [case…]`: the eval suite driver. `--cap` is the total of the result folder (`--out`), not only of the new runs. There is no stop command: stop the driver process; the running cases finish.
+- `node scripts/eval-suite.ts --out evals/results/<run> --cap <usd> [--runs 3] [--lanes 3] [--tag full] [case…]`: the eval suite driver. It starts each case with `CLAUDE_CODE_PROMPT_CACHE_TTL=5m` (Q-019 D-02). `--cap` is the total of the result folder (`--out`), not only of the new runs. There is no stop command: stop the driver process; the running cases finish.
 - `node scripts/eval-suite.ts --out <dir> --summary`: prints each case mean, run scores, failed graders, and the cost sum.
 - `node scripts/eval-suite.ts --out <dir> --clean`: adds the runs of `<dir>` to the reach map, then deletes the kept run folders of the runs at 1.00.
 - `node scripts/eval-suite.ts --out evals/results/<run> --cap <usd> --reach <base> [--core] [--dry-run] [--runs 1 --tag smoke]`: runs the cases that the changes since `<base>` reach (with `--tag smoke`, without the heavy cases that only a broad rule reaches); `--out <dir> --map` adds a result folder's runs to the reach map (`architecture/eval-reach.md`).

@@ -1,6 +1,6 @@
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmdirSync, writeFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
-import { git, gitBytes, gitLines, worktrees, commonDir } from './git.ts';
+import { NO_SIGNATURE, git, gitBytes, gitLines, worktrees, commonDir } from './git.ts';
 import { refuse } from './issues.ts';
 import { parseDoc } from './markdown.ts';
 import { milestoneRows, parseUnitName, statOf } from './project.ts';
@@ -176,7 +176,7 @@ function readRowFiles(root: string, files: RowFiles, ids: Set<string>): void {
 // and folders (.specstral/architecture/cli.md ## CLI). A merge that alone adds a row is not
 // seen here; the ref trees cover a merge at a ref tip.
 function historyIds(root: string, files: RowFiles, ids: Set<string>): void {
-  const log = git(root, ['log', '--all', '--no-renames', '--raw', '--no-abbrev', '--format=', '--', '.specstral']);
+  const log = git(root, [...NO_SIGNATURE, 'log', '--all', '--no-renames', '--raw', '--no-abbrev', '--format=', '--', '.specstral']);
   if (!log.ok) return;
   for (const line of log.stdout.split('\n')) {
     const [meta = '', path = ''] = line.split('\t');

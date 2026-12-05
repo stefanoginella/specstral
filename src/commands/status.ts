@@ -1,5 +1,5 @@
 import { parse } from '../args.ts';
-import { currentBranch, defaultBranch, git as runGit, isRepo, unmergedBranches } from '../git.ts';
+import { NO_SIGNATURE, currentBranch, defaultBranch, git as runGit, isRepo, unmergedBranches } from '../git.ts';
 import { refuse, usage } from '../issues.ts';
 import { contentLines, findSection, scalar } from '../markdown.ts';
 import { Project, byId, findRoot, quickOnRef, type MilestoneRow, type Unit } from '../project.ts';
@@ -144,7 +144,7 @@ function combinedRelease(git: Branches | undefined): string[] | undefined {
 function untaggedRelease(project: Project): string[] | undefined {
   // The grep also matches a body line, so the subject decides; %x00 ends each commit. The
   // newest 20 matches bound the read on a long history.
-  const log = runGit(project.root, ['log', '-n', '20', '-E', '--grep=^chore: release v[0-9]', '--format=%s%n%b%x00', 'HEAD']);
+  const log = runGit(project.root, [...NO_SIGNATURE, 'log', '-n', '20', '-E', '--grep=^chore: release v[0-9]', '--format=%s%n%b%x00', 'HEAD']);
   const latest = (log.ok ? log.stdout.split('\0') : []).map((c) => c.trimStart()).find((c) => /^chore: release v\S+\n/.test(c));
   const version = latest && /^chore: release (v\S+)/.exec(latest)?.[1];
   if (!latest || !version || runGit(project.root, ['rev-parse', '-q', '--verify', `refs/tags/${version}`]).ok) return undefined;

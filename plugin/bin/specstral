@@ -32,7 +32,7 @@ import { join as join4 } from "node:path";
 
 // src/args.ts
 import { parseArgs } from "node:util";
-function parse(argv, allowed) {
+function parse(argv2, allowed) {
   const options2 = {
     in: { type: "string" },
     approve: { type: "boolean" },
@@ -41,7 +41,7 @@ function parse(argv, allowed) {
   let values;
   let positionals;
   try {
-    ({ values, positionals } = parseArgs({ args: argv, options: options2, allowPositionals: true, strict: true }));
+    ({ values, positionals } = parseArgs({ args: argv2, options: options2, allowPositionals: true, strict: true }));
   } catch (error2) {
     throw usage(error2.message.split("\n")[0] ?? "bad arguments");
   }
@@ -53,60 +53,61 @@ function parse(argv, allowed) {
 
 // src/git.ts
 import { spawnSync } from "node:child_process";
-function git(cwd, args, input, env) {
-  const result = spawnSync("git", args, { cwd, encoding: "utf8", input, env, maxBuffer: 256 * 1024 * 1024 });
+var NO_SIGNATURE = ["-c", "log.showSignature=false"];
+function git(cwd2, args, input, env) {
+  const result = spawnSync("git", args, { cwd: cwd2, encoding: "utf8", input, env, maxBuffer: 256 * 1024 * 1024 });
   if (result.error) throw refuse("git", `git ${args[0]} failed: ${result.error.message}.`, "check that git works in this folder.");
   return { ok: result.status === 0, code: result.status, stdout: result.stdout ?? "", stderr: result.stderr ?? "" };
 }
-function gitBytes(cwd, args, input, env) {
-  const result = spawnSync("git", args, { cwd, input, env, maxBuffer: 256 * 1024 * 1024 });
+function gitBytes(cwd2, args, input, env) {
+  const result = spawnSync("git", args, { cwd: cwd2, input, env, maxBuffer: 256 * 1024 * 1024 });
   if (result.error) throw refuse("git", `git ${args[0]} failed: ${result.error.message}.`, "check that git works in this folder.");
   return result.status === 0 ? result.stdout : Buffer.alloc(0);
 }
-function gitPrefix(cwd, args, max, env) {
-  const result = spawnSync("git", args, { cwd, env, maxBuffer: max });
+function gitPrefix(cwd2, args, max, env) {
+  const result = spawnSync("git", args, { cwd: cwd2, env, maxBuffer: max });
   const stopped = result.error?.code === "ENOBUFS";
   if (result.error && !stopped) throw refuse("git", `git ${args[0]} failed: ${result.error.message}.`, "check that git works in this folder.");
   return stopped || result.status === 0 ? (result.stdout ?? Buffer.alloc(0)).subarray(0, max) : Buffer.alloc(0);
 }
-function gitLines(cwd, args) {
-  const result = git(cwd, args);
+function gitLines(cwd2, args) {
+  const result = git(cwd2, args);
   return result.ok ? result.stdout.split("\n").filter((l) => l !== "") : [];
 }
-function isRepo(cwd) {
-  return git(cwd, ["rev-parse", "--is-inside-work-tree"]).stdout.trim() === "true";
+function isRepo(cwd2) {
+  return git(cwd2, ["rev-parse", "--is-inside-work-tree"]).stdout.trim() === "true";
 }
-function topLevel(cwd) {
-  const result = git(cwd, ["rev-parse", "--show-toplevel"]);
+function topLevel(cwd2) {
+  const result = git(cwd2, ["rev-parse", "--show-toplevel"]);
   return result.ok ? result.stdout.trim() : void 0;
 }
-function commonDir(cwd) {
-  const result = git(cwd, ["rev-parse", "--path-format=absolute", "--git-common-dir"]);
+function commonDir(cwd2) {
+  const result = git(cwd2, ["rev-parse", "--path-format=absolute", "--git-common-dir"]);
   if (!result.ok || result.stdout.trim() === "") throw refuse("git", "cannot find the git common dir for the ID lock.", "use git 2.31 or later.");
   return result.stdout.trim();
 }
-function currentBranch(cwd) {
-  const result = git(cwd, ["symbolic-ref", "--quiet", "--short", "HEAD"]);
+function currentBranch(cwd2) {
+  const result = git(cwd2, ["symbolic-ref", "--quiet", "--short", "HEAD"]);
   return result.ok ? result.stdout.trim() : void 0;
 }
-function head(cwd) {
-  const result = git(cwd, ["rev-parse", "--verify", "--quiet", "HEAD"]);
+function head(cwd2) {
+  const result = git(cwd2, ["rev-parse", "--verify", "--quiet", "HEAD"]);
   return result.ok ? result.stdout.trim() : void 0;
 }
-function worktrees(cwd) {
-  return gitLines(cwd, ["worktree", "list", "--porcelain"]).filter((l) => l.startsWith("worktree ")).map((l) => l.slice("worktree ".length));
+function worktrees(cwd2) {
+  return gitLines(cwd2, ["worktree", "list", "--porcelain"]).filter((l) => l.startsWith("worktree ")).map((l) => l.slice("worktree ".length));
 }
-function defaultBranch(cwd, configured) {
+function defaultBranch(cwd2, configured) {
   if (configured) return configured;
-  const origin = git(cwd, ["symbolic-ref", "--quiet", "--short", "refs/remotes/origin/HEAD"]);
+  const origin = git(cwd2, ["symbolic-ref", "--quiet", "--short", "refs/remotes/origin/HEAD"]);
   if (origin.ok) return origin.stdout.trim().replace(/^origin\//, "");
-  const init = git(cwd, ["config", "--get", "init.defaultBranch"]);
+  const init = git(cwd2, ["config", "--get", "init.defaultBranch"]);
   return init.ok && init.stdout.trim() !== "" ? init.stdout.trim() : "main";
 }
-function unmergedBranches(cwd, base2) {
-  const exists = git(cwd, ["rev-parse", "--verify", "--quiet", `refs/heads/${base2}`]).ok;
+function unmergedBranches(cwd2, base2) {
+  const exists = git(cwd2, ["rev-parse", "--verify", "--quiet", `refs/heads/${base2}`]).ok;
   const args = exists ? ["branch", "--format=%(refname:short)", "--no-merged", base2] : ["branch", "--format=%(refname:short)"];
-  return gitLines(cwd, args).filter((b) => b !== base2);
+  return gitLines(cwd2, args).filter((b) => b !== base2);
 }
 
 // src/project.ts
@@ -888,12 +889,12 @@ function quickOnRef(root, ref, id) {
   const shown = git(root, ["show", "--no-textconv", `${ref}:${entry.path}`]);
   return shown.ok ? { slug: entry.name.slug, doc: parseDoc(entry.path, shown.stdout) } : void 0;
 }
-function findRoot(cwd) {
-  const top = topLevel(cwd);
+function findRoot(cwd2) {
+  const top = topLevel(cwd2);
   if (top) return rootAbove(top) ?? top;
-  for (let dir2 = cwd; ; dir2 = dirname(dir2)) {
+  for (let dir2 = cwd2; ; dir2 = dirname(dir2)) {
     if (existsSync2(join2(dir2, ".specstral"))) return dir2;
-    if (dirname(dir2) === dir2) return cwd;
+    if (dirname(dir2) === dir2) return cwd2;
   }
 }
 function rootAbove(top) {
@@ -1017,9 +1018,9 @@ function siblingNames(dir2) {
 }
 
 // src/context.ts
-function writableProject(cwd) {
-  if (!isRepo(cwd)) throw refuse("setup", "this folder is not a git repository.", "run /specstral:setup.");
-  const project = new Project(findRoot(cwd));
+function writableProject(cwd2) {
+  if (!isRepo(cwd2)) throw refuse("setup", "this folder is not a git repository.", "run /specstral:setup.");
+  const project = new Project(findRoot(cwd2));
   if (!project.hasConfig) throw refuse("setup", "no .specstral/config.yaml.", "run /specstral:setup.");
   return project;
 }
@@ -1153,7 +1154,7 @@ function readRowFiles(root, files2, ids2) {
   for (const text of blobs(root, [...files2.roadmaps])) backlogIds(text, ids2);
 }
 function historyIds(root, files2, ids2) {
-  const log = git(root, ["log", "--all", "--no-renames", "--raw", "--no-abbrev", "--format=", "--", ".specstral"]);
+  const log = git(root, [...NO_SIGNATURE, "log", "--all", "--no-renames", "--raw", "--no-abbrev", "--format=", "--", ".specstral"]);
   if (!log.ok) return;
   for (const line of log.stdout.split("\n")) {
     const [meta = "", path = ""] = line.split("	");
@@ -1257,13 +1258,13 @@ function createFromRow(project, id) {
   writeFileSync2(initiative.file, lines2.filter((_, i) => !remove.has(i)).join("\n"));
   return `${id} ${project.rel(path)}`;
 }
-function runNew(argv, cwd) {
-  const args = parse(argv, ["in"]);
+function runNew(argv2, cwd2) {
+  const args = parse(argv2, ["in"]);
   const [type, slug, ...rest] = args.positionals;
   if (type !== void 0 && /^M-\d{3,}$/.test(type)) {
     if (slug !== void 0) throw usage(`unexpected argument "${slug}"; ${type} takes no slug, the row holds it.`);
     if (args.in !== void 0) throw usage(`${type} takes no --in; the row names its initiative.`);
-    return createFromRow(writableProject(cwd), type);
+    return createFromRow(writableProject(cwd2), type);
   }
   if (!type || !TYPES.includes(type)) throw usage(`the type must be one of ${TYPES.join(", ")}, or a milestone ID (M-###).`);
   if (rest.length > 0) throw usage(`unexpected argument "${rest[0]}".`);
@@ -1278,7 +1279,7 @@ function runNew(argv, cwd) {
   if (type === "M" && args.in === void 0) throw usage("M needs --in I-###.");
   if (type !== "M" && args.in !== void 0) throw usage("only M takes --in.");
   if (args.in !== void 0 && !/^I-\d{3,}$/.test(args.in)) throw usage(`--in needs an initiative ID (I-###), not "${args.in}".`);
-  const project = writableProject(cwd);
+  const project = writableProject(cwd2);
   const values = { title: (slug ?? "").replaceAll("-", " "), rigor: project.configValue("default_rigor") ?? "lean", type: "feature" };
   if (type === "I") {
     const active = project.units.find((u) => u.type === "I" && project.status(u) === "active");
@@ -1368,7 +1369,6 @@ function referencedAcs(root, files2) {
   }
   return ids2;
 }
-var NO_SIGNATURE = ["-c", "log.showSignature=false"];
 function rootRepo(root) {
   return { dir: root, prefix: "", tip: "HEAD", label: "HEAD", checkedOut: true, git: (args) => git(root, [...NO_SIGNATURE, ...args]) };
 }
@@ -1656,12 +1656,12 @@ ${files2.join("\n")}
   }
   const branch = clientBranch(project, unit);
   if (!branch || !hasClientBranch(ws, branch)) return;
-  const known = /* @__PURE__ */ new Set([...listedClientCommits(project, unit), ...acTestCommits(doc)]);
+  const known2 = /* @__PURE__ */ new Set([...listedClientCommits(project, unit), ...acTestCommits(doc)]);
   const past = clientGit(ws.dir, ["rev-list", "--parents", `refs/heads/${branch}`, ...base2.ref ? ["--not", base2.ref] : []]);
   const inDefault = (commit) => base2.ref !== void 0 && clientGit(ws.dir, ["merge-base", "--is-ancestor", commit, base2.ref]).ok;
   const unknown = past.ok ? past.stdout.split("\n").flatMap((line) => {
     const [commit = "", first, ...merged] = line.split(" ");
-    if (commit === "" || known.has(commit)) return [];
+    if (commit === "" || known2.has(commit)) return [];
     return first !== void 0 && merged.length > 0 && merged.every(inDefault) ? [] : [commit];
   }) : [];
   if (!past.ok || unknown.length > 0) {
@@ -1747,8 +1747,8 @@ function setWorkUnit(project, unit, type, raw, doc, from, to, approve, acTests) 
   if (from !== "done") throw refuse("transition", `${id} is ${from}; released needs done.`, "run specstral status for the next command.");
   return { status: "released" };
 }
-function runSet(argv, cwd) {
-  const args = parse(argv, ["approve", "ac-tests"]);
+function runSet(argv2, cwd2) {
+  const args = parse(argv2, ["approve", "ac-tests"]);
   const [id, to, ...rest] = args.positionals;
   if (!id || !to) throw usage("set needs <ID> and <state>.");
   if (rest.length > 0) throw usage(`unexpected argument "${rest[0]}".`);
@@ -1759,7 +1759,7 @@ function runSet(argv, cwd) {
   if (!states.includes(to)) throw usage(`"${to}" is not a state of ${type}: ${states.join(", ")}.`);
   if (args.approve && to !== "defined") throw usage("--approve goes only with defined.");
   if (args.acTests && to !== "building") throw usage("--ac-tests goes only with building.");
-  const project = writableProject(cwd);
+  const project = writableProject(cwd2);
   const unit = project.unit(id);
   const row = unit ? void 0 : project.row(id);
   if (row && !row.index) throw refuse("milestone-row", `${id} is a milestone row in ${project.rel(project.unit(row.initiative)?.file ?? "")}, with no folder yet.`, `run /specstral:define ${id}; it creates the folder from the row.`);
@@ -1776,7 +1776,7 @@ function runSet(argv, cwd) {
 }
 
 // src/version.ts
-var VERSION = true ? "0.15.0" : "dev";
+var VERSION = true ? "0.16.0" : "dev";
 
 // src/commands/status.ts
 var UNIT_BRANCH = /^([iqr])-(\d{3,})-/;
@@ -1867,7 +1867,7 @@ function combinedRelease(git2) {
   return [...branch.matchAll(/q-(\d{3,})/g)].map((m) => `Q-${m[1]}`);
 }
 function untaggedRelease(project) {
-  const log = git(project.root, ["log", "-n", "20", "-E", "--grep=^chore: release v[0-9]", "--format=%s%n%b%x00", "HEAD"]);
+  const log = git(project.root, [...NO_SIGNATURE, "log", "-n", "20", "-E", "--grep=^chore: release v[0-9]", "--format=%s%n%b%x00", "HEAD"]);
   const latest = (log.ok ? log.stdout.split("\0") : []).map((c) => c.trimStart()).find((c) => /^chore: release v\S+\n/.test(c));
   const version2 = latest && /^chore: release (v\S+)/.exec(latest)?.[1];
   if (!latest || !version2 || git(project.root, ["rev-parse", "-q", "--verify", `refs/tags/${version2}`]).ok) return void 0;
@@ -1899,12 +1899,12 @@ function unitLine(project, unit) {
   }
   return `${unit.id} ${status} "${title}"${details2.length > 0 ? ` ${details2.join(", ")}` : ""}`;
 }
-function runStatus(argv, cwd) {
-  const args = parse(argv, []);
+function runStatus(argv2, cwd2) {
+  const args = parse(argv2, []);
   const [id, ...rest] = args.positionals;
   if (rest.length > 0) throw usage(`unexpected argument "${rest[0]}".`);
   if (id !== void 0 && !/^[IMQ]-\d{3,}$/.test(id)) throw usage(`"${id}" is not an initiative, milestone, or quick ID.`);
-  const project = new Project(findRoot(cwd));
+  const project = new Project(findRoot(cwd2));
   const git2 = branches(project);
   const lines2 = [`specstral ${VERSION}`];
   const workspace = readWorkspace(project);
@@ -1996,7 +1996,7 @@ function rootRepo2(root) {
     dir: root,
     prefix: "",
     client: false,
-    git: (args) => git(root, ["-c", "log.showSignature=false", ...args]),
+    git: (args) => git(root, [...NO_SIGNATURE, ...args]),
     bytes: (args, input) => gitBytes(root, args, input),
     first: (args, max) => gitPrefix(root, args, max)
   };
@@ -2008,7 +2008,7 @@ function clientRepo(ws) {
     dir: ws.dir,
     prefix: `${label}/`,
     client: true,
-    git: (args) => clientGit(ws.dir, ["-c", "log.showSignature=false", ...args]),
+    git: (args) => clientGit(ws.dir, [...NO_SIGNATURE, ...args]),
     bytes: (args, input) => clientGitBytes(ws.dir, args, input),
     first: (args, max) => clientGitPrefix(ws.dir, args, max)
   };
@@ -2325,15 +2325,15 @@ function reportPath(root, slug, now = /* @__PURE__ */ new Date()) {
     if (!existsSync5(join6(root, path))) return path;
   }
 }
-function existingPath(root, cwd, arg) {
+function existingPath(root, cwd2, arg) {
   if (arg === "") return void 0;
-  const abs = resolve(cwd, arg);
+  const abs = resolve(cwd2, arg);
   const rel = relative4(root, abs);
   if (rel === ".." || rel.startsWith(`..${sep}`) || isAbsolute2(rel) || !existsSync5(abs)) return void 0;
   return rel.split(sep).join("/");
 }
-function pathMatch(project, ws, cwd, arg) {
-  const rel = existingPath(project.root, cwd, arg);
+function pathMatch(project, ws, cwd2, arg) {
+  const rel = existingPath(project.root, cwd2, arg);
   if (rel === void 0) return void 0;
   const name = rel === "" ? "." : rel;
   const client = ws && clientPath(ws, project.root, rel);
@@ -2357,7 +2357,7 @@ function commitMatch(repo, arg) {
   return head2 ? { kind: "commit", name: arg, resolve: () => commitTarget(repo, arg, head2) } : void 0;
 }
 var PR_URL = /^https?:\/\/(?:www\.)?github\.com\/([A-Za-z0-9_.-]+)\/([A-Za-z0-9_.-]+)\/pull\/(\d+)(?:[/?#]\S*)?$/i;
-function resolveArg(project, ws, cwd, arg) {
+function resolveArg(project, ws, cwd2, arg) {
   const repo = ws ? clientRepo(ws) : rootRepo2(project.root);
   if (arg === void 0) {
     const branch = repo.git(["symbolic-ref", "--quiet", "--short", "HEAD"]);
@@ -2368,7 +2368,7 @@ function resolveArg(project, ws, cwd, arg) {
   const prefixed = /^(branch|path|commit):(.+)$/.exec(arg);
   if (prefixed) {
     const [, kind = "", name = ""] = prefixed;
-    const match = kind === "branch" ? branchMatch(project, repo, name) : kind === "path" ? pathMatch(project, ws, cwd, name) : commitMatch(repo, name);
+    const match = kind === "branch" ? branchMatch(project, repo, name) : kind === "path" ? pathMatch(project, ws, cwd2, name) : commitMatch(repo, name);
     return match ? match.resolve() : refused(`${name} is no ${kind === "commit" ? "commit or A..B range" : kind}${repo.client && kind !== "path" ? ` of the client repo ${repo.label}` : ""}.`, "name the target without a kind prefix, or with another one.");
   }
   if (/^[MQ]-\d{3,}$/.test(arg)) return unitTarget(project, arg);
@@ -2377,7 +2377,7 @@ function resolveArg(project, ws, cwd, arg) {
   const url = PR_URL.exec(arg);
   if (url) return prTarget(project.root, repo, url[3] ?? "", `${url[1]}/${(url[2] ?? "").replace(/\.git$/i, "")}`);
   if (/^[a-z][a-z0-9+.-]*:\/\//i.test(arg)) return refused(`${arg} is not a GitHub PR URL, and a PR target is GitHub only.`, "review the PR branch or its commits: /specstral:review <branch>, or /specstral:review <base>..<head>.");
-  const matches = [pathMatch(project, ws, cwd, arg), branchMatch(project, repo, arg), commitMatch(repo, arg)].filter((m) => m !== void 0);
+  const matches = [pathMatch(project, ws, cwd2, arg), branchMatch(project, repo, arg), commitMatch(repo, arg)].filter((m) => m !== void 0);
   if (matches.length === 1) return matches[0].resolve();
   if (matches.length > 1) {
     const prefix = (m) => `${m.kind === "range" ? "commit" : m.kind}:${m.name}`;
@@ -2409,14 +2409,14 @@ function output(project, t) {
   for (const f of t.files) lines2.push(`file: ${f.path}`);
   return lines2;
 }
-function runTarget(argv, cwd) {
-  const { positionals } = parse(argv, []);
+function runTarget(argv2, cwd2) {
+  const { positionals } = parse(argv2, []);
   if (positionals.length > 1) throw usage("target takes one argument: a unit ID, a PR, a path, a branch, a commit, or an A..B range.");
-  if (!isRepo(cwd)) throw refuse("setup", "this folder is not a git repository.", "run /specstral:setup.");
-  const project = new Project(findRoot(cwd));
+  if (!isRepo(cwd2)) throw refuse("setup", "this folder is not a git repository.", "run /specstral:setup.");
+  const project = new Project(findRoot(cwd2));
   const ws = readWorkspace(project);
   if (ws?.problem) return { text: refused(`the workspace "${ws.path}": ${ws.problem.text}.`, "/specstral:setup").lines.join("\n"), code: 1 };
-  const result = resolveArg(project, ws, cwd, positionals[0]);
+  const result = resolveArg(project, ws, cwd2, positionals[0]);
   const lines2 = result instanceof Refusal ? result.lines : output(project, result);
   return { text: lines2.join("\n"), code: lines2[0]?.startsWith("target: ") ? 0 : 1 };
 }
@@ -2892,12 +2892,12 @@ function checkFolderRow(ctx, milestone) {
 function definitionsOf(project, unit) {
   return new Set(unitFiles(project, unit).docs.flatMap(({ doc, kind }) => localDefinitions(doc, kind).map((d) => d.id)));
 }
-function checkRefs(ctx, doc, known, cache) {
+function checkRefs(ctx, doc, known2, cache) {
   const { project } = ctx;
   for (const line of refLines(doc)) {
     for (const match of line.text.matchAll(UNIT_REF)) {
       const id = match[1] ?? "";
-      if (!known().has(id)) error(ctx, doc, line.line, "reference", `${id} does not exist in any worktree or branch.`, "fix the ID; specstral status lists the units.");
+      if (!known2().has(id)) error(ctx, doc, line.line, "reference", `${id} does not exist in any worktree or branch.`, "fix the ID; specstral status lists the units.");
     }
     for (const match of line.text.matchAll(FULL_REF)) {
       const [ref, id = "", kind, n] = match;
@@ -3051,7 +3051,7 @@ var TRACE_ID = /\b(?:[IMQR]-\d{3,}(?:\.(?:AC|T|F|D)-\d{2,})?|B-\d{3,}|(?:AC|T|F|
 var ROOT_BRANCH = /^(?:[iqr]-\d{3,}-|specstral-setup$)/;
 var TRACE_COMMIT = /^\n?\x01([0-9a-f]{40,64})$/;
 function clientLog(ws, args) {
-  return clientGit(ws.dir, ["-c", "log.showSignature=false", "log", "--no-textconv", "--no-ext-diff", "--no-color", "--root", "--no-renames", ...args]).stdout;
+  return clientGit(ws.dir, [...NO_SIGNATURE, "log", "--no-textconv", "--no-ext-diff", "--no-color", "--root", "--no-renames", ...args]).stdout;
 }
 function checkTrace(ctx, ws, unit, base2) {
   const at = ws.dir;
@@ -3147,17 +3147,17 @@ function allMarkdown(dir2, base2) {
     return stat?.isFile() && name.endsWith(".md") ? [path] : [];
   });
 }
-function runCheck(argv, cwd) {
-  const args = parse(argv, []);
+function runCheck(argv2, cwd2) {
+  const args = parse(argv2, []);
   const [id, ...rest] = args.positionals;
   if (rest.length > 0) throw usage(`unexpected argument "${rest[0]}".`);
   if (id !== void 0 && !/^[IMQR]-\d{3,}$/.test(id)) throw usage(`"${id}" is not a unit ID (I, M, Q, or R).`);
-  const project = new Project(findRoot(cwd));
+  const project = new Project(findRoot(cwd2));
   if (!existsSync6(project.dir)) throw refuse("setup", "no .specstral/ folder.", "run /specstral:setup.");
   const ctx = { project, issues: [], workspace: readWorkspace(project) !== void 0, unreached: /* @__PURE__ */ new Map() };
   const withGit = isRepo(project.root);
   let knownIds;
-  const known = () => knownIds ??= knownUnitIds(project.root, withGit);
+  const known2 = () => knownIds ??= knownUnitIds(project.root, withGit);
   const cache = /* @__PURE__ */ new Map();
   let scope;
   let refDocs;
@@ -3201,7 +3201,7 @@ function runCheck(argv, cwd) {
   }
   for (const path of refDocs) {
     const doc = project.doc(path);
-    if (doc) checkRefs(ctx, doc, known, cache);
+    if (doc) checkRefs(ctx, doc, known2, cache);
   }
   globalDuplicates(ctx);
   checkWorkspace(ctx, id !== void 0 ? scope[0] : void 0);
@@ -3258,10 +3258,10 @@ function quoteLine(lines2, line, text) {
   }
   return void 0;
 }
-function runQuote(argv, cwd) {
-  if (parse(argv, []).positionals.length > 0) throw usage("quote takes no arguments; it reads its lines on stdin.");
+function runQuote(argv2, cwd2) {
+  if (parse(argv2, []).positionals.length > 0) throw usage("quote takes no arguments; it reads its lines on stdin.");
   const quotes = parseLines(readFileSync9(0, "utf8"));
-  const root = findRoot(cwd);
+  const root = findRoot(cwd2);
   const ws = readWorkspace(new Project(root));
   const files2 = /* @__PURE__ */ new Map();
   const misses = [];
@@ -3278,7 +3278,7 @@ function runQuote(argv, cwd) {
 // src/commands/baseline.ts
 import { createHash as createHash3 } from "node:crypto";
 import { closeSync as closeSync2, existsSync as existsSync10, lstatSync as lstatSync4, openSync as openSync2, readFileSync as readFileSync13, readSync as readSync2, rmSync as rmSync2 } from "node:fs";
-import { isAbsolute as isAbsolute5, join as join11, posix as posix3, relative as relative8, resolve as resolve4, sep as sep3 } from "node:path";
+import { isAbsolute as isAbsolute6, join as join11, posix as posix3, relative as relative9, resolve as resolve4, sep as sep4 } from "node:path";
 import { StringDecoder } from "node:string_decoder";
 import { parseArgs as parseArgs2 } from "node:util";
 
@@ -3386,13 +3386,13 @@ function encodePath(path) {
 function decodePath(field2) {
   return field2.replace(/%2[05]/g, (m) => m === "%20" ? " " : "%");
 }
-function scopeOf(project, ws, cwd, arg) {
+function scopeOf(project, ws, cwd2, arg) {
   const folder = (slug2) => `${REVIEWS}/baseline-${slug2}`;
   if (arg === void 0) {
     if (ws) return { slug: "workspace", repo: clientRepo(ws), rel: "", folder: folder("workspace") };
     return { slug: "root", path: ".", repo: rootRepo2(project.root), rel: "", folder: folder("root") };
   }
-  const rel = existingPath(project.root, cwd, arg);
+  const rel = existingPath(project.root, cwd2, arg);
   if (rel === void 0) return refused(`${arg} is no path in the project.`, "name a folder or file of the project, or no path for the whole repo.");
   if (rel === "") return { slug: "root", path: ".", repo: rootRepo2(project.root), rel: "", folder: folder("root") };
   const slug = slugOf(`path-${rel}`);
@@ -3614,11 +3614,11 @@ function cut(folder, files2) {
   return cuts;
 }
 function cutUnits(areas, files2, secrets, scope, allLenses2) {
-  const known = new Map(areas.map((a) => [a.path, a]));
+  const known2 = new Map(areas.map((a) => [a.path, a]));
   const entries2 = [...files2, ...secrets.map((path) => ({ path, chars: 0, hits: {}, secret: true }))];
   const units2 = [];
   for (const [path, own] of assign(areas, entries2, scope)) {
-    const area = known.get(path) ?? { path, boundaries: [], triggers: [] };
+    const area = known2.get(path) ?? { path, boundaries: [], triggers: [] };
     for (const c of cut(path, own)) {
       for (const group of c.files.length === 0 ? ["security"] : groupsOf(area, allLenses2)) {
         units2.push({ id: `${c.base}#${group}`, area: path, group, files: c.files, ...c.secrets.length > 0 ? { secrets: c.secrets } : {}, status: c.over ? OVER : "pending" });
@@ -4085,6 +4085,10 @@ function hitLines(hits) {
   return out;
 }
 
+// src/baseline/record.ts
+import { realpathSync as realpathSync2 } from "node:fs";
+import { isAbsolute as isAbsolute4, relative as relative7, sep as sep2 } from "node:path";
+
 // src/baseline/spawn.ts
 var PANEL = ["reproduce", "trace", "spec"];
 function methodsOf(f) {
@@ -4227,11 +4231,28 @@ var Quotes = class {
   isSecret(path) {
     return this.secrets.has(path) || isSecretFile(path);
   }
-  // A cited path as it is, or in the encoded form of a path field (M-016 D-27).
+  // A cited path as it is, or in the encoded form of a path field (M-016 D-27); an absolute path
+  // under the project root as its project-relative path (Q-020).
   path(cited) {
-    const decoded = decodePath(cited);
-    if (decoded === cited || this.isSecret(cited) || this.lines(cited) !== void 0) return cited;
+    const raw = this.own(cited);
+    const decoded = this.own(decodePath(cited));
+    if (decoded === raw || this.isSecret(raw) || this.lines(raw) !== void 0) return raw;
     return decoded;
+  }
+  // An absolute path under the root, also through a symlink, as its path from the root; any other
+  // path as it is, so that an absolute path outside the root stays no evidence.
+  own(path) {
+    if (!isAbsolute4(path)) return path;
+    let real2 = path;
+    try {
+      real2 = realpathSync2(path);
+    } catch {
+    }
+    for (const candidate of [path, real2]) {
+      const rel = relative7(this.root, candidate);
+      if (rel !== "" && rel !== ".." && !rel.startsWith(`..${sep2}`) && !isAbsolute4(rel)) return rel.split(sep2).join("/");
+    }
+    return path;
   }
   lines(file) {
     if (this.isSecret(file)) return void 0;
@@ -4650,19 +4671,19 @@ var verified = (f) => {
   return r === "confirmed" || r.startsWith("plausible");
 };
 var groupKey = (scope, area, f) => sha12(`${scope.slug}\0${area}\0${f.bugClass}`);
-function areaOfFinding(state, scope, known, areaOf, f) {
+function areaOfFinding(state, scope, known2, areaOf, f) {
   const path = f.location.replace(/:\d+$/, "");
-  if (known.has(path)) return areaOf(path);
+  if (known2.has(path)) return areaOf(path);
   return state.units.find((u) => u.id === f.unit)?.area ?? topOf(scope);
 }
 function remediationGroups(state, scope) {
   const groups = /* @__PURE__ */ new Map();
-  const known = /* @__PURE__ */ new Set([...state.files.map((f) => f.path), ...state.secrets]);
+  const known2 = /* @__PURE__ */ new Set([...state.files.map((f) => f.path), ...state.secrets]);
   const areaOf = areaFinder(state.areas, topOf(scope));
   for (const f of [...state.findings].sort(byNumber)) {
     const severity = votedSeverity(f);
     if (f.lead || rank(severity) > rank("Medium") || !verified(f)) continue;
-    const area = areaOfFinding(state, scope, known, areaOf, f);
+    const area = areaOfFinding(state, scope, known2, areaOf, f);
     const fingerprint2 = groupKey(scope, area, f);
     const g = groups.get(fingerprint2) ?? { fingerprint: fingerprint2, area, bugClass: f.bugClass, severity, findings: [], route: "quick", handoff: "" };
     g.findings.push(f);
@@ -4804,12 +4825,12 @@ function keepReport(root, scope, state) {
 }
 function closedGroups(state, scope, groups) {
   const open = new Set(groups.map((g) => g.fingerprint));
-  const known = /* @__PURE__ */ new Set([...state.files.map((f) => f.path), ...state.secrets]);
+  const known2 = /* @__PURE__ */ new Set([...state.files.map((f) => f.path), ...state.secrets]);
   const areaOf = areaFinder(state.areas, topOf(scope));
   const out = /* @__PURE__ */ new Set();
   for (const f of state.findings) {
     if (!f.closed || f.lead || rank(votedSeverity(f)) > rank("Medium") || !verified({ ...f, closed: void 0 })) continue;
-    const key = groupKey(scope, areaOfFinding(state, scope, known, areaOf, f), f);
+    const key = groupKey(scope, areaOfFinding(state, scope, known2, areaOf, f), f);
     if (!open.has(key)) out.add(key);
   }
   return [...out];
@@ -4851,16 +4872,16 @@ function report(root, scope, state) {
 }
 
 // src/baseline/import.ts
-import { existsSync as existsSync9, lstatSync as lstatSync3, readFileSync as readFileSync12, realpathSync as realpathSync2 } from "node:fs";
-import { basename, extname, isAbsolute as isAbsolute4, relative as relative7, resolve as resolve3, sep as sep2 } from "node:path";
+import { existsSync as existsSync9, lstatSync as lstatSync3, readFileSync as readFileSync12, realpathSync as realpathSync3 } from "node:fs";
+import { basename, extname, isAbsolute as isAbsolute5, relative as relative8, resolve as resolve3, sep as sep3 } from "node:path";
 import { fileURLToPath as fileURLToPath2 } from "node:url";
 var MAX = 500;
 function clean(text) {
   const one = (typeof text === "string" ? text : "").replace(/[\x00-\x1f\x7f-\x9f]+/g, " ").replace(/\s+/g, " ").trim();
   return one.length > MAX ? `${one.slice(0, MAX - 1)}\u2026` : one;
 }
-function checkFile(root, ws, cwd, file) {
-  const abs = resolve3(cwd, file);
+function checkFile(root, ws, cwd2, file) {
+  const abs = resolve3(cwd2, file);
   const move = "move the file out of the project, or into .specstral/.local/, which git ignores, then run the import again.";
   let stat;
   try {
@@ -4869,9 +4890,9 @@ function checkFile(root, ws, cwd, file) {
     return refused(`--file ${file} does not exist.`, "name the file that the tool wrote, then run the import again.");
   }
   if (!stat.isFile()) return refused(`--file ${file} is no regular file.`, "name the report file itself, not a link or a folder, then run the import again.");
-  const rel = relative7(root, abs);
-  if (rel === "" || rel.split(sep2)[0] === ".." || isAbsolute4(rel)) return { abs, shown: abs };
-  const path = rel.split(sep2).join("/");
+  const rel = relative8(root, abs);
+  if (rel === "" || rel.split(sep3)[0] === ".." || isAbsolute5(rel)) return { abs, shown: abs };
+  const path = rel.split(sep3).join("/");
   const client = ws && !ws.problem ? clientPath(ws, root, path) : void 0;
   const ignored = client !== void 0 ? clientGit(ws.dir, ["check-ignore", "-q", "--", client]) : git(root, ["check-ignore", "-q", "--", path]);
   if (!ignored.ok) return refused(`--file ${path} is in the project, and git tracks it or does not ignore it: a commit could publish its findings.`, move);
@@ -4970,14 +4991,14 @@ function uriPath(uri, repoDir) {
   }
   const real2 = (p) => {
     try {
-      return realpathSync2(p);
+      return realpathSync3(p);
     } catch {
       return p;
     }
   };
   for (const [dir2, path] of [[real2(repoDir), existsSync9(abs) ? real2(abs) : abs], [repoDir, abs]]) {
-    const rel = relative7(dir2, path);
-    if (rel !== "" && rel.split(sep2)[0] !== ".." && !isAbsolute4(rel)) return rel.split(sep2).join("/");
+    const rel = relative8(dir2, path);
+    if (rel !== "" && rel.split(sep3)[0] !== ".." && !isAbsolute5(rel)) return rel.split(sep3).join("/");
   }
   return void 0;
 }
@@ -5223,14 +5244,14 @@ function applyChanges(state, scope, legacy) {
   }
   const areaUnits = state.units.filter((u) => !isClass(u.group));
   const inArea = new Set(areaUnits.flatMap(listed));
-  const known = /* @__PURE__ */ new Set([...state.areas.map((a) => a.path), ...areaUnits.map((u) => u.area)]);
+  const known2 = /* @__PURE__ */ new Set([...state.areas.map((a) => a.path), ...areaUnits.map((u) => u.area)]);
   const areaOf = areaFinder(state.areas, top);
   const fresh2 = /* @__PURE__ */ new Map();
   const folders = /* @__PURE__ */ new Set();
   for (const e of entries2) {
     if (inArea.has(e.path)) continue;
     const area = areaOf(e.path);
-    if (!known.has(area)) {
+    if (!known2.has(area)) {
       folders.add(area);
       changed.add(e.path);
       continue;
@@ -5287,9 +5308,9 @@ function placeNew(state, scope, map) {
   const left = unplaced(state);
   if (left.length === 0) return;
   const top = topOf(scope);
-  const known = /* @__PURE__ */ new Set([...state.areas.map((a) => a.path), ...state.units.filter((u) => !isClass(u.group)).map((u) => u.area)]);
+  const known2 = /* @__PURE__ */ new Set([...state.areas.map((a) => a.path), ...state.units.filter((u) => !isClass(u.group)).map((u) => u.area)]);
   const areaOf = areaFinder(state.areas, top);
-  const folders = [...new Set(left.map((e) => areaOf(e.path)).filter((a) => !known.has(a)))];
+  const folders = [...new Set(left.map((e) => areaOf(e.path)).filter((a) => !known2.has(a)))];
   for (const a of map ?? []) {
     if (!folders.some((f) => holds2(f, a.path) || a.path === f) || state.areas.some((x) => x.path === a.path)) continue;
     state.areas.push(a);
@@ -5342,11 +5363,11 @@ function startRun(root, ws, scope, state, changes2, keep) {
 
 // src/commands/baseline.ts
 var STEPS = ["scan", "import", "units", "lookup", "next", "record", "report"];
-function options(step, argv) {
+function options(step, argv2) {
   let values;
   let positionals;
   try {
-    ({ values, positionals } = parseArgs2({ args: argv, options: { budget: { type: "string" }, "all-lenses": { type: "boolean" }, input: { type: "string" }, file: { type: "string" }, max: { type: "string" } }, allowPositionals: true, strict: true }));
+    ({ values, positionals } = parseArgs2({ args: argv2, options: { budget: { type: "string" }, "all-lenses": { type: "boolean" }, input: { type: "string" }, file: { type: "string" }, max: { type: "string" } }, allowPositionals: true, strict: true }));
   } catch (error2) {
     throw usage(error2.message.split("\n")[0] ?? "bad arguments");
   }
@@ -5360,12 +5381,12 @@ function options(step, argv) {
   return { path: positionals[0], budget: values.budget === void 0 ? void 0 : Number(values.budget), allLenses: values["all-lenses"] ?? false, input: values.input, file: values.file, max: values.max === void 0 ? MAX2 : Number(values.max) };
 }
 var MAX2 = 8;
-function inputOf(root, cwd, file) {
+function inputOf(root, cwd2, file) {
   if (file === void 0) return () => readFileSync13(0, "utf8");
-  const abs = resolve4(cwd, file);
-  const rel = relative8(join11(root, TMP), abs);
+  const abs = resolve4(cwd2, file);
+  const rel = relative9(join11(root, TMP), abs);
   const next3 = `write the input with the file tool to a new file in ${TMP}/, then run the step again with --input <file>.`;
-  if (rel === "" || rel.split(sep3)[0] === ".." || isAbsolute5(rel)) return refused(`--input ${file} is no file in ${TMP}/.`, next3);
+  if (rel === "" || rel.split(sep4)[0] === ".." || isAbsolute6(rel)) return refused(`--input ${file} is no file in ${TMP}/.`, next3);
   let text;
   try {
     if (!lstatSync4(abs).isFile()) return refused(`--input ${file} is no regular file.`, next3);
@@ -5565,11 +5586,11 @@ function importedLines(state, due) {
   }
   return lines2;
 }
-function importStep(root, cwd, ws, scope, opts, input) {
+function importStep(root, cwd2, ws, scope, opts, input) {
   const state = loadState(root, scope);
   if (state instanceof Refusal) return state;
   if (!state) return refused(`the scope ${scope.slug} has no baseline state.`, `run specstral baseline scan${scope.path !== void 0 ? ` ${scope.path}` : ""} first.`);
-  const result = importReport({ root, ws, scope, state, cwd }, opts.file, input);
+  const result = importReport({ root, ws, scope, state, cwd: cwd2 }, opts.file, input);
   if (result instanceof Refusal) return result;
   if (result.changed) saveState(root, scope, state);
   return result.lines;
@@ -5608,23 +5629,23 @@ function later(root, ws, scope, step, opts, stdin) {
   if (!(lines2 instanceof Refusal)) saveState(root, scope, state);
   return lines2;
 }
-function runBaseline(argv, cwd) {
-  const [step, ...rest] = argv;
+function runBaseline(argv2, cwd2) {
+  const [step, ...rest] = argv2;
   if (step === void 0 || !STEPS.includes(step)) throw usage(`baseline takes a step: ${STEPS.join(", ")}.`);
   const opts = options(step, rest);
-  if (!isRepo(cwd)) throw refuse("setup", "this folder is not a git repository.", "run /specstral:setup.");
-  const project = new Project(findRoot(cwd));
+  if (!isRepo(cwd2)) throw refuse("setup", "this folder is not a git repository.", "run /specstral:setup.");
+  const project = new Project(findRoot(cwd2));
   const done = (lines2) => ({ text: lines2.join("\n"), code: lines2[0]?.startsWith("refused: ") ? 1 : 0 });
-  const input = inputOf(project.root, cwd, opts.input);
+  const input = inputOf(project.root, cwd2, opts.input);
   if (input instanceof Refusal) return done(input.lines);
   const ws = readWorkspace(project);
   if (ws?.problem) return done(refused(`the workspace "${ws.path}": ${ws.problem.text}.`, "/specstral:setup").lines);
-  const scope = scopeOf(project, ws, cwd, opts.path);
+  const scope = scopeOf(project, ws, cwd2, opts.path);
   if (scope instanceof Refusal) return done(scope.lines);
   if (step === "lookup") return lookupStep(project.root, scope).then((r) => done(r instanceof Refusal ? r.lines : r));
   let result;
   if (step === "scan") result = scan(project.root, ws, scope);
-  else if (step === "import") result = importStep(project.root, cwd, ws, scope, opts, opts.input === void 0 ? void 0 : input);
+  else if (step === "import") result = importStep(project.root, cwd2, ws, scope, opts, opts.input === void 0 ? void 0 : input);
   else if (step === "units") result = units(project.root, scope, opts, input);
   else result = later(project.root, ws, scope, step, opts, input);
   return done(result instanceof Refusal ? result.lines : result);
@@ -5828,9 +5849,9 @@ function releasable(project, unit) {
   if (milestones.length === 0) throw refuse("state", `${unit.id} has no milestones, and the release reads an initiative whose milestones are done.`, action);
   if (open.length > 0) throw refuse("state", `${unit.id} has milestones that are not done: ${open.join(", ")}.`, action);
 }
-function clientRepo2(cwd, ids2) {
-  if (!isRepo(cwd)) throw refuse("setup", "this folder is not a git repository.", "run /specstral:setup.");
-  const project = new Project(findRoot(cwd));
+function clientRepo2(cwd2, ids2) {
+  if (!isRepo(cwd2)) throw refuse("setup", "this folder is not a git repository.", "run /specstral:setup.");
+  const project = new Project(findRoot(cwd2));
   const again = `then run specstral workspace release ${ids2.join(" ")} again.`;
   const ws = readWorkspace(project);
   if (!ws) throw refuse("workspace", "config.yaml has no workspace: key, so there is no client repo to release.", `/specstral:release ${ids2.join(" ")} runs the root release alone.`);
@@ -5864,8 +5885,8 @@ function releaseUnit(project, id) {
   releasableQuick(id, scalar(quick.doc, "status") ?? "no status");
   return { slug: quick.slug, changes: list(quick.doc, "changelog"), initiative: false };
 }
-function release(cwd, id) {
-  const { project, ws, base: base2 } = clientRepo2(cwd, [id]);
+function release(cwd2, id) {
+  const { project, ws, base: base2 } = clientRepo2(cwd2, [id]);
   const { slug, changes: changes2, initiative } = releaseUnit(project, id);
   const branch = `${initiative ? "feat" : "fix"}/${slug}`;
   const ref = base2.ref;
@@ -5924,8 +5945,8 @@ function releaseBlocked(ws, branch) {
   const clashes = /* @__PURE__ */ new Set(["refs/heads/release", ...remoteNames(ws).map((n) => `refs/remotes/${n}/release`)]);
   return read(ws, ["for-each-ref", "--format=%(refname)", "refs/heads/", "refs/remotes/"]).stdout.split("\n").some((r) => clashes.has(r));
 }
-function releaseSet(cwd, ids2) {
-  const { project, ws, base: base2 } = clientRepo2(cwd, ids2);
+function releaseSet(cwd2, ids2) {
+  const { project, ws, base: base2 } = clientRepo2(cwd2, ids2);
   const quicks = quickSet(project, ids2);
   const ref = base2.ref;
   const lines2 = quicks.map((q) => ({ quick: q, fix: `fix/${q.slug}`, state: branchState(ws, `fix/${q.slug}`, ref), client: recordClientCommits(q.doc).length > 0 }));
@@ -5976,25 +5997,25 @@ function versionFacts(changes2, initiative, ws, ref) {
     ["version", `${show(current)} -> ${show(upcoming)}`]
   ];
 }
-function runWorkspace(argv, cwd) {
-  const [sub, ...ids2] = argv;
+function runWorkspace(argv2, cwd2) {
+  const [sub, ...ids2] = argv2;
   if (sub !== "release") throw usage(sub === void 0 ? "workspace needs a subcommand: release <ID>." : `"${sub}" is not a workspace subcommand; the one subcommand is release <ID>.`);
   const [id] = ids2;
   if (id === void 0) throw usage("workspace release needs an I-### or a Q-### ID, or two or more Q-### IDs.");
   if (ids2.length === 1) {
     if (!/^[IQ]-\d{3,}$/.test(id)) throw usage(`"${escapeControl(id)}" is not an initiative or quick ID; workspace release takes an I-### or a Q-###.`);
-    return release(cwd, id);
+    return release(cwd2, id);
   }
   const other = ids2.find((i) => !/^Q-\d{3,}$/.test(i));
   if (other !== void 0) throw usage(`"${escapeControl(other)}" is not a quick ID; workspace release with two or more IDs takes Q-### IDs only.`);
-  return releaseSet(cwd, ids2);
+  return releaseSet(cwd2, ids2);
 }
 
 // src/hooks/pre-tool-use.ts
-import { readFileSync as readFileSync14, realpathSync as realpathSync3 } from "node:fs";
-import { basename as basename2, dirname as dirname2, isAbsolute as isAbsolute6, join as join12, relative as relative9, resolve as resolve5 } from "node:path";
+import { readFileSync as readFileSync14, realpathSync as realpathSync4 } from "node:fs";
+import { basename as basename2, dirname as dirname2, isAbsolute as isAbsolute7, join as join12, relative as relative10, resolve as resolve5 } from "node:path";
 var EDIT_TOOLS = ["Edit", "Write", "MultiEdit", "NotebookEdit"];
-function parseInput(raw, cwd) {
+function parseInput(raw, cwd2) {
   const data2 = JSON.parse(raw);
   if (typeof data2 !== "object" || data2 === null) return void 0;
   const { cwd: dir2, tool_name: tool, tool_input: input } = data2;
@@ -6002,25 +6023,25 @@ function parseInput(raw, cwd) {
   const { file_path: file, notebook_path: notebook } = input;
   const path = file ?? notebook;
   if (typeof path !== "string" || path === "" || dir2 !== void 0 && typeof dir2 !== "string") return void 0;
-  return { cwd: dir2 ?? cwd, file: path };
+  return { cwd: dir2 ?? cwd2, file: path };
 }
 function realPath(path) {
   try {
-    return realpathSync3.native(path);
+    return realpathSync4.native(path);
   } catch {
     try {
-      return join12(realpathSync3.native(dirname2(path)), basename2(path));
+      return join12(realpathSync4.native(dirname2(path)), basename2(path));
     } catch {
       return path;
     }
   }
 }
-function decide(raw, cwd) {
-  const input = parseInput(raw, cwd);
+function decide(raw, cwd2) {
+  const input = parseInput(raw, cwd2);
   if (!input) return "";
   const project = new Project(findRoot(input.cwd));
-  const file = relative9(realPath(project.root), realPath(resolve5(input.cwd, input.file)));
-  if (file === "" || file.startsWith("..") || isAbsolute6(file)) return "";
+  const file = relative10(realPath(project.root), realPath(resolve5(input.cwd, input.file)));
+  if (file === "" || file.startsWith("..") || isAbsolute7(file)) return "";
   const globs = testGlobs(project);
   if (!isTestPath(globs, file)) return "";
   const ws = workspaceKey(project);
@@ -6036,9 +6057,9 @@ function decide(raw, cwd) {
   }
   return "";
 }
-function runPreToolUseHook(cwd) {
+function runPreToolUseHook(cwd2) {
   try {
-    return decide(readFileSync14(0, "utf8"), cwd);
+    return decide(readFileSync14(0, "utf8"), cwd2);
   } catch {
     return "";
   }
@@ -6054,13 +6075,13 @@ function backgroundWork(tasks) {
   if (!Array.isArray(tasks)) return false;
   return tasks.some((task) => typeof task === "object" && task !== null && !Array.isArray(task));
 }
-function parseInput2(raw, cwd) {
+function parseInput2(raw, cwd2) {
   const data2 = JSON.parse(raw);
   if (typeof data2 !== "object" || data2 === null) return void 0;
   const { session_id: session, cwd: dir2, stop_hook_active: active, background_tasks: tasks } = data2;
   if (typeof session !== "string" || typeof active !== "boolean") return void 0;
   if (dir2 !== void 0 && typeof dir2 !== "string") return void 0;
-  return { session, cwd: dir2 ?? cwd, active, backgroundWork: backgroundWork(tasks) };
+  return { session, cwd: dir2 ?? cwd2, active, backgroundWork: backgroundWork(tasks) };
 }
 function count2(path, input) {
   if (!input.active) return 0;
@@ -6077,8 +6098,8 @@ function openWork(project, unit) {
   if (open === 0 || blockers(project, unit).some((line) => BLOCKER.test(line))) return void 0;
   return `${unit.id}: ${open} open checklist item${open === 1 ? "" : "s"}, no blocker. Continue, or write the blocker before you ask the user. When this session does not build ${unit.id}, end the turn.`;
 }
-function decide2(raw, cwd) {
-  const input = parseInput2(raw, cwd);
+function decide2(raw, cwd2) {
+  const input = parseInput2(raw, cwd2);
   if (!input || input.backgroundWork) return "";
   const project = new Project(findRoot(input.cwd));
   const reason = project.units.map((unit) => openWork(project, unit)).find((r) => r !== void 0);
@@ -6091,9 +6112,9 @@ function decide2(raw, cwd) {
 `);
   return JSON.stringify({ decision: "block", reason });
 }
-function runStopHook(cwd) {
+function runStopHook(cwd2) {
   try {
-    return decide2(readFileSync15(0, "utf8"), cwd);
+    return decide2(readFileSync15(0, "utf8"), cwd2);
   } catch {
     return "";
   }
@@ -6116,10 +6137,10 @@ var HOOKS = {
   stop: runStopHook,
   "pre-tool-use": runPreToolUseHook
 };
-function runHook(argv, cwd) {
-  const hook = argv.length === 1 ? HOOKS[argv[0] ?? ""] : void 0;
+function runHook(argv2, cwd2) {
+  const hook = argv2.length === 1 ? HOOKS[argv2[0] ?? ""] : void 0;
   if (!hook) throw refuse("hook", `hook takes one name: ${Object.keys(HOOKS).join(" or ")}.`, "fix the hook command in the skill frontmatter.");
-  return hook(cwd);
+  return hook(cwd2);
 }
 var VERBS = {
   new: runNew,
@@ -6150,8 +6171,8 @@ function written(result) {
 `);
   return code2;
 }
-function main(argv, cwd) {
-  const [verb, ...rest] = argv;
+function main(argv2, cwd2) {
+  const [verb, ...rest] = argv2;
   if (verb === "--version") {
     process.stdout.write(`${VERSION}
 `);
@@ -6170,13 +6191,23 @@ ${USAGE}
     return 2;
   }
   try {
-    const result = command(rest, cwd);
+    const result = command(rest, cwd2);
     return result instanceof Promise ? result.then(written, failed) : written(result);
   } catch (error2) {
     return failed(error2);
   }
 }
-var code = main(process.argv.slice(2), process.cwd());
+function workingDir() {
+  try {
+    return process.cwd();
+  } catch {
+    return void 0;
+  }
+}
+var argv = process.argv.slice(2);
+var cwd = workingDir();
+var known = argv[0] === "hook" && argv.length === 2 && Object.hasOwn(HOOKS, argv[1] ?? "");
+var code = cwd !== void 0 ? main(argv, cwd) : known ? 0 : main(argv, argv[0] === "hook" ? "" : process.cwd());
 if (typeof code === "number") process.exitCode = code;
 else void code.then((c) => process.exitCode = c);
 export {

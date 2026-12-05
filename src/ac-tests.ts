@@ -1,6 +1,6 @@
 import { readFileSync, statSync } from 'node:fs';
 import { join, matchesGlob } from 'node:path';
-import { git, type GitResult } from './git.ts';
+import { NO_SIGNATURE, git, type GitResult } from './git.ts';
 import { escapeControl, type Issue } from './issues.ts';
 import { contentLines, findSection, list, scalar, type Doc, type Line } from './markdown.ts';
 import type { Project, Unit } from './project.ts';
@@ -112,8 +112,6 @@ export interface TestRepo {
   checkedOut: boolean;
   git(args: string[]): GitResult;
 }
-
-const NO_SIGNATURE = ['-c', 'log.showSignature=false'];
 
 export function rootRepo(root: string): TestRepo {
   return { dir: root, prefix: '', tip: 'HEAD', label: 'HEAD', checkedOut: true, git: (args) => git(root, [...NO_SIGNATURE, ...args]) };

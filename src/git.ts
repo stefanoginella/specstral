@@ -9,6 +9,10 @@ export interface GitResult {
   stderr: string;
 }
 
+// The config of every `git log` read (.specstral/architecture/git.md ## Commits): a signature check
+// runs gpg.program, and its text comes before the --format output.
+export const NO_SIGNATURE = ['-c', 'log.showSignature=false'];
+
 export function git(cwd: string, args: string[], input?: string, env?: NodeJS.ProcessEnv): GitResult {
   const result = spawnSync('git', args, { cwd, encoding: 'utf8', input, env, maxBuffer: 256 * 1024 * 1024 });
   // A spawn error (git missing, output over maxBuffer) would give partial output.
