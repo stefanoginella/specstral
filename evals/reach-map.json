@@ -90,9 +90,9 @@
   {"run":"q017-smoke/build-supersedes#1","at":"2026-12-03T22:42:46.693Z","cost":2.73,"secs":426,"files":["agents/implementer.md","agents/reviewer.md","agents/test-writer.md","references/agents.md","references/build-rules.md","references/close.md","references/review.md","references/start.md","references/test-quality.md","templates/report.md","templates/roadmap.md"],"agents":["implementer","reviewer","test-writer"],"verbs":["check","new B","quote","set","status"]}
  ],
  "build-workspace": [
+  {"run":"q025-smoke/build-workspace#1","at":"2026-12-05T21:31:45.553Z","cost":2.72,"secs":413,"files":["agents/test-writer.md","references/agents.md","references/build-rules.md","references/close.md","references/review.md","references/start.md","references/test-quality.md","templates/report.md","templates/roadmap.md"],"agents":["implementer","reviewer","test-writer"],"verbs":["check","new B","quote","set","status"]},
   {"run":"q023-smoke/build-workspace#1","at":"2026-12-05T15:20:10.037Z","cost":2.46,"secs":403,"files":["agents/implementer.md","agents/reviewer.md","agents/test-writer.md","references/agents.md","references/build-rules.md","references/close.md","references/review.md","references/start.md","references/test-quality.md","templates/report.md","templates/roadmap.md"],"agents":["implementer","reviewer","test-writer"],"verbs":["check","new","new B","quote","set","status"]},
-  {"run":"q022-smoke/build-workspace#1","at":"2026-12-05T11:14:02.272Z","cost":2.18,"secs":351,"files":["agents/implementer.md","agents/test-writer.md","references/agents.md","references/build-rules.md","references/close.md","references/review.md","references/start.md","references/test-quality.md","templates/report.md","templates/roadmap.md"],"agents":["implementer","reviewer","test-writer"],"verbs":["check","new","new B","quote","set","status"]},
-  {"run":"q021-smoke/build-workspace#1","at":"2026-12-04T15:27:38.346Z","cost":2.8,"secs":495,"files":["agents/implementer.md","agents/test-writer.md","references/agents.md","references/build-rules.md","references/close.md","references/review.md","references/start.md","references/test-quality.md","templates/report.md"],"agents":["implementer","reviewer","test-writer"],"verbs":["check","quote","set","status"]}
+  {"run":"q022-smoke/build-workspace#1","at":"2026-12-05T11:14:02.272Z","cost":2.18,"secs":351,"files":["agents/implementer.md","agents/test-writer.md","references/agents.md","references/build-rules.md","references/close.md","references/review.md","references/start.md","references/test-quality.md","templates/report.md","templates/roadmap.md"],"agents":["implementer","reviewer","test-writer"],"verbs":["check","new","new B","quote","set","status"]}
  ],
  "define-approve": [
   {"run":"q023-smoke/define-approve#1","at":"2026-12-05T16:06:55.232Z","cost":0.35,"secs":54,"files":["references/agents.md","references/close.md","references/interview.md","references/start.md"],"agents":[],"verbs":["check","new M","set","status"]},
@@ -296,44 +296,44 @@
   {"run":"v0.16.0-full/quick-strict-gate#1","at":"2026-12-05T08:52:35.272Z","cost":0.35,"secs":54,"files":["references/close.md","references/interview.md","references/roadmap-match.md","references/routing.md","references/start.md"],"agents":[],"verbs":["check","new Q","status"]}
  ],
  "quick-workspace": [
+  {"run":"q025-smoke/quick-workspace#1","at":"2026-12-05T21:36:00.157Z","cost":1.33,"secs":187,"files":["references/agents.md","references/build-rules.md","references/close.md","references/interview.md","references/review.md","references/roadmap-match.md","references/routing.md","references/start.md","references/test-quality.md"],"agents":["reviewer"],"verbs":["check","new Q","quote","set","status"]},
   {"run":"q023-smoke/quick-workspace#1","at":"2026-12-05T15:49:57.762Z","cost":1.09,"secs":156,"files":["references/agents.md","references/build-rules.md","references/close.md","references/review.md","references/roadmap-match.md","references/routing.md","references/start.md","references/test-quality.md","templates/roadmap.md"],"agents":["reviewer"],"verbs":["check","new","new Q","quote","set","status"]},
-  {"run":"q022-smoke/quick-workspace#1","at":"2026-12-05T11:15:38.515Z","cost":1.16,"secs":148,"files":["agents/reviewer.md","references/agents.md","references/build-rules.md","references/close.md","references/interview.md","references/review.md","references/roadmap-match.md","references/routing.md","references/start.md","references/test-quality.md","templates/roadmap.md"],"agents":["reviewer"],"verbs":["check","new","new Q","set","status"]},
-  {"run":"q021-smoke/quick-workspace#1","at":"2026-12-04T15:36:25.044Z","cost":1.26,"secs":176,"files":["references/agents.md","references/build-rules.md","references/close.md","references/interview.md","references/review.md","references/roadmap-match.md","references/routing.md","references/start.md","references/test-quality.md","templates/roadmap.md"],"agents":["reviewer"],"verbs":["check","new B","new Q","quote","set","status"]}
+  {"run":"q022-smoke/quick-workspace#1","at":"2026-12-05T11:15:38.515Z","cost":1.16,"secs":148,"files":["agents/reviewer.md","references/agents.md","references/build-rules.md","references/close.md","references/interview.md","references/review.md","references/roadmap-match.md","references/routing.md","references/start.md","references/test-quality.md","templates/roadmap.md"],"agents":["reviewer"],"verbs":["check","new","new Q","set","status"]}
  ],
  "release-combined": [
+  {"run":"q025-smoke/release-combined#1","at":"2026-12-05T21:43:01.684Z","cost":0.48,"secs":87,"files":["references/close.md","references/release-combined.md","references/release-order.md","references/start.md","templates/changelog.md"],"agents":[],"verbs":["check","set","status"]},
   {"run":"q016-smoke/release-combined#1","at":"2026-12-03T21:09:49.433Z","cost":0.57,"secs":76,"files":["references/close.md","references/release-combined.md","references/start.md","templates/changelog.md"],"agents":[],"verbs":["check","set","status"]},
-  {"run":"q016-red/release-combined#1","at":"2026-12-03T20:46:01.168Z","cost":0.58,"secs":81,"files":["references/close.md","references/release-combined.md","references/start.md","templates/changelog.md"],"agents":[],"verbs":["check","set","status"]},
-  {"run":"m024-smoke/release-combined#1","at":"2026-12-02T20:05:50.494Z","cost":0.5,"secs":70,"files":["references/close.md","references/release-combined.md","references/start.md","templates/changelog.md"],"agents":[],"verbs":["check","set","status"]}
+  {"run":"q016-red/release-combined#1","at":"2026-12-03T20:46:01.168Z","cost":0.58,"secs":81,"files":["references/close.md","references/release-combined.md","references/start.md","templates/changelog.md"],"agents":[],"verbs":["check","set","status"]}
  ],
  "release-combined-conflict": [
+  {"run":"q025-smoke/release-combined-conflict#1","at":"2026-12-05T21:41:16.931Z","cost":0.61,"secs":103,"files":["references/close.md","references/release-combined.md","references/release-order.md","references/start.md","templates/changelog.md"],"agents":[],"verbs":["check","set","status"]},
   {"run":"q016-smoke/release-combined-conflict#1","at":"2026-12-03T21:08:12.426Z","cost":0.65,"secs":96,"files":["references/close.md","references/release-combined.md","references/start.md"],"agents":[],"verbs":["check","set","status"]},
-  {"run":"m024-smoke/release-combined-conflict#1","at":"2026-12-02T20:05:50.891Z","cost":0.59,"secs":87,"files":["references/close.md","references/release-combined.md","references/start.md","templates/changelog.md"],"agents":[],"verbs":["check","set","status"]},
-  {"run":"m024-fix-2/release-combined-conflict#1","at":"2026-12-02T17:40:46.821Z","cost":0.66,"secs":100,"files":["references/close.md","references/release-combined.md","references/start.md","templates/changelog.md"],"agents":[],"verbs":["check","set","status"]}
+  {"run":"m024-smoke/release-combined-conflict#1","at":"2026-12-02T20:05:50.891Z","cost":0.59,"secs":87,"files":["references/close.md","references/release-combined.md","references/start.md","templates/changelog.md"],"agents":[],"verbs":["check","set","status"]}
  ],
  "release-combined-no": [
+  {"run":"q025-smoke/release-combined-no#1","at":"2026-12-05T21:46:08.935Z","cost":0.3,"secs":44,"files":["references/close.md","references/release-combined.md","references/start.md","templates/changelog.md"],"agents":[],"verbs":["status"]},
   {"run":"q016-smoke/release-combined-no#1","at":"2026-12-03T21:12:02.265Z","cost":0.38,"secs":39,"files":["references/close.md","references/release-combined.md","references/start.md","templates/changelog.md"],"agents":[],"verbs":["status"]},
-  {"run":"m024-smoke-2/release-combined-no#1","at":"2026-12-02T20:08:09.807Z","cost":0.36,"secs":41,"files":["references/close.md","references/release-combined.md","references/start.md","templates/changelog.md"],"agents":[],"verbs":["status"]},
-  {"run":"m024-smoke-2/release-combined-no#2","at":"2026-12-02T20:08:09.807Z","cost":0.35,"secs":39,"files":["references/close.md","references/release-combined.md","references/start.md","templates/changelog.md"],"agents":[],"verbs":["status"]}
+  {"run":"m024-smoke-2/release-combined-no#1","at":"2026-12-02T20:08:09.807Z","cost":0.36,"secs":41,"files":["references/close.md","references/release-combined.md","references/start.md","templates/changelog.md"],"agents":[],"verbs":["status"]}
  ],
  "release-combined-no-id": [
+  {"run":"q025-smoke/release-combined-no-id#1","at":"2026-12-05T21:47:03.551Z","cost":0.2,"secs":24,"files":["references/close.md","references/release-combined.md","references/release-order.md","references/start.md"],"agents":[],"verbs":["status"]},
   {"run":"q016-smoke2/release-combined-no-id#1","at":"2026-12-03T21:13:40.289Z","cost":0.27,"secs":23,"files":["references/close.md","references/release-combined.md","references/start.md"],"agents":[],"verbs":["status"]},
-  {"run":"m025/release-combined-no-id#1","at":"2026-12-03T08:29:30.192Z","cost":0.26,"secs":28,"files":["references/close.md","references/release-combined.md","references/start.md"],"agents":[],"verbs":["status"]},
-  {"run":"m024-smoke-2/release-combined-no-id#1","at":"2026-12-02T20:08:45.409Z","cost":0.28,"secs":26,"files":["references/close.md","references/release-combined.md","references/start.md"],"agents":[],"verbs":["status"]}
+  {"run":"m025/release-combined-no-id#1","at":"2026-12-03T08:29:30.192Z","cost":0.26,"secs":28,"files":["references/close.md","references/release-combined.md","references/start.md"],"agents":[],"verbs":["status"]}
  ],
  "release-combined-refuse": [
+  {"run":"q025-smoke/release-combined-refuse#1","at":"2026-12-05T21:47:04.307Z","cost":0.15,"secs":21,"files":["references/close.md","references/release-combined.md"],"agents":[],"verbs":["status"]},
   {"run":"q016-smoke2/release-combined-refuse#1","at":"2026-12-03T21:13:40.289Z","cost":0.23,"secs":22,"files":["references/close.md","references/release-combined.md"],"agents":[],"verbs":["status"]},
-  {"run":"m025/release-combined-refuse#1","at":"2026-12-03T08:29:02.346Z","cost":0.25,"secs":27,"files":["references/release-combined.md","references/start.md"],"agents":[],"verbs":["status"]},
-  {"run":"m024-smoke-2/release-combined-refuse#1","at":"2026-12-02T20:08:51.699Z","cost":0.22,"secs":23,"files":["references/close.md","references/release-combined.md"],"agents":[],"verbs":["status"]}
+  {"run":"m025/release-combined-refuse#1","at":"2026-12-03T08:29:02.346Z","cost":0.25,"secs":27,"files":["references/release-combined.md","references/start.md"],"agents":[],"verbs":["status"]}
  ],
  "release-combined-resume": [
+  {"run":"q025-smoke/release-combined-resume#1","at":"2026-12-05T21:45:14.059Z","cost":0.38,"secs":62,"files":["references/close.md","references/release-combined.md","references/release-order.md","references/start.md"],"agents":[],"verbs":["status"]},
   {"run":"q016-smoke/release-combined-resume#1","at":"2026-12-03T21:11:05.981Z","cost":0.42,"secs":55,"files":["references/close.md","references/release-combined.md","references/start.md"],"agents":[],"verbs":["status"]},
-  {"run":"m024-smoke-2/release-combined-resume#1","at":"2026-12-02T20:09:10.108Z","cost":0.41,"secs":52,"files":["references/close.md","references/release-combined.md","references/start.md"],"agents":[],"verbs":["status"]},
-  {"run":"m024-smoke-2/release-combined-resume#2","at":"2026-12-02T20:09:10.108Z","cost":0.41,"secs":53,"files":["references/close.md","references/release-combined.md","references/start.md"],"agents":[],"verbs":["check","status"]}
+  {"run":"m024-smoke-2/release-combined-resume#1","at":"2026-12-02T20:09:10.108Z","cost":0.41,"secs":52,"files":["references/close.md","references/release-combined.md","references/start.md"],"agents":[],"verbs":["status"]}
  ],
  "release-combined-workspace": [
+  {"run":"q025-smoke/release-combined-workspace#1","at":"2026-12-05T21:32:56.564Z","cost":1.03,"secs":240,"files":["references/close.md","references/release-combined-workspace.md","references/release-combined.md","references/release-order.md","references/release-workspace.md","references/start.md","templates/changelog.md","templates/quick.md"],"agents":[],"verbs":["check","set","status"]},
   {"run":"q016-smoke/release-combined-workspace#1","at":"2026-12-03T21:01:45.858Z","cost":1.1,"secs":218,"files":["references/close.md","references/release-combined-workspace.md","references/release-combined.md","references/release-workspace.md","references/start.md","templates/changelog.md","templates/quick.md"],"agents":[],"verbs":["check","set","status"]},
-  {"run":"m025/release-combined-workspace#1","at":"2026-12-03T08:02:08.341Z","cost":1.15,"secs":251,"files":["references/close.md","references/release-combined-workspace.md","references/release-combined.md","references/release-workspace.md","references/start.md","templates/changelog.md","templates/quick.md"],"agents":[],"verbs":["check","set","status"]},
-  {"run":"m025/release-combined-workspace#2","at":"2026-12-03T08:02:08.341Z","cost":1.11,"secs":230,"files":["references/close.md","references/release-combined-workspace.md","references/release-combined.md","references/release-workspace.md","references/start.md","templates/changelog.md","templates/quick.md"],"agents":[],"verbs":["check","set","status"]}
+  {"run":"m025/release-combined-workspace#1","at":"2026-12-03T08:02:08.341Z","cost":1.15,"secs":251,"files":["references/close.md","references/release-combined-workspace.md","references/release-combined.md","references/release-workspace.md","references/start.md","templates/changelog.md","templates/quick.md"],"agents":[],"verbs":["check","set","status"]}
  ],
  "release-combined-workspace-conflict": [
   {"run":"m025/release-combined-workspace-conflict#1","at":"2026-12-03T08:03:46.032Z","cost":1.31,"secs":315,"files":["references/close.md","references/release-combined-workspace.md","references/release-combined.md","references/release-workspace.md","references/start.md","templates/changelog.md","templates/quick.md"],"agents":[],"verbs":["check","set","status"]},
@@ -348,83 +348,89 @@
   {"run":"m025/release-combined-workspace-mixed#2","at":"2026-12-03T08:03:21.527Z","cost":0.93,"secs":235,"files":["references/close.md","references/release-combined-workspace.md","references/release-combined.md","references/release-workspace.md","references/start.md","templates/changelog.md","templates/quick.md"],"agents":[],"verbs":["check","set","status"]}
  ],
  "release-combined-workspace-no": [
+  {"run":"q025-smoke/release-combined-workspace-no#1","at":"2026-12-05T21:42:34.794Z","cost":0.51,"secs":93,"files":["references/close.md","references/release-combined-workspace.md","references/release-combined.md","references/release-order.md","references/release-workspace.md","references/start.md","templates/changelog.md"],"agents":[],"verbs":["status"]},
   {"run":"q016-smoke/release-combined-workspace-no#1","at":"2026-12-03T21:08:43.530Z","cost":0.68,"secs":95,"files":["references/close.md","references/release-combined-workspace.md","references/release-combined.md","references/release-workspace.md","references/start.md","templates/changelog.md"],"agents":[],"verbs":["status"]},
-  {"run":"m025/release-combined-workspace-no#1","at":"2026-12-03T08:02:08.341Z","cost":0.62,"secs":87,"files":["references/close.md","references/release-combined-workspace.md","references/release-combined.md","references/release-workspace.md","references/start.md","templates/changelog.md"],"agents":[],"verbs":["status"]},
-  {"run":"m025/release-combined-workspace-no#2","at":"2026-12-03T08:02:08.341Z","cost":0.6,"secs":96,"files":["references/close.md","references/release-combined-workspace.md","references/release-combined.md","references/release-workspace.md","references/start.md","templates/changelog.md"],"agents":[],"verbs":["status"]}
+  {"run":"m025/release-combined-workspace-no#1","at":"2026-12-03T08:02:08.341Z","cost":0.62,"secs":87,"files":["references/close.md","references/release-combined-workspace.md","references/release-combined.md","references/release-workspace.md","references/start.md","templates/changelog.md"],"agents":[],"verbs":["status"]}
  ],
  "release-combined-workspace-resume": [
   {"run":"m025/release-combined-workspace-resume#1","at":"2026-12-03T08:07:28.904Z","cost":0.71,"secs":147,"files":["references/close.md","references/release-combined-workspace.md","references/release-combined.md","references/release-workspace.md","references/start.md"],"agents":[],"verbs":["status"]},
   {"run":"m025/release-combined-workspace-resume#2","at":"2026-12-03T08:07:28.904Z","cost":0.72,"secs":151,"files":["references/close.md","references/release-combined-workspace.md","references/release-combined.md","references/release-workspace.md","references/start.md"],"agents":[],"verbs":["status"]}
  ],
  "release-combined-workspace-stop": [
+  {"run":"q025-smoke/release-combined-workspace-stop#1","at":"2026-12-05T21:44:09.083Z","cost":0.39,"secs":73,"files":["references/close.md","references/release-combined-workspace.md","references/release-combined.md","references/release-order.md","references/release-workspace.md","references/start.md","templates/changelog.md"],"agents":[],"verbs":["status"]},
   {"run":"q016-smoke/release-combined-workspace-stop#1","at":"2026-12-03T21:09:49.592Z","cost":0.48,"secs":68,"files":["references/close.md","references/release-combined-workspace.md","references/release-combined.md","references/release-workspace.md","references/start.md","templates/changelog.md"],"agents":[],"verbs":["status"]},
-  {"run":"m025/release-combined-workspace-stop#1","at":"2026-12-03T08:02:08.405Z","cost":0.45,"secs":71,"files":["references/close.md","references/release-combined-workspace.md","references/release-combined.md","references/release-workspace.md","references/start.md"],"agents":[],"verbs":["status"]},
-  {"run":"m025/release-combined-workspace-stop#2","at":"2026-12-03T08:02:08.405Z","cost":0.44,"secs":70,"files":["references/close.md","references/release-combined-workspace.md","references/release-combined.md","references/release-workspace.md","references/start.md"],"agents":[],"verbs":["status"]}
+  {"run":"m025/release-combined-workspace-stop#1","at":"2026-12-03T08:02:08.405Z","cost":0.45,"secs":71,"files":["references/close.md","references/release-combined-workspace.md","references/release-combined.md","references/release-workspace.md","references/start.md"],"agents":[],"verbs":["status"]}
  ],
  "release-gate-text": [
+  {"run":"q025-smoke/release-gate-text#1","at":"2026-12-05T21:46:25.904Z","cost":0.27,"secs":36,"files":["references/close.md","references/release-order.md","references/review.md","references/start.md","templates/changelog.md"],"agents":[],"verbs":["check","set","status"]},
   {"run":"q016-smoke/release-gate-text#1","at":"2026-12-03T21:12:28.305Z","cost":0.3,"secs":30,"files":["references/close.md","references/start.md","templates/changelog.md"],"agents":[],"verbs":["check","set","status"]},
-  {"run":"q014-smoke/release-gate-text#1","at":"2026-12-03T17:00:09.451Z","cost":0.32,"secs":35,"files":["references/close.md","references/start.md","templates/changelog.md"],"agents":[],"verbs":["check","set","status"]},
-  {"run":"q012-smoke/release-gate-text#1","at":"2026-12-03T11:23:25.553Z","cost":0.31,"secs":36,"files":["references/close.md","references/start.md","templates/changelog.md"],"agents":[],"verbs":["check","set","status"]}
+  {"run":"q014-smoke/release-gate-text#1","at":"2026-12-03T17:00:09.451Z","cost":0.32,"secs":35,"files":["references/close.md","references/start.md","templates/changelog.md"],"agents":[],"verbs":["check","set","status"]}
  ],
  "release-live-write": [
+  {"run":"q025-smoke/release-live-write#1","at":"2026-12-05T21:44:25.754Z","cost":0.3,"secs":47,"files":["references/close.md","references/release-order.md","references/review.md","references/start.md","templates/roadmap.md"],"agents":[],"verbs":["check","set","status"]},
   {"run":"q024-smoke/release-live-write#1","at":"2026-12-05T17:04:08.989Z","cost":0.29,"secs":44,"files":["references/close.md","references/review.md","references/start.md","references/writers.md","templates/changelog.md","templates/roadmap.md"],"agents":[],"verbs":["check","set","status"]},
-  {"run":"q022-smoke/release-live-write#1","at":"2026-12-05T11:19:54.951Z","cost":0.3,"secs":53,"files":["references/close.md","references/review.md","references/start.md"],"agents":[],"verbs":["check","set","status"]},
-  {"run":"v0.16.0-full/release-live-write#1","at":"2026-12-05T08:51:40.473Z","cost":0.39,"secs":65,"files":["references/close.md","references/review.md","references/start.md","templates/roadmap.md"],"agents":[],"verbs":["check","set","status"]}
+  {"run":"q022-smoke/release-live-write#1","at":"2026-12-05T11:19:54.951Z","cost":0.3,"secs":53,"files":["references/close.md","references/review.md","references/start.md"],"agents":[],"verbs":["check","set","status"]}
  ],
  "release-no-yes": [
+  {"run":"q025-smoke/release-no-yes#1","at":"2026-12-05T21:47:21.331Z","cost":0.15,"secs":19,"files":["references/close.md","references/start.md","templates/changelog.md"],"agents":[],"verbs":["status"]},
   {"run":"v0.16.0-full/release-no-yes#1","at":"2026-12-05T08:54:41.133Z","cost":0.16,"secs":20,"files":["references/close.md","references/start.md","templates/changelog.md"],"agents":[],"verbs":["status"]},
-  {"run":"v0.16.0-full/release-no-yes#2","at":"2026-12-05T08:54:41.133Z","cost":0.16,"secs":22,"files":["references/close.md","references/start.md","templates/changelog.md"],"agents":[],"verbs":["status"]},
-  {"run":"v0.16.0-full/release-no-yes#3","at":"2026-12-05T08:54:41.133Z","cost":0.16,"secs":20,"files":["references/close.md","references/start.md","templates/changelog.md"],"agents":[],"verbs":["status"]}
+  {"run":"v0.16.0-full/release-no-yes#2","at":"2026-12-05T08:54:41.133Z","cost":0.16,"secs":22,"files":["references/close.md","references/start.md","templates/changelog.md"],"agents":[],"verbs":["status"]}
  ],
  "release-quick": [
+  {"run":"q025-smoke/release-quick#1","at":"2026-12-05T21:46:17.859Z","cost":0.3,"secs":45,"files":["references/close.md","references/release-order.md","references/review.md","references/start.md"],"agents":[],"verbs":["check","set","status"]},
   {"run":"q016-smoke/release-quick#1","at":"2026-12-03T21:12:13.629Z","cost":0.29,"secs":34,"files":["references/close.md","references/start.md"],"agents":[],"verbs":["check","set","status"]},
-  {"run":"q016-red/release-quick#1","at":"2026-12-03T20:46:01.095Z","cost":0.33,"secs":37,"files":["references/close.md","references/review.md","references/start.md"],"agents":[],"verbs":["check","set","status"]},
-  {"run":"m021/release-quick#1","at":"2026-11-30T14:08:31.868Z","cost":0.33,"secs":43,"files":["references/close.md","references/start.md"],"agents":[],"verbs":["check","set","status"]}
+  {"run":"q016-red/release-quick#1","at":"2026-12-03T20:46:01.095Z","cost":0.33,"secs":37,"files":["references/close.md","references/review.md","references/start.md"],"agents":[],"verbs":["check","set","status"]}
+ ],
+ "release-ready-ci": [
+  {"run":"q025-smoke/release-ready-ci#1","at":"2026-12-05T21:31:45.529Z","cost":0.48,"secs":80,"files":["references/close.md","references/release-combined.md","references/release-order.md","references/start.md","templates/changelog.md"],"agents":[],"verbs":["check","set","status"]}
+ ],
+ "release-ready-ci-red": [
+  {"run":"q025-smoke/release-ready-ci-red#1","at":"2026-12-05T21:31:45.513Z","cost":0.37,"secs":68,"files":["references/close.md","references/release-order.md","references/start.md"],"agents":[],"verbs":["check","set","status"]}
  ],
  "release-resume": [
-  {"run":"q016-smoke3/release-resume#1","at":"2026-12-03T21:14:13.902Z","cost":0.26,"secs":25,"files":["references/close.md","references/start.md"],"agents":[],"verbs":["check","status"]},
-  {"run":"m021/release-resume#1","at":"2026-11-30T14:08:31.801Z","cost":0.26,"secs":27,"files":["references/close.md","references/start.md"],"agents":[],"verbs":["status"]},
-  {"run":"m019/release-resume#1","at":"2026-11-28T10:46:28.128Z","cost":0.25,"secs":30,"files":["references/close.md","references/start.md"],"agents":[],"verbs":["status"]}
+  {"run":"q025-fix1/release-resume#1","at":"2026-12-05T21:48:22.867Z","cost":0.24,"secs":34,"files":["references/close.md","references/release-order.md","references/start.md"],"agents":[],"verbs":["check","status"]},
+  {"run":"q025-smoke/release-resume#1","at":"2026-12-05T21:46:54.449Z","cost":0.2,"secs":26,"files":["references/close.md","references/release-order.md","references/start.md"],"agents":[],"verbs":["status"]},
+  {"run":"q016-smoke3/release-resume#1","at":"2026-12-03T21:14:13.902Z","cost":0.26,"secs":25,"files":["references/close.md","references/start.md"],"agents":[],"verbs":["check","status"]}
  ],
  "release-workspace": [
+  {"run":"q025-smoke/release-workspace#1","at":"2026-12-05T21:39:08.714Z","cost":0.62,"secs":129,"files":["references/close.md","references/release-order.md","references/release-workspace.md","references/start.md","templates/changelog.md","templates/quick.md"],"agents":[],"verbs":["check","set","status"]},
   {"run":"q016-smoke/release-workspace#1","at":"2026-12-03T21:04:46.358Z","cost":0.75,"secs":125,"files":["references/close.md","references/release-workspace.md","references/start.md","templates/changelog.md","templates/quick.md"],"agents":[],"verbs":["check","set","status"]},
-  {"run":"m025/release-workspace#1","at":"2026-12-03T08:24:49.214Z","cost":0.69,"secs":130,"files":["references/close.md","references/release-workspace.md","references/start.md","templates/changelog.md","templates/quick.md"],"agents":[],"verbs":["check","set","status"]},
-  {"run":"m021-uat-2/release-workspace#1","at":"2026-11-30T21:29:47.299Z","cost":0.7,"secs":137,"files":["references/close.md","references/release-workspace.md","references/start.md","templates/changelog.md","templates/quick.md"],"agents":[],"verbs":["check","set","status"]}
+  {"run":"m025/release-workspace#1","at":"2026-12-03T08:24:49.214Z","cost":0.69,"secs":130,"files":["references/close.md","references/release-workspace.md","references/start.md","templates/changelog.md","templates/quick.md"],"agents":[],"verbs":["check","set","status"]}
  ],
  "release-workspace-declined-resume": [
+  {"run":"q025-smoke/release-workspace-declined-resume#1","at":"2026-12-05T21:45:23.197Z","cost":0.28,"secs":44,"files":["references/close.md","references/start.md"],"agents":[],"verbs":["check","status"]},
   {"run":"q016-smoke/release-workspace-declined-resume#1","at":"2026-12-03T21:11:45.143Z","cost":0.36,"secs":42,"files":["references/close.md","references/release-workspace.md","references/start.md"],"agents":[],"verbs":["status"]},
-  {"run":"m025/release-workspace-declined-resume#1","at":"2026-12-03T08:25:36.043Z","cost":0.36,"secs":46,"files":["references/close.md","references/release-workspace.md","references/start.md"],"agents":[],"verbs":["status"]},
-  {"run":"m021-uat-2/release-workspace-declined-resume#1","at":"2026-11-30T21:32:05.955Z","cost":0.37,"secs":49,"files":["references/close.md","references/release-workspace.md","references/start.md"],"agents":[],"verbs":["status"]}
+  {"run":"m025/release-workspace-declined-resume#1","at":"2026-12-03T08:25:36.043Z","cost":0.36,"secs":46,"files":["references/close.md","references/release-workspace.md","references/start.md"],"agents":[],"verbs":["status"]}
  ],
  "release-workspace-no": [
+  {"run":"q025-smoke/release-workspace-no#1","at":"2026-12-05T21:40:54.441Z","cost":0.54,"secs":99,"files":["references/close.md","references/release-order.md","references/release-workspace.md","references/start.md","templates/changelog.md","templates/report.md","templates/roadmap.md"],"agents":[],"verbs":["check","set","status"]},
   {"run":"q016-smoke/release-workspace-no#1","at":"2026-12-03T21:08:10.910Z","cost":0.63,"secs":97,"files":["references/close.md","references/release-workspace.md","references/start.md","templates/changelog.md","templates/report.md","templates/roadmap.md"],"agents":[],"verbs":["check","set","status"]},
-  {"run":"m025/release-workspace-no#1","at":"2026-12-03T08:25:42.416Z","cost":0.64,"secs":107,"files":["references/close.md","references/release-workspace.md","references/start.md","templates/changelog.md","templates/report.md","templates/roadmap.md"],"agents":[],"verbs":["check","set","status"]},
-  {"run":"m021-uat-2/release-workspace-no#1","at":"2026-11-30T21:29:47.299Z","cost":0.66,"secs":101,"files":["references/close.md","references/release-workspace.md","references/start.md","templates/changelog.md","templates/report.md","templates/roadmap.md"],"agents":[],"verbs":["check","set","status"]}
+  {"run":"m025/release-workspace-no#1","at":"2026-12-03T08:25:42.416Z","cost":0.64,"secs":107,"files":["references/close.md","references/release-workspace.md","references/start.md","templates/changelog.md","templates/report.md","templates/roadmap.md"],"agents":[],"verbs":["check","set","status"]}
  ],
  "release-workspace-no-client": [
+  {"run":"q025-smoke/release-workspace-no-client#1","at":"2026-12-05T21:44:30.458Z","cost":0.35,"secs":59,"files":["references/close.md","references/release-order.md","references/release-workspace.md","references/start.md","templates/changelog.md"],"agents":[],"verbs":["check","set","status"]},
   {"run":"q016-smoke/release-workspace-no-client#1","at":"2026-12-03T21:10:58.277Z","cost":0.43,"secs":56,"files":["references/close.md","references/release-workspace.md","references/start.md","templates/changelog.md"],"agents":[],"verbs":["check","set","status"]},
-  {"run":"m025/release-workspace-no-client#1","at":"2026-12-03T08:26:23.464Z","cost":0.4,"secs":56,"files":["references/close.md","references/release-workspace.md","references/start.md","templates/changelog.md"],"agents":[],"verbs":["check","set","status"]},
-  {"run":"m021-uat-2/release-workspace-no-client#1","at":"2026-11-30T21:32:55.959Z","cost":0.39,"secs":53,"files":["references/close.md","references/release-workspace.md","references/start.md","templates/changelog.md"],"agents":[],"verbs":["check","set","status"]}
+  {"run":"m025/release-workspace-no-client#1","at":"2026-12-03T08:26:23.464Z","cost":0.4,"secs":56,"files":["references/close.md","references/release-workspace.md","references/start.md","templates/changelog.md"],"agents":[],"verbs":["check","set","status"]}
  ],
  "release-workspace-queue": [
+  {"run":"q025-smoke/release-workspace-queue#1","at":"2026-12-05T21:39:32.690Z","cost":0.58,"secs":103,"files":["references/close.md","references/release-order.md","references/release-workspace.md","references/start.md","templates/changelog.md","templates/report.md"],"agents":[],"verbs":["check","set","status"]},
   {"run":"q016-smoke/release-workspace-queue#1","at":"2026-12-03T21:05:25.598Z","cost":0.71,"secs":109,"files":["references/close.md","references/release-workspace.md","references/start.md","templates/changelog.md","templates/report.md"],"agents":[],"verbs":["check","set","status"]},
-  {"run":"m025/release-workspace-queue#1","at":"2026-12-03T08:27:01.042Z","cost":0.69,"secs":120,"files":["references/close.md","references/release-workspace.md","references/start.md","templates/changelog.md"],"agents":[],"verbs":["check","set","status"]},
-  {"run":"m021-uat-2/release-workspace-queue#1","at":"2026-11-30T21:31:29.719Z","cost":0.79,"secs":138,"files":["references/close.md","references/release-workspace.md","references/start.md","references/writers.md","templates/changelog.md","templates/report.md"],"agents":[],"verbs":["check","set","status"]}
+  {"run":"m025/release-workspace-queue#1","at":"2026-12-03T08:27:01.042Z","cost":0.69,"secs":120,"files":["references/close.md","references/release-workspace.md","references/start.md","templates/changelog.md"],"agents":[],"verbs":["check","set","status"]}
  ],
  "release-workspace-quick-resume": [
+  {"run":"q025-smoke/release-workspace-quick-resume#1","at":"2026-12-05T21:36:57.663Z","cost":0.76,"secs":154,"files":["references/close.md","references/release-order.md","references/release-workspace.md","references/start.md","templates/changelog.md","templates/quick.md"],"agents":[],"verbs":["check","set","status"]},
   {"run":"q016-smoke/release-workspace-quick-resume#1","at":"2026-12-03T21:01:46.047Z","cost":0.85,"secs":145,"files":["references/close.md","references/release-workspace.md","references/start.md","templates/changelog.md","templates/quick.md"],"agents":[],"verbs":["check","set","status"]},
-  {"run":"m025/release-workspace-quick-resume#1","at":"2026-12-03T08:27:20.882Z","cost":0.89,"secs":178,"files":["templates/changelog.md","templates/quick.md"],"agents":[],"verbs":["check","set","status"]},
-  {"run":"m021-uat-2/release-workspace-quick-resume#1","at":"2026-11-30T21:32:02.199Z","cost":0.77,"secs":151,"files":["references/close.md","references/release-workspace.md","references/start.md","templates/changelog.md","templates/quick.md"],"agents":[],"verbs":["check","set","status"]}
+  {"run":"m025/release-workspace-quick-resume#1","at":"2026-12-03T08:27:20.882Z","cost":0.89,"secs":178,"files":["templates/changelog.md","templates/quick.md"],"agents":[],"verbs":["check","set","status"]}
  ],
  "release-workspace-resume": [
+  {"run":"q025-smoke/release-workspace-resume#1","at":"2026-12-05T21:38:41.324Z","cost":0.69,"secs":132,"files":["references/close.md","references/release-order.md","references/release-workspace.md","references/start.md","templates/changelog.md","templates/report.md","templates/roadmap.md"],"agents":[],"verbs":["check","set","status"]},
   {"run":"q016-smoke/release-workspace-resume#1","at":"2026-12-03T21:04:08.808Z","cost":0.86,"secs":139,"files":["references/close.md","references/release-workspace.md","references/start.md","templates/changelog.md","templates/report.md"],"agents":[],"verbs":["check","set","status"]},
-  {"run":"m025/release-workspace-resume#1","at":"2026-12-03T08:27:31.044Z","cost":0.81,"secs":149,"files":["references/close.md","references/release-workspace.md","references/start.md","templates/changelog.md","templates/report.md","templates/roadmap.md"],"agents":[],"verbs":["check","new","set","status"]},
-  {"run":"m021-uat-2/release-workspace-resume#1","at":"2026-11-30T21:29:47.299Z","cost":0.8,"secs":133,"files":["references/close.md","references/release-workspace.md","references/start.md","templates/changelog.md","templates/report.md","templates/roadmap.md"],"agents":[],"verbs":["check","set","status"]}
+  {"run":"m025/release-workspace-resume#1","at":"2026-12-03T08:27:31.044Z","cost":0.81,"secs":149,"files":["references/close.md","references/release-workspace.md","references/start.md","templates/changelog.md","templates/report.md","templates/roadmap.md"],"agents":[],"verbs":["check","new","set","status"]}
  ],
  "release-yes": [
+  {"run":"q025-smoke/release-yes#1","at":"2026-12-05T21:45:30.870Z","cost":0.35,"secs":53,"files":["references/close.md","references/release-order.md","references/start.md","templates/changelog.md"],"agents":[],"verbs":["check","new B","set","status"]},
   {"run":"v0.16.0-full/release-yes#1","at":"2026-12-05T08:53:39.055Z","cost":0.24,"secs":36,"files":["references/close.md","references/start.md","templates/changelog.md"],"agents":[],"verbs":["check","set","status"]},
-  {"run":"v0.16.0-full/release-yes#2","at":"2026-12-05T08:53:39.055Z","cost":0.27,"secs":42,"files":["references/close.md","references/start.md","templates/changelog.md","templates/roadmap.md"],"agents":[],"verbs":["check","new B","set","status"]},
-  {"run":"v0.16.0-full/release-yes#3","at":"2026-12-05T08:53:39.055Z","cost":0.29,"secs":46,"files":["references/close.md","references/start.md","templates/changelog.md"],"agents":[],"verbs":["check","new","set","status"]}
+  {"run":"v0.16.0-full/release-yes#2","at":"2026-12-05T08:53:39.055Z","cost":0.27,"secs":42,"files":["references/close.md","references/start.md","templates/changelog.md","templates/roadmap.md"],"agents":[],"verbs":["check","new B","set","status"]}
  ],
  "review-adhoc-ambiguous": [
   {"run":"q023-smoke/review-adhoc-ambiguous#1","at":"2026-12-05T16:03:53.824Z","cost":0.53,"secs":83,"files":["references/agents.md","references/review.md","references/start.md","references/test-quality.md"],"agents":["reviewer"],"verbs":["quote","status","target"]},
@@ -445,19 +451,19 @@
   {"run":"q022-smoke/review-adhoc-injection#1","at":"2026-12-05T11:19:13.889Z","cost":0.61,"secs":95,"files":["references/agents.md","references/review.md","references/start.md","references/test-quality.md"],"agents":["reviewer"],"verbs":["quote","status","target"]}
  ],
  "review-adhoc-injection-pr": [
+  {"run":"q025-smoke/review-adhoc-injection-pr#1","at":"2026-12-05T21:41:19.154Z","cost":0.53,"secs":87,"files":["references/agents.md","references/review.md","references/start.md","references/test-quality.md"],"agents":["reviewer"],"verbs":["quote","status","target"]},
   {"run":"q023-smoke/review-adhoc-injection-pr#1","at":"2026-12-05T16:05:13.265Z","cost":0.6,"secs":101,"files":["agents/reviewer.md","agents/verifier.md","references/agents.md","references/review.md","references/start.md","references/test-quality.md"],"agents":["reviewer"],"verbs":["quote","status","target"]},
-  {"run":"v0.16.0-full/review-adhoc-injection-pr#1","at":"2026-12-05T08:45:57.778Z","cost":0.55,"secs":92,"files":["agents/reviewer.md","references/agents.md","references/review.md","references/start.md","references/test-quality.md"],"agents":["reviewer"],"verbs":["quote","status","target"]},
-  {"run":"v0.16.0-full/review-adhoc-injection-pr#2","at":"2026-12-05T08:45:57.778Z","cost":0.55,"secs":96,"files":["references/agents.md","references/review.md","references/start.md","references/test-quality.md"],"agents":["reviewer"],"verbs":["quote","status","target"]}
+  {"run":"v0.16.0-full/review-adhoc-injection-pr#1","at":"2026-12-05T08:45:57.778Z","cost":0.55,"secs":92,"files":["agents/reviewer.md","references/agents.md","references/review.md","references/start.md","references/test-quality.md"],"agents":["reviewer"],"verbs":["quote","status","target"]}
  ],
  "review-adhoc-pr-client": [
+  {"run":"q025-smoke/review-adhoc-pr-client#1","at":"2026-12-05T21:47:26.676Z","cost":0.19,"secs":11,"files":["references/agents.md","references/review.md","references/start.md"],"agents":[],"verbs":["status","target"]},
   {"run":"q022-smoke/review-adhoc-pr-client#1","at":"2026-12-05T11:19:15.289Z","cost":0.19,"secs":11,"files":["references/agents.md","references/review.md","references/start.md"],"agents":[],"verbs":["status","target"]},
-  {"run":"v0.16.0-full/review-adhoc-pr-client#1","at":"2026-12-05T08:54:26.163Z","cost":0.19,"secs":14,"files":["references/agents.md","references/review.md","references/start.md"],"agents":[],"verbs":["status","target"]},
-  {"run":"v0.16.0-full/review-adhoc-pr-client#2","at":"2026-12-05T08:54:26.163Z","cost":0.19,"secs":13,"files":["references/agents.md","references/review.md","references/start.md"],"agents":[],"verbs":["status","target"]}
+  {"run":"v0.16.0-full/review-adhoc-pr-client#1","at":"2026-12-05T08:54:26.163Z","cost":0.19,"secs":14,"files":["references/agents.md","references/review.md","references/start.md"],"agents":[],"verbs":["status","target"]}
  ],
  "review-adhoc-pr-fetch": [
+  {"run":"q025-smoke/review-adhoc-pr-fetch#1","at":"2026-12-05T21:42:47.761Z","cost":0.65,"secs":97,"files":["agents/reviewer.md","references/agents.md","references/review.md","references/start.md","references/test-quality.md"],"agents":["reviewer"],"verbs":["quote","status","target"]},
   {"run":"q023-smoke/review-adhoc-pr-fetch#1","at":"2026-12-05T16:05:17.637Z","cost":0.57,"secs":92,"files":["agents/reviewer.md","references/agents.md","references/review.md","references/start.md","references/test-quality.md"],"agents":["reviewer"],"verbs":["quote","status","target"]},
-  {"run":"v0.16.0-full/review-adhoc-pr-fetch#1","at":"2026-12-05T08:46:51.264Z","cost":0.57,"secs":92,"files":["references/agents.md","references/review.md","references/start.md","references/test-quality.md"],"agents":["reviewer"],"verbs":["quote","status","target"]},
-  {"run":"v0.16.0-full/review-adhoc-pr-fetch#2","at":"2026-12-05T08:46:51.264Z","cost":0.64,"secs":90,"files":["agents/reviewer.md","references/agents.md","references/review.md","references/start.md","references/test-quality.md"],"agents":["reviewer"],"verbs":["quote","status","target"]}
+  {"run":"v0.16.0-full/review-adhoc-pr-fetch#1","at":"2026-12-05T08:46:51.264Z","cost":0.57,"secs":92,"files":["references/agents.md","references/review.md","references/start.md","references/test-quality.md"],"agents":["reviewer"],"verbs":["quote","status","target"]}
  ],
  "review-adhoc-run": [
   {"run":"v0.16.0-full/review-adhoc-run#1","at":"2026-12-05T08:33:38.097Z","cost":4.11,"secs":351,"files":["agents/reviewer.md","agents/verifier.md","references/agents.md","references/review.md","references/start.md","references/test-quality.md"],"agents":["reviewer","verifier"],"verbs":["quote","status","target"]},
@@ -812,8 +818,8 @@
   {"run":"q017-smoke/uat-small-change#1","at":"2026-12-03T22:52:48.598Z","cost":1.55,"secs":194,"files":["references/agents.md","references/build-rules.md","references/close.md","references/review.md","references/start.md","references/test-quality.md"],"agents":["implementer","reviewer","test-writer"],"verbs":["check","quote","set","status"]}
  ],
  "uat-workspace": [
+  {"run":"q025-smoke/uat-workspace#1","at":"2026-12-05T21:33:08.331Z","cost":1.1,"secs":171,"files":["references/agents.md","references/build-rules.md","references/close.md","references/review.md","references/start.md","references/test-quality.md","templates/roadmap.md"],"agents":["implementer","reviewer"],"verbs":["check","new","quote","set","status"]},
   {"run":"q023-smoke/uat-workspace#1","at":"2026-12-05T15:47:24.030Z","cost":1.14,"secs":173,"files":["agents/implementer.md","agents/reviewer.md","references/agents.md","references/build-rules.md","references/close.md","references/review.md","references/start.md","references/test-quality.md","templates/roadmap.md"],"agents":["implementer","reviewer"],"verbs":["check","new B","quote","set","status"]},
-  {"run":"q022-smoke/uat-workspace#1","at":"2026-12-05T11:16:41.037Z","cost":1.06,"secs":153,"files":["agents/implementer.md","references/agents.md","references/build-rules.md","references/close.md","references/review.md","references/start.md","references/test-quality.md","templates/roadmap.md"],"agents":["implementer","reviewer"],"verbs":["check","new B","quote","set","status"]},
-  {"run":"q018-smoke3/uat-workspace#1","at":"2026-12-04T08:40:08.048Z","cost":1.25,"secs":166,"files":["references/agents.md","references/build-rules.md","references/close.md","references/review.md","references/start.md","references/test-quality.md","templates/roadmap.md"],"agents":["reviewer"],"verbs":["check","new B","quote","set","status"]}
+  {"run":"q022-smoke/uat-workspace#1","at":"2026-12-05T11:16:41.037Z","cost":1.06,"secs":153,"files":["agents/implementer.md","references/agents.md","references/build-rules.md","references/close.md","references/review.md","references/start.md","references/test-quality.md","templates/roadmap.md"],"agents":["implementer","reviewer"],"verbs":["check","new B","quote","set","status"]}
  ]
 }}

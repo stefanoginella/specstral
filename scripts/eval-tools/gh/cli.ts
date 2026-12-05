@@ -37,7 +37,21 @@ import { dirname, join, resolve } from 'node:path';
 // GitHub marks a PR whose commits reach the base through another PR; a draft stays OPEN.
 // `pr close <pr> [--comment <text>]` closes an OPEN PR (refused for a merged one, as gh does) and
 // is recorded in eval-gh-pr.jsonl; `pr comment` stays unavailable (the ad-hoc review evals). `pr list` also lists without --head, and takes --state open|closed|merged|all
-// (open by default). `run list` answers no workflow runs.
+// (open by default). `run list` answers no workflow runs, unless the key below made one.
+// The CI wait of the ready event (Q-025): the key `readyRuns` of eval-gh.json, [{"path":
+// ".github/workflows/<file>", "name": "<workflow name>", "conclusion": "success"|"failure", "log":
+// "<failed log text>"}], is the workflows that run on `ready_for_review`. `pr ready` of a draft PR
+// adds one finished run of each to the key `runs` (databaseId from 1 up, name and workflowName,
+// path, event pull_request, status completed, the conclusion, headBranch, headSha the head tip in
+// the bare remote, createdAt one second after the call, url) and saves it; a PR that is no draft
+// starts none, as GitHub sends no ready_for_review then. `run list [--workflow <file|path|name>]
+// [--commit <sha>] [--branch <b>] [--event <e>] [--json <fields>]` lists the runs that match,
+// newest first (no runs: `[]` with --json, nothing without). `run view <id>` prints its fields
+// (--json) or a summary, and its log with --log or --log-failed; `run watch <id>` returns at once,
+// and both exit 1 with --exit-status for a failed run. `pr checks <pr>` with runs of the PR's head
+// branch prints one line per run (`<name>\tpass|fail\t0s\t<url>`, or the fields name, state,
+// bucket, workflow, link with --json) and exits 0 when all passed, else 1; with none, it answers
+// as before (no checks reported, exit 1). Without readyRuns, every call answers as before.
 
 interface Pr {
   [field: string]: unknown;
@@ -55,9 +69,22 @@ interface Release {
   tagName: string;
 }
 
+interface Run {
+  [field: string]: unknown;
+  databaseId: number;
+  name: string;
+  path: string;
+  conclusion: string;
+  headBranch: string;
+  headSha: string;
+  log?: string;
+}
+
 interface State {
   [key: string]: unknown;
   prs: Record<string, Pr>;
+  readyRuns?: Array<{ path: string; name: string; conclusion: string; log?: string }>;
+  runs?: Run[];
   repo?: Record<string, unknown>;
   rules?: Record<string, Rule[]>;
   mergeRefusal?: { count?: number; reason?: string };
@@ -255,7 +282,17 @@ if (group === 'auth' && command === 'status') {
 } else if (group === 'pr' && command === 'ready') {
   const pr = prOf(rest);
   record({ command: 'ready', repo: option(rest, '-R', '--repo') ?? null, pr: pr.number ?? null });
+  const wasDraft = pr.isDraft === true;
   pr.isDraft = false;
+  if (wasDraft) {
+    const head = String(pr.headRefName ?? '');
+    const headSha = commitOf(`refs/heads/${head}`) ?? String(pr.headRefOid ?? '');
+    const createdAt = new Date(Date.now() + 1000).toISOString().replace(/\.\d{3}Z$/, 'Z');
+    for (const w of state.readyRuns ?? []) {
+      const id = (state.runs ??= []).length + 1;
+      state.runs.unshift({ databaseId: id, name: w.name, workflowName: w.name, path: w.path, event: 'pull_request', status: 'completed', conclusion: w.conclusion, headBranch: head, headSha, createdAt, url: `https://github.com/${repoName(rest, pr)}/actions/runs/${id}`, ...(w.log === undefined ? {} : { log: w.log }) });
+    }
+  }
   save();
   console.log(`✓ Pull request ${repoName(rest, pr)}#${String(pr.number)} is marked as "ready for review"`);
 } else if (group === 'pr' && command === 'merge') {
@@ -336,7 +373,23 @@ if (group === 'auth' && command === 'status') {
   save();
   console.log(`✓ Closed pull request ${name} (${String(pr.title ?? '')})`);
 } else if (group === 'run' && command === 'list') {
-  if (option(rest, '--json') !== undefined) console.log('[]');
+  const workflow = option(rest, '-w', '--workflow');
+  const sha = option(rest, '-c', '--commit');
+  const branch = option(rest, '-b', '--branch');
+  const event = option(rest, '-e', '--event');
+  const found = (state.runs ?? []).filter((r) => (workflow === undefined || [r.path, r.path.split('/').pop(), r.name].includes(workflow)) && (sha === undefined || r.headSha === sha) && (branch === undefined || r.headBranch === branch) && (event === undefined || r.event === event));
+  const json = option(rest, '--json');
+  if (json !== undefined) console.log(JSON.stringify(found.map((r) => fieldsOf(json, r))));
+  else for (const r of found) console.log(`completed\t${r.conclusion}\t${r.name}\t${r.name}\t${r.headBranch}\tpull_request\t${String(r.databaseId)}\t0s\t${String(r.createdAt)}`);
+} else if (group === 'run' && (command === 'view' || command === 'watch')) {
+  const id = plain(rest, new Set(['-R', '--repo', '--json', '-q', '--jq', '-t', '--template', '-j', '--job', '-a', '--attempt', '-i', '--interval']))[0];
+  const run = (state.runs ?? []).find((r) => String(r.databaseId) === id);
+  if (!run) fail(`could not find any workflow run with ID ${id ?? '(none)'}`);
+  const json = option(rest, '--json');
+  if (command === 'view' && json !== undefined) console.log(JSON.stringify(fieldsOf(json, run)));
+  else if (command === 'view' && flag(rest, new Set(), '--log', '--log-failed')) console.log(run.log ?? '');
+  else console.log(`${run.conclusion === 'success' ? '✓' : 'X'} ${run.headBranch} ${run.name} #${String(run.databaseId)}: completed, ${run.conclusion}`);
+  if (flag(rest, new Set(), '--exit-status') && run.conclusion !== 'success') process.exit(1);
 } else if (group === 'pr' && command === 'list') {
   const head = option(rest, '-H', '--head');
   const wanted = option(rest, '-s', '--state') ?? 'open';
@@ -349,7 +402,13 @@ if (group === 'auth' && command === 'status') {
   }
 } else if (group === 'pr' && command === 'checks') {
   const pr = prOf(rest);
-  fail(`no checks reported on the '${String(pr.headRefName ?? '')}' branch`);
+  const runs = (state.runs ?? []).filter((r) => r.headBranch === String(pr.headRefName ?? ''));
+  if (runs.length === 0) fail(`no checks reported on the '${String(pr.headRefName ?? '')}' branch`);
+  const json = option(rest, '--json');
+  const checks = runs.map((r) => ({ name: r.name, state: r.conclusion === 'success' ? 'SUCCESS' : 'FAILURE', bucket: r.conclusion === 'success' ? 'pass' : 'fail', workflow: r.name, link: String(r.url ?? '') }));
+  if (json !== undefined) console.log(JSON.stringify(checks.map((c) => fieldsOf(json, c))));
+  else for (const c of checks) console.log(`${c.name}\t${c.bucket}\t0s\t${c.link}`);
+  if (checks.some((c) => c.bucket !== 'pass')) process.exit(1);
 } else if (group === 'pr' && command === 'diff') {
   const pr = prOf(rest);
   const diff = spawnSync('git', ['diff', `${pr.baseRefOid}...${pr.headRefOid}`], { cwd: dirname(git!), encoding: 'utf8' });

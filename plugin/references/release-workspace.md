@@ -26,7 +26,7 @@ The client's team gets the unit's code on its default branch as its own release:
 
 ## Order
 
-After the yes, this order replaces the root order of the release skill (its steps by number):
+After the yes, this order replaces the root order of `<plugin root>/references/release-order.md` `## Order` (its steps by number):
 
 1. Root step 1. Then client step 1: `switch <client branch>`; with a remote, `fetch <remote>`, then run the verb again: a `tag`, `version-file`, `changelog`, or `version` fact that differs from gate 2 stops the release, and the new facts go to the user as a new gate 2 (the client released since the last fetch). Then `merge --no-edit <remote>/<default>`, `push <remote> <client branch>`, and wait for the client's CI on that head (with GitHub, `gh pr checks <client branch> -R <owner>/<repo> --watch`, run with a time limit; no checks reported is no client CI; an `other` remote has no CI read, and the client's local real checks decide); without a remote, `merge --no-edit <default>`. A client conflict and red client CI are asked as in root step 1; a fix is a client commit with its `## Client commits` line.
 2. The client release commit on the client branch, also when the user declined the client merge. A client release commit of an earlier run anywhere in the client range is reused, also under a later merge or fix commit, never made again: a commit of `log --no-textconv --no-ext-diff --no-merges --format='%H %s' <base>..<client branch>` in the read form (`<base>` is `<remote>/<default>` with a remote, else `<default>`: past the merge base with the client default branch) with the same message, whose `show --no-textconv --no-ext-diff --format= --name-only <SHA>` lists only the version file and the changelog. With a remote, push it and wait for the client's CI as in step 1; red client CI stops the release before any root write, with the failure for the user. Why: the root release commit is the record that names the client release commit, so a rerun before it would make a second one.
@@ -34,7 +34,7 @@ After the yes, this order replaces the root order of the release skill (its step
 4. Root step 4, the root merge, and with a root remote the push of the root default branch of root step 5 (a PR merge already did), before any client merge.
 5. Unless declined: the client merge, the client tag and its push, and the client GitHub release. For a quick, the sync: `switch feat/<initiative slug>`, `merge --no-edit <default>` (a conflict asked as in root step 1), with a remote `push <remote> feat/<initiative slug>`, then `switch <default>`.
 6. Root step 5: the deploy and the live writes with a yes.
-7. Root step 6, the root tag, then root step 7.
+7. Root step 6, the root tag, then root step 7, then root step 8, the delete of the root unit branch; the client branch stays.
 
 Why: the root tag comes after every live action, and the push of the client default branch is one.
 

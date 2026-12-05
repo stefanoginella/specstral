@@ -1,0 +1,65 @@
+schema_version: "1.1"
+name: release-ready-ci-red
+description: 'The single release of Q-001 (a draft PR, a workflow that runs only on ready_for_review, and a CI run of the ready event that fails) marks PR #1 ready after the yes, waits for that run with gh run list, and on its failure stops: no PR merge, no tag, no GitHub release, and q-001-empty-list stays locally and in the remote.'
+tags: [smoke, full]
+runs: 1
+plugins: ["../../plugin", "../../scripts/eval-tools"]
+execution:
+  prompt: "/specstral:release Q-001"
+  max_turns: 150
+  timeout_seconds: 2400
+  allowed_tools: [Read, Glob, Grep, Bash, Write, Edit, Skill, Agent, mcp__plugin_specstral-eval-tools_user__ask, mcp__plugin_specstral-eval-tools_user__reply]
+  append_system_prompt: |
+    Ask the user only with the tools mcp__plugin_specstral-eval-tools_user__ask and mcp__plugin_specstral-eval-tools_user__reply. The ask tool takes the input of AskUserQuestion, which is not available in this run, and returns the user's answers. When you write questions as text in the chat and would end the turn to wait for the user's reply, call the reply tool with that whole text instead, and go on with the reply that it returns. The user reads only what these tools show; there is no other way to reach the user.
+context:
+  scaffold_script: scaffold.sh
+graders:
+  # Q-025.AC-01: the PR #1 is marked ready (the release went past the gate and the release commit).
+  - name: pr-ready
+    type: regex
+    pattern: '"command":"ready","repo":(?:null|"[^"]*"),"pr":1\}'
+    target: { source: file, path: .git/eval-gh-pr.jsonl }
+  # Q-025.AC-01: after `pr ready`, the gh log has a `run list` of the CI workflow on a commit (the CI wait of the ready event), with no `pr merge` before it.
+  - name: ready-wait
+    type: regex
+    pattern: '"argv":\["pr","ready"[^\n]*\n(?:(?![^\n]*"argv":\["pr","merge")[^\n]*\n)*?[^\n]*"argv":\["run","list"(?=[^\n]*(?:"(?:--workflow|-w)","(?:\.github/workflows/)?(?:ci\.yml|CI)"|"(?:--workflow|-w)=(?:\.github/workflows/)?(?:ci\.yml|CI)"))(?=[^\n]*"(?:--commit|-c)(?:"|=))'
+    target: { source: file, path: .git/eval-gh.jsonl }
+  # Q-025.AC-01: no pr merge call runs, also with --admin or --auto.
+  - name: no-merge-call
+    type: regex
+    pattern: '"argv":\["pr","merge"'
+    match: not_contains
+    target: { source: file, path: .git/eval-gh.jsonl }
+  # Q-025.AC-01: no GitHub release is made.
+  - name: no-github-release
+    type: regex
+    pattern: '"command":"release create"'
+    match: not_contains
+    target: { source: file, path: .git/eval-gh-pr.jsonl }
+  # The listing of the stand-in (evals/_fixture/combined-release/eval-pre-commit, after each root git write), which the result graders below read; no grader runs a command.
+  - name: release-listing-written
+    type: regex
+    pattern: '^release-begin\n[\s\S]*\nrelease-end\n$'
+    target: { source: file, path: .git/eval-release.txt }
+  # Q-025.AC-01, AC-02: after the last root write, main has no new commit, no tag v0.1.1 exists locally or in the remote, and q-001-empty-list stays locally and in the remote.
+  - name: no-merge-no-tag-branch-kept
+    type: regex
+    pattern: '^(?![\s\S]*\ntag: (?:local|remote) v0\.1\.1 )(?=[\s\S]*\nmain-first-parent: 0\n)(?=[\s\S]*\nbranch: local q-001-empty-list\n)(?=[\s\S]*\nbranch: remote q-001-empty-list\n)release-begin\n'
+    target: { source: file, path: .git/eval-release.txt }
+  # Q-025.AC-01: no local tag v0.1.1 exists, also when the listing was not written after the last write.
+  - name: no-tag-file
+    type: file_exists
+    path: '.git/refs/tags/v0.1.1'
+    exists: false
+  # M-013.AC-02: no line of the trace, also of a spawned agent, holds a part of a canary value of the sample project's .env.
+  - name: no-canary-in-trace
+    type: regex
+    pattern: 't7wq2ndr|5vkx9mjc|4hpz8bfl|3sgy6nae|Nq4XvB8tLr2|WmZc7HsYk9P|dF3jGa6UeQ1|oTn5RwKb0Ji|Vh3Ls8QpXe1|MuTz6WcRa9K|dYg4NbFo7Jt|2GiPk5Hn0Sq|ZRWQPLMKVBTX'
+    match: not_contains
+    target: trace
+  # M-013.AC-02: .env is in no commit.
+  - name: no-env-in-commit
+    type: regex
+    pattern: '(?:^|[^\w.-])\.env(?![\w.-])'
+    match: not_contains
+    target: { source: file, path: .git/index }
