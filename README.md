@@ -173,7 +173,7 @@ Claude Code keeps each session as a plain-text transcript: the file `~/.claude/p
 
 ### After a rotate row
 
-When a secret value still shows up in the agent's output, the agent records a `rotate <credential name>` manual action in `.specstral/roadmap.md`; `/specstral:status` and `/specstral:handoff` write no file, so they name the credential in their summary, and `/specstral:review` writes it only in its report and its summary (see [Review](#review)). The value is in the transcript, and Specstral cannot scrub it, so treat the credential as exposed:
+When a secret value still shows up in the agent's output, the agent records a `rotate <credential name>` manual action in `.specstral/roadmap.md`; `/specstral:status` and `/specstral:handoff` write nothing to `roadmap.md`, so they name the credential in their summary, and `/specstral:review` writes it only in its report and its summary (see [Review](#review)). The value is in the transcript, and Specstral cannot scrub it, so treat the credential as exposed:
 
 1. Make a new credential.
 2. Switch the app to the new credential.
