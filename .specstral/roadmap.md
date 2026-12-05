@@ -126,6 +126,7 @@
 - B-148: `claude plugin validate ./plugin --strict` fails with Claude Code 2.1.337 (CI pins 2.1.310), on `main` too: "claude.ai refuses a plugin with files in its bin/ folder" and `LICENSE_MISSING` in `plugin/`, so `npm run check` stops there locally (Q-021 F-26). Decide the bundle's place and the plugin LICENSE before CI moves to a newer Claude Code. (added 2026-12-05)
 - B-149: Rule: a spec names no unit ID that no branch holds, since `check` refuses it as a reference, and its fix after approval costs a re-approval and a second AC-test commit. Why: Q-021 learnings (D-09). (added 2026-12-05)
 - B-150: The `config-role-comments` grader of `evals/setup-settings-text` wants `reviewer` or `implementer` on the `# lean:` comment line, but since 6a0578b (Q-017) the config template wraps them to the next line, so a run that keeps the template comments fails (Q-022 smoke, 0.92). Match the role's comment block, not one line (added 2026-12-05)
+- B-151: The dry-run grader of `evals/build-strict-live-write` (case.yaml:66) handles heredocs wrongly: a `"$(cat <<'EOF' … EOF)"` body with an odd count of `"` fails a mention of a runner dry run (Q-022 F-18), and the heredoc skip hides real runs after the redirect on the `<<EOF` line or in a heredoc fed to a shell, `bash <<'EOF'` or `cat <<'EOF' | sh` (Q-022 F-21). (added 2026-12-05)
 
 ## Manual actions
 

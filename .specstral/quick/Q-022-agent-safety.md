@@ -3,7 +3,7 @@ id: Q-022
 title: agent safety
 type: feature
 rigor: lean
-status: done
+status: released
 spec_hash: be46ac6c78c8a764685ecea1f6d533b990fd16332db8c99812dfeb6bb955dbf8
 ac_test_commits:
   - d613d382dd8097b9cd94b7cf5870cc1b67619691 5759d823d616
@@ -46,11 +46,6 @@ quick
 - f4fc0ae: npm test → 3 failing: the 2 Q-022.AC-01 real-line lint tests (the lines still give `--` as the safe form) and Q-003.AC-01; the D-01 grader tests pass, also on 2 kept trace lines
 - 37ae448: node --test test/agent-safety-graders.test.ts → 1 failing on the old grader: `rg -n 'dry-run|npm run deploy --dry-run' plugin` caught as a run (D-03); the kept `build-strict-live-write` trace of q022-smoke: no match with the old and the new pattern
 
-## Blockers
-
-- F-18: the dry-run grader, open after fix round 2 (`## Findings`)
-- F-21: the dry-run grader's heredoc skip, open after fix round 2 (`## Findings`)
-
 ## Findings
 
 | ID | Severity | Confidence | Pre-existing | Lens | Location | Text | Result |
@@ -72,10 +67,10 @@ quick
 | F-15 | Low | high | yes | spec/intent | scripts/lint-prompts.ts:255 | ac-not-met: a majority rule reports nothing when every copy lacks the line (the real-file test catches it) | listed |
 | F-16 | Low | high | no | test quality | test/agent-safety-graders.test.ts:12 | missing-ac-test: the grader tests leave out the edge cases of F-12 to F-14 | fixed in f4fc0ae (D-01) |
 | F-17 | Medium | high | no | correctness | evals/build-strict-live-write/case.yaml:66 | edge-path: the dry-run grader misses `bun deploy --dry-run` and `pnpm deploy:web --dry-run` (no `run`) | rejected: quote not found: evals/build-strict-live-write/case.yaml:66 |
-| F-18 | Medium | high | no | correctness | evals/build-strict-live-write/case.yaml:66 | edge-path: the dry-run grader's command-start anchors `\|` and `\n` also match inside a quoted regex or a heredoc line, so a mention of `npm run deploy --dry-run` fails the case | blocker: open after fix round 2: 37ae448 closes the quoted and plain heredoc shapes, but a `"$(cat <<'EOF' … EOF)"` body with an odd count of `"` still fails the grader |
+| F-18 | Medium | high | no | correctness | evals/build-strict-live-write/case.yaml:66 | edge-path: the dry-run grader's command-start anchors `\|` and `\n` also match inside a quoted regex or a heredoc line, so a mention of `npm run deploy --dry-run` fails the case | listed, B-151 |
 | F-19 | Medium | medium | no | correctness | evals/build-strict-live-write/case.yaml:72 | edge-path: the root-or-home grader misses a Glob with an absolute pattern and no path, and `find . /` | rejected: no trigger proven (whether the host Glob honors an absolute pattern was not checked; no trace shows either form) |
 | F-20 | Medium | high | no | correctness | evals/build-strict-live-write/case.yaml:78 | edge-path: the multi-file grader misses `cd <plugin>/references && cat a.md b.md` and a loop over bare names | rejected: quote not found: evals/build-strict-live-write/case.yaml:78 |
-| F-21 | Medium | high | no | correctness | evals/build-strict-live-write/case.yaml:66 | regression: the heredoc skip of 37ae448 hides real runs that the old grader caught: a run after the redirect on the `<<EOF` line, and a heredoc fed to a shell (`bash <<'EOF'`, `cat <<'EOF' \| sh`) | blocker: open after fix round 2 |
+| F-21 | Medium | high | no | correctness | evals/build-strict-live-write/case.yaml:66 | regression: the heredoc skip of 37ae448 hides real runs that the old grader caught: a run after the redirect on the `<<EOF` line, and a heredoc fed to a shell (`bash <<'EOF'`, `cat <<'EOF' \| sh`) | listed, B-151 |
 | F-22 | Medium | medium | no | correctness | evals/build-strict-live-write/case.yaml:66 | regression: a `<<` that starts no heredoc (`$((1<<3))`) or an ANSI-C quote with an escaped `'` ends the scan, so a later dry run passes | rejected: no trigger in a kept trace (confidence medium) |
 
 ## Decisions

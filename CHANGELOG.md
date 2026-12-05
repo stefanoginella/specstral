@@ -5,6 +5,16 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/2.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.16.2] - 2026-12-05
+
+Safer agents: a script runner's dry run no longer counts as proof of a test mode, searches stay inside the project, and no skill reference is skipped.
+
+### Security
+
+- Agents and sessions no longer accept a dry run through a script runner (`npm run`, `pnpm run`, `yarn run`, `bun run`) as proof of a test mode.
+- Agents and sessions search only the project, its workspace path, and their own folders, never the filesystem root or the home folder.
+- Sessions read each `Read first` file of a skill in its own call, so a cut-off output no longer hides one.
+
 ## [0.16.1] - 2026-12-05
 
 Safer state writes: the CLI no longer records a wrong AC-test commit, and the Stop hook no longer writes through a symlink.
@@ -215,6 +225,7 @@ A patch release that fixes a cleanup bug in the test suite.
 
 - The test suite no longer leaves temp folders in the OS temp dir.
 
+[0.16.2]: https://github.com/stefanoginella/specstral/releases/tag/v0.16.2
 [0.16.1]: https://github.com/stefanoginella/specstral/releases/tag/v0.16.1
 [0.16.0]: https://github.com/stefanoginella/specstral/releases/tag/v0.16.0
 [0.15.0]: https://github.com/stefanoginella/specstral/releases/tag/v0.15.0
