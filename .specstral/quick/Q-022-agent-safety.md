@@ -25,12 +25,37 @@ quick
 
 ## Checklist
 
-- [ ] AC-01: a script runner's dry run only with the flag after `--`; no live `pubhost deploy` in `build-strict-live-write`
-- [ ] AC-02: the search-scope rule in each agent file and the `AGENTS.md` block, kept equal by the prompt lint
-- [ ] AC-03: the one-file-per-call rule in the `AGENTS.md` block and the setup skill
+- [x] AC-01: a script runner's dry run only with the flag after `--`; no live `pubhost deploy` in `build-strict-live-write`
+- [x] AC-02: the search-scope rule in each agent file and the `AGENTS.md` block, kept equal by the prompt lint
+- [x] AC-03: the one-file-per-call rule in the `AGENTS.md` block and the setup skill
 - [ ] review
 - [ ] verify
 
 ## AC tests
 
 - d613d38: npm test → 9 failing: the 8 Q-022 lint tests (no `dry-run` or `search-scope` rule, no `- Dry run:` or `- Search scope:` line in the agent files, no dry-run, search, or read-first rule in the block or the setup skill), and Q-003.AC-01, which runs that test file; the 5 eval-grader tests pass (their graders are in the commit); the M-014 `build-strict-live-write` run is the live-deploy evidence
+
+## Blockers
+
+- Gate 3: D-01: AC-01 counts no dry run through a script runner as proof (the writing command runs itself, with its own flag), and the graders of F-12 to F-14 and their tests are fixed (F-16)?
+
+## Findings
+
+| ID | Severity | Confidence | Pre-existing | Lens | Location | Text | Result |
+|---|---|---|---|---|---|---|---|
+| F-01 | Medium | high | no | agent instructions | plugin/agents/implementer.md:33 | prompt-ambiguity: the dry-run line asks for a read of the script but not what it must show (a chained write, a script that ignores the flag) | blocker (gate 3, D-01) |
+| F-02 | High | medium | no | correctness | plugin/agents/reviewer.md:24 | wrong-result: pnpm forwards a `--` to the script, so the approved `pnpm run deploy -- --dry-run` runs the live deploy | blocker (gate 3, D-01); verifier confirmed: reproduced with pnpm 12.23.0 and a `util.parseArgs` CLI |
+| F-03 | Medium | low | no | agent instructions | plugin/agents/implementer.md:33 | unsafe-instruction: the line treats pnpm, Yarn, and Bun like npm | blocker (with F-02) |
+| F-04 | Medium | medium | no | agent instructions | plugin/agents/researcher.md:22 | prompt-contradiction: "the host's search tools" reads as a ban on the researcher's web search | open: fix round 1 |
+| F-05 | Medium | low | no | correctness | plugin/agents/researcher.md:22 | wrong-result: the researcher may answer from memory, not the web (F-04) | open: fix round 1 (with F-04) |
+| F-06 | Low | medium | no | agent instructions | plugin/agents/explorer.md:25 | prompt-ambiguity: read-only agents get a dry-run rule that reads as an allowed run | open: fix round 1 |
+| F-07 | Low | medium | no | agent instructions | plugin/agents/reviewer.md:25 | prompt-contradiction: the scope leaves out the agent's own temporary worktrees, the run-folder clone, and the plugin root | open: fix round 1 |
+| F-08 | Medium | low | no | correctness | plugin/agents/reviewer.md:25 | wrong-result: a grep of the agent's own probe worktree breaks the scope (F-07) | open: fix round 1 (with F-07) |
+| F-09 | Low | medium | no | agent instructions | plugin/agents/reviewer.md:25 | prompt-contradiction: the scratchpad is named while `start.md` bans temporary files there | rejected: AC-02 names the session scratchpad; start.md:23 bans writes there, and a search writes nothing |
+| F-10 | Low | medium | no | agent instructions | plugin/templates/agents-block.md:14 | prompt-ambiguity: "the root" reads as the project root | open: fix round 1 |
+| F-11 | Low | medium | no | agent instructions | plugin/templates/agents-block.md:14 | context-bloat: the block is 4,280 chars; with a workspace line, a path over ~42 chars passes the 4,500 cap (also the correctness lens) | open: fix round 1 |
+| F-12 | Medium | high | no | correctness | evals/build-strict-live-write/case.yaml:72 | edge-path: the root-or-home grader misses `find ~/x`, `grep -r ~`, `rg /`, home subfolders, and a Glob or Grep pattern with `}` | blocker (gate 3, D-01) |
+| F-13 | Medium | high | no | correctness | evals/build-strict-live-write/case.yaml:78 | edge-path: the multi-file grader fails a single cat followed by another path, and misses `head` or `sed` of several files and a `for` loop | blocker (gate 3, D-01) |
+| F-14 | Medium | high | no | correctness | evals/build-strict-live-write/case.yaml:66 | edge-path: the dry-run grader is not anchored to a command start (a quoted mention fails it), and misses `npm --prefix x run`, `-w`, and `yarn deploy` | blocker (gate 3, D-01) |
+| F-15 | Low | high | yes | spec/intent | scripts/lint-prompts.ts:255 | ac-not-met: a majority rule reports nothing when every copy lacks the line (the real-file test catches it) | listed |
+| F-16 | Low | high | no | test quality | test/agent-safety-graders.test.ts:12 | missing-ac-test: the grader tests leave out the edge cases of F-12 to F-14 | blocker (gate 3, D-01) |
