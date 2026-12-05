@@ -25,15 +25,37 @@ quick
 
 ## Checklist
 
-- [ ] AC-01: the single release waits for the CI of the ready event before the merge
-- [ ] AC-02: the single release deletes its merged unit branch, local and remote
-- [ ] AC-03: the combined release deletes its release branch and merged quick branches
+- [x] AC-01: the single release waits for the CI of the ready event before the merge
+- [x] AC-02: the single release deletes its merged unit branch, local and remote
+- [x] AC-03: the combined release deletes its release branch and merged quick branches
 - [ ] review
 - [ ] verify
 
 ## AC tests
 
 - e861f1f: node --test test/release-hygiene.test.ts → 7 failing: step 4 marks the PR ready and merges with no CI wait between; the single release reads no CI wait rule; no branch delete as the last single or combined step; gate 2 names no delete; no rule keeps the branch of a stopped release or of a dropped quick
+
+## Findings
+
+| ID | Severity | Confidence | Pre-existing | Lens | Location | Text | Result |
+|---|---|---|---|---|---|---|---|
+| F-01 | Medium | medium | no | agent instructions | plugin/references/release-order.md:14 | prompt-ambiguity: a resume after a stop at the ready-event CI wait has a PR that is already ready, so no ready event runs again | fixed in 294861e |
+| F-02 | Medium | medium | no | correctness | plugin/skills/release/SKILL.md:50 | edge-path: that resume waits to the time limit or merges with the ready-only workflow never run on the fixed head | fixed in 294861e |
+| F-03 | Medium | medium | no | agent instructions | plugin/references/release-order.md:18 | prompt-ambiguity: a stop after the tag has no resume, but the text says its resume finds the unit | fixed in 294861e |
+| F-04 | Medium | medium | no | agent instructions | plugin/skills/release/SKILL.md:50 | prompt-contradiction: the resume gate-2 list needs `release-order.md`, which the skill reads only after the yes | fixed in 294861e, 1abf710 |
+| F-05 | Medium | medium | no | spec/intent | plugin/skills/release/SKILL.md:23 | constitution-break: the same read order since the D-02 move | fixed in 294861e, 1abf710 |
+| F-06 | Medium | medium | yes | agent instructions | plugin/references/release-workspace.md:23 | prompt-contradiction: the single workspace client merge has no ready-event wait | rejected: quote not found: plugin/references/release-combined-workspace.md:10 |
+| F-07 | Low | medium | no | agent instructions | plugin/references/release-order.md:3 | prompt-ambiguity: names the single workspace order for a combined workspace release | fixed in 294861e |
+| F-08 | Low | low | no | agent instructions | plugin/skills/release/SKILL.md:38 | prompt-ambiguity: the gate-2 delete item says "last" before the sync item, and "on the remote" with no remote | fixed in 294861e, 1abf710 |
+| F-09 | Low | low | no | agent instructions | plugin/references/release-order.md:18 | prompt-ambiguity: `ls-remote` matches a ref-name suffix | fixed in 294861e |
+| F-10 | Medium | low | yes | correctness | plugin/references/release-order.md:26 | edge-path: the wait rule does not say that the ready event starts no `on: push` workflow, which the single release now meets | fixed in 294861e |
+| F-11 | Medium | medium | no | correctness | plugin/references/release-combined.md:47 | edge-path: a remote quick branch with commits the release did not merge is deleted | fixed in 294861e |
+| F-12 | Low | medium | no | correctness | plugin/references/release-order.md:18 | edge-path: a stop at or after the tag leaves the branches with no resume | fixed in 294861e |
+| F-13 | Low | high | no | test quality | test/release-hygiene.test.ts:134 | tautological-assertion: the red-CI stop test passes on the old text | listed: an AC test; the `release-ready-ci-red` eval covers the stop |
+| F-14 | Medium | high | no | test quality | test/release-hygiene-graders.test.ts:163 | missing-negative-case: the red-case grader is never shown failing on a deleted branch | rejected: quote not found: test/release-hygiene-graders.test.ts:163 |
+| F-15 | Medium | medium | no | correctness | evals/release-ready-ci-red/scaffold.sh:10 | edge-path: the scripted yes is pinned to batch 1 | rejected: the single release asks no question before gate 2 (SKILL.md gate-2 invariant); no trigger seen |
+| F-16 | Low | high | no | test quality | test/release-hygiene-graders.test.ts:150 | missing-negative-case: the red `ready-wait` grader is tested only on a match | rejected: quote not found: test/release-hygiene-graders.test.ts:150 |
+| F-17 | Low | medium | no | test quality | test/eval-gh-runs.test.ts:54 | weak-assertion: equal local and remote tips cannot tell which tip `headSha` uses | listed |
 
 ## Decisions
 
