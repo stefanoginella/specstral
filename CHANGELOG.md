@@ -5,6 +5,19 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/2.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.16.0] - 2026-12-05
+
+The CLI now works in more user setups, new IDs no longer skip numbers, and the dev loop's tests and eval runs are steadier and cheaper.
+
+### Changed
+
+- Tests ignore your shell's git variables; eval runs use 5-minute prompt caching and 3 lanes by default, and refuse `--dry-run` without `--reach`.
+
+### Fixed
+
+- The CLI works with signed commits shown by `log.showSignature`, its hooks no longer crash in a folder the OS will not let them read, and `baseline record` takes absolute paths.
+- `specstral new` takes the next ID only from unit files, folders, milestone rows, and backlog rows, so an ID named in a record or note no longer skips numbers.
+
 ## [0.15.0] - 2026-12-04
 
 Lean units now hand their tests, code, and fixes to agents, and an unattended build no longer stops on an ask rule for `git checkout --`.
@@ -193,6 +206,7 @@ A patch release that fixes a cleanup bug in the test suite.
 
 - The test suite no longer leaves temp folders in the OS temp dir.
 
+[0.16.0]: https://github.com/stefanoginella/specstral/releases/tag/v0.16.0
 [0.15.0]: https://github.com/stefanoginella/specstral/releases/tag/v0.15.0
 [0.14.0]: https://github.com/stefanoginella/specstral/releases/tag/v0.14.0
 [0.13.0]: https://github.com/stefanoginella/specstral/releases/tag/v0.13.0

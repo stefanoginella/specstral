@@ -3,7 +3,7 @@ id: Q-019
 title: test git env and cheaper eval runs
 type: feature
 rigor: lean
-status: done
+status: released
 spec_hash: c6645ea816c85f0a0557a60f30aa39d6a18ee7882e53ae9620ab1cccb1691c62
 ac_test_commits:
   - 1427331114c5c9cf6696031ef1855a78a1c5a0bf c6645ea816c8

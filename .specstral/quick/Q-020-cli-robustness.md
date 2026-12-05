@@ -3,7 +3,7 @@ id: Q-020
 title: cli robustness in user setups
 type: feature
 rigor: lean
-status: done
+status: released
 spec_hash: 111ea0e2c3eba72992710adaec3a7d35624f5640500fe825bec52dcf47290133
 ac_test_commits:
   - 4b15a2eea72c0781919a9bbcb75f98afb7fd91cf 111ea0e2c3eb
