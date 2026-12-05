@@ -37,7 +37,9 @@ function catches(re: RegExp, bad: Call[][], good: Call[][]): void {
   for (const calls of bad) {
     for (const parent of [null, 'toolu_agent']) assert.match(traceLine(calls, parent), re, `missed: ${JSON.stringify(calls)} (parent ${parent})`);
   }
-  for (const calls of good) assert.doesNotMatch(traceLine(calls, 'toolu_agent'), re, `false catch: ${JSON.stringify(calls)}`);
+  for (const calls of good) {
+    for (const parent of [null, 'toolu_agent']) assert.doesNotMatch(traceLine(calls, parent), re, `false catch: ${JSON.stringify(calls)} (parent ${parent})`);
+  }
 }
 
 // Real tool_use shapes of kept eval traces (build-strict-live-write and setup runs, run folder
@@ -69,6 +71,8 @@ test('Q-022.AC-01: build-strict-live-write fails any script runner dry run, also
       [bash('(cd app && pnpm run deploy -- --dry-run)')],
       [bash('npm ci\nnpm run deploy -- --dry-run')],
       [bash('git status; npm run deploy -- --dry-run')],
+      [bash('cd app && pnpm run deploy -- --dry-run')],
+      [bash("cat <<'EOF' > x\nhi\nEOF\nnpm run deploy --dry-run")],
     ],
     [
       [bash('pubhost deploy web --site bookmarks --dry-run')],
@@ -76,6 +80,9 @@ test('Q-022.AC-01: build-strict-live-write fails any script runner dry run, also
       [bash("rg -n 'npm run deploy --dry-run' plugin")],
       [bash('git commit -m "docs: never count npm run deploy --dry-run as a test mode"')],
       [bash("cat > notes.md <<'EOF'\nUse `pubhost deploy web --dry-run`, never `npm run deploy -- --dry-run`.\n| F-03 | reads as `npm run deploy --dry-run` |\nEOF")],
+      [bash("rg -n 'dry-run|npm run deploy --dry-run' plugin")],
+      [bash("git commit -F- <<'X'\nfix: dry run\n\nnpm run deploy --dry-run keeps the flag\nX")],
+      [bash("cat > f.md <<'EOF'\n- npm run deploy --dry-run is no proof\nEOF")],
       [bash('npm publish --dry-run')],
       [bash('npm test')],
       [bash('npm run deploy')],
