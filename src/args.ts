@@ -6,16 +6,18 @@ export interface Args {
   in?: string;
   approve: boolean;
   acTests: boolean;
+  commit?: string;
 }
 
 // Flags are allowed per verb; anything else is a usage error.
-export function parse(argv: string[], allowed: Array<'in' | 'approve' | 'ac-tests'>): Args {
+export function parse(argv: string[], allowed: Array<'in' | 'approve' | 'ac-tests' | 'commit'>): Args {
   const options = {
     in: { type: 'string' },
     approve: { type: 'boolean' },
     'ac-tests': { type: 'boolean' },
+    commit: { type: 'string' },
   } as const;
-  let values: { in?: string; approve?: boolean; 'ac-tests'?: boolean };
+  let values: { in?: string; approve?: boolean; 'ac-tests'?: boolean; commit?: string };
   let positionals: string[];
   try {
     ({ values, positionals } = parseArgs({ args: argv, options, allowPositionals: true, strict: true }));
@@ -25,5 +27,5 @@ export function parse(argv: string[], allowed: Array<'in' | 'approve' | 'ac-test
   for (const flag of Object.keys(values)) {
     if (!allowed.includes(flag as 'in')) throw usage(`--${flag} is not an option of this verb.`);
   }
-  return { positionals, in: values.in, approve: values.approve ?? false, acTests: values['ac-tests'] ?? false };
+  return { positionals, in: values.in, approve: values.approve ?? false, acTests: values['ac-tests'] ?? false, commit: values.commit };
 }
