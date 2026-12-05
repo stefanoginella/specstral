@@ -3,12 +3,14 @@ id: Q-022
 title: agent safety
 type: feature
 rigor: lean
-status: building
+status: done
 spec_hash: be46ac6c78c8a764685ecea1f6d533b990fd16332db8c99812dfeb6bb955dbf8
 ac_test_commits:
   - d613d382dd8097b9cd94b7cf5870cc1b67619691 5759d823d616
   - f4fc0ae692b4b756ce3d6c8f89aa33c9573f7cf7 337e360ea8f3
   - 37ae44839c08c7a7637871d6bd470969f98fb879 be46ac6c78c8
+changelog:
+  - "Security: agents and sessions no longer count a dry run through a script runner (`npm run`, `pnpm run`) as proof of a test mode, search only the project and their own folders (never the filesystem root or the home folder), and read each reference file of a skill in its own call."
 ---
 
 ## Spec
