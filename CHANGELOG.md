@@ -5,6 +5,15 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/2.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.16.1] - 2026-12-05
+
+Safer state writes: the CLI no longer records a wrong AC-test commit, and the Stop hook no longer writes through a symlink.
+
+### Fixed
+
+- `specstral set <ID> building --ac-tests` refuses a commit that is no AC-test commit; name the right one with `--commit <sha>`.
+- The Stop hook no longer writes its counter through a symlinked file or `.specstral/.local` folder.
+
 ## [0.16.0] - 2026-12-05
 
 The CLI now works in more user setups, new IDs no longer skip numbers, and the dev loop's tests and eval runs are steadier and cheaper.
@@ -206,6 +215,7 @@ A patch release that fixes a cleanup bug in the test suite.
 
 - The test suite no longer leaves temp folders in the OS temp dir.
 
+[0.16.1]: https://github.com/stefanoginella/specstral/releases/tag/v0.16.1
 [0.16.0]: https://github.com/stefanoginella/specstral/releases/tag/v0.16.0
 [0.15.0]: https://github.com/stefanoginella/specstral/releases/tag/v0.15.0
 [0.14.0]: https://github.com/stefanoginella/specstral/releases/tag/v0.14.0

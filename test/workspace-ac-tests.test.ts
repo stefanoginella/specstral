@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { join } from 'node:path';
-import { ROOT, WS_BRANCH, WS_REPORT, WS_SPEC, clientCommit, clientState, commitAll, onlyLeftovers, read, runClient, sh, workspaceUnit, write, wsReport, type RunResult, type WorkspaceUnit } from './helpers.ts';
+import { ROOT, WS_BRANCH, WS_REPORT, WS_SPEC, clientCommit, clientState, commitAll, onlyLeftovers, read, runClient, sh, workspaceUnit, write, writeAcTestCommit, wsReport, type RunResult, type WorkspaceUnit } from './helpers.ts';
 
 // M-019 D-06: in workspace mode the AC tests live in the client repo with no Specstral ID.
 // `set <ID> building --ac-tests` records the client HEAD, the tamper check and the edit hook read the
@@ -17,17 +17,32 @@ interface AcTests extends WorkspaceUnit {
   set: RunResult;
 }
 
-// M-001 building with its client AC-test commit on feat/shop, listed in ## Client commits, its
-// ## AC tests map lines, and `set M-001 building --ac-tests` run (before = a step before the set).
-function acTests(files: Record<string, string> = TESTS, map: string[] = MAP, before = (_ws: WorkspaceUnit) => {}): AcTests {
+// M-001 building with its client AC-test commit on feat/shop, listed in ## Client commits, and its
+// ## AC tests map lines (before = a step after them).
+function acTestCommit(files: Record<string, string>, map: string[], before: (ws: WorkspaceUnit) => void): WorkspaceUnit & { commit: string } {
   const ws = workspaceUnit({ building: true });
   sh(ws.client, 'switch', '-q', '-c', WS_BRANCH);
   const commit = clientCommit(ws.client, files, 'test: add the cart tests');
   write(ws.root, WS_REPORT, wsReport([`${commit}: test: add the cart tests`], [`${commit}: npm test → 2 failing: src/cart.js does not exist yet`, ...map]));
   before(ws);
-  const set = runClient(['set', 'M-001', 'building', '--ac-tests'], ws.root, ws.client);
-  commitAll(ws.root, 'docs: record the AC-test commit');
-  return { ...ws, commit, set };
+  return { ...ws, commit };
+}
+
+// The AC-test commit recorded with `set M-001 building --ac-tests` (before = a step before the set).
+function acTests(files: Record<string, string> = TESTS, map: string[] = MAP, before = (_ws: WorkspaceUnit) => {}): AcTests {
+  const t = acTestCommit(files, map, before);
+  const set = runClient(['set', 'M-001', 'building', '--ac-tests'], t.root, t.client);
+  commitAll(t.root, 'docs: record the AC-test commit');
+  return { ...t, set };
+}
+
+// A client commit that set --ac-tests refuses (Q-021 D-01), its ac_test_commits item written into the
+// spec directly, for the tamper check of a bad recorded commit.
+function writtenAcTests(files: Record<string, string>, before = (_ws: WorkspaceUnit) => {}): WorkspaceUnit & { commit: string } {
+  const t = acTestCommit(files, MAP, before);
+  writeAcTestCommit(t.root, WS_SPEC, t.commit);
+  commitAll(t.root, 'docs: record the AC-test commit');
+  return t;
 }
 
 function recorded(t: AcTests): void {
@@ -92,8 +107,7 @@ test('M-019.AC-03: check reports a tamper error for a recorded client commit tha
 });
 
 test('M-019.AC-03: check reports a tamper error for a recorded client commit that touches a client file outside the test paths', () => {
-  const t = acTests({ ...TESTS, 'src/cart.js': 'export {};\n' });
-  recorded(t);
+  const t = writtenAcTests({ ...TESTS, 'src/cart.js': 'export {};\n' });
   const result = check(t);
   assert.equal(result.status, 1, result.stdout);
   assert.ok(lines(result, 'tamper').some((l) => l.includes(t.commit.slice(0, 12)) && /(?:workspace\/)?src\/cart\.js/.test(l)), result.stdout);
@@ -127,8 +141,7 @@ test('M-019.AC-03: the edit hook denies an edit of a client AC test file, by its
 });
 
 test('M-019.AC-03: only the test path globs under the workspace path match client files: a client file that a root glob would match is outside the client test paths, a tamper error for its AC-test commit, and no AC test file for the edit hook', () => {
-  const t = acTests({ ...TESTS, 'src/cart.spec.js': "test('cart spec', () => {});\n" }, MAP, (ws) => write(ws.root, '.specstral/testing.md', '# Testing\n\n## Test paths\n\n- `src/**/*.spec.js`\n- `workspace/test/**/*.test.js`\n'));
-  recorded(t);
+  const t = writtenAcTests({ ...TESTS, 'src/cart.spec.js': "test('cart spec', () => {});\n" }, (ws) => write(ws.root, '.specstral/testing.md', '# Testing\n\n## Test paths\n\n- `src/**/*.spec.js`\n- `workspace/test/**/*.test.js`\n'));
   const result = check(t);
   assert.equal(result.status, 1, result.stdout);
   assert.ok(lines(result, 'tamper').some((l) => l.includes(t.commit.slice(0, 12)) && /workspace\/src\/cart\.spec\.js/.test(l)), result.stdout);
