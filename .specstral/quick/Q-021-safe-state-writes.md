@@ -3,8 +3,10 @@ id: Q-021
 title: safe state writes
 type: feature
 rigor: strict
-status: defined
+status: building
 spec_hash: 7ff0d3268ab1f3bdcf11b6d28307736732a54cd9e8074073f0b45937f2ed640c
+ac_test_commits:
+  - 1fbc8b6463ba4abde8046ec3bcb3a103c0fd965b 7ff0d3268ab1
 ---
 
 ## Spec
@@ -20,6 +22,22 @@ Two writes of unit state are unsafe. `specstral set <ID> building --ac-tests` re
 ## Route
 
 quick
+
+## Checklist
+
+- [ ] AC-01: --ac-tests refuses a commit that is no AC-test commit, and names --commit
+- [ ] AC-02: --ac-tests --commit records a named AC-test commit in the history of HEAD
+- [ ] AC-03: the Stop hook writes nothing through a symlinked counter file or .local folder
+- [ ] review
+- [ ] verify
+
+## AC tests
+
+- 1fbc8b6: node --test test/ac-tests-record.test.ts test/stop-hook-symlink.test.ts test/ac-tests-reuse-workspace.test.ts → 13 failing: a docs, mixed, merge, or client docs HEAD is recorded (AC-01); --commit is unknown, and a recorded client commit is re-recorded (AC-02); the hook writes through a symlink and blocks (AC-03)
+
+## Blockers
+
+- Gate 3: the goal names the gone unit ID of the replayed quick, which `check` refuses as a reference; reword it to "replays the closed draft PR #22", re-approve, and record a second AC-test commit with `test/ac-tests-reuse.repro.test.ts`?
 
 ## Decisions
 
