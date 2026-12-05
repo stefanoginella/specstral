@@ -5,7 +5,7 @@ type: feature
 rigor: strict
 changelog:
   - "Fixed: `specstral set <ID> building --ac-tests` refuses a commit that is no AC-test commit (name the right one with `--commit <sha>`), and the Stop hook no longer writes its counter through a symlink."
-status: done
+status: released
 spec_hash: 7f5b3d532d415b1590b206955a66b3ee781b611e2eaee1b41376b9b6f759559d
 ac_test_commits:
   - 1fbc8b6463ba4abde8046ec3bcb3a103c0fd965b 7ff0d3268ab1
