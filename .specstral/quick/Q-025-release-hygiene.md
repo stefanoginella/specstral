@@ -3,8 +3,10 @@ id: Q-025
 title: release hygiene
 type: feature
 rigor: lean
-status: defined
+status: building
 spec_hash: db71b7b046b901381bad5f14b24a4b586bf559c441f7b3e8215c1286888f26cb
+ac_test_commits:
+  - e861f1f8a3dc1a3b2d8d7a1b3bf5d5d47aadf800 db71b7b046b9
 ---
 
 ## Spec
@@ -20,6 +22,18 @@ A single release marks the unit PR ready and merges it with no CI wait between, 
 ## Route
 
 quick
+
+## Checklist
+
+- [ ] AC-01: the single release waits for the CI of the ready event before the merge
+- [ ] AC-02: the single release deletes its merged unit branch, local and remote
+- [ ] AC-03: the combined release deletes its release branch and merged quick branches
+- [ ] review
+- [ ] verify
+
+## AC tests
+
+- e861f1f: node --test test/release-hygiene.test.ts → 7 failing: step 4 marks the PR ready and merges with no CI wait between; the single release reads no CI wait rule; no branch delete as the last single or combined step; gate 2 names no delete; no rule keeps the branch of a stopped release or of a dropped quick
 
 ## Decisions
 

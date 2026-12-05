@@ -26,7 +26,8 @@ One question with the list of the single release, for the final set:
 - the release PR and its merge with a merge commit (with a GitHub remote, else a local merge), the pushes, the tag, the GitHub release, and the deploy;
 - each quick's open blockers and `Gate 3: live write:` blockers, each named with its quick, and the backlog rows of the single release;
 - the close of each quick PR that is still open after the release PR merges, with a comment that links the release PR (D-04);
-- the merge of the default branch into the active initiative branch, when there is one.
+- the merge of the default branch into the active initiative branch, when there is one;
+- the delete of the release branch and of each merged quick branch (Q-025).
 
 No file, branch, commit, push, tag, or PR changes before the yes, or after a no.
 
@@ -42,8 +43,9 @@ After the yes (I-005 D-03):
 6. The annotated tag `v<version>` on the merge commit of the release branch, pushed with a remote, and the GitHub release with the changelog section as notes.
 7. With a GitHub remote, each quick PR: read its state, and close each one that is still open with a comment that links the release PR (D-04). Why: GitHub marks a PR merged when its commits reach the base through another PR only for ready PRs, and the marking can lag.
 8. The active initiative branch, when there is one: the default branch merged in, as after a single quick release.
+9. The release branch and each merged quick branch deleted, as the last step of a single release deletes its unit branch (Q-025). A dropped quick's branch stays.
 
-The PR body and the release notes hold the changelog entries, whose code spans and any text from an issue must never reach a shell: they are written to a file in `.specstral/.local/tmp/` with the file tools (never a shell heredoc, M-025 F-61) and passed with `--body-file` and `--notes-file`, never as a shell argument. A CI wait, after each push and after the PR is marked ready, with a time limit: the workflows of `.github/workflows/` that the event starts on the head (their push or pull_request trigger, `types`, branch filters, and path filters) are waited for until each has a run newer than the event, then their checks until they finish; with none, there is no CI and the wait ends (F-49, F-53: gh reports no checks before GitHub registers a new run, returns at once on the finished draft checks after the PR is marked ready, and never reports a workflow that the event does not start). A CI wait that reaches its time limit stops the release, as red CI does, and `/specstral:release <each ID>` resumes it.
+The PR body and the release notes hold the changelog entries, whose code spans and any text from an issue must never reach a shell: they are written to a file in `.specstral/.local/tmp/` with the file tools (never a shell heredoc, M-025 F-61) and passed with `--body-file` and `--notes-file`, never as a shell argument. A CI wait, after each push and after the PR is marked ready, with a time limit (the single release uses it only after the PR is marked ready, Q-025 D-01): the workflows of `.github/workflows/` that the event starts on the head (their push or pull_request trigger, `types`, branch filters, and path filters) are waited for until each has a run newer than the event, then their checks until they finish; with none, there is no CI and the wait ends (F-49, F-53: gh reports no checks before GitHub registers a new run, returns at once on the finished draft checks after the PR is marked ready, and never reports a workflow that the event does not start). A CI wait that reaches its time limit stops the release, as red CI does, and `/specstral:release <each ID>` resumes it.
 
 The default branch has one merge commit of the release branch; its history holds each quick branch through its own merge commit, so the AC-test-first commits of each quick stay in history.
 
