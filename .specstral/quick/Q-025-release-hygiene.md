@@ -28,8 +28,8 @@ quick
 - [x] AC-01: the single release waits for the CI of the ready event before the merge
 - [x] AC-02: the single release deletes its merged unit branch, local and remote
 - [x] AC-03: the combined release deletes its release branch and merged quick branches
-- [ ] review
-- [ ] verify
+- [x] review: combined and agent instructions lenses (and one combined reviewer for 3 unread test files), 17 findings: 11 fixed in fix round 1, 4 rejected (3 quote not found, 1 no trigger), 2 Low listed; re-review closed all 11, no new finding
+- [x] verify: `npm test` 881 pass; typecheck, bundle, `claude plugin validate . --strict`, budget (~1000 of 1000 tok), prompt lint (0 errors, 2 older size warnings), check-evals pass; `claude plugin validate ./plugin --strict` fails, also on `main` (B-148); `specstral check Q-025` 0 errors; sizes: `skills/release/SKILL.md` body 12,223 → 10,242 chars, new `references/release-order.md` 8,060, `references/release-combined.md` 14,468 → 14,353 bytes; evals q025-smoke (30 of 34 reached cases, 1 run each; 4 workspace combined cases have no smoke tag): none below 0.8, $16.82; `release-ready-ci`, `release-ready-ci-red`, `release-combined`, `release-combined-conflict` 1.00; `release-resume` 0.88: the session showed the resume list as text and ended with no reply tool (B-067 class), rerun q025-fix1 1.00, $0.24; misses on rules Q-025 did not change: workspace client-git graders (`build-workspace`, `uat-workspace`, `release-workspace-resume`, `release-workspace-quick-resume`, `release-combined-workspace`, `-stop`), `release-combined-refuse` `names-unknown`, `review-adhoc-pr-fetch` `fetch-once` (0.93 to 0.98); total $17.06 of the $60 cap; manual check skipped: the eval cases ran `release` on fresh sample projects, single and combined, with a GitHub remote
 
 ## AC tests
 
