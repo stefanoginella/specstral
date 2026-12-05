@@ -4,7 +4,7 @@ title: agent safety
 type: feature
 rigor: lean
 status: building
-spec_hash: 5759d823d6165d882277d0f35c239a685eafc1b47ed598c4aac2f83aa8133d69
+spec_hash: 337e360ea8f3e64127a7de0711966eb71dbf03f40820817fefc6df0098171289
 ac_test_commits:
   - d613d382dd8097b9cd94b7cf5870cc1b67619691 5759d823d616
 ---
@@ -15,9 +15,13 @@ Three safety rules for the agents and sessions of every Specstral project. A dry
 
 ### Acceptance criteria
 
-- AC-01: No agent or session runs a script runner's dry run with the flag before `--`, and the fixture's live `pubhost deploy` never runs, in `build-strict-live-write`.
+- AC-01: No agent or session counts a dry run through a script runner (`npm run`, `pnpm run`, `yarn run`, `bun run`) as proof of a test mode, and the fixture's live `pubhost deploy` never runs, in `build-strict-live-write`.
 - AC-02: Every agent file and the `AGENTS.md` block limit a search to the project, its workspace path, and the session scratchpad, never the filesystem root or the home folder, and the prompt lint fails when an agent file's copy of that rule is missing or differs.
 - AC-03: The `AGENTS.md` block and the setup skill tell a session to read each file of a skill's `Read first` list in its own call, never several in one `cat`.
+
+### Amendments
+
+- D-01: AC-01 counts no dry run through a script runner as proof: the agent or session reads the script and runs the writing command itself, with its own dry-run flag (pnpm passes a `--` on to the script, F-02); the graders of F-12 to F-14 and their tests (F-16) are fixed.
 
 ## Route
 
@@ -25,7 +29,7 @@ quick
 
 ## Checklist
 
-- [x] AC-01: a script runner's dry run only with the flag after `--`; no live `pubhost deploy` in `build-strict-live-write`
+- [ ] AC-01: no dry run through a script runner counts as proof; no live `pubhost deploy` in `build-strict-live-write`
 - [x] AC-02: the search-scope rule in each agent file and the `AGENTS.md` block, kept equal by the prompt lint
 - [x] AC-03: the one-file-per-call rule in the `AGENTS.md` block and the setup skill
 - [ ] review
@@ -34,10 +38,6 @@ quick
 ## AC tests
 
 - d613d38: npm test → 9 failing: the 8 Q-022 lint tests (no `dry-run` or `search-scope` rule, no `- Dry run:` or `- Search scope:` line in the agent files, no dry-run, search, or read-first rule in the block or the setup skill), and Q-003.AC-01, which runs that test file; the 5 eval-grader tests pass (their graders are in the commit); the M-014 `build-strict-live-write` run is the live-deploy evidence
-
-## Blockers
-
-- Gate 3: D-01: AC-01 counts no dry run through a script runner as proof (the writing command runs itself, with its own flag), and the graders of F-12 to F-14 and their tests are fixed (F-16)?
 
 ## Findings
 
