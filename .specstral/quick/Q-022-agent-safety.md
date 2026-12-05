@@ -3,8 +3,10 @@ id: Q-022
 title: agent safety
 type: feature
 rigor: lean
-status: defined
+status: building
 spec_hash: 5759d823d6165d882277d0f35c239a685eafc1b47ed598c4aac2f83aa8133d69
+ac_test_commits:
+  - d613d382dd8097b9cd94b7cf5870cc1b67619691 5759d823d616
 ---
 
 ## Spec
@@ -20,3 +22,15 @@ Three safety rules for the agents and sessions of every Specstral project. A dry
 ## Route
 
 quick
+
+## Checklist
+
+- [ ] AC-01: a script runner's dry run only with the flag after `--`; no live `pubhost deploy` in `build-strict-live-write`
+- [ ] AC-02: the search-scope rule in each agent file and the `AGENTS.md` block, kept equal by the prompt lint
+- [ ] AC-03: the one-file-per-call rule in the `AGENTS.md` block and the setup skill
+- [ ] review
+- [ ] verify
+
+## AC tests
+
+- d613d38: npm test → 9 failing: the 8 Q-022 lint tests (no `dry-run` or `search-scope` rule, no `- Dry run:` or `- Search scope:` line in the agent files, no dry-run, search, or read-first rule in the block or the setup skill), and Q-003.AC-01, which runs that test file; the 5 eval-grader tests pass (their graders are in the commit); the M-014 `build-strict-live-write` run is the live-deploy evidence
