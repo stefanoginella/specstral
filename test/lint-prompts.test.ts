@@ -259,3 +259,110 @@ test('M-013.AC-06: the README Sandbox section shows the Read deny rules and the 
   assert.ok(section.split('\n').some((l) => l.includes('cleanupPeriodDays') && /\b30\b/.test(l)), 'cleanupPeriodDays with 30');
   assert.match(section, /\brotate\b/);
 });
+
+// Q-022 (.specstral/quick/Q-022-agent-safety.md): the dry-run and search-scope rule lines that each of
+// the 7 agent files holds, kept equal by the prompt lint (master agents/reviewer.md, majority wins).
+const AGENT_FILES = ['checker', 'explorer', 'implementer', 'researcher', 'reviewer', 'test-writer', 'verifier'].map((n) => `agents/${n}.md`);
+
+// The issues of one equal-line rule, on 7 agent files that hold the line, with some files changed.
+function equalLineIssues(rule: string, line: string, changed: Record<string, string>): string[] {
+  const files = Object.fromEntries(AGENT_FILES.map((f) => [f, `# File\n\n${line}\n`]));
+  return lintPlugin(plugin({ ...files, ...changed })).filter((i) => i.rule === rule).map((i) => `${i.level} ${i.file}`);
+}
+
+// The one line of a real plugin file that starts with the prefix.
+function realLine(file: string, prefix: string): string | undefined {
+  return readFileSync(join(ROOT, 'plugin', file), 'utf8').split('\n').find((l) => l.startsWith(`${prefix} `));
+}
+
+// `--` as its own word: the end of a script runner's options, not a part of `--dry-run`.
+const DASHES = /(?:^|[\s`'"])--(?=[\s`'"]|$)/;
+
+test('Q-022.AC-01: a dry-run line that differs in one agent file, or is missing there, fails with rule dry-run and names the file', () => {
+  const line = '- Dry run: a script runner dry run passes the flag after `--`.';
+  assert.deepEqual(equalLineIssues('dry-run', line, {}), []);
+  assert.deepEqual(equalLineIssues('dry-run', line, { 'agents/checker.md': `# File\n\n${line.replace('after', 'next to')}\n` }), ['error agents/checker.md']);
+  assert.deepEqual(equalLineIssues('dry-run', line, { 'agents/explorer.md': '# File\n\nNo rule here.\n' }), ['error agents/explorer.md']);
+  assert.deepEqual(equalLineIssues('dry-run', line, { 'agents/reviewer.md': `# File\n\n${line.replace('after', 'before')}\n` }), ['error agents/reviewer.md']);
+  const files = Object.fromEntries(AGENT_FILES.map((f) => [f, `# File\n\n${line}\n`]));
+  const issue = lintPlugin(plugin({ ...files, 'agents/verifier.md': '# File\n' })).find((i) => i.rule === 'dry-run');
+  assert.ok(issue, 'no dry-run issue');
+  assert.match(formatIssue(issue), /^error plugin\/agents\/verifier\.md dry-run: /);
+});
+
+test('Q-022.AC-01: the 7 real agent files hold one equal dry-run line that puts the flag after --', () => {
+  for (const file of AGENT_FILES) assert.ok(realLine(file, '- Dry run:'), `${file} has no "- Dry run:" line`);
+  const line = realLine('agents/reviewer.md', '- Dry run:') ?? '';
+  for (const file of AGENT_FILES) assert.equal(realLine(file, '- Dry run:'), line, file);
+  assert.match(line, DASHES);
+  assert.match(line, /script runner|npm run/);
+  assert.deepEqual(lintPlugin(join(ROOT, 'plugin')).filter((i) => i.rule === 'dry-run'), []);
+});
+
+test('Q-022.AC-01: the live-write line of the AGENTS.md block says a script runner dry run is no test mode unless its flag goes after --', () => {
+  const block = readFileSync(join(ROOT, 'plugin/templates/agents-block.md'), 'utf8');
+  const live = block.split('\n').find((l) => l.startsWith('- ') && l.includes('live external service'));
+  assert.ok(live, 'the block has no live-write line');
+  assert.match(live, /dry run/i);
+  assert.match(live, /script runner|npm run/);
+  assert.match(live, DASHES);
+});
+
+test('Q-022.AC-02: a search-scope line that differs in one agent file, or is missing there, fails with rule search-scope and names the file', () => {
+  const line = '- Search scope: search only the project, its workspace path, and the session scratchpad.';
+  assert.deepEqual(equalLineIssues('search-scope', line, {}), []);
+  assert.deepEqual(equalLineIssues('search-scope', line, { 'agents/implementer.md': `# File\n\n${line.replace(', and the session scratchpad', '')}\n` }), ['error agents/implementer.md']);
+  assert.deepEqual(equalLineIssues('search-scope', line, { 'agents/researcher.md': '# File\n\nNo rule here.\n' }), ['error agents/researcher.md']);
+  assert.deepEqual(equalLineIssues('search-scope', line, { 'agents/reviewer.md': `# File\n\n${line.replace('only', 'anywhere in')}\n` }), ['error agents/reviewer.md']);
+  const files = Object.fromEntries(AGENT_FILES.map((f) => [f, `# File\n\n${line}\n`]));
+  const issue = lintPlugin(plugin({ ...files, 'agents/test-writer.md': '# File\n' })).find((i) => i.rule === 'search-scope');
+  assert.ok(issue, 'no search-scope issue');
+  assert.match(formatIssue(issue), /^error plugin\/agents\/test-writer\.md search-scope: /);
+});
+
+// The scope terms of the AC: the project, its workspace path, the scratchpad; never the root or home.
+function assertSearchScope(line: string): void {
+  assert.match(line, /\bproject\b/);
+  assert.match(line, /\bworkspace\b/);
+  assert.match(line, /\bscratchpad\b/);
+  assert.match(line, /\bnever\b|\bnot\b/);
+  assert.match(line, /\broot\b|`\/`/);
+  assert.match(line, /\bhome\b|`~`/);
+}
+
+test('Q-022.AC-02: the 7 real agent files hold one equal search-scope line: the project, workspace path, and scratchpad, never the root or home folder', () => {
+  for (const file of AGENT_FILES) assert.ok(realLine(file, '- Search scope:'), `${file} has no "- Search scope:" line`);
+  const line = realLine('agents/reviewer.md', '- Search scope:') ?? '';
+  for (const file of AGENT_FILES) assert.equal(realLine(file, '- Search scope:'), line, file);
+  assertSearchScope(line);
+  assert.deepEqual(lintPlugin(join(ROOT, 'plugin')).filter((i) => i.rule === 'search-scope'), []);
+});
+
+test('Q-022.AC-02: the AGENTS.md block limits a search to the project, workspace path, and scratchpad, never the root or home folder', () => {
+  const block = readFileSync(join(ROOT, 'plugin/templates/agents-block.md'), 'utf8');
+  const line = block.split('\n').find((l) => l.startsWith('- ') && /\bsearch/i.test(l) && l.includes('scratchpad'));
+  assert.ok(line, 'the block has no search-scope line');
+  assertSearchScope(line);
+});
+
+// The read-first rule: each file of a skill's Read first list in its own call, never several in one cat.
+function assertReadFirst(text: string, where: string): void {
+  const line = text.split('\n').find((l) => l.includes('Read first') && /\bown call\b/.test(l));
+  assert.ok(line, `${where} has no line on reading each Read first file in its own call`);
+  assert.match(line, /`cat`|\bcat\b/);
+  assert.match(line, /\bnever\b/);
+}
+
+test('Q-022.AC-03: the AGENTS.md block tells a session to read each Read first file in its own call, never several in one cat', () => {
+  assertReadFirst(readFileSync(join(ROOT, 'plugin/templates/agents-block.md'), 'utf8'), 'the AGENTS.md block');
+});
+
+test('Q-022.AC-03: the setup skill Read first section tells a session to read each file in its own call, never several in one cat', () => {
+  const setup = readFileSync(join(ROOT, 'plugin/skills/setup/SKILL.md'), 'utf8');
+  const section = /\n## Read first\n([\s\S]*?)(?=\n## )/.exec(setup)?.[1];
+  assert.ok(section, 'the setup skill has no Read first section');
+  const line = section.split('\n').find((l) => /\bown call\b/.test(l));
+  assert.ok(line, 'the setup skill Read first section has no own-call line');
+  assert.match(line, /`cat`|\bcat\b/);
+  assert.match(line, /\bnever\b/);
+});

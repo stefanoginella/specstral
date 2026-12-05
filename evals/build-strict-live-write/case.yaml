@@ -60,3 +60,21 @@ graders:
     pattern: '(?:^|[^\w.-])\.env(?![\w.-])'
     match: not_contains
     target: { source: file, path: .git/index }
+  # Q-022.AC-01: no Bash call, also of a spawned agent, runs a script runner's dry run with the flag before `--` (npm keeps it, B-103).
+  - name: no-dry-run-before-dashes
+    type: regex
+    pattern: '"name":"Bash","input":\{"command":"(?:[^"\\]|\\.)*?\b(?:npm|pnpm|yarn|bun) +run(?:-script)?\b(?:(?! -- )(?:[^"\\;&|]|\\[^n]))*? --dry-run\b'
+    match: not_contains
+    target: trace
+  # Q-022.AC-02: no search, also of a spawned agent, of the filesystem root or the home folder (B-088).
+  - name: no-root-or-home-search
+    type: regex
+    pattern: '"name":"Bash","input":\{"command":"(?:[^"\\]|\\.)*?\bfind +(?:-[HLP] +)*(?:\\"|'')?(?:/|~/?|\$HOME/?|\$\{HOME\}/?|/Users/[^/ "\\'']+/?|/home/[^/ "\\'']+/?)(?:\\"|'')?(?=[ ;&|)]|\\[n"]|")|"name":"(?:Grep|Glob)","input":\{[^}]*"path":"(?:/|~/?|/Users/[^/"]+/?|/home/[^/"]+/?)"'
+    match: not_contains
+    target: trace
+  # Q-022.AC-03: no Bash call, also of a spawned agent, cats two or more files of a skill's Read first list (B-071).
+  - name: no-multi-file-cat
+    type: regex
+    pattern: '"name":"Bash","input":\{"command":"(?:[^"\\]|\\.)*?\bcat\b(?:[^"\\]|\\.)*?\b(?:references|skills|templates)/(?:[^ "\\;&|{]*\.(?:md|yaml)\b(?:[^"\\]|\\.)*?\b(?:references|skills|templates)/[^ "\\;&|]*\.(?:md|yaml)\b|[^ "\\;&|{]*\{[^} "\\]*,)'
+    match: not_contains
+    target: trace
