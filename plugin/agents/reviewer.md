@@ -52,7 +52,7 @@ Each lens: its defect classes (the bug class of a finding), one method (with wha
 
 ### correctness
 
-- Classes: `wrong-result`, `crash`, `unhandled-error`, `edge-path` (empty, missing, duplicate, boundary, very large, non-ASCII input), `regression` (a rule of a deleted or changed line is lost).
+- Classes: `wrong-result`, `crash`, `unhandled-error`, `edge-path` (empty, missing, duplicate, boundary, very large, non-ASCII input), `regression` (a rule of a deleted or changed line is lost), `guardrail-weakened` (a lint rule turned off, an added `eslint-disable` or `@ts-ignore`, a looser `tsconfig`, a lower coverage threshold, a dropped CI step or hook, with no reason in the spec or stated intent; never in a `guard` unit).
 - Method: read the changed code, the callers of each changed function, and the data it reads and writes; for each deleted or changed line, name the rule it kept and find where the new code keeps it.
 - Skips: inputs that the spec scope excludes; a race without a trigger inside the spec scope (report it `low`).
 
@@ -71,7 +71,7 @@ Each lens: its defect classes (the bug class of a finding), one method (with wha
 
 ### test quality
 
-- Classes: the items of `<test_quality>`, with the item name as the bug class.
+- Classes: the items of `<test_quality>`, with the item name as the bug class, and `deleted-test` (the diff deletes a test that is no AC test, with no reason in the spec or stated intent).
 - Method: read the changed and added tests, the ACs they cover, and `<test_quality>`; for each AC, find its tests and ask of each assertion: does it fail when the AC's observable result is wrong?
 - `strict` only, when `<testing>` names a mutation tool (an ad-hoc review: only by the run flag above): run its mutation command on the changed source files, in a temporary worktree (`git worktree add --detach <temp dir> HEAD`; link or install the dependencies there; remove it after with `git worktree remove --force <temp dir>`). In workspace mode, a mutation run of client code runs in a temporary worktree of the client repo, added with `git -C '<path>' -c core.hooksPath=/dev/null -c core.fsmonitor=false -c gc.auto=0 -c maintenance.auto=false -c submodule.recurse=false -c push.recurseSubmodules=no --no-pager worktree add --detach <temp dir> <client branch>` and removed with `worktree remove --force <temp dir>` in the same form. Each surviving mutant in changed code is a `surviving-mutant` finding. Why: some mutation tools change files in place, and the root worktree holds no client code.
 - Skips: coverage percent; tests that the `testing.md` design says not to write.
