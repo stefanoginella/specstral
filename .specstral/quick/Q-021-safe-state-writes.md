@@ -4,20 +4,24 @@ title: safe state writes
 type: feature
 rigor: strict
 status: building
-spec_hash: 7ff0d3268ab1f3bdcf11b6d28307736732a54cd9e8074073f0b45937f2ed640c
+spec_hash: 7f5b3d532d415b1590b206955a66b3ee781b611e2eaee1b41376b9b6f759559d
 ac_test_commits:
   - 1fbc8b6463ba4abde8046ec3bcb3a103c0fd965b 7ff0d3268ab1
 ---
 
 ## Spec
 
-Two writes of unit state are unsafe. `specstral set <ID> building --ac-tests` records HEAD with no check, so a run after a later docs commit records that commit, `check` then reports tamper, and only a hand edit of `ac_test_commits` repairs it (Q-005, B-065). The Stop hook writes its continuation counter in `.specstral/.local/` with a plain write that follows a symlink, so a planted link there makes the hook overwrite a file outside the project (M-012 F-06, B-058). After this quick, `--ac-tests` records only a commit that `check` accepts as an AC-test commit, `--commit <sha>` names that commit when HEAD is not it, and the Stop hook never writes through a symlink. This quick replays Q-092 (draft PR #22, closed), whose number came from an ID allocation bug.
+Two writes of unit state are unsafe. `specstral set <ID> building --ac-tests` records HEAD with no check, so a run after a later docs commit records that commit, `check` then reports tamper, and only a hand edit of `ac_test_commits` repairs it (Q-005, B-065). The Stop hook writes its continuation counter in `.specstral/.local/` with a plain write that follows a symlink, so a planted link there makes the hook overwrite a file outside the project (M-012 F-06, B-058). After this quick, `--ac-tests` records only a commit that `check` accepts as an AC-test commit, `--commit <sha>` names that commit when HEAD is not it, and the Stop hook never writes through a symlink. This quick replays the closed draft PR #22, whose quick number came from an ID allocation bug.
 
 ### Acceptance criteria
 
 - AC-01: `set <ID> building --ac-tests` refuses, records nothing, and names `--commit <sha>` in its message, when the commit it would record (HEAD, or the client HEAD in workspace mode) is a merge, touches no file under the test paths, or touches a file outside them.
 - AC-02: `set <ID> building --ac-tests --commit <sha>` records the named commit, when it passes the AC-01 rules, is in the history of HEAD (in workspace mode: of the unit's client branch, checked out), and is not yet recorded; else it refuses and records nothing; `--commit` without `--ac-tests` is a usage error.
 - AC-03: the Stop hook allows the stop and leaves every file outside `.specstral/.local/` unchanged, when its counter file or the `.specstral/.local` folder is a symlink.
+
+### Amendments
+
+- D-09: the goal names the closed draft PR #22 in place of the gone unit ID of the replayed quick, which `check` refuses as a reference; no AC changes (gate 3 of 2026-12-05).
 
 ## Route
 
@@ -35,10 +39,6 @@ quick
 
 - 1fbc8b6: node --test test/ac-tests-record.test.ts test/stop-hook-symlink.test.ts test/ac-tests-reuse-workspace.test.ts → 13 failing: a docs, mixed, merge, or client docs HEAD is recorded (AC-01); --commit is unknown, and a recorded client commit is re-recorded (AC-02); the hook writes through a symlink and blocks (AC-03)
 
-## Blockers
-
-- Gate 3: the goal names the gone unit ID of the replayed quick, which `check` refuses as a reference; reword it to "replays the closed draft PR #22", re-approve, and record a second AC-test commit with `test/ac-tests-reuse.repro.test.ts`?
-
 ## Decisions
 
 | ID | Decision | Why | Rejected alternative |
@@ -50,4 +50,4 @@ quick
 | D-05 | With no glob under `## Test paths`, `--ac-tests` refuses with rule `test-paths`, as `set done` and `check` do | An `ac-tests` refusal that points to `--commit` is the wrong fix there | The `ac-tests` refusal of AC-01 for that case |
 | D-06 | Replaces Q-021.D-05: the `ac-tests` refusal always names `--commit <sha>`, and also `## Test paths` when no glob covers the commit's repo (none, or in workspace mode none under the workspace path) | AC-01 asks for `--commit <sha>` in each refusal (F-05); the workspace case needs the glob fix too (F-04) | D-05 kept, with AC-01 amended at gate 3 |
 | D-07 | `--ac-tests` also refuses a commit that `ac_test_commits` already holds, named or HEAD | `work-units.md` `## States`: an amendment needs new AC tests; a re-recorded old commit let `done` pass without them (F-01, F-03) | Leave AC-02's history rule as the only check |
-| D-08 | AC-02 also refuses a commit that `ac_test_commits` already holds (F-25, the gate 3 of Q-092 on 2026-12-04) | D-07 narrowed AC-02 without an amendment; the user approved the amended AC-02, which this spec holds | Drop the D-07 refusal |
+| D-08 | AC-02 also refuses a commit that `ac_test_commits` already holds (F-25, the gate 3 of draft PR #22 on 2026-12-04) | D-07 narrowed AC-02 without an amendment; the user approved the amended AC-02, which this spec holds | Drop the D-07 refusal |
