@@ -6143,6 +6143,7 @@ function lstatOrNone(path) {
   }
 }
 function withCounter(specstral, use) {
+  if (!lstatSync5(specstral).isDirectory()) return void 0;
   const local = join13(specstral, LOCAL);
   if (!lstatOrNone(local)) mkdirSync5(local);
   const folder = lstatSync5(local);
