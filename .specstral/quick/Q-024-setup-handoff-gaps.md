@@ -3,10 +3,12 @@ id: Q-024
 title: setup and handoff gaps
 type: feature
 rigor: lean
-status: building
+status: done
 spec_hash: 8ad88735d28e6749464d4a17ae9006ecc247be9d40a3fb9222b8eee968587d82
 ac_test_commits:
   - fa0e1040658f3718deccc4f1b3321b0f6cfa0da3 8ad88735d28e
+changelog:
+  - "Fixed: setup asks 5 or more missing `config.yaml` values in several questions of at most 4, each `agents` role as its own value; `/specstral:handoff` adds the `.specstral/.local/` entry to `.gitignore` (uncommitted) before it writes its file, and its focus also scopes what the file holds."
 ---
 
 ## Spec
@@ -57,3 +59,8 @@ quick
 |---|---|---|---|
 | D-01 | The `.gitignore` entry that handoff adds stays uncommitted, and the summary names it. | Handoff runs on any branch, also outside a Specstral project, and a commit there is the user's call; a later setup commit takes the entry. | Handoff commits it alone (`chore: ignore .specstral/.local/`). |
 | D-02 | With a focus, the file leaves out the chat-only state of other work, and the summary names each left-out item. | The handoff's goal is that nothing is lost, and a silent drop loses it. | Leave it out silently. |
+
+## Learnings
+
+- The session read a missing `agents` block as one value, so `setup-missing-values` never reached its 5-value condition: a count in a prompt needs its unit named, and a case that depends on a count needs a grader that the count was reached.
+- 3 of the 11 review findings cited lines past the end of their eval and test files; the head-commit line rule of Q-023 (unreleased) targets this.
