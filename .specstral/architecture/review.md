@@ -11,10 +11,10 @@ All lenses are read-only. They run the project only through its test suite, or b
 | Lens | Notes | Runs in `strict` when |
 |---|---|---|
 | spec/intent | Reads `spec.md`, `plan.md` (when it exists), `constitution.md`, `AGENTS.md`. Uses only the unit's own spec, never older specs (`principles.md` `## Artifacts and context`) | always (core) |
-| correctness | | always (core) |
+| correctness | Also a weakened guardrail with no stated reason (not in `guard` units) | always (core) |
 | security | OWASP | always (core) |
 | simplicity | Core, because models tend to over-engineer | always (core) |
-| test quality | The criteria of `acceptance-and-tests.md` `## Test design`, and test bloat | always (core) |
+| test quality | The criteria of `acceptance-and-tests.md` `## Test design`, test bloat, and a deleted test that is no AC test | always (core) |
 | performance | | the diff changes code that runs per request, per item of growing data, or in a loop with I/O; or the spec or `constitution.md` names a performance target |
 | UI/a11y | | the diff changes UI: markup, styles, components, screens |
 | data/API contract | Covers backward compatibility and migrations | the diff changes a public interface, a stored data format, a schema, a migration, or a config key |
