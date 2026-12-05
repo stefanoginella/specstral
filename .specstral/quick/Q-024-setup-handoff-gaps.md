@@ -28,8 +28,8 @@ quick
 - [x] AC-01: setup asks 5 or more missing values in ask-tool calls of at most 4 questions
 - [x] AC-02: handoff adds the `.specstral/.local/` entry to `.gitignore` before it writes the file
 - [x] AC-03: a focus scopes what the handoff file holds
-- [ ] review
-- [ ] verify
+- [x] review: combined and agent instructions lenses, 11 findings (8 fixed in fix round 1, 3 rejected: quote not found); re-review closed all 8, no new finding
+- [x] verify: `npm test` 874 pass; typecheck, bundle, `claude plugin validate . --strict`, budget (~1000 of 1000 tok), prompt lint (0 errors, 2 older size warnings), check-evals pass; `claude plugin validate ./plugin --strict` fails, also on `main` (B-148); `specstral check Q-024` 0 errors; sizes: `skills/handoff/SKILL.md` 4,261 → 6,021, `references/setup-docs.md` 13,809 → 14,214, `references/writers.md` 3,527 → 3,684 bytes; evals q024-smoke (25 cases, 1 run each, on dab387e): none below 0.8, $26.73; `handoff-gitignore` 1.00; `setup-missing-values` 0.83: the session counted the missing `agents` block as 1 value, so it never reached 5; fixed in 09311ad (each `agents` role is one value), rerun q024-fix1 1.00, $0.38; misses on rules Q-024 did not change: `setup-settings-text` `config-role-comments` (also at v0.16.0), `setup-changelog-import`, `setup-greenfield`, `setup-brownfield-docs`, `review-baseline` (0.90 to 0.96); total $27.11 of the $60 cap; manual check skipped: the eval cases ran `setup` and `handoff` on fresh sample projects, and AC-03 needs a session with chat-only state of other work, which no one-prompt run holds, so its text tests cover it
 
 ## AC tests
 
@@ -49,7 +49,7 @@ quick
 | F-08 | Low | high | no | test quality | evals/handoff-gitignore/case.yaml:94 | shape-only-assertion: `summary-names-gitignore` passes on any `.gitignore` text | rejected: quote not found: evals/handoff-gitignore/case.yaml:94 |
 | F-09 | Low | medium | no | test quality | evals/handoff-gitignore/case.yaml:83 | missing-ac-test: the order grader misses a quoted path or `tee -a` write | rejected: quote not found: evals/handoff-gitignore/case.yaml:83 |
 | F-10 | Low | low | no | spec/intent | plugin/skills/setup/SKILL.md:38 | prompt-ambiguity: "each batch is one ask-tool call" can fold the "Choose each value" calls back into one | fixed in eec6026 |
-| F-11 | Low | high | no | correctness | .specstral/architecture/secrets.md:11 | regression: "`status` and `handoff` write no tracked file" is false after the `.gitignore` entry | open |
+| F-11 | Low | high | no | correctness | .specstral/architecture/secrets.md:11 | regression: "`status` and `handoff` write no tracked file" is false after the `.gitignore` entry | fixed in dab387e |
 
 ## Decisions
 
