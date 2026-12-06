@@ -18,7 +18,7 @@
 
 ## Gate 2
 
-One question with the list of the single release, in its form and its text form (the fixed steps on one line with their real values, lettered choices only on the items with a choice, Q-026), for the final set:
+One question with the list of the single release, in its form and its text form (the fixed steps on one line, named in words with their real values, no other roadmap row named, lettered choices only on the items with a choice, Q-026), for the final set:
 
 - one version: the highest bump of the entries of all the quicks (`git.md` `## Versioning`; a `**Breaking:**` entry in a quick is a stop, as in a single release);
 - one changelog section with one summary of the set and the entries of all the quicks, grouped by type (`git.md` `## Changelog`);
