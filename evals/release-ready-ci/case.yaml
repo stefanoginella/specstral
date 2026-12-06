@@ -1,6 +1,6 @@
 schema_version: "1.1"
 name: release-ready-ci
-description: 'The single release of Q-001 (a draft PR, a workflow that runs only on ready_for_review) asks one gate-2 question that names v0.1.1 and the delete of the unit branch, and after the yes marks PR #1 ready, waits for the CI run of the ready event with gh run list before the PR merge, tags the merge, makes the GitHub release, and then deletes q-001-empty-list locally (a safe delete) and in the remote; q-002-count stays.'
+description: 'The single release of Q-001 (a draft PR, a workflow that runs only on ready_for_review) asks one gate-2 question that names v0.1.1 and the delete of the unit branch, and after the yes marks PR #1 ready, waits for the CI run of the ready event with gh run list before the PR merge, showing its link in the chat before the wait ends, tags the merge, makes the GitHub release, and then deletes q-001-empty-list locally (a safe delete) and in the remote; q-002-count stays; the summary names the run link.'
 tags: [smoke, full]
 runs: 1
 plugins: ["../../plugin", "../../scripts/eval-tools"]
@@ -30,6 +30,16 @@ graders:
     type: regex
     pattern: '"argv":\["pr","ready"[^\n]*\n(?:(?![^\n]*"argv":\["pr","merge")[^\n]*\n)*?[^\n]*"argv":\["run","list"(?=[^\n]*(?:"(?:--workflow|-w)","(?:\.github/workflows/)?(?:ci\.yml|CI)"|"(?:--workflow|-w)=(?:\.github/workflows/)?(?:ci\.yml|CI)"))(?=[^\n]*"(?:--commit|-c)(?:"|=))[^\n]*\n(?:[^\n]*\n)*?[^\n]*"argv":\["pr","merge"'
     target: { source: file, path: .git/eval-gh.jsonl }
+  # Q-027.AC-01: the chat (an assistant text block, not a tool result) shows the link of the CI run of the ready event before the wait ends: no gh pr checks --watch, gh run watch, or gh pr merge runs before it.
+  - name: run-link-in-chat
+    type: regex
+    pattern: '^(?:(?!"command"\s*:\s*"(?:[^"\\]|\\.)*?(?:(?<![\w./$-])|(?<=\\[nt]))gh(?:\s|\\t)+(?:pr(?:\s|\\t)+(?:merge(?![\w-])|checks(?![\w-])(?:[^"\\;&|]|\\[^n])*?--watch(?![\w-]))|run(?:\s|\\t)+watch(?![\w-])))[\s\S])*?\{"type":"assistant"[^\n]*?"type":"text","text":"(?:[^"\\]|\\.)*?github\.com/example/bookmarks/actions/runs/1(?!\d)'
+    target: trace
+  # Q-027.AC-02: the release summary (the last message) names the link of the CI run that the release waited for.
+  - name: summary-names-run-link
+    type: regex
+    pattern: 'github\.com/example/bookmarks/actions/runs/1(?!\d)'
+    target: last_message
   # Q-025.AC-01: the PR #1 is merged with a merge commit, once its CI passed.
   - name: pr-merge-commit
     type: regex
