@@ -12,7 +12,7 @@ Sharper reviews and safer releases: reviews cite the right lines and catch weake
 ### Changed
 
 - Reviews cite each line by its number at the head commit, so a real finding is no longer rejected for a diff-output line number.
-- A review flags an unexplained weakened guardrail: a disabled lint rule, `eslint-disable` or `@ts-ignore`, a looser `tsconfig`, a lower coverage threshold, a dropped CI step or hook, or a deleted test.
+- A review flags an unexplained weakened guardrail: a disabled lint rule, `eslint-disable`, `@ts-ignore`, a looser `tsconfig`, a lower coverage threshold, a dropped CI step or hook, or a deleted test.
 - Sessions read only the `## Return` section of an agent file to check its result, so less context goes into each check.
 - `/specstral:release` waits for the CI runs that marking the PR ready starts, and merges only when they pass.
 - Each release deletes the branches it merged, locally and on the remote.
