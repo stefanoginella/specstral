@@ -18,13 +18,13 @@
 
 ## Gate 2
 
-One question with the list of the single release, for the final set:
+One question with the list of the single release, in its form (the fixed steps on one line with their real values, lettered choices only on the items with a choice, Q-026), for the final set:
 
 - one version: the highest bump of the entries of all the quicks (`git.md` `## Versioning`; a `**Breaking:**` entry in a quick is a stop, as in a single release);
 - one changelog section with one summary of the set and the entries of all the quicks, grouped by type (`git.md` `## Changelog`);
 - the release branch `release-<quick IDs in lowercase, in the order given>`, for example `release-q-011-q-012`, also with `version_scheme: none` (D-01), and the merge of each quick branch into it, in the given order;
 - the release PR and its merge with a merge commit (with a GitHub remote, else a local merge), the pushes, the tag, the GitHub release, and the deploy;
-- each quick's open blockers and `Gate 3: live write:` blockers, each named with its quick, and the backlog rows of the single release;
+- each quick's open blockers and `Gate 3: live write:` blockers, each named with its quick, the backlog rows of the single release, and the roadmap rows that a quick may have closed or took on the initiative branch only, each named with its quick (Q-026);
 - the close of each quick PR that is still open after the release PR merges, with a comment that links the release PR (D-04);
 - the merge of the default branch into the active initiative branch, when there is one;
 - the delete of the release branch and of each merged quick branch (Q-025).
@@ -53,4 +53,4 @@ The default branch has one merge commit of the release branch; its history holds
 
 - A combined release that stopped after the merges of step 1 (red CI on the merged head, a failed PR merge, or a stop before the tag): its release branch exists unmerged, or the default branch has its release commit (`chore: release v<version>`, a `Refs:` trailer per ID) and no tag `v<version>`; with `version_scheme: none`, only the release branch marks it. While the release branch is unmerged, on any branch (M-024 D-13), or on the default branch with that commit, `status` names `/specstral:release <each ID of the set>` (`cli.md` `## CLI`, row 3): from the release branch name before the release commit, and from the release commit's `Refs:` trailers after it (D-01).
 - `/specstral:release <each ID>` then runs none of the checks of `## Input` but git 2.38, and no trial merge or conflict question (the conflicts were decided before the first yes); it switches to the release branch when it is not current, shows only the remaining steps as the gate-2 list (the live writes marked `may have run already`), asks once, and finishes the order above. It makes no second release commit when one exists.
-- A stop before the release commit leaves no record of the first gate-2 answers: the resume list then holds every gate-2 item of the release commit again (the version, the changelog section, each blocker, each live write, and the backlog rows) with the remaining steps, in its one question.
+- A stop before the release commit leaves no record of the first gate-2 answers: the resume list then holds every gate-2 item of the release commit again (the version, the changelog section, each blocker, each live write, the backlog rows, and the roadmap rows that the quicks may have closed) with the remaining steps, in its one question.
