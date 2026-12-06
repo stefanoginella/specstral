@@ -5,6 +5,24 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/2.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.17.0] - 2026-12-06
+
+Sharper reviews and safer releases: reviews cite the right lines and catch weakened guardrails, releases wait for ready-PR CI and clean up their branches, and setup and handoff close two gaps.
+
+### Changed
+
+- Reviews cite each line by its number at the head commit, so a real finding is no longer rejected for a diff-output line number.
+- A review flags an unexplained weakened guardrail: a disabled lint rule, `eslint-disable`, `@ts-ignore`, a looser `tsconfig`, a lower coverage threshold, a dropped CI step or hook, or a deleted test.
+- Sessions read only the `## Return` section of an agent file to check its result, so less context goes into each check.
+- `/specstral:release` waits for the CI runs that marking the PR ready starts, and merges only when they pass.
+- Each release deletes the branches it merged, locally and on the remote.
+
+### Fixed
+
+- Setup asks 5 or more missing `config.yaml` values over several questions of at most 4, each `agents` role as its own value.
+- `/specstral:handoff` adds `.specstral/.local/` to `.gitignore`, uncommitted, before it writes its file, so git never tracks the file.
+- A `/specstral:handoff` focus also limits what the handoff file holds.
+
 ## [0.16.2] - 2026-12-05
 
 Safer agents: a script runner's dry run no longer counts as proof of a test mode, searches stay inside the project, and no skill reference is skipped.
@@ -225,6 +243,7 @@ A patch release that fixes a cleanup bug in the test suite.
 
 - The test suite no longer leaves temp folders in the OS temp dir.
 
+[0.17.0]: https://github.com/stefanoginella/specstral/releases/tag/v0.17.0
 [0.16.2]: https://github.com/stefanoginella/specstral/releases/tag/v0.16.2
 [0.16.1]: https://github.com/stefanoginella/specstral/releases/tag/v0.16.1
 [0.16.0]: https://github.com/stefanoginella/specstral/releases/tag/v0.16.0

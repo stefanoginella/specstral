@@ -19,6 +19,8 @@
 #   tag: local|remote <name> <commit> annotated|lightweight: each tag of the repo and of the bare
 #     root remote (eval-root-remote.git in the git dir), with the commit that it names
 #   initiative-has-main: yes|no: whether the initiative branch of the base holds main
+#   branch: local|remote <name>: each branch of the repo and of the bare root remote, sorted (Q-025:
+#     the branch delete of the release graders)
 # It prints nothing and never stops the commit. With --base, it writes eval-release-base alone:
 # main, each q-###- branch with its head, and each i-###- branch that main does not hold.
 gitdir=$(git rev-parse --absolute-git-dir) || exit 0
@@ -114,6 +116,8 @@ status_of() {
   else
     printf 'initiative-has-main: no\n'
   fi
+  git for-each-ref --format='branch: local %(refname:short)' refs/heads 2>/dev/null | LC_ALL=C sort
+  remote for-each-ref --format='branch: remote %(refname:short)' refs/heads 2>/dev/null | LC_ALL=C sort
   printf 'release-end\n'
 } > "$gitdir/eval-release.txt" 2>/dev/null
 exit 0

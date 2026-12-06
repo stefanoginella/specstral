@@ -60,7 +60,7 @@ Any time: quick (on released work), review, status, handoff
 | `/specstral:define M-### [focus]` | Define one milestone (goal, scope, acceptance criteria). You approve it. |
 | `/specstral:build M-### [focus]` | Build one approved milestone: AC tests first, then code, review, and checks, until it is done. Runs without questions, except for the cases in [Safety](#safety). |
 | `/specstral:uat M-### [focus]` | Check what no test or eval can prove on the built milestone, often nothing. It fixes what you report, and records your acceptance. |
-| `/specstral:release [I-### \| Q-### …]` | Version, changelog, merge, and tag, after one confirmation. Two or more done quicks (`Q-### Q-###`) ship together as one version, through one release branch (and one PR with a GitHub remote). |
+| `/specstral:release [I-### \| Q-### …]` | Version, changelog, merge, and tag, after one confirmation. With a GitHub remote, the PR merges only after the CI that marking it ready starts has passed. Last, the merged branches are deleted, locally and on the remote. Two or more done quicks (`Q-### Q-###`) ship together as one version, through one release branch (and one PR with a GitHub remote). |
 | `/specstral:quick <idea \| #issue \| URL \| Q-###>` | One small change to released work, end to end. A bigger idea, or one that a Next or Later roadmap row holds, goes to `plan`; a backlog row that the quick fixes leaves the roadmap. |
 | `/specstral:review [target] [--strict\|--lean]` | Review one unit, PR, branch, commit, range, or path, read-only, and write a local report; with `--baseline`, the whole repo by risk, within an agent budget you confirm, with the findings of your scanners' SARIF files or reports imported (`--import <file>`). It fixes nothing. See [Review](#review). |
 | `/specstral:status [ID]` | Where the project is, what waits for you, and the next command. Read-only. |
@@ -173,7 +173,7 @@ Claude Code keeps each session as a plain-text transcript: the file `~/.claude/p
 
 ### After a rotate row
 
-When a secret value still shows up in the agent's output, the agent records a `rotate <credential name>` manual action in `.specstral/roadmap.md`; `/specstral:status` and `/specstral:handoff` write no file, so they name the credential in their summary, and `/specstral:review` writes it only in its report and its summary (see [Review](#review)). The value is in the transcript, and Specstral cannot scrub it, so treat the credential as exposed:
+When a secret value still shows up in the agent's output, the agent records a `rotate <credential name>` manual action in `.specstral/roadmap.md`; `/specstral:status` and `/specstral:handoff` write nothing to `roadmap.md`, so they name the credential in their summary, and `/specstral:review` writes it only in its report and its summary (see [Review](#review)). The value is in the transcript, and Specstral cannot scrub it, so treat the credential as exposed:
 
 1. Make a new credential.
 2. Switch the app to the new credential.
