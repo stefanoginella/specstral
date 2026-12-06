@@ -3,7 +3,7 @@ id: Q-024
 title: setup and handoff gaps
 type: feature
 rigor: lean
-status: done
+status: released
 spec_hash: 8ad88735d28e6749464d4a17ae9006ecc247be9d40a3fb9222b8eee968587d82
 ac_test_commits:
   - fa0e1040658f3718deccc4f1b3321b0f6cfa0da3 8ad88735d28e

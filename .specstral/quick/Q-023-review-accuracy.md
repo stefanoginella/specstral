@@ -3,7 +3,7 @@ id: Q-023
 title: review accuracy
 type: feature
 rigor: lean
-status: done
+status: released
 spec_hash: 360eae060d4074ddf9cf147cf59f0fc287b9cf3dec5136393b4d30a6d0d4266a
 ac_test_commits:
   - 68dec1fa0db627da66c22c5e052ad2cbefd49e9a 360eae060d40
