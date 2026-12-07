@@ -315,7 +315,13 @@ function userDocs(root: string): string[] {
 
 // The GitHub anchor of a heading: lower case, without punctuation, each space a hyphen.
 function slug(heading: string): string {
-  const text = heading.replace(/!?\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/<[^>]+>/g, '');
+  let text = heading.replace(/!?\[([^\]]*)\]\([^)]*\)/g, '$1');
+  // Strip HTML tags until none is left, then drop any stray angle bracket.
+  for (let prev = ''; prev !== text; ) {
+    prev = text;
+    text = text.replace(/<[^<>]*>/g, '');
+  }
+  text = text.replace(/[<>]/g, '');
   return text.trim().toLowerCase().replace(/[^\p{L}\p{N}\s_-]/gu, '').replace(/\s/g, '-');
 }
 
