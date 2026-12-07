@@ -17,12 +17,15 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 24
           cache: npm
       - run: npm ci
-      - run: npm i -g @anthropic-ai/claude-code@2.1.310
+      # The plugin validation needs the Claude Code CLI, at an exact version.
+      - run: npm i -g @anthropic-ai/claude-code@2.1.310 # zizmor: ignore[adhoc-packages]
       - run: npm run check:static
 
   # The test suite of `npm test`, in shards that together run every test file.
@@ -35,6 +38,8 @@ jobs:
         shard: [1, 2, 3, 4]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 24
@@ -42,4 +47,28 @@ jobs:
       - run: npm ci
       # The glob is the one of the `test` script in package.json; node reads
       # the shard option only before the file list.
-      - run: node --test --test-concurrency=2 --test-shard=${{ matrix.shard }}/4 "test/**/*.test.ts"
+      - run: node --test --test-concurrency=2 --test-shard="$SHARD/4" "test/**/*.test.ts"
+        env:
+          SHARD: ${{ matrix.shard }}
+
+  # The workflow files: actionlint checks their syntax, expressions, and
+  # shell; zizmor audits their security, with the commit-pin policy of
+  # .github/zizmor.yml. Both tools are pinned, actionlint by its checksum.
+  workflows:
+    name: actionlint and zizmor
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: actionlint
+        env:
+          VERSION: 1.7.12
+          SHA256: 8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8
+        run: |
+          curl -sSfL -o actionlint.tar.gz "https://github.com/rhysd/actionlint/releases/download/v${VERSION}/actionlint_${VERSION}_linux_amd64.tar.gz"
+          echo "${SHA256}  actionlint.tar.gz" | sha256sum -c -
+          tar -xzf actionlint.tar.gz actionlint
+          ./actionlint -color
+      - name: zizmor
+        run: pipx run zizmor==1.33.1 --offline --no-progress .
