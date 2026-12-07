@@ -1,0 +1,9 @@
+name: specstral
+
+# The eval fixtures hold defects planted on purpose, the tests hold invented
+# secrets and unsafe inputs, and plugin/bin is the bundle built from src/.
+paths-ignore:
+  - evals
+  - test
+  - plugin/bin
+  - node_modules
