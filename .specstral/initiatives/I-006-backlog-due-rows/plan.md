@@ -36,13 +36,9 @@ A backlog row can carry a due field. `check` rejects a due field that is no real
 
 | ID | Slug | Type | Rigor | Goal | Scope sketch |
 |---|---|---|---|---|---|
-| M-026 | due-field | feature | lean | A backlog row carries a due field that `check` validates and `status` names when it is due (B-172, B-168, B-166), so a row that waits on a milestone or a date gets an ID, a check, and a reader | The `(due <YYYY-MM-DD or M-###>)` field before `(added …)` (D-03); the contract files, the roadmap template, `writers.md`, and the `close.md` rule (D-04); `## Deferred` leaves the contract and the CLI, with no move (D-02); `check` refuses an unreal date or an `M-###` that does not exist; `status` names each due row; the `status` skill and the user docs. Out: the `define`, `plan`, and release readers |
+| M-026 | due-field | | | → spec.md | |
 | M-027 | due-rows-in-define-and-plan | feature | lean | `define` and `plan` name the backlog rows due at their milestone, and the first batch of `plan` also the rows due by a past date, to take or leave (B-167, D-05) | `roadmap-match.md`, the `define` and `plan` skills, `setup-and-plan.md`, `define-build-uat.md`, the eval cases. Out: release gate 2 |
 | M-028 | due-rows-at-release | feature | strict | Release gate 2 names the rows due at the released milestone or by a past date, with keep, reject, or promote (D-06), and no roadmap row that the release does not touch (B-170) | The single and the combined release, `release-and-quick.md`, `combined-release.md`, the `release` skill, the `release-*` eval cases. Out: the workspace client release, which names no roadmap row |
-
-## Open questions
-
-- M-026: Which command does `status` name for a due row (a row due at a `defined` or `building` milestone, and a row due by date)?
 
 ## Decisions
 
