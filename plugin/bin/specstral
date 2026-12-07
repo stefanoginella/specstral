@@ -1821,7 +1821,7 @@ function runSet(argv2, cwd2) {
 
 // src/backlog.ts
 import { join as join6 } from "node:path";
-var DUE_FIELD = /^- (B-\d{3,}): .+ \(due ([^()]*)\) \(added \d{4}-\d{2}-\d{2}\)$/;
+var DUE_FIELD = /^- (B-\d{3,}): (?:.+ )?\(due ([^()]*)\) \(added \d{4}-\d{2}-\d{2}\)$/;
 var MILESTONE = /^M-\d{3,}$/;
 function isRealDate(text) {
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(text);

@@ -7,7 +7,7 @@ import type { Project } from './project.ts';
 // at the end of the row. A `(due …)` group elsewhere in the row is text. `check` and `status` read it
 // with this one parser, so `status` shows no row whose value `check` refuses.
 
-const DUE_FIELD = /^- (B-\d{3,}): .+ \(due ([^()]*)\) \(added \d{4}-\d{2}-\d{2}\)$/;
+const DUE_FIELD = /^- (B-\d{3,}): (?:.+ )?\(due ([^()]*)\) \(added \d{4}-\d{2}-\d{2}\)$/;
 const MILESTONE = /^M-\d{3,}$/;
 
 export interface DueRow {
