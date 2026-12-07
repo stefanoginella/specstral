@@ -2,6 +2,8 @@
 
 Thanks for your interest. Specstral is a personal project, under heavy development, and it follows my own workflow. That shapes how contributions work.
 
+Everyone who takes part follows the [Code of Conduct](CODE_OF_CONDUCT.md).
+
 ## Questions, bugs, and ideas
 
 - **Questions** and how-to: [Discussions](https://github.com/stefanoginella/specstral/discussions).
