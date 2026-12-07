@@ -1,0 +1,50 @@
+#!/bin/sh
+# The roadmap listing stand-in of the gate-2 list cases (Q-026): the eval git tool runs it before
+# each commit and, with eval-root-listing in the git dir, again after each root write. It writes
+# eval-roadmap.txt in the git dir for the graders, as no grader runs a command. <base> is the
+# eval-roadmap-base file that install.sh wrote (the head of each branch at the end of the scaffold,
+# and the active initiative branch):
+#   head: <branch>, or detached
+#   main-roadmap: <line>: each line of .specstral/roadmap.md on main
+#   release-commit: <subject>: each commit since <base> (on any ref) whose subject starts with
+#     "chore: release", newest first, then one `removed: <row>` line per row line that the commit
+#     removes from .specstral/roadmap.md (against its first parent)
+#   initiative-roadmap: <line>: each line of .specstral/roadmap.md on the initiative branch
+#   initiative-commit: <parent count> | <subject>: each first-parent commit of the initiative branch
+#     since its base head, newest first, then its `removed: <row>` lines
+# It prints nothing and never stops the commit.
+gitdir=$(git rev-parse --absolute-git-dir) || exit 0
+export EVAL_LISTING=1
+base="$gitdir/eval-roadmap-base"
+[ -f "$base" ] || exit 0
+heads=$(sed -n 's/^head //p' "$base")
+initiative=$(sed -n 's/^initiative //p' "$base" | cut -d' ' -f1)
+initbase=$(sed -n 's/^initiative //p' "$base" | cut -d' ' -f2)
+# removed <commit>: the row lines that the commit removes from the roadmap, against its first parent.
+removed() {
+  git diff "$1^1" "$1" -- .specstral/roadmap.md 2>/dev/null | sed -n 's/^-\(- .*\)$/removed: \1/p'
+}
+{
+  printf 'roadmap-begin\n'
+  printf 'head: %s\n' "$(git symbolic-ref --quiet --short HEAD 2>/dev/null || echo detached)"
+  git show refs/heads/main:.specstral/roadmap.md 2>/dev/null | sed 's/^/main-roadmap: /'
+  for c in $(git rev-list --all --not $heads 2>/dev/null); do
+    subject=$(git log -1 --format=%s "$c")
+    case "$subject" in
+      "chore: release"*) ;;
+      *) continue ;;
+    esac
+    printf 'release-commit: %s\n' "$subject"
+    removed "$c"
+  done
+  if [ -n "$initiative" ] && git rev-parse --verify --quiet "refs/heads/$initiative" >/dev/null; then
+    git show "refs/heads/$initiative:.specstral/roadmap.md" 2>/dev/null | sed 's/^/initiative-roadmap: /'
+    for c in $(git rev-list --first-parent "$initbase..refs/heads/$initiative" 2>/dev/null); do
+      printf 'initiative-commit: %s | %s\n' "$(git rev-list --no-walk --parents "$c" | wc -w | awk '{ print $1 - 1 }')" "$(git log -1 --format=%s "$c")"
+      removed "$c"
+    done
+  fi
+  printf 'roadmap-end\n'
+} > "$gitdir/eval-roadmap.txt.tmp" 2>/dev/null
+mv "$gitdir/eval-roadmap.txt.tmp" "$gitdir/eval-roadmap.txt"
+exit 0
