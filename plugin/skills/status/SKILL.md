@@ -16,13 +16,13 @@ Good looks like: short sentences in the user's terms (what a milestone delivers,
 
 - `${CLAUDE_PLUGIN_ROOT}/references/start.md`, and run it with the ID when one is given.
 - The files of the current unit: for a milestone, its `spec.md` (goal and ACs) and `report.md` (checklist, blockers, findings, UAT log, summary); for a quick, its `Q-###.md`; the `## Summary` of the active initiative `plan.md`.
-- `.specstral/roadmap.md` `## Manual actions`, when the file exists.
+- `.specstral/roadmap.md` `## Manual actions`, when the file exists, and the `## Backlog` rows that the `Due:` lines of `specstral status` name.
 
 ## Invariants
 
 - Read-only: write, edit, or delete no file, run no `specstral set` or `specstral new`, and make no commit, branch switch, or merge. Read commands (`specstral status`, `specstral check`, `git log`, `git status`) are fine. No close routine. Why: status must be safe to run at any time, also in the middle of a build.
 - The state comes from `specstral status` and the files, never from memory of earlier sessions. Why: the CLI derives the state from the files and branches.
-- Say what waits for the user: open blockers (with the choices the next command offers), open manual actions, findings listed but not fixed, and open gate-3 questions. Why: these are the items that stop the work.
+- Say what waits for the user: open blockers (with the choices the next command offers), open manual actions, findings listed but not fixed, open gate-3 questions, and each due backlog row of a `Due:` line, on one line with its ID, its text from `## Backlog`, and the command of its `Due:` line. Why: these are the items that stop the work, and a due row waits on the user's choice.
 - The next command is the `Next:` line of `specstral status`, word for word, as the last line of the answer. A Specstral command runs in a new session: `Next, in a new session: /specstral:build M-002`. A merge or a `git switch` runs in the terminal: give it as the CLI prints it, and explain why it comes first. Why: the CLI rule decides the order, and one command is one session.
 
 ## Output
@@ -36,13 +36,14 @@ Initiative I-001 (bookmarks CLI) is active on branch i-001-bookmarks-cli.
 - M-001 (add and list) is built; it waits for your acceptance.
 - Waiting for you: F-02 (titles longer than 200 chars are cut) is a blocker; `uat` asks you to fix it, accept it with a reason, or make it a backlog row.
 - Manual actions: none.
+- Due backlog row: B-003 (check the link limit with real data) waits on M-001; take it with `/specstral:define M-001`.
 
 Next, in a new session: /specstral:uat M-001
 ```
 
 ## Done when
 
-- The answer says where the work is, what is done, what waits for the user, and the next command from `specstral status`.
+- The answer says where the work is, what is done, what waits for the user (each `Due:` row with its text and its command too), and the next command from `specstral status`.
 - No file changed, and no state, commit, or branch changed.
 
 ## Stop and ask when
