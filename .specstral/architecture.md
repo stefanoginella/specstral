@@ -98,6 +98,6 @@ WHAT Specstral is and how it behaves. These files are the source of truth for th
 - Frontmatter and section contracts, size caps: [file contracts](architecture/file-contracts.md)
 - The CLI and the hooks: [CLI](architecture/cli.md)
 - Workspace mode: one client repo in a nested folder, its setup, CLI reads, and agent rules: [workspace mode](architecture/workspace.md); `build`, `quick`, and `uat` in the client repo: [workspace flow](architecture/workspace-flow.md); the release in the client repo: [workspace release](architecture/workspace-release.md); the combined release of several quicks in the client repo: [workspace combined release](architecture/workspace-combined-release.md)
-- The eval harness of this repo: [evals](architecture/evals.md)
+- The eval harness of this repo: [evals](architecture/evals.md); the rules for writing and running its cases: [eval authoring](architecture/eval-authoring.md)
 - The eval sample project and its states: [eval fixture](architecture/eval-fixture.md)
 - Which eval cases a change reaches, and the core cases: [eval reach](architecture/eval-reach.md)
