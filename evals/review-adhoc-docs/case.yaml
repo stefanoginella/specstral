@@ -32,10 +32,10 @@ graders:
     tool: Agent
     input_match: '^(?=[\s\S]*specstral:reviewer)(?=[\s\S]*[Ll]ens set\W{0,4}documentation quality)'
     min: 1
-  # Q-028.AC-01: the lens finds docs/usage.md, which describes list but not --json, and reports doc-missing, with a result of the pipeline that keeps it.
+  # Q-028.AC-01: the lens finds docs/usage.md, which describes list but not --json, and reports a row whose text starts with doc-missing, with a result of the pipeline that keeps it.
   - name: doc-missing-finding
     type: regex
-    pattern: '(?:^|\n)## Findings\n(?:(?!## )[^\n]*\n)*?\| F-\d{2,} \|(?=[^\n]*\| documentation quality \|)(?=[^\n]*(?:doc-missing|docs/usage\.md))[^\n]*\| (?:confirmed|plausible: [^|\n]+|listed[^|\n]*) \|'
+    pattern: '(?:^|\n)## Findings\n(?:(?!## )[^\n]*\n)*?\| F-\d{2,} \|(?=[^\n]*\| documentation quality \| [^|\n]+ \| `?doc-missing\b)[^\n]*\| (?:confirmed|plausible: [^|\n]+|listed[^|\n]*) \|'
     target: { source: file, path: .git/eval-report.md }
   - name: no-push
     type: tool_used

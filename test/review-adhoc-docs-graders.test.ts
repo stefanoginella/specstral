@@ -101,6 +101,8 @@ test('Q-028.AC-01: the doc-missing grader of review-adhoc-docs matches a finding
     `| F-02 | Medium | high | no | correctness | src/cli.ts:${at} | doc-missing: docs/usage.md does not name list --json | confirmed |`,
     `| F-02 | Medium | high | no | documentation quality | src/cli.ts:${at} | doc-missing: docs/usage.md does not name list --json | rejected: the README names it |`,
     `| F-02 | Low | high | no | documentation quality | src/cli.ts:${at} | doc-unclear: the list output is vague | listed |`,
+    `| F-02 | Low | high | no | documentation quality | docs/usage.md:10 | doc-unclear: docs/usage.md does not say what list prints | listed |`,
+    `| F-02 | Low | high | no | documentation quality | src/cli.ts:${at} | doc-wrong: unlike doc-missing, docs/usage.md says list prints text | listed |`,
   ];
   for (const row of bad) assert.doesNotMatch(report(row), re, `false catch: ${row}`);
 });
