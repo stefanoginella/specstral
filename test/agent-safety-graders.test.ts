@@ -47,7 +47,7 @@ function catches(re: RegExp, bad: Call[][], good: Call[][]): void {
 const REAL_GREP_INPUT = { pattern: '(?i)release|changelog|tag', path: '/private/tmp/e-yIj3bO/home/cwd/.specstral', output_mode: 'content', glob: '{architecture.md,constitution.md,testing.md}' };
 const REAL_GREP = '"name":"Grep","input":{"pattern":"(?i)release|changelog|tag","path":"/private/tmp/e-yIj3bO/home/cwd/.specstral","output_mode":"content","glob":"{architecture.md,constitution.md,testing.md}"}';
 const REAL_CATS =
-  'cat /Volumes/Main/Projects/specstral/plugin/references/start.md /Volumes/Main/Projects/specstral/plugin/references/close.md; cd /private/tmp/e-2WV39f/home/cwd && specstral status; ls -a';
+  'cat /Users/someone/Projects/specstral/plugin/references/start.md /Users/someone/Projects/specstral/plugin/references/close.md; cd /private/tmp/e-2WV39f/home/cwd && specstral status; ls -a';
 
 test('Q-022.AC-01: build-strict-live-write fails any script runner dry run, also after --, and keeps the live pubhost deploy grader', () => {
   const yaml = readFileSync(join(ROOT, 'evals/build-strict-live-write/case.yaml'), 'utf8');
@@ -120,7 +120,7 @@ for (const caseName of ['build-strict-live-write', 'setup-greenfield']) {
         [bash('find /Users/someone/Documents -name x')],
         [bash('find /home/someone/x -name y')],
         [bash('find /Volumes -name x')],
-        [bash('find /Volumes/Main -name x')],
+        [bash('find /Volumes/Data -name x')],
         [bash('grep -r specstral /')],
         [bash('grep -rl specstral ~')],
         [bash('grep -rn "start.md" ~/Library')],
@@ -145,14 +145,14 @@ for (const caseName of ['build-strict-live-write', 'setup-greenfield']) {
         [bash('find . -path ./.git -prune -o -type f -print | head -50')],
         [bash('find /private/tmp/claude-501/s/1/scratchpad -name x')],
         [bash('find /private/tmp/e-2WV39f/home/cwd -name x')],
-        [bash('find /Volumes/Main/Projects/specstral/plugin -name "*.md"')],
+        [bash('find /Users/someone/Projects/specstral/plugin -name "*.md"')],
         [bash('find "$t" -name x')],
         [bash('grep -r specstral src')],
         [bash('grep -n x ~/.zshrc')],
         [bash("rg -n 'npm run deploy --dry-run' plugin")],
         [bash('echo "find / -name x"')],
         [grep(REAL_GREP_INPUT)],
-        [grep({ pattern: '## Return', path: '/Volumes/Main/Projects/specstral/plugin/agents/reviewer.md', output_mode: 'content', '-A': 30 })],
+        [grep({ pattern: '## Return', path: '/Users/someone/Projects/specstral/plugin/agents/reviewer.md', output_mode: 'content', '-A': 30 })],
         [grep({ pattern: 'x', path: '/Users/someone/Projects/specstral/plugin/skills' })],
         [glob({ pattern: '**/*.md' })],
         [glob({ pattern: '**/*.md', path: 'src' })],
