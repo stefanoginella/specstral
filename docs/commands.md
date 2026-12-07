@@ -22,7 +22,7 @@ Any time: quick (on released work), review, status, handoff
 | `/specstral:release [I-### \| Q-### …]` | Version, changelog, merge, and tag, after one confirmation. With a GitHub remote, the PR merges only after the CI that marking it ready starts has passed. Last, the merged branches are deleted, locally and on the remote. Two or more done quicks (`Q-### Q-###`) ship together as one version, through one release branch (and one PR with a GitHub remote). |
 | `/specstral:quick <idea \| #issue \| URL \| Q-### [focus]>` | One small change to released work, end to end. A bigger idea, or one that a Next or Later roadmap row holds, goes to `plan`; a backlog row that the quick fixes leaves the roadmap. |
 | `/specstral:review [target] [--strict\|--lean] \| --baseline [path] [--budget <n>] [--all-lenses] [--import <file>]` | Review one unit, PR, branch, commit, range, or path, read-only, and write a local report; with `--baseline`, the whole repo by risk, within an agent budget you confirm or set (`--budget <n>`), all lenses with `--all-lenses`, and with the findings of your scanners' SARIF files or reports imported (`--import <file>`). It fixes nothing. See [Review](review.md). |
-| `/specstral:status [ID]` | Where the project is, what waits for you, and the next command. Read-only. |
+| `/specstral:status [ID]` | Where the project is, what waits for you, and the next command. It also names each backlog row that is due, with the command that takes it: a row with `(due <YYYY-MM-DD>)` from that date on, a row with `(due M-###)` once that milestone is defined. Read-only. |
 | `/specstral:handoff [focus]` | Move the work of this session into a new session, with nothing lost. |
 
 ## How commands work
