@@ -6,7 +6,8 @@ import { CAPS, capLevel, capMessage, chars, type Cap } from '../src/caps.ts';
 // Prompt rules of .specstral/architecture/prompt-rules.md, plugin-file caps of
 // .specstral/architecture/file-contracts.md ## Size caps, the user-only flags of
 // .specstral/architecture.md ## Codex-ready, equal review tables, and equal major HOW, app-run, secrets, workspace, workspace-writes, variants, dry-run, and search-scope lines, for the files in plugin/;
-// and the command list of the root README (.specstral/architecture.md ## Structure).
+// the command list of the root README, the relative links of README.md and docs/, and the command rows of
+// docs/commands.md (.specstral/architecture.md ## Structure).
 
 export interface LintIssue {
   level: 'error' | 'warn';
@@ -305,13 +306,98 @@ export function lintReadme(pluginDir: string, readme: string): LintIssue[] {
     .map((name) => ({ level: 'error' as const, file, rule: 'readme-commands', message: `the README does not name /specstral:${name}; add it to the command list.` }));
 }
 
+// Each user doc of this repo: README.md and each Markdown file of docs/ (Q-028 D-04).
+function userDocs(root: string): string[] {
+  const readme = join(root, 'README.md');
+  const docs = walk(join(root, 'docs')).filter((path) => path.endsWith('.md')).sort();
+  return [...(existsSync(readme) ? [readme] : []), ...docs];
+}
+
+// The GitHub anchor of a heading: lower case, without punctuation, each space a hyphen.
+function slug(heading: string): string {
+  const text = heading.replace(/!?\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/<[^>]+>/g, '');
+  return text.trim().toLowerCase().replace(/[^\p{L}\p{N}\s_-]/gu, '').replace(/\s/g, '-');
+}
+
+// The anchors of a Markdown file: its heading slugs (a repeat gets -1, -2, …) and its HTML ids and names.
+function anchors(path: string): Set<string> {
+  const found = new Set<string>();
+  const seen = new Map<string, number>();
+  let fenced = false;
+  for (const line of readFileSync(path, 'utf8').replaceAll('\r\n', '\n').split('\n')) {
+    if (/^\s*(```|~~~)/.test(line)) fenced = !fenced;
+    if (fenced) continue;
+    const heading = /^#{1,6}\s+(.*?)(?:\s+#+)?\s*$/.exec(line);
+    if (heading) {
+      const base = slug(heading[1] ?? '');
+      const count = seen.get(base) ?? 0;
+      seen.set(base, count + 1);
+      found.add(count === 0 ? base : `${base}-${count}`);
+    }
+    for (const m of line.matchAll(/<a\s[^>]*\b(?:id|name)="([^"]+)"/g)) found.add(m[1] ?? '');
+  }
+  return found;
+}
+
+// Each relative link of README.md and docs/ points to a file or folder, and its anchor to a heading
+// of its target (Q-028.AC-02). Web and mail links pass; links in code are skipped.
+export function lintDocLinks(root: string): LintIssue[] {
+  const pluginDir = join(root, 'plugin');
+  const issues: LintIssue[] = [];
+  for (const path of userDocs(root)) {
+    const file = relative(pluginDir, path);
+    proseLines(readFileSync(path, 'utf8').replaceAll('\r\n', '\n')).forEach((line, i) => {
+      for (const m of line.matchAll(/\]\(\s*<?([^)\s>]+)>?(?:\s+"[^"]*")?\s*\)/g)) {
+        const link = m[1] ?? '';
+        if (/^[a-z][a-z0-9+.-]*:/i.test(link)) continue;
+        const [target = '', anchor] = link.split('#', 2);
+        const resolved = target === '' ? path : join(dirname(path), decodeURIComponent(target));
+        let problem: string | undefined;
+        if (!existsSync(resolved)) problem = 'points to a missing file';
+        else if (anchor && statSync(resolved).isFile() && resolved.endsWith('.md') && !anchors(resolved).has(decodeURIComponent(anchor).toLowerCase())) problem = 'points to an anchor that no heading of its target has';
+        if (problem) issues.push({ level: 'error', file, line: i + 1, rule: 'doc-links', message: `the link ${link} ${problem}. Fix the link or the target.` });
+      }
+    });
+  }
+  return issues;
+}
+
+// The arguments and flags of a usage text: each word between brackets, pipes, and spaces.
+function usageTokens(usage: string): string[] {
+  return usage.split(/[\s[\]<>|()]+/).filter((t) => t !== '' && !/^(…|\.\.\.)$/.test(t));
+}
+
+// The row of each command in docs/commands.md names each argument and flag of the `Usage:` line of
+// its skill's description in its first cell (Q-028.AC-03, D-02).
+export function lintCommandsDoc(root: string): LintIssue[] {
+  const pluginDir = join(root, 'plugin');
+  const doc = join(root, 'docs', 'commands.md');
+  const file = relative(pluginDir, doc);
+  const skillsDir = join(pluginDir, 'skills');
+  const skills = existsSync(skillsDir) ? readdirSync(skillsDir).filter((name) => existsSync(join(skillsDir, name, 'SKILL.md'))).sort() : [];
+  if (!existsSync(doc)) return skills.length === 0 ? [] : [{ level: 'error', file, rule: 'commands-doc', message: 'docs/commands.md is missing; add it, with one row per command.' }];
+  const lines = readFileSync(doc, 'utf8').replaceAll('\r\n', '\n').split('\n');
+  return skills.flatMap((name): LintIssue[] => {
+    const command = `/specstral:${name}`;
+    const description = field(splitFrontmatter(readFileSync(join(skillsDir, name, 'SKILL.md'), 'utf8').replaceAll('\r\n', '\n')).frontmatter, 'description') ?? '';
+    const usage = /Usage:\s*(.*)$/.exec(description)?.[1]?.trim();
+    if (!usage) return [{ level: 'error', file: relative(pluginDir, join(skillsDir, name, 'SKILL.md')), rule: 'commands-doc', message: `the description of ${command} has no "Usage:" line.` }];
+    const row = lines.findIndex((l) => new RegExp(`^\\|\\s*\`${command}(?![\\w-])`).test(l));
+    if (row === -1) return [{ level: 'error', file, rule: 'commands-doc', message: `docs/commands.md has no row for ${command}; add one that names "${usage}".` }];
+    const cell = (/^\|\s*`([^`]*)`/.exec(lines[row] ?? '')?.[1] ?? '').replaceAll('\\|', '|');
+    const named = new Set(usageTokens(cell.slice(command.length)));
+    const missing = usageTokens(usage.startsWith(command) ? usage.slice(command.length) : usage).filter((t) => !named.has(t));
+    return missing.length === 0 ? [] : [{ level: 'error', file, line: row + 1, rule: 'commands-doc', message: `the row of ${command} lacks ${missing.join(', ')} of its Usage line "${usage}". Add them to the command cell.` }];
+  });
+}
+
 export function formatIssue(issue: LintIssue): string {
   const at = issue.line === undefined ? issue.file : `${issue.file}:${issue.line}`;
   return `${issue.level} ${join('plugin', at)} ${issue.rule}: ${issue.message}`;
 }
 
 if (import.meta.main) {
-  const issues = [...lintPlugin(join(ROOT, 'plugin')), ...lintReadme(join(ROOT, 'plugin'), join(ROOT, 'README.md'))];
+  const issues = [...lintPlugin(join(ROOT, 'plugin')), ...lintReadme(join(ROOT, 'plugin'), join(ROOT, 'README.md')), ...lintDocLinks(ROOT), ...lintCommandsDoc(ROOT)];
   for (const issue of issues) console.error(formatIssue(issue));
   const errors = issues.filter((i) => i.level === 'error').length;
   console.log(`prompt lint: ${errors} errors, ${issues.length - errors} warnings`);
