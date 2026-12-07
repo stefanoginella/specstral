@@ -1983,6 +1983,24 @@ function runStatus(argv2, cwd2) {
 import { existsSync as existsSync6, readFileSync as readFileSync8, readdirSync as readdirSync4, statSync as statSync4 } from "node:fs";
 import { join as join7, relative as relative5 } from "node:path";
 
+// src/backlog.ts
+var DUE_FIELD = /^- (B-\d{3,}): .+ \(due ([^()]*)\) \(added \d{4}-\d{2}-\d{2}\)$/;
+var MILESTONE = /^M-\d{3,}$/;
+function isRealDate(text) {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(text);
+  if (!match) return false;
+  const [year, month, day] = [Number(match[1]), Number(match[2]), Number(match[3])];
+  const at = new Date(Date.UTC(year, month - 1, day));
+  return at.getUTCFullYear() === year && at.getUTCMonth() === month - 1 && at.getUTCDate() === day;
+}
+function dueField(line) {
+  const match = DUE_FIELD.exec(line.text);
+  if (!match) return void 0;
+  const value = match[2] ?? "";
+  const kind = isRealDate(value) ? "date" : MILESTONE.test(value) ? "milestone" : "invalid";
+  return { id: match[1] ?? "", value, line: line.line, kind };
+}
+
 // src/css.ts
 function rootTokens(css) {
   const tokens = /* @__PURE__ */ new Map();
@@ -2687,7 +2705,12 @@ function checkSection(ctx, doc, section, rule) {
     return;
   }
   for (const line of content) {
-    if (!rule.format.test(line.text)) error(ctx, doc, line.line, "section", `## ${section.title} line does not match "${rule.example}".`, "fix the line format.");
+    if (!rule.format.test(line.text)) {
+      error(ctx, doc, line.line, "section", `## ${section.title} line does not match "${rule.example}".`, "fix the line format.");
+      continue;
+    }
+    const due = rule === CONTRACTS.backlog ? dueField(line) : void 0;
+    if (due?.kind === "invalid") error(ctx, doc, line.line, "section", `## Backlog due value "${due.value}" is not a real YYYY-MM-DD date or an M-###.`, "write a real date (YYYY-MM-DD) or a milestone ID, or remove the due field.");
   }
 }
 function checkContracts(ctx, doc, contracts, kind) {
