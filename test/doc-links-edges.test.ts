@@ -27,3 +27,9 @@ test('Q-028.AC-02 edges: reference definitions, malformed escapes, and HTML anch
   assert.match(lines.join('\n'), /README\.md:7 doc-links: the link docs\/gone\.md points to a missing file/);
   assert.match(lines.join('\n'), /README\.md:8 doc-links: the link #no-such-heading points to an anchor/);
 });
+
+test('Q-028.AC-02 edges: a footnote definition is no reference link', () => {
+  const root = tempDir('specstral-doclinks-footnote-');
+  write(root, 'README.md', ['# Demo', '', 'A claim.[^1]', '', '[^1]: Some note.', ''].join('\n'));
+  assert.deepEqual(lintDocLinks(root).map(formatIssue), []);
+});

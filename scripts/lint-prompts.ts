@@ -340,9 +340,10 @@ function anchors(path: string): Set<string> {
 }
 
 // The links of a prose line: each inline link `[text](link)` and each reference definition `[ref]: link`.
+// A footnote definition `[^1]: note` is no link.
 function lineLinks(line: string): string[] {
   const inline = [...line.matchAll(/\]\(\s*<?([^)\s>]+)>?(?:\s+"[^"]*")?\s*\)/g)].map((m) => m[1] ?? '');
-  const definition = /^\s{0,3}\[[^\]]+\]:\s*<?([^\s>]+)>?/.exec(line)?.[1];
+  const definition = /^\s{0,3}\[(?!\^)[^\]]+\]:\s*<?([^\s>]+)>?/.exec(line)?.[1];
   return definition === undefined ? inline : [...inline, definition];
 }
 
