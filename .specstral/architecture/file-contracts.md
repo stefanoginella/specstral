@@ -35,8 +35,7 @@ Section contracts. The CLI and the Stop hook parse these, so headings and line f
 | Milestone `plan.md` | `## Tasks` | `- T-##: <task>` |
 | `Q-###.md` | `## Spec` | goal, then `### Acceptance criteria`, `### Open questions`, `### Amendments` (same formats as above) |
 | `Q-###.md` | `## Route` | one line: `quick`, or `<failed rule> → <route>` |
-| `roadmap.md` | `## Backlog` | `- B-###: <text> (added <YYYY-MM-DD>)` |
-| `roadmap.md` | `## Deferred` | `- <text> (due <date or M-###>)` |
+| `roadmap.md` | `## Backlog` | `- B-###: <text> (added <YYYY-MM-DD>)`; a row that waits on a milestone or a date has the due field before `(added …)`: `- B-###: <text> (due <YYYY-MM-DD or M-###>) (added <YYYY-MM-DD>)`, a real date or a known `M-###` (`cli.md` `## CLI`). The field is the `(due …)` group directly before `(added …)`; a `(due …)` group elsewhere in the row is text (I-006 D-03) |
 | `roadmap.md` | `## Manual actions` | `- <unit ID or setup>: <action>` |
 | `testing.md` | `## Test paths` | ``- `<glob>` ``, one glob per line (Node `path.matchesGlob`); other lines are prose |
 | `architecture.md` | any section | a link to an area file: `[<text>](architecture/<area>.md)`, `<area>` a lowercase slug |

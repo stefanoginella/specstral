@@ -4,7 +4,7 @@ title: due field
 type: feature
 rigor: lean
 uat: no
-status: defined
+status: building
 spec_hash: ce792614d15f68c3c647e70e3c7f70fda4f89666699b2d70e76ddf30d00c35d6
 ---
 
