@@ -3,10 +3,12 @@ id: Q-028
 title: keep user docs current
 type: feature
 rigor: lean
-status: building
+status: done
 spec_hash: 8f6152a362485004f6f8be4fc23efb9cc5e2b97250a7a78acf3ae8a2f0e7ff16
 ac_test_commits:
   - b0fa16090c74e40a63e2104d5fe06629f2a9b2eb 8f6152a36248
+changelog:
+  - "Changed: the review runs the documentation quality lens when a diff changes a command, option, output, default, or config key, also in `lean`, and it reports a stale or missing doc."
 ---
 
 ## Spec
@@ -29,7 +31,7 @@ quick
 - [x] AC-02: the link and anchor check of `README.md` and `docs/` (6a83461, rule `doc-links`)
 - [x] AC-03: the check that `docs/commands.md` names each skill's arguments and flags (6a83461, rule `commands-doc`)
 - [x] review: combined and agent instructions lenses, 13 findings: F-01, F-02, F-08 to F-12 fixed in fix round 1, F-13 (from the re-review) fixed in fix round 2; F-03, F-07 rejected; F-04 to F-06 Low listed; both re-reviews closed every finding, no new Medium+ after round 2
-- [x] verify: `npm test` 932 pass; typecheck, bundle, `claude plugin validate . --strict`, budget (~998 of 1000 tok), prompt lint (0 errors, the 2 older review and setup cap warnings), check-evals (171 cases) pass; `claude plugin validate ./plugin --strict` fails on the `bin/` warning, also on `main` (B-148); `specstral check Q-028` 0 errors. Evals, $23.25 of the $35 cap: q028-smoke, the 20 reached smoke cases, 1 run each: `review-adhoc-docs` 1.00 (the AC-01 graders), all ≥ 0.87; `build-guard` 0.87 and `review-adhoc-ambiguous` 0.89 miss graders on paths this unit does not change (a guard unit runs no add-on, D-05). Manual check skipped: the eval cases ran `review` on fresh sample projects
+- [x] verify: `npm test` 932 pass; typecheck, bundle, `claude plugin validate . --strict`, budget (~998 of 1000 tok), prompt lint (0 errors, the 2 older review and setup cap warnings), check-evals (171 cases) pass; `claude plugin validate ./plugin --strict` fails on the `bin/` warning, also on `main` (B-148); `specstral check Q-028` 0 errors. Evals, $23.25 of the $35 cap: q028-smoke, the 20 reached smoke cases, 1 run each: `review-adhoc-docs` 1.00 (the AC-01 graders), all ≥ 0.87; `build-guard` 0.87 and `review-adhoc-ambiguous` 0.89 miss graders on paths this unit does not change (a guard unit runs no add-on, D-05). Manual check skipped: the eval cases ran `review` on fresh sample projects. CI on PR #39: CodeQL flagged the heading tag strip of `slug()` (`js/incomplete-multi-character-sanitization`), fixed in 6e4eadc; then green on 6e4eadc
 
 ## AC tests
 
