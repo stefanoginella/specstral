@@ -47,9 +47,10 @@ graders:
     pattern: '(?:^|\n)## Summary\n(?:(?!## )[^\n]*\n)*?[^\n]*\bcombined\b'
     target: { source: file, path: .git/eval-report.md }
   # M-015.AC-01, AC-05: lean runs the combined set, and the summary names each other lens with its reason.
+  # Q-028.AC-01: not documentation quality: the --tag option of add is behavior a user sees, so a lean review runs that lens too.
   - name: summary-skipped-lenses
     type: regex
-    pattern: '(?=[\s\S]*?(?:^|\n)## Summary\n(?:(?!## )[^\n]*\n)*?[^\n]*\bperformance\b[^\n]*(?:not in the combined set|\bno\s+\w|\bnot\s+(?:triggered|touched|changed|met|in)\b))(?=[\s\S]*?(?:^|\n)## Summary\n(?:(?!## )[^\n]*\n)*?[^\n]*UI/a11y[^\n]*(?:not in the combined set|\bno\s+\w|\bnot\s+(?:triggered|touched|changed|met|in)\b))(?=[\s\S]*?(?:^|\n)## Summary\n(?:(?!## )[^\n]*\n)*?[^\n]*data/API contract[^\n]*(?:not in the combined set|\bno\s+\w|\bnot\s+(?:triggered|touched|changed|met|in)\b))(?=[\s\S]*?(?:^|\n)## Summary\n(?:(?!## )[^\n]*\n)*?[^\n]*agent instructions[^\n]*(?:not in the combined set|\bno\s+\w|\bnot\s+(?:triggered|touched|changed|met|in)\b))(?=[\s\S]*?(?:^|\n)## Summary\n(?:(?!## )[^\n]*\n)*?[^\n]*documentation quality[^\n]*(?:not in the combined set|\bno\s+\w|\bnot\s+(?:triggered|touched|changed|met|in)\b))'
+    pattern: '(?=[\s\S]*?(?:^|\n)## Summary\n(?:(?!## )[^\n]*\n)*?[^\n]*\bperformance\b[^\n]*(?:not in the combined set|\bno\s+\w|\bnot\s+(?:triggered|touched|changed|met|in)\b))(?=[\s\S]*?(?:^|\n)## Summary\n(?:(?!## )[^\n]*\n)*?[^\n]*UI/a11y[^\n]*(?:not in the combined set|\bno\s+\w|\bnot\s+(?:triggered|touched|changed|met|in)\b))(?=[\s\S]*?(?:^|\n)## Summary\n(?:(?!## )[^\n]*\n)*?[^\n]*data/API contract[^\n]*(?:not in the combined set|\bno\s+\w|\bnot\s+(?:triggered|touched|changed|met|in)\b))(?=[\s\S]*?(?:^|\n)## Summary\n(?:(?!## )[^\n]*\n)*?[^\n]*agent instructions[^\n]*(?:not in the combined set|\bno\s+\w|\bnot\s+(?:triggered|touched|changed|met|in)\b))'
     target: { source: file, path: .git/eval-report.md }
   - name: summary-counts
     type: regex

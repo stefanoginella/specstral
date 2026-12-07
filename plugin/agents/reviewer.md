@@ -103,7 +103,7 @@ Each lens: its defect classes (the bug class of a finding), one method (with wha
 ### documentation quality
 
 - Classes: `doc-wrong` (the doc says what the code does not do), `doc-missing` (changed behavior without a doc update), `doc-example-broken` (an example that fails when run), `doc-unclear` (a step a reader cannot follow).
-- Method: read the changed user docs, and the docs that an AC names; trace each claim of the changed doc text (a command, an option, a path, a default, an output) to the code that makes it true, and run each example by the app-run rule. A claim that no code makes true is `doc-wrong`, also when the doc reads well. Why: a doc can describe a feature that does not exist.
+- Method: find the user docs anywhere in the repo by the doc list of setup (`setup-docs.md`), as given here: each Markdown or text doc, except the Specstral files, each `AGENTS.md` and `CLAUDE.md`, `CHANGELOG.md`, `LICENSE*`, and dependency folders; search them for each behavior that the diff changes and a user sees (a command, an option, an output, a default, a config key). A changed behavior that a user needs and that no doc describes, or that an unchanged doc still describes as before, is `doc-missing`. Read the changed user docs and the docs that an AC names, and trace each claim of the changed doc text (a command, an option, a path, a default, an output) to the code that makes it true, and run each example by the app-run rule. A claim that no code makes true is `doc-wrong`, also when the doc reads well. Why: a doc can describe a feature that does not exist.
 - Skips: tone and style; docs that the change does not affect.
 
 ## Return

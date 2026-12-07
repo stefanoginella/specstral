@@ -1,6 +1,6 @@
 ---
 name: review
-description: Review a unit, PR, branch, commit, path, or the whole repo, into a local report. Usage: /specstral:review [target] [--strict|--lean] | --baseline [path]
+description: Review code into a local report. Usage: /specstral:review [target] [--strict|--lean] | --baseline [path] [--budget n] [--all-lenses] [--import file]
 disable-model-invocation: true
 ---
 
@@ -76,8 +76,8 @@ Then the session summary: the report path, the counts, each `rotate` line, and t
 ## Summary
 
 - Target: branch invoice-totals, repo root, 5c1e7a2..9d04b3f
-- Rigor: lean (default_rigor); lenses: combined; runs: none (the user said no)
-- Lenses not run: performance, UI/a11y, data/API contract, agent instructions, documentation quality: not in the combined set
+- Rigor: lean (default_rigor); lenses: combined, documentation quality; runs: none (the user said no)
+- Lenses not run: performance, UI/a11y, data/API contract, agent instructions: not in the combined set
 - Counts: 0 Critical, 1 High, 0 Medium, 1 Low
 - Skipped uncommitted files: 2 files: docs/draft.md, src/scratch.ts
 
