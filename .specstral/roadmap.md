@@ -139,6 +139,7 @@
 - B-171: The `gate-items` grader of `evals/release-combined` misses a close of the quick PRs that names their branches ("close the PRs of `q-001-empty-list` and `q-002-count`"): also take a branch name near the close (Q-026 F-09). (added 2026-12-06)
 - B-172: Replace the `## Deferred` section of `roadmap.md` with an optional due field on a backlog row, `(due <date or M-###>)` before `(added …)`: a deferred row has no ID, no rule that writes it, and no reader, so no unit can trace or take it. A contract change (`file-contracts.md`, `project-files.md`, the roadmap template, `writers.md`, the CLI); `close.md` says when a row gets a due field, and `check` names the move for a project with old `## Deferred` rows. (added 2026-12-06)
 - B-173: Eval stub runs for the other CI waits of a release: the eval `gh` stub creates runs only for `gh pr ready` (`readyRuns`), so no case shows the Q-027 run links after a push (steps 1 and 3), in a combined release, or at a wait's time limit; runs on push or `synchronize`, a combined fixture with ready runs, and a wait that never finishes would let the link graders of `release-ready-ci` cover them (Q-027 F-03). (added 2026-12-06)
+- B-174: A generic docs link check for user projects (Q-028 D-04): `specstral check` (or a new verb) checks the relative links and anchors of a project's user docs, found by the setup doc list, as this repo's `doc-links` lint does for `README.md` and `docs/`. A new CLI verb or `check` rule is a new interface, so it goes through `/specstral:plan`. (added 2026-12-07)
 
 ## Manual actions
 

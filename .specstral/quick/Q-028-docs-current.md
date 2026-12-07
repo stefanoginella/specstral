@@ -28,12 +28,30 @@ quick
 - [x] AC-01: the documentation quality lens runs on a user-visible change, also in `lean` (dda8fd0, eval case `review-adhoc-docs` 1919bd0)
 - [x] AC-02: the link and anchor check of `README.md` and `docs/` (6a83461, rule `doc-links`)
 - [x] AC-03: the check that `docs/commands.md` names each skill's arguments and flags (6a83461, rule `commands-doc`)
-- [ ] review
-- [ ] verify
+- [x] review: combined and agent instructions lenses, 13 findings: F-01, F-02, F-08 to F-12 fixed in fix round 1, F-13 (from the re-review) fixed in fix round 2; F-03, F-07 rejected; F-04 to F-06 Low listed; both re-reviews closed every finding, no new Medium+ after round 2
+- [x] verify: `npm test` 932 pass; typecheck, bundle, `claude plugin validate . --strict`, budget (~998 of 1000 tok), prompt lint (0 errors, the 2 older review and setup cap warnings), check-evals (171 cases) pass; `claude plugin validate ./plugin --strict` fails on the `bin/` warning, also on `main` (B-148); `specstral check Q-028` 0 errors. Evals, $23.25 of the $35 cap: q028-smoke, the 20 reached smoke cases, 1 run each: `review-adhoc-docs` 1.00 (the AC-01 graders), all ≥ 0.87; `build-guard` 0.87 and `review-adhoc-ambiguous` 0.89 miss graders on paths this unit does not change (a guard unit runs no add-on, D-05). Manual check skipped: the eval cases ran `review` on fresh sample projects
 
 ## AC tests
 
 - b0fa160: node --test test/docs-check.test.ts test/review-docs-lens.test.ts → 9 failing: no `lintDocLinks` or `lintCommandsDoc` export; the `documentation quality` trigger names only a doc change, no `lean` reviewer adds the lens, and the lens reads only the changed docs
+
+## Findings
+
+| ID | Severity | Confidence | Pre-existing | Lens | Location | Text | Result |
+|---|---|---|---|---|---|---|---|
+| F-01 | Medium | high | no | agent instructions | plugin/agents/reviewer.md:106 | prompt-ambiguity: the reviewer gets a `<plugin root>` path that no agent file defines and no brief gives | fixed in 71105b6 |
+| F-02 | Medium | high | no | agent instructions | plugin/agents/reviewer.md:106 | prompt-ambiguity: an unchanged doc that still describes the old behavior is neither `doc-missing` nor `doc-wrong` | fixed in 71105b6 |
+| F-03 | Medium | medium | no | agent instructions | plugin/agents/reviewer.md:106 | prompt-ambiguity: "the repo" in workspace mode can read as the root repo | rejected: confidence medium, no trigger run; the reviewer's `- Workspace:` line already sends each client read to the workspace path |
+| F-07 | Medium | medium | no | spec/intent | .specstral/quick/Q-028-docs-current.md:45 | plan-drift: no backlog row for the generic link check of D-04 | rejected: the close writes the row (B-174) |
+| F-08 | Medium | high | no | test quality | evals/review-adhoc-docs/case.yaml:38 | weak-assertion: the `doc-missing-finding` grader passes on any documentation quality row that names `docs/usage.md` | fixed in 1424811 |
+| F-09 | Low | high | no | correctness | scripts/lint-prompts.ts:350 | edge-path: reference-style link definitions are not checked | fixed in f25d5ff |
+| F-10 | Low | high | no | correctness | scripts/lint-prompts.ts:354 | unhandled-error: a malformed percent escape crashes the lint | fixed in f25d5ff |
+| F-11 | Low | high | no | correctness | scripts/lint-prompts.ts:337 | edge-path: an upper-case HTML anchor id is never found | fixed in f25d5ff |
+| F-12 | Low | medium | yes | agent instructions | plugin/skills/review/SKILL.md:80 | prompt-contradiction: the lean example gives "not in the combined set" for documentation quality on a user-visible change | fixed in 7c29881 |
+| F-13 | Medium | high | no | correctness | scripts/lint-prompts.ts:345 | edge-path: a footnote definition (`[^1]: note`) is read as a link and fails the lint (re-review of fix round 1) | fixed in 01f09e5 (red: 1 failing: the link Some points to a missing file) |
+| F-04 | Low | low | no | agent instructions | plugin/agents/reviewer.md:106 | prompt-ambiguity: a setup record doc ("Not current.") counts as a user doc | listed |
+| F-05 | Low | low | yes | agent instructions | plugin/references/review.md:87 | prompt-ambiguity: re-reviews run only the combined set, so add-on lens findings are rechecked without their lens | listed |
+| F-06 | Low | medium | no | simplicity | plugin/agents/reviewer.md:106 | duplicate-logic: the reviewer copies the doc list of `setup-docs.md`, and no lint keeps the copies equal | listed |
 
 ## Decisions
 
