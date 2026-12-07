@@ -13,13 +13,12 @@ const MILESTONE = /^M-\d{3,}$/;
 export interface DueRow {
   id: string;
   value: string;
-  line: number;
   // A real date, a milestone ID, or a value that is neither.
   kind: 'date' | 'milestone' | 'invalid';
 }
 
 // A real calendar date in the form YYYY-MM-DD (no 2026-02-30, no 2026-2-3).
-export function isRealDate(text: string): boolean {
+function isRealDate(text: string): boolean {
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(text);
   if (!match) return false;
   const [year, month, day] = [Number(match[1]), Number(match[2]), Number(match[3])];
@@ -34,7 +33,7 @@ export function dueField(line: Line): DueRow | undefined {
   if (!match) return undefined;
   const value = match[2] ?? '';
   const kind = isRealDate(value) ? 'date' : MILESTONE.test(value) ? 'milestone' : 'invalid';
-  return { id: match[1] ?? '', value, line: line.line, kind };
+  return { id: match[1] ?? '', value, kind };
 }
 
 // The rows with a due field of every `## Backlog` section of roadmap.md, in row order (HTML
@@ -49,7 +48,8 @@ export function dueRows(project: Project): DueRow[] {
 }
 
 // The local date of the process (the system clock and TZ), as YYYY-MM-DD.
-export function localToday(now = new Date()): string {
+export function localToday(): string {
+  const now = new Date();
   const pad = (n: number) => String(n).padStart(2, '0');
   return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
 }
