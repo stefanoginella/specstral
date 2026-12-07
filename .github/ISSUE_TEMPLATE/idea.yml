@@ -1,0 +1,20 @@
+name: Idea
+description: A problem that Specstral could solve better.
+labels: [idea]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Specstral stays small on purpose and follows one workflow, so not every idea will fit, even a good one. Start with the problem.
+  - type: textarea
+    id: problem
+    attributes:
+      label: The problem
+      description: What gets in your way today, and when.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: Your idea
+      description: How Specstral could solve it.
