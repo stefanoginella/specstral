@@ -1,4 +1,5 @@
 import { parse } from '../args.ts';
+import { dueRows, localToday } from '../backlog.ts';
 import { NO_SIGNATURE, currentBranch, defaultBranch, git as runGit, isRepo, unmergedBranches } from '../git.ts';
 import { refuse, usage } from '../issues.ts';
 import { contentLines, findSection, scalar } from '../markdown.ts';
@@ -185,6 +186,25 @@ function unitLine(project: Project, unit: Unit): string {
   return `${unit.id} ${status} "${title}"${details.length > 0 ? ` ${details.join(', ')}` : ''}`;
 }
 
+// The due backlog rows (.specstral/architecture/cli.md ## CLI, M-026 D-01 to D-06): a date on or
+// before the local date, or a milestone that is `defined`, `building`, or `done` in the working tree.
+function dueLines(project: Project): string[] {
+  const today = localToday();
+  const lines: string[] = [];
+  for (const row of dueRows(project)) {
+    let command: string | undefined;
+    if (row.kind === 'date' && row.value <= today) command = '/specstral:plan';
+    if (row.kind === 'milestone') {
+      const unit = project.unit(row.value);
+      const status = unit?.type === 'M' ? project.status(unit) : undefined;
+      if (status === 'defined' || status === 'building') command = `/specstral:define ${row.value}`;
+      else if (status === 'done') command = '/specstral:plan';
+    }
+    if (command) lines.push(`Due: ${row.id} (due ${row.value}) → ${command}`);
+  }
+  return lines;
+}
+
 export function runStatus(argv: string[], cwd: string): string {
   const args = parse(argv, []);
   const [id, ...rest] = args.positionals;
@@ -218,6 +238,7 @@ export function runStatus(argv: string[], cwd: string): string {
       if (open.length > 0) lines.push(`${id} blockers:`, ...open.map((b) => `  ${b}`));
     }
   }
+  lines.push(...dueLines(project));
   lines.push(`Next: ${nextCommand(project, git, workspace, done)}`);
   return lines.join('\n');
 }
