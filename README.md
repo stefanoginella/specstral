@@ -204,7 +204,7 @@ When a secret value still shows up in the agent's output, the agent records a `r
 
 ## Feedback
 
-Bug reports and ideas are welcome in [GitHub issues](https://github.com/stefanoginella/specstral/issues). Specstral follows my own workflow, so not every feature request will fit.
+Questions go to [Discussions](https://github.com/stefanoginella/specstral/discussions), and bug reports and ideas to [issues](https://github.com/stefanoginella/specstral/issues/new/choose). Specstral follows my own workflow, so not every feature request will fit. Before a pull request, read [CONTRIBUTING.md](CONTRIBUTING.md). Report a security problem privately: [SECURITY.md](SECURITY.md).
 
 ## License
 

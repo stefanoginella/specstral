@@ -1,0 +1,61 @@
+name: Bug report
+description: Something in Specstral does not work as the docs say.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for the report. Leave out real secrets and personal data: an invented value shows the problem just as well. A security problem goes to [private vulnerability reporting](https://github.com/stefanoginella/specstral/security/advisories/new), never here.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you expected, and what happened instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: The command you ran (for example `/specstral:build M-002`), and what the project looked like before it.
+      placeholder: |
+        1. /specstral:define M-002
+        2. /specstral:build M-002
+        3. ...
+    validations:
+      required: true
+  - type: input
+    id: specstral-version
+    attributes:
+      label: Specstral version
+      description: The header line of `specstral status`.
+    validations:
+      required: true
+  - type: input
+    id: claude-code-version
+    attributes:
+      label: Claude Code version
+      description: The output of `claude --version`.
+    validations:
+      required: true
+  - type: input
+    id: model
+    attributes:
+      label: Model
+      description: The model of the session, for example Opus 5.5.
+  - type: dropdown
+    id: os
+    attributes:
+      label: OS
+      options:
+        - macOS
+        - Linux
+        - Windows (WSL)
+    validations:
+      required: true
+  - type: textarea
+    id: output
+    attributes:
+      label: Output
+      description: The relevant output or summary of the session, without secrets.
+      render: text
