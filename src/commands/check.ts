@@ -47,7 +47,6 @@ const CONTRACTS = {
   amendments: lines(/^- D-\d{2,}: \S/, '- D-01: <change>'),
   route: { kind: 'route' } as LineRule,
   backlog: lines(/^- B-\d{3,}: .+ \(added \d{4}-\d{2}-\d{2}\)$/, '- B-001: <text> (added YYYY-MM-DD)'),
-  deferred: lines(/^- .+ \(due .+\)$/, '- <text> (due <date or M-###>)'),
   manual: lines(/^- ([IMQR]-\d{3,}|setup): \S/, '- <unit ID or setup>: <action>'),
   tasks: lines(/^- T-\d{2,}: \S/, '- T-01: <task>'),
   milestones: table(...ROW_HEADER),
@@ -74,7 +73,7 @@ const FILE_CONTRACTS: Record<string, Record<string, LineRule>> = {
   plan: { Tasks: CONTRACTS.tasks },
   report: RECORD,
   quick: { ...RECORD, Route: CONTRACTS.route },
-  roadmap: { Backlog: CONTRACTS.backlog, Deferred: CONTRACTS.deferred, 'Manual actions': CONTRACTS.manual },
+  roadmap: { Backlog: CONTRACTS.backlog, 'Manual actions': CONTRACTS.manual },
 };
 
 const QUICK_SPEC: Record<string, LineRule> = {
