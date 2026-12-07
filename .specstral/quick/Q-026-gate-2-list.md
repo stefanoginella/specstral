@@ -3,7 +3,7 @@ id: Q-026
 title: the gate-2 list
 type: feature
 rigor: lean
-status: done
+status: released
 spec_hash: 242152fbfdbb032c929d68ec001cb3477c7e3ffa8383a1ceb7d3a14b7fd3eac5
 ac_test_commits:
   - 8cf2f76c2cc06586c2629a098a7663c923a66d8e 242152fbfdbb

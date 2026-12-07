@@ -3,7 +3,7 @@ id: Q-027
 title: CI run links and the idle next command
 type: feature
 rigor: lean
-status: done
+status: released
 spec_hash: 5133f07411f9cc35af62152f8f369400a20a030d70b193f2bdea3dd85fe19fde
 ac_test_commits:
   - eb519429645ac81a495ad10dffcb93bb3d00e664 5133f07411f9

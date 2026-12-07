@@ -5,6 +5,15 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/2.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.18.0] - 2026-12-07
+
+Clearer releases and next steps: a release confirms its fixed steps once, offers the roadmap rows its work may have closed, and links each CI run it waits for; `status` suggests a quick when nothing is open.
+
+### Changed
+
+- `/specstral:release` shows the fixed release steps on one line with one confirmation, and lists the roadmap rows the released work may have closed, to remove or keep.
+- `/specstral:release` shows the link of each CI run it waits for, and `specstral status` with nothing open suggests `/specstral:quick` next to `/specstral:plan`.
+
 ## [0.17.0] - 2026-12-06
 
 Sharper reviews and safer releases: reviews cite the right lines and catch weakened guardrails, releases wait for ready-PR CI and clean up their branches, and setup and handoff close two gaps.
@@ -243,6 +252,7 @@ A patch release that fixes a cleanup bug in the test suite.
 
 - The test suite no longer leaves temp folders in the OS temp dir.
 
+[0.18.0]: https://github.com/stefanoginella/specstral/releases/tag/v0.18.0
 [0.17.0]: https://github.com/stefanoginella/specstral/releases/tag/v0.17.0
 [0.16.2]: https://github.com/stefanoginella/specstral/releases/tag/v0.16.2
 [0.16.1]: https://github.com/stefanoginella/specstral/releases/tag/v0.16.1
