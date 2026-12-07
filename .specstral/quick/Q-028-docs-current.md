@@ -3,7 +3,7 @@ id: Q-028
 title: keep user docs current
 type: feature
 rigor: lean
-status: done
+status: released
 spec_hash: 8f6152a362485004f6f8be4fc23efb9cc5e2b97250a7a78acf3ae8a2f0e7ff16
 ac_test_commits:
   - b0fa16090c74e40a63e2104d5fe06629f2a9b2eb 8f6152a36248
