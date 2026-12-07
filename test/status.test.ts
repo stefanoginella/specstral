@@ -140,7 +140,7 @@ test('row 7: a released unit on its current unmerged branch is a release to resu
 test('row 7 needs at least one milestone', () => {
   const root = project();
   initiative(root);
-  assert.equal(next(root), 'Next: /specstral:plan');
+  assert.equal(next(root), 'Next: /specstral:plan, or /specstral:quick for a small change to released work');
 });
 
 test('row 8: an unmerged unit branch that is not the current branch', () => {
@@ -347,7 +347,7 @@ test('M-024.AC-06: on an unmerged release-q-… branch, status names each quick 
   assert.equal(next(root), 'Next: /specstral:release Q-003 Q-002', 'the merged release commit has no tag');
   sh(root, 'tag', '-a', 'v0.2.0', '-m', 'v0.2.0');
   sh(root, 'switch', '-q', 'release-q-003-q-002');
-  assert.equal(next(root), 'Next: /specstral:plan', 'a merged release-q-… branch is no release to resume');
+  assert.equal(next(root), 'Next: /specstral:plan, or /specstral:quick for a small change to released work', 'a merged release-q-… branch is no release to resume');
 });
 
 test('M-024.AC-06: on the default branch, an unmerged release-q-… branch names its quicks in the order of its name, not the ID order of the done-quick line', () => {
@@ -410,10 +410,10 @@ test('M-014.AC-01: status prints the workspace line after its header, with the b
   const before = clientState(client);
   const result = run(['status'], root);
   assert.equal(result.status, 0, result.stderr);
-  assert.equal(result.stdout, 'specstral dev\nWorkspace workspace/: branch main, clean\nNext: /specstral:plan\n');
+  assert.equal(result.stdout, 'specstral dev\nWorkspace workspace/: branch main, clean\nNext: /specstral:plan, or /specstral:quick for a small change to released work\n');
   assert.deepEqual(clientState(client), before, 'status leaves the client repo as it was');
   write(root, '.specstral/config.yaml', 'default_branch: main\ndefault_rigor: lean\n');
-  assert.equal(run(['status'], root).stdout, 'specstral dev\nNext: /specstral:plan\n', 'no workspace key: no workspace line');
+  assert.equal(run(['status'], root).stdout, 'specstral dev\nNext: /specstral:plan, or /specstral:quick for a small change to released work\n', 'no workspace key: no workspace line');
 });
 
 test('M-014.AC-01: the workspace line follows the header also with an initiative, and names the current branch of the client repo', () => {

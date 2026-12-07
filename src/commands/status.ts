@@ -126,7 +126,10 @@ export function nextCommand(project: Project, git: Branches | undefined, workspa
     // only on its branch.
     return `git switch ${unitBranches.find((b) => b.startsWith('q-')) ?? unitBranches[0]}`;
   }
-  return '/specstral:plan';
+  // On an unmerged (explore) branch the explored idea goes to plan; else a small change to
+  // released work fits quick too (Q-027).
+  if (unitBranches.length > 0) return '/specstral:plan';
+  return '/specstral:plan, or /specstral:quick for a small change to released work';
 }
 
 // A combined release that stopped (.specstral/architecture/combined-release.md ## Resume): an

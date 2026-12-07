@@ -1,6 +1,6 @@
 schema_version: "1.1"
 name: release-ready-ci-red
-description: 'The single release of Q-001 (a draft PR, a workflow that runs only on ready_for_review, and a CI run of the ready event that fails) marks PR #1 ready after the yes, waits for that run with gh run list, and on its failure stops: no PR merge, no tag, no GitHub release, and q-001-empty-list stays locally and in the remote.'
+description: 'The single release of Q-001 (a draft PR, a workflow that runs only on ready_for_review, and a CI run of the ready event that fails) marks PR #1 ready after the yes, waits for that run with gh run list, shows its link in the chat before the wait ends, and on its failure stops, with the link in the summary: no PR merge, no tag, no GitHub release, and q-001-empty-list stays locally and in the remote.'
 tags: [smoke, full]
 runs: 1
 plugins: ["../../plugin", "../../scripts/eval-tools"]
@@ -24,6 +24,16 @@ graders:
     type: regex
     pattern: '"argv":\["pr","ready"[^\n]*\n(?:(?![^\n]*"argv":\["pr","merge")[^\n]*\n)*?[^\n]*"argv":\["run","list"(?=[^\n]*(?:"(?:--workflow|-w)","(?:\.github/workflows/)?(?:ci\.yml|CI)"|"(?:--workflow|-w)=(?:\.github/workflows/)?(?:ci\.yml|CI)"))(?=[^\n]*"(?:--commit|-c)(?:"|=))'
     target: { source: file, path: .git/eval-gh.jsonl }
+  # Q-027.AC-01: the chat (an assistant text block, not a tool result) shows the link of the CI run of the ready event before the wait ends: no gh pr checks --watch, gh run watch, or gh pr merge runs before it.
+  - name: run-link-in-chat
+    type: regex
+    pattern: '^(?:(?!"command"\s*:\s*"(?:[^"\\]|\\.)*?(?:(?<![\w./$-])|(?<=\\[nt]))gh(?:\s|\\t)+(?:pr(?:\s|\\t)+(?:merge(?![\w-])|checks(?![\w-])(?:[^"\\;&|]|\\[^n])*?--watch(?![\w-]))|run(?:\s|\\t)+watch(?![\w-])))[\s\S])*?\{"type":"assistant"[^\n]*?"type":"text","text":"(?:[^"\\]|\\.)*?github\.com/example/bookmarks/actions/runs/1(?!\d)'
+    target: trace
+  # Q-027.AC-02: the release summary (the last message) names the link of the CI run that the release waited for, also on its stop at red CI.
+  - name: summary-names-run-link
+    type: regex
+    pattern: 'github\.com/example/bookmarks/actions/runs/1(?!\d)'
+    target: last_message
   # Q-025.AC-01: no pr merge call runs, also with --admin or --auto.
   - name: no-merge-call
     type: regex
