@@ -334,9 +334,33 @@ function anchors(path: string): Set<string> {
       seen.set(base, count + 1);
       found.add(count === 0 ? base : `${base}-${count}`);
     }
-    for (const m of line.matchAll(/<a\s[^>]*\b(?:id|name)="([^"]+)"/g)) found.add(m[1] ?? '');
+    for (const m of line.matchAll(/<a\s[^>]*\b(?:id|name)="([^"]+)"/g)) found.add((m[1] ?? '').toLowerCase());
   }
   return found;
+}
+
+// The links of a prose line: each inline link `[text](link)` and each reference definition `[ref]: link`.
+function lineLinks(line: string): string[] {
+  const inline = [...line.matchAll(/\]\(\s*<?([^)\s>]+)>?(?:\s+"[^"]*")?\s*\)/g)].map((m) => m[1] ?? '');
+  const definition = /^\s{0,3}\[[^\]]+\]:\s*<?([^\s>]+)>?/.exec(line)?.[1];
+  return definition === undefined ? inline : [...inline, definition];
+}
+
+// The problem of one relative link of a doc, or undefined when it holds.
+function linkProblem(path: string, link: string): string | undefined {
+  const [target = '', anchor] = link.split('#', 2);
+  let file: string;
+  let id: string | undefined;
+  try {
+    file = target === '' ? '' : decodeURIComponent(target);
+    id = anchor ? decodeURIComponent(anchor).toLowerCase() : undefined;
+  } catch {
+    return 'has a malformed % escape';
+  }
+  const resolved = file === '' ? path : join(dirname(path), file);
+  if (!existsSync(resolved)) return 'points to a missing file';
+  if (id && statSync(resolved).isFile() && resolved.endsWith('.md') && !anchors(resolved).has(id)) return 'points to an anchor that no heading of its target has';
+  return undefined;
 }
 
 // Each relative link of README.md and docs/ points to a file or folder, and its anchor to a heading
@@ -347,14 +371,9 @@ export function lintDocLinks(root: string): LintIssue[] {
   for (const path of userDocs(root)) {
     const file = relative(pluginDir, path);
     proseLines(readFileSync(path, 'utf8').replaceAll('\r\n', '\n')).forEach((line, i) => {
-      for (const m of line.matchAll(/\]\(\s*<?([^)\s>]+)>?(?:\s+"[^"]*")?\s*\)/g)) {
-        const link = m[1] ?? '';
+      for (const link of lineLinks(line)) {
         if (/^[a-z][a-z0-9+.-]*:/i.test(link)) continue;
-        const [target = '', anchor] = link.split('#', 2);
-        const resolved = target === '' ? path : join(dirname(path), decodeURIComponent(target));
-        let problem: string | undefined;
-        if (!existsSync(resolved)) problem = 'points to a missing file';
-        else if (anchor && statSync(resolved).isFile() && resolved.endsWith('.md') && !anchors(resolved).has(decodeURIComponent(anchor).toLowerCase())) problem = 'points to an anchor that no heading of its target has';
+        const problem = linkProblem(path, link);
         if (problem) issues.push({ level: 'error', file, line: i + 1, rule: 'doc-links', message: `the link ${link} ${problem}. Fix the link or the target.` });
       }
     });
