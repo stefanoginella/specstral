@@ -63,7 +63,7 @@ ID allocation:
 | 7 | … is `building`, checklist closed, `uat: yes` | `/specstral:uat M-###` |
 | 8 | The active initiative has all milestones `done`, or a quick is `done`, or the current branch is an unmerged unit branch whose unit is `released` (a release to resume, `release-and-quick.md` `## release`) | `/specstral:release <ID>` |
 | 9 | An unmerged unit branch exists, and the current branch is not one | Two or more unmerged `q-###-` branches hold a `done` quick: `/specstral:release <their IDs, in ID order>` (a combined release, M-024 D-03). Else `git switch <branch>`: the first unmerged `q-###-` branch by name, else the first unmerged branch. Why: `status` reads only the working tree, so a quick's other states show only on its branch, and a quick comes before the initiative (rows 4, 8) |
-| 10 | Otherwise | `/specstral:plan` |
+| 10 | Otherwise | `/specstral:plan, or /specstral:quick for a small change to released work`; on an unmerged branch that is the current one (an explore branch), `/specstral:plan` alone. Why: a small change to released work fits a quick, and an explored idea goes to `plan` (Q-027) |
 
 Milestone order = the row order of the initiative's `## Milestones` table: `status` lists the milestones in it, and its first not-done milestone (rows 5 to 7) is the first in it. A milestone folder with no row (a `check` error) follows the rows, in ID order. Why: a re-plan puts a new milestone where it belongs, and no milestone is renumbered. The milestones of an initiative are its rows and its folders: a full row is `planned`, and `status` marks its line with `row`. `set` refuses a milestone that is only a row (next: `/specstral:define M-###`), and an initiative goes to `released` only with no full row left.
 

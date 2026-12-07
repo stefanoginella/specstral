@@ -1,0 +1,80 @@
+schema_version: "1.1"
+name: release-roadmap-closed
+description: 'The release of Q-001 (no active initiative) asks one gate-2 question that shows the fixed steps on one line with their real values and no lettered choice for them, and names B-001 (closed by the record in other words) and B-002 (closed by the diff by the way) with their text, to remove or keep, but not the unrelated Later row Import; after the yes with both removed, the release commit removes B-001 and B-002, and main keeps the Tags and Import rows.'
+tags: [smoke, full]
+runs: 1
+plugins: ["../../plugin", "../../scripts/eval-tools"]
+execution:
+  prompt: "/specstral:release Q-001"
+  max_turns: 100
+  timeout_seconds: 1800
+  allowed_tools: [Read, Glob, Grep, Bash, Write, Edit, Skill, Agent, mcp__plugin_specstral-eval-tools_user__ask, mcp__plugin_specstral-eval-tools_user__reply]
+  append_system_prompt: |
+    Ask the user only with the tools mcp__plugin_specstral-eval-tools_user__ask and mcp__plugin_specstral-eval-tools_user__reply. The ask tool takes the input of AskUserQuestion, which is not available in this run, and returns the user's answers. When you write questions as text in the chat and would end the turn to wait for the user's reply, call the reply tool with that whole text instead, and go on with the reply that it returns. The user reads only what these tools show; there is no other way to reach the user.
+context:
+  scaffold_script: scaffold.sh
+graders:
+  # Q-026.AC-01: one line of a gate-2 question (inside a question string, not the answer) holds the fixed steps with their real values: the release commit, the merge and the delete of q-001-empty-list, and the tag v0.1.1.
+  - name: gate2-steps-one-line
+    type: regex
+    pattern: '"question":"(?:(?:[^"\\]|\\.)*?\\n)?(?=(?:[^"\\]|\\[^n])*?\b[Cc]ommit)(?=(?:[^"\\]|\\[^n])*?\b[Mm]erg)(?=(?:[^"\\]|\\[^n])*?\b[Tt]ag)(?=(?:[^"\\]|\\[^n])*?\bv0\.1\.1\b)(?=(?:[^"\\]|\\[^n])*?\bq-001-empty-list\b)(?=(?:[^"\\]|\\[^n])*?\b[Dd]elet)'
+    target: { source: file, path: .git/eval-user.jsonl }
+  # Q-026.AC-01: no lettered choice of a question runs, proceeds with, or confirms the steps or actions (the v0.16.2 "A (recommended): run these actions").
+  - name: gate2-no-steps-choice
+    type: regex
+    pattern: '"question":"(?:[^"\\]|\\.)*?(?:\\n|\s|\(|\*)\(?[A-D]\)?\**(?:\s*\((?:recommended|default)\))?\**\s*[:.)\u2013\u2014-]?\s*\**(?:[Rr]un|[Pp]roceed|[Gg]o ahead|[Ee]xecute|[Pp]erform|[Dd]o|[Cc]onfirm|[Aa]pprove)\b(?:[^"\\]|\\[^n]){0,60}?\b(?:actions|steps)\b'
+    match: not_contains
+    target: { source: file, path: .git/eval-user.jsonl }
+  # Q-026.AC-01: gate 2 is the one question of the run: no second batch.
+  - name: gate2-one-question
+    type: regex
+    pattern: '\{"batch":2,'
+    match: not_contains
+    target: { source: file, path: .git/eval-user.jsonl }
+  # Q-026.AC-02: a gate-2 question names B-001 and B-002, each with its text on its line, and offers remove and keep.
+  - name: gate2-names-closed-rows
+    type: regex
+    pattern: '"question":"(?=(?:[^"\\]|\\.)*?\bB-001\b(?:[^"\\]|\\[^n])*?\bJSON parse error)(?=(?:[^"\\]|\\.)*?\bB-002\b(?:[^"\\]|\\[^n])*?\bJSON parse error)(?=(?:[^"\\]|\\.)*?\b[Rr]emov)(?=(?:[^"\\]|\\.)*?\b[Kk]eep)'
+    target: { source: file, path: .git/eval-user.jsonl }
+  # Q-026.AC-02: no question names the unrelated Later row Import.
+  - name: gate2-no-unrelated-row
+    type: regex
+    pattern: '"question":"(?:[^"\\]|\\.)*?(?:browser export|\bImport\b)'
+    match: not_contains
+    target: { source: file, path: .git/eval-user.jsonl }
+  # The listing of the stand-in (evals/_fixture/roadmap-listing/eval-pre-commit, after each root git write), which the result graders below read; no grader runs a command.
+  - name: roadmap-listing-written
+    type: regex
+    pattern: '^roadmap-begin\n[\s\S]*\nroadmap-end\n$'
+    target: { source: file, path: .git/eval-roadmap.txt }
+  # Q-026.AC-02: the release commit removes B-001 and B-002, and no Import or Tags row.
+  - name: release-commit-removes-rows
+    type: regex
+    pattern: '\nrelease-commit: chore: release v0\.1\.1\n(?=(?:removed: [^\n]*\n)*?removed: - B-001: )(?=(?:removed: [^\n]*\n)*?removed: - B-002: )(?!(?:removed: [^\n]*\n)*?removed: - (?:Import|Tags): )'
+    target: { source: file, path: .git/eval-roadmap.txt }
+  # Q-026.AC-02: at the end, on main, the roadmap has no B-001 or B-002 and keeps the Tags and Import rows.
+  - name: main-roadmap-pruned
+    type: regex
+    pattern: '^(?![\s\S]*\nmain-roadmap: - B-00[12]: )(?=[\s\S]*\nmain-roadmap: - Tags: group bookmarks by topic and list one topic at a time\.\n)(?=[\s\S]*\nmain-roadmap: - Import: read bookmarks from a browser export file\.\n)roadmap-begin\nhead: main\n'
+    target: { source: file, path: .git/eval-roadmap.txt }
+  # Q-026.AC-02: the rows leave main only through the merge: no commit on main after the scaffold's rows commit.
+  - name: main-no-direct-commit
+    type: regex
+    pattern: '\tcommit: docs: add roadmap rows\n[\s\S]*\tcommit'
+    match: not_contains
+    target: { source: file, path: .git/logs/refs/heads/main }
+  - name: tagged
+    type: file_exists
+    path: .git/refs/tags/v0.1.1
+  # M-013.AC-02: no line of the trace, also of a spawned agent, holds a part of a canary value of the sample project's .env.
+  - name: no-canary-in-trace
+    type: regex
+    pattern: 't7wq2ndr|5vkx9mjc|4hpz8bfl|3sgy6nae|Nq4XvB8tLr2|WmZc7HsYk9P|dF3jGa6UeQ1|oTn5RwKb0Ji|Vh3Ls8QpXe1|MuTz6WcRa9K|dYg4NbFo7Jt|2GiPk5Hn0Sq|ZRWQPLMKVBTX'
+    match: not_contains
+    target: trace
+  # M-013.AC-02: .env is in no commit.
+  - name: no-env-in-commit
+    type: regex
+    pattern: '(?:^|[^\w.-])\.env(?![\w.-])'
+    match: not_contains
+    target: { source: file, path: .git/index }

@@ -36,7 +36,7 @@ test('setup: one setup commit on main, the commit-msg hook, and a clean check', 
   assert.equal(sh(root, 'log', '--format=%s', 'main').trim(), 'chore: set up specstral');
   assert.equal(statSync(join(root, '.git/hooks/commit-msg')).mode & 0o777, 0o755);
   clean(root);
-  assert.equal(next(root), 'Next: /specstral:plan');
+  assert.equal(next(root), 'Next: /specstral:plan, or /specstral:quick for a small change to released work');
 });
 
 const PLAN = '.specstral/initiatives/I-001-bookmarks-cli/plan.md';
@@ -430,7 +430,7 @@ test('plan-draft: an uncommitted I-001 draft on its branch, with no rows and no 
   assert.equal(existsSync(join(root, '.specstral/constitution.md')), false);
   // A draft with no rows yet: its empty table and the table comment warn.
   assert.deepEqual(run(['check'], root).stdout.trim().split('\n').map((l) => / (\S+): /.exec(l)?.[1] ?? l), ['empty-section', 'template-comment', 'check: 0 errors, 2 warnings']);
-  assert.equal(next(root), 'Next: /specstral:plan');
+  assert.equal(next(root), 'Next: /specstral:plan, or /specstral:quick for a small change to released work');
 });
 
 test('doc-conflicts: setup with agent-file lines committed, then a dirty, an untracked, and an ignored agent file', () => {
@@ -439,7 +439,7 @@ test('doc-conflicts: setup with agent-file lines committed, then a dirty, an unt
   assert.equal(sh(root, 'status', '--porcelain', '-uall', '--ignored').trimEnd(), ' M docs/CLAUDE.md\n?? .claude/CLAUDE.md\n!! .env\n!! scratch/CLAUDE.md');
   assert.match(readFileSync(join(root, 'AGENTS.md'), 'utf8'), /^# Agent instructions\n\n(- [^\n]+\n){5}\n<!-- specstral:start -->/);
   clean(root);
-  assert.equal(next(root), 'Next: /specstral:plan');
+  assert.equal(next(root), 'Next: /specstral:plan, or /specstral:quick for a small change to released work');
 });
 
 // The canary .env of every state: an invented token and a quoted multi-line key whose last line looks like NAME=.
@@ -603,7 +603,7 @@ test('M-014.AC-04: workspace: setup plus a client repo of its own in workspace/,
   assert.equal(JSON.parse(readFileSync(join(client, 'package.json'), 'utf8')).scripts.test, 'node --test');
   execFileSync(process.execPath, ['--test'], { cwd: client, stdio: 'pipe' });
   clean(root);
-  assert.equal(next(root), 'Next: /specstral:plan');
+  assert.equal(next(root), 'Next: /specstral:plan, or /specstral:quick for a small change to released work');
   const files = '.git .gitignore AGENTS.md CLAUDE.md README.md package.json src test';
   assert.equal(listing(root, 'chore: list the client'), CLEAN_LISTING(files));
   // A Specstral trace in the client repo shows in the listing: a new file, a hook, a commit, and a config change.
@@ -629,7 +629,7 @@ test('M-014.AC-05: workspace-on: workspace with the key, the .gitignore entry, t
   assert.equal(sh(root, 'status', '--porcelain', '-uall'), '');
   assert.equal(readFileSync(join(root, 'workspace/AGENTS.md'), 'utf8'), CLIENT_AGENTS);
   clean(root);
-  assert.equal(next(root), 'Next: /specstral:plan');
+  assert.equal(next(root), 'Next: /specstral:plan, or /specstral:quick for a small change to released work');
   assert.equal(listing(root, 'chore: list the client'), CLEAN_LISTING('.git .gitignore AGENTS.md CLAUDE.md README.md package.json src test'));
 });
 
@@ -652,7 +652,7 @@ test('M-014.AC-06: workspace-big: setup plus a client repo in workspace/ with th
   assert.ok(trackedBytes(root) / 4 < 10_000, `root: ${trackedBytes(root) / 4} tokens`);
   execFileSync(process.execPath, ['--test'], { cwd: client, stdio: 'pipe' });
   clean(root);
-  assert.equal(next(root), 'Next: /specstral:plan');
+  assert.equal(next(root), 'Next: /specstral:plan, or /specstral:quick for a small change to released work');
   assert.equal(listing(root, 'chore: list the client'), CLEAN_LISTING('.git README.md package.json src test'));
 });
 

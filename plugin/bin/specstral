@@ -1820,7 +1820,7 @@ function runSet(argv2, cwd2) {
 }
 
 // src/version.ts
-var VERSION = true ? "0.17.0" : "dev";
+var VERSION = true ? "0.18.0" : "dev";
 
 // src/commands/status.ts
 var UNIT_BRANCH = /^([iqr])-(\d{3,})-/;
@@ -1902,7 +1902,8 @@ function nextCommand(project, git2, workspace, branchDone) {
     if (branchDone.length >= 2) return `/specstral:release ${branchDone.map((q) => q.id).join(" ")}`;
     return `git switch ${unitBranches.find((b) => b.startsWith("q-")) ?? unitBranches[0]}`;
   }
-  return "/specstral:plan";
+  if (unitBranches.length > 0) return "/specstral:plan";
+  return "/specstral:plan, or /specstral:quick for a small change to released work";
 }
 function combinedRelease(git2) {
   const releases = git2?.unmerged.filter((b) => RELEASE_BRANCH.test(b)) ?? [];

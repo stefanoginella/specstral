@@ -1,2 +1,2 @@
 specstral dev
-Next: /specstral:plan
+Next: /specstral:plan, or /specstral:quick for a small change to released work

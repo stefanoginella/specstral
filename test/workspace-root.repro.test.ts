@@ -31,7 +31,7 @@ test('status run inside the client folder shows the root, with the workspace lin
   const result = run(['status'], client);
   assert.equal(result.status, 0, result.stderr);
   assert.equal(result.stdout, run(['status'], root).stdout);
-  assert.equal(result.stdout, 'specstral dev\nWorkspace workspace/: branch main, clean\nNext: /specstral:plan\n');
+  assert.equal(result.stdout, 'specstral dev\nWorkspace workspace/: branch main, clean\nNext: /specstral:plan, or /specstral:quick for a small change to released work\n');
 });
 
 test('check run inside the client folder checks the root', () => {
