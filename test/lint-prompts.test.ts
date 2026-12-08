@@ -179,6 +179,24 @@ test('the variants line of the verifier is equal in the reviewer, checker, and t
   }
 });
 
+test('Q-029.AC-01: the implementer holds the verifier variants line, and a missing or different implementer copy fails with rule variants and names plugin/agents/implementer.md', () => {
+  const files = ['agents/verifier.md', 'agents/reviewer.md', 'agents/checker.md', 'agents/test-writer.md', 'agents/implementer.md'];
+  const real = Object.fromEntries(files.map((f) => [f, readFileSync(join(ROOT, 'plugin', f), 'utf8')]));
+  const issues = (changed: Record<string, string>) => lintPlugin(plugin({ ...real, ...changed })).filter((i) => i.rule === 'variants');
+  const named = (changed: Record<string, string>) => issues(changed).map((i) => `${i.level} ${i.file}`);
+  const line = (text: string) => text.split('\n').find((l) => l.startsWith('- Variants: '));
+  assert.deepEqual(named({}), []);
+  assert.equal(line(real['agents/implementer.md'] ?? ''), line(real['agents/verifier.md'] ?? ''));
+  const implementer = real['agents/implementer.md'] ?? '';
+  const differs = implementer.replace('`git stash`, ', '');
+  assert.notEqual(differs, implementer);
+  assert.deepEqual(named({ 'agents/implementer.md': differs }), ['error agents/implementer.md']);
+  const missing = implementer.replace('- Variants: ', '- Copies: ');
+  assert.notEqual(missing, implementer);
+  assert.deepEqual(named({ 'agents/implementer.md': missing }), ['error agents/implementer.md']);
+  assert.match(formatIssue(issues({ 'agents/implementer.md': missing })[0]!), /^error plugin\/agents\/implementer\.md variants: /);
+});
+
 test('a section reference must name a section of its plugin file; a project file with no plugin candidate is skipped', () => {
   const ok = plugin({
     'skills/demo/SKILL.md': skill(outline('Read `references/rules.md` `## Gates`, `## Scope` of `spec.md`, and `notes.md` `## Any`.\n')),
