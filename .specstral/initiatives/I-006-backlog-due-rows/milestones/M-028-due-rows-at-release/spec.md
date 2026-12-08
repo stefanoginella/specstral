@@ -5,9 +5,10 @@ type: feature
 rigor: strict
 uat: no
 status: building
-spec_hash: ca18432a5a6d1153b48e2cfe1ce412eae166d2038f3620495a22613f350002b4
+spec_hash: 901ab2a3aad08aee3167e18fec19098ecf3b7fb66c03ad67220fe129f6febc30
 ac_test_commits:
   - 29009b1d28bf4dd0572ce600a7e5e82a6d1ded11 ca18432a5a6d
+  - 7a8113803589959712106c5fcb322610b135761d 901ab2a3aad0
 ---
 
 ## Goal
@@ -47,3 +48,7 @@ A backlog row that waits on a milestone or a date reaches release gate 2, and ga
 | D-04 | Gate 2 may hold one line that counts the open roadmap rows it does not name, with no ID or text of a row (B-170) | The user's pick: judgment: two stricter wordings failed (Q-026 F-08); a count line gives the wish to account for the other rows an outlet, and the eval still refuses a named row | A stronger form only; a stronger form first, then the count line |
 | D-05 | A row that fits more than one gate-2 item is named once, in the first item it fits: closed by the unit, taken on the initiative branch only, due, added before the previous release | The user's pick: judgment: two items for one row can get conflicting choices (remove and promote), and "closed" is the strongest fact | Named once with a note of the other item; named in each item |
 | D-06 | The gate-2 item of the backlog rows added before the previous release stays, with keep, reject, or promote | The user's pick: judgment: the I-006 scope covers the due rows and the untouched-row noise of B-170, not this item; a change goes through `/specstral:plan` | Drop the item; keep it with a backlog row to revisit it |
+
+## Amendments
+
+- D-08: The `release-quick` scaffold of the AC tests lets `i-002-tags` merge main and take main's `roadmap.md` after the rows commit, so the initiative sync of the release merges with no modify/delete conflict and the old grader `main-into-initiative` fails only for a reason of the product (the red run of 29009b1). The user's yes at gate 3.
