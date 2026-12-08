@@ -19,6 +19,7 @@ Wording:
 - No "think carefully" or "step by step". Effort controls thinking.
 - No instructions to write out reasoning. Ask for a short rationale, or for evidence (file:line, test output).
 - Host-neutral words: "ask the user", "spawn agent X". A host-specific tool name goes in a one-line adapter note, not in the core text. Why: Codex port (`architecture.md` `## Codex-ready`).
+- A count in a prompt names its unit (each `agents` role is one value). Why: `setup-missing-values` never reached its 5 values (Q-024 learnings).
 - Hook messages are short. Why: frequent harness text after tool results can look like prompt injection.
 
 Agents:

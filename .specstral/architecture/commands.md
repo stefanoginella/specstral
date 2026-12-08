@@ -54,6 +54,7 @@ Done when:
 - `.specstral/` changes are committed (Conventional Commit).
 - The ending (Q-012, `principles.md` `## Human gates`): while the session waits on the user's answer (a gate, a gate-3 question, an interview batch, a live-write yes), its last text is the questions and how to reply in this session, with no next command; the next command comes in the message after the reply is handled. With no way to ask, an interview batch, the gate 1 of `quick`, and a route proposal keep their no-ask form, whose rerun command carries the answers or shows the gate again. Else the session prints a short summary that asks nothing: each open blocker with the command that asks it next (a rerun of the same command when its work waits on it, `uat` with `uat: yes`, else `release`), each open manual action with what the user runs for it, and each suggested extra by its backlog row. Its last line is the exact next command (from `specstral status`, after the commit), to run in a new session: `Next, in a new session: /specstral:release Q-004`. A merge or `git switch` line runs in the terminal, as the CLI prints it.
 - A suggested extra (work the session saw but the spec does not ask for) is a `## Backlog` row that the session writes, never a question. Why: a suggestion that lives only in the chat is lost, and a row needs no answer; the user deletes a row they do not want.
+- A new `## Backlog` row gets a due field (`file-contracts.md` `## Frontmatter and section contracts`) only when its deferral names a known point: `(due M-###)` for a milestone that it waits on, `(due <YYYY-MM-DD>)` for a date that the user names; else none (I-006 D-04). Why: a guessed due field is noise in `status`.
 
 ## review
 
@@ -66,7 +67,7 @@ Done when:
 Goal: a plain-language view of where the project is.
 
 - Runs `specstral status [ID]` and reads the current unit's files.
-- Explains where we are, what is done, what is waiting (blockers, manual actions, open findings), and, as its last line, the exact next command: a Specstral command to run in a new session, or a merge or `git switch` for the terminal.
+- Explains where we are, what is done, what is waiting (blockers, manual actions, open findings, and each due backlog row of a `Due:` line, with its text and its command), and, as its last line, the exact next command: a Specstral command to run in a new session, or a merge or `git switch` for the terminal.
 - Read-only: writes no tracked file, so no close routine and no commit.
 
 The raw view is always available with `! specstral status`.

@@ -12,11 +12,7 @@
 
 ## Backlog
 
-<!-- One row per item, up to ~300 chars, ID from `specstral new B`. A proposed project rule starts with "Rule:". Example: - B-004: Rule: run the formatter in the guard checks (added 2026-03-02) -->
-
-## Deferred
-
-<!-- Items due on a date or at a milestone, up to ~300 chars. Example: - Check the link limit with real data (due M-004) -->
+<!-- One row per item, up to ~300 chars, ID from `specstral new B`. A proposed project rule starts with "Rule:". A row that waits on a milestone or a date has a due field before "(added …)". Examples: - B-004: Rule: run the formatter in the guard checks (added 2026-03-02); - B-005: Check the link limit with real data (due M-004) (added 2026-03-02) -->
 
 ## Manual actions
 

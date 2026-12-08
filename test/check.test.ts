@@ -269,7 +269,6 @@ test('section: each line contract fails on a bad line', () => {
     [Q, '- D-01: also the print view.', 'Also the print view.', /## Amendments line does not match/],
     [Q, '- AC-01: The footer', 'AC-01: The footer', /## Acceptance criteria line does not match/],
     [ROADMAP, '- B-001: Export the cart (added 2026-01-02)', '- B-001: Export the cart', /## Backlog line does not match/],
-    [ROADMAP, '- Review prices (due M-002)', '- Review prices later', /## Deferred line does not match/],
     [ROADMAP, '- setup: Turn on', '- Turn on', /## Manual actions line does not match/],
     [Q, 'quick\n', 'maybe\n', /## Route line "maybe" is not "quick"/],
     [Q, 'quick\n', 'quick\nmore\n', /## Route has more than one line/],

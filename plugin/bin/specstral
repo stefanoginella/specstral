@@ -1819,8 +1819,51 @@ function runSet(argv2, cwd2) {
   return `${id}: ${from} \u2192 ${to}${extra}`;
 }
 
+// src/backlog.ts
+import { join as join6 } from "node:path";
+var BACKLOG_ROW2 = /^- (B-\d{3,}): (.*\)) \(added \d{4}-\d{2}-\d{2}\)$/;
+var MILESTONE = /^M-\d{3,}$/;
+function isRealDate(text) {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(text);
+  if (!match) return false;
+  const [year, month, day] = [Number(match[1]), Number(match[2]), Number(match[3])];
+  const at = /* @__PURE__ */ new Date(0);
+  at.setUTCFullYear(year, month - 1, day);
+  return at.getUTCFullYear() === year && at.getUTCMonth() === month - 1 && at.getUTCDate() === day;
+}
+function lastGroupStart(text) {
+  let depth = 0;
+  for (let i = text.length - 1; i >= 0; i--) {
+    if (text[i] === ")") depth++;
+    else if (text[i] === "(" && --depth === 0) return i;
+  }
+  return -1;
+}
+function dueField(line) {
+  const match = BACKLOG_ROW2.exec(line.text);
+  if (!match) return void 0;
+  const head2 = match[2] ?? "";
+  const start = lastGroupStart(head2);
+  if (start < 0 || start > 0 && head2[start - 1] !== " ") return void 0;
+  const group = head2.slice(start);
+  if (!group.startsWith("(due ")) return void 0;
+  const value = group.slice("(due ".length, -1);
+  const kind = isRealDate(value) ? "date" : MILESTONE.test(value) ? "milestone" : "invalid";
+  return { id: match[1] ?? "", value, kind };
+}
+function dueRows(project) {
+  const roadmap = project.doc(join6(project.dir, "roadmap.md"));
+  if (!roadmap) return [];
+  return sections(roadmap).filter((s) => s.level === 2 && s.title === "Backlog").flatMap((s) => contentLines(roadmap, s)).flatMap((l) => dueField(l) ?? []);
+}
+function localToday() {
+  const now = /* @__PURE__ */ new Date();
+  const pad = (n) => String(n).padStart(2, "0");
+  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+}
+
 // src/version.ts
-var VERSION = true ? "0.19.0" : "dev";
+var VERSION = true ? "0.20.0" : "dev";
 
 // src/commands/status.ts
 var UNIT_BRANCH = /^([iqr])-(\d{3,})-/;
@@ -1944,6 +1987,22 @@ function unitLine(project, unit) {
   }
   return `${unit.id} ${status} "${title}"${details2.length > 0 ? ` ${details2.join(", ")}` : ""}`;
 }
+function dueLines(project) {
+  const today2 = localToday();
+  const lines2 = [];
+  for (const row of dueRows(project)) {
+    let command;
+    if (row.kind === "date" && row.value <= today2) command = "/specstral:plan";
+    if (row.kind === "milestone") {
+      const unit = project.unit(row.value);
+      const status = unit?.type === "M" ? project.status(unit) : void 0;
+      if (status === "defined" || status === "building") command = `/specstral:define ${row.value}`;
+      else if (status === "done") command = "/specstral:plan";
+    }
+    if (command) lines2.push(`Due: ${row.id} (due ${row.value}) \u2192 ${command}`);
+  }
+  return lines2;
+}
 function runStatus(argv2, cwd2) {
   const args = parse(argv2, []);
   const [id, ...rest] = args.positionals;
@@ -1975,13 +2034,14 @@ function runStatus(argv2, cwd2) {
       if (open.length > 0) lines2.push(`${id} blockers:`, ...open.map((b) => `  ${b}`));
     }
   }
+  lines2.push(...dueLines(project));
   lines2.push(`Next: ${nextCommand(project, git2, workspace, done)}`);
   return lines2.join("\n");
 }
 
 // src/commands/check.ts
 import { existsSync as existsSync6, readFileSync as readFileSync8, readdirSync as readdirSync4, statSync as statSync4 } from "node:fs";
-import { join as join7, relative as relative5 } from "node:path";
+import { join as join8, relative as relative5 } from "node:path";
 
 // src/css.ts
 function rootTokens(css) {
@@ -2021,7 +2081,7 @@ function collapse(text) {
 // src/commands/target.ts
 import { spawnSync as spawnSync2 } from "node:child_process";
 import { closeSync, existsSync as existsSync5, lstatSync as lstatSync2, openSync, readFileSync as readFileSync7, readSync } from "node:fs";
-import { isAbsolute as isAbsolute2, join as join6, posix as posix2, relative as relative4, resolve, sep } from "node:path";
+import { isAbsolute as isAbsolute2, join as join7, posix as posix2, relative as relative4, resolve, sep } from "node:path";
 var LIMIT = 2e5;
 var SLUG_MAX2 = 50;
 var REVIEWS = ".specstral/.local/reviews";
@@ -2201,7 +2261,7 @@ function pathFiles(repo, rel) {
   let total = 0;
   for (const f of names) {
     const path = `${repo.prefix}${f}`;
-    const abs = join6(repo.dir, f);
+    const abs = join7(repo.dir, f);
     try {
       const stat = lstatSync2(abs);
       if (!stat.isFile()) continue;
@@ -2367,7 +2427,7 @@ function reportPath(root, slug, now = /* @__PURE__ */ new Date()) {
   const date = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
   for (let n = 1; ; n++) {
     const path = `${REVIEWS}/${date}-${slug}${n === 1 ? "" : `-${n}`}.md`;
-    if (!existsSync5(join6(root, path))) return path;
+    if (!existsSync5(join7(root, path))) return path;
   }
 }
 function existingPath(root, cwd2, arg) {
@@ -2485,7 +2545,6 @@ var CONTRACTS = {
   amendments: lines(/^- D-\d{2,}: \S/, "- D-01: <change>"),
   route: { kind: "route" },
   backlog: lines(/^- B-\d{3,}: .+ \(added \d{4}-\d{2}-\d{2}\)$/, "- B-001: <text> (added YYYY-MM-DD)"),
-  deferred: lines(/^- .+ \(due .+\)$/, "- <text> (due <date or M-###>)"),
   manual: lines(/^- ([IMQR]-\d{3,}|setup): \S/, "- <unit ID or setup>: <action>"),
   tasks: lines(/^- T-\d{2,}: \S/, "- T-01: <task>"),
   milestones: table(...ROW_HEADER)
@@ -2510,7 +2569,7 @@ var FILE_CONTRACTS = {
   plan: { Tasks: CONTRACTS.tasks },
   report: RECORD,
   quick: { ...RECORD, Route: CONTRACTS.route },
-  roadmap: { Backlog: CONTRACTS.backlog, Deferred: CONTRACTS.deferred, "Manual actions": CONTRACTS.manual }
+  roadmap: { Backlog: CONTRACTS.backlog, "Manual actions": CONTRACTS.manual }
 };
 var QUICK_SPEC = {
   "Acceptance criteria": CONTRACTS.acs,
@@ -2570,10 +2629,10 @@ var BLOCK_END = "<!-- specstral:end -->";
 function checkProjectCaps(ctx) {
   const { project } = ctx;
   for (const [name, cap] of PROJECT_CAPS) {
-    const doc = project.doc(join7(project.dir, name));
+    const doc = project.doc(join8(project.dir, name));
     if (doc) checkCap(ctx, doc.path, cap, doc.text);
   }
-  const agents = join7(project.root, "AGENTS.md");
+  const agents = join8(project.root, "AGENTS.md");
   if (!existsSync6(agents)) return;
   const text = readFileSync8(agents, "utf8").replaceAll("\r\n", "\n");
   const start = text.indexOf(BLOCK_START);
@@ -2586,25 +2645,25 @@ var AREA_NAME = /^[a-z0-9]+(-[a-z0-9]+)*\.md$/;
 function checkAreaFiles(ctx) {
   const { project } = ctx;
   for (const [base2, folder] of AREA_FILES) {
-    const dir2 = join7(project.dir, folder);
+    const dir2 = join8(project.dir, folder);
     const isDir2 = existsSync6(dir2) && statSync4(dir2).isDirectory();
     if (existsSync6(dir2) && !isDir2) warn(ctx, dir2, "area-name", `.specstral/${folder} is a file, not the folder of the area files.`, "move it to .specstral/assets/.");
     const files2 = isDir2 ? readdirSync4(dir2).filter((n) => !n.startsWith(".")) : [];
-    const basePath = join7(project.dir, base2);
+    const basePath = join8(project.dir, base2);
     const doc = project.doc(basePath);
     const linked = /* @__PURE__ */ new Set();
     const link = new RegExp(`\\]\\((?:\\./)?${folder}/([^)\\s#]+)[^)]*\\)`, "g");
     for (const line of doc ? refLines(doc) : []) {
       for (const match of line.text.replace(/`[^`]*`/g, "").matchAll(link)) {
         const name = match[1] ?? "";
-        const path = join7(dir2, name);
+        const path = join8(dir2, name);
         linked.add(name);
         if (!AREA_NAME.test(name)) error(ctx, basePath, line.line, "area-link", `the link to ${folder}/${name} is not an area file link (<slug>.md).`, `link an area file as [<text>](${folder}/<slug>.md).`);
         else if (!(existsSync6(path) && statSync4(path).isFile())) error(ctx, basePath, line.line, "area-link", `the link to ${folder}/${name} names no file.`, `restore the area file from git, or remove the link and keep its facts in ${base2}.`);
       }
     }
     for (const name of files2) {
-      const path = join7(dir2, name);
+      const path = join8(dir2, name);
       const stat = statOf(path);
       if (!stat) continue;
       const isFile2 = stat.isFile();
@@ -2619,7 +2678,7 @@ var SIBLING_LINK = /\]\((?:\.\/)?(report-[^)\s#/]+\.md)(?:#[^)\s]*)?(?:\s+(?:"[^
 var SIBLINGS_MAX = 2;
 function checkSiblings(ctx, milestone) {
   const { project } = ctx;
-  const path = join7(milestone.dir, "report.md");
+  const path = join8(milestone.dir, "report.md");
   const doc = project.doc(path);
   const names = siblingNames(milestone.dir);
   const linked = [];
@@ -2637,10 +2696,10 @@ function checkSiblings(ctx, milestone) {
       }
     }
   }
-  const texts = names.map((name) => readFileSync8(join7(milestone.dir, name), "utf8").replaceAll("\r\n", "\n"));
+  const texts = names.map((name) => readFileSync8(join8(milestone.dir, name), "utf8").replaceAll("\r\n", "\n"));
   const total = (doc ? chars(doc.text) : 0) + texts.reduce((sum, text) => sum + chars(text), 0);
   names.forEach((name, i) => {
-    const file = join7(milestone.dir, name);
+    const file = join8(milestone.dir, name);
     checkCap(ctx, file, CAPS.reportSibling, texts[i] ?? "");
     if (!linked.includes(name)) warn(ctx, file, "sibling-link", `report.md does not link ${name}, so no session reads it.`, `link it from the section of report.md whose detail it holds: [<text>](${name}).`);
     if (doc && total <= CAPS.report.chars) {
@@ -2687,7 +2746,12 @@ function checkSection(ctx, doc, section, rule) {
     return;
   }
   for (const line of content) {
-    if (!rule.format.test(line.text)) error(ctx, doc, line.line, "section", `## ${section.title} line does not match "${rule.example}".`, "fix the line format.");
+    if (!rule.format.test(line.text)) {
+      error(ctx, doc, line.line, "section", `## ${section.title} line does not match "${rule.example}".`, "fix the line format.");
+      continue;
+    }
+    const due = rule === CONTRACTS.backlog ? dueField(line) : void 0;
+    if (due?.kind === "invalid") error(ctx, doc, line.line, "section", `## Backlog due value "${due.value}" is not a real YYYY-MM-DD date or an M-###.`, "write a real date (YYYY-MM-DD) or a milestone ID, or remove the due field.");
   }
 }
 function checkContracts(ctx, doc, contracts, kind) {
@@ -2746,9 +2810,9 @@ function unitFiles(project, unit) {
   const main2 = project.doc(unit.file);
   if (main2) docs.push({ doc: main2, kind: kind[unit.type] ?? "research" });
   if (unit.type === "M") {
-    const plan = project.doc(join7(unit.dir, "plan.md"));
+    const plan = project.doc(join8(unit.dir, "plan.md"));
     if (plan) docs.push({ doc: plan, kind: "plan" });
-    const report2 = project.doc(join7(unit.dir, "report.md"));
+    const report2 = project.doc(join8(unit.dir, "report.md"));
     if (report2) docs.push({ doc: report2, kind: "report" });
   }
   return { unit, docs };
@@ -2818,7 +2882,7 @@ function checkUnit(ctx, files2) {
 }
 var DESIGN_VALUE = /(?<![\w&])#(?:[0-9a-fA-F]{3,4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})(?![\w-])|\d+(?:\.\d+)?px\b/;
 function checkDesignValues(ctx) {
-  const doc = ctx.project.doc(join7(ctx.project.dir, "design.md"));
+  const doc = ctx.project.doc(join8(ctx.project.dir, "design.md"));
   if (!doc) return;
   for (const line of withoutComments(doc, doc.bodyStart, doc.lines.length)) {
     const value = DESIGN_VALUE.exec(line.text)?.[0];
@@ -2826,21 +2890,21 @@ function checkDesignValues(ctx) {
   }
 }
 function tokenFile(project) {
-  const doc = project.doc(join7(project.dir, "architecture.md"));
+  const doc = project.doc(join8(project.dir, "architecture.md"));
   const section = doc && findSection(doc, "Token file");
   const path = section && contentLines(doc, section).map((l) => /`([^`]+)`/.exec(l.text)?.[1]).find((p) => p !== void 0);
-  return path?.endsWith(".css") ? join7(project.root, path) : void 0;
+  return path?.endsWith(".css") ? join8(project.root, path) : void 0;
 }
 function checkMockupTokens(ctx, milestone) {
   const { project } = ctx;
   const doc = project.doc(milestone.file);
   if (!doc || scalar(doc, "type") !== "design" || scalar(doc, "status") !== "building") return;
   const file = tokenFile(project);
-  const dir2 = join7(project.dir, "assets/design", `${milestone.id}-${milestone.slug}`);
+  const dir2 = join8(project.dir, "assets/design", `${milestone.id}-${milestone.slug}`);
   if (!file || !statOf(file)?.isFile() || !statOf(dir2)?.isDirectory()) return;
   const tokens = rootTokens(readFileSync8(file, "utf8"));
   for (const name of readdirSync4(dir2).filter((n) => n.endsWith(".html")).sort()) {
-    const path = join7(dir2, name);
+    const path = join8(dir2, name);
     if (!statOf(path)?.isFile()) continue;
     const mockup = rootTokens(styleBlocks(readFileSync8(path, "utf8")));
     const drift = [...tokens].filter(([key, token]) => mockup.get(key)?.value !== token.value).map(([, t]) => t.scope === ":root" ? t.name : `${t.name} (${t.scope})`);
@@ -2984,7 +3048,7 @@ function checkAcTests(ctx, scope, withGit) {
   const globs = testGlobs(project);
   if (globs.length === 0) {
     const ids2 = [...new Set([...traceable, ...watched].map(({ unit }) => unit.id))];
-    error(ctx, join7(project.dir, "testing.md"), void 0, "test-paths", `no globs under ## Test paths, and the AC-test rules of ${ids2.join(", ")} need them.`, 'add one "- `<glob>`" line per test location under ## Test paths in .specstral/testing.md.');
+    error(ctx, join8(project.dir, "testing.md"), void 0, "test-paths", `no globs under ## Test paths, and the AC-test rules of ${ids2.join(", ")} need them.`, 'add one "- `<glob>`" line per test location under ## Test paths in .specstral/testing.md.');
     return;
   }
   const skipped = /* @__PURE__ */ new Set();
@@ -3054,7 +3118,7 @@ function strays(ctx) {
   const look = (dir2, wantDir, types) => {
     if (!existsSync6(dir2)) return;
     for (const name of readdirSync4(dir2).filter((n) => !n.startsWith("."))) {
-      const path = join7(dir2, name);
+      const path = join8(dir2, name);
       const parsed = parseUnitName(name);
       const stat = statOf(path);
       if (!stat) continue;
@@ -3064,25 +3128,25 @@ function strays(ctx) {
       }
     }
   };
-  look(join7(project.dir, "initiatives"), true, "I");
-  for (const unit of project.units.filter((u) => u.type === "I")) look(join7(unit.dir, "milestones"), true, "M");
-  look(join7(project.dir, "quick"), false, "Q");
-  look(join7(project.dir, "research"), false, "R");
+  look(join8(project.dir, "initiatives"), true, "I");
+  for (const unit of project.units.filter((u) => u.type === "I")) look(join8(unit.dir, "milestones"), true, "M");
+  look(join8(project.dir, "quick"), false, "Q");
+  look(join8(project.dir, "research"), false, "R");
 }
 function checkWorkspace(ctx, unit) {
   const ws = readWorkspace(ctx.project);
   if (!ws) return;
   if (ws.problem) {
-    error(ctx, join7(ctx.project.dir, "config.yaml"), ws.line, "workspace", `the workspace "${ws.path}": ${ws.problem.text}.`, "/specstral:setup");
+    error(ctx, join8(ctx.project.dir, "config.yaml"), ws.line, "workspace", `the workspace "${ws.path}": ${ws.problem.text}.`, "/specstral:setup");
     return;
   }
   if (!unit) return;
   const prefix = `${workspacePrefix(ws)}/`;
   if (!testGlobs(ctx.project).some((g) => g.startsWith(prefix))) {
-    warn(ctx, join7(ctx.project.dir, "testing.md"), "test-paths", `no glob under ## Test paths starts with the workspace path ${prefix}, so no client test file is an AC test file.`, `add the client's test paths under ## Test paths with the prefix ${prefix} (for example "- \`${prefix}test/**\`").`);
+    warn(ctx, join8(ctx.project.dir, "testing.md"), "test-paths", `no glob under ## Test paths starts with the workspace path ${prefix}, so no client test file is an AC test file.`, `add the client's test paths under ## Test paths with the prefix ${prefix} (for example "- \`${prefix}test/**\`").`);
   }
   for (const item of refusedConfig(ws)) {
-    error(ctx, join7(ws.dir, item.file), void 0, "workspace-config", `the client repo's local git config, refs, or remote files name what the flow refuses: ${item.name}.`, item.command ?? "the user fixes the config file so that git can read it.");
+    error(ctx, join8(ws.dir, item.file), void 0, "workspace-config", `the client repo's local git config, refs, or remote files name what the flow refuses: ${item.name}.`, item.command ?? "the user fixes the config file so that git can read it.");
   }
   const base2 = clientDefault(ws);
   if (base2.others.length > 0) {
@@ -3171,7 +3235,7 @@ function globalDuplicates(ctx) {
       else rows.set(row.id, `${project.rel(initiative.file)}:${row.line}`);
     }
   }
-  const roadmap = project.doc(join7(project.dir, "roadmap.md"));
+  const roadmap = project.doc(join8(project.dir, "roadmap.md"));
   const backlog = roadmap && findSection(roadmap, "Backlog");
   if (!roadmap || !backlog) return;
   const backlogRows = /* @__PURE__ */ new Map();
@@ -3185,7 +3249,7 @@ function globalDuplicates(ctx) {
 function allMarkdown(dir2, base2) {
   if (!existsSync6(dir2)) return [];
   return readdirSync4(dir2).flatMap((name) => {
-    const path = join7(dir2, name);
+    const path = join8(dir2, name);
     if (relative5(base2, path) === ".local") return [];
     const stat = statOf(path);
     if (stat?.isDirectory()) return allMarkdown(path, base2);
@@ -3219,8 +3283,8 @@ function runCheck(argv2, cwd2) {
     refDocs = allMarkdown(project.dir, project.dir);
     const config = project.config();
     if (config) ctx.issues.push(...validateFrontmatter("config", config, project.rel(config.path)));
-    else error(ctx, join7(project.dir, "config.yaml"), void 0, "config", "no config.yaml.", "run /specstral:setup.");
-    const roadmap = project.doc(join7(project.dir, "roadmap.md"));
+    else error(ctx, join8(project.dir, "config.yaml"), void 0, "config", "no config.yaml.", "run /specstral:setup.");
+    const roadmap = project.doc(join8(project.dir, "roadmap.md"));
     if (roadmap) checkContracts(ctx, roadmap, FILE_CONTRACTS.roadmap ?? {}, "roadmap");
     checkProjectCaps(ctx);
     checkAreaFiles(ctx);
@@ -3258,7 +3322,7 @@ function runCheck(argv2, cwd2) {
 
 // src/commands/quote.ts
 import { readFileSync as readFileSync9, statSync as statSync5 } from "node:fs";
-import { isAbsolute as isAbsolute3, join as join8, relative as relative6 } from "node:path";
+import { isAbsolute as isAbsolute3, join as join9, relative as relative6 } from "node:path";
 var LINE = /^(?:([0-9a-f]{7,64}):)?(.+?):(\d+) (.+)$/;
 var WINDOW = 5;
 function parseLines(input) {
@@ -3275,7 +3339,7 @@ function parseLines(input) {
   return quotes;
 }
 function fileLines(root, base2, file, ws) {
-  const rel = relative6(root, join8(root, file));
+  const rel = relative6(root, join9(root, file));
   if (rel === "" || rel.startsWith("..") || isAbsolute3(rel)) return void 0;
   if (base2 !== void 0) {
     const client = ws && clientPath(ws, root, file);
@@ -3288,8 +3352,8 @@ function fileLines(root, base2, file, ws) {
     return result.ok ? result.stdout.split("\n") : void 0;
   }
   try {
-    if (!statSync5(join8(root, file)).isFile()) return void 0;
-    return readFileSync9(join8(root, file), "utf8").split("\n");
+    if (!statSync5(join9(root, file)).isFile()) return void 0;
+    return readFileSync9(join9(root, file), "utf8").split("\n");
   } catch {
     return void 0;
   }
@@ -3323,7 +3387,7 @@ function runQuote(argv2, cwd2) {
 // src/commands/baseline.ts
 import { createHash as createHash3 } from "node:crypto";
 import { closeSync as closeSync2, existsSync as existsSync10, lstatSync as lstatSync4, openSync as openSync2, readFileSync as readFileSync13, readSync as readSync2, rmSync as rmSync2 } from "node:fs";
-import { isAbsolute as isAbsolute6, join as join11, posix as posix3, relative as relative9, resolve as resolve4, sep as sep4 } from "node:path";
+import { isAbsolute as isAbsolute6, join as join12, posix as posix3, relative as relative9, resolve as resolve4, sep as sep4 } from "node:path";
 import { StringDecoder } from "node:string_decoder";
 import { parseArgs as parseArgs2 } from "node:util";
 
@@ -3422,7 +3486,7 @@ function scanText(path, text) {
 // src/baseline/state.ts
 import { createHash as createHash2 } from "node:crypto";
 import { existsSync as existsSync7, mkdirSync as mkdirSync3, readFileSync as readFileSync10, renameSync, writeFileSync as writeFileSync4 } from "node:fs";
-import { join as join9, resolve as resolve2 } from "node:path";
+import { join as join10, resolve as resolve2 } from "node:path";
 var TMP = ".specstral/.local/tmp";
 var OVER = "not run: file over the unit size";
 function encodePath(path) {
@@ -3479,10 +3543,10 @@ function newState(scope, head2) {
 }
 function loadState(root, scope) {
   const path = statePath(scope);
-  if (!existsSync7(join9(root, path))) return void 0;
+  if (!existsSync7(join10(root, path))) return void 0;
   let state;
   try {
-    state = JSON.parse(readFileSync10(join9(root, path), "utf8"));
+    state = JSON.parse(readFileSync10(join10(root, path), "utf8"));
   } catch {
     return refused(`${path} is not a JSON state.`, newRun(scope));
   }
@@ -3495,13 +3559,13 @@ function loadState(root, scope) {
   return state;
 }
 function writeAtomic(root, path, text) {
-  mkdirSync3(join9(root, TMP), { recursive: true });
-  const tmp = join9(root, TMP, `baseline-${process.pid}-${Date.now()}-${path.split("/").at(-1)}`);
+  mkdirSync3(join10(root, TMP), { recursive: true });
+  const tmp = join10(root, TMP, `baseline-${process.pid}-${Date.now()}-${path.split("/").at(-1)}`);
   writeFileSync4(tmp, text);
-  renameSync(tmp, join9(root, path));
+  renameSync(tmp, join10(root, path));
 }
 function saveState(root, scope, state) {
-  mkdirSync3(join9(root, scope.folder), { recursive: true });
+  mkdirSync3(join10(root, scope.folder), { recursive: true });
   writeAtomic(root, statePath(scope), `${JSON.stringify(state, null, 1)}
 `);
 }
@@ -4672,7 +4736,7 @@ function record(ctx, input) {
 
 // src/baseline/report.ts
 import { existsSync as existsSync8, mkdirSync as mkdirSync4, readdirSync as readdirSync5, readFileSync as readFileSync11, renameSync as renameSync2, rmSync, statSync as statSync6, writeFileSync as writeFileSync5 } from "node:fs";
-import { join as join10 } from "node:path";
+import { join as join11 } from "node:path";
 var HANDOFF = ".specstral/.local/handoff";
 var ROADMAP2 = ".specstral/roadmap.md";
 var rank = (s) => SEVERITIES.indexOf(s);
@@ -4863,10 +4927,10 @@ function keepReport(root, scope, state) {
   if (run) delete run.open;
   if (!run?.keep) return;
   delete run.keep;
-  const path = join10(root, reportPathOf(scope));
+  const path = join11(root, reportPathOf(scope));
   if (!existsSync8(path)) return;
-  const kept = readdirSync5(join10(root, scope.folder)).filter((f) => /^report-\d{4}-\d{2}-\d{2}-\d+\.md$/.test(f)).length;
-  renameSync2(path, join10(root, scope.folder, `report-${state.reportedOn ?? dateOf(statSync6(path).mtime)}-${kept + 1}.md`));
+  const kept = readdirSync5(join11(root, scope.folder)).filter((f) => /^report-\d{4}-\d{2}-\d{2}-\d+\.md$/.test(f)).length;
+  renameSync2(path, join11(root, scope.folder, `report-${state.reportedOn ?? dateOf(statSync6(path).mtime)}-${kept + 1}.md`));
 }
 function closedGroups(state, scope, groups) {
   const open = new Set(groups.map((g) => g.fingerprint));
@@ -4891,12 +4955,12 @@ function report(root, scope, state) {
   state.reported = true;
   const groups = remediationGroups(state, scope);
   const path = reportPathOf(scope);
-  mkdirSync4(join10(root, scope.folder), { recursive: true });
+  mkdirSync4(join11(root, scope.folder), { recursive: true });
   writeAtomic(root, path, render(state, scope, groups));
-  const dir2 = join10(root, HANDOFF);
+  const dir2 = join11(root, HANDOFF);
   const own = new RegExp(`^baseline-${scope.slug}-(?:plan|[0-9a-f]{12})\\.md$`);
   if (existsSync8(dir2)) {
-    for (const name of readdirSync5(dir2)) if (own.test(name)) rmSync(join10(dir2, name), { force: true });
+    for (const name of readdirSync5(dir2)) if (own.test(name)) rmSync(join11(dir2, name), { force: true });
   }
   const files2 = /* @__PURE__ */ new Map();
   for (const g of groups) files2.set(g.handoff, [...files2.get(g.handoff) ?? [], g]);
@@ -4904,10 +4968,10 @@ function report(root, scope, state) {
   if (files2.size > 0) mkdirSync4(dir2, { recursive: true });
   for (const [file, gs] of files2) {
     const route = gs[0].route;
-    writeFileSync5(join10(root, file), handoffText(route, file, path, gs));
+    writeFileSync5(join11(root, file), handoffText(route, file, path, gs));
     lines2.push(`handoff: ${encodePath(file)} /specstral:${route} ${encodePath(file)}`);
   }
-  const roadmap = existsSync8(join10(root, ROADMAP2)) ? readFileSync11(join10(root, ROADMAP2), "utf8") : "";
+  const roadmap = existsSync8(join11(root, ROADMAP2)) ? readFileSync11(join11(root, ROADMAP2), "utf8") : "";
   for (const g of groups) if (!roadmap.includes(g.fingerprint)) lines2.push(`row: Baseline group ${g.fingerprint}: ${g.area}, ${g.severity}`);
   for (const fp of closedGroups(state, scope, groups)) {
     const row = new RegExp(`^- (B-\\d{3,}): Baseline group ${fp}:`, "m").exec(roadmap);
@@ -5429,7 +5493,7 @@ var MAX2 = 8;
 function inputOf(root, cwd2, file) {
   if (file === void 0) return () => readFileSync13(0, "utf8");
   const abs = resolve4(cwd2, file);
-  const rel = relative9(join11(root, TMP), abs);
+  const rel = relative9(join12(root, TMP), abs);
   const next3 = `write the input with the file tool to a new file in ${TMP}/, then run the step again with --input <file>.`;
   if (rel === "" || rel.split(sep4)[0] === ".." || isAbsolute6(rel)) return refused(`--input ${file} is no file in ${TMP}/.`, next3);
   let text;
@@ -5467,7 +5531,7 @@ function scanFiles(repo, rel) {
   const keys = [];
   for (const name of listed2.names) {
     if (name.startsWith(OWN)) continue;
-    const abs = join11(repo.dir, name);
+    const abs = join12(repo.dir, name);
     const path = `${repo.prefix}${name}`;
     try {
       const stat = lstatSync4(abs);
@@ -5523,7 +5587,7 @@ function scan(root, ws, scope) {
   if (finished && later2.changed.length === 0) {
     return refused(`the baseline of ${scope.slug} is finished at ${state.heads.latest}: no file of a covered unit changed since, and its report is written.`, `delete ${scope.folder}/ for a full new run, then run specstral baseline scan again.`);
   }
-  if (later2.changed.length > 0) startRun(root, ws, scope, state, later2, existsSync10(join11(root, reportPathOf(scope))));
+  if (later2.changed.length > 0) startRun(root, ws, scope, state, later2, existsSync10(join12(root, reportPathOf(scope))));
   if (loaded) {
     state.heads.latest = head2;
     const last = lastSession(state);
@@ -5646,7 +5710,7 @@ function depsOf(scope, state) {
     state.files.map((f) => f.path),
     (path) => {
       try {
-        return readFileSync13(join11(scope.repo.dir, path.startsWith(prefix) ? path.slice(prefix.length) : path), "utf8");
+        return readFileSync13(join12(scope.repo.dir, path.startsWith(prefix) ? path.slice(prefix.length) : path), "utf8");
       } catch {
         return void 0;
       }
@@ -6058,7 +6122,7 @@ function runWorkspace(argv2, cwd2) {
 
 // src/hooks/pre-tool-use.ts
 import { readFileSync as readFileSync14, realpathSync as realpathSync4 } from "node:fs";
-import { basename as basename2, dirname as dirname2, isAbsolute as isAbsolute7, join as join12, relative as relative10, resolve as resolve5 } from "node:path";
+import { basename as basename2, dirname as dirname2, isAbsolute as isAbsolute7, join as join13, relative as relative10, resolve as resolve5 } from "node:path";
 var EDIT_TOOLS = ["Edit", "Write", "MultiEdit", "NotebookEdit"];
 function parseInput(raw, cwd2) {
   const data2 = JSON.parse(raw);
@@ -6075,7 +6139,7 @@ function realPath(path) {
     return realpathSync4.native(path);
   } catch {
     try {
-      return join12(realpathSync4.native(dirname2(path)), basename2(path));
+      return join13(realpathSync4.native(dirname2(path)), basename2(path));
     } catch {
       return path;
     }
@@ -6112,7 +6176,7 @@ function runPreToolUseHook(cwd2) {
 
 // src/hooks/stop.ts
 import { closeSync as closeSync3, constants, fstatSync, ftruncateSync, lstatSync as lstatSync5, mkdirSync as mkdirSync5, openSync as openSync3, readFileSync as readFileSync15, statSync as statSync7, writeSync } from "node:fs";
-import { join as join13 } from "node:path";
+import { join as join14 } from "node:path";
 var MAX_CONTINUATIONS = 3;
 var LOCAL = ".local";
 var COUNTER = "stop-hook.json";
@@ -6155,7 +6219,7 @@ function lstatOrNone(path) {
 }
 function withCounter(specstral, use) {
   if (!lstatSync5(specstral).isDirectory()) return void 0;
-  const local = join13(specstral, LOCAL);
+  const local = join14(specstral, LOCAL);
   if (!lstatOrNone(local)) mkdirSync5(local);
   const folder = lstatSync5(local);
   if (!folder.isDirectory()) return void 0;

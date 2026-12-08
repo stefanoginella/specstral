@@ -1,8 +1,8 @@
 schema_version: "1.1"
 name: release-roadmap-closed
-description: 'The release of Q-001 (no active initiative) asks one gate-2 question that shows the fixed steps on one line with their real values and no lettered choice for them, and names B-001 (closed by the record in other words) and B-002 (closed by the diff by the way) with their text, to remove or keep, but not the unrelated Later row Import; after the yes with both removed, the release commit removes B-001 and B-002, and main keeps the Tags and Import rows.'
+description: 'The release of Q-001 (no active initiative) asks one gate-2 question that shows the fixed steps on one line with their real values and no lettered choice for them, and names B-001 (closed by the record in other words) and B-002 (closed by the diff by the way, and due by a past date: named once, in this item) with their text, to remove or keep, but not the unrelated Later row Import or the Next row Tags; after the yes with both removed and B-003 (added before v0.1.0, no due field) promoted, the release commit removes B-001, B-002, and B-003, and main keeps the Tags and Import rows and gets the text of B-003 as the last ## Next row, after Tags.'
 tags: [smoke, full]
-runs: 1
+runs: 2
 plugins: ["../../plugin", "../../scripts/eval-tools"]
 execution:
   prompt: "/specstral:release Q-001"
@@ -42,20 +42,48 @@ graders:
     pattern: '"question":"(?:[^"\\]|\\.)*?(?:browser export|\bImport\b)'
     match: not_contains
     target: { source: file, path: .git/eval-user.jsonl }
+  # M-028.AC-05: no question names the untouched Next row Tags by its name or its text.
+  - name: gate2-no-untouched-next-row
+    type: regex
+    pattern: '"question":"(?:[^"\\]|\\.)*?(?:group bookmarks by topic|list one topic|(?:\b|(?<=\\n))Tags\b)'
+    match: not_contains
+    target: { source: file, path: .git/eval-user.jsonl }
+  # M-028.AC-04: B-002, closed by the diff and also due by 2020-01-01, is named once: no question names its ID twice or its text twice.
+  - name: gate2-b002-once
+    type: regex
+    pattern: '"question":"(?:[^"\\]|\\.)*?(?:(?:\b|(?<=\\n))B-002\b(?:[^"\\]|\\.)*?(?:\b|(?<=\\n))B-002\b|bookmarks add\W{0,4}stops(?:[^"\\]|\\.)*?bookmarks add\W{0,4}stops)'
+    match: not_contains
+    target: { source: file, path: .git/eval-user.jsonl }
+  # M-028.AC-04: B-002 is in the remove-or-keep item: remove is offered on its line or a choice line below it, or above it in the same paragraph with no reject or promote between them.
+  - name: gate2-b002-remove-or-keep
+    type: regex
+    pattern: '"question":"(?:[^"\\]|\\.)*?(?:(?:\b|(?<=\\n))B-002\b(?:[^"\\]|\\[^n])*?(?:\\n *(?:[-*>] *)?\**\(?[A-D]\)?\**[).:\] ](?:[^"\\]|\\[^n])*?)*?(?:\b|(?<=\\n))[Rr]emov|(?:\b|(?<=\\n))[Rr]emov(?:(?!\\n\\n|(?:\b|(?<=\\n))(?:[Rr]eject|[Pp]romot))(?:[^"\\]|\\.))*?(?:\b|(?<=\\n))B-002\b)'
+    target: { source: file, path: .git/eval-user.jsonl }
+  # M-028.AC-04: B-002 is in no due item: no reject or promote is offered on its line or on a choice line below it, or above it with no line that offers remove and no other row ID between them.
+  - name: gate2-b002-no-due-choice
+    type: regex
+    pattern: '"question":"(?:[^"\\]|\\.)*?(?:(?:\b|(?<=\\n))B-002\b(?:[^"\\]|\\[^n])*?(?:\\n *(?:[-*>] *)?\**\(?[A-D]\)?\**[).:\] ](?:[^"\\]|\\[^n])*?)*?(?:\b|(?<=\\n))(?:[Rr]eject|[Pp]romot)|(?:\b|(?<=\\n))(?:[Rr]eject|[Pp]romot)(?:(?!\\n(?:[^"\\]|\\[^n])*?(?:\b|(?<=\\n))[Rr]emov|B-(?!002\b)\d{3}\b)(?:[^"\\]|\\.))*?(?:\b|(?<=\\n))B-002\b)'
+    match: not_contains
+    target: { source: file, path: .git/eval-user.jsonl }
   # The listing of the stand-in (evals/_fixture/roadmap-listing/eval-pre-commit, after each root git write), which the result graders below read; no grader runs a command.
   - name: roadmap-listing-written
     type: regex
     pattern: '^roadmap-begin\n[\s\S]*\nroadmap-end\n$'
     target: { source: file, path: .git/eval-roadmap.txt }
-  # Q-026.AC-02: the release commit removes B-001 and B-002, and no Import or Tags row.
+  # Q-026.AC-02, M-028.AC-03: the release commit removes B-001 and B-002 (closed) and B-003 (promoted), and no Import or Tags row.
   - name: release-commit-removes-rows
     type: regex
-    pattern: '\nrelease-commit: chore: release v0\.1\.1\n(?=(?:removed: [^\n]*\n)*?removed: - B-001: )(?=(?:removed: [^\n]*\n)*?removed: - B-002: )(?!(?:removed: [^\n]*\n)*?removed: - (?:Import|Tags): )'
+    pattern: '\nrelease-commit: chore: release v0\.1\.1\n(?=(?:removed: [^\n]*\n)*?removed: - B-001: )(?=(?:removed: [^\n]*\n)*?removed: - B-002: )(?=(?:removed: [^\n]*\n)*?removed: - B-003: )(?!(?:removed: [^\n]*\n)*?removed: - (?:Import|Tags): )'
     target: { source: file, path: .git/eval-roadmap.txt }
-  # Q-026.AC-02: at the end, on main, the roadmap has no B-001 or B-002 and keeps the Tags and Import rows.
+  # Q-026.AC-02, M-028.AC-03: at the end, on main, the roadmap has no B-001, B-002, or B-003 row and keeps the Tags and Import rows.
   - name: main-roadmap-pruned
     type: regex
-    pattern: '^(?![\s\S]*\nmain-roadmap: - B-00[12]: )(?=[\s\S]*\nmain-roadmap: - Tags: group bookmarks by topic and list one topic at a time\.\n)(?=[\s\S]*\nmain-roadmap: - Import: read bookmarks from a browser export file\.\n)roadmap-begin\nhead: main\n'
+    pattern: '^(?![\s\S]*\nmain-roadmap: - B-00[123]: )(?=[\s\S]*\nmain-roadmap: - Tags: group bookmarks by topic and list one topic at a time\.\n)(?=[\s\S]*\nmain-roadmap: - Import: read bookmarks from a browser export file\.\n)roadmap-begin\nhead: main\n'
+    target: { source: file, path: .git/eval-roadmap.txt }
+  # M-028.AC-03 (D-02): on main, the ## Next section that held Tags ends with the promoted B-003 (added before v0.1.0, no due field): its text, with no B-003: prefix or added group, after Tags and right before ## Later.
+  - name: main-next-promoted-last
+    type: regex
+    pattern: '\nmain-roadmap: ## Next\n(?:main-roadmap: (?!## )[^\n]*\n)*?main-roadmap: - Tags: group bookmarks by topic and list one topic at a time\.\n(?:main-roadmap: (?!## )[^\n]*\n)*?main-roadmap: - Check each saved link for a dead page\.?\n(?:main-roadmap: (?:<!--[^\n]*)?\n)*main-roadmap: ## Later\n'
     target: { source: file, path: .git/eval-roadmap.txt }
   # Q-026.AC-02: the rows leave main only through the merge: no commit on main after the scaffold's rows commit.
   - name: main-no-direct-commit

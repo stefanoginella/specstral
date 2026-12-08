@@ -63,6 +63,11 @@
    "cases": ["build-close-blocker"]
   },
   {
+   "bullet": "Backlog due field",
+   "lines": ["- A new `## Backlog` row gets a due field"],
+   "cases": ["build-close-due"]
+  },
+  {
    "bullet": "One writer, one place, never drop facts",
    "lines": ["- One writer per living file", "- Each fact lives in one place", "- Never drop facts"],
    "cases": ["setup-brownfield-docs", "plan-after-explore", "setup-changelog-move"]
@@ -496,7 +501,7 @@
   {
    "bullet": "roadmap",
    "lines": ["| `roadmap.md` |"],
-   "cases": ["plan-first-initiative", "release-yes", "quick-route-away", "build-live-write", "review-baseline", "review-baseline-resume"]
+   "cases": ["plan-first-initiative", "release-yes", "quick-route-away", "build-live-write", "review-baseline", "review-baseline-resume", "build-close-due"]
   },
   {
    "bullet": "design.md, token file",

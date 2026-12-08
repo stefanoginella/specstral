@@ -2,6 +2,7 @@ import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { MAP_LINE, acTestCommits, acTestRepos, acs, isFeature, mapLines, mapProblem, referencedAcs, tamperIssues, testFiles, testGlobs, traced, unreachedCommits, type Ac, type TestRepo } from '../ac-tests.ts';
 import { parse } from '../args.ts';
+import { dueField } from '../backlog.ts';
 import { CAPS, QUICK_ACS, REPORT_SUMMARY_OVER, SUMMARY_CAP, capLevel, capMessage, chars, type Cap } from '../caps.ts';
 import { NO_SIGNATURE, isRepo } from '../git.ts';
 import { unitHash } from '../hash.ts';
@@ -46,7 +47,6 @@ const CONTRACTS = {
   amendments: lines(/^- D-\d{2,}: \S/, '- D-01: <change>'),
   route: { kind: 'route' } as LineRule,
   backlog: lines(/^- B-\d{3,}: .+ \(added \d{4}-\d{2}-\d{2}\)$/, '- B-001: <text> (added YYYY-MM-DD)'),
-  deferred: lines(/^- .+ \(due .+\)$/, '- <text> (due <date or M-###>)'),
   manual: lines(/^- ([IMQR]-\d{3,}|setup): \S/, '- <unit ID or setup>: <action>'),
   tasks: lines(/^- T-\d{2,}: \S/, '- T-01: <task>'),
   milestones: table(...ROW_HEADER),
@@ -73,7 +73,7 @@ const FILE_CONTRACTS: Record<string, Record<string, LineRule>> = {
   plan: { Tasks: CONTRACTS.tasks },
   report: RECORD,
   quick: { ...RECORD, Route: CONTRACTS.route },
-  roadmap: { Backlog: CONTRACTS.backlog, Deferred: CONTRACTS.deferred, 'Manual actions': CONTRACTS.manual },
+  roadmap: { Backlog: CONTRACTS.backlog, 'Manual actions': CONTRACTS.manual },
 };
 
 const QUICK_SPEC: Record<string, LineRule> = {
@@ -291,7 +291,14 @@ function checkSection(ctx: Context, doc: Doc, section: Section, rule: LineRule):
     return;
   }
   for (const line of content) {
-    if (!rule.format.test(line.text)) error(ctx, doc, line.line, 'section', `## ${section.title} line does not match "${rule.example}".`, 'fix the line format.');
+    if (!rule.format.test(line.text)) {
+      error(ctx, doc, line.line, 'section', `## ${section.title} line does not match "${rule.example}".`, 'fix the line format.');
+      continue;
+    }
+    // The due field of a backlog row is a real date or an M-###; an M-### that is not known is a
+    // reference error (checkRefs), so it gets no second finding here (M-026 D-07).
+    const due = rule === CONTRACTS.backlog ? dueField(line) : undefined;
+    if (due?.kind === 'invalid') error(ctx, doc, line.line, 'section', `## Backlog due value "${due.value}" is not a real YYYY-MM-DD date or an M-###.`, 'write a real date (YYYY-MM-DD) or a milestone ID, or remove the due field.');
   }
 }
 

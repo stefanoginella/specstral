@@ -48,7 +48,7 @@ Templates (in the plugin's `templates/`) give each file its sections, its size c
 | Area file `architecture/<area>.md` | One architecture topic or domain area that outgrows its section of `architecture.md` (for example a data model, or a table of business rules). The section keeps one line and the link. Current state. A session reads it only when its unit touches that area. |
 | `testing.md` | Project test design: test levels, what to test at each level, what not to test, test commands, test paths, mutation tool (if any), risk table (P×I, 1-3 each). |
 | `design.md` | UX, UI direction (with its style tile), voice, motion, do and don't, token roles and rationale with a pointer to the token file, screen list with the newest design of each screen (mockup path, and design-tool frame when one exists). Only after a `design` milestone. |
-| `roadmap.md` | Next/Later initiatives, backlog rows `B-###` (incl. `Rule:` proposals), deferred rows (due on a date or at a milestone), open manual actions. |
+| `roadmap.md` | Next/Later initiatives, backlog rows `B-###` (incl. `Rule:` proposals; a row that waits on a milestone or a date has a due field, `file-contracts.md` `## Frontmatter and section contracts`), open manual actions. |
 | `glossary.md` | Project terms (`## Glossary`). |
 | Initiative `plan.md` | Summary, problem, outcome, scope, approach, milestone rows, initiative decisions, risks. |
 | Milestone `spec.md` | WHAT: goal (what and why), scope, out of scope, ACs, decisions, open questions, amendments. Frozen at approval. A record after `done`. |
@@ -68,7 +68,7 @@ One writer per living file where possible. Why: shared writers made files grow w
 | `vision.md`, `constitution.md` | setup (brownfield), plan |
 | `architecture.md` and its area files, `testing.md` | setup, plan, define; build and quick at close (current-state facts) |
 | `glossary.md` | setup (brownfield), plan, define, quick |
-| `roadmap.md` | plan (initiatives), release (prune); every command at close: backlog, deferred, and manual-action rows only; review (`--baseline`): its backlog rows only |
+| `roadmap.md` | plan (initiatives), release (prune); every command at close: backlog and manual-action rows only; review (`--baseline`): its backlog rows only |
 | `design.md`, the token file | build and uat of a `design` milestone |
 | `assets/` design files | define (the directions and the pick), build, and uat of a `design` milestone |
 | Initiative `plan.md` | plan; uat (a new milestone row only) |

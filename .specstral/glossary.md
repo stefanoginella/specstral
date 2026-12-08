@@ -32,6 +32,8 @@
 
 **Direction**: one of 2-3 distinct looks that `define` drafts for a first `design` milestone: 1-3 key screens and a style tile, as HTML mockups. The user picks one; the pick is a `D-##` row. Not the direction topic of an explore.
 
+**Due field**: the `(due <YYYY-MM-DD or M-###>)` group directly before `(added …)` of a backlog row that waits on a date or a milestone. The row is due on that date or later, or once the milestone is `defined`; `specstral status` then names it. _Avoid_: deferred row, reminder.
+
 **Explore**: a `plan` session for an idea too vague to plan. It writes `R-###-explore-<slug>.md` with a `## Readiness` table on an `r-###-explore-<slug>` branch and creates no initiative. A feasibility unknown in one milestone is a `spike`, not an explore.
 
 **Finding**: one review result, with an `F-##` ID; its fields are in `architecture/review.md` `## Pipeline`. Triage filters findings; one still open after fix round 2 becomes a blocker.
