@@ -33,6 +33,12 @@ quick
 
 - 64370a1: node --test test/lint-prompts.test.ts → 1 failing of 33: Q-029.AC-01, the implementer has no `- Variants:` line equal to the verifier's; AC-02 (eval graders, no paid red run): `no-in-place-revert` red on the implementer in `build-strict` r1 and `review-panel` r1 of `evals/results/v0.17.0-full` (B-158), graders unchanged since
 
+## Blockers
+
+- F-07: the F-01 fix contradicts the goal paragraph, which calls a dropped approach a probe that needs a worktree.
+- Gate 3: amend the goal (D-01): a probe is only a change made to watch a test fail or pass; an approach the implementer drops stays in the project tree and is undone with an edit?
+
+
 ## Findings
 
 | ID | Severity | Confidence | Pre-existing | Lens | Location | Text | Result |
@@ -43,3 +49,4 @@ quick
 | F-04 | Low | medium | no | agent instructions | plugin/agents/reviewer.md:19 | prompt-contradiction: "undo an edit of your own with an edit" lets a read-only agent reuse one worktree for two versions, against "a new one per version" | fixed in 2412184 |
 | F-05 | Low | low | no | agent instructions | plugin/agents/implementer.md:70 | prompt-ambiguity: `## Done when` does not name a left temporary worktree | fixed in 2412184 |
 | F-06 | Low | low | no | agent instructions | plugin/agents/implementer.md:30 | prompt-ambiguity: the command list leaves out `git checkout <rev> <file>` and `git checkout .`, which AC-02 names | fixed in 2412184 |
+| F-07 | Medium | medium | no | spec/intent | .specstral/quick/Q-029-implementer-variants.md:14 | ac-not-met: the goal calls a dropped approach a probe that runs in a worktree, while the F-01 fix keeps a dropped attempt in the project tree, undone by an edit | blocker |
