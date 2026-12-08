@@ -109,6 +109,12 @@
   {"run":"m015-r3/define-design#1","at":"2026-11-24T16:04:59.977Z","cost":1.6,"secs":384,"files":["references/agents.md","references/close.md","references/design.md","references/interview.md","references/start.md","references/visual-check.md"],"agents":[],"verbs":["check","new M","set","status"]},
   {"run":"m014-smoke/define-design#1","at":"2026-11-23T14:51:46.845Z","cost":1.47,"secs":322,"files":["references/agents.md","references/close.md","references/design.md","references/interview.md","references/start.md","references/visual-check.md"],"agents":[],"verbs":["check","new M","set","status"]}
  ],
+ "define-due-rows": [
+  {"run":"m027-red/define-due-rows#1","at":"2026-12-08T09:29:29.712Z","cost":0.57,"secs":115,"files":["references/agents.md","references/close.md","references/interview.md","references/start.md"],"agents":[],"verbs":["check","new M","set","status"]}
+ ],
+ "define-due-rows-redefine": [
+  {"run":"m027-red/define-due-rows-redefine#1","at":"2026-12-08T09:29:29.712Z","cost":0.34,"secs":44,"files":["references/agents.md","references/close.md","references/interview.md","references/start.md"],"agents":[],"verbs":["check","set","status"]}
+ ],
  "define-how": [
   {"run":"m019/define-how#1","at":"2026-11-28T10:15:47.102Z","cost":0.52,"secs":92,"files":["references/agents.md","references/close.md","references/interview.md","references/start.md"],"agents":[],"verbs":["check","new M","set","status"]},
   {"run":"m015-r3/define-how#1","at":"2026-11-24T16:07:37.427Z","cost":0.59,"secs":126,"files":["references/agents.md","references/close.md","references/interview.md","references/start.md"],"agents":[],"verbs":["check","new M","set","status"]},
@@ -189,6 +195,9 @@
   {"run":"m019/plan-design#1","at":"2026-11-28T10:27:09.337Z","cost":0.64,"secs":115,"files":["references/agents.md","references/close.md","references/interview.md","references/start.md","references/writers.md","templates/initiative-plan.md"],"agents":[],"verbs":["check","new I","new M","status"]},
   {"run":"m015-r3/plan-design#1","at":"2026-11-24T16:20:01.072Z","cost":0.67,"secs":151,"files":["references/agents.md","references/close.md","references/interview.md","references/start.md","references/writers.md","templates/initiative-plan.md"],"agents":[],"verbs":["check","new I","new M","status"]}
  ],
+ "plan-due-rows": [
+  {"run":"m027-red/plan-due-rows#1","at":"2026-12-08T09:29:29.727Z","cost":0.52,"secs":113,"files":["references/close.md","references/interview.md","references/roadmap-match.md","references/start.md","references/writers.md","templates/architecture.md"],"agents":[],"verbs":["check","new M","status"]}
+ ],
  "plan-explore-declined": [
   {"run":"q010-smoke/plan-explore-declined#1","at":"2026-12-02T14:00:52.907Z","cost":1.62,"secs":182,"files":["references/agents.md","references/close.md","references/interview.md","references/roadmap-match.md","references/start.md","references/writers.md","templates/architecture.md","templates/constitution.md","templates/initiative-plan.md","templates/roadmap.md","templates/testing.md","templates/vision.md"],"agents":["researcher"],"verbs":["check","new I","new M","status"]},
   {"run":"m019/plan-explore-declined#1","at":"2026-11-28T10:27:26.173Z","cost":1.26,"secs":219,"files":["references/agents.md","references/close.md","references/explore.md","references/interview.md","references/start.md","references/writers.md","templates/architecture.md","templates/constitution.md","templates/glossary.md","templates/initiative-plan.md","templates/roadmap.md","templates/testing.md","templates/vision.md"],"agents":["researcher"],"verbs":["check","new I","new M","status"]},
@@ -223,6 +232,9 @@
   {"run":"q010-smoke/plan-replan-drop#1","at":"2026-12-02T14:11:19.014Z","cost":0.37,"secs":37,"files":["references/close.md","references/interview.md","references/roadmap-match.md","references/start.md","references/writers.md","templates/architecture.md"],"agents":[],"verbs":["check","new M","status"]},
   {"run":"m019/plan-replan-drop#1","at":"2026-11-28T10:33:39.465Z","cost":0.35,"secs":43,"files":["references/close.md","references/interview.md","references/start.md","references/writers.md"],"agents":[],"verbs":["check","new M","status"]},
   {"run":"m015-r3/plan-replan-drop#1","at":"2026-11-24T16:29:24.392Z","cost":0.3,"secs":48,"files":["references/close.md","references/interview.md","references/start.md","references/writers.md"],"agents":[],"verbs":["check","new M","status"]}
+ ],
+ "plan-replan-due-rows": [
+  {"run":"m027-red/plan-replan-due-rows#1","at":"2026-12-08T09:29:29.727Z","cost":0.45,"secs":69,"files":["references/close.md","references/interview.md","references/roadmap-match.md","references/start.md","references/writers.md"],"agents":[],"verbs":["check","new M","status"]}
  ],
  "plan-replan-insert": [
   {"run":"m026-fix2/plan-replan-insert#1","at":"2026-12-08T08:28:50.633Z","cost":0.3,"secs":42,"files":["references/close.md","references/interview.md","references/roadmap-match.md","references/start.md","references/writers.md","templates/architecture.md","templates/initiative-plan.md"],"agents":[],"verbs":["check","new M","status"]},

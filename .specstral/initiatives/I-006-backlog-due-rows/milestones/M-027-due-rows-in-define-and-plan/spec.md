@@ -4,8 +4,10 @@ title: due rows in define and plan
 type: feature
 rigor: lean
 uat: no
-status: defined
+status: building
 spec_hash: 5b16de5b8bc3e985037a6e9e856229e09ce8a82e7ad34018bb1990bcd5d692c0
+ac_test_commits:
+  - 2a61b33e02856c5df31c98892c193403d6b334f0 5b16de5b8bc3
 ---
 
 ## Goal
