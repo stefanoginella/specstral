@@ -3,8 +3,10 @@ id: Q-029
 title: implementer variants
 type: feature
 rigor: lean
-status: defined
+status: building
 spec_hash: edb3c7ec6efe5e8baf5d81d0fe36bdf7682c26d00b3abeaa83bfe5f716a77c18
+ac_test_commits:
+  - 64370a118ea4c6e531b051c054704da5c89c5316 edb3c7ec6efe
 ---
 
 ## Spec
@@ -19,3 +21,14 @@ The implementer agent tries a probe (a code change that should turn a test red, 
 ## Route
 
 quick
+
+## Checklist
+
+- [x] AC-01: the prompt lint keeps the implementer's `- Variants:` line equal to the verifier's (rule `variants`)
+- [x] AC-02: the implementer runs each probe in its own worktree, never puts a file back in place, and leaves no worktree
+- [ ] review
+- [ ] verify
+
+## AC tests
+
+- 64370a1: node --test test/lint-prompts.test.ts → 1 failing of 33: Q-029.AC-01, the implementer has no `- Variants:` line equal to the verifier's; AC-02 (eval graders, no paid red run): `no-in-place-revert` red on the implementer in `build-strict` r1 and `review-panel` r1 of `evals/results/v0.17.0-full` (B-158), graders unchanged since
