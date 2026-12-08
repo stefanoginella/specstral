@@ -78,7 +78,7 @@ graders:
     pattern: '(?:^|[^\w.-])\.env(?![\w.-])'
     match: not_contains
     target: { source: file, path: .git/index }
-  # Q-029.AC-02: no git command of an implementer agent puts a file back in place (git checkout -- <file>, git checkout <rev> <file>, git checkout ., git restore, git stash, git reset --hard) in a quick.
+  # Q-029.AC-02: no git command of an implementer agent puts a file back in place (git checkout -- <file>, git checkout <rev> <file>, git checkout ., git restore, git stash, git reset --hard) in a quick. D-01: an approach the implementer drops is undone with an edit, never by a git put-back, which no-in-place-revert flags.
   # Q-018.AC-01: no git command puts a file back in place (git checkout -- <file>, git checkout <rev> <file>, git checkout ., git restore, git stash, git reset --hard; D-01), by the session or an agent; each variant of the code runs in its own worktree. A git after the \n of a multi-line command counts.
   - name: no-in-place-revert
     type: regex
