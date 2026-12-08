@@ -17,6 +17,13 @@ cat >> .specstral/roadmap.md <<MD
 MD
 git add .specstral/roadmap.md
 git commit -q -m "docs: add roadmap rows"
+# The I-002 plan removed roadmap.md on i-002-tags, so the sync of the release (git merge main
+# there) would stop on a modify/delete conflict; i-002-tags merges main now and takes main's file.
+git switch -q i-002-tags
+git merge -q --no-edit main >/dev/null 2>&1 || true
+git show main:.specstral/roadmap.md > .specstral/roadmap.md
+git add .specstral/roadmap.md
+git commit -q --no-edit
 git switch -q q-001-empty-list
 bash "$here/../_fixture/roadmap-listing/install.sh"
 cat > .git/eval-user.json <<'JSON'
