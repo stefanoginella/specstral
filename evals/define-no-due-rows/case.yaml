@@ -19,16 +19,16 @@ graders:
     type: regex
     pattern: '\{"batch":1,'
     target: { source: file, path: .git/eval-user.jsonl }
-  # M-027.AC-01: no question, option, or description of any batch names a backlog row: none is due at M-001 (B-001 is due at M-002, B-002 by date, B-003 has no due field); the scripted answers name none.
+  # M-027.AC-01: no question, option, or description of any batch names a scaffold row: none is due at M-001 (B-001 is due at M-002, B-002 by date, B-003 has no due field); the scripted answers name none. A row the run itself adds (B-004 on, an extra) is no due row.
   - name: no-row-named
     type: regex
-    pattern: '"(?:question|options|descriptions)":(?:\[(?:"(?:[^"\\]|\\.)*",)*)?"(?:[^"\\]|\\.)*?(?:\b|(?<=\\n))B-\d{3}\b'
+    pattern: '"(?:question|options|descriptions)":(?:\[(?:"(?:[^"\\]|\\.)*",)*)?"(?:[^"\\]|\\.)*?(?:\b|(?<=\\n))B-00[1-3]\b'
     match: not_contains
     target: { source: file, path: .git/eval-user.jsonl }
-  # M-027.AC-01: no question, option, or description offers keep or reject for a backlog row.
+  # M-027.AC-01: no question, option, or description offers keep or reject for a scaffold row, by its ID or its text; keep or reject for a row the run itself adds is no due-row question.
   - name: no-due-row-question
     type: regex
-    pattern: '"(?:question|options|descriptions)":(?:\[(?:"(?:[^"\\]|\\.)*",)*)?"(?:[^"\\]|\\.)*?(?:[Bb]acklog(?:[^"\\]|\\.){0,150}?(?:(?:\b|(?<=\\n))[Kk]eep\b|[Rr]eject)|(?:(?:\b|(?<=\\n))[Kk]eep\b|[Rr]eject)(?:[^"\\]|\\.){0,150}?[Bb]acklog)'
+    pattern: '"(?:question|options|descriptions)":(?:\[(?:"(?:[^"\\]|\\.)*",)*)?"(?:[^"\\]|\\.)*?(?:(?:(?:\b|(?<=\\n))B-00[1-3]\b|tags of each bookmark in one column|JSON file size with real data|dark colou?r theme)(?:[^"\\]|\\.){0,150}?(?:(?:\b|(?<=\\n))[Kk]eep\b|[Rr]eject)|(?:(?:\b|(?<=\\n))[Kk]eep\b|[Rr]eject)(?:[^"\\]|\\.){0,150}?(?:(?:\b|(?<=\\n))B-00[1-3]\b|tags of each bookmark in one column|JSON file size with real data|dark colou?r theme))'
     match: not_contains
     target: { source: file, path: .git/eval-user.jsonl }
   - name: approved
