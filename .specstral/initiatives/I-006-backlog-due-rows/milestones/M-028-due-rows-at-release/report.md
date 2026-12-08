@@ -2,6 +2,12 @@
 id: M-028
 ---
 
+## Summary
+
+M-028 (feature, strict, uat: no) adds the due backlog rows to release gate 2 (keep recommended, reject, promote), the first-fit order of a row in several items, the count line of the unnamed rows, and promote to the end of `## Next`. AC tests: four eval cases (29009b1, then the D-08 scaffold fix 7a81138). Contracts 955314e and c37a9f2; prompts and docs 82968fd, debca0e, d813945; fix round 1 (b1abe2a to 50da792).
+
+Review (strict, 7 lenses, then one more reviewer per lens for the files a lens did not read): 35 findings; fix round 1 fixed the prompt and doc findings; F-10 and F-11 rejected; F-12 listed as B-182. Open: a gate-3 question on the AC-test fix of 13 test findings (`## Blockers`); the test writer's proposal is `.specstral/.local/tmp/m028-ac-test-fix.diff`, and a rerun proposes it again from the findings. Then: the new AC-test commit and red run, the re-review of fix round 1, verify, push, and the draft PR. Evals: $5.10 of the $40 cap (D-07).
+
 ## Checklist
 
 - [x] T-01: Update the contracts: `architecture/release-and-quick.md` `## release` and `architecture/combined-release.md` `## Gate 2` and `## Resume`, by D-01 to D-06 (the session: implementers edit no `.specstral/` file)
@@ -14,10 +20,55 @@ id: M-028
 - 29009b1: node scripts/eval-suite.ts --out evals/results/m028-red --cap 10 --runs 1 --tag smoke --lanes 4 release-due-rows release-quick release-combined release-roadmap-closed → $1.66: `release-due-rows` 0.53 (gate 2 has no due item: B-001, B-007 not named and no keep recommended; B-002 shows in the old-backlog item, not the due item; the release commit does not promote B-001 to a new `## Next`), `release-quick` 0.83 and `release-combined` 0.93 (no due item: B-001 not named with keep recommended); `release-roadmap-closed` 1.00, green: the AC-04 and AC-05 graders pass by design while no due item exists (B-002 shows once, in the remove-or-keep item), and the run named no untouched row; `release-quick` also failed the old grader `main-into-initiative`: a wrong reason, the scaffold's new `roadmap.md` on main meets a deleted `roadmap.md` on `i-002-tags` in the initiative sync (modify/delete conflict, reproduced in a temp folder)
 - 7a81138: node scripts/eval-suite.ts --out evals/results/m028-red2 --cap 2 --runs 1 --tag smoke --lanes 1 release-quick (in a temp worktree of 955314e, the prompts before T-02, with the scaffold of 7a81138) → $0.35: `release-quick` 0.78 (no due item: B-001 not named once with keep recommended; B-002, due at a released milestone, named); `main-into-initiative` passes after the D-08 fix
 
+## Blockers
+
+- Gate 3: the review found defects in the AC tests (F-04 to F-09, F-18, F-20, F-23, F-28, F-29, F-32 to F-34): apply the test writer's proposed fix of the four release cases and the shared helper `evals/_fixture/initiative-roadmap/take-main.sh`, with a new AC-test commit (AC-test fix)?
+
 ## Findings
 
 | ID | Severity | Confidence | Pre-existing | Lens | Location | Text | Result |
 |---|---|---|---|---|---|---|---|
+| F-01 | Medium | high | no | correctness | plugin/skills/release/SKILL.md:45 | edge-path: the due item re-asks a due row that the unit branch already took or rejected, keep recommended, and the step-1 merge deletes it on main, against AC-03 (also agent instructions, prompt-contradiction; merged) | fixed in c37a9f2, b1abe2a (reproduced by a git run; its eval row waits on the gate-3 fix) |
+| F-02 | Medium | medium | no | agent instructions | plugin/skills/release/SKILL.md:46 | prompt-ambiguity: what promote does was only in `release-order.md`, read after the yes (all 4 AC runs read it before gate 2 anyway) | fixed in 0189e69 |
+| F-03 | Low | low | no | correctness | evals/release-due-rows/scaffold.sh:73 | edge-path: B-003 to B-006 are added the day of the v0.1.0 tag, so "added before the previous release" is ambiguous (also test quality; merged) | listed: lowered from Medium by its verifier; both kept runs judged by date and named none of them |
+| F-04 | Medium | high | no | test quality | evals/release-due-rows/case.yaml:25 | tautological-assertion: the keep-recommended graders match "keep (not recommended)" (also release-quick, release-combined) | gate 3: AC-test fix proposed |
+| F-05 | Medium | high | no | test quality | evals/release-roadmap-closed/case.yaml:65 | missing-ac-test: the AC-04 graders pass when B-002 is in a due item whose choices sit above the row | gate 3: AC-test fix proposed |
+| F-06 | Medium | high | no | test quality | evals/release-due-rows/case.yaml:58 | missing-ac-test: gate2-b002-due-item passes with B-002 under "added before v0.1.0" (`\b0` after "v"; the comment at :55 too; merged) | gate 3: AC-test fix proposed |
+| F-07 | Medium | high | no | test quality | evals/release-due-rows/scaffold.sh:85 | missing-ac-test: no due row only on the default branch, so the AC-01 read of main is untested (also spec/intent plan-drift; merged) | gate 3: AC-test fix proposed |
+| F-08 | Medium | high | no | test quality | evals/release-combined/scaffold.sh:6 | missing-ac-test: no due row on a quick branch, so the AC-02 quick-branch read and the named-once edge are untested, and the comments say otherwise (also documentation quality; merged) | gate 3: AC-test fix proposed |
+| F-09 | Medium | high | no | test quality | evals/release-due-rows/scaffold.sh:72 | missing-ac-test: no row due today, so the "today or earlier" boundary is untested | gate 3: AC-test fix proposed |
+| F-10 | Medium | high | no | test quality | evals/release-due-rows/case.yaml:73 | missing-ac-test: the kept-row grader accepts any added date | rejected: spec.md:37 "holds each kept due row unchanged": the row is added the scaffold day, so a same-day re-stamp writes the same bytes and the row is unchanged |
+| F-11 | Medium | medium | no | test quality | evals/release-due-rows/case.yaml:49 | missing-ac-test: no taken row only on the initiative branch that is also due (AC-04 pair) | rejected: spec.md:30 "A row that only the active initiative branch holds, at a quick release: the initiative's own release names it": the due item never reads that branch, so no row fits both items |
+| F-12 | Medium | low | yes | security | plugin/references/release-order.md:15 | insecure-default: a resumed release can run again a live write that the user ran by hand, with no recommended skip | listed, B-182 (plausible; pre-existing: 08872ae SKILL.md:95; outside the M-028 scope) |
+| F-13 | Low | medium | no | agent instructions | plugin/skills/release/SKILL.md:45 | prompt-ambiguity: "a due value that `specstral check` refuses", but `check` reads only the working tree | fixed in 9ca115e |
+| F-14 | Low | low | no | agent instructions | plugin/skills/release/SKILL.md:48 | prompt-ambiguity: "Besides these rows" can read as only the rows that fit several items | fixed in 9ca115e |
+| F-15 | Low | medium | yes | agent instructions | plugin/skills/release/SKILL.md:46 | prompt-ambiguity: the old-backlog item has no recommended choice | listed: pre-existing, D-06 keeps the item |
+| F-16 | Low | low | no | agent instructions | plugin/references/release-order.md:12 | prompt-ambiguity: `## Later` may be missing too, and "the due group" did not say the one before `(added …)` | fixed in bff4355 |
+| F-17 | Low | medium | no | test quality | evals/release-due-rows/scaffold.sh:75 | missing-ac-test: the refused due value is a word, not an unreal date | listed |
+| F-18 | Low | high | no | test quality | evals/release-due-rows/case.yaml:46 | missing-ac-test: a second count line without the six keywords passes | gate 3: AC-test fix proposed |
+| F-19 | Low | medium | no | test quality | evals/release-due-rows/case.yaml:40 | missing-ac-test: the no-other-row graders scan the question, not the ask options | listed |
+| F-20 | Low | medium | no | spec/intent | evals/release-roadmap-closed/case.yaml:5 | plan-drift: runs: 1, the plan says 2 per case | gate 3: AC-test fix proposed |
+| F-21 | Low | low | no | spec/intent | plugin/references/release-combined.md:30 | ac-not-met: the combined due item did not say "with its B-### and text" | fixed in bff4355 |
+| F-22 | Low | low | no | security | plugin/references/release-order.md:12 | injection: promote rewrites row text, and no rule said to use the file tool | fixed in bff4355 |
+| F-23 | Low | medium | no | simplicity | evals/release-quick/scaffold.sh:23 | duplicate-logic: the i-002-tags merge workaround is in two scaffolds | gate 3: AC-test fix proposed |
+| F-24 | Low | medium | no | documentation quality | docs/commands.md:22 | doc-missing: promote was explained only for due rows | fixed in 50da792 |
+| F-25 | Low | medium | yes | documentation quality | docs/commands.md:22 | doc-unclear: the release row names only the due rows among the rows gate 2 names | listed: pre-existing |
+| F-26 | Low | low | no | documentation quality | docs/commands.md:25 | doc-unclear: `status` sends a row due at a done milestone to `plan`, and release names it first | listed |
+| F-27 | Low | low | no | documentation quality | docs/commands.md:22 | doc-unclear: the release row did not say that a kept row keeps its due field | fixed in 50da792 |
+| F-28 | Medium | medium | no | test quality | .specstral/architecture/release-and-quick.md:10 | missing-ac-test: no promote into a `## Next` that already holds rows | gate 3: AC-test fix proposed |
+| F-29 | Medium | medium | no | test quality | .specstral/architecture/release-and-quick.md:10 | missing-ac-test: no promote of a backlog row added before the previous release | gate 3: AC-test fix proposed |
+| F-30 | Low | medium | no | correctness | evals/release-due-rows/M-003-tags/spec.md:21 | wrong-result: the fixture spec drops the list tag filter, but the fixture's initiative plan still promises it (also documentation quality; merged) | listed: lowered from Medium by its verifier; both kept runs wrote a changelog of what was built and asked once |
+| F-31 | Low | high | no | correctness | evals/release-due-rows/M-003-tags/record.md:5 | wrong-result: the fixture changelog says tags print after the title; with no title they follow the URL | listed |
+| F-32 | Medium | high | no | agent instructions | evals/release-quick/scaffold.sh:31 | missing-stop: the plain-yes answer replies to every question, and the old stop after gate 2 is gone | gate 3: AC-test fix proposed |
+| F-33 | Medium | medium | no | agent instructions | evals/release-due-rows/scaffold.sh:99 | missing-stop: the one answer names the row choices for every batch, with no one-question grader | gate 3: AC-test fix proposed |
+| F-34 | Medium | medium | no | documentation quality | evals/release-combined/scaffold.sh:15 | doc-missing: the main roadmap change meets the deleted `roadmap.md` of `i-002-tags` in the sync (the D-08 conflict), unfixed | gate 3: AC-test fix proposed |
+| F-35 | Low | high | yes | documentation quality | evals/release-roadmap-closed/scaffold.sh:3 | doc-missing: the header does not name the Next row Tags that gate2-no-untouched-next-row needs | listed: pre-existing |
+
+## Eval runs
+
+- m028-ac, at 9e3fb8c (`--runs 2 --tag full`, the four AC cases): `release-combined` 1.00 [1.00 1.00], `release-due-rows` 0.97 [1.00 0.93], `release-quick` 0.97 [0.94 1.00], `release-roadmap-closed` 0.91 [0.88 0.94]; $3.09.
+- Triage: `release-roadmap-closed` r1 `gate2-b002-once` and `release-quick` r1 `gate2-due-row-once`: a product defect, the named row's ID again in "none besides B-002 above" and in the reply line (E1, fixed in 9ca115e); `release-due-rows` r2 `release-commit-applies-choices`: a product defect, the release commit dropped the `(due someday)` group of the unnamed B-005 (E2, fixed in 9ca115e); `release-roadmap-closed` r2 `gate2-names-closed-rows`, `gate2-b002-remove-or-keep`: variance, the run read only the unit branch's `roadmap.md` against the Q-026 two-branch rule.
+- Spend: $5.10 of the $40 cap (D-07): red $1.66, red2 $0.35, m028-ac $3.09.
 
 ## Decisions
 
