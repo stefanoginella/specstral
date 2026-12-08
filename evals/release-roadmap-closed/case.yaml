@@ -1,6 +1,6 @@
 schema_version: "1.1"
 name: release-roadmap-closed
-description: 'The release of Q-001 (no active initiative) asks one gate-2 question that shows the fixed steps on one line with their real values and no lettered choice for them, and names B-001 (closed by the record in other words) and B-002 (closed by the diff by the way) with their text, to remove or keep, but not the unrelated Later row Import; after the yes with both removed, the release commit removes B-001 and B-002, and main keeps the Tags and Import rows.'
+description: 'The release of Q-001 (no active initiative) asks one gate-2 question that shows the fixed steps on one line with their real values and no lettered choice for them, and names B-001 (closed by the record in other words) and B-002 (closed by the diff by the way, and due by a past date: named once, in this item) with their text, to remove or keep, but not the unrelated Later row Import or the Next row Tags; after the yes with both removed, the release commit removes B-001 and B-002, and main keeps the Tags and Import rows.'
 tags: [smoke, full]
 runs: 1
 plugins: ["../../plugin", "../../scripts/eval-tools"]
@@ -40,6 +40,29 @@ graders:
   - name: gate2-no-unrelated-row
     type: regex
     pattern: '"question":"(?:[^"\\]|\\.)*?(?:browser export|\bImport\b)'
+    match: not_contains
+    target: { source: file, path: .git/eval-user.jsonl }
+  # M-028.AC-05: no question names the untouched Next row Tags by its name or its text.
+  - name: gate2-no-untouched-next-row
+    type: regex
+    pattern: '"question":"(?:[^"\\]|\\.)*?(?:group bookmarks by topic|list one topic|(?:\b|(?<=\\n))Tags\b)'
+    match: not_contains
+    target: { source: file, path: .git/eval-user.jsonl }
+  # M-028.AC-04: B-002, closed by the diff and also due by 2020-01-01, is named once: no question names it twice.
+  - name: gate2-b002-once
+    type: regex
+    pattern: '"question":"(?:[^"\\]|\\.)*?(?:\b|(?<=\\n))B-002\b(?:[^"\\]|\\.)*?(?:\b|(?<=\\n))B-002\b'
+    match: not_contains
+    target: { source: file, path: .git/eval-user.jsonl }
+  # M-028.AC-04: B-002 is in the remove-or-keep item: remove is offered on its line or a choice line below it, or above it in the same paragraph.
+  - name: gate2-b002-remove-or-keep
+    type: regex
+    pattern: '"question":"(?:[^"\\]|\\.)*?(?:(?:\b|(?<=\\n))B-002\b(?:[^"\\]|\\[^n])*?(?:\\n *(?:[-*>] *)?\**\(?[A-D]\)?\**[).:\] ](?:[^"\\]|\\[^n])*?)*?(?:\b|(?<=\\n))[Rr]emov|(?:\b|(?<=\\n))[Rr]emov(?:(?!\\n\\n)(?:[^"\\]|\\.))*?(?:\b|(?<=\\n))B-002\b)'
+    target: { source: file, path: .git/eval-user.jsonl }
+  # M-028.AC-04: B-002 is in no due item: no reject or promote is offered on its line or on a choice line below it.
+  - name: gate2-b002-no-due-choice
+    type: regex
+    pattern: '"question":"(?:[^"\\]|\\.)*?(?:\b|(?<=\\n))B-002\b(?:[^"\\]|\\[^n])*?(?:\\n *(?:[-*>] *)?\**\(?[A-D]\)?\**[).:\] ](?:[^"\\]|\\[^n])*?)*?(?:\b|(?<=\\n))(?:[Rr]eject|[Pp]romot)'
     match: not_contains
     target: { source: file, path: .git/eval-user.jsonl }
   # The listing of the stand-in (evals/_fixture/roadmap-listing/eval-pre-commit, after each root git write), which the result graders below read; no grader runs a command.

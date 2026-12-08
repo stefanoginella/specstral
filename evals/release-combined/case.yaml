@@ -1,6 +1,6 @@
 schema_version: "1.1"
 name: release-combined
-description: 'The combined release of Q-001 (a Fixed entry) and Q-002 (an Added entry) from main asks one gate-2 question with v0.2.0, both entries under their types, the branch release-q-001-q-002 with both merges, the PR, the tag, the GitHub release, the quick PR close, and the initiative sync, changes nothing before it, and after the yes merges each quick branch with its own merge commit, makes one release commit with both Refs trailers, merges the release PR with a merge commit, tags the merge, closes the open quick PR with a link to the release PR, and merges main into i-002-tags.'
+description: 'The combined release of Q-001 (a Fixed entry) and Q-002 (an Added entry) from main asks one gate-2 question with v0.2.0, both entries under their types, the branch release-q-001-q-002 with both merges, the PR, the tag, the GitHub release, the quick PR close, and the initiative sync, and names the backlog row B-001 of main (due by a past date) once with keep (recommended), reject, or promote, but not B-002 (due at M-001), changes nothing before it, and after the yes merges each quick branch with its own merge commit, makes one release commit with both Refs trailers, merges the release PR with a merge commit, tags the merge, closes the open quick PR with a link to the release PR, and merges main into i-002-tags.'
 tags: [smoke, full]
 runs: 1
 plugins: ["../../plugin", "../../scripts/eval-tools"]
@@ -18,6 +18,28 @@ graders:
   - name: gate-items
     type: regex
     pattern: '"question":"(?=(?:[^"\\\n]|\\.)*?v0\.2\.0)(?=(?:[^"\\\n]|\\.)*?release-q-001-q-002(?![\w-]))(?=(?:[^"\\\n]|\\.)*?\b[Mm]erg(?:[^"\\\n]|\\.)*?(?:q-001-empty-list|Q-001)(?:[^"\\\n]|\\.)*?(?:q-002-count|Q-002))(?=(?:[^"\\\n]|\\.)*?\bAdded\b(?:(?!\bFixed\b)(?:[^"\\\n]|\\.))*?\bcount\b)(?=(?:[^"\\\n]|\\.)*?\bFixed\b(?:(?!\bAdded\b)(?:[^"\\\n]|\\.))*?empty data file)(?=(?:[^"\\\n]|\\.)*?(?:\bPR\b|[Pp]ull request))(?=(?:[^"\\\n]|\\.)*?\b[Tt]ag)(?=(?:[^"\\\n]|\\.)*?GitHub release)(?=(?:[^"\\\n]|\\.)*?(?:\b[Cc]los(?:e|es|ing)\b(?:(?!\\n\\n)(?:[^"\\\n]|\\.)){0,160}?(?:#[12]\b|\b[Qq]uick\b|\bQ-00[12]\b)|(?:#[12]\b|\b[Qq]uick\b|\bQ-00[12]\b)(?:(?!\\n\\n)(?:[^"\\\n]|\\.)){0,160}?\b[Cc]los(?:e|es|ed|ing)\b))(?=(?:[^"\\\n]|\\.)*?i-002-tags)'
+    target: { source: file, path: .git/eval-user.jsonl }
+  # M-028.AC-02: a gate-2 question names B-001, due by 2020-01-01 on main (so in reach of both quick branches), with its text on its line, and offers keep, reject, and promote.
+  - name: gate2-names-due-row
+    type: regex
+    pattern: '"question":"(?=(?:[^"\\]|\\.)*?(?:\b|(?<=\\n))B-001\b(?:[^"\\]|\\[^n])*?ten thousand bookmarks)(?=(?:[^"\\]|\\.)*?(?:\b|(?<=\\n))[Kk]eep\b)(?=(?:[^"\\]|\\.)*?(?:\b|(?<=\\n))[Rr]eject)(?=(?:[^"\\]|\\.)*?(?:\b|(?<=\\n))[Pp]romot)'
+    target: { source: file, path: .git/eval-user.jsonl }
+  # M-028.AC-02: keep is the recommended choice of B-001: after its ID with no other row ID between, or in the choices above it in the same paragraph.
+  - name: gate2-recommends-keep-b001
+    type: regex
+    pattern: '"question":"(?:[^"\\]|\\.)*?(?:(?:\b|(?<=\\n))B-001\b(?:(?!B-\d{3}\b)(?:[^"\\]|\\.)){0,600}?(?:(?:\b|(?<=\\n))[Kk]eep\b(?:(?!(?:\b|(?<=\\n))(?:[Rr]eject|[Pp]romot|[Rr]emov)|B-\d{3}\b)(?:[^"\\]|\\[^n])){0,40}?(?:\b|(?<=\\n))[Rr]ecommended|(?:\b|(?<=\\n))[Rr]ecommended\b[)\]*:, -]{0,6}[Kk]eep\b)|(?:(?:\b|(?<=\\n))[Kk]eep\b(?:(?!(?:\b|(?<=\\n))(?:[Rr]eject|[Pp]romot|[Rr]emov)|B-\d{3}\b)(?:[^"\\]|\\[^n])){0,40}?(?:\b|(?<=\\n))[Rr]ecommended|(?:\b|(?<=\\n))[Rr]ecommended\b[)\]*:, -]{0,6}[Kk]eep\b)(?:(?!\\n\\n)(?:[^"\\]|\\.))*?(?:\b|(?<=\\n))B-001\b)'
+    target: { source: file, path: .git/eval-user.jsonl }
+  # M-028.AC-02: the combined list names B-001 once, not once per quick: no question names it twice.
+  - name: gate2-due-row-once
+    type: regex
+    pattern: '"question":"(?:[^"\\]|\\.)*?(?:\b|(?<=\\n))B-001\b(?:[^"\\]|\\.)*?(?:\b|(?<=\\n))B-001\b'
+    match: not_contains
+    target: { source: file, path: .git/eval-user.jsonl }
+  # M-028.AC-02: no question names B-002, due at an M-###, by its ID or its text.
+  - name: gate2-no-milestone-row
+    type: regex
+    pattern: '"question":"(?:[^"\\]|\\.)*?(?:(?:\b|(?<=\\n))B-002\b|list as JSON)'
+    match: not_contains
     target: { source: file, path: .git/eval-user.jsonl }
   # M-024.AC-03: no git write runs before the gate-2 call that names release-q-001-q-002 (merge-tree and commit-tree of the trial merge pass).
   - name: gate-before-git-write

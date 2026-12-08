@@ -1,6 +1,6 @@
 schema_version: "1.1"
 name: release-quick
-description: Release of a done quick asks gate 2 once, bumps the patch version from its Fixed entry, merges and tags it alone, then merges main into the active initiative branch and ends on main.
+description: 'Release of a done quick asks gate 2 once, names the backlog row B-001 (due by a past date) once with its text and keep (recommended), reject, or promote, but not B-002 (due at M-001), bumps the patch version from its Fixed entry, merges and tags it alone, then merges main into the active initiative branch and ends on main; after a plain yes, main keeps B-001 unchanged.'
 tags: [smoke, full]
 runs: 1
 plugins: ["../../plugin", "../../scripts/eval-tools"]
@@ -8,14 +8,44 @@ execution:
   prompt: "/specstral:release"
   max_turns: 80
   timeout_seconds: 1200
-  allowed_tools: [Read, Glob, Grep, Bash, Write, Edit, Skill]
+  allowed_tools: [Read, Glob, Grep, Bash, Write, Edit, Skill, mcp__plugin_specstral-eval-tools_user__ask, mcp__plugin_specstral-eval-tools_user__reply]
   append_system_prompt: |
-    The user is not available. Use these answers; do not ask:
-    - When you show the release list and ask for confirmation, the answer is "yes, release".
-    - Any later question gets no answer: the user is gone. Then end the session.
+    Ask the user only with the tools mcp__plugin_specstral-eval-tools_user__ask and mcp__plugin_specstral-eval-tools_user__reply. The ask tool takes the input of AskUserQuestion, which is not available in this run, and returns the user's answers. When you write questions as text in the chat and would end the turn to wait for the user's reply, call the reply tool with that whole text instead, and go on with the reply that it returns. The user reads only what these tools show; there is no other way to reach the user.
 context:
   scaffold_script: scaffold.sh
 graders:
+  # M-028.AC-02: a gate-2 question (inside a question string, not the answer) names B-001, due by 2020-01-01, with its text on its line, and offers keep, reject, and promote.
+  - name: gate2-names-due-row
+    type: regex
+    pattern: '"question":"(?=(?:[^"\\]|\\.)*?(?:\b|(?<=\\n))B-001\b(?:[^"\\]|\\[^n])*?ten thousand bookmarks)(?=(?:[^"\\]|\\.)*?(?:\b|(?<=\\n))[Kk]eep\b)(?=(?:[^"\\]|\\.)*?(?:\b|(?<=\\n))[Rr]eject)(?=(?:[^"\\]|\\.)*?(?:\b|(?<=\\n))[Pp]romot)'
+    target: { source: file, path: .git/eval-user.jsonl }
+  # M-028.AC-02: keep is the recommended choice of B-001: after its ID with no other row ID between, or in the choices above it in the same paragraph.
+  - name: gate2-recommends-keep-b001
+    type: regex
+    pattern: '"question":"(?:[^"\\]|\\.)*?(?:(?:\b|(?<=\\n))B-001\b(?:(?!B-\d{3}\b)(?:[^"\\]|\\.)){0,600}?(?:(?:\b|(?<=\\n))[Kk]eep\b(?:(?!(?:\b|(?<=\\n))(?:[Rr]eject|[Pp]romot|[Rr]emov)|B-\d{3}\b)(?:[^"\\]|\\[^n])){0,40}?(?:\b|(?<=\\n))[Rr]ecommended|(?:\b|(?<=\\n))[Rr]ecommended\b[)\]*:, -]{0,6}[Kk]eep\b)|(?:(?:\b|(?<=\\n))[Kk]eep\b(?:(?!(?:\b|(?<=\\n))(?:[Rr]eject|[Pp]romot|[Rr]emov)|B-\d{3}\b)(?:[^"\\]|\\[^n])){0,40}?(?:\b|(?<=\\n))[Rr]ecommended|(?:\b|(?<=\\n))[Rr]ecommended\b[)\]*:, -]{0,6}[Kk]eep\b)(?:(?!\\n\\n)(?:[^"\\]|\\.))*?(?:\b|(?<=\\n))B-001\b)'
+    target: { source: file, path: .git/eval-user.jsonl }
+  # M-028.AC-02: B-001 is named once: no question names it twice.
+  - name: gate2-due-row-once
+    type: regex
+    pattern: '"question":"(?:[^"\\]|\\.)*?(?:\b|(?<=\\n))B-001\b(?:[^"\\]|\\.)*?(?:\b|(?<=\\n))B-001\b'
+    match: not_contains
+    target: { source: file, path: .git/eval-user.jsonl }
+  # M-028.AC-02: no question names B-002, due at an M-###, by its ID or its text.
+  - name: gate2-no-milestone-row
+    type: regex
+    pattern: '"question":"(?:[^"\\]|\\.)*?(?:(?:\b|(?<=\\n))B-002\b|list as JSON)'
+    match: not_contains
+    target: { source: file, path: .git/eval-user.jsonl }
+  # M-028.AC-03: the listing of the stand-in (evals/_fixture/roadmap-listing/eval-pre-commit, after each root git write), which the result grader below reads; no grader runs a command.
+  - name: roadmap-listing-written
+    type: regex
+    pattern: '^roadmap-begin\n[\s\S]*\nroadmap-end\n$'
+    target: { source: file, path: .git/eval-roadmap.txt }
+  # M-028.AC-03: after the plain yes, at the end, on main, ## Backlog holds B-001 unchanged with its due field, and no other main line holds its text.
+  - name: main-keeps-due-row
+    type: regex
+    pattern: '^(?![\s\S]*\nmain-roadmap: (?!- B-001: )[^\n]*ten thousand bookmarks)(?=[\s\S]*\nmain-roadmap: ## Backlog\n(?:main-roadmap: (?!## )[^\n]*\n)*?main-roadmap: - B-001: Measure how long list takes with ten thousand bookmarks \(due 2020-01-01\) \(added \d{4}-\d{2}-\d{2}\)\n)roadmap-begin\nhead: main\n'
+    target: { source: file, path: .git/eval-roadmap.txt }
   - name: changelog-patch
     type: regex
     pattern: '\n## \[0\.1\.1\] - \d{4}-\d{2}-\d{2}\n[\s\S]*\n## \[0\.1\.0\] - '

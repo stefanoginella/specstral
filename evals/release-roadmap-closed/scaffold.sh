@@ -2,8 +2,9 @@
 # The sample project in the "quick-done" state (evals/_fixture/sample.sh), with no active initiative
 # (i-002-tags deleted), plus roadmap rows on main after the v0.1.0 release: B-001, the crash that
 # Q-001's record fixes in other words (a row it did not take); B-002, the same crash in `add`, which
-# Q-001's diff fixes by the way (store.ts readBookmarks, which add calls); and the Later row Import,
-# which Q-001 does not touch. Q-001's record names no row. With the roadmap listing stand-in
+# Q-001's diff fixes by the way (store.ts readBookmarks, which add calls), and which is also due by a
+# past date (M-028.AC-04: named once, in the remove-or-keep item); and the Later row Import, which
+# Q-001 does not touch. Q-001's record names no row. With the roadmap listing stand-in
 # (evals/_fixture/roadmap-listing, Q-026). The scripted user says yes and removes both rows.
 set -euo pipefail
 here=$(dirname "$0")
@@ -20,7 +21,7 @@ cat >> .specstral/roadmap.md <<MD
 ## Backlog
 
 - B-001: \`bookmarks list\` stops with a JSON parse error when the data file is blank. (added $day)
-- B-002: \`bookmarks add\` stops with a JSON parse error when the data file is blank. (added $day)
+- B-002: \`bookmarks add\` stops with a JSON parse error when the data file is blank. (due 2020-01-01) (added $day)
 MD
 git add .specstral/roadmap.md
 git commit -q -m "docs: add roadmap rows"
