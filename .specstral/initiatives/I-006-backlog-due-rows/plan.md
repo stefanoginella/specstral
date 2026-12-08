@@ -38,7 +38,7 @@ A backlog row can carry a due field. `check` rejects a due field that is no real
 |---|---|---|---|---|---|
 | M-026 | due-field | | | → spec.md | |
 | M-027 | due-rows-in-define-and-plan | | | → spec.md | |
-| M-028 | due-rows-at-release | feature | strict | Release gate 2 names the rows due at the released milestone or by a past date, with keep, reject, or promote (D-06), and no roadmap row that the release does not touch (B-170) | The single and the combined release, `release-and-quick.md`, `combined-release.md`, the `release` skill, the `release-*` eval cases. Out: the workspace client release, which names no roadmap row |
+| M-028 | due-rows-at-release | | | → spec.md | |
 
 ## Decisions
 
