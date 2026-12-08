@@ -5,11 +5,12 @@ type: feature
 rigor: strict
 uat: no
 status: building
-spec_hash: 7480704f1746f857f3fed57f160686bc0b45d8588469a2a07c73700365432dbd
+spec_hash: 3fbb0214369a9ab3a6d6ba584b7a849dbf612e664fb4cb508921277f32405548
 ac_test_commits:
   - 29009b1d28bf4dd0572ce600a7e5e82a6d1ded11 ca18432a5a6d
   - 7a8113803589959712106c5fcb322610b135761d 901ab2a3aad0
   - 949b3ec319f6ae4f10d5ef8629592021be779ee2 7480704f1746
+  - 9d1b0c6bde1561fc400c4caa0f2c4ebdb113975f 3fbb0214369a
 ---
 
 ## Goal
@@ -54,3 +55,4 @@ A backlog row that waits on a milestone or a date reaches release gate 2, and ga
 
 - D-08: The `release-quick` scaffold of the AC tests lets `i-002-tags` merge main and take main's `roadmap.md` after the rows commit, so the initiative sync of the release merges with no modify/delete conflict and the old grader `main-into-initiative` fails only for a reason of the product (the red run of 29009b1). The user's yes at gate 3.
 - D-09: The AC tests take the review fixes F-04 to F-09, F-18, F-20, F-23, F-28, F-29, F-32 to F-34: keep-recommended graders that refuse "not recommended"; AC-04 graders that refuse a wrong item with its choices above the row or under a `v0.1.0` heading; due rows only on main, removed on the unit branch, on a quick branch, and due today; promote of an old row into a `## Next` that holds rows; one-question graders; the D-08 sync fix in `release-combined` through a shared helper; a stricter count-line grader; and 2 runs per changed case. The user's yes at gate 3.
+- D-11: The AC tests take F-36 (B-004, a due row only on main, in `release-quick` and `release-combined`, named once with keep recommended and unchanged on main after a plain yes) and the rest of F-04 (the keep-recommended graders of the four cases refuse a choice word before "(recommended)", as in "promote (recommended), keep"). The user's yes at gate 3.
