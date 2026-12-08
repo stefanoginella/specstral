@@ -7,7 +7,8 @@ import type { Project } from './project.ts';
 // at the end of the row. A `(due …)` group elsewhere in the row is text. `check` and `status` read it
 // with this one parser, so `status` shows no row whose value `check` refuses.
 
-const DUE_FIELD = /^- (B-\d{3,}): (?:.+ )?\(due ([^()]*)\) \(added \d{4}-\d{2}-\d{2}\)$/;
+// The row up to the last `)` before ` (added <YYYY-MM-DD>)`; the due field is read from its end.
+const BACKLOG_ROW = /^- (B-\d{3,}): (.*\)) \(added \d{4}-\d{2}-\d{2}\)$/;
 const MILESTONE = /^M-\d{3,}$/;
 
 export interface DueRow {
@@ -28,10 +29,26 @@ function isRealDate(text: string): boolean {
   return at.getUTCFullYear() === year && at.getUTCMonth() === month - 1 && at.getUTCDate() === day;
 }
 
+// The start of the balanced parenthesized group that ends the text, or -1 when it is unbalanced.
+function lastGroupStart(text: string): number {
+  let depth = 0;
+  for (let i = text.length - 1; i >= 0; i--) {
+    if (text[i] === ')') depth++;
+    else if (text[i] === '(' && --depth === 0) return i;
+  }
+  return -1;
+}
+
 export function dueField(line: Line): DueRow | undefined {
-  const match = DUE_FIELD.exec(line.text);
+  const match = BACKLOG_ROW.exec(line.text);
   if (!match) return undefined;
-  const value = match[2] ?? '';
+  const head = match[2] ?? '';
+  const start = lastGroupStart(head);
+  // The group is the whole text, or follows a space after the text.
+  if (start < 0 || (start > 0 && head[start - 1] !== ' ')) return undefined;
+  const group = head.slice(start);
+  if (!group.startsWith('(due ')) return undefined;
+  const value = group.slice('(due '.length, -1);
   const kind = isRealDate(value) ? 'date' : MILESTONE.test(value) ? 'milestone' : 'invalid';
   return { id: match[1] ?? '', value, kind };
 }

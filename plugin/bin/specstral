@@ -1821,7 +1821,7 @@ function runSet(argv2, cwd2) {
 
 // src/backlog.ts
 import { join as join6 } from "node:path";
-var DUE_FIELD = /^- (B-\d{3,}): (?:.+ )?\(due ([^()]*)\) \(added \d{4}-\d{2}-\d{2}\)$/;
+var BACKLOG_ROW2 = /^- (B-\d{3,}): (.*\)) \(added \d{4}-\d{2}-\d{2}\)$/;
 var MILESTONE = /^M-\d{3,}$/;
 function isRealDate(text) {
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(text);
@@ -1831,10 +1831,23 @@ function isRealDate(text) {
   at.setUTCFullYear(year, month - 1, day);
   return at.getUTCFullYear() === year && at.getUTCMonth() === month - 1 && at.getUTCDate() === day;
 }
+function lastGroupStart(text) {
+  let depth = 0;
+  for (let i = text.length - 1; i >= 0; i--) {
+    if (text[i] === ")") depth++;
+    else if (text[i] === "(" && --depth === 0) return i;
+  }
+  return -1;
+}
 function dueField(line) {
-  const match = DUE_FIELD.exec(line.text);
+  const match = BACKLOG_ROW2.exec(line.text);
   if (!match) return void 0;
-  const value = match[2] ?? "";
+  const head2 = match[2] ?? "";
+  const start = lastGroupStart(head2);
+  if (start < 0 || start > 0 && head2[start - 1] !== " ") return void 0;
+  const group = head2.slice(start);
+  if (!group.startsWith("(due ")) return void 0;
+  const value = group.slice("(due ".length, -1);
   const kind = isRealDate(value) ? "date" : MILESTONE.test(value) ? "milestone" : "invalid";
   return { id: match[1] ?? "", value, kind };
 }
