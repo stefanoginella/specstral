@@ -4,8 +4,10 @@ title: due rows at release
 type: feature
 rigor: strict
 uat: no
-status: defined
+status: building
 spec_hash: ca18432a5a6d1153b48e2cfe1ce412eae166d2038f3620495a22613f350002b4
+ac_test_commits:
+  - 29009b1d28bf4dd0572ce600a7e5e82a6d1ded11 ca18432a5a6d
 ---
 
 ## Goal
