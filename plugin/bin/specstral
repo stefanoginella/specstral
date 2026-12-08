@@ -1863,7 +1863,7 @@ function localToday() {
 }
 
 // src/version.ts
-var VERSION = true ? "0.20.0" : "dev";
+var VERSION = true ? "0.20.1" : "dev";
 
 // src/commands/status.ts
 var UNIT_BRANCH = /^([iqr])-(\d{3,})-/;

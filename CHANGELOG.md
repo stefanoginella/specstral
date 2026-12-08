@@ -5,6 +5,14 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/2.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.20.1] - 2026-12-08
+
+Unattended builds no longer stop on git ask rules: the implementer agent tries its test probes in a temporary worktree.
+
+### Fixed
+
+- The implementer runs each test probe in a temporary worktree and never restores files with git, so an ask rule on `git checkout --` no longer stops unattended builds.
+
 ## [0.20.0] - 2026-12-08
 
 Backlog rows that wait on a milestone or a date: a row can carry a due field, and `status`, `define`, `plan`, and `release` name it once it is due.
@@ -282,6 +290,7 @@ A patch release that fixes a cleanup bug in the test suite.
 
 - The test suite no longer leaves temp folders in the OS temp dir.
 
+[0.20.1]: https://github.com/stefanoginella/specstral/releases/tag/v0.20.1
 [0.20.0]: https://github.com/stefanoginella/specstral/releases/tag/v0.20.0
 [0.19.0]: https://github.com/stefanoginella/specstral/releases/tag/v0.19.0
 [0.18.0]: https://github.com/stefanoginella/specstral/releases/tag/v0.18.0

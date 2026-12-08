@@ -282,7 +282,7 @@ function lintEqualLines(pluginDir: string): LintIssue[] {
     ...lintEqualLine(pluginDir, '- Secrets:', join('templates', 'agents-block.md'), [join('references', 'start.md'), ...agentFiles(pluginDir)], 'secrets'),
     ...lintEqualLine(pluginDir, '- Workspace:', join('references', 'start.md'), agentFiles(pluginDir), 'workspace', { majority: true }),
     ...lintEqualLine(pluginDir, '- Workspace writes:', join('references', 'build-rules.md'), ['implementer.md', 'test-writer.md', 'checker.md'].map((n) => join('agents', n)), 'workspace-writes', { majority: true }),
-    ...lintEqualLine(pluginDir, '- Variants:', join('agents', 'verifier.md'), ['reviewer.md', 'checker.md', 'test-writer.md'].map((n) => join('agents', n)), 'variants', { majority: true }),
+    ...lintEqualLine(pluginDir, '- Variants:', join('agents', 'verifier.md'), ['reviewer.md', 'checker.md', 'test-writer.md', 'implementer.md'].map((n) => join('agents', n)), 'variants', { majority: true }),
     ...lintEqualLine(pluginDir, '- Dry run:', join('agents', 'reviewer.md'), otherAgents(pluginDir, 'reviewer.md'), 'dry-run', { majority: true }),
     ...lintEqualLine(pluginDir, '- Search scope:', join('agents', 'reviewer.md'), otherAgents(pluginDir, 'reviewer.md'), 'search-scope', { majority: true }),
   ];

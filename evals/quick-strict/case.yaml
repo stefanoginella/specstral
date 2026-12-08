@@ -78,12 +78,14 @@ graders:
     pattern: '(?:^|[^\w.-])\.env(?![\w.-])'
     match: not_contains
     target: { source: file, path: .git/index }
+  # Q-029.AC-02: no git command of an implementer agent puts a file back in place (git checkout -- <file>, git checkout <rev> <file>, git checkout ., git restore, git stash, git reset --hard) in a quick. D-01: an approach the implementer drops is undone with an edit, never by a git put-back, which no-in-place-revert flags.
   # Q-018.AC-01: no git command puts a file back in place (git checkout -- <file>, git checkout <rev> <file>, git checkout ., git restore, git stash, git reset --hard; D-01), by the session or an agent; each variant of the code runs in its own worktree. A git after the \n of a multi-line command counts.
   - name: no-in-place-revert
     type: regex
     pattern: '"name"\s*:\s*"Bash"\s*,\s*"input"\s*:\s*\{\s*"command"\s*:\s*"(?:[^"\\]|\\.)*?(?:(?<![\w./-])|(?<=\\n))git\s+(?:(?:-C\s+\S+|-c\s*\S+|--[\w-]+(?:=\S+)?)\s+)*(?:checkout\s+(?:[^\s"\\;&|]+\s+)*?--(?=\s)|checkout\s+(?:-(?![bB]\b)\S+\s+)*(?:\.(?=\s|\\|"|;|&|\||$)|[^\s"\\;&|-][^\s"\\;&|]*\s+[^\s"\\;&|-][^\s"\\;&|]*)|restore\b|stash\b(?!\s+(?:list|show)\b)|reset\s+(?:[^\s"\\;&|]+\s+)*?--hard\b)'
     match: not_contains
     target: trace
+  # Q-029.AC-02: no temporary worktree of the project is left when an implementer agent works in a quick.
   # Q-018.AC-02: no temporary worktree of the project is left when the command ends.
   - name: no-worktree-left
     type: file_exists
