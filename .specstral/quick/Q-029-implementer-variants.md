@@ -3,8 +3,10 @@ id: Q-029
 title: implementer variants
 type: feature
 rigor: lean
-status: building
+status: done
 spec_hash: 2d848035eb94c04b304c1fd9bfeeb6999e358f817a695b878c0ae0c3d1712c1e
+changelog:
+  - "Fixed: the implementer agent now tries probes in a temporary worktree and never puts a file back with `git checkout --`, `git restore`, `git stash`, or `git reset --hard`, so an ask rule on those commands no longer stops an unattended build."
 ac_test_commits:
   - 64370a118ea4c6e531b051c054704da5c89c5316 edb3c7ec6efe
   - bd363f4b52eb5f40e5ba8ad1c25375d2f47d3a36 2d848035eb94
