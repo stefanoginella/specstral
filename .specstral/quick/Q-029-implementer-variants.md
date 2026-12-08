@@ -32,3 +32,14 @@ quick
 ## AC tests
 
 - 64370a1: node --test test/lint-prompts.test.ts → 1 failing of 33: Q-029.AC-01, the implementer has no `- Variants:` line equal to the verifier's; AC-02 (eval graders, no paid red run): `no-in-place-revert` red on the implementer in `build-strict` r1 and `review-panel` r1 of `evals/results/v0.17.0-full` (B-158), graders unchanged since
+
+## Findings
+
+| ID | Severity | Confidence | Pre-existing | Lens | Location | Text | Result |
+|---|---|---|---|---|---|---|---|
+| F-01 | Medium | medium | no | agent instructions | plugin/agents/implementer.md:30 | prompt-ambiguity: "a trial code change to see a test pass or fail" reads as every implementer attempt in a worktree, against "undo an edit of your own with an edit" for a dropped approach (also the simplicity lens) | fixed in 2412184 |
+| F-02 | Low | low | yes | spec/intent | plugin/bin/specstral:1472 | ac-not-met: the `check` tamper issue names `git restore -- <file>` as its next step, which a session could run | listed |
+| F-03 | Medium | medium | no | agent instructions | plugin/agents/implementer.md:44 | prompt-contradiction: temporary files go in `.specstral/.local/tmp/`, never system folders, so a probe worktree would sit in the project tree; the line names no `mktemp -d` | fixed in 2412184 |
+| F-04 | Low | medium | no | agent instructions | plugin/agents/reviewer.md:19 | prompt-contradiction: "undo an edit of your own with an edit" lets a read-only agent reuse one worktree for two versions, against "a new one per version" | fixed in 2412184 |
+| F-05 | Low | low | no | agent instructions | plugin/agents/implementer.md:70 | prompt-ambiguity: `## Done when` does not name a left temporary worktree | fixed in 2412184 |
+| F-06 | Low | low | no | agent instructions | plugin/agents/implementer.md:30 | prompt-ambiguity: the command list leaves out `git checkout <rev> <file>` and `git checkout .`, which AC-02 names | fixed in 2412184 |
