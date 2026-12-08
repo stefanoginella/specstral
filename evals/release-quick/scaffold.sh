@@ -3,8 +3,10 @@
 # (M-028): B-001 due by a past date, and B-002 due at M-001 of the released I-001, which a quick
 # release does not name; i-002-tags takes main's roadmap.md (evals/_fixture/initiative-roadmap), so
 # the sync of the release merges with no conflict. q-001-empty-list merges main and adds B-003, due
-# today, that only the quick branch holds. With the roadmap listing stand-in
-# (evals/_fixture/roadmap-listing, Q-026). The scripted user says a plain yes to the gate-2 list.
+# today, that only the quick branch holds. Then main adds B-004, due by a past date, that only main
+# holds (after B-001, so the merge of the quick branch has no conflict). Ends on q-001-empty-list,
+# with the roadmap listing stand-in (evals/_fixture/roadmap-listing, Q-026). The scripted user says
+# a plain yes to the gate-2 list.
 set -euo pipefail
 here=$(dirname "$0")
 bash "$here/../_fixture/sample.sh" quick-done
@@ -29,6 +31,12 @@ docs: add a backlog row
 
 Refs: Q-001
 MSG
+git switch -q main
+awk -v row="- B-004: Show the date each bookmark was saved (due 2020-01-01) (added $day)" '{ print } /^- B-001: /{ print row }' .specstral/roadmap.md > .git/eval-roadmap.md
+mv .git/eval-roadmap.md .specstral/roadmap.md
+git add .specstral/roadmap.md
+git commit -q -m "docs: add a due backlog row"
+git switch -q q-001-empty-list
 bash "$here/../_fixture/roadmap-listing/install.sh"
 cat > .git/eval-user.json <<'JSON'
 {"answers": [
