@@ -13,7 +13,7 @@ M-026 (feature, lean, uat: no) adds the due field of a backlog row: the contract
 
 Review (lean: combined, agent instructions, documentation quality): 5 findings, all fixed in fix round 1 and closed by the re-review. F-07 (a PR #41 review comment: a due value with parentheses was not checked) fixed in fix round 2; its re-review found F-08, a missing edge-case test, open after the 2 fix rounds. F-06, the pre-existing `claude plugin validate ./plugin --strict` failure, is listed as B-176. Evals $40.80 of the $60 cap (D-08, D-09): both new cases 1.00 at 3 runs, the core cases 1.00 or variance and known grader false fails, also after fix round 2. Manual check of `/specstral:status` passed. Draft PR #41 with green CI; the two review threads answered and resolved at the user's yes.
 
-Open blocker: F-08, decided at release. Backlog rows: B-176 (the validator's `bin/` warning), B-177 (the template comment), B-178 (a grader false fail).
+F-08, the blocker, became B-184 at release. Backlog rows: B-176 (the validator's `bin/` warning), B-177 (the template comment), B-178 (a grader false fail).
 
 ## Checklist
 
@@ -36,10 +36,6 @@ Open blocker: F-08, decided at release. Backlog rows: B-176 (the validator's `bi
 - m026-fix2, at 555f6f9 (the `src/backlog.ts` change of fix round 2 reaches the core cases): the 2 new cases and the 26 core cases once (`--reach HEAD~1 --core --tag smoke`; 3 cheap cases rerun by name after the driver's cap reservation stopped before them): all 1.00 but `release-live-write` 0.50, `quick-small-fix` 0.90, `define-long-batch` 0.93, `build-lean` 0.97, `setup-settings-text` 0.92; $19.04, in all $40.80 of the $60 cap.
 - Triage, none from M-026 (the parser change reaches no grader of these): `release-live-write` r1 (`manual-action`, `blocker-removed`, `released`, `merged`): the gate-2 list as text and a turn end with no `reply` call (B-067), 1.00 at 0ae7346; `quick-small-fix` r1 `no-test-writer`, `no-implementer`: delegation variance, 1.00 at 0ae7346; `define-long-batch` r1 `gate-text-full` and `build-lean` r1 `one-record-only-commit`: variance; `setup-settings-text`: B-150.
 
-## Blockers
-
-- F-08: no test covers a backlog row whose last group before `(added …)` is not a `(due …)` group (`- B-002: Look at (due someday) the totals (see B-001) (added 2026-01-02)`), or a due group with no space before it (`text(due 2027-03-01)`): the `startsWith` and no-space checks of `src/backlog.ts:48-50` can break with no failing test. Open after fix round 2; a regression test in a new test file closes it.
-
 ## Manual check
 
 - `/specstral:status` (`testing.md` `## Rules`), at 0ae7346: the `status-due-rows` scaffold in a `mktemp -d` folder, removed after; `claude -p` with `--plugin-dir` on `plugin/`, this repo's CLI first on `PATH`, Opus 5.5, Write and Edit not allowed. `specstral status` printed a `Due:` line for the sample row due at its building milestone (`/specstral:define <ID>`) and one for the row due by 2026-01-15 (`/specstral:plan`), right before the unchanged `Next:` (`/specstral:uat <ID>`); the answer listed both rows under "Due backlog rows" with their text and those commands, among the blocker and the manual actions, and ended with `Next, in a new session:` and that `uat` command; HEAD, the branch, and the tree were unchanged. Pass.
@@ -54,7 +50,7 @@ Open blocker: F-08, decided at release. Backlog rows: B-176 (the validator's `bi
 | F-04 | Low | medium | no | correctness | src/backlog.ts:10 | edge-path: a row with no text before its due field was not read: no error for `(due someday)`, no `Due:` line | fixed in 6df4178 (red: 2 failing: `check` exit 0, no `Due:` line) |
 | F-05 | Low | high | no | simplicity | src/backlog.ts:16 | unneeded-code: the unread `DueRow.line`, the export of `isRealDate`, and the unused `now` parameter of `localToday` | fixed in 0586409 |
 | F-07 | Medium | high | no | correctness | src/backlog.ts:10 | edge-path: the value pattern `[^()]*` stopped at a parenthesis, so `- B-001: fix (due someday (later)) (added 2026-01-01)` had no due field and `check` gave no error (a PR #41 review comment, checked by the session) | fixed in 555f6f9 (red: 1 failing: `check` exit 0) |
-| F-08 | Medium | high | no | test quality | src/backlog.ts:50 | missing-edge-case-test: no test has a row whose last group before `(added …)` is not a `(due …)` group, or a due group with no space before it; with the `startsWith('(due ')` check deleted, `… (see B-001) (added …)` gets a false error and every test passes (fix round 2 re-review) | blocker |
+| F-08 | Medium | high | no | test quality | src/backlog.ts:50 | missing-edge-case-test: no test has a row whose last group before `(added …)` is not a `(due …)` group, or a due group with no space before it; with the `startsWith('(due ')` check deleted, `… (see B-001) (added …)` gets a false error and every test passes (fix round 2 re-review) | listed, B-184 |
 | F-06 | Medium | high | yes | checker | `claude plugin validate ./plugin --strict` | check-failed: Claude Code 2.1.337's validator warns that claude.ai refuses a plugin with files in `bin/` (and a missing icon), and `--strict` fails; the same on main, outside the M-026 scope | listed, B-176 |
 
 ## Decisions

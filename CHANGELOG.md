@@ -5,6 +5,28 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/2.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.20.0] - 2026-12-08
+
+Backlog rows that wait on a milestone or a date: a row can carry a due field, and `status`, `define`, `plan`, and `release` name it once it is due.
+
+### Added
+
+- A backlog row can wait on a milestone or date with `(due M-###)` or `(due YYYY-MM-DD)` before `(added …)`; `specstral check` refuses an unreal date or unknown milestone.
+- `specstral status` prints a `Due:` line with the command that takes it for each backlog row whose date has come or whose milestone is defined or later.
+- `/specstral:define` names each backlog row due at its milestone in its first questions: take it into the spec, keep it, or reject it.
+- `/specstral:plan` names each backlog row due by a date that has come or at a done milestone, to take, keep, or reject, also when a re-plan drops its milestone.
+- `/specstral:release` names each backlog row due at a released milestone or by a date that has come, to keep (recommended), reject, or promote.
+
+### Changed
+
+- A new backlog row gets a due field when its deferral names a milestone that exists or a date you give.
+- Promote at release moves a backlog row to the end of Next, without its ID, due date, and added date.
+- The release confirmation no longer names roadmap rows that the release does not touch; one line may count them.
+
+### Removed
+
+- The `## Deferred` section of the roadmap template; `specstral check` no longer checks the lines of an old `## Deferred` section.
+
 ## [0.19.0] - 2026-12-07
 
 Docs that stay current: reviews now flag a user-visible change that leaves a doc stale or missing, at both rigors.
@@ -260,6 +282,7 @@ A patch release that fixes a cleanup bug in the test suite.
 
 - The test suite no longer leaves temp folders in the OS temp dir.
 
+[0.20.0]: https://github.com/stefanoginella/specstral/releases/tag/v0.20.0
 [0.19.0]: https://github.com/stefanoginella/specstral/releases/tag/v0.19.0
 [0.18.0]: https://github.com/stefanoginella/specstral/releases/tag/v0.18.0
 [0.17.0]: https://github.com/stefanoginella/specstral/releases/tag/v0.17.0

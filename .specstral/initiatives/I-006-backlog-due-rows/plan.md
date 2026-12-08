@@ -1,7 +1,7 @@
 ---
 id: I-006
 title: backlog due rows
-status: active
+status: released
 ---
 
 ## Summary
