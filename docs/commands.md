@@ -15,8 +15,8 @@ Any time: quick (on released work), review, status, handoff
 | Command | What it does |
 |---|---|
 | `/specstral:setup [settings]` | Set up Specstral in the project. Rerun to reconfigure or repair, or with settings text to change only what it names. |
-| `/specstral:plan [idea \| focus]` | Plan one initiative: an interview, the project files, and the milestones. With a vague idea, it offers an explore first. It names the roadmap rows that match the idea, and asks which ones the initiative takes. |
-| `/specstral:define M-### [focus]` | Define one milestone (goal, scope, acceptance criteria). You approve it. |
+| `/specstral:plan [idea \| focus]` | Plan one initiative: an interview, the project files, and the milestones. With a vague idea, it offers an explore first. It names the roadmap rows that match the idea, and asks which ones the initiative takes. It also names each backlog row that is due (its date has come, or its milestone is done), and each row due at a milestone that you drop, and asks whether to take, keep, or reject it. |
+| `/specstral:define M-### [focus]` | Define one milestone (goal, scope, acceptance criteria). You approve it. It first names each backlog row due at this milestone, and asks whether to take, keep, or reject it. |
 | `/specstral:build M-### [focus]` | Build one approved milestone: AC tests first, then code, review, and checks, until it is done. Runs without questions, except for the cases in [Safety](../README.md#safety). |
 | `/specstral:uat M-### [focus]` | Check what no test or eval can prove on the built milestone, often nothing. It fixes what you report, and records your acceptance. |
 | `/specstral:release [I-### \| Q-### …]` | Version, changelog, merge, and tag, after one confirmation. With a GitHub remote, the PR merges only after the CI that marking it ready starts has passed. Last, the merged branches are deleted, locally and on the remote. Two or more done quicks (`Q-### Q-###`) ship together as one version, through one release branch (and one PR with a GitHub remote). |
