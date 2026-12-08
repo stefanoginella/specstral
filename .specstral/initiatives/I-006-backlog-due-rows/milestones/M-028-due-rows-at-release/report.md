@@ -1,12 +1,20 @@
 ---
 id: M-028
+changelog:
+  - "Added: `/specstral:release` names each backlog row that is due, at a milestone of the released initiative or by a date that has come, and asks to keep it (recommended), reject it, or promote it."
+  - "Changed: promote at release moves a backlog row to the end of Next, without its ID, due date, and added date, for every backlog row the confirmation names."
+  - "Changed: the release confirmation no longer names roadmap rows that the release does not touch; one line may count them."
 ---
 
 ## Summary
 
-M-028 (feature, strict, uat: no) adds the due backlog rows to release gate 2 (keep recommended, reject, promote), the first-fit order of a row in several items, the count line of the unnamed rows, and promote to the end of `## Next`. AC tests: four eval cases (29009b1, then the D-08 scaffold fix 7a81138). Contracts 955314e and c37a9f2; prompts and docs 82968fd, debca0e, d813945; fix round 1 (b1abe2a to 50da792).
+M-028 (feature, strict, uat: no) adds the due backlog rows to release gate 2: rows due at a released milestone or by a date that has come (a quick or combined release: the date rows), keep recommended, reject, or promote; promote to the end of `## Next` without the ID, due, and added groups; a row of several items named once, in its first item; no row that the unit branch already removed; no other roadmap row, with at most one count line (B-170). Contracts 955314e, c37a9f2; prompts and docs 82968fd to 50da792; no CLI change.
 
-Review (strict, 7 lenses, then one more reviewer per lens for the files a lens did not read): 35 findings; fix round 1 fixed the prompt and doc findings; F-10 and F-11 rejected; F-12 listed as B-182. Open: a gate-3 question on the AC-test fix of 13 test findings (`## Blockers`); the test writer's proposal is `.specstral/.local/tmp/m028-ac-test-fix.diff`, and a rerun proposes it again from the findings. Then: the new AC-test commit and red run, the re-review of fix round 1, verify, push, and the draft PR. Evals: $5.10 of the $40 cap (D-07).
+AC tests: four eval cases, 29009b1, then three AC-test fixes at gate 3 (7a81138 D-08, 949b3ec D-09 with d5b0cf4 D-10, 9d1b0c6 D-11), each run red on the prompts before the build. Strict review: 37 findings, 2 fix rounds; F-10, F-11, F-37 rejected; F-12 is B-182.
+
+Verify: the free checks pass but the pre-existing `claude plugin validate ./plugin --strict` (B-176); the four AC cases 1.00 at 2 runs; 31 of 54 reached cases once, ≥ 0.93, misses variance or B-183; 23 reached cases wait for the full suite before the release (D-12); the `/specstral:release` manual check passed; CI green on PR #41. Evals $34.18 of the $40 cap, plus the manual check.
+
+Open blocker for the release: F-04, a keep-recommended grader gap (`## Blockers`).
 
 ## Checklist
 
@@ -91,3 +99,10 @@ Review (strict, 7 lenses, then one more reviewer per lens for the files a lens d
 | D-07 | The eval runs of M-028 stay under a $40 cap | The user's pick (2026-12-08): the red run, each reached release case once, the core cases, the AC cases at 2 runs, and about 2 rerun rounds | $60 (a third rerun round); $25 (some reached cases wait for the full suite) |
 | D-10 | The Q-026.AC-02 grader test of `release-roadmap-closed` follows the D-09 grader change (the faked release also promotes B-003, and the test checks `main-next-promoted-last`), in a test commit of its own | The user's yes to D-09 changed those graders; the old test asserted the result D-09 replaced, and it was the one failing test of `npm test` after 949b3ec | A second gate-3 question for a change that the D-09 yes already covers |
 | D-12 | Verify splits the rest of the $40 cap: about $5 for the checker's red runs of the four AC-test commits, about $20 for the cases reached since 08872ae (54 cases, $32.27 recorded for one run), about $1 for the manual check; the reached cases that do not fit wait for the full suite before the release | The D-07 cap, as M-027 D-07 did; the four AC cases already ran at 1.00 twice on the final prompts | Ask the user to raise the cap and stop the unattended build; skip the checker's red runs |
+
+## Learnings
+
+- `node scripts/eval-suite.ts --reach … --cap` runs the costliest reached cases first, so a cap below the reach total fills with the heavy core cases and leaves the cheap cases of the changed command; run the changed command's cases by name first, then `--reach` with the rest.
+- An eval case whose scaffold commits a roadmap change on `main` meets the deleted `roadmap.md` of the fixture's `i-002-tags` in a quick release's initiative sync; `evals/_fixture/initiative-roadmap/take-main.sh` settles it in the scaffold (D-08, F-34).
+- A scripted answer with no `batch` or `match` answers every question of a run, so a case that grades the one gate-2 question also needs a `\{"batch":2,` grader (F-32, F-33).
+- A grader that pins a gate-2 layout (choices below the row) passes other layouts that break the AC: probe each grader on good and bad strings of each layout before the AC-test commit (F-05, F-04).

@@ -4,7 +4,7 @@ title: due rows at release
 type: feature
 rigor: strict
 uat: no
-status: building
+status: done
 spec_hash: 3fbb0214369a9ab3a6d6ba584b7a849dbf612e664fb4cb508921277f32405548
 ac_test_commits:
   - 29009b1d28bf4dd0572ce600a7e5e82a6d1ded11 ca18432a5a6d
