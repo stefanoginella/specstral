@@ -95,7 +95,7 @@ test('Q-026.AC-02: the release-roadmap-closed graders pass on a gate-2 list that
   assert.doesNotMatch(batch(GOOD, 'Yes, and keep Import.'), unrelated, 'false catch: Import only in the answer');
 });
 
-test('Q-026.AC-02: the release-roadmap-closed listing graders pass when the release commit removes B-001 and B-002 and main keeps Tags and Import, and fail before the release, on a row kept, on Import removed, or on a direct commit on main', () => {
+test('Q-026.AC-02: the release-roadmap-closed listing graders pass when the release commit removes B-001, B-002, and the promoted B-003 and main keeps Tags and Import, and fail before the release, on a row kept, on Import removed, or on a direct commit on main', () => {
   const C = 'release-roadmap-closed';
   const root = scaffold(C);
   const written = grader(C, 'roadmap-listing-written', LISTING);
@@ -110,7 +110,8 @@ test('Q-026.AC-02: the release-roadmap-closed listing graders pass when the rele
   assert.equal(git(root, 'branch', '--list', 'i-002-tags').trim(), '', 'an initiative is active');
 
   git(root, 'merge', '-q', '--no-edit', 'main');
-  removeRows(root, '- B-001: ', '- B-002: ');
+  removeRows(root, '- B-001: ', '- B-002: ', '- B-003: ');
+  writeFileSync(join(root, '.specstral/roadmap.md'), file(root, '.specstral/roadmap.md').replace(/^(- Tags: .*\n)/m, '$1- Check each saved link for a dead page\n'));
   git(root, 'commit', '-q', '-am', 'chore: release v0.1.1', '-m', 'Refs: Q-001');
   git(root, 'switch', '-q', 'main');
   git(root, 'merge', '-q', '--no-ff', '--no-edit', UNIT);
@@ -120,6 +121,11 @@ test('Q-026.AC-02: the release-roadmap-closed listing graders pass when the rele
   assert.match(after, written);
   assert.match(after, removes);
   assert.match(after, pruned);
+  const promoted = grader(C, 'main-next-promoted-last', LISTING);
+  assert.match(after, promoted);
+  const dead = /^main-roadmap: - Check each saved link for a dead page\n/m;
+  assert.doesNotMatch(after.replace(dead, '').replace(/^(main-roadmap: ## Next\n)/m, '$1main-roadmap: - Check each saved link for a dead page\n'), promoted, 'false pass: B-003 before Tags');
+  assert.doesNotMatch(after.replace(dead, ''), promoted, 'false pass: B-003 not promoted');
   const mainLog = file(root, '.git/logs/refs/heads/main');
   assert.doesNotMatch(mainLog, direct, 'false catch: the merge into main');
 
