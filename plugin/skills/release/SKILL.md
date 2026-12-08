@@ -20,7 +20,7 @@ Good looks like: one gate-2 list that shows every action and choice, so the user
 - The record of the unit: for an initiative, the `## Summary` of its `plan.md` and the `report.md` of each milestone; for a quick, its `Q-###.md`. Read the `changelog:` list, `## Blockers`, and `## Findings`. Also `roadmap.md`, and `CHANGELOG.md` when it exists.
 - Before you create `CHANGELOG.md`: `${CLAUDE_PLUGIN_ROOT}/templates/changelog.md`.
 - With a `workspace:` key in `.specstral/config.yaml`: `${CLAUDE_PLUGIN_ROOT}/references/release-workspace.md`.
-- After the user's yes, before the first release action, and on a resume before its gate-2 list: `${CLAUDE_PLUGIN_ROOT}/references/release-order.md`, the order and the CI wait.
+- Before the gate-2 list, also on a resume: `${CLAUDE_PLUGIN_ROOT}/references/release-order.md`, the order (promote is in step 2) and the CI wait.
 
 ## Invariants
 
@@ -43,7 +43,7 @@ Good looks like: one gate-2 list that shows every action and choice, so the user
     - Yes: the write runs once, after the merge, with the deploy (step 5 of `release-order.md`), and is a `D-##` row in the record's `## Decisions`: `live write after the merge: \`<command>\``.
     - No: `- <ID>: Run \`<command>\` (declined live write)` in `roadmap.md` `## Manual actions`, in the release commit;
   - each `## Backlog` row due at a milestone in `## Milestones` of the released initiative's `plan.md`, or by a date that is today or earlier (`date +%F`), from the two reads of the closed rows (a quick: only the date rows): its `B-###` and text, keep (recommended), reject, or promote. Not a row due at another initiative's milestone, by a later date, or with a due value that `specstral check` refuses. Why: it waits on this work or on a date that has come; keep, as `plan` names it again;
-  - each backlog row added before the previous release: keep, reject, or promote. Promote, also of a due row: step 2 of `release-order.md`;
+  - each backlog row added before the previous release: keep, reject, or promote. Promote, also of a due row: step 2 of `release-order.md`, which its choice says in short;
   - workspace mode: the client items.
   A row that fits several items is named once, in the first it fits: closed by the unit, taken on the initiative branch only, due, added before the previous release. Why: one row could get remove and promote. No item names a row that the unit branch removed since `git merge-base <default branch> <unit branch>`. Why: the unit took or rejected it, and the merge keeps that. Besides these rows, the list names no roadmap row by its ID or text, also not to say it stays; one line may count them, with no ID or text (`Other roadmap rows: 3, unchanged`). Why: an untouched row is noise at the gate. Write "none" for an empty item. Show the list before any release action, also when the prompt holds a yes: a yes before the list does not count. The user may edit the list; an edit is the decision: run the edited list, and ask again only when an edit leaves an item unclear. Why: one confirmation keeps the user's attention.
 - Without a yes (changes declined, "not yet", or no answer): nothing changes, and the summary says what is open. Why: the next `release` starts from the same state.

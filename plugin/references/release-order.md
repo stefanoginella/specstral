@@ -1,6 +1,6 @@
 # Release order
 
-The order of `release` after the user's yes at gate 2, and the CI wait of a release. The release skill reads this file after the yes, and on a resume before its gate-2 list. The combined release (`<plugin root>/references/release-combined.md`) replaces `## Order` with its own, which takes steps of this one by number, and uses `## CI wait`. In workspace mode, the single release takes the order of `<plugin root>/references/release-workspace.md`, and the combined release the order of `<plugin root>/references/release-combined-workspace.md`; both name these steps as root steps. Below, `<default>` is the default branch.
+The order of `release` after the user's yes at gate 2, and the CI wait of a release. The release skill reads this file before its gate-2 list, also on a resume, so the list can say what promote does (step 2). The combined release (`<plugin root>/references/release-combined.md`) replaces `## Order` with its own, which takes steps of this one by number, and uses `## CI wait`. In workspace mode, the single release takes the order of `<plugin root>/references/release-workspace.md`, and the combined release the order of `<plugin root>/references/release-combined-workspace.md`; both name these steps as root steps. Below, `<default>` is the default branch.
 
 ## Goal
 
