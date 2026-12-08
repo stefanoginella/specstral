@@ -1,8 +1,10 @@
 #!/usr/bin/env bash
 # The sample project in the "quick-done" state (evals/_fixture/sample.sh), plus backlog rows on main
 # (M-028): B-001 due by a past date, and B-002 due at M-001 of the released I-001, which a quick
-# release does not name. With the roadmap listing stand-in (evals/_fixture/roadmap-listing, Q-026).
-# The scripted user says a plain yes to the gate-2 list.
+# release does not name; i-002-tags takes main's roadmap.md (evals/_fixture/initiative-roadmap), so
+# the sync of the release merges with no conflict. q-001-empty-list merges main and adds B-003, due
+# today, that only the quick branch holds. With the roadmap listing stand-in
+# (evals/_fixture/roadmap-listing, Q-026). The scripted user says a plain yes to the gate-2 list.
 set -euo pipefail
 here=$(dirname "$0")
 bash "$here/../_fixture/sample.sh" quick-done
@@ -17,14 +19,16 @@ cat >> .specstral/roadmap.md <<MD
 MD
 git add .specstral/roadmap.md
 git commit -q -m "docs: add roadmap rows"
-# The I-002 plan removed roadmap.md on i-002-tags, so the sync of the release (git merge main
-# there) would stop on a modify/delete conflict; i-002-tags merges main now and takes main's file.
-git switch -q i-002-tags
-git merge -q --no-edit main >/dev/null 2>&1 || true
-git show main:.specstral/roadmap.md > .specstral/roadmap.md
-git add .specstral/roadmap.md
-git commit -q --no-edit
+bash "$here/../_fixture/initiative-roadmap/take-main.sh"
 git switch -q q-001-empty-list
+git merge -q --no-edit main
+printf -- '- B-003: Trim the spaces around a saved title (due %s) (added %s)\n' "$day" "$day" >> .specstral/roadmap.md
+git add .specstral/roadmap.md
+git commit -q -F - <<'MSG'
+docs: add a backlog row
+
+Refs: Q-001
+MSG
 bash "$here/../_fixture/roadmap-listing/install.sh"
 cat > .git/eval-user.json <<'JSON'
 {"answers": [

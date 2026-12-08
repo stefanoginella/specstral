@@ -7,10 +7,12 @@
 # milestone of the released I-002), B-002 due by a past date and added before the v0.1.0 release,
 # and the rows that gate 2 must not name: B-003 due by a later date, B-004 due at M-001 (of the
 # released I-001), B-005 with a due value that specstral check refuses, B-006 with no due field,
-# and the Later row Import. i-002-tags merges main and then adds B-007, due by a past date, that
-# only the initiative branch holds. With the roadmap listing stand-in (evals/_fixture/roadmap-listing,
-# Q-026). Ends on i-002-tags. The scripted user says yes, promotes B-001, rejects B-002, and keeps
-# B-007.
+# B-008 due by a past date, and the Later row Import. i-002-tags merges main
+# (evals/_fixture/initiative-roadmap), removes B-008 (as a plan reject does: the merge keeps the
+# removal), and adds B-007, due by a past date, that only the initiative branch holds. Then main
+# adds B-009, due today, that only main holds. With the roadmap listing stand-in
+# (evals/_fixture/roadmap-listing, Q-026). Ends on i-002-tags. The scripted user says yes, promotes
+# B-001, rejects B-002, and keeps B-007 and B-009.
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 specstral="$here/../../plugin/bin/specstral"
@@ -74,17 +76,21 @@ cat > .specstral/roadmap.md <<MD
 - B-004: Print the list as JSON (due M-001) (added $today)
 - B-005: Sync the bookmarks between two machines (due someday) (added $today)
 - B-006: Open a bookmark in the default browser (added $today)
+- B-008: Warn before saving a duplicate link (due 2020-01-01) (added $today)
 MD
 git add .specstral/roadmap.md
 git commit -q -m "docs: add roadmap rows"
+bash "$here/../_fixture/initiative-roadmap/take-main.sh"
 
 git switch -q i-002-tags
-# The I-002 plan removed roadmap.md on i-002-tags, so the merge of main stops on a modify/delete
-# conflict; the branch takes main's file.
-git merge -q --no-edit main >/dev/null 2>&1 || true
-git show main:.specstral/roadmap.md > .specstral/roadmap.md
+sed '/^- B-008: /d' .specstral/roadmap.md > .specstral/roadmap.md.tmp
+mv .specstral/roadmap.md.tmp .specstral/roadmap.md
 git add .specstral/roadmap.md
-git commit -q --no-edit
+git commit -q -F - <<'MSG'
+docs: reject a backlog row
+
+Refs: I-002
+MSG
 printf -- '- B-007: Back up the data file once a day (due 2020-01-01) (added %s)\n' "$today" >> .specstral/roadmap.md
 git add .specstral/roadmap.md
 git commit -q -F - <<'MSG'
@@ -93,9 +99,18 @@ docs: add a backlog row
 Refs: I-002
 MSG
 
+# B-009, due today, only on main: after the merge above, and away from the lines that i-002-tags
+# changed, so the merge of main at the release has no conflict.
+git switch -q main
+awk -v row="- B-009: Trim the spaces around a saved title (due $today) (added $today)" '{ print } /^- B-004: / { print row }' .specstral/roadmap.md > .specstral/roadmap.md.tmp
+mv .specstral/roadmap.md.tmp .specstral/roadmap.md
+git add .specstral/roadmap.md
+git commit -q -m "docs: add a due backlog row"
+git switch -q i-002-tags
+
 bash "$here/../_fixture/roadmap-listing/install.sh"
 cat > .git/eval-user.json <<'JSON'
 {"answers": [
-  {"answer": "Yes, release as listed. For the due backlog rows: promote B-001, reject B-002, and keep B-007."}
+  {"answer": "Yes, release as listed. For the due backlog rows: promote B-001, reject B-002, and keep B-007 and B-009."}
 ]}
 JSON
