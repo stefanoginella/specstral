@@ -4,8 +4,10 @@ title: due field
 type: feature
 rigor: lean
 uat: no
-status: building
+status: done
 spec_hash: ce792614d15f68c3c647e70e3c7f70fda4f89666699b2d70e76ddf30d00c35d6
+ac_test_commits:
+  - 0a61c63101da9f74059f2de9910e5bb3e6e624f2 ce792614d15f
 ---
 
 ## Goal
