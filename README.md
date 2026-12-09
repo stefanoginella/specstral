@@ -73,7 +73,7 @@ Do this in each place where you installed the plugin. Then rerun `/specstral:set
 | `/specstral:build M-###` | Build an approved milestone: AC tests first, then code, review, and checks. |
 | `/specstral:uat M-###` | Check what no test can prove, fix what you report, and record your acceptance. |
 | `/specstral:release [I-### \| Q-### …]` | Version, changelog, merge, tag, and GitHub release, after one confirmation. |
-| `/specstral:quick <idea \| #issue \| URL>` | One small change to released work (a fix, a minor feature, an issue), end to end. |
+| `/specstral:quick [<idea \| #issue \| URL>]` | One small change to released work (a fix, a minor feature, an issue), end to end. With no input, it takes the first `Quick:` row of the roadmap. |
 | `/specstral:review [target]` | Review any code, read-only, into a local report: a unit, PR, branch, commit, or path. `--baseline` reviews the whole repo by risk. |
 | `/specstral:status [ID]` | Where the project is, what waits for you, and the next command. |
 | `/specstral:handoff [focus]` | Move the work of this session into a new one, with nothing lost. |
