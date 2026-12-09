@@ -501,7 +501,7 @@
   {
    "bullet": "roadmap",
    "lines": ["| `roadmap.md` |"],
-   "cases": ["plan-first-initiative", "release-yes", "quick-route-away", "build-live-write", "review-baseline", "review-baseline-resume", "build-close-due"]
+   "cases": ["plan-first-initiative", "release-yes", "quick-route-away", "build-live-write", "review-baseline", "review-baseline-resume", "build-close-due", "quick-row-next", "quick-row-partial"]
   },
   {
    "bullet": "design.md, token file",

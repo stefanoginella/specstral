@@ -19,7 +19,7 @@ Small changes to released work run as quicks, and everything bigger goes to the 
   | Hard | No new UI surface that needs design | route away |
   | Hard | One concern (one changelog entry) | route away |
   | Hard | Not covered by a `planned` milestone | propose to edit that milestone instead |
-  | Hard | Not a `## Next` or `## Later` row of `roadmap.md` | propose `/specstral:plan` with that row; when the user insists: stay quick for a small part, the row stays |
+  | Hard | Not a `## Next` or `## Later` row of `roadmap.md` (a `Quick:` row passes) | propose `/specstral:plan` with that row; when the user insists: stay quick for a small part, the row stays |
   | Hard | Does not change unreleased initiative work | route away |
   | Soft | Touches no sensitive path in `constitution.md` | stay quick, rigor `strict` |
   | Info | One-sentence change | the spec is the goal and the ACs only |
@@ -56,5 +56,5 @@ Small changes to released work run as quicks, and everything bigger goes to the 
 ## Done when
 
 - Each hard rule passed (or the user insisted on a new interface, with rigor `strict`), and `## Route` says `quick`; or the user saw one route proposal, and the backlog row is committed on the initiative branch (only with a yes and an active initiative).
-- A matching `## Next` or `## Later` row: the user saw its route proposal, and no backlog row was written; the quick goes on only when the user insisted on a quick for a small part of it.
+- A matching `## Next` or `## Later` row (not a `Quick:` row): the user saw its route proposal, and no backlog row was written; the quick goes on only when the user insisted on a quick for a small part of it.
 - No `specstral new Q` ran for a routed-away idea, and no `git switch` ran to read the initiative branch.
