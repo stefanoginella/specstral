@@ -2,7 +2,7 @@ import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { MAP_LINE, acTestCommits, acTestRepos, acs, isFeature, mapLines, mapProblem, referencedAcs, tamperIssues, testFiles, testGlobs, traced, unreachedCommits, type Ac, type TestRepo } from '../ac-tests.ts';
 import { parse } from '../args.ts';
-import { backlogIds, dueField, nextRows } from '../backlog.ts';
+import { backlogIds, dueField, namesHeldRow, nextRows } from '../backlog.ts';
 import { CAPS, QUICK_ACS, REPORT_SUMMARY_OVER, SUMMARY_CAP, capLevel, capMessage, chars, type Cap } from '../caps.ts';
 import { NO_SIGNATURE, isRepo } from '../git.ts';
 import { unitHash } from '../hash.ts';
@@ -903,7 +903,7 @@ function checkNextRows(ctx: Context): void {
   const held = backlogIds(project);
   for (const row of nextRows(project)) {
     const gone = row.ids.filter((id) => !held.has(id));
-    const none = row.ids.every((id) => !held.has(id));
+    const none = !namesHeldRow(row, held);
     const kind = row.quick ? 'the Quick: row' : 'this ## Next row';
     for (const id of gone) {
       const next = row.quick && none ? `remove the Quick: row; it names no backlog row that is left (${id} included).` : `remove ${id} from the row.`;

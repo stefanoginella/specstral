@@ -1859,11 +1859,20 @@ function roadmapLines(project, title) {
 function dueRows(project) {
   return roadmapLines(project, "Backlog").flatMap((l) => dueField(l) ?? []);
 }
+var idNumber2 = (id) => Number(id.slice(2));
 function nextRows(project) {
   return roadmapLines(project, "Next").filter((l) => l.text.startsWith("- ")).map((l) => {
     const text = l.text.slice(2);
-    return { line: l.line, text, quick: text.startsWith("Quick:"), ids: [...text.matchAll(/\bB-\d{3,}\b/g)].map((m) => m[0]) };
+    const ids2 = [...new Set([...text.matchAll(/\bB-\d{3,}\b/g)].map((m) => m[0]))];
+    const ranges = [...text.matchAll(/\b(B-\d{3,}) to (B-\d{3,})\b/g)].map((m) => {
+      const [a, b] = [idNumber2(m[1] ?? ""), idNumber2(m[2] ?? "")];
+      return [Math.min(a, b), Math.max(a, b)];
+    });
+    return { line: l.line, text, quick: text.startsWith("Quick:"), ids: ids2, ranges };
   });
+}
+function namesHeldRow(row, held) {
+  return row.ids.some((id) => held.has(id)) || [...held].some((id) => row.ranges.some(([a, b]) => idNumber2(id) >= a && idNumber2(id) <= b));
 }
 function backlogIds2(project) {
   const ids2 = roadmapLines(project, "Backlog").map((l) => /^- (B-\d{3,}):/.exec(l.text)?.[1]);
@@ -3277,7 +3286,7 @@ function checkNextRows(ctx) {
   const held = backlogIds2(project);
   for (const row of nextRows(project)) {
     const gone = row.ids.filter((id) => !held.has(id));
-    const none = row.ids.every((id) => !held.has(id));
+    const none = !namesHeldRow(row, held);
     const kind = row.quick ? "the Quick: row" : "this ## Next row";
     for (const id of gone) {
       const next3 = row.quick && none ? `remove the Quick: row; it names no backlog row that is left (${id} included).` : `remove ${id} from the row.`;

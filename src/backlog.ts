@@ -71,24 +71,39 @@ export function dueRows(project: Project): DueRow[] {
 
 // The rows of `## Next` of roadmap.md (.specstral/architecture/file-contracts.md ## Frontmatter and
 // section contracts, M-029): a `Quick:` pointer row or an initiative row with no mark, in row order
-// (HTML comments left out). `ids` are the written-out `B-###` of the row: a `B-### to B-###` range
-// gives its two ends, and the IDs inside it are not read (M-029 D-03). `check` and `status` read
-// the rows with this one parser.
+// (HTML comments left out). `ids` are the written-out `B-###` of the row, each once: a
+// `B-### to B-###` range gives its two ends, and the IDs inside it are not read (M-029 D-03).
+// `ranges` are the ranges of the row, as the numbers of their two ends: a backlog row inside a
+// range is still named by the row. `check` and `status` read the rows with this one parser.
 export interface NextRow {
   line: number;
   // The row without its `- `.
   text: string;
   quick: boolean;
   ids: string[];
+  ranges: [number, number][];
 }
+
+const idNumber = (id: string) => Number(id.slice(2));
 
 export function nextRows(project: Project): NextRow[] {
   return roadmapLines(project, 'Next')
     .filter((l) => l.text.startsWith('- '))
     .map((l) => {
       const text = l.text.slice(2);
-      return { line: l.line, text, quick: text.startsWith('Quick:'), ids: [...text.matchAll(/\bB-\d{3,}\b/g)].map((m) => m[0]) };
+      const ids = [...new Set([...text.matchAll(/\bB-\d{3,}\b/g)].map((m) => m[0]))];
+      const ranges = [...text.matchAll(/\b(B-\d{3,}) to (B-\d{3,})\b/g)].map((m): [number, number] => {
+        const [a, b] = [idNumber(m[1] ?? ''), idNumber(m[2] ?? '')];
+        return [Math.min(a, b), Math.max(a, b)];
+      });
+      return { line: l.line, text, quick: text.startsWith('Quick:'), ids, ranges };
     });
+}
+
+// Whether the row still names a backlog row that `## Backlog` holds: a written-out ID, or an ID
+// inside one of its ranges.
+export function namesHeldRow(row: NextRow, held: Set<string>): boolean {
+  return row.ids.some((id) => held.has(id)) || [...held].some((id) => row.ranges.some(([a, b]) => idNumber(id) >= a && idNumber(id) <= b));
 }
 
 // The IDs of the rows of every `## Backlog` section of roadmap.md.
