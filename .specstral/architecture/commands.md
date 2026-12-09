@@ -2,7 +2,7 @@
 
 ## Conventions
 
-- Commands: `setup`, `plan`, `define`, `build`, `uat`, `release`, `quick`, `status`, `handoff` (v0.1.0), and `review` (M-015). Claude Code: `/specstral:<command>`. Codex: `$specstral:<command>`.
+- Commands: `setup`, `plan`, `define`, `build`, `uat`, `release`, `quick`, `status`, `handoff` (v0.1.0), `review` (M-015), and `triage` (M-030). Claude Code: `/specstral:<command>`. Codex: `$specstral:<command>`.
 - Rerun to continue: `plan` (also an explore), `define`, `build`, `uat`, and `quick` can stop before their end. Run again, the command continues from its files, and asks nothing that the files already answer. Its argument can end with a focus text (`/specstral:define M-### the error cases`): the session starts with that part of the work, inside the command's goal. Or the argument is a handoff file (`## handoff`). Why: one command is one session, and a session can end early (a `/clear`, a crash, the user's stop).
 - Commands are user-only. The model cannot invoke them.
 - All commands run in the main session, never as a forked subagent. Only the agents they spawn are subagents. Why: subagents cannot ask the user, and every command except `status` and `handoff` can reach a gate.
@@ -14,7 +14,7 @@
 ```
 setup → plan → milestone loop → release
 Milestone loop (per M-###): define → build (review inside) → uat (if needed)
-Any time: quick (on released work), review, status, handoff
+Any time: quick (on released work), triage (the roadmap order), review, status, handoff
 ```
 
 ## Start, interview, and close routines
@@ -59,6 +59,20 @@ Done when:
 ## review
 
 `/specstral:review [<target>] [--strict|--lean]`: the read-only review of one target (a unit, PR, branch, commit, range, or path), with a local report in `.specstral/.local/reviews/`; no fix, no commit, and no close routine: [ad-hoc review](adhoc-review.md). `/specstral:review --baseline [<path>] [--budget <n>] [--all-lenses]`: the whole-repo mode, which also writes handoff files and commits its neutral backlog rows (one `docs` commit of `roadmap.md`): [baseline review](baseline-review.md).
+
+## triage
+
+`/specstral:triage`
+
+Goal: the user orders the roadmap in a Specstral session, and the order is committed, not left in a chat (I-007 D-01).
+
+- Reads `## Next`, `## Later`, and `## Backlog` of `roadmap.md` on the default branch, groups the rows, and asks no question before its proposal (M-030 D-03). With no `roadmap.md`, or no row in those three sections, it says that there is nothing to triage, and commits nothing.
+- One proposal per run (M-030 D-02): a new `## Next` of at most 7 rows in order, each a `Quick:` row or an initiative row with the `B-###` IDs that it names and a one-clause reason (dependencies, due rows, size), and a reject list, each row with its reason. Every other row stays, with no question. One question: the user answers yes, or gives changes in words, which get a new proposal and a new question; a no, or no yes, writes and commits nothing.
+- What it may change (M-030 D-04), each only as the approved proposal shows: each `## Next` row (its order, text, and named IDs, or its removal), a `## Later` row moved up to `## Next`, an initiative row moved down to `## Later`, and a reject (removal) of a backlog row or a `## Later` row. A rejected backlog row leaves each `## Next` row that names it, and a `Quick:` row with no ID left leaves too.
+- A backlog row with a due field is in no proposed row and not in the reject list until its due point comes (its date is today or earlier, or its milestone is `done`); then it is a row like any other, and keeps its due field (M-030 D-08).
+- Branches (M-030 D-01, D-05, D-06): it starts from the default branch, so the start routine's `git switch` stop does not apply. With uncommitted changes, it stops before any switch or write, and names the changed files. Else it switches to the default branch, writes `roadmap.md`, makes one `docs` commit of `roadmap.md` alone, pushes nothing (also with a protected default branch: the next release brings the commit to the remote), and checks out the branch it started from. A backlog row that only the active initiative branch holds is in no proposed row, and is named as waiting for that initiative's release. An approved proposal that changes no row commits nothing.
+- No way to ask (M-030 D-07): it shows the proposal as text, writes nothing, and ends; a rerun proposes again.
+- It writes no record and runs no `specstral set`: its commit is the record. The close routine's ending applies.
 
 ## status
 
