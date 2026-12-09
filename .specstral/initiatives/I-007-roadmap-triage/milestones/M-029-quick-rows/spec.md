@@ -4,7 +4,7 @@ title: quick rows
 type: feature
 rigor: lean
 uat: no
-status: building
+status: done
 spec_hash: 15f6cdfbf91bcde14f23fcc3fa51f5e079a116cd3fe5406fcc05102a22dd1cb8
 ac_test_commits:
   - d843a4fd3550603b45645ad7830b983c0ba4e569 15f6cdfbf91b
