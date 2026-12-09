@@ -16,7 +16,7 @@ Good looks like: one proposal that the user can answer at once, with the depende
 
 - `${CLAUDE_PLUGIN_ROOT}/references/start.md`, run without an ID.
 - `${CLAUDE_PLUGIN_ROOT}/references/roadmap-match.md`: the `Quick:` row form and the due field.
-- `${CLAUDE_PLUGIN_ROOT}/references/close.md`
+- `${CLAUDE_PLUGIN_ROOT}/references/close.md`: only its ending forms apply (Invariants).
 - `.specstral/config.yaml` (`default_branch`), and `.specstral/roadmap.md` on the default branch.
 
 ## Invariants
@@ -26,7 +26,7 @@ Good looks like: one proposal that the user can answer at once, with the depende
   2. A clean working tree: when `git status --porcelain` prints a line, stop before any branch switch or write, and name each changed file. Why: a switch would carry or block the user's changes, and nothing is stashed over them.
   3. Read `## Next`, `## Later`, and `## Backlog` of `roadmap.md` on the default branch, with `git show <default branch>:.specstral/roadmap.md` when another branch is checked out, never a switch. Why: the triage orders and commits the default branch's file, and a switch before the yes changes the user's branch with nothing approved. No file, or no row in those three sections: say that there is nothing to triage, name the waiting and taken rows of step 4, ask nothing, and commit nothing.
   4. With an active initiative (its `i-###-` branch in `specstral status`), read its `roadmap.md` too (the branch that is not checked out with `git show`), and its change since `git merge-base` with the default branch. Each `## Backlog` row whose `B-###` only that branch holds is in no proposed row and not in the reject list: the proposal names it, with its ID and text, as waiting for that initiative's release. Each `## Next`, `## Later`, or `## Backlog` row that the initiative branch removed or changed (a row its `plan` took) stays as it is on the default branch, in no proposed row and not rejected: the proposal names it as taken by that initiative. Why: the triage commits on the default branch, a row reaches it only with that merge, and a triage edit of a taken row would conflict at the merge or bring the row back.
-  5. One proposal, then one question (Output). The user answers yes, or gives changes in words: show a new proposal with those changes, and ask again. A no, or an answer with no yes ("not sure yet"): write nothing, commit nothing, and end. Why: the order is the user's choice, and one proposal keeps the run short.
+  5. One proposal, then one question (Output). Only a yes to the proposal as shown applies it (step 6). Changes in words, with or without a yes (for example `1A, but keep B-005`): show a new proposal with those changes, and ask again. A plain no, or an answer with neither a yes nor a change ("not sure yet"): write nothing, commit nothing, and end. Why: the order is the user's choice, the user approves each row as shown, and one proposal keeps the run short.
   6. On the yes: when the approved proposal changes no row, write nothing, switch nothing, and commit nothing. Else run the check of step 2 again, right before any switch: a line now: stop, name each changed file, and write nothing. Why: the yes can come in a later turn, after the user edited files. Else switch to the default branch when another branch is checked out, write `roadmap.md`, commit it alone (`git add .specstral/roadmap.md && git commit -m 'docs: order the roadmap' -- .specstral/roadmap.md`), and switch back to the start point: the branch the triage started from, or, from a detached HEAD, its commit (`git switch --detach <sha>`). Push nothing, also with a protected default branch. Why: the next release brings the commit to the remote (`release-order.md` step 1 merges the default branch into the unit branch), and an active initiative's work goes on on its branch.
   7. A failure in step 6. The `commit-msg` hook refuses the message: fix it as its `Next:` says, and commit again. A refused switch, a commit that another hook refuses (for example a project's pre-commit hook), or a refused switch back: undo only the triage's own uncommitted change of `roadmap.md` (staged and in the tree), switch back to the start point when that switch works, ask nothing more, and name the failure and the branch the user is on. Why: the user's tree and branch end as they began, and only the user decides on a hook's refusal.
 - No question before the proposal: order by dependencies (a row that another row needs comes first), due rows, and size. Why: one question per run.
@@ -35,8 +35,8 @@ Good looks like: one proposal that the user can answer at once, with the depende
 - A rejected backlog row leaves `## Backlog`, and its `B-###` leaves each `## Next` row that names it; a `Quick:` row with no ID left leaves too, and the proposal says so. Why: a stale ID would keep a row of nothing in the order.
 - A backlog row with a due field (`roadmap-match.md`) is in no proposed row and not in the reject list until its due point comes: its date is today or earlier, by the local date, or its milestone's `spec.md` says `status: done` (read on the branch that holds it). Then it is a row like any other, and it keeps its due field. Why: the due field records where the user meant the row to go, and only the user moves it, at the `plan` or `define` it waits for.
 - The written `## Next` holds the rows in their row form, without the reasons, in the approved order; a section left with no row leaves the file. Why: the reasons are for the answer; `roadmap.md` holds rows (`close.md`: no empty section).
-- No way to ask (for example `claude -p`, or a host without an ask tool): show the proposal as text, write nothing, switch nothing, commit nothing, and end; the summary says that a rerun of `/specstral:triage` in a session that can ask proposes again. Why: the command's argument is not an answer channel, so a rerun proposes again.
-- The triage writes no record, and runs no `specstral set` or `specstral new`: its commit is the record. Why: it orders rows, and opens no unit.
+- No way to ask (for example `claude -p`, or a host without an ask tool): show the proposal as text, with no question and no reply line, write nothing, switch nothing, commit nothing, and end; the summary says that a rerun of `/specstral:triage` in a session that can ask proposes again, and that is how to apply it. This form replaces the no-ask form of `interview.md` that `start.md` names. Why: the command's argument is not an answer channel, so a rerun takes no answers and proposes again.
+- The triage writes no record, and runs no `specstral set` or `specstral new`: its commit is the record. Of `close.md`, only its two ending forms apply: no backlog, manual-action, or record row is written. A credential value seen in the session: its `rotate` row (`close.md` form) goes in `## Manual actions` in the triage commit, when a yes makes one; else the summary names that row, unwritten. A suggested extra is named in the summary, never written. Why: it orders rows and opens no unit, it writes `roadmap.md` only as the user approved (nothing after a no or with no way to ask), and a second commit would break the one triage commit.
 
 ## Output
 
@@ -56,7 +56,7 @@ Taken by I-002 (tags), unchanged here: B-008 (tag filter on list).
 Not due yet: B-007 (due M-003).
 Unchanged: ## Later Import; ## Backlog B-001 to B-004.
 
-1. Apply this order and commit roadmap.md on main?
+1. Apply this order and commit roadmap.md on the default branch (main)?
    A. Yes (Recommended: the order follows the dependencies)
    B. No: nothing is written
 Reply here: 1A, 1B, or your changes in words.
@@ -69,7 +69,7 @@ The commit: `docs: order the roadmap`, `roadmap.md` alone, on the default branch
 - The proposal was shown with every row that it changes, its reasons, and its rejects, and the user answered it; with no way to ask, it was shown as text and nothing changed.
 - After a yes to a change: one `docs` commit on the default branch changes only `roadmap.md`, as approved, every other row byte-equal; nothing is pushed; the start point (the branch, or the commit of a detached HEAD) is checked out again.
 - After a no, no yes, nothing to triage, a yes to a proposal that changes no row, a dirty tree at the yes, or a failure in step 6 before the commit: no file, commit, or branch changed, and a failure names the branch the user is on.
-- The session ends in a form of `close.md`: while the question waits, the proposal and how to reply; else a short summary (the commit, the waiting rows) whose last line is the `Next:` command of `specstral status`.
+- The session ends in an ending form of `close.md`: while the question waits, the proposal and how to reply; else a short summary (the commit, the waiting and taken rows, each unwritten `rotate` row and suggested extra) whose last line is the `Next:` command of `specstral status`.
 
 ## Stop and ask when
 
