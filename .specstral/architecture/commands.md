@@ -67,7 +67,7 @@ Done when:
 Goal: a plain-language view of where the project is.
 
 - Runs `specstral status [ID]` and reads the current unit's files.
-- Explains where we are, what is done, what is waiting (blockers, manual actions, open findings, and each due backlog row of a `Due:` line, with its text and its command), and, as its last line, the exact next command: a Specstral command to run in a new session, or a merge or `git switch` for the terminal.
+- Explains where we are, what is done, what is waiting (blockers, manual actions, open findings, and each due backlog row of a `Due:` line, with its text and its command), the first `## Next` row of a `Roadmap:` line with its command, and, as its last line, the exact next command: a Specstral command to run in a new session, or a merge or `git switch` for the terminal.
 - Read-only: writes no tracked file, so no close routine and no commit.
 
 The raw view is always available with `! specstral status`.
