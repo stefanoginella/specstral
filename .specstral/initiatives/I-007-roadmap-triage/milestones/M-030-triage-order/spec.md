@@ -4,7 +4,7 @@ title: triage order
 type: feature
 rigor: lean
 uat: no
-status: building
+status: done
 spec_hash: ea16a89542e774338f98315b8520843de2043837907b8bd1d50924375b1b63ff
 ac_test_commits:
   - ba6106b87e58131446cb85cee6b3e5cf85f15084 ea16a89542e7
