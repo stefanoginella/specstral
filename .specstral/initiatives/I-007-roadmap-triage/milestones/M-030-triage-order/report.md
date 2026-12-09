@@ -22,25 +22,28 @@ id: M-030
 
 | ID | Severity | Confidence | Pre-existing | Lens | Location | Text | Result |
 |---|---|---|---|---|---|---|---|
-| F-01 | Medium | high | no | documentation quality | docs/commands.md:35 | doc-wrong: the no-ask rerun-with-answers rule covers triage, whose rerun proposes again | fix round 1 |
-| F-02 | Medium | high | no | agent instructions | plugin/skills/triage/SKILL.md:26 | missing-stop: the clean-tree check runs only at the start; a yes in a later turn switches over edits made meanwhile | fix round 1 |
-| F-03 | Medium | high | no | correctness | plugin/skills/triage/SKILL.md:30 | unhandled-error: no failure path for a refused switch, a refused commit (a project hook), or a refused switch back | fix round 1 |
-| F-04 | Medium | high | no | agent instructions | plugin/skills/triage/SKILL.md:38 | prompt-contradiction: close.md, read in full, adds backlog, manual-action, and rotate rows that the triage forbids after a no | fix round 1 |
-| F-05 | Medium | high | no | correctness | plugin/skills/triage/SKILL.md:28 | edge-path: rows that the active initiative branch already took or changed can be proposed, reworded, or rejected on the default branch | fix round 1 |
-| F-06 | Medium | high | no | agent instructions | plugin/skills/triage/SKILL.md:29 | prompt-ambiguity: changes in words with no yes match both the re-propose rule and the end rule; a yes with changes has no rule | fix round 1 |
-| F-07 | Medium | high | no | test quality | evals/triage-empty/scaffold.sh:9 | missing-ac-test: no case for AC-08 with no `roadmap.md` | fix round 1 |
+| F-01 | Medium | high | no | documentation quality | docs/commands.md:35 | doc-wrong: the no-ask rerun-with-answers rule covers triage, whose rerun proposes again | fixed in bfa445b |
+| F-02 | Medium | high | no | agent instructions | plugin/skills/triage/SKILL.md:26 | missing-stop: the clean-tree check runs only at the start; a yes in a later turn switches over edits made meanwhile | fixed in 390b96d |
+| F-03 | Medium | high | no | correctness | plugin/skills/triage/SKILL.md:30 | unhandled-error: no failure path for a refused switch, a refused commit (a project hook), or a refused switch back | fixed in 390b96d |
+| F-04 | Medium | high | no | agent instructions | plugin/skills/triage/SKILL.md:38 | prompt-contradiction: close.md, read in full, adds backlog, manual-action, and rotate rows that the triage forbids after a no | fixed in 9db0703 |
+| F-05 | Medium | high | no | correctness | plugin/skills/triage/SKILL.md:28 | edge-path: rows that the active initiative branch already took or changed can be proposed, reworded, or rejected on the default branch | fixed in 08334ce |
+| F-06 | Medium | high | no | agent instructions | plugin/skills/triage/SKILL.md:29 | prompt-ambiguity: changes in words with no yes match both the re-propose rule and the end rule; a yes with changes has no rule | fixed in 9db0703 |
+| F-07 | Medium | high | no | test quality | evals/triage-empty/scaffold.sh:9 | missing-ac-test: no case for AC-08 with no `roadmap.md` | fixed in 944a0e9 (closed in text, not proven: the `triage-no-roadmap` eval at verify) |
 | F-08 | Medium | medium | no | test quality | evals/triage-no-change/case.yaml:18 | weak-assertion: no grader proves that the approved proposal changes no row | listed, B-192 (an AC-test change is a gate-3 AC-test fix; the verify trace is read) |
-| F-09 | Low | medium | no | agent instructions | plugin/skills/triage/SKILL.md:37 | prompt-contradiction: the no-ask proposal keeps a reply line, and start.md points to the interview no-ask form | fix round 1 |
-| F-10 | Low | medium | no | agent instructions | plugin/skills/triage/SKILL.md:35 | prompt-ambiguity: no rule for a Next row that already names a not-due backlog row | fix round 1 |
-| F-11 | Low | medium | no | agent instructions | plugin/skills/triage/SKILL.md:27 | prompt-ambiguity: "nothing to triage" ends before the waiting rows are named, and step 3 has no Why | fix round 1 |
-| F-12 | Low | low | no | agent instructions | plugin/skills/triage/SKILL.md:57 | prompt-ambiguity: the example question names `main`, not the default branch | fix round 1 |
-| F-13 | Low | low | no | correctness | plugin/skills/triage/SKILL.md:30 | edge-path: a detached HEAD has no branch to switch back to | fix round 1 |
-| F-14 | Low | medium | no | documentation quality | docs/commands.md:24 | doc-unclear: when a `(due M-###)` row counts as due differs from the status row | fix round 1 |
-| F-15 | Low | high | no | documentation quality | docs/commands.md:24 | doc-missing: the docs do not say that triage changes `## Later` | fix round 1 |
-| F-16 | Low | high | no | documentation quality | docs/commands.md:24 | doc-missing: nothing to triage and a no-change yes write nothing, undocumented | fix round 1 |
-| F-17 | Low | high | no | documentation quality | README.md:96 | doc-missing: the walkthrough never says when to run triage | fix round 1 |
+| F-09 | Low | medium | no | agent instructions | plugin/skills/triage/SKILL.md:37 | prompt-contradiction: the no-ask proposal keeps a reply line, and start.md points to the interview no-ask form | fixed in 9db0703 |
+| F-10 | Low | medium | no | agent instructions | plugin/skills/triage/SKILL.md:35 | prompt-ambiguity: no rule for a Next row that already names a not-due backlog row | fixed in 7ca2360 |
+| F-11 | Low | medium | no | agent instructions | plugin/skills/triage/SKILL.md:27 | prompt-ambiguity: "nothing to triage" ends before the waiting rows are named, and step 3 has no Why | fixed in 08334ce |
+| F-12 | Low | low | no | agent instructions | plugin/skills/triage/SKILL.md:57 | prompt-ambiguity: the example question names `main`, not the default branch | fixed in 9db0703 |
+| F-13 | Low | low | no | correctness | plugin/skills/triage/SKILL.md:30 | edge-path: a detached HEAD has no branch to switch back to | fixed in 390b96d |
+| F-14 | Low | medium | no | documentation quality | docs/commands.md:24 | doc-unclear: when a `(due M-###)` row counts as due differs from the status row | fixed in bfa445b |
+| F-15 | Low | high | no | documentation quality | docs/commands.md:24 | doc-missing: the docs do not say that triage changes `## Later` | fixed in bfa445b |
+| F-16 | Low | high | no | documentation quality | docs/commands.md:24 | doc-missing: nothing to triage and a no-change yes write nothing, undocumented | fixed in bfa445b |
+| F-17 | Low | high | no | documentation quality | README.md:96 | doc-missing: the walkthrough never says when to run triage | fixed in bfa445b |
 | F-18 | Low | low | yes | documentation quality | docs/commands.md:32 | doc-unclear: the focus-text rule reads as if triage takes one | listed |
 | F-19 | Low | medium | no | test quality | evals/triage-due-rows/case.yaml:37 | false-fail: requires a Next row that names the due B-004, which AC-06 only allows | listed, B-193 (an AC-test change; the verify trace is read) |
+| F-20 | Medium | high | no | spec/intent | plugin/references/writers.md:11 | constitution-break: the writers tables let triage write backlog and manual-action rows at close, which D-12 forbids | fix round 2 |
+| F-21 | Medium | medium | no | spec/intent | plugin/skills/triage/SKILL.md:39 | ac-not-met: the D-12 `rotate` row in the triage commit is a row no proposal showed, against AC-01 "every other row unchanged" | fix round 2 (D-13) |
+| F-22 | Medium | low | no | correctness | plugin/skills/triage/SKILL.md:30 | edge-path: the second tree check is tied to a switch, so a run on the default branch can overwrite an edit made before the yes | fix round 2 |
 
 ## Decisions
 
@@ -50,3 +53,4 @@ id: M-030
 | D-10 | The eval runs of M-030 stay under a $60 cap: the 11 new cases once (3 runs for a case under 0.8), the core cases and the reached cases once, with room for fix loops | The user's pick (2026-12-09) | $90 (the new cases at 3 runs); $35 (little room for reruns) |
 | D-11 | A `## Next`, `## Later`, or `## Backlog` row that the active initiative branch removed or changed (a row its `plan` took) stays as it is on the default branch: in no proposed row, not rejected, and named as taken by that initiative | The initiative's release merge brings that change, and a triage edit of the same row would conflict at the merge or bring a taken row back (F-05); it extends AC-03's waiting rows to both directions | Propose such rows like any other (a stale or doubled row after the release) |
 | D-12 | Of `close.md`, the triage applies only the ending forms; a `rotate` row goes in the triage commit after a yes, and is named in the summary otherwise; a suggested extra is named in the summary, never written | The triage writes `roadmap.md` only as the user approved (AC-02, AC-07: no write after a no or with no way to ask), and a commit of its own would be a second commit (F-04) | Apply all of `close.md` (writes after a no); write no `rotate` row at all (the secret rule wants the row) |
+| D-13 | A `rotate` row is a shown addition of the proposal (replaces the rotate clause of M-030.D-12): the yes approves it with the order, so the triage commit holds only approved changes; after a no, no yes, or with no way to ask, the summary names it | AC-01 allows only the approved changes in the commit (F-21), and the secret rule wants the row | The row in the commit unshown (breaks AC-01); never written, only named (drops the secret rule's row) |
