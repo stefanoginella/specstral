@@ -74,7 +74,7 @@ Do this in each place where you installed the plugin. Then rerun `/specstral:set
 | `/specstral:uat M-###` | Check what no test can prove, fix what you report, and record your acceptance. |
 | `/specstral:release [I-### \| Q-### …]` | Version, changelog, merge, tag, and GitHub release, after one confirmation. |
 | `/specstral:quick [<idea \| #issue \| URL>]` | One small change to released work (a fix, a minor feature, an issue), end to end. With no input, it takes the first `Quick:` row of the roadmap. |
-| `/specstral:triage` | Order the roadmap: one proposal of the Next rows and the rows to reject, one question, and one commit of `roadmap.md` on the default branch. |
+| `/specstral:triage` | Order the roadmap: one proposal of the Next rows (a Later row can move up, an initiative row down to Later) and the rows to reject (backlog or Later), one question, and one commit of `roadmap.md` on the default branch. |
 | `/specstral:review [target]` | Review any code, read-only, into a local report: a unit, PR, branch, commit, or path. `--baseline` reviews the whole repo by risk. |
 | `/specstral:status [ID]` | Where the project is, what waits for you, and the next command. |
 | `/specstral:handoff [focus]` | Move the work of this session into a new one, with nothing lost. |
@@ -96,6 +96,7 @@ Say you want a small CLI that saves bookmarks and exports them as an HTML page. 
 The work doesn't stop at the release:
 
 - `/specstral:quick` takes any small change to released work from your words to a tested, reviewed change, ready for `release`. Start it from an idea in your words, a GitHub issue (`#42`), the URL of an issue or a page, or a review report. A bigger idea goes to `plan`.
+- `/specstral:triage` orders the roadmap: run it when the backlog grows, before you pick the next quick or plan. It proposes the Next rows and the rows to reject, and commits the order on your yes.
 - `/specstral:review` reviews any code, read-only, built with Specstral or not: a unit, a PR, a branch, a commit or range, or a folder. With `--baseline`, it reviews a whole existing repo by risk.
 
 Milestones have a type: `feature` (tests first), `guard` (tooling and CI), `spike` (answer an unknown, no code kept), `docs`, and `design` (HTML mockups and design tokens, with 2-3 directions to pick from).
