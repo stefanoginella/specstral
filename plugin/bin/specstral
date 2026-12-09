@@ -1881,6 +1881,7 @@ var VERSION = true ? "0.20.1" : "dev";
 // src/commands/status.ts
 var UNIT_BRANCH = /^([iqr])-(\d{3,})-/;
 var RELEASE_BRANCH = /^release-q-\d{3,}(?:-q-\d{3,})+$/;
+var OTHERWISE = "/specstral:plan, or /specstral:quick for a small change to released work";
 function branches(project) {
   if (!isRepo(project.root)) return void 0;
   const base2 = defaultBranch(project.root, project.configValue("default_branch"));
@@ -1959,7 +1960,7 @@ function nextCommand(project, git2, workspace, branchDone) {
     return `git switch ${unitBranches.find((b) => b.startsWith("q-")) ?? unitBranches[0]}`;
   }
   if (unitBranches.length > 0) return "/specstral:plan";
-  return "/specstral:plan, or /specstral:quick for a small change to released work";
+  return OTHERWISE;
 }
 function combinedRelease(git2) {
   const releases = git2?.unmerged.filter((b) => RELEASE_BRANCH.test(b)) ?? [];
@@ -2016,6 +2017,14 @@ function dueLines(project) {
   }
   return lines2;
 }
+function roadmapLine(project, next3) {
+  if (next3 !== OTHERWISE) return void 0;
+  const [row] = nextRows(project);
+  if (!row) return void 0;
+  if (row.quick) return `Roadmap: ${row.text} \u2192 /specstral:quick`;
+  const cut3 = row.text.indexOf(": ");
+  return `Roadmap: ${cut3 < 0 ? row.text : row.text.slice(0, cut3)} \u2192 /specstral:plan`;
+}
 function runStatus(argv2, cwd2) {
   const args = parse(argv2, []);
   const [id, ...rest] = args.positionals;
@@ -2047,8 +2056,11 @@ function runStatus(argv2, cwd2) {
       if (open.length > 0) lines2.push(`${id} blockers:`, ...open.map((b) => `  ${b}`));
     }
   }
+  const next3 = nextCommand(project, git2, workspace, done);
+  const roadmap = roadmapLine(project, next3);
+  if (roadmap) lines2.push(roadmap);
   lines2.push(...dueLines(project));
-  lines2.push(`Next: ${nextCommand(project, git2, workspace, done)}`);
+  lines2.push(`Next: ${next3}`);
   return lines2.join("\n");
 }
 
