@@ -2,7 +2,7 @@ import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { MAP_LINE, acTestCommits, acTestRepos, acs, isFeature, mapLines, mapProblem, referencedAcs, tamperIssues, testFiles, testGlobs, traced, unreachedCommits, type Ac, type TestRepo } from '../ac-tests.ts';
 import { parse } from '../args.ts';
-import { dueField } from '../backlog.ts';
+import { backlogIds, dueField, nextRows } from '../backlog.ts';
 import { CAPS, QUICK_ACS, REPORT_SUMMARY_OVER, SUMMARY_CAP, capLevel, capMessage, chars, type Cap } from '../caps.ts';
 import { NO_SIGNATURE, isRepo } from '../git.ts';
 import { unitHash } from '../hash.ts';
@@ -894,6 +894,24 @@ function globalDuplicates(ctx: Context): void {
   }
 }
 
+// The pointers of `## Next` of roadmap.md (rule `next-row`, M-029 D-03, report.md D-05): one
+// warning on the row's line for each named `B-###` that `## Backlog` does not hold. A warning, not
+// an error: a stale pointer loses no work, and an error would stop the close of every command.
+function checkNextRows(ctx: Context): void {
+  const { project } = ctx;
+  const path = join(project.dir, 'roadmap.md');
+  const held = backlogIds(project);
+  for (const row of nextRows(project)) {
+    const gone = row.ids.filter((id) => !held.has(id));
+    const none = row.ids.every((id) => !held.has(id));
+    const kind = row.quick ? 'the Quick: row' : 'this ## Next row';
+    for (const id of gone) {
+      const next = row.quick && none ? `remove the Quick: row; it names no backlog row that is left (${id} included).` : `remove ${id} from the row.`;
+      warn(ctx, path, 'next-row', `${kind} names ${id}, which ## Backlog does not hold.`, next, row.line);
+    }
+  }
+}
+
 function allMarkdown(dir: string, base: string): string[] {
   if (!existsSync(dir)) return [];
   return readdirSync(dir).flatMap((name) => {
@@ -938,6 +956,7 @@ export function runCheck(argv: string[], cwd: string): CheckResult {
     else error(ctx, join(project.dir, 'config.yaml'), undefined, 'config', 'no config.yaml.', 'run /specstral:setup.');
     const roadmap = project.doc(join(project.dir, 'roadmap.md'));
     if (roadmap) checkContracts(ctx, roadmap, FILE_CONTRACTS.roadmap ?? {}, 'roadmap');
+    checkNextRows(ctx);
     checkProjectCaps(ctx);
     checkAreaFiles(ctx);
     checkDesignValues(ctx);

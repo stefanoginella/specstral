@@ -1851,10 +1851,23 @@ function dueField(line) {
   const kind = isRealDate(value) ? "date" : MILESTONE.test(value) ? "milestone" : "invalid";
   return { id: match[1] ?? "", value, kind };
 }
-function dueRows(project) {
+function roadmapLines(project, title) {
   const roadmap = project.doc(join6(project.dir, "roadmap.md"));
   if (!roadmap) return [];
-  return sections(roadmap).filter((s) => s.level === 2 && s.title === "Backlog").flatMap((s) => contentLines(roadmap, s)).flatMap((l) => dueField(l) ?? []);
+  return sections(roadmap).filter((s) => s.level === 2 && s.title === title).flatMap((s) => contentLines(roadmap, s));
+}
+function dueRows(project) {
+  return roadmapLines(project, "Backlog").flatMap((l) => dueField(l) ?? []);
+}
+function nextRows(project) {
+  return roadmapLines(project, "Next").filter((l) => l.text.startsWith("- ")).map((l) => {
+    const text = l.text.slice(2);
+    return { line: l.line, text, quick: text.startsWith("Quick:"), ids: [...text.matchAll(/\bB-\d{3,}\b/g)].map((m) => m[0]) };
+  });
+}
+function backlogIds2(project) {
+  const ids2 = roadmapLines(project, "Backlog").map((l) => /^- (B-\d{3,}):/.exec(l.text)?.[1]);
+  return new Set(ids2.filter((id) => id !== void 0));
 }
 function localToday() {
   const now = /* @__PURE__ */ new Date();
@@ -3246,6 +3259,20 @@ function globalDuplicates(ctx) {
     else backlogRows.set(id, line.line);
   }
 }
+function checkNextRows(ctx) {
+  const { project } = ctx;
+  const path = join8(project.dir, "roadmap.md");
+  const held = backlogIds2(project);
+  for (const row of nextRows(project)) {
+    const gone = row.ids.filter((id) => !held.has(id));
+    const none = row.ids.every((id) => !held.has(id));
+    const kind = row.quick ? "the Quick: row" : "this ## Next row";
+    for (const id of gone) {
+      const next3 = row.quick && none ? `remove the Quick: row; it names no backlog row that is left (${id} included).` : `remove ${id} from the row.`;
+      warn(ctx, path, "next-row", `${kind} names ${id}, which ## Backlog does not hold.`, next3, row.line);
+    }
+  }
+}
 function allMarkdown(dir2, base2) {
   if (!existsSync6(dir2)) return [];
   return readdirSync4(dir2).flatMap((name) => {
@@ -3286,6 +3313,7 @@ function runCheck(argv2, cwd2) {
     else error(ctx, join8(project.dir, "config.yaml"), void 0, "config", "no config.yaml.", "run /specstral:setup.");
     const roadmap = project.doc(join8(project.dir, "roadmap.md"));
     if (roadmap) checkContracts(ctx, roadmap, FILE_CONTRACTS.roadmap ?? {}, "roadmap");
+    checkNextRows(ctx);
     checkProjectCaps(ctx);
     checkAreaFiles(ctx);
     checkDesignValues(ctx);

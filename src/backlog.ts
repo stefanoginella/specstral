@@ -53,15 +53,48 @@ export function dueField(line: Line): DueRow | undefined {
   return { id: match[1] ?? '', value, kind };
 }
 
-// The rows with a due field of every `## Backlog` section of roadmap.md, in row order (HTML
-// comments left out). No roadmap.md: none.
-export function dueRows(project: Project): DueRow[] {
+// The lines of every level-2 section of roadmap.md with the title, without HTML comments. No
+// roadmap.md: none.
+function roadmapLines(project: Project, title: string): Line[] {
   const roadmap = project.doc(join(project.dir, 'roadmap.md'));
   if (!roadmap) return [];
   return sections(roadmap)
-    .filter((s) => s.level === 2 && s.title === 'Backlog')
-    .flatMap((s) => contentLines(roadmap, s))
-    .flatMap((l) => dueField(l) ?? []);
+    .filter((s) => s.level === 2 && s.title === title)
+    .flatMap((s) => contentLines(roadmap, s));
+}
+
+// The rows with a due field of every `## Backlog` section of roadmap.md, in row order (HTML
+// comments left out). No roadmap.md: none.
+export function dueRows(project: Project): DueRow[] {
+  return roadmapLines(project, 'Backlog').flatMap((l) => dueField(l) ?? []);
+}
+
+// The rows of `## Next` of roadmap.md (.specstral/architecture/file-contracts.md ## Frontmatter and
+// section contracts, M-029): a `Quick:` pointer row or an initiative row with no mark, in row order
+// (HTML comments left out). `ids` are the written-out `B-###` of the row: a `B-### to B-###` range
+// gives its two ends, and the IDs inside it are not read (M-029 D-03). `check` and `status` read
+// the rows with this one parser.
+export interface NextRow {
+  line: number;
+  // The row without its `- `.
+  text: string;
+  quick: boolean;
+  ids: string[];
+}
+
+export function nextRows(project: Project): NextRow[] {
+  return roadmapLines(project, 'Next')
+    .filter((l) => l.text.startsWith('- '))
+    .map((l) => {
+      const text = l.text.slice(2);
+      return { line: l.line, text, quick: text.startsWith('Quick:'), ids: [...text.matchAll(/\bB-\d{3,}\b/g)].map((m) => m[0]) };
+    });
+}
+
+// The IDs of the rows of every `## Backlog` section of roadmap.md.
+export function backlogIds(project: Project): Set<string> {
+  const ids = roadmapLines(project, 'Backlog').map((l) => /^- (B-\d{3,}):/.exec(l.text)?.[1]);
+  return new Set(ids.filter((id): id is string => id !== undefined));
 }
 
 // The local date of the process (the system clock and TZ), as YYYY-MM-DD.
