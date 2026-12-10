@@ -13,7 +13,7 @@ M-031 (feature, lean, uat: no) changes how `/specstral:plan` takes roadmap rows:
 
 Review (lean: `combined`, `agent instructions`, `documentation quality`): 23 findings over two fix rounds; 17 fixed (D-06: an in-flight run takes a named row only when it adds the row to that initiative), F-14 to F-18 listed as B-198 to B-200 (AC-test grader changes), F-13 listed, F-20 rejected. F-23 stays open as a blocker: the F-22 overflow rule asks row questions past 4 in batch 2, while AC-05 and AC-06 say batch 1.
 
-Verify: the free checks pass except `claude plugin validate ./plugin --strict` (B-187, as on main). Evals $36.50 of the $40 cap (D-08): every M-031 case 1.00 or a grader false fail with the behavior right in the trace (B-201); `plan-row-no-ask`, `plan-answers`, and `define-approve` 1.00 at 3 runs. Manual check passed (AC-03, AC-06).
+Verify: the free checks pass except `claude plugin validate ./plugin --strict` (B-187, as on main). Evals $36.50 of the $40 cap (D-08): every M-031 case 1.00 or a grader false fail with the behavior right in the trace (B-201); `plan-row-no-ask`, `plan-answers`, and `define-approve` 1.00 at 3 runs. Manual check passed (AC-03, AC-06). CI green on PR #43 at f60d983.
 
 Open blocker: F-23, decided at release. Backlog rows: B-198 to B-202.
 
