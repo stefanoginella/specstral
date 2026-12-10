@@ -44,9 +44,11 @@ Review (lean: `combined`, `agent instructions`, `documentation quality`): 15 fin
 | F-13 | Medium | high | no | test quality | evals/triage-input-text/case.yaml:42 | missing-ac-test: AC-02 has no case for an approved initiative route that names the new `B-###` | fixed in 2573bc6 |
 | F-14 | Low | medium | no | correctness | scripts/eval-tools/gh/cli.ts:271 | edge-path: the stand-in's `-R github.com/<owner>/<repo>` form fails as not found | listed |
 | F-15 | Low | high | no | simplicity | plugin/skills/triage/SKILL.md:3 | naming: the description says one outside idea; the input is one item of up to 7 ideas | fixed in d258520 |
+| F-16 | Medium | high | no | correctness | plugin/skills/triage/SKILL.md:26 | edge-path: the F-08 exemption misses an untracked input file inside an untracked folder (`?? notes/`) | fixed in 562702b |
 
 ## Decisions
 
 | ID | Decision | Why | Rejected alternative |
 |---|---|---|---|
 | D-07 | The proposal shows each new backlog row without an ID (`new row 1`), and `specstral new B` runs only after the yes, right before the write | A no, no yes, or a refused input leaves no allocated ID in the high-water file, and the triage writes nothing before the yes (AC-08) | Allocate the IDs before the proposal, so it shows real `B-###` IDs (a no burns them) |
+| D-08 | The verify eval run of M-032 stays under a $50 cap: the 12 `triage-input-*` cases, the 12 `triage-*` cases, the core cases, and the `writers.md` roadmap cases once (about $40); the 31 cases reached only through the `gh` stand-in (about $19) wait for the full suite before the release | The user's pick (2026-12-10): the stand-in change adds only the `issue view` call and the `loggedIn` key, and its existing calls are unchanged | All 90 reached cases at $75; the triage cases only at $25 |
