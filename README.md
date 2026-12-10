@@ -68,7 +68,7 @@ Do this in each place where you installed the plugin. Then rerun `/specstral:set
 | Command | What it does |
 |---|---|
 | `/specstral:setup [settings]` | Set up Specstral in the project, or change a setting. Rerun to repair. |
-| `/specstral:plan [idea \| focus]` | Plan one initiative: an interview, the project files, and the milestones. With no input, it continues the initiative in flight (active, or not yet merged), else plans the first initiative row of the roadmap's Next, else asks for the idea ([details](docs/commands.md)). |
+| `/specstral:plan [idea \| focus]` | Plan one initiative: an interview, the project files, and the milestones. With no input and no initiative in flight, it plans the first initiative row of the roadmap's Next, else asks for the idea; an initiative in flight is planned from its branch ([details](docs/commands.md)). |
 | `/specstral:define M-###` | Define one milestone: goal, scope, acceptance criteria. You approve it. |
 | `/specstral:build M-###` | Build an approved milestone: AC tests first, then code, review, and checks. |
 | `/specstral:uat M-###` | Check what no test can prove, fix what you report, and record your acceptance. |
