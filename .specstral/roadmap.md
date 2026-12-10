@@ -138,3 +138,6 @@
 - B-195: `CMDS` in `scripts/eval-reach.ts` lists neither `review` nor `triage`, so a changed reference line that names one of them in backticks reaches no case of it by the command rule (added 2026-12-09)
 - B-196: Move the listing stand-in that five `triage-*` scaffolds copy inline into `evals/_fixture/triage-listing/`, so a change to it reaches them by the fixture rule (added 2026-12-09)
 - B-197: Eval cases for two triage paths that no case covers: an initiative row moved down to `## Later` (M-030 D-04), and the rows that an active initiative branch took (M-030 D-11) (added 2026-12-09)
+- B-198: The three AC-04 row-change graders of `evals/plan-row-next` (Search loses B-003, Tag pages loses B-006, the emptied Tag filter fix row) pass when batch 1 only names the row with its text; tie each to words about the change (M-031 F-14 to F-16) (added 2026-12-10)
+- B-199: The leave-recommended grader of `evals/plan-row-quick` accepts a Leave or Keep option next to "Recommended" in any batch-1 question; tie it to the `Quick:` row question (M-031 F-17) (added 2026-12-10)
+- B-200: An eval case for the AC-04 edge of an initiative row that loses all its IDs and keeps its text with no empty parentheses (M-031 F-18) (added 2026-12-10)
