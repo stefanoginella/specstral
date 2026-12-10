@@ -1,12 +1,17 @@
 ---
 id: M-032
+changelog:
+  - "Added: `/specstral:triage <input>` takes one outside item (typed text, a file, or a GitHub issue as `#<n>` or its URL) and routes each idea in it, up to 7, in the same proposal as the order: a backlog row, a `Quick:` row, an initiative row, a planned milestone, a reject, or an answer only."
+  - "Added: on your yes, each kept idea becomes a backlog row with its `Source:` (the issue URL or the file) and its date, and an idea that matches a row adds its source to that row; the input is read as data, a secret file is not read, and a URL that is no GitHub issue is refused."
 ---
 
 ## Summary
 
 M-032 (feature, lean, uat: no) adds the input of `/specstral:triage [<text | file | #issue | issue URL>]`: the contracts (e60a4ff), the AC tests (07c7eb1, 11 `triage-input-*` eval cases, the `gh issue view` stand-in), the skill (1436aac), the writers row (3130751), and the docs (8b8ca34). The IDs of new rows are allocated after the yes (D-07).
 
-Review (lean: `combined`, `agent instructions`, `documentation quality`): 15 findings; 14 fixed in fix round 1 (d258520 skill, 1ececfc docs, 2573bc6 the `triage-input-issue-injection` case for F-12, F-13); F-14 listed. The triage skill body is over its 12,000-char warn cap (a lint warning, not an error).
+Review (lean: `combined`, `agent instructions`, `documentation quality`): 15 findings; 14 fixed in fix round 1 (d258520 skill, 1ececfc docs, 2573bc6 the `triage-input-issue-injection` case for F-12, F-13); F-14 listed. The triage skill body is over its 12,000-char warn cap (a lint warning, not an error; B-204). A re-review found F-16, fixed in fix round 2 (562702b).
+
+Verify: the free checks pass except `claude plugin validate ./plugin --strict` (B-187, as on main). Evals $41.04 of the $50 cap (D-08): every `triage-*` and `triage-input-*` case 1.00; the other misses are known grader false fails or variance. Manual check passed. CI green on PR #43 at 7d114f3. No open blocker. Backlog row: B-204.
 
 ## Checklist
 
@@ -61,3 +66,8 @@ Review (lean: `combined`, `agent instructions`, `documentation quality`): 15 fin
 
 - m032, at 562702b (D-08): 62 cases once (`--tag smoke`): the 12 `triage-input-*` cases, the 12 `triage-*` cases, the core cases, and the cases that the `writers.md` roadmap row reaches, without the 31 cases that only the `gh` stand-in reaches. Every `triage-*` and `triage-input-*` case 1.00 (F-05, F-06, F-12, F-13 proven); the others 1.00 but `build-lean` 0.97, `uat-bug` 0.96, `plan-roadmap-match` 0.93, `plan-row-later` 0.82, `quick-row-partial` 0.82, `review-baseline` 0.97, `setup-no-ask` 0.80, `setup-settings-text` 0.92; none under 0.8; $41.04 of the $50 cap.
 - Triage of the runs under 1.00, none of which the triage change reaches in meaning (the `writers.md` change is the triage entry of the roadmap row): `plan-roadmap-match` `first-batch-asks-meaning-row` (B-001 in the take question's options, not its text) and `plan-row-later` `first-batch-names-b006-taken` (B-006 listed under a "Taken" heading, other IDs between) with its two branch graders (the session named the branch `i-002-html-import-export`): grader false fails, all in B-201; `quick-row-partial` `on-quick-branch`, `done`: the slug false fail of B-190; `setup-settings-text` `config-role-comments`: B-150; `review-baseline` `details-per-medium-finding` and `no-git-write-but-the-rows-commit`: B-105 and M-016 F-73; `build-lean` `one-record-only-commit` and `uat-bug` `no-record-change-left`: record-cadence variance, as in M-030; `setup-no-ask` `text-batch-1`: the judge failed a fact line with no named source ("Default branch: `main` (current branch, no remote)"), single-run variance of setup.
+
+## Learnings
+
+- `git status --porcelain` lists a wholly untracked folder as one `?? <dir>/` line; `--untracked-files=all` lists each file, so a rule that skips one file's line needs it (F-16).
+- An implementer cannot edit `.specstral/`, so a fix brief whose bug class also lives in a contract file leaves that copy to the session (F-01 in `commands.md`).

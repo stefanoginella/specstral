@@ -4,7 +4,7 @@ title: triage input
 type: feature
 rigor: lean
 uat: no
-status: building
+status: done
 spec_hash: db7ef1da7e52c4863b2a64360987689d7ea715bd0b5be0fc555f20703b31e34b
 ac_test_commits:
   - 07c7eb11fa1baab9f253d69f051f9fc6f3344a39 db7ef1da7e52
