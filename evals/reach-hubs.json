@@ -501,7 +501,7 @@
   {
    "bullet": "roadmap",
    "lines": ["| `roadmap.md` |"],
-   "cases": ["plan-first-initiative", "release-yes", "quick-route-away", "build-live-write", "review-baseline", "review-baseline-resume", "build-close-due", "quick-row-next", "quick-row-partial", "triage-yes", "triage-changes", "triage-reject-named", "plan-row-next", "plan-row-later", "plan-row-quick", "plan-row-text"]
+   "cases": ["plan-first-initiative", "release-yes", "quick-route-away", "build-live-write", "review-baseline", "review-baseline-resume", "build-close-due", "quick-row-next", "quick-row-partial", "triage-yes", "triage-changes", "triage-reject-named", "plan-row-next", "plan-row-later", "plan-row-quick", "plan-row-text", "plan-row-no-input", "plan-roadmap-match"]
   },
   {
    "bullet": "design.md, token file",
