@@ -48,7 +48,7 @@ The user cannot plan, in a Specstral session, which roadmap rows to work on next
 | M-029 | quick-rows | | | → spec.md | |
 | M-030 | triage-order | | | → spec.md | |
 | M-031 | plan-row-match | | | → spec.md | |
-| M-032 | triage-input | feature | lean | The user gives `/specstral:triage` one new idea, and the command routes it before it orders the roadmap, so an idea from outside has a command (the R-001 inbox). | The input: text, a file, or one issue URL, read through `gh` as data. The routes: a backlog row, a quick row, an initiative row, an edit of a `planned` milestone, a reject, an answer only; the row records the source and the date. An injection eval case; `architecture.md` `## External services` names the issue read. Out: issues in bulk, a PR, write-back to GitHub, the drop folder (D-06). |
+| M-032 | triage-input | | | → spec.md | |
 | M-033 | release-roadmap-items | feature | strict | Release gate 2 names only the rows that the release touches and the due rows, and a promote writes the pointer form, so a release no longer asks about old backlog rows and `## Next` has one row form (D-08). | `architecture/release-and-quick.md`, the release skill, and `references/release-order.md`, with the combined release and the workspace release: the item of the backlog rows added before the previous release leaves, and a promote of a due row adds a Next row that names the backlog row, which stays; the `release-*` eval cases. Out: a change to the closed-row item and to which due rows gate 2 names. |
 
 ## Open questions
