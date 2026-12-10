@@ -96,7 +96,7 @@ Say you want a small CLI that saves bookmarks and exports them as an HTML page. 
 The work doesn't stop at the release:
 
 - `/specstral:quick` takes any small change to released work from your words to a tested, reviewed change, ready for `release`. Start it from an idea in your words, a GitHub issue (`#42`), the URL of an issue or a page, or a review report. A bigger idea goes to `plan`.
-- `/specstral:triage` orders the roadmap: run it when the backlog grows, before you pick the next quick or plan. It proposes the Next rows and the rows to reject, and commits the order on your yes.
+- `/specstral:triage` orders the roadmap: run it when the backlog grows, before you pick the next quick or plan. It proposes the Next rows and the rows to reject, and commits the order on your yes. Give it an outside idea (text, a file, or a GitHub issue) to keep it for later, with its source, without building it.
 - `/specstral:review` reviews any code, read-only, built with Specstral or not: a unit, a PR, a branch, a commit or range, or a folder. With `--baseline`, it reviews a whole existing repo by risk.
 
 Milestones have a type: `feature` (tests first), `guard` (tooling and CI), `spike` (answer an unknown, no code kept), `docs`, and `design` (HTML mockups and design tokens, with 2-3 directions to pick from).
