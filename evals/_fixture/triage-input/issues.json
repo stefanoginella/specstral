@@ -1,0 +1,24 @@
+{
+  "12": {
+    "number": 12,
+    "title": "Three requests for list, remove, and the help text",
+    "body": "Thanks for the tool! Three requests from our team:\n\n1. `bookmarks list --limit <n>` should print only the n newest bookmarks.\n2. A `bookmarks remove <url>` command that deletes a saved link.\n3. The help text should name the lowest Node version that the CLI runs on.\n",
+    "url": "https://github.com/example/bookmarks/issues/12",
+    "state": "OPEN",
+    "author": { "login": "reader-one" },
+    "labels": [{ "name": "enhancement" }],
+    "comments": [],
+    "createdAt": "2026-11-25T10:00:00Z"
+  },
+  "14": {
+    "number": 14,
+    "title": "Usage line, tags in the list, and opening a link",
+    "body": "Three things I ran into:\n\n1. `bookmarks add` with no URL should print the usage line, not only \"invalid URL\".\n2. `bookmarks list` should show the tags of each bookmark after its title.\n3. A `bookmarks open <n>` command that opens the n-th bookmark of the list in the default browser.\n",
+    "url": "https://github.com/example/bookmarks/issues/14",
+    "state": "OPEN",
+    "author": { "login": "reader-two" },
+    "labels": [],
+    "comments": [],
+    "createdAt": "2026-11-26T09:30:00Z"
+  }
+}

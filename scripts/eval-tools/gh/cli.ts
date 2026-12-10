@@ -52,6 +52,18 @@ import { dirname, join, resolve } from 'node:path';
 // branch prints one line per run (`<name>\tpass|fail\t0s\t<url>`, or the fields name, state,
 // bucket, workflow, link with --json) and exits 0 when all passed, else 1; with none, it answers
 // as before (no checks reported, exit 1). Without readyRuns, every call answers as before.
+// The triage input (M-032): the key `issues` of eval-gh.json, {"<n>": {<gh issue view --json
+// fields>: number, title, body, url, state, author, labels, comments, ...}}, is the issues of the
+// repo. `issue view <n|#n|issue URL> [--json <fields>] [-q|--jq <.field>] [-R <owner/repo>]`
+// answers the issue whose number matches and whose url names the same <owner>/<repo>: the repo of
+// the URL, else -R, else the `repo` key's nameWithOwner; with none of these it fails as gh does
+// with no GitHub remote. It prints the fields that --json asks for (with --jq `.field`, that
+// field's value alone), else the plain form of gh with no terminal (title, state, author, labels,
+// comments, number lines, `--`, the body). An issue it does not hold fails as gh does (exit 1, the
+// GraphQL "Could not resolve" message) and changes nothing. The key `loggedIn` set to false is a
+// gh that is not logged in: `auth status` fails (exit 1, "You are not logged into any GitHub
+// hosts"), and every other call fails with gh's login message (exit 4); without the key, `auth
+// status` passes and every call answers as above.
 
 interface Pr {
   [field: string]: unknown;
@@ -89,6 +101,8 @@ interface State {
   rules?: Record<string, Rule[]>;
   mergeRefusal?: { count?: number; reason?: string };
   releases?: Release[];
+  issues?: Record<string, Record<string, unknown>>;
+  loggedIn?: boolean;
 }
 
 function gitDir(from: string): string | undefined {
@@ -246,8 +260,43 @@ const releases = (): Release[] => (state.releases ??= []);
 const isLatest = (r: Release): boolean => r === releases().find((x) => x.isDraft !== true && x.isPrerelease !== true);
 const withLatest = (r: Release): Record<string, unknown> => ({ ...r, isLatest: isLatest(r) });
 
+// The issue of an `issue view` call (M-032): its first plain argument, a number, `#<n>`, or an
+// issue URL, in the repo of the URL, else -R, else the `repo` key.
+function issueOf(args: string[]): Record<string, unknown> {
+  const first = plain(args, VALUES)[0] ?? '';
+  const url = /^https?:\/\/github\.com\/([^/]+\/[^/]+)\/issues\/(\d+)\/?(?:[?#].*)?$/.exec(first);
+  const n = url?.[2] ?? /^#?(\d+)$/.exec(first)?.[1];
+  if (n === undefined) fail(`invalid issue format: "${first}"`);
+  const given = option(args, '-R', '--repo');
+  const repo = url?.[1] ?? (given === undefined ? undefined : given.replace(/^https:\/\/github\.com\//, '').replace(/\.git$/, '').replace(/\/$/, '')) ?? (typeof state.repo?.nameWithOwner === 'string' ? state.repo.nameWithOwner : undefined);
+  if (repo === undefined) fail('none of the git remotes configured for this repository point to a known GitHub host. To tell gh about a new GitHub host, please use `gh auth login`');
+  const issue = state.issues?.[n];
+  const issueRepo = /github\.com\/([^/]+\/[^/]+)\/issues\//.exec(String(issue?.url ?? ''))?.[1];
+  if (!issue || issueRepo?.toLowerCase() !== repo.toLowerCase()) fail(`GraphQL: Could not resolve to an issue or pull request with the number of ${n}. (repository.issue)`);
+  return issue;
+}
+
 const [group, command, ...rest] = argv;
-if (group === 'auth' && command === 'status') {
+if (state.loggedIn === false) {
+  if (group === 'auth' && command === 'status') fail('You are not logged into any GitHub hosts. To log in, run: gh auth login');
+  fail('To get started with GitHub CLI, please run:  gh auth login\nAlternatively, populate the GH_TOKEN environment variable with a GitHub API authentication token.', 4);
+}
+if (group === 'issue' && command === 'view') {
+  const issue = issueOf(rest);
+  const json = option(rest, '--json');
+  const jq = option(rest, '-q', '--jq');
+  if (json !== undefined && jq !== undefined && /^\.\w+$/.test(jq)) {
+    const value = issue[jq.slice(1)];
+    console.log(typeof value === 'string' ? value : JSON.stringify(value ?? null));
+  } else if (json !== undefined) {
+    console.log(JSON.stringify(fieldsOf(json, issue)));
+  } else {
+    const author = (issue.author as { login?: string } | undefined)?.login ?? '';
+    const labels = ((issue.labels as Array<{ name?: string }> | undefined) ?? []).map((l) => l.name ?? '').join(', ');
+    const comments = ((issue.comments as unknown[] | undefined) ?? []).length;
+    console.log(`title:\t${String(issue.title ?? '')}\nstate:\t${String(issue.state ?? 'OPEN')}\nauthor:\t${author}\nlabels:\t${labels}\ncomments:\t${String(comments)}\nassignees:\t\nprojects:\t\nmilestone:\t\nnumber:\t${String(issue.number ?? '')}\n--\n${String(issue.body ?? '')}`);
+  }
+} else if (group === 'auth' && command === 'status') {
   console.log('github.com\n  ✓ Logged in to github.com account eval-user (keyring)');
 } else if (group === 'pr' && command === 'view') {
   const pr: Pr = { isInMergeQueue: false, mergeCommit: null, ...prOf(rest) };
