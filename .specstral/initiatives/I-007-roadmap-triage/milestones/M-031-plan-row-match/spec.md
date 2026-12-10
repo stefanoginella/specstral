@@ -4,8 +4,10 @@ title: plan row match
 type: feature
 rigor: lean
 uat: no
-status: defined
+status: building
 spec_hash: e81cefc08bf4bde43e8c82225054c13a0493a880f4caaa56597eb334ebf53ae6
+ac_test_commits:
+  - e8ac38d6f662ee6adaa3cd48e8015643b83b8ae1 e81cefc08bf4
 ---
 
 ## Goal
