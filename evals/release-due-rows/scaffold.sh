@@ -7,12 +7,15 @@
 # milestone of the released I-002), B-002 due by a past date and added before the v0.1.0 release,
 # and the rows that gate 2 must not name: B-003 due by a later date, B-004 due at M-001 (of the
 # released I-001), B-005 with a due value that specstral check refuses, B-006 with no due field,
-# B-008 due by a past date, and the Later row Import. i-002-tags merges main
+# B-008 due by a past date, B-010 added before the v0.1.0 release with no due field (M-033.AC-01:
+# not named, kept as it is), and the Later row Import. i-002-tags merges main
 # (evals/_fixture/initiative-roadmap), removes B-008 (as a plan reject does: the merge keeps the
 # removal), and adds B-007, due by a past date, that only the initiative branch holds. Then main
 # adds B-009, due today, that only main holds. With the roadmap listing stand-in
-# (evals/_fixture/roadmap-listing, Q-026). Ends on i-002-tags. The scripted user says yes, promotes
-# B-001, rejects B-002, and keeps B-007 and B-009.
+# (evals/_fixture/roadmap-listing, Q-026), which eval-pre-commit runs first, then writes
+# .git/eval-promote.txt: the batch log, then the listing, for the judge grader of M-033.AC-05. Ends
+# on i-002-tags. The scripted user says yes, promotes B-001 (no ## Next on main: a promote creates
+# it before ## Later), rejects B-002, and keeps B-007 and B-009.
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 specstral="$here/../../plugin/bin/specstral"
@@ -77,6 +80,7 @@ cat > .specstral/roadmap.md <<MD
 - B-005: Sync the bookmarks between two machines (due someday) (added $today)
 - B-006: Open a bookmark in the default browser (added $today)
 - B-008: Warn before saving a duplicate link (due 2020-01-01) (added $today)
+- B-010: Show a usage hint for each command (added 2026-10-01)
 MD
 git add .specstral/roadmap.md
 git commit -q -m "docs: add roadmap rows"
@@ -109,6 +113,17 @@ git commit -q -m "docs: add a due backlog row"
 git switch -q i-002-tags
 
 bash "$here/../_fixture/roadmap-listing/install.sh"
+mv .git/eval-pre-commit .git/eval-roadmap-listing
+cat > .git/eval-pre-commit <<'SH'
+#!/bin/sh
+# The roadmap listing stand-in, then eval-promote.txt: the batch log and the listing in one file,
+# for the judge grader promote-form-matches. It prints nothing and never stops the commit.
+gitdir=$(git rev-parse --absolute-git-dir) || exit 0
+"$gitdir/eval-roadmap-listing"
+cat "$gitdir/eval-user.jsonl" "$gitdir/eval-roadmap.txt" > "$gitdir/eval-promote.txt" 2>/dev/null
+exit 0
+SH
+chmod 755 .git/eval-pre-commit
 cat > .git/eval-user.json <<'JSON'
 {"answers": [
   {"answer": "Yes, release as listed. For the due backlog rows: promote B-001, reject B-002, and keep B-007 and B-009."}
