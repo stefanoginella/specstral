@@ -5,7 +5,7 @@ id: M-033
 ## Checklist
 
 - [x] T-01: Update the contracts: `architecture/release-and-quick.md` `## release` and `architecture/combined-release.md` `## Gate 2`, by D-01 to D-04 and I-007 D-08 (the session: implementers edit no `.specstral/` file)
-- [ ] T-02: Update the prompts and docs: the release skill's gate-2 list, `release-order.md` step 2, `release-combined.md`, and the `release` row of `docs/commands.md`; `npm run check` green (AC-01 to AC-06)
+- [x] T-02: Update the prompts and docs: the release skill's gate-2 list, `release-order.md` step 2, `release-combined.md`, and the `release` row of `docs/commands.md`; `npm run check` green (AC-01 to AC-06): af8f4e2, f0b6406, c975671 (the release skill body 11,953 → 11,950 chars)
 - [ ] review
 - [ ] verify
 
