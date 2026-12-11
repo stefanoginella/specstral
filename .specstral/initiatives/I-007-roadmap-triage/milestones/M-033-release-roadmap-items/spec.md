@@ -5,9 +5,10 @@ type: feature
 rigor: strict
 uat: no
 status: building
-spec_hash: d32618ce4a2f4ab52f68ec884d4d7caed41b80d72cc84860e187262b51dde08f
+spec_hash: a5a5aea35cb1c33030a232e5a17aa4413564d4e83a7cf0821d05113790c41a72
 ac_test_commits:
   - 621922bf9860bc724105b448046eb767341ec4b7 33f2a96d5a2c
+  - 2f3a9a92ebc8759148c92522ecad5f774d02d33e d32618ce4a2f
 ---
 
 ## Goal
@@ -51,3 +52,4 @@ Release gate 2 is the user's yes before the pushes, the merge, and the tag, but 
 ## Amendments
 
 - D-06: The AC tests take the review fixes F-22 to F-28, F-30, F-31 (the user's yes, 2026-12-11): strict named-once graders (only the promote-written `(B-###)` may repeat an ID); `gate2-b001-no-promote` fails only on a promote offered as a choice; the promote of B-003 and B-004 named with its `## Next` row in `release-quick` and `release-combined`; the D-04 graders of B-001 and the backlog lines of B-004 and B-003 in `release-combined`; a `## Next` row only on the initiative branch naming B-007 in `release-due-rows`; `Quick: Blank list file (B-001, B-003)` that keeps B-003 in `release-roadmap-closed`; the promote and `## Next`-row graders accept the row on the next line or before the ID.
+- D-07: The AC tests take F-34 (the user's yes, 2026-12-11): a new quick-release eval case, `release-promote-new-next`, with no `## Next` on either branch and one row due by a past date that the answer promotes; graders: `## Next` is created right before `## Later` and holds the `(B-###)` pointer row, and the backlog row keeps its ID, text, and added group without its due group (AC-05).
