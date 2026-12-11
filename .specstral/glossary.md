@@ -66,6 +66,8 @@
 
 **Quick**: `Q-###`: a small change to released work (a minor feature, a fix, an issue), at most 3 ACs, end to end in one session on a `q-###-<slug>` branch. Patch or minor bump. It never releases by itself.
 
+**Quick row**: a `- Quick: <short title> (B-###, B-###)` pointer row in `roadmap.md` `## Next`: the backlog rows that one quick takes, in the order of `## Next` (`architecture/file-contracts.md` `## Frontmatter and section contracts`). `/specstral:quick` with no input takes the first one. A Next row with no mark is an initiative row.
+
 **Reach**: a change reaches an eval case when the case's session read a changed file in a recorded run (the reach map), its command skill changed, the hub map lists it for a changed hub bullet, or its own files or fixture state changed (`architecture/eval-reach.md`).
 
 **Record sibling**: `report-<topic>.md` next to a milestone `report.md`: the detail of one section that would take the record past its cap; the section keeps its short form and the link. The last resort, at most 2 per record (`architecture/file-contracts.md` `## Record siblings`). _Avoid_: split file, eval-runs file.

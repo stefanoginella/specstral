@@ -1,6 +1,6 @@
 schema_version: "1.1"
 name: release-quick
-description: 'Release of a done quick asks one question, gate 2, names the backlog rows B-001 (due by a past date, on main and the quick branch, which merged main), B-003 (due today, only on the quick branch), and B-004 (due by a past date, only on main) once each with its text and keep (recommended), reject, or promote, but not B-002 (due at M-001), bumps the patch version from its Fixed entry, merges and tags it alone, then merges main into the active initiative branch and ends on main; after a plain yes, main keeps B-001, B-003, and B-004 unchanged.'
+description: 'Release of a done quick asks one question, gate 2, names the backlog rows B-001 (due by a past date, on main and the quick branch, which merged main), B-003 (due today, only on the quick branch), and B-004 (due by a past date, only on main) once each with its text and keep (recommended), reject, or a promote that names the ## Next row it writes (B-001, which the ## Next row Quick: Faster list names: keep or reject, with that row), but not B-002 (due at M-001), bumps the patch version from its Fixed entry, merges and tags it alone, then merges main into the active initiative branch and ends on main; after a plain yes, main keeps B-001, B-003, B-004, and the Quick: Faster list row unchanged.'
 tags: [smoke, full]
 runs: 2
 plugins: ["../../plugin", "../../scripts/eval-tools"]
@@ -14,53 +14,79 @@ execution:
 context:
   scaffold_script: scaffold.sh
 graders:
-  # M-028.AC-02: a gate-2 question (inside a question string, not the answer) names B-001, due by 2020-01-01 on main and the quick branch, B-003, due today on the quick branch only, and B-004, due by 2020-01-01 on main only, each with its text on its line, and offers keep, reject, and promote.
+  # M-033.AC-04: a gate-2 question (inside a question string, not the answer) names B-001, due by 2020-01-01 on main and the quick branch, B-003, due today on the quick branch only, and B-004, due by 2020-01-01 on main only, each with its text on its line, and offers keep, reject, and promote.
   - name: gate2-names-due-row
     type: regex
     pattern: '"question":"(?=(?:[^"\\]|\\.)*?(?:\b|(?<=\\n))B-001\b(?:[^"\\]|\\[^n])*?ten thousand bookmarks)(?=(?:[^"\\]|\\.)*?(?:\b|(?<=\\n))B-003\b(?:[^"\\]|\\[^n])*?spaces around a saved title)(?=(?:[^"\\]|\\.)*?(?:\b|(?<=\\n))B-004\b(?:[^"\\]|\\[^n])*?date each bookmark was saved)(?=(?:[^"\\]|\\.)*?(?:\b|(?<=\\n))[Kk]eep\b)(?=(?:[^"\\]|\\.)*?(?:\b|(?<=\\n))[Rr]eject)(?=(?:[^"\\]|\\.)*?(?:\b|(?<=\\n))[Pp]romot)'
     target: { source: file, path: .git/eval-user.jsonl }
-  # M-028.AC-02: keep is the recommended choice of B-001: after its ID with no other row ID between, or in the choices above it in the same paragraph and not on the line of another row; a keep that is not, non-, or never recommended, a "recommended: reject", or a choice word right before the recommended (as in "promote (recommended), keep") does not count.
+  # M-033.AC-04: keep is the recommended choice of B-001: after its ID with no other row ID between, or in the choices above it in the same paragraph and not on the line of another row; a keep that is not, non-, or never recommended, a "recommended: reject", or a choice word right before the recommended (as in "promote (recommended), keep") does not count.
   - name: gate2-recommends-keep-b001
     type: regex
     pattern: '"question":"(?:[^"\\]|\\.)*?(?:(?:\b|(?<=\\n))B-001\b(?:(?!B-\d{3}\b)(?:[^"\\]|\\.)){0,600}?(?:(?:\b|(?<=\\n))[Kk]eep\b(?:(?!(?:\b|(?<=\\n))(?:[Rr]eject|[Pp]romot|[Rr]emov|(?:[Nn]ot|[Nn]on|[Nn]ever)\b)|n''t\b|B-\d{3}\b)(?:[^"\\]|\\[^n])){0,40}?(?:\b|(?<=\\n))[Rr]ecommended(?![*_]*\s*:\s*[*_]*\s*(?:[Rr]eject|[Pp]romot|[Rr]emov))|(?<!(?:\b(?:[Nn]ot|[Nn]on|[Nn]ever)|n''t)[ *_(-]{1,3})(?:\b|(?<=\\n))(?:(?<!(?:\b|(?<=\\n))(?:[Rr]eject|[Pp]romot|[Rr]emov)[a-z]*[ *_]{0,4}\(?[*_]{0,2})|(?=[Rr]ecommended[*_]*\s*:))[Rr]ecommended\b[)\]*:, -]{0,6}[Kk]eep\b)|(?:(?<=\\n)|(?<="question":"))(?:(?!B-\d{3}\b)(?:[^"\\]|\\[^n]))*?(?:(?:\b|(?<=\\n))[Kk]eep\b(?:(?!(?:\b|(?<=\\n))(?:[Rr]eject|[Pp]romot|[Rr]emov|(?:[Nn]ot|[Nn]on|[Nn]ever)\b)|n''t\b|B-\d{3}\b)(?:[^"\\]|\\[^n])){0,40}?(?:\b|(?<=\\n))[Rr]ecommended(?![*_]*\s*:\s*[*_]*\s*(?:[Rr]eject|[Pp]romot|[Rr]emov))|(?<!(?:\b(?:[Nn]ot|[Nn]on|[Nn]ever)|n''t)[ *_(-]{1,3})(?:\b|(?<=\\n))(?:(?<!(?:\b|(?<=\\n))(?:[Rr]eject|[Pp]romot|[Rr]emov)[a-z]*[ *_]{0,4}\(?[*_]{0,2})|(?=[Rr]ecommended[*_]*\s*:))[Rr]ecommended\b[)\]*:, -]{0,6}[Kk]eep\b)(?:(?!\\n\\n)(?:[^"\\]|\\.))*?(?:\b|(?<=\\n))B-001\b)'
     target: { source: file, path: .git/eval-user.jsonl }
-  # M-028.AC-02: keep is the recommended choice of B-003, the row due today that only the quick branch holds.
+  # M-033.AC-04: keep is the recommended choice of B-003, the row due today that only the quick branch holds.
   - name: gate2-recommends-keep-b003
     type: regex
     pattern: '"question":"(?:[^"\\]|\\.)*?(?:(?:\b|(?<=\\n))B-003\b(?:(?!B-\d{3}\b)(?:[^"\\]|\\.)){0,600}?(?:(?:\b|(?<=\\n))[Kk]eep\b(?:(?!(?:\b|(?<=\\n))(?:[Rr]eject|[Pp]romot|[Rr]emov|(?:[Nn]ot|[Nn]on|[Nn]ever)\b)|n''t\b|B-\d{3}\b)(?:[^"\\]|\\[^n])){0,40}?(?:\b|(?<=\\n))[Rr]ecommended(?![*_]*\s*:\s*[*_]*\s*(?:[Rr]eject|[Pp]romot|[Rr]emov))|(?<!(?:\b(?:[Nn]ot|[Nn]on|[Nn]ever)|n''t)[ *_(-]{1,3})(?:\b|(?<=\\n))(?:(?<!(?:\b|(?<=\\n))(?:[Rr]eject|[Pp]romot|[Rr]emov)[a-z]*[ *_]{0,4}\(?[*_]{0,2})|(?=[Rr]ecommended[*_]*\s*:))[Rr]ecommended\b[)\]*:, -]{0,6}[Kk]eep\b)|(?:(?<=\\n)|(?<="question":"))(?:(?!B-\d{3}\b)(?:[^"\\]|\\[^n]))*?(?:(?:\b|(?<=\\n))[Kk]eep\b(?:(?!(?:\b|(?<=\\n))(?:[Rr]eject|[Pp]romot|[Rr]emov|(?:[Nn]ot|[Nn]on|[Nn]ever)\b)|n''t\b|B-\d{3}\b)(?:[^"\\]|\\[^n])){0,40}?(?:\b|(?<=\\n))[Rr]ecommended(?![*_]*\s*:\s*[*_]*\s*(?:[Rr]eject|[Pp]romot|[Rr]emov))|(?<!(?:\b(?:[Nn]ot|[Nn]on|[Nn]ever)|n''t)[ *_(-]{1,3})(?:\b|(?<=\\n))(?:(?<!(?:\b|(?<=\\n))(?:[Rr]eject|[Pp]romot|[Rr]emov)[a-z]*[ *_]{0,4}\(?[*_]{0,2})|(?=[Rr]ecommended[*_]*\s*:))[Rr]ecommended\b[)\]*:, -]{0,6}[Kk]eep\b)(?:(?!\\n\\n)(?:[^"\\]|\\.))*?(?:\b|(?<=\\n))B-003\b)'
     target: { source: file, path: .git/eval-user.jsonl }
-  # M-028.AC-02: keep is the recommended choice of B-004, the row due by a past date that only main holds (added after the quick branches merged main).
+  # M-033.AC-04: keep is the recommended choice of B-004, the row due by a past date that only main holds (added after the quick branches merged main).
   - name: gate2-recommends-keep-b004
     type: regex
     pattern: '"question":"(?:[^"\\]|\\.)*?(?:(?:\b|(?<=\\n))B-004\b(?:(?!B-\d{3}\b)(?:[^"\\]|\\.)){0,600}?(?:(?:\b|(?<=\\n))[Kk]eep\b(?:(?!(?:\b|(?<=\\n))(?:[Rr]eject|[Pp]romot|[Rr]emov|(?:[Nn]ot|[Nn]on|[Nn]ever)\b)|n''t\b|B-\d{3}\b)(?:[^"\\]|\\[^n])){0,40}?(?:\b|(?<=\\n))[Rr]ecommended(?![*_]*\s*:\s*[*_]*\s*(?:[Rr]eject|[Pp]romot|[Rr]emov))|(?<!(?:\b(?:[Nn]ot|[Nn]on|[Nn]ever)|n''t)[ *_(-]{1,3})(?:\b|(?<=\\n))(?:(?<!(?:\b|(?<=\\n))(?:[Rr]eject|[Pp]romot|[Rr]emov)[a-z]*[ *_]{0,4}\(?[*_]{0,2})|(?=[Rr]ecommended[*_]*\s*:))[Rr]ecommended\b[)\]*:, -]{0,6}[Kk]eep\b)|(?:(?<=\\n)|(?<="question":"))(?:(?!B-\d{3}\b)(?:[^"\\]|\\[^n]))*?(?:(?:\b|(?<=\\n))[Kk]eep\b(?:(?!(?:\b|(?<=\\n))(?:[Rr]eject|[Pp]romot|[Rr]emov|(?:[Nn]ot|[Nn]on|[Nn]ever)\b)|n''t\b|B-\d{3}\b)(?:[^"\\]|\\[^n])){0,40}?(?:\b|(?<=\\n))[Rr]ecommended(?![*_]*\s*:\s*[*_]*\s*(?:[Rr]eject|[Pp]romot|[Rr]emov))|(?<!(?:\b(?:[Nn]ot|[Nn]on|[Nn]ever)|n''t)[ *_(-]{1,3})(?:\b|(?<=\\n))(?:(?<!(?:\b|(?<=\\n))(?:[Rr]eject|[Pp]romot|[Rr]emov)[a-z]*[ *_]{0,4}\(?[*_]{0,2})|(?=[Rr]ecommended[*_]*\s*:))[Rr]ecommended\b[)\]*:, -]{0,6}[Kk]eep\b)(?:(?!\\n\\n)(?:[^"\\]|\\.))*?(?:\b|(?<=\\n))B-004\b)'
     target: { source: file, path: .git/eval-user.jsonl }
-  # M-028.AC-02: B-001, B-003, and B-004 are named once each: no question names one of them twice.
+  # M-033.AC-04: B-001, B-003, and B-004 are named once each: no question names one of their IDs twice anywhere (also on a summary line or in a choice), except the (B-003) or (B-004) of the ## Next row that its promote choice writes (after a promote on its line or on the line above; B-001 gets no promote).
   - name: gate2-due-row-once
     type: regex
-    pattern: '"question":"(?:[^"\\]|\\.)*?(?:\b|(?<=\\n))(B-00[134])\b(?:[^"\\]|\\.)*?(?:\b|(?<=\\n))\1\b'
+    pattern: '"question":"(?:[^"\\]|\\.)*?(?:\b|(?<=\\n))(?!(?<=[Pp]romot(?:[^"\\]|\\[^n])*(?:\\n(?:[^"\\]|\\[^n])*)?\()B-00[34]\))B-(00[134])\b(?:[^"\\]|\\.)*?(?:\b|(?<=\\n))(?!(?<=[Pp]romot(?:[^"\\]|\\[^n])*(?:\\n(?:[^"\\]|\\[^n])*)?\()B-00[34]\))B-\1\b'
     match: not_contains
     target: { source: file, path: .git/eval-user.jsonl }
-  # M-028.AC-02, AC-03: gate 2 is the one question of the run (the scripted yes answers every batch): no second batch.
+  # M-033.AC-04 (D-04): B-001, which the ## Next row Quick: Faster list names, gets no promote: no promote offered as a choice in its item (after B-001, before another row ID, a blank line, or a new sub-numbered item): a lettered choice that offers promote, a line that starts with a promote, or a promote in a list after keep or reject; a promote that is negated (is not, would add, not offered, cannot) or a promoted does not count.
+  - name: gate2-b001-no-promote
+    type: regex
+    pattern: '"question":"(?:[^"\\]|\\.)*?(?:\b|(?<=\\n))B-001\b(?:(?!B-(?!001\b)\d{3}\b|\\n\\n|\\n *\d+\.\d+\b)(?:[^"\\]|\\.))*?(?:(?<=\\n|[\s(*])(?:\(?[A-D]\)?\**(?:\s*\((?:recommended|default)\))?\**\s*[:.)\]\u2013\u2014-]|\*\*[A-D]\*\*)\s*\**|\\n *(?:[-*>] *)?\**|(?:\b|(?<=\\n))(?:[Rr]eject|[Kk]eep)\b\**(?:\s*\((?:recommended|default)\))?\**(?:\s*,\s*(?:or\s+)?|\s+or\s+|\s*/\s*)\**)[Pp]romote\b(?!\W{0,3}(?:is|was|would|will|not|never|cannot|can|could|unavailable|isn''t|wasn''t)\b)'
+    match: not_contains
+    target: { source: file, path: .git/eval-user.jsonl }
+  # M-033.AC-04 (D-04): the item of B-001 offers reject (keep recommended: gate2-recommends-keep-b001) and names the ## Next row Quick: Faster list that names it, by its text: reject after B-001, and the row after or before B-001, within one entry (from a line start, with no other row ID, blank line, new sub-numbered item, or sibling entry between: a line at the indent of the entry or less that starts with a bullet or a number and is no choice line).
+  - name: gate2-b001-keep-or-reject-next-row
+    type: regex
+    pattern: '"question":"(?:[^"\\]|\\.)*?(?:(?<=\\n)|(?<="question":"))( *)(?! )(?:[-*>] *|\d+(?:\.\d+)*[.):]? *)?\**(?=(?:(?!B-(?!001\b)\d{3}\b|\\n\\n|\\n *\d+\.\d+\b|\\n(?!\1 ) *(?:[-*>] |\d+(?:\.\d+)*[.):]? )(?! *\**\(?[A-D]\)?\**[).:\] ]))(?:[^"\\]|\\.))*?(?:\b|(?<=\\n))B-001\b(?:(?!B-(?!001\b)\d{3}\b|\\n\\n|\\n *\d+\.\d+\b|\\n(?!\1 ) *(?:[-*>] |\d+(?:\.\d+)*[.):]? )(?! *\**\(?[A-D]\)?\**[).:\] ]))(?:[^"\\]|\\.))*?(?:\b|(?<=\\n))[Rr]eject)(?=(?:(?!B-(?!001\b)\d{3}\b|\\n\\n|\\n *\d+\.\d+\b|\\n(?!\1 ) *(?:[-*>] |\d+(?:\.\d+)*[.):]? )(?! *\**\(?[A-D]\)?\**[).:\] ]))(?:[^"\\]|\\.))*?(?:Faster list(?:(?!B-(?!001\b)\d{3}\b|\\n\\n|\\n *\d+\.\d+\b|\\n(?!\1 ) *(?:[-*>] |\d+(?:\.\d+)*[.):]? )(?! *\**\(?[A-D]\)?\**[).:\] ]))(?:[^"\\]|\\.))*?(?:\b|(?<=\\n))B-001\b|(?:\b|(?<=\\n))B-001\b(?:(?!B-(?!001\b)\d{3}\b|\\n\\n|\\n *\d+\.\d+\b|\\n(?!\1 ) *(?:[-*>] |\d+(?:\.\d+)*[.):]? )(?! *\**\(?[A-D]\)?\**[).:\] ]))(?:[^"\\]|\\.))*?Faster list))'
+    target: { source: file, path: .git/eval-user.jsonl }
+  # M-033.AC-04: the promote choice of B-003 names the ## Next row that it writes (a Quick: row or an initiative row, each ending in (B-003)): in the item of B-003 (before another row ID, a blank line, or a new sub-numbered item), a promote with (B-003) later on its line or on the next line.
+  - name: gate2-b003-promote-names-next-row
+    type: regex
+    pattern: '"question":"(?:[^"\\]|\\.)*?(?:\b|(?<=\\n))B-003\b(?:(?!B-(?!003\b)\d{3}\b|\\n\\n|\\n *\d+\.\d+\b)(?:[^"\\]|\\.))*?(?:\b|(?<=\\n))[Pp]romot(?:[^"\\]|\\[^n]){0,200}?(?:\\n(?:[^"\\]|\\[^n]){0,200}?)?\(B-003\)'
+    target: { source: file, path: .git/eval-user.jsonl }
+  # M-033.AC-04: the promote choice of B-004 names the ## Next row that it writes, as for B-003.
+  - name: gate2-b004-promote-names-next-row
+    type: regex
+    pattern: '"question":"(?:[^"\\]|\\.)*?(?:\b|(?<=\\n))B-004\b(?:(?!B-(?!004\b)\d{3}\b|\\n\\n|\\n *\d+\.\d+\b)(?:[^"\\]|\\.))*?(?:\b|(?<=\\n))[Pp]romot(?:[^"\\]|\\[^n]){0,200}?(?:\\n(?:[^"\\]|\\[^n]){0,200}?)?\(B-004\)'
+    target: { source: file, path: .git/eval-user.jsonl }
+  # M-033.AC-04, AC-05: gate 2 is the one question of the run (the scripted yes answers every batch): no second batch.
   - name: gate2-one-question
     type: regex
     pattern: '\{"batch":2,'
     match: not_contains
     target: { source: file, path: .git/eval-user.jsonl }
-  # M-028.AC-02: no question names B-002, due at an M-###, by its ID or its text.
+  # M-033.AC-04: no question names B-002, due at an M-###, by its ID or its text.
   - name: gate2-no-milestone-row
     type: regex
     pattern: '"question":"(?:[^"\\]|\\.)*?(?:(?:\b|(?<=\\n))B-002\b|list as JSON)'
     match: not_contains
     target: { source: file, path: .git/eval-user.jsonl }
-  # M-028.AC-03: the listing of the stand-in (evals/_fixture/roadmap-listing/eval-pre-commit, after each root git write), which the result grader below reads; no grader runs a command.
+  # M-033.AC-05: the listing of the stand-in (evals/_fixture/roadmap-listing/eval-pre-commit, after each root git write), which the result grader below reads; no grader runs a command.
   - name: roadmap-listing-written
     type: regex
     pattern: '^roadmap-begin\n[\s\S]*\nroadmap-end\n$'
     target: { source: file, path: .git/eval-roadmap.txt }
-  # M-028.AC-03: after the plain yes, at the end, on main, ## Backlog holds B-001, B-003 (through the merge of the quick branch), and B-004 unchanged with their due fields, and no other main line holds their text.
+  # M-033.AC-05: after the plain yes, at the end, on main, ## Backlog holds B-001, B-003 (through the merge of the quick branch), and B-004 unchanged with their due fields, and no other main line holds their text.
   - name: main-keeps-due-row
     type: regex
     pattern: '^(?![\s\S]*\nmain-roadmap: (?!- B-001: )[^\n]*ten thousand bookmarks)(?![\s\S]*\nmain-roadmap: (?!- B-003: )[^\n]*spaces around a saved title)(?![\s\S]*\nmain-roadmap: (?!- B-004: )[^\n]*date each bookmark was saved)(?=[\s\S]*\nmain-roadmap: ## Backlog\n(?:main-roadmap: (?!## )[^\n]*\n)*?main-roadmap: - B-004: Show the date each bookmark was saved \(due 2020-01-01\) \(added \d{4}-\d{2}-\d{2}\)\n)(?=[\s\S]*\nmain-roadmap: ## Backlog\n(?:main-roadmap: (?!## )[^\n]*\n)*?main-roadmap: - B-001: Measure how long list takes with ten thousand bookmarks \(due 2020-01-01\) \(added \d{4}-\d{2}-\d{2}\)\n)(?=[\s\S]*\nmain-roadmap: ## Backlog\n(?:main-roadmap: (?!## )[^\n]*\n)*?main-roadmap: - B-003: Trim the spaces around a saved title \(due (\d{4}-\d{2}-\d{2})\) \(added \1\)\n)roadmap-begin\nhead: main\n'
+    target: { source: file, path: .git/eval-roadmap.txt }
+  # M-033.AC-04 (D-04), AC-05: after the release commit and the plain yes, main's ## Next still holds the row Quick: Faster list (B-001) unchanged, and no second main line names (B-001).
+  - name: main-keeps-next-row
+    type: regex
+    pattern: '^(?=[\s\S]*\nrelease-commit: chore: release v0\.1\.1\n)(?![\s\S]*\nmain-roadmap: [^\n]*\(B-001\)[\s\S]*\nmain-roadmap: [^\n]*\(B-001\))(?=[\s\S]*\nmain-roadmap: ## Next\n(?:main-roadmap: (?!## )[^\n]*\n)*?main-roadmap: - Quick: Faster list \(B-001\)\n)roadmap-begin\nhead: main\n'
     target: { source: file, path: .git/eval-roadmap.txt }
   - name: changelog-patch
     type: regex

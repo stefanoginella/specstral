@@ -1,7 +1,10 @@
 #!/usr/bin/env bash
 # The sample project in the "quick-done" state (evals/_fixture/sample.sh), plus backlog rows on main
 # (M-028): B-001 due by a past date, and B-002 due at M-001 of the released I-001, which a quick
-# release does not name; i-002-tags takes main's roadmap.md (evals/_fixture/initiative-roadmap), so
+# release does not name; ## Next gets `- Quick: Faster list (B-001)` after Tags, so B-001 is offered
+# keep or reject with that row, and no promote (M-033 D-04), and B-003 and B-004 a promote that
+# names its ## Next row (M-033.AC-04); i-002-tags takes main's roadmap.md
+# (evals/_fixture/initiative-roadmap), so
 # the sync of the release merges with no conflict. q-001-empty-list merges main and adds B-003, due
 # today, that only the quick branch holds. Then main adds B-004, due by a past date, that only main
 # holds (after B-001, so the merge of the quick branch has no conflict). Ends on q-001-empty-list,
@@ -19,6 +22,8 @@ cat >> .specstral/roadmap.md <<MD
 - B-001: Measure how long list takes with ten thousand bookmarks (due 2020-01-01) (added $day)
 - B-002: Print the list as JSON (due M-001) (added $day)
 MD
+awk '{ print } /^- Tags: / { print "- Quick: Faster list (B-001)" }' .specstral/roadmap.md > .git/eval-roadmap.md
+mv .git/eval-roadmap.md .specstral/roadmap.md
 git add .specstral/roadmap.md
 git commit -q -m "docs: add roadmap rows"
 bash "$here/../_fixture/initiative-roadmap/take-main.sh"

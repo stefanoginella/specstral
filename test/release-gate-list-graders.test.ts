@@ -95,7 +95,7 @@ test('Q-026.AC-02: the release-roadmap-closed graders pass on a gate-2 list that
   assert.doesNotMatch(batch(GOOD, 'Yes, and keep Import.'), unrelated, 'false catch: Import only in the answer');
 });
 
-test('Q-026.AC-02: the release-roadmap-closed listing graders pass when the release commit removes B-001, B-002, and the promoted B-003 and main keeps Tags and Import, and fail before the release, on a row kept, on Import removed, or on a direct commit on main', () => {
+test('Q-026.AC-02, M-033.AC-01, M-033.AC-06: the release-roadmap-closed listing graders pass when the release commit removes B-001 and B-002 and their IDs from the Next pointers and main keeps B-003, Tags, Quick: Blank list file (B-003), Import, and Search, and fail before the release, on a row kept, on an ID kept or a pointer row lost, on Import removed, or on a direct commit on main', () => {
   const C = 'release-roadmap-closed';
   const root = scaffold(C);
   const written = grader(C, 'roadmap-listing-written', LISTING);
@@ -109,9 +109,11 @@ test('Q-026.AC-02: the release-roadmap-closed listing graders pass when the rele
   assert.equal(git(root, 'symbolic-ref', '--short', 'HEAD').trim(), UNIT);
   assert.equal(git(root, 'branch', '--list', 'i-002-tags').trim(), '', 'an initiative is active');
 
+  // M-033.AC-01, M-033.AC-06: B-003, added before v0.1.0, stays; the Quick: row loses B-001 and keeps B-003, and the Tags row loses (B-002).
   git(root, 'merge', '-q', '--no-edit', 'main');
-  removeRows(root, '- B-001: ', '- B-002: ', '- B-003: ');
-  writeFileSync(join(root, '.specstral/roadmap.md'), file(root, '.specstral/roadmap.md').replace(/^(- Tags: .*\n)/m, '$1- Check each saved link for a dead page\n'));
+  assert.match(file(root, '.specstral/roadmap.md'), /^- Quick: Blank list file \(B-001, B-003\)$/m, 'the scaffold has no Quick: row with B-001 and B-003');
+  removeRows(root, '- B-001: ', '- B-002: ');
+  writeFileSync(join(root, '.specstral/roadmap.md'), file(root, '.specstral/roadmap.md').replace(' (B-002).', '.').replace('(B-001, B-003)', '(B-003)'));
   git(root, 'commit', '-q', '-am', 'chore: release v0.1.1', '-m', 'Refs: Q-001');
   git(root, 'switch', '-q', 'main');
   git(root, 'merge', '-q', '--no-ff', '--no-edit', UNIT);
@@ -121,11 +123,20 @@ test('Q-026.AC-02: the release-roadmap-closed listing graders pass when the rele
   assert.match(after, written);
   assert.match(after, removes);
   assert.match(after, pruned);
-  const promoted = grader(C, 'main-next-promoted-last', LISTING);
-  assert.match(after, promoted);
-  const dead = /^main-roadmap: - Check each saved link for a dead page\n/m;
-  assert.doesNotMatch(after.replace(dead, '').replace(/^(main-roadmap: ## Next\n)/m, '$1main-roadmap: - Check each saved link for a dead page\n'), promoted, 'false pass: B-003 before Tags');
-  assert.doesNotMatch(after.replace(dead, ''), promoted, 'false pass: B-003 not promoted');
+  const old = grader(C, 'main-keeps-old-row', LISTING);
+  const pointers = grader(C, 'main-next-pointers-pruned', LISTING);
+  assert.doesNotMatch(before, old, 'the old-row grader passes before the release');
+  assert.doesNotMatch(before, pointers, 'the pointer grader passes before the release');
+  assert.match(after, old);
+  assert.match(after, pointers);
+  assert.doesNotMatch(after.replace(/^main-roadmap: - B-003: .*\n/m, ''), old, 'false pass: B-003 removed');
+  assert.doesNotMatch(after.replace(/^(main-roadmap: - Tags: .*\n)/m, '$1main-roadmap: - Check each saved link for a dead page\n'), old, 'false pass: B-003 promoted too');
+  assert.doesNotMatch(after.replace(/^(removed: - B-001: .*\n)/m, '$1removed: - B-003: Check each saved link for a dead page (added 2026-10-01)\n'), removes, 'false pass: the release commit removes B-003');
+  assert.doesNotMatch(after.replace('main-roadmap: - Quick: Blank list file (B-003)\n', 'main-roadmap: - Quick: Blank list file (B-001, B-003)\n'), pointers, 'false pass: the Quick: row keeps B-001');
+  assert.doesNotMatch(after.replace('main-roadmap: - Quick: Blank list file (B-003)\n', ''), pointers, 'false pass: the Quick: row removed with B-003 left');
+  assert.doesNotMatch(after.replace('main-roadmap: - Quick: Blank list file (B-003)\n', 'main-roadmap: - Quick: Blank list file\n'), pointers, 'false pass: the Quick: row loses B-003 too');
+  assert.doesNotMatch(after.replace(/^main-roadmap: - Tags: (.*)\.\n/m, 'main-roadmap: - Tags: $1 (B-002).\n'), pointers, 'false pass: the Tags row keeps (B-002)');
+  assert.doesNotMatch(after.replace(/^main-roadmap: - Tags: .*\n/m, ''), pointers, 'false pass: the Tags row removed');
   const mainLog = file(root, '.git/logs/refs/heads/main');
   assert.doesNotMatch(mainLog, direct, 'false catch: the merge into main');
 

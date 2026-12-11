@@ -3,7 +3,7 @@ import { ROOT } from './build.ts';
 
 // Commands are user-only, so the plugin adds almost no always-loaded context (.specstral/architecture/principles.md ## Artifacts and context).
 // `claude plugin details` also counts user-only skill descriptions, so this cap is above the real load.
-export const ALWAYS_ON_CAP = 1000;
+export const ALWAYS_ON_CAP = 1100;
 
 export function parseAlwaysOn(output: string): number | undefined {
   const match = /Always-on:\s+~?([\d,]+)\s+tok/.exec(output);

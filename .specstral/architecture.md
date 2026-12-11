@@ -52,7 +52,7 @@
 
 ## External services
 
-- GitHub, through `gh` and git, with the user's login: the remote, PRs, releases, CI. No test mode: a push to `main`, a tag, or a release waits for the user's yes.
+- GitHub, through `gh` and git, with the user's login: the remote, PRs, releases, CI, and the read of one issue as a triage input (`gh issue view`, read only, its text data: [commands](architecture/commands.md) `## triage`, M-032). No test mode: a push to `main`, a tag, or a release waits for the user's yes.
 - The npm and PyPI registries (`registry.npmjs.org`, `pypi.org`), read only: `specstral baseline lookup` sends the names of a reviewed project's direct dependencies, only after the user's yes in the baseline question ([checklist](architecture/ai-checklist.md) `## Registry lookup`). No write, so no test mode; the tests use a stub (`SPECSTRAL_NPM_REGISTRY`, `SPECSTRAL_PYPI_REGISTRY`).
 - Claude Code (`claude plugin eval`, `claude plugin validate`, `claude plugin details`): the eval runs use the paid API with the user's login. No test mode: each eval run waits for the user's cost cap.
 

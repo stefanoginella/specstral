@@ -1851,10 +1851,32 @@ function dueField(line) {
   const kind = isRealDate(value) ? "date" : MILESTONE.test(value) ? "milestone" : "invalid";
   return { id: match[1] ?? "", value, kind };
 }
-function dueRows(project) {
+function roadmapLines(project, title) {
   const roadmap = project.doc(join6(project.dir, "roadmap.md"));
   if (!roadmap) return [];
-  return sections(roadmap).filter((s) => s.level === 2 && s.title === "Backlog").flatMap((s) => contentLines(roadmap, s)).flatMap((l) => dueField(l) ?? []);
+  return sections(roadmap).filter((s) => s.level === 2 && s.title === title).flatMap((s) => contentLines(roadmap, s));
+}
+function dueRows(project) {
+  return roadmapLines(project, "Backlog").flatMap((l) => dueField(l) ?? []);
+}
+var idNumber2 = (id) => Number(id.slice(2));
+function nextRows(project) {
+  return roadmapLines(project, "Next").filter((l) => l.text.startsWith("- ")).map((l) => {
+    const text = l.text.slice(2);
+    const ids2 = [...new Set([...text.matchAll(/\bB-\d{3,}\b/g)].map((m) => m[0]))];
+    const ranges = [...text.matchAll(/\b(B-\d{3,}) to (B-\d{3,})\b/g)].map((m) => {
+      const [a, b] = [idNumber2(m[1] ?? ""), idNumber2(m[2] ?? "")];
+      return [Math.min(a, b), Math.max(a, b)];
+    });
+    return { line: l.line, text, quick: text.startsWith("Quick:"), ids: ids2, ranges };
+  });
+}
+function namesHeldRow(row, held) {
+  return row.ids.some((id) => held.has(id)) || [...held].some((id) => row.ranges.some(([a, b]) => idNumber2(id) >= a && idNumber2(id) <= b));
+}
+function backlogIds2(project) {
+  const ids2 = roadmapLines(project, "Backlog").map((l) => /^- (B-\d{3,}):/.exec(l.text)?.[1]);
+  return new Set(ids2.filter((id) => id !== void 0));
 }
 function localToday() {
   const now = /* @__PURE__ */ new Date();
@@ -1868,6 +1890,7 @@ var VERSION = true ? "0.20.1" : "dev";
 // src/commands/status.ts
 var UNIT_BRANCH = /^([iqr])-(\d{3,})-/;
 var RELEASE_BRANCH = /^release-q-\d{3,}(?:-q-\d{3,})+$/;
+var OTHERWISE = "/specstral:plan, or /specstral:quick for a small change to released work";
 function branches(project) {
   if (!isRepo(project.root)) return void 0;
   const base2 = defaultBranch(project.root, project.configValue("default_branch"));
@@ -1946,7 +1969,7 @@ function nextCommand(project, git2, workspace, branchDone) {
     return `git switch ${unitBranches.find((b) => b.startsWith("q-")) ?? unitBranches[0]}`;
   }
   if (unitBranches.length > 0) return "/specstral:plan";
-  return "/specstral:plan, or /specstral:quick for a small change to released work";
+  return OTHERWISE;
 }
 function combinedRelease(git2) {
   const releases = git2?.unmerged.filter((b) => RELEASE_BRANCH.test(b)) ?? [];
@@ -2003,6 +2026,14 @@ function dueLines(project) {
   }
   return lines2;
 }
+function roadmapLine(project, next3) {
+  if (next3 !== OTHERWISE) return void 0;
+  const [row] = nextRows(project);
+  if (!row) return void 0;
+  if (row.quick) return `Roadmap: ${row.text} \u2192 /specstral:quick`;
+  const cut3 = row.text.indexOf(": ");
+  return `Roadmap: ${cut3 < 0 ? row.text : row.text.slice(0, cut3)} \u2192 /specstral:plan`;
+}
 function runStatus(argv2, cwd2) {
   const args = parse(argv2, []);
   const [id, ...rest] = args.positionals;
@@ -2034,8 +2065,11 @@ function runStatus(argv2, cwd2) {
       if (open.length > 0) lines2.push(`${id} blockers:`, ...open.map((b) => `  ${b}`));
     }
   }
+  const next3 = nextCommand(project, git2, workspace, done);
+  const roadmap = roadmapLine(project, next3);
+  if (roadmap) lines2.push(roadmap);
   lines2.push(...dueLines(project));
-  lines2.push(`Next: ${nextCommand(project, git2, workspace, done)}`);
+  lines2.push(`Next: ${next3}`);
   return lines2.join("\n");
 }
 
@@ -3246,6 +3280,20 @@ function globalDuplicates(ctx) {
     else backlogRows.set(id, line.line);
   }
 }
+function checkNextRows(ctx) {
+  const { project } = ctx;
+  const path = join8(project.dir, "roadmap.md");
+  const held = backlogIds2(project);
+  for (const row of nextRows(project)) {
+    const gone = row.ids.filter((id) => !held.has(id));
+    const none = !namesHeldRow(row, held);
+    const kind = row.quick ? "the Quick: row" : "this ## Next row";
+    for (const id of gone) {
+      const next3 = row.quick && none ? `remove the Quick: row; it names no backlog row that is left (${id} included).` : `remove ${id} from the row.`;
+      warn(ctx, path, "next-row", `${kind} names ${id}, which ## Backlog does not hold.`, next3, row.line);
+    }
+  }
+}
 function allMarkdown(dir2, base2) {
   if (!existsSync6(dir2)) return [];
   return readdirSync4(dir2).flatMap((name) => {
@@ -3286,6 +3334,7 @@ function runCheck(argv2, cwd2) {
     else error(ctx, join8(project.dir, "config.yaml"), void 0, "config", "no config.yaml.", "run /specstral:setup.");
     const roadmap = project.doc(join8(project.dir, "roadmap.md"));
     if (roadmap) checkContracts(ctx, roadmap, FILE_CONTRACTS.roadmap ?? {}, "roadmap");
+    checkNextRows(ctx);
     checkProjectCaps(ctx);
     checkAreaFiles(ctx);
     checkDesignValues(ctx);
