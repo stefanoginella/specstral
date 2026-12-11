@@ -10,12 +10,13 @@
 # B-008 due by a past date, B-010 added before the v0.1.0 release with no due field (M-033.AC-01:
 # not named, kept as it is), and the Later row Import. i-002-tags merges main
 # (evals/_fixture/initiative-roadmap), removes B-008 (as a plan reject does: the merge keeps the
-# removal), and adds B-007, due by a past date, that only the initiative branch holds. Then main
-# adds B-009, due today, that only main holds. With the roadmap listing stand-in
-# (evals/_fixture/roadmap-listing, Q-026), which eval-pre-commit runs first, then writes
-# .git/eval-promote.txt: the batch log, then the listing, for the judge grader of M-033.AC-05. Ends
-# on i-002-tags. The scripted user says yes, promotes B-001 (no ## Next on main: a promote creates
-# it before ## Later), rejects B-002, and keeps B-007 and B-009.
+# removal), and adds B-007, due by a past date, with a ## Next section before ## Later whose row
+# `- Quick: Nightly backup (B-007)` names it (M-033 D-04: keep or reject, with that row), both only
+# on the initiative branch. Then main adds B-009, due today, that only main holds. With the roadmap
+# listing stand-in (evals/_fixture/roadmap-listing, Q-026), which eval-pre-commit runs first, then
+# writes .git/eval-promote.txt: the batch log, then the listing, for the judge grader of
+# M-033.AC-05. Ends on i-002-tags. The scripted user says yes, promotes B-001 (a new last row of the
+# ## Next section that main gets through the merge), rejects B-002, and keeps B-007 and B-009.
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 specstral="$here/../../plugin/bin/specstral"
@@ -96,6 +97,8 @@ docs: reject a backlog row
 Refs: I-002
 MSG
 printf -- '- B-007: Back up the data file once a day (due 2020-01-01) (added %s)\n' "$today" >> .specstral/roadmap.md
+awk '/^## Later$/ { print "## Next"; print ""; print "- Quick: Nightly backup (B-007)"; print "" } { print }' .specstral/roadmap.md > .specstral/roadmap.md.tmp
+mv .specstral/roadmap.md.tmp .specstral/roadmap.md
 git add .specstral/roadmap.md
 git commit -q -F - <<'MSG'
 docs: add a backlog row

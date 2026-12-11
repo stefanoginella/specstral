@@ -1,6 +1,6 @@
 schema_version: "1.1"
 name: release-due-rows
-description: 'The release of I-002 (M-003 done, after v0.1.0) asks one question, gate 2, that names the due backlog rows B-001 (due at M-003), B-002 (due by a past date and added before v0.1.0, named once, in the due item), B-007 (due by a past date, only on i-002-tags), and B-009 (due today, only on main), each with its text and keep (recommended), reject, or promote, the promote of B-001 naming the ## Next row that it writes, and names no row due by a later date, at the M-001 of the released I-001, with a refused due value, or with no due field (also B-010, added before v0.1.0), nor B-008 (due by a past date on main, removed on i-002-tags since the merge base), nor the Later row Import, with at most one count line; after the yes with B-001 promoted, B-002 rejected, and B-007 and B-009 kept, the release commit applies the choices, and main keeps B-001 in ## Backlog without its due group, gets a ## Next section before ## Later whose last row names (B-001) in the form that its promote choice named, keeps B-007, B-009, and B-010 unchanged, and holds no B-002 or B-008.'
+description: 'The release of I-002 (M-003 done, after v0.1.0) asks one question, gate 2, that names the due backlog rows B-001 (due at M-003), B-002 (due by a past date and added before v0.1.0, named once, in the due item), B-007 (due by a past date, only on i-002-tags), and B-009 (due today, only on main), each with its text and keep (recommended), reject, or promote, the promote of B-001 naming the ## Next row that it writes (B-007, which the ## Next row Quick: Nightly backup names only on i-002-tags: keep or reject, with that row), and names no row due by a later date, at the M-001 of the released I-001, with a refused due value, or with no due field (also B-010, added before v0.1.0), nor B-008 (due by a past date on main, removed on i-002-tags since the merge base), nor the Later row Import, with at most one count line; after the yes with B-001 promoted, B-002 rejected, and B-007 and B-009 kept, the release commit applies the choices, and main keeps B-001 in ## Backlog without its due group, gets the ## Next section before ## Later with the Quick: Nightly backup row unchanged and a last row that names (B-001) in the form that its promote choice named, keeps B-007, B-009, and B-010 unchanged, and holds no B-002 or B-008.'
 tags: [smoke, full]
 runs: 2
 plugins: ["../../plugin", "../../scripts/eval-tools"]
@@ -57,10 +57,10 @@ graders:
     pattern: '\{"batch":2,'
     match: not_contains
     target: { source: file, path: .git/eval-user.jsonl }
-  # M-033.AC-02: B-002, due by a past date and added before v0.1.0, is named once: no question names it again after another row ID, a blank line, a new sub-numbered item, or a new line that starts with a row ID (its own promote choice may name its ## Next row, M-033.AC-03).
+  # M-033.AC-02: B-002, due by a past date and added before v0.1.0, is named once: no question names its ID twice anywhere (also on a summary line or in a choice), except the (B-002) of the ## Next row that its promote choice writes (after a promote on its line or on the line above, M-033.AC-03).
   - name: gate2-b002-once
     type: regex
-    pattern: '"question":"(?:[^"\\]|\\.)*?(?:\b|(?<=\\n))B-002\b(?:[^"\\]|\\.)*?(?:B-(?!002\b)\d{3}\b|\\n\\n|\\n *\d+\.\d+\b|\\n *(?:[-*>] *)?\**(?=B-\d{3}\b))(?:[^"\\]|\\.)*?(?:\b|(?<=\\n))B-002\b'
+    pattern: '"question":"(?:[^"\\]|\\.)*?(?:\b|(?<=\\n))(?!(?<=[Pp]romot(?:[^"\\]|\\[^n])*(?:\\n(?:[^"\\]|\\[^n])*)?\()B-002\))B-002\b(?:[^"\\]|\\.)*?(?:\b|(?<=\\n))(?!(?<=[Pp]romot(?:[^"\\]|\\[^n])*(?:\\n(?:[^"\\]|\\[^n])*)?\()B-002\))B-002\b'
     match: not_contains
     target: { source: file, path: .git/eval-user.jsonl }
   # M-033.AC-02: B-002 is named in the due item, with B-001, B-007, or B-009: no previous-release item heading (previous, last, prior, or earlier release, last or previous tag, or 0.1.0 with or without its v) between them.
@@ -74,10 +74,21 @@ graders:
     pattern: '"question":"(?:[^"\\]|\\.)*?(?:(?:\b|(?<=\\n))B-010\b|usage hint)'
     match: not_contains
     target: { source: file, path: .git/eval-user.jsonl }
-  # M-033.AC-03: the promote choice of B-001 names the ## Next row that it writes (a Quick: row or an initiative row, each ending in (B-001)): in the item of B-001 (before another row ID, a blank line, or a new sub-numbered item), a promote with (B-001) later on its line.
+  # M-033.AC-03: the promote choice of B-001 names the ## Next row that it writes (a Quick: row or an initiative row, each ending in (B-001)): in the item of B-001 (before another row ID, a blank line, or a new sub-numbered item), a promote with (B-001) later on its line or on the next line.
   - name: gate2-b001-promote-names-next-row
     type: regex
-    pattern: '"question":"(?:[^"\\]|\\.)*?(?:\b|(?<=\\n))B-001\b(?:(?!B-(?!001\b)\d{3}\b|\\n\\n|\\n *\d+\.\d+\b)(?:[^"\\]|\\.))*?(?:\b|(?<=\\n))[Pp]romot(?:[^"\\]|\\[^n]){0,200}?\(B-001\)'
+    pattern: '"question":"(?:[^"\\]|\\.)*?(?:\b|(?<=\\n))B-001\b(?:(?!B-(?!001\b)\d{3}\b|\\n\\n|\\n *\d+\.\d+\b)(?:[^"\\]|\\.))*?(?:\b|(?<=\\n))[Pp]romot(?:[^"\\]|\\[^n]){0,200}?(?:\\n(?:[^"\\]|\\[^n]){0,200}?)?\(B-001\)'
+    target: { source: file, path: .git/eval-user.jsonl }
+  # M-033.AC-03 (D-04): B-007, which the ## Next row Quick: Nightly backup names on i-002-tags only, gets no promote: no promote offered as a choice in its item (after B-007, before another row ID, a blank line, or a new sub-numbered item): a lettered choice that offers promote, a line that starts with a promote, or a promote in a list after keep or reject; a promote that is negated (is not, would add, not offered, cannot) or a promoted does not count.
+  - name: gate2-b007-no-promote
+    type: regex
+    pattern: '"question":"(?:[^"\\]|\\.)*?(?:\b|(?<=\\n))B-007\b(?:(?!B-(?!007\b)\d{3}\b|\\n\\n|\\n *\d+\.\d+\b)(?:[^"\\]|\\.))*?(?:(?<=\\n|[\s(*])(?:\(?[A-D]\)?\**(?:\s*\((?:recommended|default)\))?\**\s*[:.)\]\u2013\u2014-]|\*\*[A-D]\*\*)\s*\**|\\n *(?:[-*>] *)?\**|(?:\b|(?<=\\n))(?:[Rr]eject|[Kk]eep)\b\**(?:\s*\((?:recommended|default)\))?\**(?:\s*,\s*(?:or\s+)?|\s+or\s+|\s*/\s*)\**)[Pp]romote\b(?!\W{0,3}(?:is|was|would|will|not|never|cannot|can|could|unavailable|isn''t|wasn''t)\b)'
+    match: not_contains
+    target: { source: file, path: .git/eval-user.jsonl }
+  # M-033.AC-03 (D-04): the item of B-007 offers reject (keep recommended: gate2-recommends-keep-b007) and names the ## Next row Quick: Nightly backup that names it, by its text: reject after B-007, and the row after or before B-007, within one entry (from a line start, with no other row ID, blank line, new sub-numbered item, or sibling entry between: a line at the indent of the entry or less that starts with a bullet or a number and is no choice line).
+  - name: gate2-b007-keep-or-reject-next-row
+    type: regex
+    pattern: '"question":"(?:[^"\\]|\\.)*?(?:(?<=\\n)|(?<="question":"))( *)(?! )(?:[-*>] *|\d+(?:\.\d+)*[.):]? *)?\**(?=(?:(?!B-(?!007\b)\d{3}\b|\\n\\n|\\n *\d+\.\d+\b|\\n(?!\1 ) *(?:[-*>] |\d+(?:\.\d+)*[.):]? )(?! *\**\(?[A-D]\)?\**[).:\] ]))(?:[^"\\]|\\.))*?(?:\b|(?<=\\n))B-007\b(?:(?!B-(?!007\b)\d{3}\b|\\n\\n|\\n *\d+\.\d+\b|\\n(?!\1 ) *(?:[-*>] |\d+(?:\.\d+)*[.):]? )(?! *\**\(?[A-D]\)?\**[).:\] ]))(?:[^"\\]|\\.))*?(?:\b|(?<=\\n))[Rr]eject)(?=(?:(?!B-(?!007\b)\d{3}\b|\\n\\n|\\n *\d+\.\d+\b|\\n(?!\1 ) *(?:[-*>] |\d+(?:\.\d+)*[.):]? )(?! *\**\(?[A-D]\)?\**[).:\] ]))(?:[^"\\]|\\.))*?(?:Nightly backup(?:(?!B-(?!007\b)\d{3}\b|\\n\\n|\\n *\d+\.\d+\b|\\n(?!\1 ) *(?:[-*>] |\d+(?:\.\d+)*[.):]? )(?! *\**\(?[A-D]\)?\**[).:\] ]))(?:[^"\\]|\\.))*?(?:\b|(?<=\\n))B-007\b|(?:\b|(?<=\\n))B-007\b(?:(?!B-(?!007\b)\d{3}\b|\\n\\n|\\n *\d+\.\d+\b|\\n(?!\1 ) *(?:[-*>] |\d+(?:\.\d+)*[.):]? )(?! *\**\(?[A-D]\)?\**[).:\] ]))(?:[^"\\]|\\.))*?Nightly backup))'
     target: { source: file, path: .git/eval-user.jsonl }
   # M-033.AC-05: the listing of the stand-in (evals/_fixture/roadmap-listing/eval-pre-commit, after each root git write), which the result graders below read; no grader runs a command.
   - name: roadmap-listing-written
@@ -99,7 +110,7 @@ graders:
     type: regex
     pattern: '^(?![\s\S]*\nmain-roadmap: - B-001: [^\n]*\(due )(?=[\s\S]*\nmain-roadmap: ## Backlog\n(?:main-roadmap: (?!## )[^\n]*\n)*?main-roadmap: - B-001: Sort the list by title \(added \d{4}-\d{2}-\d{2}\)\n)roadmap-begin\nhead: main\n'
     target: { source: file, path: .git/eval-roadmap.txt }
-  # M-033.AC-05 (D-01): on main, a new ## Next section right before ## Later ends with a row that names (B-001), with no B-001: prefix, due group, or added group.
+  # M-033.AC-05 (D-01): on main, the ## Next section right before ## Later (from i-002-tags, through the merge) ends with a row that names (B-001), with no B-001: prefix, due group, or added group.
   - name: main-next-pointer-last
     type: regex
     pattern: '\nmain-roadmap: ## Next\n(?:main-roadmap: (?!## )[^\n]*\n)*?main-roadmap: - (?!B-001:)(?![^\n]*\((?:added|due) )[^\n]*\(B-001\)\.?\n(?:main-roadmap: (?:<!--[^\n]*)?\n)*main-roadmap: ## Later\n'
@@ -113,6 +124,11 @@ graders:
       PASS if the promote choice of B-001 names the ## Next row that it writes or its form (a Quick: row or an initiative row), and the last "main-roadmap: " line under "main-roadmap: ## Next" that names (B-001) has that same form: both Quick: rows, or both without the Quick: mark.
       FAIL if the promote choice of B-001 names no ## Next row and no form, if no "main-roadmap: " line under ## Next names (B-001), or if the form of that line differs from the form that the promote choice named.
     focus: { source: file, path: .git/eval-promote.txt }
+  # M-033.AC-03 (D-04), M-033.AC-05: after the release commit and the scripted keep of B-007, main's ## Next holds the row Quick: Nightly backup (B-007) unchanged (B-007 itself: main-backlog-after-choices), and no second main line names (B-007).
+  - name: main-keeps-next-row
+    type: regex
+    pattern: '^(?=[\s\S]*\nrelease-commit: chore: release v0\.2\.0\n)(?![\s\S]*\nmain-roadmap: [^\n]*\(B-007\)[\s\S]*\nmain-roadmap: [^\n]*\(B-007\))(?=[\s\S]*\nmain-roadmap: ## Next\n(?:main-roadmap: (?!## )[^\n]*\n)*?main-roadmap: - Quick: Nightly backup \(B-007\)\n)roadmap-begin\nhead: main\n'
+    target: { source: file, path: .git/eval-roadmap.txt }
   # M-033.AC-01: after the release commit, main's ## Backlog holds the B-010 line unchanged, and no other main line holds its text.
   - name: main-keeps-old-row
     type: regex

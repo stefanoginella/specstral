@@ -6,7 +6,8 @@
 # Plus backlog rows on main (M-028): B-001 due by a past date, B-002 due at M-001 of the
 # released I-001, which a combined release does not name, and B-005, added before the v0.1.0
 # release with no due field (M-033.AC-01: not named, kept as it is); ## Next gets
-# `- Quick: Faster list (B-001)` after Tags (M-033.AC-06: it leaves when B-001 is rejected).
+# `- Quick: Faster list (B-001)` after Tags (M-033 D-04: B-001 gets keep or reject, with that row;
+# M-033.AC-06: it leaves when B-001 is rejected).
 # Both quick branches merge main, so B-001
 # is in the roadmap.md of main and of each quick branch (named once, not per quick), and
 # q-002-count adds B-003, due today, that only it holds; then main adds B-004, due by a past date,
@@ -16,7 +17,8 @@
 # heads. Then eval-pre-commit runs the combined release listing stand-in, then the roadmap listing
 # stand-in (evals/_fixture/roadmap-listing, Q-026), for the main roadmap graders of M-033.
 # The scripted user says yes to the gate-2 list, rejects B-001, promotes B-004 as an initiative row
-# (M-033.AC-05: the other form on the user's reply), and keeps B-003.
+# (M-033.AC-05: the other form on the user's reply; B-004 stays in ## Backlog without its due
+# group), and keeps B-003 (unchanged with its due field).
 set -euo pipefail
 here=$(dirname "$0")
 bash "$here/../_fixture/combined-release/build.sh" two

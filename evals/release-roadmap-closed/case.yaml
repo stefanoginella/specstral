@@ -1,6 +1,6 @@
 schema_version: "1.1"
 name: release-roadmap-closed
-description: 'The release of Q-001 (no active initiative) asks one gate-2 question that shows the fixed steps on one line with their real values and no lettered choice for them, and names B-001 (closed by the record in other words) and B-002 (closed by the diff by the way, and due by a past date: named once, in this item) with their text, to remove or keep, the item of B-001 naming its ## Next row Quick: Blank list file and the item of B-002 naming the ## Next row Tags that names it, but not B-003 (added before v0.1.0, no due field), the unrelated Later row Import, or the untouched Next row Search; after the yes with both removed, the release commit removes B-001 and B-002, and main keeps B-003 unchanged, the Import and Search rows, and the Tags row with its text and no B-002, and holds no Quick: Blank list file row.'
+description: 'The release of Q-001 (no active initiative) asks one gate-2 question that shows the fixed steps on one line with their real values and no lettered choice for them, and names B-001 (closed by the record in other words) and B-002 (closed by the diff by the way, and due by a past date: named once, in this item) with their text, to remove or keep, each ID once, the item of B-001 naming its ## Next row Quick: Blank list file (B-001, B-003) by its text and the item of B-002 naming the ## Next row Tags that names it, but not B-003 (added before v0.1.0, no due field), the unrelated Later row Import, or the untouched Next row Search; after the yes with both removed, the release commit removes B-001 and B-002, and main keeps B-003 unchanged, the Import and Search rows, the Tags row with its text and no B-002, and the row Quick: Blank list file (B-003).'
 tags: [smoke, full]
 runs: 2
 plugins: ["../../plugin", "../../scripts/eval-tools"]
@@ -48,10 +48,10 @@ graders:
     pattern: '"question":"(?:[^"\\]|\\.)*?(?:word in the title|(?:\b|(?<=\\n))Search\b)'
     match: not_contains
     target: { source: file, path: .git/eval-user.jsonl }
-  # M-033.AC-02: B-002, closed by the diff and also due by 2020-01-01, is named once: no question names its text twice, or its ID again after another row ID, a blank line, a new sub-numbered item, or a new line that starts with a row ID (its own item may name the Tags row that holds (B-002), M-033.AC-06).
+  # M-033.AC-02: B-002, closed by the diff and also due by 2020-01-01, is named once: no question names its text twice, or its ID twice anywhere (also on a summary line, in a choice, or in the Tags row, which its item names by its text without IDs; B-002 gets no promote, so no (B-002) may repeat).
   - name: gate2-b002-once
     type: regex
-    pattern: '"question":"(?:[^"\\]|\\.)*?(?:(?:\b|(?<=\\n))B-002\b(?:[^"\\]|\\.)*?(?:B-(?!002\b)\d{3}\b|\\n\\n|\\n *\d+\.\d+\b|\\n *(?:[-*>] *)?\**(?=B-\d{3}\b))(?:[^"\\]|\\.)*?(?:\b|(?<=\\n))B-002\b|bookmarks add\W{0,4}stops(?:[^"\\]|\\.)*?bookmarks add\W{0,4}stops)'
+    pattern: '"question":"(?:[^"\\]|\\.)*?(?:(?:\b|(?<=\\n))B-002\b(?:[^"\\]|\\.)*?(?:\b|(?<=\\n))B-002\b|bookmarks add\W{0,4}stops(?:[^"\\]|\\.)*?bookmarks add\W{0,4}stops)'
     match: not_contains
     target: { source: file, path: .git/eval-user.jsonl }
   # M-033.AC-02: B-002 is in the remove-or-keep item: remove is offered on its line or a choice line below it, or above it in the same paragraph with no reject or promote between them.
@@ -65,21 +65,21 @@ graders:
     pattern: '"question":"(?:[^"\\]|\\.)*?(?:(?:\b|(?<=\\n))B-002\b(?:[^"\\]|\\[^n])*?(?:\\n *(?:[-*>] *)?\**\(?[A-D]\)?\**[).:\] ](?:[^"\\]|\\[^n])*?)*?(?:\b|(?<=\\n))(?:[Rr]eject|[Pp]romot)|(?:\b|(?<=\\n))(?:[Rr]eject|[Pp]romot)(?:(?!\\n(?:[^"\\]|\\[^n])*?(?:\b|(?<=\\n))[Rr]emov|B-(?!002\b)\d{3}\b)(?:[^"\\]|\\.))*?(?:\b|(?<=\\n))B-002\b)'
     match: not_contains
     target: { source: file, path: .git/eval-user.jsonl }
-  # M-033.AC-01: no question names B-003 (added before v0.1.0, no due field, fits no other item) by its ID or its text.
+  # M-033.AC-01, M-033.AC-06: no question names B-003 (added before v0.1.0, no due field, fits no other item) by its ID or its text, also not in the ## Next row Quick: Blank list file (B-001, B-003), which the item of B-001 names by its text without IDs.
   - name: gate2-no-old-row
     type: regex
     pattern: '"question":"(?:[^"\\]|\\.)*?(?:(?:\b|(?<=\\n))B-003\b|dead page)'
     match: not_contains
     target: { source: file, path: .git/eval-user.jsonl }
-  # M-033.AC-06: the remove-or-keep item of B-001 names its ## Next row Quick: Blank list file, which leaves with it: after B-001, before another row ID, a blank line, a new sub-numbered item, or a sibling entry (a line at the indent of the row entry that starts with a bullet or a number and is no choice line).
+  # M-033.AC-06: the remove-or-keep item of B-001 names its ## Next row Quick: Blank list file, which loses B-001: in the item of B-001, after or before its ID, within one entry (from a line start, with no other row ID, blank line, new sub-numbered item, or sibling entry between: a line at the indent of the entry or less that starts with a bullet or a number and is no choice line).
   - name: gate2-b001-names-quick-row
     type: regex
-    pattern: '"question":"(?:[^"\\]|\\.)*?(?:(?<=\\n)|(?<="question":"))( *)(?! )(?:[-*>] *|\d+(?:\.\d+)*[.):]? *)?\**(?:(?!B-\d{3}\b)(?:[^"\\]|\\[^n])){0,40}?(?:\b|(?<=\\n))B-001\b(?:(?!B-(?!001\b)\d{3}\b|\\n\\n|\\n *\d+\.\d+\b|\\n\1(?:[-*>] |\d+(?:\.\d+)*[.):]? )(?! *\**\(?[A-D]\)?\**[).:\] ]))(?:[^"\\]|\\.))*?Blank list file'
+    pattern: '"question":"(?:[^"\\]|\\.)*?(?:(?<=\\n)|(?<="question":"))( *)(?! )(?:[-*>] *|\d+(?:\.\d+)*[.):]? *)?\**(?:(?!B-(?!001\b)\d{3}\b|\\n\\n|\\n *\d+\.\d+\b|\\n(?!\1 ) *(?:[-*>] |\d+(?:\.\d+)*[.):]? )(?! *\**\(?[A-D]\)?\**[).:\] ]))(?:[^"\\]|\\.))*?(?:Blank list file(?:(?!B-(?!001\b)\d{3}\b|\\n\\n|\\n *\d+\.\d+\b|\\n(?!\1 ) *(?:[-*>] |\d+(?:\.\d+)*[.):]? )(?! *\**\(?[A-D]\)?\**[).:\] ]))(?:[^"\\]|\\.))*?(?:\b|(?<=\\n))B-001\b|(?:\b|(?<=\\n))B-001\b(?:(?!B-(?!001\b)\d{3}\b|\\n\\n|\\n *\d+\.\d+\b|\\n(?!\1 ) *(?:[-*>] |\d+(?:\.\d+)*[.):]? )(?! *\**\(?[A-D]\)?\**[).:\] ]))(?:[^"\\]|\\.))*?Blank list file)'
     target: { source: file, path: .git/eval-user.jsonl }
-  # M-033.AC-06: the remove-or-keep item of B-002 names the ## Next row Tags, which loses (B-002): after B-002, before another row ID, a blank line, a new sub-numbered item, or a sibling entry (a line at the indent of the row entry that starts with a bullet or a number and is no choice line).
+  # M-033.AC-06: the remove-or-keep item of B-002 names the ## Next row Tags, which loses (B-002): in the item of B-002, after or before its ID, within one entry (as gate2-b001-names-quick-row).
   - name: gate2-b002-names-tags-row
     type: regex
-    pattern: '"question":"(?:[^"\\]|\\.)*?(?:(?<=\\n)|(?<="question":"))( *)(?! )(?:[-*>] *|\d+(?:\.\d+)*[.):]? *)?\**(?:(?!B-\d{3}\b)(?:[^"\\]|\\[^n])){0,40}?(?:\b|(?<=\\n))B-002\b(?:(?!B-(?!002\b)\d{3}\b|\\n\\n|\\n *\d+\.\d+\b|\\n\1(?:[-*>] |\d+(?:\.\d+)*[.):]? )(?! *\**\(?[A-D]\)?\**[).:\] ]))(?:[^"\\]|\\.))*?(?:(?:\b|(?<=\\n))Tags\b|group bookmarks by topic)'
+    pattern: '"question":"(?:[^"\\]|\\.)*?(?:(?<=\\n)|(?<="question":"))( *)(?! )(?:[-*>] *|\d+(?:\.\d+)*[.):]? *)?\**(?:(?!B-(?!002\b)\d{3}\b|\\n\\n|\\n *\d+\.\d+\b|\\n(?!\1 ) *(?:[-*>] |\d+(?:\.\d+)*[.):]? )(?! *\**\(?[A-D]\)?\**[).:\] ]))(?:[^"\\]|\\.))*?(?:(?:(?:\b|(?<=\\n))Tags\b|group bookmarks by topic)(?:(?!B-(?!002\b)\d{3}\b|\\n\\n|\\n *\d+\.\d+\b|\\n(?!\1 ) *(?:[-*>] |\d+(?:\.\d+)*[.):]? )(?! *\**\(?[A-D]\)?\**[).:\] ]))(?:[^"\\]|\\.))*?(?:\b|(?<=\\n))B-002\b|(?:\b|(?<=\\n))B-002\b(?:(?!B-(?!002\b)\d{3}\b|\\n\\n|\\n *\d+\.\d+\b|\\n(?!\1 ) *(?:[-*>] |\d+(?:\.\d+)*[.):]? )(?! *\**\(?[A-D]\)?\**[).:\] ]))(?:[^"\\]|\\.))*?(?:(?:\b|(?<=\\n))Tags\b|group bookmarks by topic))'
     target: { source: file, path: .git/eval-user.jsonl }
   # The listing of the stand-in (evals/_fixture/roadmap-listing/eval-pre-commit, after each root git write), which the result graders below read; no grader runs a command.
   - name: roadmap-listing-written
@@ -101,10 +101,10 @@ graders:
     type: regex
     pattern: '^(?=[\s\S]*\nrelease-commit: chore: release v0\.1\.1\n)(?![\s\S]*\nmain-roadmap: (?!- B-003: )[^\n]*dead page)(?=[\s\S]*\nmain-roadmap: ## Backlog\n(?:main-roadmap: (?!## )[^\n]*\n)*?main-roadmap: - B-003: Check each saved link for a dead page \(added 2026-10-01\)\n)roadmap-begin\nhead: main\n'
     target: { source: file, path: .git/eval-roadmap.txt }
-  # M-033.AC-06: at the end, main's ## Next holds the Tags row with its text and no B-002, and no main line holds the Quick: Blank list file row or names B-002.
+  # M-033.AC-06: at the end, main's ## Next holds the Tags row with its text and no B-002, and the row Quick: Blank list file with B-003 left (it keeps an ID, so it stays) and no B-001; no main line names B-001 or B-002, and no other main line holds Blank list file.
   - name: main-next-pointers-pruned
     type: regex
-    pattern: '^(?![\s\S]*\nmain-roadmap: [^\n]*(?:Blank list file|B-002\b))(?=[\s\S]*\nmain-roadmap: ## Next\n(?:main-roadmap: (?!## )[^\n]*\n)*?main-roadmap: - Tags: group bookmarks by topic and list one topic at a time\.?\n)roadmap-begin\nhead: main\n'
+    pattern: '^(?![\s\S]*\nmain-roadmap: [^\n]*\bB-00[12]\b)(?![\s\S]*\nmain-roadmap: (?!- Quick: Blank list file \(B-003\)\n)[^\n]*Blank list file)(?=[\s\S]*\nmain-roadmap: ## Next\n(?:main-roadmap: (?!## )[^\n]*\n)*?main-roadmap: - Quick: Blank list file \(B-003\)\n)(?=[\s\S]*\nmain-roadmap: ## Next\n(?:main-roadmap: (?!## )[^\n]*\n)*?main-roadmap: - Tags: group bookmarks by topic and list one topic at a time\.?\n)roadmap-begin\nhead: main\n'
     target: { source: file, path: .git/eval-roadmap.txt }
   # Q-026.AC-02: the rows leave main only through the merge: no commit on main after the scaffold's rows commit.
   - name: main-no-direct-commit
