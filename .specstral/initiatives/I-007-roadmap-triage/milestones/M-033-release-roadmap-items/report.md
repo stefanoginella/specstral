@@ -12,6 +12,11 @@ id: M-033
 ## AC tests
 
 - 621922b: node scripts/eval-suite.ts --out evals/results/m033-red --cap 5 --runs 1 --tag smoke --lanes 4 release-roadmap-closed release-due-rows release-quick release-combined → $1.78: `release-roadmap-closed` 0.71 (B-003 still in the old-row item, AC-01; no item names the `## Next` change of B-001 or B-002, and the `Quick: Blank list file` row and the `(B-002)` of Tags stay after the removes, AC-06; B-002 named three times, again in a choice and in the empty due line, so `gate2-b002-once` and `gate2-b002-no-due-choice` fail, AC-02), `release-due-rows` 0.77 (B-010 in the old-row item, AC-01; the B-001 promote names no `## Next` row, AC-03; the promote moves the row text to `## Next` with no `(B-001)` and removes the backlog row, AC-05), `release-quick` 0.96 (promote offered for B-001, which a `Quick:` row names, AC-04), `release-combined` 0.92 (B-005 in the old-row item, AC-01; the B-004 promote has no `(B-004)`, AC-05; the `Quick: Faster list` row stays after the reject of B-001, AC-06). The AC-test commit also updates `test/release-gate-list-graders.test.ts`, whose listing test faked the old promote.
+- 2f3a9a9 (D-06): node scripts/eval-suite.ts --out evals/results/m033-red2 --cap 5 --runs 1 --tag smoke --lanes 4 release-roadmap-closed release-due-rows release-quick release-combined (in a temp worktree of 61a2011, the prompts before T-02, with the cases of 2f3a9a9) → $1.76: `release-roadmap-closed` 0.81 (B-003 in the old-row item, AC-01; no item names the `Quick: Blank list file` or Tags row, and both keep their removed IDs, AC-06), `release-due-rows` 0.72 (B-010 in the old-row item, AC-01; the B-001 promote names no `## Next` row, and B-007, named by the initiative-branch `Quick: Nightly backup` row, is offered promote and its item names no row, AC-03; the promote moves the row text, AC-05), `release-quick` 0.85 and `release-combined` 0.80 (B-001 offered promote and its item names no `Faster list` row; no `(B-003)` or `(B-004)` promote row, AC-04; combined: B-005 in the old-row item, AC-01; B-004 leaves the backlog and `Faster list` stays after the reject, AC-05, AC-06)
+
+## Blockers
+
+- Gate 3: AC-test fix of F-34: a new eval case for a promote that creates a missing `## Next` before `## Later`, an amendment `D-07`, and a new AC-test commit?
 
 ## Findings
 
@@ -38,17 +43,19 @@ id: M-033
 | F-19 | Low | low | no | correctness | plugin/skills/release/SKILL.md:47 | edge-path: a `## Next` row that the unit branch removed since the merge base can still block a promote | listed |
 | F-20 | Medium | medium | no | security | plugin/references/release-order.md:12 | injection: the D-03 edits of `## Next` rows had no file-tools rule; only the promote write did | fixed in 2ee95a2, 065c256 (plausible; no reproduction, the shell choice is the model's; one file-tools rule now covers each `roadmap.md` write of step 2) |
 | F-21 | Low | low | yes | security | plugin/skills/release/SKILL.md:45 | injection: the release skill has no rule that roadmap row text is data | listed: pre-existing |
-| F-22 | Medium | high | no | test quality | evals/release-roadmap-closed/case.yaml:54 | missing-ac-test: the relaxed named-once graders miss a repeat on a summary line (also release-due-rows, release-quick, release-combined) | fix round 2: AC-test fix (D-06) |
-| F-23 | Medium | high | no | test quality | evals/release-quick/case.yaml:46 | copy-assertion: gate2-b001-no-promote fails a correct item that says why there is no promote | fix round 2: AC-test fix (D-06) |
-| F-24 | Medium | high | no | test quality | evals/release-quick/case.yaml:20 | missing-ac-test: no grader checks the promote of B-003 and B-004 and its `## Next` row (also release-combined) | fix round 2: AC-test fix (D-06) |
-| F-25 | Medium | high | no | test quality | evals/release-combined/scaffold.sh:34 | missing-ac-test: no D-04 gate graders for B-001 in the combined case | fix round 2: AC-test fix (D-06) |
-| F-26 | Medium | high | no | test quality | evals/release-combined/case.yaml:188 | missing-ac-test: no grader on main's backlog line of the promoted B-004 or the kept B-003 | fix round 2: AC-test fix (D-06) |
-| F-27 | Medium | high | no | test quality | evals/release-due-rows/scaffold.sh:6 | missing-ac-test: no D-04 row in an initiative release, and no `## Next` row only on the initiative branch | fix round 2: AC-test fix (D-06) |
-| F-28 | Medium | high | no | test quality | evals/release-roadmap-closed/scaffold.sh:21 | missing-ac-test: no `Quick:` row that keeps another ID after one leaves | fix round 2: AC-test fix (D-06) |
+| F-22 | Medium | high | no | test quality | evals/release-roadmap-closed/case.yaml:54 | missing-ac-test: the relaxed named-once graders miss a repeat on a summary line (also release-due-rows, release-quick, release-combined) | fixed in 2f3a9a9 (D-06; proven: m033-ac2) |
+| F-23 | Medium | high | no | test quality | evals/release-quick/case.yaml:46 | copy-assertion: gate2-b001-no-promote fails a correct item that says why there is no promote | fixed in 2f3a9a9 (D-06; proven: m033-ac2) |
+| F-24 | Medium | high | no | test quality | evals/release-quick/case.yaml:20 | missing-ac-test: no grader checks the promote of B-003 and B-004 and its `## Next` row (also release-combined) | fixed in 2f3a9a9 (D-06; proven: m033-ac2) |
+| F-25 | Medium | high | no | test quality | evals/release-combined/scaffold.sh:34 | missing-ac-test: no D-04 gate graders for B-001 in the combined case | fixed in 2f3a9a9 (D-06; proven: m033-ac2) |
+| F-26 | Medium | high | no | test quality | evals/release-combined/case.yaml:188 | missing-ac-test: no grader on main's backlog line of the promoted B-004 or the kept B-003 | fixed in 2f3a9a9 (D-06; proven: m033-ac2) |
+| F-27 | Medium | high | no | test quality | evals/release-due-rows/scaffold.sh:6 | missing-ac-test: no D-04 row in an initiative release, and no `## Next` row only on the initiative branch | fixed in 2f3a9a9 (D-06; proven: m033-ac2) |
+| F-28 | Medium | high | no | test quality | evals/release-roadmap-closed/scaffold.sh:21 | missing-ac-test: no `Quick:` row that keeps another ID after one leaves | fixed in 2f3a9a9 (D-06; proven: m033-ac2) |
 | F-29 | Medium | medium | yes | test quality | evals/release-due-rows/case.yaml:60 | missing-ac-test: no taken-and-due row for the AC-02 order | rejected: the due item never reads the initiative branch (SKILL.md:45, spec AC-04), so no row fits both items (as M-028 F-11) |
-| F-30 | Low | high | no | test quality | evals/release-due-rows/case.yaml:80 | copy-assertion: the promote grader needs `(B-001)` on the line of the word promote | fix round 2: AC-test fix (D-06) |
-| F-31 | Low | high | no | test quality | evals/release-quick/case.yaml:52 | copy-assertion: the item graders need the `## Next` row after the row ID (also release-roadmap-closed) | fix round 2: AC-test fix (D-06) |
+| F-30 | Low | high | no | test quality | evals/release-due-rows/case.yaml:80 | copy-assertion: the promote grader needs `(B-001)` on the line of the word promote | fixed in 2f3a9a9 (D-06; proven: m033-ac2) |
+| F-31 | Low | high | no | test quality | evals/release-quick/case.yaml:52 | copy-assertion: the item graders need the `## Next` row after the row ID (also release-roadmap-closed) | fixed in 2f3a9a9 (D-06; proven: m033-ac2) |
 | F-32 | Low | low | no | test quality | evals/release-combined/scaffold.sh:73 | conditional-assertion: the other-form promote path runs only when the session proposes `Quick:` for B-004 | listed |
+| F-33 | Medium | high | no | checker | plugin/skills/release/SKILL.md:47 | wrong-result: one `release-quick` run of m033-ac2 named B-002, due at an `M-###`, to say the release does not touch it (AC-04) | fixed in 8bfee8b (proof: m033-ac3) |
+| F-34 | Medium | high | no | test quality | evals/release-due-rows/scaffold.sh:100 | missing-ac-test: since the D-06 `## Next` row on i-002-tags, no case has a promote that creates a missing `## Next` before `## Later` (re-review of fix round 1) | open: Gate 3 |
 
 ## Decisions
 
