@@ -5,7 +5,7 @@ type: feature
 rigor: strict
 uat: no
 status: building
-spec_hash: 33f2a96d5a2c97a83db4653b7a65f663689fe71125c74005456fd37f3f99c39a
+spec_hash: d32618ce4a2f4ab52f68ec884d4d7caed41b80d72cc84860e187262b51dde08f
 ac_test_commits:
   - 621922bf9860bc724105b448046eb767341ec4b7 33f2a96d5a2c
 ---
@@ -47,3 +47,7 @@ Release gate 2 is the user's yes before the pushes, the merge, and the tag, but 
 | D-02 | A promoted row loses its due group in `## Backlog`; its text and added group stay | The user's choice: the `## Next` row now holds its place, and a kept field would show it again as due in `specstral status` (`src/backlog.ts` `dueRows` does not read `## Next`) and in the first batch of `plan` | Keep the due field |
 | D-03 | A backlog row that gate 2 removes as closed or rejects leaves each `## Next` row that names it; a `Quick:` row with no ID left leaves, an initiative row keeps its text; gate 2 names the `## Next` row change on the row's item | The user's choice: the I-007 `plan.md` Risks line, and the rule of `triage` and `quick` | Leave the pointer for the `specstral check` warning and a later triage |
 | D-04 | A due row that a `## Next` row already names gets keep or reject, with no promote, and its item names that `## Next` row | The user's choice: a promote would add a second `## Next` row for the same `B-###` | Not named at all (a reject then waits for a triage); the same three choices with a promote that moves nothing |
+
+## Amendments
+
+- D-06: The AC tests take the review fixes F-22 to F-28, F-30, F-31 (the user's yes, 2026-12-11): strict named-once graders (only the promote-written `(B-###)` may repeat an ID); `gate2-b001-no-promote` fails only on a promote offered as a choice; the promote of B-003 and B-004 named with its `## Next` row in `release-quick` and `release-combined`; the D-04 graders of B-001 and the backlog lines of B-004 and B-003 in `release-combined`; a `## Next` row only on the initiative branch naming B-007 in `release-due-rows`; `Quick: Blank list file (B-001, B-003)` that keeps B-003 in `release-roadmap-closed`; the promote and `## Next`-row graders accept the row on the next line or before the ID.
