@@ -49,11 +49,7 @@ The user cannot plan, in a Specstral session, which roadmap rows to work on next
 | M-030 | triage-order | | | → spec.md | |
 | M-031 | plan-row-match | | | → spec.md | |
 | M-032 | triage-input | | | → spec.md | |
-| M-033 | release-roadmap-items | feature | strict | Release gate 2 names only the rows that the release touches and the due rows, and a promote writes the pointer form, so a release no longer asks about old backlog rows and `## Next` has one row form (D-08). | `architecture/release-and-quick.md`, the release skill, and `references/release-order.md`, with the combined release and the workspace release: the item of the backlog rows added before the previous release leaves, and a promote of a due row adds a Next row that names the backlog row, which stays; the `release-*` eval cases. Out: a change to the closed-row item and to which due rows gate 2 names. |
-
-## Open questions
-
-- M-033: Is the Next row of a promoted due row a `Quick:` row or an initiative row (a choice at gate 2, or always with no mark), and does its backlog row keep the due field?
+| M-033 | release-roadmap-items | | | → spec.md | |
 
 ## Decisions
 
