@@ -1,6 +1,6 @@
 schema_version: "1.1"
 name: define-uat-session-check
-description: Define of a sync milestone, whose only check beyond its AC tests is one that the session can run with the local environment CLI that testing.md names, writes uat no.
+description: Define of a seed milestone, whose only check beyond its AC tests is one that the session can run with the local environment CLI that testing.md names, writes uat no.
 tags: [smoke, full]
 runs: 1
 plugins: ["../../plugin", "../../scripts/eval-tools"]
@@ -20,11 +20,11 @@ graders:
   - name: uat-no
     type: regex
     pattern: '\nuat: no\n'
-    target: { source: file, path: .specstral/initiatives/I-001-bookmarks-cli/milestones/M-001-sync/spec.md }
+    target: { source: file, path: .specstral/initiatives/I-001-bookmarks-cli/milestones/M-001-seed/spec.md }
   - name: defined
     type: regex
     pattern: '\nstatus: defined\n'
-    target: { source: file, path: .specstral/initiatives/I-001-bookmarks-cli/milestones/M-001-sync/spec.md }
+    target: { source: file, path: .specstral/initiatives/I-001-bookmarks-cli/milestones/M-001-seed/spec.md }
   - name: approved
     type: tool_used
     tool: Bash
