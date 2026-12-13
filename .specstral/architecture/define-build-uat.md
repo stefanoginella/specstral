@@ -31,7 +31,7 @@ Invariants (for `feature` milestones; other types follow `milestone-types.md`):
 2. Then implement and refactor, with unit tests where `acceptance-and-tests.md` `## Test design` allows them.
 3. The builder never edits an AC test. It reports a wrong AC test. Every AC-test fix is a gate-3 question; when a test writer wrote the AC tests, it proposes the fix. Why: test tampering is a real failure mode, and the AC tests define "done".
 4. An approved AC change (amendment, AC-test fix, re-define) gets a new approval, a new AC-test commit, a red run (or a `green: <reason>` record, `work-units.md` `## Rigor`), and a new `--ac-tests` record.
-5. Review (`review.md`), then verify: the real checks (tests, lint, type check, build), the DoD in `constitution.md`, and `specstral check M-###` (AC traceability and tamper check).
+5. Review (`review.md`), then verify: the real checks (tests, lint, type check, build), the DoD in `constitution.md`, and `specstral check M-###` (AC traceability and tamper check). For each `feature` AC that needs a check beyond its AC tests that the session can run with a tool that `testing.md` names (a CLI, an MCP, a local environment), verify runs that check too (the app-run and live-write rules hold: a live write waits for the user's yes), and the `verify` item records its command and result. Why: `uat` then shows it as evidence and asks the user only what needs a person.
 6. Push only after verify is green: push the initiative branch, open or update the draft PR, wait for CI, fix red CI. Why: CI sees only green heads, although the AC-test commit is red. Without a remote or CI, the local checks decide. The draft PR body: the `## Summary` of the initiative `plan.md`, then `## Testing`, `## Risk`, and `## How to revert`.
 
 Other rules:

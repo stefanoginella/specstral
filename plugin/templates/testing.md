@@ -15,7 +15,7 @@
 
 ## Commands
 
-<!-- The exact commands to run the tests and the other checks. Example: - `npm test`: all tests. -->
+<!-- The exact commands to run the tests and the other checks, and each local environment, CLI, or MCP that a session can check the product with, so `build` runs those checks instead of asking a person. Examples: - `npm test`: all tests. - `ddev wp option get blogname`: wp-cli on the local DDEV site. -->
 
 ## Test paths
 
