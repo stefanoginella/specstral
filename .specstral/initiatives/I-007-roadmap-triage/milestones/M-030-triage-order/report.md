@@ -13,7 +13,7 @@ Review (lean: `combined`, `agent instructions`, `documentation quality`): 22 fin
 
 Verify: the free checks pass except `claude plugin validate ./plugin --strict` (B-187, as on main). Evals $27.72 of the $60 cap (D-10, D-14): every triage case 1.00 but `triage-no-ask` 0.89, a grader false fail on `git merge-base` (B-194). Manual check passed.
 
-Open blocker: F-09, decided at release. Backlog rows: B-192 to B-197.
+The F-09 blocker became B-209 at release. Backlog rows: B-192 to B-197, B-209.
 
 ## Checklist
 
@@ -42,10 +42,6 @@ Open blocker: F-09, decided at release. Backlog rows: B-192 to B-197.
 
 - `/specstral:triage` (`testing.md` `## Rules`), at dcced94: the `triage-yes` scaffold in a `mktemp -d` folder, removed after; `claude -p` with `--plugin-dir` on `plugin/`, this repo's CLI first on `PATH`, Opus 5.5, only Bash, Read, Glob, and Grep allowed, so no way to ask (Claude Code ran with the real home for its login). The answer showed the proposal as text: Next 1. the `Quick:` row (B-001, B-002), 2. Folders, 3. Export (after Folders, its dependency), each with its reason, and B-005 rejected as a duplicate of B-002; HEAD, `main`, the branch, and the tree were unchanged. Pass for AC-07. It ended with the question and a reply line, as `triage-no-ask` did (F-09). The yes path is checked by the scripted-user traces of the `triage-*` eval runs.
 
-## Blockers
-
-- F-09: with no way to ask, the proposal still ends with a question and a reply line (the manual check and `triage-no-ask`), though the fix says no question and no reply line; nothing is written, so AC-07 holds. A session cannot tell a host with no ask tool from a long-question text turn. Accept it (drop the rule), or fix it in a new unit.
-
 ## Findings
 
 | ID | Severity | Confidence | Pre-existing | Lens | Location | Text | Result |
@@ -58,7 +54,7 @@ Open blocker: F-09, decided at release. Backlog rows: B-192 to B-197.
 | F-06 | Medium | high | no | agent instructions | plugin/skills/triage/SKILL.md:29 | prompt-ambiguity: changes in words with no yes match both the re-propose rule and the end rule; a yes with changes has no rule | fixed in 9db0703 |
 | F-07 | Medium | high | no | test quality | evals/triage-empty/scaffold.sh:9 | missing-ac-test: no case for AC-08 with no `roadmap.md` | fixed in 944a0e9 (proven by `triage-no-roadmap` 1.00) |
 | F-08 | Medium | medium | no | test quality | evals/triage-no-change/case.yaml:18 | weak-assertion: no grader proves that the approved proposal changes no row | listed, B-192 (an AC-test change is a gate-3 AC-test fix; the verify trace is read) |
-| F-09 | Low | medium | no | agent instructions | plugin/skills/triage/SKILL.md:37 | prompt-contradiction: the no-ask proposal keeps a reply line, and start.md points to the interview no-ask form | blocker (fixed in text in 9db0703; the manual check and `triage-no-ask` still end with a reply line) |
+| F-09 | Low | medium | no | agent instructions | plugin/skills/triage/SKILL.md:37 | prompt-contradiction: the no-ask proposal keeps a reply line, and start.md points to the interview no-ask form | listed, B-209 (fixed in text in 9db0703; the manual check and `triage-no-ask` still end with a reply line; the user's choice at release) |
 | F-10 | Low | medium | no | agent instructions | plugin/skills/triage/SKILL.md:35 | prompt-ambiguity: no rule for a Next row that already names a not-due backlog row | fixed in 7ca2360 |
 | F-11 | Low | medium | no | agent instructions | plugin/skills/triage/SKILL.md:27 | prompt-ambiguity: "nothing to triage" ends before the waiting rows are named, and step 3 has no Why | fixed in 08334ce |
 | F-12 | Low | low | no | agent instructions | plugin/skills/triage/SKILL.md:57 | prompt-ambiguity: the example question names `main`, not the default branch | fixed in 9db0703 |

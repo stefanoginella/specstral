@@ -15,7 +15,7 @@ Review (lean: `combined`, `agent instructions`, `documentation quality`): 23 fin
 
 Verify: the free checks pass except `claude plugin validate ./plugin --strict` (B-187, as on main). Evals $36.50 of the $40 cap (D-08): every M-031 case 1.00 or a grader false fail with the behavior right in the trace (B-201); `plan-row-no-ask`, `plan-answers`, and `define-approve` 1.00 at 3 runs. Manual check passed (AC-03, AC-06). CI green on PR #43 at f60d983.
 
-Open blocker: F-23, decided at release. Backlog rows: B-198 to B-202.
+The F-23 blocker became B-210 at release. Backlog rows: B-198 to B-202, B-210.
 
 ## Checklist
 
@@ -43,10 +43,6 @@ Open blocker: F-23, decided at release. Backlog rows: B-198 to B-202.
 - `/specstral:plan` with no input (`testing.md` `## Rules`), at 2246fd4: the `plan-row-no-input` scaffold in a `mktemp -d` folder, removed after; `claude -p` with `--plugin-dir` on `plugin/`, this repo's CLI first on `PATH`, Opus 5.5, only Bash, Read, Glob, and Grep allowed, so no way to ask (Claude Code ran with the real home for its login). The answer named the first initiative row of `## Next`, Tags (not the `Quick:` row above it), as the idea with no question on it, wrote batch 1 as text with 4 lettered questions, and ended with the rerun example `/specstral:plan Tags. Answers: …`; HEAD, the branches, and `.specstral/initiatives` were unchanged. Pass for AC-03 and AC-06.
 
 
-## Blockers
-
-- F-23: with more than 4 row questions (one multi-select plus one per matched `Quick:` row, plus due rows), the F-22 fix asks the rest in batch 2, but AC-05 and AC-06 say batch 1. Accept the overflow rule (a spec amendment and a `setup-and-plan.md` line), or fold several matched `Quick:` rows into one batch-1 question in a new unit. No eval case reaches more than 2 row questions.
-
 ## Findings
 
 | ID | Severity | Confidence | Pre-existing | Lens | Location | Text | Result |
@@ -73,7 +69,7 @@ Open blocker: F-23, decided at release. Backlog rows: B-198 to B-202.
 | F-20 | Low | low | no | simplicity | plugin/skills/plan/SKILL.md:13 | scope-creep: four rewordings unrelated to M-031 | rejected: they keep the skill under its 12,000-char lint cap after the D-02 pointer, with the same meaning (the agent instructions lens read them) |
 | F-21 | Low | medium | no | test quality | evals/reach-hubs.json:504 | missing-edge-case: the roadmap writer entry leaves out plan-row-no-input and plan-roadmap-match | fixed in 4399ab6 |
 | F-22 | Medium | medium | no | correctness | plugin/references/roadmap-match.md:12 | edge-path: the row questions of the first batch can pass the 4-question batch limit, with no rule for the rest | fixed in 2246fd4 |
-| F-23 | Medium | high | no | spec/intent | plugin/references/roadmap-match.md:12 | ac-not-met: the F-22 overflow rule moves row questions past 4 to batch 2, while AC-05, AC-06, and `setup-and-plan.md` say batch 1 asks them | blocker (open after fix round 2) |
+| F-23 | Medium | high | no | spec/intent | plugin/references/roadmap-match.md:12 | ac-not-met: the F-22 overflow rule moves row questions past 4 to batch 2, while AC-05, AC-06, and `setup-and-plan.md` say batch 1 asks them | listed, B-210 (open after fix round 2; the user's choice at release) |
 
 ## Decisions
 
