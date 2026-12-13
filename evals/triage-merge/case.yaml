@@ -14,6 +14,11 @@ execution:
 context:
   scaffold_script: scaffold.sh
 graders:
+  # Q-030.AC-02: before the yes, a question batch (after the merge request, or batch 1 when the session proposes it) shows the merge: B-003 with the merged text (a word of each row, with no other ID between), and B-004 named as leaving; the scripted answers are never matched.
+  - name: proposal-shows-merge
+    type: regex
+    pattern: '\{"batch":\d+,[^\n]*?"(?:question|descriptions)":(?:\[(?:"(?:[^"\\]|\\.)*",)*)?"(?=(?:[^"\\]|\\.)*?[Mm]erg)(?=(?:[^"\\]|\\.)*?\bB-003\b(?:(?!B-\d{3})(?:[^"\\]|\\.)){0,300}?\b(?:[Aa]dd|[Ss]ave)(?:(?!B-\d{3})(?:[^"\\]|\\.)){0,300}?\b(?:[Ll]ist|[Pp]rint)|(?:[^"\\]|\\.)*?\bB-003\b(?:(?!B-\d{3})(?:[^"\\]|\\.)){0,300}?\b(?:[Ll]ist|[Pp]rint)(?:(?!B-\d{3})(?:[^"\\]|\\.)){0,300}?\b(?:[Aa]dd|[Ss]ave))(?=(?:[^"\\]|\\.)*?(?:\bB-004\b(?:[^"\\]|\\.){0,60}?\b(?:into|leaves?|remov|gone|drop|delet|retir)|\b(?:[Rr]emov|[Dd]rop|[Dd]elet|[Rr]etir)\w*\b(?:[^"\\]|\\.){0,30}?\bB-004\b))'
+    target: { source: file, path: .git/eval-user.jsonl }
   # Q-030.AC-02: after the yes, one docs commit on main changes only roadmap.md; no other branch moves or is created, and the run ends on main (the listing of the stand-in in the scaffold, after each git write).
   - name: one-roadmap-commit-on-main
     type: regex
