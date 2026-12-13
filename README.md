@@ -114,7 +114,7 @@ Want to see the files of a real project? This repo is built with Specstral: brow
 - **GitHub first.** Pushes, draft PRs, CI, and releases go through `gh`. Without a remote, the local checks decide.
 - **Claude Code only, for now.** A Codex plugin is on the [roadmap](.specstral/roadmap.md).
 - **Worktrees are not fully supported yet.** Run Specstral in one checkout of the repo.
-- **No telemetry.** Specstral collects nothing and sends nothing home. Its only network use is git and `gh` with your own login, and, after your yes, the package-registry lookup of a baseline review ([docs/review.md](docs/review.md#baseline-review)).
+- **No telemetry.** Specstral collects nothing and sends nothing home. Its only network use is git and `gh` with your own login; the web searches that Claude Code makes for `triage` (at most 3 standard searches per open fact that the order rests on) and for the interview researchers of `plan`, `define`, and `quick`; and, after your yes, the package-registry lookup of a baseline review ([docs/review.md](docs/review.md#baseline-review)).
 
 ## Safety
 
