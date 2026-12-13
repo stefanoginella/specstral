@@ -4,15 +4,15 @@
 
 ## Next
 
-<!-- Initiatives to plan next, in order. One row each, up to ~300 chars. Example: - Tags and search: tag links and find them by tag. -->
+<!-- The work to do next, in order; the first row is next. One row each, up to ~300 chars. An initiative row has no mark. A Quick: row names the backlog rows that one quick takes, or none. Examples: - Tags and search: tag links and find them by tag; - Quick: List and add fixes (B-001, B-002) -->
 
 ## Later
 
-<!-- Initiatives without a date. Same row format as Next. -->
+<!-- Initiatives without a date. Same initiative row format as Next; no Quick: rows. -->
 
 ## Backlog
 
-<!-- One row per item, up to ~300 chars, ID from `specstral new B`. A proposed project rule starts with "Rule:". A row that waits on a milestone or a date has a due field before "(added …)". Examples: - B-004: Rule: run the formatter in the guard checks (added 2026-03-02); - B-005: Check the link limit with real data (due M-004) (added 2026-03-02) -->
+<!-- One row per item, up to ~300 chars, ID from `specstral new B`. A proposed project rule starts with "Rule:". A row that waits on a milestone or a date has a due field before "(added …)". The milestone of a due field must exist (the due rule of references/close.md). Examples: - B-004: Rule: run the formatter in the guard checks (added 2026-03-02); - B-005: Check the link limit with real data (due M-004) (added 2026-03-02) -->
 
 ## Manual actions
 

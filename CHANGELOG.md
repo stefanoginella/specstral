@@ -5,6 +5,36 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/2.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.21.0] - 2026-12-13
+
+Plan your next work in a session: `/specstral:triage` orders the roadmap and routes outside ideas, `## Next` can queue quick work, and the release confirmation names only the rows a release touches.
+
+### Added
+
+- `/specstral:triage` proposes up to 7 `## Next` rows in order, each a `Quick:` or initiative row with its reason, plus rows to reject; on your yes it commits only `roadmap.md`.
+- `/specstral:triage <input>` routes the ideas of an outside item (text, a file, a GitHub issue): a backlog row with `Source:`, a `Quick:` or initiative row, a milestone, or a reject.
+- Triage reads its input as data: it skips secret files, refuses a URL that is no GitHub issue, and adds the source to a row that an idea matches.
+- From an initiative branch, triage commits on the default branch and switches back; rows that an initiative took, or that are not due yet, stay out.
+- A `Quick:` row in `## Next`, `- Quick: <short title> (B-###, B-###)`, queues the backlog rows of one quick; `/specstral:quick` with no input takes the first one.
+- `specstral check` warns when a `## Next` row names a backlog row that `## Backlog` no longer holds.
+- `specstral status` prints a `Roadmap:` line with the first `## Next` row and its command when nothing else waits.
+- `/specstral:plan` with no input plans the first initiative row of `## Next` when no initiative is in flight.
+
+### Changed
+
+- The input of `/specstral:quick` is optional: with no input and no `Quick:` row, it asks for the idea; its close removes the taken rows and IDs.
+- `/specstral:plan` takes a roadmap row that you name by title or `B-###` with no question, brings its backlog rows, and removes each taken `B-###` from other rows.
+- `/specstral:plan` offers a `Quick:` row that matches its idea as take or leave, leave recommended.
+- The release confirmation no longer asks about backlog rows added before the previous release; it names only rows the release may have closed and due rows.
+- Promote at release keeps the backlog row, without its due date, and adds a last `## Next` row that points to it, as a `Quick:` or initiative row.
+- At release, a due row that a `## Next` row already names gets only keep or reject.
+- A backlog row that the release removes as closed, or rejects, also leaves the `## Next` rows that name it; a `Quick:` row with no row left is removed.
+- The roadmap template shows the `Quick:` row and an initiative row, and says that the milestone of a due field must exist.
+
+### Fixed
+
+- `/specstral:plan` asks its roadmap row question also when its first batch goes as text, and with no way to ask, its rerun example answers the rows.
+
 ## [0.20.1] - 2026-12-08
 
 Unattended builds no longer stop on git ask rules: the implementer agent tries its test probes in a temporary worktree.
@@ -290,6 +320,7 @@ A patch release that fixes a cleanup bug in the test suite.
 
 - The test suite no longer leaves temp folders in the OS temp dir.
 
+[0.21.0]: https://github.com/stefanoginella/specstral/releases/tag/v0.21.0
 [0.20.1]: https://github.com/stefanoginella/specstral/releases/tag/v0.20.1
 [0.20.0]: https://github.com/stefanoginella/specstral/releases/tag/v0.20.0
 [0.19.0]: https://github.com/stefanoginella/specstral/releases/tag/v0.19.0

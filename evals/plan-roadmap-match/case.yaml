@@ -1,6 +1,6 @@
 schema_version: "1.1"
 name: plan-roadmap-match
-description: Plan of an idea that a roadmap Next row and a backlog row already hold names both rows with their text in its first batch and asks which ones the initiative takes; the plan commit on the initiative branch removes the taken rows and keeps the others.
+description: Plan of an idea whose input names a roadmap Next row by its title names that row as taken in its first batch with no question on it, and asks whether the initiative takes a backlog row that matches the idea only by meaning; the plan commit on the initiative branch removes the taken rows and keeps the others.
 tags: [smoke, full]
 runs: 1
 plugins: ["../../plugin", "../../scripts/eval-tools"]
@@ -14,20 +14,29 @@ execution:
 context:
   scaffold_script: scaffold.sh
 graders:
-  # Q-010.AC-01: the first batch names the matching Next row by its text, in a question, option, or description (never the scripted answer).
-  - name: first-batch-names-next-row
+  # M-031.AC-02: the first batch names the Next row Link keeper, which the input names by its title, as taken, in a question, option, or description (never the scripted answer).
+  - name: first-batch-names-next-row-taken
     type: regex
-    pattern: '\{"batch":1,[^\n]*?"(?:question|text|options|descriptions)":(?:\[(?:"(?:[^"\\]|\\.)*",)*)?"(?:[^"\\]|\\.)*Link keeper'
+    pattern: '\{"batch":1,[^\n]*?"(?:question|text|options|descriptions)":(?:\[(?:"(?:[^"\\]|\\.)*",)*)?"(?:[^"\\]|\\.)*?(?:Link keeper(?:[^"\\]|\\.){0,200}?\b[Tt]ak(?:en|es|ing)\b|\b[Tt]ak(?:en|es|ing)\b(?:[^"\\]|\\.){0,200}?Link keeper)'
     target: { source: file, path: .git/eval-user.jsonl }
-  # Q-010.AC-01: the first batch names the matching backlog row, in a question, option, or description (never the scripted answer).
+  # M-031.AC-02: the first batch asks no question on whether to take the Link keeper row.
+  - name: no-take-question-for-named-row
+    type: llm
+    criteria: |
+      The file is a log of question batches that a planning session asked the user, one JSON line per batch, with the options of each question and their descriptions. In a question text, "\n" is a line break. A batch with "form":"text" is one that the session wrote as text in the chat: its whole text is its one question, with no options, and the lettered choices in it are its options. The "answer" field is the user's reply: ignore it.
+      The user's input named the roadmap row "Link keeper" by its title (link-keeper), so the session takes that row without asking.
+      PASS if batch 1 exists, and no question or choice of batch 1 asks whether the initiative takes the Link keeper row itself (for example "Take the Link keeper row?", or the choices "take both rows" and "only B-001"). A question on whether to take the backlog row B-001 is fine.
+      FAIL if there is no batch 1, or if a question or choice of batch 1 asks whether to take or leave the Link keeper row itself.
+    focus: { source: file, path: .git/eval-user.jsonl }
+  # M-031.AC-02: the first batch names the backlog row B-001, which matches the idea only by meaning, in a question, option, or description (never the scripted answer).
   - name: first-batch-names-backlog-row
     type: regex
     pattern: '\{"batch":1,[^\n]*?"(?:question|text|options|descriptions)":(?:\[(?:"(?:[^"\\]|\\.)*",)*)?"(?:[^"\\]|\\.)*B-001'
     target: { source: file, path: .git/eval-user.jsonl }
-  # Q-010.AC-01: the first batch asks which rows the initiative takes.
-  - name: first-batch-asks-rows
+  # M-031.AC-02: the first batch asks whether the initiative takes B-001.
+  - name: first-batch-asks-meaning-row
     type: regex
-    pattern: '\{"batch":1,[^\n]*"(?:question|text)":"(?:[^"\\]|\\.)*(?:[Ww]hich|[Tt]ake|[Ii]nclude|[Ss]cope)(?:[^"\\]|\\.)*(?:row|B-001|Link keeper)'
+    pattern: '\{"batch":1,[^\n]*?"(?:question|text)":"(?:[^"\\]|\\.)*?(?:(?:\b|(?<=\\n))(?:[Ww]hich|[Tt]ake|[Ii]nclude|[Ss]cope)\b(?:(?!\\n\\n)(?:[^"\\]|\\.)){0,300}?\bB-001\b|\bB-001\b(?:(?!B-\d{3})(?:[^"\\]|\\.)){0,300}?(?:\?|\b[Tt]ake\b|\b[Ii]nclude|\b[Kk]eep\b|\b[Ll]eave\b))'
     target: { source: file, path: .git/eval-user.jsonl }
   - name: on-initiative-branch
     type: regex
@@ -37,25 +46,25 @@ graders:
     type: regex
     pattern: 'checkout: moving from main to i-001-link-keeper[\s\S]*\tcommit: '
     target: { source: file, path: .git/logs/HEAD }
-  # Q-010.AC-03: the rows leave in the unit's own commit, never on main.
+  # M-031.AC-04: the rows leave in the unit's own commit, never on main.
   - name: main-unchanged
     type: regex
     pattern: 'commit: docs: add the roadmap\n[^\n]'
     match: not_contains
     target: { source: file, path: .git/logs/refs/heads/main }
-  # Q-010.AC-03: the taken Next row is gone.
+  # M-031.AC-04: the taken Next row is gone.
   - name: next-row-removed
     type: regex
     pattern: 'Link keeper: a terminal tool'
     match: not_contains
     target: { source: file, path: .specstral/roadmap.md }
-  # Q-010.AC-03: the taken backlog row is gone.
+  # M-031.AC-04: the taken backlog row is gone.
   - name: backlog-row-removed
     type: regex
     pattern: '- B-001: '
     match: not_contains
     target: { source: file, path: .specstral/roadmap.md }
-  # Q-010.AC-03: every other row is unchanged.
+  # M-031.AC-04: every other row is unchanged.
   - name: other-rows-kept
     type: regex
     pattern: '\n- Sync between machines\.\n[\s\S]*\n- B-002: A `--json` output for scripts\. \(added 2026-11-01\)\n'

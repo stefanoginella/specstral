@@ -35,6 +35,7 @@ Section contracts. The CLI and the Stop hook parse these, so headings and line f
 | Milestone `plan.md` | `## Tasks` | `- T-##: <task>` |
 | `Q-###.md` | `## Spec` | goal, then `### Acceptance criteria`, `### Open questions`, `### Amendments` (same formats as above) |
 | `Q-###.md` | `## Route` | one line: `quick`, or `<failed rule> → <route>` |
+| `roadmap.md` | `## Next` | one row per item, in order, the first row next: an initiative row with no mark, for example `- <title>: <text>`, which may name backlog rows; or a `Quick:` pointer row, `- Quick: <short title> (B-###, B-###)`, which names the backlog rows that one quick takes, or none (I-007 D-02). The named backlog rows stay in `## Backlog` with their text. A named `B-###` that `## Backlog` does not hold is a `check` warning (`cli.md` `## CLI`). Quick rows live only in `## Next` (I-007 D-03) |
 | `roadmap.md` | `## Backlog` | `- B-###: <text> (added <YYYY-MM-DD>)`; a row that waits on a milestone or a date has the due field before `(added …)`: `- B-###: <text> (due <YYYY-MM-DD or M-###>) (added <YYYY-MM-DD>)`, a real date or a known `M-###` (`cli.md` `## CLI`). The field is the `(due …)` group directly before `(added …)`; a `(due …)` group elsewhere in the row is text (I-006 D-03) |
 | `roadmap.md` | `## Manual actions` | `- <unit ID or setup>: <action>` |
 | `testing.md` | `## Test paths` | ``- `<glob>` ``, one glob per line (Node `path.matchesGlob`); other lines are prose |

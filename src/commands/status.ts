@@ -1,5 +1,5 @@
 import { parse } from '../args.ts';
-import { dueRows, localToday } from '../backlog.ts';
+import { dueRows, localToday, nextRows } from '../backlog.ts';
 import { NO_SIGNATURE, currentBranch, defaultBranch, git as runGit, isRepo, unmergedBranches } from '../git.ts';
 import { refuse, usage } from '../issues.ts';
 import { contentLines, findSection, scalar } from '../markdown.ts';
@@ -15,6 +15,9 @@ const UNIT_BRANCH = /^([iqr])-(\d{3,})-/;
 // The branch of a combined release (.specstral/architecture/git.md ## Branching): the quick IDs in
 // lowercase, in the order given.
 const RELEASE_BRANCH = /^release-q-\d{3,}(?:-q-\d{3,})+$/;
+
+// Row 10 of the `Next:` table (.specstral/architecture/cli.md ## CLI), off an explore branch.
+const OTHERWISE = '/specstral:plan, or /specstral:quick for a small change to released work';
 
 interface Branches {
   current?: string;
@@ -130,7 +133,7 @@ export function nextCommand(project: Project, git: Branches | undefined, workspa
   // On an unmerged (explore) branch the explored idea goes to plan; else a small change to
   // released work fits quick too (Q-027).
   if (unitBranches.length > 0) return '/specstral:plan';
-  return '/specstral:plan, or /specstral:quick for a small change to released work';
+  return OTHERWISE;
 }
 
 // A combined release that stopped (.specstral/architecture/combined-release.md ## Resume): an
@@ -205,6 +208,18 @@ function dueLines(project: Project): string[] {
   return lines;
 }
 
+// The Roadmap line (.specstral/architecture/cli.md ## CLI, M-029 D-04): the first `## Next` row of
+// roadmap.md, only when `Next:` is row 10 off an explore branch. A `Quick:` row whole and
+// `/specstral:quick`; an initiative row up to its first `: ` and `/specstral:plan`.
+function roadmapLine(project: Project, next: string): string | undefined {
+  if (next !== OTHERWISE) return undefined;
+  const [row] = nextRows(project);
+  if (!row) return undefined;
+  if (row.quick) return `Roadmap: ${row.text} → /specstral:quick`;
+  const cut = row.text.indexOf(': ');
+  return `Roadmap: ${cut < 0 ? row.text : row.text.slice(0, cut)} → /specstral:plan`;
+}
+
 export function runStatus(argv: string[], cwd: string): string {
   const args = parse(argv, []);
   const [id, ...rest] = args.positionals;
@@ -238,7 +253,10 @@ export function runStatus(argv: string[], cwd: string): string {
       if (open.length > 0) lines.push(`${id} blockers:`, ...open.map((b) => `  ${b}`));
     }
   }
+  const next = nextCommand(project, git, workspace, done);
+  const roadmap = roadmapLine(project, next);
+  if (roadmap) lines.push(roadmap);
   lines.push(...dueLines(project));
-  lines.push(`Next: ${nextCommand(project, git, workspace, done)}`);
+  lines.push(`Next: ${next}`);
   return lines.join('\n');
 }

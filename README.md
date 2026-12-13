@@ -68,12 +68,13 @@ Do this in each place where you installed the plugin. Then rerun `/specstral:set
 | Command | What it does |
 |---|---|
 | `/specstral:setup [settings]` | Set up Specstral in the project, or change a setting. Rerun to repair. |
-| `/specstral:plan [idea \| focus]` | Plan one initiative: an interview, the project files, and the milestones. |
+| `/specstral:plan [idea \| focus]` | Plan one initiative: an interview, the project files, and the milestones. With no input and no initiative in flight, it plans the first initiative row of the roadmap's Next, else asks for the idea; an initiative in flight is planned from its branch ([details](docs/commands.md)). |
 | `/specstral:define M-###` | Define one milestone: goal, scope, acceptance criteria. You approve it. |
 | `/specstral:build M-###` | Build an approved milestone: AC tests first, then code, review, and checks. |
 | `/specstral:uat M-###` | Check what no test can prove, fix what you report, and record your acceptance. |
 | `/specstral:release [I-### \| Q-### …]` | Version, changelog, merge, tag, and GitHub release, after one confirmation. |
-| `/specstral:quick <idea \| #issue \| URL>` | One small change to released work (a fix, a minor feature, an issue), end to end. |
+| `/specstral:quick [<idea \| #issue \| URL>]` | One small change to released work (a fix, a minor feature, an issue), end to end. With no input, it takes the first `Quick:` row of the roadmap. |
+| `/specstral:triage [<text \| file \| #issue \| issue URL>]` | Order the roadmap: one proposal of the Next rows (a Later row can move up, an initiative row down to Later) and the rows to reject (backlog or Later), one question, and one commit of `roadmap.md` on the default branch. With an input, it first routes each idea of it, and records a kept idea as a backlog row with its source. |
 | `/specstral:review [target]` | Review any code, read-only, into a local report: a unit, PR, branch, commit, or path. `--baseline` reviews the whole repo by risk. |
 | `/specstral:status [ID]` | Where the project is, what waits for you, and the next command. |
 | `/specstral:handoff [focus]` | Move the work of this session into a new one, with nothing lost. |
@@ -95,6 +96,7 @@ Say you want a small CLI that saves bookmarks and exports them as an HTML page. 
 The work doesn't stop at the release:
 
 - `/specstral:quick` takes any small change to released work from your words to a tested, reviewed change, ready for `release`. Start it from an idea in your words, a GitHub issue (`#42`), the URL of an issue or a page, or a review report. A bigger idea goes to `plan`.
+- `/specstral:triage` orders the roadmap: run it when the backlog grows, before you pick the next quick or plan. It proposes the Next rows and the rows to reject, and commits the order on your yes. Give it an outside idea (text, a file, or a GitHub issue) to keep it for later, with its source, without building it.
 - `/specstral:review` reviews any code, read-only, built with Specstral or not: a unit, a PR, a branch, a commit or range, or a folder. With `--baseline`, it reviews a whole existing repo by risk.
 
 Milestones have a type: `feature` (tests first), `guard` (tooling and CI), `spike` (answer an unknown, no code kept), `docs`, and `design` (HTML mockups and design tokens, with 2-3 directions to pick from).

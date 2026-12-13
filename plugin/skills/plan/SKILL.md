@@ -10,7 +10,7 @@ disable-model-invocation: true
 
 A convergent plan for one initiative, split into milestone rows in build order. The readers are `define`, which turns each milestone row into an approved spec, and `build`, which reads the project files in every session. The user reads the summary, and replies only to change something: the plan is not a gate.
 
-Good looks like: a guard milestone first when the project lacks guardrails, then a first feature milestone that is a thin end-to-end slice of real user value; project files with the facts that later sessions need and nothing else. Failure modes to avoid: milestones split by layer (a "backend", then a "frontend" milestone); a plan that copies facts from one file to another; questions the user already answered.
+Good looks like: a guard milestone first when the project lacks guardrails, then a first feature milestone that is a thin end-to-end slice of real user value; project files with the facts that later sessions need and nothing else. Failure modes to avoid: milestones split by layer (a backend, then a frontend milestone); a plan that copies facts from one file to another; questions the user already answered.
 
 ## Read first
 
@@ -19,8 +19,8 @@ Good looks like: a guard milestone first when the project lacks guardrails, then
 - `${CLAUDE_PLUGIN_ROOT}/references/close.md`
 - `${CLAUDE_PLUGIN_ROOT}/references/writers.md`
 - `${CLAUDE_PLUGIN_ROOT}/references/agents.md`, before the first spawn.
-- The existing `.specstral/` project files (the area files only for the topics that this run asks or changes) and `roadmap.md`.
-- `${CLAUDE_PLUGIN_ROOT}/references/roadmap-match.md`
+- The existing `.specstral/` project files (area files only for the topics this run asks or changes) and `roadmap.md`.
+- `${CLAUDE_PLUGIN_ROOT}/references/roadmap-match.md`: also the idea of a run with no input.
 - On an `r-###-explore-` branch: its R file in `.specstral/research/`.
 - `${CLAUDE_PLUGIN_ROOT}/references/explore.md`, on an `r-###-explore-` branch (its `## Plan after an explore`), or when an explore runs.
 - `${CLAUDE_PLUGIN_ROOT}/templates/architecture.md`, in every run: its sections before `## Token file` are the architecture topics.
@@ -40,7 +40,7 @@ Good looks like: a guard milestone first when the project lacks guardrails, then
   Why: the answers need a draft to go into, all planning work lives on the initiative branch, and the default branch stays releasable.
 - An explore is proposed, never forced. For a new initiative only, after the first question batch, rate the readiness rows: problem, user, outcome, scope edge, constraints, direction, each `stated`, `inferable`, or `unknown`. When 2 or more rows are `unknown`, or 2 or more directions are still open, propose an explore: write the readiness table in your message, then ask one question with what an explore gives (an R file with the readiness, 2-3 directions with trade-offs, and prior art, on its own `r-###-` branch, with no initiative yet) and the choice to skip it and plan now. The user can also ask for or skip an explore at any time. Start it only on a yes, by `explore.md`, which replaces the plan output for this session. A clear idea gets no proposal. Why: the user knows when an idea is clear enough, and a plan built on a vague idea comes back as amendments.
 - While an initiative is in flight (`active`, or an unmerged `i-###-` branch), there is no explore: a new idea is a `## Next` row in `roadmap.md`. Why: `specstral new I` refuses in that state.
-- When an initiative is `active`, plan updates it on its branch, and never runs `specstral new I` again: it continues an uncommitted draft that a stopped plan left, edits its `plan.md`, adds milestone rows, and edits full rows. An index row (`| M-### | <slug> | | | → spec.md | |`) and its folder belong to `define`: never edit them. Why: a milestone fact lives in one place, its row until `define`, then its `spec.md`.
+- When an initiative is `active`, plan updates it on its branch, and never runs `specstral new I` again: it continues a stopped plan's uncommitted draft, edits its `plan.md`, adds milestone rows, and edits full rows. An index row (`| M-### | <slug> | | | → spec.md | |`) and its folder belong to `define`: never edit them. Why: a milestone fact lives in one place, its row until `define`, then its `spec.md`.
 - Milestones are full rows in `## Milestones` of the initiative `plan.md`, one per milestone: `| M-### | <slug> | <type> | <rigor> | <goal> | <scope sketch> |`. Write no milestone folder: `define` creates it from the row. The goal cell: what and why, in one or two sentences. The scope sketch: what it delivers, and the out-of-scope items a reader could expect. Escape a `|` in a cell as `\|`. No acceptance criteria: `define` writes them with the user. Why: `define` starts from the row's facts.
 - The IDs come last, after the split is final: one `specstral new M --in I-###` per new row (no slug), and write each printed ID in its row. Until then, name a milestone by its slug in every file, never by a guessed `M-###`; then replace each slug with its ID. Why: the CLI counts every ID in `.specstral/`, so a guessed ID shifts the printed ones.
 - The row order is the build order: put each new row where the split says, among or after the full rows, and reorder full rows to match. Never put a new row above an index row: one asked there goes below the last index row; say so in the summary. Never renumber a milestone. Why: `status` follows the row order; an ID names one milestone for good.
@@ -55,7 +55,7 @@ Good looks like: a guard milestone first when the project lacks guardrails, then
 - Split at about 8 milestones: the extra milestones become a `## Next` or `## Later` initiative row in `roadmap.md`. Why: one initiative is one release.
 - The first initiative writes `vision.md`, `constitution.md` (non-negotiables and the Definition of Done with exact commands), `architecture.md` (each topic), and `testing.md` (test levels, commands, test paths, risks). A non-negotiable or a sensitive path that the input does not state is a recommended option in an interview batch first. Later initiatives update them when they need new content. `glossary.md` only when a term meets its template rule. Why: `define`, `build`, and `quick` read these files in every session.
 - `## Open questions` of the initiative `plan.md`: `- <question>` lines in the draft; at the commit, only `- M-###: <question>` lines of full rows of this initiative (`specstral new M-###` moves them into the spec, and `define` answers them). Why: an open question needs an owner.
-- Initiative decisions go in the initiative `plan.md` `## Decisions` table as `D-##`, only when there was a real alternative. Why: a decision without an alternative is noise.
+- Initiative decisions go in `## Decisions` of the initiative `plan.md` as `D-##`, only when there was a real alternative. Why: a decision without an alternative is noise.
 - Apply the `Rule:` backlog rows for the files plan writes, then remove the rows. Why: plan is the writer of the project files.
 - Never run `specstral set`, and never push. Why: plan creates `planned` units only; a later command pushes the branch.
 

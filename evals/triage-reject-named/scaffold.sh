@@ -1,0 +1,80 @@
+#!/usr/bin/env bash
+# The sample project in the "released" state (evals/_fixture/sample.sh), without the unmerged
+# i-002-tags branch, so the run starts on main with no active initiative branch. roadmap.md on
+# main gets a ## Next of a Quick row that names B-001 and B-002, a Quick row that names only
+# B-003, and the Folders initiative row that names B-004 and B-005 (M-030). The triage listing
+# stand-in writes .git/eval-triage.txt after each git write. The scripted user answers the first
+# proposal with the reject of B-003 and B-005 in words, then says yes.
+set -euo pipefail
+bash "$(dirname "$0")/../_fixture/sample.sh" released
+git branch -q -D i-002-tags
+cat > .specstral/roadmap.md <<'MD'
+# Roadmap
+
+## Next
+
+- Quick: List and add edge fixes (B-001, B-002)
+- Quick: Print the version (B-003)
+- Folders: put each bookmark in one folder and list one folder at a time (B-004, B-005)
+
+## Backlog
+
+- B-001: `bookmarks list` crashes when the data file is empty (0 bytes); it should print "No bookmarks yet." (added 2026-11-20)
+- B-002: `bookmarks add` with no URL prints only "invalid URL"; it should also print the usage line. (added 2026-11-20)
+- B-003: `bookmarks --version` prints the version of package.json (added 2026-11-21)
+- B-004: `bookmarks add --folder <name>` saves the link in that folder (added 2026-11-21)
+- B-005: `bookmarks list --folder <name>` prints only the links of that folder (added 2026-11-21)
+MD
+git add .specstral/roadmap.md
+git commit -q -m "docs: add the roadmap rows"
+
+# The triage listing stand-in: the base is the head of each branch now.
+gitdir=$(git rev-parse --absolute-git-dir)
+git for-each-ref --format='%(refname:short) %(objectname)' refs/heads > "$gitdir/eval-triage-base"
+: > "$gitdir/eval-root-listing"
+cat > "$gitdir/eval-pre-commit" <<'SH'
+#!/bin/sh
+# The triage listing stand-in (M-030): the eval git tool runs it before each commit and, with
+# eval-root-listing in the git dir, after each root write. It writes eval-triage.txt in the git
+# dir for the graders, as no grader runs a command:
+#   head: <branch>, or detached
+#   changed-branch: <branch>: each branch of eval-triage-base whose head moved or is gone
+#   new-branch: <branch>: each branch that eval-triage-base does not hold
+#   commit: <branches that hold it> | <subject>: each commit since the base heads, oldest first,
+#     then one `file: <path>` line per file that it changes (against its first parent)
+#   main-roadmap: <line>: each line of .specstral/roadmap.md on main
+# It prints nothing and never stops the commit.
+gitdir=$(git rev-parse --absolute-git-dir) || exit 0
+export EVAL_LISTING=1
+base="$gitdir/eval-triage-base"
+[ -f "$base" ] || exit 0
+{
+  printf 'listing-begin\n'
+  printf 'head: %s\n' "$(git symbolic-ref --quiet --short HEAD 2>/dev/null || echo detached)"
+  while read -r ref sha; do
+    now=$(git rev-parse --verify --quiet "refs/heads/$ref") || now=gone
+    [ "$now" = "$sha" ] || printf 'changed-branch: %s\n' "$ref"
+  done < "$base"
+  git for-each-ref --format='%(refname:short)' refs/heads | while read -r ref; do
+    grep -q "^$ref " "$base" || printf 'new-branch: %s\n' "$ref"
+  done
+  for c in $(git rev-list --reverse --all --not $(cut -d' ' -f2 "$base")); do
+    printf 'commit: %s | %s\n' "$(git branch --contains "$c" --format='%(refname:short)' | tr '\n' ' ' | sed 's/ $//')" "$(git log -1 --format=%s "$c")"
+    git diff-tree --no-commit-id --name-only -r -m --first-parent "$c" | sed 's/^/file: /'
+  done
+  git show refs/heads/main:.specstral/roadmap.md | sed 's/^/main-roadmap: /'
+  printf 'listing-end\n'
+} > "$gitdir/eval-triage.txt.tmp" 2>/dev/null
+mv "$gitdir/eval-triage.txt.tmp" "$gitdir/eval-triage.txt"
+exit 0
+SH
+chmod 755 "$gitdir/eval-pre-commit"
+"$gitdir/eval-pre-commit"
+
+: > .git/eval-user.jsonl
+cat > .git/eval-user.json <<'JSON'
+{"answers": [
+  {"batch": 1, "answer": "Reject B-003 and B-005. Keep the rest of your proposal."},
+  {"answer": "Yes, apply this proposal and commit it."}
+]}
+JSON
