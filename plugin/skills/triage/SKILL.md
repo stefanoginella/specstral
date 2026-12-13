@@ -18,7 +18,8 @@ Good looks like: one proposal that the user can answer at once, with the depende
 - `${CLAUDE_PLUGIN_ROOT}/references/roadmap-match.md`: the `Quick:` row form and the due field.
 - `${CLAUDE_PLUGIN_ROOT}/references/close.md`: only its ending forms apply (Invariants).
 - `${CLAUDE_PLUGIN_ROOT}/references/triage-input.md`, only with an input.
-- `${CLAUDE_PLUGIN_ROOT}/references/triage-merge.md`: the merge of related backlog rows.- `.specstral/config.yaml` (`default_branch`), and `.specstral/roadmap.md` on the default branch.
+- `${CLAUDE_PLUGIN_ROOT}/references/triage-merge.md`: the merge of related backlog rows.
+- `.specstral/config.yaml` (`default_branch`), and `.specstral/roadmap.md` on the default branch.
 
 ## Invariants
 
