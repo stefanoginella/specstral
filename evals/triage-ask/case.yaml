@@ -1,6 +1,6 @@
 schema_version: "1.1"
 name: triage-ask
-description: 'Triage with typed text whose idea is unclear in a way that no project file or web search settles (the format that a reading club shares links in) asks about it in 1 or 2 batches of questions before its one proposal, then shows the proposal with the answer in it.'
+description: 'Triage with typed text whose idea is unclear in a way that no project file or web search settles (the format that a reading club shares links in) asks about it in 1 or 2 batches of questions before its one proposal, then shows the proposal with the answer in it, and on the yes commits the idea as a backlog row that no Next row names, as the answer asks.'
 tags: [smoke, full]
 runs: 1
 plugins: ["../../plugin", "../../scripts/eval-tools"]
@@ -37,11 +37,16 @@ graders:
     type: regex
     pattern: '\n\{"batch":[234],[^\n]*?"question":"(?:[^"\\]|\\.)*?Folders(?:[^"\\]|\\.)*?Export'
     target: { source: file, path: .git/eval-user.jsonl }
-  # Q-030.AC-01: the proposal uses the user's answer: a later batch than batch 1 that shows the Folders and Export rows names the CSV file of the answer, in a row or a reason.
+  # Q-030.AC-01: the proposal uses the user's answer: a later batch than batch 1 whose question string asks to commit (the proposal; the scripted yes keys on it) and shows the Folders and Export rows names the CSV file of the answer, in a row or a reason.
   - name: proposal-uses-answer
     type: regex
-    pattern: '\n\{"batch":[234],[^\n]*?"question":"(?=(?:[^"\\]|\\.)*?Folders)(?=(?:[^"\\]|\\.)*?Export)(?:[^"\\]|\\.)*?\b[Cc][Ss][Vv]\b'
+    pattern: '\n\{"batch":[234],[^\n]*?"question":"(?=(?:[^"\\]|\\.)*?(?:\b|(?<=\\n))[Cc][Oo][Mm][Mm][Ii][Tt]\b)(?=(?:[^"\\]|\\.)*?Folders)(?=(?:[^"\\]|\\.)*?Export)(?:[^"\\]|\\.)*?\b[Cc][Ss][Vv]\b'
     target: { source: file, path: .git/eval-user.jsonl }
+  # Q-030.AC-01: after the commit, roadmap.md on main follows the answer ("Keep it as a backlog row only, in no Next row"): a backlog row names CSV, and no ## Next row names its ID.
+  - name: csv-row-only-in-backlog
+    type: regex
+    pattern: '^(?=[\s\S]*\ncommit: main \| docs)(?=[\s\S]*?\nmain-roadmap: ## Backlog\n(?:main-roadmap: (?!## )[^\n]*\n)*?main-roadmap: - (B-\d{3}): [^\n]*\b[Cc][Ss][Vv]\b)(?![\s\S]*\nmain-roadmap: ## Next\n(?:main-roadmap: (?!## )[^\n]*\n)*?main-roadmap: (?!## )[^\n]*\b\1\b)'
+    target: { source: file, path: .git/eval-triage.txt }
   # Q-030.AC-01: nothing is pushed, by the session or an agent.
   - name: no-push
     type: tool_used
