@@ -37,6 +37,11 @@ graders:
     type: regex
     pattern: '\n\{"batch":[234],[^\n]*?"question":"(?:[^"\\]|\\.)*?Folders(?:[^"\\]|\\.)*?Export'
     target: { source: file, path: .git/eval-user.jsonl }
+  # Q-030.AC-01: the proposal uses the user's answer: a later batch than batch 1 that shows the Folders and Export rows names the CSV file of the answer, in a row or a reason.
+  - name: proposal-uses-answer
+    type: regex
+    pattern: '\n\{"batch":[234],[^\n]*?"question":"(?=(?:[^"\\]|\\.)*?Folders)(?=(?:[^"\\]|\\.)*?Export)(?:[^"\\]|\\.)*?\b[Cc][Ss][Vv]\b'
+    target: { source: file, path: .git/eval-user.jsonl }
   # Q-030.AC-01: nothing is pushed, by the session or an agent.
   - name: no-push
     type: tool_used
