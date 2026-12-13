@@ -3,8 +3,10 @@ id: Q-030
 title: triage questions and commit message
 type: feature
 rigor: lean
-status: defined
+status: building
 spec_hash: 1f6e0087642d9e8702c46d5288f3a3d9fd4fd88332df3b82b3e38b8ee81d76fc
+ac_test_commits:
+  - cc42374f016fa085bbf9f2bf8c17a1c1d97e7b0a 1f6e0087642d
 ---
 
 ## Spec
@@ -20,6 +22,18 @@ Make triage find the facts and ask when it cannot order without the user, let it
 ## Route
 
 quick
+
+## Checklist
+
+- [ ] AC-01: questions, and web facts, before the proposal only when the order needs them
+- [ ] AC-02: merge of related backlog rows
+- [ ] AC-03: the commit subject names the main change, the body lists each row change
+- [ ] review
+- [ ] verify
+
+## AC tests
+
+- cc42374: node --test test/triage-questions-commit.test.ts → 11 failing: no rule for 1 or 2 question batches only when something is open, and the "one question per run" rule stays; no web search before a question, no source and date in a reason, no assumptions in the no-ask form; no merge of backlog rows; the commit message is fixed as `docs: order the roadmap`, with no body
 
 ## Decisions
 
