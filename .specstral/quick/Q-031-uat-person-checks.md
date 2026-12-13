@@ -35,6 +35,27 @@ quick
 
 - dbc5008: node --test test/uat-person-checks.test.ts → 3 failing: the define `uat` rule names no `testing.md` tools; build-rules step 8 runs no session check for a `feature` AC; uat keeps no person part of a mixed AC and runs no unrecorded session check
 
+## Findings
+
+| ID | Severity | Confidence | Pre-existing | Lens | Location | Text | Result |
+|---|---|---|---|---|---|---|---|
+| F-01 | Medium | high | no | agent instructions | plugin/agents/checker.md:21 | prompt-ambiguity: the `checker` has no MCP tools, and the line lets it leave an MCP session check out with no `not run` line | fixed in b5b5d6c, 56228f7 |
+| F-02 | Medium | medium | no | agent instructions | plugin/references/build-rules.md:21 | prompt-ambiguity: verify judges again which ACs need a session check, so a check that define counted on for `uat: no` may never run | fixed in 56228f7, 1f0704d |
+| F-03 | Medium | medium | no | agent instructions | plugin/skills/uat/SKILL.md:46 | prompt-contradiction: the size-cap trim dropped "with no trailer", so a workspace client fix commit gets `Refs: M-###` (also the combined lens, `regression`) | fixed in a16c7d5 |
+| F-04 | Medium | low | no | agent instructions | plugin/agents/checker.md:21 | prompt-contradiction: the app-run rule forces a temporary home, so a check through a local environment fails or runs on an empty one (also the combined lens at build-rules.md:21) | fixed in 56228f7, b5b5d6c, a16c7d5 |
+| F-05 | Medium | medium | no | correctness | plugin/skills/define/SKILL.md:45 | edge-path: a session check of a `uat: no` milestone that verify records as skipped reaches no person and no blocker | fixed in 56228f7 |
+| F-06 | Medium | medium | no | agent instructions | plugin/skills/uat/SKILL.md:37 | prompt-ambiguity: the first message runs a session check before `## Read first` has the session read `build-rules.md` | fixed in a16c7d5 |
+| F-07 | Medium | medium | no | documentation quality | docs/workspace-mode.md:16 | doc-missing: the list of steps that run the client's code leaves out the session checks of verify and uat | fixed in 5bcd7ea |
+| F-08 | Medium | medium | no | documentation quality | README.md:91 | doc-missing: the build step's list of checks leaves out the session checks | fixed in 5bcd7ea |
+| F-09 | Low | medium | no | agent instructions | plugin/skills/uat/SKILL.md:37 | prompt-ambiguity: a session check that is a live write needs its own question, and the first message is one list | fixed in a16c7d5 |
+| F-10 | Low | low | no | agent instructions | plugin/references/build-rules.md:84 | prompt-ambiguity: `## Done when` has no item for the session checks of step 8 | fixed in 56228f7 |
+| F-11 | Low | low | no | correctness | plugin/skills/uat/SKILL.md:45 | regression: the trim dropped the ban on editing `status:`, `spec_hash:`, `ac_test_commits:` | rejected: build-rules.md:43 still bans editing the `status:`, `spec_hash:`, and `ac_test_commits:` lines, and uat reads it before the first fix |
+| F-12 | Low | high | yes | documentation quality | README.md:74 | doc-missing: the uat row still says "what no test can prove", unlike `docs/commands.md` (also the combined lens) | fixed in 5bcd7ea |
+| F-13 | Medium | medium | no | test quality | test/uat-person-checks.test.ts:392 | missing-ac-test: no eval case runs a build verify for AC-02 | rejected: quote not found: test/uat-person-checks.test.ts:392 |
+| F-14 | Low | low | no | test quality | evals/define-uat-session-check/case.yaml:110 | test-bloat: the define eval may pass on the old rule | rejected: quote not found: evals/define-uat-session-check/case.yaml:110 |
+| F-15 | Medium | medium | no | correctness | plugin/references/build-rules.md:21 | wrong-result: the app-run rule cannot apply to a persistent local environment | rejected: quote not found: evals/define-uat-session-check/scaffold.sh:153 (its bug class is F-04) |
+| F-16 | Medium | medium | no | agent instructions | plugin/skills/define/SKILL.md:47 | prompt-ambiguity: the size-cap trim made "record it as an `- Existing design:` scope line" a participle, so define may not write the line (fix round 1) | open |
+
 ## Decisions
 
 | ID | Decision | Why | Rejected alternative |
