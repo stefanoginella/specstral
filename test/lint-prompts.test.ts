@@ -86,6 +86,11 @@ test('M-034.AC-04: lines near the reader rules pass, and the plugin text passes 
   assert.deepEqual(lintPlugin(join(ROOT, 'plugin')).filter((i) => ['in-doubt', 'think-less', 'tool-minimizing'].includes(i.rule)), []);
 });
 
+test('the reader rules hold in a code fence and an inline code span', () => {
+  assert.deepEqual(rules({ 'references/a.md': '```\nWhen in doubt, ask.\n```\n' }), ['error in-doubt']);
+  assert.deepEqual(rules({ 'references/a.md': 'The brief says `Minimize tool calls.` here.\n' }), ['error tool-minimizing']);
+});
+
 test('a missing referenced file fails', () => {
   assert.deepEqual(rules({ 'references/a.md': 'Read <plugin root>/references/missing.md.\n' }), ['error reference']);
   assert.deepEqual(rules({ 'skills/demo/SKILL.md': skill(outline('Read ${CLAUDE_PLUGIN_ROOT}/references/missing.md.\n')) }), ['error reference']);

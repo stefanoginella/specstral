@@ -130,14 +130,15 @@ function lintFile(pluginDir: string, path: string): LintIssue[] {
       const match = re.exec(line);
       if (match) issues.push({ level: 'error', file, line: bodyStart + i, rule: 'phrase', message: `"${match[0]}": ${fix}.` });
     }
-    for (const [rule, re, fix] of READER_RULES) {
-      const match = re.exec(line);
-      if (match) issues.push({ level: 'error', file, line: bodyStart + i, rule, message: `"${match[0]}": ${fix}.` });
-    }
   });
 
   const isSkill = basename(path) === 'SKILL.md' && relative(pluginDir, path).startsWith('skills/');
   body.split('\n').forEach((line, i) => {
+    // The reader rules hold in code too: a model reads fenced briefs and inline code as well.
+    for (const [rule, re, fix] of READER_RULES) {
+      const match = re.exec(line);
+      if (match) issues.push({ level: 'error', file, line: bodyStart + i, rule, message: `"${match[0]}": ${fix}.` });
+    }
     // Claude Code replaces the variable only in SKILL.md text; other files name plugin files as `<plugin root>/…`.
     if (!isSkill && line.includes('${CLAUDE_PLUGIN_ROOT}')) {
       issues.push({ level: 'error', file, line: bodyStart + i, rule: 'plugin-root', message: '${CLAUDE_PLUGIN_ROOT} is replaced only in SKILL.md. Write "<plugin root>/…", and list the path in the Read first section of the skills that load this file.' });
