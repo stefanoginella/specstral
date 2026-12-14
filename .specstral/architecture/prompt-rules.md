@@ -19,7 +19,7 @@ Wording:
 - No "think carefully" or "step by step". Effort controls thinking.
 - No instructions to write out reasoning. Ask for a short rationale, or for evidence (file:line, test output).
 - Host-neutral words: "ask the user", "spawn agent X". A host-specific tool name goes in a one-line adapter note, not in the core text. Why: Codex port (`architecture.md` `## Codex-ready`).
-- An outside tool reached through an MCP (a design tool, a browser) goes by its class only, "a design-tool MCP" or "a browser MCP", never a product name or one of its calls; a step that needs a call says what the call does ("read which file is open"). Why: products change or vanish, a product name steers the session away from the tool of that class that it can reach, and the user picks the tools (Q-034).
+- An outside tool reached through an MCP (a design tool, a browser) goes by its class only, "a design-tool MCP" or "a browser MCP", never a product name or one of its calls, also not in an adapter note (the line above is for the host's own tools); a step that holds for only some tools of a class names the trait it needs ("a tool that keeps the edits until the user saves"); a step that needs a call says what the call does ("read which file is open"). Why: products change or vanish, a product name steers the session away from the tool of that class that it can reach, and the user picks the tools (Q-034).
 - A count in a prompt names its unit (each `agents` role is one value). Why: `setup-missing-values` never reached its 5 values (Q-024 learnings).
 - Hook messages are short. Why: frequent harness text after tool results can look like prompt injection.
 

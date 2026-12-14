@@ -25,8 +25,8 @@ quick
 
 ## Checklist
 
-- [ ] AC-01: no plugin prompt or spec file names pen.dev, Figma, or their calls
-- [ ] AC-02: the open-file guard, the frame export, and the save check stay, in class words
+- [x] AC-01: no plugin prompt or spec file names pen.dev, Figma, or their calls
+- [x] AC-02: the open-file guard, the frame export, and the save check stay, in class words
 - [x] AC-03: `prompt-rules.md` names an outside MCP tool only by its class, with its why
 - [ ] review
 - [ ] verify
@@ -34,3 +34,12 @@ quick
 ## AC tests
 
 - 171f9e8: node --test test/tool-class-names.test.ts → 4 failing: 7 pen.dev, Figma, or call lines in `design.md`, `visual-check.md`, and `milestone-types.md` (AC-01); the open-file guard and the save check name pen.dev (AC-02); no tool-class rule in `prompt-rules.md` (AC-03); 2 green guards (the browser fallbacks, the frame export)
+
+## Findings
+
+| ID | Severity | Confidence | Pre-existing | Lens | Location | Text | Result |
+|---|---|---|---|---|---|---|---|
+| F-01 | Medium | medium | no | correctness | plugin/references/visual-check.md:18 | edge-path: the open-file guard assumes each design-tool MCP has a call that reports the open file; with none, the check is skipped with no matching reason, or the calls go on unguarded | fixing in fix round 1, by the F-04 bug class |
+| F-02 | Medium | medium | yes | agent instructions | plugin/references/visual-check.md:18 | prompt-ambiguity: the guard reads as one for every design-tool MCP, also one whose calls name their file, now that the `get_app_state` example that showed its scope is gone | fixing in fix round 1, by the F-04 bug class |
+| F-03 | Low | low | no | agent instructions | .specstral/architecture/prompt-rules.md:22 | prompt-contradiction: the adapter note of the line above allows tool names, the new rule bans an MCP's calls, and neither says which one holds for an MCP | fixed by the session in fix round 1 |
+| F-04 | Low | low | no | agent instructions | plugin/references/design.md:67 | prompt-ambiguity: without `(pen.dev does)`, the save check holds for every design tool, also one whose file is not on disk, which leaves its item open behind a save question that the user cannot answer | fixing in fix round 1 |
