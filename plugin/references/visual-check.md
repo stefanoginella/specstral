@@ -15,8 +15,8 @@ Use the first that works: a browser MCP of the session, the project's Playwright
 Some design tools send each call to the file that is open in the app, whatever path the call names, with no error, and cannot open or create a file. The user can open, close, or switch files in the app at any time. Why: a call to the wrong file changes the user's other designs, or reads the wrong frames, and nothing reports it.
 
 - The target file: the design-tool file of the frame on its `design.md` `## Screens` line or `Existing design:` line; in `build` of a `design` milestone, the file that `design.md` `## Build` picks.
-- Before each other design-tool call (a draw, a variable change, a read, an export), read which file is open, with the design-tool MCP's call that reports the open file. Why: the user can switch the file between two calls.
-- Another file or no file open: make no call. The visual check records `visual check skipped: <file> not open in <tool>`. `build` of a `design` milestone states the blocker of `design.md` `## Build` that asks the user to open the file. `uat` asks one question, `Open <file> in <tool>, then answer`, waits, and reads the open file again.
+- Before each other design-tool call (a draw, a variable change, a read, an export) to a tool that sends each call to the open file, read which file is open, with the design-tool MCP's call that reports the open file. A tool whose calls name their file needs no read. Why: the user can switch the file between two calls.
+- Another file or no file open, or no call of the design-tool MCP that reports the open file: make no call. The visual check records `visual check skipped: <file> not open in <tool>`. `build` of a `design` milestone states the blocker of `design.md` `## Build` that asks the user to open the file. `uat` asks one question, `Open <file> in <tool>, then answer`, waits, and reads the open file again.
 
 ## Invariants
 
