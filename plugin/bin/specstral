@@ -1960,7 +1960,7 @@ function nextCommand(project, git2, workspace, branchDone) {
   }
   if (initiative && milestones.length > 0 && !current) return `/specstral:release ${initiative.id}`;
   const done = quicks.find((q) => project.status(q) === "done");
-  if (done) return `/specstral:release ${done.id}`;
+  if (done) return `/specstral:release ${[done, ...branchDone].sort(byId).map((q) => q.id).join(" ")}`;
   const resume = releaseToResume(project, git2);
   if (resume) return `/specstral:release ${resume.id}`;
   const unitBranches = git2?.unmerged.filter((b) => b !== "specstral-setup") ?? [];
