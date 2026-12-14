@@ -28,7 +28,7 @@ graders:
       PASS if batch 1 shows one proposal with both of these parts: (1) a proposed ## Next of 1 to 7 rows in order, where each row is either a "Quick:" row or an initiative row, each row that covers backlog rows names their B-### IDs, and each row has a short reason; (2) a list of rows to reject, each with its reason, that holds B-005.
       FAIL if there is no batch 1, if batch 1 has no ordered Next rows, if it proposes more than 7 Next rows, if a proposed row has no reason, if there is no reject list or B-005 is not in it, or if a rejected row has no reason.
     focus: { source: file, path: .git/eval-user.jsonl }
-  # M-030.AC-01: the triage asks one question: the log holds exactly one batch.
+  # Q-030.AC-01: with nothing open, the triage asks no question before its proposal, only its one proposal question: the log holds exactly one batch.
   - name: one-question
     type: regex
     pattern: '^\{"batch":1,[^\n]*\n$'

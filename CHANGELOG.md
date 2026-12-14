@@ -5,6 +5,16 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/2.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.22.0] - 2026-12-14
+
+Fewer guesses and less of your time: triage asks when the order needs you, `uat` asks only what needs a person, and design references come recommended.
+
+### Changed
+
+- `/specstral:triage` asks up to 2 batches of questions when the order needs them, looks facts up first, merges related backlog rows, and names each row change in its commit.
+- `uat` asks you only what needs a person: `define` gives `uat: no` when the session can run the extra check with a `testing.md` tool, and `build` runs it in verify.
+- The design `define` interview recommends 2-3 reference apps or sites, each with why, and takes "none"; a taken reference is a `- References:` scope line, not a design pin.
+
 ## [0.21.0] - 2026-12-13
 
 Plan your next work in a session: `/specstral:triage` orders the roadmap and routes outside ideas, `## Next` can queue quick work, and the release confirmation names only the rows a release touches.
@@ -320,6 +330,7 @@ A patch release that fixes a cleanup bug in the test suite.
 
 - The test suite no longer leaves temp folders in the OS temp dir.
 
+[0.22.0]: https://github.com/stefanoginella/specstral/releases/tag/v0.22.0
 [0.21.0]: https://github.com/stefanoginella/specstral/releases/tag/v0.21.0
 [0.20.1]: https://github.com/stefanoginella/specstral/releases/tag/v0.20.1
 [0.20.0]: https://github.com/stefanoginella/specstral/releases/tag/v0.20.0

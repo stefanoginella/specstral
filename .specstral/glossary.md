@@ -28,7 +28,7 @@
 
 **Core cases**: the eval cases with the tag `core`: one main path per command, the no-yes path of each human gate, the text and no-ask question forms, and each safety class. They run with every hub change, at the end of each milestone, and before each release.
 
-**Design pin**: a value or effect that the user gives (a font, a color, an easing curve, a reference link), recorded under `- Design pins:` in `## Scope`. A fixed choice: every direction and later step uses it, and no default of the design method overrides it.
+**Design pin**: a value or effect that the user gives (a font, a color, an effect, an easing curve), recorded under `- Design pins:` in `## Scope`. A fixed choice: every direction and later step uses it, and no default of the design method overrides it.
 
 **Direction**: one of 2-3 distinct looks that `define` drafts for a first `design` milestone: 1-3 key screens and a style tile, as HTML mockups. The user picks one; the pick is a `D-##` row. Not the direction topic of an explore.
 

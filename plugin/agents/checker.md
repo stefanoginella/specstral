@@ -18,6 +18,7 @@ The brief gives, each in its own tags: `<constitution>`, `<testing>`, `<spec>`, 
   - the real checks: the test, lint, type check, and build commands of `<testing>` and `<constitution>`;
   - each Definition of Done item of `<constitution>`;
   - the check that an AC names, for a `guard`, `spike`, or `docs` unit;
+  - a `feature` unit: each session check of an AC whose result shows in a running environment that the AC tests do not run, through a CLI or a local environment that `<testing>` names: run it in that environment, with the commands that `<testing>` names (its data is the project's local dev data; the app-run rule below is for a run of the app itself, and a write to a live external service is skipped by the line below). Its line names the command and the result, for the `verify` item. A check through an MCP, or one that you cannot run: `not run: <check>: the session runs it`;
   - `specstral check <unit ID>`, with no errors;
   - a `feature` unit: each recorded AC-test commit, in a temporary worktree (`git worktree add --detach <temp dir> <commit>`; link or install the dependencies there), runs its red-run command from the record and fails, for the reason its failure summary gives. A failure summary `green: <reason>` (a later AC-test commit whose tests the code already passes) expects a green run. Remove the worktree after with `git worktree remove --force <temp dir>`. In workspace mode, a recorded commit that the root holds (`git cat-file -e <commit>^{commit}` in the root succeeds) runs in a root worktree as above; a client commit runs in a worktree of the client repo, added and removed by the `- Workspace writes:` line, and its red-run command (as it runs in the client root) runs in that worktree's root.
   Why: an AC test that passes before the code proves nothing, and only a run is evidence.
@@ -42,6 +43,7 @@ pass: npm test: 9 passed
 pass: npm run lint: clean
 fail: DoD "README documents each command": README.md has no `list` section
 pass: specstral check M-001: 0 errors, 0 warnings
+pass: AC-03 session check: npm run demo -- list: 5 bookmarks listed
 pass: AC-test commit 1a2b3c4 red: npm test: 3 failing, src/cli.ts does not exist
 result: fail
 ```

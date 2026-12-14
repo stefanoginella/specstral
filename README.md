@@ -71,10 +71,10 @@ Do this in each place where you installed the plugin. Then rerun `/specstral:set
 | `/specstral:plan [idea \| focus]` | Plan one initiative: an interview, the project files, and the milestones. With no input and no initiative in flight, it plans the first initiative row of the roadmap's Next, else asks for the idea; an initiative in flight is planned from its branch ([details](docs/commands.md)). |
 | `/specstral:define M-###` | Define one milestone: goal, scope, acceptance criteria. You approve it. |
 | `/specstral:build M-###` | Build an approved milestone: AC tests first, then code, review, and checks. |
-| `/specstral:uat M-###` | Check what no test can prove, fix what you report, and record your acceptance. |
+| `/specstral:uat M-###` | Check what no test, eval, or session check can prove, fix what you report, and record your acceptance. |
 | `/specstral:release [I-### \| Q-### …]` | Version, changelog, merge, tag, and GitHub release, after one confirmation. |
 | `/specstral:quick [<idea \| #issue \| URL>]` | One small change to released work (a fix, a minor feature, an issue), end to end. With no input, it takes the first `Quick:` row of the roadmap. |
-| `/specstral:triage [<text \| file \| #issue \| issue URL>]` | Order the roadmap: one proposal of the Next rows (a Later row can move up, an initiative row down to Later) and the rows to reject (backlog or Later), one question, and one commit of `roadmap.md` on the default branch. With an input, it first routes each idea of it, and records a kept idea as a backlog row with its source. |
+| `/specstral:triage [<text \| file \| #issue \| issue URL>]` | Order the roadmap: questions first only when the order needs your answer, then one proposal of the Next rows (a Later row can move up, an initiative row down to Later), the related backlog rows to merge, and the rows to reject (backlog or Later), one question, and one commit of `roadmap.md` on the default branch that lists its changes. With an input, it first routes each idea of it, and records a kept idea as a backlog row with its source. |
 | `/specstral:review [target]` | Review any code, read-only, into a local report: a unit, PR, branch, commit, or path. `--baseline` reviews the whole repo by risk. |
 | `/specstral:status [ID]` | Where the project is, what waits for you, and the next command. |
 | `/specstral:handoff [focus]` | Move the work of this session into a new one, with nothing lost. |
@@ -88,7 +88,7 @@ Say you want a small CLI that saves bookmarks and exports them as an HTML page. 
 1. `/specstral:setup`, once per project. It writes `.specstral/`, a block in `AGENTS.md` and `CLAUDE.md`, and a `commit-msg` hook, and it asks before it changes anything you own. In an existing project, it reads your code and asks you only to confirm what it found.
 2. `/specstral:plan a CLI that saves bookmarks and exports them as an HTML page` plans one initiative. The agent interviews you in batches of up to 4 questions. Reply with letters (`1A 2B`) or in your own words, or say "use your recommendations for the rest". Got only a vague idea? It offers an explore first. The plan ends with the initiative split into milestones. In a new project, the first is usually a `guard` milestone (lint, type checks, CI), and the next a thin end-to-end slice.
 3. `/specstral:define M-001` defines one milestone: the goal, the scope, and the acceptance criteria. You approve it, and the CLI records a hash of the approved spec, so a later edit cannot slip through.
-4. `/specstral:build M-001` builds it. In a `feature` milestone, the AC tests come first, red and committed. Then come the code, the review, and the real checks (tests, lint, types, build, `specstral check`). Last, the agent pushes the branch, opens a draft PR, and waits for CI. Each milestone runs `lean` (one test writer, one implementer, one combined review, plus a documentation review when the change is one a user sees) or `strict` (an implementer per task, a lens per concern, verifiers, and a verify agent).
+4. `/specstral:build M-001` builds it. In a `feature` milestone, the AC tests come first, red and committed. Then come the code, the review, and the real checks (tests, lint, types, build, `specstral check`), plus the session checks of an AC with a tool that `testing.md` names (a CLI, an MCP, a local environment). Last, the agent pushes the branch, opens a draft PR, and waits for CI. Each milestone runs `lean` (one test writer, one implementer, one combined review, plus a documentation review when the change is one a user sees) or `strict` (an implementer per task, a lens per concern, verifiers, and a verify agent).
 5. `/specstral:uat M-001`, only when something needs a person: a design, a feel, an email in a real inbox. The agent fixes what you report and records your acceptance.
 6. `define` and `build` again (and `uat` when needed) for each next milestone: `M-002`, `M-003`, and so on.
 7. `/specstral:release I-001` releases the initiative: version, changelog, merge, tag, and GitHub release, after one confirmation. With a GitHub remote, the PR merges only after CI passes, and the merged branches are deleted.
@@ -96,7 +96,7 @@ Say you want a small CLI that saves bookmarks and exports them as an HTML page. 
 The work doesn't stop at the release:
 
 - `/specstral:quick` takes any small change to released work from your words to a tested, reviewed change, ready for `release`. Start it from an idea in your words, a GitHub issue (`#42`), the URL of an issue or a page, or a review report. A bigger idea goes to `plan`.
-- `/specstral:triage` orders the roadmap: run it when the backlog grows, before you pick the next quick or plan. It proposes the Next rows and the rows to reject, and commits the order on your yes. Give it an outside idea (text, a file, or a GitHub issue) to keep it for later, with its source, without building it.
+- `/specstral:triage` orders the roadmap: run it when the backlog grows, before you pick the next quick or plan. It asks only what the order needs, proposes the Next rows, the merges, and the rows to reject, and commits the order on your yes, with a message that lists each change. Give it an outside idea (text, a file, or a GitHub issue) to keep it for later, with its source, without building it.
 - `/specstral:review` reviews any code, read-only, built with Specstral or not: a unit, a PR, a branch, a commit or range, or a folder. With `--baseline`, it reviews a whole existing repo by risk.
 
 Milestones have a type: `feature` (tests first), `guard` (tooling and CI), `spike` (answer an unknown, no code kept), `docs`, and `design` (HTML mockups and design tokens, with 2-3 directions to pick from).
@@ -114,7 +114,7 @@ Want to see the files of a real project? This repo is built with Specstral: brow
 - **GitHub first.** Pushes, draft PRs, CI, and releases go through `gh`. Without a remote, the local checks decide.
 - **Claude Code only, for now.** A Codex plugin is on the [roadmap](.specstral/roadmap.md).
 - **Worktrees are not fully supported yet.** Run Specstral in one checkout of the repo.
-- **No telemetry.** Specstral collects nothing and sends nothing home. Its only network use is git and `gh` with your own login, and, after your yes, the package-registry lookup of a baseline review ([docs/review.md](docs/review.md#baseline-review)).
+- **No telemetry.** Specstral collects nothing and sends nothing home. Its only network use is git and `gh` with your own login; the web searches that Claude Code makes for `triage` (at most 3 standard searches per open fact that the order rests on) and for the interview researchers of `plan`, `define`, and `quick`; and, after your yes, the package-registry lookup of a baseline review ([docs/review.md](docs/review.md#baseline-review)).
 
 ## Safety
 
