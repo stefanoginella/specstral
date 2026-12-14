@@ -53,6 +53,39 @@ test('banned phrases fail', () => {
   }
 });
 
+test('M-034.AC-04: an in-doubt, think-less, or tool-minimizing line fails with its rule, file, and line, in each variant of D-06', () => {
+  const lines: Array<[string, string]> = [
+    ['in-doubt', 'When in doubt, ask.'],
+    ['in-doubt', 'If you are IN DOUBT about the scope, stop.'],
+    ['think-less', 'Think less on small steps.'],
+    ['think-less', 'think briefly, then act.'],
+    ['think-less', 'Think quickly.'],
+    ["think-less", "Don't overthink the plan."],
+    ['think-less', 'Don’t think about it.'],
+    ['think-less', 'Do not reason about the rest.'],
+    ['think-less', 'No need to think here.'],
+    ['think-less', 'Avoid reasoning at length.'],
+    ['tool-minimizing', 'Minimize tool calls.'],
+    ['tool-minimizing', 'Reduce the number of tool calls.'],
+    ['tool-minimizing', 'Limit tool use.'],
+    ['tool-minimizing', 'Use as few tool calls as you can.'],
+    ['tool-minimizing', 'Make fewer tool calls.'],
+    ['tool-minimizing', 'Call tools only when strictly necessary.'],
+    ['tool-minimizing', 'Use tools only when necessary.'],
+  ];
+  for (const [rule, line] of lines) {
+    const issues = lintPlugin(plugin({ 'references/a.md': `# A\n\nText.\n${line}\n` }));
+    assert.deepEqual(issues.map((i) => formatIssue(i).split(': ')[0]), [`error plugin/references/a.md:4 ${rule}`], line);
+  }
+});
+
+test('M-034.AC-04: lines near the reader rules pass, and the plugin text passes them', () => {
+  for (const line of ['No doubt it works.', 'Think about the reason first.', 'A change of a handful of tool calls.', 'The reason: do not repeat it.', 'Use the tool when the file exists.']) {
+    assert.deepEqual(rules({ 'references/a.md': `${line}\n` }), [], line);
+  }
+  assert.deepEqual(lintPlugin(join(ROOT, 'plugin')).filter((i) => ['in-doubt', 'think-less', 'tool-minimizing'].includes(i.rule)), []);
+});
+
 test('a missing referenced file fails', () => {
   assert.deepEqual(rules({ 'references/a.md': 'Read <plugin root>/references/missing.md.\n' }), ['error reference']);
   assert.deepEqual(rules({ 'skills/demo/SKILL.md': skill(outline('Read ${CLAUDE_PLUGIN_ROOT}/references/missing.md.\n')) }), ['error reference']);
