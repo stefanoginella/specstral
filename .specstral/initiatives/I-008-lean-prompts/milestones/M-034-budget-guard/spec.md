@@ -4,7 +4,7 @@ title: budget guard
 type: guard
 rigor: lean
 uat: no
-status: building
+status: done
 spec_hash: 6a143bef17901796895cdcbeadc606336dfb4648e8371e4ab8798d8dcf7a4e60
 ---
 
