@@ -3,7 +3,7 @@ id: Q-034
 title: tool class names
 type: feature
 rigor: lean
-status: done
+status: released
 spec_hash: b15985966da1c566b930652a6337e4d50d9343d40525d55f614d455280c44c95
 ac_test_commits:
   - 171f9e8154e19b37f5262d26c097d0f99f3ec854 b15985966da1

@@ -3,7 +3,7 @@ id: Q-033
 title: release all done quicks
 type: feature
 rigor: lean
-status: done
+status: released
 spec_hash: 2d793ce59659bf7bf141bc5b357a5d279620e759f18e1ef5e3455c1325231dd5
 ac_test_commits:
   - 4d41ea8ec15b28aaae78fb37c6983e663c6a9d39 2d793ce59659

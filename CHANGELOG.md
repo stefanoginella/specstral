@@ -5,6 +5,15 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/2.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.23.0] - 2026-12-14
+
+Release every done quick at once, and design steps that work with any design-tool MCP.
+
+### Changed
+
+- When several quicks are done, `specstral status` on a done quick's branch names all of them, and a bare `/specstral:release` takes that set to its confirmation.
+- Design steps name a design tool only by its class, so any design-tool MCP works; one that cannot report its open file is skipped with a reason.
+
 ## [0.22.0] - 2026-12-14
 
 Fewer guesses and less of your time: triage asks when the order needs you, `uat` asks only what needs a person, and design references come recommended.
@@ -330,6 +339,7 @@ A patch release that fixes a cleanup bug in the test suite.
 
 - The test suite no longer leaves temp folders in the OS temp dir.
 
+[0.23.0]: https://github.com/stefanoginella/specstral/releases/tag/v0.23.0
 [0.22.0]: https://github.com/stefanoginella/specstral/releases/tag/v0.22.0
 [0.21.0]: https://github.com/stefanoginella/specstral/releases/tag/v0.21.0
 [0.20.1]: https://github.com/stefanoginella/specstral/releases/tag/v0.20.1
