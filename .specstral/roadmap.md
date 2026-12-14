@@ -21,6 +21,7 @@
 - Core types `content` and `ops` (R-001).
 - Codex plugin (R-001).
 - Interface design for projects (or parts of them) without a UI: the shape of a CLI or an API (verbs, flags, output and error formats, exit codes; resources, errors, versioning), picked and reviewed like a look; likely a new milestone type, working name `interface` (R-006).
+- Multi-part repos: monorepo parts (apps, packages, services) with their own version, changelog, release cycle, CI, and deploy; also several client repos in workspace mode; research first (B-248).
 
 ## Backlog
 
@@ -183,3 +184,4 @@
 - B-245: Tool preferences: the user says which tool to use for which job ("CLI X for Y, MCP Z for K"), as a project setting that the fixed tool orders of the plugin read (the browser order of `plugin/references/visual-check.md`, the design-tool MCP of `plugin/references/design.md`), in place of a free-text line that a fixed order can override; a new config key or `architecture.md` section, so an initiative (Q-034). (added 2026-12-14)
 - B-246: Tool suggestions: when a step would gain much from an MCP or CLI that the session cannot reach (a design-tool MCP for the high-fidelity design, a browser MCP for the visual check), say which class of tool and why, by class only (`architecture/prompt-rules.md`), in the summary or a manual action; never install one (Q-034). (added 2026-12-14)
 - B-247: The `two-directions-drawn` grader of `evals/define-design/case.yaml` still misses directions that a script writes (a `node gen.mjs` that writes `directions/<slug>/` from a slug list): the q034-smoke run drew 3 directions and scored 0.96; give it the pattern that Q-032 D-03 gave `evals/define-design-references-none` (Q-034). (added 2026-12-14)
+- B-248: Multi-part repos: a monorepo whose parts (apps, packages, services) each have their own version, changelog, release cycle, CI, and deploy; today one repo is one project (`architecture/project-files.md`). Research first, then decide a part model (units tagged by part, per-part tags like `api@1.2.0`), with B-035; same class: several client repos in workspace mode, submodules, one look per app. (added 2026-12-14)
