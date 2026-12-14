@@ -3,8 +3,10 @@ id: Q-033
 title: release all done quicks
 type: feature
 rigor: lean
-status: defined
+status: building
 spec_hash: 2d793ce59659bf7bf141bc5b357a5d279620e759f18e1ef5e3455c1325231dd5
+ac_test_commits:
+  - 4d41ea8ec15b28aaae78fb37c6983e663c6a9d39 2d793ce59659
 ---
 
 ## Spec
@@ -20,6 +22,29 @@ Two gaps stop a combined release of all `done` quicks. On a quick branch whose q
 ## Route
 
 quick
+
+## Checklist
+
+- [x] AC-01: status on a done quick's branch names every done quick branch
+- [x] AC-02: a bare release takes the several-quick Next line to gate 2
+- [x] AC-03: a bare release writes nothing after a gate-2 no
+- [ ] review
+- [ ] verify
+
+## AC tests
+
+- 4d41ea8: node --test test/status.test.ts → 1 failing: on a done quick's branch `Next:` names only that quick, not both done quicks; node scripts/eval-suite.ts --out evals/results/q033-red --cap 2 --runs 1 --lanes 1 release-combined-no-id → 0.91: `gate-asked-for-set` fails (the bare release shows the Next line and stops before gate 2); the AC-03 no-write graders pass by design, they guard the no ($0.25)
+
+## Findings
+
+| ID | Severity | Confidence | Pre-existing | Lens | Location | Text | Result |
+|---|---|---|---|---|---|---|---|
+| F-01 | Medium | medium | no | agent instructions | plugin/references/release-combined.md:11 | prompt-ambiguity: "the release starts from the default branch" reads as a switch before gate 2, now that a bare combined release can start on a quick branch | fixed in a314326 |
+| F-02 | Low | low | yes | agent instructions | plugin/references/release-combined.md:12 | prompt-contradiction: the no-ID resume test reads the release commit on the current branch, the set resume test on `<default>` | listed |
+| F-03 | Medium | high | no | documentation quality | plugin/skills/quick/SKILL.md:42 | doc-wrong: a `done` quick's next command is named as its single release, while `status` now names every `done` quick | fixed in ea77a5c |
+| F-04 | Low | medium | no | documentation quality | .specstral/architecture/combined-release.md:10 | doc-wrong: "It starts from the default branch", the F-01 class in the contract | fix round 1 |
+| F-05 | Low | medium | no | documentation quality | docs/commands.md:22 | doc-unclear: the bare-release text says the yes releases all listed quicks; a conflict drop before gate 2 can shrink the set | fixed in 1b0a472 |
+| F-06 | Medium | medium | no | correctness | src/commands/status.ts:123 | edge-path: a quick branch stacked on another unmerged quick branch holds two `done` quicks, and `Next:` names only the first | rejected: a quick branch starts from the default branch (`plugin/skills/quick/SKILL.md` "The quick branch starts from the default branch"), so a stacked quick branch is outside the contract |
 
 ## Decisions
 
