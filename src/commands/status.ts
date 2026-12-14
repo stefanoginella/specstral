@@ -119,7 +119,8 @@ export function nextCommand(project: Project, git: Branches | undefined, workspa
   }
   if (initiative && milestones.length > 0 && !current) return `/specstral:release ${initiative.id}`;
   const done = quicks.find((q) => project.status(q) === 'done');
-  if (done) return `/specstral:release ${done.id}`;
+  // A done quick with done quicks on other unmerged quick branches: one combined release (Q-033).
+  if (done) return `/specstral:release ${[done, ...branchDone].sort(byId).map((q) => q.id).join(' ')}`;
   const resume = releaseToResume(project, git);
   if (resume) return `/specstral:release ${resume.id}`;
   const unitBranches = git?.unmerged.filter((b) => b !== 'specstral-setup') ?? [];
