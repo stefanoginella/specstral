@@ -14,36 +14,77 @@ import { chars } from '../src/caps.ts';
 // The shell commands whose file arguments are reads.
 const READ_VERBS = new Set(['cat', 'head', 'tail', 'sed', 'awk', 'grep', 'egrep', 'rg', 'nl', 'less', 'more', 'bat']);
 
-// A project file as a path relative to the project folder, or undefined: `AGENTS.md` at the project root, or a
-// file under `.specstral/` (its last part holds a dot, no glob).
-export function projectFile(path: string, cwd: string): string | undefined {
+const unquote = (word: string): string => word.replace(/^["']|["',;:)]+$/g, '');
+
+// A path as a normalized path relative to the project folder (`..` first when it leaves it), or undefined when it
+// is an absolute path outside the project. `dir`: the folder, relative to the project, that a relative path is in.
+function projectPath(path: string, cwd: string, dir = ''): string | undefined {
   const strip = (p: string): string => p.replace(/^\/private(?=\/)/, '');
-  let p = path.replace(/^["']|["',;:)]+$/g, '');
+  let p = unquote(path);
   if (p.startsWith('/')) {
-    const root = `${strip(cwd)}/`;
+    const root = strip(cwd);
     p = strip(p);
-    if (!p.startsWith(root)) return undefined;
-    p = p.slice(root.length);
+    if (p === root) return '.';
+    if (!p.startsWith(`${root}/`)) return undefined;
+    return posix.normalize(p.slice(root.length + 1));
   }
-  p = posix.normalize(p);
-  if (/[*?[\]{}$<>]/.test(p)) return undefined;
+  return posix.normalize(posix.join(dir, p));
+}
+
+// A project file as a path relative to the project folder, or undefined: `AGENTS.md` at the project root, or a
+// file under `.specstral/` (its last part holds a dot, no glob, no unexpanded variable).
+export function projectFile(path: string, cwd: string, dir = ''): string | undefined {
+  const p = projectPath(path, cwd, dir);
+  if (p === undefined || /[*?[\]{}$<>]/.test(p)) return undefined;
   if (p === 'AGENTS.md') return p;
   return p.startsWith('.specstral/') && /\.[^/]+$/.test(p.split('/').pop() ?? '') ? p : undefined;
 }
 
+// A word with its `$name` and `${name}` replaced by each value of the variables: one word per value of a loop
+// variable. A variable not in `vars` stays, so the word is no project file.
+function expand(word: string, vars: Map<string, string[]>): string[] {
+  let words = [word];
+  for (const [name, values] of vars) {
+    const re = new RegExp(`\\$(?:${name}(?![A-Za-z0-9_])|\\{${name}\\})`, 'g');
+    if (re.test(word)) words = words.flatMap((w) => values.map((v) => w.replace(re, () => v)));
+  }
+  return words;
+}
+
 // The files that one shell command reads with a read verb; the bodies of here-documents and redirect targets are
-// no reads.
+// no reads. A relative path is in the folder of the last `cd` before it (each `cd` of a subshell too); `$v` and
+// `${v}` take each word of a `for v in <words>` loop and the value of a `v=<word>` command. Other variable forms,
+// command substitution, and `cd` to a variable, `-`, or home leave the word uncounted.
 export function shellReads(command: string, cwd: string): string[] {
   const text = command.replace(/<<-?\s*(['"]?)(\w+)\1[^\n]*\n[\s\S]*?\n\s*\2(?=\n|$)/g, '');
   const out: string[] = [];
+  let dir: string | undefined = '';
+  const vars = new Map<string, string[]>();
   for (const segment of text.split(/&&|\|\||[;|\n]/)) {
     const words = segment.trim().replace(/^[({]\s*/, '').split(/\s+/).filter(Boolean);
+    while (['do', 'then', 'else'].includes(words[0] ?? '')) words.shift();
+    if (words[0] === 'for' && words[2] === 'in' && /^[A-Za-z_]\w*$/.test(words[1] ?? '')) {
+      vars.set(words[1]!, words.slice(3).map(unquote));
+      continue;
+    }
+    if (words.length > 0 && words.every((w) => /^[A-Za-z_]\w*=/.test(w))) {
+      for (const w of words) vars.set(w.slice(0, w.indexOf('=')), [unquote(w.slice(w.indexOf('=') + 1))]);
+      continue;
+    }
     while (words.length > 0 && /^[A-Za-z_][A-Za-z0-9_]*=/.test(words[0]!)) words.shift();
+    if (words[0] === 'cd') {
+      const target = unquote((words[1] === '--' ? words[2] : words[1]) ?? '~');
+      const known: boolean = !/^[~$-]/.test(target) && (dir !== undefined || target.startsWith('/'));
+      dir = known ? projectPath(target, cwd, dir ?? '') : undefined;
+      continue;
+    }
     if (!READ_VERBS.has(posix.basename(words[0] ?? ''))) continue;
     for (let i = 1; i < words.length; i += 1) {
       if (/^\d*>>?$|^<$/.test(words[i - 1]!) || /^\d*[<>]/.test(words[i]!)) continue;
-      const file = projectFile(words[i]!, cwd);
-      if (file) out.push(file);
+      for (const word of expand(words[i]!, vars)) {
+        const file = dir === undefined && !unquote(word).startsWith('/') ? undefined : projectFile(word, cwd, dir ?? '');
+        if (file) out.push(file);
+      }
     }
   }
   return out;
