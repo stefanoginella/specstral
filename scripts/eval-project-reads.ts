@@ -9,6 +9,7 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join, posix } from 'node:path';
 import { ROOT } from './build.ts';
+import { tokens } from './check-budget.ts';
 import { chars } from '../src/caps.ts';
 
 // The shell commands whose file arguments are reads.
@@ -147,7 +148,7 @@ export function folderReads(folder: string): CommandReads[] {
 // The size in tokens of this repo's file at a project path, or undefined when it has none.
 export function repoTokens(root: string, file: string): number | undefined {
   const path = join(root, file);
-  return existsSync(path) ? Math.ceil(chars(readFileSync(path, 'utf8')) / 4) : undefined;
+  return existsSync(path) ? tokens(chars(readFileSync(path, 'utf8'))) : undefined;
 }
 
 // The table: per command its trace count and read tokens (the reads × the size of each file that this repo has),
