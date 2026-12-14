@@ -30,9 +30,9 @@ const PHRASES: Array<[RegExp, string]> = [
 // The reader rules of .specstral/architecture/prompt-rules.md (M-034 D-06): each one case-insensitive pattern with
 // its variants, so that a reworded line fails too.
 const READER_RULES: Array<[string, RegExp, string]> = [
-  ['in-doubt', /\bin doubt\b/i, 'it over-triggers; name the case and its action instead'],
-  ['think-less', /\bthink\s+(?:less|briefly|quickly)\b|\b(?:don['’]t|do not|no need to|avoid)\s+(?:over)?(?:think|thinking|reason|reasoning)\b/i, 'effort controls thinking; remove it'],
-  ['tool-minimizing', /\b(?:minimi[sz]e|reduce|limit)\s+(?:the\s+(?:number|count)\s+of\s+)?tool\s+(?:calls?|use|usage)\b|\b(?:as\s+few|fewer)\s+tool\s+calls?\b|\btools?\s+only\s+when\s+(?:strictly\s+)?necessary\b/i, 'it makes the reader skip needed reads and checks; remove it'],
+  ['in-doubt', /\bin\s+doubt\b/i, 'it over-triggers; name the case and its action instead'],
+  ['think-less', /\bthink\s+(?:less|briefly|quickly)\b|\b(?:don['’]t|do\s+not|no\s+need\s+to|avoid)\s+(?:over)?(?:think|thinking|reason|reasoning)\b/i, 'effort controls thinking; remove it'],
+  ['tool-minimizing', /\b(?:minimi[sz]e|reduce|limit)\s+(?:(?:the|your|a)\s+)?(?:(?:number|count)\s+of\s+)?(?:(?:the|your)\s+)?tool\s+(?:calls?|use|usage)\b|\b(?:as\s+few|fewer)\s+tool\s+calls?\b|\btools?\s+only\s+when\s+(?:strictly\s+)?necessary\b|\bonly\s+(?:use|call)\s+(?:(?:the|your)\s+)?tools?\s+when\s+(?:strictly\s+)?necessary\b/i, 'it makes the reader skip needed reads and checks; remove it'],
 ];
 
 const SKILL_OUTLINE = ['Goal', 'Read first', 'Invariants', 'Output', 'Done when', 'Stop and ask when'];

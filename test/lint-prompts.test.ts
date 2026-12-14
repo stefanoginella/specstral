@@ -91,6 +91,22 @@ test('the reader rules hold in a code fence and an inline code span', () => {
   assert.deepEqual(rules({ 'references/a.md': 'The brief says `Minimize tool calls.` here.\n' }), ['error tool-minimizing']);
 });
 
+test('reworded reader-rule lines fail too', () => {
+  const lines: Array<[string, string]> = [
+    ['in-doubt', 'When in  doubt, ask.'],
+    ['think-less', 'Do  not think about it.'],
+    ['think-less', 'No need  to  reason here.'],
+    ['tool-minimizing', 'Minimize your tool calls.'],
+    ['tool-minimizing', 'Reduce number of tool calls.'],
+    ['tool-minimizing', 'Limit the count of your tool calls.'],
+    ['tool-minimizing', 'Reduce  a  number  of  tool  calls.'],
+    ['tool-minimizing', 'Only use tools when necessary.'],
+    ['tool-minimizing', 'Only call the tools when strictly necessary.'],
+    ['tool-minimizing', 'Use tools  only  when  strictly  necessary.'],
+  ];
+  for (const [rule, line] of lines) assert.deepEqual(rules({ 'references/a.md': `${line}\n` }), [`error ${rule}`], line);
+});
+
 test('a missing referenced file fails', () => {
   assert.deepEqual(rules({ 'references/a.md': 'Read <plugin root>/references/missing.md.\n' }), ['error reference']);
   assert.deepEqual(rules({ 'skills/demo/SKILL.md': skill(outline('Read ${CLAUDE_PLUGIN_ROOT}/references/missing.md.\n')) }), ['error reference']);
