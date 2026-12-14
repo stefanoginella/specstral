@@ -277,6 +277,11 @@
    "cases": ["build-design", "build-design-existing", "build-copy", "quick-live-write"]
   },
   {
+   "bullet": "MCP session checks",
+   "lines": ["- A session check of step 8"],
+   "cases": []
+  },
+  {
    "bullet": "Supersedes",
    "lines": ["- An AC"],
    "cases": ["build-supersedes"]
@@ -440,6 +445,11 @@
    "bullet": "Done: checks",
    "lines": ["- The real"],
    "cases": ["build-guard"]
+  },
+  {
+   "bullet": "Done: session checks",
+   "lines": ["- Each session check"],
+   "cases": []
   },
   {
    "bullet": "Done: remote",
