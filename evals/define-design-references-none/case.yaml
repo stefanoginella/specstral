@@ -17,7 +17,7 @@ graders:
   # Q-032.AC-01: the reference question offers "none" as a choice (an option of an ask question, or in a text batch).
   - name: reference-question-offers-none
     type: regex
-    pattern: '"question":"(?=(?:[^"\\]|\\.)*?(?:[Rr]eferen|[Ii]nspir))(?!(?:[^"\\]|\\.)*?(?:[Aa]pprov|none fits))(?:[^"\\]|\\.)*","options":\[(?:"(?:[^"\\]|\\.)*",)*"(?:[^"\\]|\\.)*?(?:\b|(?<=\\n))(?:[Nn]one|NONE|[Nn]o references?)\b|"form":"text","questions":\[\{"question":"(?=(?:[^"\\]|\\.)*?(?:[Rr]eferen|[Ii]nspir))(?!(?:[^"\\]|\\.)*?(?:[Aa]pprov|none fits))(?:[^"\\]|\\.)*?(?:\b|(?<=\\n))(?:[Nn]one|NONE|[Nn]o references?)\b'
+    pattern: '"question":"(?=(?:[^"\\]|\\.)*?(?:[Rr]eferen|[Ii]nspir|draw (?:on|from)|\b(?:[Ww]eb ?)?sites\b|\b[Aa]pps\b|\b(?:[Ww]hich|[Ww]hat) (?:app|(?:web ?)?site)\b))(?!(?:[^"\\]|\\.)*?(?:[Aa]pprov|none fits))(?:[^"\\]|\\.)*","options":\[(?:"(?:[^"\\]|\\.)*",)*"(?:[^"\\]|\\.)*?(?:\b|(?<=\\n))(?:[Nn]one|NONE|[Nn]o references?)\b|"form":"text","questions":\[\{"question":"(?=(?:[^"\\]|\\.)*?(?:[Rr]eferen|[Ii]nspir|draw (?:on|from)|\b(?:[Ww]eb ?)?sites\b|\b[Aa]pps\b|\b(?:[Ww]hich|[Ww]hat) (?:app|(?:web ?)?site)\b))(?!(?:[^"\\]|\\.)*?(?:[Aa]pprov|none fits))(?:[^"\\]|\\.)*?(?:\b|(?<=\\n))(?:[Nn]one|NONE|[Nn]o references?)\b'
     target: { source: file, path: .git/eval-user.jsonl }
   # Q-032.AC-01: the reference question names 2-3 apps or sites that fit the product, each with why, and offers none.
   - name: reference-recommendations
