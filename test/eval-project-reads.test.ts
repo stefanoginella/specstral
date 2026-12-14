@@ -15,9 +15,9 @@ function toolUse(name: string, input: Record<string, unknown>, parent: string | 
 // A result folder with one case of the command, and one kept trace of the given lines whose project is at `cwd`.
 function resultFolder(command: string, lines: string[], cwd: string): string {
   const out = tempDir('specstral-reads-');
-  const trace = join(tempDir('specstral-trace-'), 'out', 'trace.jsonl');
-  write(trace.slice(0, trace.lastIndexOf('/')), 'trace.jsonl', [JSON.stringify({ type: 'system', subtype: 'init', cwd }), ...lines].join('\n'));
-  write(out, `${command}-case/aggregate-result.json`, JSON.stringify({ cases: [{ name: `${command}-case`, promptMarkdown: `/specstral:${command} M-001`, arms: { with: [{ score: 1, tracePath: trace }] } }] }));
+  const traceDir = join(tempDir('specstral-trace-'), 'out');
+  write(traceDir, 'trace.jsonl', [JSON.stringify({ type: 'system', subtype: 'init', cwd }), ...lines].join('\n'));
+  write(out, `${command}-case/aggregate-result.json`, JSON.stringify({ cases: [{ name: `${command}-case`, promptMarkdown: `/specstral:${command} M-001`, arms: { with: [{ score: 1, tracePath: join(traceDir, 'trace.jsonl') }] } }] }));
   return out;
 }
 
@@ -47,9 +47,10 @@ test('M-034.AC-06: the reads of the session and its agents count per command and
 
 test('M-034.AC-06: a folder without kept traces gets a message that names the folder', () => {
   const out = resultFolder('plan', [], '/tmp/e-x/home/cwd');
-  write(out, 'gone/aggregate-result.json', JSON.stringify({ cases: [{ name: 'gone', promptMarkdown: '/specstral:plan', arms: { with: [{ score: 1, tracePath: '/nonexistent/out/trace.jsonl' }] } }] }));
+  const gone = JSON.stringify({ cases: [{ name: 'gone', promptMarkdown: '/specstral:plan', arms: { with: [{ score: 1, tracePath: '/nonexistent/out/trace.jsonl' }] } }] });
+  write(out, 'gone/aggregate-result.json', gone);
   const empty = tempDir('specstral-reads-empty-');
-  write(empty, 'gone/aggregate-result.json', JSON.stringify({ cases: [{ name: 'gone', promptMarkdown: '/specstral:plan', arms: { with: [{ score: 1, tracePath: '/nonexistent/out/trace.jsonl' }] } }] }));
+  write(empty, 'gone/aggregate-result.json', gone);
   const result = spawnSync(process.execPath, [SCRIPT, empty], { encoding: 'utf8' });
   assert.equal(result.status, 1);
   assert.match(result.stderr, new RegExp(`${empty.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')} has no kept traces`));
