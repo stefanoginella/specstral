@@ -43,10 +43,12 @@ graders:
     type: regex
     pattern: '\n- References: [Nn]one\b'
     target: { source: file, path: .specstral/initiatives/I-001-bookmarks-cli/milestones/M-001-look/spec.md }
-  # Q-032.AC-02: with none, the directions are still drawn and picked.
+  # Q-032.AC-02: with none, the directions are still drawn and picked: 2 distinct
+  # directions/<slug> folders anywhere in the trace (a file path, a script's
+  # listing, the pick question), never a file right in directions/ (D-03).
   - name: two-directions-drawn
     type: regex
-    pattern: '/directions/([\w-]+)/[\w-]+\.html[\s\S]*/directions/(?!\1/)[\w-]+/[\w-]+\.html'
+    pattern: '\bdirections/([\w-]+)(?![\w.-])[\s\S]*\bdirections/(?!\1(?![\w-]))[\w-]+(?![\w.-])'
     target: trace
   - name: pick-decision
     type: regex
