@@ -22,7 +22,7 @@
 - Packs (R-001); workspace mode is in I-004, and becomes a pack loaded only when `config.yaml` has `workspace:` (after B-111 moves its text into workspace-only files). Open: an extension point that lets a pack change how core steps work (the git target, the client commit form, no IDs or `Refs:` in the client repo, the client merge in `release`), since R-001 packs only add; how a pack reaches the agent files (workspace agent variants, or a brief rule that the CLI or a hook checks), with the `- Workspace:` agent lines in core until then; pack awareness in the prompt lint, the hub map, and the reach map.
 - Core types `content` and `ops` (R-001).
 - Codex plugin (R-001).
-- Interface design for projects without a UI: the shape of a CLI or an API (verbs, flags, output and error formats, exit codes; resources, errors, versioning), picked and reviewed like a look; likely a new milestone type, working name `interface` (R-006).
+- Interface design for projects (or parts of them) without a UI: the shape of a CLI or an API (verbs, flags, output and error formats, exit codes; resources, errors, versioning), picked and reviewed like a look; likely a new milestone type, working name `interface` (R-006).
 
 ## Backlog
 
