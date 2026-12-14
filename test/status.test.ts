@@ -330,6 +330,37 @@ test('M-024.AC-01: on the default branch, status prints a done line for each don
   assert.equal(next(root), 'Next: git switch q-999-q999', 'one done quick: switch to its branch');
 });
 
+test('Q-033.AC-01: on a quick branch whose quick is done, Next names that quick and each done quick of the other unmerged quick branches, in ID order, also when the current quick has the higher ID; a building quick branch is left out', () => {
+  const root = project();
+  const q1000 = quickBranch(root, 1000, 'done');
+  const q999 = quickBranch(root, 999, 'done');
+  quickBranch(root, 3, 'building');
+  sh(root, 'switch', '-q', q999);
+  assert.equal(next(root), 'Next: /specstral:release Q-999 Q-1000', 'on the lower-ID quick branch');
+  sh(root, 'switch', '-q', q1000);
+  assert.equal(next(root), 'Next: /specstral:release Q-999 Q-1000', 'on the higher-ID quick branch');
+  quickBranch(root, 5, 'done');
+  sh(root, 'switch', '-q', q1000);
+  assert.equal(next(root), 'Next: /specstral:release Q-005 Q-999 Q-1000', 'with two other done quick branches');
+});
+
+test('Q-033.AC-01 edge: on a quick branch whose quick is done, with no other unmerged quick branch holding a done quick, Next stays /specstral:release <its ID>', () => {
+  const root = project();
+  const q3 = quickBranch(root, 3, 'done');
+  sh(root, 'switch', '-q', q3);
+  assert.equal(next(root), 'Next: /specstral:release Q-003', 'no other quick branch');
+  quickBranch(root, 2, 'building');
+  sh(root, 'switch', '-q', q3);
+  assert.equal(next(root), 'Next: /specstral:release Q-003', 'the other quick branch holds a building quick');
+  // A quick branch that a release merged: done on its branch, released on main.
+  quickBranch(root, 4, 'done');
+  sh(root, 'merge', '-q', '--no-ff', '--no-edit', 'q-004-q4');
+  quick(root, 4, 'released');
+  commitAll(root, 'docs: mark Q-004 released');
+  sh(root, 'switch', '-q', q3);
+  assert.equal(next(root), 'Next: /specstral:release Q-003', 'the other done quick branch is merged');
+});
+
 test('M-024.AC-06: on an unmerged release-q-… branch, status names each quick of the branch name in its order, before and after the release commit; then on the default branch each Refs: trailer of the untagged release commit, in trailer order', () => {
   const root = project();
   quickBranch(root, 3, 'done');
