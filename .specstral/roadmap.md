@@ -2,6 +2,7 @@
 
 ## Next
 
+- Quick: Release all done quicks (B-233, B-234)
 - Living file size: a brake on growth of the .specstral/ living files in all projects, then this repo's files cleaned up by it (B-011, B-012, B-203, B-208, B-214, B-215, B-223).
 - Review signal: fewer, higher-value review findings: measure the noise in this repo and a second project, compare the review shape with current AI review practice, and change the review contract (B-225, B-062).
 - Outside work and clones: work outside a command stays traced and safe. `status` and `release` find outside commits, `quick` adopts a PR, duplicate IDs are found and repaired (B-014 to B-016, B-018 to B-022).
@@ -170,3 +171,5 @@
 - B-230: A smoke eval case for the session checks of build verify (Q-031.AC-02): a `feature` milestone whose AC needs a check in a local environment that `testing.md` names, where the `verify` item must record the check's command and result, and a check that cannot run becomes a `- F-##:` blocker; today only a prompt-text test covers it (Q-031 F-13, rejected on its quote) (added 2026-12-13)
 - B-231: Move text of `plugin/skills/uat/SKILL.md` and `plugin/skills/define/SKILL.md` to reference files: after Q-031 their bodies are 11,999 and 11,997 chars, so the next rule added to either goes over the 12,000 cap, and Q-031 had to trim wording three times to fit (added 2026-12-13)
 - B-232: A unit test of the eval user server (`scripts/eval-tools/user/server.ts`) for its first-match order: a text batch that names two topics (for example the references and the existing design) gets the answer of the first entry that applies, so a scaffold that lists the narrower entry later never answers it (Q-032 F-05, F-07). (added 2026-12-14)
+- B-233: `status` on a quick branch names only that branch's `done` quick (row 8 comes before row 9), so a quick's summary ends with `/specstral:release Q-###` for one quick while other unmerged `q-###-` branches hold a `done` quick; name the combined release of all of them there too (a contract change to `cli.md` `## CLI`). (added 2026-12-14)
+- B-234: A bare `/specstral:release` whose `Next:` line names several `done` quicks shows the line and stops for a rerun with IDs (`release-combined.md`, M-024 D-03, I-005 D-04); let it go on with the listed set after the user's yes, which reverses that decision and changes the `release-combined-no-id` eval case. (added 2026-12-14)
