@@ -11,8 +11,19 @@ id: M-034
 - [x] AC-05: `prompt-rules.md` holds the I-008 D-06 points and names the three lint rules (the `Readers` part, read; `npm run check` passes)
 - [x] AC-06: a script prints the project-file reads per command from kept traces (b9e560c; `node scripts/eval-project-reads.ts evals/results/v0.21.0-full`: 219 kept traces, 11 commands; the AC-06 tests, also the no-trace message)
 - [ ] AC-07: the record holds the baseline run
-- [ ] review
+- [x] review (lens set `guard`, plus one reviewer for the 3 unread test files; 6 findings, all fixed in round 1; the re-review closed each with its test)
 - [ ] verify
+
+## Findings
+
+| ID | Severity | Confidence | Pre-existing | Lens | Location | Text | Result |
+|---|---|---|---|---|---|---|---|
+| F-01 | Medium | high | no | correctness | scripts/eval-project-reads.ts:39 | wrong-result: Bash reads after a `cd` or through a `for` loop variable are not counted (`define`: 0 reads of constitution.md in 17 traces) | fixed in 76e7734 (red: 2 failing: `actual: []`) |
+| F-02 | Low | medium | no | spec/intent | scripts/lint-prompts.ts:70 | ac-not-met: the reader rules skip fenced and inline code | fixed in 9ba335d |
+| F-03 | Low | medium | no | spec/intent | scripts/lint-prompts.ts:35 | ac-not-met: reworded tool-minimizing and think-less lines slip through | fixed in 76d4bf9 |
+| F-04 | Low | high | no | simplicity | scripts/eval-project-reads.ts:109 | duplicate-logic: the ÷ 4 token rule written twice | fixed in 31ca47c |
+| F-05 | Low | high | no | simplicity | test/eval-project-reads.test.ts:52 | duplicate-logic: one result literal written twice | fixed in 7b57922 |
+| F-06 | Low | medium | no | simplicity | test/eval-project-reads.test.ts:19 | unneeded-code: a trace path built and taken apart | fixed in 7b57922 |
 
 ## Decisions
 
