@@ -48,7 +48,7 @@ The design part of the `define` interview (`<plugin root>/references/interview.m
 
 ## Build
 
-The inputs: the pick in the design folder root (its `tile.html` and key screens, from `define`); the `- Design pins:`, `Existing design:`, and `Sketches:` lines and the concern scan answers of the spec's `## Scope`; `design.md` when it exists; the token file path in the `## Token file` section of `architecture.md`; and the design-tool MCPs (for example pen.dev or Figma) that this session can reach.
+The inputs: the pick in the design folder root (its `tile.html` and key screens, from `define`); the `- Design pins:`, `Existing design:`, and `Sketches:` lines and the concern scan answers of the spec's `## Scope`; `design.md` when it exists; the token file path in the `## Token file` section of `architecture.md`; and the design-tool MCPs that this session can reach.
 
 - The token file is at the path that `architecture.md` names. Why: the token file is code.
 - The inputs decide the work:
@@ -64,7 +64,7 @@ The inputs: the pick in the design folder root (its `tile.html` and key screens,
   - A design-tool MCP is reachable and there is no existing design: also make each screen in the design tool, as the high-fidelity design, with the token names as its variables. Why: the high-fidelity design is what the visual check of a later UI unit compares.
     - The file: the design-tool file that the user named in define, or else the file that is open in the tool for this project (inside the project folder, and empty or made for this milestone). Never draw in a file that holds other work. Why: a draw call can change or overwrite the user's other designs. Without such a file, state a blocker that asks the user to open one, and continue with the HTML mockups.
     - Each design-tool call follows `<plugin root>/references/visual-check.md` `## Design-tool file`. Why: some design tools write to the file that is open in the app, whatever path the call names, and the user can switch it.
-    - Some keep the edits in the editor until the user saves (pen.dev does): after the drawing, check that the file on disk changed. When it did not, ask one question, `Save <file> in <tool>, then answer`, and wait; then check again and commit it. The checklist item of the design-tool file stays open until the file is committed; without an answer, it waits on a blocker. Why: an unsaved file is lost work, and a closed item hides it.
+    - Some design tools keep the edits in the editor until the user saves: after the drawing, check that the file on disk changed. When it did not, ask one question, `Save <file> in <tool>, then answer`, and wait; then check again and commit it. The checklist item of the design-tool file stays open until the file is committed; without an answer, it waits on a blocker. Why: an unsaved file is lost work, and a closed item hides it.
 - Pins: the token file and the mockups use every pin, where it applies. Why: the brief wins (`## Against generic looks`).
 - Mockups: self-contained HTML, one file per screen or state, named by it (`list.html`, `empty.html`), with the quality floor and the real copy of `## Against generic looks`. A custom animation is shown in the mockup that uses it.
   - Each `<style>` starts with one `:root` block of CSS custom properties: the token names and values, in the order of the token file; the rules use the names wherever a token holds the value. Why: a reader and `specstral check` compare the `:root` block with the token file.

@@ -12,10 +12,10 @@ Use the first that works: a browser MCP of the session, the project's Playwright
 
 ## Design-tool file
 
-Some design tools send each call to the file that is open in the app, whatever path the call names, with no error, and cannot open or create a file (pen.dev does). The user can open, close, or switch files in the app at any time. Why: a call to the wrong file changes the user's other designs, or reads the wrong frames, and nothing reports it.
+Some design tools send each call to the file that is open in the app, whatever path the call names, with no error, and cannot open or create a file. The user can open, close, or switch files in the app at any time. Why: a call to the wrong file changes the user's other designs, or reads the wrong frames, and nothing reports it.
 
 - The target file: the design-tool file of the frame on its `design.md` `## Screens` line or `Existing design:` line; in `build` of a `design` milestone, the file that `design.md` `## Build` picks.
-- Before each other design-tool call (a draw, a variable change, a read, an export), read which file is open (pen.dev: `get_app_state`). Why: the user can switch the file between two calls.
+- Before each other design-tool call (a draw, a variable change, a read, an export), read which file is open, with the design-tool MCP's call that reports the open file. Why: the user can switch the file between two calls.
 - Another file or no file open: make no call. The visual check records `visual check skipped: <file> not open in <tool>`. `build` of a `design` milestone states the blocker of `design.md` `## Build` that asks the user to open the file. `uat` asks one question, `Open <file> in <tool>, then answer`, waits, and reads the open file again.
 
 ## Invariants
@@ -25,8 +25,6 @@ Some design tools send each call to the file that is open in the app, whatever p
 - App run: run the project only through its test suite, or with a temporary home and data folder, in one command: `t=$(mktemp -d) && trap 'rm -rf "$t"' EXIT && export HOME="$t" XDG_CONFIG_HOME="$t/.config" XDG_DATA_HOME="$t/.local/share" XDG_STATE_HOME="$t/.local/state" XDG_CACHE_HOME="$t/.cache" && test "$HOME" = "$t" && { <command>; <command>; }`. Add the app's data-file variable to the `export`, pointed into `$t`. Put every command of the run in the group: a command after a `;` outside it runs also when the test fails. The trap removes `$t` and keeps the exit code of the run. Never run the app against the user's real home or data. Why: a run against the real home can change or delete real data, an unset or overwritten variable falls back to it, and the test stops the run.
 - A deviation still open after round 2 is a finding (severity Medium, confidence high, lens `visual check`, the screen as the location, `design-deviation: <text>`) with the result `blocker`, and a `- F-##:` line in `## Blockers`. Why: the user decides between the design and the build.
 - The `verify` item records the result: `visual check: <screens compared>` or `visual check skipped: <reason>` (no frame of this initiative, the design-tool MCP not reachable, `<file> not open in <tool>`, no browser, or `temporary home test failed`). Why: a skipped check must be visible to the user.
-
-Design-tool adapter: pen.dev exports a frame with its `execute` tool and `Export(<frame ids>, "png", <dir>)`; Figma with its image export tool.
 
 ## Done when
 
