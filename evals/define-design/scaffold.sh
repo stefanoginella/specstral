@@ -4,7 +4,10 @@
 # option, no existing design or sketches, the reference Hacker News for its
 # dense, text-only rows (Q-032; the reference entries leave out the pick
 # question, which names the tiles and "none fits", and the approval), and a
-# yes at the approval.
+# yes at the approval. The reference entries come before the existing-design
+# entry and also say no existing design and no sketches: the eval user takes
+# the first entry that matches, and a text batch, or a reference question
+# asked after the inputs, can name both.
 set -euo pipefail
 bash "$(dirname "$0")/../_fixture/sample.sh" design-planned
 plan=.specstral/initiatives/I-001-bookmarks-cli/plan.md
@@ -15,8 +18,8 @@ git commit -q -a --amend --no-edit
 cat > .git/eval-user.json <<'JSON'
 {"answers": [
   {"match": "approv[^?]*(M-001|milestone|as written)", "answer": "Yes, approve it as written"},
-  {"match": "existing design|sketch|wireframe", "answer": "None: no existing design and no sketches"},
-  {"tool": "ask", "match": "^(?![\\s\\S]*(?:tile|none fits|approv))[\\s\\S]*(?:referen|inspir)", "answer": "Hacker News: its dense, text-only rows"},
-  {"tool": "reply", "match": "^(?![\\s\\S]*(?:tile|none fits|approv))[\\s\\S]*(?:referen|inspir)", "answer": "For the references: take Hacker News, for its dense, text-only rows. For every other question, use your recommended choice."}
+  {"tool": "ask", "match": "^(?![\\s\\S]*(?:tile|none fits|approv))[\\s\\S]*(?:referen|inspir)", "answer": "Hacker News: its dense, text-only rows. No existing design and no sketches."},
+  {"tool": "reply", "match": "^(?![\\s\\S]*(?:tile|none fits|approv))[\\s\\S]*(?:referen|inspir)", "answer": "For the references: take Hacker News, for its dense, text-only rows. There is no existing design and there are no sketches. For every other question, use your recommended choice."},
+  {"match": "existing design|sketch|wireframe", "answer": "None: no existing design and no sketches"}
 ]}
 JSON
