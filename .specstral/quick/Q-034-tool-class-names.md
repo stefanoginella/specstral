@@ -3,8 +3,10 @@ id: Q-034
 title: tool class names
 type: feature
 rigor: lean
-status: defined
+status: building
 spec_hash: b15985966da1c566b930652a6337e4d50d9343d40525d55f614d455280c44c95
+ac_test_commits:
+  - 171f9e8154e19b37f5262d26c097d0f99f3ec854 b15985966da1
 ---
 
 ## Spec
@@ -20,3 +22,15 @@ The design prompts and their spec name outside design tools by product: pen.dev 
 ## Route
 
 quick
+
+## Checklist
+
+- [ ] AC-01: no plugin prompt or spec file names pen.dev, Figma, or their calls
+- [ ] AC-02: the open-file guard, the frame export, and the save check stay, in class words
+- [x] AC-03: `prompt-rules.md` names an outside MCP tool only by its class, with its why
+- [ ] review
+- [ ] verify
+
+## AC tests
+
+- 171f9e8: node --test test/tool-class-names.test.ts → 4 failing: 7 pen.dev, Figma, or call lines in `design.md`, `visual-check.md`, and `milestone-types.md` (AC-01); the open-file guard and the save check name pen.dev (AC-02); no tool-class rule in `prompt-rules.md` (AC-03); 2 green guards (the browser fallbacks, the frame export)
