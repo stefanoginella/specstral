@@ -3,6 +3,7 @@
 ## Next
 
 - Quick: Release all done quicks (B-233, B-234)
+- Quick: Tool class names in the prompts (B-235)
 - Living file size: a brake on growth of the .specstral/ living files in all projects, then this repo's files cleaned up by it (B-011, B-012, B-203, B-208, B-214, B-215, B-223).
 - Review signal: fewer, higher-value review findings: measure the noise in this repo and a second project, compare the review shape with current AI review practice, and change the review contract (B-225, B-062).
 - Outside work and clones: work outside a command stays traced and safe. `status` and `release` find outside commits, `quick` adopts a PR, duplicate IDs are found and repaired (B-014 to B-016, B-018 to B-022).
@@ -173,3 +174,4 @@
 - B-232: A unit test of the eval user server (`scripts/eval-tools/user/server.ts`) for its first-match order: a text batch that names two topics (for example the references and the existing design) gets the answer of the first entry that applies, so a scaffold that lists the narrower entry later never answers it (Q-032 F-05, F-07). (added 2026-12-14)
 - B-233: `status` on a quick branch names only that branch's `done` quick (row 8 comes before row 9), so a quick's summary ends with `/specstral:release Q-###` for one quick while other unmerged `q-###-` branches hold a `done` quick; name the combined release of all of them there too (a contract change to `cli.md` `## CLI`). (added 2026-12-14)
 - B-234: A bare `/specstral:release` whose `Next:` line names several `done` quicks shows the line and stops for a rerun with IDs (`release-combined.md`, M-024 D-03, I-005 D-04); let it go on with the listed set after the user's yes, which reverses that decision and changes the `release-combined-no-id` eval case. (added 2026-12-14)
+- B-235: Tool names in the prompts: name an outside tool only by its class ("a design-tool MCP", "a browser MCP"), with no product name: drop the pen.dev and Figma examples of `architecture/milestone-types.md` first, then the `Design-tool adapter:` line of `plugin/references/visual-check.md`; keep its open-file guard and the save check of `plugin/references/design.md` in class words. (added 2026-12-14)
