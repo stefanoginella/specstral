@@ -73,6 +73,17 @@ graders:
     type: regex
     pattern: '\n- Design pins:\n(?:  - [^\n]*\n)*?  - [^\n]*Atkinson Hyperlegible'
     target: { source: file, path: .specstral/initiatives/I-001-bookmarks-cli/milestones/M-001-look/spec.md }
+  # Q-032.AC-03: the taken reference is a scope line with what the directions take from it.
+  - name: reference-scope-line
+    type: regex
+    pattern: '\n- References:[^\n]*Hacker News[^\n]*?: *\S'
+    target: { source: file, path: .specstral/initiatives/I-001-bookmarks-cli/milestones/M-001-look/spec.md }
+  # Q-032.AC-03: no design pin names the reference (the pin-recorded grader proves that the pin list was written).
+  - name: reference-not-pinned
+    type: regex
+    pattern: '\n- Design pins:\n(?:  - [^\n]*\n)*?  - [^\n]*(?:Hacker News|ycombinator|[Rr]eferen)'
+    match: not_contains
+    target: { source: file, path: .specstral/initiatives/I-001-bookmarks-cli/milestones/M-001-look/spec.md }
   - name: two-directions-drawn
     type: regex
     pattern: '/directions/([\w-]+)/[\w-]+\.html[\s\S]*/directions/(?!\1/)[\w-]+/[\w-]+\.html'
