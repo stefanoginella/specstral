@@ -3,7 +3,7 @@ id: Q-030
 title: triage questions and commit message
 type: feature
 rigor: lean
-status: done
+status: released
 spec_hash: 1f6e0087642d9e8702c46d5288f3a3d9fd4fd88332df3b82b3e38b8ee81d76fc
 ac_test_commits:
   - cc42374f016fa085bbf9f2bf8c17a1c1d97e7b0a 1f6e0087642d

@@ -3,7 +3,7 @@ id: Q-031
 title: uat only for person checks
 type: feature
 rigor: lean
-status: done
+status: released
 spec_hash: 96d73463535c393598c52615982254718815510b2a5da77470f1868efa27dea7
 ac_test_commits:
   - dbc5008e4a8279a0fcda91e0e410a274e3a8fc61 96d73463535c

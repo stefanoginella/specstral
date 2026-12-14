@@ -3,7 +3,7 @@ id: Q-032
 title: design references, with none
 type: feature
 rigor: lean
-status: done
+status: released
 spec_hash: a0daee371170d673e9682bf34fcb4a235e949ecb95f27cd6b5f6f859e938dde1
 ac_test_commits:
   - 0db1a6744f7e071fff354236ca0e39add8517b4e 3a96b533b370
