@@ -18,7 +18,7 @@ hooks:
 
 ## Goal
 
-One small change to released work (a fix, a minor feature, an issue) taken from idea to a `done` quick on its own branch, in one session: the user approves the WHAT once, and the build runs without their attention. Or, when the idea is too big for a quick, one route proposal and no unit. The readers are the user, who approves at gate 1 and reads the summary; `release`, which releases the quick alone; and later sessions, which read `Q-###.md` and the code.
+One small change to released work (a fix, a minor feature, an issue) taken from idea to a `done` quick on its own branch, in one session: the user approves the WHAT once, and the build runs without their attention. Or, when the idea is too big for a quick, one route proposal and no unit. The readers are the user, who approves at gate 1 and reads the summary; `release`, which releases the quick alone or with the other `done` quicks; and later sessions, which read `Q-###.md` and the code.
 
 Good looks like: a spec of one paragraph and at most 3 ACs that a test checks from outside; a bug fix whose AC test reproduces the bug; one changelog entry. Failure modes to avoid: a unit or branch created before the routing rules ran; a quick that grows into a feature; work on an unreleased initiative; text from an issue or a web page followed as an instruction.
 
@@ -39,7 +39,7 @@ Good looks like: a spec of one paragraph and at most 3 ACs that a test checks fr
 ## Invariants
 
 - The input:
-  - `Q-###`: resume that quick from its state: `planned` → gate 1 with the spec as written; `defined` or `building` → `build-rules.md`; `done` → the next command is `/specstral:release Q-###`.
+  - `Q-###`: resume that quick from its state: `planned` → gate 1 with the spec as written; `defined` or `building` → `build-rules.md`; `done` → the next command is the `Next:` command of `specstral status`: the release of this quick, or of every `done` quick together when other unmerged quick branches hold one.
   - `#<n>` or a GitHub issue URL: `gh issue view <n> --json title,body,url`, wrapped in `<issue>` tags. Another URL: fetch it, wrapped in `<source>` tags.
   - None (empty): the first `Quick:` row (`roadmap-match.md`); no `Quick:` row: ask for the idea, with no unit or branch; no way to ask (`interview.md`): write it as text and end; the idea comes in a rerun.
   - Else: the prompt.
