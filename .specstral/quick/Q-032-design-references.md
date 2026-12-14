@@ -3,8 +3,10 @@ id: Q-032
 title: design references, with none
 type: feature
 rigor: lean
-status: defined
+status: building
 spec_hash: 3a96b533b37054f0aceabbf47c3542a563fbec08979cc64ed2cfda0edd92256b
+ac_test_commits:
+  - 0db1a6744f7e071fff354236ca0e39add8517b4e 3a96b533b370
 ---
 
 ## Spec
@@ -20,6 +22,18 @@ The `define` interview of a first design milestone asks for "references that the
 ## Route
 
 quick
+
+## Checklist
+
+- [x] AC-01: the reference question recommends 2-3 apps or sites, each with why, and offers none (6fd08d6)
+- [x] AC-02: a none answer: no other reference question, `- References: none.`, directions drawn (6fd08d6, eval case `define-design-references-none`)
+- [x] AC-03: a taken reference is a `- References:` scope line, and no pin names it (6fd08d6, eval case `define-design`)
+- [ ] review
+- [ ] verify
+
+## AC tests
+
+- 0db1a67: node --test test/design-references.test.ts → 3 failing: design.md `## Define` has no 2-3 app or site recommendation with why and none (AC-01), no `- References: none.` line or no-repeat rule (AC-02), no `- References: <app or site>: <what>` line, and the pin list still holds "a reference link" (AC-03)
 
 ## Decisions
 
