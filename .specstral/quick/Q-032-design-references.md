@@ -3,13 +3,15 @@ id: Q-032
 title: design references, with none
 type: feature
 rigor: lean
-status: building
+status: done
 spec_hash: a0daee371170d673e9682bf34fcb4a235e949ecb95f27cd6b5f6f859e938dde1
 ac_test_commits:
   - 0db1a6744f7e071fff354236ca0e39add8517b4e 3a96b533b370
   - fe9ff4cb12397d43006dc032e83ec5cd919f0d5a c15c716bec3d
   - 5aee743ac0a0a4b995b7e9c4f5325a82a03b0ce3 de80dfec461f
   - 1fae46cf7f66153a4eb2189c87e9b2351ae615c5 a0daee371170
+changelog:
+  - "Changed: the design `define` interview recommends 2-3 reference apps or sites that fit your product, each with why, and takes \"none\"; a reference you take is a `- References:` scope line, no longer a design pin."
 ---
 
 ## Spec
