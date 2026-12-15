@@ -336,15 +336,20 @@ export const SHARED_RUN_ALLOW: Array<{ files: [string, string]; reason: string }
 const SHARED_RUN_WORDS = 40;
 
 // Each pair of plugin .md files that shares a run of 40 or more words, outside the lines whose label an
-// equal-line rule keeps (M-035 D-03, .specstral/architecture/prompt-rules.md). A word is a whitespace-separated
-// token; a run may span line breaks. One issue per run, on the first file, naming both files and its first 8 words.
+// equal-line rule keeps in that file (its master or a copy; M-035 D-03, .specstral/architecture/prompt-rules.md).
+// A word is a whitespace-separated token; a run may span line breaks. One issue per run, on the first file,
+// naming both files and its first 8 words.
 export function lintSharedRuns(pluginDir: string, allow: Array<{ files: [string, string]; reason: string }> = SHARED_RUN_ALLOW): LintIssue[] {
-  const labels = [...equalLineRules(pluginDir).map(([prefix]) => prefix), '- Confidence:'];
+  const kept: Array<[label: string, files: string[]]> = [
+    ...equalLineRules(pluginDir).map(([prefix, master, copies]): [string, string[]] => [prefix, [master, ...copies]]),
+    ['- Confidence:', [join('references', 'review.md'), join('agents', 'reviewer.md')]],
+  ];
   const allowed = new Set(allow.map(({ files: [a, b] }) => [a, b].sort().join('\n')));
   const files = walk(pluginDir).filter((path) => path.endsWith('.md')).map((path) => relative(pluginDir, path)).sort();
   const texts = files.map((file) => {
-    const kept = readFileSync(join(pluginDir, file), 'utf8').replaceAll('\r\n', '\n').split('\n').filter((line) => !labels.some((label) => line.startsWith(`${label} `)));
-    const words = kept.join('\n').split(/\s+/).filter((word) => word !== '');
+    const labels = kept.filter(([, holders]) => holders.includes(file)).map(([label]) => label);
+    const lines = readFileSync(join(pluginDir, file), 'utf8').replaceAll('\r\n', '\n').split('\n').filter((line) => !labels.some((label) => line.startsWith(`${label} `)));
+    const words = lines.join('\n').split(/\s+/).filter((word) => word !== '');
     const windows = Array.from({ length: Math.max(0, words.length - SHARED_RUN_WORDS + 1) }, (_, i) => createHash('sha1').update(words.slice(i, i + SHARED_RUN_WORDS).join(' ')).digest('base64'));
     return { words, windows };
   });
