@@ -12,6 +12,7 @@ A rule lives in one file, and this file holds only how a session works in this r
 
 - In this repo, the product spec and the project are one repo. `.specstral/architecture.md` and its area files describe the plugin in all projects, and `plugin/` implements it. `constitution.md`, `testing.md`, and `config.yaml` are the rules of this repo only. Why: a change to Specstral's behavior needs the spec and `plugin/`; a rule for this repo needs neither.
 - `.specstral/architecture.md` and its area files are the source of truth. Build what they say. When code shows that they are wrong or unclear, stop and ask; after the user decides, change them first, in the same branch. Why: they must stay true for later units.
+- A plugin file that a spec line points to (`` `plugin/<file>` `## <Section>` ``) holds the wording of that rule and is part of the source of truth: change it first, like an area file. A new spec line points to a plugin rule instead of restating it; the spec keeps the contracts and their whys (M-036 D-01). Why: a session reads the plugin at runtime and the spec does not ship, so only the plugin copy can be the one.
 - Plugin skills, agents, and references follow the prompt-writing rules of `.specstral/architecture/prompt-rules.md` and the skill outline. Why: they are the product's prompts, and the prompt lint checks them.
 
 ## Agents
@@ -24,7 +25,7 @@ A rule lives in one file, and this file holds only how a session works in this r
 
 - Commit scope = code area: `cli`, `skills`, `agents`, `references`, `templates`, `hooks`, `evals`, `build`, `docs`.
 - A dev dependency needs a reason in the commit body.
-- Merge to `main` with a merge commit, only after the user approves. Push `main`, a tag, or a release branch only when a remote exists and the user agrees. A unit branch is pushed, with its draft PR and the CI wait, without asking (`plugin/references/build-rules.md` step 9). Why: CI must see the code before the release, and a question for that push stops an unattended build (Q-012 D-04). Run `git remote -v` in this repo before you say anything about a remote. Why: a sample project in a temp dir has no remote, and its summary is not a fact about this repo.
+- Merge to `main` with a merge commit, only after the user approves. Push `main`, a tag, or a release branch only when a remote exists and the user agrees. A unit branch is pushed, with its draft PR and the CI wait, without asking (`plugin/references/build-rules.md` `## Invariants`, step 9). Why: CI must see the code before the release, and a question for that push stops an unattended build (Q-012 D-04). Run `git remote -v` in this repo before you say anything about a remote. Why: a sample project in a temp dir has no remote, and its summary is not a fact about this repo.
 
 ## Releases
 

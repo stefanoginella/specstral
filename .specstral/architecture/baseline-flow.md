@@ -1,6 +1,6 @@
 # Baseline review flow
 
-The flow of a [baseline review](baseline-review.md) (M-016, M-017, M-018), the order that `plugin/references/baseline-review.md` runs. A bare D-## is a decision of M-016.
+The flow of a [baseline review](baseline-review.md) (M-016, M-017, M-018), the order that `plugin/references/baseline-review.md` `## Flow` runs. A bare D-## is a decision of M-016.
 
 ## Flow
 

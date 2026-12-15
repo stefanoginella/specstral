@@ -19,7 +19,7 @@ Any time: quick (on released work), triage (the roadmap order), review, status, 
 
 ## Start, interview, and close routines
 
-The three routines live in plugin reference files: `plugin/references/start.md`, `plugin/references/interview.md`, and `plugin/references/close.md`, each in its `## Invariants` (close: `## Done when`) (M-036). The contracts and their decisions:
+The three routines live in plugin reference files: `plugin/references/start.md` `## Invariants`, `plugin/references/interview.md` `## Invariants`, and `plugin/references/close.md` `## Invariants` and `## Done when` (M-036). The contracts and their decisions:
 
 **`start.md`** (every command)
 

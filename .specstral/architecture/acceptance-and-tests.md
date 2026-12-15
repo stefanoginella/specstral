@@ -11,7 +11,7 @@
 
 ## Test design
 
-After a unit is done, its tests are the truth for its behavior (`principles.md` `## Artifacts and context`), so each test is strong and has a reason to exist: it protects an AC, a risk of the `testing.md` risk table, or a past bug. The criteria, the red-run reason, and the findings list: `plugin/references/test-quality.md` (`## Goal`, `## Invariants`, `## Findings`), the one fixed list that the builder, the test writer, and the review share (M-036).
+After a unit is done, its tests are the truth for its behavior (`principles.md` `## Artifacts and context`), so each test is strong and has a reason to exist: it protects an AC, a risk of the `testing.md` risk table, or a past bug. The criteria, the red-run reason, and the findings list: `plugin/references/test-quality.md` `## Goal`, `## Invariants`, and `## Findings`, the one fixed list that the builder, the test writer, and the review share (M-036).
 
 - The project's test design lives in `testing.md` (`project-files.md` `## File jobs`). `strict` adds a test design section to the milestone `plan.md`.
 - No stub code comes before the AC-test commit. Why: a stub is production code, and the AC-test commit comes first.
