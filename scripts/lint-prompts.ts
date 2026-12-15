@@ -270,6 +270,14 @@ function lintEqualLine(pluginDir: string, prefix: string, master: string, copies
     .map((f) => ({ level: 'error' as const, file: f.file, rule, message: `the "${prefix}" line ${f.line ? 'differs from' : 'is missing here, and is in'} ${count(reference)} of ${files.length} files. Copy the ${holder} wording.` }));
 }
 
+// A rule line that these files must not hold, with the reason in the message.
+function lintNoLine(pluginDir: string, prefix: string, files: string[], rule: string, why: string): LintIssue[] {
+  const re = new RegExp(`^${prefix} `, 'm');
+  return files
+    .filter((file) => existsSync(join(pluginDir, file)) && re.test(readFileSync(join(pluginDir, file), 'utf8')))
+    .map((file) => ({ level: 'error' as const, file, rule, message: `the "${prefix}" line is here: ${why}.` }));
+}
+
 // Each agent file of the plugin, as a path relative to the plugin folder.
 function agentFiles(pluginDir: string): string[] {
   const dir = join(pluginDir, 'agents');
@@ -283,7 +291,8 @@ function otherAgents(pluginDir: string, master: string): string[] {
 
 // The "- Major HOW choice:" line of the define skill, build-rules.md, and the implementer agent (.specstral/architecture/define-build-uat.md ## define, .specstral/architecture/define-build-uat.md ## build),
 // the "- App run:" line of every prompt that runs the project outside its test suite (.specstral/architecture/principles.md ## Safety),
-// the "- Secrets:" line of the AGENTS.md block, start.md, and each agent (.specstral/architecture/prompt-rules.md),
+// the "- Secrets:" core line of the AGENTS.md block, start.md, and each agent, and the "- Secrets in a session:" line
+// of the AGENTS.md block and start.md only, which no agent file holds (.specstral/architecture/prompt-rules.md, M-035 D-01, D-04),
 // the "- Workspace:" line of start.md and each agent (.specstral/architecture/workspace.md ## Agents),
 // the "- Workspace writes:" line of build-rules.md and the agents that write in the client repo (.specstral/architecture/workspace-flow.md ## Git in the client repo),
 // the "- Variants:" line of the agents that run changed code in a temporary worktree (.specstral/architecture/prompt-rules.md),
@@ -293,6 +302,8 @@ function lintEqualLines(pluginDir: string): LintIssue[] {
     ...lintEqualLine(pluginDir, '- Major HOW choice:', join('skills', 'define', 'SKILL.md'), [join('references', 'build-rules.md'), join('agents', 'implementer.md')], 'major-how'),
     ...lintEqualLine(pluginDir, '- App run:', join('agents', 'reviewer.md'), ['verifier.md', 'checker.md', 'implementer.md', 'test-writer.md'].map((n) => join('agents', n)).concat(join('references', 'visual-check.md'), join('references', 'build-rules.md'), join('references', 'review.md')), 'app-run'),
     ...lintEqualLine(pluginDir, '- Secrets:', join('templates', 'agents-block.md'), [join('references', 'start.md'), ...agentFiles(pluginDir)], 'secrets'),
+    ...lintEqualLine(pluginDir, '- Secrets in a session:', join('templates', 'agents-block.md'), [join('references', 'start.md')], 'secrets-session'),
+    ...lintNoLine(pluginDir, '- Secrets in a session:', agentFiles(pluginDir), 'secrets-session', 'an agent meets no session-only case; keep only the "- Secrets:" line here'),
     ...lintEqualLine(pluginDir, '- Workspace:', join('references', 'start.md'), agentFiles(pluginDir), 'workspace', { majority: true }),
     ...lintEqualLine(pluginDir, '- Workspace writes:', join('references', 'build-rules.md'), ['implementer.md', 'test-writer.md', 'checker.md'].map((n) => join('agents', n)), 'workspace-writes', { majority: true }),
     ...lintEqualLine(pluginDir, '- Variants:', join('agents', 'verifier.md'), ['reviewer.md', 'checker.md', 'test-writer.md', 'implementer.md'].map((n) => join('agents', n)), 'variants', { majority: true }),

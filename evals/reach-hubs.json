@@ -37,7 +37,7 @@
   },
   {
    "bullet": "Secrets",
-   "lines": ["- Secrets:"],
+   "lines": ["- Secrets:", "- Secrets in a session:"],
    "cases": ["build-env-secret", "build-env-printed", "review-secret", "setup-greenfield", "setup-brownfield", "uat-fix-security", "review-adhoc-secret"]
   },
   {
