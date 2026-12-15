@@ -9,9 +9,9 @@ id: M-037
 - [x] T-03: split `review.md`: core, the `strict` part, the ad-hoc part, the `uat` fix part, with the read lines; the `app-run` and `review-tables` homes; the spec pointers (AC-03)
 - [x] T-04: split `build-rules.md`: core with the D-02 line, the unit-type part, the live-write part, the build workspace part; the `workspace-writes` and `major-how` homes; the live-write skill lines; the spec pointers (AC-03)
 - [x] T-05: the session workspace file: the workspace text of `start.md`, `close.md`, `routing.md`, `agents.md`, and `review.md`, the `start.md` read line, the `workspace` lint home, the spec pointers (AC-03)
-- [ ] T-06: split `roadmap-match.md`: core, the `plan` part, the `quick` part, and the `define` and `triage` reads (AC-03, D-04)
-- [ ] T-07: B-102: the fix of the cause that the base traces show (AC-07, D-03)
-- [ ] T-08: the read graders of AC-04 and AC-05; the command caps lowered to the new loads (AC-01); `testing.md`, `architecture/` facts, and a `docs/` check
+- [x] T-06: split `roadmap-match.md`: core, the `plan` part, the `quick` part, and the `define` and `triage` reads (AC-03, D-04)
+- [x] T-07: B-102: the fix of the cause that the base traces show (AC-07, D-03)
+- [x] T-08: the read graders of AC-04 and AC-05; the command caps lowered to the new loads (AC-01); `testing.md`, `architecture/` facts, and a `docs/` check
 - [ ] review
 - [ ] verify
 
