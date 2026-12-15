@@ -22,7 +22,7 @@ Good looks like: short sentences in the user's terms (what a milestone delivers,
 
 - Read-only: write, edit, or delete no file, run no `specstral set` or `specstral new`, and make no commit, branch switch, or merge. Read commands (`specstral status`, `specstral check`, `git log`, `git status`) are fine. No close routine. Why: status must be safe to run at any time, also in the middle of a build.
 - The state comes from `specstral status` and the files, never from memory of earlier sessions. Why: the CLI derives the state from the files and branches.
-- Say what waits for the user: open blockers (with the choices the next command offers), open manual actions, findings listed but not fixed, open gate-3 questions, and each due backlog row of a `Due:` line, on one line with its ID, its text from `## Backlog`, and the command of its `Due:` line. Why: these are the items that stop the work, and a due row waits on the user's choice.
+- Say what waits for the user: open blockers (with the choices the next command offers), open manual actions, findings listed but not fixed, open gate-3 questions, each due backlog row of a `Due:` line, on one line with its ID, its text from `## Backlog`, and the command of its `Due:` line, and a `Setup:` line, as an out-of-date `AGENTS.md` block with its command. Why: these are the items that stop the work, and a due row waits on the user's choice.
 - With a `Roadmap:` line, say which work comes next in the roadmap: one line holds the title of the first `## Next` row and the command of the `Roadmap:` line, as the line of the Output example; for a `Quick:` row, the backlog rows that it names follow, each by ID with short text, on that line or on lines of their own after it. Why: with no open unit, the order of `## Next` is the next choice, `Next:` names only the general one, and a title split from its command reads as two items.
 - The next command is the `Next:` line of `specstral status`, word for word, as the last line of the answer. A Specstral command runs in a new session: `Next, in a new session: /specstral:build M-002`. A merge or a `git switch` runs in the terminal: give it as the CLI prints it, and explain why it comes first. Why: the CLI rule decides the order, and one command is one session.
 
@@ -46,7 +46,7 @@ With no open unit, a `Roadmap: Quick: List and add fixes (B-001, B-002) → /spe
 
 ## Done when
 
-- The answer says where the work is, what is done, what waits for the user (each `Due:` row with its text and its command too), the `## Next` row of a `Roadmap:` line with its command, and the next command from `specstral status`.
+- The answer says where the work is, what is done, what waits for the user (each `Due:` row with its text and its command too, and a `Setup:` line with its command), the `## Next` row of a `Roadmap:` line with its command, and the next command from `specstral status`.
 - No file changed, and no state, commit, or branch changed.
 
 ## Stop and ask when

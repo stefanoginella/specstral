@@ -25,7 +25,7 @@ export interface CommandCap {
 }
 
 export const COMMAND_CAPS: Record<string, CommandCap> = {
-  build: { files: ['references/start.md', 'references/build-rules.md', 'references/close.md', 'references/test-quality.md', 'references/review.md', 'references/agents.md'], cap: 22_400 },
+  build: { files: ['references/start.md', 'references/build-rules.md', 'references/close.md', 'references/test-quality.md', 'references/review.md', 'references/agents.md'], cap: 22_500 },
   define: { files: ['references/start.md', 'references/interview.md', 'references/close.md', 'references/roadmap-match.md', 'references/agents.md'], cap: 14_600 },
   handoff: { files: ['references/start.md'], cap: 3_700 },
   plan: { files: ['references/start.md', 'references/interview.md', 'references/close.md', 'references/writers.md', 'references/agents.md', 'references/roadmap-match.md', 'templates/architecture.md'], cap: 16_300 },
@@ -33,9 +33,9 @@ export const COMMAND_CAPS: Record<string, CommandCap> = {
   release: { files: ['references/start.md', 'references/close.md', 'references/release-order.md'], cap: 10_100 },
   review: { files: ['references/start.md', 'references/review.md', 'references/agents.md'], cap: 13_600 },
   setup: { files: ['references/start.md', 'references/close.md', 'references/setup-host.md', 'references/setup-docs.md', 'templates/config.yaml', 'templates/agents-block.md'], cap: 13_600 },
-  status: { files: ['references/start.md'], cap: 3_200 },
+  status: { files: ['references/start.md'], cap: 3_300 },
   triage: { files: ['references/start.md', 'references/roadmap-match.md', 'references/close.md', 'references/triage-merge.md'], cap: 13_000 },
-  uat: { files: ['references/start.md', 'references/build-rules.md', 'references/close.md', 'references/test-quality.md', 'references/review.md', 'references/agents.md'], cap: 23_900 },
+  uat: { files: ['references/start.md', 'references/build-rules.md', 'references/close.md', 'references/test-quality.md', 'references/review.md', 'references/agents.md'], cap: 24_000 },
 };
 
 // The cap of each agent file, by its name in plugin/agents/.
