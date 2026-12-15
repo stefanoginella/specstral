@@ -57,7 +57,7 @@ export const REFERENCE_CAPS: Record<string, number> = {
   'references/ai-checklist.md': 1_500,
   'references/baseline-review.md': 6_100,
   'references/build-types.md': 1_000,
-  'references/build-workspace.md': 1_800,
+  'references/build-workspace.md': 1_900,
   'references/design.md': 5_900,
   'references/explore.md': 1_400,
   'references/live-write.md': 900,

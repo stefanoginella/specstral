@@ -1,6 +1,6 @@
 # Build workspace
 
-The workspace-mode rules of `build`, `quick`, and `uat`, on top of `<plugin root>/references/build-rules.md`: a session reads it when `.specstral/config.yaml` has a `workspace:` key, before its first client write. `<ID>` is the unit ID; the record is the unit's `report.md` (milestone) or its `Q-###.md` (quick). `<plugin root>` is the folder that holds this `references/` folder.
+The workspace-mode rules of `build`, `quick`, and `uat`, on top of `<plugin root>/references/build-rules.md`: a session reads it when `.specstral/config.yaml` has a `workspace:` key, before step 1 of `build-rules.md`, which sets the unit `building` (`uat` sets it before its first client write). `<ID>` is the unit ID; the record is the unit's `report.md` (milestone) or its `Q-###.md` (quick). `<plugin root>` is the folder that holds this `references/` folder.
 
 ## Invariants
 
