@@ -12,7 +12,7 @@ id: M-036
 - [x] AC-06: the safety texts keep each rule (`secrets.md`, `principles.md` `## Safety`, and `workspace-flow.md` `## Git in the client repo` equal to 22bed83)
 - [x] AC-07: `AGENTS.md` `## Product` and `architecture.md` `## Product contracts` name pointed plugin files as source of truth
 - [x] review (lens sets `docs` and `agent instructions`: 9 findings, F-01 to F-09, all fixed in fix round 1; the `docs` re-review closed each one by its reading of the fixed text, with no new Medium+ finding)
-- [x] verify (`npm run check`: static checks green, 1,073 tests pass; `specstral check M-036`: 0 errors; the 20-word count, the pointer check, and the safety-text compare of AC-02, AC-04, and AC-06 after the fix; no smoke eval: no change to `plugin/`, `evals/`, or `src/`; no manual check: no command changed)
+- [x] verify (`npm run check`: static checks green, 1,073 tests pass; `specstral check M-036`: 0 errors; the 20-word count, the pointer check, and the safety-text compare of AC-02, AC-04, and AC-06 after the fix; no smoke eval: no change to `plugin/`, `evals/`, or `src/`; no manual check: no command changed; CI green on 67b2a9f, PR #53)
 
 ## Findings
 

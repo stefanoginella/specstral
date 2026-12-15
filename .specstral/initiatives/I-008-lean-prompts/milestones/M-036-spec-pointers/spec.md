@@ -4,7 +4,7 @@ title: spec pointers
 type: docs
 rigor: lean
 uat: no
-status: building
+status: done
 spec_hash: 7fe41371820106cc3c972d1846d8bad03263d912c5df32742dbb2d6d0f582533
 ---
 
