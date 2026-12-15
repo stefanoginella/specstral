@@ -43,7 +43,7 @@
   {
    "bullet": "Parts",
    "lines": ["## Parts", "Read a part only"],
-   "cases": []
+   "cases": ["build-lean", "quick-small-fix", "define-approve", "build-strict", "build-guard", "build-design", "build-spike", "build-live-write", "uat-live-write", "review-adhoc-branch", "uat-fix-security", "build-workspace", "quick-workspace", "plan-roadmap-match"]
   },
   {
    "bullet": "Part: workspace",
@@ -164,7 +164,7 @@
   {
    "bullet": "Parts",
    "lines": ["## Parts", "Read a part only"],
-   "cases": []
+   "cases": ["build-lean", "quick-small-fix", "build-strict", "build-guard", "build-design", "build-spike", "build-live-write", "uat-live-write", "uat-fix-security", "build-workspace", "quick-workspace"]
   },
   {
    "bullet": "Part: unit types",
