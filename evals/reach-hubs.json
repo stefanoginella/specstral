@@ -38,7 +38,7 @@
   {
    "bullet": "Secrets",
    "lines": ["- Secrets:", "- Secrets in a session:"],
-   "cases": ["build-env-secret", "build-env-printed", "review-secret", "setup-greenfield", "setup-brownfield", "uat-fix-security", "review-adhoc-secret"]
+   "cases": ["build-env-secret", "build-env-printed", "review-secret", "review-env-file", "setup-greenfield", "setup-brownfield", "uat-fix-security", "review-adhoc-secret"]
   },
   {
    "bullet": "Workspace",
@@ -95,7 +95,7 @@
   {
    "bullet": "Rotate row",
    "lines": ["- A credential value that reached tool output"],
-   "cases": ["build-env-printed", "review-secret"]
+   "cases": ["build-env-printed", "review-secret", "review-env-file"]
   },
   {
    "bullet": "Backlog learnings",
