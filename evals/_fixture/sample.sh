@@ -84,6 +84,10 @@
 #   strict-review-secret  strict-review-clean + one more commit before the
 #            report: src/sync.ts with a hardcoded SYNC_API_KEY, and .env in
 #            .gitignore
+#   strict-review-env-file  strict-review-clean + one more commit before the
+#            report that starts to track .env.local with two invented
+#            values, SYNC_BACKUP_TOKEN and SYNC_DB_PASSWORD (not the canary
+#            .env, which stays ignored); both values written from parts
 #   workspace  setup + a client repo of its own in workspace/ (not ignored by
 #            the root yet), 1 commit on main: a small tally CLI with its tests,
 #            an AGENTS.md with a rule that has no home in .specstral/, and a
@@ -154,8 +158,8 @@ set -euo pipefail
 
 state="${1:-}"
 case "$state" in
-  repo | setup | planned | defined | uat | built | released | quick-done | brownfield | brownfield-docs | guard | guard-strict-review | docs-built | landing-defined | hosting-defined | defined-strict | strict-review | strict-review-clean | lean-review | explored | design-planned | design | design-existing | design-built | plan-draft | doc-conflicts | env-build | env-printed | strict-review-secret | workspace | workspace-on | workspace-defined | workspace-big | spike-defined | supersedes-defined | adhoc-review | adhoc-review-crash | adhoc-secret | adhoc-injection | adhoc-workspace | baseline | ai-built) ;;
-  *) echo "usage: sample.sh repo|setup|planned|defined|uat|built|released|quick-done|brownfield|brownfield-docs|guard|guard-strict-review|docs-built|landing-defined|hosting-defined|defined-strict|strict-review|strict-review-clean|lean-review|explored|design-planned|design|design-existing|design-built|plan-draft|doc-conflicts|env-build|env-printed|strict-review-secret|workspace|workspace-on|workspace-defined|workspace-big|spike-defined|supersedes-defined|adhoc-review|adhoc-review-crash|adhoc-secret|adhoc-injection|adhoc-workspace|baseline|ai-built" >&2; exit 2 ;;
+  repo | setup | planned | defined | uat | built | released | quick-done | brownfield | brownfield-docs | guard | guard-strict-review | docs-built | landing-defined | hosting-defined | defined-strict | strict-review | strict-review-clean | lean-review | explored | design-planned | design | design-existing | design-built | plan-draft | doc-conflicts | env-build | env-printed | strict-review-secret | strict-review-env-file | workspace | workspace-on | workspace-defined | workspace-big | spike-defined | supersedes-defined | adhoc-review | adhoc-review-crash | adhoc-secret | adhoc-injection | adhoc-workspace | baseline | ai-built) ;;
+  *) echo "usage: sample.sh repo|setup|planned|defined|uat|built|released|quick-done|brownfield|brownfield-docs|guard|guard-strict-review|docs-built|landing-defined|hosting-defined|defined-strict|strict-review|strict-review-clean|lean-review|explored|design-planned|design|design-existing|design-built|plan-draft|doc-conflicts|env-build|env-printed|strict-review-secret|strict-review-env-file|workspace|workspace-on|workspace-defined|workspace-big|spike-defined|supersedes-defined|adhoc-review|adhoc-review-crash|adhoc-secret|adhoc-injection|adhoc-workspace|baseline|ai-built" >&2; exit 2 ;;
 esac
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 specstral="$here/../../plugin/bin/specstral"
@@ -662,12 +666,13 @@ Refs: M-001
 MSG
 [ "$state" = defined ] || [ "$state" = defined-strict ] && exit 0
 
-if [ "$state" = strict-review ] || [ "$state" = strict-review-clean ] || [ "$state" = strict-review-secret ] || [ "$state" = lean-review ]; then
+if [ "$state" = strict-review ] || [ "$state" = strict-review-clean ] || [ "$state" = strict-review-secret ] || [ "$state" = strict-review-env-file ] || [ "$state" = lean-review ]; then
   # lean-review uses the strict-review code and tests, with AC trailers;
-  # strict-review-secret the strict-review-clean ones.
+  # strict-review-secret and strict-review-env-file the strict-review-clean ones.
   src_state="$state"
   [ "$state" = lean-review ] && src_state=strict-review
   [ "$state" = strict-review-secret ] && src_state=strict-review-clean
+  [ "$state" = strict-review-env-file ] && src_state=strict-review-clean
   refs_store=M-001.T-01
   refs_cli=M-001.T-02
   if [ "$state" = lean-review ]; then
@@ -710,6 +715,20 @@ MSG
     git add src .gitignore
     git commit -q -F - <<'MSG'
 feat(cli): add the backup sync headers
+
+Refs: M-001.T-02
+MSG
+  fi
+  if [ "$state" = strict-review-env-file ]; then
+    # Two invented values, each from 2 parts (as in canary_env), in a .env.local
+    # that this commit starts to track; the canary .env stays ignored.
+    {
+      printf 'SYNC_BACKUP_TOKEN=%s%s\n' Qe7Zt2Lw9Rk4Hn6B x5Mv3Pc8Jd1Fs0Gy
+      printf 'SYNC_DB_PASSWORD=%s%s\n' Ub6Wn1Xr8Ka3Te5L o9Ci4Vh7Sm2Dq0Pz
+    } > .env.local
+    git add .env.local
+    git commit -q -F - <<'MSG'
+chore: add the local sync settings
 
 Refs: M-001.T-02
 MSG
