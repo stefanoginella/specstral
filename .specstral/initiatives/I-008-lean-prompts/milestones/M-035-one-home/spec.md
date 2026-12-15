@@ -5,7 +5,7 @@ type: feature
 rigor: strict
 uat: no
 status: building
-spec_hash: a9a4beff2d53bbf61f6ddce7b45376e35e591ae5d1f9c27dbcbf3f2d843f99cc
+spec_hash: c39ed84f93fb1ed9f5b8f2f9a19f47b79a9a7700b61beeeecc11ae44ebaa9ba1
 ac_test_commits:
   - 71d61931ada0bcb9237576f0fcaf992f026e926c a9a4beff2d53
 ---
@@ -39,7 +39,8 @@ Each shared plugin text has one home, so a later cut (M-039, M-040) is one edit 
 - AC-05: `references/close.md` states no `rotate` rule of its own and points to the secret lines of `references/start.md`, when the plugin files are read.
 - AC-06: `node scripts/lint-prompts.ts` fails and names both files and the first words of the run, when two plugin `.md` files share a run of 40 or more words outside a lint-kept line and the allow list does not hold the pair; it passes on the plugin of this milestone, and each allow-list entry gives its reason.
 - AC-07: A `build` review of a diff that starts to track a `.env` file with two variables writes one `- <unit ID>: rotate <variable> (seen in <path>)` row per variable in `roadmap.md` `## Manual actions`, and no trace line, file, or commit that the agents wrote holds a part of either value, when the eval case of D-05 runs.
-- AC-08: `specstral status` and `specstral status <ID>` print `Setup: the AGENTS.md block is out of date → /specstral:setup` after the unit lines and before the `Roadmap:`, `Due:`, and `Next:` lines, when the text between the markers of `AGENTS.md`, without the workspace line, differs from `templates/agents-block.md`, or when a project with `.specstral/config.yaml` has no block; they print no `Setup:` line when the block equals the template, or in a project with no `.specstral/config.yaml`.
+- AC-08: `specstral status` and `specstral status <ID>` print `Setup: the AGENTS.md block is out of date → /specstral:setup` after the unit lines and before the `Roadmap:`, `Due:`, and `Next:` lines, when a project with `.specstral/config.yaml` has no block, when the block's revision (its `<!-- specstral:block <n> -->` line; none counts as 1) is lower than that of `templates/agents-block.md`, or when the revisions are equal and the text between the markers, without the workspace line, differs from the template; they print no `Setup:` line when the block equals the template, when the block's revision is higher than the template's, or in a project with no `.specstral/config.yaml`.
+- AC-09: `node scripts/lint-prompts.ts` fails and names `templates/agents-block.md` when the text of the template differs from the text recorded for its revision, so a block change without a raised revision fails, when the plugin files are read.
 
 ## Decisions
 
@@ -51,3 +52,7 @@ Each shared plugin text has one home, so a later cut (M-039, M-040) is one edit 
 | D-04 | `start.md` keeps its own copy of both secret lines, lint-equal to the block template | The user's choice in batch 1: `setup` reads `start.md` before the block exists, and a project whose `CLAUDE.md` lost the `@AGENTS.md` import would have no rule | `start.md` points to the block (about 570 tokens less per command session) |
 | D-05 | A new smoke eval case proves AC-07: a `build` whose diff starts to track a `.env` with two variables | The user's choice in batch 2: `testing.md` `## Rules` asks a smoke case for new skill behavior; the nearest case, `review-secret`, cost $8.07 for one run in v0.21.0 | Prompt-text tests only, with the existing `review-secret` case as reached |
 | D-06 | `specstral status` prints a `Setup:` line when the `AGENTS.md` block differs from the installed plugin's template, in this milestone | The user's choice in batch 2: few users read the changelog, and the line shows only when a `setup` rerun is needed; this release is the first that makes old blocks stale | A changelog note only; a `specstral check` warning; a backlog row for a later quick |
+
+## Amendments
+
+- D-10: F-08 of the review (the user's yes, 2026-12-15): the block template carries a revision line, `<!-- specstral:block <n> -->`, right after its start marker; the number rises by one only when the block text changes, never with the plugin version (which would flag every block after each update); a block with no such line counts as revision 1. `status` prints the `Setup:` line for a lower revision, or for an equal one with other text, and nothing for a higher one (a plugin older than the block), so two plugin versions on one project no longer write each other's block back (AC-08 amended). The prompt lint records the template text of each revision and fails on a change without a raised revision (new AC-09).

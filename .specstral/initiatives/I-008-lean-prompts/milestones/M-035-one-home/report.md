@@ -11,16 +11,13 @@ id: M-035
 - [x] T-05: the `shared-run` lint rule with its allow list
 - [x] T-06: the `Setup:` line of `specstral status`, and the rebuilt bundle
 - [x] T-07: the eval case of D-05 and its hub-map and reach entries
+- [ ] T-08: the block revision of D-10 (review F-08): the revision line, its compare in `status`, and the `block-revision` lint rule
 - [ ] review
 - [ ] verify
 
 ## AC tests
 
 - 71d6193: node --test test/one-home-lint.test.ts test/shared-run-lint.test.ts test/status-setup-line.test.ts test/review-env-file.test.ts test/status.test.ts test/workspace-root.repro.test.ts; node scripts/check-evals.ts → 23 failing of 72: `lintSharedRuns` and `SHARED_RUN_ALLOW` are not exported (AC-06); no `secrets-session`, `line-numbers`, `adhoc-reads`, or `history` rule, and the whole `- Confidence:` line is not compared (AC-03, AC-04); the agent files name the session-only cases, no `- Secrets in a session:` line, `close.md` states its own `rotate` rule (AC-01, AC-02, AC-05); `status` prints no `Setup:` line (AC-08); `review-env-file` scaffold in a temp folder: `rotate-token-row`, `rotate-password-row`, `file-finding-row` fail (AC-07, free graders); the M-014.AC-01, rows, and workspace-root status outputs changed to the AC-08 result
-
-## Blockers
-
-- Gate 3: F-08: the `Setup:` line compares the block with the installed template only, so a teammate on an older plugin is told to rerun setup, and that rerun writes the older block back into the tracked `AGENTS.md`. A fix changes AC-08. (A) keep AC-08 as approved and add a backlog row for a versioned block; (B) amend AC-08: the block records the plugin version, and `status` prints the line only for an older block (a re-define of AC-08, new AC tests).
 
 ## Findings
 
@@ -33,7 +30,7 @@ id: M-035
 | F-05 | Medium | high | no | test quality | test/one-home-lint.test.ts:103 | missing-ac-test: the AC-02 phrase list misses cases of the pasted value, the row outside a command, and the unseen value | fix round 1 (confirmed by a mutation) |
 | F-06 | Medium | high | no | test quality | test/one-home-lint.test.ts:40 | missing-ac-test: the AC-01 check reads only lines with "secret", "credential", or "rotate" | fix round 1 (confirmed by a probe) |
 | F-07 | Medium | medium | no | data/API contract | plugin/skills/status/SKILL.md:25 | contract-undocumented: no prompt relays the `Setup:` line to the user (also agent instructions, spec/intent) | fix round 1 (confirmed) |
-| F-08 | Medium | medium | no | data/API contract | src/commands/status.ts:256 | format-unversioned: a newer block than the installed template is also called out of date | blocker |
+| F-08 | Medium | medium | no | data/API contract | src/commands/status.ts:256 | format-unversioned: a newer block than the installed template is also called out of date | gate 3 answered: D-10 amends AC-08 and adds AC-09; built in T-08 |
 | F-09 | Medium | medium | no | agent instructions | plugin/references/review.md:61 | prompt-contradiction: the row per variable covers any changed secret file in `review.md`, only a newly tracked one in `close.md` and the spec | fix round 1 (confirmed) |
 | F-10 | Medium | high | no | documentation quality | README.md:186 | doc-missing: the README names no `rotate` row for a newly tracked secret file, and no step for the branch history | fix round 1 (confirmed) |
 | F-11 | Low | medium | no | documentation quality | README.md:64 | doc-missing: the Update section does not name the `AGENTS.md` block or the `Setup:` line | fix round 1 |
