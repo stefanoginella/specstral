@@ -162,6 +162,26 @@
    "cases": []
   },
   {
+   "bullet": "Parts",
+   "lines": ["## Parts", "Read a part only"],
+   "cases": []
+  },
+  {
+   "bullet": "Part: unit types",
+   "lines": ["- `<plugin root>/references/build-types.md`:"],
+   "cases": ["build-guard", "build-design", "build-design-existing", "review-docs", "build-spike", "build-live-write", "review-guard-strict", "review-docs-strict", "uat-design"]
+  },
+  {
+   "bullet": "Part: live write",
+   "lines": ["- `<plugin root>/references/live-write.md`:"],
+   "cases": ["build-live-write", "build-strict-live-write", "quick-live-write", "uat-live-write"]
+  },
+  {
+   "bullet": "Part: workspace",
+   "lines": ["- `<plugin root>/references/build-workspace.md`:"],
+   "cases": ["build-workspace", "quick-workspace", "uat-workspace"]
+  },
+  {
    "bullet": "Order: set building, resume",
    "lines": ["- The order", "1. `specstral set"],
    "cases": ["build-lean", "build-guard", "build-design", "review-docs"]
@@ -242,31 +262,6 @@
    "cases": ["build-strict", "quick-strict"]
   },
   {
-   "bullet": "Unit types",
-   "lines": ["- Steps 3"],
-   "cases": ["build-guard", "build-design", "build-design-existing", "review-docs", "build-spike"]
-  },
-  {
-   "bullet": "guard",
-   "lines": ["- `guard`: proves"],
-   "cases": ["build-guard", "build-live-write", "review-guard-strict"]
-  },
-  {
-   "bullet": "docs",
-   "lines": ["- `docs`: proves"],
-   "cases": ["review-docs", "review-docs-strict"]
-  },
-  {
-   "bullet": "design",
-   "lines": ["- `design`: builds"],
-   "cases": ["build-design", "build-design-existing", "uat-design"]
-  },
-  {
-   "bullet": "spike",
-   "lines": ["- `spike`: writes"],
-   "cases": ["build-spike"]
-  },
-  {
    "bullet": "App run",
    "lines": ["- App run:"],
    "cases": ["review-panel"]
@@ -333,7 +328,7 @@
   },
   {
    "bullet": "Live write",
-   "lines": ["- Live write:", "- Definition: a", "- Test mode:", "- Deploy: a", "- Stop and", "- Yes: remove", "- No: add", "- Yes, and", "Why: a live"],
+   "lines": ["- Live write:"],
    "cases": ["build-live-write", "build-strict-live-write", "quick-live-write", "uat-live-write"]
   },
   {
@@ -367,46 +362,6 @@
    "cases": ["build-strict", "build-lean", "build-workspace", "quick-workspace", "uat-workspace"]
   },
   {
-   "bullet": "Workspace mode",
-   "lines": ["- Workspace mode (a"],
-   "cases": ["build-workspace", "quick-workspace", "uat-workspace"]
-  },
-  {
-   "bullet": "Workspace: where the work goes",
-   "lines": ["- Where the work goes:"],
-   "cases": ["build-workspace", "quick-workspace", "uat-workspace"]
-  },
-  {
-   "bullet": "Workspace: the start",
-   "lines": ["- The start:"],
-   "cases": ["build-workspace", "quick-workspace", "uat-workspace"]
-  },
-  {
-   "bullet": "Workspace: the client branch",
-   "lines": ["- The client branch:"],
-   "cases": ["build-workspace", "quick-workspace", "uat-workspace"]
-  },
-  {
-   "bullet": "Workspace: the client commands",
-   "lines": ["- The client commands:"],
-   "cases": ["build-workspace", "quick-workspace", "uat-workspace"]
-  },
-  {
-   "bullet": "Workspace: the record",
-   "lines": ["- The record:"],
-   "cases": ["build-workspace", "quick-workspace", "uat-workspace"]
-  },
-  {
-   "bullet": "Workspace: push and draft PR",
-   "lines": ["- Push and draft PR,"],
-   "cases": ["build-workspace", "quick-workspace"]
-  },
-  {
-   "bullet": "Workspace writes",
-   "lines": ["- Workspace writes:"],
-   "cases": ["build-workspace", "quick-workspace", "uat-workspace"]
-  },
-  {
    "bullet": "Open blockers do not stop the close",
    "lines": ["- Open blockers"],
    "cases": ["quick-live-write", "uat-live-write", "review-unproven", "build-close-blocker"]
@@ -432,11 +387,6 @@
    "cases": ["build-lean", "build-strict", "build-workspace"]
   },
   {
-   "bullet": "Done: other types",
-   "lines": ["- A `guard`,"],
-   "cases": ["build-guard", "review-docs", "build-design", "build-spike"]
-  },
-  {
    "bullet": "Done: review",
    "lines": ["- The review pipeline"],
    "cases": ["build-lean", "review-docs"]
@@ -455,11 +405,6 @@
    "bullet": "Done: remote",
    "lines": ["- With a"],
    "cases": ["build-guard"]
-  },
-  {
-   "bullet": "Done: workspace",
-   "lines": ["- Workspace mode: `## Client"],
-   "cases": ["build-workspace", "quick-workspace", "uat-workspace"]
   },
   {
    "bullet": "Done: checklist",

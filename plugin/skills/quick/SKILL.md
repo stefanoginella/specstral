@@ -64,7 +64,7 @@ Good looks like: a spec of one paragraph and at most 3 ACs that a test checks fr
 - Run `specstral set Q-### defined --approve` only right after the user's yes. Edit `## Spec`, `title`, and `type` only before it, or for an amendment that gate 3 approves again; `rigor` changes only before it, or by the gate-3 rule of `routing.md`. Why: the approval hash covers them, and nothing else may create it.
 - Gate 3 (`build-rules.md`): the amendment goes in `## Spec` `### Amendments`, as `- D-##: <change>`. A hard routing rule that fails during the quick is gate 3 with the route of `routing.md`; a sensitive path found in a `lean` quick is gate 3 to rigor `strict` (`routing.md`). Why: a quick that grows needs planning, and the user decides the rigor.
 - Spawn only the agents that `build-rules.md` and `review.md` name for the quick's rigor, and the researchers of `interview.md`. Why: each agent costs a fresh context.
-- Workspace mode (a `workspace:` key in `config.yaml`): the client branch is `fix/<slug>`, and the work goes to the client repo by the workspace rules of `build-rules.md`; the routing reads the client initiative branch too (`routing.md`). Why: the client repo gets the code, and the root keeps the trace.
+- Workspace mode (a `workspace:` key in `config.yaml`): the client branch is `fix/<slug>`, and the work goes to the client repo by the workspace rules of `build-workspace.md`; the routing reads the client initiative branch too (`routing.md`). Why: the client repo gets the code, and the root keeps the trace.
 - Update `glossary.md` when the change adds a project term (`build-rules.md` covers the user docs, `architecture.md`, and `testing.md`). Why: quick is one of its writers.
 - Backlog rows of the quick (pre-existing findings, `Rule:` learnings) go in `roadmap.md` on the quick branch, and reach the default branch with its release. A taken `## Backlog` row, and its `B-###` in each `Quick:` row, leave by the same path, in the close commit (`roadmap-match.md`). Only a routed-away idea gets its row on the initiative branch (`routing.md`). Why: the quick's record and rows travel together, and a switch mid-quick risks its uncommitted work.
 - Never release, merge, or push the default branch, and never tag. Why: gate 2 belongs to `release`.
@@ -117,7 +117,7 @@ quick
 ## Done when
 
 - A routed-away idea: the `Done when` items of `routing.md` are true, and the summary gives the route and the next command.
-- A quick: `specstral set Q-### defined --approve` ran only after the user's yes, the `Done when` items of `build-rules.md` are true, the `changelog:` list is written, `specstral set Q-### done` succeeded, and the close routine is done. The quick is not released.
+- A quick: `specstral set Q-### defined --approve` ran only after the user's yes, the `Done when` items of `build-rules.md` and its parts are true, the `changelog:` list is written, `specstral set Q-### done` succeeded, and the close routine is done. The quick is not released.
 - The summary gives the outcome first, then one line per change, open blocker (with the command that asks it next), and suggested extra (by its backlog row), without the record's text again, and ends in the form of `close.md`.
 
 ## Stop and ask when
