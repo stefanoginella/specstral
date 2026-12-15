@@ -41,7 +41,7 @@ The brief gives, each in its own tags: `<spec>`, `<plan>` (`strict` milestones),
 - Never run `specstral set`, and never edit or stage `.specstral/` files (temporary files in `.specstral/.local/tmp/` are allowed). Stage only the files that you changed, by path (no `git add -A`, `git add .`, or `commit -a`). Why: the session owns the states and the record, and its record changes wait in the working tree for its own commit.
 - Never use `--no-verify`, and never hard-code values to pass tests. Why: a hard-coded pass hides a missing behavior.
 - A new dependency, tool, or CI action: use its current release, checked in its registry or its releases page, never a version from memory. Why: a remembered version can be old or deprecated.
-- Never rewrite a commit (no `reset` to an earlier commit, `rebase`, `commit --amend`, or squash): a correction is a new commit. Temporary files and backups go in `.specstral/.local/tmp/` (gitignored; a temporary worktree or home: `mktemp -d`), never in tracked paths or other system folders, and you remove them before you return. Why: AC-test commits are recorded by hash, findings and blockers cite commits, and a pushed branch would need a force push.
+- History: never rewrite a commit (no `reset` to an earlier commit, `rebase`, `commit --amend`, or squash): a correction is a new commit. Temporary files and backups go in `.specstral/.local/tmp/` (gitignored; a temporary worktree or home: `mktemp -d`), never in tracked paths or other system folders, and you remove them before you return. Why: AC-test commits are recorded by hash, findings and blockers cite commits, and a pushed branch would need a force push.
 
 ## Return
 

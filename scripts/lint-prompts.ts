@@ -221,28 +221,28 @@ function definitions(text: string, keys: string[], table: boolean): Map<string, 
   return found;
 }
 
-// The severity and confidence definitions of review.md and the reviewer agent are equal,
-// and the severity definitions of the verifier agent too (it gets no confidence).
+// The severity definitions of review.md equal those of the reviewer and verifier agents, and the whole
+// "- Confidence:" line of review.md equals that of the reviewer (the verifier gets no confidence; M-035 B-153).
 function lintReviewTables(pluginDir: string): LintIssue[] {
   const review = join(pluginDir, 'references', 'review.md');
   if (!existsSync(review)) return [];
-  const a = readFileSync(review, 'utf8');
+  const a = readFileSync(review, 'utf8').replaceAll('\r\n', '\n');
   const line = (text: string, start: string) => text.split('\n').find((l) => l.startsWith(start)) ?? '';
   const severities = ['Critical', 'High', 'Medium', 'Low'];
-  const confidences = ['`high`', '`medium`', '`low`'];
-  const ours = { severity: definitions(a, severities, true), confidence: definitions(line(a, '- Confidence:'), confidences, false) };
-  const agents: Array<[string, Array<'severity' | 'confidence'>]> = [['reviewer.md', ['severity', 'confidence']], ['verifier.md', ['severity']]];
-  return agents.flatMap(([name, whats]) => {
+  const ours = { severity: definitions(a, severities, true), confidence: line(a, '- Confidence: ') };
+  const agents: Array<[string, boolean]> = [['reviewer.md', true], ['verifier.md', false]];
+  return agents.flatMap(([name, confidence]) => {
     const path = join(pluginDir, 'agents', name);
     if (!existsSync(path)) return [];
-    const b = readFileSync(path, 'utf8');
-    const severity = /^- .*Severity, one threshold each:.*$/m.exec(b)?.[0] ?? '';
-    const theirs = { severity: definitions(severity, severities, false), confidence: definitions(line(b, '- Confidence:'), confidences, false) };
-    return whats.flatMap((what) => {
-      const keys = what === 'severity' ? severities : confidences;
-      const differ = keys.filter((k) => !ours[what].get(k) || ours[what].get(k) !== theirs[what].get(k));
-      return differ.length === 0 ? [] : [{ level: 'error' as const, file: join('agents', name), rule: 'review-tables', message: `the ${what} definitions of ${differ.join(', ')} differ from references/review.md. Copy the review.md wording.` }];
-    });
+    const b = readFileSync(path, 'utf8').replaceAll('\r\n', '\n');
+    const file = join('agents', name);
+    const severity = definitions(/^- .*Severity, one threshold each:.*$/m.exec(b)?.[0] ?? '', severities, false);
+    const differ = severities.filter((k) => !ours.severity.get(k) || ours.severity.get(k) !== severity.get(k));
+    const issues: LintIssue[] = differ.length === 0 ? [] : [{ level: 'error', file, rule: 'review-tables', message: `the severity definitions of ${differ.join(', ')} differ from references/review.md. Copy the review.md wording.` }];
+    if (confidence && (!ours.confidence || ours.confidence !== line(b, '- Confidence: '))) {
+      issues.push({ level: 'error', file, rule: 'review-tables', message: `the "- Confidence:" line ${ours.confidence && line(b, '- Confidence: ') ? 'differs from' : 'is missing here or in'} references/review.md. Copy the review.md wording.` });
+    }
+    return issues;
   });
 }
 
@@ -296,7 +296,9 @@ function otherAgents(pluginDir: string, master: string): string[] {
 // the "- Workspace:" line of start.md and each agent (.specstral/architecture/workspace.md ## Agents),
 // the "- Workspace writes:" line of build-rules.md and the agents that write in the client repo (.specstral/architecture/workspace-flow.md ## Git in the client repo),
 // the "- Variants:" line of the agents that run changed code in a temporary worktree (.specstral/architecture/prompt-rules.md),
-// and the "- Dry run:" and "- Search scope:" lines of each agent (.specstral/architecture/prompt-rules.md, Q-022).
+// the "- Dry run:" and "- Search scope:" lines of each agent (.specstral/architecture/prompt-rules.md, Q-022),
+// the "- Line numbers:" and "- Reads of an ad-hoc review:" lines of the reviewer and verifier agents,
+// and the "- History:" line of the implementer and test-writer agents (.specstral/architecture/prompt-rules.md, M-035 B-153, B-238).
 function lintEqualLines(pluginDir: string): LintIssue[] {
   return [
     ...lintEqualLine(pluginDir, '- Major HOW choice:', join('skills', 'define', 'SKILL.md'), [join('references', 'build-rules.md'), join('agents', 'implementer.md')], 'major-how'),
@@ -309,6 +311,9 @@ function lintEqualLines(pluginDir: string): LintIssue[] {
     ...lintEqualLine(pluginDir, '- Variants:', join('agents', 'verifier.md'), ['reviewer.md', 'checker.md', 'test-writer.md', 'implementer.md'].map((n) => join('agents', n)), 'variants', { majority: true }),
     ...lintEqualLine(pluginDir, '- Dry run:', join('agents', 'reviewer.md'), otherAgents(pluginDir, 'reviewer.md'), 'dry-run', { majority: true }),
     ...lintEqualLine(pluginDir, '- Search scope:', join('agents', 'reviewer.md'), otherAgents(pluginDir, 'reviewer.md'), 'search-scope', { majority: true }),
+    ...lintEqualLine(pluginDir, '- Line numbers:', join('agents', 'reviewer.md'), [join('agents', 'verifier.md')], 'line-numbers'),
+    ...lintEqualLine(pluginDir, '- Reads of an ad-hoc review:', join('agents', 'reviewer.md'), [join('agents', 'verifier.md')], 'adhoc-reads'),
+    ...lintEqualLine(pluginDir, '- History:', join('agents', 'implementer.md'), [join('agents', 'test-writer.md')], 'history'),
   ];
 }
 
