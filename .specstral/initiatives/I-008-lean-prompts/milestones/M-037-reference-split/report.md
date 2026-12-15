@@ -19,6 +19,46 @@ id: M-037
 
 - 978118a: node --test test/reference-split-budget.test.ts test/reference-split.test.ts test/reference-split-graders.test.ts test/spec-pointer-lint.test.ts && node scripts/check-evals.ts → 18 failing of 24: the build load is not below 22,412 and the quick row lacks its part (AC-01); no `REFERENCE_CAPS`, no issue for an uncapped reference file, a core-named part refused by the Read-first rule (AC-02); no `## Parts` section, no `workspace.md`, `build-workspace.md`, or `review-adhoc.md` (AC-03); no `lintSpecPointers` or `lintSpecSharedRuns` (AC-08). Green: the AC-04 graders (no part file exists at the base) and the grader-pattern tests; the AC-05 graders cannot pass at the base, as no part file exists
 
+## Blockers
+
+- Gate 3: review findings that change an AC test, an AC case, or the spec scope (F-01, F-02, F-11, F-12, F-13, F-15 to F-23): fix them by an AC-test and spec amendment, or accept them?
+
+## Findings
+
+| ID | Severity | Confidence | Pre-existing | Lens | Location | Text | Result |
+|---|---|---|---|---|---|---|---|
+| F-01 | High | medium | no | spec/intent | plugin/references/review-strict.md:9 | ac-not-met: the `strict` lens and panel rules moved without their Why, which stayed in `review.md` (panel 3/3 confirmed) | gate 3 (the AC-03 test blocks a split Why) |
+| F-02 | High | medium | no | security | plugin/references/start.md:9 | insecure-default: a `setup` that turns workspace mode on reads the client repo before the `workspace:` key exists, so it never reads `workspace.md` and its safe git form (also spec/intent; panel 3/3 confirmed) | gate 3 (the spec scope reads the part only with the key) |
+| F-03 | Medium | high | no | agent instructions | plugin/references/triage-merge.md:13 | prompt-contradiction: triage needs the range-split rule of the plan part, but the core says triage reads only the core (also spec/intent, correctness) | fixed in 1527725 |
+| F-05 | Medium | medium | no | agent instructions | plugin/references/build-rules.md:10 | prompt-ambiguity: the live-write part is read only before a write, but its deploy, no, and refused rules apply with no write | fixed in 54c5a58 |
+| F-10 | Low | high | no | spec/intent | plugin/skills/quick/SKILL.md:54 | stale-pointer: the deploy rule is named in `build-rules.md`, now in `live-write.md` (verifier lowered from Medium) | fixed in 592c8b5 |
+| F-11 | Medium | medium | no | spec/intent | plugin/references/workspace.md:11 | ac-not-met: the routing workspace rule moved without its Why; its workspace clause stayed in `routing.md` | gate 3 (the AC-03 test blocks a split Why) |
+| F-12 | Medium | medium | no | spec/intent | evals/define-uat-person/scaffold.sh:11 | constitution-break: T-07 changed the scaffold of an AC-07 case after the AC-test commit, with no gate 3 (also test quality: AC-07 was green at the base) | gate 3 |
+| F-13 | Medium | medium | no | spec/intent | report.md:30 | ac-not-met: D-12 runs only part of the AC-06 reached cases, with no spec amendment | gate 3 |
+| F-14 | Medium | medium | no | correctness | evals/reach-hubs.json:45 | edge-path: the `## Parts` hub entries map no cases, so a change of the read rule reaches no part-read case | fixed in d1852ef |
+| F-15 | Medium | medium | no | correctness | evals/define-uat-person/scaffold.sh:11 | edge-path: the scripted approval matches any text batch with "approv" and "M-0" anywhere (verdict plausible: a long interview batch) | gate 3 (with F-12) |
+| F-16 | Medium | high | no | test quality | test/reference-split.test.ts:74 | missing-ac-test: the AC-03 check skips sentences under 4 words, so a cut of "Never `--no-verify`." passes | gate 3 |
+| F-17 | Medium | high | no | test quality | test/reference-split.test.ts:103 | missing-ac-test: a rule that another reference also holds can be cut from its own file | gate 3 |
+| F-18 | Medium | high | no | test quality | test/reference-split.test.ts:72 | missing-ac-test: a Why moved away from its rule passes | gate 3 |
+| F-19 | Medium | high | no | test quality | test/reference-split.test.ts:27 | missing-ac-test: the normalization drops data paths and common words anywhere, so a rule changed beyond its pointers passes (also spec/intent :28) | gate 3 |
+| F-20 | Medium | high | no | test quality | evals/build-lean/case.yaml:191 | missing-ac-test: the AC-04 graders miss a Grep or other read of a part | gate 3 |
+| F-21 | Medium | high | no | test quality | evals/build-strict/case.yaml:155 | missing-ac-test: 9 AC-05 graders do not check that the read comes before the step | gate 3 |
+| F-22 | Medium | high | no | test quality | test/spec-pointer-lint.test.ts:55 | missing-ac-test: no AC-08 test of a pointer with several sections | gate 3 |
+| F-23 | Medium | medium | no | spec/intent | test/reference-split-graders.test.ts:14 | ac-not-met: the AC-04 test allows a read of `setup-workspace.md` or `release-workspace.md` | gate 3 |
+| F-04 | Medium | medium | no | agent instructions | plugin/references/review.md:33 | prompt-contradiction: the spawn lists name only core files | rejected: review.md:26-27 still name the panel and its role; review.md:39 and :69 point to `review-strict.md` |
+| F-06 | Medium | medium | no | agent instructions | plugin/references/build-rules.md:53 | prompt-ambiguity: the core live-write line lost the unit-branch push exception | rejected: build-rules.md:30 orders the step-9 push with no yes, and agents-block.md:15 exempts it |
+| F-07 | Medium | medium | no | spec/intent | plugin/references/build-rules.md:53 | regression: the test-mode proof rule lives only in the part | rejected: agents-block.md:15 holds it in every set-up session |
+| F-08 | Medium | medium | no | agent instructions | plugin/references/build-workspace.md:3 | prompt-contradiction: the intro delays the read past step 1 (also security) | rejected: the intro is inside the part, read with its line 9; its lead (the core gives no timing) fixed in 11e5a9f |
+| F-09 | Medium | medium | no | agent instructions | plugin/references/review.md:39 | prompt-ambiguity: "at both rigors" invites lean trigger lenses (also spec/intent) | rejected: review.md:35 closes the lean spawn list; the spawn-per-trigger rule is in `review-strict.md` |
+| F-24 | Low | high | no | spec/intent | plugin/skills/uat/SKILL.md:18 | stale-pointer: the Read-first line says `build-rules.md` holds the live-write rules | fixed in acb6bcd |
+| F-25 | Low | high | no | agent instructions | plugin/skills/plan/SKILL.md:23 | stale-pointer: the Read-first line says the core holds the no-input rule | fixed in 42d9ba4 |
+| F-26 | Low | high | no | spec/intent | plugin/references/close.md:22 | missing-why: the rotate-row bullet lost its Why | fixed in 934c776 |
+| F-28 | Low | high | no | correctness | scripts/check-budget.ts:152 | edge-path: a row that leaves out an every-run part passes | fixed in dfc8fdf |
+| F-29 | Low | medium | no | correctness | scripts/check-budget.ts:107 | edge-path: a substring match takes a narrower condition for an every-run one | fixed in dfc8fdf |
+| F-40 | Low | high | no | agent instructions | .specstral/testing.md:13 | prompt-contradiction: the budget row says a row file must be in `## Read first`, which a part is not | fixed in the spec text of round 1 |
+| F-42 | Low | low | no | spec/intent | .specstral/architecture/secrets.md:22 | contract-dropped: the quote-check skip and the verdict citation left the spec | fixed in the spec text of round 1 |
+| F-27 | Low | medium | no | spec/intent | plugin/references/build-rules.md:43 | plan-drift: some workspace clauses stay in the build-rules core | listed (+11 more Low: F-30 pointer form only with `plugin/`; F-31 pre-existing uat duplicate; F-32 parts with no `## Done when`; F-33 pre-existing slug graders; F-34, F-35, F-36, F-37, F-38, F-39, F-41 in AC-test files, with gate 3) |
+
 ## Decisions
 
 | ID | Decision | Why | Rejected alternative |
