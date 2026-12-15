@@ -15,7 +15,7 @@ Good looks like: human actions only for what no automated check can see, often n
 ## Read first
 
 - `${CLAUDE_PLUGIN_ROOT}/references/start.md`, and run it with the milestone ID, or by its no-ID rule without one.
-- `${CLAUDE_PLUGIN_ROOT}/references/build-rules.md`, before the first message (for an unrecorded session check) and the first fix or blocker decision: the work rules and the live write.
+- `${CLAUDE_PLUGIN_ROOT}/references/build-rules.md`, before the first message (for an unrecorded session check) and the first fix or blocker decision: the work rules, and its live-write part.
 - `${CLAUDE_PLUGIN_ROOT}/references/close.md`
 - `${CLAUDE_PLUGIN_ROOT}/references/test-quality.md`, before the first fix.
 - `${CLAUDE_PLUGIN_ROOT}/references/review.md`, before the first fix review and the first blocker record.
