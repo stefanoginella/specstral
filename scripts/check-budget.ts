@@ -96,18 +96,37 @@ function namedParts(text: string): Array<{ part: string; condition: string }> {
   return [...section.matchAll(/^- `<plugin root>\/([A-Za-z0-9_.\/-]+[A-Za-z0-9_])`: (.*)$/gm)].map((m) => ({ part: m[1]!, condition: m[2]! }));
 }
 
-// The parts that a core file of a skill's `## Read first` list names with "every `<command>` run": a command row may
-// count them though the skill does not list them (M-037 D-09).
-function everyRunParts(pluginDir: string, command: string, listed: Set<string>): Set<string> {
-  const parts = new Set<string>();
+// The parts that a core file of a skill's `## Read first` list names with "every `<command>` run" as its whole
+// condition (a final period allowed; "every `review` run at `strict`" is a condition, not every run), each with the
+// core that names it: a command row may count them though the skill does not list them (M-037 D-09).
+function everyRunParts(pluginDir: string, command: string, listed: Set<string>): Map<string, string> {
+  const parts = new Map<string, string>();
+  const every = `every \`${command}\` run`;
   for (const file of listed) {
     const path = join(pluginDir, file);
     if (!existsSync(path) || !statSync(path).isFile()) continue;
     for (const { part, condition } of namedParts(readFileSync(path, 'utf8'))) {
-      if (condition.includes(`every \`${command}\` run`)) parts.add(part);
+      if (condition === every || condition === `${every}.`) parts.set(part, file);
     }
   }
   return parts;
+}
+
+// Each command row that leaves out a part that a core file of its skill's `## Read first` list names for every run
+// of that command, so its load would leave out text that each run reads. The script runs it besides budgetIssues,
+// which only checks that a row may count such a part (D-09).
+export function missingPartIssues(pluginDir: string, commands = COMMAND_CAPS): string[] {
+  const issues: string[] = [];
+  for (const [name, row] of Object.entries(commands)) {
+    const skill = join(pluginDir, 'skills', name, 'SKILL.md');
+    if (!existsSync(skill)) continue;
+    for (const [part, core] of everyRunParts(pluginDir, name, readFirstFiles(readFileSync(skill, 'utf8')))) {
+      if (!row.files.includes(part)) {
+        issues.push(`skill ${name}: plugin/${part}, which plugin/${core} names for every \`${name}\` run, is not in its cap row. Next: add it to the row in COMMAND_CAPS of scripts/check-budget.ts.`);
+      }
+    }
+  }
+  return issues;
 }
 
 // The rows of each command, agent file, and reference file that has a cap row and whose files all exist.
@@ -183,7 +202,7 @@ if (import.meta.main) {
   const pluginDir = join(ROOT, 'plugin');
   let failed = false;
   for (const row of budgetRows(pluginDir)) console.log(`budget: ${row.name} ~${row.load} tok (cap ${row.cap})`);
-  for (const issue of budgetIssues(pluginDir)) {
+  for (const issue of [...budgetIssues(pluginDir), ...missingPartIssues(pluginDir)]) {
     console.error(`budget: ${issue}`);
     failed = true;
   }

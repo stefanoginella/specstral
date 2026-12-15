@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { budgetIssues, budgetRows } from '../scripts/check-budget.ts';
+import { budgetIssues, budgetRows, missingPartIssues } from '../scripts/check-budget.ts';
 import { tempDir, write } from './helpers.ts';
 
 // A plugin with one skill `demo` (Read first: start.md, always; design.md, on a condition) and one agent `helper`.
@@ -50,4 +50,19 @@ test('M-034.AC-03: a file of a cap row that is not in the skill\'s Read first li
   assert.deepEqual(named(['references/start.md', 'references/design.md']), []);
   assert.deepEqual(named(['references/later.md']), ['skill demo: plugin/references/later.md of its cap row is not in its ## Read first list']);
   assert.deepEqual(named(['references/gone.md']), ['skill demo: plugin/references/gone.md of its cap row does not exist']);
+});
+
+// M-037 F-28, F-29: a command row must count each part that a listed core names for every run of the command, and
+// only a condition that is exactly "every `<command>` run" makes a part an every-run part.
+test('M-037: a row that leaves out an every-run part fails and names the command and the part; a part of "every `demo` run at `strict`" is no every-run part', () => {
+  const dir = plugin();
+  write(dir, 'references/start.md', '# Start\n\n## Parts\n\n- `<plugin root>/references/demo-part.md`: every `demo` run.\n- `<plugin root>/references/strict-part.md`: every `demo` run at `strict`.\n');
+  write(dir, 'references/demo-part.md', 'd'.repeat(40));
+  write(dir, 'references/strict-part.md', 's'.repeat(40));
+  const references = { ...REFERENCES, 'references/demo-part.md': 100, 'references/strict-part.md': 100 };
+  const row = (files: string[]) => ({ demo: { files: ['references/start.md', ...files], cap: 100_000 } });
+  assert.deepEqual(missingPartIssues(dir, row([])).map((i) => i.split('. Next:')[0]), ['skill demo: plugin/references/demo-part.md, which plugin/references/start.md names for every `demo` run, is not in its cap row']);
+  assert.deepEqual(missingPartIssues(dir, row(['references/demo-part.md'])), []);
+  const strict = budgetIssues(dir, row(['references/demo-part.md', 'references/strict-part.md']), AGENTS, references).map((i) => i.split('. Next:')[0]);
+  assert.deepEqual(strict, ['skill demo: plugin/references/strict-part.md of its cap row is not in its ## Read first list']);
 });
