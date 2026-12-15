@@ -1,3 +1,4 @@
 specstral dev
 Branch i-001-shop: unmerged
+Setup: the AGENTS.md block is out of date → /specstral:setup
 Next: git switch i-001-shop
