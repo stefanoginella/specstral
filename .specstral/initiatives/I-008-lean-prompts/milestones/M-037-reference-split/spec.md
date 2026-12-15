@@ -4,8 +4,10 @@ title: reference split
 type: feature
 rigor: strict
 uat: no
-status: defined
+status: building
 spec_hash: 184f659597b256517ef8273160c44044a04b01823357600b0781e86c1819b64e
+ac_test_commits:
+  - 978118aef21c76c770bb986d58c64eb906d5c35b 184f659597b2
 ---
 
 ## Goal
