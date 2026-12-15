@@ -4,8 +4,10 @@ title: one home
 type: feature
 rigor: strict
 uat: no
-status: defined
+status: building
 spec_hash: a9a4beff2d53bbf61f6ddce7b45376e35e591ae5d1f9c27dbcbf3f2d843f99cc
+ac_test_commits:
+  - 71d61931ada0bcb9237576f0fcaf992f026e926c a9a4beff2d53
 ---
 
 ## Goal
