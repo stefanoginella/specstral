@@ -66,7 +66,7 @@ A refusal is a stop for the user: the session writes it in the record's `## Bloc
 
 ## Review
 
-In workspace mode, the review `<diff>` of a unit, a fix diff, and a `uat` fix diff name two ranges, the client range of the unit and the root range of its `.specstral/` files, read by the lens triggers and the unread-file rule; a reviewer reads the client range in the safe read form (`plugin/references/review.md` `## Invariants`, `<diff>`). Why: the unit's code lives only in the client repo.
+In workspace mode, the review `<diff>` of a unit, a fix diff, and a `uat` fix diff name two ranges, the client range of the unit and the root range of its `.specstral/` files, read by the lens triggers and the unread-file rule; a reviewer reads the client range in the safe read form (`plugin/references/workspace.md` `## Invariants`, `<diff>`). Why: the unit's code lives only in the client repo.
 
 ## Push and draft PR
 

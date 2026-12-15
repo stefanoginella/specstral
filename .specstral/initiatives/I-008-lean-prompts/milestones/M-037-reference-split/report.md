@@ -7,7 +7,7 @@ id: M-037
 - [x] T-01: budget guard first: a cap row for each reference file that no command row counts, a fail for a file with neither, and a core-named part counted in its command's row (AC-02)
 - [x] T-02: spec-pointer lint (AC-08): the pointer rule and the architecture-and-plugin shared-run rule, with the allow list and reasons; today's failing pointers and runs fixed
 - [x] T-03: split `review.md`: core, the `strict` part, the ad-hoc part, the `uat` fix part, with the read lines; the `app-run` and `review-tables` homes; the spec pointers (AC-03)
-- [ ] T-04: split `build-rules.md`: core with the D-02 line, the unit-type part, the live-write part, the build workspace part; the `workspace-writes` and `major-how` homes; the live-write skill lines; the spec pointers (AC-03)
+- [x] T-04: split `build-rules.md`: core with the D-02 line, the unit-type part, the live-write part, the build workspace part; the `workspace-writes` and `major-how` homes; the live-write skill lines; the spec pointers (AC-03)
 - [ ] T-05: the session workspace file: the workspace text of `start.md`, `close.md`, `routing.md`, `agents.md`, and `review.md`, the `start.md` read line, the `workspace` lint home, the spec pointers (AC-03)
 - [ ] T-06: split `roadmap-match.md`: core, the `plan` part, the `quick` part, and the `define` and `triage` reads (AC-03, D-04)
 - [ ] T-07: B-102: the fix of the cause that the base traces show (AC-07, D-03)
