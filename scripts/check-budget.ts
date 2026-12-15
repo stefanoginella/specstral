@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { ROOT } from './build.ts';
 import { chars } from '../src/caps.ts';
@@ -49,10 +49,26 @@ export const AGENT_CAPS: Record<string, number> = {
   verifier: 4_800,
 };
 
+// The cap of each reference file that no command row counts, by its path relative to the plugin folder (M-037 D-05,
+// D-06, D-09): its size rounded up to the next 100 tokens.
+export const REFERENCE_CAPS: Record<string, number> = {
+  'references/ai-checklist.md': 1_500,
+  'references/baseline-review.md': 6_100,
+  'references/design.md': 5_900,
+  'references/explore.md': 1_400,
+  'references/release-combined-workspace.md': 4_500,
+  'references/release-combined.md': 4_100,
+  'references/release-workspace.md': 4_000,
+  'references/setup-facts.md': 900,
+  'references/setup-workspace.md': 4_100,
+  'references/triage-input.md': 1_100,
+  'references/visual-check.md': 1_700,
+};
+
 export const tokens = (count: number): number => Math.ceil(count / 4);
 
 export interface BudgetRow {
-  // `build` for a command, `agents/reviewer.md` for an agent file.
+  // `build` for a command, `agents/reviewer.md` for an agent file, `references/design.md` for a reference file.
   name: string;
   // The files of the load, relative to the plugin folder.
   files: string[];
@@ -66,8 +82,29 @@ export function readFirstFiles(skill: string): Set<string> {
   return new Set([...section.matchAll(/\$\{CLAUDE_PLUGIN_ROOT\}\/([A-Za-z0-9_.\/-]+[A-Za-z0-9_])/g)].map((m) => m[1]!));
 }
 
-// The rows of each command and agent file that has a cap row and whose files all exist.
-export function budgetRows(pluginDir: string, commands = COMMAND_CAPS, agents = AGENT_CAPS): BudgetRow[] {
+// The parts that the `## Parts` section of a core file names, each as `- `<plugin root>/<path>`: <condition>` (M-037
+// D-08), with the path relative to the plugin folder.
+function namedParts(text: string): Array<{ part: string; condition: string }> {
+  const section = /^## Parts\n([\s\S]*?)(?=^## |(?![\s\S]))/m.exec(text.replaceAll('\r\n', '\n'))?.[1] ?? '';
+  return [...section.matchAll(/^- `<plugin root>\/([A-Za-z0-9_.\/-]+[A-Za-z0-9_])`: (.*)$/gm)].map((m) => ({ part: m[1]!, condition: m[2]! }));
+}
+
+// The parts that a core file of a skill's `## Read first` list names with "every `<command>` run": a command row may
+// count them though the skill does not list them (M-037 D-09).
+function everyRunParts(pluginDir: string, command: string, listed: Set<string>): Set<string> {
+  const parts = new Set<string>();
+  for (const file of listed) {
+    const path = join(pluginDir, file);
+    if (!existsSync(path) || !statSync(path).isFile()) continue;
+    for (const { part, condition } of namedParts(readFileSync(path, 'utf8'))) {
+      if (condition.includes(`every \`${command}\` run`)) parts.add(part);
+    }
+  }
+  return parts;
+}
+
+// The rows of each command, agent file, and reference file that has a cap row and whose files all exist.
+export function budgetRows(pluginDir: string, commands = COMMAND_CAPS, agents = AGENT_CAPS, references = REFERENCE_CAPS): BudgetRow[] {
   const size = (files: string[]): number => tokens(files.reduce((sum, f) => sum + chars(readFileSync(join(pluginDir, f), 'utf8')), 0));
   const rows: BudgetRow[] = [];
   for (const [name, row] of Object.entries(commands)) {
@@ -78,12 +115,17 @@ export function budgetRows(pluginDir: string, commands = COMMAND_CAPS, agents = 
     const file = `agents/${name}.md`;
     if (existsSync(join(pluginDir, file))) rows.push({ name: file, files: [file], load: size([file]), cap });
   }
+  for (const [file, cap] of Object.entries(references)) {
+    if (existsSync(join(pluginDir, file))) rows.push({ name: file, files: [file], load: size([file]), cap });
+  }
   return rows;
 }
 
-// Each problem of the cap rows: a skill or agent file with no row, a row with no skill or agent file, a file of a
-// command row that does not exist or is not in that skill's `## Read first` list, and a load above its cap.
-export function budgetIssues(pluginDir: string, commands = COMMAND_CAPS, agents = AGENT_CAPS): string[] {
+// Each problem of the cap rows: a skill, agent, or reference file with no row (a reference file that a command row
+// counts needs none), a row with no skill, agent, or reference file, a file of a command row that does not exist or
+// is neither in that skill's `## Read first` list nor a part that a listed core file names for every run of that
+// command, and a load above its cap.
+export function budgetIssues(pluginDir: string, commands = COMMAND_CAPS, agents = AGENT_CAPS, references = REFERENCE_CAPS): string[] {
   const issues: string[] = [];
   const skillsDir = join(pluginDir, 'skills');
   const skills = existsSync(skillsDir) ? readdirSync(skillsDir).filter((n) => existsSync(join(skillsDir, n, 'SKILL.md'))).sort() : [];
@@ -97,10 +139,22 @@ export function budgetIssues(pluginDir: string, commands = COMMAND_CAPS, agents 
       continue;
     }
     const listed = readFirstFiles(readFileSync(skill, 'utf8'));
+    const parts = everyRunParts(pluginDir, name, listed);
     for (const file of row.files) {
       if (!existsSync(join(pluginDir, file))) issues.push(`skill ${name}: plugin/${file} of its cap row does not exist. Next: fix the row.`);
-      else if (!listed.has(file)) issues.push(`skill ${name}: plugin/${file} of its cap row is not in its ## Read first list. Next: remove it from the row, or list it in the skill.`);
+      else if (!listed.has(file) && !parts.has(file)) {
+        issues.push(`skill ${name}: plugin/${file} of its cap row is not in its ## Read first list. Next: remove it from the row, list it in the skill, or name it with "every \`${name}\` run" in the ## Parts of a core file that the skill lists.`);
+      }
     }
+  }
+  const referencesDir = join(pluginDir, 'references');
+  const referenceFiles = existsSync(referencesDir) ? readdirSync(referencesDir).filter((n) => n.endsWith('.md')).map((n) => `references/${n}`).sort() : [];
+  const counted = new Set(Object.values(commands).flatMap((row) => row.files));
+  for (const file of referenceFiles.filter((f) => !counted.has(f) && !(f in references))) {
+    issues.push(`reference file ${file} is in no command row and has no cap row. Next: add it to REFERENCE_CAPS of scripts/check-budget.ts at its size rounded up to the next 100 tokens.`);
+  }
+  for (const file of Object.keys(references).filter((f) => !existsSync(join(pluginDir, f)))) {
+    issues.push(`reference file ${file} has a cap row but does not exist. Next: remove the row or fix its path.`);
   }
   const agentsDir = join(pluginDir, 'agents');
   const agentNames = existsSync(agentsDir) ? readdirSync(agentsDir).filter((n) => n.endsWith('.md')).map((n) => n.slice(0, -3)).sort() : [];
@@ -110,7 +164,7 @@ export function budgetIssues(pluginDir: string, commands = COMMAND_CAPS, agents 
   for (const name of Object.keys(agents).filter((n) => !agentNames.includes(n))) {
     issues.push(`agent file agents/${name}.md has a cap row but does not exist. Next: remove the row or fix its name.`);
   }
-  for (const row of budgetRows(pluginDir, commands, agents)) {
+  for (const row of budgetRows(pluginDir, commands, agents, references)) {
     if (row.load > row.cap) {
       issues.push(`${row.name} loads ~${row.load} tok, cap ${row.cap}. Next: cut its text, or raise the cap in scripts/check-budget.ts with the reason in the commit body.`);
     }
