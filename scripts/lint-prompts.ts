@@ -330,6 +330,7 @@ export const SHARED_RUN_ALLOW: Array<{ files: [string, string]; reason: string }
   { files: ['agents/reviewer.md', 'agents/verifier.md'], reason: 'each agent reads only its own file and its brief: the ad-hoc intent of the brief, and the severity scale that review-tables keeps equal' },
   { files: ['agents/reviewer.md', 'references/review.md'], reason: 'the reviewer reads only its own file and its brief, and needs the secret-file finding rule that the review session applies' },
   { files: ['agents/implementer.md', 'references/build-rules.md'], reason: 'the implementer reads only its own file and its brief, and needs the hard-code and current-release rules that the build session follows' },
+  { files: ['references/baseline-review.md', 'skills/review/SKILL.md'], reason: 'a baseline sets aside every rule of the review skill but its Read first list, so baseline-review.md states the client-repo write ban of the skill again' },
   { files: ['skills/build/SKILL.md', 'skills/quick/SKILL.md'], reason: 'each command loads only its own skill, and each names its own Read first files of build-rules.md' },
 ];
 
