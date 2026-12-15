@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { readFileSync, readdirSync, existsSync, statSync } from 'node:fs';
 import { join, relative, dirname, basename } from 'node:path';
 import { ROOT } from './build.ts';
@@ -5,7 +6,7 @@ import { CAPS, capLevel, capMessage, chars, type Cap } from '../src/caps.ts';
 
 // Prompt rules of .specstral/architecture/prompt-rules.md, plugin-file caps of
 // .specstral/architecture/file-contracts.md ## Size caps, the user-only flags of
-// .specstral/architecture.md ## Codex-ready, equal review tables, and equal major HOW, app-run, secrets, workspace, workspace-writes, variants, dry-run, and search-scope lines, for the files in plugin/;
+// .specstral/architecture.md ## Codex-ready, equal review tables, and equal major HOW, app-run, secrets, workspace, workspace-writes, variants, dry-run, and search-scope lines, and no shared run of 40 or more words outside them, for the files in plugin/;
 // the command list of the root README, the relative links of README.md and docs/, and the command rows of
 // docs/commands.md (.specstral/architecture.md ## Structure).
 
@@ -299,28 +300,77 @@ function otherAgents(pluginDir: string, master: string): string[] {
 // the "- Dry run:" and "- Search scope:" lines of each agent (.specstral/architecture/prompt-rules.md, Q-022),
 // the "- Line numbers:" and "- Reads of an ad-hoc review:" lines of the reviewer and verifier agents,
 // and the "- History:" line of the implementer and test-writer agents (.specstral/architecture/prompt-rules.md, M-035 B-153, B-238).
+function equalLineRules(pluginDir: string): Array<[prefix: string, master: string, copies: string[], rule: string, options?: { majority?: boolean }]> {
+  return [
+    ['- Major HOW choice:', join('skills', 'define', 'SKILL.md'), [join('references', 'build-rules.md'), join('agents', 'implementer.md')], 'major-how'],
+    ['- App run:', join('agents', 'reviewer.md'), ['verifier.md', 'checker.md', 'implementer.md', 'test-writer.md'].map((n) => join('agents', n)).concat(join('references', 'visual-check.md'), join('references', 'build-rules.md'), join('references', 'review.md')), 'app-run'],
+    ['- Secrets:', join('templates', 'agents-block.md'), [join('references', 'start.md'), ...agentFiles(pluginDir)], 'secrets'],
+    ['- Secrets in a session:', join('templates', 'agents-block.md'), [join('references', 'start.md')], 'secrets-session'],
+    ['- Workspace:', join('references', 'start.md'), agentFiles(pluginDir), 'workspace', { majority: true }],
+    ['- Workspace writes:', join('references', 'build-rules.md'), ['implementer.md', 'test-writer.md', 'checker.md'].map((n) => join('agents', n)), 'workspace-writes', { majority: true }],
+    ['- Variants:', join('agents', 'verifier.md'), ['reviewer.md', 'checker.md', 'test-writer.md', 'implementer.md'].map((n) => join('agents', n)), 'variants', { majority: true }],
+    ['- Dry run:', join('agents', 'reviewer.md'), otherAgents(pluginDir, 'reviewer.md'), 'dry-run', { majority: true }],
+    ['- Search scope:', join('agents', 'reviewer.md'), otherAgents(pluginDir, 'reviewer.md'), 'search-scope', { majority: true }],
+    ['- Line numbers:', join('agents', 'reviewer.md'), [join('agents', 'verifier.md')], 'line-numbers'],
+    ['- Reads of an ad-hoc review:', join('agents', 'reviewer.md'), [join('agents', 'verifier.md')], 'adhoc-reads'],
+    ['- History:', join('agents', 'implementer.md'), [join('agents', 'test-writer.md')], 'history'],
+  ];
+}
+
 function lintEqualLines(pluginDir: string): LintIssue[] {
   return [
-    ...lintEqualLine(pluginDir, '- Major HOW choice:', join('skills', 'define', 'SKILL.md'), [join('references', 'build-rules.md'), join('agents', 'implementer.md')], 'major-how'),
-    ...lintEqualLine(pluginDir, '- App run:', join('agents', 'reviewer.md'), ['verifier.md', 'checker.md', 'implementer.md', 'test-writer.md'].map((n) => join('agents', n)).concat(join('references', 'visual-check.md'), join('references', 'build-rules.md'), join('references', 'review.md')), 'app-run'),
-    ...lintEqualLine(pluginDir, '- Secrets:', join('templates', 'agents-block.md'), [join('references', 'start.md'), ...agentFiles(pluginDir)], 'secrets'),
-    ...lintEqualLine(pluginDir, '- Secrets in a session:', join('templates', 'agents-block.md'), [join('references', 'start.md')], 'secrets-session'),
+    ...equalLineRules(pluginDir).flatMap(([prefix, master, copies, rule, options]) => lintEqualLine(pluginDir, prefix, master, copies, rule, options)),
     ...lintNoLine(pluginDir, '- Secrets in a session:', agentFiles(pluginDir), 'secrets-session', 'an agent meets no session-only case; keep only the "- Secrets:" line here'),
-    ...lintEqualLine(pluginDir, '- Workspace:', join('references', 'start.md'), agentFiles(pluginDir), 'workspace', { majority: true }),
-    ...lintEqualLine(pluginDir, '- Workspace writes:', join('references', 'build-rules.md'), ['implementer.md', 'test-writer.md', 'checker.md'].map((n) => join('agents', n)), 'workspace-writes', { majority: true }),
-    ...lintEqualLine(pluginDir, '- Variants:', join('agents', 'verifier.md'), ['reviewer.md', 'checker.md', 'test-writer.md', 'implementer.md'].map((n) => join('agents', n)), 'variants', { majority: true }),
-    ...lintEqualLine(pluginDir, '- Dry run:', join('agents', 'reviewer.md'), otherAgents(pluginDir, 'reviewer.md'), 'dry-run', { majority: true }),
-    ...lintEqualLine(pluginDir, '- Search scope:', join('agents', 'reviewer.md'), otherAgents(pluginDir, 'reviewer.md'), 'search-scope', { majority: true }),
-    ...lintEqualLine(pluginDir, '- Line numbers:', join('agents', 'reviewer.md'), [join('agents', 'verifier.md')], 'line-numbers'),
-    ...lintEqualLine(pluginDir, '- Reads of an ad-hoc review:', join('agents', 'reviewer.md'), [join('agents', 'verifier.md')], 'adhoc-reads'),
-    ...lintEqualLine(pluginDir, '- History:', join('agents', 'implementer.md'), [join('agents', 'test-writer.md')], 'history'),
   ];
+}
+
+// The file pairs that may share a run of 40 or more words, each with its reason (M-035 D-03). A pair is
+// order-free, and its files are relative to the plugin folder.
+export const SHARED_RUN_ALLOW: Array<{ files: [string, string]; reason: string }> = [
+  { files: ['agents/reviewer.md', 'agents/verifier.md'], reason: 'each agent reads only its own file and its brief: the ad-hoc intent of the brief, and the severity scale that review-tables keeps equal' },
+  { files: ['agents/reviewer.md', 'references/review.md'], reason: 'the reviewer reads only its own file and its brief, and needs the secret-file finding rule that the review session applies' },
+  { files: ['agents/implementer.md', 'references/build-rules.md'], reason: 'the implementer reads only its own file and its brief, and needs the hard-code and current-release rules that the build session follows' },
+  { files: ['skills/build/SKILL.md', 'skills/quick/SKILL.md'], reason: 'each command loads only its own skill, and each names its own Read first files of build-rules.md' },
+];
+
+const SHARED_RUN_WORDS = 40;
+
+// Each pair of plugin .md files that shares a run of 40 or more words, outside the lines whose label an
+// equal-line rule keeps (M-035 D-03, .specstral/architecture/prompt-rules.md). A word is a whitespace-separated
+// token; a run may span line breaks. One issue per run, on the first file, naming both files and its first 8 words.
+export function lintSharedRuns(pluginDir: string, allow: Array<{ files: [string, string]; reason: string }> = SHARED_RUN_ALLOW): LintIssue[] {
+  const labels = [...equalLineRules(pluginDir).map(([prefix]) => prefix), '- Confidence:'];
+  const allowed = new Set(allow.map(({ files: [a, b] }) => [a, b].sort().join('\n')));
+  const files = walk(pluginDir).filter((path) => path.endsWith('.md')).map((path) => relative(pluginDir, path)).sort();
+  const texts = files.map((file) => {
+    const kept = readFileSync(join(pluginDir, file), 'utf8').replaceAll('\r\n', '\n').split('\n').filter((line) => !labels.some((label) => line.startsWith(`${label} `)));
+    const words = kept.join('\n').split(/\s+/).filter((word) => word !== '');
+    const windows = Array.from({ length: Math.max(0, words.length - SHARED_RUN_WORDS + 1) }, (_, i) => createHash('sha1').update(words.slice(i, i + SHARED_RUN_WORDS).join(' ')).digest('base64'));
+    return { words, windows };
+  });
+  const holders = new Map<string, Set<number>>();
+  texts.forEach(({ windows }, f) => windows.forEach((hash) => holders.set(hash, (holders.get(hash) ?? new Set()).add(f))));
+  const issues: LintIssue[] = [];
+  texts.forEach(({ words, windows }, a) => {
+    const fileA = files[a] ?? '';
+    // The files that shared the previous window: a run that goes on is one run.
+    let open = new Set<number>();
+    windows.forEach((hash, i) => {
+      const shared = new Set([...(holders.get(hash) ?? [])].filter((b) => b > a && !allowed.has([fileA, files[b] ?? ''].sort().join('\n'))));
+      for (const b of shared) {
+        if (open.has(b)) continue;
+        issues.push({ level: 'error', file: fileA, rule: 'shared-run', message: `${fileA} and ${files[b]} share a run of ${SHARED_RUN_WORDS} or more words: "${words.slice(i, i + 8).join(' ')} …". Keep one home and point to it, or add the pair to SHARED_RUN_ALLOW with its reason.` });
+      }
+      open = shared;
+    });
+  });
+  return issues;
 }
 
 export function lintPlugin(pluginDir: string): LintIssue[] {
   const files = walk(pluginDir).filter((path) => path.endsWith('.md'));
   const skills = files.filter((path) => basename(path) === 'SKILL.md' && relative(pluginDir, path).startsWith('skills/'));
-  return [...files.flatMap((path) => lintFile(pluginDir, path)), ...skills.flatMap((path) => lintOpenAi(pluginDir, path)), ...lintReviewTables(pluginDir), ...lintEqualLines(pluginDir)];
+  return [...files.flatMap((path) => lintFile(pluginDir, path)), ...skills.flatMap((path) => lintOpenAi(pluginDir, path)), ...lintReviewTables(pluginDir), ...lintEqualLines(pluginDir), ...lintSharedRuns(pluginDir)];
 }
 
 // The README names each command (a skill folder) as `/specstral:<name>`. Its file is relative
