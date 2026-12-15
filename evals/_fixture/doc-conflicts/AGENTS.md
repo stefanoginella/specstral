@@ -7,6 +7,7 @@
 - Write commit messages as free text; no format is needed.
 
 <!-- specstral:start -->
+<!-- specstral:block 2 -->
 ## Specstral
 
 This project plans, builds, and releases its work with Specstral; `specstral status` shows where it is and the next command.

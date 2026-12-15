@@ -1,4 +1,4 @@
-import { agentsBlock } from '../agents-block.ts';
+import { agentsBlock, blockRevision } from '../agents-block.ts';
 import { parse } from '../args.ts';
 import { dueRows, localToday, nextRows } from '../backlog.ts';
 import { NO_SIGNATURE, currentBranch, defaultBranch, git as runGit, isRepo, unmergedBranches } from '../git.ts';
@@ -226,18 +226,24 @@ function roadmapLine(project: Project, next: string): string | undefined {
 // The workspace line of plugin/references/setup-workspace.md ## Block line, which setup adds to the block.
 const WORKSPACE_BLOCK_LINE = '- Workspace: the client repo is at ';
 
-// The Setup line (.specstral/architecture/cli.md ## CLI, M-035 D-06): a project with config.yaml whose
-// AGENTS.md block is missing or differs from the template of the bundle, without the workspace line
-// when config.yaml has the workspace key (setup adds that line only then).
+// The Setup line (.specstral/architecture/cli.md ## CLI, M-035 D-06, D-10): a project with config.yaml
+// whose AGENTS.md block is missing, of a lower revision than the template of the bundle, or of the same
+// revision with other text, without the workspace line when config.yaml has the workspace key (setup
+// adds that line only then). A block of a higher revision is newer than the bundle: no line.
 function setupLine(project: Project): string | undefined {
   if (!project.hasConfig) return undefined;
   const template = readTemplate('agents-block.md').replaceAll('\r\n', '\n').trimEnd();
+  const found = agentsBlock(project.root);
+  const outOfDate = 'Setup: the AGENTS.md block is out of date → /specstral:setup';
+  if (!found) return outOfDate;
+  const [ours, theirs] = [blockRevision(found.text), blockRevision(template)];
+  if (ours !== theirs) return ours < theirs ? outOfDate : undefined;
   const workspace = workspaceKey(project) !== undefined;
-  const block = agentsBlock(project.root)
-    ?.text.split('\n')
+  const block = found.text
+    .split('\n')
     .filter((l) => !(workspace && l.startsWith(WORKSPACE_BLOCK_LINE)))
     .join('\n');
-  return block === template ? undefined : 'Setup: the AGENTS.md block is out of date → /specstral:setup';
+  return block === template ? undefined : outOfDate;
 }
 
 export function runStatus(argv: string[], cwd: string): string {

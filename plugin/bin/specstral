@@ -1826,6 +1826,11 @@ import { readFileSync as readFileSync7 } from "node:fs";
 import { join as join6 } from "node:path";
 var BLOCK_START = "<!-- specstral:start -->";
 var BLOCK_END = "<!-- specstral:end -->";
+var BLOCK_REVISION = /^<!-- specstral:block (\d+) -->$/;
+function blockRevision(block) {
+  const match = BLOCK_REVISION.exec(block.replaceAll("\r\n", "\n").split("\n")[1] ?? "");
+  return match ? Number(match[1]) : 1;
+}
 function agentsBlock(root) {
   let text;
   try {
@@ -2058,9 +2063,14 @@ var WORKSPACE_BLOCK_LINE = "- Workspace: the client repo is at ";
 function setupLine(project) {
   if (!project.hasConfig) return void 0;
   const template = readTemplate("agents-block.md").replaceAll("\r\n", "\n").trimEnd();
+  const found = agentsBlock(project.root);
+  const outOfDate = "Setup: the AGENTS.md block is out of date \u2192 /specstral:setup";
+  if (!found) return outOfDate;
+  const [ours, theirs] = [blockRevision(found.text), blockRevision(template)];
+  if (ours !== theirs) return ours < theirs ? outOfDate : void 0;
   const workspace = workspaceKey(project) !== void 0;
-  const block = agentsBlock(project.root)?.text.split("\n").filter((l) => !(workspace && l.startsWith(WORKSPACE_BLOCK_LINE))).join("\n");
-  return block === template ? void 0 : "Setup: the AGENTS.md block is out of date \u2192 /specstral:setup";
+  const block = found.text.split("\n").filter((l) => !(workspace && l.startsWith(WORKSPACE_BLOCK_LINE))).join("\n");
+  return block === template ? void 0 : outOfDate;
 }
 function runStatus(argv2, cwd2) {
   const args = parse(argv2, []);

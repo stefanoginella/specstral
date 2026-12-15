@@ -3,10 +3,11 @@ import { readFileSync, readdirSync, existsSync, statSync } from 'node:fs';
 import { join, relative, dirname, basename } from 'node:path';
 import { ROOT } from './build.ts';
 import { CAPS, capLevel, capMessage, chars, type Cap } from '../src/caps.ts';
+import { blockRevision } from '../src/agents-block.ts';
 
 // Prompt rules of .specstral/architecture/prompt-rules.md, plugin-file caps of
 // .specstral/architecture/file-contracts.md ## Size caps, the user-only flags of
-// .specstral/architecture.md ## Codex-ready, equal review tables, and equal major HOW, app-run, secrets, workspace, workspace-writes, variants, dry-run, and search-scope lines, and no shared run of 40 or more words outside them, for the files in plugin/;
+// .specstral/architecture.md ## Codex-ready, equal review tables, and equal major HOW, app-run, secrets, workspace, workspace-writes, variants, dry-run, and search-scope lines, and no shared run of 40 or more words outside them, and the recorded text of each block revision of templates/agents-block.md, for the files in plugin/;
 // the command list of the root README, the relative links of README.md and docs/, and the command rows of
 // docs/commands.md (.specstral/architecture.md ## Structure).
 
@@ -373,10 +374,37 @@ export function lintSharedRuns(pluginDir: string, allow: Array<{ files: [string,
   return issues;
 }
 
+// The recorded key of a block template text: the SHA-256 of the text, line endings normalized.
+export function blockRevisionKey(text: string): string {
+  return createHash('sha256').update(text.replaceAll('\r\n', '\n')).digest('hex');
+}
+
+// The key of the text of templates/agents-block.md for each block revision (M-035 D-10). A change of
+// the block text raises its `<!-- specstral:block <n> -->` line by one and adds the key of the new text.
+export const BLOCK_REVISIONS: Record<number, string> = {
+  2: '502eea15effb651756cdb821bd3041b66ae583a9e8b4d7ef15deecc8aaad89ea',
+};
+
+const BLOCK_TEMPLATE = join('templates', 'agents-block.md');
+
+// The block template's text equals the text recorded for its revision, so a block change without a
+// raised revision fails (rule `block-revision`).
+export function lintBlockRevision(pluginDir: string, revisions: Record<number, string> = BLOCK_REVISIONS): LintIssue[] {
+  if (!existsSync(join(pluginDir, BLOCK_TEMPLATE))) return [];
+  const text = readFileSync(join(pluginDir, BLOCK_TEMPLATE), 'utf8');
+  const revision = blockRevision(text);
+  const recorded = Object.hasOwn(revisions, revision) ? revisions[revision] : undefined;
+  if (recorded === undefined) {
+    return [{ level: 'error', file: BLOCK_TEMPLATE, rule: 'block-revision', message: `revision ${revision} has no recorded text. Add its key (blockRevisionKey) to BLOCK_REVISIONS in scripts/lint-prompts.ts.` }];
+  }
+  if (recorded === blockRevisionKey(text)) return [];
+  return [{ level: 'error', file: BLOCK_TEMPLATE, rule: 'block-revision', message: `the text differs from the text recorded for revision ${revision}. Raise the "<!-- specstral:block <n> -->" line by one and record the new text in BLOCK_REVISIONS.` }];
+}
+
 export function lintPlugin(pluginDir: string): LintIssue[] {
   const files = walk(pluginDir).filter((path) => path.endsWith('.md'));
   const skills = files.filter((path) => basename(path) === 'SKILL.md' && relative(pluginDir, path).startsWith('skills/'));
-  return [...files.flatMap((path) => lintFile(pluginDir, path)), ...skills.flatMap((path) => lintOpenAi(pluginDir, path)), ...lintReviewTables(pluginDir), ...lintEqualLines(pluginDir), ...lintSharedRuns(pluginDir)];
+  return [...files.flatMap((path) => lintFile(pluginDir, path)), ...skills.flatMap((path) => lintOpenAi(pluginDir, path)), ...lintReviewTables(pluginDir), ...lintEqualLines(pluginDir), ...lintSharedRuns(pluginDir), ...lintBlockRevision(pluginDir)];
 }
 
 // The README names each command (a skill folder) as `/specstral:<name>`. Its file is relative

@@ -42,6 +42,7 @@ A failed step: stop and show it. Never move or recreate a pushed tag.
 - A merge, or a push of `main`, a tag, or a release branch, is next.
 
 <!-- specstral:start -->
+<!-- specstral:block 2 -->
 ## Specstral
 
 This project plans, builds, and releases its work with Specstral; `specstral status` shows where it is and the next command.
