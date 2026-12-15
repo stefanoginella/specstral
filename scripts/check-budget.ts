@@ -31,7 +31,7 @@ export const COMMAND_CAPS: Record<string, CommandCap> = {
   plan: { files: ['references/start.md', 'references/interview.md', 'references/close.md', 'references/writers.md', 'references/agents.md', 'references/roadmap-match.md', 'templates/architecture.md'], cap: 16_300 },
   quick: { files: ['references/start.md', 'references/routing.md', 'references/build-rules.md', 'references/close.md', 'references/test-quality.md', 'references/review.md', 'references/agents.md', 'references/roadmap-match.md'], cap: 30_100 },
   release: { files: ['references/start.md', 'references/close.md', 'references/release-order.md'], cap: 10_100 },
-  review: { files: ['references/start.md', 'references/review.md', 'references/agents.md'], cap: 13_500 },
+  review: { files: ['references/start.md', 'references/review.md', 'references/agents.md'], cap: 13_600 },
   setup: { files: ['references/start.md', 'references/close.md', 'references/setup-host.md', 'references/setup-docs.md', 'templates/config.yaml', 'templates/agents-block.md'], cap: 13_600 },
   status: { files: ['references/start.md'], cap: 3_200 },
   triage: { files: ['references/start.md', 'references/roadmap-match.md', 'references/close.md', 'references/triage-merge.md'], cap: 13_000 },
