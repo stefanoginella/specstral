@@ -1821,12 +1821,26 @@ function runSet(argv2, cwd2) {
   return `${id}: ${from} \u2192 ${to}${extra}`;
 }
 
-// src/commands/status.ts
+// src/agents-block.ts
 import { readFileSync as readFileSync7 } from "node:fs";
-import { join as join7 } from "node:path";
+import { join as join6 } from "node:path";
+var BLOCK_START = "<!-- specstral:start -->";
+var BLOCK_END = "<!-- specstral:end -->";
+function agentsBlock(root) {
+  let text;
+  try {
+    text = readFileSync7(join6(root, "AGENTS.md"), "utf8").replaceAll("\r\n", "\n");
+  } catch {
+    return void 0;
+  }
+  const start = text.indexOf(BLOCK_START);
+  const end = start === -1 ? -1 : text.indexOf(BLOCK_END, start);
+  if (end === -1) return void 0;
+  return { text: text.slice(start, end + BLOCK_END.length), line: text.slice(0, start).split("\n").length };
+}
 
 // src/backlog.ts
-import { join as join6 } from "node:path";
+import { join as join7 } from "node:path";
 var BACKLOG_ROW2 = /^- (B-\d{3,}): (.*\)) \(added \d{4}-\d{2}-\d{2}\)$/;
 var MILESTONE = /^M-\d{3,}$/;
 function isRealDate(text) {
@@ -1858,7 +1872,7 @@ function dueField(line) {
   return { id: match[1] ?? "", value, kind };
 }
 function roadmapLines(project, title) {
-  const roadmap = project.doc(join6(project.dir, "roadmap.md"));
+  const roadmap = project.doc(join7(project.dir, "roadmap.md"));
   if (!roadmap) return [];
   return sections(roadmap).filter((s) => s.level === 2 && s.title === title).flatMap((s) => contentLines(roadmap, s));
 }
@@ -2040,25 +2054,13 @@ function roadmapLine(project, next3) {
   const cut3 = row.text.indexOf(": ");
   return `Roadmap: ${cut3 < 0 ? row.text : row.text.slice(0, cut3)} \u2192 /specstral:plan`;
 }
-var BLOCK_START = "<!-- specstral:start -->";
-var BLOCK_END = "<!-- specstral:end -->";
 var WORKSPACE_BLOCK_LINE = "- Workspace: the client repo is at ";
-function agentsBlock(project) {
-  let text;
-  try {
-    text = readFileSync7(join7(project.root, "AGENTS.md"), "utf8").replaceAll("\r\n", "\n");
-  } catch {
-    return void 0;
-  }
-  const start = text.indexOf(BLOCK_START);
-  const end = start === -1 ? -1 : text.indexOf(BLOCK_END, start);
-  if (end === -1) return void 0;
-  return text.slice(start, end + BLOCK_END.length).split("\n").filter((l) => !l.startsWith(WORKSPACE_BLOCK_LINE)).join("\n");
-}
 function setupLine(project) {
   if (!project.hasConfig) return void 0;
   const template = readTemplate("agents-block.md").replaceAll("\r\n", "\n").trimEnd();
-  return agentsBlock(project) === template ? void 0 : "Setup: the AGENTS.md block is out of date \u2192 /specstral:setup";
+  const workspace = workspaceKey(project) !== void 0;
+  const block = agentsBlock(project.root)?.text.split("\n").filter((l) => !(workspace && l.startsWith(WORKSPACE_BLOCK_LINE))).join("\n");
+  return block === template ? void 0 : "Setup: the AGENTS.md block is out of date \u2192 /specstral:setup";
 }
 function runStatus(argv2, cwd2) {
   const args = parse(argv2, []);
@@ -2686,21 +2688,14 @@ var PROJECT_CAPS = [
   ["roadmap.md", CAPS.roadmap],
   ["glossary.md", CAPS.glossary]
 ];
-var BLOCK_START2 = "<!-- specstral:start -->";
-var BLOCK_END2 = "<!-- specstral:end -->";
 function checkProjectCaps(ctx) {
   const { project } = ctx;
   for (const [name, cap] of PROJECT_CAPS) {
     const doc = project.doc(join9(project.dir, name));
     if (doc) checkCap(ctx, doc.path, cap, doc.text);
   }
-  const agents = join9(project.root, "AGENTS.md");
-  if (!existsSync6(agents)) return;
-  const text = readFileSync9(agents, "utf8").replaceAll("\r\n", "\n");
-  const start = text.indexOf(BLOCK_START2);
-  const end = text.indexOf(BLOCK_END2, start);
-  if (start === -1 || end === -1) return;
-  checkCap(ctx, agents, CAPS.agentsBlock, text.slice(start, end + BLOCK_END2.length), text.slice(0, start).split("\n").length);
+  const block = agentsBlock(project.root);
+  if (block) checkCap(ctx, join9(project.root, "AGENTS.md"), CAPS.agentsBlock, block.text, block.line);
 }
 var AREA_FILES = [["architecture.md", "architecture"]];
 var AREA_NAME = /^[a-z0-9]+(-[a-z0-9]+)*\.md$/;
@@ -3271,7 +3266,7 @@ function checkTrace(ctx, ws, unit, base2) {
     else if (line.startsWith("diff --git ")) [file, inHunk] = ["", false];
     else if (!inHunk && line.startsWith("+++ ")) file = line.slice(4).replace(/^"?b\//, "").replace(/"$/, "");
     else if (line.startsWith("@@")) inHunk = true;
-    else if (inHunk && line.startsWith("+") && (line.includes(BLOCK_START2) || line.includes(BLOCK_END2)) && !flagged.has(`${commit}\0${file}`)) {
+    else if (inHunk && line.startsWith("+") && (line.includes(BLOCK_START) || line.includes(BLOCK_END)) && !flagged.has(`${commit}\0${file}`)) {
       flagged.add(`${commit}\0${file}`);
       add2(commit, `its diff adds a managed-block marker line to ${escapeControl(file)}`);
     }

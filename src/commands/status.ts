@@ -1,5 +1,4 @@
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { agentsBlock } from '../agents-block.ts';
 import { parse } from '../args.ts';
 import { dueRows, localToday, nextRows } from '../backlog.ts';
 import { NO_SIGNATURE, currentBranch, defaultBranch, git as runGit, isRepo, unmergedBranches } from '../git.ts';
@@ -8,7 +7,7 @@ import { contentLines, findSection, scalar } from '../markdown.ts';
 import { Project, byId, findRoot, quickOnRef, type MilestoneRow, type Unit } from '../project.ts';
 import { readTemplate } from '../templates.ts';
 import { VERSION } from '../version.ts';
-import { readWorkspace, workspaceLine, type Workspace } from '../workspace.ts';
+import { readWorkspace, workspaceKey, workspaceLine, type Workspace } from '../workspace.ts';
 import { checklist, checklistClosed } from './set.ts';
 
 // The derived view of .specstral/architecture/cli.md ## CLI: line 1 is the version, in workspace mode the
@@ -224,36 +223,21 @@ function roadmapLine(project: Project, next: string): string | undefined {
   return `Roadmap: ${cut < 0 ? row.text : row.text.slice(0, cut)} → /specstral:plan`;
 }
 
-const BLOCK_START = '<!-- specstral:start -->';
-const BLOCK_END = '<!-- specstral:end -->';
 // The workspace line of plugin/references/setup-workspace.md ## Block line, which setup adds to the block.
 const WORKSPACE_BLOCK_LINE = '- Workspace: the client repo is at ';
 
-// The AGENTS.md block with its markers, line endings normalized and without the workspace line;
-// undefined when AGENTS.md has no block or cannot be read.
-function agentsBlock(project: Project): string | undefined {
-  let text: string;
-  try {
-    text = readFileSync(join(project.root, 'AGENTS.md'), 'utf8').replaceAll('\r\n', '\n');
-  } catch {
-    return undefined;
-  }
-  const start = text.indexOf(BLOCK_START);
-  const end = start === -1 ? -1 : text.indexOf(BLOCK_END, start);
-  if (end === -1) return undefined;
-  return text
-    .slice(start, end + BLOCK_END.length)
-    .split('\n')
-    .filter((l) => !l.startsWith(WORKSPACE_BLOCK_LINE))
-    .join('\n');
-}
-
 // The Setup line (.specstral/architecture/cli.md ## CLI, M-035 D-06): a project with config.yaml whose
-// AGENTS.md block is missing or differs from the template of the bundle.
+// AGENTS.md block is missing or differs from the template of the bundle, without the workspace line
+// when config.yaml has the workspace key (setup adds that line only then).
 function setupLine(project: Project): string | undefined {
   if (!project.hasConfig) return undefined;
   const template = readTemplate('agents-block.md').replaceAll('\r\n', '\n').trimEnd();
-  return agentsBlock(project) === template ? undefined : 'Setup: the AGENTS.md block is out of date → /specstral:setup';
+  const workspace = workspaceKey(project) !== undefined;
+  const block = agentsBlock(project.root)
+    ?.text.split('\n')
+    .filter((l) => !(workspace && l.startsWith(WORKSPACE_BLOCK_LINE)))
+    .join('\n');
+  return block === template ? undefined : 'Setup: the AGENTS.md block is out of date → /specstral:setup';
 }
 
 export function runStatus(argv: string[], cwd: string): string {
