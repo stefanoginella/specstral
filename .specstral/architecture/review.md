@@ -13,7 +13,7 @@ All lenses are read-only. They run the project only through its test suite, or b
 
 ## Lens selection
 
-The lens sets by rigor and unit type (`lean`: one combined lens, plus the security, agent instructions, and documentation quality lenses by their triggers; `strict`: one agent per lens; `design`, `docs`, and `guard` units: their own sets), the mutation run of the `strict` test quality lens, and their whys: `plugin/references/review.md` `## Invariants` (`- Lenses`) and `plugin/agents/reviewer.md` `## Lenses` (M-036).
+The lens sets by rigor and unit type (`lean`: one combined lens, plus the security, agent instructions, and documentation quality lenses by their triggers; `strict`: one agent per lens; `design`, `docs`, and `guard` units: their own sets), the mutation run of the `strict` test quality lens, and their whys: `plugin/references/review.md` `## Invariants` (`- Lenses`: the `lean` sets and the triggers), `plugin/references/review-strict.md` `## Invariants` (the `strict` sets), `plugin/references/build-types.md` `## Invariants` (the `design`, `docs`, and `guard` sets), and `plugin/agents/reviewer.md` `## Lenses` (M-036, M-037).
 
 - `strict`: each skipped lens goes in `report.md` with a one-line reason.
 
@@ -23,7 +23,7 @@ The lens sets by rigor and unit type (`lean`: one combined lens, plus the securi
 lenses → quote check → dedup → verifiers → triage → fix rounds
 ```
 
-The steps, the brief, the roles, the verifier counts, and the verdict results: `plugin/references/review.md` `## Invariants`; the verdicts: `plugin/agents/verifier.md` `## Invariants`. The contracts:
+The steps, the brief, the roles, the verifier counts, and the verdict results: `plugin/references/review.md` `## Invariants`, and the `strict` verifiers and panels in `plugin/references/review-strict.md` `## Invariants` (M-037); the verdicts: `plugin/agents/verifier.md` `## Invariants`. The contracts:
 
 - Each lens returns a `Checked:` line (`prompt-rules.md`, return shape).
 - Quote check: each `file:line` of a finding or a verdict carries a short exact quote of that line, and `specstral quote` (`cli.md` `## CLI`) checks the quotes of a step in one run; a finding whose quote it does not find is rejected with `quote not found: <file:line>`, and a vote whose quote it does not find lacks its return shape. Why: a made-up finding or refutation can cite a real file and line. A line that holds a secret, and a changed secret file: [secrets](secrets.md) `## Review`.
@@ -34,7 +34,7 @@ The steps, the brief, the roles, the verifier counts, and the verdict results: `
 
 ## Fixes and rounds
 
-The triage, the fix rule, test first, the Low findings, the rounds, the re-review security, and the proof of a fix: `plugin/references/review.md` `## Invariants`. Why test first: a needless fix becomes a short test attempt. The contracts:
+The triage, the fix rule, test first, the Low findings, the rounds, the re-review security, and the proof of a fix: `plugin/references/review.md` `## Invariants`; the review of a `uat` fix: `plugin/references/review-uat.md` `## Invariants` (M-037). Why test first: a needless fix becomes a short test attempt. The contracts:
 
 - A reproduction test of a review finding or a `uat` bug runs red before the fix, in one commit with its fix; the finding row or the UAT-log line cites the red run. A bug-fix quick is different: its AC tests are its reproduction tests, in the AC-test commit before the code (`work-units.md` `## States`). Why: one shape for each case, and no fold of a test commit into its fix afterwards (`prompt-rules.md`, history).
 - A fix that changes scope or ACs is gate 3.
