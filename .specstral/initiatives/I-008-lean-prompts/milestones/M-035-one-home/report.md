@@ -11,14 +11,18 @@ id: M-035
 - [x] T-05: the `shared-run` lint rule with its allow list
 - [x] T-06: the `Setup:` line of `specstral status`, and the rebuilt bundle
 - [x] T-07: the eval case of D-05 and its hub-map and reach entries
-- [ ] T-08: the block revision of D-10 (review F-08): the revision line, its compare in `status`, and the `block-revision` lint rule
-- [ ] review
+- [x] T-08: the block revision of D-10 (review F-08): the revision line, its compare in `status`, and the `block-revision` lint rule
+- [x] review (8 lenses, 31 findings, 2 fix rounds; skipped: performance: no per-request, per-item, or I/O loop; UI/a11y: no UI)
 - [ ] verify
 
 ## AC tests
 
 - 71d6193: node --test test/one-home-lint.test.ts test/shared-run-lint.test.ts test/status-setup-line.test.ts test/review-env-file.test.ts test/status.test.ts test/workspace-root.repro.test.ts; node scripts/check-evals.ts → 23 failing of 72: `lintSharedRuns` and `SHARED_RUN_ALLOW` are not exported (AC-06); no `secrets-session`, `line-numbers`, `adhoc-reads`, or `history` rule, and the whole `- Confidence:` line is not compared (AC-03, AC-04); the agent files name the session-only cases, no `- Secrets in a session:` line, `close.md` states its own `rotate` rule (AC-01, AC-02, AC-05); `status` prints no `Setup:` line (AC-08); `review-env-file` scaffold in a temp folder: `rotate-token-row`, `rotate-password-row`, `file-finding-row` fail (AC-07, free graders); the M-014.AC-01, rows, and workspace-root status outputs changed to the AC-08 result
 - 30534be: node --test test/status-setup-revision.test.ts test/block-revision-lint.test.ts → 4 failing of 7 (D-10): `BLOCK_REVISIONS` and `lintBlockRevision` are not exported (AC-09); the template has no revision line, and a block of a higher revision still prints the `Setup:` line for `status` and `status <ID>` (AC-08); green: no revision line, a lower revision, and an equal revision with other text print the line already
+
+## Blockers
+
+- F-31: no smoke case runs a `setup` rerun on an `AGENTS.md` block of a higher revision (the F-29 fix keeps it and names the plugin update; only a prompt-text test checks it); open after fix round 2. Decide at release: add the eval case and its fixture state, or accept.
 
 ## Findings
 
@@ -46,6 +50,9 @@ id: M-035
 | F-22 | Low | low | no | agent instructions | plugin/references/review.md:61 | prompt-ambiguity: no credential name for the one row of a key file | fixed in 7a9640e |
 | F-27 | Low | low | no | security | plugin/references/baseline-review.md:16 | broken-access: the client-repo write ban points to a review-skill line that a baseline sets aside | fixed in 38b6b4d |
 | F-28 | Low | low | no | security | plugin/references/review.md:61 | sensitive-data-exposure: the new row clause sits in a bullet that also covers an ad-hoc diff target | fixed in 7a9640e |
+| F-29 | Medium | medium | no | correctness | plugin/skills/setup/SKILL.md:49 | edge-path: a `setup` rerun overwrites a block of a higher revision with its older template (re-review 1, confirmed) | fixed in e1f2be7 (red: 2 failing: the block write and the repair do not read the revision) |
+| F-30 | Medium | high | no | spec/intent | plugin/references/setup-workspace.md:53 | plan-drift: the prompt changes the workspace line of a kept newer block, the spec said "keeps it as it is" (re-review 2, confirmed) | fixed in the spec text of the F-29 round: `project-files.md` allows the workspace-line change that `workspace.md` requires |
+| F-31 | Medium | medium | no | test quality | test/setup-block-revision.test.ts:18 | missing-ac-test: no smoke case runs a `setup` rerun on a block of a higher revision; the test reads only the prompt words (re-review 2, confirmed) | blocker |
 | F-19 | Low | medium | yes | agent instructions | plugin/references/start.md:25 | prompt-ambiguity: "`status` and `handoff` show it" reads as if they display the row | listed (+5 more Low: F-21 decided by D-07; F-23, F-24 pre-existing; F-25 rejected, D-01 keeps one core wording; F-26 the allow list is the planned route of T-05) |
 
 ## Decisions
