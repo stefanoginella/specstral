@@ -21,18 +21,18 @@ Goal: the approved WHAT of one milestone. The rules of the command: `plugin/skil
 
 `/specstral:build <M-###>`
 
-Goal: implement a `defined` milestone autonomously, with review, until the checks pass.
+Goal: implement a `defined` milestone autonomously, with review, until the checks pass. The rules of the command: `plugin/skills/build/SKILL.md` `## Invariants`; the order and the rules of the work: `plugin/references/build-rules.md` `## Invariants` (M-036).
 
 Start: `specstral set M-### building`. The CLI refuses if the milestone is not `defined` or `building`, or if the hash differs. If the milestone is already `building`, the session resumes from the `report.md` checklist. Who does the work depends on the rigor (`work-units.md` `## Rigor`).
 
 Invariants (for `feature` milestones; other types follow `milestone-types.md`):
 
-1. AC tests come first. One or more per AC, written from the spec, run and seen red, and committed in one commit before any production code. When the project has no test runner yet, a harness commit (test runner and the minimum scaffold to run it) can come before the AC-test commit. Right after the AC-test commit, the session runs `specstral set M-### building --ac-tests`. `## AC tests` in `report.md` records the red-run command and a short failure summary. Why: a runnable check before the code is what makes agent work reliable.
+1. AC tests come first: one or more per AC, seen red, in one AC-test commit before any production code (a harness commit may come before it), recorded with `specstral set M-### building --ac-tests` and an `## AC tests` line in `report.md` (steps 3 to 5 of `build-rules.md`). Why: a runnable check before the code is what makes agent work reliable.
 2. Then implement and refactor, with unit tests where `acceptance-and-tests.md` `## Test design` allows them.
 3. The builder never edits an AC test. It reports a wrong AC test. Every AC-test fix is a gate-3 question; when a test writer wrote the AC tests, it proposes the fix. Why: test tampering is a real failure mode, and the AC tests define "done".
-4. An approved AC change (amendment, AC-test fix, re-define) gets a new approval, a new AC-test commit, a red run (or a `green: <reason>` record, `work-units.md` `## Rigor`), and a new `--ac-tests` record.
+4. An approved AC change (amendment, AC-test fix, re-define) gets a new approval and a new AC-test commit with its `--ac-tests` record (`work-units.md` `## Rigor`).
 5. Review (`review.md`), then verify: the real checks (tests, lint, type check, build), the DoD in `constitution.md`, `specstral check M-###` (AC traceability and tamper check), and a session check for each `feature` AC whose result shows only in a running environment that `testing.md` names; the `verify` item records its command and result, and one that could not run is a `blocker` finding (`plugin/references/build-rules.md` `## Invariants`, step 8). Why: `uat` then shows it as evidence and asks the user only what needs a person, and a `uat: no` milestone cannot close past it unseen.
-6. Push only after verify is green: push the initiative branch, open or update the draft PR, wait for CI, fix red CI. Why: CI sees only green heads, although the AC-test commit is red. Without a remote or CI, the local checks decide. The draft PR body: the `## Summary` of the initiative `plan.md`, then `## Testing`, `## Risk`, and `## How to revert`.
+6. Push only after verify is green, with the draft PR and the CI wait (step 9 of `build-rules.md`; the PR body: `plugin/skills/build/SKILL.md` `## Output`). Why: CI sees only green heads, although the AC-test commit is red. Without a remote or CI, the local checks decide.
 
 Other rules:
 

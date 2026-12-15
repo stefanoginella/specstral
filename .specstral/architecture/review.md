@@ -34,7 +34,7 @@ The steps, the brief, the roles, the verifier counts, and the verdict results: `
 
 ## Fixes and rounds
 
-The triage, the fix rule, test first, the Low findings, the rounds, the re-review security, and the proof of a fix: `plugin/references/review.md` `## Invariants`. The contracts:
+The triage, the fix rule, test first, the Low findings, the rounds, the re-review security, and the proof of a fix: `plugin/references/review.md` `## Invariants`. Why test first: a needless fix becomes a short test attempt. The contracts:
 
 - A reproduction test of a review finding or a `uat` bug runs red before the fix, in one commit with its fix; the finding row or the UAT-log line cites the red run. A bug-fix quick is different: its AC tests are its reproduction tests, in the AC-test commit before the code (`work-units.md` `## States`). Why: one shape for each case, and no fold of a test commit into its fix afterwards (`prompt-rules.md`, history).
 - A fix that changes scope or ACs is gate 3.

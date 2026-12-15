@@ -27,7 +27,7 @@
 
 ## Input
 
-Before gate 2, the checks of `combined-release.md` `## Input` (the resume test first), the verb with the set, and the stops of `workspace-release.md` `## Gate 2` for the set (F-74: the ` exists` tag also with no client set), plus a quick of the client set whose `fix/<slug>` is gone and a ` blocked` client release branch: each stop named, no write in either repo, and no other release offered or run. The checks and the GitHub reads (each quick's client PR, never one of the client release branch, which does not exist yet): `plugin/references/release-combined-workspace.md` `## Invariants` (M-036).
+Before gate 2, the checks of `combined-release.md` `## Input` (the resume test first), the verb with the set, and the stops of `workspace-release.md` `## Gate 2` for the set (F-74: the ` exists` tag also with no client set, as AC-02 and the single release say), plus a quick of the client set whose `fix/<slug>` is gone and a ` blocked` client release branch: each stop named, no write in either repo, and no other release offered or run. The checks and the GitHub reads (each quick's client PR, never one of the client release branch, which does not exist yet): `plugin/references/release-combined-workspace.md` `## Invariants` (M-036).
 
 - A client set of two or more quicks, with a GitHub remote, stops the combined release when the client repo allows only rebase merges; the user then releases each quick on its own (D-05).
 

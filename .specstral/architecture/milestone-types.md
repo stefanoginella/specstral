@@ -20,7 +20,7 @@
   - Default output: self-contained HTML mockups in `assets/design/M-###-<slug>/`, one folder per design milestone, with their token values inline; sketches in `sketches/` of that folder. A mockup is a record of its milestone, and makes no network request but to a host in `- Remote assets:`. Why: a record must not change after its milestone, and a fetch reaches a third party.
   - Design ACs name screens, states, and widths in words, never a value. `check` warns on a token value in a `design` milestone's AC (`cli.md` `## CLI`).
   - The tokens go in one code file at the path that `architecture.md` names, in the stack's format (CSS custom properties by default). `design.md` never copies token values. Motion tokens go in the token file; the user judges motion in `uat`.
-  - An existing design is the direction, and sketches give the layout only; with a design-tool MCP, `build` also makes each screen there as the high-fidelity design that the visual check compares (`define-build-uat.md` `## build`).
+  - An existing design is the direction, and sketches give the layout only; with a design-tool MCP, `build` also makes each screen there as the high-fidelity design that the visual check compares (`define-build-uat.md` `## build`), and the HTML mockups stay. Why: the HTML mockups work in any session.
   - No tests. Review: the spec/intent and UI/a11y lenses only (`review.md` `## Lens selection`).
   - `check` requires `uat: yes` on a `design` milestone.
   - Later small UI changes: a quick, or a feature `define` that uses `design.md`. A unit that changes UI reads `design.md` and uses the token file (`define-build-uat.md` `## build`).

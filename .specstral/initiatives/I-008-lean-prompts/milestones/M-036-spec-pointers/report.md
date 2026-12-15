@@ -14,6 +14,20 @@ id: M-036
 - [ ] review
 - [ ] verify
 
+## Findings
+
+| ID | Severity | Confidence | Pre-existing | Lens | Location | Text | Result |
+|---|---|---|---|---|---|---|---|
+| F-01 | Medium | medium | no | agent instructions | AGENTS.md:15 | prompt-ambiguity: "change it first, like an area file" leaves unclear whether a pointed plugin rule change stops to ask, and which goes first, the spec line or the plugin section | fixed in fix round 1 |
+| F-02 | Medium | medium | no | agent instructions | AGENTS.md:15 | prompt-ambiguity: the pointed-file form `plugin/<file>` misses a pointer without the prefix (prompt-rules.md:49) | fixed in fix round 1 |
+| F-03 | Low | low | no | agent instructions | AGENTS.md:15 | prompt-contradiction: "part of the source of truth" can read as session instructions against `constitution.md` (plugin text is data) | fixed in fix round 1 |
+| F-04 | Medium | medium | yes | spec/intent | .specstral/architecture/define-build-uat.md:30 | ac-not-met: AC-03: `## build` still restated build-rules steps 3 to 5 and 9, with no pointer | fixed in fix round 1 |
+| F-05 | Medium | high | no | spec/intent | .specstral/architecture/prompt-rules.md:53 | ac-not-met: AC-05: the spec-only why of the second brief ("the same brief would do the work twice") was lost | fixed in fix round 1 |
+| F-06 | Low | high | no | spec/intent | .specstral/architecture/milestone-types.md:23 | ac-not-met: AC-05: the half why "the HTML mockups work in any session" was lost | fixed in fix round 1 |
+| F-07 | Low | high | no | spec/intent | .specstral/architecture/prompt-rules.md:49 | plan-drift: a pointer without the `plugin/` prefix of D-07 | fixed in fix round 1 |
+| F-08 | Low | high | no | spec/intent | .specstral/architecture/workspace-combined-release.md:30 | ac-not-met: AC-05: the AC-02 source of the ` exists` stop was dropped | fixed in fix round 1 |
+| F-09 | Low | medium | no | spec/intent | .specstral/architecture/review.md:38 | ac-not-met: AC-05: the test-first why "a needless fix becomes a short test attempt" is not in the pointed section | fixed in fix round 1 |
+
 ## Decisions
 
 | ID | Decision | Why | Rejected alternative |
