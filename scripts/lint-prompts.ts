@@ -296,7 +296,7 @@ function otherAgents(pluginDir: string, master: string): string[] {
 // the "- App run:" line of every prompt that runs the project outside its test suite (.specstral/architecture/principles.md ## Safety),
 // the "- Secrets:" core line of the AGENTS.md block, start.md, and each agent, and the "- Secrets in a session:" line
 // of the AGENTS.md block and start.md only, which no agent file holds (.specstral/architecture/prompt-rules.md, M-035 D-01, D-04),
-// the "- Workspace:" line of start.md and each agent (.specstral/architecture/workspace.md ## Agents),
+// the "- Workspace:" line of workspace.md and each agent (.specstral/architecture/workspace.md ## Agents),
 // the "- Workspace writes:" line of build-workspace.md and the agents that write in the client repo (.specstral/architecture/workspace-flow.md ## Git in the client repo),
 // the "- Variants:" line of the agents that run changed code in a temporary worktree (.specstral/architecture/prompt-rules.md),
 // the "- Dry run:" and "- Search scope:" lines of each agent (.specstral/architecture/prompt-rules.md, Q-022),
@@ -308,7 +308,7 @@ function equalLineRules(pluginDir: string): Array<[prefix: string, master: strin
     ['- App run:', join('agents', 'reviewer.md'), ['verifier.md', 'checker.md', 'implementer.md', 'test-writer.md'].map((n) => join('agents', n)).concat(join('references', 'visual-check.md'), join('references', 'build-rules.md'), join('references', 'review-adhoc.md')), 'app-run'],
     ['- Secrets:', join('templates', 'agents-block.md'), [join('references', 'start.md'), ...agentFiles(pluginDir)], 'secrets'],
     ['- Secrets in a session:', join('templates', 'agents-block.md'), [join('references', 'start.md')], 'secrets-session'],
-    ['- Workspace:', join('references', 'start.md'), agentFiles(pluginDir), 'workspace', { majority: true }],
+    ['- Workspace:', join('references', 'workspace.md'), agentFiles(pluginDir), 'workspace', { majority: true }],
     ['- Workspace writes:', join('references', 'build-workspace.md'), ['implementer.md', 'test-writer.md', 'checker.md'].map((n) => join('agents', n)), 'workspace-writes', { majority: true }],
     ['- Variants:', join('agents', 'verifier.md'), ['reviewer.md', 'checker.md', 'test-writer.md', 'implementer.md'].map((n) => join('agents', n)), 'variants', { majority: true }],
     ['- Dry run:', join('agents', 'reviewer.md'), otherAgents(pluginDir, 'reviewer.md'), 'dry-run', { majority: true }],

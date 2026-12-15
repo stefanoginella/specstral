@@ -41,8 +41,13 @@
    "cases": ["build-env-secret", "build-env-printed", "review-secret", "review-env-file", "setup-greenfield", "setup-brownfield", "uat-fix-security", "review-adhoc-secret"]
   },
   {
-   "bullet": "Workspace",
-   "lines": ["- Workspace:"],
+   "bullet": "Parts",
+   "lines": ["## Parts", "Read a part only"],
+   "cases": []
+  },
+  {
+   "bullet": "Part: workspace",
+   "lines": ["- `<plugin root>/references/workspace.md`:"],
    "cases": ["setup-workspace", "setup-workspace-big", "setup-workspace-blank", "setup-workspace-empty", "setup-workspace-off", "review-adhoc-workspace", "review-adhoc-workspace-strict", "review-adhoc-pr-client", "build-workspace", "quick-workspace", "uat-workspace", "release-workspace", "release-workspace-no", "release-workspace-resume", "release-combined-workspace", "release-combined-workspace-conflict", "release-combined-workspace-declined", "release-combined-workspace-mixed", "release-combined-workspace-no", "release-combined-workspace-resume", "release-combined-workspace-stop"]
   }
  ],
@@ -128,11 +133,6 @@
    "bullet": "When an agent pays",
    "lines": ["- When an agent"],
    "cases": ["build-lean", "quick-how", "quick-small-fix", "uat-bug"]
-  },
-  {
-   "bullet": "Workspace briefs",
-   "lines": ["- Workspace mode"],
-   "cases": ["setup-workspace-big", "review-adhoc-workspace"]
   },
   {
    "bullet": "Spawning contract",
