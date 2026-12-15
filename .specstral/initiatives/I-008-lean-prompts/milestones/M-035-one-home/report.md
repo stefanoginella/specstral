@@ -1,6 +1,14 @@
 ---
 id: M-035
+changelog:
+  - "Changed: the `AGENTS.md` block splits the secret rule into a core line and a `- Secrets in a session:` line, and gets a revision line; rerun `/specstral:setup` to update it."
+  - "Added: `specstral status` prints a `Setup:` line when the `AGENTS.md` block is older than the plugin's, and `setup` keeps a block that is newer."
+  - "Changed: a secret file that a unit diff starts to track gets one `rotate` manual action per variable, also with no value in the output."
 ---
+
+## Summary
+
+Each shared plugin rule now has one home. The secret rule is two lines: the `- Secrets:` core (equal in the `AGENTS.md` block template, `start.md`, and every agent file, now with the placeholder and local-default cases, D-09) and the `- Secrets in a session:` line (block template and `start.md` only). The reviewer/verifier and implementer/test-writer copies are labelled lines that the prompt lint keeps equal; `close.md` points to `start.md`; a new `shared-run` lint fails on a 40-word copy outside a lint-kept line, with an allow list. A newly tracked secret file gets one `rotate` row per variable (B-100). `specstral status` prints a `Setup:` line for an out-of-date `AGENTS.md` block; after review F-08 the block carries a revision line (D-10, AC-08 amended, AC-09 added) so an older plugin neither flags nor (F-29) rewrites a newer block. Review: 8 lenses, 31 findings, 2 fix rounds; F-31 (no smoke case for `setup` on a newer block) is open for the release. Verify: `npm run check` 1,073 tests, both AC-test commits red, evals 30 cases all ≥ 0.8 ($42.98).
 
 ## Checklist
 
@@ -13,12 +21,16 @@ id: M-035
 - [x] T-07: the eval case of D-05 and its hub-map and reach entries
 - [x] T-08: the block revision of D-10 (review F-08): the revision line, its compare in `status`, and the `block-revision` lint rule
 - [x] review (8 lenses, 31 findings, 2 fix rounds; skipped: performance: no per-request, per-item, or I/O loop; UI/a11y: no UI)
-- [ ] verify
+- [x] verify (checker: `npm run check` pass, 1,073 tests, prompt lint 0 errors and the 5 older skill-cap warnings; the bundle commits; `specstral check M-035` 0 errors; 71d6193 and 30534be red as recorded. Session: AC-08 manual check of `plugin/bin/specstral status` on a temp `setup` sample: no line for an equal block, the line for revision 1, none for revision 3; evals `evals/results/m035`, below)
 
 ## AC tests
 
 - 71d6193: node --test test/one-home-lint.test.ts test/shared-run-lint.test.ts test/status-setup-line.test.ts test/review-env-file.test.ts test/status.test.ts test/workspace-root.repro.test.ts; node scripts/check-evals.ts → 23 failing of 72: `lintSharedRuns` and `SHARED_RUN_ALLOW` are not exported (AC-06); no `secrets-session`, `line-numbers`, `adhoc-reads`, or `history` rule, and the whole `- Confidence:` line is not compared (AC-03, AC-04); the agent files name the session-only cases, no `- Secrets in a session:` line, `close.md` states its own `rotate` rule (AC-01, AC-02, AC-05); `status` prints no `Setup:` line (AC-08); `review-env-file` scaffold in a temp folder: `rotate-token-row`, `rotate-password-row`, `file-finding-row` fail (AC-07, free graders); the M-014.AC-01, rows, and workspace-root status outputs changed to the AC-08 result
 - 30534be: node --test test/status-setup-revision.test.ts test/block-revision-lint.test.ts → 4 failing of 7 (D-10): `BLOCK_REVISIONS` and `lintBlockRevision` are not exported (AC-09); the template has no revision line, and a block of a higher revision still prints the `Setup:` line for `status` and `status <ID>` (AC-08); green: no revision line, a lower revision, and an equal revision with other text print the line already
+
+## Eval runs
+
+- m035, at e1f2be7 (cap $60, the user's pick): `review-env-file` (AC-07) 1.00 [1.00 1.00 1.00], $24.47; the 29 core cases once, each 1.00 but `setup-settings-text` 0.92 (`config-role-comments`) and `uat-bug` 0.96 (`no-record-change-left`), both equal to the M-034 baseline; 30 cases, $42.98. The other reached cases (186 since 4072368, about $206) wait for the full suite before the release.
 
 ## Blockers
 
@@ -63,3 +75,10 @@ id: M-035
 | D-08 | `plugin/agents/reviewer.md`: a line break after "`quote: secret file`." inside one paragraph, so that the AC-01 filter (a line with "secret" and "handoff") does not take the baseline handoff files for a session case (T-02, 0d08ac4) | Same paragraph and words; the AC test is fixed | Ask for an AC-test fix (gate 3) for a false match on unrelated text |
 | D-09 | The placeholder and local-default cases go in the `- Secrets:` core, not the session line (review F-01; `plan.md` `## Approach` and `secrets.md` `## Rule` changed) | The reader that saw a value is the one that can compare it with a placeholder or a documented default; D-01 puts only the session-only cases in the session line, and AC-01 names only the pasted value, the row outside a command, and `status`/`handoff` | Keep them in the session line, where the session compares a value it never saw |
 | D-11 | The relay of a `Setup:` line (F-07) is in the summary form of `close.md` (on the line before `Next:`, never run inside the session) and in the `status` skill, not in `start.md` (14b73fe) | `start.md` had 48 chars below its 8,500-char file cap, and `close.md` is the home of the session summary | A `start.md` bullet with a raised file cap; `review` and `handoff`, which do not load `close.md`, do not relay the line |
+
+## Learnings
+
+- A rule's home follows its reader: a case decided by whoever saw a value (the placeholder, the local default) belongs in the agent's copy, not in the session line (F-01).
+- A whole-text compare of a shared template flags a newer copy as out of date; a revision number that rises only with the text fixes that, and every writer of the copy must read it too (F-08, F-29).
+- Prompt-text tests with a line filter miss cases on other lines; scan the whole file with markers that skip known look-alikes (F-06).
+- `start.md` and the `quick`, `review`, and `setup` loads sit at their caps: a new session rule needs a cut or a raised cap first (D-11).
