@@ -197,7 +197,7 @@ test('the major HOW line of the define skill, build-rules.md, and the implemente
 });
 
 test('the app-run line of the reviewer is equal in the verifier, checker, implementer, test writer, visual check, build rules, and review', () => {
-  const files = ['agents/reviewer.md', 'agents/verifier.md', 'agents/checker.md', 'agents/implementer.md', 'agents/test-writer.md', 'references/visual-check.md', 'references/build-rules.md', 'references/review.md'];
+  const files = ['agents/reviewer.md', 'agents/verifier.md', 'agents/checker.md', 'agents/implementer.md', 'agents/test-writer.md', 'references/visual-check.md', 'references/build-rules.md', 'references/review-adhoc.md'];
   const real = Object.fromEntries(files.map((f) => [f, readFileSync(join(ROOT, 'plugin', f), 'utf8')]));
   const only = (files: Record<string, string>) => rules(files).filter((r) => r.endsWith('app-run'));
   assert.deepEqual(only(real), []);

@@ -31,11 +31,11 @@ export const COMMAND_CAPS: Record<string, CommandCap> = {
   plan: { files: ['references/start.md', 'references/interview.md', 'references/close.md', 'references/writers.md', 'references/agents.md', 'references/roadmap-match.md', 'templates/architecture.md'], cap: 16_300 },
   quick: { files: ['references/start.md', 'references/routing.md', 'references/build-rules.md', 'references/close.md', 'references/test-quality.md', 'references/review.md', 'references/agents.md', 'references/roadmap-match.md'], cap: 30_200 },
   release: { files: ['references/start.md', 'references/close.md', 'references/release-order.md'], cap: 10_100 },
-  review: { files: ['references/start.md', 'references/review.md', 'references/agents.md'], cap: 13_600 },
+  review: { files: ['references/start.md', 'references/review.md', 'references/review-adhoc.md', 'references/agents.md'], cap: 13_600 },
   setup: { files: ['references/start.md', 'references/close.md', 'references/setup-host.md', 'references/setup-docs.md', 'templates/config.yaml', 'templates/agents-block.md'], cap: 13_700 },
   status: { files: ['references/start.md'], cap: 3_300 },
   triage: { files: ['references/start.md', 'references/roadmap-match.md', 'references/close.md', 'references/triage-merge.md'], cap: 13_000 },
-  uat: { files: ['references/start.md', 'references/build-rules.md', 'references/close.md', 'references/test-quality.md', 'references/review.md', 'references/agents.md'], cap: 24_000 },
+  uat: { files: ['references/start.md', 'references/build-rules.md', 'references/close.md', 'references/test-quality.md', 'references/review.md', 'references/review-uat.md', 'references/agents.md'], cap: 24_000 },
 };
 
 // The cap of each agent file, by its name in plugin/agents/.
@@ -54,11 +54,13 @@ export const AGENT_CAPS: Record<string, number> = {
 export const REFERENCE_CAPS: Record<string, number> = {
   'references/ai-checklist.md': 1_500,
   'references/baseline-review.md': 6_100,
+  'references/build-types.md': 500,
   'references/design.md': 5_900,
   'references/explore.md': 1_400,
   'references/release-combined-workspace.md': 4_500,
   'references/release-combined.md': 4_100,
   'references/release-workspace.md': 4_000,
+  'references/review-strict.md': 300,
   'references/setup-facts.md': 900,
   'references/setup-workspace.md': 4_100,
   'references/triage-input.md': 1_100,
