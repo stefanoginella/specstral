@@ -9,7 +9,8 @@ import { blockRevision } from '../src/agents-block.ts';
 // .specstral/architecture/file-contracts.md ## Size caps, the user-only flags of
 // .specstral/architecture.md ## Codex-ready, equal review tables, and equal major HOW, app-run, secrets, workspace, workspace-writes, variants, dry-run, and search-scope lines, and no shared run of 40 or more words outside them, and the recorded text of each block revision of templates/agents-block.md, for the files in plugin/;
 // the command list of the root README, the relative links of README.md and docs/, and the command rows of
-// docs/commands.md (.specstral/architecture.md ## Structure).
+// docs/commands.md (.specstral/architecture.md ## Structure); the spec pointers of .specstral/architecture/, and no
+// shared run of 40 or more words between a .specstral/architecture/ file and a plugin .md file outside its allow list.
 
 export interface LintIssue {
   level: 'error' | 'warn';
@@ -337,10 +338,35 @@ export const SHARED_RUN_ALLOW: Array<{ files: [string, string]; reason: string }
 
 const SHARED_RUN_WORDS = 40;
 
+// The runs of SHARED_RUN_WORDS or more words that two of the given texts share, for each pair (a, b) with a < b
+// that `pair` accepts. A word is a whitespace-separated token; a run may span line breaks. One run per stretch of
+// shared windows, with the index of its first word in text a.
+function sharedRuns(texts: string[], pair: (a: number, b: number) => boolean): Array<{ a: number; b: number; start: number; words: string[] }> {
+  const split = texts.map((text) => {
+    const words = text.split(/\s+/).filter((word) => word !== '');
+    const windows = Array.from({ length: Math.max(0, words.length - SHARED_RUN_WORDS + 1) }, (_, i) => createHash('sha1').update(words.slice(i, i + SHARED_RUN_WORDS).join(' ')).digest('base64'));
+    return { words, windows };
+  });
+  const holders = new Map<string, Set<number>>();
+  split.forEach(({ windows }, f) => windows.forEach((hash) => holders.set(hash, (holders.get(hash) ?? new Set()).add(f))));
+  const runs: Array<{ a: number; b: number; start: number; words: string[] }> = [];
+  split.forEach(({ words, windows }, a) => {
+    // The files that shared the previous window: a run that goes on is one run.
+    let open = new Set<number>();
+    windows.forEach((hash, i) => {
+      const shared = new Set([...(holders.get(hash) ?? [])].filter((b) => b > a && pair(a, b)));
+      for (const b of shared) if (!open.has(b)) runs.push({ a, b, start: i, words });
+      open = shared;
+    });
+  });
+  return runs;
+}
+
+const firstWords = (words: string[], start: number) => `"${words.slice(start, start + 8).join(' ')} …"`;
+
 // Each pair of plugin .md files that shares a run of 40 or more words, outside the lines whose label an
 // equal-line rule keeps in that file (its master or a copy; M-035 D-03, .specstral/architecture/prompt-rules.md).
-// A word is a whitespace-separated token; a run may span line breaks. One issue per run, on the first file,
-// naming both files and its first 8 words.
+// One issue per run, on the first file, naming both files and its first 8 words.
 export function lintSharedRuns(pluginDir: string, allow: Array<{ files: [string, string]; reason: string }> = SHARED_RUN_ALLOW): LintIssue[] {
   const kept: Array<[label: string, files: string[]]> = [
     ...equalLineRules(pluginDir).map(([prefix, master, copies]): [string, string[]] => [prefix, [master, ...copies]]),
@@ -350,27 +376,77 @@ export function lintSharedRuns(pluginDir: string, allow: Array<{ files: [string,
   const files = walk(pluginDir).filter((path) => path.endsWith('.md')).map((path) => relative(pluginDir, path)).sort();
   const texts = files.map((file) => {
     const labels = kept.filter(([, holders]) => holders.includes(file)).map(([label]) => label);
-    const lines = readFileSync(join(pluginDir, file), 'utf8').replaceAll('\r\n', '\n').split('\n').filter((line) => !labels.some((label) => line.startsWith(`${label} `)));
-    const words = lines.join('\n').split(/\s+/).filter((word) => word !== '');
-    const windows = Array.from({ length: Math.max(0, words.length - SHARED_RUN_WORDS + 1) }, (_, i) => createHash('sha1').update(words.slice(i, i + SHARED_RUN_WORDS).join(' ')).digest('base64'));
-    return { words, windows };
+    return readFileSync(join(pluginDir, file), 'utf8').replaceAll('\r\n', '\n').split('\n').filter((line) => !labels.some((label) => line.startsWith(`${label} `))).join('\n');
   });
-  const holders = new Map<string, Set<number>>();
-  texts.forEach(({ windows }, f) => windows.forEach((hash) => holders.set(hash, (holders.get(hash) ?? new Set()).add(f))));
+  return sharedRuns(texts, (a, b) => !allowed.has([files[a] ?? '', files[b] ?? ''].sort().join('\n'))).map(({ a, b, start, words }) => ({
+    level: 'error',
+    file: files[a] ?? '',
+    rule: 'shared-run',
+    message: `${files[a]} and ${files[b]} share a run of ${SHARED_RUN_WORDS} or more words: ${firstWords(words, start)}. Keep one home and point to it, or add the pair to SHARED_RUN_ALLOW with its reason.`,
+  }));
+}
+
+const SPEC_DIR = join('.specstral', 'architecture');
+
+// The .md files of .specstral/architecture/, relative to the repo root.
+function specFiles(root: string): string[] {
+  return walk(join(root, SPEC_DIR)).filter((path) => path.endsWith('.md')).map((path) => relative(root, path)).sort();
+}
+
+// A spec pointer (.specstral/architecture.md ## Product contracts): `plugin/<file>` `## <Section>`, and each
+// further section of a list after it (`, `## B``, ` and `## B``).
+const SPEC_POINTER = /`(plugin\/[^`\s]+)` ((?:`## [^`]+`)(?:,? (?:and |or )?`## [^`]+`)*)/g;
+
+// Each spec pointer of a .specstral/architecture/ file outside code fences names a plugin file that exists and a
+// section heading of it (M-037 D-01, B-262). Its file is relative to the plugin folder, as for every issue.
+export function lintSpecPointers(root: string): LintIssue[] {
+  const pluginDir = join(root, 'plugin');
   const issues: LintIssue[] = [];
-  texts.forEach(({ words, windows }, a) => {
-    const fileA = files[a] ?? '';
-    // The files that shared the previous window: a run that goes on is one run.
-    let open = new Set<number>();
-    windows.forEach((hash, i) => {
-      const shared = new Set([...(holders.get(hash) ?? [])].filter((b) => b > a && !allowed.has([fileA, files[b] ?? ''].sort().join('\n'))));
-      for (const b of shared) {
-        if (open.has(b)) continue;
-        issues.push({ level: 'error', file: fileA, rule: 'shared-run', message: `${fileA} and ${files[b]} share a run of ${SHARED_RUN_WORDS} or more words: "${words.slice(i, i + 8).join(' ')} …". Keep one home and point to it, or add the pair to SHARED_RUN_ALLOW with its reason.` });
+  for (const spec of specFiles(root)) {
+    const file = relative(pluginDir, join(root, spec));
+    let fenced = false;
+    readFileSync(join(root, spec), 'utf8').replaceAll('\r\n', '\n').split('\n').forEach((line, i) => {
+      if (/^\s*(```|~~~)/.test(line)) {
+        fenced = !fenced;
+        return;
       }
-      open = shared;
+      if (fenced) return;
+      for (const m of line.matchAll(SPEC_POINTER)) {
+        const target = m[1] ?? '';
+        const path = join(root, target);
+        if (!existsSync(path) || !statSync(path).isFile()) {
+          issues.push({ level: 'error', file, line: i + 1, rule: 'spec-pointer', message: `the spec pointer ${m[0]} names ${target}, which does not exist. Fix the pointer or the plugin file.` });
+          continue;
+        }
+        for (const title of [...(m[2] ?? '').matchAll(/`## ([^`]+)`/g)].map((s) => s[1] ?? '')) {
+          if (!hasSection(path, title)) issues.push({ level: 'error', file, line: i + 1, rule: 'spec-pointer', message: `the spec pointer \`${target}\` \`## ${title}\` names a section that ${target} has no heading for. Fix the pointer or the plugin section.` });
+        }
+      }
     });
-  });
+  }
+  return issues;
+}
+
+// The pairs of a .specstral/architecture/ file and a plugin .md file that may share a run of 40 or more words, each
+// with its reason (M-037 D-01). A pair is order-free, and its files are relative to the repo root.
+export const SPEC_SHARED_RUN_ALLOW: Array<{ files: [string, string]; reason: string }> = [];
+
+// Each run of 40 or more words that a .specstral/architecture/ file and a plugin .md file share, unless an allow
+// entry with a reason holds the pair (M-037 D-01, B-262); an allow entry without a reason fails. One issue per run,
+// on the spec file, naming both files and its first 8 words.
+export function lintSpecSharedRuns(root: string, allow: Array<{ files: [string, string]; reason: string }> = SPEC_SHARED_RUN_ALLOW): LintIssue[] {
+  const pluginDir = join(root, 'plugin');
+  const issues: LintIssue[] = allow
+    .filter(({ reason }) => reason.trim() === '')
+    .map(({ files: [a, b] }) => ({ level: 'error' as const, file: relative(pluginDir, join(root, a)), rule: 'spec-shared-run', message: `the SPEC_SHARED_RUN_ALLOW entry for ${a} and ${b} has no reason. Add its reason or remove the entry.` }));
+  const allowed = new Set(allow.filter(({ reason }) => reason.trim() !== '').map(({ files: [a, b] }) => [a, b].sort().join('\n')));
+  const specs = specFiles(root);
+  const plugins = walk(pluginDir).filter((path) => path.endsWith('.md')).map((path) => relative(root, path)).sort();
+  const files = [...specs, ...plugins];
+  const texts = files.map((file) => readFileSync(join(root, file), 'utf8').replaceAll('\r\n', '\n'));
+  for (const { a, b, start, words } of sharedRuns(texts, (a, b) => a < specs.length && b >= specs.length && !allowed.has([files[a] ?? '', files[b] ?? ''].sort().join('\n')))) {
+    issues.push({ level: 'error', file: relative(pluginDir, join(root, files[a] ?? '')), rule: 'spec-shared-run', message: `${files[a]} and ${files[b]} share a run of ${SHARED_RUN_WORDS} or more words: ${firstWords(words, start)}. Make the spec line a pointer to the plugin section, or add the pair to SPEC_SHARED_RUN_ALLOW with its reason.` });
+  }
   return issues;
 }
 
@@ -536,7 +612,7 @@ export function formatIssue(issue: LintIssue): string {
 }
 
 if (import.meta.main) {
-  const issues = [...lintPlugin(join(ROOT, 'plugin')), ...lintReadme(join(ROOT, 'plugin'), join(ROOT, 'README.md')), ...lintDocLinks(ROOT), ...lintCommandsDoc(ROOT)];
+  const issues = [...lintPlugin(join(ROOT, 'plugin')), ...lintReadme(join(ROOT, 'plugin'), join(ROOT, 'README.md')), ...lintDocLinks(ROOT), ...lintCommandsDoc(ROOT), ...lintSpecPointers(ROOT), ...lintSpecSharedRuns(ROOT)];
   for (const issue of issues) console.error(formatIssue(issue));
   const errors = issues.filter((i) => i.level === 'error').length;
   console.log(`prompt lint: ${errors} errors, ${issues.length - errors} warnings`);
