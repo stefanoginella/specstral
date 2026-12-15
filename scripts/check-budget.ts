@@ -27,7 +27,7 @@ export interface CommandCap {
 }
 
 export const COMMAND_CAPS: Record<string, CommandCap> = {
-  build: { files: ['references/start.md', 'references/build-rules.md', 'references/close.md', 'references/test-quality.md', 'references/review.md', 'references/agents.md'], cap: 17_300 },
+  build: { files: ['references/start.md', 'references/build-rules.md', 'references/close.md', 'references/test-quality.md', 'references/review.md', 'references/agents.md'], cap: 17_400 },
   define: { files: ['references/start.md', 'references/interview.md', 'references/close.md', 'references/roadmap-match.md', 'references/agents.md'], cap: 11_800 },
   handoff: { files: ['references/start.md'], cap: 3_700 },
   plan: { files: ['references/start.md', 'references/interview.md', 'references/close.md', 'references/writers.md', 'references/agents.md', 'references/roadmap-match.md', 'references/roadmap-match-plan.md', 'templates/architecture.md'], cap: 15_500 },
@@ -60,7 +60,7 @@ export const REFERENCE_CAPS: Record<string, number> = {
   'references/build-workspace.md': 1_800,
   'references/design.md': 5_900,
   'references/explore.md': 1_400,
-  'references/live-write.md': 800,
+  'references/live-write.md': 900,
   'references/release-combined-workspace.md': 4_500,
   'references/release-combined.md': 4_100,
   'references/release-workspace.md': 4_000,

@@ -1,6 +1,6 @@
 # Live write
 
-The live-write rules of `build`, `quick`, and `uat`, on top of `<plugin root>/references/build-rules.md`: a session reads it before any write to a service outside the project, also a deploy that the unit asks for or a check that needs one. `<ID>` is the unit ID; the record is the unit's `report.md` (milestone) or its `Q-###.md` (quick). `<plugin root>` is the folder that holds this `references/` folder.
+The live-write rules of `build`, `quick`, and `uat`, on top of `<plugin root>/references/build-rules.md`: a session reads it before any write to a service outside the project, and when the unit asks for a deploy, a check needs a live write, or an open `- Gate 3: live write:` blocker is asked or answered. `<ID>` is the unit ID; the record is the unit's `report.md` (milestone) or its `Q-###.md` (quick). `<plugin root>` is the folder that holds this `references/` folder.
 
 ## Invariants
 
