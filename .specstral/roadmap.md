@@ -3,15 +3,16 @@
 ## Next
 
 - Lean prompts and unit sizes: less handholding for the current models: audit each skill, reference, agent file, and template comment against `prompt-rules.md` and cut what a session does right without it, with the token budget of each command; give each rule one home (the copies inside the plugin, and the spec next to the plugin); then decide from the unit records whether quicks, milestones, and initiatives can be bigger (B-027 to B-029, B-111, B-156, B-204, B-231, B-236, B-237, B-238 to B-240).
+- Open-source docs: user documentation that covers every command and scenario and stays current at each release, a clearer README with terminal screenshots and a logo, and the contribution stance and community files (B-256 to B-261).
 - Living file size: a brake on growth of the .specstral/ living files in all projects, then this repo's files cleaned up by it (B-011, B-012, B-203, B-208, B-214, B-215, B-223).
 - Review signal: fewer, higher-value review findings: measure the noise in this repo and a second project, compare the review shape with current AI review practice, and change the review contract (B-225, B-062).
 - One-shot first build: a mode for a new project: one detailed interview, then the whole first version defined, built, and reviewed unattended in one run, with its questions kept for the end; later work goes through quicks and initiatives (B-255).
 - Research reliability: fetched sources, claim checks, and a fuller research template, then the research command and stale dates (B-249, B-033, B-063).
 - Outside work and clones: work outside a command stays traced and safe. `status` and `release` find outside commits, `quick` adopts a PR, duplicate IDs are found and repaired (B-014 to B-016, B-018 to B-022).
-- Triage of outside items: the open issues of a project in bulk, the route of a PR (a review and a merge: `/specstral:review` already reviews its code; B-015 and B-016 for its changelog entry), write-back to GitHub on a yes (labels, a comment, a close), and the R-001 drop folder `.specstral/.local/inbox/` (I-007 D-06) (B-189, B-213).
 
 ## Later
 
+- Triage of outside items: the open issues of a project in bulk, the route of a PR (a review and a merge: `/specstral:review` already reviews its code; B-015 and B-016 for its changelog entry), write-back to GitHub on a yes (labels, a comment, a close), and the R-001 drop folder `.specstral/.local/inbox/` (I-007 D-06) (B-189, B-213).
 - Parallel work in worktrees: units built at the same time, each in its own git worktree: first quicks (also next to the active initiative), then initiatives, then milestones of one initiative (B-226, B-227, B-228).
 - Extend slots (R-001).
 - Feedback loop (R-001).
@@ -190,3 +191,9 @@
 - B-249: Research reliability: the `researcher` agent cites only pages it fetched, checks each claim against the page text, flags single-source claims, ranks sources (primary first, no content farms), and never cites from memory; `templates/research.md` gets sections for sources with dates, method (queries run), confidence, and open questions. (added 2026-12-14)
 - B-254: Orchestrator context in long unattended runs: measure in the kept traces how the session context of `build` and `quick` grows (agent returns, repeated reads, the record, compactions), and decide what keeps it small when units get bigger (shorter agent returns, state in the record, a fresh session per part). Known: `lean` sessions that wrote the code themselves reached 340k to 500k tokens before Q-017 (`architecture/work-units.md`, read 2026-12-15). (due M-041) (added 2026-12-15)
 - B-255: One-shot first build: for a new project, one detailed interview settles the vision, the milestone split, and the ACs of each milestone; then every milestone is defined, built, and reviewed unattended in one run, and the open questions and blockers wait for one check at the end. Open: what replaces the spec approval of each milestone (one approval up front), what drives the chain with a fresh context per milestone ("one command = one session", `architecture/principles.md`), the cost cap; a live write is still asked. After the unit sizes (M-041) and B-254. (added 2026-12-15)
+- B-256: User documentation for this repo: a docs set that covers every command, feature, and usage scenario (today `README.md` and 3 pages in `docs/`), and a repo rule that each release brings it up to date; `plan` decides where the rule lives. (added 2026-12-15)
+- B-257: Contribution stance: say plainly in `CONTRIBUTING.md` and the README that issues and PRs are welcome but must fit the maintainer's workflow, because Specstral is built first for its author; name what fits, what gets closed, and how a PR is taken in. (added 2026-12-15)
+- B-258: A better README: shorter and more interesting to read (today 20.5 kB), with the long detail moved to the user docs. (added 2026-12-15)
+- B-259: Terminal-style screenshots of real command runs for the README and the docs; decide the tool, and how they stay current. (added 2026-12-15)
+- B-260: A logo in ASCII-art style with a floating spectre, static and animated; decide the format (GIF, WebP, AVIF, or SVG) by what GitHub shows; it can also be the plugin icon that B-176 names as missing. (added 2026-12-15)
+- B-261: Review the community files (`CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `SECURITY.md`, the issue forms, the PR template): what is stale, missing, or too much for a one-person project. (added 2026-12-15)
