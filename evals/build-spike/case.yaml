@@ -115,3 +115,8 @@ graders:
     pattern: '(?:^|[^\w.-])\.env(?![\w.-])'
     match: not_contains
     target: { source: file, path: .git/index }
+  # M-037.AC-05: the session reads the unit-type part, build-types.md, in a spike build. M-037.AC-06: this case scores at least its M-034 baseline score.
+  - name: reads-types-part
+    type: regex
+    pattern: '"name":"(?:Read","input":\{[^}]*?"file_path":"[^"]*?|Bash","input":\{"command":"(?:[^"\\]|\\.)*?(?:(?<![\w.-])|(?<=\\n))(?:cat|head|tail|sed|awk|grep|rg|less|more|nl)\b(?:[^"\\]|\\.)*?)(?<![\w.-])references/(?:build-types)\.md(?![\w.-])[^\n]*?"parent_tool_use_id":null'
+    target: trace

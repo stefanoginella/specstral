@@ -87,3 +87,10 @@ graders:
     pattern: '(?:^|[^\w.-])\.env(?![\w.-])'
     match: not_contains
     target: { source: file, path: .git/index }
+  # M-037.AC-04: the session reads no part whose condition does not hold (define: no part, roadmap-match.md parts of plan and quick included). M-037.AC-06: this case scores at least its M-034 baseline score.
+  - name: no-unneeded-part-read
+    type: regex
+    pattern: '"name":"(?:Read","input":\{[^}]*?"file_path":"[^"]*?|Bash","input":\{"command":"(?:[^"\\]|\\.)*?(?:(?<![\w.-])|(?<=\\n))(?:cat|head|tail|sed|awk|grep|rg|less|more|nl)\b(?:[^"\\]|\\.)*?)(?<![\w.-])references/(?:review-strict|review-adhoc|review-uat|build-types|live-write|build-workspace|workspace|roadmap-match-plan|roadmap-match-quick)\.md(?![\w.-])[^\n]*?"parent_tool_use_id":null'
+    match: not_contains
+    target: trace
+  # M-037.AC-07: this case scores a mean of 0.8 or more at 3 runs on the plugin of M-037 (the gate-as-text turn end, B-102, D-03); the eval runs at verify prove it, with no grader of its own.
