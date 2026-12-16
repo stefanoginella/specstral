@@ -5,7 +5,7 @@ type: feature
 rigor: strict
 uat: no
 status: building
-spec_hash: 96cafc1bca310ad424074e654504ada3cccc4b2288caed0796b3c4e175851b4c
+spec_hash: 2b703fbfd9e32e6e18189a2e9886d9cccd275d81ea62a0e0a73286cc1c04643d
 ac_test_commits:
   - 978118aef21c76c770bb986d58c64eb906d5c35b 184f659597b2
   - 336de1dfbf90463cc19897a569cf209dcc63d410 96cafc1bca31
@@ -60,3 +60,4 @@ A `build`, `quick`, or `uat` session reads all of `build-rules.md` (30 kB) and `
 - D-16: The `define-uat-person` scaffold scripts the gate-1 approval, with a match on the approval question only (review F-12, F-15). Its AC-07 base drop came from the missing scripted answer (record D-14). The user's choice at gate 3 (2A).
 - D-17: AC-06 runs the cases that AC-04 and AC-05 name and the core cases at the end of the build, under the $140 cap; the other reached cases run in the full suite before the release (review F-13, record D-12). The user's choice at gate 3 (3A).
 - D-18: A `setup` run that turns workspace mode on reads `workspace.md` before its first client read, as its `workspace:` key comes only with the setup commit (review F-02). The user's choice at gate 3 (4A).
+- D-19: Each AC-05 order grader is one grader per name, and the grader test reads every grader of a case, duplicates included (review F-43: 336de1d left 3 copies under one name, the first one broken). The user's choice at gate 3.
