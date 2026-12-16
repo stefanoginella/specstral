@@ -20,7 +20,7 @@ Good looks like: a guard milestone first when the project lacks guardrails, then
 - `${CLAUDE_PLUGIN_ROOT}/references/writers.md`
 - `${CLAUDE_PLUGIN_ROOT}/references/agents.md`, before the first spawn.
 - The existing `.specstral/` project files (area files only for the topics this run asks or changes) and `roadmap.md`.
-- `${CLAUDE_PLUGIN_ROOT}/references/roadmap-match.md`: also the idea of a run with no input.
+- `${CLAUDE_PLUGIN_ROOT}/references/roadmap-match.md`; its `plan` part: a no-input run's idea.
 - On an `r-###-explore-` branch: its R file in `.specstral/research/`.
 - `${CLAUDE_PLUGIN_ROOT}/references/explore.md`, on an `r-###-explore-` branch (its `## Plan after an explore`), or when an explore runs.
 - `${CLAUDE_PLUGIN_ROOT}/templates/architecture.md`, in every run: its sections before `## Token file` are the architecture topics.

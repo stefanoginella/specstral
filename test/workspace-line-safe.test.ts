@@ -8,7 +8,7 @@ import { ROOT } from './helpers.ts';
 // the safe read form, the secret-file listing included, and `ls-files` takes only the modes that hash
 // no file, so no client clean filter runs: -c, -o, --exclude-standard, and -z.
 
-const COPIES = ['references/start.md', ...readdirSync(join(ROOT, 'plugin/agents')).filter((n) => n.endsWith('.md')).sort().map((n) => `agents/${n}`)];
+const COPIES = ['references/workspace.md', ...readdirSync(join(ROOT, 'plugin/agents')).filter((n) => n.endsWith('.md')).sort().map((n) => `agents/${n}`)];
 const LS_FILES_MODES = ['c', 'o', 'z', 'exclude-standard'];
 
 function workspaceLine(file: string): string {
@@ -34,7 +34,7 @@ function command(span: string): { global: string[]; sub: string; args: string[] 
 // The ls-files modes of the option tokens: each letter of a short option, and each long option name.
 const modes = (args: string[]) => args.filter((a) => a.startsWith('-') && a !== '--').flatMap((a) => (a.startsWith('--') ? [a.slice(2)] : [...a.slice(1)]));
 
-test('M-019.AC-08: each client git command of the - Workspace: line in start.md and each agent file carries -c core.fsmonitor=false and --no-optional-locks, the secret-file listing included', () => {
+test('M-019.AC-08: each client git command of the - Workspace: line in workspace.md and each agent file carries -c core.fsmonitor=false and --no-optional-locks, the secret-file listing included', () => {
   assert.equal(COPIES.length, 8, COPIES.join(' '));
   for (const file of COPIES) {
     const commands = spans(workspaceLine(file)).flatMap((s) => {
@@ -70,7 +70,7 @@ test('M-019.AC-08: each ls-files of the - Workspace: line uses only the modes -c
   }
 });
 
-// M-023.AC-05 (M-019 F-13, F-113, D-01): the - Workspace: line of start.md names the client ref
+// M-023.AC-05 (M-019 F-13, F-113, D-01): the - Workspace: line of workspace.md names the client ref
 // reads rev-parse, symbolic-ref with one ref, and merge-base in the safe read form, and says that
 // every client git command runs with -C '<path>' and none after a cd into the client folder. The
 // prompt lint rule workspace keeps the agent copies equal to it.
@@ -98,8 +98,8 @@ const safeSpan = (s: string) => {
 };
 const safePrefix = (s: string) => s.startsWith("git -C '<path>' ") && s.includes('-c core.fsmonitor=false') && s.includes('--no-optional-locks');
 
-test('M-023.AC-05: the - Workspace: line of start.md names rev-parse, symbolic-ref with one ref, and merge-base as client reads in the safe read form, and says that every client git command runs with -C and none after a cd into the client folder', () => {
-  const line = workspaceLine('references/start.md');
+test('M-023.AC-05: the - Workspace: line of workspace.md names rev-parse, symbolic-ref with one ref, and merge-base as client reads in the safe read form, and says that every client git command runs with -C and none after a cd into the client folder', () => {
+  const line = workspaceLine('references/workspace.md');
   const all = sentences(line);
   // A read is in the safe form when its span is a safe git command, or when it is a bare span of a
   // sentence that holds the safe-form prefix span.

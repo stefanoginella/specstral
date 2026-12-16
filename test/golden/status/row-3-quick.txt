@@ -3,4 +3,5 @@ I-001 active "shop"
   M-001 planned "step 1" uat: no
 Q-002 building "quick 2"
 Q-003 done "quick 3"
+Setup: the AGENTS.md block is out of date → /specstral:setup
 Next: /specstral:quick Q-002

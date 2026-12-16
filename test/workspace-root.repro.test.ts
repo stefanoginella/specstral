@@ -31,7 +31,8 @@ test('status run inside the client folder shows the root, with the workspace lin
   const result = run(['status'], client);
   assert.equal(result.status, 0, result.stderr);
   assert.equal(result.stdout, run(['status'], root).stdout);
-  assert.equal(result.stdout, 'specstral dev\nWorkspace workspace/: branch main, clean\nNext: /specstral:plan, or /specstral:quick for a small change to released work\n');
+  // The root has no AGENTS.md block, so the Setup line of M-035.AC-08 follows.
+  assert.equal(result.stdout, 'specstral dev\nWorkspace workspace/: branch main, clean\nSetup: the AGENTS.md block is out of date → /specstral:setup\nNext: /specstral:plan, or /specstral:quick for a small change to released work\n');
 });
 
 test('check run inside the client folder checks the root', () => {

@@ -1,13 +1,16 @@
+import { createHash } from 'node:crypto';
 import { readFileSync, readdirSync, existsSync, statSync } from 'node:fs';
 import { join, relative, dirname, basename } from 'node:path';
 import { ROOT } from './build.ts';
 import { CAPS, capLevel, capMessage, chars, type Cap } from '../src/caps.ts';
+import { blockRevision } from '../src/agents-block.ts';
 
 // Prompt rules of .specstral/architecture/prompt-rules.md, plugin-file caps of
 // .specstral/architecture/file-contracts.md ## Size caps, the user-only flags of
-// .specstral/architecture.md ## Codex-ready, equal review tables, and equal major HOW, app-run, secrets, workspace, workspace-writes, variants, dry-run, and search-scope lines, for the files in plugin/;
+// .specstral/architecture.md ## Codex-ready, equal review tables, and equal major HOW, app-run, secrets, workspace, workspace-writes, variants, dry-run, and search-scope lines, and no shared run of 40 or more words outside them, and the recorded text of each block revision of templates/agents-block.md, for the files in plugin/;
 // the command list of the root README, the relative links of README.md and docs/, and the command rows of
-// docs/commands.md (.specstral/architecture.md ## Structure).
+// docs/commands.md (.specstral/architecture.md ## Structure); the spec pointers of .specstral/architecture/, and no
+// shared run of 40 or more words between a .specstral/architecture/ file and a plugin .md file outside its allow list.
 
 export interface LintIssue {
   level: 'error' | 'warn';
@@ -25,6 +28,14 @@ const PHRASES: Array<[RegExp, string]> = [
   [/verify your work/i, 'name the one concrete check instead'],
   [/think carefully/i, 'effort controls thinking; remove it'],
   [/step[- ]by[- ]step/i, 'effort controls thinking; remove it'],
+];
+
+// The reader rules of .specstral/architecture/prompt-rules.md (M-034 D-06): each one case-insensitive pattern with
+// its variants, so that a reworded line fails too.
+const READER_RULES: Array<[string, RegExp, string]> = [
+  ['in-doubt', /\bin\s+doubt\b/i, 'it over-triggers; name the case and its action instead'],
+  ['think-less', /\bthink\s+(?:less|briefly|quickly)\b|\b(?:don['’]t|do\s+not|no\s+need\s+to|avoid)\s+(?:over)?(?:think|thinking|reason|reasoning)\b/i, 'effort controls thinking; remove it'],
+  ['tool-minimizing', /\b(?:minimi[sz]e|reduce|limit)\s+(?:(?:the|your|a)\s+)?(?:(?:number|count)\s+of\s+)?(?:(?:the|your)\s+)?tool\s+(?:calls?|use|usage)\b|\b(?:as\s+few|fewer)\s+tool\s+calls?\b|\btools?\s+only\s+when\s+(?:strictly\s+)?necessary\b|\bonly\s+(?:use|call)\s+(?:(?:the|your)\s+)?tools?\s+when\s+(?:strictly\s+)?necessary\b/i, 'it makes the reader skip needed reads and checks; remove it'],
 ];
 
 const SKILL_OUTLINE = ['Goal', 'Read first', 'Invariants', 'Output', 'Done when', 'Stop and ask when'];
@@ -126,6 +137,11 @@ function lintFile(pluginDir: string, path: string): LintIssue[] {
 
   const isSkill = basename(path) === 'SKILL.md' && relative(pluginDir, path).startsWith('skills/');
   body.split('\n').forEach((line, i) => {
+    // The reader rules hold in code too: a model reads fenced briefs and inline code as well.
+    for (const [rule, re, fix] of READER_RULES) {
+      const match = re.exec(line);
+      if (match) issues.push({ level: 'error', file, line: bodyStart + i, rule, message: `"${match[0]}": ${fix}.` });
+    }
     // Claude Code replaces the variable only in SKILL.md text; other files name plugin files as `<plugin root>/…`.
     if (!isSkill && line.includes('${CLAUDE_PLUGIN_ROOT}')) {
       issues.push({ level: 'error', file, line: bodyStart + i, rule: 'plugin-root', message: '${CLAUDE_PLUGIN_ROOT} is replaced only in SKILL.md. Write "<plugin root>/…", and list the path in the Read first section of the skills that load this file.' });
@@ -208,28 +224,28 @@ function definitions(text: string, keys: string[], table: boolean): Map<string, 
   return found;
 }
 
-// The severity and confidence definitions of review.md and the reviewer agent are equal,
-// and the severity definitions of the verifier agent too (it gets no confidence).
+// The severity definitions of review.md equal those of the reviewer and verifier agents, and the whole
+// "- Confidence:" line of review.md equals that of the reviewer (the verifier gets no confidence; M-035 B-153).
 function lintReviewTables(pluginDir: string): LintIssue[] {
   const review = join(pluginDir, 'references', 'review.md');
   if (!existsSync(review)) return [];
-  const a = readFileSync(review, 'utf8');
+  const a = readFileSync(review, 'utf8').replaceAll('\r\n', '\n');
   const line = (text: string, start: string) => text.split('\n').find((l) => l.startsWith(start)) ?? '';
   const severities = ['Critical', 'High', 'Medium', 'Low'];
-  const confidences = ['`high`', '`medium`', '`low`'];
-  const ours = { severity: definitions(a, severities, true), confidence: definitions(line(a, '- Confidence:'), confidences, false) };
-  const agents: Array<[string, Array<'severity' | 'confidence'>]> = [['reviewer.md', ['severity', 'confidence']], ['verifier.md', ['severity']]];
-  return agents.flatMap(([name, whats]) => {
+  const ours = { severity: definitions(a, severities, true), confidence: line(a, '- Confidence: ') };
+  const agents: Array<[string, boolean]> = [['reviewer.md', true], ['verifier.md', false]];
+  return agents.flatMap(([name, confidence]) => {
     const path = join(pluginDir, 'agents', name);
     if (!existsSync(path)) return [];
-    const b = readFileSync(path, 'utf8');
-    const severity = /^- .*Severity, one threshold each:.*$/m.exec(b)?.[0] ?? '';
-    const theirs = { severity: definitions(severity, severities, false), confidence: definitions(line(b, '- Confidence:'), confidences, false) };
-    return whats.flatMap((what) => {
-      const keys = what === 'severity' ? severities : confidences;
-      const differ = keys.filter((k) => !ours[what].get(k) || ours[what].get(k) !== theirs[what].get(k));
-      return differ.length === 0 ? [] : [{ level: 'error' as const, file: join('agents', name), rule: 'review-tables', message: `the ${what} definitions of ${differ.join(', ')} differ from references/review.md. Copy the review.md wording.` }];
-    });
+    const b = readFileSync(path, 'utf8').replaceAll('\r\n', '\n');
+    const file = join('agents', name);
+    const severity = definitions(/^- .*Severity, one threshold each:.*$/m.exec(b)?.[0] ?? '', severities, false);
+    const differ = severities.filter((k) => !ours.severity.get(k) || ours.severity.get(k) !== severity.get(k));
+    const issues: LintIssue[] = differ.length === 0 ? [] : [{ level: 'error', file, rule: 'review-tables', message: `the severity definitions of ${differ.join(', ')} differ from references/review.md. Copy the review.md wording.` }];
+    if (confidence && (!ours.confidence || ours.confidence !== line(b, '- Confidence: '))) {
+      issues.push({ level: 'error', file, rule: 'review-tables', message: `the "- Confidence:" line ${ours.confidence && line(b, '- Confidence: ') ? 'differs from' : 'is missing here or in'} references/review.md. Copy the review.md wording.` });
+    }
+    return issues;
   });
 }
 
@@ -257,6 +273,14 @@ function lintEqualLine(pluginDir: string, prefix: string, master: string, copies
     .map((f) => ({ level: 'error' as const, file: f.file, rule, message: `the "${prefix}" line ${f.line ? 'differs from' : 'is missing here, and is in'} ${count(reference)} of ${files.length} files. Copy the ${holder} wording.` }));
 }
 
+// A rule line that these files must not hold, with the reason in the message.
+function lintNoLine(pluginDir: string, prefix: string, files: string[], rule: string, why: string): LintIssue[] {
+  const re = new RegExp(`^${prefix} `, 'm');
+  return files
+    .filter((file) => existsSync(join(pluginDir, file)) && re.test(readFileSync(join(pluginDir, file), 'utf8')))
+    .map((file) => ({ level: 'error' as const, file, rule, message: `the "${prefix}" line is here: ${why}.` }));
+}
+
 // Each agent file of the plugin, as a path relative to the plugin folder.
 function agentFiles(pluginDir: string): string[] {
   const dir = join(pluginDir, 'agents');
@@ -270,28 +294,193 @@ function otherAgents(pluginDir: string, master: string): string[] {
 
 // The "- Major HOW choice:" line of the define skill, build-rules.md, and the implementer agent (.specstral/architecture/define-build-uat.md ## define, .specstral/architecture/define-build-uat.md ## build),
 // the "- App run:" line of every prompt that runs the project outside its test suite (.specstral/architecture/principles.md ## Safety),
-// the "- Secrets:" line of the AGENTS.md block, start.md, and each agent (.specstral/architecture/prompt-rules.md),
-// the "- Workspace:" line of start.md and each agent (.specstral/architecture/workspace.md ## Agents),
-// the "- Workspace writes:" line of build-rules.md and the agents that write in the client repo (.specstral/architecture/workspace-flow.md ## Git in the client repo),
+// the "- Secrets:" core line of the AGENTS.md block, start.md, and each agent, and the "- Secrets in a session:" line
+// of the AGENTS.md block and start.md only, which no agent file holds (.specstral/architecture/prompt-rules.md, M-035 D-01, D-04),
+// the "- Workspace:" line of workspace.md and each agent (.specstral/architecture/workspace.md ## Agents),
+// the "- Workspace writes:" line of build-workspace.md and the agents that write in the client repo (.specstral/architecture/workspace-flow.md ## Git in the client repo),
 // the "- Variants:" line of the agents that run changed code in a temporary worktree (.specstral/architecture/prompt-rules.md),
-// and the "- Dry run:" and "- Search scope:" lines of each agent (.specstral/architecture/prompt-rules.md, Q-022).
+// the "- Dry run:" and "- Search scope:" lines of each agent (.specstral/architecture/prompt-rules.md, Q-022),
+// the "- Line numbers:" and "- Reads of an ad-hoc review:" lines of the reviewer and verifier agents,
+// and the "- History:" line of the implementer and test-writer agents (.specstral/architecture/prompt-rules.md, M-035 B-153, B-238).
+function equalLineRules(pluginDir: string): Array<[prefix: string, master: string, copies: string[], rule: string, options?: { majority?: boolean }]> {
+  return [
+    ['- Major HOW choice:', join('skills', 'define', 'SKILL.md'), [join('references', 'build-rules.md'), join('agents', 'implementer.md')], 'major-how'],
+    ['- App run:', join('agents', 'reviewer.md'), ['verifier.md', 'checker.md', 'implementer.md', 'test-writer.md'].map((n) => join('agents', n)).concat(join('references', 'visual-check.md'), join('references', 'build-rules.md'), join('references', 'review-adhoc.md')), 'app-run'],
+    ['- Secrets:', join('templates', 'agents-block.md'), [join('references', 'start.md'), ...agentFiles(pluginDir)], 'secrets'],
+    ['- Secrets in a session:', join('templates', 'agents-block.md'), [join('references', 'start.md')], 'secrets-session'],
+    ['- Workspace:', join('references', 'workspace.md'), agentFiles(pluginDir), 'workspace', { majority: true }],
+    ['- Workspace writes:', join('references', 'build-workspace.md'), ['implementer.md', 'test-writer.md', 'checker.md'].map((n) => join('agents', n)), 'workspace-writes', { majority: true }],
+    ['- Variants:', join('agents', 'verifier.md'), ['reviewer.md', 'checker.md', 'test-writer.md', 'implementer.md'].map((n) => join('agents', n)), 'variants', { majority: true }],
+    ['- Dry run:', join('agents', 'reviewer.md'), otherAgents(pluginDir, 'reviewer.md'), 'dry-run', { majority: true }],
+    ['- Search scope:', join('agents', 'reviewer.md'), otherAgents(pluginDir, 'reviewer.md'), 'search-scope', { majority: true }],
+    ['- Line numbers:', join('agents', 'reviewer.md'), [join('agents', 'verifier.md')], 'line-numbers'],
+    ['- Reads of an ad-hoc review:', join('agents', 'reviewer.md'), [join('agents', 'verifier.md')], 'adhoc-reads'],
+    ['- History:', join('agents', 'implementer.md'), [join('agents', 'test-writer.md')], 'history'],
+  ];
+}
+
 function lintEqualLines(pluginDir: string): LintIssue[] {
   return [
-    ...lintEqualLine(pluginDir, '- Major HOW choice:', join('skills', 'define', 'SKILL.md'), [join('references', 'build-rules.md'), join('agents', 'implementer.md')], 'major-how'),
-    ...lintEqualLine(pluginDir, '- App run:', join('agents', 'reviewer.md'), ['verifier.md', 'checker.md', 'implementer.md', 'test-writer.md'].map((n) => join('agents', n)).concat(join('references', 'visual-check.md'), join('references', 'build-rules.md'), join('references', 'review.md')), 'app-run'),
-    ...lintEqualLine(pluginDir, '- Secrets:', join('templates', 'agents-block.md'), [join('references', 'start.md'), ...agentFiles(pluginDir)], 'secrets'),
-    ...lintEqualLine(pluginDir, '- Workspace:', join('references', 'start.md'), agentFiles(pluginDir), 'workspace', { majority: true }),
-    ...lintEqualLine(pluginDir, '- Workspace writes:', join('references', 'build-rules.md'), ['implementer.md', 'test-writer.md', 'checker.md'].map((n) => join('agents', n)), 'workspace-writes', { majority: true }),
-    ...lintEqualLine(pluginDir, '- Variants:', join('agents', 'verifier.md'), ['reviewer.md', 'checker.md', 'test-writer.md', 'implementer.md'].map((n) => join('agents', n)), 'variants', { majority: true }),
-    ...lintEqualLine(pluginDir, '- Dry run:', join('agents', 'reviewer.md'), otherAgents(pluginDir, 'reviewer.md'), 'dry-run', { majority: true }),
-    ...lintEqualLine(pluginDir, '- Search scope:', join('agents', 'reviewer.md'), otherAgents(pluginDir, 'reviewer.md'), 'search-scope', { majority: true }),
+    ...equalLineRules(pluginDir).flatMap(([prefix, master, copies, rule, options]) => lintEqualLine(pluginDir, prefix, master, copies, rule, options)),
+    ...lintNoLine(pluginDir, '- Secrets in a session:', agentFiles(pluginDir), 'secrets-session', 'an agent meets no session-only case; keep only the "- Secrets:" line here'),
   ];
+}
+
+// The file pairs that may share a run of 40 or more words, each with its reason (M-035 D-03). A pair is
+// order-free, and its files are relative to the plugin folder.
+export const SHARED_RUN_ALLOW: Array<{ files: [string, string]; reason: string }> = [
+  { files: ['agents/reviewer.md', 'agents/verifier.md'], reason: 'each agent reads only its own file and its brief: the ad-hoc intent of the brief, and the severity scale that review-tables keeps equal' },
+  { files: ['agents/reviewer.md', 'references/review.md'], reason: 'the reviewer reads only its own file and its brief, and needs the secret-file finding rule that the review session applies' },
+  { files: ['agents/implementer.md', 'references/build-rules.md'], reason: 'the implementer reads only its own file and its brief, and needs the hard-code and current-release rules that the build session follows' },
+  { files: ['references/baseline-review.md', 'skills/review/SKILL.md'], reason: 'a baseline sets aside every rule of the review skill but its Read first list, so baseline-review.md states the client-repo write ban of the skill again' },
+  { files: ['skills/build/SKILL.md', 'skills/quick/SKILL.md'], reason: 'each command loads only its own skill, and each names its own Read first files of build-rules.md' },
+];
+
+const SHARED_RUN_WORDS = 40;
+
+// The runs of SHARED_RUN_WORDS or more words that two of the given texts share, for each pair (a, b) with a < b
+// that `pair` accepts. A word is a whitespace-separated token; a run may span line breaks. One run per stretch of
+// shared windows, with the index of its first word in text a.
+function sharedRuns(texts: string[], pair: (a: number, b: number) => boolean): Array<{ a: number; b: number; start: number; words: string[] }> {
+  const split = texts.map((text) => {
+    const words = text.split(/\s+/).filter((word) => word !== '');
+    const windows = Array.from({ length: Math.max(0, words.length - SHARED_RUN_WORDS + 1) }, (_, i) => createHash('sha1').update(words.slice(i, i + SHARED_RUN_WORDS).join(' ')).digest('base64'));
+    return { words, windows };
+  });
+  const holders = new Map<string, Set<number>>();
+  split.forEach(({ windows }, f) => windows.forEach((hash) => holders.set(hash, (holders.get(hash) ?? new Set()).add(f))));
+  const runs: Array<{ a: number; b: number; start: number; words: string[] }> = [];
+  split.forEach(({ words, windows }, a) => {
+    // The files that shared the previous window: a run that goes on is one run.
+    let open = new Set<number>();
+    windows.forEach((hash, i) => {
+      const shared = new Set([...(holders.get(hash) ?? [])].filter((b) => b > a && pair(a, b)));
+      for (const b of shared) if (!open.has(b)) runs.push({ a, b, start: i, words });
+      open = shared;
+    });
+  });
+  return runs;
+}
+
+const firstWords = (words: string[], start: number) => `"${words.slice(start, start + 8).join(' ')} …"`;
+
+// Each pair of plugin .md files that shares a run of 40 or more words, outside the lines whose label an
+// equal-line rule keeps in that file (its master or a copy; M-035 D-03, .specstral/architecture/prompt-rules.md).
+// One issue per run, on the first file, naming both files and its first 8 words.
+export function lintSharedRuns(pluginDir: string, allow: Array<{ files: [string, string]; reason: string }> = SHARED_RUN_ALLOW): LintIssue[] {
+  const kept: Array<[label: string, files: string[]]> = [
+    ...equalLineRules(pluginDir).map(([prefix, master, copies]): [string, string[]] => [prefix, [master, ...copies]]),
+    ['- Confidence:', [join('references', 'review.md'), join('agents', 'reviewer.md')]],
+  ];
+  const allowed = new Set(allow.map(({ files: [a, b] }) => [a, b].sort().join('\n')));
+  const files = walk(pluginDir).filter((path) => path.endsWith('.md')).map((path) => relative(pluginDir, path)).sort();
+  const texts = files.map((file) => {
+    const labels = kept.filter(([, holders]) => holders.includes(file)).map(([label]) => label);
+    return readFileSync(join(pluginDir, file), 'utf8').replaceAll('\r\n', '\n').split('\n').filter((line) => !labels.some((label) => line.startsWith(`${label} `))).join('\n');
+  });
+  return sharedRuns(texts, (a, b) => !allowed.has([files[a] ?? '', files[b] ?? ''].sort().join('\n'))).map(({ a, b, start, words }) => ({
+    level: 'error',
+    file: files[a] ?? '',
+    rule: 'shared-run',
+    message: `${files[a]} and ${files[b]} share a run of ${SHARED_RUN_WORDS} or more words: ${firstWords(words, start)}. Keep one home and point to it, or add the pair to SHARED_RUN_ALLOW with its reason.`,
+  }));
+}
+
+const SPEC_DIR = join('.specstral', 'architecture');
+
+// The .md files of .specstral/architecture/, relative to the repo root.
+function specFiles(root: string): string[] {
+  return walk(join(root, SPEC_DIR)).filter((path) => path.endsWith('.md')).map((path) => relative(root, path)).sort();
+}
+
+// A spec pointer (.specstral/architecture.md ## Product contracts): `plugin/<file>` `## <Section>`, and each
+// further section of a list after it (`, `## B``, ` and `## B``).
+const SPEC_POINTER = /`(plugin\/[^`\s]+)` ((?:`## [^`]+`)(?:,? (?:and |or )?`## [^`]+`)*)/g;
+
+// Each spec pointer of a .specstral/architecture/ file outside code fences names a plugin file that exists and a
+// section heading of it (M-037 D-01, B-262). Its file is relative to the plugin folder, as for every issue.
+export function lintSpecPointers(root: string): LintIssue[] {
+  const pluginDir = join(root, 'plugin');
+  const issues: LintIssue[] = [];
+  for (const spec of specFiles(root)) {
+    const file = relative(pluginDir, join(root, spec));
+    let fenced = false;
+    readFileSync(join(root, spec), 'utf8').replaceAll('\r\n', '\n').split('\n').forEach((line, i) => {
+      if (/^\s*(```|~~~)/.test(line)) {
+        fenced = !fenced;
+        return;
+      }
+      if (fenced) return;
+      for (const m of line.matchAll(SPEC_POINTER)) {
+        const target = m[1] ?? '';
+        const path = join(root, target);
+        if (!existsSync(path) || !statSync(path).isFile()) {
+          issues.push({ level: 'error', file, line: i + 1, rule: 'spec-pointer', message: `the spec pointer ${m[0]} names ${target}, which does not exist. Fix the pointer or the plugin file.` });
+          continue;
+        }
+        for (const title of [...(m[2] ?? '').matchAll(/`## ([^`]+)`/g)].map((s) => s[1] ?? '')) {
+          if (!hasSection(path, title)) issues.push({ level: 'error', file, line: i + 1, rule: 'spec-pointer', message: `the spec pointer \`${target}\` \`## ${title}\` names a section that ${target} has no heading for. Fix the pointer or the plugin section.` });
+        }
+      }
+    });
+  }
+  return issues;
+}
+
+// The pairs of a .specstral/architecture/ file and a plugin .md file that may share a run of 40 or more words, each
+// with its reason (M-037 D-01). A pair is order-free, and its files are relative to the repo root.
+export const SPEC_SHARED_RUN_ALLOW: Array<{ files: [string, string]; reason: string }> = [];
+
+// Each run of 40 or more words that a .specstral/architecture/ file and a plugin .md file share, unless an allow
+// entry with a reason holds the pair (M-037 D-01, B-262); an allow entry without a reason fails. One issue per run,
+// on the spec file, naming both files and its first 8 words.
+export function lintSpecSharedRuns(root: string, allow: Array<{ files: [string, string]; reason: string }> = SPEC_SHARED_RUN_ALLOW): LintIssue[] {
+  const pluginDir = join(root, 'plugin');
+  const issues: LintIssue[] = allow
+    .filter(({ reason }) => reason.trim() === '')
+    .map(({ files: [a, b] }) => ({ level: 'error' as const, file: relative(pluginDir, join(root, a)), rule: 'spec-shared-run', message: `the SPEC_SHARED_RUN_ALLOW entry for ${a} and ${b} has no reason. Add its reason or remove the entry.` }));
+  const allowed = new Set(allow.filter(({ reason }) => reason.trim() !== '').map(({ files: [a, b] }) => [a, b].sort().join('\n')));
+  const specs = specFiles(root);
+  const plugins = walk(pluginDir).filter((path) => path.endsWith('.md')).map((path) => relative(root, path)).sort();
+  const files = [...specs, ...plugins];
+  const texts = files.map((file) => readFileSync(join(root, file), 'utf8').replaceAll('\r\n', '\n'));
+  for (const { a, b, start, words } of sharedRuns(texts, (a, b) => a < specs.length && b >= specs.length && !allowed.has([files[a] ?? '', files[b] ?? ''].sort().join('\n')))) {
+    issues.push({ level: 'error', file: relative(pluginDir, join(root, files[a] ?? '')), rule: 'spec-shared-run', message: `${files[a]} and ${files[b]} share a run of ${SHARED_RUN_WORDS} or more words: ${firstWords(words, start)}. Make the spec line a pointer to the plugin section, or add the pair to SPEC_SHARED_RUN_ALLOW with its reason.` });
+  }
+  return issues;
+}
+
+// The recorded key of a block template text: the SHA-256 of the text, line endings normalized.
+export function blockRevisionKey(text: string): string {
+  return createHash('sha256').update(text.replaceAll('\r\n', '\n')).digest('hex');
+}
+
+// The key of the text of templates/agents-block.md for each block revision (M-035 D-10). A change of
+// the block text raises its `<!-- specstral:block <n> -->` line by one and adds the key of the new text.
+export const BLOCK_REVISIONS: Record<number, string> = {
+  2: '502eea15effb651756cdb821bd3041b66ae583a9e8b4d7ef15deecc8aaad89ea',
+};
+
+const BLOCK_TEMPLATE = join('templates', 'agents-block.md');
+
+// The block template's text equals the text recorded for its revision, so a block change without a
+// raised revision fails (rule `block-revision`).
+export function lintBlockRevision(pluginDir: string, revisions: Record<number, string> = BLOCK_REVISIONS): LintIssue[] {
+  if (!existsSync(join(pluginDir, BLOCK_TEMPLATE))) return [];
+  const text = readFileSync(join(pluginDir, BLOCK_TEMPLATE), 'utf8');
+  const revision = blockRevision(text);
+  const recorded = Object.hasOwn(revisions, revision) ? revisions[revision] : undefined;
+  if (recorded === undefined) {
+    return [{ level: 'error', file: BLOCK_TEMPLATE, rule: 'block-revision', message: `revision ${revision} has no recorded text. Add its key (blockRevisionKey) to BLOCK_REVISIONS in scripts/lint-prompts.ts.` }];
+  }
+  if (recorded === blockRevisionKey(text)) return [];
+  return [{ level: 'error', file: BLOCK_TEMPLATE, rule: 'block-revision', message: `the text differs from the text recorded for revision ${revision}. Raise the "<!-- specstral:block <n> -->" line by one and record the new text in BLOCK_REVISIONS.` }];
 }
 
 export function lintPlugin(pluginDir: string): LintIssue[] {
   const files = walk(pluginDir).filter((path) => path.endsWith('.md'));
   const skills = files.filter((path) => basename(path) === 'SKILL.md' && relative(pluginDir, path).startsWith('skills/'));
-  return [...files.flatMap((path) => lintFile(pluginDir, path)), ...skills.flatMap((path) => lintOpenAi(pluginDir, path)), ...lintReviewTables(pluginDir), ...lintEqualLines(pluginDir)];
+  return [...files.flatMap((path) => lintFile(pluginDir, path)), ...skills.flatMap((path) => lintOpenAi(pluginDir, path)), ...lintReviewTables(pluginDir), ...lintEqualLines(pluginDir), ...lintSharedRuns(pluginDir), ...lintBlockRevision(pluginDir)];
 }
 
 // The README names each command (a skill folder) as `/specstral:<name>`. Its file is relative
@@ -423,7 +612,7 @@ export function formatIssue(issue: LintIssue): string {
 }
 
 if (import.meta.main) {
-  const issues = [...lintPlugin(join(ROOT, 'plugin')), ...lintReadme(join(ROOT, 'plugin'), join(ROOT, 'README.md')), ...lintDocLinks(ROOT), ...lintCommandsDoc(ROOT)];
+  const issues = [...lintPlugin(join(ROOT, 'plugin')), ...lintReadme(join(ROOT, 'plugin'), join(ROOT, 'README.md')), ...lintDocLinks(ROOT), ...lintCommandsDoc(ROOT), ...lintSpecPointers(ROOT), ...lintSpecSharedRuns(ROOT)];
   for (const issue of issues) console.error(formatIssue(issue));
   const errors = issues.filter((i) => i.level === 'error').length;
   console.log(`prompt lint: ${errors} errors, ${issues.length - errors} warnings`);

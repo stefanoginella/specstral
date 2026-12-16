@@ -1,6 +1,6 @@
 # AI-built-app checklist
 
-The checklist of every [baseline review](baseline-review.md) (M-017, I-004 D-05): one class unit per checklist class that the scope shows signs of, on top of the area units, and the registry lookup of the `packages` class. The classes and what each one checks: `plugin/references/ai-checklist.md` (R-005, R-007).
+The checklist of every [baseline review](baseline-review.md) (M-017, I-004 D-05): one class unit per checklist class that the scope shows signs of, on top of the area units, and the registry lookup of the `packages` class. The classes and what each one checks: `plugin/references/ai-checklist.md` `## baas`, `## client-secrets`, `## spend`, `## packages`, and `## agent-config` (R-005, R-007).
 
 ## Classes
 

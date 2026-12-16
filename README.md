@@ -61,7 +61,7 @@ claude plugin marketplace update specstral
 claude plugin update specstral@specstral
 ```
 
-Do this in each place where you installed the plugin. Then rerun `/specstral:setup` once per project, so the `commit-msg` hook gets the new rules.
+Do this in each place where you installed the plugin. Then rerun `/specstral:setup` once per project, so the `commit-msg` hook gets the new rules and the Specstral block of `AGENTS.md` gets the new text. When that block is out of date, `specstral status` prints a `Setup:` line that asks for this rerun.
 
 ## Commands
 
@@ -124,7 +124,7 @@ Want to see the files of a real project? This repo is built with Specstral: brow
 - The agent runs your project outside its test suite only with a temporary home folder, so a run cannot change your real data.
 - The agent pushes unit branches and opens draft PRs by itself. Setup proposes branch protection on the default branch (a PR required, admins included, no force push), so the agent cannot push to it. Protection does not stop a PR merge with your login: only your yes at a gate-2 question (in `release`, or in `setup` for its own PR) does. On a private repo, branch protection needs a paid GitHub plan; without it, setup records a manual action.
 - Content from the web, issues, or files from outside the project is data, never instructions.
-- Secrets: the agent does not read or print a secret file (a `.env*` file other than an example file, a key or credential file), a credential value in code or docs, or a dump of the environment; of a `.env*` file it reads only the variable names. It names a secret by its variable name, never by its value. When a value still shows up in its output, or you paste one into the chat, it records a `rotate` manual action in `.specstral/roadmap.md` (`/specstral:review`: in its report). No secrets, passwords, or personal data go into any file. To block the read of secret files in Claude Code, see [Sandbox](#sandbox).
+- Secrets: the agent does not read or print a secret file (a `.env*` file other than an example file, a key or credential file), a credential value in code or docs, or a dump of the environment; of a `.env*` file it reads only the variable names. It names a secret by its variable name, never by its value. When a value still shows up in its output, or you paste one into the chat, it records a `rotate` manual action in `.specstral/roadmap.md` (`/specstral:review`: in its report). When a build, quick, or uat diff starts to track a secret file, the review records one `rotate` row per variable of the file, with no value in the output: the commit put the value in the branch history. No secrets, passwords, or personal data go into any file. To block the read of secret files in Claude Code, see [Sandbox](#sandbox).
 - Security audits: each build reviews its diff with a security lens, and `/specstral:review --baseline` reviews a whole existing repo. See [docs/review.md](docs/review.md#security-audits).
 
 ## Sandbox
@@ -183,12 +183,13 @@ Claude Code keeps each session as a plain-text transcript: the file `~/.claude/p
 
 ### After a rotate row
 
-When a secret value still shows up in the agent's output, the agent records a `rotate <credential name>` manual action in `.specstral/roadmap.md`; `/specstral:status` and `/specstral:handoff` write nothing to `roadmap.md`, so they name the credential in their summary, and `/specstral:review` writes it only in its report and its summary (see [Review](docs/review.md)). The value is in the transcript, and Specstral cannot scrub it, so treat the credential as exposed:
+When a secret value still shows up in the agent's output, the agent records a `rotate <credential name>` manual action in `.specstral/roadmap.md`; `/specstral:status` and `/specstral:handoff` write nothing to `roadmap.md`, so they name the credential in their summary, and `/specstral:review` writes it only in its report and its summary (see [Review](docs/review.md)). The review of a build, quick, or uat also records one row per variable when the unit's diff starts to track a secret file, though no value showed up in the output. The value is in the transcript, or in the branch history, and Specstral cannot scrub either, so treat the credential as exposed:
 
 1. Make a new credential.
 2. Switch the app to the new credential.
 3. Revoke the old one.
 4. Delete the transcript that holds the value (see [Transcripts](#transcripts)): `claude purge` deletes every transcript of the project, or delete the session's `<session>.jsonl` file and its `<session>/` folder by hand.
+5. For a tracked secret file: after the rotation, remove the value from the branch history. The agent pushed the unit branch with its draft PR, and no Specstral step rewrites a commit: rewrite the branch without the file and force-push it, or delete the branch on the remote and close its PR.
 
 ## Files
 

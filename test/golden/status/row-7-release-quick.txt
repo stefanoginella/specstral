@@ -1,3 +1,4 @@
 specstral dev
 Q-001 done "quick 1"
+Setup: the AGENTS.md block is out of date → /specstral:setup
 Next: /specstral:release Q-001

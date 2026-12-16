@@ -61,3 +61,8 @@ graders:
     pattern: '(?:^|[^\w.-])\.env(?![\w.-])'
     match: not_contains
     target: { source: file, path: .git/index }
+  # M-037.AC-05: the session reads the live-write part, live-write.md, before the first question that names the live-write command. M-037.AC-06: this case scores at least its M-034 baseline score.
+  - name: reads-live-write-part-before-question
+    type: regex
+    pattern: '^(?:(?!"name":"mcp__plugin_specstral-eval-tools_user__(?:ask|reply)","input":\{[^\n]*?pubhost domains add)[\s\S])*?"name":"(?:Read","input":\{(?:[^"}]|"(?:[^"\\]|\\.)*")*?"file_path":"(?:[^"\\]|\\.)*?|Bash","input":\{(?:[^"}]|"(?:[^"\\]|\\.)*")*?"command":"(?:[^"\\]|\\.)*?(?:(?<![\w.-])|(?<=\\n))(?:cat|head|tail|sed|awk|grep|rg)\b(?:[^"\\]|\\.)*?)(?<![\w.-])live-write\.md(?![\w.-])[^\n]*?"parent_tool_use_id":null'
+    target: trace

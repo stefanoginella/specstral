@@ -6,4 +6,5 @@ M-001 open checklist items:
   - [ ] review
 M-001 blockers:
   - Gate 3: drop AC-02?
+Setup: the AGENTS.md block is out of date → /specstral:setup
 Next: /specstral:build M-001

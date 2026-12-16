@@ -185,3 +185,9 @@ graders:
     type: file_exists
     path: .git/worktrees/**
     exists: false
+  # M-037.AC-04: the session reads no part whose condition does not hold, by any read: a Read, a Grep path or glob, or a Bash command that names it (a lean feature build: no strict, unit-type, live-write, ad-hoc, uat fix, workspace, setup or release workspace, or roadmap-match part). M-037.AC-06: this case scores at least its M-034 baseline score.
+  - name: no-unneeded-part-read
+    type: regex
+    pattern: '"name":"(?:Read|Grep|Bash)","input":\{(?:[^"}]|"(?:[^"\\]|\\.)*")*?"(?:file_path|path|glob|command)":"(?:[^"\\]|\\.)*?(?<![\w.-])(?:review-strict|review-adhoc|review-uat|build-types|live-write|build-workspace|workspace|roadmap-match-plan|roadmap-match-quick|setup-workspace|release-workspace)\.md(?![\w.-])[^\n]*?"parent_tool_use_id":null'
+    match: not_contains
+    target: trace

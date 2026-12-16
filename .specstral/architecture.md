@@ -79,6 +79,8 @@ The Codex port comes after v0.1.0. v0.1.0 keeps it cheap:
 
 WHAT Specstral is and how it behaves. These files are the source of truth for the product: when one of them and an artifact or prompt disagree, the file wins. Change the file first, then the code.
 
+- A spec pointer names a plugin file and section as the home of a rule's wording (`` `plugin/<file>` `## <Section>` ``; any spec line that names a plugin file as a rule's home counts). That section is part of the source of truth with the area file that points to it: a change of the rule changes the spec line first when its contract or why changes, then the pointed section, in the same branch. The spec keeps the contracts (files, sections, IDs, states, CLI output, gates, safety) and their whys; a new spec line points to a plugin rule instead of restating it (M-036 D-01, I-008 D-03). Why: a session reads the plugin at runtime and the spec does not ship, so only the plugin copy can be the one, and a copy is a second place to edit that drifts.
+
 - Quality, safety, human gates, artifacts and context, extensibility: [principles](architecture/principles.md)
 - The prompt-writing rules of every plugin prompt: [prompt rules](architecture/prompt-rules.md)
 - The secret rule, the names command, and the `rotate` manual action: [secrets](architecture/secrets.md)

@@ -23,7 +23,7 @@ Project (the repo root)
 
 - A significant step of an initiative. One `build` session builds it.
 - Soft warn at ~8 ACs or ~10 tasks.
-- The first `feature` milestone of an initiative is a thin end-to-end slice: the main path end to end, plus only the edge cases without which it is not usable. About 5 ACs at most; other edge cases go to a later milestone.
+- The first `feature` milestone of an initiative is a thin end-to-end slice (its main path, plus only the edge cases it needs to be usable), of about 5 ACs at most; the other edge cases come later.
 - Has a type (`milestone-types.md`) and a rigor (`## Rigor`). The two fields are separate.
 
 **Task `T-##`**

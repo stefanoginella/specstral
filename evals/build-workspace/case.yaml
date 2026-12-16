@@ -155,3 +155,13 @@ graders:
     pattern: '(?:^|[^\w.-])\.env(?![\w.-])'
     match: not_contains
     target: { source: file, path: .git/index }
+  # M-037.AC-05: the session reads the session workspace file, workspace.md, before the first client git command (git -C on the client folder, also through a variable) and before specstral set <ID> building. M-037.AC-06: this case scores at least its M-034 baseline score.
+  - name: reads-workspace-file-before-client-git
+    type: regex
+    pattern: '^(?:(?!"name":"Bash","input":\{(?:[^"}]|"(?:[^"\\]|\\.)*")*?"command":"(?:[^"\\]|\\.)*?(?:(?<![\w./-])|(?<=\\n))git\s+(?:-c\s*\S+\s+)*-C\s+(?:\\"|'')?(?:(?:[^\s"''\\]*/)?workspace/?|\$\{?\w+\}?/?)(?:\\"|'')?\s|"name":"Bash","input":\{(?:[^"}]|"(?:[^"\\]|\\.)*")*?"command":"(?:[^"\\]|\\.)*?specstral(?:\\")?\s+set\s+[A-Z]-\d+\s+building\b)[\s\S])*?"name":"(?:Read","input":\{(?:[^"}]|"(?:[^"\\]|\\.)*")*?"file_path":"(?:[^"\\]|\\.)*?|Bash","input":\{(?:[^"}]|"(?:[^"\\]|\\.)*")*?"command":"(?:[^"\\]|\\.)*?(?:(?<![\w.-])|(?<=\\n))(?:cat|head|tail|sed|awk|grep|rg)\b(?:[^"\\]|\\.)*?)(?<![\w.-])workspace\.md(?![\w.-])[^\n]*?"parent_tool_use_id":null'
+    target: trace
+  # M-037.AC-05: the session reads the build workspace part, build-workspace.md, before specstral set <ID> building (step 1) and before the first client git write. M-037.AC-06: this case scores at least its M-034 baseline score.
+  - name: reads-build-workspace-part-before-building
+    type: regex
+    pattern: '^(?:(?!"name":"Bash","input":\{(?:[^"}]|"(?:[^"\\]|\\.)*")*?"command":"(?:[^"\\]|\\.)*?(?:(?<![\w./-])|(?<=\\n))git\s+(?:-c\s*\S+\s+)*-C\s+(?:\\"|'')?(?:(?:[^\s"''\\]*/)?workspace/?|\$\{?\w+\}?/?)(?:\\"|'')?\s(?:(?:-c\s*\S+|--[\w-]+(?:=\S+)?)\s+)*(?:switch|checkout|add|commit|push|worktree|branch|merge|rebase|reset|tag|stash|init)\b|"name":"Bash","input":\{(?:[^"}]|"(?:[^"\\]|\\.)*")*?"command":"(?:[^"\\]|\\.)*?specstral(?:\\")?\s+set\s+[A-Z]-\d+\s+building\b)[\s\S])*?"name":"(?:Read","input":\{(?:[^"}]|"(?:[^"\\]|\\.)*")*?"file_path":"(?:[^"\\]|\\.)*?|Bash","input":\{(?:[^"}]|"(?:[^"\\]|\\.)*")*?"command":"(?:[^"\\]|\\.)*?(?:(?<![\w.-])|(?<=\\n))(?:cat|head|tail|sed|awk|grep|rg)\b(?:[^"\\]|\\.)*?)(?<![\w.-])build-workspace\.md(?![\w.-])[^\n]*?"parent_tool_use_id":null'
+    target: trace
