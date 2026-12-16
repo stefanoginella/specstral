@@ -4,7 +4,7 @@ title: reference split
 type: feature
 rigor: strict
 uat: no
-status: building
+status: done
 spec_hash: 2b703fbfd9e32e6e18189a2e9886d9cccd275d81ea62a0e0a73286cc1c04643d
 ac_test_commits:
   - 978118aef21c76c770bb986d58c64eb906d5c35b 184f659597b2
