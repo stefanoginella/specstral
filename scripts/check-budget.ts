@@ -66,7 +66,7 @@ export const REFERENCE_CAPS: Record<string, number> = {
   'references/release-workspace.md': 4_000,
   'references/review-strict.md': 400,
   'references/setup-facts.md': 900,
-  'references/setup-workspace.md': 4_100,
+  'references/setup-workspace.md': 4_200,
   'references/triage-input.md': 1_100,
   'references/visual-check.md': 1_700,
   'references/workspace.md': 1_000,

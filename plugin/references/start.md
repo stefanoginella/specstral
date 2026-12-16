@@ -6,7 +6,7 @@ Every Specstral command runs this routine first. `<plugin root>` is the parent o
 
 Read a part only when its condition holds, before the step that needs it:
 
-- `<plugin root>/references/workspace.md`: a `workspace:` key in `.specstral/config.yaml`.
+- `<plugin root>/references/workspace.md`: a `workspace:` key in `.specstral/config.yaml`, or a `setup` run that turns workspace mode on, before its first client read.
 
 ## Goal
 
