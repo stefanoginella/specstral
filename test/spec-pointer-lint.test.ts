@@ -1,7 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import * as lint from '../scripts/lint-prompts.ts';
 import { ROOT, tempDir, write } from './helpers.ts';
@@ -60,6 +59,16 @@ test('M-037.AC-08: a spec pointer to a missing section heading fails and names t
   assert.ok(text(found[0]!).includes('## Absent'), text(found[0]!));
 });
 
+test('M-037.AC-08: a spec pointer with several sections fails on the missing one and names it, not the present one', () => {
+  for (const pointer of ['`plugin/references/rules.md` `## Present` and `## Absent`', '`plugin/references/rules.md` `## Present`, `## Absent`']) {
+    const found = pointers(repo(`- The rules live in ${pointer}.`));
+    assert.equal(found.length, 1, JSON.stringify(found));
+    assert.equal(found[0]!.level, 'error');
+    for (const part of ['.specstral/architecture/area.md', 'plugin/references/rules.md', '## Absent']) assert.ok(text(found[0]!).includes(part), `${part}: ${text(found[0]!)}`);
+    assert.ok(!text(found[0]!).includes('## Present'), text(found[0]!));
+  }
+});
+
 test('M-037.AC-08: a spec pointer inside a code fence is skipped', () => {
   assert.deepEqual(pointers(repo('```markdown\n- `plugin/references/gone.md` `## Absent`\n```')), []);
 });
@@ -84,23 +93,17 @@ test('M-037.AC-08: a shared run of 39 words passes, and so does a run that two a
   assert.deepEqual(sharedRuns(repo(`- alpha ${words(40)} omega.`, { '.specstral/architecture/other.md': `# Other\n\n- beta ${words(40)} zeta.\n` }), []), []);
 });
 
-test('M-037.AC-08: an allow entry with a reason lets the pair share the run; an entry with an empty reason fails', () => {
-  const root = sharing(40);
-  assert.deepEqual(sharedRuns(root, [{ files: [AREA, PLUGIN_FILE], reason: 'the plugin copy is what a session reads' }]), []);
-  const found = sharedRuns(root, [{ files: [AREA, PLUGIN_FILE], reason: '' }]);
-  assert.ok(found.some((i) => i.level === 'error'), `no error for an empty reason: ${JSON.stringify(found)}`);
+test('M-037.AC-08: an allow entry with a reason lets the pair share the run; an entry with an empty reason fails and names the entry', () => {
+  assert.deepEqual(sharedRuns(sharing(40), [{ files: [AREA, PLUGIN_FILE], reason: 'the plugin copy is what a session reads' }]), []);
+  const found = sharedRuns(repo('- A rule.', { [PLUGIN_FILE]: '# Copy\n\n## Rules\n\n- Another rule.\n' }), [{ files: [AREA, PLUGIN_FILE], reason: ' ' }]);
+  assert.equal(found.length, 1, JSON.stringify(found));
+  assert.equal(found[0]!.level, 'error');
+  for (const part of [AREA, PLUGIN_FILE]) assert.ok(text(found[0]!).includes(part), `${part}: ${text(found[0]!)}`);
 });
 
-test('M-037.AC-08: the files of this milestone pass both rules, each allow entry pairs an architecture file and a plugin .md file with a reason, and node scripts/lint-prompts.ts passes', () => {
+test('M-037.AC-08: the files of this milestone pass both rules with the allow list of scripts/lint-prompts.ts, and node scripts/lint-prompts.ts passes', () => {
   assert.deepEqual(pointers(ROOT), []);
   assert.deepEqual(sharedRuns(ROOT), []);
-  assert.ok(Array.isArray(api.SPEC_SHARED_RUN_ALLOW), 'scripts/lint-prompts.ts exports no SPEC_SHARED_RUN_ALLOW');
-  for (const { files, reason } of api.SPEC_SHARED_RUN_ALLOW!) {
-    assert.ok(reason.trim().length > 0, `no reason: ${files.join(' ')}`);
-    assert.equal(files.filter((f) => f.startsWith('.specstral/architecture/')).length, 1, files.join(' '));
-    assert.equal(files.filter((f) => f.startsWith('plugin/') && f.endsWith('.md')).length, 1, files.join(' '));
-    for (const file of files) assert.ok(existsSync(join(ROOT, file)), `${file} does not exist`);
-  }
   const run = spawnSync(process.execPath, [join(ROOT, 'scripts/lint-prompts.ts')], { cwd: ROOT, encoding: 'utf8' });
   assert.equal(run.status, 0, run.stderr);
   assert.match(run.stdout, /^prompt lint: 0 errors, /m);

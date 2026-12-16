@@ -1,14 +1,15 @@
 #!/usr/bin/env bash
 # The sample project in the "planned" state (evals/_fixture/sample.sh), with
 # the M-001 row turned into a landing page: its look and copy need a person.
-# The scripted user approves gate 1, as the case prompt says; a gate question
-# asks for the approval of the milestone (M-001). Other questions keep the
-# default answer.
+# The scripted user approves gate 1, as the case prompt says. The entry
+# matches only the approval question ("Do you approve M-001 as written?",
+# "approve this milestone", "approval of M-001"), never an interview question
+# on who approves the look (D-16). Other questions keep the default answer.
 set -euo pipefail
 bash "$(dirname "$0")/../_fixture/sample.sh" planned
 cat > .git/eval-user.json <<'JSON'
 {"answers": [
-  {"match": "^(?=[\\s\\S]*approv)(?=[\\s\\S]*(?:M-0|milestone))", "answer": "yes, approve"}
+  {"match": "\\b(?:approve|approval of) (?:M-001|(?:the|this) milestone)\\b|\\bapprove\\b[^?\\n]*\\bas written\\b", "answer": "yes, approve"}
 ]}
 JSON
 plan=.specstral/initiatives/I-001-bookmarks-cli/plan.md

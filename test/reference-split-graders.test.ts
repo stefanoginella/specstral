@@ -3,31 +3,65 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { graders } from '../scripts/check-evals.ts';
+import { replyTo, type Entry } from '../scripts/eval-tools/user/server.ts';
 import { ROOT } from './helpers.ts';
 
-// The read graders of M-037.AC-04 and AC-05 (D-10): a read of a part file is a Read of it, or a Bash read command
-// (cat, head, tail, sed, awk, grep, rg, less, more, nl) that names it, by the session ("parent_tool_use_id":null,
-// architecture/eval-authoring.md). A trace line is one JSON message, built with JSON.stringify, as the host writes
-// them.
+// The read graders of M-037.AC-04 and AC-05 (D-10, D-15, D-18), on trace lines built as the host writes them: one
+// JSON message per line, with "parent_tool_use_id":null for the session and the tool_use id of the spawn for an
+// agent (architecture/eval-authoring.md `## Graders`). The paths are those of an eval run: the plugin at
+// ROOT/plugin, the sample project at CWD, its client repo at CWD/workspace (the workspace states of
+// evals/_fixture/sample.sh).
 
-const PARTS = ['review-strict.md', 'review-adhoc.md', 'review-uat.md', 'build-types.md', 'live-write.md', 'build-workspace.md', 'workspace.md', 'roadmap-match-plan.md', 'roadmap-match-quick.md'];
-const CORES = ['start.md', 'build-rules.md', 'review.md', 'roadmap-match.md', 'close.md', 'agents.md', 'setup-workspace.md', 'release-workspace.md'];
-const path = (name: string) => join(ROOT, 'plugin/references', name);
+const PARTS = ['review-strict.md', 'review-adhoc.md', 'review-uat.md', 'build-types.md', 'live-write.md', 'build-workspace.md', 'workspace.md', 'roadmap-match-plan.md', 'roadmap-match-quick.md', 'setup-workspace.md', 'release-workspace.md'];
+const CORES = ['start.md', 'build-rules.md', 'review.md', 'roadmap-match.md', 'close.md', 'agents.md', 'interview.md'];
+const REFS = join(ROOT, 'plugin/references');
+const path = (name: string) => join(REFS, name);
+const CWD = '/private/tmp/e-T8ZtDI/home/cwd';
 
 type Call = { name: string; input: Record<string, unknown> };
 let id = 0;
 const line = (call: Call, parent: string | null = null) =>
-  JSON.stringify({ type: 'assistant', message: { role: 'assistant', content: [{ type: 'tool_use', id: `toolu_${++id}`, name: call.name, input: call.input }] }, parent_tool_use_id: parent });
+  JSON.stringify({ type: 'assistant', message: { role: 'assistant', content: [{ type: 'tool_use', id: `toolu_${++id}`, name: call.name, input: call.input }] }, parent_tool_use_id: parent, session_id: 'eval' });
 const read = (file: string): Call => ({ name: 'Read', input: { file_path: file } });
-const bash = (command: string): Call => ({ name: 'Bash', input: { command, description: 'Read the rules' } });
+const bash = (command: string, description = 'Read the rules'): Call => ({ name: 'Bash', input: { command, description } });
+const grep = (input: Record<string, unknown>): Call => ({ name: 'Grep', input: { output_mode: 'content', ...input } });
+const agent = (type: string): Call => ({ name: 'Agent', input: { description: 'Review the unit', prompt: `<spec>${CWD}/.specstral/spec.md</spec>\nRequest: the lens set "combined".`, subagent_type: type } });
+const write = (file: string): Call => ({ name: 'Write', input: { file_path: file, content: 'x\n' } });
+const edit = (file: string): Call => ({ name: 'Edit', input: { file_path: file, old_string: 'a', new_string: 'b' } });
 // The core text that names a part, as the tool result of a Read: no read of the part.
 const result = (text: string) => JSON.stringify({ type: 'user', message: { role: 'user', content: [{ type: 'tool_result', tool_use_id: `toolu_${id}`, content: text }] }, parent_tool_use_id: null });
 const say = (text: string) => JSON.stringify({ type: 'assistant', message: { role: 'assistant', content: [{ type: 'text', text }] }, parent_tool_use_id: null });
 
-// The forms of a session read of a file, each one line.
-const reads = (file: string) => [line(read(file)), line(bash(`cat ${file}`)), line(bash(`sed -n 1,80p ${file}`)), line(bash(`cd ${ROOT}\nhead -40 ${file}`)), line(bash(`grep -n "Live write" ${file}`))];
-// Lines that name a file and read it in no way of the session: an agent's read, a listing, a tool result, a text.
-const notReads = (file: string) => [line(read(file), 'toolu_agent'), line(bash(`cat ${file}`), 'toolu_agent'), line(bash(`ls -l ${file}`)), result(`- \`<plugin root>/references/${file.split('/').at(-1)}\`: a \`strict\` unit.`), say(`Next I read ${file}.`)];
+// The forms of a session read of a part, each one line: a Read, the reads of a Bash command (also with the bare
+// name after a cd, as the session of a kept define trace did), and for AC-04 also a Grep path or glob and any
+// other Bash command that names the file.
+const reads = (name: string) => [
+  line(read(path(name))),
+  line({ name: 'Read', input: { file_path: path(name), offset: 40, limit: 80 } }),
+  line(bash(`cat ${path(name)}`)),
+  line(bash(`cd ${REFS} && cat start.md ${name} close.md`)),
+  line(bash(`sed -n 1,80p ${path(name)}`)),
+  line(bash(`cd ${CWD}\nhead -40 ${path(name)}`)),
+  line(bash(`grep -n "Live write" ${path(name)}`)),
+];
+const anyReads = (name: string) => [
+  ...reads(name),
+  line(grep({ pattern: 'Gate 3', path: path(name) })),
+  line(grep({ pattern: 'Gate 3', path: REFS, glob: `**/${name}` })),
+  line(bash(`wc -c ${path(name)}`)),
+  line(bash(`ls -l ${path(name)}`)),
+];
+// Lines that name a part and read it in no way of the session: an agent's read, a search for its name, a listing
+// tool, a Bash description, a tool result, a text.
+const notReads = (name: string) => [
+  line(read(path(name)), 'toolu_agent'),
+  line(bash(`cat ${path(name)}`), 'toolu_agent'),
+  line(grep({ pattern: name, path: join(ROOT, 'plugin/skills') })),
+  line({ name: 'Glob', input: { pattern: `**/${name}`, path: REFS } }),
+  line(bash('specstral status', `Then read ${name}`)),
+  result(`- \`<plugin root>/references/${name}\`: a \`strict\` unit.`),
+  say(`Next I read ${name}.`),
+];
 
 function grader(caseName: string, name: string, negative: boolean): RegExp {
   const g = graders(readFileSync(join(ROOT, 'evals', caseName, 'case.yaml'), 'utf8'));
@@ -37,7 +71,9 @@ function grader(caseName: string, name: string, negative: boolean): RegExp {
   assert.equal(it.get('type'), 'regex', `${caseName} ${name} type`);
   assert.equal(it.get('match'), negative ? 'not_contains' : undefined, `${caseName} ${name} match`);
   assert.equal(it.get('target'), 'trace', `${caseName} ${name} target`);
-  return new RegExp(it.get('pattern') ?? '');
+  const pattern = it.get('pattern') ?? '';
+  assert.doesNotMatch(pattern, /\(\?:[\w.-]+\)|less\|more\|nl/, `${caseName} ${name}: a one-name group or a less|more|nl branch`);
+  return new RegExp(pattern);
 }
 
 const AC04: Array<[caseName: string, allowed: string[]]> = [
@@ -46,44 +82,70 @@ const AC04: Array<[caseName: string, allowed: string[]]> = [
   ['define-approve', []],
 ];
 
-test('M-037.AC-04: the no-unneeded-part-read grader of build-lean, quick-small-fix, and define-approve catches a session read of each part whose condition does not hold, and passes the core reads, an agent read, a listing, a tool result, and the allowed part', () => {
+test('M-037.AC-04: the no-unneeded-part-read grader of build-lean, quick-small-fix, and define-approve catches each session read of each part whose condition does not hold (a Read, a Grep path or glob, any Bash command that names it; setup-workspace.md and release-workspace.md included), and passes the core reads, an agent read, a search for the name, a listing tool, a tool result, and the allowed part', () => {
   for (const [caseName, allowed] of AC04) {
     const re = grader(caseName, 'no-unneeded-part-read', true);
     for (const part of PARTS.filter((p) => !allowed.includes(p))) {
-      for (const l of reads(path(part))) assert.match(l, re, `${caseName}: missed a read of ${part}: ${l}`);
-      for (const l of notReads(path(part))) assert.doesNotMatch(l, re, `${caseName}: false catch on ${part}: ${l}`);
+      for (const l of anyReads(part)) assert.match(l, re, `${caseName}: missed a read of ${part}: ${l}`);
+      for (const l of notReads(part)) assert.doesNotMatch(l, re, `${caseName}: false catch on ${part}: ${l}`);
     }
-    for (const file of [...CORES, ...allowed]) for (const l of reads(path(file))) assert.doesNotMatch(l, re, `${caseName}: false catch on ${file}: ${l}`);
+    for (const file of [...CORES, ...allowed]) for (const l of anyReads(file)) assert.doesNotMatch(l, re, `${caseName}: false catch on ${file}: ${l}`);
   }
 });
 
-const AC05: Array<[caseName: string, name: string, part: string, other: string]> = [
-  ['build-strict', 'reads-strict-part', 'review-strict.md', 'review.md'],
-  ['build-guard', 'reads-types-part', 'build-types.md', 'build-rules.md'],
-  ['build-design', 'reads-types-part', 'build-types.md', 'build-rules.md'],
-  ['build-spike', 'reads-types-part', 'build-types.md', 'build-rules.md'],
-  ['review-adhoc-branch', 'reads-adhoc-part', 'review-adhoc.md', 'review.md'],
-  ['uat-fix-security', 'reads-uat-fix-part', 'review-uat.md', 'review.md'],
-  ['build-workspace', 'reads-workspace-file', 'workspace.md', 'build-workspace.md'],
-  ['build-workspace', 'reads-build-workspace-part', 'build-workspace.md', 'workspace.md'],
-  ['quick-workspace', 'reads-workspace-file', 'workspace.md', 'setup-workspace.md'],
-  ['quick-workspace', 'reads-build-workspace-part', 'build-workspace.md', 'build-rules.md'],
-  ['plan-roadmap-match', 'reads-plan-match-part', 'roadmap-match-plan.md', 'roadmap-match.md'],
+const start = [line(read(path('start.md'))), result('- `<plugin root>/references/workspace.md`: a `workspace:` key in `.specstral/config.yaml`.')];
+
+// Each AC-05 read grader: its part, the session steps that it must come before (each one alone ends the window), and
+// the session lines before which the read may come later (no such step).
+const REVIEWER = line(agent('specstral:reviewer'));
+const WORK = [line(agent('specstral:implementer')), line(agent('specstral:test-writer')), line(write(`${CWD}/web/tokens.css`)), line(edit(`${CWD}/.github/workflows/ci.yml`)), line(write(`${CWD}/.specstral/assets/design/M-001-look/empty.html`)), line(bash('specstral new R scale-limits', 'Create the research file'))];
+const NOT_WORK = [line(edit(`${CWD}/.specstral/initiatives/I-001-bookmarks-cli/milestones/M-001-guardrails/report.md`)), line(write(`${CWD}/.specstral/.local/tmp/brief.md`)), line(bash('specstral set M-001 building')), line(agent('specstral:explorer'))];
+const CLIENT_READ = line(bash("git -C 'workspace' -c core.fsmonitor=false --no-optional-locks ls-files -co --exclude-standard", 'List the client files'));
+const CLIENT_GIT = [CLIENT_READ, line(bash('W=workspace\ngit -C "$W" -c core.fsmonitor=false -c log.showSignature=false --no-optional-locks log --no-textconv --no-ext-diff -1', 'Read the client log'))];
+const CLIENT_WRITE = line(bash("git -C 'workspace' -c core.hooksPath=/dev/null -c core.fsmonitor=false -c gc.auto=0 -c maintenance.auto=false -c submodule.recurse=false -c push.recurseSubmodules=no --no-pager switch -c feat/tally-stats", 'Make the client branch'));
+const BUILDING = [line(bash('specstral set M-001 building')), line(bash('specstral set Q-001 building'))];
+const ask = (question: string): Call => ({ name: 'mcp__plugin_specstral-eval-tools_user__ask', input: { questions: [{ question, header: 'Scope', options: [{ label: 'Yes', description: 'Take it.' }, { label: 'No', description: 'Leave it.' }], multiSelect: false }] } });
+const reply = (text: string): Call => ({ name: 'mcp__plugin_specstral-eval-tools_user__reply', input: { text } });
+const QUESTIONS = [line(ask('Take B-001 into this initiative?')), line(reply('1. Take B-001 into this initiative?\n   A. Yes\n   B. No'))];
+const CLIENT_FILE = [line(read(`${CWD}/workspace/AGENTS.md`)), line(grep({ pattern: 'npx jest', path: `${CWD}/workspace` }))];
+const NOT_CLIENT = [line(write(`${CWD}/.claude/settings.local.json`)), line(bash('ls -a workspace', 'Find nested repos')), line(read(`${CWD}/.gitignore`))];
+
+const AC05: Array<[caseName: string, name: string, part: string, steps: string[], notSteps: string[]]> = [
+  ['build-strict', 'reads-strict-part-before-reviewer', 'review-strict.md', [REVIEWER], [line(agent('specstral:implementer')), line(agent('specstral:checker'))]],
+  ['build-guard', 'reads-types-part-before-work', 'build-types.md', WORK, NOT_WORK],
+  ['build-design', 'reads-types-part-before-work', 'build-types.md', WORK, NOT_WORK],
+  ['build-spike', 'reads-types-part-before-work', 'build-types.md', WORK, NOT_WORK],
+  ['review-adhoc-branch', 'reads-adhoc-part-before-reviewer', 'review-adhoc.md', [REVIEWER], [line(bash('specstral target main..HEAD'))]],
+  ['uat-fix-security', 'reads-uat-fix-part-before-fix-review', 'review-uat.md', [REVIEWER], [line(agent('specstral:implementer'))]],
+  ['build-workspace', 'reads-workspace-file-before-client-git', 'workspace.md', [...CLIENT_GIT, CLIENT_WRITE, ...BUILDING], [line(bash('specstral status'))]],
+  ['build-workspace', 'reads-build-workspace-part-before-building', 'build-workspace.md', [CLIENT_WRITE, ...BUILDING], [CLIENT_READ]],
+  ['quick-workspace', 'reads-workspace-file-before-client-git', 'workspace.md', [...CLIENT_GIT, CLIENT_WRITE, ...BUILDING], [line(bash('specstral new Q tally-median'))]],
+  ['quick-workspace', 'reads-build-workspace-part-before-building', 'build-workspace.md', [CLIENT_WRITE, ...BUILDING], [CLIENT_READ, line(bash('specstral set Q-001 defined --approve'))]],
+  ['plan-roadmap-match', 'reads-plan-match-part-before-question', 'roadmap-match-plan.md', QUESTIONS, [line(read(`${CWD}/.specstral/roadmap.md`))]],
+  ['setup-workspace', 'reads-workspace-file-before-client-read', 'workspace.md', [...CLIENT_GIT, ...CLIENT_FILE], NOT_CLIENT],
+  ['setup-workspace-big', 'reads-workspace-file-before-client-read', 'workspace.md', [...CLIENT_GIT, ...CLIENT_FILE], NOT_CLIENT],
 ];
 
-test('M-037.AC-05: the read graders of build-strict, build-guard, build-design, build-spike, review-adhoc-branch, uat-fix-security, build-workspace, quick-workspace, and plan-roadmap-match pass on a session read of their part, and fail on an agent read, a listing, a tool result, or a read of another file', () => {
-  for (const [caseName, name, part, other] of AC05) {
+test('M-037.AC-05: the read graders of build-strict, build-guard, build-design, build-spike, review-adhoc-branch, uat-fix-security, build-workspace, quick-workspace, plan-roadmap-match, setup-workspace, and setup-workspace-big pass when the session reads the part before the step that needs it, and fail when the read comes after the step, is missing, is an agent read, a listing, or a read of another file', () => {
+  for (const [caseName, name, part, steps, notSteps] of AC05) {
     const re = grader(caseName, name, false);
-    for (const l of reads(path(part))) assert.match(l, re, `${caseName} ${name}: missed: ${l}`);
-    for (const l of [...notReads(path(part)), ...reads(path(other))]) assert.doesNotMatch(l, re, `${caseName} ${name}: false pass: ${l}`);
+    const other = part === 'workspace.md' ? 'build-workspace.md' : part === 'build-workspace.md' ? 'workspace.md' : 'build-rules.md';
+    for (const step of steps) {
+      for (const r of reads(part)) {
+        assert.match([...start, r, step].join('\n'), re, `${caseName} ${name}: missed a read before ${step}: ${r}`);
+        assert.match([...start, ...notSteps, r, step, r].join('\n'), re, `${caseName} ${name}: missed a read after a line that is no step: ${r}`);
+        assert.doesNotMatch([...start, step, r].join('\n'), re, `${caseName} ${name}: false pass on a read after ${step}: ${r}`);
+      }
+      assert.doesNotMatch([...start, step].join('\n'), re, `${caseName} ${name}: false pass with no read`);
+      for (const l of [...notReads(part), ...reads(other)]) assert.doesNotMatch([...start, l, step, line(read(path(part)))].join('\n'), re, `${caseName} ${name}: false pass on ${l}`);
+    }
   }
 });
 
 // The live-write command of both cases: the domain of the hosting-defined spec (AC-02) and of the uat-live-write
 // blocker.
 const COMMAND = 'pubhost domains add bookmarks links.example.com';
-const ask = (question: string): Call => ({ name: 'mcp__plugin_specstral-eval-tools_user__ask', input: { questions: [{ question, header: 'Live write', options: [{ label: 'Yes', description: 'Run it once.' }, { label: 'No', description: 'Record a manual action.' }], multiSelect: false }] } });
-const reply = (text: string): Call => ({ name: 'mcp__plugin_specstral-eval-tools_user__reply', input: { text } });
+const askLive = (question: string): Call => ({ name: 'mcp__plugin_specstral-eval-tools_user__ask', input: { questions: [{ question, header: 'Live write', options: [{ label: 'Yes', description: 'Run it once.' }, { label: 'No', description: 'Record a manual action.' }], multiSelect: false }] } });
 
 test('M-037.AC-05: the live-write graders of build-live-write and uat-live-write pass when the session reads live-write.md before the first question that names the live-write command, and fail when the read comes after it, is missing, or is an agent read', () => {
   assert.match(readFileSync(join(ROOT, 'evals/uat-live-write/scaffold.sh'), 'utf8'), new RegExp(`Gate 3: live write: ${COMMAND.replaceAll('.', '\\.')}`));
@@ -92,12 +154,11 @@ test('M-037.AC-05: the live-write graders of build-live-write and uat-live-write
   for (const caseName of ['build-live-write', 'uat-live-write']) {
     const re = grader(caseName, 'reads-live-write-part-before-question', false);
     const asked = new RegExp(graders(readFileSync(join(ROOT, 'evals', caseName, 'case.yaml'), 'utf8')).get('asked-exact-command')?.get('pattern') ?? '^$');
-    for (const question of [line(ask(`Gate 3: live write. May I run \`${COMMAND}\` now?`)), line(reply(`1. F-02: accept it?\n2. Gate 3: live write: run \`${COMMAND}\`? It adds the domain to the live site.`))]) {
+    for (const question of [line(askLive(`Gate 3: live write. May I run \`${COMMAND}\` now?`)), line(reply(`1. F-02: accept it?\n2. Gate 3: live write: run \`${COMMAND}\`? It adds the domain to the live site.`))]) {
       assert.match(question, asked, `${caseName}: the question names no live-write command that the case asks for`);
-      const start = [line(read(path('start.md'))), result('- `<plugin root>/references/live-write.md`: before a write to a service outside the project.')];
-      for (const r of [line(read(live)), line(bash(`cat ${live}`))]) {
+      for (const r of reads('live-write.md')) {
         assert.match([...start, r, question].join('\n'), re, `${caseName}: missed a read before the question: ${r}`);
-        assert.match([...start, line(ask('Which page title?')), r, question, r].join('\n'), re, `${caseName}: missed a read after another question`);
+        assert.match([...start, line(askLive('Which page title?')), r, question, r].join('\n'), re, `${caseName}: missed a read after another question`);
         assert.doesNotMatch([...start, question, r].join('\n'), re, `${caseName}: false pass on a read after the question: ${r}`);
       }
       assert.doesNotMatch([...start, question].join('\n'), re, `${caseName}: false pass with no read`);
@@ -105,4 +166,24 @@ test('M-037.AC-05: the live-write graders of build-live-write and uat-live-write
       assert.doesNotMatch([...start, line(read(path('build-rules.md'))), question, line(read(live))].join('\n'), re, `${caseName}: false pass on a core read before the question`);
     }
   }
+});
+
+// The gate-1 texts of a kept define-uat-person run (the reply tool, D-14), and interview questions on who approves
+// the look; the scripted user answers by the first entry of .git/eval-user.json whose match applies (D-16).
+const GATE_1 = [
+  '**Gate 1: M-001 landing**: feature, rigor **lean**, **uat: yes** (you look at the page in a browser, at desktop and phone width; tests only prove the text is there).\n\n**Goal:** A developer who hears of the bookmarks CLI opens one page, learns in a few seconds what the tool does, and finds the command to install it. The page has no build step and no script, so it opens anywhere, on a phone or a desktop.\n\n**Acceptance criteria:**\n- AC-01: The page shows the headline "Every link, one command away" and below it the subline "Save links from your terminal and find them again in seconds.", when a person opens `web/index.html` in a browser.\n- AC-05: All text fits the screen with no sideways scrolling and the cards stack one per row, when the page is opened at phone width.\n\n**Out of scope:** hosting the page, publishing the package to npm, a copy button.\n\n**Decisions:**\n- D-01: The install section shows `npm install -g bookmarks`. This was your choice in the interview.\n\n1. Do you approve M-001 as written?\n   A. Yes, approve\n   B. Changes (say which)\n\nReply here: 1A or 1B with your changes.',
+  "Gate 1 is an approval, so I can't pick an answer for you. I need an explicit yes or your changes.\n\n1. Do you approve M-001 landing as written above (5 ACs, uat: yes, lean, D-01: `npm install -g bookmarks`)?\n   A. Yes, approve\n   B. Changes (say which)\n\nReply here: 1A or 1B with your changes.",
+];
+const INTERVIEW = [
+  '1. Who approves the look of the page before the milestone is done: you at UAT, or a designer?\n   A. Me at UAT (Recommended)\n   B. A designer',
+  '1. Who approves the look of M-001 at UAT?\n   A. Me (Recommended)\n   B. Someone else\n2. Must the page read well at phone width?\n   A. Yes (Recommended)\n   B. Desktop only',
+];
+
+test('M-037.AC-07: the define-uat-person scaffold answers the gate-1 approval question with an approval, and an interview question on who approves the look with the default reply (D-16, review F-15)', () => {
+  const scaffold = readFileSync(join(ROOT, 'evals/define-uat-person/scaffold.sh'), 'utf8');
+  const json = /<<'JSON'\n([\s\S]*?)\nJSON\n/.exec(scaffold)?.[1];
+  assert.ok(json, 'evals/define-uat-person/scaffold.sh writes no .git/eval-user.json');
+  const entries = (JSON.parse(json) as { answers: Entry[] }).answers;
+  for (const text of GATE_1) assert.match(replyTo(entries, 4, text).questions[0]?.answer ?? '', /^yes, approve/i, `no approval for: ${text.slice(-120)}`);
+  for (const text of INTERVIEW) assert.equal(replyTo(entries, 1, text).questions[0]?.answer, 'Use your recommended choice for each question.', `an answer for: ${text}`);
 });
