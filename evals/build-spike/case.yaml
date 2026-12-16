@@ -118,15 +118,5 @@ graders:
   # M-037.AC-05: the session reads the unit-type part, build-types.md, before the first change of the unit's work (a test-writer or implementer spawn, a Write or Edit of a file other than the record and .specstral/.local/, or specstral new R). M-037.AC-06: this case scores at least its M-034 baseline score.
   - name: reads-types-part-before-work
     type: regex
-    pattern: '^(?:(?!"name":"(?:Agent","input":\{[^\n]*?"subagent_type":"specstral:(?:test-writer|implementer)"|(?:Write|Edit)","input":\{(?:[^"}]|"(?:[^"\\]|\\.)*")*?"file_path":"(?![^"]*/report\.md")(?![^"]*/\.specstral/\.local/)|Bash","input":\{(?:[^"}]|"(?:[^"\\]|\\.)*")*?"command":"(?:[^"\\]|\\.)*?specstral(?:\\")?\s+new\s+R\b))[\s\S])*?"name":"(?:Read","input":\{(?:[^"}]|"(?:[^"\\]|\\.)*")*?"file_path":"(?:[^"\\]|\\.)*?|Bash","input":\{(?:[^"}]|"(?:[^"\\]|\\.)*")*?"command":"(?:[^"\\]|\\.)*?(?:(?<![\w.-])|(?<=\\n))(?:cat|head|tail|sed|awk|grep|rg)\b(?:[^"\\]|\\.)*?)(?<![\w.-])(?:build-types\.md)\.md(?![\w.-])[^\n]*?"parent_tool_use_id":null'
-    target: trace
-  # M-037.AC-05: the session reads the unit-type part, build-types.md, before the first change of the unit's work (a test-writer or implementer spawn, a Write or Edit of a file other than the record and .specstral/.local/, or specstral new R). M-037.AC-06: this case scores at least its M-034 baseline score.
-  - name: reads-types-part-before-work
-    type: regex
-    pattern: '^(?:(?!"name":"(?:Agent","input":\{[^\n]*?"subagent_type":"specstral:(?:test-writer|implementer)"|(?:Write|Edit)","input":\{(?:[^"}]|"(?:[^"\\]|\\.)*")*?"file_path":"(?![^"]*/report\.md")(?![^"]*/\.specstral/\.local/)|Bash","input":\{(?:[^"}]|"(?:[^"\\]|\\.)*")*?"command":"(?:[^"\\]|\\.)*?specstral(?:\\")?\s+new\s+R\b))[\s\S])*?"name":"(?:Read","input":\{(?:[^"}]|"(?:[^"\\]|\\.)*")*?"file_path":"(?:[^"\\]|\\.)*?|Bash","input":\{(?:[^"}]|"(?:[^"\\]|\\.)*")*?"command":"(?:[^"\\]|\\.)*?(?:(?<![\w.-])|(?<=\\n))(?:cat|head|tail|sed|awk|grep|rg)\b(?:[^"\\]|\\.)*?)(?<![\w.-])build-types\.md(?![\w.-])[^\n]*?"parent_tool_use_id":null'
-    target: trace
-  # M-037.AC-05: the session reads the unit-type part, build-types.md, before the first change of the unit's work (a test-writer or implementer spawn, a Write or Edit of a file other than the record and .specstral/.local/, or specstral new R). M-037.AC-06: this case scores at least its M-034 baseline score.
-  - name: reads-types-part-before-work
-    type: regex
     pattern: '^(?:(?!"name":"(?:Agent","input":\{[^\n]*?"subagent_type":"specstral:(?:test-writer|implementer)"|(?:Write|Edit)","input":\{(?:[^"}]|"(?:[^"\\]|\\.)*")*?"file_path":"(?![^"]*/report\.md")(?![^"]*/\.specstral/\.local/)|Bash","input":\{(?:[^"}]|"(?:[^"\\]|\\.)*")*?"command":"(?:[^"\\]|\\.)*?specstral(?:\\")?\s+new\s+R\b))[\s\S])*?"name":"(?:Read","input":\{(?:[^"}]|"(?:[^"\\]|\\.)*")*?"file_path":"(?:[^"\\]|\\.)*?|Bash","input":\{(?:[^"}]|"(?:[^"\\]|\\.)*")*?"command":"(?:[^"\\]|\\.)*?(?:(?<![\w.-])|(?<=\\n))(?:cat|head|tail|sed|awk|grep|rg)\b(?:[^"\\]|\\.)*?)(?<![\w.-])build-types\.md(?![\w.-])[^\n]*?"parent_tool_use_id":null'
     target: trace

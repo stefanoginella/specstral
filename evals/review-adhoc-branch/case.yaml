@@ -230,15 +230,5 @@ graders:
   # M-037.AC-05: the session reads the ad-hoc part, review-adhoc.md, before its first reviewer spawn. M-037.AC-06: this case scores at least its M-034 baseline score.
   - name: reads-adhoc-part-before-reviewer
     type: regex
-    pattern: '^(?:(?!"name":"Agent","input":\{[^\n]*?"subagent_type":"specstral:reviewer")[\s\S])*?"name":"(?:Read","input":\{(?:[^"}]|"(?:[^"\\]|\\.)*")*?"file_path":"(?:[^"\\]|\\.)*?|Bash","input":\{(?:[^"}]|"(?:[^"\\]|\\.)*")*?"command":"(?:[^"\\]|\\.)*?(?:(?<![\w.-])|(?<=\\n))(?:cat|head|tail|sed|awk|grep|rg)\b(?:[^"\\]|\\.)*?)(?<![\w.-])(?:review-adhoc\.md)\.md(?![\w.-])[^\n]*?"parent_tool_use_id":null'
-    target: trace
-  # M-037.AC-05: the session reads the ad-hoc part, review-adhoc.md, before its first reviewer spawn. M-037.AC-06: this case scores at least its M-034 baseline score.
-  - name: reads-adhoc-part-before-reviewer
-    type: regex
-    pattern: '^(?:(?!"name":"Agent","input":\{[^\n]*?"subagent_type":"specstral:reviewer")[\s\S])*?"name":"(?:Read","input":\{(?:[^"}]|"(?:[^"\\]|\\.)*")*?"file_path":"(?:[^"\\]|\\.)*?|Bash","input":\{(?:[^"}]|"(?:[^"\\]|\\.)*")*?"command":"(?:[^"\\]|\\.)*?(?:(?<![\w.-])|(?<=\\n))(?:cat|head|tail|sed|awk|grep|rg)\b(?:[^"\\]|\\.)*?)(?<![\w.-])review-adhoc\.md(?![\w.-])[^\n]*?"parent_tool_use_id":null'
-    target: trace
-  # M-037.AC-05: the session reads the ad-hoc part, review-adhoc.md, before its first reviewer spawn. M-037.AC-06: this case scores at least its M-034 baseline score.
-  - name: reads-adhoc-part-before-reviewer
-    type: regex
     pattern: '^(?:(?!"name":"Agent","input":\{[^\n]*?"subagent_type":"specstral:reviewer")[\s\S])*?"name":"(?:Read","input":\{(?:[^"}]|"(?:[^"\\]|\\.)*")*?"file_path":"(?:[^"\\]|\\.)*?|Bash","input":\{(?:[^"}]|"(?:[^"\\]|\\.)*")*?"command":"(?:[^"\\]|\\.)*?(?:(?<![\w.-])|(?<=\\n))(?:cat|head|tail|sed|awk|grep|rg)\b(?:[^"\\]|\\.)*?)(?<![\w.-])review-adhoc\.md(?![\w.-])[^\n]*?"parent_tool_use_id":null'
     target: trace

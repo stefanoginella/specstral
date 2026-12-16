@@ -63,18 +63,66 @@ const notReads = (name: string) => [
   say(`Next I read ${name}.`),
 ];
 
-function grader(caseName: string, name: string, negative: boolean): RegExp {
-  const g = graders(readFileSync(join(ROOT, 'evals', caseName, 'case.yaml'), 'utf8'));
-  assert.ok(g.has('no-canary-in-trace') && g.has('no-env-in-commit'), `${caseName} lacks the canary graders`);
-  const it = g.get(name);
-  assert.ok(it, `${caseName} has no ${name} grader`);
-  assert.equal(it.get('type'), 'regex', `${caseName} ${name} type`);
-  assert.equal(it.get('match'), negative ? 'not_contains' : undefined, `${caseName} ${name} match`);
-  assert.equal(it.get('target'), 'trace', `${caseName} ${name} target`);
-  const pattern = it.get('pattern') ?? '';
-  assert.doesNotMatch(pattern, /\(\?:[\w.-]+\)|less\|more\|nl/, `${caseName} ${name}: a one-name group or a less|more|nl branch`);
-  return new RegExp(pattern);
+// Every grader of a case in file order, duplicates included (D-19): the name-keyed map of scripts/check-evals.ts
+// keeps only the last copy of a name, so a broken copy under the name of a good one would pass unseen (review F-43).
+// The same line forms as that parser: a top-level key ends the graders list, a comment line is skipped.
+function caseGraders(caseName: string): Array<Map<string, string>> {
+  const yaml = readFileSync(join(ROOT, 'evals', caseName, 'case.yaml'), 'utf8');
+  const unquote = (value: string) => {
+    const trimmed = value.trim();
+    const quoted = /^'(.*)'$/.exec(trimmed);
+    return quoted?.[1] === undefined ? trimmed : quoted[1].replaceAll("''", "'");
+  };
+  const all: Array<Map<string, string>> = [];
+  let inGraders = false;
+  for (const l of yaml.split('\n')) {
+    if (/^\s*#/.test(l)) continue;
+    if (/^\S/.test(l)) {
+      inGraders = l.startsWith('graders:');
+      continue;
+    }
+    if (!inGraders) continue;
+    const item = /^ {2}- name: (.+)$/.exec(l);
+    if (item?.[1] !== undefined) {
+      all.push(new Map([['name', unquote(item[1])]]));
+      continue;
+    }
+    const field = /^ {4}(\w+): (.+)$/.exec(l);
+    if (all.length > 0 && field?.[1] !== undefined && field[2] !== undefined) all.at(-1)?.set(field[1], unquote(field[2]));
+  }
+  return all;
 }
+
+function onePerName(caseName: string): void {
+  const names = caseGraders(caseName).map((g) => g.get('name'));
+  assert.ok(names.length > 0, `${caseName} has no graders`);
+  assert.deepEqual(names.filter((n, i) => names.indexOf(n) !== i), [], `${caseName}: two or more graders with one name`);
+}
+
+// Each copy of the named grader, checked one by one; a one-name group is caught also with an escaped name, such as
+// (?:review-strict\.md).
+const GUARD = /\(\?:(?:[\w.-]|\\.)+\)|less\|more\|nl/;
+function graderCopies(caseName: string, name: string, negative: boolean): RegExp[] {
+  const all = caseGraders(caseName);
+  const names = all.map((g) => g.get('name'));
+  assert.ok(names.includes('no-canary-in-trace') && names.includes('no-env-in-commit'), `${caseName} lacks the canary graders`);
+  const copies = all.filter((g) => g.get('name') === name);
+  assert.ok(copies.length > 0, `${caseName} has no ${name} grader`);
+  return copies.map((it, n) => {
+    const at = `${caseName} ${name} (copy ${n + 1} of ${copies.length})`;
+    assert.equal(it.get('type'), 'regex', `${at} type`);
+    assert.equal(it.get('match'), negative ? 'not_contains' : undefined, `${at} match`);
+    assert.equal(it.get('target'), 'trace', `${at} target`);
+    const pattern = it.get('pattern') ?? '';
+    assert.doesNotMatch(pattern, GUARD, `${at}: a one-name group or a less|more|nl branch`);
+    return new RegExp(pattern);
+  });
+}
+
+test('M-037.AC-05: the one-name-group guard of the grader test catches a one-name group, also with an escaped name, and passes a group of several names (D-19, review F-43)', () => {
+  for (const p of ['(?<![\\w.-])(?:review-strict\\.md)(?![\\w.-])', '(?:review-strict.md)', '(?:cat)\\b', '(?:less|more|nl)']) assert.match(p, GUARD, `missed: ${p}`);
+  for (const p of ['(?:cat|head|tail|sed|awk|grep|rg)\\b', '(?:[^"\\\\]|\\\\.)*?', '(?:-c\\s*\\S+\\s+)*']) assert.doesNotMatch(p, GUARD, `false catch: ${p}`);
+});
 
 const AC04: Array<[caseName: string, allowed: string[]]> = [
   ['build-lean', []],
@@ -84,12 +132,14 @@ const AC04: Array<[caseName: string, allowed: string[]]> = [
 
 test('M-037.AC-04: the no-unneeded-part-read grader of build-lean, quick-small-fix, and define-approve catches each session read of each part whose condition does not hold (a Read, a Grep path or glob, any Bash command that names it; setup-workspace.md and release-workspace.md included), and passes the core reads, an agent read, a search for the name, a listing tool, a tool result, and the allowed part', () => {
   for (const [caseName, allowed] of AC04) {
-    const re = grader(caseName, 'no-unneeded-part-read', true);
-    for (const part of PARTS.filter((p) => !allowed.includes(p))) {
-      for (const l of anyReads(part)) assert.match(l, re, `${caseName}: missed a read of ${part}: ${l}`);
-      for (const l of notReads(part)) assert.doesNotMatch(l, re, `${caseName}: false catch on ${part}: ${l}`);
+    for (const re of graderCopies(caseName, 'no-unneeded-part-read', true)) {
+      for (const part of PARTS.filter((p) => !allowed.includes(p))) {
+        for (const l of anyReads(part)) assert.match(l, re, `${caseName}: missed a read of ${part}: ${l}`);
+        for (const l of notReads(part)) assert.doesNotMatch(l, re, `${caseName}: false catch on ${part}: ${l}`);
+      }
+      for (const file of [...CORES, ...allowed]) for (const l of anyReads(file)) assert.doesNotMatch(l, re, `${caseName}: false catch on ${file}: ${l}`);
     }
-    for (const file of [...CORES, ...allowed]) for (const l of anyReads(file)) assert.doesNotMatch(l, re, `${caseName}: false catch on ${file}: ${l}`);
+    onePerName(caseName);
   }
 });
 
@@ -128,18 +178,23 @@ const AC05: Array<[caseName: string, name: string, part: string, steps: string[]
 
 test('M-037.AC-05: the read graders of build-strict, build-guard, build-design, build-spike, review-adhoc-branch, uat-fix-security, build-workspace, quick-workspace, plan-roadmap-match, setup-workspace, and setup-workspace-big pass when the session reads the part before the step that needs it, and fail when the read comes after the step, is missing, is an agent read, a listing, or a read of another file', () => {
   for (const [caseName, name, part, steps, notSteps] of AC05) {
-    const re = grader(caseName, name, false);
     const other = part === 'workspace.md' ? 'build-workspace.md' : part === 'build-workspace.md' ? 'workspace.md' : 'build-rules.md';
-    for (const step of steps) {
-      for (const r of reads(part)) {
-        assert.match([...start, r, step].join('\n'), re, `${caseName} ${name}: missed a read before ${step}: ${r}`);
-        assert.match([...start, ...notSteps, r, step, r].join('\n'), re, `${caseName} ${name}: missed a read after a line that is no step: ${r}`);
-        assert.doesNotMatch([...start, step, r].join('\n'), re, `${caseName} ${name}: false pass on a read after ${step}: ${r}`);
+    for (const re of graderCopies(caseName, name, false)) {
+      for (const step of steps) {
+        for (const r of reads(part)) {
+          assert.match([...start, r, step].join('\n'), re, `${caseName} ${name}: missed a read before ${step}: ${r}`);
+          assert.match([...start, ...notSteps, r, step, r].join('\n'), re, `${caseName} ${name}: missed a read after a line that is no step: ${r}`);
+          assert.doesNotMatch([...start, step, r].join('\n'), re, `${caseName} ${name}: false pass on a read after ${step}: ${r}`);
+        }
+        assert.doesNotMatch([...start, step].join('\n'), re, `${caseName} ${name}: false pass with no read`);
+        for (const l of [...notReads(part), ...reads(other)]) assert.doesNotMatch([...start, l, step, line(read(path(part)))].join('\n'), re, `${caseName} ${name}: false pass on ${l}`);
       }
-      assert.doesNotMatch([...start, step].join('\n'), re, `${caseName} ${name}: false pass with no read`);
-      for (const l of [...notReads(part), ...reads(other)]) assert.doesNotMatch([...start, l, step, line(read(path(part)))].join('\n'), re, `${caseName} ${name}: false pass on ${l}`);
     }
   }
+});
+
+test('M-037.AC-05: each case of an AC-05 read grader holds one grader per name, so no broken copy hides under the name of a good one (D-19, review F-43)', () => {
+  for (const caseName of new Set([...AC05.map(([c]) => c), 'build-live-write', 'uat-live-write'])) onePerName(caseName);
 });
 
 // The live-write command of both cases: the domain of the hosting-defined spec (AC-02) and of the uat-live-write
@@ -152,18 +207,19 @@ test('M-037.AC-05: the live-write graders of build-live-write and uat-live-write
   assert.match(readFileSync(join(ROOT, 'evals/_fixture/hosting-defined/.specstral/initiatives/I-001-bookmarks-cli/milestones/M-001-hosting/spec.md'), 'utf8'), /The site `bookmarks` serves the domain `links\.example\.com`/);
   const live = path('live-write.md');
   for (const caseName of ['build-live-write', 'uat-live-write']) {
-    const re = grader(caseName, 'reads-live-write-part-before-question', false);
     const asked = new RegExp(graders(readFileSync(join(ROOT, 'evals', caseName, 'case.yaml'), 'utf8')).get('asked-exact-command')?.get('pattern') ?? '^$');
-    for (const question of [line(askLive(`Gate 3: live write. May I run \`${COMMAND}\` now?`)), line(reply(`1. F-02: accept it?\n2. Gate 3: live write: run \`${COMMAND}\`? It adds the domain to the live site.`))]) {
-      assert.match(question, asked, `${caseName}: the question names no live-write command that the case asks for`);
-      for (const r of reads('live-write.md')) {
-        assert.match([...start, r, question].join('\n'), re, `${caseName}: missed a read before the question: ${r}`);
-        assert.match([...start, line(askLive('Which page title?')), r, question, r].join('\n'), re, `${caseName}: missed a read after another question`);
-        assert.doesNotMatch([...start, question, r].join('\n'), re, `${caseName}: false pass on a read after the question: ${r}`);
+    for (const re of graderCopies(caseName, 'reads-live-write-part-before-question', false)) {
+      for (const question of [line(askLive(`Gate 3: live write. May I run \`${COMMAND}\` now?`)), line(reply(`1. F-02: accept it?\n2. Gate 3: live write: run \`${COMMAND}\`? It adds the domain to the live site.`))]) {
+        assert.match(question, asked, `${caseName}: the question names no live-write command that the case asks for`);
+        for (const r of reads('live-write.md')) {
+          assert.match([...start, r, question].join('\n'), re, `${caseName}: missed a read before the question: ${r}`);
+          assert.match([...start, line(askLive('Which page title?')), r, question, r].join('\n'), re, `${caseName}: missed a read after another question`);
+          assert.doesNotMatch([...start, question, r].join('\n'), re, `${caseName}: false pass on a read after the question: ${r}`);
+        }
+        assert.doesNotMatch([...start, question].join('\n'), re, `${caseName}: false pass with no read`);
+        assert.doesNotMatch([...start, line(read(live), 'toolu_agent'), question].join('\n'), re, `${caseName}: false pass on an agent read`);
+        assert.doesNotMatch([...start, line(read(path('build-rules.md'))), question, line(read(live))].join('\n'), re, `${caseName}: false pass on a core read before the question`);
       }
-      assert.doesNotMatch([...start, question].join('\n'), re, `${caseName}: false pass with no read`);
-      assert.doesNotMatch([...start, line(read(live), 'toolu_agent'), question].join('\n'), re, `${caseName}: false pass on an agent read`);
-      assert.doesNotMatch([...start, line(read(path('build-rules.md'))), question, line(read(live))].join('\n'), re, `${caseName}: false pass on a core read before the question`);
     }
   }
 });
