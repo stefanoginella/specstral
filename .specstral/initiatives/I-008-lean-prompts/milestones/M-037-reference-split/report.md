@@ -20,6 +20,10 @@ id: M-037
 - 978118a: node --test test/reference-split-budget.test.ts test/reference-split.test.ts test/reference-split-graders.test.ts test/spec-pointer-lint.test.ts && node scripts/check-evals.ts → 18 failing of 24: the build load is not below 22,412 and the quick row lacks its part (AC-01); no `REFERENCE_CAPS`, no issue for an uncapped reference file, a core-named part refused by the Read-first rule (AC-02); no `## Parts` section, no `workspace.md`, `build-workspace.md`, or `review-adhoc.md` (AC-03); no `lintSpecPointers` or `lintSpecSharedRuns` (AC-08). Green: the AC-04 graders (no part file exists at the base) and the grader-pattern tests; the AC-05 graders cannot pass at the base, as no part file exists
 - 336de1d: node --test test/reference-split-budget.test.ts test/reference-split.test.ts test/reference-split-graders.test.ts test/spec-pointer-lint.test.ts && node scripts/check-evals.ts → 1 failing of 30: the AC-03 rule check finds 7 rules moved without their Why (6 in `review-strict.md`, F-01; 1 in `workspace.md`, F-11); the reviewers' 5 repro cuts now fail; green: the reworked AC-04, AC-05, AC-07, and AC-08 checks pass at the head, and go red against the 978118a graders and scaffold
 
+## Blockers
+
+- Gate 3: F-43: fix the 9 AC-05 cases whose duplicate order graders fail every correct run (an AC-test fix after fix round 2), or leave it for the release?
+
 ## Findings
 
 | ID | Severity | Confidence | Pre-existing | Lens | Location | Text | Result |
@@ -42,6 +46,8 @@ id: M-037
 | F-21 | Medium | high | no | test quality | evals/build-strict/case.yaml:155 | missing-ac-test: 9 AC-05 graders do not check that the read comes before the step | fixed in 336de1d (D-15) |
 | F-22 | Medium | high | no | test quality | test/spec-pointer-lint.test.ts:55 | missing-ac-test: no AC-08 test of a pointer with several sections | fixed in 336de1d (D-15) |
 | F-23 | Medium | medium | no | spec/intent | test/reference-split-graders.test.ts:14 | ac-not-met: the AC-04 test allows a read of `setup-workspace.md` or `release-workspace.md` | fixed in 336de1d (D-15) |
+| F-43 | High | high | no | test quality | evals/build-strict/case.yaml:155 | missing-ac-test: 336de1d holds each AC-05 order grader 3 times under one name in 9 cases; copy 1 needs `<part>.md.md` and fails every correct run (re-review 2; panel 3/3 confirmed) | blocker |
+| F-44 | Medium | low | no | correctness | evals/define-uat-person/scaffold.sh:12 | edge-path: the scripted approval misses gate-1 wordings without "approve M-001" or "as written" (re-review 2) | listed: no reproduction (every gate-1 question of the 6 kept define runs matches) |
 | F-04 | Medium | medium | no | agent instructions | plugin/references/review.md:33 | prompt-contradiction: the spawn lists name only core files | rejected: review.md:26-27 still name the panel and its role; review.md:39 and :69 point to `review-strict.md` |
 | F-06 | Medium | medium | no | agent instructions | plugin/references/build-rules.md:53 | prompt-ambiguity: the core live-write line lost the unit-branch push exception | rejected: build-rules.md:30 orders the step-9 push with no yes, and agents-block.md:15 exempts it |
 | F-07 | Medium | medium | no | spec/intent | plugin/references/build-rules.md:53 | regression: the test-mode proof rule lives only in the part | rejected: agents-block.md:15 holds it in every set-up session |
