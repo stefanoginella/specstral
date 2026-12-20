@@ -12,7 +12,7 @@ One local report of the defects in one target (a unit, a GitHub PR, a branch, a 
 
 ## Read first
 
-- `${CLAUDE_PLUGIN_ROOT}/references/start.md`, and run it without an ID. The argument is the target and the rigor flag, never a unit ID, focus, or handoff file of the routine.
+- `${CLAUDE_PLUGIN_ROOT}/references/start.md`, and run it without an ID. The argument is the target and the rigor flag, never a unit ID, focus, or handoff file of the routine, because `specstral target` resolves it as a target.
 - `${CLAUDE_PLUGIN_ROOT}/references/review.md`, before the first spawn: the pipeline and its ad-hoc part.
 - `${CLAUDE_PLUGIN_ROOT}/references/agents.md`, before the first spawn.
 - `constitution.md` (its sensitive paths pick lenses), `testing.md` (the test command), and `AGENTS.md`.

@@ -14,7 +14,7 @@ Good looks like: in an existing project, the facts come from the code and the do
 
 ## Read first
 
-- Read each file of this list in its own call, never several in one `cat`.
+- Read each file of this list in its own call, never several in one `cat`. Why: a long tool result is cut and stored in a file, and a failed read of it leaves the session without the reference.
 - `${CLAUDE_PLUGIN_ROOT}/references/start.md`, and run it.
 - `${CLAUDE_PLUGIN_ROOT}/references/close.md`
 - `${CLAUDE_PLUGIN_ROOT}/references/setup-host.md`: the hook and branch protection.

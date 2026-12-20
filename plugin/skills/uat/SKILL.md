@@ -65,8 +65,6 @@ Good looks like: human actions only for what no automated check can see, often n
 
 ## Done when
 
-- Each blocker the user decided is recorded; an undecided one stays in `## Blockers`.
-- Each reported issue has a `## UAT log` line with its result.
 - A `design` milestone: the `design.md` Done-when items of `uat`. Each bug fix has a reproduction test in a new test file that failed before the fix (not for `design`). Each change has a `D-##` amendment and a new approval, and a `feature` change a new `--ac-tests` record.
 - The fix review, the real checks, and `specstral check M-###` passed; with a remote, CI is green.
 - On acceptance: the `- accepted:` line, the milestone `done`, the close routine done, and the commit pushed with a remote.

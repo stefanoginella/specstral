@@ -47,7 +47,6 @@ With no open unit, a `Roadmap: Quick: List and add fixes (B-001, B-002) → /spe
 ## Done when
 
 - The answer says where the work is, what is done, what waits for the user (each `Due:` row with its text and its command too, and a `Setup:` line with its command), the `## Next` row of a `Roadmap:` line with its command, and the next command from `specstral status`.
-- No file changed, and no state, commit, or branch changed.
 
 ## Stop and ask when
 

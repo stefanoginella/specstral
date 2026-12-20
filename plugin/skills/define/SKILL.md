@@ -40,7 +40,6 @@ Good looks like: acceptance criteria that a test can check from outside, with th
   - `## Decisions`: `D-##` rows, only when there was a real alternative.
   - `## Open questions`: `- <question>`, only while a question is open.
   - Frontmatter: the `type` and `rigor` that `specstral new M-###` wrote (the user can change the rigor at gate 1), and `uat` (below).
-  - Fill or remove each section, and remove all template comments.
   Why: `build` and `specstral check` parse these sections.
 - `strict`: also write `plan.md`, by `define-variants.md`.
 - `uat` of a `feature` milestone: `yes` when an AC needs a person, a check that no test, eval case, or session run can prove: for example a subjective look or the design, how text reads on screen, a live session that a person drives, a live service, or credentials. Else `no`, also for what tests prove and for a result in a running environment that the AC tests do not run, which `build` checks with a `testing.md` tool (a CLI, an MCP, a local environment). The other types have a fixed value that `specstral check` names. Why: the user's time goes only to what needs a person; gate 1 shows the value, so the user can still ask for `yes`.
@@ -83,7 +82,6 @@ Then one commit after the approval, with the milestone folder, the initiative `p
 
 ## Done when
 
-- The milestone folder came from `specstral new M-###`, and its row in the initiative `plan.md` is the index row.
 - With the user's yes: `specstral set M-### defined --approve` succeeded, and the close routine is done (one commit with the trailer `Refs: M-###`).
 - Without a yes: the state is unchanged, nothing is committed, and the summary says what is still open.
 - Each major HOW choice that the interview asked is a `D-##` row, and gate 1 showed the `D-##` rows (and the `## Approach` for `strict`).
