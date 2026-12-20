@@ -44,5 +44,3 @@ A resume whose PR is open and not a draft, and whose ready-event runs have not p
 ## Done when
 
 - The default branch has the merge commit of the unit branch, and the tag `v<version>` points to it (with semver); with a remote, the default branch, the tag, and the GitHub release are pushed.
-- With a GitHub remote, the PR merged only after the CI runs of the ready event passed.
-- The unit branch is deleted locally, and on the remote when the remote still had it at a merged sha; the current branch is the default branch.
