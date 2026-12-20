@@ -255,18 +255,12 @@ function corpus(state: State): Map<string, string[]> {
   return files;
 }
 
-// The times that each file holds a normalized text inside one of its sentences; a text of 1 or 2 words (a sentence
-// of pointers and a joiner, such as "`## Scope` and `## Out of scope`.") only as a whole sentence, as any sentence
-// holds such a text.
+// The times that each file holds a normalized text as a whole sentence (M-038 D-12): a moved rule with words added
+// around it, such as a new clause or a new lead-in, is a changed rule, not the same rule in a longer sentence; a
+// text of 1 or 2 words (a sentence of pointers and a joiner, such as "`## Scope` and `## Out of scope`.") counts
+// the same way.
 function homes(text: string, files: Map<string, string[]>): Map<string, number> {
-  if (text.split(' ').length < 3) return whole(text, files);
-  const found = new Map<string, number>();
-  for (const [file, list] of files) {
-    let n = 0;
-    for (const s of list) for (let at = s.indexOf(` ${text} `); at !== -1; at = s.indexOf(` ${text} `, at + text.length + 1)) n++;
-    if (n > 0) found.set(file, n);
-  }
-  return found;
+  return whole(text, files);
 }
 
 // The times that each file holds a normalized text as a whole sentence.
@@ -302,14 +296,14 @@ function whys(roots: Item[]): Map<Sentence, Sentence[]> {
   return new Map(roots.flatMap(walk));
 }
 
-// Whether a Why follows each head sentence that holds a text: a later Why sentence of its item, or of an item that
+// Whether a Why follows each head sentence that equals a text: a later Why sentence of its item, or of an item that
 // holds that item.
 function whyAfter(roots: Item[], text: string): boolean[] {
   const found: boolean[] = [];
   const later = (item: Item, at: number): boolean => item.entries.slice(at + 1).some((e) => !isItem(e) && e.why);
   const walk = (item: Item, outer: boolean): void => item.entries.forEach((e, i) => {
     if (isItem(e)) walk(e, outer || later(item, i));
-    else if (!e.why && ` ${e.text} `.includes(` ${text} `)) found.push(outer || later(item, i));
+    else if (!e.why && e.text === text) found.push(outer || later(item, i));
   });
   roots.forEach((r) => walk(r, false));
   return found;
@@ -488,6 +482,15 @@ test('M-038.AC-03: the move check passes a pointer-only change, and finds a chan
   assert.deepEqual(misplaced(base, edit(base, 'skills', 'triage', step1, 'the triage starts from the default branch (`${CLAUDE_PLUGIN_ROOT}/references/start.md` `## Invariants`).')), []);
   const changed = misplaced(base, edit(base, 'skills', 'triage', step1, 'the triage begins from the default branch (`start.md`).'));
   assert.deepEqual(changed, ['cut: skills/triage/SKILL.md: Its `git switch` stop does not apply: the triage starts from the default branch (`start.md`).']);
+});
+
+test('M-038.AC-03: the move check finds a moved rule with words added around it, as a whole sentence counts and a longer one does not (D-12)', () => {
+  const base = baseState();
+  const [rule, why] = ORDER_SENTENCES as [string, string];
+  const wordy = askRead(addRef(edit(base, 'skills', 'triage', ORDER_RULE, ''), 'triage-ask.md', ASK_FILE(`- When the user asks, ${rule.charAt(0).toLowerCase()}${rule.slice(1, -1)}, else none. ${why}\n`)));
+  assert.deepEqual(misplaced(base, wordy), [`cut: skills/triage/SKILL.md: ${rule}`]);
+  const lead = askRead(addRef(edit(base, 'skills', 'triage', ORDER_RULE, ''), 'triage-ask.md', ASK_FILE(`- A triage that asks, too: ${rule} ${why}\n`)));
+  assert.deepEqual(misplaced(base, lead), [`cut: skills/triage/SKILL.md: ${rule}`]);
 });
 
 test('M-038.AC-03: the move check finds a fenced block that left a body for no reference file, or for one that the skill does not read', () => {
