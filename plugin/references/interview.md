@@ -30,6 +30,4 @@ Claude Code: ask each batch without long content with `AskUserQuestion`, one cal
 ## Done when
 
 - Each branch of the tree is decided, out of scope, or (in `plan`) an open question of a named milestone, and the user confirmed the result (an answer to the last batch, or "use your recommendations for the rest").
-- Each decision and research result is in the draft, with its source where it came from research.
-- Each spawned researcher has returned, and its result is used or recorded.
 - The command summary lists each open item of the input with its result.

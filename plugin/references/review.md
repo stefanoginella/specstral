@@ -111,10 +111,5 @@ The record's `## Findings`, one row per finding, the text starting with the bug 
 
 ## Done when
 
-- Each lens agent, verifier, implementer, and re-review agent has returned.
 - `strict`: each in-scope Medium+ finding has its verdicts, and each skipped lens is in the `review` item with a reason. `lean`: each in-scope High or Critical finding without confidence `high` has its verdict.
 - Each `fixed in` result after a re-review has its proving check run, or a `closed in text, not proven` blocker.
-- Each finding passed the quote check, or is rejected with `quote not found`; a location on a changed secret file itself is skipped.
-- Each finding has an `F-##` row with a result, and no finding is posted twice.
-- The real checks ran after the last fix round.
-- Each finding still open after fix round 2 is a `- F-##:` line in `## Blockers`.

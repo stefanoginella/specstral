@@ -25,6 +25,3 @@ Claude Code: the Agent tool with `run_in_background: true`, `subagent_type: spec
 ## Done when
 
 - Every spawned agent has returned, and the session used or recorded its result.
-- Each result had its return shape, or got one more spawn, and a second result without it is a blocker (in an interview, in `setup`, or in a baseline review, the step that their files name).
-- No more than 8 agents ran at once.
-- No background command or monitor that the session started still runs.
