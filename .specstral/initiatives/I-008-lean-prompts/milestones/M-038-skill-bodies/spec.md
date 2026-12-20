@@ -4,12 +4,13 @@ title: skill bodies
 type: feature
 rigor: lean
 uat: no
-status: building
+status: done
 spec_hash: 0f7d39fb396205748e805e70b6ecb45e9f91347075f2aeefff7da1695605ef20
 ac_test_commits:
   - 125702b5551456e11db295cbe360fb955b98231a c37d0cc399fb
   - 7ba2bea42c998bc002bb11750a7bd641caa7d64f 859689ef3547
   - f581ebecaf4f083a96389ccd3dc5088a23952334 d8bdff3a6cda
+  - 5cf9ffeb1b2664e2ac362d762b8de2a75dc007d9 0f7d39fb3962
 ---
 
 ## Goal
