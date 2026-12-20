@@ -21,7 +21,7 @@ Good looks like: a guard milestone first when the project lacks guardrails, then
 - `${CLAUDE_PLUGIN_ROOT}/references/agents.md`, before the first spawn.
 - The existing `.specstral/` project files (area files only for the topics this run asks or changes) and `roadmap.md`.
 - `${CLAUDE_PLUGIN_ROOT}/references/roadmap-match.md`; its `plan` part: a no-input run's idea.
-- `${CLAUDE_PLUGIN_ROOT}/references/explore.md`: its `## Proposal` for a new initiative; on an `r-###-explore-` branch, its `## Plan after an explore` and the R file in `.specstral/research/`; all of it in an explore.
+- `${CLAUDE_PLUGIN_ROOT}/references/explore.md`: its `## Proposal` for a new initiative or an explore request; on an `r-###-explore-` branch, its `## Plan after an explore` and the R file in `.specstral/research/`; all of it in an explore.
 - `${CLAUDE_PLUGIN_ROOT}/templates/architecture.md`, in every run: its sections before `## Token file` are the architecture topics.
 - Before you create another project file, its template: `${CLAUDE_PLUGIN_ROOT}/templates/<file>.md` (`vision`, `constitution`, `testing`, `roadmap`, `glossary`).
 
@@ -31,9 +31,9 @@ Good looks like: a guard milestone first when the project lacks guardrails, then
 - The milestone split is the last batch (after it, only the due rows of a row it drops): each milestone with its slug, type, rigor, and reasons, the recommended split first. The user can change the split until the commit. Why: the split sets the next sessions, and is the user's only view of the result before the commit.
 - Architecture topics: ask each one that `architecture.md` does not answer or that this initiative changes, the target first (the others depend on it). A topic that the input shows does not apply: ask nothing, write `- None: <reason>`. Why: a choice that the session takes alone is a guess that later sessions build on.
 - A new initiative, in this order (a contract):
-  1. The first batch, and the explore proposal when it is due (`explore.md`).
+  1. The first batch, and the explore proposal when it is due (`explore.md`). On an explore branch with its explore commit: `git rebase <default branch>` instead.
   2. `specstral new I <slug>`.
-  3. `git switch -c <the folder name of the new initiative, in lowercase>` from the default branch (like `i-001-bookmarks-cli`).
+  3. `git switch -c <the folder name of the new initiative, in lowercase>` from the default branch (like `i-001-bookmarks-cli`). On an explore branch: `git branch -m <that name>`.
   4. The rest of the interview, each answer saved in the new `plan.md`; the project files; the split batch; the rows and their IDs.
   5. One commit, with the trailer `Refs: I-###`.
   Why: the answers need a draft to go into, all planning work lives on the initiative branch, and the default branch stays releasable.
@@ -50,11 +50,9 @@ Good looks like: a guard milestone first when the project lacks guardrails, then
   - `spike`: one feasibility or UX unknown that a later milestone depends on, before that milestone. Why: an answer before the build costs less than a rebuild.
   - `docs`: documentation only.
 - Propose a rigor for each milestone, and write it in the row's rigor cell: `strict` when the milestone touches a risk of the `testing.md` risk table with P×I ≥ 6, or a sensitive path of `constitution.md`; else `default_rigor` of `config.yaml`. The split question shows the reason of each rigor: the sensitive path, or the risk rows with their P and I (the highest ones when none reaches 6). Why: `strict` costs more agents, so it goes where a defect costs most; the user sees why, and approves the rigor with the spec in `define`.
-- Split at about 8 milestones: the extra milestones become a `## Next` or `## Later` initiative row in `roadmap.md`. Why: one initiative is one release.
 - The first initiative writes `vision.md`, `constitution.md` (non-negotiables and the Definition of Done with exact commands), `architecture.md` (each topic), and `testing.md` (test levels, commands, test paths, risks). A non-negotiable or a sensitive path that the input does not state is a recommended option in an interview batch first. Later initiatives update them when they need new content. `glossary.md` only when a term meets its template rule. Why: `define`, `build`, and `quick` read these files in every session.
 - `## Open questions` of the initiative `plan.md`: `- <question>` lines in the draft; at the commit, only `- M-###: <question>` lines of full rows of this initiative (`specstral new M-###` moves them into the spec, and `define` answers them). Why: an open question needs an owner.
 - Initiative decisions go in `## Decisions` of the initiative `plan.md` as `D-##`, only when there was a real alternative. Why: a decision without an alternative is noise.
-- Apply the `Rule:` backlog rows for the files plan writes, then remove the rows. Why: plan is the writer of the project files.
 - Never run `specstral set`, and never push. Why: plan creates `planned` units only; a later command pushes the branch.
 
 ## Output

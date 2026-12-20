@@ -1,6 +1,6 @@
 # Explore routine
 
-An explore turns a vague idea for a new initiative into a clear one, before any plan. `plan` runs this routine only when the user accepts or asks for an explore; it reads `## Proposal` for each new initiative, after the first question batch.
+An explore turns a vague idea for a new initiative into a clear one, before any plan. `plan` runs this routine only when the user accepts or asks for an explore; it reads `## Proposal` for each new initiative, after the first question batch, and when the user asks for an explore.
 
 ## Goal
 
@@ -53,7 +53,7 @@ Refs: R-001
 
 ## Proposal
 
-`plan` reads this section for a new initiative, after the first question batch.
+`plan` reads this section for a new initiative, after the first question batch, and when the user asks for an explore.
 
 - For a new initiative only, after the first question batch, rate the readiness rows: problem, user, outcome, scope edge, constraints, direction, each `stated`, `inferable`, or `unknown`. When 2 or more rows are `unknown`, or 2 or more directions are still open, propose an explore: write the readiness table in your message, then ask one question with what an explore gives (an R file with the readiness, 2-3 directions with trade-offs, and prior art, on its own `r-###-` branch, with no initiative yet) and the choice to skip it and plan now. The user can also ask for or skip an explore at any time. A clear idea gets no proposal. Why: a plan built on a vague idea comes back as amendments.
 - While an initiative is in flight (`active`, or an unmerged `i-###-` branch), there is no explore: a new idea is a `## Next` row in `roadmap.md`. Why: `specstral new I` refuses in that state.
@@ -63,7 +63,7 @@ Refs: R-001
 `plan` reads this section on an `r-###-explore-` branch.
 
 - With no commit of its own on the branch (`git log <default branch>..HEAD` is empty), the explore is not finished: continue it by this file from its R file. Why: the explore commits once, at its end.
-- With its explore commit, plan builds on the explore: take the `stated` rows and the chosen direction of the R file as answered, and ask only about the other rows, with no second explore. On an explore branch with its explore commit: `git rebase <default branch>` instead, in step 1 of the new-initiative order of `plan`. On an explore branch: `git branch -m <that name>`, in its step 3. The initiative `plan.md` points to `R-###` and copies nothing from it. Why: the default branch can move during an explore, and the explore commits were never pushed; a rebase before `specstral new I` leaves no initiative behind when it fails; one fact lives in one place.
+- With its explore commit, plan builds on the explore: take the `stated` rows and the chosen direction of the R file as answered, and ask only about the other rows, with no second explore. The initiative `plan.md` points to `R-###` and copies nothing from it. Why: the default branch can move during an explore, and the explore commits were never pushed; a rebase before `specstral new I` leaves no initiative behind when it fails; one fact lives in one place.
 - Done when: the initiative branch is the renamed `r-###-` branch, and `plan.md` points to `R-###`.
 
 ## Done when

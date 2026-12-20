@@ -537,6 +537,11 @@
    "bullet": "Writers apply Rule rows",
    "lines": ["- The writer"],
    "cases": ["setup-doc-conflicts", "setup-brownfield-copies"]
+  },
+  {
+   "bullet": "plan applies Rule rows",
+   "lines": ["- Apply the"],
+   "cases": []
   }
  ],
  "references/interview.md": [
