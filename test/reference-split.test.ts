@@ -178,8 +178,10 @@ function corpus(files: Map<string, string>): Map<string, string[]> {
   }));
 }
 
-// The times that each file holds a normalized text inside one of its sentences.
+// The times that each file holds a normalized text inside one of its sentences; a text of 1 or 2 words (such as
+// "AC tests.") only as a whole sentence, as any sentence holds such a text (M-038 D-09).
 function homes(text: string, files: Map<string, string[]>): Map<string, number> {
+  if (text.split(' ').length < 3) return whole(text, files);
   const found = new Map<string, number>();
   for (const [file, list] of files) {
     let n = 0;
