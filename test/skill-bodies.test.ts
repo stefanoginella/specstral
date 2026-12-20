@@ -221,6 +221,11 @@ function fences(text: string): string[] {
 // AC-03: each rule that leaves a skill body is in exactly one reference file with its Why, changed only in its
 // pointers, and the skill's `## Read first` names that file, or a core file that it lists names it as a part with
 // its condition.
+//
+// M-039.AC-02 supersedes M-038.AC-03: the M-039 audit cuts rules, so the whole-plugin check of the rules at 4c3c1a1
+// moved into the M-039.AC-02 rule check of test/audit-sessions.test.ts, which compares the plugin with 2185ecd (a
+// commit that this check passed) and accepts a rule named in the M-039 cut list. The model tests below keep the
+// mechanism of the move check; the new-file test checks the Read first lines that the audit keeps.
 
 // A plugin state: the eight skill files and the reference files, by name.
 interface State {
@@ -445,7 +450,7 @@ const ASK_LINE = '- `${CLAUDE_PLUGIN_ROOT}/references/triage-merge.md`: the merg
 const askRead = (state: State): State => edit(state, 'skills', 'triage', ASK_LINE, `${ASK_LINE}- \`\${CLAUDE_PLUGIN_ROOT}/references/triage-ask.md\`, before the first question.\n`);
 const ASK_FILE = (lines: string): string => `# Triage: ask\n\nThe questions of a triage.\n\n## Invariants\n\n${lines}`;
 
-test('M-038.AC-03: the move check passes the base, and finds a rule cut from a skill body, and a rule copied to a reference file', () => {
+test('M-039.AC-02: the M-038 move check passes the base, and finds a rule cut from a skill body, and a rule copied to a reference file', () => {
   const base = baseState();
   assert.equal(base.refs.size, 34, 'test/golden/m038-base/references/ lacks a base reference file');
   assert.deepEqual(misplaced(base, base), []);
@@ -454,7 +459,7 @@ test('M-038.AC-03: the move check passes the base, and finds a rule cut from a s
   assert.deepEqual(misplaced(base, askRead(addRef(base, 'triage-ask.md', ASK_FILE(ORDER_RULE)))), ORDER_SENTENCES.map((s) => `copied to references/triage-ask.md, skills/triage/SKILL.md: skills/triage/SKILL.md: ${s}`));
 });
 
-test('M-038.AC-03: the move check passes a rule moved with its Why to a new reference file that Read first names, or that a listed core names as a part with its condition; and finds one that neither names', () => {
+test('M-039.AC-02: the M-038 move check passes a rule moved with its Why to a new reference file that Read first names, or that a listed core names as a part with its condition; and finds one that neither names', () => {
   const base = baseState();
   const moved = addRef(edit(base, 'skills', 'triage', ORDER_RULE, ''), 'triage-ask.md', ASK_FILE(ORDER_RULE));
   assert.deepEqual(misplaced(base, askRead(moved)), []);
@@ -465,7 +470,7 @@ test('M-038.AC-03: the move check passes a rule moved with its Why to a new refe
   assert.deepEqual(misplaced(base, bare), ORDER_SENTENCES.map((s) => `not read: skills/triage/SKILL.md: ${s} (in references/triage-ask.md)`));
 });
 
-test('M-038.AC-03: the move check finds a rule moved without its Why, a Why left away from its rule, and a rule moved to two files', () => {
+test('M-039.AC-02: the M-038 move check finds a rule moved without its Why, a Why left away from its rule, and a rule moved to two files', () => {
   const base = baseState();
   const [rule, why] = ORDER_SENTENCES as [string, string];
   const noWhy = askRead(addRef(edit(base, 'skills', 'triage', ORDER_RULE, `- ${why}\n`), 'triage-ask.md', ASK_FILE(`- ${rule}\n`)));
@@ -476,7 +481,7 @@ test('M-038.AC-03: the move check finds a rule moved without its Why, a Why left
   assert.deepEqual(misplaced(base, both).filter((i) => i.startsWith('copied')).length, 2);
 });
 
-test('M-038.AC-03: the move check passes a pointer-only change, and finds a changed plain word', () => {
+test('M-039.AC-02: the M-038 move check passes a pointer-only change, and finds a changed plain word', () => {
   const base = baseState();
   const step1 = 'the triage starts from the default branch (`start.md`).';
   assert.deepEqual(misplaced(base, edit(base, 'skills', 'triage', step1, 'the triage starts from the default branch (`${CLAUDE_PLUGIN_ROOT}/references/start.md` `## Invariants`).')), []);
@@ -484,7 +489,7 @@ test('M-038.AC-03: the move check passes a pointer-only change, and finds a chan
   assert.deepEqual(changed, ['cut: skills/triage/SKILL.md: Its `git switch` stop does not apply: the triage starts from the default branch (`start.md`).']);
 });
 
-test('M-038.AC-03: the move check finds a moved rule with words added around it, as a whole sentence counts and a longer one does not (D-12)', () => {
+test('M-039.AC-02: the M-038 move check finds a moved rule with words added around it, as a whole sentence counts and a longer one does not (D-12)', () => {
   const base = baseState();
   const [rule, why] = ORDER_SENTENCES as [string, string];
   const wordy = askRead(addRef(edit(base, 'skills', 'triage', ORDER_RULE, ''), 'triage-ask.md', ASK_FILE(`- When the user asks, ${rule.charAt(0).toLowerCase()}${rule.slice(1, -1)}, else none. ${why}\n`)));
@@ -493,7 +498,7 @@ test('M-038.AC-03: the move check finds a moved rule with words added around it,
   assert.deepEqual(misplaced(base, lead), [`cut: skills/triage/SKILL.md: ${rule}`]);
 });
 
-test('M-038.AC-03: the move check finds a fenced block that left a body for no reference file, or for one that the skill does not read', () => {
+test('M-039.AC-02: the M-038 move check finds a fenced block that left a body for no reference file, or for one that the skill does not read', () => {
   const base = baseState();
   const block = fences(base.skills.get('triage') ?? '')[1]!;
   assert.match(block, /^```\ndocs: put folders before export in the roadmap\n/);
@@ -505,10 +510,6 @@ test('M-038.AC-03: the move check finds a fenced block that left a body for no r
   assert.deepEqual(misplaced(base, named), []);
 });
 
-test('M-038.AC-03: each rule that left the eight skill bodies after 4c3c1a1 is in exactly one plugin reference file with its Why, changed only in its pointers, and the skill reads that file', () => {
-  assert.deepEqual(misplaced(baseState(), headState()), []);
-});
-
 // The new conditional reference files of D-05, each named in its own skill's `## Read first` with its condition
 // (D-06): the line names the file and holds the condition words.
 const NEW_FILES: Array<[skill: string, file: string, condition: RegExp]> = [
@@ -517,7 +518,7 @@ const NEW_FILES: Array<[skill: string, file: string, condition: RegExp]> = [
   ['define', 'define-variants.md', /`strict`[\s\S]*`feature`|`feature`[\s\S]*`strict`/],
 ];
 
-test('M-038.AC-03: each new reference file of D-05 exists, and its skill\'s ## Read first names it on a line with its condition (D-06)', () => {
+test('M-039.AC-02: each new reference file of D-05 exists, and its skill\'s ## Read first names it on a line with its condition (D-06)', () => {
   for (const [skill, file, condition] of NEW_FILES) {
     assert.ok(existsSync(join(PLUGIN, 'references', file)), `plugin/references/${file} does not exist`);
     const line = readFirst(readFileSync(join(PLUGIN, skillPath(skill)), 'utf8')).find((l) => namesFile(l, file));

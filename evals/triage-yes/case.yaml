@@ -2,6 +2,7 @@ schema_version: "1.1"
 name: triage-yes
 description: Triage with no input on main shows one proposal (a Next of at most 7 rows in order, Folders before Export as the Export row needs it, each row with its route, B-### IDs, and reason, and a reject list with reasons that holds B-005, the duplicate of B-002), asks once, and on the yes commits roadmap.md alone on main in one docs commit with that Next, without B-005, with every other row unchanged, and pushes nothing.
 tags: [smoke, full, core]
+# M-039.AC-06: this case scores at least its M-034 baseline score at one run, or a mean of at least that score minus 0.10 at 3 runs; the eval runs at verify prove it, with no grader of its own.
 runs: 1
 plugins: ["../../plugin", "../../scripts/eval-tools"]
 execution:

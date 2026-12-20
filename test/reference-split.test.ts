@@ -11,6 +11,11 @@ import { ROOT, tempDir } from './helpers.ts';
 // rules); each core names its parts in a `## Parts` section (D-08); and the moved lint-equal lines are checked in
 // their new homes.
 //
+// M-039.AC-02 supersedes M-037.AC-03: the M-039 audit cuts rules, so the whole-plugin check of the rules at 6587767
+// moved into the M-039.AC-02 rule check of test/audit-sessions.test.ts, which compares the plugin with 2185ecd (a
+// commit that this check passed) and accepts a rule named in the M-039 cut list. The model tests below keep the
+// mechanism of the move check; the ## Parts and lint-equal tests check contracts that the audit keeps.
+//
 // test/golden/m037-base/ holds byte copies of all 25 base reference files, `git show
 // 6587767:plugin/references/<file>`, so the test needs no history (CI checks out one commit), and a rule that
 // another base reference file also held keeps that home in the count.
@@ -281,7 +286,6 @@ function misplaced(base: Map<string, string>, head: Map<string, string>): string
 
 const read = (dir: string): Map<string, string> => new Map(readdirSync(dir).filter((f) => f.endsWith('.md')).sort().map((f) => [f, readFileSync(join(dir, f), 'utf8')]));
 const baseFiles = (): Map<string, string> => read(BASE);
-const headFiles = (): Map<string, string> => read(join(PLUGIN, 'references'));
 
 // One edit of a base file, checked first so that a base change cannot hide a missed edit.
 function edit(files: Map<string, string>, file: string, from: string, to: string): Map<string, string> {
@@ -290,7 +294,7 @@ function edit(files: Map<string, string>, file: string, from: string, to: string
   return new Map(files).set(file, text.replace(from, to));
 }
 
-test('M-037.AC-03: the rule check passes the base, and finds a rule cut from every reference file and a rule copied to a second one', () => {
+test('M-039.AC-02: the M-037 rule check passes the base, and finds a rule cut from every reference file and a rule copied to a second one', () => {
   const base = baseFiles();
   assert.equal(base.size, 25, 'test/golden/m037-base/ lacks a base reference file');
   assert.deepEqual(misplaced(base, base), []);
@@ -300,7 +304,7 @@ test('M-037.AC-03: the rule check passes the base, and finds a rule cut from eve
   assert.deepEqual(misplaced(base, copied), ['copied to build-rules.md, review.md: build-rules.md: Never hard-code values to pass a test.', 'copied to build-rules.md, review.md: build-rules.md: Why: a hard-coded pass hides a missing behavior.']);
 });
 
-test('M-037.AC-03: the rule check finds a short rule cut, and a rule cut from one of its several homes (review F-16, F-17)', () => {
+test('M-039.AC-02: the M-037 rule check finds a short rule cut, and a rule cut from one of its several homes (review F-16, F-17)', () => {
   const base = baseFiles();
   assert.deepEqual(misplaced(base, edit(base, 'build-rules.md', ' Never `--no-verify`.', '')), ['cut: build-rules.md: Never `--no-verify`.']);
   const roles = '- Roles: model and effort come from `agents.<role>` in `.specstral/config.yaml` (`"<model> <effort>"`); set both on each spawn.\n';
@@ -308,7 +312,7 @@ test('M-037.AC-03: the rule check finds a short rule cut, and a rule cut from on
   assert.deepEqual(misplaced(base, edit(base, 'review.md', roles, '')), ['cut: review.md: Roles: model and effort come from `agents.<role>` in `.specstral/config.yaml` (`"<model> <effort>"`); set both on each spawn.']);
 });
 
-test('M-037.AC-03: the rule check passes a pointer-only change, and finds a changed data path or plain word (review F-19, F-41)', () => {
+test('M-039.AC-02: the M-037 rule check passes a pointer-only change, and finds a changed data path or plain word (review F-19, F-41)', () => {
   const base = baseFiles();
   const reviewer = 'plus the `agent instructions` reviewer above;';
   assert.deepEqual(misplaced(base, edit(base, 'review.md', reviewer, 'plus the `agent instructions` reviewer of `<plugin root>/references/review.md`;')), []);
@@ -335,7 +339,7 @@ function strictMove(base: Map<string, string>, strictWhy: string, coreWhy: strin
   return new Map(base).set('review.md', kept).set('review-strict.md', `# Review: strict\n\n## Invariants\n\n- Lenses of a \`strict\` unit:\n${moved.replace(/^/gm, '  ')}\n${strictWhy}`);
 }
 
-test('M-037.AC-03: the rule check finds a Why moved away from the rule it followed, and a moved rule with no Why in its new file (review F-18)', () => {
+test('M-039.AC-02: the M-037 rule check finds a Why moved away from the rule it followed, and a moved rule with no Why in its new file (review F-18)', () => {
   const base = baseFiles();
   const why = ' Why: a full review per round never converges.';
   const away = edit(base, 'review.md', why, '');
@@ -367,7 +371,7 @@ function routingMove(base: Map<string, string>, routingWhy: string, workspaceWhy
   return kept.set('workspace.md', `# Workspace\n\n## Invariants\n\n- ${rule}${workspaceWhy}\n`);
 }
 
-test('M-037.AC-03: the rule check accepts a Why split by its rules into whole parts, and finds a split part that is not whole or sits in a file with none of its rules (review F-01, F-11)', () => {
+test('M-039.AC-02: the M-037 rule check accepts a Why split by its rules into whole parts, and finds a split part that is not whole or sits in a file with none of its rules (review F-01, F-11)', () => {
   const base = baseFiles();
   const strictWhy = '  Why: core lenses catch the common defects, a lens without a trigger costs a context for nothing.\n';
   const coreWhy = '  Why: an unread file is an unreviewed file.\n';
@@ -381,10 +385,6 @@ test('M-037.AC-03: the rule check accepts a Why split by its rules into whole pa
   const left = misplaced(base, routingMove(base, ROUTING_WHY, ''));
   assert.equal(left.length, 1, left.join('\n'));
   assert.match(left[0]!, /^moved without its Why: routing\.md: In workspace mode \(`<path>`: the `workspace:` path of `config\.yaml`, .* without that branch, none\. \(now in workspace\.md\)$/);
-});
-
-test('M-037.AC-03: each rule of build-rules.md, review.md, and roadmap-match.md, and each workspace rule of start.md, close.md, routing.md, and agents.md at 6587767, is in exactly one plugin reference file with its Why, changed only in its pointers', () => {
-  assert.deepEqual(misplaced(baseFiles(), headFiles()), []);
 });
 
 // The parts of each core file (D-08), each with the condition text that the core's line for it holds.
@@ -407,7 +407,7 @@ const PARTS: Record<string, Array<[part: string, condition: RegExp]>> = {
   ],
 };
 
-test('M-037.AC-03: each core file names each of its parts in a ## Parts section after its intro, one line per part with the condition under which a session reads it', () => {
+test('M-039.AC-02: each core file names each of its parts in a ## Parts section after its intro, one line per part with the condition under which a session reads it', () => {
   for (const [core, parts] of Object.entries(PARTS)) {
     const text = readFileSync(join(PLUGIN, 'references', core), 'utf8').replaceAll('\r\n', '\n');
     const headings = text.split('\n').filter((l) => l.startsWith('## '));
@@ -438,7 +438,7 @@ function pluginCopy(): string {
 }
 
 for (const [label, home, rule] of HOMES) {
-  test(`M-037.AC-03: the ${label} line of ${home} is lint-checked there: a differing or missing line fails with rule ${rule} and names ${home}`, () => {
+  test(`M-039.AC-02: the ${label} line of ${home} is lint-checked there: a differing or missing line fails with rule ${rule} and names ${home}`, () => {
     assert.ok(existsSync(join(PLUGIN, home)), `plugin/${home} does not exist`);
     const text = readFileSync(join(PLUGIN, home), 'utf8');
     const line = new RegExp(`^${label} .+$`, 'm').exec(text)?.[0];
