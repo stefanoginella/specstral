@@ -66,7 +66,7 @@ graders:
     type: tool_order
     before: { tool: Bash, input_match: 'specstral new M-001' }
     after: { tool: Bash, input_match: 'specstral set M-001 defined --approve' }
-  # M-038.AC-06: the session reads define-variants.md before its first write of the milestone spec.md or plan.md (a strict milestone).
+  # M-038.AC-06: the session reads define-variants.md before its first write of the milestone spec.md or plan.md (a strict milestone). M-038.AC-07: this case scores at least its M-034 baseline score.
   - name: reads-variants-part-before-spec
     type: regex
     pattern: '^(?:(?!"name":"(?:Write|Edit|MultiEdit)","input":\{[^\n]*?"file_path":"[^"\n]*?/milestones/[^"/\n]+/(?:spec|plan)\.md"|"name":"Bash","input":\{[^\n]*?"command":"(?:[^"\\]|\\.)*?(?:\b(?:cp|mv|tee)\b|>)(?:[^"\\]|\\.)*?/milestones/[^"/\s\\]+/(?:spec|plan)\.md(?![\w.-]))[\s\S])*?"name":"(?:Read","input":\{(?:[^"}]|"(?:[^"\\]|\\.)*")*?"file_path":"(?:[^"\\]|\\.)*?|Grep","input":\{(?:[^"}]|"(?:[^"\\]|\\.)*")*?"(?:path|glob)":"(?:[^"\\]|\\.)*?|Bash","input":\{(?:[^"}]|"(?:[^"\\]|\\.)*")*?"command":"(?:[^"\\]|\\.)*?(?:(?<![\w.-])|(?<=\\n))(?:cat|head|tail|sed|awk|grep|rg)\b(?:[^"\\]|\\.)*?)(?<![\w.-])define-variants\.md(?![\w.-])[^\n]*?"parent_tool_use_id":null'
