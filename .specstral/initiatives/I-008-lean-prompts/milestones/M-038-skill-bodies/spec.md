@@ -5,7 +5,7 @@ type: feature
 rigor: lean
 uat: no
 status: building
-spec_hash: d8bdff3a6cda4582149c4b95ee240f2d94086520cae31763d86cac672a9e533f
+spec_hash: 0f7d39fb396205748e805e70b6ecb45e9f91347075f2aeefff7da1695605ef20
 ac_test_commits:
   - 125702b5551456e11db295cbe360fb955b98231a c37d0cc399fb
   - 7ba2bea42c998bc002bb11750a7bd641caa7d64f 859689ef3547
@@ -54,3 +54,4 @@ A command's skill body is the only prompt text that comes back whole after compa
 
 - D-08: AC-07 is traced by an `M-038.AC-07` comment on the five AC-06 read graders, in a second AC-test commit; the goal, scope, and ACs are unchanged (the user's yes at gate 3: `specstral check` refused AC-07 with no test that names it).
 - D-12: The AC-03 test requires a moved sentence to equal a whole sentence of its new home after the pointer normalization, not a substring of a longer one, in a new AC-test commit; the ACs are unchanged (the user's yes at gate 3 on review finding F-07).
+- D-13: The AC-05 test checks the command loads and caps through the exports of `scripts/check-budget.ts`, not by a run of the whole script, whose always-on step needs `claude`, which the CI test shards lack; a new AC-test commit, and the ACs are unchanged (the user's yes at gate 3 on red CI).
