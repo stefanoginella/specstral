@@ -78,9 +78,9 @@ The inputs: the pick in the design folder root (its `tile.html` and key screens,
 
 ## UAT
 
-Design feedback is applied in the session, with no gate 3 and no test (the `uat` skill). There is no pick in `uat`: `define` made it.
+`uat` reads this section for a `design` milestone. There is no pick in `uat`: `define` made it.
 
-- Design feedback, on a `design` milestone only: a change to the look of a screen or state that the ACs name ("make the links warmer"), a manual change, or a new pin. Each round starts with the manual-change check below, before the user's feedback. Apply it in the session by `design.md`, with no gate 3 and no reproduction test. Result: the commit. A new screen or state, or a changed AC, is a small or bigger change instead ("add a search box" is bigger). A bug of a `design` milestone, too: a `design` milestone has no tests: fix the mockup directly. Why: the user iterates on the look until it is approved, and a design has no tests.
+- Design feedback, on a `design` milestone only: a change to the look of a screen or state that the ACs name ("make the links warmer"), a manual change, or a new pin. Each round starts with the manual-change check below, before the user's feedback. Apply it in the session, with no gate 3 and no reproduction test. Result: the commit. A new screen or state, or a changed AC, is a small or bigger change instead ("add a search box" is bigger). Why: the user iterates on the look until it is approved, and a design has no tests.
 - Each design-tool call (the manual-change check, a sync, a fix) follows `<plugin root>/references/visual-check.md` `## Design-tool file`. Why: the user can switch the open file between two rounds.
 - The manual-change check, at the start of each `uat` round, and first when `build` resumes. After the milestone is `done`, no check: the code is the truth. Why: the user can edit the design by hand, and the 3 places must agree.
   - The base: the last commit of the milestone (`git log -1 --grep 'Refs: <ID>'`). Compare the design folder and the token file with it (`git diff <commit> -- <design folder> <token file>`, which also shows uncommitted edits and the user's own commits). For a design-tool file outside the repo, compare its variables with the token file, and its frames only when the file changed after that commit (not on a `build` resume: the earlier session drew them).
