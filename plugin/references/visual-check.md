@@ -30,4 +30,3 @@ Some design tools send each call to the file that is open in the app, whatever p
 ## Done when
 
 - Each screen with a high-fidelity design of the current initiative was compared, and its deviations fixed or stated as a blocker; or the `verify` item records `visual check skipped: <reason>`.
-- No image is left in `.specstral/.local/tmp/`.

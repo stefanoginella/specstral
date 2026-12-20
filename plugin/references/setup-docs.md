@@ -54,4 +54,3 @@ After setup, each fact and each rule has one home: each old doc has one owner or
 - Brownfield: each history file or section has its approved fate, or is named in the summary with its reason; `CHANGELOG.md` holds each converted version with its old text word for word, or links to the kept file; with a version above 0.0.0 or `v*` tags, `CHANGELOG.md` exists.
 - Each agent file that setup did not check is named in the summary with its reason.
 - Each missing value of a batch-2 line is in `config.yaml`, as the answer says.
-- No doc and no line outside the managed block changed without the yes.

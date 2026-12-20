@@ -71,6 +71,3 @@ The input rules of a quick, the resume of a `Q-###` included, and the spec rules
 ## Done when
 
 - Each hard rule passed (or the user insisted on a new interface, with rigor `strict`), and `## Route` says `quick`; or the user saw one route proposal, and the backlog row is committed on the initiative branch (only with a yes and an active initiative).
-- A matching `## Next` or `## Later` row (not a `Quick:` row): the user saw its route proposal, and no backlog row was written; the quick goes on only when the user insisted on a quick for a small part of it.
-- A taken `Quick:` row that failed another hard rule: the user saw its route proposal, no backlog row was written, and the row stays.
-- No `specstral new Q` ran for a routed-away idea, and no `git switch` ran to read the initiative branch.

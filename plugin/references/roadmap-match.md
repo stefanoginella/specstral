@@ -26,4 +26,3 @@ A unit whose idea is already on the roadmap knows it: it uses the row's facts, t
 ## Done when
 
 - Each matching row and each due row was named to the user; in `plan`, a run with no input and no initiative in flight planned the first initiative row of `## Next` or asked for the idea, each row that the input named or the run took was named as taken with no question on it, the row questions were asked also in a text batch, and each backlog row of a taken initiative row was listed with its `B-###` and its text.
-- Each taken or rejected row is gone from `roadmap.md` after the unit's commit (a row that only the other branch holds: named in the summary), a kept row of a dropped milestone lost only its due field, no `Quick:` row of the quick branch names a backlog row that the quick took, the taken `Quick:` row keeps no gone ID, no `## Next` or `## Later` row of the plan branch names a `B-###` that the plan took, and every other row is unchanged.

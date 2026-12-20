@@ -60,4 +60,3 @@ A run without the key writes the block as the template has it, with no workspace
 - A broken key of a rerun got its question, and after the answer `specstral check` reports no `workspace` error, except the one of a refused `git init`.
 - A client repo with code: the root `architecture.md` names its stack and `testing.md` its test command and its test paths with the `<path>/` prefix; above the size limit, each `explorer` brief named `<path>/`; a settings-text rerun that turned the mode on asked its fact question; no `version_files` entry and no `CHANGELOG.md` came from the client repo.
 - Batch 2 listed each conflict and each rule with no home of the client agent files, each with its target file and adopt or ignore, and no copy; each adopted rule is in its root file.
-- The client repo has no new, changed, or deleted file, hook, ref, commit, or git config change, except the `git init` of a missing or empty folder.

@@ -61,4 +61,3 @@ A `client merge declined` row has no client step to resume.
 - With a declined client merge: the client release commit is on the client branch and its draft PR, the client default branch and tags are unchanged, `roadmap.md` has the manual action, and the root release ends with its tag.
 - A merge that waits or is refused, or a stop before the root release commit: no client tag and no root tag, and the summary names the reason and `/specstral:release <ID>`.
 - The record's `## Client commits` names the client release commit, and its `## Decisions` holds the client-merge row.
-- No client text holds a Specstral ID, `.specstral/` path, `Refs:` line, or the word Specstral.
