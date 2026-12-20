@@ -45,7 +45,7 @@ Section contracts. The CLI and the Stop hook parse these, so headings and line f
 
 Unit: characters (Unicode code points). Templates show "N chars (≈ M lines)". Why: lines are gamed by long table rows.
 
-- Hard caps (warn at the cap, fail at 1.5×): always-loaded and contract files: the `AGENTS.md` block, `constitution.md`, and the plugin files.
+- Hard caps (warn at the cap, fail at 1.5×): always-loaded and contract files: the `AGENTS.md` block, `constitution.md`, and the plugin files. A plugin skill body fails at its cap, not at 1.5× (M-038 D-02). Why: only the skill body comes back after compaction, and a body that passes `npm run check` over its cap grows until a rule needs a trim (B-231).
 - Soft caps (warn only): all other files. Rule: never drop facts to fit; split or link. Why: hard caps on specs caused fact-dropping compression.
 - `specstral check` measures the project files. The plugin repo's own checks measure the plugin files.
 - `check` enforces only file caps and `## Summary` caps. Row limits are template guidance (`project-files.md` `## Tree`).
