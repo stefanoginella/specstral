@@ -1,10 +1,22 @@
 # Release order
 
-The order of `release` after the user's yes at gate 2, and the CI wait of a release. The release skill reads this file before its gate-2 list, also on a resume, so the list can say what a promote writes, and what a remove or reject does to `## Next` (step 2). The combined release (`<plugin root>/references/release-combined.md`) replaces `## Order` with its own, which takes steps of this one by number, and uses `## CI wait`. In workspace mode, the single release takes the order of `<plugin root>/references/release-workspace.md`, and the combined release the order of `<plugin root>/references/release-combined-workspace.md`; both name these steps as root steps. Below, `<default>` is the default branch.
+The order of `release` after the user's yes at gate 2, and the CI wait of a release. The release skill reads this file before its gate-2 list, also on a resume, so the list can show the version and the changelog section and say what a promote writes, and what a remove or reject does to `## Next` (step 2). The combined release (`<plugin root>/references/release-combined.md`) replaces `## Order` with its own, which takes steps of this one by number, and uses `## CI wait`. In workspace mode, the single release takes the order of `<plugin root>/references/release-workspace.md`, and the combined release the order of `<plugin root>/references/release-combined-workspace.md`; both name these steps as root steps. Below, `<default>` is the default branch.
 
 ## Goal
 
 The unit reaches the default branch through one merge commit, after CI passed on each head, and the tag comes after every live action. Failure modes to avoid: a direct commit on the default branch; a PR merge before the CI runs that marking it ready starts have passed; a tag before the deploy or a live write; a branch delete before the tag and the GitHub release, or a force delete.
+
+## Version and changelog
+
+The version and the changelog section that the gate-2 list shows, and that the release commit of step 2 writes.
+
+- The version (`version_scheme: semver`):
+  - Current version: the latest `v*` tag; else the version in `version_files` (brownfield). With neither, the first release is 0.1.0, with no bump.
+  - Bump, from the unit's entries: an entry with `**Breaking:**` → major; `Added`, `Changed`, `Deprecated`, or `Removed` → minor; only `Fixed` or `Security` → patch. An initiative bumps at least minor. A quick bumps patch or minor. Before 1.0, a major bump is a minor one; 1.0 is the user's choice.
+  - With `version_scheme: none`: no version and no tag; the changelog heading is the date.
+  Why: the bump comes from the units, not from commit messages.
+- The changelog: the unit's entries, grouped by type in this order: Added, Changed, Deprecated, Removed, Fixed, Security, only types with entries, under the heading `## [<version>] - <YYYY-MM-DD>`, above older releases. Link references only with a GitHub remote. Why: Keep a Changelog 2.0.0, the template's format.
+- The section opens with a summary of what the version brings users, from the `plan.md` `## Summary` or the quicks' goals: one sentence, up to two short paragraphs when big. Entries: one line of at most 30 words, one user-visible effect, at most 12 per type; shorten and merge related ones. Why: long lists go unread.
 
 ## Order
 
