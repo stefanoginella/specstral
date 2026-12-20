@@ -113,9 +113,10 @@ function lintCode(pluginDir: string, file: string, body: string, bodyStart: numb
   return issues;
 }
 
-// Plugin caps are hard: warn at the cap, fail at 1.5× (.specstral/architecture/file-contracts.md ## Size caps).
-function capIssue(file: string, cap: Cap, size: number): LintIssue | undefined {
-  const level = capLevel(cap, size);
+// Plugin caps are hard: warn at the cap, fail at 1.5× (.specstral/architecture/file-contracts.md ## Size caps). A skill
+// body fails at its cap (M-038 D-02): only the body comes back after compaction.
+function capIssue(file: string, cap: Cap, size: number, failAtCap = false): LintIssue | undefined {
+  const level = failAtCap && size > cap.chars ? 'error' : capLevel(cap, size);
   return level && { level, file, rule: 'cap', message: `${capMessage(cap, size)} Split it or move text to a reference file.` };
 }
 
@@ -193,7 +194,7 @@ function lintFile(pluginDir: string, path: string): LintIssue[] {
       const issue = capIssue(file, CAPS.skillDescription, chars(description));
       if (issue) issues.push(issue);
     }
-    const issue = capIssue(file, CAPS.skillBody, chars(body));
+    const issue = capIssue(file, CAPS.skillBody, chars(body), true);
     if (issue) issues.push(issue);
   }
 
