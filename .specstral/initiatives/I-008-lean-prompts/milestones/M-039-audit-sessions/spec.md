@@ -4,8 +4,10 @@ title: audit sessions
 type: feature
 rigor: lean
 uat: no
-status: defined
+status: building
 spec_hash: b1b2facea00f8b3bbe78c4bf4d511bd50e4cb187f130d98259c764926948b8ed
+ac_test_commits:
+  - dd038c5b35abc28f2a2dfa20436a781667a3d1a8 b1b2facea00f
 ---
 
 ## Goal
