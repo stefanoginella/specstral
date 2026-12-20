@@ -4,7 +4,7 @@
 
 `/specstral:define <M-###>`
 
-Goal: the approved WHAT of one milestone. The rules of the command: `plugin/skills/define/SKILL.md` `## Invariants` (M-036).
+Goal: the approved WHAT of one milestone. The rules of the command: `plugin/skills/define/SKILL.md` `## Invariants` (M-036); the AC forms by type and the `strict` `plan.md`: `plugin/references/define-variants.md` `## Invariants`; the `design` scope lines: `plugin/references/design.md` `## Define` (M-038).
 
 - Interview + research (`commands.md` `## Start, interview, and close routines`), scaled by rigor (`work-units.md` `## Rigor`).
 - Major HOW choices (the `- Major HOW choice:` line of `plugin/skills/define/SKILL.md` `## Invariants`, equal in `build-rules.md` and `implementer.md`: a new runtime dependency or external service, a change of the data model or of a stored format, a new or changed public interface), at both rigors: the interview asks each one with a real alternative that `architecture.md`, `constitution.md`, and the initiative decisions do not answer; the answer is an `M-###.D-##` row in `spec.md`, and smaller choices stay with `build`. Why: the user decides the choices that later work builds on, before the approval.
@@ -50,7 +50,7 @@ Other rules:
 
 `/specstral:uat <M-###>`
 
-Goal: the user accepts a milestone with a check that only a person can make. The rules of the command: `plugin/skills/uat/SKILL.md` `## Invariants` (M-036).
+Goal: the user accepts a milestone with a check that only a person can make. The rules of the command: `plugin/skills/uat/SKILL.md` `## Invariants` (M-036); the design feedback: `plugin/references/design.md` `## UAT`; the bigger change: `plugin/references/review-uat.md` `## Invariants` (M-038).
 
 - Gives the human actions: only the checks that no test, eval case, or session run proves (the kinds of the `uat` value, `## define`); each other AC, and the part of a mixed AC that a check proves, is named once as evidence with its check. When no check needs a person, it asks one question: the open blockers and the acceptance. Why: a uat item that a check already proved costs the user's time.
 - Shows the open blockers from `build`. The user decides each one (fix, accept with a reason, or a backlog row; for an `Agent:` blocker (`prompt-rules.md`), fix means: run the step again). A `Gate 3:` blocker for a major HOW choice (`## build`) is asked as that question: the answer is a `D-##` in `report.md`, with no new approval. A `Gate 3:` blocker for a live write (`principles.md` `## Safety`) is asked as that question too: on yes the session runs the write, on no it becomes a manual action. A deploy blocker is not asked: it stays open for `release` (`principles.md` `## Safety`).

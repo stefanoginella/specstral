@@ -4,7 +4,7 @@
 
 `/specstral:setup [settings]`
 
-Goal: configure Specstral for the project. Rerun to reconfigure. The rules of the command: `plugin/skills/setup/SKILL.md` `## Invariants`; the facts of a brownfield or big repo: `plugin/references/setup-facts.md` `## Invariants`; the hook, branch protection, and gate 2: `plugin/references/setup-host.md` `## Invariants` and `## Gate 2` (M-036). The contracts and their decisions:
+Goal: configure Specstral for the project. Rerun to reconfigure. The rules of the command: `plugin/skills/setup/SKILL.md` `## Invariants`; batch 1: `plugin/references/setup-docs.md` `## Invariants` (M-038); the facts of a brownfield or big repo, and its project files: `plugin/references/setup-facts.md` `## Invariants`; the hook, branch protection, and gate 2: `plugin/references/setup-host.md` `## Invariants` and `## Gate 2` (M-036). The contracts and their decisions:
 
 - Prerequisites: Node ≥ 24 and git; `gh` when the remote is on GitHub. In a folder that is no git repo, setup runs `git init` with the default branch `main`.
 - Greenfield: a short interview. Brownfield: facts from code and docs, confirmed by the user; setup writes `constitution.md` and `testing.md` (at least the test commands and the DoD), and can write `vision.md`, `architecture.md`, and `glossary.md`. It keeps the current project version as the start version, in `version_files`. Why: a quick needs the DoD and test commands before the first initiative is released.
@@ -25,7 +25,7 @@ Goal: configure Specstral for the project. Rerun to reconfigure. The rules of th
 
 `/specstral:plan`
 
-Goal: a convergent plan for one initiative, split into milestones. The rules of the command: `plugin/skills/plan/SKILL.md` `## Invariants`; the interview: `plugin/references/interview.md` `## Invariants`; the roadmap match and the due rows: `plugin/references/roadmap-match.md` `## Invariants` and `plugin/references/roadmap-match-plan.md` `## Invariants` (M-037 D-04); the explore: `plugin/references/explore.md` `## Invariants` and `## Plan after an explore` (M-036). The contracts and their decisions:
+Goal: a convergent plan for one initiative, split into milestones. The rules of the command: `plugin/skills/plan/SKILL.md` `## Invariants`; the interview: `plugin/references/interview.md` `## Invariants`; the roadmap match and the due rows: `plugin/references/roadmap-match.md` `## Invariants` and `plugin/references/roadmap-match-plan.md` `## Invariants` (M-037 D-04); the explore: `plugin/references/explore.md` `## Proposal`, `## Invariants`, and `## Plan after an explore` (M-036, M-038). The contracts and their decisions:
 
 - Interview and research first (`commands.md` `## Start, interview, and close routines`), then the project files, then the milestone split as the last batch, with each milestone's type, rigor, and reasons; the split batch is asked also after "use your recommendations for the rest". The split is not a gate (no hash). Why: the split sets the next sessions, and it is the user's only view of the result before the commit.
 - A new initiative: `specstral new I` after the first batch (and the explore proposal), then its branch (`git.md` `## Branching`) and its `plan.md`; all planning commits go on the initiative branch.

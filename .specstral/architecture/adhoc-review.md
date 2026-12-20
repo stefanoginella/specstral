@@ -40,7 +40,7 @@ A refusal: `refused: <cause>` and `Next: <action>` on stdout; a failure of git o
 ## Pipeline
 
 - Rigor (I-004 D-09): the unit's rigor for a unit target, else `default_rigor`; `--strict` or `--lean` overrides both. The lenses and verifiers of that rigor, as in [review](review.md) `## Lens selection` and `## Pipeline`.
-- The spec/intent lens reads, as data in tags (M-015 D-10): the unit's `spec.md`, the PR title and body, or the commit messages of the range; and always `constitution.md` and `AGENTS.md`; for a path, only those two.
+- The spec/intent lens reads, as data in tags (M-015 D-10): the unit's `spec.md`, the PR title and body, or the commit messages of the range; and always `constitution.md` and `AGENTS.md`; for a path, only those two. The intent tags and the other tags of each brief: `plugin/references/review-adhoc.md` `## Briefs` (M-038).
 - For a path, `pre-existing` is `no`.
 - Reads: a path target's files as they are, with the file tools; a diff target's files at the head commit, also when the working tree is on the head; a head version only through `git cat-file --batch` fed `<head>:<path>` on stdin by a quoted heredoc (in the client repo in the safe form, the path below the workspace path), never with a file path in a shell argument (M-015 F-02, F-09).
 - The quote check, dedup, and verifiers as in a unit review. No fix rounds and no triage to a fix: each finding ends with one result (M-015 D-08): `confirmed`, `plausible: <trigger>`, `rejected: <reason>`, or `listed`; the rules of each result: `plugin/references/review-adhoc.md` `## Ad-hoc review` (M-036, M-037).
