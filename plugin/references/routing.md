@@ -1,6 +1,6 @@
 # Quick routing
 
-The routing rules of `quick`: is an idea a quick, or does it need the planning of an initiative? `quick` applies them before it creates any unit, and again when the work grows during the quick. `<plugin root>` is the folder that holds this `references/` folder.
+The routing rules of `quick`: is an idea a quick, or does it need the planning of an initiative? `quick` applies them before it creates any unit, and again when the work grows during the quick; `## Quick spec` holds its input and spec rules. `<plugin root>` is the folder that holds this `references/` folder.
 
 ## Goal
 
@@ -53,6 +53,20 @@ Small changes to released work run as quicks, and everything bigger goes to the 
   4. The remote branch deleted when it was pushed, and its draft PR closed.
   Why: a routed-away quick has no end state, its branch holds its only file, and the user must see what the yes deletes.
 - `## Route` in `Q-###.md` is one line: `quick`, or `<failed rule> → <route>` while a gate-3 route question is open. Why: `release` and later sessions see why the unit is a quick.
+
+## Quick spec
+
+The input and the spec rules of a new quick, read with the routing rules.
+
+- The input:
+  - `Q-###`: resume that quick from its state: `planned` → gate 1 with the spec as written; `defined` or `building` → `build-rules.md`; `done` → the next command is the `Next:` command of `specstral status`: the release of this quick, or of every `done` quick together when other unmerged quick branches hold one.
+  - `#<n>` or a GitHub issue URL: `gh issue view <n> --json title,body,url`, wrapped in `<issue>` tags. Another URL: fetch it, wrapped in `<source>` tags.
+  - None (empty): the first `Quick:` row (`roadmap-match-quick.md`); no `Quick:` row: ask for the idea, with no unit or branch; no way to ask (`interview.md`): write it as text and end; the idea comes in a rerun.
+  - Else: the prompt.
+- ACs: at most 3, one line each, `- AC-01: <observable result>, when <condition>.`, observable from outside, no implementation words. A one-sentence change gets only the goal and the ACs. Why: the AC tests define done.
+- An AC that changes the result of an AC of a `done` milestone or a `done` or `released` quick ends with `(supersedes <ID>.AC-##)`, the full ID of the old AC. Why: old specs are records, so traceability skips the old AC, and the build re-tags its tests.
+- A bug fix: its ACs state the fixed behavior, so its AC tests are the reproduction tests: they fail on the bug, before the fix. Why: the test proves the bug and guards against its return.
+- Rigor: `default_rigor` of `config.yaml`, or `strict` by `routing.md` (a sensitive path, or a new interface the user insists on). A `strict` quick follows the `strict` branch of `build-rules.md`: one checklist item per AC, and no `plan.md` and no tasks. A `lean` quick follows the `lean` branch: a `test-writer`, an `implementer`, and an `implementer` per fix round; when its whole code change takes a handful of tool calls, the session writes the AC tests, the code, and the fixes itself. Why: a quick has at most 3 ACs, `strict` has one meaning, and a fresh context costs more than a handful of tool calls.
 
 ## Done when
 
