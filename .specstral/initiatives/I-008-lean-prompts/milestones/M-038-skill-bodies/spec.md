@@ -4,8 +4,11 @@ title: skill bodies
 type: feature
 rigor: lean
 uat: no
-status: defined
-spec_hash: c37d0cc399fb8156df0bf07defc82063a3dfbfff1520d988f2089975d1cbb562
+status: building
+spec_hash: 859689ef35473434136e55df67544f0986a10976005c8cee4a4ceb7acb896a86
+ac_test_commits:
+  - 125702b5551456e11db295cbe360fb955b98231a c37d0cc399fb
+  - 7ba2bea42c998bc002bb11750a7bd641caa7d64f 859689ef3547
 ---
 
 ## Goal
@@ -45,3 +48,7 @@ A command's skill body is the only prompt text that comes back whole after compa
 | D-02 | The prompt lint fails on a skill body over its 12,000-char cap, for skill bodies only | The user's choice in batch 1: `capLevel` errors only past 1.5×, so five bodies pass `npm run check` today; `prompt-rules.md` says enforce in code | Also fail at the 11,000 target (every new rule forces a move); keep the warning |
 | D-03 | Text that only some runs need moves to a part read under its condition; text every run needs moves to an existing reference; no command load passes its cap at 4c3c1a1, and a cap whose load drops goes to the new load (M-037 D-05) | The user's choice in batch 1: every load sits within 100 tokens of its cap, and a new always-read file adds its own frame text | One new always-read reference per skill, each cap raised with its reason |
 | D-04 | The end-of-build eval run: the core cases plus the cases that read each new reference or part (about 40–60 cases at one run, about $40–70), 3 runs for a case below its baseline | The user's choice in batch 1: M-037 used this shape for $57 and caught its regressions; the full suite before the release covers the rest (I-008 D-04) | Every reached case with the smoke tag (about 150–190 cases, $150–200) |
+
+## Amendments
+
+- D-08: AC-07 is traced by an `M-038.AC-07` comment on the five AC-06 read graders, in a second AC-test commit; the goal, scope, and ACs are unchanged (the user's yes at gate 3: `specstral check` refused AC-07 with no test that names it).
