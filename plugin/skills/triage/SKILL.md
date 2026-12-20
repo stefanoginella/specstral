@@ -15,11 +15,11 @@ Good looks like: one proposal that the user can answer at once, with the depende
 ## Read first
 
 - `${CLAUDE_PLUGIN_ROOT}/references/start.md`, run without an ID.
-- `${CLAUDE_PLUGIN_ROOT}/references/roadmap-match.md`: the due field, and the due rows of `triage`.
+- `${CLAUDE_PLUGIN_ROOT}/references/roadmap-match.md`: the due field.
 - `${CLAUDE_PLUGIN_ROOT}/references/close.md`: only its ending forms apply (Invariants).
 - `${CLAUDE_PLUGIN_ROOT}/references/triage-input.md`, only with an input.
-- `${CLAUDE_PLUGIN_ROOT}/references/triage-merge.md`: the merge of related backlog rows.
-- `${CLAUDE_PLUGIN_ROOT}/references/triage-ask.md`: before the first question or fact lookup, and before the proposal when the session cannot ask.
+- `${CLAUDE_PLUGIN_ROOT}/references/triage-merge.md`: the merge of backlog rows, and the due rows.
+- `${CLAUDE_PLUGIN_ROOT}/references/triage-ask.md`: before a question or fact lookup; with no way to ask, before the proposal, which asks nothing and shows what it assumed for each open point.
 - `${CLAUDE_PLUGIN_ROOT}/references/triage-commit.md`: after the yes, before the first write.
 - `.specstral/config.yaml` (`default_branch`), and `.specstral/roadmap.md` on the default branch.
 
