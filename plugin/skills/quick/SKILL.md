@@ -64,7 +64,7 @@ Good looks like: a spec of one paragraph and at most 3 ACs that a test checks fr
 ## Output
 
 - `Q-###.md`: `## Spec`, `## Route`; then a closed `## Checklist` (one item per AC, `review`, `verify`), one `## AC tests` line per AC-test commit (`feature` only), and `## Findings`, `## Blockers`, `## Decisions`, `## Learnings` when they have content.
-- At close, the frontmatter `changelog:` list: one `"<Type>: <one line>"` item, written for the user. Type is one of `Added`, `Changed`, `Deprecated`, `Removed`, `Fixed`, `Security`; a breaking change is routed away, never released as a quick, because it needs a planned initiative (`routing.md`).
+- At close, the frontmatter `changelog:` list: one `"<Type>: <one line>"` item, written for the user. Type is one of `Added`, `Changed`, `Deprecated`, `Removed`, `Fixed`, `Security`; a breaking change is routed away, never released as a quick, because a quick skips the planning that a big change needs (`routing.md`).
 - The draft PR body: the goal, then `## Testing` (the checks that ran), `## Risk`, and `## How to revert`.
 
 `Q-###.md` for example:

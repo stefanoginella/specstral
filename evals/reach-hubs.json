@@ -1,7 +1,7 @@
 {
  "references/start.md": [
   {
-   "bullet": "frame, status, version, Node, load only, done when",
+   "bullet": "frame, status, version, Node, load only",
    "lines": ["# Start routine", "Every Specstral command runs this routine first.", "## Goal", "The command starts from the current state", "## Invariants", "- Run `specstral status`", "- Compare line 1 of the output", "- When `specstral` is not found", "- Load only"],
    "cases": []
   },
@@ -53,8 +53,8 @@
  ],
  "references/close.md": [
   {
-   "bullet": "frame, states, check, template comments, commit, summary, commit example",
-   "lines": ["# Close routine", "Every command that writes tracked files", "## Goal", "The next session, which starts", "## Invariants", "## Done when", "- States are set through the CLI", "- Each file the session wrote", "- `specstral check` reports no errors", "- The changes are committed", "## Commit example", "The `commit-msg` hook and the `AGENTS.md` block"],
+   "bullet": "frame, states, check, template comments, commit, summary, commits",
+   "lines": ["# Close routine", "Every command that writes tracked files", "## Goal", "The next session, which starts", "## Invariants", "## Done when", "- States are set through the CLI", "- Each file the session wrote", "- `specstral check` reports no errors", "- The changes are committed", "## Commits", "The `commit-msg` hook and the `AGENTS.md` block"],
    "cases": []
   },
   {
