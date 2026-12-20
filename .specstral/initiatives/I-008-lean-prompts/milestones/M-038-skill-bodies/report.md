@@ -4,12 +4,12 @@ id: M-038
 
 ## Checklist
 
-- [ ] AC-01: no `cap` issue for a skill body, and the eight bodies at most 11,000 chars each
-- [ ] AC-02: the prompt lint fails on a skill body over 12,000 chars; `specstral check` still warns on a project file
-- [ ] AC-03: each moved rule in exactly one reference with its Why, named by the skill's `## Read first`
-- [ ] AC-04: the gates, `specstral set` calls, confirmation rules, lint-equal lines, order steps, and stops stay in each body
-- [ ] AC-05: the budget check passes, and each dropped cap equals its new load rounded up
-- [ ] AC-06: an eval case reads each new reference before the step that needs it
+- [x] AC-01: no `cap` issue for a skill body, and the eight bodies at most 11,000 chars each
+- [x] AC-02: the prompt lint fails on a skill body over 12,000 chars; `specstral check` still warns on a project file
+- [x] AC-03: each moved rule in exactly one reference with its Why, named by the skill's `## Read first`
+- [x] AC-04: the gates, `specstral set` calls, confirmation rules, lint-equal lines, order steps, and stops stay in each body
+- [x] AC-05: the budget check passes, and each dropped cap equals its new load rounded up
+- [x] AC-06: an eval case reads each new reference before the step that needs it
 - [ ] AC-07: the AC-06 cases and the core cases at their M-034 baseline
 - [ ] review
 - [ ] verify
@@ -18,6 +18,25 @@ id: M-038
 
 - 125702b: node --test test/skill-bodies.test.ts test/skill-bodies-budget.test.ts test/skill-bodies-graders.test.ts test/lint-prompts.test.ts && node scripts/check-evals.ts → 7 failing of 57: the lint warns on 5 skill bodies and 3 more are over 11,000 (AC-01); a 12,001-char body gets `warn`, not `error` (AC-02); the three D-05 files do not exist (AC-03, AC-06); the define and triage loads do not drop (AC-05). Green by design: the AC-04 kept lines and the AC-03 rule check, as nothing has moved yet
 - 7ba2bea: node scripts/check-evals.ts && node --test test/skill-bodies-graders.test.ts → 1 failing of 2: the D-05 files do not exist; the AC-07 trace comments (D-08) change no grader
+
+## Findings
+
+| ID | Severity | Confidence | Pre-existing | Lens | Location | Text | Result |
+|---|---|---|---|---|---|---|---|
+| F-01 | Medium | high | no | agent instructions | plugin/skills/uat/SKILL.md:44 | missing-stop: the bigger-change route lives only in `review-uat.md`, which uat reads only before the first fix review or blocker, so a first issue that is a bigger change meets it unread | fix |
+| F-02 | Medium | high | no | agent instructions | plugin/references/triage-commit.md:11 | prompt-ambiguity: the moved step-6 lead reads "when … changes a row …, else run the check of step 2", the reverse of the rule, and the bullet ends with two Whys (also correctness) | fix |
+| F-03 | Medium | medium | no | correctness | plugin/skills/uat/SKILL.md:41 | regression: the Bug bullet lost its design exception ("fix the mockup directly"), now only in `design.md` with new words (also agent instructions) | fix: two lenses cite the trigger |
+| F-04 | Medium | medium | no | correctness | plugin/skills/plan/SKILL.md:36 | regression: steps 1 and 3 of the new-initiative order lost their explore-branch exceptions, so a plan after compaction on an explore branch makes a fresh branch (also agent instructions) | fix: two lenses cite the trigger |
+| F-05 | Medium | medium | no | agent instructions | plugin/references/explore.md:59 | missing-stop: the in-flight refusal of an explore is read only "for a new initiative", so an explore asked during an active initiative meets it unread | fix |
+| F-06 | Medium | medium | no | spec/intent | plugin/skills/quick/SKILL.md:60 | ac-not-met: the quick workspace rule moved to `build-workspace.md` `## Quick`, which no `## Read first` line loads before the routing (also agent instructions, build-workspace.md:18) | fix: two lenses cite the trigger |
+| F-07 | Medium | high | no | test quality | test/skill-bodies.test.ts:266 | missing-ac-test: the AC-03 move check finds a moved sentence as a substring of a longer one, so words added around it pass | fixed by D-12 (pending its AC-test commit) |
+| F-08 | Medium | medium | no | spec/intent | plugin/references/explore.md:59 | ac-not-met: no read grader for the new conditional sections (`explore.md` `## Proposal`, `routing.md` `## Quick spec`, `build-workspace.md` `## Quick`) | rejected: AC-06 asks for each new reference file or part; these are sections of existing files, and D-05 made three new files, each with its grader |
+| F-14 | Low | low | no | spec/intent | plugin/references/setup-docs.md:33 | ac-not-met: the batch-1 no-ask wait rule left the setup body | rejected: batch 1 is no gate of AC-04 (gates 1 to 3), and `setup-docs.md` is read in every setup run |
+| F-09 | Low | medium | no | agent instructions | plugin/references/setup-docs.md:37 | prompt-ambiguity: "(above)" and "the question of `setup-docs.md`" point to the setup body from inside `setup-docs.md` | fix |
+| F-10 | Low | medium | no | simplicity | plugin/references/design.md:83 | duplicate-logic: the moved design-feedback line repeats the section lead and points to `design.md` from inside it (also agent instructions) | fix |
+| F-11 | Low | low | no | agent instructions | plugin/references/routing.md:69 | prompt-ambiguity: the moved rigor line names `routing.md` from inside it, and the `## Quick spec` intro omits the resume rule | fix |
+| F-12 | Low | medium | no | agent instructions | plugin/references/triage-commit.md:13 | prompt-ambiguity: the intro does not define `<plugin root>` | fix |
+| F-13 | Low | medium | no | correctness | plugin/skills/triage/SKILL.md:23 | edge-path: the Read-first condition says "before the first write", but the re-check comes before any switch too | fix |
 
 ## Decisions
 

@@ -5,7 +5,7 @@ type: feature
 rigor: lean
 uat: no
 status: building
-spec_hash: 859689ef35473434136e55df67544f0986a10976005c8cee4a4ceb7acb896a86
+spec_hash: d8bdff3a6cda4582149c4b95ee240f2d94086520cae31763d86cac672a9e533f
 ac_test_commits:
   - 125702b5551456e11db295cbe360fb955b98231a c37d0cc399fb
   - 7ba2bea42c998bc002bb11750a7bd641caa7d64f 859689ef3547
@@ -52,3 +52,4 @@ A command's skill body is the only prompt text that comes back whole after compa
 ## Amendments
 
 - D-08: AC-07 is traced by an `M-038.AC-07` comment on the five AC-06 read graders, in a second AC-test commit; the goal, scope, and ACs are unchanged (the user's yes at gate 3: `specstral check` refused AC-07 with no test that names it).
+- D-12: The AC-03 test requires a moved sentence to equal a whole sentence of its new home after the pointer normalization, not a substring of a longer one, in a new AC-test commit; the ACs are unchanged (the user's yes at gate 3 on review finding F-07).
