@@ -61,7 +61,7 @@ The plugin's prompts were written for earlier models and hold rules that a curre
 | M-036 | spec-pointers | | | → spec.md | |
 | M-037 | reference-split | | | → spec.md | |
 | M-038 | skill-bodies | | | → spec.md | |
-| M-039 | audit-sessions | feature | lean | The skills and references hold only what a session needs from them, by the new prompt rules, with no eval case worse than the baseline (B-236, D-02) | Each skill and reference judged by its reader; cut rules the model follows unprompted, step lists, verify and thinking lines; the contracts (sections, frontmatter, IDs, CLI calls, gates) and the lint-equal safety lines stay. Out: agent files and template comments (M-040) |
+| M-039 | audit-sessions | | | → spec.md | |
 | M-040 | audit-agents | feature | lean | The agent files and template comments hold only what their reader needs, and each command's token cap drops to its new size (B-236, D-02) | Each agent file judged by its model and effort (scope, stop, and real-check lines stay for Sonnet agents); the 93 guidance comments of the 17 templates; the caps of M-034 lowered to the result. Out: the model roles (B-059, B-242) |
 | M-041 | unit-sizes | feature | lean | The caps of a quick, a milestone, and an initiative rest on the records of finished units, so a unit is as big as the models handle well (B-237) | Measure the AC counts, fix rounds, and findings of the finished units and the ideas that `quick` routed away; decide each cap; change `routing.md`, `work-units.md`, and the eval cases at the caps (`quick-route-away`). Out: parallel units (the `## Later` worktree row) |
 
