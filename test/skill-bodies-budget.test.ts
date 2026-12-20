@@ -1,6 +1,5 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { spawnSync } from 'node:child_process';
 import { join } from 'node:path';
 import * as budget from '../scripts/check-budget.ts';
 import { ROOT } from './helpers.ts';
@@ -24,10 +23,16 @@ const BASE: Record<string, { load: number; cap: number }> = {
   uat: { load: 19_083, cap: 19_100 },
 };
 
-test('M-038.AC-05: node scripts/check-budget.ts passes', () => {
-  const out = spawnSync(process.execPath, [join(ROOT, 'scripts/check-budget.ts')], { cwd: ROOT, encoding: 'utf8' });
-  assert.equal(out.status, 0, `${out.stdout}${out.stderr}`);
+// The load checks of `node scripts/check-budget.ts`, through its exports: its always-on step runs `claude plugin
+// details`, which the `static` CI job checks and the test shards cannot run (D-13).
+test('M-038.AC-05: node scripts/check-budget.ts passes: each command, agent, and reference load is within its cap, and the script reports no issue', () => {
+  const rows = budget.budgetRows(PLUGIN);
+  for (const name of Object.keys(budget.COMMAND_CAPS)) assert.ok(rows.some((r) => r.name === name), `no budget row for ${name}`);
+  for (const name of Object.keys(budget.AGENT_CAPS)) assert.ok(rows.some((r) => r.name === `agents/${name}.md`), `no budget row for agents/${name}.md`);
+  for (const file of Object.keys(budget.REFERENCE_CAPS)) assert.ok(rows.some((r) => r.name === file), `no budget row for ${file}`);
+  for (const row of rows) assert.ok(row.load <= row.cap, `${row.name} loads ~${row.load} tok, over its cap ${row.cap}`);
   assert.deepEqual(budget.budgetIssues(PLUGIN), []);
+  assert.deepEqual(budget.missingPartIssues(PLUGIN), []);
 });
 
 test('M-038.AC-05: no command load is above its cap at 4c3c1a1, each cap whose load dropped equals its new load rounded up to the next 100 tokens, and each other cap is its 4c3c1a1 cap (D-03)', () => {
