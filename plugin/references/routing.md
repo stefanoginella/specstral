@@ -56,7 +56,7 @@ Small changes to released work run as quicks, and everything bigger goes to the 
 
 ## Quick spec
 
-The input and the spec rules of a new quick, read with the routing rules.
+The input rules of a quick, the resume of a `Q-###` included, and the spec rules of a new quick, read with the routing rules.
 
 - The input:
   - `Q-###`: resume that quick from its state: `planned` → gate 1 with the spec as written; `defined` or `building` → `build-rules.md`; `done` → the next command is the `Next:` command of `specstral status`: the release of this quick, or of every `done` quick together when other unmerged quick branches hold one.
@@ -66,7 +66,7 @@ The input and the spec rules of a new quick, read with the routing rules.
 - ACs: at most 3, one line each, `- AC-01: <observable result>, when <condition>.`, observable from outside, no implementation words. A one-sentence change gets only the goal and the ACs. Why: the AC tests define done.
 - An AC that changes the result of an AC of a `done` milestone or a `done` or `released` quick ends with `(supersedes <ID>.AC-##)`, the full ID of the old AC. Why: old specs are records, so traceability skips the old AC, and the build re-tags its tests.
 - A bug fix: its ACs state the fixed behavior, so its AC tests are the reproduction tests: they fail on the bug, before the fix. Why: the test proves the bug and guards against its return.
-- Rigor: `default_rigor` of `config.yaml`, or `strict` by `routing.md` (a sensitive path, or a new interface the user insists on). A `strict` quick follows the `strict` branch of `build-rules.md`: one checklist item per AC, and no `plan.md` and no tasks. A `lean` quick follows the `lean` branch: a `test-writer`, an `implementer`, and an `implementer` per fix round; when its whole code change takes a handful of tool calls, the session writes the AC tests, the code, and the fixes itself. Why: a quick has at most 3 ACs, `strict` has one meaning, and a fresh context costs more than a handful of tool calls.
+- Rigor: `default_rigor` of `config.yaml`, or `strict` (a sensitive path, or a new interface the user insists on). A `strict` quick follows the `strict` branch of `build-rules.md`: one checklist item per AC, and no `plan.md` and no tasks. A `lean` quick follows the `lean` branch: a `test-writer`, an `implementer`, and an `implementer` per fix round; when its whole code change takes a handful of tool calls, the session writes the AC tests, the code, and the fixes itself. Why: a quick has at most 3 ACs, `strict` has one meaning, and a fresh context costs more than a handful of tool calls.
 
 ## Done when
 

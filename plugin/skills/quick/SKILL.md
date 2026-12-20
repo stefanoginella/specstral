@@ -26,6 +26,7 @@ Good looks like: a spec of one paragraph and at most 3 ACs that a test checks fr
 
 - `${CLAUDE_PLUGIN_ROOT}/references/start.md`, and run it with the `Q-###` when the input is one, else without an ID.
 - `${CLAUDE_PLUGIN_ROOT}/references/routing.md`, before the input.
+- `${CLAUDE_PLUGIN_ROOT}/references/build-workspace.md` `## Quick`, with a `workspace:` key in `config.yaml`, before the routing.
 - `${CLAUDE_PLUGIN_ROOT}/references/interview.md`, when the interview runs.
 - `${CLAUDE_PLUGIN_ROOT}/references/build-rules.md`, after gate 1. The record is `Q-###.md`. Read it again when it is no longer in your context, for example after a compaction: it holds the test-first order and the stops to avoid.
 - `${CLAUDE_PLUGIN_ROOT}/references/close.md`
@@ -57,7 +58,6 @@ Good looks like: a spec of one paragraph and at most 3 ACs that a test checks fr
 - Run `specstral set Q-### defined --approve` only right after the user's yes. Edit `## Spec`, `title`, and `type` only before it, or for an amendment that gate 3 approves again; `rigor` changes only before it, or by the gate-3 rule of `routing.md`. Why: the approval hash covers them, and nothing else may create it.
 - Gate 3 (`build-rules.md`): the amendment goes in `## Spec` `### Amendments`, as `- D-##: <change>`. A hard routing rule that fails during the quick is gate 3 with the route of `routing.md`; a sensitive path found in a `lean` quick is gate 3 to rigor `strict` (`routing.md`). Why: a quick that grows needs planning, and the user decides the rigor.
 - Spawn only the agents that `build-rules.md` and `review.md` name for the quick's rigor, and the researchers of `interview.md`. Why: each agent costs a fresh context.
-- Workspace mode (a `workspace:` key in `config.yaml`): `build-workspace.md`, before the routing.
 - Update `glossary.md` when the change adds a project term (`build-rules.md` covers the user docs, `architecture.md`, and `testing.md`). Why: quick is one of its writers.
 - Backlog rows of the quick (pre-existing findings, `Rule:` learnings) go in `roadmap.md` on the quick branch, and reach the default branch with its release. A taken `## Backlog` row, and its `B-###` in each `Quick:` row, leave by the same path, in the close commit (`roadmap-match-quick.md`). Only a routed-away idea gets its row on the initiative branch (`routing.md`). Why: the quick's record and rows travel together, and a switch mid-quick risks its uncommitted work.
 - Never release, merge, or push the default branch, and never tag. Why: gate 2 belongs to `release`.
