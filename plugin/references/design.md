@@ -45,6 +45,7 @@ The design part of the `define` interview (`<plugin root>/references/interview.m
 - After the yes at gate 1 and the approval: on a re-define, first delete the earlier mockups in the design folder root (git keeps them); then move the files of the picked direction from `directions/<slug>/` to the design folder root, delete the `directions/` folder, then commit. The define commit holds only the pick. Without a yes, the drafts stay for the next `define`. Why: one commit holds the approved pick, and the `D-##` row describes the rejected ones.
 - A rerun: read the drafts first. A direction folder that exists is drawn: show it again, and do not draw it again. Continue from the first open step. Why: the user may already have looked at the drafts.
 - An existing design, or a later design milestone (`design.md` exists): no directions. The interview asks the brief, the concern scan, and the pins for the new screens; `build` designs them in the existing style. Why: the look is already chosen.
+- The `define` scope lines of a `design` milestone. In `## Scope`: `- References: <app or site>: <what to take>; …` (or `none.`) with directions; a line only for an existing input: `- Existing design: <paths, or design-tool file or URL with frame IDs>`, `- Sketches: <paths or frame links>`, and `- Design pins:`, a sub-item `  - <pin>` per pin. Why: `build` reads these lines to choose the pick, an import, or a layout, and each pin binds every later step.
 
 ## Build
 
