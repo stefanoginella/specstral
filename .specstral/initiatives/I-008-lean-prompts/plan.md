@@ -63,7 +63,7 @@ The plugin's prompts were written for earlier models and hold rules that a curre
 | M-038 | skill-bodies | | | → spec.md | |
 | M-039 | audit-sessions | | | → spec.md | |
 | M-040 | audit-agents | | | → spec.md | |
-| M-041 | unit-sizes | feature | lean | The caps of a quick, a milestone, and an initiative rest on the records of finished units, so a unit is as big as the models handle well (B-237) | Measure the AC counts, fix rounds, and findings of the finished units and the ideas that `quick` routed away; decide each cap; change `routing.md`, `work-units.md`, and the eval cases at the caps (`quick-route-away`). Out: parallel units (the `## Later` worktree row) |
+| M-041 | unit-sizes | | | → spec.md | |
 
 ## Decisions
 
