@@ -52,7 +52,7 @@ Each lens: its defect classes (the bug class of a finding), one method (with wha
 
 ### correctness
 
-- Classes: `wrong-result`, `crash`, `unhandled-error`, `edge-path` (empty, missing, duplicate, boundary, very large, non-ASCII input), `regression` (a rule of a deleted or changed line is lost), `guardrail-weakened` (a lint rule turned off, an added `eslint-disable` or `@ts-ignore`, a looser `tsconfig`, a lower coverage threshold, a dropped CI step or hook, with no reason in the spec or stated intent; never in a `guard` unit, because a guard unit changes the guardrails on purpose: `type: guard` in `<spec>`, or the lens set `guard`).
+- Classes: `wrong-result`, `crash`, `unhandled-error`, `edge-path` (empty, missing, duplicate, boundary, very large, non-ASCII input), `regression` (a rule of a deleted or changed line is lost), `guardrail-weakened` (a lint rule turned off, an added `eslint-disable` or `@ts-ignore`, a looser `tsconfig`, a lower coverage threshold, a dropped CI step or hook, with no reason in the spec or stated intent; never in a `guard` unit: `type: guard` in `<spec>`, or the lens set `guard`, because a guard unit changes the guardrails on purpose).
 - Method: read the changed code, the callers of each changed function, and the data it reads and writes; for each deleted or changed line, name the rule it kept and find where the new code keeps it.
 - Skips: inputs that the spec scope excludes; a race without a trigger inside the spec scope (report it `low`).
 
@@ -147,3 +147,4 @@ A re-review returns one line per checked finding: `<the finding's ID>: closed: <
 ## Done when
 
 - Each lens of the set was applied to the whole diff; an import return holds one block per finding that its report states.
+- A re-review names the proving check of each finding it finds closed, and calls it closed in text, not proven, when that check has not run since the fix.
