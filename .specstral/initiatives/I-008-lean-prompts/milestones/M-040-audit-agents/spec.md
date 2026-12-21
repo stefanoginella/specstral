@@ -4,7 +4,7 @@ title: audit agents
 type: feature
 rigor: lean
 uat: no
-status: building
+status: done
 spec_hash: 106b03efb7ee216033047ff46eebefd3a28705c0d633ae4f82aa49d939a195a9
 ac_test_commits:
   - c53aaffc2ecf436d779ca25e03d85f08f3864b06 106b03efb7ee

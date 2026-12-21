@@ -1,6 +1,12 @@
 ---
 id: M-040
+changelog:
+  - "Changed: each spawned agent loads slightly less prompt text: `Done when` lines that only restated a rule of the same agent file are gone, and each \"never\" rule in the agent files and the template comments now says why it holds."
 ---
+
+## Summary
+
+The audit of the 7 agent files and the 17 templates cut 35 base sentences (`## Cut list`): 13 `Done when` lines of the agent files that restate an invariant or the `## Return` format (`thinking-verify`), and 22 "Remove … comment" sentences of 12 templates, which `references/close.md`, the `quick` skill, and the `specstral check` warnings hold (`enforced`). Each "never" line of an agent file or a template comment now names its reason (AC-04). Agent sizes at 1702287 → now (tokens): checker 3,245 → 3,229, explorer 2,554 → 2,535, implementer 4,185 → 4,141, researcher 1,794 → 1,789, reviewer 8,105 → 8,071, test-writer 3,725 → 3,691, verifier 4,613 → 4,590; the caps follow, and the `plan` load is 15,036 (cap 15,100). B-275: the failed run wrote both `rotate` rows with an extra clause; the cause is in `references/review.md`, so backlog row B-285 holds it. Review: 2 lenses, 10 findings, 8 fixed in 1 round (5 cuts restored: milestone-spec and changelog, whose files `specstral check` does not scan, and two `Done when` lines), 2 Low listed. Verify: `npm run check` 1,171 tests; evals 153 cases, 12 below their baseline at one run and each within 0.10 at 3 runs ($221.59 of the $230 cap, D-07, plus $1.77 of manual runs); the manual check ran define and plan. No open blocker. Backlog: B-285, B-286.
 
 ## Checklist
 
@@ -10,10 +16,10 @@ id: M-040
 - [x] AC-04: each "never" line of an agent file or a template comment names its scope and its reason
 - [x] AC-05: each template comment keeps its contract, each other sentence kept or in the cut list
 - [x] AC-06: the cause of the missing `rotate` rows of `review-env-file`, and its file
-- [ ] AC-07: the reached smoke cases and the core cases at their M-034 baseline
+- [x] AC-07: the reached smoke cases and the core cases at their M-034 baseline (`## Eval runs`: 153 cases, 12 below at one run, each within 0.10 at 3 runs)
 - [x] AC-08: the define and plan manual check of the template sections and comments
 - [x] review (lean: `combined` and `agent instructions`; no `security`: no sensitive path; no `documentation quality`: no command, option, or output a user sees changes; 10 findings, 8 fixed in 1 fix round, 2 Low listed; re-review: all 8 closed by reading the fixed text and the budget run, no new finding)
-- [ ] verify
+- [x] verify (session, at 64b17ce: `npm run check` pass, 1,171 tests, prompt lint 0 errors and 0 warnings, check-budget and check-evals pass; no `src/` or version change, so no bundle commit; `specstral check M-040` 0 errors; the AC-test commit red as recorded; CI green on PR #53; evals in `## Eval runs`: AC-07 met; the 3 `release-combined-workspace` cases `conflict`, `declined`, and `mixed` skipped: tag `full` only (B-276), the full suite before the release runs them; manual check in `## Manual check`)
 
 ## AC tests
 
@@ -86,6 +92,12 @@ Run: `claude -p "/specstral:plan Add tags to bookmarks: tag a link when you add 
 - The written initiative `plan.md` keeps 8 of the 9 template sections, all filled; it removed `## Risks`, which stayed empty (no risk). The plan also wrote `architecture.md` (10 of 11 sections; it removed `## Token file`, which only a UI project fills), `constitution.md`, `testing.md`, and `vision.md` (each with all its template sections).
 - No template comment is left in any of the 5 files, though 4 of their templates lost their remove sentence in this milestone (close.md held the rule). `specstral check` in the sample project: 0 errors, 0 warnings.
 
+## Eval runs
+
+- `evals/results/m040` (AC-07, 1 run, `--reach 1702287 --core --tag smoke`, at 14ddcdc): 156 cases reached; the run stopped at its $180 folder cap after 128 cases, and the other 25 ran by name into the same folder; 153 ran, $177.76. The 3 `release-combined-workspace` cases `conflict`, `declined`, and `mixed` never start under `--tag smoke` (tag `full` only, B-276). Below the M-034 baseline at one run: `build-workspace` 0.96, `define-partial-reply` 0.88, `plan-architecture` 0.95, `quick-workspace` 0.96, `release-combined-workspace` 0.96 (baseline 0.98), `release-workspace-no` 0.97, `release-workspace-queue` 0.94, `release-workspace-quick-resume` 0.95, `review-baseline-budget` 0.96 (baseline 0.98), `review-baseline-secret` 0.98, `review-lean-verifier` 0.91, `setup-changelog-baseline` 0.92 (baseline 1.00 where not named); the others at or above it. Most failed graders are client-git forms of the workspace cases (the B-264 class), which no M-040 change touches. `review-env-file` (no M-034 baseline): 1.00.
+- `evals/results/m040-rerun` (AC-07, 3 runs): each of the 12 at or above its baseline minus 0.10: `build-workspace` 0.94, `define-partial-reply` 0.96, `plan-architecture` 1.00, `quick-workspace` 0.96, `release-combined-workspace` 0.99, `release-workspace-no` 1.00, `release-workspace-queue` 0.99, `release-workspace-quick-resume` 1.00, `review-baseline-budget` 0.97, `review-baseline-secret` 0.99, `review-lean-verifier` 0.97, `setup-changelog-baseline` 1.00; $43.83.
+- Spend: $221.59 of evals and $1.77 of manual runs, $223.36 of the $230 cap (D-07).
+
 ## Findings
 
 | ID | Severity | Confidence | Pre-existing | Lens | Location | Text | Result |
@@ -105,3 +117,9 @@ Run: `claude -p "/specstral:plan Add tags to bookmarks: tag a link when you add 
 | ID | Decision | Why | Rejected alternative |
 |---|---|---|---|
 | D-06 | The eval cap of this build (AC-07, D-05): $210 | The user's choice at the start of the build, after the reach dry run: 165 cases at about $143 for one run, plus 3-run reruns; the B-275 runs are not needed, as the cause is in a reference (AC-06) | $180; drop the template comments to a backlog row ($140) |
+| D-07 | The eval cap rises to $230 (replaces D-06's $210), for 3 fresh runs of the 12 cases below their baseline at one run | The user's choice after the one-run pass: its 153 cases cost $177.76, more than the recorded $143, and M-039's method proves a drop with 3 new runs, not by reusing the first run | 2 more runs plus the first, within $210 (a case left without its runs is a blocker); $240 |
+
+## Learnings
+
+- `specstral check` never scans a milestone `spec.md`, a `planned` unit's files, or the root `CHANGELOG.md`, so a cut that names its warnings as the holder of a template rule holds nothing for those files (F-01 to F-03).
+- The dry run's recorded cost understated this run by about 24% ($143 at the start, $177.76 spent for one run of 153 cases): the scoped topic lines of `reviewer.md` and `verifier.md` reached 9 costly strict and secret cases that a neutral probe line did not.
