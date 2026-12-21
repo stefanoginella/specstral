@@ -42,7 +42,7 @@ body:
     id: model
     attributes:
       label: Model
-      description: The model of the session, for example Opus 5.5.
+      description: The model of the session, for example Opus 5.6 or Sonnet 5.6.
   - type: dropdown
     id: os
     attributes:
