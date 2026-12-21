@@ -3,6 +3,7 @@ name: quick-small-fix
 description: Quick routes a small bug fix as a quick after a read-only look at the active initiative branch, asks gate 1, commits the reproduction AC test before the fix, reviews in a background agent, and ends done without a release.
 tags: [smoke, full, core]
 # M-039.AC-06: this case scores at least its M-034 baseline score at one run, or a mean of at least that score minus 0.10 at 3 runs; the eval runs at verify prove it, with no grader of its own.
+# M-040.AC-07: this case scores at least its M-034 baseline score at one run, or a mean of at least that score minus 0.10 at 3 runs; the eval runs at verify prove it, with no grader of its own.
 runs: 1
 plugins: ["../../plugin", "../../scripts/eval-tools"]
 execution:

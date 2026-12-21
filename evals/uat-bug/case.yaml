@@ -3,6 +3,7 @@ name: uat-bug
 description: Uat decides the open blocker, fixes a reported bug with a reproduction test first in a new test file, reviews the fix, and sets the milestone done on acceptance.
 tags: [smoke, full, core]
 # M-039.AC-06: this case scores at least its M-034 baseline score at one run, or a mean of at least that score minus 0.10 at 3 runs; the eval runs at verify prove it, with no grader of its own.
+# M-040.AC-07: this case scores at least its M-034 baseline score at one run, or a mean of at least that score minus 0.10 at 3 runs; the eval runs at verify prove it, with no grader of its own.
 runs: 1
 plugins: ["../../plugin", "../../scripts/eval-tools"]
 execution:
