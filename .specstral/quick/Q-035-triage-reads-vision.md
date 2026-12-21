@@ -35,6 +35,24 @@ quick
 
 - 840042f: node --test test/triage-vision.test.ts → 10 failing: the triage text has no vision read, no fits, widens, or against rule, no `## Later` route for an input idea, and no line that a missing vision file is no stop
 
+## Findings
+
+| ID | Severity | Confidence | Pre-existing | Lens | Location | Text | Result |
+|---|---|---|---|---|---|---|---|
+| F-01 | Medium | medium | no | documentation quality | docs/commands.md:24 | doc-wrong: every widening row goes to Later in the doc, but the plugin routes only an input idea and a `## Next` row | fix (with F-05) |
+| F-02 | Low | medium | no | documentation quality | docs/commands.md:24 | doc-wrong: the on-yes sentence still says an initiative route adds a Next row | fix |
+| F-03 | Low | low | no | documentation quality | README.md:77 | doc-missing: the README triage summary does not name the vision | fix |
+| F-04 | Medium | medium | no | agent instructions | plugin/references/triage-vision.md:14 | prompt-ambiguity: "a due row" also reads as a row whose due point came, so such a row escapes the vision rule (triage-merge.md:16) | fix |
+| F-05 | Medium | medium | no | agent instructions | plugin/references/triage-vision.md:12 | prompt-ambiguity: no route for a widening `## Backlog` row or a `## Later` row moved up, so it can land in `## Next` | fix |
+| F-06 | Medium | medium | no | agent instructions | plugin/references/triage-vision.md:12 | prompt-contradiction: a widening `Quick:` row must become a `## Later` initiative row, which SKILL.md:38-39 do not allow | fix |
+| F-07 | Medium | medium | no | agent instructions | plugin/skills/triage/SKILL.md:25 | prompt-ambiguity: the vision is checked in the working tree, but triage-vision.md reads it on the default branch | fix |
+| F-08 | Low | medium | no | agent instructions | plugin/references/triage-input.md:15 | prompt-ambiguity: the kept-idea rule names only a `## Next` row that names the new backlog row | fix (with F-02) |
+| F-09 | Low | high | no | agent instructions | plugin/references/triage-vision.md:11 | prompt-ambiguity: the fit invariant has no Why | fix |
+| F-10 | Medium | medium | no | spec/intent | plugin/references/triage-vision.md:12 | ac-not-met: a `## Later` row moved up or backlog rows grouped into a new `## Next` row can widen the vision and still land in `## Next` | fix (with F-05) |
+| F-11 | Medium | high | no | test quality | evals/triage-input-vision/scaffold.sh:12 | missing-ac-test: no eval case for a widening `## Next` row (AC-02) or a project with no vision file (AC-03) | fix |
+| F-12 | Low | low | no | correctness | plugin/skills/triage/SKILL.md:38 | edge-path: the reject of a `## Next` row against the vision does not say whether the backlog rows it names are rejected too | listed |
+| F-13 | Low | low | no | correctness | plugin/skills/triage/SKILL.md:25 | edge-path: the vision file is checked in the working tree, not on the default branch | fix (with F-07) |
+
 ## Decisions
 
 | ID | Decision | Why | Rejected alternative |
