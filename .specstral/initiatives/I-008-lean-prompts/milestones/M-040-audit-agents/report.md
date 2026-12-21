@@ -11,8 +11,8 @@ id: M-040
 - [x] AC-05: each template comment keeps its contract, each other sentence kept or in the cut list
 - [x] AC-06: the cause of the missing `rotate` rows of `review-env-file`, and its file
 - [ ] AC-07: the reached smoke cases and the core cases at their M-034 baseline
-- [ ] AC-08: the define and plan manual check of the template sections and comments
-- [ ] review
+- [x] AC-08: the define and plan manual check of the template sections and comments
+- [x] review (lean: `combined` and `agent instructions`; no `security`: no sensitive path; no `documentation quality`: no command, option, or output a user sees changes; 10 findings, 8 fixed in 1 fix round, 2 Low listed; re-review: all 8 closed by reading the fixed text and the budget run, no new finding)
 - [ ] verify
 
 ## AC tests
@@ -68,6 +68,24 @@ The cause of the missing `rotate` rows of `review-env-file` (AC-06, D-01).
 - File: `references/review.md`: its tracked-secret-file rule gives only the fragment `seen in <path>`, not the whole row form, so the session composes the row and may add the commit.
 - Fix: not on this branch: the file is a reference, out of this milestone's scope; backlog row B-285.
 
+## Manual check
+
+Each run: `.specstral/.local/tmp/m040-manual.sh`, a fixture state of `evals/_fixture/sample.sh` in a `mktemp -d` folder (removed after), `claude -p` with `--plugin-dir` on this repo's `plugin/` at 14ddcdc (after fix round 1), `--setting-sources project,local`, Opus 5.5, `--max-turns 60`, stream-json; the user-not-available prompt of the eval cases, so each session goes on with its recommended answers. The check reads the written files against their templates (AC-08, D-04).
+
+### define
+
+Run: `claude -p "/specstral:define M-001"` on a fresh sample project (state `planned`); $0.55, 15 turns. The session drafted the spec and stopped at its gate-1 question, with 5 ACs and 4 decisions marked "Recommended, not asked".
+
+- The written `spec.md` keeps the 5 template sections it filled (`## Goal`, `## Scope`, `## Out of scope`, `## Acceptance criteria`, `## Decisions`) and removed the 2 that stayed empty (`## Open questions`, `## Amendments`), as the template's remove rule asks.
+- No template comment is left in the file.
+
+### plan
+
+Run: `claude -p "/specstral:plan Add tags to bookmarks: tag a link when you add it, and filter the list by a tag"` on a fresh sample project (state `setup`); $0.48, 10 turns: the first batch (scope, users, form) as text, with nothing written. Then the rerun with its answers, `claude -p "/specstral:plan … Answers: build the whole tool; private tool for me; command-line tool"` in the same folder; $0.74, 26 turns: initiative I-001 with 3 milestones, committed on `i-001-bookmarks-cli`.
+
+- The written initiative `plan.md` keeps 8 of the 9 template sections, all filled; it removed `## Risks`, which stayed empty (no risk). The plan also wrote `architecture.md` (10 of 11 sections; it removed `## Token file`, which only a UI project fills), `constitution.md`, `testing.md`, and `vision.md` (each with all its template sections).
+- No template comment is left in any of the 5 files, though 4 of their templates lost their remove sentence in this milestone (close.md held the rule). `specstral check` in the sample project: 0 errors, 0 warnings.
+
 ## Findings
 
 | ID | Severity | Confidence | Pre-existing | Lens | Location | Text | Result |
@@ -79,7 +97,7 @@ The cause of the missing `rotate` rows of `review-env-file` (AC-06, D-01).
 | F-05 | Low | medium | no | agent instructions | plugin/agents/reviewer.md:149 | prompt-contradiction: with the re-review done line cut, the whole-diff line reads against reviewer.md:37 | fixed in 2b3b362 |
 | F-06 | Low | low | no | agent instructions | plugin/agents/reviewer.md:55 | prompt-ambiguity: the added guard reason sits between "guard unit" and its definition | fixed in 2b3b362 |
 | F-07 | Low | low | no | correctness | plugin/agents/reviewer.md:55 | regression: the same line; the colon no longer ties the definition to "guard unit" | fixed in 2b3b362 |
-| F-08 | Low | medium | no | spec/intent | .specstral/architecture/cli.md:41 | constitution-break: the Why says the remove rule lives in a template comment, which most templates no longer hold | fixed in the record commit of round 1 |
+| F-08 | Low | medium | no | spec/intent | .specstral/architecture/cli.md:41 | constitution-break: the Why says the remove rule lives in a template comment, which most templates no longer hold | fixed in 14ddcdc |
 | F-09 | Low | medium | no | test quality | test/audit-agents.test.ts:802 | shape-only-assertion: the AC-05 holder check matches the words of a reason, not whether the holder covers the file | listed (+1 more Low: test/audit-agents.test.ts:700, the AC-04 template reason check reads the whole comment, not the item) |
 
 ## Decisions
