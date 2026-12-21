@@ -1,7 +1,7 @@
 ---
 id: I-008
 title: lean prompts
-status: active
+status: released
 ---
 
 ## Summary

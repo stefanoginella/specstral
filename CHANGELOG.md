@@ -5,6 +5,25 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/2.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.24.0] - 2026-12-21
+
+Leaner prompts: commands and agents load less text, each rule has one home, and quicks, milestones, and initiatives can hold more work.
+
+### Added
+
+- `specstral status` prints a `Setup:` line when the `AGENTS.md` block is older than the plugin's, and `setup` keeps a block that is newer.
+
+### Changed
+
+- A quick can hold up to 6 acceptance criteria (was 3); `specstral check` and the approval refuse a seventh.
+- A quick of 4 to 6 ACs, or a new interface you insist on, always gets an interview, and builds in a new session with `/specstral:quick Q-###`.
+- A milestone warns at about 12 ACs or 15 tasks (was 8 ACs or 10 tasks), and an initiative at about 12 milestones (was 8).
+- A `lean` milestone of more than 8 ACs is built by one implementer per group of at most 8 ACs, one after another.
+- `build`, `quick`, `uat`, and `define` load about a fifth to a quarter less prompt text, and `triage` a third less: large references split into parts read only when needed.
+- Commands and agents drop `Done when` lines that only restated a rule, and each "never" rule now says where it holds and why.
+- The `AGENTS.md` block splits the secret rule into a core line and a `- Secrets in a session:` line, with a revision line; rerun `/specstral:setup` to update it.
+- A secret file that a unit diff starts to track gets one `rotate` manual action per variable, also with no value in the output.
+
 ## [0.23.0] - 2026-12-14
 
 Release every done quick at once, and design steps that work with any design-tool MCP.
@@ -339,6 +358,7 @@ A patch release that fixes a cleanup bug in the test suite.
 
 - The test suite no longer leaves temp folders in the OS temp dir.
 
+[0.24.0]: https://github.com/stefanoginella/specstral/releases/tag/v0.24.0
 [0.23.0]: https://github.com/stefanoginella/specstral/releases/tag/v0.23.0
 [0.22.0]: https://github.com/stefanoginella/specstral/releases/tag/v0.22.0
 [0.21.0]: https://github.com/stefanoginella/specstral/releases/tag/v0.21.0

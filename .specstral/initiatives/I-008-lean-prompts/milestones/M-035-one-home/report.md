@@ -32,10 +32,6 @@ Each shared plugin rule now has one home. The secret rule is two lines: the `- S
 
 - m035, at e1f2be7 (cap $60, the user's pick): `review-env-file` (AC-07) 1.00 [1.00 1.00 1.00], $24.47; the 29 core cases once, each 1.00 but `setup-settings-text` 0.92 (`config-role-comments`) and `uat-bug` 0.96 (`no-record-change-left`), both equal to the M-034 baseline; 30 cases, $42.98. The other reached cases (186 since 4072368, about $206) wait for the full suite before the release.
 
-## Blockers
-
-- F-31: no smoke case runs a `setup` rerun on an `AGENTS.md` block of a higher revision (the F-29 fix keeps it and names the plugin update; only a prompt-text test checks it); open after fix round 2. Decide at release: add the eval case and its fixture state, or accept.
-
 ## Findings
 
 | ID | Severity | Confidence | Pre-existing | Lens | Location | Text | Result |
@@ -64,7 +60,7 @@ Each shared plugin rule now has one home. The secret rule is two lines: the `- S
 | F-28 | Low | low | no | security | plugin/references/review.md:61 | sensitive-data-exposure: the new row clause sits in a bullet that also covers an ad-hoc diff target | fixed in 7a9640e |
 | F-29 | Medium | medium | no | correctness | plugin/skills/setup/SKILL.md:49 | edge-path: a `setup` rerun overwrites a block of a higher revision with its older template (re-review 1, confirmed) | fixed in e1f2be7 (red: 2 failing: the block write and the repair do not read the revision) |
 | F-30 | Medium | high | no | spec/intent | plugin/references/setup-workspace.md:53 | plan-drift: the prompt changes the workspace line of a kept newer block, the spec said "keeps it as it is" (re-review 2, confirmed) | fixed in the spec text of the F-29 round: `project-files.md` allows the workspace-line change that `workspace.md` requires |
-| F-31 | Medium | medium | no | test quality | test/setup-block-revision.test.ts:18 | missing-ac-test: no smoke case runs a `setup` rerun on a block of a higher revision; the test reads only the prompt words (re-review 2, confirmed) | blocker |
+| F-31 | Medium | medium | no | test quality | test/setup-block-revision.test.ts:18 | missing-ac-test: no smoke case runs a `setup` rerun on a block of a higher revision; the test reads only the prompt words (re-review 2, confirmed) | listed, B-290 |
 | F-19 | Low | medium | yes | agent instructions | plugin/references/start.md:25 | prompt-ambiguity: "`status` and `handoff` show it" reads as if they display the row | listed (+5 more Low: F-21 decided by D-07; F-23, F-24 pre-existing; F-25 rejected, D-01 keeps one core wording; F-26 the allow list is the planned route of T-05) |
 
 ## Decisions
