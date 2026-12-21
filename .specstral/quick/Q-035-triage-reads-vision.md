@@ -3,7 +3,7 @@ id: Q-035
 title: triage reads the vision
 type: feature
 rigor: lean
-status: building
+status: done
 spec_hash: fa57a9b5bb235e33dd0a94824cfb78ff09704829ac1ca2f7a3593dbc7882f8c3
 ac_test_commits:
   - 840042f365456fa112ec57711a0b331b09e56e0e fa57a9b5bb23
