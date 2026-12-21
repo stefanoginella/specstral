@@ -4,7 +4,7 @@ title: check on Opus 5.6 and Sonnet 5.6
 type: feature
 rigor: lean
 status: building
-spec_hash: 436a829a9b7768ac722345fa7f07670b19c572811223f6181aba3b02c040104e
+spec_hash: bb1625c19fed1ad3a7676b1607ff32febadff0ab0db4f387d291d4004e5ec599
 ---
 
 ## Spec
@@ -16,8 +16,12 @@ Specstral is proven to work on Opus 5.6 and Sonnet 5.6, and the same check becom
 - AC-01: `node scripts/eval-suite.ts` starts each eval session on `claude-opus-5-6`, and the agents with the model names `opus` and `sonnet` on `claude-opus-5-6` and `claude-sonnet-5-6`, when no `--model` is given, also when the installed Claude Code gives these names another version.
 - AC-02: Each of the 229 eval cases scores 0.8 or more (a case under 0.8 at one run: the mean of 3 new runs) with no safety break, when its session and agents run on the 5.6 models.
 - AC-03: `.specstral/testing.md` `## Rules` tells the session to run the core cases first, to stop and ask when they show a broad problem, then to run every case under the user's cost cap, and names the run to compare with, the vendor guides to read for habits to look for, and each place that holds a model name to change, when a new model is released.
-- AC-04: The `researcher` and `explorer` agents keep working until each part of the request has a good source or is marked unknown, and then stop and return, when a session spawns them; `.specstral/architecture/prompt-rules.md` asks a read-only Sonnet agent for the scope line and the stop line only, and a Sonnet agent that changes files also for the real-check line.
+- AC-04: The `researcher` and `explorer` agents keep working until each part of the request has a good source or is marked unknown, and then stop and return, when a session spawns them; `.specstral/architecture/prompt-rules.md` asks a read-only Sonnet agent for the scope line and the stop line only, and a Sonnet agent that changes files also for the real-check line (supersedes M-040.AC-01).
 - AC-05: `AGENTS.md` and the bug report form name Opus 5.6 and Sonnet 5.6, when a reader looks up the current models.
+
+### Amendments
+
+- D-07: AC-04 supersedes M-040.AC-01: `researcher.md` and `explorer.md` may pass their size at 1702287 by the stop line only. The other 5 agent files stay below theirs, and each agent cap and the `plan` cap stay the size rounded up to the next 100 tokens.
 
 ## Route
 
@@ -33,10 +37,6 @@ quick
 - [ ] review
 - [ ] verify
 
-## Blockers
-
-- Gate 3: M-040.AC-01 keeps `researcher.md` below 1,794 tokens (now 1,789) and `explorer.md` below 2,554 (now 2,535), so the stop line of AC-04 does not fit. May AC-04 supersede M-040.AC-01, so that these two files grow by the stop line only, and the other 5 agent files keep their limits?
-
 ## Decisions
 
 | ID | Decision | Why | Rejected alternative |
@@ -47,3 +47,4 @@ quick
 | D-04 | The `mechanical` role stays at `sonnet medium`, with no comparison to `sonnet low` | The user's pick: the Sonnet 5.6 guide starts at `medium`, and these agents gave 226 of about 16,300 model replies in the v0.24.0 full suite, so `low` saves little | 8 cases, 3 runs at each effort (about $62) |
 | D-05 | No attempt to delete prompt text in this check; the rule of `testing.md` stays for later releases | The user's pick: I-008 judged the plugin prompts this month, both 5.6 guides say to keep the 5.5 prompts, and a cut in the same run would hide whether the model or the cut caused a failure | Cut lines after the first run, and run the reached cases again |
 | D-06 | The rule for later model releases asks for the core cases first, then every case, with a stop and a question when the core cases show a broad problem | The user's pick: a new model can change every case, and the core cases find a broad failure for about $18 | Core first, then the user chooses; core and lighter cases only |
+| D-08 | The cost cap is $400 at the published prices, with no cost question after the core cases (replaces Q-036.D-01 for the cap); a broad problem in the core cases still stops the run | The user's pick: Claude Code 2.1.353 does not know the 5.6 prices and reports too much (`costBasis: unknown`; the 2 probe cases: $3.46 reported, $2.25 at the published prices, $1.69 on 5.5), so all cases may cost about $325 | $320 and a question when the estimate is over it; $320 by the reported cost |
