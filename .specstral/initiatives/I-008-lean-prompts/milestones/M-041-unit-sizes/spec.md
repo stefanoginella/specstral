@@ -5,7 +5,7 @@ type: feature
 rigor: lean
 uat: no
 status: building
-spec_hash: 2d48d601e1deb8ab4d39454ecded8cb9a068bb0decc7fc946701385306e6809f
+spec_hash: a36af8c4456c6946b7a3ddff6c8bd3ce26dc2400444a2643d27890b642a21775
 ac_test_commits:
   - 16f67674eb356668fa623087c114abaaf2d6200e 2d48d601e1de
 ---
@@ -59,3 +59,7 @@ The size caps of a quick, a milestone, and an initiative were set by judgment, a
 | D-12 | A quick of 4 to 6 ACs ends its session after the gate-1 approval, and `/specstral:quick Q-###` builds it in a new session (the resume from `defined` exists) | The user's choice in batch 5: with D-09 and D-10 its interview and its build would share one session; a milestone already runs `define` and `build` in separate sessions | No break: rely on the orchestration and compaction |
 | D-13 | The measure of the session context (the largest context in the eval traces, and compactions and handoffs in the unit record) is backlog row B-287, not part of M-041 | The user's choice in batch 5: it needs eval runs and a record format change; no record holds the data today (R-011) | In M-041; no measure |
 | D-14 | A `lean` milestone of more than 8 ACs gets one `implementer` per group of at most 8 AC items, in build order, one after another; 8 ACs or fewer keep one `implementer` | The user's choice in batch 5: at about 12 ACs, one implementer for all AC items carries the whole change in one context; lean milestones of 8 ACs with one implementer ran 1-2 fix rounds (R-011) | A backlog row after the B-287 measure; no change |
+
+## Amendments
+
+- D-15: The two plugin-wide checks of M-039 in `test/audit-sessions.test.ts` (the M-039.AC-02 rule check and the M-039.AC-04 keep check) compare the M-039 baseline with a golden snapshot of the 11 skill bodies and 37 reference files at the M-039 close (63a1dc4), not with the working tree. They locked every later rule change to the M-039 wording, and the AC-04 check kept the quick's "at most 4 batches", which AC-05 forbids. A golden file, as CI checks out only the last commit. The user's choice at gate 3.
