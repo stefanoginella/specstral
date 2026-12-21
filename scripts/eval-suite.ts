@@ -18,7 +18,7 @@ import { addRun, loadCases, loadInputs, MAP_FILE, pluginFiles, pruneMap, reach, 
 
 export const MODEL = 'claude-opus-5-6';
 // The models that the agent names `opus` and `sonnet` mean in an eval session. Without them, the installed Claude Code
-// decides, and an update changes the agents' model with no trace in the results.
+// decides, and an update changes the agents' model: no result file shows it, only the kept trace of a run.
 export const AGENT_MODELS = { ANTHROPIC_DEFAULT_OPUS_MODEL: 'claude-opus-5-6', ANTHROPIC_DEFAULT_SONNET_MODEL: 'claude-sonnet-5-6' };
 export const JUDGE = 'claude-haiku-5-5';
 export const MIN_LEFT = 1;
