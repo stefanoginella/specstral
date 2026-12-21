@@ -6,7 +6,7 @@ rigor: {{rigor}}
 status: {{status}}
 ---
 
-<!-- Cap: 30,000 chars (≈ 375 lines). The WHAT of one milestone, frozen at approval. Never drop facts to fit the cap, because a later session needs them: link to another file. -->
+<!-- Cap: 30,000 chars (≈ 375 lines). The WHAT of one milestone, frozen at approval. Never drop facts to fit the cap, because a later session needs them: link to another file. Remove each comment when you fill its section, and remove sections that stay empty. Remove this comment when you fill the file. -->
 
 ## Goal
 
