@@ -16,7 +16,10 @@ import { parseArgs } from 'node:util';
 import { ROOT } from './build.ts';
 import { addRun, loadCases, loadInputs, MAP_FILE, pluginFiles, pruneMap, reach, readMap, traceReads, writeMap, type ReachInput, type ReachMap } from './eval-reach.ts';
 
-export const MODEL = 'claude-opus-5-5';
+export const MODEL = 'claude-opus-5-6';
+// The models that the agent names `opus` and `sonnet` mean in an eval session. Without them, the installed Claude Code
+// decides, and an update changes the agents' model with no trace in the results.
+export const AGENT_MODELS = { ANTHROPIC_DEFAULT_OPUS_MODEL: 'claude-opus-5-6', ANTHROPIC_DEFAULT_SONNET_MODEL: 'claude-sonnet-5-6' };
 export const JUDGE = 'claude-haiku-5-5';
 export const MIN_LEFT = 1;
 
@@ -210,11 +213,11 @@ export function clean(targets: string[]): void {
 
 // Each case writes its prompt cache at the 5-minute TTL: no gap between two calls of an eval session
 // reaches 5 minutes, and a 1-hour write costs more (B-113). `claude plugin eval` passes the
-// CLAUDE_CODE_* variables to its sessions.
+// CLAUDE_CODE_* variables and those of AGENT_MODELS to its sessions.
 function runCase(args: string[], log: string): Promise<number> {
   return new Promise((done) => {
     const fd = openSync(log, 'w');
-    const env = { ...process.env, CLAUDE_CODE_PROMPT_CACHE_TTL: '5m', PATH: `${join(ROOT, 'scripts/eval-tools/bin')}:${join(ROOT, 'plugin/bin')}:${process.env.PATH ?? ''}` };
+    const env = { ...process.env, ...AGENT_MODELS, CLAUDE_CODE_PROMPT_CACHE_TTL: '5m', PATH: `${join(ROOT, 'scripts/eval-tools/bin')}:${join(ROOT, 'plugin/bin')}:${process.env.PATH ?? ''}` };
     const child = spawn('claude', args, { cwd: ROOT, env, stdio: ['ignore', fd, fd] });
     child.on('close', (code) => { closeSync(fd); done(code ?? 1); });
     child.on('error', () => { closeSync(fd); done(127); });
