@@ -53,6 +53,60 @@ test('banned phrases fail', () => {
   }
 });
 
+test('M-034.AC-04: an in-doubt, think-less, or tool-minimizing line fails with its rule, file, and line, in each variant of D-06', () => {
+  const lines: Array<[string, string]> = [
+    ['in-doubt', 'When in doubt, ask.'],
+    ['in-doubt', 'If you are IN DOUBT about the scope, stop.'],
+    ['think-less', 'Think less on small steps.'],
+    ['think-less', 'think briefly, then act.'],
+    ['think-less', 'Think quickly.'],
+    ["think-less", "Don't overthink the plan."],
+    ['think-less', 'Don’t think about it.'],
+    ['think-less', 'Do not reason about the rest.'],
+    ['think-less', 'No need to think here.'],
+    ['think-less', 'Avoid reasoning at length.'],
+    ['tool-minimizing', 'Minimize tool calls.'],
+    ['tool-minimizing', 'Reduce the number of tool calls.'],
+    ['tool-minimizing', 'Limit tool use.'],
+    ['tool-minimizing', 'Use as few tool calls as you can.'],
+    ['tool-minimizing', 'Make fewer tool calls.'],
+    ['tool-minimizing', 'Call tools only when strictly necessary.'],
+    ['tool-minimizing', 'Use tools only when necessary.'],
+  ];
+  for (const [rule, line] of lines) {
+    const issues = lintPlugin(plugin({ 'references/a.md': `# A\n\nText.\n${line}\n` }));
+    assert.deepEqual(issues.map((i) => formatIssue(i).split(': ')[0]), [`error plugin/references/a.md:4 ${rule}`], line);
+  }
+});
+
+test('M-034.AC-04: lines near the reader rules pass, and the plugin text passes them', () => {
+  for (const line of ['No doubt it works.', 'Think about the reason first.', 'A change of a handful of tool calls.', 'The reason: do not repeat it.', 'Use the tool when the file exists.']) {
+    assert.deepEqual(rules({ 'references/a.md': `${line}\n` }), [], line);
+  }
+  assert.deepEqual(lintPlugin(join(ROOT, 'plugin')).filter((i) => ['in-doubt', 'think-less', 'tool-minimizing'].includes(i.rule)), []);
+});
+
+test('the reader rules hold in a code fence and an inline code span', () => {
+  assert.deepEqual(rules({ 'references/a.md': '```\nWhen in doubt, ask.\n```\n' }), ['error in-doubt']);
+  assert.deepEqual(rules({ 'references/a.md': 'The brief says `Minimize tool calls.` here.\n' }), ['error tool-minimizing']);
+});
+
+test('reworded reader-rule lines fail too', () => {
+  const lines: Array<[string, string]> = [
+    ['in-doubt', 'When in  doubt, ask.'],
+    ['think-less', 'Do  not think about it.'],
+    ['think-less', 'No need  to  reason here.'],
+    ['tool-minimizing', 'Minimize your tool calls.'],
+    ['tool-minimizing', 'Reduce number of tool calls.'],
+    ['tool-minimizing', 'Limit the count of your tool calls.'],
+    ['tool-minimizing', 'Reduce  a  number  of  tool  calls.'],
+    ['tool-minimizing', 'Only use tools when necessary.'],
+    ['tool-minimizing', 'Only call the tools when strictly necessary.'],
+    ['tool-minimizing', 'Use tools  only  when  strictly  necessary.'],
+  ];
+  for (const [rule, line] of lines) assert.deepEqual(rules({ 'references/a.md': `${line}\n` }), [`error ${rule}`], line);
+});
+
 test('a missing referenced file fails', () => {
   assert.deepEqual(rules({ 'references/a.md': 'Read <plugin root>/references/missing.md.\n' }), ['error reference']);
   assert.deepEqual(rules({ 'skills/demo/SKILL.md': skill(outline('Read ${CLAUDE_PLUGIN_ROOT}/references/missing.md.\n')) }), ['error reference']);
@@ -91,7 +145,8 @@ test('caps warn at the cap and fail over 1.5x', () => {
   const flags = 'disable-model-invocation: true';
   assert.deepEqual(rules({ 'skills/demo/SKILL.md': skill(outline(), `name: demo\ndescription: ${long(251)}\n${flags}`) }), ['warn cap']);
   assert.deepEqual(rules({ 'skills/demo/SKILL.md': skill(outline(), `name: demo\ndescription: ${long(376)}\n${flags}`) }), ['error cap']);
-  assert.deepEqual(rules({ 'skills/demo/SKILL.md': skill(outline(long(12_001))) }), ['warn cap']);
+  // A skill body fails over its cap (M-038.AC-02, D-02).
+  assert.deepEqual(rules({ 'skills/demo/SKILL.md': skill(outline(long(12_001))) }), ['error cap']);
   assert.deepEqual(rules({ 'skills/demo/SKILL.md': skill(outline(long(18_001))) }), ['error cap']);
   assert.deepEqual(rules({ 'references/start.md': long(8_500) }), []);
   assert.deepEqual(rules({ 'references/start.md': long(8_501) }), ['warn cap']);
@@ -143,7 +198,7 @@ test('the major HOW line of the define skill, build-rules.md, and the implemente
 });
 
 test('the app-run line of the reviewer is equal in the verifier, checker, implementer, test writer, visual check, build rules, and review', () => {
-  const files = ['agents/reviewer.md', 'agents/verifier.md', 'agents/checker.md', 'agents/implementer.md', 'agents/test-writer.md', 'references/visual-check.md', 'references/build-rules.md', 'references/review.md'];
+  const files = ['agents/reviewer.md', 'agents/verifier.md', 'agents/checker.md', 'agents/implementer.md', 'agents/test-writer.md', 'references/visual-check.md', 'references/build-rules.md', 'references/review-adhoc.md'];
   const real = Object.fromEntries(files.map((f) => [f, readFileSync(join(ROOT, 'plugin', f), 'utf8')]));
   const only = (files: Record<string, string>) => rules(files).filter((r) => r.endsWith('app-run'));
   assert.deepEqual(only(real), []);
@@ -154,8 +209,8 @@ test('the app-run line of the reviewer is equal in the verifier, checker, implem
   assert.deepEqual(only(master), files.slice(1).map(() => 'error app-run'));
 });
 
-test('the workspace-writes line of build-rules.md is equal in the implementer, test writer, and checker, and a missing or different copy names its file', () => {
-  const files = ['references/build-rules.md', 'agents/implementer.md', 'agents/test-writer.md', 'agents/checker.md'];
+test('the workspace-writes line of build-workspace.md is equal in the implementer, test writer, and checker, and a missing or different copy names its file', () => {
+  const files = ['references/build-workspace.md', 'agents/implementer.md', 'agents/test-writer.md', 'agents/checker.md'];
   const real = Object.fromEntries(files.map((f) => [f, readFileSync(join(ROOT, 'plugin', f), 'utf8')]));
   const named = (changed: Record<string, string>) => lintPlugin(plugin({ ...real, ...changed })).filter((i) => i.rule === 'workspace-writes').map((i) => `${i.level} ${i.file}`);
   assert.deepEqual(named({}), []);

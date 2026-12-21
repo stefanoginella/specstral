@@ -3,4 +3,5 @@ I-001 active "shop"
   M-001 done "step 1" uat: no
   M-002 planned "step 2" uat: no
   M-003 defined "step 3" uat: no
+Setup: the AGENTS.md block is out of date → /specstral:setup
 Next: /specstral:define M-002

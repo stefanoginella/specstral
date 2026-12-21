@@ -242,7 +242,7 @@ function setWorkUnit(project: Project, unit: Unit, type: 'M' | 'Q', raw: string,
     const questions = openQuestions(type, doc);
     if (questions.length > 0) throw refuse('open-questions', `${id} has ${questions.length} open question(s): ${questions.join(' ')}`, 'resolve them with the user and remove the section, then approve.');
     const count = acs(unit, doc).length;
-    if (type === 'Q' && count > QUICK_ACS) throw refuse('quick-acs', `${id} has ${count} ACs; a quick has at most ${QUICK_ACS}.`, 'cut the ACs to 3 with the user, or route the work to a milestone.');
+    if (type === 'Q' && count > QUICK_ACS) throw refuse('quick-acs', `${id} has ${count} ACs; a quick has at most ${QUICK_ACS}.`, `cut the ACs to ${QUICK_ACS} with the user, or route the work to a milestone.`);
     if (type === 'M' && scalar(doc, 'uat') === undefined) throw refuse('uat', `${id} has no uat field.`, 'write uat: yes or uat: no in spec.md, then approve.');
     return { status: 'defined', spec_hash: unitHash(type, raw) };
   }

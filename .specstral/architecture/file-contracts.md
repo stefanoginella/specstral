@@ -45,7 +45,7 @@ Section contracts. The CLI and the Stop hook parse these, so headings and line f
 
 Unit: characters (Unicode code points). Templates show "N chars (≈ M lines)". Why: lines are gamed by long table rows.
 
-- Hard caps (warn at the cap, fail at 1.5×): always-loaded and contract files: the `AGENTS.md` block, `constitution.md`, and the plugin files.
+- Hard caps (warn at the cap, fail at 1.5×): always-loaded and contract files: the `AGENTS.md` block, `constitution.md`, and the plugin files. A plugin skill body fails at its cap, not at 1.5× (M-038 D-02). Why: only the skill body comes back after compaction, and a body that passes `npm run check` over its cap grows until a rule needs a trim (B-231).
 - Soft caps (warn only): all other files. Rule: never drop facts to fit; split or link. Why: hard caps on specs caused fact-dropping compression.
 - `specstral check` measures the project files. The plugin repo's own checks measure the plugin files.
 - `check` enforces only file caps and `## Summary` caps. Row limits are template guidance (`project-files.md` `## Tree`).
@@ -84,9 +84,9 @@ Summaries: a `## Summary` (≤2,000 chars) at the top of the initiative `plan.md
 
 ## Record siblings
 
-A milestone `report.md` that is over its cap, or whose next write would pass it, moves the detail of one section to a record sibling `report-<topic>.md` next to it, `<topic>` a lowercase slug (for example `report-findings.md`), from the template `report-sibling.md`. Why: the record keeps every fact, and a later session reads only the part it needs (I-004 D-19). Its writers are those of `report.md`, at the close routine (`project-files.md` `## Writers`).
+A milestone `report.md` over its cap, or one that its next write would pass, moves the detail of one section to a record sibling `report-<topic>.md` next to it, `<topic>` a lowercase slug (for example `report-findings.md`), from the template `report-sibling.md`. Why: the record keeps every fact, and a later session reads only the part it needs (I-004 D-19). Its writers are those of `report.md`, at the close routine (`project-files.md` `## Writers`).
 
-- The last resort (M-022 D-04): a sibling only when the record is over its cap or its next write would pass it. First the sibling of the section that the write adds to grows; else the largest section that may move and has no sibling moves. `## Summary`, `## Checklist`, `## Blockers`, `## AC tests`, and `## Client commits` never move. At most 2 siblings per record: with 2, the detail goes to the sibling closer in topic, also past its cap, and the session summary names the milestone as too big for one record. Why: the CLI and the Stop hook read these sections, and a record over 90,000 chars is a milestone too big, a `plan` matter.
+- The last resort (M-022 D-04): a sibling only when the record is over its cap or its next write would pass it. The order: the sibling of the section that the write adds to grows first; else the largest movable section without a sibling moves. `## Summary`, `## Checklist`, `## Blockers`, `## AC tests`, and `## Client commits` never move. At most 2 siblings per record: with 2, the detail goes to the closer sibling by topic, even past its cap, and the session summary names the milestone as too big for one record. The rule: `plugin/references/close.md` `## Invariants` (M-036). Why: the CLI and the Stop hook read these sections, and a record over 90,000 chars is a milestone too big, a `plan` matter.
 - The moved section stays in `report.md` in short form (a line or two on what the sibling holds), with the link `[<text>](report-<topic>.md)`. `## Findings` keeps one short row per finding, since its table contract stays, and the sibling holds the full rows; a result change updates both rows.
 - The sibling's first line names its record and the section whose detail it holds (for example `# M-019 report.md: ## Findings`), or the checklist items (`# M-019 report.md: the eval runs of T-09`); its headings and table columns repeat that section's.
 - A quick record has no sibling: its cap is higher (M-022 D-02).

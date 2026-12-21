@@ -55,5 +55,5 @@ export function capMessage(cap: Cap, size: number): string {
   return `${cap.what} is ${size.toLocaleString('en-US')} chars, ${over} ${kind} of ${cap.chars.toLocaleString('en-US')}.`;
 }
 
-// A quick has at most 3 ACs (.specstral/architecture/release-and-quick.md ## quick): more is a milestone.
-export const QUICK_ACS = 3;
+// A quick has at most 6 ACs (.specstral/architecture/release-and-quick.md ## quick): more is a milestone.
+export const QUICK_ACS = 6;

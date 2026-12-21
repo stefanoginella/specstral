@@ -1,6 +1,6 @@
 # Explore routine
 
-An explore turns a vague idea for a new initiative into a clear one, before any plan. `plan` runs this routine only when the user accepts or asks for an explore.
+An explore turns a vague idea for a new initiative into a clear one, before any plan. `plan` runs this routine only when the user accepts or asks for an explore; it reads `## Proposal` for each new initiative, after the first question batch, and when the user asks for an explore.
 
 ## Goal
 
@@ -50,6 +50,13 @@ questions.
 
 Refs: R-001
 ```
+
+## Proposal
+
+`plan` reads this section for a new initiative, after the first question batch, and when the user asks for an explore.
+
+- For a new initiative only, after the first question batch, rate the readiness rows: problem, user, outcome, scope edge, constraints, direction, each `stated`, `inferable`, or `unknown`. When 2 or more rows are `unknown`, or 2 or more directions are still open, propose an explore: write the readiness table in your message, then ask one question with what an explore gives (an R file with the readiness, 2-3 directions with trade-offs, and prior art, on its own `r-###-` branch, with no initiative yet) and the choice to skip it and plan now. The user can also ask for or skip an explore at any time. A clear idea gets no proposal. Why: a plan built on a vague idea comes back as amendments.
+- While an initiative is in flight (`active`, or an unmerged `i-###-` branch), there is no explore: a new idea is a `## Next` row in `roadmap.md`. Why: `specstral new I` refuses in that state.
 
 ## Plan after an explore
 

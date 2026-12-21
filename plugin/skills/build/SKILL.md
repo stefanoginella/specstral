@@ -35,12 +35,12 @@ A `defined` milestone turned into its checked work on the initiative branch (tes
 
 ## Invariants
 
-- The rigor in the `spec.md` frontmatter decides who does the work (`build-rules.md`). `strict`: the checklist has one item per task of `plan.md`, and the session orchestrates the agents. `lean`: one item per AC, and the session orchestrates the `lean` agents: a test writer (a `feature` milestone), one implementer for the items, and one per fix round or failed check; a `design` or `spike` milestone stays with the session. `plan.md` is living: a task the build adds or splits gets the next `T-##`. Why: the user approved the rigor with the spec.
+- The rigor in the `spec.md` frontmatter decides who does the work (`build-rules.md`). `strict`: the checklist has one item per task of `plan.md`, and the session orchestrates the agents. `lean`: one item per AC, and the session orchestrates the `lean` agents: a test writer (a `feature` milestone), one implementer for the items (over 8 items, one per group of at most 8, by `build-rules.md`), and one per fix round or failed check; a `design` or `spike` milestone stays with the session. `plan.md` is living: a task the build adds or splits gets the next `T-##`. Why: the user approved the rigor with the spec.
 - The record is `report.md`, from `${CLAUDE_PLUGIN_ROOT}/templates/report.md` (write the `id`), next to `spec.md`. Why: one record per milestone.
 - Gate 3 (`build-rules.md`): the amendment goes in `spec.md` `## Amendments`, after the last `D-##` of the milestone. A big change is a re-define: the user re-runs `/specstral:define M-###`. Why: `spec.md` holds the approved WHAT.
 - After step 9 of `build-rules.md`, close: the Output items below, `specstral set M-### done` (only with `uat: no` and the checklist closed), and the close routine; then push the close commit when a remote exists. With `uat: yes`, the next command is `/specstral:uat M-###`. Why: with `uat: yes` the user accepts the milestone in `uat`.
 - Open blockers wait for the user: in `uat` with `uat: yes`, else at release. Why: `build` does not decide for the user.
-- Workspace mode (a `workspace:` key in `config.yaml`): the code, the tests, their commits, and a draft PR go to the client repo by the workspace rules of `build-rules.md`, and the client PR title and body hold none of the Specstral text of the Output (no ID, `.specstral/` path, or `Refs:` line); `report.md` gets `## Client commits` and the `## AC tests` map lines. Why: the client repo stays free of Specstral, and the root keeps the trace.
+- Workspace mode (a `workspace:` key in `config.yaml`): the code, the tests, their commits, and a draft PR go to the client repo by the workspace rules of `build-workspace.md`, and the client PR title and body hold none of the Specstral text of the Output (no ID, `.specstral/` path, or `Refs:` line); `report.md` gets `## Client commits` and the `## AC tests` map lines. Why: the client repo stays free of Specstral, and the root keeps the trace.
 
 ## Output
 
@@ -80,7 +80,7 @@ Refs: M-001
 
 ## Done when
 
-- The `Done when` items of `build-rules.md` are true.
+- The `Done when` items of `build-rules.md` and its parts are true.
 - The `changelog:` list is written (when a change is user-visible), and the close routine is done. The milestone is `done` with `uat: no`, and stays `building` with `uat: yes`.
 - The summary gives the outcome first, then one line per built item, open blocker (with the command that asks it next), and suggested extra (by its backlog row), without the record's text again, and ends in the form of `close.md`.
 

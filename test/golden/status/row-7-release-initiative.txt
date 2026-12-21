@@ -2,4 +2,5 @@ specstral dev
 I-001 active "shop"
   M-001 done "step 1" uat: no
   M-002 done "step 2" uat: no
+Setup: the AGENTS.md block is out of date → /specstral:setup
 Next: /specstral:release I-001

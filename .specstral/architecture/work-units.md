@@ -16,14 +16,14 @@ Project (the repo root)
 
 - A releasable effort: a full feature or a full first implementation.
 - SemVer bump: minor or major (`git.md` `## Versioning`).
-- 1 milestone is fine. Soft warn at ~8 milestones: offer a split. The extra milestones become a new initiative in `roadmap.md` (Next or Later). This is the only overflow method.
+- 1 milestone is fine. Soft warn at ~12 milestones (M-041 D-04): offer a split. The extra milestones become a new initiative in `roadmap.md` (Next or Later). This is the only overflow method.
 - One initiative is `active` at a time. `specstral new I` refuses while another initiative is `active`, or while an unmerged `i-*` branch exists.
 
 **Milestone `M-###`**
 
 - A significant step of an initiative. One `build` session builds it.
-- Soft warn at ~8 ACs or ~10 tasks.
-- The first `feature` milestone of an initiative is a thin end-to-end slice: the main path end to end, plus only the edge cases without which it is not usable. About 5 ACs at most; other edge cases go to a later milestone.
+- Soft warn at ~12 ACs or ~15 tasks, a `design` milestone included (M-041 D-02, D-06, D-07). Why: the unit records show no strain at the old caps of ~8 ACs and ~10 tasks, and findings follow rigor and domain, not the AC count ([R-011](../research/R-011-unit-sizes.md)).
+- The first `feature` milestone of an initiative is a thin end-to-end slice (its main path, plus only the edge cases it needs to be usable), with no AC number of its own: the milestone cap holds for it (M-041 D-03); the other edge cases come later.
 - Has a type (`milestone-types.md`) and a rigor (`## Rigor`). The two fields are separate.
 
 **Task `T-##`**
@@ -81,7 +81,7 @@ Rigor sets how much process a milestone gets. It changes who does the work (mode
 | Interview + research (`commands.md` `## Start, interview, and close routines`) | a smaller tree (`define`: usually 2-4 batches) | a deeper tree: failure modes, limits, risks, sensitive paths; + prior art |
 | Artifacts | `spec.md`, `report.md` | + `plan.md` with a test design section; approved with the spec |
 | Tasks | none | `T-##` |
-| Who builds | the session orchestrates: one test writer, one implementer for all AC items, one implementer per fix round (review, `uat`, a failed check, or red CI); a quick whose code change takes a handful of tool calls (one AC whose change edits one existing source file and its test), and a `design` or `spike` unit, stay with the session | the session orchestrates: test writer, implementer per task, verify agent (agent `checker`) |
+| Who builds | the session orchestrates: one test writer, one implementer for all AC items (over 8 ACs: one per group of at most 8 AC items, in build order, one after another; M-041 D-14), one implementer per fix round (review, `uat`, a failed check, or red CI); a quick whose code change takes a handful of tool calls (one AC whose change edits one existing source file and its test), and a `design` or `spike` unit, stay with the session | the session orchestrates: test writer, implementer per task, verify agent (agent `checker`) |
 | AC tests | the test writer, first (the session, in a quick of a handful of tool calls) | the test writer, first |
 | Verify | the session runs the checks | the verify agent |
 | Review lenses | 1 combined lens agent; + a security lens on sensitive paths; + an agent instructions lens on a diff of prompts (`review.md` `## Lens selection`) | core + relevant lens agents (`review.md` `## Lens selection`) |
@@ -90,7 +90,7 @@ Rigor sets how much process a milestone gets. It changes who does the work (mode
 
 Why `lean` orchestrates too (Q-017): a `lean` session that wrote the code itself filled its context (340k to 500k tokens in this repo's builds), and the fallback implementer never ran. One agent per sizeable part keeps each chain of work in one context and the session small; a change of a handful of tool calls costs less than a fresh context. The review stays a separate agent, because a fresh context finds what the author missed.
 
-A `strict` quick gets the `strict` column, except `plan.md` and tasks: its checklist has one item per AC. Its interview keeps the quick's batch cap (`release-and-quick.md` `## quick`). Why: a quick has at most 3 ACs, and `strict` has one meaning.
+A `strict` quick gets the `strict` column, except `plan.md` and tasks: its checklist has one item per AC. Its interview keeps the quick's batch cap (`release-and-quick.md` `## quick`). Why: a quick has at most 6 ACs, and `strict` has one meaning.
 
 The `strict` verify agent also re-runs the AC tests at each recorded AC-test commit and sees them fail. A later AC-test commit whose tests pass with the code already there (for example an approved AC-test fix) records `green: <reason>` as its failure summary; only then the verify agent accepts a green run. Why: an AC test that passes before the code proves nothing, and a fix of a wrong test can meet correct code.
 

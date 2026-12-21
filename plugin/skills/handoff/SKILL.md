@@ -50,8 +50,6 @@ Then a summary for the user: the file path and the command to type in a new sess
 ## Done when
 
 - The handoff file exists in `.specstral/.local/handoff/`, with the chat-only state, the pointers, the focus, the next step, and the delete line.
-- Line 1 is the exact command with the file path, when the work belongs to a command.
-- No tracked file changed other than the uncommitted `.gitignore` entry, and no state, commit, or branch changed.
 - The summary gives the file path and the command to type, names the `.gitignore` entry when handoff added it, and names each left-out item of a focus.
 
 ## Stop and ask when

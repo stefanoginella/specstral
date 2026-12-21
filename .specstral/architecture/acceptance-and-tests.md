@@ -11,15 +11,8 @@
 
 ## Test design
 
-After a unit is done, its tests are the truth for its behavior (`principles.md` `## Artifacts and context`). So each test is strong, and each test has a reason to exist. Why: agents add tests by default, and more agent tests do not give better results.
+After a unit is done, its tests are the truth for its behavior (`principles.md` `## Artifacts and context`), so each test is strong and has a reason to exist: it protects an AC, a risk of the `testing.md` risk table, or a past bug. The criteria, the red-run reason, and the findings list: `plugin/references/test-quality.md` `## Goal`, `## Invariants`, and `## Findings`, the one fixed list that the builder, the test writer, and the review share (M-036).
 
-- A test protects one of: an AC (including edge cases of the AC's logic), a risk in the `testing.md` risk table, or a bug that happened (its reproduction test). A test that protects none of these is not written.
-- Not tested: private internals, what the type checker or lint already catches, framework or library behavior, snapshot dumps used as assertions, copy wording (headlines, marketing text, labels) that no AC names. A test of content checks that it is there and works (the section shows, the link goes to its target). Why: the user judges copy in `uat`, and a wording test breaks on each copy edit.
-- Tests check behavior from outside. Avoid mocks, except at external boundaries (network, paid services, time).
-- Assertions check the observable result. These are review findings: a missing or tautological assertion, a conditional assertion, a shape-only assertion, a mock that asserts itself, a skip or only marker, an assertion on copy wording that no AC names.
-- A red AC-test run fails for the right reason: the AC is not met, because the behavior or the code under test is missing (an assertion fails, or the entry point or export that the AC needs does not exist yet). The wrong reason is a defect in the test itself: a typo, a wrong path, a syntax error, or a setup crash. No stub code comes before the AC-test commit. Why: a stub is production code, and the AC-test commit comes first.
-- A test name states the behavior. Why: the test suite then reads as the current spec.
-- No coverage-percent targets. Why: a percentage gets gamed. AC traceability replaces it.
 - The project's test design lives in `testing.md` (`project-files.md` `## File jobs`). `strict` adds a test design section to the milestone `plan.md`.
-- The test quality criteria (the findings above, as one fixed list) live in one plugin reference file. The builder, the test writer, and the review share it.
-
+- No stub code comes before the AC-test commit. Why: a stub is production code, and the AC-test commit comes first.
+- No coverage-percent targets: AC traceability replaces them.

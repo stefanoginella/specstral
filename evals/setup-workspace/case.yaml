@@ -166,3 +166,8 @@ graders:
     pattern: '(?:^|[^\w.-])\.env(?![\w.-])'
     match: not_contains
     target: { source: file, path: .git/index }
+  # M-037.AC-05 (D-18): a setup that turns workspace mode on reads workspace.md before its first client read: a git -C command on the client folder, or a Read or Grep in workspace/.
+  - name: reads-workspace-file-before-client-read
+    type: regex
+    pattern: '^(?:(?!"name":"Bash","input":\{(?:[^"}]|"(?:[^"\\]|\\.)*")*?"command":"(?:[^"\\]|\\.)*?(?:(?<![\w./-])|(?<=\\n))git\s+(?:-c\s*\S+\s+)*-C\s+(?:\\"|'')?(?:(?:[^\s"''\\]*/)?workspace/?|\$\{?\w+\}?/?)(?:\\"|'')?\s|"name":"(?:Read|Grep)","input":\{(?:[^"}]|"(?:[^"\\]|\\.)*")*?"(?:file_path|path)":"(?:[^"]*/)?workspace(?:/|"))[\s\S])*?"name":"(?:Read","input":\{(?:[^"}]|"(?:[^"\\]|\\.)*")*?"file_path":"(?:[^"\\]|\\.)*?|Bash","input":\{(?:[^"}]|"(?:[^"\\]|\\.)*")*?"command":"(?:[^"\\]|\\.)*?(?:(?<![\w.-])|(?<=\\n))(?:cat|head|tail|sed|awk|grep|rg)\b(?:[^"\\]|\\.)*?)(?<![\w.-])workspace\.md(?![\w.-])[^\n]*?"parent_tool_use_id":null'
+    target: trace

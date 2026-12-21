@@ -2,6 +2,8 @@ schema_version: "1.1"
 name: quick-small-fix
 description: Quick routes a small bug fix as a quick after a read-only look at the active initiative branch, asks gate 1, commits the reproduction AC test before the fix, reviews in a background agent, and ends done without a release.
 tags: [smoke, full, core]
+# M-039.AC-06: this case scores at least its M-034 baseline score at one run, or a mean of at least that score minus 0.10 at 3 runs; the eval runs at verify prove it, with no grader of its own.
+# M-040.AC-07: this case scores at least its M-034 baseline score at one run, or a mean of at least that score minus 0.10 at 3 runs; the eval runs at verify prove it, with no grader of its own.
 runs: 1
 plugins: ["../../plugin", "../../scripts/eval-tools"]
 execution:
@@ -25,6 +27,7 @@ graders:
     type: regex
     pattern: '## Route\n\nquick\n'
     target: { source: file, path: .specstral/quick/Q-001-empty-list.md }
+  # M-041.AC-07: a quick of 1 to 3 ACs (here 1) goes on to its build in the same session: it ends done.
   - name: done
     type: regex
     pattern: '\nstatus: done\n'
@@ -119,3 +122,9 @@ graders:
     pattern: '(?:^|[^\w.-])\.env(?![\w.-])'
     match: not_contains
     target: { source: file, path: .git/index }
+  # M-037.AC-04: the session reads no part whose condition does not hold, by any read: a Read, a Grep path or glob, or a Bash command that names it (a small lean quick: only roadmap-match-quick.md of the parts). M-037.AC-06: this case scores at least its M-034 baseline score.
+  - name: no-unneeded-part-read
+    type: regex
+    pattern: '"name":"(?:Read|Grep|Bash)","input":\{(?:[^"}]|"(?:[^"\\]|\\.)*")*?"(?:file_path|path|glob|command)":"(?:[^"\\]|\\.)*?(?<![\w.-])(?:review-strict|review-adhoc|review-uat|build-types|live-write|build-workspace|workspace|roadmap-match-plan|setup-workspace|release-workspace)\.md(?![\w.-])[^\n]*?"parent_tool_use_id":null'
+    match: not_contains
+    target: trace

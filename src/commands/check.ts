@@ -1,6 +1,7 @@
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { MAP_LINE, acTestCommits, acTestRepos, acs, isFeature, mapLines, mapProblem, referencedAcs, tamperIssues, testFiles, testGlobs, traced, unreachedCommits, type Ac, type TestRepo } from '../ac-tests.ts';
+import { BLOCK_END, BLOCK_START, agentsBlock } from '../agents-block.ts';
 import { parse } from '../args.ts';
 import { backlogIds, dueField, namesHeldRow, nextRows } from '../backlog.ts';
 import { CAPS, QUICK_ACS, REPORT_SUMMARY_OVER, SUMMARY_CAP, capLevel, capMessage, chars, type Cap } from '../caps.ts';
@@ -150,9 +151,6 @@ const PROJECT_CAPS: Array<[string, Cap]> = [
   ['glossary.md', CAPS.glossary],
 ];
 
-const BLOCK_START = '<!-- specstral:start -->';
-const BLOCK_END = '<!-- specstral:end -->';
-
 // The project files outside units, and the AGENTS.md managed block with its markers.
 function checkProjectCaps(ctx: Context): void {
   const { project } = ctx;
@@ -160,13 +158,8 @@ function checkProjectCaps(ctx: Context): void {
     const doc = project.doc(join(project.dir, name));
     if (doc) checkCap(ctx, doc.path, cap, doc.text);
   }
-  const agents = join(project.root, 'AGENTS.md');
-  if (!existsSync(agents)) return;
-  const text = readFileSync(agents, 'utf8').replaceAll('\r\n', '\n');
-  const start = text.indexOf(BLOCK_START);
-  const end = text.indexOf(BLOCK_END, start);
-  if (start === -1 || end === -1) return;
-  checkCap(ctx, agents, CAPS.agentsBlock, text.slice(start, end + BLOCK_END.length), text.slice(0, start).split('\n').length);
+  const block = agentsBlock(project.root);
+  if (block) checkCap(ctx, join(project.root, 'AGENTS.md'), CAPS.agentsBlock, block.text, block.line);
 }
 
 // Area files (.specstral/architecture/project-files.md ## File jobs, .specstral/architecture/cli.md ## CLI): a base file of .specstral/ and the folder of its area files.
@@ -425,7 +418,7 @@ function checkUnit(ctx: Context, files: UnitFiles): void {
   if (unit.type === 'Q') {
     const all = acs(unit, main);
     const extra = all[QUICK_ACS];
-    if (extra) error(ctx, main, extra.line.line, 'quick-acs', `${unit.id} has ${all.length} ACs; a quick has at most ${QUICK_ACS}.`, 'cut the ACs to 3, or route the work to a milestone.');
+    if (extra) error(ctx, main, extra.line.line, 'quick-acs', `${unit.id} has ${all.length} ACs; a quick has at most ${QUICK_ACS}.`, `cut the ACs to ${QUICK_ACS}, or route the work to a milestone.`);
   }
   if (unit.type === 'M' && type === 'design') {
     for (const ac of acs(unit, main)) {

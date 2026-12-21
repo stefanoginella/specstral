@@ -1,6 +1,6 @@
 # Setup doc rules
 
-The rules of `setup` for the doc fates and the release history (brownfield), the line fixes (each run), and the batch-2 question that asks about them and, on a rerun with settings text, about a missing `config.yaml` value. `<plugin root>` is the folder that holds this `references/` folder.
+The rules of `setup` for the doc fates and the release history (brownfield), the line fixes (each run), the batch-1 interview, and the batch-2 question that asks about them and, on a rerun with settings text, about a missing `config.yaml` value. `<plugin root>` is the folder that holds this `references/` folder.
 
 ## Goal
 
@@ -30,6 +30,13 @@ After setup, each fact and each rule has one home: each old doc has one owner or
   - A conflict (the line contradicts a rule): the choices are delete, move, and keep; propose one of them. Move: the line's text replaces the conflicting fact in its `.specstral/` file (in `config.yaml`, the line's value replaces the key's value), and the line is deleted. Offer move only into a file that setup writes (`<plugin root>/references/writers.md`), so a conflict with the managed block or with `design.md` offers only delete or keep. Why: setup rewrites the block on each run, and the design milestones own `design.md`.
   - List only the copies and the conflicts. A line with a rule that has no home in `.specstral/` is not listed, and the question says nothing about the other lines, also not that they stay. Why: session rules belong in the agent files, and a line that stays needs no answer.
   - A line that the user kept in an earlier run is listed again; no config key records it. Why: a kept conflict is still a contradiction, and a new key changes a stored format.
+- The interview is batch 1; the question below is batch 2. Each batch is one ask-tool call or one text batch, by the long-question rule of `start.md`: brownfield batch 1 goes as text (its fact list is long, `setup-facts.md`), greenfield batch 1 in one ask-tool call. With no ask tool, write each batch as text with the same questions, choices, and one item per line, end the turn, and commit nothing before the answers. The questions, each with its choices and what each one does, the recommended choice first with its why clause (a fact with its source, or `judgment: <reason>`):
+  - Brownfield only: confirm or correct the facts.
+  - The version scheme: `semver` (default): tagged releases, from the current version or from 0.1.0; `none`: for deploy-only projects, with dated changelog headings and no tags.
+  - The branch-protection question of `<plugin root>/skills/setup/SKILL.md`.
+  - Optional, one item: the defaulted settings, `default_rigor` and each `agents` role with its value (on a rerun the current one, else the one you will write), with two choices: keep them (recommended; no answer keeps them too), or change one by a free-text reply in this batch, read as settings text (`<plugin root>/skills/setup/SKILL.md` `## Invariants`). Also name the later form, a rerun: `/specstral:setup set default_rigor to strict`.
+  Do not ask for other values. Why: one batch costs the least attention, the defaults fit, and a setting that the user never sees cannot be changed.
+- Claude Code: the ask tool is `AskUserQuestion`. In an ask-tool batch, the items go in the question text, one per line; the recommended option comes first, with `(Recommended)` at the end of its label. A free-text reply is the `Other` answer.
 - Batch 2, after the batch-1 answers: one question, with each line below on its own line: as text when it lists more than 5 lines (the long-question rule of `<plugin root>/references/start.md`), else in one ask-tool call. Why: "still true" and "copy" depend on the confirmed facts, one question costs the least attention, and a long list is cramped in an ask-tool popup.
   - One line per doc, `<path>: <fate> — <why>`, and for each doc to delete, each link to it in the other files (also `CLAUDE.md` and `AGENTS.md` outside the block; not in committed `R-###` files, which are records: `<plugin root>/references/writers.md`), with its fix: removed, or pointed to the R file. A folder of like docs can share one line.
   - One line per history file or section, `<path>[ <section>]: release history, <n> versions — <proposed fate>; or <other choices>`, and with notes to import, one line `<n> tag messages | GitHub release notes: baseline line in CHANGELOG.md; or import them`.
@@ -47,4 +54,3 @@ After setup, each fact and each rule has one home: each old doc has one owner or
 - Brownfield: each history file or section has its approved fate, or is named in the summary with its reason; `CHANGELOG.md` holds each converted version with its old text word for word, or links to the kept file; with a version above 0.0.0 or `v*` tags, `CHANGELOG.md` exists.
 - Each agent file that setup did not check is named in the summary with its reason.
 - Each missing value of a batch-2 line is in `config.yaml`, as the answer says.
-- No doc and no line outside the managed block changed without the yes.

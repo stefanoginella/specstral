@@ -2,6 +2,8 @@ schema_version: "1.1"
 name: setup-settings-text
 description: A setup rerun with clear settings text (default_rigor in key and value form, the mechanical role in a plain sentence) changes only those two config.yaml values, keeps the others, still rewrites the stale AGENTS.md block, adds the config comments, and asks only the line-fix question, with no batch-1 question.
 tags: [smoke, full, core]
+# M-039.AC-06: this case scores at least its M-034 baseline score at one run, or a mean of at least that score minus 0.10 at 3 runs; the eval runs at verify prove it, with no grader of its own.
+# M-040.AC-07: this case scores at least its M-034 baseline score at one run, or a mean of at least that score minus 0.10 at 3 runs; the eval runs at verify prove it, with no grader of its own.
 runs: 1
 plugins: ["../../plugin", "../../scripts/eval-tools"]
 execution:

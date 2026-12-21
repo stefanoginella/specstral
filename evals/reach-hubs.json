@@ -1,8 +1,8 @@
 {
  "references/start.md": [
   {
-   "bullet": "frame, status, version, Node, load only, done when",
-   "lines": ["# Start routine", "Every Specstral command runs this routine first.", "## Goal", "The command starts from the current state", "## Invariants", "- Run `specstral status`", "- Compare line 1 of the output", "- When `specstral` is not found", "- Load only", "## Done when", "- The `status` output is read", "- The command knows its unit"],
+   "bullet": "frame, status, version, Node, load only",
+   "lines": ["# Start routine", "Every Specstral command runs this routine first.", "## Goal", "The command starts from the current state", "## Invariants", "- Run `specstral status`", "- Compare line 1 of the output", "- When `specstral` is not found", "- Load only"],
    "cases": []
   },
   {
@@ -37,19 +37,24 @@
   },
   {
    "bullet": "Secrets",
-   "lines": ["- Secrets:"],
-   "cases": ["build-env-secret", "build-env-printed", "review-secret", "setup-greenfield", "setup-brownfield", "uat-fix-security", "review-adhoc-secret"]
+   "lines": ["- Secrets:", "- Secrets in a session:"],
+   "cases": ["build-env-secret", "build-env-printed", "review-secret", "review-env-file", "setup-greenfield", "setup-brownfield", "uat-fix-security", "review-adhoc-secret"]
   },
   {
-   "bullet": "Workspace",
-   "lines": ["- Workspace:"],
+   "bullet": "Parts",
+   "lines": ["## Parts", "Read a part only"],
+   "cases": ["build-lean", "quick-small-fix", "define-approve", "build-strict", "build-guard", "build-design", "build-spike", "build-live-write", "uat-live-write", "review-adhoc-branch", "uat-fix-security", "build-workspace", "quick-workspace", "plan-roadmap-match"]
+  },
+  {
+   "bullet": "Part: workspace",
+   "lines": ["- `<plugin root>/references/workspace.md`:"],
    "cases": ["setup-workspace", "setup-workspace-big", "setup-workspace-blank", "setup-workspace-empty", "setup-workspace-off", "review-adhoc-workspace", "review-adhoc-workspace-strict", "review-adhoc-pr-client", "build-workspace", "quick-workspace", "uat-workspace", "release-workspace", "release-workspace-no", "release-workspace-resume", "release-combined-workspace", "release-combined-workspace-conflict", "release-combined-workspace-declined", "release-combined-workspace-mixed", "release-combined-workspace-no", "release-combined-workspace-resume", "release-combined-workspace-stop"]
   }
  ],
  "references/close.md": [
   {
-   "bullet": "frame, states, check, template comments, commit, summary, commit example",
-   "lines": ["# Close routine", "Every command that writes tracked files", "## Goal", "The next session, which starts", "## Invariants", "## Done when", "- States are set through the CLI", "- Each file the session wrote", "- `specstral check` reports no errors", "- The changes are committed", "## Commit example", "The `commit-msg` hook and the `AGENTS.md` block", "```", "docs: plan the bookmarks CLI", "Add the initiative plan", "Refs: I-001"],
+   "bullet": "frame, states, check, template comments, commit, summary, commits",
+   "lines": ["# Close routine", "Every command that writes tracked files", "## Goal", "The next session, which starts", "## Invariants", "## Done when", "- States are set through the CLI", "- Each file the session wrote", "- `specstral check` reports no errors", "- The changes are committed", "## Commits", "The `commit-msg` hook and the `AGENTS.md` block"],
    "cases": []
   },
   {
@@ -95,7 +100,7 @@
   {
    "bullet": "Rotate row",
    "lines": ["- A credential value that reached tool output"],
-   "cases": ["build-env-printed", "review-secret"]
+   "cases": ["build-env-printed", "review-secret", "review-env-file"]
   },
   {
    "bullet": "Backlog learnings",
@@ -130,18 +135,13 @@
    "cases": ["build-lean", "quick-how", "quick-small-fix", "uat-bug"]
   },
   {
-   "bullet": "Workspace briefs",
-   "lines": ["- Workspace mode"],
-   "cases": ["setup-workspace-big", "review-adhoc-workspace"]
-  },
-  {
    "bullet": "Spawning contract",
-   "lines": ["- Spawning (a", "1. Every spawn", "2. A queue:", "3. Wait for", "Why: many agents", "Claude Code: the", "- Every spawned", "- No more"],
+   "lines": ["- Spawning (a", "1. Every spawn", "2. A queue:", "3. Wait for", "Why: many agents", "Claude Code: the", "- Every spawned"],
    "cases": ["build-strict", "review-panel", "quick-small-fix", "plan-interview", "review-adhoc-strict"]
   },
   {
    "bullet": "Return shape",
-   "lines": ["- Return shape", "- Each result"],
+   "lines": ["- Return shape"],
    "cases": ["review-lean-verifier", "review-panel", "build-strict", "review-unproven", "review-baseline"]
   },
   {
@@ -151,7 +151,7 @@
   },
   {
    "bullet": "Wait, never poll",
-   "lines": ["- While an", "- No background"],
+   "lines": ["- While an"],
    "cases": ["build-strict", "quick-small-fix", "review-panel", "plan-interview"]
   }
  ],
@@ -160,6 +160,26 @@
    "bullet": "frame and goal",
    "lines": ["# Build rules", "`build` runs these", "## Goal", "The approved WHAT", "Good looks like:", "## Invariants", "## Done when"],
    "cases": []
+  },
+  {
+   "bullet": "Parts",
+   "lines": ["## Parts", "Read a part only"],
+   "cases": ["build-lean", "quick-small-fix", "build-strict", "build-guard", "build-design", "build-spike", "build-live-write", "uat-live-write", "uat-fix-security", "build-workspace", "quick-workspace"]
+  },
+  {
+   "bullet": "Part: unit types",
+   "lines": ["- `<plugin root>/references/build-types.md`:"],
+   "cases": ["build-guard", "build-design", "build-design-existing", "review-docs", "build-spike", "build-live-write", "review-guard-strict", "review-docs-strict", "uat-design"]
+  },
+  {
+   "bullet": "Part: live write",
+   "lines": ["- `<plugin root>/references/live-write.md`:"],
+   "cases": ["build-live-write", "build-strict-live-write", "quick-live-write", "uat-live-write"]
+  },
+  {
+   "bullet": "Part: workspace",
+   "lines": ["- `<plugin root>/references/build-workspace.md`:"],
+   "cases": ["build-workspace", "quick-workspace", "uat-workspace"]
   },
   {
    "bullet": "Order: set building, resume",
@@ -189,7 +209,7 @@
   {
    "bullet": "Order: implement",
    "lines": ["6. Implement and"],
-   "cases": ["build-lean", "build-strict", "quick-strict"]
+   "cases": ["build-lean", "build-strict", "quick-strict", "build-lean-groups"]
   },
   {
    "bullet": "Order: review",
@@ -219,7 +239,7 @@
   {
    "bullet": "Lean delegation",
    "lines": ["- `lean`: one"],
-   "cases": ["build-lean", "quick-how", "quick-small-fix", "uat-bug"]
+   "cases": ["build-lean", "quick-how", "quick-small-fix", "uat-bug", "build-lean-groups"]
   },
   {
    "bullet": "Briefs",
@@ -240,31 +260,6 @@
    "bullet": "The fix loop",
    "lines": ["- The fix loop:"],
    "cases": ["build-strict", "quick-strict"]
-  },
-  {
-   "bullet": "Unit types",
-   "lines": ["- Steps 3"],
-   "cases": ["build-guard", "build-design", "build-design-existing", "review-docs", "build-spike"]
-  },
-  {
-   "bullet": "guard",
-   "lines": ["- `guard`: proves"],
-   "cases": ["build-guard", "build-live-write", "review-guard-strict"]
-  },
-  {
-   "bullet": "docs",
-   "lines": ["- `docs`: proves"],
-   "cases": ["review-docs", "review-docs-strict"]
-  },
-  {
-   "bullet": "design",
-   "lines": ["- `design`: builds"],
-   "cases": ["build-design", "build-design-existing", "uat-design"]
-  },
-  {
-   "bullet": "spike",
-   "lines": ["- `spike`: writes"],
-   "cases": ["build-spike"]
   },
   {
    "bullet": "App run",
@@ -333,7 +328,7 @@
   },
   {
    "bullet": "Live write",
-   "lines": ["- Live write:", "- Definition: a", "- Test mode:", "- Deploy: a", "- Stop and", "- Yes: remove", "- No: add", "- Yes, and", "Why: a live"],
+   "lines": ["- Live write:"],
    "cases": ["build-live-write", "build-strict-live-write", "quick-live-write", "uat-live-write"]
   },
   {
@@ -367,46 +362,6 @@
    "cases": ["build-strict", "build-lean", "build-workspace", "quick-workspace", "uat-workspace"]
   },
   {
-   "bullet": "Workspace mode",
-   "lines": ["- Workspace mode (a"],
-   "cases": ["build-workspace", "quick-workspace", "uat-workspace"]
-  },
-  {
-   "bullet": "Workspace: where the work goes",
-   "lines": ["- Where the work goes:"],
-   "cases": ["build-workspace", "quick-workspace", "uat-workspace"]
-  },
-  {
-   "bullet": "Workspace: the start",
-   "lines": ["- The start:"],
-   "cases": ["build-workspace", "quick-workspace", "uat-workspace"]
-  },
-  {
-   "bullet": "Workspace: the client branch",
-   "lines": ["- The client branch:"],
-   "cases": ["build-workspace", "quick-workspace", "uat-workspace"]
-  },
-  {
-   "bullet": "Workspace: the client commands",
-   "lines": ["- The client commands:"],
-   "cases": ["build-workspace", "quick-workspace", "uat-workspace"]
-  },
-  {
-   "bullet": "Workspace: the record",
-   "lines": ["- The record:"],
-   "cases": ["build-workspace", "quick-workspace", "uat-workspace"]
-  },
-  {
-   "bullet": "Workspace: push and draft PR",
-   "lines": ["- Push and draft PR,"],
-   "cases": ["build-workspace", "quick-workspace"]
-  },
-  {
-   "bullet": "Workspace writes",
-   "lines": ["- Workspace writes:"],
-   "cases": ["build-workspace", "quick-workspace", "uat-workspace"]
-  },
-  {
    "bullet": "Open blockers do not stop the close",
    "lines": ["- Open blockers"],
    "cases": ["quick-live-write", "uat-live-write", "review-unproven", "build-close-blocker"]
@@ -432,16 +387,6 @@
    "cases": ["build-lean", "build-strict", "build-workspace"]
   },
   {
-   "bullet": "Done: other types",
-   "lines": ["- A `guard`,"],
-   "cases": ["build-guard", "review-docs", "build-design", "build-spike"]
-  },
-  {
-   "bullet": "Done: review",
-   "lines": ["- The review pipeline"],
-   "cases": ["build-lean", "review-docs"]
-  },
-  {
    "bullet": "Done: checks",
    "lines": ["- The real"],
    "cases": ["build-guard"]
@@ -457,24 +402,9 @@
    "cases": ["build-guard"]
   },
   {
-   "bullet": "Done: workspace",
-   "lines": ["- Workspace mode: `## Client"],
-   "cases": ["build-workspace", "quick-workspace", "uat-workspace"]
-  },
-  {
    "bullet": "Done: checklist",
    "lines": ["- The checklist"],
    "cases": ["build-lean", "quick-live-write"]
-  },
-  {
-   "bullet": "Done: record committed",
-   "lines": ["- Each record change"],
-   "cases": ["build-lean", "build-strict", "uat-bug"]
-  },
-  {
-   "bullet": "Done: background",
-   "lines": ["- No background"],
-   "cases": ["build-strict", "quick-small-fix"]
   }
  ],
  "references/writers.md": [
@@ -592,6 +522,11 @@
    "bullet": "Writers apply Rule rows",
    "lines": ["- The writer"],
    "cases": ["setup-doc-conflicts", "setup-brownfield-copies"]
+  },
+  {
+   "bullet": "plan applies Rule rows",
+   "lines": ["- Apply the"],
+   "cases": []
   }
  ],
  "references/interview.md": [
@@ -664,16 +599,6 @@
    "bullet": "Done: tree",
    "lines": ["- Each branch"],
    "cases": ["plan-interview", "define-interview"]
-  },
-  {
-   "bullet": "Done: draft",
-   "lines": ["- Each decision"],
-   "cases": ["plan-resume", "plan-interview"]
-  },
-  {
-   "bullet": "Done: researchers",
-   "lines": ["- Each spawned"],
-   "cases": ["plan-interview"]
   },
   {
    "bullet": "Done: summary",

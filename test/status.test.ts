@@ -224,7 +224,8 @@ test('status <ID> adds the open checklist items and blockers', () => {
   assert.equal(run(['status', 'B-001'], root).status, 2);
 });
 
-// An initiative plan.md with milestone rows in ## Milestones.
+// An initiative plan.md with milestone rows in ## Milestones. The projects of the rows tests have no
+// AGENTS.md block, so the Setup line of M-035.AC-08 comes right before Next.
 const rows = (root: string, ...lines: string[]) =>
   write(root, `${I}/plan.md`, `---\nid: I-001\ntitle: shop\nstatus: active\n---\n\n## Milestones\n\n| ID | Slug | Type | Rigor | Goal | Scope sketch |\n|---|---|---|---|---|---|\n${lines.join('\n')}\n`);
 
@@ -233,7 +234,7 @@ test('rows: status lists rows and folders by ID, marks a row, and defines the fi
   rows(root, '| M-001 | m1 | | | → spec.md | |', '| M-002 | tags \\| labels | feature | lean | Tag links | `--tag` |', '| M-003 | search | feature | strict | Find links \\| fast | `find` |');
   milestone(root, 1, 'done');
   const out = run(['status'], root).stdout;
-  assert.match(out, /\nI-001 active "shop"\n {2}M-001 done "step 1" uat: no\n {2}M-002 planned "tags \| labels" row\n {2}M-003 planned "search" row\nNext: \/specstral:define M-002\n$/);
+  assert.match(out, /\nI-001 active "shop"\n {2}M-001 done "step 1" uat: no\n {2}M-002 planned "tags \| labels" row\n {2}M-003 planned "search" row\nSetup: the AGENTS\.md block is out of date → \/specstral:setup\nNext: \/specstral:define M-002\n$/);
   milestone(root, 2, 'done');
   assert.equal(next(root), 'Next: /specstral:define M-003', 'a full row with a folder counts as its folder');
   milestone(root, 3, 'done');
@@ -247,7 +248,7 @@ test('rows: status lists the milestones in row order, and Next names the first n
   milestone(root, 4, 'done');
   milestone(root, 2, 'done');
   const out = run(['status'], root).stdout;
-  assert.match(out, /\nI-001 active "shop"\n {2}M-001 done "step 1" uat: no\n {2}M-004 done "step 4" uat: no\n {2}M-002 done "step 2" uat: no\n {2}M-006 planned "export" row\n {2}M-005 planned "search" row\nNext: \/specstral:define M-006\n$/);
+  assert.match(out, /\nI-001 active "shop"\n {2}M-001 done "step 1" uat: no\n {2}M-004 done "step 4" uat: no\n {2}M-002 done "step 2" uat: no\n {2}M-006 planned "export" row\n {2}M-005 planned "search" row\nSetup: the AGENTS\.md block is out of date → \/specstral:setup\nNext: \/specstral:define M-006\n$/);
   milestone(root, 2, 'defined');
   assert.equal(next(root), 'Next: /specstral:build M-002', 'a folder row below a higher ID comes after it');
   milestone(root, 2, 'done');
@@ -260,7 +261,7 @@ test('rows: status lists a milestone folder with no row after the rows, in ID or
   rows(root, '| M-003 | m3 | | | → spec.md | |', '| M-001 | m1 | | | → spec.md | |');
   for (const n of [5, 3, 2, 1]) milestone(root, n, 'planned');
   const out = run(['status'], root).stdout;
-  assert.match(out, /\nI-001 active "shop"\n {2}M-003 planned "step 3" uat: no\n {2}M-001 planned "step 1" uat: no\n {2}M-002 planned "step 2" uat: no\n {2}M-005 planned "step 5" uat: no\nNext: \/specstral:define M-003\n$/);
+  assert.match(out, /\nI-001 active "shop"\n {2}M-003 planned "step 3" uat: no\n {2}M-001 planned "step 1" uat: no\n {2}M-002 planned "step 2" uat: no\n {2}M-005 planned "step 5" uat: no\nSetup: the AGENTS\.md block is out of date → \/specstral:setup\nNext: \/specstral:define M-003\n$/);
 });
 
 test('rows: no release while a full row is left, and status <row ID> prints its line', () => {
@@ -268,7 +269,7 @@ test('rows: no release while a full row is left, and status <row ID> prints its 
   rows(root, '| M-001 | m1 | | | → spec.md | |', '| M-004 | later | docs | lean | Docs | README |');
   milestone(root, 1, 'done');
   assert.equal(next(root), 'Next: /specstral:define M-004');
-  assert.match(run(['status', 'M-004'], root).stdout, /\n {2}M-004 planned "later" row\nNext: /);
+  assert.match(run(['status', 'M-004'], root).stdout, /\n {2}M-004 planned "later" row\nSetup: the AGENTS\.md block is out of date → \/specstral:setup\nNext: /);
   rows(root, '| M-001 | m1 | | | → spec.md | |', '| M-009 | gone | | | → spec.md | |');
   assert.equal(next(root), 'Next: /specstral:release I-001', 'an index row without a folder is not a milestone (check reports it)');
   assert.equal(run(['status', 'M-009'], root).status, 1);
@@ -278,7 +279,7 @@ test('rows: a row with a raw "|" stays a planned row, and a row without an M-###
   const root = project();
   rows(root, '| M-001 | cart | feature | lean | A cart | add | list |', '| M-1 | bad | feature | lean | g | s |');
   const out = run(['status'], root).stdout;
-  assert.match(out, /\n {2}M-001 planned "cart" row\nNext: \/specstral:define M-001\n$/);
+  assert.match(out, /\n {2}M-001 planned "cart" row\nSetup: the AGENTS\.md block is out of date → \/specstral:setup\nNext: \/specstral:define M-001\n$/);
   assert.doesNotMatch(out, /M-1 /);
   const created = run(['new', 'M-001'], root);
   assert.equal(created.status, 1);
@@ -441,10 +442,11 @@ test('M-014.AC-01: status prints the workspace line after its header, with the b
   const before = clientState(client);
   const result = run(['status'], root);
   assert.equal(result.status, 0, result.stderr);
-  assert.equal(result.stdout, 'specstral dev\nWorkspace workspace/: branch main, clean\nNext: /specstral:plan, or /specstral:quick for a small change to released work\n');
+  // The project has no AGENTS.md block, so the Setup line of M-035.AC-08 follows.
+  assert.equal(result.stdout, 'specstral dev\nWorkspace workspace/: branch main, clean\nSetup: the AGENTS.md block is out of date → /specstral:setup\nNext: /specstral:plan, or /specstral:quick for a small change to released work\n');
   assert.deepEqual(clientState(client), before, 'status leaves the client repo as it was');
   write(root, '.specstral/config.yaml', 'default_branch: main\ndefault_rigor: lean\n');
-  assert.equal(run(['status'], root).stdout, 'specstral dev\nNext: /specstral:plan, or /specstral:quick for a small change to released work\n', 'no workspace key: no workspace line');
+  assert.equal(run(['status'], root).stdout, 'specstral dev\nSetup: the AGENTS.md block is out of date → /specstral:setup\nNext: /specstral:plan, or /specstral:quick for a small change to released work\n', 'no workspace key: no workspace line');
 });
 
 test('M-014.AC-01: the workspace line follows the header also with an initiative, and names the current branch of the client repo', () => {

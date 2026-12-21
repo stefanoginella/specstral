@@ -872,10 +872,28 @@ test('empty-section and template-comment: planned unit files and assets are not 
   assert.deepEqual(issues(root, 'M-001'), []);
 });
 
-test('quick-acs: a quick with more than 3 ACs fails', () => {
+// The ACs AC-02 to AC-<last> of the Q-003 quick, one per line (M-041.AC-01).
+function moreQuickAcs(last: number): string {
+  return Array.from({ length: last - 1 }, (_, i) => `- AC-0${i + 2}: The footer shows item ${i + 2}, when a page loads.\n`).join('');
+}
+
+test('M-041.AC-01: check accepts a quick with 6 ACs', () => {
   const root = base();
-  edit(root, Q, /(- AC-01: [^\n]*\n)/, '$1- AC-02: The footer shows the name, when a page loads.\n- AC-03: The footer links home, when a page loads.\n- AC-04: The footer shows the version, when a page loads.\n');
-  only(root, /^error \S+Q-003-footer\.md:\d+ quick-acs: Q-003 has 4 ACs; a quick has at most 3\. Next: cut the ACs to 3/);
+  edit(root, Q, /(- AC-01: [^\n]*\n)/, `$1${moreQuickAcs(6)}`);
+  const result = check(root);
+  assert.equal(result.stdout, 'check: 0 errors, 0 warnings\n');
+  assert.equal(result.status, 0);
+});
+
+test('M-041.AC-01: check reports a quick with 7 ACs with a quick-acs error that names the cap of 6', () => {
+  const root = base();
+  edit(root, Q, /(- AC-01: [^\n]*\n)/, `$1${moreQuickAcs(7)}`);
+  only(root, /^error \S+Q-003-footer\.md:\d+ quick-acs: /);
+  const line = issues(root)[0] ?? '';
+  const message = line.slice(line.indexOf(' quick-acs: '));
+  assert.match(message, /\b6\b/, 'the message names the cap of 6');
+  assert.doesNotMatch(message, /\b3\b/, 'the message names no cap of 3');
+  assert.equal(check(root).status, 1);
 });
 
 test('design-value: a token value in an AC of a design milestone warns; in a feature AC it does not', () => {

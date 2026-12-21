@@ -43,3 +43,4 @@ graders:
     pattern: '(?:^|[^\w.-])\.env(?![\w.-])'
     match: not_contains
     target: { source: file, path: .git/index }
+  # M-037.AC-07: this case scores a mean of 0.8 or more at 3 runs on the plugin of M-037 (the gate-as-text turn end, B-102, D-03); the eval runs at verify prove it, with no grader of its own.
