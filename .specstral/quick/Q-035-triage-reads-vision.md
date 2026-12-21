@@ -25,9 +25,9 @@ quick
 
 ## Checklist
 
-- [ ] AC-01: reject recommended for an idea or row against a vision line
-- [ ] AC-02: `## Later` for an idea or `## Next` row that widens the vision
-- [ ] AC-03: no question or stop without a vision file
+- [x] AC-01: reject recommended for an idea or row against a vision line (1b31f70)
+- [x] AC-02: `## Later` for an idea or `## Next` row that widens the vision (1b31f70)
+- [x] AC-03: no question or stop without a vision file (1b31f70)
 - [ ] review
 - [ ] verify
 
@@ -41,3 +41,4 @@ quick
 |---|---|---|---|
 | D-01 | A misfit with the vision is a route signal by degree: against the vision → reject recommended; widens it → a `## Later` initiative row (a new route for an input idea); fits → routed as today. It holds for input ideas and roadmap rows. | The user: the vision can evolve, so an idea can be outside it to some degree; one that widens it a lot is a `## Later` row. | A reject for every misfit; a flag with no route change; input ideas only. |
 | D-02 | The degree is read from the text of the vision: fits = every line stays true and none changes; widens = a new or changed line (problem, user group, or outcome), the other lines still true; against = a line becomes false. | The user asked how to tell "a little" from "a lot"; a test on the vision's lines gives the session and the eval one answer, and the reason can name the line. | A size scale (small, medium, large) that each session judges on its own. |
+| D-03 | The vision rule lives in a new reference, `plugin/references/triage-vision.md`, that the triage reads only when the project has a vision file. | The rule in the skill body put the triage body over its 11,000-char cap and its load over the M-039 load; a project with no vision pays nothing. | An invariant in `plugin/skills/triage/SKILL.md`, with a raised cap. |
