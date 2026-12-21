@@ -1,6 +1,6 @@
 # Architecture
 
-<!-- Cap: 12,000 chars (≈ 150 lines). The current state only: rewrite a line when it changes, never append history. Remove each comment when you fill its section. Each section before `## Token file` is an architecture topic: fill it, or write `- None: <reason>` when it does not apply. A missing topic section means the next plan asks it. Remove `## Token file` while it stays empty. A section over ~2,000 chars, or a table of domain rows, moves to an area file by the close routine. Remove this comment when you fill the file. -->
+<!-- Cap: 12,000 chars (≈ 150 lines). The current state only: rewrite a line when it changes, never append history. Why: git keeps the history. Each section before `## Token file` is an architecture topic: fill it, or write `- None: <reason>` when it does not apply. A missing topic section means the next plan asks it. Remove `## Token file` while it stays empty. A section over ~2,000 chars, or a table of domain rows, moves to an area file by the close routine. -->
 
 ## Target
 
@@ -32,7 +32,7 @@
 
 ## External services
 
-<!-- Each service (integration), what it is used for, where its credentials come from (never the credentials), and its test mode or sandbox account, when it has one. A service without one named here is live: each write to it waits for the user's yes. Example: - None: the product works offline. -->
+<!-- Each service (integration), what it is used for, where its credentials come from (never the credentials), and its test mode or sandbox account, when it has one. A service without one named here is live: each write to it waits for the user's yes. Why: this file is tracked and shared, so a credential here leaks. Example: - None: the product works offline. -->
 
 ## Background work
 

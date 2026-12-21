@@ -1,4 +1,4 @@
-<!-- Cap: 30,000 chars (≈ 375 lines). The HOW of one strict milestone: approved with spec.md, living during the build. Never drop facts to fit: link to another file. Remove each comment when you fill its section. Remove this comment when you fill the file. -->
+<!-- Cap: 30,000 chars (≈ 375 lines). The HOW of one strict milestone: approved with spec.md, living during the build. Never drop facts to fit the cap, because a later session needs them: link to another file. -->
 
 ## Approach
 
