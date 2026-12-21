@@ -12,7 +12,7 @@ Small changes to released work run as quicks, and everything bigger goes to the 
 
   | Kind | Rule | When it fails |
   |---|---|---|
-  | Hard | Fits one session | route away |
+  | Hard | Fits one session (with 4 to 6 ACs: its build, after its approval in an earlier session) | route away |
   | Hard | ≤6 ACs | route away |
   | Hard | No breaking change | route away |
   | Hard | No new public interface, schema, or data format | route away; when the user insists: stay quick, rigor `strict` |
