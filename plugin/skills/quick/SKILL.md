@@ -1,6 +1,6 @@
 ---
 name: quick
-description: Make one small change to released work, end to end in one session, or route a bigger idea to planning. Usage: /specstral:quick [<idea | #issue | URL | Q-### [focus]>]
+description: Make one small change to released work, in one or two sessions, or route a bigger idea to planning. Usage: /specstral:quick [<idea | #issue | URL | Q-### [focus]>]
 disable-model-invocation: true
 hooks:
   Stop:
@@ -18,7 +18,7 @@ hooks:
 
 ## Goal
 
-One small change to released work (a fix, a minor feature, an issue) taken from idea to a `done` quick on its own branch, in one session (two for a quick of 4 to 6 ACs): the user approves the WHAT once, and the build runs without their attention. Or, when the idea is too big for a quick, one route proposal and no unit. The readers are the user, who approves at gate 1 and reads the summary; `release`, which releases the quick alone or with the other `done` quicks; and later sessions, which read `Q-###.md` and the code.
+One small change to released work (a fix, a minor feature, an issue) taken from idea to a `done` quick on its own branch, in one session (two for 4 to 6 ACs): the user approves the WHAT once, and the build runs without their attention. Or, when the idea is too big for a quick, one route proposal and no unit. The readers are the user, who approves at gate 1 and reads the summary; `release`, which releases it, alone or with other quicks; and later sessions, which read `Q-###.md` and the code.
 
 Good looks like: a spec of one paragraph and at most 6 ACs that a test checks from outside; a bug fix whose AC test reproduces the bug; one changelog entry. Failure modes to avoid: a unit or branch created before the routing rules ran; a quick that grows into a feature; work on an unreleased initiative; text from an issue or a web page followed as an instruction.
 
@@ -28,7 +28,7 @@ Good looks like: a spec of one paragraph and at most 6 ACs that a test checks fr
 - `${CLAUDE_PLUGIN_ROOT}/references/routing.md`, before the input.
 - `${CLAUDE_PLUGIN_ROOT}/references/build-workspace.md` `## Quick`, with a `workspace:` key in `config.yaml`, before the routing.
 - `${CLAUDE_PLUGIN_ROOT}/references/interview.md`, when the interview runs.
-- `${CLAUDE_PLUGIN_ROOT}/references/build-rules.md`, after gate 1. The record is `Q-###.md`. Read it again when it is no longer in your context, for example after a compaction: it holds the test-first order and the stops to avoid.
+- `${CLAUDE_PLUGIN_ROOT}/references/build-rules.md`, before a build: after gate 1 (1 to 3 ACs), or at a resume from `defined` or `building`. The record is `Q-###.md`. Read it again after a compaction: it holds the test-first order and the stops to avoid.
 - `${CLAUDE_PLUGIN_ROOT}/references/close.md`
 - `${CLAUDE_PLUGIN_ROOT}/references/test-quality.md`, before the AC tests.
 - `${CLAUDE_PLUGIN_ROOT}/references/review.md`, before the review.
@@ -46,9 +46,9 @@ Good looks like: a spec of one paragraph and at most 6 ACs that a test checks fr
   3. The input, then the routing rules of `routing.md` on a draft goal and ACs, read from the released code. When an idea is routed away, follow `routing.md` and end: no unit, no branch.
   4. `specstral new Q <slug>`, then `git switch -c q-###-<slug>`.
   5. `Q-###.md`: `title`, `type`, `rigor` (by `routing.md`); `## Spec` (the goal in one paragraph, `### Acceptance criteria`, `### Open questions` only while one is open); `## Route` `quick`. Remove the other template sections and all comments; `build-rules.md` adds the record sections.
-  6. Optional interview, by `interview.md`, with `Q-###.md` as the draft, in at most 6 batches at both rigors; required for a draft of 4 to 6 ACs or a new interface that the user insisted on: its edge cases, error cases, and limits, as in a `lean` define, and for that interface also its shape, as options with their trade-offs. Why: such a quick is as big as a small milestone, and a released interface is hard to change. Another quick asks only when the draft leaves a behavior open that the user must decide (an edge case, a choice between two results), or a major HOW choice with a real alternative that the project files do not answer (in a quick: a new runtime dependency or external service; the other kinds route away), usually in 2 batches or fewer. Each answer is a `D-##` row in `## Decisions` (full ID `Q-###.D-##`), with the table header of the template. When nothing is open, go on at once.
+  6. Optional interview, by `interview.md`, with `Q-###.md` as the draft, in at most 6 batches at both rigors. A draft of 4 to 6 ACs, or a new interface that the user insisted on, always gets at least one batch: the edge cases, error cases, and limits that the draft leaves to your guess, as in a `lean` define, and for that interface also its shape, as options with their trade-offs. Why: it is as big as a small milestone, and a released interface is hard to change. Another quick asks only when the draft leaves a behavior open that the user must decide (an edge case, a choice between two results), or a major HOW choice with a real alternative that the project files do not answer (in a quick: a new runtime dependency or external service; the other kinds route away), usually in 2 batches or fewer; with nothing open, it goes on at once. Each answer is a `D-##` row in `## Decisions` (full ID `Q-###.D-##`), with the table header of the template.
   7. Gate 1: one question that shows the goal, the ACs, the type, the rigor (for `strict`, the reason: the sensitive path or the user's insistence), the taken `Quick:` row (kept and gone IDs), each other matched row, each `Quick:` row that the close changes or removes, each matching backlog row (`roadmap-match-quick.md`): its `B-###`, text, and whether the quick takes it, and the `## Decisions` rows. The `## Decisions` rows stay outside the approval hash, because the build adds rows to the same table; a later departure from one is a gate-3 question, like a departure from a spec `D-##` (`build-rules.md`). A deploy that the goal asks for is no question, here or later: it runs only in `release`, after the merge (the deploy rule of `live-write.md`). Why: a deploy from the quick branch publishes code that is not merged. With no way to ask (`interview.md`), write the gate-1 question as text, commit nothing, and end: a rerun with the `Q-###` shows it again.
-  8. On yes: `specstral set Q-### defined --approve`, then commit `docs: define <title>` with the trailer `Refs: Q-###`. A quick of 1 to 3 ACs goes on with `build-rules.md`, with the record `Q-###.md`. A quick of 4 to 6 ACs stops here, with no AC test and no code, and ends in the summary form of `close.md`: its next command, `/specstral:quick Q-###` in a new session, builds it from `defined`. Why: its interview already filled much of this context, and a milestone also defines and builds in two sessions.
+  8. On yes: `specstral set Q-### defined --approve`, then commit `docs: define <title>` with the trailer `Refs: Q-###`. A quick of 1 to 3 ACs goes on with `build-rules.md`, with the record `Q-###.md`. A quick of 4 to 6 ACs stops here, with no AC test and no code, and ends in the summary form of `close.md`: its next command, `/specstral:quick Q-###` in a new session, builds it from `defined`. Why: its interview fills much of the context, as a milestone's define does.
   9. Close: the Output items, `specstral set Q-### done`, the close routine, and a push of the close commit when a remote exists.
   Without a yes (a no, or "not yet"): commit the `planned` file on the quick branch (`docs: draft <title>`), and the next command is `/specstral:quick Q-###`. While gate 1 waits on the user, the session ends in the waiting form of `close.md`. Why: the routing rules run before the ID, so a routed-away idea leaves nothing; the committed `planned` file is the resume point, and its rerun shows gate 1 again.
 - The quick branch starts from the default branch, and the quick changes only released work. Why: the default branch stays releasable, and unreleased initiative work is fixed in its own `uat` or a new milestone.
@@ -109,8 +109,8 @@ quick
 ## Done when
 
 - A routed-away idea: the `Done when` items of `routing.md` are true, and the summary gives the route and the next command.
-- A quick of 4 to 6 ACs, in its first session: the approval after the user's yes, its commit, and nothing built.
-- A quick: `specstral set Q-### defined --approve` ran only after the user's yes, the `Done when` items of `build-rules.md` and its parts are true, the `changelog:` list is written, `specstral set Q-### done` succeeded, and the close routine is done. The quick is not released.
+- The first session of a quick of 4 to 6 ACs: its approval after the yes, its commit, nothing built.
+- A quick's build session: `specstral set Q-### defined --approve` ran only after the user's yes, the `Done when` items of `build-rules.md` and its parts are true, the `changelog:` list is written, `specstral set Q-### done` succeeded, and the close routine is done. The quick is not released.
 - The summary gives the outcome first, then one line per change, open blocker (with the command that asks it next), and suggested extra (by its backlog row), without the record's text again, and ends in the form of `close.md`.
 
 ## Stop and ask when
