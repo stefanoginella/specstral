@@ -4,8 +4,10 @@ title: unit sizes
 type: feature
 rigor: lean
 uat: no
-status: defined
+status: building
 spec_hash: 2d48d601e1deb8ab4d39454ecded8cb9a068bb0decc7fc946701385306e6809f
+ac_test_commits:
+  - 16f67674eb356668fa623087c114abaaf2d6200e 2d48d601e1de
 ---
 
 ## Goal

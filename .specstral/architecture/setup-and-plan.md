@@ -41,5 +41,5 @@ Goal: a convergent plan for one initiative, split into milestones. The rules of 
 - Milestones: one full row per milestone in `## Milestones` of the initiative `plan.md` (`file-contracts.md` `## Frontmatter and section contracts`), no folders; the IDs from `specstral new M --in I-###`, at the end. The row order is the build order (`cli.md` `## CLI`): no new row above an index row, no renumbering; `plan` edits only full rows. A dropped full row is deleted with an initiative `D-##` that names its ID, which is retired, never reused. Why: an ID names one milestone for good. Type and rigor per milestone by `milestone-types.md`: a `guard` first when the project lacks guardrails, a `spike` before what depends on its unknown, a `design` before the first UI milestone.
 - Initiative decisions: `I-###.D-##` in the initiative `plan.md`.
 - An open question of a named milestone: a `- M-###: <question>` line in `## Open questions` of the initiative `plan.md`, which `specstral new M-###` moves into the milestone `spec.md` (`cli.md` `## CLI`); at the plan commit, no other line is left there.
-- Too big (~8 milestones): split (`work-units.md` `## Units`).
+- Too big (~12 milestones, M-041 D-04): split (`work-units.md` `## Units`).
 - Applies the `Rule:` backlog rows for its own files and removes them (`commands.md` `## Start, interview, and close routines`).
