@@ -5,6 +5,14 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/2.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.25.0] - 2026-12-21
+
+Triage that knows your product: `/specstral:triage` uses the project's vision to route new ideas and roadmap rows.
+
+### Added
+
+- `/specstral:triage` reads `.specstral/vision.md` when it exists: an idea or Next row that widens the vision goes to Later; one against it gets a recommended reject that names the line.
+
 ## [0.24.0] - 2026-12-21
 
 Leaner prompts: commands and agents load less text, each rule has one home, and quicks, milestones, and initiatives can hold more work.
@@ -358,6 +366,7 @@ A patch release that fixes a cleanup bug in the test suite.
 
 - The test suite no longer leaves temp folders in the OS temp dir.
 
+[0.25.0]: https://github.com/stefanoginella/specstral/releases/tag/v0.25.0
 [0.24.0]: https://github.com/stefanoginella/specstral/releases/tag/v0.24.0
 [0.23.0]: https://github.com/stefanoginella/specstral/releases/tag/v0.23.0
 [0.22.0]: https://github.com/stefanoginella/specstral/releases/tag/v0.22.0
