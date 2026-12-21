@@ -25,7 +25,6 @@ Each rule or comment sentence cut since 1702287, one line each: `- <file>: <cate
 
 - agents/researcher.md: thinking-verify: "No file changed.": a Done-when line that restates the Read-only invariant of the same file
 - agents/explorer.md: thinking-verify: "Each `fact:` line holds one fact and names its source.": a Done-when line that restates the Goal (one line per fact with its source) and the `## Return` format
-- agents/explorer.md: thinking-verify: "A `<recon>` or `<critic>` return: each `area:` line": a Done-when line that restates the `<recon>` and `<critic>` formats of `## Return`
 - agents/explorer.md: thinking-verify: "No file changed.": a Done-when line that restates the Read-only invariant of the same file
 - agents/implementer.md: thinking-verify: "No AC test changed.": a Done-when line that restates the AC-test invariant ("Never edit an AC test")
 - agents/implementer.md: thinking-verify: "Each commit has its `Refs:` trailer (a client": a Done-when line that restates the commits, History, and temporary-file invariants
@@ -35,21 +34,17 @@ Each rule or comment sentence cut since 1702287, one line each: `- <file>: <cate
 - agents/verifier.md: thinking-verify: "A `plausible` verdict names a reachable trigger; a": a Done-when line that restates the Verdicts invariant
 - agents/verifier.md: thinking-verify: "No project file changed, and no temporary home": a Done-when line that restates the Read-only invariant
 - agents/reviewer.md: thinking-verify: "Each finding has all fields, a `file:line` location": a Done-when line that restates the Acceptance bar, the Quote rule, the security threat model, and the `## Return` format
-- agents/reviewer.md: thinking-verify: "A re-review names the proving check of each": a Done-when line that restates the Proof of a fix invariant
 - agents/reviewer.md: thinking-verify: "The `Checked:` line names the lenses, the files": a Done-when line that restates the `Checked:` and `Files not read:` lines of `## Return`
 - agents/reviewer.md: thinking-verify: "No project file changed, and no temporary home": a Done-when line that restates the Read-only invariant
 - templates/architecture.md: enforced: "Remove each comment when you fill its section.": references/close.md has the writer remove each template comment and empty section of a file it wrote, and the `specstral check` rules `template-comment` and `empty-section` warn on a left one
 - templates/architecture.md: enforced: "Remove this comment when you fill the file.": references/close.md has the writer remove each template comment and empty section of a file it wrote, and the `specstral check` rules `template-comment` and `empty-section` warn on a left one
-- templates/changelog.md: enforced: "Remove this comment when you fill the file.": references/setup-docs.md has setup remove the template comment, and the `specstral check` rule `template-comment` warns on a left one
 - templates/constitution.md: enforced: "Remove each comment when you fill its section, and remove sections that stay empty.": references/close.md has the writer remove each template comment and empty section of a file it wrote, and the `specstral check` rules `template-comment` and `empty-section` warn on a left one
 - templates/constitution.md: enforced: "Remove this comment when you fill the file.": references/close.md has the writer remove each template comment and empty section of a file it wrote, and the `specstral check` rules `template-comment` and `empty-section` warn on a left one
 - templates/design.md: enforced: "Remove each comment when you fill its section, and remove sections that stay empty.": references/close.md has the writer remove each template comment and empty section of a file it wrote, and the `specstral check` rules `template-comment` and `empty-section` warn on a left one
 - templates/design.md: enforced: "Remove this comment when you fill the file.": references/close.md has the writer remove each template comment and empty section of a file it wrote, and the `specstral check` rules `template-comment` and `empty-section` warn on a left one
 - templates/initiative-plan.md: enforced: "Remove this comment when you fill the file.": references/close.md has the writer remove each template comment and empty section of a file it wrote, and the `specstral check` rules `template-comment` and `empty-section` warn on a left one
-- templates/milestone-plan.md: enforced: "Remove each comment when you fill its section.": references/close.md has the writer remove each template comment and empty section of a file it wrote, and the `specstral check` rules `template-comment` and `empty-section` warn on a left one
-- templates/milestone-plan.md: enforced: "Remove this comment when you fill the file.": references/close.md has the writer remove each template comment and empty section of a file it wrote, and the `specstral check` rules `template-comment` and `empty-section` warn on a left one
-- templates/milestone-spec.md: enforced: "Remove each comment when you fill its section, and remove sections that stay empty.": references/close.md has the writer remove each template comment and empty section of a file it wrote, and the `specstral check` rules `template-comment` and `empty-section` warn on a left one
-- templates/milestone-spec.md: enforced: "Remove this comment when you fill the file.": references/close.md has the writer remove each template comment and empty section of a file it wrote, and the `specstral check` rules `template-comment` and `empty-section` warn on a left one
+- templates/milestone-plan.md: enforced: "Remove each comment when you fill its section.": references/close.md has the writer remove each template comment and empty section of a file it wrote, and the `specstral check` rules `template-comment` and `empty-section` warn on a left one once the milestone is past `planned`
+- templates/milestone-plan.md: enforced: "Remove this comment when you fill the file.": references/close.md has the writer remove each template comment and empty section of a file it wrote, and the `specstral check` rules `template-comment` and `empty-section` warn on a left one once the milestone is past `planned`
 - templates/quick.md: enforced: "Remove each comment when you fill its section, and remove sections that stay empty.": the `quick` skill removes the other template sections and all comments, and the `specstral check` rules `template-comment` and `empty-section` warn on a left one
 - templates/quick.md: enforced: "Remove this comment when you fill the file.": the `quick` skill removes all template comments, and the `specstral check` rule `template-comment` warns on a left one
 - templates/report-sibling.md: enforced: "Remove this comment when you fill the file.": references/close.md has the writer remove each template comment and empty section of a file it wrote, and the `specstral check` rules `template-comment` and `empty-section` warn on a left one
@@ -72,6 +67,20 @@ The cause of the missing `rotate` rows of `review-env-file` (AC-06, D-01).
 - Cause: the session wrote both rows, but each with `(seen in .env.local, tracked by commit 14130ca)` after `rotate SYNC_BACKUP_TOKEN` and `rotate SYNC_DB_PASSWORD`, and the graders want the row to end at `(seen in .env.local)`. The extra clause first shows in the session's own write of `roadmap.md`; the lens returns had named the commit that tracks the file. A passing run (run 2) wrote the row with `(seen in .env.local)` only.
 - File: `references/review.md`: its tracked-secret-file rule gives only the fragment `seen in <path>`, not the whole row form, so the session composes the row and may add the commit.
 - Fix: not on this branch: the file is a reference, out of this milestone's scope; backlog row B-285.
+
+## Findings
+
+| ID | Severity | Confidence | Pre-existing | Lens | Location | Text | Result |
+|---|---|---|---|---|---|---|---|
+| F-01 | Medium | high | no | spec/intent | report.md:51 | ac-not-met: the milestone-spec.md cuts name `specstral check` as their holder, but it never scans a milestone `spec.md` (`src/commands/check.ts:520`) | fixed in 20b6d4b (both sentences restored; their cut-list lines removed) |
+| F-02 | Medium | high | no | agent instructions | report.md:51 | prompt-ambiguity: the cut reasons of milestone-spec, milestone-plan, quick, and changelog name a check that does not scan the file when it is filled | fixed in 20b6d4b (milestone-spec and changelog restored; the milestone-plan reasons now say the check warns once the milestone is past `planned`; quick's holder is the `quick` skill) |
+| F-03 | Medium | medium | no | spec/intent | report.md:43 | ac-not-met: the changelog.md cut names setup-docs.md and `specstral check`, which hold nothing when `release` creates `CHANGELOG.md` | fixed in 20b6d4b |
+| F-04 | Medium | medium | no | agent instructions | plugin/agents/explorer.md:57 | missing-stop: the cut left no done line for a `<recon>` or `<critic>` request of the Sonnet explorer | fixed in 2b3b362 (fixed though medium: the spec's Scope keeps the stop lines of the mechanical agents) |
+| F-05 | Low | medium | no | agent instructions | plugin/agents/reviewer.md:149 | prompt-contradiction: with the re-review done line cut, the whole-diff line reads against reviewer.md:37 | fixed in 2b3b362 |
+| F-06 | Low | low | no | agent instructions | plugin/agents/reviewer.md:55 | prompt-ambiguity: the added guard reason sits between "guard unit" and its definition | fixed in 2b3b362 |
+| F-07 | Low | low | no | correctness | plugin/agents/reviewer.md:55 | regression: the same line; the colon no longer ties the definition to "guard unit" | fixed in 2b3b362 |
+| F-08 | Low | medium | no | spec/intent | .specstral/architecture/cli.md:41 | constitution-break: the Why says the remove rule lives in a template comment, which most templates no longer hold | fixed in the record commit of round 1 |
+| F-09 | Low | medium | no | test quality | test/audit-agents.test.ts:802 | shape-only-assertion: the AC-05 holder check matches the words of a reason, not whether the holder covers the file | listed (+1 more Low: test/audit-agents.test.ts:700, the AC-04 template reason check reads the whole comment, not the item) |
 
 ## Decisions
 
