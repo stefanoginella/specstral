@@ -418,7 +418,7 @@ function checkUnit(ctx: Context, files: UnitFiles): void {
   if (unit.type === 'Q') {
     const all = acs(unit, main);
     const extra = all[QUICK_ACS];
-    if (extra) error(ctx, main, extra.line.line, 'quick-acs', `${unit.id} has ${all.length} ACs; a quick has at most ${QUICK_ACS}.`, 'cut the ACs to 3, or route the work to a milestone.');
+    if (extra) error(ctx, main, extra.line.line, 'quick-acs', `${unit.id} has ${all.length} ACs; a quick has at most ${QUICK_ACS}.`, `cut the ACs to ${QUICK_ACS}, or route the work to a milestone.`);
   }
   if (unit.type === 'M' && type === 'design') {
     for (const ac of acs(unit, main)) {

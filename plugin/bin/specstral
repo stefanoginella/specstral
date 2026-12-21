@@ -1539,7 +1539,7 @@ function capMessage(cap, size2) {
   const over = cap.hard && size2 > cap.chars * 1.5 ? "over 1.5\xD7 the" : "over the";
   return `${cap.what} is ${size2.toLocaleString("en-US")} chars, ${over} ${kind} of ${cap.chars.toLocaleString("en-US")}.`;
 }
-var QUICK_ACS = 3;
+var QUICK_ACS = 6;
 
 // src/frontmatter-edit.ts
 function setFields(raw, updates) {
@@ -1760,7 +1760,7 @@ function setWorkUnit(project, unit, type, raw, doc, from, to, approve, acTests, 
     const questions = openQuestions2(type, doc);
     if (questions.length > 0) throw refuse("open-questions", `${id} has ${questions.length} open question(s): ${questions.join(" ")}`, "resolve them with the user and remove the section, then approve.");
     const count3 = acs(unit, doc).length;
-    if (type === "Q" && count3 > QUICK_ACS) throw refuse("quick-acs", `${id} has ${count3} ACs; a quick has at most ${QUICK_ACS}.`, "cut the ACs to 3 with the user, or route the work to a milestone.");
+    if (type === "Q" && count3 > QUICK_ACS) throw refuse("quick-acs", `${id} has ${count3} ACs; a quick has at most ${QUICK_ACS}.`, `cut the ACs to ${QUICK_ACS} with the user, or route the work to a milestone.`);
     if (type === "M" && scalar(doc, "uat") === void 0) throw refuse("uat", `${id} has no uat field.`, "write uat: yes or uat: no in spec.md, then approve.");
     return { status: "defined", spec_hash: unitHash(type, raw) };
   }
@@ -2923,7 +2923,7 @@ function checkUnit(ctx, files2) {
   if (unit.type === "Q") {
     const all = acs(unit, main2);
     const extra = all[QUICK_ACS];
-    if (extra) error(ctx, main2, extra.line.line, "quick-acs", `${unit.id} has ${all.length} ACs; a quick has at most ${QUICK_ACS}.`, "cut the ACs to 3, or route the work to a milestone.");
+    if (extra) error(ctx, main2, extra.line.line, "quick-acs", `${unit.id} has ${all.length} ACs; a quick has at most ${QUICK_ACS}.`, `cut the ACs to ${QUICK_ACS}, or route the work to a milestone.`);
   }
   if (unit.type === "M" && type === "design") {
     for (const ac of acs(unit, main2)) {
