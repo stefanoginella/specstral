@@ -5,6 +5,8 @@ type: feature
 rigor: lean
 status: building
 spec_hash: bb1625c19fed1ad3a7676b1607ff32febadff0ab0db4f387d291d4004e5ec599
+ac_test_commits:
+  - 8842f190fb42fb1de082814346e4091756f059c8 bb1625c19fed
 ---
 
 ## Spec
@@ -31,11 +33,15 @@ quick
 
 - [ ] AC-01: the eval driver starts the sessions and agents on the 5.6 models
 - [ ] AC-02: each of the 229 eval cases scores 0.8 or more on the 5.6 models
-- [ ] AC-03: `testing.md` holds the rule for a new model release
+- [x] AC-03: `testing.md` holds the rule for a new model release
 - [ ] AC-04: `researcher` and `explorer` have a stop line, and `prompt-rules.md` the narrower rule
 - [ ] AC-05: `AGENTS.md` and the bug report form name the 5.6 models
 - [ ] review
 - [ ] verify
+
+## AC tests
+
+- 8842f19: node --test test/model-release.test.ts test/audit-agents.test.ts test/eval-suite-run.test.ts → 12 failing of 40: AC-01 the stub `claude` gets `--model claude-opus-5-5` and no 5.6 agent models; AC-03 `testing.md` has only the delete-prose rule for a new model; AC-04 no stop line in `researcher.md` and `explorer.md`, no rule for a read-only Sonnet agent; AC-05 `AGENTS.md` and the bug report form name 5.5. AC-02: the paid run of all cases at verify
 
 ## Decisions
 
