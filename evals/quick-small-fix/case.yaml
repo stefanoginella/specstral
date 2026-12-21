@@ -27,6 +27,7 @@ graders:
     type: regex
     pattern: '## Route\n\nquick\n'
     target: { source: file, path: .specstral/quick/Q-001-empty-list.md }
+  # M-041.AC-07: a quick of 1 to 3 ACs (here 1) goes on to its build in the same session: it ends done.
   - name: done
     type: regex
     pattern: '\nstatus: done\n'

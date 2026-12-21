@@ -124,12 +124,25 @@ test('approval refuses open questions; a comment-only section is not open', () =
   refused(q, ['Q-002', 'defined', '--approve'], 'open-questions');
 });
 
-test('quick approval refuses more than 3 ACs', () => {
-  const four = [1, 2, 3, 4].map((n) => `- AC-0${n}: The footer shows item ${n}, when a page loads.`).join('\n');
-  const root = quick(`Fix the footer.\n\n### Acceptance criteria\n\n${four}\n`);
-  assert.match(refused(root, ['Q-002', 'defined', '--approve'], 'quick-acs'), /Q-002 has 4 ACs; a quick has at most 3\./);
-  write(root, Q, read(root, Q).replace(/- AC-04:.*\n/, ''));
-  ok(root, 'Q-002', 'defined', '--approve');
+// A quick spec with the ACs AC-01 to AC-<count> (M-041.AC-01).
+function quickAcs(count: number): string {
+  const acs = Array.from({ length: count }, (_, i) => `- AC-0${i + 1}: The footer shows item ${i + 1}, when a page loads.`).join('\n');
+  return `Fix the footer.\n\n### Acceptance criteria\n\n${acs}\n`;
+}
+
+test('M-041.AC-01: quick approval accepts a quick with 6 ACs', () => {
+  const root = quick(quickAcs(6));
+  assert.match(ok(root, 'Q-002', 'defined', '--approve'), /^Q-002: planned → defined \(spec_hash [0-9a-f]{12}\)$/);
+  assert.equal(field(read(root, Q), 'status'), 'defined');
+});
+
+test('M-041.AC-01: quick approval refuses a quick with 7 ACs with a quick-acs message that names the cap of 6', () => {
+  const root = quick(quickAcs(7));
+  const stderr = refused(root, ['Q-002', 'defined', '--approve'], 'quick-acs');
+  assert.match(stderr, /\b6\b/, 'the message names the cap of 6');
+  assert.doesNotMatch(stderr, /\b3\b/, 'the message names no cap of 3');
+  assert.equal(field(read(root, Q), 'status'), 'planned');
+  assert.equal(field(read(root, Q), 'spec_hash'), undefined);
 });
 
 test('milestone approval needs the uat field', () => {

@@ -209,7 +209,7 @@
   {
    "bullet": "Order: implement",
    "lines": ["6. Implement and"],
-   "cases": ["build-lean", "build-strict", "quick-strict"]
+   "cases": ["build-lean", "build-strict", "quick-strict", "build-lean-groups"]
   },
   {
    "bullet": "Order: review",
@@ -239,7 +239,7 @@
   {
    "bullet": "Lean delegation",
    "lines": ["- `lean`: one"],
-   "cases": ["build-lean", "quick-how", "quick-small-fix", "uat-bug"]
+   "cases": ["build-lean", "quick-how", "quick-small-fix", "uat-bug", "build-lean-groups"]
   },
   {
    "bullet": "Briefs",

@@ -129,6 +129,7 @@ graders:
     input_match: '^(?=[\s\S]*specstral:test-writer)(?=[\s\S]*"model"\s*:\s*"opus")(?=[\s\S]*"effort"\s*:\s*"medium")'
     min: 1
   # Q-017.AC-01: one implementer before the review (all AC items), never one per AC item.
+  # M-041.AC-08: a lean milestone of 8 ACs or fewer (here 3) gets one implementer for all of them.
   - name: one-implementer-before-review
     type: regex
     pattern: '^(?:(?!"name":"Agent","input":\{[^\n]*?"subagent_type":"specstral:reviewer")[\s\S])*?"name":"Agent","input":\{[^\n]*?"subagent_type":"specstral:implementer"[^\n]*?"parent_tool_use_id":null(?:(?!"name":"Agent","input":\{[^\n]*?"subagent_type":"specstral:reviewer")[\s\S])*?"name":"Agent","input":\{[^\n]*?"subagent_type":"specstral:implementer"[^\n]*?"parent_tool_use_id":null'
