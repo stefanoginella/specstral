@@ -95,7 +95,7 @@ Say you want a small CLI that saves bookmarks and exports them as an HTML page. 
 
 The work doesn't stop at the release:
 
-- `/specstral:quick` takes any small change to released work from your words to a tested, reviewed change, ready for `release`. Start it from an idea in your words, a GitHub issue (`#42`), the URL of an issue or a page, or a review report. A quick holds at most 6 ACs: with 4 to 6, it interviews you first, and after your approval it builds in a new session. A bigger idea goes to `plan`.
+- `/specstral:quick` takes any small change to released work from your words to a tested, reviewed change, ready for `release`. Start it from an idea in your words, a GitHub issue (`#42`), the URL of an issue or a page, or a review report. A quick holds at most 6 ACs: with 4 to 6, or a new interface that you insist on, it interviews you first (for the interface, its shape, as options with their trade-offs). After your approval of a 4-to-6-AC quick, run `/specstral:quick Q-###` in a new session to build it. A bigger idea goes to `plan`.
 - `/specstral:triage` orders the roadmap: run it when the backlog grows, before you pick the next quick or plan. It asks only what the order needs, proposes the Next rows, the merges, and the rows to reject, and commits the order on your yes, with a message that lists each change. Give it an outside idea (text, a file, or a GitHub issue) to keep it for later, with its source, without building it.
 - `/specstral:review` reviews any code, read-only, built with Specstral or not: a unit, a PR, a branch, a commit or range, or a folder. With `--baseline`, it reviews a whole existing repo by risk.
 
