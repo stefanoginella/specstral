@@ -74,14 +74,14 @@ Each run: `.specstral/.local/tmp/m040-manual.sh`, a fixture state of `evals/_fix
 
 ### define
 
-Run: `claude -p "/specstral:define M-001"` on a fresh sample project (state `planned`); $0.55, 15 turns. The session drafted the spec and stopped at its gate-1 question, with 5 ACs and 4 decisions marked "Recommended, not asked".
+Run: `claude -p "/specstral:define <the first milestone of the sample>"` on a fresh sample project (state `planned`); $0.55, 15 turns. The session drafted the spec and stopped at its gate-1 question, with 5 ACs and 4 decisions marked "Recommended, not asked".
 
 - The written `spec.md` keeps the 5 template sections it filled (`## Goal`, `## Scope`, `## Out of scope`, `## Acceptance criteria`, `## Decisions`) and removed the 2 that stayed empty (`## Open questions`, `## Amendments`), as the template's remove rule asks.
 - No template comment is left in the file.
 
 ### plan
 
-Run: `claude -p "/specstral:plan Add tags to bookmarks: tag a link when you add it, and filter the list by a tag"` on a fresh sample project (state `setup`); $0.48, 10 turns: the first batch (scope, users, form) as text, with nothing written. Then the rerun with its answers, `claude -p "/specstral:plan … Answers: build the whole tool; private tool for me; command-line tool"` in the same folder; $0.74, 26 turns: initiative I-001 with 3 milestones, committed on `i-001-bookmarks-cli`.
+Run: `claude -p "/specstral:plan Add tags to bookmarks: tag a link when you add it, and filter the list by a tag"` on a fresh sample project (state `setup`); $0.48, 10 turns: the first batch (scope, users, form) as text, with nothing written. Then the rerun with its answers, `claude -p "/specstral:plan … Answers: build the whole tool; private tool for me; command-line tool"` in the same folder; $0.74, 26 turns: an initiative with 3 milestones, committed on `i-001-bookmarks-cli`.
 
 - The written initiative `plan.md` keeps 8 of the 9 template sections, all filled; it removed `## Risks`, which stayed empty (no risk). The plan also wrote `architecture.md` (10 of 11 sections; it removed `## Token file`, which only a UI project fills), `constitution.md`, `testing.md`, and `vision.md` (each with all its template sections).
 - No template comment is left in any of the 5 files, though 4 of their templates lost their remove sentence in this milestone (close.md held the rule). `specstral check` in the sample project: 0 errors, 0 warnings.
