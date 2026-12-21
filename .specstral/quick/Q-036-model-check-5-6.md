@@ -3,7 +3,7 @@ id: Q-036
 title: check on Opus 5.6 and Sonnet 5.6
 type: feature
 rigor: lean
-status: defined
+status: building
 spec_hash: 436a829a9b7768ac722345fa7f07670b19c572811223f6181aba3b02c040104e
 ---
 
@@ -22,6 +22,20 @@ Specstral is proven to work on Opus 5.6 and Sonnet 5.6, and the same check becom
 ## Route
 
 quick
+
+## Checklist
+
+- [ ] AC-01: the eval driver starts the sessions and agents on the 5.6 models
+- [ ] AC-02: each of the 229 eval cases scores 0.8 or more on the 5.6 models
+- [ ] AC-03: `testing.md` holds the rule for a new model release
+- [ ] AC-04: `researcher` and `explorer` have a stop line, and `prompt-rules.md` the narrower rule
+- [ ] AC-05: `AGENTS.md` and the bug report form name the 5.6 models
+- [ ] review
+- [ ] verify
+
+## Blockers
+
+- Gate 3: M-040.AC-01 keeps `researcher.md` below 1,794 tokens (now 1,789) and `explorer.md` below 2,554 (now 2,535), so the stop line of AC-04 does not fit. May AC-04 supersede M-040.AC-01, so that these two files grow by the stop line only, and the other 5 agent files keep their limits?
 
 ## Decisions
 
