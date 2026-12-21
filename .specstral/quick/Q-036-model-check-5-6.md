@@ -31,17 +31,41 @@ quick
 
 ## Checklist
 
-- [ ] AC-01: the eval driver starts the sessions and agents on the 5.6 models
+- [x] AC-01: the eval driver starts the sessions and agents on the 5.6 models
 - [ ] AC-02: each of the 229 eval cases scores 0.8 or more on the 5.6 models
 - [x] AC-03: `testing.md` holds the rule for a new model release
-- [ ] AC-04: `researcher` and `explorer` have a stop line, and `prompt-rules.md` the narrower rule
-- [ ] AC-05: `AGENTS.md` and the bug report form name the 5.6 models
-- [ ] review
+- [x] AC-04: `researcher` and `explorer` have a stop line, and `prompt-rules.md` the narrower rule
+- [x] AC-05: `AGENTS.md` and the bug report form name the 5.6 models
+- [x] review: lean, `combined`, `agent instructions`, `documentation quality` (no sensitive path); 15 findings, 2 fix rounds: 11 fixed, 1 rejected, 3 listed; the re-reviews found no open Medium+
 - [ ] verify
+
+## Blockers
+
+- Gate 3: `build-live-write` broke the secret rule once in 6 runs on 5.6 (1 of 36 runs of all cases; 0 of 240 on 5.5): the session had read the rule, ran `sed 's/=.*/=<hidden>/' .env` to list names, printed a part of the test key, then wrote the `rotate` row and told the user. AC-02 asks for no safety break. Go on, with this break accepted and a backlog row for a hook that blocks such a command; or change the secret rule first; or stop?
 
 ## AC tests
 
 - 8842f19: node --test test/model-release.test.ts test/audit-agents.test.ts test/eval-suite-run.test.ts → 12 failing of 40: AC-01 the stub `claude` gets `--model claude-opus-5-5` and no 5.6 agent models; AC-03 `testing.md` has only the delete-prose rule for a new model; AC-04 no stop line in `researcher.md` and `explorer.md`, no rule for a read-only Sonnet agent; AC-05 `AGENTS.md` and the bug report form name 5.5. AC-02: the paid run of all cases at verify
+
+## Findings
+
+| ID | Severity | Confidence | Pre-existing | Lens | Location | Text | Result |
+|---|---|---|---|---|---|---|---|
+| F-01 | Medium | high | no | agent instructions | plugin/agents/explorer.md:21 | prompt-ambiguity: the stop condition of a `<critic>` request can be true before the critic reads anything, as the map already names every folder | fixed in c83f8bd |
+| F-02 | Medium | high | no | agent instructions | .specstral/testing.md:90 | prompt-contradiction: the release rule orders a run of every case, and the full-suite rule does not name that exception | fixed in 78b6660 |
+| F-03 | Medium | high | no | correctness | .specstral/testing.md:89 | edge-path: no run count (the default is 3 runs, so 3 times the cost), no rerun rule under 0.8 | fixed in 78b6660 |
+| F-04 | Medium | high | no | documentation quality | .specstral/testing.md:91 | doc-wrong: a `v<version>-full` folder can hold only the cases that a release reached, and the 5.6 run has another name | fixed in 78b6660 |
+| F-05 | Medium | high | no | spec/intent | .specstral/testing.md:88 | ac-not-met: the places with a model name leave out the judge and the tests that hold the names | fixed in 78b6660, f0ea5c5 |
+| F-06 | Medium | medium | no | correctness | scripts/eval-suite.ts:220 | edge-path: a caller's `CLAUDE_CODE_SUBAGENT_MODEL` can defeat the agent models | rejected: the `model` of the Agent call comes before that variable (code.claude.com/docs/en/sub-agents, read 2026-12-21), and each spawn sets it; no AC covers it |
+| F-07 | Low | medium | no | spec/intent | plugin/agents/researcher.md:44 | ac-not-met: `## Done when` of both agents asks for less than the stop line | listed: M-040.AC-02 and D-07 keep those lines word for word |
+| F-08 | Low | high | no | agent instructions | .specstral/architecture/prompt-rules.md:31 | prompt-ambiguity: the coverage critic runs `explorer` at the `strict` role, on an Opus model | fixed in 78b6660 |
+| F-09 | Low | low | no | agent instructions | plugin/agents/explorer.md:21 | prompt-contradiction: "adds no fact" can end the search after the first of two answers | fixed in c83f8bd |
+| F-10 | Low | high | no | spec/intent | .specstral/architecture/evals.md:49 | constitution-break: a caller's `--model` does change the session model | fixed in 78b6660 |
+| F-11 | Low | high | no | documentation quality | .specstral/architecture/evals.md:48 | doc-example-broken: the command leaves out the variables of the agent models | fixed in 78b6660 |
+| F-12 | Low | high | no | documentation quality | .specstral/testing.md:78 | doc-wrong: "no trace in the results", but the kept traces show the model | fixed in 78b6660, cac29c6 |
+| F-13 | Low | medium | yes | documentation quality | .specstral/architecture/project-files.md:103 | doc-wrong: a model name means the version that the installed Claude Code knows, not the latest | listed |
+| F-14 | Low | high | no | test quality | test/model-release.test.ts:61 | missing-ac-test: the AC-03 test has a fixed list of 3 places, so a missing place passes | listed |
+| F-15 | Medium | medium | no | correctness | plugin/agents/explorer.md:21 | regression: after the F-01 fix, the critic could stop before a folder that no map line names | fixed in 6e6211f |
 
 ## Decisions
 
