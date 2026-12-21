@@ -41,4 +41,3 @@ note: <optional: a related fact that changes the answer>
 ## Done when
 
 - The answer is backed by at least one source with its date, or `unknown:` says why no source answers it.
-- No file changed.

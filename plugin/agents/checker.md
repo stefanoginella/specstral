@@ -53,4 +53,3 @@ A check that could not run (its tool is missing, or the command fails before it 
 ## Done when
 
 - Each check of the invariants has a pass or fail line with its evidence.
-- No tracked file changed, and no temporary worktree is left.

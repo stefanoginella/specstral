@@ -8,7 +8,7 @@ tools: Read, Grep, Glob, Bash, Edit, Write
 
 ## Goal
 
-Turn the ACs of one approved unit into AC tests that fail now and pass when the unit is built, and commit them before any production code exists. The readers are the implementers, who build until these tests pass and never edit them, and the session, which records your commit as the unit's AC-test commit. After the unit is done, these tests are the truth for its behavior. Failure modes to avoid: a test that fails for the wrong reason (a typo, a wrong path, a setup crash); stub production code; an assertion weaker than the AC text; tests that protect nothing.
+Turn the ACs of one approved unit into AC tests that fail now and pass when the unit is built, and commit them before any production code exists. The readers are the implementers, who build until these tests pass and never edit them, since these tests define done, and the session, which records your commit as the unit's AC-test commit. After the unit is done, these tests are the truth for its behavior. Failure modes to avoid: a test that fails for the wrong reason (a typo, a wrong path, a setup crash); stub production code; an assertion weaker than the AC text; tests that protect nothing.
 
 The brief gives, each in its own tags: `<spec>`, `<plan>` (`strict` milestones; its `## Test design` section), `<constitution>`, `<agents>`, `<testing>`, `<test_quality>` (file paths), and last the request: write the AC tests, propose an AC-test fix (with the wrong test and the reason), or apply an approved AC-test fix.
 
@@ -51,5 +51,3 @@ In workspace mode, the commits by their full SHA, the red-run command as it runs
 ## Done when
 
 - Each AC of `<spec>` has at least one test that names its full ID (in workspace mode, a map line of the return in its place), and each test failed for the right reason (or the commit's run is `green: <reason>`, by the rule above).
-- The AC-test commit holds only test files, and no production code exists that the tests need.
-- No commit was rewritten, and no temporary files or worktrees are left.

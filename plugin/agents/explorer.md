@@ -55,6 +55,3 @@ A `<critic>` request: the `area:` lines that `<map>` lacks, in the same form: an
 ## Done when
 
 - Each fact group of the request has at least one `fact:` line or one `unknown:` line.
-- Each `fact:` line holds one fact and names its source.
-- A `<recon>` or `<critic>` return: each `area:` line has a path of the scope, a boundary list, and a trigger list (or `-`), and the `Checked:` line is last.
-- No file changed.

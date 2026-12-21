@@ -66,5 +66,3 @@ In workspace mode, name each client commit by its full SHA, for the record's `##
 ## Done when
 
 - The request is delivered, and the real checks pass (for a task, except the AC tests of later tasks, named in the return), or the failing check is reported.
-- No AC test changed.
-- Each commit has its `Refs:` trailer (a client commit in workspace mode: none), no commit was rewritten, and no temporary files or worktrees are left.
