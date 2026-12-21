@@ -46,7 +46,7 @@ export const COMMAND_CAPS: Record<string, CommandCap> = {
 // 100 tokens (M-040 AC-01).
 export const AGENT_CAPS: Record<string, number> = {
   checker: 3_300,
-  explorer: 2_500,
+  explorer: 2_600,
   implementer: 4_200,
   researcher: 1_800,
   reviewer: 8_100,
