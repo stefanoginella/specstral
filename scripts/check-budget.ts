@@ -42,15 +42,16 @@ export const COMMAND_CAPS: Record<string, CommandCap> = {
   uat: { files: ['references/start.md', 'references/build-rules.md', 'references/close.md', 'references/test-quality.md', 'references/review.md', 'references/review-uat.md', 'references/agents.md'], cap: 18_700 },
 };
 
-// The cap of each agent file, by its name in plugin/agents/.
+// The cap of each agent file, by its name in plugin/agents/: its size after the M-040 audit, rounded up to the next
+// 100 tokens (M-040 AC-01).
 export const AGENT_CAPS: Record<string, number> = {
-  checker: 3_400,
-  explorer: 2_700,
-  implementer: 4_300,
-  researcher: 1_900,
-  reviewer: 8_300,
-  'test-writer': 3_900,
-  verifier: 4_800,
+  checker: 3_300,
+  explorer: 2_500,
+  implementer: 4_200,
+  researcher: 1_800,
+  reviewer: 8_100,
+  'test-writer': 3_700,
+  verifier: 4_600,
 };
 
 // The cap of each reference file that no command row counts, by its path relative to the plugin folder (M-037 D-05,
