@@ -3,8 +3,10 @@ id: Q-035
 title: triage reads the vision
 type: feature
 rigor: lean
-status: defined
+status: building
 spec_hash: fa57a9b5bb235e33dd0a94824cfb78ff09704829ac1ca2f7a3593dbc7882f8c3
+ac_test_commits:
+  - 840042f365456fa112ec57711a0b331b09e56e0e fa57a9b5bb23
 ---
 
 ## Spec
@@ -20,6 +22,18 @@ spec_hash: fa57a9b5bb235e33dd0a94824cfb78ff09704829ac1ca2f7a3593dbc7882f8c3
 ## Route
 
 quick
+
+## Checklist
+
+- [ ] AC-01: reject recommended for an idea or row against a vision line
+- [ ] AC-02: `## Later` for an idea or `## Next` row that widens the vision
+- [ ] AC-03: no question or stop without a vision file
+- [ ] review
+- [ ] verify
+
+## AC tests
+
+- 840042f: node --test test/triage-vision.test.ts → 10 failing: the triage text has no vision read, no fits, widens, or against rule, no `## Later` route for an input idea, and no line that a missing vision file is no stop
 
 ## Decisions
 
