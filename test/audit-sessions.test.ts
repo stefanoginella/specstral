@@ -8,10 +8,13 @@ import { ROOT } from './helpers.ts';
 // M-039: the audit of each skill body and reference file by its reader. test/golden/m039-base/ holds byte copies of
 // the 11 skill bodies and the 37 reference files at 2185ecd (`git show 2185ecd:plugin/skills/<name>/SKILL.md` as
 // `skills/<name>.md`, `git show 2185ecd:plugin/references/<file>` as `references/<file>`), so the tests need no
-// history (CI checks out one commit).
+// history (CI checks out one commit). test/golden/m039-head/ holds the same 48 files, under the same names, at the
+// M-039 close 63a1dc4 (M-041 D-15): the plugin-wide AC-02 and AC-04 checks compare the base with it, not with the
+// working tree, because later units change rules that M-039 did not cut.
 
 const PLUGIN = join(ROOT, 'plugin');
 const BASE = join(ROOT, 'test/golden/m039-base');
+const CLOSE = join(ROOT, 'test/golden/m039-head');
 const RECORD = join(ROOT, '.specstral/initiatives/I-008-lean-prompts/milestones/M-039-audit-sessions');
 const SKILLS = ['build', 'define', 'handoff', 'plan', 'quick', 'release', 'review', 'setup', 'status', 'triage', 'uat'];
 const skillPath = (name: string): string => `skills/${name}/SKILL.md`;
@@ -86,10 +89,13 @@ test('M-039.AC-01: each REFERENCE_CAPS file that shrank below its 2185ecd size h
 type State = Map<string, string>;
 
 const readDir = (dir: string): string[] => readdirSync(dir).filter((f) => f.endsWith('.md')).sort();
-const baseState = (): State => new Map([
-  ...SKILLS.map((s) => [skillPath(s), readFileSync(join(BASE, 'skills', `${s}.md`), 'utf8')] as [string, string]),
-  ...readDir(join(BASE, 'references')).map((f) => [`references/${f}`, readFileSync(join(BASE, 'references', f), 'utf8')] as [string, string]),
+const goldenState = (dir: string): State => new Map([
+  ...SKILLS.map((s) => [skillPath(s), readFileSync(join(dir, 'skills', `${s}.md`), 'utf8')] as [string, string]),
+  ...readDir(join(dir, 'references')).map((f) => [`references/${f}`, readFileSync(join(dir, 'references', f), 'utf8')] as [string, string]),
 ]);
+const baseState = (): State => goldenState(BASE);
+// The plugin at the M-039 close 63a1dc4 (M-041 D-15), the head of the plugin-wide AC-02 and AC-04 checks.
+const closeState = (): State => goldenState(CLOSE);
 const headState = (): State => new Map([
   ...readdirSync(join(PLUGIN, 'skills')).filter((s) => existsSync(join(PLUGIN, skillPath(s)))).sort().map((s) => [skillPath(s), readFileSync(join(PLUGIN, skillPath(s)), 'utf8')] as [string, string]),
   ...readDir(join(PLUGIN, 'references')).map((f) => [`references/${f}`, readFileSync(join(PLUGIN, 'references', f), 'utf8')] as [string, string]),
@@ -449,8 +455,10 @@ test('M-039.AC-02: the rule check finds a cut-list line whose quote matches no r
   assert.deepEqual(misplaced(base, base, [kept]), [`cut-listed but kept in ${TRIAGE}: ${TRIAGE}: ${PUSH_NOTHING}`]);
 });
 
+// The plugin is the M-039 close 63a1dc4 (test/golden/m039-head/, M-041 D-15), not the working tree: later units
+// change rules that M-039 did not cut, and the M-039 cut list was checked against that commit.
 test('M-039.AC-02: each rule of a skill body or reference file at 2185ecd is in the plugin as at the base, changed only in its pointers or by the scope and reason of AC-05, or is named in the cut list with its file, its category, and its reason', () => {
-  assert.deepEqual(misplaced(baseState(), headState(), recordCutLines()), []);
+  assert.deepEqual(misplaced(baseState(), closeState(), recordCutLines()), []);
 });
 
 test('M-039.AC-02: the rule check finds a table row and a fenced block cut with no cut-list line, and passes them named by a line that quotes the row or the block\'s first line', () => {
@@ -645,8 +653,10 @@ test('M-039.AC-04: the keep check finds a lost lint-equal line, specstral set ca
   assert.deepEqual(stopsLost(rules, rules.replace(', an offer to continue', '')), [`build-rules.md: stops to avoid: ${stops.slice(0, 60)}`]);
 });
 
+// The skill bodies are those of the M-039 close 63a1dc4 (test/golden/m039-head/, M-041 D-15), not the working tree:
+// later units change rules that M-039 did not cut, such as the quick's batch rule of M-041.AC-05.
 test('M-039.AC-04: each of the 11 skill bodies still holds each gate with its answer, each specstral set call, each confirmation rule, each lint-equal line, each named early stop of build and quick, one line per step of each contract order, and its ## Stop and ask when list, compared with 2185ecd', () => {
-  const [base, head] = [baseState(), headState()];
+  const [base, head] = [baseState(), closeState()];
   const issues = SKILLS.flatMap((s) => lost(s, base.get(skillPath(s))!, head.get(skillPath(s)) ?? ''));
   assert.deepEqual([...issues, ...stopsLost(base.get('references/build-rules.md')!, head.get('references/build-rules.md') ?? '')], []);
 });
