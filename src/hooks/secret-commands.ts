@@ -132,12 +132,14 @@ function textIn(text: string, folder: Folder): Found | undefined {
 const bodyIn = ({ redirects, folder }: Command) => first(redirects, (r) => (r.body === undefined ? undefined : textIn(r.body, folder)));
 
 // A name in the text of a script counts at the start of a string or after a blank in one, so
-// `process.env`, `config().env`, and `event.key` are no files.
-function scriptIn(code: string): string | undefined {
+// `process.env`, `config().env`, and `event.key` are no files. Backticks hold a string only in JavaScript;
+// elsewhere a name between them is prose, such as Markdown.
+function scriptIn(code: string, js: boolean): string | undefined {
   for (const { 0: text, index } of code.matchAll(/[\w.~/*?${}@+-]+/g)) {
     const before = code[index - 1] ?? '\n';
     if (!/["'` \t=,:<]/.test(before) || !namesSecret(text)) continue;
     if (/\.(?:pem|key)$/.test(text) && !/["'`]/.test(before)) continue;
+    if (!js && before === '`' && code[index + text.length] === '`') continue;
     return text;
   }
   return undefined;
@@ -337,9 +339,10 @@ function printsPairs(code: string): boolean {
 }
 
 // The scripts in the text of an interpreter call, and the files that it gives them.
-function inlineOf(command: Command): { args: Args; scripts: string[]; files: Word[] } | undefined {
+function inlineOf(command: Command): { js: boolean; args: Args; scripts: string[]; files: Word[] } | undefined {
   const spec = INTERPRETERS.get(program(command.words).replace(/^(python|ruby|perl|php)[\d.]+$/, '$1'));
   if (!spec) return undefined;
+  const js = spec === JS;
   const args = splitArgs(command.words.slice(1), spec, true);
   const envOf = ({ options }: Args) => options.flatMap(({ name, value }) => (value && name.startsWith('env-file') ? [value] : []));
   const envFiles = [...(command.envFiles ?? []), ...envOf(args)];
@@ -349,19 +352,19 @@ function inlineOf(command: Command): { args: Args; scripts: string[]; files: Wor
     const [scripts, files] = given.length > 0 ? [given, operands] : [operands.slice(0, 1), operands.slice(1)];
     // `node -p <script>` also takes the options right after its script.
     if (given.length === 0) envFiles.push(...envOf(splitArgs(files, spec, true)));
-    return { args, scripts: scripts.map((w) => w.text), files: [...envFiles, ...files.filter((w) => !w.text.startsWith('-'))] };
+    return { js, args, scripts: scripts.map((w) => w.text), files: [...envFiles, ...files.filter((w) => !w.text.startsWith('-'))] };
   }
   // The script of a heredoc: `python3 - <<EOF`.
   const body = command.redirects.findLast((r) => r.body !== undefined)?.body;
   if (body === undefined || (operands[0] && operands[0].text !== '-')) return undefined;
-  return { args, scripts: [body], files: [...envFiles, ...operands.slice(1)] };
+  return { js, args, scripts: [body], files: [...envFiles, ...operands.slice(1)] };
 }
 
 function inlineFile(command: Command): Found | undefined {
   const inline = inlineOf(command);
   // `perl -i` prints to the file.
   if (!inline || has(inline.args, ['i'])) return undefined;
-  return first(inline.scripts, (code) => found(scriptIn(code), command.folder)) ?? first(inline.files, (w) => pathIn(w, command.folder)) ?? stdinFile(command);
+  return first(inline.scripts, (code) => found(scriptIn(code, inline.js), command.folder)) ?? first(inline.files, (w) => pathIn(w, command.folder)) ?? stdinFile(command);
 }
 
 export const GIT_LOG: ArgSpec = { short: 'SGnLO', long: ['grep', 'author', 'committer', 'since', 'until', 'after', 'before'] };

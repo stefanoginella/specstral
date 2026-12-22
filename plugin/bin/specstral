@@ -7015,11 +7015,12 @@ function textIn(text, folder) {
   return found(text.split(/\s+/).map((part2) => part2.slice(part2.indexOf(":") + 1)).find(namesSecret), folder);
 }
 var bodyIn = ({ redirects, folder }) => first(redirects, (r) => r.body === void 0 ? void 0 : textIn(r.body, folder));
-function scriptIn(code2) {
+function scriptIn(code2, js) {
   for (const { 0: text, index } of code2.matchAll(/[\w.~/*?${}@+-]+/g)) {
     const before = code2[index - 1] ?? "\n";
     if (!/["'` \t=,:<]/.test(before) || !namesSecret(text)) continue;
     if (/\.(?:pem|key)$/.test(text) && !/["'`]/.test(before)) continue;
+    if (!js && before === "`" && code2[index + text.length] === "`") continue;
     return text;
   }
   return void 0;
@@ -7170,6 +7171,7 @@ function printsPairs(code2) {
 function inlineOf(command) {
   const spec = INTERPRETERS.get(program(command.words).replace(/^(python|ruby|perl|php)[\d.]+$/, "$1"));
   if (!spec) return void 0;
+  const js = spec === JS2;
   const args = splitArgs(command.words.slice(1), spec, true);
   const envOf = ({ options: options2 }) => options2.flatMap(({ name, value }) => value && name.startsWith("env-file") ? [value] : []);
   const envFiles = [...command.envFiles ?? [], ...envOf(args)];
@@ -7178,16 +7180,16 @@ function inlineOf(command) {
     const given = args.options.flatMap(({ name, value }) => value && spec.code.includes(name) ? [value] : []);
     const [scripts, files2] = given.length > 0 ? [given, operands] : [operands.slice(0, 1), operands.slice(1)];
     if (given.length === 0) envFiles.push(...envOf(splitArgs(files2, spec, true)));
-    return { args, scripts: scripts.map((w) => w.text), files: [...envFiles, ...files2.filter((w) => !w.text.startsWith("-"))] };
+    return { js, args, scripts: scripts.map((w) => w.text), files: [...envFiles, ...files2.filter((w) => !w.text.startsWith("-"))] };
   }
   const body = command.redirects.findLast((r) => r.body !== void 0)?.body;
   if (body === void 0 || operands[0] && operands[0].text !== "-") return void 0;
-  return { args, scripts: [body], files: [...envFiles, ...operands.slice(1)] };
+  return { js, args, scripts: [body], files: [...envFiles, ...operands.slice(1)] };
 }
 function inlineFile(command) {
   const inline = inlineOf(command);
   if (!inline || has(inline.args, ["i"])) return void 0;
-  return first(inline.scripts, (code2) => found(scriptIn(code2), command.folder)) ?? first(inline.files, (w) => pathIn(w, command.folder)) ?? stdinFile(command);
+  return first(inline.scripts, (code2) => found(scriptIn(code2, inline.js), command.folder)) ?? first(inline.files, (w) => pathIn(w, command.folder)) ?? stdinFile(command);
 }
 var GIT_LOG = { short: "SGnLO", long: ["grep", "author", "committer", "since", "until", "after", "before"] };
 var GIT_GREP = { ...GREP, short: "efABCm", inputs: [], quiet: [...GREP.quiet, "name-only"] };

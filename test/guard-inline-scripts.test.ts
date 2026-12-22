@@ -183,3 +183,16 @@ test('Q-039.AC-02: an inline script or a read tool behind a package runner is de
     reason: /\.env is a secret file/,
     allowed: ['uv run python app.py', 'uv sync', 'npx prettier --check .', 'npx', 'pnpm exec', 'pnpm install', 'bundle exec rspec', `npx tsx -e 'console.log(1)'`],
   }));
+
+test('Q-039.AC-05: a secret file name between backticks counts only in a JavaScript script, because it is prose elsewhere', () =>
+  guardTable(ROOT, {
+    denied: [
+      "node -e 'console.log(require(\"fs\").readFileSync(`.env`,\"utf8\"))'",
+      "python3 - <<'E'\n# Reads `.env`.\nprint(open('.env').read())\nE",
+      "ruby -e 'puts `cat .env`'",
+    ],
+    reason: /^\.env is a secret file/,
+    allowed: [
+      "python3 - <<'E'\ns=open('report.md').read()\ns+='''\n- The CLI does not load `.env` (D-01): the token must be exported, or node must run with `--env-file`.\n'''\nopen('report.md','w').write(s)\nE",
+    ],
+  }));
