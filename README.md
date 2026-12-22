@@ -142,9 +142,17 @@ Install the plugin inside the sandbox, as in [Install](#install). A sandbox with
 
 ### Secret files
 
-The Specstral rule tells the agent not to read or print a secret file (see [Safety](#safety)), and a hook of the plugin backs it up. Before a tool call runs, the hook reads its text. It stops a call that would print a part of a secret file or all environment variables, and gives the agent a safe way in its place. The hook runs on your machine in each session and agent with the plugin on, also with no Specstral command, and it stops calls only in a project that Specstral set up. A command that prints nothing of the file, such as `ls -l .env` or `cp .env.example .env`, still runs.
+The Specstral rule tells the agent not to read or print a secret file (see [Safety](#safety)), and a hook of the plugin backs it up. Before a Bash, Read, or Grep call runs, the hook reads the text of the call. It stops a call that would print a part of a secret file or all environment variables, and gives the agent a safe way in its place. The hook runs on your machine in each session and agent with the plugin on, also with no Specstral command, and it stops calls only in a project that Specstral set up. A command that prints nothing of the file, such as `ls -l .env` or `cp .env.example .env`, still runs.
 
-The hook is a guard against a habit, not a sandbox. It opens no file, so it misses a secret file that the text does not show: behind a variable, inside a script, or in a folder that a recursive search reads. When it cannot read a call, it lets the call run.
+The hook is a guard against a habit, not a sandbox: an agent often looks at `.env` first to learn how a project works, and the hook stops that look. It lets these calls run:
+
+- A secret file that the text of the call does not show: inside a script, or in a folder that a recursive search reads. The hook opens no file that the call names.
+- A secret file behind a variable, also when the call itself gives the variable its value (`f=.env; cat "$f"`).
+- A command that prints one variable by its name (`echo "$API_KEY"`, `printenv API_KEY`).
+- A command in a shell in a container.
+- A call that the hook cannot read.
+
+The hook has no switch. When it stops a call that you want, run the command in your own terminal.
 
 So also set the stronger guard, in the host. Two Claude Code settings block the read, and each one misses what the other blocks, so set both. Specstral does not write them: add them to your Claude Code user settings, `~/.claude/settings.json`, with the paths of your own secret files.
 

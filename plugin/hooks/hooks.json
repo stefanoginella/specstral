@@ -1,5 +1,5 @@
 {
-  "description": "Stops a tool call that would print a secret, in a project with .specstral/config.yaml.",
+  "description": "Stops a tool call that would print a secret, and git of a Specstral agent in the client repo outside the safe forms, in a project with .specstral/config.yaml.",
   "hooks": {
     "PreToolUse": [
       {
