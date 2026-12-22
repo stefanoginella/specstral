@@ -9,6 +9,7 @@ node_modules
 
 # Eval results (local only)
 evals/results
+eval-results/
 
 # Specstral per-machine state
 .specstral/.local/
