@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { Project, findRoot } from '../project.ts';
 import { workspaceKey } from '../workspace.ts';
 import type { Workspace } from '../workspace.ts';
@@ -8,6 +9,7 @@ import { remoteReads, remoteReason } from './client-remote.ts';
 import { denial } from './pre-tool-use.ts';
 import { secretCommandReason } from './secret-commands.ts';
 import { braceWords, isSecretPath, namesSecret, secretReason } from './secrets.ts';
+import type { Found } from './secrets.ts';
 import { readCommands } from './shell.ts';
 import type { Command } from './shell.ts';
 
@@ -35,25 +37,26 @@ function parseCall(raw: string, cwd: string): Call | undefined {
   return { cwd: dir ?? cwd, tool, input: input as Record<string, unknown>, ours: typeof agent === 'string' && agent.startsWith('specstral:') };
 }
 
-function secretPath(cwd: string, path: unknown): string | undefined {
-  return typeof path === 'string' && isSecretPath(cwd, path) ? path : undefined;
+function secretPath(cwd: string, path: unknown): Found | undefined {
+  return typeof path === 'string' && isSecretPath(cwd, path) ? { file: path, folder: cwd } : undefined;
 }
 
 // The first pattern of a Grep glob that names a secret file. The glob can hold several patterns,
 // with a space or a comma between them; a `!` pattern excludes its files.
-function secretGlob(glob: unknown): string | undefined {
+function secretGlob(folder: string, glob: unknown): Found | undefined {
   if (typeof glob !== 'string') return undefined;
   const patterns = braceWords(glob).flatMap((word) => word.split(/[\s,]+/));
-  return patterns.find((pattern) => !pattern.startsWith('!') && namesSecret(pattern));
+  const file = patterns.find((pattern) => !pattern.startsWith('!') && namesSecret(pattern));
+  return file === undefined ? undefined : { file, folder };
 }
 
 // The reason of the secret rules, or undefined.
 function secretRule({ cwd, tool, input }: Call, commands: Command[]): string | undefined {
-  if (tool === 'Bash') return secretCommandReason(commands);
-  let file: string | undefined;
+  if (tool === 'Bash') return secretCommandReason(commands, cwd);
+  let file: Found | undefined;
   if (tool === 'Read') file = secretPath(cwd, input.file_path);
-  if (tool === 'Grep') file = secretPath(cwd, input.path) ?? secretGlob(input.glob);
-  return file === undefined ? undefined : secretReason(file);
+  if (tool === 'Grep') file = secretPath(cwd, input.path) ?? secretGlob(resolve(cwd, typeof input.path === 'string' ? input.path : ''), input.glob);
+  return file && secretReason(file, cwd);
 }
 
 // The workspace of the project, or undefined with workspace mode off or a key that is no path.

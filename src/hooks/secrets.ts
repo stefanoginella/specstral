@@ -1,4 +1,4 @@
-import { basename, resolve, sep } from 'node:path';
+import { basename, relative, resolve, sep } from 'node:path';
 import { isSecretFile } from '../commands/target.ts';
 import { quoted } from '../workspace.ts';
 
@@ -43,10 +43,21 @@ export function braceWords(pattern: string): string[] {
   return words;
 }
 
-// The reason of a denial: the file and the names command, which reads only a .env* file.
-export function secretReason(file: string): string {
+// A secret file as the call names it, and the folder that it starts from: undefined when the text of
+// the call does not show it.
+export interface Found {
+  file: string;
+  folder: string | undefined;
+}
+
+// The reason of a denial: the file and the names command, which reads only a .env* file. The next call
+// runs from the folder of the hook input, because a `cd` of the denied call never ran.
+export function secretReason({ file: name, folder }: Found, cwd: string): string {
+  const fixed = /^[/~$]/.test(name);
+  const file = fixed || folder === undefined ? name : relative(cwd, resolve(folder, name));
+  const known = (name.startsWith('/') || folder !== undefined) && !/[*?[{$~]/.test(name);
   const names = `prints only the variable names: ${NAMES}`;
-  const next = basename(file).startsWith('.env') && !/[*?[$~]/.test(file) ? `This command ${names} ${quoted(file)}` : `For a .env* file, this command ${names} '<file>'`;
+  const next = known && basename(file).startsWith('.env') ? `This command ${names} ${quoted(file)}` : `For a .env* file, this command ${names} '<file>'`;
   return `${file} is a secret file, and no part of its text may reach the transcript. ${next}`;
 }
 
