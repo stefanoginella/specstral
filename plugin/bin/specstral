@@ -7135,13 +7135,40 @@ var CONFIG_FILE = /\/\.git\/config$/;
 var CONFIG = { short: "ft", long: ["file", "blob", "type", "default", "value", "url", "comment"] };
 var CONFIG_OTHER = ["global", "system", "blob", "name-only", "add", "replace-all", "unset", "unset-all", "rename-section", "remove-section", "e", "edit"];
 var CONFIG_WRITES = ["set", "unset", "rename-section", "remove-section", "edit"];
+var CLASSES2 = {
+  alnum: "a-zA-Z0-9",
+  alpha: "a-zA-Z",
+  blank: " \\t",
+  cntrl: "\\x00-\\x1f\\x7f",
+  digit: "0-9",
+  graph: "!-~",
+  lower: "a-z",
+  print: " -~",
+  punct: "!-\\/:-@\\[-`{-~",
+  space: "\\s",
+  upper: "A-Z",
+  xdigit: "0-9a-fA-F"
+};
+var POSIX = /\[\[:[<>]:\]\]|\\[\s\S]|\[(\^?)(\]?(?:\[:\w+:\]|[^\]])*)\]|\{,|[+}(]\?/g;
+var MAX_PATTERN = 1e3;
+function posixRegExp(pattern2) {
+  if (pattern2.length > MAX_PATTERN) throw new Error("long pattern");
+  const source = pattern2.replace(POSIX, (part2, not, set) => {
+    if (part2.startsWith("[[:<") || part2.startsWith("[[:>") || part2 === "\\<" || part2 === "\\>") return "\\b";
+    if (part2 === "{,") return "{0,";
+    if (part2.startsWith("\\")) return part2;
+    if (set === void 0 || /\[[.=]/.test(set)) throw new Error("unreadable pattern");
+    return `[${not}${set.replace(/\[:(\w+):\]|[\\[\]]/g, (item, name) => name === void 0 ? `\\${item}` : CLASSES2[name] ?? "")}]`;
+  });
+  return new RegExp(source, "i");
+}
 function matchesRemote(pattern2) {
   const names = pattern2.split(/\\.|[^\w-]+/).filter((name) => name !== "" && name.length <= 20).slice(0, 5);
   try {
-    const regexp = new RegExp(pattern2, "i");
+    const regexp = posixRegExp(pattern2);
     return ["origin", ...names].some((name) => ["url", "pushurl", "fetch"].some((key) => regexp.test(`remote.${name}.${key}`)));
   } catch {
-    return false;
+    return true;
   }
 }
 function configRead({ args }) {

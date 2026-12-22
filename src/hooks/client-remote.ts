@@ -21,15 +21,38 @@ const CONFIG_WRITES = ['set', 'unset', 'rename-section', 'remove-section', 'edit
 // What a command reads: the URL alone, or lines that hold it.
 type Read = 'url' | 'lines' | undefined;
 
+// The POSIX classes of a bracket expression, for a JavaScript one.
+const CLASSES: Record<string, string> = {
+  alnum: 'a-zA-Z0-9', alpha: 'a-zA-Z', blank: ' \\t', cntrl: '\\x00-\\x1f\\x7f', digit: '0-9', graph: '!-~', lower: 'a-z',
+  print: ' -~', punct: '!-\\/:-@\\[-`{-~', space: '\\s', upper: 'A-Z', xdigit: '0-9a-fA-F',
+};
+// The parts of a POSIX pattern that JavaScript reads in another way: a word edge, an escape, a
+// bracket expression, `{,n}`, and a `?` after `+`, `}`, or `(`.
+const POSIX = /\[\[:[<>]:\]\]|\\[\s\S]|\[(\^?)(\]?(?:\[:\w+:\]|[^\]])*)\]|\{,|[+}(]\?/g;
+const MAX_PATTERN = 1000;
+
+// A pattern of `git config --get-regexp` as JavaScript reads it. Throws on one that it cannot read.
+function posixRegExp(pattern: string): RegExp {
+  if (pattern.length > MAX_PATTERN) throw new Error('long pattern');
+  const source = pattern.replace(POSIX, (part: string, not: string | undefined, set: string | undefined) => {
+    if (part.startsWith('[[:<') || part.startsWith('[[:>') || part === '\\<' || part === '\\>') return '\\b';
+    if (part === '{,') return '{0,';
+    if (part.startsWith('\\')) return part;
+    if (set === undefined || /\[[.=]/.test(set)) throw new Error('unreadable pattern');
+    return `[${not}${set.replace(/\[:(\w+):\]|[\\[\]]/g, (item, name: string | undefined) => (name === undefined ? `\\${item}` : (CLASSES[name] ?? '')))}]`;
+  });
+  return new RegExp(source, 'i');
+}
+
 // True when a `--get-regexp` pattern matches a `remote.*` key: one of origin, or of a remote that the
-// pattern names. A pattern that JavaScript cannot read matches none.
+// pattern names. A pattern that the guard cannot read counts as a match.
 function matchesRemote(pattern: string): boolean {
   const names = pattern.split(/\\.|[^\w-]+/).filter((name) => name !== '' && name.length <= 20).slice(0, 5);
   try {
-    const regexp = new RegExp(pattern, 'i');
+    const regexp = posixRegExp(pattern);
     return ['origin', ...names].some((name) => ['url', 'pushurl', 'fetch'].some((key) => regexp.test(`remote.${name}.${key}`)));
   } catch {
-    return false;
+    return true;
   }
 }
 
