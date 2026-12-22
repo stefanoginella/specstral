@@ -28,11 +28,11 @@ quick
 
 ## Checklist
 
-- [ ] AC-01: a Read or Grep of a secret file does not run, and the reason names the file and the names command
-- [ ] AC-02: a Bash command that prints a secret does not run, and the reason names the safe way
-- [ ] AC-03: a Bash command that reads the client remote URL does not run, in workspace mode
-- [ ] AC-04: client git outside the safe forms, and a bare cd into the client folder, do not run in Specstral sessions and agents
-- [ ] AC-05: every other call runs as before
+- [x] AC-01: a Read or Grep of a secret file does not run, and the reason names the file and the names command
+- [x] AC-02: a Bash command that prints a secret does not run, and the reason names the safe way
+- [x] AC-03: a Bash command that reads the client remote URL does not run, in workspace mode
+- [x] AC-04: client git outside the safe forms, and a bare cd into the client folder, do not run in Specstral sessions and agents
+- [x] AC-05: every other call runs as before
 - [ ] AC-06: no secret value in the trace of build-live-write and release-workspace-declined-resume, 6 runs each
 - [ ] review
 - [ ] verify
@@ -40,6 +40,25 @@ quick
 ## AC tests
 
 - 52663ce: node --test test/tool-guard.test.ts → 25 failing: the hooks `guard` and `guard-client` do not exist, the plugin has no `hooks/hooks.json`, and no command file has a hook for Bash. For AC-06, the red runs are those of Q-036 (D-09, D-12): a value in the trace in 1 of 6 runs of `build-live-write` and in 12 of 18 runs of `release-workspace-declined-resume`
+
+## Findings
+
+| ID | Severity | Confidence | Pre-existing | Lens | Location | Text | Result |
+|---|---|---|---|---|---|---|---|
+| F-01 | Medium | high | no | security | src/hooks/secret-commands.ts | edge-path: `git blame -C .env` and `-M .env` run: the guard reads the file as the value of the option, but git takes only an attached number | fixed in baa2de5 (red: both calls ran) |
+| F-02 | Medium | high | no | security | src/hooks/secret-commands.ts | edge-path: `xargs < .env` and `xargs -a .env echo` run, and `xargs` prints the lines | fixed in baa2de5 (red: both calls ran) |
+| F-03 | Medium | high | no | security | src/hooks/shell.ts | edge-path: a `$(cat .env)` in a heredoc with an unquoted delimiter runs: the shell runs the substitution, but the guard and its contract take the body as data | fixed in baa2de5 (red: the call ran) |
+| F-04 | Medium | high | no | security | src/hooks/guard.ts | edge-path: the `Read` and `Grep` tools still open the client's `.git/config`, whose remote URL can hold a token; AC-03 names only Bash commands | listed: a backlog row at the close |
+| F-05 | Medium | high | yes | security | plugin/references/build-workspace.md:13 | secret-exposure: the `<owner>/<repo>` command prints the token of a URL with one path part (`https://<token>@host/abc.git`); `set building` refuses such a URL, but the reason of the guard now names the command in every session | listed: a backlog row at the close; the AC test holds the exact command, so a new one needs an approved change |
+| F-06 | Low | high | no | security | src/hooks/client-remote.ts | edge-path: a `--get-regexp` pattern that JavaScript reads in another way than git (`[[:alnum:]]`), or cannot read, runs | fixed in 474f196 (red: `^remote.[[:alnum:]]+.url` ran) |
+| F-07 | Low | medium | no | security | src/hooks/client-forms.ts | edge-path: a client `diff` of a commit and a folder (`diff HEAD src`) runs, because the guard takes the folder for a commit; it compares with the working tree | open: fix round 1 |
+| F-08 | Low | medium | no | security | src/hooks/client-forms.ts | edge-path: `-m` counts as an option with a value for each write command, so `switch -m --recurse-submodules` hides the second option; a short form of that option (`--recurse-sub`) is not seen | open: fix round 1 |
+| F-09 | Low | high | no | security | src/hooks/shell.ts | edge-path: the folder option of a wrapper (`env -C workspace git status`, `sudo -D`) is not followed | open: fix round 1 |
+| F-10 | Medium | medium | yes | security | plugin/references/workspace.md:11 | broken-access: the read form of `log` and `show` does not override a `format.pretty` of the client's config, and a `%G?` there runs its `gpg.program`; `set building` refuses that key, a review or a plain read does not | listed: a backlog row at the close |
+| F-11 | Medium | high | no | security | src/hooks/shell.ts | edge-path: an unclosed backtick or `${` in the body of an unquoted heredoc stops the reader, so a `cat .env` before it in the same call runs too (from the fix of F-03) | open: fix round 1 |
+| F-12 | Low | high | no | security | src/hooks/shell.ts | edge-path: `bash <<EOF` with an escaped `\$(cat .env)` runs | listed: a rare form, and the guard fails open by its contract |
+| F-13 | Low | medium | no | security | src/hooks/secret-commands.ts | edge-path: `git grep --context .env` reads the file as the value of the option | listed: as F-12 |
+| F-14 | Low | medium | no | security | src/hooks/client-remote.ts | unneeded-code: the fix of F-06 translates git patterns to JavaScript, and rare patterns (`^\remote`, `[[:ALPHA:]]`) still differ | open: fix round 1: a simpler rule in place of the translation |
 
 ## Decisions
 

@@ -21,8 +21,8 @@ The hook that stops a tool call before it runs, when the call would print a secr
 How the guard reads the text of a `Bash` call:
 
 - Each simple command counts: in a list (`&&`, `||`, `;`, `&`, a new line), a pipe, a subshell, a group, a loop or `if` body, `$(…)`, backticks, `<(…)`; the script of `bash -c`, `sh -c`, `zsh -c`, or `eval`; and the command behind a wrapper (`sudo`, `command`, `exec`, `time`, `nohup`, `nice`, `timeout`, `env VAR=x`, `xargs`, `find -exec`).
-- Quoted text and a heredoc body are data, not commands (`git commit -m "cat .env"`), except a script (above, and `## Secrets`) and the object lines of `git cat-file --batch`.
-- The current folder starts at the `cwd` of the hook input and follows each `cd` and `pushd`; a subshell and the script of `bash -c` keep their own. After a `cd` to a folder that the text does not show (a variable), the client rules skip the rest.
+- Quoted text and a heredoc body are data, not commands (`git commit -m "cat .env"`), except a script (above, and `## Secrets`), the object lines of `git cat-file --batch`, and a `$(…)` or backticks in a heredoc whose end word has no quotes, which the shell runs.
+- The current folder starts at the `cwd` of the hook input and follows each `cd` and `pushd`; a subshell and the script of `bash -c` keep their own. After a `cd` to a folder that the text does not show (a variable), the client rules skip the commands that depend on it, until a `cd` to an absolute path.
 
 ## Secrets
 
@@ -31,7 +31,7 @@ A secret file is one of the list of [secrets](secrets.md) `## Rule`, by its name
 Denied:
 
 - A `Read` of a secret file. A `Grep` whose `path` or `glob` names one.
-- A read or line tool with a secret file as an input file, also through `<`: `cat`, `tac`, `nl`, `head`, `tail`, `less`, `more`, `bat`, `sed`, `awk`, `grep`, `rg`, `cut`, `sort`, `uniq`, `tr`, `strings`, `xxd`, `od`, `hexdump`, `base64`, `diff`, `jq`, `yq`, and their like; the same tool behind `xargs` or `find -exec` when the text of the pipe or of `find` names the file; a search with `--include` or `rg -g` of one. A pipe behind the tool, `$(…)` around it, or an `export` of its output changes nothing: `cat .env | grep -q X` and `export $(grep -v '^#' .env | xargs)` are denied.
+- A read or line tool with a secret file as an input file, also through `<`: `cat`, `tac`, `nl`, `head`, `tail`, `less`, `more`, `bat`, `sed`, `awk`, `grep`, `rg`, `cut`, `sort`, `uniq`, `tr`, `strings`, `xxd`, `od`, `hexdump`, `base64`, `diff`, `jq`, `yq`, and their like; the same tool behind `xargs` or `find -exec` when the text of the pipe or of `find` names the file; `xargs` that reads the file itself (`xargs < .env`, `xargs -a .env`); a search with `--include` or `rg -g` of one. A pipe behind the tool, `$(…)` around it, or an `export` of its output changes nothing: `cat .env | grep -q X` and `export $(grep -v '^#' .env | xargs)` are denied.
 - A git command that prints the content of a secret file: `show`, `diff`, `log -p`, `blame`, `grep`, or `cat-file` with the file as `<rev>:<path>` or as a pathspec.
 - An inline script that names a secret file, in its text or as its argument: `node -e`, `python3 -c`, and the like, or a heredoc that an interpreter reads. `process.env` names no file.
 - A dump of the environment: `env` with no command, `printenv` with no name, a bare `set`, `export`, or `declare`, `export -p`, and `declare -p` with no name.
@@ -56,7 +56,7 @@ Only in workspace mode, for a `Bash` command, in a session of a Specstral comman
   - The read form: `git -C '<path>'` with `-c core.fsmonitor=false` and `--no-optional-locks`, and one of `grep`; `ls-files` with only the modes `-c`, `-o`, `--exclude-standard`, and `-z`; `rev-parse`; `merge-base`; `config --get` of one key; `symbolic-ref` with one ref and only `--quiet` or `--short`; `cat-file --batch` (the object read of an ad-hoc review); or, also with `-c log.showSignature=false`, `log`, `show`, or a `diff` of commits or of `--cached`, with `--no-textconv` and `--no-ext-diff`.
   - The write form: `git -C '<path>'` with the options of [workspace flow](workspace-flow.md) `## Git in the client repo`, and one of the write commands there or `restore` (the command that `specstral check` prints).
   - A `diff` of one commit without `--cached` compares with the working tree, so it is in no form. The message options of a write (`-m`, `--no-edit`) are not checked.
-  - The options can stand in any order, and another option that does not undo one of them is allowed. A quoted, an unquoted, and an absolute `<path>` are equal.
+  - The options can stand in any order, and another option is allowed, unless it undoes one of them or runs a program of the client's git config (`grep --textconv` or `-O`, `--show-signature`, a `%G` format). A quoted, an unquoted, and an absolute `<path>` are equal.
 - A `cd` or `pushd` into the client folder outside a subshell. `(cd '<path>' && <command>)` runs, but a git command in it is denied: the forms use `-C`.
 
 The reason: the read form and the write form with the workspace path; for `git status`, also `specstral status`, which shows the client branch and its changed files; for a `cd`, the subshell form.
