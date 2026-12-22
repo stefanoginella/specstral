@@ -1,0 +1,17 @@
+{
+  "description": "Stops a tool call that would print a secret, in a project with .specstral/config.yaml.",
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash|Read|Grep",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"${CLAUDE_PLUGIN_ROOT}/bin/specstral\" hook guard",
+            "timeout": 5
+          }
+        ]
+      }
+    ]
+  }
+}

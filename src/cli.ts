@@ -7,6 +7,7 @@ import { runQuote } from './commands/quote.ts';
 import { runTarget } from './commands/target.ts';
 import { runBaseline } from './commands/baseline.ts';
 import { runWorkspace } from './commands/workspace.ts';
+import { runGuardHook } from './hooks/guard.ts';
 import { runPreToolUseHook } from './hooks/pre-tool-use.ts';
 import { runStopHook } from './hooks/stop.ts';
 import { VERSION } from './version.ts';
@@ -24,17 +25,18 @@ const USAGE = `Usage:
   specstral workspace release Q-### Q-### …
   specstral --version`;
 
-// Hook scripts are internal subcommands, one per event, so USAGE leaves them out (.specstral/architecture/cli.md ## CLI).
+// Hook scripts are internal subcommands, so USAGE leaves them out (.specstral/architecture/cli.md ## CLI).
 // A wrong hook command exits 1, not 2: exit 2 would block the stop or the tool call, and a
 // hook fails open.
 const HOOKS: Record<string, (cwd: string) => string> = {
   stop: runStopHook,
   'pre-tool-use': runPreToolUseHook,
+  guard: runGuardHook,
 };
 
 function runHook(argv: string[], cwd: string): string {
   const hook = argv.length === 1 ? HOOKS[argv[0] ?? ''] : undefined;
-  if (!hook) throw refuse('hook', `hook takes one name: ${Object.keys(HOOKS).join(' or ')}.`, 'fix the hook command in the skill frontmatter.');
+  if (!hook) throw refuse('hook', `hook takes one name: ${Object.keys(HOOKS).join(', ')}.`, 'fix the hook command in the skill frontmatter, or in hooks/hooks.json of the plugin.');
   return hook(cwd);
 }
 

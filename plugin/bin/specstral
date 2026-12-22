@@ -902,17 +902,20 @@ function rootAbove(top) {
   if (existsSync2(join2(top, ".specstral")) || dirname(top) === top) return void 0;
   const root = topLevel(dirname(top));
   if (!root) return void 0;
-  return isClient(readWorkspace(new Project(root)), top) ? root : void 0;
+  return isClient(workspaceKey(new Project(root)), top) ? root : void 0;
 }
 var Project = class {
   root;
   dir;
-  units;
+  #units;
   #docs = /* @__PURE__ */ new Map();
   constructor(root) {
     this.root = root;
     this.dir = join2(root, ".specstral");
-    this.units = discoverUnits(this.dir);
+  }
+  // Scanned at the first use: the root search and the tool guard read no unit.
+  get units() {
+    return this.#units ??= discoverUnits(this.dir);
   }
   get hasConfig() {
     return existsSync2(join2(this.dir, "config.yaml"));
@@ -6221,6 +6224,10 @@ function runWorkspace(argv2, cwd2) {
   return releaseSet(cwd2, ids2);
 }
 
+// src/hooks/guard.ts
+import { readFileSync as readFileSync16 } from "node:fs";
+import { resolve as resolve6, sep as sep5 } from "node:path";
+
 // src/hooks/pre-tool-use.ts
 import { readFileSync as readFileSync15, realpathSync as realpathSync4 } from "node:fs";
 import { basename as basename2, dirname as dirname2, isAbsolute as isAbsolute7, join as join14, relative as relative10, resolve as resolve5 } from "node:path";
@@ -6246,6 +6253,9 @@ function realPath(path) {
     }
   }
 }
+function denial(reason) {
+  return JSON.stringify({ hookSpecificOutput: { hookEventName: "PreToolUse", permissionDecision: "deny", permissionDecisionReason: reason } });
+}
 function decide(raw, cwd2) {
   const input = parseInput(raw, cwd2);
   if (!input) return "";
@@ -6263,7 +6273,7 @@ function decide(raw, cwd2) {
     if (!groups.some(({ repo, commits }) => acTestFiles(repo, globs, commits).some((f) => rootPath(repo, f) === file))) continue;
     const record2 = project.rel(project.recordFile(unit));
     const reason = `${file} is an AC test of ${unit.id}, locked by its AC-test commit. The builder never edits an AC test. Write "- Gate 3: <the AC-test fix and why>" in ## Blockers of ${record2}, then ask the user.`;
-    return JSON.stringify({ hookSpecificOutput: { hookEventName: "PreToolUse", permissionDecision: "deny", permissionDecisionReason: reason } });
+    return denial(reason);
   }
   return "";
 }
@@ -6275,8 +6285,64 @@ function runPreToolUseHook(cwd2) {
   }
 }
 
+// src/hooks/secrets.ts
+import { basename as basename3 } from "node:path";
+var NAMES = String.raw`node -e 'console.log(Object.keys(require("node:util").parseEnv(require("node:fs").readFileSync(process.argv[1],"utf8"))).filter((k)=>/^[A-Z_][A-Z0-9_]*$/.test(k)).join("\n"))'`;
+function namesSecret(path) {
+  const name = path.replaceAll("*", "");
+  return isSecretFile(name) || isSecretFile(`${name}/file`);
+}
+function braceWords(pattern2) {
+  const group = /\{([^{}]*)\}/.exec(pattern2);
+  if (!group) return [pattern2];
+  const [before, after] = [pattern2.slice(0, group.index), pattern2.slice(group.index + group[0].length)];
+  return (group[1] ?? "").split(",").flatMap((part2) => braceWords(`${before}${part2}${after}`));
+}
+function secretReason(file) {
+  const names = `prints only the variable names: ${NAMES}`;
+  const next3 = basename3(file).startsWith(".env") && !file.includes("*") ? `This command ${names} ${quoted(file)}` : `For a .env* file, this command ${names} '<file>'`;
+  return `${file} is a secret file, and no part of its text may reach the transcript. ${next3}`;
+}
+
+// src/hooks/guard.ts
+function parseCall(raw, cwd2) {
+  const data2 = JSON.parse(raw);
+  if (typeof data2 !== "object" || data2 === null) return void 0;
+  const { cwd: dir2, tool_name: tool, tool_input: input } = data2;
+  if (typeof tool !== "string" || typeof input !== "object" || input === null) return void 0;
+  if (dir2 !== void 0 && typeof dir2 !== "string") return void 0;
+  return { cwd: dir2 ?? cwd2, tool, input };
+}
+function secretPath(cwd2, path) {
+  if (typeof path !== "string" || path === "") return void 0;
+  return namesSecret(resolve6(cwd2, path).split(sep5).join("/")) ? path : void 0;
+}
+function secretGlob(glob) {
+  if (typeof glob !== "string") return void 0;
+  const patterns = braceWords(glob).flatMap((word) => word.split(/[\s,]+/));
+  return patterns.find((pattern2) => !pattern2.startsWith("!") && namesSecret(pattern2));
+}
+function secretFile({ cwd: cwd2, tool, input }) {
+  if (tool === "Read") return secretPath(cwd2, input.file_path);
+  if (tool === "Grep") return secretPath(cwd2, input.path) ?? secretGlob(input.glob);
+  return void 0;
+}
+function decide2(raw, cwd2) {
+  const call = parseCall(raw, cwd2);
+  const file = call && secretFile(call);
+  if (!call || file === void 0 || !new Project(findRoot(call.cwd)).hasConfig) return "";
+  return denial(secretReason(file));
+}
+function runGuardHook(cwd2) {
+  try {
+    return decide2(readFileSync16(0, "utf8"), cwd2);
+  } catch {
+    return "";
+  }
+}
+
 // src/hooks/stop.ts
-import { closeSync as closeSync3, constants, fstatSync, ftruncateSync, lstatSync as lstatSync5, mkdirSync as mkdirSync5, openSync as openSync3, readFileSync as readFileSync16, statSync as statSync7, writeSync } from "node:fs";
+import { closeSync as closeSync3, constants, fstatSync, ftruncateSync, lstatSync as lstatSync5, mkdirSync as mkdirSync5, openSync as openSync3, readFileSync as readFileSync17, statSync as statSync7, writeSync } from "node:fs";
 import { join as join15 } from "node:path";
 var MAX_CONTINUATIONS = 3;
 var LOCAL = ".local";
@@ -6298,7 +6364,7 @@ function parseInput2(raw, cwd2) {
 function count2(fd, input) {
   if (!input.active) return 0;
   try {
-    const saved = JSON.parse(readFileSync16(fd, "utf8"));
+    const saved = JSON.parse(readFileSync17(fd, "utf8"));
     return saved.session === input.session && typeof saved.count === "number" ? saved.count : 0;
   } catch {
     return 0;
@@ -6341,7 +6407,7 @@ function withCounter(specstral, use) {
     process.chdir(back);
   }
 }
-function decide2(raw, cwd2) {
+function decide3(raw, cwd2) {
   const input = parseInput2(raw, cwd2);
   if (!input || input.backgroundWork) return "";
   const project = new Project(findRoot(input.cwd));
@@ -6359,7 +6425,7 @@ function decide2(raw, cwd2) {
 }
 function runStopHook(cwd2) {
   try {
-    return decide2(readFileSync16(0, "utf8"), cwd2);
+    return decide3(readFileSync17(0, "utf8"), cwd2);
   } catch {
     return "";
   }
@@ -6380,11 +6446,12 @@ var USAGE = `Usage:
   specstral --version`;
 var HOOKS = {
   stop: runStopHook,
-  "pre-tool-use": runPreToolUseHook
+  "pre-tool-use": runPreToolUseHook,
+  guard: runGuardHook
 };
 function runHook(argv2, cwd2) {
   const hook = argv2.length === 1 ? HOOKS[argv2[0] ?? ""] : void 0;
-  if (!hook) throw refuse("hook", `hook takes one name: ${Object.keys(HOOKS).join(" or ")}.`, "fix the hook command in the skill frontmatter.");
+  if (!hook) throw refuse("hook", `hook takes one name: ${Object.keys(HOOKS).join(", ")}.`, "fix the hook command in the skill frontmatter, or in hooks/hooks.json of the plugin.");
   return hook(cwd2);
 }
 var VERBS = {

@@ -137,7 +137,7 @@ test('hook takes only a known name, and a wrong name exits 1, so it never blocks
   for (const args of [['hook', 'start'], ['hook'], ['hook', 'stop', 'extra']]) {
     const result = spawnSync(process.execPath, [CLI, ...args], { input: '', encoding: 'utf8' });
     assert.equal(result.status, 1);
-    assert.match(result.stderr, /^hook: hook takes one name: stop or pre-tool-use\. Next: /);
+    assert.match(result.stderr, /^hook: hook takes one name: stop, pre-tool-use, guard\. Next: /);
   }
 });
 
