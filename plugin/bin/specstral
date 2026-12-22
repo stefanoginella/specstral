@@ -7350,9 +7350,13 @@ function rootOf(cwd2) {
   }
 }
 function clientOf(root) {
-  const file = statSync7(join16(root, CONFIG2));
-  const client = file.isFile() && file.size <= MAX_CONFIG ? workspaceKey(new Project(root)) : void 0;
-  return client && !client.problem && isBelow(root, client.dir) && statSync7(join16(client.dir, ".git"), { throwIfNoEntry: false })?.isDirectory() ? client : void 0;
+  try {
+    const file = statSync7(join16(root, CONFIG2));
+    const client = file.isFile() && file.size <= MAX_CONFIG ? workspaceKey(new Project(root)) : void 0;
+    return client && !client.problem && isBelow(root, client.dir) && statSync7(join16(client.dir, ".git")).isDirectory() ? client : void 0;
+  } catch {
+    return void 0;
+  }
 }
 function topOf2(root, folder) {
   const client = clientOf(root);

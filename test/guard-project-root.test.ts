@@ -77,6 +77,14 @@ test('Q-039.AC-05: a workspace link to the root, to a folder above it, or to a f
   await guardTable(root, { hook: 'guard-client', allowed: ['cd src && git status'] });
 });
 
+test('Q-039.AC-02, Q-039.AC-05: a workspace link to itself turns only the client rules off', async () => {
+  const root = project();
+  workspaceKey(root, 'loop');
+  symlinkSync('loop', join(root, 'loop'));
+  await guardTable(root, { denied: ['git show HEAD:.env'], reason: /^\.env is a secret file/, allowed: ['git status'] });
+  await guardTable(root, { hook: 'guard-client', allowed: ['git status'] });
+});
+
 // A submodule of a clone holds a .git file. The workspace key names it, by a link or by its own path.
 for (const linked of [true, false]) {
   test(`Q-039.AC-05: a submodule of a cloned repo is no client repo, ${linked ? 'by a link' : 'by its own path'}`, async () => {
