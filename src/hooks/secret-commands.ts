@@ -309,14 +309,32 @@ function namedIn(command: Command): Found | undefined {
   return first(files, (w) => pathIn(w, command.folder)) ?? first(globs, (w) => globIn(w, command.folder, files[0]?.text));
 }
 
-// A call that prints the whole environment: maybe a text first, a function that keeps the values, or a copy.
-const PRINTS_ENV = new RegExp(
-  [
-    String.raw`\b(?:console\.\w+|(?:process|sys)\.stdout\.write|p?print|puts|pp?)\s*(?:\(\s*)?(?:(?:"[^"]*"|'[^']*')\s*,\s*)?`,
-    String.raw`(?:(?:JSON\.stringify|Object\.(?:entries|values)|(?:util\.)?inspect|json\.dumps|dict|str|repr)\(\s*)*(?:\{\s*(?:\.\.\.|\*\*))?`,
-    String.raw`(?:process\.env|os\.environ|%?ENV)(?:\.(?:items|values|copy|to_h|to_a|to_s|inspect)\b(?:\(\))?)?(?=\s*(?:[,;)}\n]|$))`,
-  ].join(''),
-);
+// A call that prints the whole environment: maybe a text first, a function that keeps the values, or a
+// copy. A member after it that gives one value, the names, or a count (`.PORT`, `.map(`) makes it no dump.
+const PRINT = String.raw`\b(?:console\.\w+|(?:process|sys)\.stdout\.write|p?print|puts|pp?)\s*`;
+const printsEnv = (env: string) =>
+  new RegExp(
+    [
+      String.raw`${PRINT}(?:\(\s*)?(?:(?:"[^"]*"|'[^']*')\s*,\s*)?`,
+      // `sorted(os.environ)` gives only the names.
+      String.raw`(?:(?:JSON\.stringify|Object\.(?:entries|values)|(?:util\.)?inspect|json\.dumps|dict|str|repr|(?:sorted|list)(?=\(\s*os\.environ\.(?:items|values)\b))\(\s*)*(?:\{\s*(?:\.\.\.|\*\*))?`,
+      String.raw`(?:${env})(?:\.(?:items|values|copy|to_h|to_a|to_s|inspect)\b(?:\(\))?)?(?=\s*(?:[,;)}\n]|$))`,
+      String.raw`(?![)}\t ]*(?:\[|\.(?!(?:items|values|copy|sort|slice|join)\b)))`,
+    ].join(''),
+  );
+const PRINTS_ENV = printsEnv(String.raw`process\.env|os\.environ`);
+// `ENV` is the environment only in Ruby and Perl.
+const PRINTS_RUBY_ENV = printsEnv('%?ENV');
+
+// The name of the value in a loop over the pairs: `k, v in os.environ.items()`, `[k, v] of
+// Object.entries(process.env)`, or `Object.entries(process.env).forEach(([k, v]) =>`.
+const PAIRS = /\w\s*,\s*(\w+)\s+in\s+[\w.(]*os\.environ\)?\.items\(|\[\s*\w+\s*,\s*(\w+)\s*\]\s+of\s+Object\.entries\(process\.env\)|Object\.entries\(process\.env\)[^;\n]*?\(\[\s*\w+\s*,\s*(\w+)\s*\]\)\s*=>/;
+
+// True when such a loop prints the value as it is, not only its length or a test of it.
+function printsPairs(code: string): boolean {
+  const value = PAIRS.exec(code)?.slice(1).find((name) => name !== undefined);
+  return value !== undefined && new RegExp(String.raw`${PRINT}\([^;\n]*(?<!\b(?:len|bool|Boolean)\()(?<=[(,+{]\s*)\b${value}\s*[,)}+]`).test(code);
+}
 
 // The scripts in the text of an interpreter call, and the files that it gives them.
 function inlineOf(command: Command): { args: Args; scripts: string[]; files: Word[] } | undefined {
@@ -381,9 +399,13 @@ function gitFile({ command, sub, args: rest, folder }: GitCall): Found | undefin
 function isDump(command: Command): boolean {
   const { words } = command;
   const inline = inlineOf(command);
-  // `node -p` prints the value of its script.
-  if (inline) return inline.scripts.some((code) => PRINTS_ENV.test(has(inline.args, ['p', 'print']) ? `print(${code}` : code));
   const name = program(words);
+  if (inline) {
+    if (/^(?:ruby|perl)/.test(name)) return inline.scripts.some((code) => PRINTS_RUBY_ENV.test(code));
+    // `node -p` prints the value of its script.
+    const scripts = has(inline.args, ['p', 'print']) ? inline.scripts.map((code) => `print(${code}`) : inline.scripts;
+    return scripts.some((code) => PRINTS_ENV.test(code) || printsPairs(code));
+  }
   if (name === 'set') return words.length === 1;
   if (name === 'env') return !has(splitArgs(words.slice(1), { short: 'uCSP' }, true), ['i', 'ignore-environment', 'S', 'split-string', 'help', 'version']);
   const args = splitArgs(words.slice(1), {});

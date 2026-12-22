@@ -128,6 +128,42 @@ test('Q-039.AC-02: an inline script that prints the whole environment is denied'
     ],
   }));
 
+test('Q-039.AC-02: an inline script that prints the pairs of the environment, sorted, as a list, or in a loop, is denied', () =>
+  guardTable(ROOT, {
+    denied: [
+      `python3 -c "import os; print(sorted(os.environ.items()))"`,
+      `python3 -c "import os; print(list(os.environ.items()))"`,
+      `python3 -c "import os; [print(k, v) for k, v in os.environ.items()]"`,
+      `python3 -c "import os; [print(f'{k}={v}') for k, v in sorted(os.environ.items())]"`,
+      "python3 - <<'PY'\nimport os\nfor k, v in os.environ.items():\n    print(k, v)\nPY",
+      `node -e 'for (const [k, v] of Object.entries(process.env)) console.log(k, v)'`,
+      `node -e 'Object.entries(process.env).forEach(([k, v]) => console.log(k, v))'`,
+      `node -p 'Object.entries(process.env).map(([k, v]) => k + "=" + v).join("\\n")'`,
+      `node -p 'Object.values(process.env).join("\\n")'`,
+      `python3 -c "import os; print(dict(os.environ).items())"`,
+    ],
+    reason: /every environment variable/,
+  }));
+
+test('Q-039.AC-05: an inline script that prints its own variable ENV, or only names, a count, or one variable of the environment, runs', () =>
+  guardTable(ROOT, {
+    allowed: [
+      `python3 -c "ENV='prod'; print(ENV)"`,
+      `node -e 'const ENV = "prod"; console.log(ENV)'`,
+      `node -p 'Object.entries(process.env).map(([k]) => k).join("\\n")'`,
+      `node -p 'Object.entries(process.env).length'`,
+      `node -e 'for (const k of Object.keys(process.env)) console.log(k)'`,
+      `node -e 'console.log({ ...process.env }.PORT)'`,
+      `python3 -c "import os; print(dict(os.environ).keys())"`,
+      `python3 -c "import os; print(dict(os.environ).get('PORT'))"`,
+      `python3 -c "import os; print(list(os.environ))"`,
+      `python3 -c "import os; [print(k, len(v)) for k, v in os.environ.items()]"`,
+      "python3 - <<'PY'\nimport os\nfor k, v in os.environ.items():\n    print(k, 'set' if v else 'empty')\nPY",
+      `node -p 'Object.entries(process.env).filter(([k, v]) => v === "").map(([k]) => k)'`,
+      "node <<'JS'\nconst env = {};\nfor (const [k, v] of Object.entries(process.env)) if (k !== 'CI') env[k] = v;\nconsole.log(require('child_process').execSync('git log', { env }).toString());\nJS",
+    ],
+  }));
+
 test('Q-039.AC-02: an inline script or a read tool behind a package runner is denied', () =>
   guardTable(ROOT, {
     denied: [

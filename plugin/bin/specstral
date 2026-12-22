@@ -7114,13 +7114,23 @@ function namedIn(command) {
   const { files: files2, globs } = inputOf2(command) ?? { files: [], globs: [] };
   return first(files2, (w) => pathIn(w, command.folder)) ?? first(globs, (w) => globIn(w, command.folder, files2[0]?.text));
 }
-var PRINTS_ENV = new RegExp(
+var PRINT = String.raw`\b(?:console\.\w+|(?:process|sys)\.stdout\.write|p?print|puts|pp?)\s*`;
+var printsEnv = (env) => new RegExp(
   [
-    String.raw`\b(?:console\.\w+|(?:process|sys)\.stdout\.write|p?print|puts|pp?)\s*(?:\(\s*)?(?:(?:"[^"]*"|'[^']*')\s*,\s*)?`,
-    String.raw`(?:(?:JSON\.stringify|Object\.(?:entries|values)|(?:util\.)?inspect|json\.dumps|dict|str|repr)\(\s*)*(?:\{\s*(?:\.\.\.|\*\*))?`,
-    String.raw`(?:process\.env|os\.environ|%?ENV)(?:\.(?:items|values|copy|to_h|to_a|to_s|inspect)\b(?:\(\))?)?(?=\s*(?:[,;)}\n]|$))`
+    String.raw`${PRINT}(?:\(\s*)?(?:(?:"[^"]*"|'[^']*')\s*,\s*)?`,
+    // `sorted(os.environ)` gives only the names.
+    String.raw`(?:(?:JSON\.stringify|Object\.(?:entries|values)|(?:util\.)?inspect|json\.dumps|dict|str|repr|(?:sorted|list)(?=\(\s*os\.environ\.(?:items|values)\b))\(\s*)*(?:\{\s*(?:\.\.\.|\*\*))?`,
+    String.raw`(?:${env})(?:\.(?:items|values|copy|to_h|to_a|to_s|inspect)\b(?:\(\))?)?(?=\s*(?:[,;)}\n]|$))`,
+    String.raw`(?![)}\t ]*(?:\[|\.(?!(?:items|values|copy|sort|slice|join)\b)))`
   ].join("")
 );
+var PRINTS_ENV = printsEnv(String.raw`process\.env|os\.environ`);
+var PRINTS_RUBY_ENV = printsEnv("%?ENV");
+var PAIRS = /\w\s*,\s*(\w+)\s+in\s+[\w.(]*os\.environ\)?\.items\(|\[\s*\w+\s*,\s*(\w+)\s*\]\s+of\s+Object\.entries\(process\.env\)|Object\.entries\(process\.env\)[^;\n]*?\(\[\s*\w+\s*,\s*(\w+)\s*\]\)\s*=>/;
+function printsPairs(code2) {
+  const value = PAIRS.exec(code2)?.slice(1).find((name) => name !== void 0);
+  return value !== void 0 && new RegExp(String.raw`${PRINT}\([^;\n]*(?<!\b(?:len|bool|Boolean)\()(?<=[(,+{]\s*)\b${value}\s*[,)}+]`).test(code2);
+}
 function inlineOf(command) {
   const spec = INTERPRETERS.get(program(command.words).replace(/^(python|ruby|perl|php)[\d.]+$/, "$1"));
   if (!spec) return void 0;
@@ -7172,8 +7182,12 @@ function gitFile({ command, sub, args: rest, folder }) {
 function isDump(command) {
   const { words } = command;
   const inline = inlineOf(command);
-  if (inline) return inline.scripts.some((code2) => PRINTS_ENV.test(has(inline.args, ["p", "print"]) ? `print(${code2}` : code2));
   const name = program(words);
+  if (inline) {
+    if (/^(?:ruby|perl)/.test(name)) return inline.scripts.some((code2) => PRINTS_RUBY_ENV.test(code2));
+    const scripts = has(inline.args, ["p", "print"]) ? inline.scripts.map((code2) => `print(${code2}`) : inline.scripts;
+    return scripts.some((code2) => PRINTS_ENV.test(code2) || printsPairs(code2));
+  }
   if (name === "set") return words.length === 1;
   if (name === "env") return !has(splitArgs(words.slice(1), { short: "uCSP" }, true), ["i", "ignore-environment", "S", "split-string", "help", "version"]);
   const args = splitArgs(words.slice(1), {});
