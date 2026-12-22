@@ -5,6 +5,8 @@ type: feature
 rigor: strict
 status: building
 spec_hash: 9c6b6c4182523f83584fc555965a902c53ea9aa8f83d522bb1839519cd80c25b
+ac_test_commits:
+  - 52663ce8bf5bd4c228d07fbfe752ba5a9a376711 9c6b6c418252
 ---
 
 ## Spec
@@ -35,6 +37,10 @@ quick
 - [ ] review
 - [ ] verify
 
+## AC tests
+
+- 52663ce: node --test test/tool-guard.test.ts → 25 failing: the hooks `guard` and `guard-client` do not exist, the plugin has no `hooks/hooks.json`, and no command file has a hook for Bash. For AC-06, the red runs are those of Q-036 (D-09, D-12): a value in the trace in 1 of 6 runs of `build-live-write` and in 12 of 18 runs of `release-workspace-declined-resume`
+
 ## Decisions
 
 | ID | Decision | Why | Rejected alternative |
@@ -46,3 +52,4 @@ quick
 | D-05 | The client git rule (AC-04) acts only in a session that runs a Specstral command, through the hook entry of the command files, and in the Specstral agents | The user's pick: only their prompts hold the rule, and a plain session keeps normal git in the client folder, with the client's own hooks | Every session of the project |
 | D-06 | Two hook names, `guard` (the whole plugin) and `guard-client` (the command files), with one contract in a new area file, `architecture/tool-guard.md` | D-05 needs two places for the client git rule, and `architecture/cli.md` is over its cap | One hook name that guesses from the transcript if a command runs |
 | D-07 | One question decides a call on a secret file: does it print a part of the file? `grep -q`, `sed -i`, and an output to a file run | AC-02 names the tools that print, and AC-05 lets a command run that prints nothing | Block each line tool on a secret file, whatever it prints: it stops a set-or-not check and a copy of an env file |
+| D-08 | The remote rule also stops a line tool on the client's `.git/config` | AC-03 stops a Bash command that reads the client remote URL, and this read is the likely next try after a blocked `git remote -v` | Only the git commands that AC-03 names as examples |
