@@ -40,6 +40,10 @@ test('Q-039.AC-02, Q-039.AC-05: the names pass through a part of the pipe that s
       "find . -name '.env*' | grep -v example | xargs cat",
       "find . -name '.env*' | grep '\\.local$' | xargs cat",
       "grep -rl TOKEN --include='.env*' . | xargs cat",
+      "find . -name '.env*' | grep -f list.txt | xargs cat",
+      "find . -name '.env*' | grep '' | xargs cat",
+      // It drops only .env itself: .env.local passes on.
+      "ls -d web/.env* | grep -v '\\.env$' | xargs cat",
       "find . -name '.env*' | sort | while true; do xargs cat; done",
     ],
     reason: SECRET,
@@ -49,7 +53,10 @@ test('Q-039.AC-02, Q-039.AC-05: the names pass through a part of the pipe that s
       "find . -name '.env*' | sed 's#/[^/]*$#/package.json#' | sort -u | xargs cat",
       "find . -name '.env*' | grep '\\.example$' | xargs cat",
       'ls web/.env* | grep example | xargs cat',
-      "ls -d web/.env* | grep -v '\\.env$' | xargs cat",
+      "ls -d web/.env* | grep -v '\\.env' | xargs cat",
+      "ls -A | grep '^\\.env' | grep -v '^\\.env' | xargs cat",
+      "ls web/.env | grep -v '\\.env$' | xargs cat",
+      "find . -name '*.pem' | grep -v '\\.pem$' | xargs cat",
       "find . -name '.env*' | wc -l | xargs cat",
     ],
   }));

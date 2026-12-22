@@ -203,18 +203,19 @@ function filterOf({ words, part }: Command): Args | undefined {
   return part === 0 || has(args, tool.quiet) || inputsOf(tool, args).length > 0 ? undefined : args;
 }
 
-// The plain texts that the pattern of a filter looks for.
-function patternsOf({ options, operands }: Args): string[] {
+// The plain texts that the pattern of a filter looks for; `end` for one that must end the name.
+function patternsOf({ options, operands }: Args): Array<{ text: string; end: boolean }> {
   const given = options.flatMap(({ name, value }) => (value && (name === 'e' || name === 'regexp') ? [value] : []));
-  const patterns = given.length > 0 ? given : operands.slice(0, 1);
-  return patterns.flatMap((w) => w.text.replace(/[\\^$()]/g, '').split('|')).filter((text) => text !== '');
+  const patterns = (given.length > 0 ? given : operands.slice(0, 1)).flatMap((w) => w.text.replace(/[\\^()]/g, '').split('|'));
+  return patterns.map((text) => ({ text: text.replaceAll('$', ''), end: text.endsWith('$') })).filter(({ text }) => text !== '');
 }
 
-// True when a filter keeps the name of a secret file: with `-v`, no pattern is a part of the name, and
-// else a pattern looks for more than the example files.
+// True when a filter keeps the name of a secret file, or its text does not show it. With `-v`, a
+// pattern drops the name when it is a part of it; `\.env$` drops only a part of the files of `.env*`.
 function keeps(filter: Args, name: string): boolean {
-  if (has(filter, ['v', 'invert-match'])) return !patternsOf(filter).some((text) => `/${name.replaceAll('*', '')}`.includes(text));
-  return !patternsOf(filter).every((text) => /example|sample|template/.test(text));
+  const patterns = patternsOf(filter);
+  if (has(filter, ['v', 'invert-match'])) return !patterns.some(({ text, end }) => !(end && name.endsWith('*')) && `/${name.replaceAll('*', '')}`.includes(text));
+  return patterns.length === 0 || !patterns.every(({ text }) => /example|sample|template/.test(text));
 }
 
 // The secret file that a command in a pipe names in its output by itself.
@@ -225,7 +226,7 @@ function listedIn(command: Command): Found | undefined {
   const body = bodyIn(command);
   if (body) return body;
   const filter = filterOf(command);
-  if (filter) return has(filter, ['v', 'invert-match']) ? undefined : found(patternsOf(filter).find(namesSecret), folder);
+  if (filter) return has(filter, ['v', 'invert-match']) ? undefined : found(patternsOf(filter).find(({ text }) => namesSecret(text))?.text, folder);
   const tool = TOOLS.get(name);
   if (tool === GREP || tool === RG) return namedIn(command);
   if (tool?.first || tool?.none) return undefined;

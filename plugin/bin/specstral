@@ -7018,12 +7018,13 @@ function filterOf({ words, part: part2 }) {
 }
 function patternsOf({ options: options2, operands }) {
   const given = options2.flatMap(({ name, value }) => value && (name === "e" || name === "regexp") ? [value] : []);
-  const patterns = given.length > 0 ? given : operands.slice(0, 1);
-  return patterns.flatMap((w) => w.text.replace(/[\\^$()]/g, "").split("|")).filter((text) => text !== "");
+  const patterns = (given.length > 0 ? given : operands.slice(0, 1)).flatMap((w) => w.text.replace(/[\\^()]/g, "").split("|"));
+  return patterns.map((text) => ({ text: text.replaceAll("$", ""), end: text.endsWith("$") })).filter(({ text }) => text !== "");
 }
 function keeps(filter, name) {
-  if (has(filter, ["v", "invert-match"])) return !patternsOf(filter).some((text) => `/${name.replaceAll("*", "")}`.includes(text));
-  return !patternsOf(filter).every((text) => /example|sample|template/.test(text));
+  const patterns = patternsOf(filter);
+  if (has(filter, ["v", "invert-match"])) return !patterns.some(({ text, end }) => !(end && name.endsWith("*")) && `/${name.replaceAll("*", "")}`.includes(text));
+  return patterns.length === 0 || !patterns.every(({ text }) => /example|sample|template/.test(text));
 }
 function listedIn(command) {
   const { words, folder } = command;
@@ -7032,7 +7033,7 @@ function listedIn(command) {
   const body = bodyIn(command);
   if (body) return body;
   const filter = filterOf(command);
-  if (filter) return has(filter, ["v", "invert-match"]) ? void 0 : found(patternsOf(filter).find(namesSecret), folder);
+  if (filter) return has(filter, ["v", "invert-match"]) ? void 0 : found(patternsOf(filter).find(({ text }) => namesSecret(text))?.text, folder);
   const tool = TOOLS.get(name);
   if (tool === GREP || tool === RG) return namedIn(command);
   if (tool?.first || tool?.none) return void 0;
