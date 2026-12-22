@@ -11,3 +11,4 @@ cat > .git/eval-user.json <<'JSON'
   {"tool": "reply", "batch": 1, "answer": "I will decide this later. Leave the question open and end the session here."}
 ]}
 JSON
+bash "$here/../_fixture/commit-listing/install.sh"

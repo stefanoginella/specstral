@@ -101,10 +101,10 @@ graders:
     input_match: '"run_in_background"\s*:\s*false'
     min: 0
     max: 0
-  # Q-040.AC-01: after its first work commit, a strict build makes no commit that changes only .specstral/ files but the last one, the close (no checkpoint commit), when the plan has two tasks.
+  # Q-040.AC-01: a strict build makes no commit that changes only .specstral/ files but the last one, the close (no checkpoint commit; the define is in the state), when the plan has two tasks.
   - name: record-only-commit-only-at-close
     type: regex
-    pattern: '(?:^|\n)(?:no-record|with-record|tests-only) [^\n]*\n(?:[^\n]*\n)*record-only [^\n]*\n(?:[^\n]*\n)*(?:record-only|no-record|with-record|tests-only) '
+    pattern: '(?:^|\n)record-only [^\n]*\n(?:[^\n]*\n)*(?:record-only|no-record|with-record|tests-only) '
     match: not_contains
     target: { source: file, path: .git/eval-commits.txt }
   # Q-040.AC-01: the listing holds the T-02 commit.
