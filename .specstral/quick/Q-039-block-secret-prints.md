@@ -34,7 +34,7 @@ quick
 - [x] AC-04: client git outside the safe forms, and a bare cd into the client folder, do not run in Specstral sessions and agents
 - [x] AC-05: every other call runs as before
 - [ ] AC-06: no secret value in the trace of build-live-write and release-workspace-declined-resume, 6 runs each
-- [ ] review
+- [x] review (8 lenses, one verifier per Medium finding and a panel for the High one; 2 fix rounds; 5 findings open as blockers; skipped: UI/a11y: no UI; data/API contract: no public interface, stored format, or config key)
 - [ ] verify
 
 ## AC tests
@@ -102,8 +102,21 @@ quick
 | F-55 | Medium | high | no | security | src/hooks/secret-commands.ts:325 | sensitive-data-exposure: `node -p process.env.X --env-file=.env`, with the option after the script, prints a value of the secret file and runs | fixed in 3c7d5f1 (red: 3 of 5 failing, the calls ran) |
 | F-56 | Medium | high | no | security | src/hooks/secret-commands.ts:310 | sensitive-data-exposure: common inline scripts that print the whole environment with its values still run: a loop over the items, `sorted(…)`, and `list(…)` | fixed in 94ea185 (red: 6 dumps ran) |
 | F-57 | Medium | high | no | security | src/hooks/secret-commands.ts:80 | sensitive-data-exposure: an inline PHP script that prints the secret file runs again since the simplification: `php -r "echo file_get_contents('.env');"` | fixed in baa23c7 (red: 6 calls ran) |
-| F-58 | Medium | high | no | security | src/hooks/guard.ts:61 | injection: a cloned repo with a submodule can still turn a folder of its tree into the client and bring its own text into the reason | fixed in 412ddf8 (red: 2 of 2 failing, git in a submodule denied) |
+| F-58 | Medium | high | no | security | src/hooks/guard.ts:61 | injection: a cloned repo with a submodule can still turn a folder of its tree into the client and bring its own text into the reason | blocker (412ddf8 closes the plain submodule; one with a crafted name is open) |
 | F-59 | Low | high | no | security | src/hooks/guard.ts | edge-path: a client folder that is a linked worktree, or has a separate git dir, holds a `.git` file, so the client rules are off there (from the fix of F-58) | listed: a stated limit of the contract, and the guard fails open |
+| F-60 | Medium | high | no | correctness | src/hooks/secret-commands.ts:336 | wrong-result: an inline script that passes the environment on, or prints only names, is denied as a dump when the value name of its loop (usually `v`) stands in any later print of the script | blocker |
+| F-61 | Medium | medium | no | correctness | src/hooks/secret-commands.ts:85 | wrong-result: the standard Laravel setup command, which prints nothing of the file, is denied: `php -r "file_exists('.env') \|\| copy('.env.example', '.env');"` | rejected: AC-02 and D-02 deny each inline script that names a secret file; `test -f .env \|\| cp .env.example .env` and the composer commands run |
+| F-62 | Medium | high | no | correctness | src/hooks/secret-commands.ts:322 | wrong-result: scripts that print only the names are still denied when the narrowing call stands on the next line, comes after `.sort()`, or tests the value in a filter | blocker |
+| F-63 | Medium | high | no | security | src/hooks/secret-commands.ts:322 | sensitive-data-exposure: scripts that filter or map the environment and still print its values were denied before 94ea185 and run now | blocker |
+| F-64 | Medium | high | no | security | src/hooks/secret-commands.ts:336 | sensitive-data-exposure: the check for a loop over the pairs misses the dict comprehension, the usual Python way to filter the environment | blocker |
+
+## Blockers
+
+- F-58: a cloned repo with a submodule of a crafted name (`a/.git`) can still turn a folder of its tree into the client, so git there is denied and its text stands in the reason. A fix also asks that the client folder is outside `.git/` of the root
+- F-60: the rule for a script that prints the environment denies a harmless script whose later print uses the same value name (`v`), or that tests the value and prints only the names
+- F-62: the same rule denies a script that prints only the names when `.map(([k]) => k)` stands on the next line or after `.sort()`
+- F-63: the same rule lets a script run that filters the environment and prints the values (`Object.entries(process.env).filter(…)`)
+- F-64: the same rule lets a Python dict comprehension over the environment print its values. For F-60 to F-64, the advice is one change: keep only the direct prints (`node -p process.env`, `console.log(process.env)`, `print(os.environ)`), and state the rest as a limit
 
 ## Decisions
 
