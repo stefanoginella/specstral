@@ -109,6 +109,9 @@ quick
 | F-62 | Medium | high | no | correctness | src/hooks/secret-commands.ts:322 | wrong-result: scripts that print only the names are still denied when the narrowing call stands on the next line, comes after `.sort()`, or tests the value in a filter | blocker |
 | F-63 | Medium | high | no | security | src/hooks/secret-commands.ts:322 | sensitive-data-exposure: scripts that filter or map the environment and still print its values were denied before 94ea185 and run now | blocker |
 | F-64 | Medium | high | no | security | src/hooks/secret-commands.ts:336 | sensitive-data-exposure: the check for a loop over the pairs misses the dict comprehension, the usual Python way to filter the environment | blocker |
+| F-65 | Medium | high | no | checker | src/hooks/client-forms.ts | wrong-result: a shell function for the safe form (`g() { git -C 'workspace' … "$@"; }`) is denied, because `"$@"` is read as an unknown subcommand: 14 of the 32 denials in the eval runs | open: verify fix 1 |
+| F-66 | Medium | high | no | checker | src/hooks/client-forms.ts | wrong-result: a client `diff` of two full commit hashes with a blank is denied: 3 of the 32 denials (from the fix of F-07) | open: verify fix 1 |
+| F-67 | Medium | high | no | checker | src/hooks/secret-commands.ts | wrong-result: a Python script that writes a Markdown text with `.env` in backticks is denied: 1 of the 32 denials | open: verify fix 1 |
 
 ## Blockers
 
