@@ -6317,12 +6317,16 @@ var WRAPPERS = /* @__PURE__ */ new Map([
 ]);
 var SHELLS = /* @__PURE__ */ new Set(["bash", "sh", "zsh", "dash", "ksh"]);
 var MAX_SCRIPTS = 10;
+var MAX_CALLED = 1e6;
 var ASSIGNMENT = /^[A-Za-z_]\w*\+?=/;
 var ASSIGNS = /([A-Za-z_]\w*)(?:\[[^\]\s]*\])?\+?=/y;
 var PLAIN = /[^ \t\r\n\\'"`$<>|&;()]+/y;
 var OPENS = /(?:if|while|until|for|select|case|function|\{|\[\[)(?=[\s;&|()<>]|$)|\(\(?/y;
 var CLOSES = /;;&|;;|;&|\)|(?:then|elif|else|fi|do|done|esac|\})(?=[\s;&|()<>]|$)/y;
 var REDIRECT = /(\d*)(<<<|<<-?|<>|<&|<(?!\()|>>|>\||>&|>(?!\())|&>>?/y;
+var BODY_START = /^\{(?:\s|#.*\n)*$/;
+var BODY_END = /^\s*(?:;(?:\s|#.*\n)*)?\}/;
+var isArguments = (word) => word.dynamic && word.text === "$@";
 var newWord = () => ({ text: "", quoted: false, dynamic: false, brace: false });
 function unreadable() {
   throw new Error("unreadable shell text");
@@ -6361,13 +6365,19 @@ var Reader = class {
   from;
   heredocs = [];
   scripts = 0;
+  last;
+  // The last simple command of the text.
+  functions = /* @__PURE__ */ new Map();
+  // The functions whose body is one command with "$@".
+  calling = false;
+  called = 0;
   constructor(folder) {
     this.place = folder;
   }
   // Reads a whole text as a list of commands.
   script(text, scope) {
     if (this.scripts === MAX_SCRIPTS) unreadable();
-    const saved = { text: this.text, pos: this.pos, scope: this.scope, heredocs: this.heredocs };
+    const saved = { text: this.text, pos: this.pos, scope: this.scope, heredocs: this.heredocs, last: this.last };
     this.scripts++;
     Object.assign(this, { text, pos: 0, scope, heredocs: [] });
     this.list([""]);
@@ -6433,7 +6443,7 @@ var Reader = class {
   // plain text there.
   expansions(text, place) {
     if (this.scripts === MAX_SCRIPTS) unreadable();
-    const saved = { text: this.text, pos: this.pos, place: this.place };
+    const saved = { text: this.text, pos: this.pos, place: this.place, last: this.last };
     const word = newWord();
     this.scripts++;
     Object.assign(this, { text, pos: 0, place });
@@ -6518,21 +6528,44 @@ var Reader = class {
       while (this.list(["then", "elif", "else", "fi"]) !== "fi") ;
     } else if (open === "function") {
       this.blank();
-      this.word();
+      const name = this.word()?.text ?? "";
       this.match(/[ \t]*\([ \t]*\)/y);
-      this.definition();
+      this.definition(name);
     } else {
       if (open === "for" || open === "select") this.loopWords();
       this.list(["do"]);
       this.list(["done"]);
     }
   }
-  // The body of a function: its commands count, and a `cd` in it runs only at a call.
-  definition() {
+  // The body of a function: its commands count, and a `cd` in it runs only at a call. When the body is
+  // one command with "$@", the command counts only at each call.
+  definition(name) {
     const before = this.place;
     this.gap();
+    const start = this.pos;
     this.command();
     this.place = before;
+    this.functions.delete(name);
+    const { last, text } = this;
+    if (last?.words.filter(isArguments).length !== 1) return;
+    if (!BODY_START.test(text.slice(start, last.start)) || !BODY_END.test(text.slice(last.end))) return;
+    this.commands.splice(last.first, last.after - last.first);
+    this.functions.set(name, last);
+  }
+  // Runs a simple command, or the body of the function that it calls. A call in that body is not followed.
+  call(words, assignments, redirects) {
+    const body = this.calling ? void 0 : this.functions.get(words[0]?.text ?? "");
+    if (body) this.called += body.end - body.start;
+    if (!body || this.called > MAX_CALLED) return this.run(words, assignments, redirects, this.from);
+    this.calling = true;
+    this.run(
+      body.words.flatMap((word) => isArguments(word) ? words.slice(1) : [word]),
+      [...assignments, ...body.assignments],
+      // The last redirect wins: the one of the command, then of the braces, then of the call.
+      [...redirects, ...body.scope?.redirects ?? [], ...body.redirects],
+      this.from
+    );
+    this.calling = false;
   }
   loopWords() {
     this.blank();
@@ -6584,6 +6617,7 @@ var Reader = class {
     const words = [];
     const assignments = [];
     const redirects = [];
+    const start = this.pos;
     for (; ; ) {
       this.blank();
       if (this.redirect(redirects)) continue;
@@ -6595,10 +6629,12 @@ var Reader = class {
       const word = this.word();
       if (!word) break;
       words.push(word);
-      if (words.length === 1 && this.match(/[ \t]*\([ \t]*\)/y)) return this.definition();
+      if (words.length === 1 && this.match(/[ \t]*\([ \t]*\)/y)) return this.definition(word.text);
     }
     if (words.length + assignments.length + redirects.length === 0) unreadable();
-    this.run(words, assignments, redirects, this.from);
+    const first2 = this.commands.length;
+    this.call(words, assignments, redirects);
+    this.last = { words, assignments, redirects, scope: this.scope, start, end: this.pos, first: first2, after: this.commands.length };
   }
   redirect(redirects) {
     const found2 = this.match(REDIRECT);
@@ -7285,7 +7321,9 @@ function beforePaths(args) {
 }
 function noWorkTree(args) {
   if (has(splitArgs(args, GIT_LOG), ["cached", "staged"])) return true;
-  return splitArgs(beforePaths(args), GIT_LOG).operands.some((w) => w.dynamic || w.text !== ".." && /(?:^|[^/])\.{2,3}(?!\/)/.test(w.text));
+  const { operands } = splitArgs(beforePaths(args), GIT_LOG);
+  if (operands.length === 2 && operands.every((w) => /^[\da-f]{7,64}$/i.test(w.text))) return true;
+  return operands.some((w) => w.dynamic || w.text !== ".." && /(?:^|[^/])\.{2,3}(?!\/)/.test(w.text));
 }
 function grepRuns(args) {
   const parsed = splitArgs(args, GIT_GREP);

@@ -4,7 +4,7 @@ import { basename, isAbsolute, resolve } from 'node:path';
 // Reads the text of a Bash call for the tool guard (.specstral/architecture/tool-guard.md ## Commands):
 // each simple command that it runs, also in a nested shell and behind a wrapper. It is no full shell:
 // it throws on a text that it cannot read, and the guard then lets the call run. One pass over the
-// text with no step back, and a limit on the scripts in each other, keep it fast.
+// text with no step back, a limit on the scripts in each other, and one on the function calls keep it fast.
 
 export interface Word {
   // Without its quotes. An expansion stays as `$NAME`, `${NAME}`, or, for the output of a command, `$()`.
@@ -131,6 +131,8 @@ const SHELLS = new Set(['bash', 'sh', 'zsh', 'dash', 'ksh']);
 
 // Texts that are read again, in each other: `bash -c`, `eval`, backticks, `find -exec`, a heredoc body.
 const MAX_SCRIPTS = 10;
+// The sum of the body lengths of the function calls that are judged. A call after it is not followed.
+const MAX_CALLED = 1_000_000;
 
 const ASSIGNMENT = /^[A-Za-z_]\w*\+?=/;
 const ASSIGNS = /([A-Za-z_]\w*)(?:\[[^\]\s]*\])?\+?=/y;
@@ -145,6 +147,19 @@ interface Heredoc {
   place: string | undefined; // The folder of the command that reads the body.
   then?: () => void; // Reads the body as a script.
 }
+
+// A simple command as it stands in the text: its place there, and the indexes of the commands that it added.
+interface Simple extends Pick<Command, 'words' | 'assignments' | 'redirects' | 'scope'> {
+  start: number;
+  end: number;
+  first: number;
+  after: number;
+}
+
+// The text around the one command of a function body.
+const BODY_START = /^\{(?:\s|#.*\n)*$/;
+const BODY_END = /^\s*(?:;(?:\s|#.*\n)*)?\}/;
+const isArguments = (word: Word) => word.dynamic && word.text === '$@';
 
 const newWord = (): Word => ({ text: '', quoted: false, dynamic: false, brace: false });
 
@@ -191,6 +206,10 @@ class Reader {
   private from: Command | undefined;
   private heredocs: Heredoc[] = [];
   private scripts = 0;
+  private last: Simple | undefined; // The last simple command of the text.
+  private functions = new Map<string, Simple>(); // The functions whose body is one command with "$@".
+  private calling = false;
+  private called = 0;
 
   constructor(folder: string) {
     this.place = folder;
@@ -199,7 +218,7 @@ class Reader {
   // Reads a whole text as a list of commands.
   script(text: string, scope?: Scope): void {
     if (this.scripts === MAX_SCRIPTS) unreadable();
-    const saved = { text: this.text, pos: this.pos, scope: this.scope, heredocs: this.heredocs };
+    const saved = { text: this.text, pos: this.pos, scope: this.scope, heredocs: this.heredocs, last: this.last };
     this.scripts++;
     Object.assign(this, { text, pos: 0, scope, heredocs: [] });
     this.list(['']);
@@ -272,7 +291,7 @@ class Reader {
   // plain text there.
   private expansions(text: string, place: string | undefined): void {
     if (this.scripts === MAX_SCRIPTS) unreadable();
-    const saved = { text: this.text, pos: this.pos, place: this.place };
+    const saved = { text: this.text, pos: this.pos, place: this.place, last: this.last };
     const word = newWord();
     this.scripts++;
     Object.assign(this, { text, pos: 0, place });
@@ -362,9 +381,9 @@ class Reader {
       while (this.list(['then', 'elif', 'else', 'fi']) !== 'fi');
     } else if (open === 'function') {
       this.blank();
-      this.word();
+      const name = this.word()?.text ?? '';
       this.match(/[ \t]*\([ \t]*\)/y);
-      this.definition();
+      this.definition(name);
     } else {
       if (open === 'for' || open === 'select') this.loopWords();
       this.list(['do']);
@@ -372,12 +391,36 @@ class Reader {
     }
   }
 
-  // The body of a function: its commands count, and a `cd` in it runs only at a call.
-  private definition(): void {
+  // The body of a function: its commands count, and a `cd` in it runs only at a call. When the body is
+  // one command with "$@", the command counts only at each call.
+  private definition(name: string): void {
     const before = this.place;
     this.gap();
+    const start = this.pos;
     this.command();
     this.place = before;
+    this.functions.delete(name);
+    const { last, text } = this;
+    if (last?.words.filter(isArguments).length !== 1) return;
+    if (!BODY_START.test(text.slice(start, last.start)) || !BODY_END.test(text.slice(last.end))) return;
+    this.commands.splice(last.first, last.after - last.first);
+    this.functions.set(name, last);
+  }
+
+  // Runs a simple command, or the body of the function that it calls. A call in that body is not followed.
+  private call(words: Word[], assignments: Command['assignments'], redirects: Redirect[]): void {
+    const body = this.calling ? undefined : this.functions.get(words[0]?.text ?? '');
+    if (body) this.called += body.end - body.start;
+    if (!body || this.called > MAX_CALLED) return this.run(words, assignments, redirects, this.from);
+    this.calling = true;
+    this.run(
+      body.words.flatMap((word) => (isArguments(word) ? words.slice(1) : [word])),
+      [...assignments, ...body.assignments],
+      // The last redirect wins: the one of the command, then of the braces, then of the call.
+      [...redirects, ...(body.scope?.redirects ?? []), ...body.redirects],
+      this.from,
+    );
+    this.calling = false;
   }
 
   private loopWords(): void {
@@ -434,6 +477,7 @@ class Reader {
     const words: Word[] = [];
     const assignments: Command['assignments'] = [];
     const redirects: Redirect[] = [];
+    const start = this.pos;
     for (;;) {
       this.blank();
       if (this.redirect(redirects)) continue;
@@ -445,10 +489,12 @@ class Reader {
       const word = this.word();
       if (!word) break;
       words.push(word);
-      if (words.length === 1 && this.match(/[ \t]*\([ \t]*\)/y)) return this.definition();
+      if (words.length === 1 && this.match(/[ \t]*\([ \t]*\)/y)) return this.definition(word.text);
     }
     if (words.length + assignments.length + redirects.length === 0) unreadable();
-    this.run(words, assignments, redirects, this.from);
+    const first = this.commands.length;
+    this.call(words, assignments, redirects);
+    this.last = { words, assignments, redirects, scope: this.scope, start, end: this.pos, first, after: this.commands.length };
   }
 
   private redirect(redirects: Redirect[]): boolean {

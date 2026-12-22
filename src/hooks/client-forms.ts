@@ -36,10 +36,13 @@ function beforePaths(args: Word[]): Word[] {
 }
 
 // True for a diff of a range or of the index, which reads no file of the working tree. The text of
-// `diff A B` does not show if B is a commit or a path. An expansion can hold a range, so it counts as one.
+// `diff A B` does not show if B is a commit or a path, unless both are commit hashes. An expansion can
+// hold a range, so it counts as one.
 function noWorkTree(args: Word[]): boolean {
   if (has(splitArgs(args, GIT_LOG), ['cached', 'staged'])) return true;
-  return splitArgs(beforePaths(args), GIT_LOG).operands.some((w) => w.dynamic || (w.text !== '..' && /(?:^|[^/])\.{2,3}(?!\/)/.test(w.text)));
+  const { operands } = splitArgs(beforePaths(args), GIT_LOG);
+  if (operands.length === 2 && operands.every((w) => /^[\da-f]{7,64}$/i.test(w.text))) return true;
+  return operands.some((w) => w.dynamic || (w.text !== '..' && /(?:^|[^/])\.{2,3}(?!\/)/.test(w.text)));
 }
 
 // True for a `git grep` that runs a textconv program or the pager of the git config.

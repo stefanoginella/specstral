@@ -112,3 +112,21 @@ test('Q-039.AC-01: a Grep whose glob names a secret file among several patterns 
     allowed: ['*.{ts,js}', '*.ts, !.env', '{.env.example,*.md}'].map(grep),
   });
 });
+
+test('Q-039.AC-02: a call of a shell function with "$@" that prints a secret file is denied, also when the function calls itself', () =>
+  guardTable(ROOT, {
+    denied: [
+      'r() { cat "$@"; }; r .env',
+      'r() { cat "$@" 2>/dev/null; }; ls | r .env',
+      'r() { sudo cat .env "$@"; }; r',
+      'run() { "$@"; }; run cat .env',
+      'r() { cat "$@"; }; r README.md > out.txt; r .env',
+      'r() { cat $(cat .env) "$@"; }',
+      'f() { eval "f; f" "$@"; }; f; cat .env',
+    ],
+    reason: SECRET,
+    allowed: ['r() { cat "$@"; }; r README.md', 'r() { cat .env "$@"; }', 'r() { cat "$@"; }; r .env > .env.bak', 'r() { cat "$@"; } > out.txt; r .env', 'q() { grep -q "$@"; }; q TOKEN .env'],
+  }));
+
+test('the guard ends within its time limit on many calls of a function with a long body', () =>
+  guardTable(ROOT, { denied: [`f() { echo ${'a '.repeat(20_000)}"$@"; }; ${'f;'.repeat(20_000)} cat .env`], reason: SECRET }));
