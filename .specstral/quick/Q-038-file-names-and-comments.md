@@ -3,8 +3,10 @@ id: Q-038
 title: no IDs in file names, and short code comments
 type: feature
 rigor: lean
-status: defined
+status: building
 spec_hash: 958ac685eb4eb1aa2d927c2c57820bbc31f9c620c80d4cc5ba4ce5057d46c15f
+ac_test_commits:
+  - d668538503a8e0d7b3b94f93e965c7fb9d44c3e9 958ac685eb4e
 ---
 
 ## Spec
@@ -20,6 +22,18 @@ Specstral's agents name a new file after what it holds, and they write short cod
 ## Route
 
 quick
+
+## Checklist
+
+- [ ] AC-01: the rules of the test writer, the implementer, the verifier, and the session name a new file after its area and behavior, with no ID
+- [ ] AC-02: the prompt lint keeps the `- Comments:` line equal in its 3 files (rule `comments`)
+- [ ] AC-03: no tracked file outside the 3 allowed places has an ID in its name, and the 10 renamed test files run
+- [ ] review
+- [ ] verify
+
+## AC tests
+
+- d668538: node --test test/file-naming.test.ts test/file-naming-graders.test.ts test/lint-prompts.test.ts → 7 failing: `test-quality.md`, `implementer.md`, and `verifier.md` have no file naming rule (AC-01); the lint has no `comments` rule, and the 3 files have no `- Comments:` line (AC-02); 10 test files have an ID in their names (AC-03). The 4 grader proof tests are green by design; no paid red run of the `no-id-in-file-name` graders (AC-01)
 
 ## Decisions
 
