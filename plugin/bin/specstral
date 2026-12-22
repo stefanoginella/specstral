@@ -7388,7 +7388,7 @@ function rootOf(cwd2) {
 function clientOf(root) {
   const file = statSync7(join16(root, CONFIG2));
   const client = file.isFile() && file.size <= MAX_CONFIG ? workspaceKey(new Project(root)) : void 0;
-  return client && !client.problem && isBelow(root, client.dir) ? client : void 0;
+  return client && !client.problem && isBelow(root, client.dir) && existsSync11(join16(client.dir, ".git")) ? client : void 0;
 }
 function decide2(raw, cwd2, hook) {
   const call = parseCall(raw, cwd2);
