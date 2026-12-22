@@ -289,7 +289,7 @@
   {
    "bullet": "Record commits",
    "lines": ["- Record commits (a"],
-   "cases": ["build-lean", "build-strict", "uat-bug"]
+   "cases": ["build-lean", "build-strict", "quick-strict", "uat-bug", "uat-small-change"]
   },
   {
    "bullet": "Never edit an AC test",
@@ -364,7 +364,7 @@
   {
    "bullet": "Commits",
    "lines": ["- Commits follow"],
-   "cases": ["build-strict", "build-lean", "build-workspace", "quick-workspace", "uat-workspace"]
+   "cases": ["review-lean-verifier", "uat-bug", "build-strict", "build-lean", "build-workspace", "quick-workspace", "uat-workspace"]
   },
   {
    "bullet": "Open blockers do not stop the close",

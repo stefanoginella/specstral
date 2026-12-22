@@ -23,7 +23,7 @@ Goal: the approved WHAT of one milestone. The rules of the command: `plugin/skil
 
 Goal: implement a `defined` milestone autonomously, with review, until the checks pass. The rules of the command: `plugin/skills/build/SKILL.md` `## Invariants`; the order and the rules of the work: `plugin/references/build-rules.md` `## Invariants` (M-036).
 
-Start: `specstral set M-### building`. The CLI refuses if the milestone is not `defined` or `building`, or if the hash differs. If the milestone is already `building`, the session resumes from the `report.md` checklist. Who does the work depends on the rigor (`work-units.md` `## Rigor`).
+Start: `specstral set M-### building`. The CLI refuses if the milestone is not `defined` or `building`, or if the hash differs. If the milestone is already `building`, the session resumes from the `report.md` checklist. A changed file outside `.specstral/` that the open items do not explain is the user's: a `- Gate 3: changed files:` blocker and a stop (in the client repo: the start refusal, `workspace-flow.md`). Why: a unit commit never holds the user's own edits, and a stopped agent can leave its work uncommitted (Q-040). Who does the work depends on the rigor (`work-units.md` `## Rigor`).
 
 Invariants (for `feature` milestones; other types follow `milestone-types.md`):
 
@@ -59,5 +59,5 @@ Goal: the user accepts a milestone with a check that only a person can make. The
   - A small behavior or UX change (about 1 AC, no new screen): gate 3 in the session. Logged as an amendment `M-###.D-##` (re-approval, `## build`) and fixed in the session.
   - A bigger change: the user picks a new milestone (a row in the initiative `plan.md`, with its ID from `specstral new M --in I-###`) or a backlog row. The issue row in `report.md` names the new ID.
   - Design feedback on a `design` milestone (`milestone-types.md`): applied in the session, with no gate 3. Each round starts with the manual-change check (`milestone-types.md`).
-- Fixes follow the build rules: tests, checks, push, CI green. In workspace mode, the human actions use the client app, and each fix is a client commit ([workspace flow](workspace-flow.md) `## uat and quick`).
+- Fixes follow the build rules: tests, checks, push, CI green. In workspace mode, the human actions use the client app, and each fix round is one client commit ([workspace flow](workspace-flow.md) `## uat and quick`).
 - When the user accepts: `specstral set M-### done`.
