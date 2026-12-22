@@ -6861,6 +6861,15 @@ function secretReason({ file: name, folder }, cwd2) {
 var DUMP_REASON = "This command prints every environment variable with its value, and no secret value may reach the transcript. Read one variable that holds no credential by its name: printenv <NAME>";
 
 // src/hooks/secret-commands.ts
+var DD = {
+  reads: (words) => words.some((w) => /^of=(?!\/dev\/(?:std|fd|tty))/.test(w.text)) ? void 0 : words.filter((w) => w.text.startsWith("if=")).map((w) => ({ ...w, text: w.text.slice(3) }))
+};
+var OPENSSL = {
+  reads(words) {
+    const given = (...options2) => words.some((w) => options2.includes(w.text));
+    return given("-out") || given("-noout", "-pubout") && !given("-text") ? void 0 : words.filter((_, i) => words[i - 1]?.text === "-in");
+  }
+};
 var GREP = {
   short: "efABCmdD",
   long: ["regexp", "file", "include", "exclude", "exclude-from", "exclude-dir", "max-count", "after-context", "before-context", "context", "label", "binary-files", "directories", "devices"],
@@ -6883,7 +6892,7 @@ var AWK = { short: "Fvf", long: ["field-separator", "assign", "file"], first: tr
 var JQ = { short: "fL", long: ["from-file", "indent"], pairs: ["arg", "argjson", "slurpfile", "rawfile"], first: true, given: ["f", "from-file"], files: ["slurpfile", "rawfile"] };
 var YQ = { short: "poI", long: ["input-format", "output-format", "indent", "from-file"], first: true, given: ["from-file"], quiet: ["i", "inplace", "in-place"] };
 var DIFF = { short: "xXIUC", long: ["exclude", "exclude-from", "ignore-matching-lines", "label"], quiet: ["q", "brief"] };
-var PLAIN2 = "cat tac nl head tail less more bat batcat strings xxd od hexdump hd base64 base32 cut uniq comm paste join fold fmt column rev expand unexpand pr zcat gcat gtac ghead gtail gcut guniq gbase64";
+var PLAIN2 = "cat tac nl head tail less more view bat batcat strings xxd od hexdump hd base64 base32 cut uniq comm paste join fold fmt column rev expand unexpand pr zcat gcat gtac ghead gtail gcut guniq gbase64";
 var TOOLS = new Map([
   ...PLAIN2.split(" ").map((name) => [name, {}]),
   ...["grep", "egrep", "fgrep", "zgrep", "ggrep", "ag", "ack"].map((name) => [name, GREP]),
@@ -6895,6 +6904,10 @@ var TOOLS = new Map([
   ["rg", RG],
   ["yq", YQ],
   ["tr", { none: true }],
+  ["tee", { none: true }],
+  ["iconv", { short: "fto", long: ["from-code", "to-code", "output"], quiet: ["o", "output"] }],
+  ["dd", DD],
+  ["openssl", OPENSSL],
   ["xargs", { ...XARGS, none: true, files: ["a", "arg-file"], runs: true }]
 ]);
 var JS2 = { short: "rCe", long: ["eval", "require", "import", "loader", "env-file", "env-file-if-exists", "input-type", "conditions"], code: ["e", "p", "eval", "print"] };
@@ -7008,7 +7021,7 @@ function listedIn(command) {
   if (tool === GREP || tool === RG) {
     const args = splitArgs(words.slice(1), tool);
     const files2 = inputsOf(tool, args);
-    if (files2.length > 0 || part2 === 0) return filesIn(tool, args, folder);
+    if (files2.length > 0 || part2 === 0) return namedIn(command);
     if (has(args, ["v", "invert-match"])) return void 0;
     const pattern2 = args.options.find((o) => o.name === "e" || o.name === "regexp")?.value ?? args.operands[0];
     return found(pattern2?.text.replace(/[\\^$()]/g, "").split("|").find(namesSecret), folder);
@@ -7026,11 +7039,6 @@ function operandsOf(tool, args) {
   if (!tool.first || has(args, tool.given)) return args.operands;
   const skip = tool === YQ && /^(?:e|ea|eval|eval-all)$/.test(args.operands[0]?.text ?? "") ? 2 : 1;
   return args.operands.slice(skip);
-}
-function filesIn(tool, args, folder) {
-  const files2 = inputsOf(tool, args);
-  const start = files2[0] ? pathOf(files2[0], folder) : folder;
-  return first(files2, (w) => pathIn(w, folder)) ?? first(args.options, ({ name, value }) => value && tool.inputs?.includes(name) ? globIn(value, start) : void 0);
 }
 var Names = class {
   finds = /* @__PURE__ */ new Map();
@@ -7058,18 +7066,21 @@ var Names = class {
     return void 0;
   }
 };
-var stdinFile = ({ redirects, folder }) => first(redirects, ({ op, target }) => op === "<" || op === "<>" ? pathIn(target, folder) : void 0);
-function toolFile(tool, command, names) {
-  const args = argsOf(tool, command.words);
-  if (has(args, tool.quiet)) return void 0;
-  return filesIn(tool, args, command.folder) ?? stdinFile(command) ?? names.given(command);
-}
-function inputFiles({ words, redirects }) {
-  const tool = TOOLS.get(program(words));
-  if (!tool && words.length > 0) return [];
+var isInput = ({ op }) => op === "<" || op === "<>";
+var stdinFile = ({ redirects, folder }) => first(redirects.filter(isInput), (r) => pathIn(r.target, folder));
+function inputOf2({ words, redirects }) {
+  const tool = words.length === 0 ? {} : TOOLS.get(program(words));
   const args = argsOf(tool ?? {}, words);
-  if (has(args, tool?.quiet)) return [];
-  return [...inputsOf(tool ?? {}, args), ...redirects.filter(({ op }) => op === "<" || op === "<>").map((r) => r.target)];
+  const files2 = tool?.reads ? tool.reads(words) : tool && inputsOf(tool, args);
+  if (!files2 || has(args, tool?.quiet)) return void 0;
+  const globs = args.options.flatMap(({ name, value }) => value && tool?.inputs?.includes(name) ? [value] : []);
+  return { files: [...files2, ...redirects.filter(isInput).map((r) => r.target)], globs };
+}
+var inputFiles = (command) => inputOf2(command)?.files ?? [];
+function namedIn(command) {
+  const { files: files2, globs } = inputOf2(command) ?? { files: [], globs: [] };
+  const start = files2[0] ? pathOf(files2[0], command.folder) : command.folder;
+  return first(files2, (w) => pathIn(w, command.folder)) ?? first(globs, (w) => globIn(w, start));
 }
 function inlineOf(spec, command) {
   const args = splitArgs(command.words.slice(1), spec, true);
@@ -7125,12 +7136,10 @@ function isDump({ words, from }) {
   return (name === "declare" || name === "typeset") && args.options.every((o) => o.name === "p" || o.name === "x");
 }
 function secretFile(command, names) {
-  if (command.words.length === 0) return stdinFile(command);
   const git2 = gitCall(command);
   if (git2) return gitFile(git2, names);
+  if (inputOf2(command)) return namedIn(command) ?? names.given(command);
   const name = program(command.words);
-  const tool = TOOLS.get(name);
-  if (tool) return toolFile(tool, command, names);
   const interpreter = INTERPRETERS.get(name.replace(/^(python|ruby|php|perl|lua)[\d.]+$/, "$1"));
   return interpreter && inlineFile(interpreter, command, names);
 }

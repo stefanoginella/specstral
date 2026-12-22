@@ -16,7 +16,18 @@ interface Tool extends ArgSpec {
   inputs?: string[]; // The options whose value is a glob of input files,
   files?: string[]; // or the path of one.
   runs?: boolean; // The first operand is a command: the options end there.
+  reads?: (words: Word[]) => Word[] | undefined; // The input files of a tool with options of its own, or undefined when it prints nothing of them.
 }
+
+const DD: Tool = {
+  reads: (words) => (words.some((w) => /^of=(?!\/dev\/(?:std|fd|tty))/.test(w.text)) ? undefined : words.filter((w) => w.text.startsWith('if=')).map((w) => ({ ...w, text: w.text.slice(3) }))),
+};
+const OPENSSL: Tool = {
+  reads(words) {
+    const given = (...options: string[]) => words.some((w) => options.includes(w.text));
+    return given('-out') || (given('-noout', '-pubout') && !given('-text')) ? undefined : words.filter((_, i) => words[i - 1]?.text === '-in');
+  },
+};
 
 const GREP: Tool = {
   short: 'efABCmdD',
@@ -41,7 +52,7 @@ const JQ: Tool = { short: 'fL', long: ['from-file', 'indent'], pairs: ['arg', 'a
 const YQ: Tool = { short: 'poI', long: ['input-format', 'output-format', 'indent', 'from-file'], first: true, given: ['from-file'], quiet: ['i', 'inplace', 'in-place'] };
 const DIFF: Tool = { short: 'xXIUC', long: ['exclude', 'exclude-from', 'ignore-matching-lines', 'label'], quiet: ['q', 'brief'] };
 
-const PLAIN = 'cat tac nl head tail less more bat batcat strings xxd od hexdump hd base64 base32 cut uniq comm paste join fold fmt column rev expand unexpand pr zcat gcat gtac ghead gtail gcut guniq gbase64';
+const PLAIN = 'cat tac nl head tail less more view bat batcat strings xxd od hexdump hd base64 base32 cut uniq comm paste join fold fmt column rev expand unexpand pr zcat gcat gtac ghead gtail gcut guniq gbase64';
 const TOOLS = new Map<string, Tool>([
   ...PLAIN.split(' ').map((name): [string, Tool] => [name, {}]),
   ...['grep', 'egrep', 'fgrep', 'zgrep', 'ggrep', 'ag', 'ack'].map((name): [string, Tool] => [name, GREP]),
@@ -53,6 +64,10 @@ const TOOLS = new Map<string, Tool>([
   ['rg', RG],
   ['yq', YQ],
   ['tr', { none: true }],
+  ['tee', { none: true }],
+  ['iconv', { short: 'fto', long: ['from-code', 'to-code', 'output'], quiet: ['o', 'output'] }],
+  ['dd', DD],
+  ['openssl', OPENSSL],
   ['xargs', { ...XARGS, none: true, files: ['a', 'arg-file'], runs: true }],
 ]);
 
@@ -204,7 +219,7 @@ function listedIn(command: Command): Found | undefined {
   if (tool === GREP || tool === RG) {
     const args = splitArgs(words.slice(1), tool);
     const files = inputsOf(tool, args);
-    if (files.length > 0 || part === 0) return filesIn(tool, args, folder);
+    if (files.length > 0 || part === 0) return namedIn(command);
     // A filter of the names before it: its pattern keeps or drops them.
     if (has(args, ['v', 'invert-match'])) return undefined;
     const pattern = args.options.find((o) => o.name === 'e' || o.name === 'regexp')?.value ?? args.operands[0];
@@ -228,14 +243,6 @@ function operandsOf(tool: Tool, args: Args): Word[] {
   // `yq eval <expression> <file>`.
   const skip = tool === YQ && /^(?:e|ea|eval|eval-all)$/.test(args.operands[0]?.text ?? '') ? 2 : 1;
   return args.operands.slice(skip);
-}
-
-// The secret file that the input files or the globs of a tool name; a glob holds in the first folder
-// that the tool searches.
-function filesIn(tool: Tool, args: Args, folder: Folder): Found | undefined {
-  const files = inputsOf(tool, args);
-  const start = files[0] ? pathOf(files[0], folder) : folder;
-  return first(files, (w) => pathIn(w, folder)) ?? first(args.options, ({ name, value }) => (value && tool.inputs?.includes(name) ? globIn(value, start) : undefined));
 }
 
 // The secret file in the names that `xargs` or `find` gives to its command. The result of each pipe
@@ -270,21 +277,27 @@ class Names {
   }
 }
 
-const stdinFile = ({ redirects, folder }: Command) => first(redirects, ({ op, target }) => (op === '<' || op === '<>' ? pathIn(target, folder) : undefined));
+const isInput = ({ op }: Redirect) => op === '<' || op === '<>';
+const stdinFile = ({ redirects, folder }: Command) => first(redirects.filter(isInput), (r) => pathIn(r.target, folder));
 
-function toolFile(tool: Tool, command: Command, names: Names): Found | undefined {
-  const args = argsOf(tool, command.words);
-  if (has(args, tool.quiet)) return undefined;
-  return filesIn(tool, args, command.folder) ?? stdinFile(command) ?? names.given(command);
+// The files and the globs that a read or line tool reads, also through `<`. Undefined for another
+// program, and for a call that prints no part of a line. A shell prints the file of `$(< .env)`.
+function inputOf({ words, redirects }: Command): { files: Word[]; globs: Word[] } | undefined {
+  const tool = words.length === 0 ? {} : TOOLS.get(program(words));
+  const args = argsOf(tool ?? {}, words);
+  const files = tool?.reads ? tool.reads(words) : tool && inputsOf(tool, args);
+  if (!files || has(args, tool?.quiet)) return undefined;
+  const globs = args.options.flatMap(({ name, value }) => (value && tool?.inputs?.includes(name) ? [value] : []));
+  return { files: [...files, ...redirects.filter(isInput).map((r) => r.target)], globs };
 }
 
-// The input files of a read or line tool that prints a part of them, also through `<`.
-export function inputFiles({ words, redirects }: Command): Word[] {
-  const tool = TOOLS.get(program(words));
-  if (!tool && words.length > 0) return [];
-  const args = argsOf(tool ?? {}, words);
-  if (has(args, tool?.quiet)) return [];
-  return [...inputsOf(tool ?? {}, args), ...redirects.filter(({ op }) => op === '<' || op === '<>').map((r) => r.target)];
+export const inputFiles = (command: Command): Word[] => inputOf(command)?.files ?? [];
+
+// The secret file that the call of a tool names. A glob holds in the first folder that the tool searches.
+function namedIn(command: Command): Found | undefined {
+  const { files, globs } = inputOf(command) ?? { files: [], globs: [] };
+  const start = files[0] ? pathOf(files[0], command.folder) : command.folder;
+  return first(files, (w) => pathIn(w, command.folder)) ?? first(globs, (w) => globIn(w, start));
 }
 
 // The scripts in the text of an interpreter call, and the files that it gives them.
@@ -353,13 +366,10 @@ function isDump({ words, from }: Command): boolean {
 }
 
 function secretFile(command: Command, names: Names): Found | undefined {
-  // `$(< .env)`: a shell prints the file.
-  if (command.words.length === 0) return stdinFile(command);
   const git = gitCall(command);
   if (git) return gitFile(git, names);
+  if (inputOf(command)) return namedIn(command) ?? names.given(command);
   const name = program(command.words);
-  const tool = TOOLS.get(name);
-  if (tool) return toolFile(tool, command, names);
   const interpreter = INTERPRETERS.get(name.replace(/^(python|ruby|php|perl|lua)[\d.]+$/, '$1'));
   return interpreter && inlineFile(interpreter, command, names);
 }
