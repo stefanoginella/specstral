@@ -8,6 +8,7 @@ spec_hash: eb46a83b52eb34b917a8ed2fc7e2fa43d8b2c0cd37bf91161ef447c67a9b0b62
 ac_test_commits:
   - 8842f190fb42fb1de082814346e4091756f059c8 bb1625c19fed
   - e495784c993200cac223833059aac1d38377a8fc f2e082150b24
+  - 95007ca5d979927a5bfc9a684ebf7981da3f8f30 eb46a83b52eb
 ---
 
 ## Spec
@@ -41,6 +42,10 @@ quick
 - [x] AC-05: `AGENTS.md` and the bug report form name the 5.6 models
 - [x] review: lean, `combined`, `agent instructions`, `documentation quality` (no sensitive path); 15 findings, 2 fix rounds: 11 fixed, 1 rejected, 3 listed; the re-reviews found no open Medium+
 - [ ] verify
+
+## Blockers
+
+- Gate 3: a habit of 5.6 that needs a CLI change: the `verifier` puts its evidence in a list below an empty `evidence:` line in 120 of 169 returns (1 of 220 on 5.5). A session reads both forms, but `specstral baseline record` (`src/baseline/record.ts`) rejects the vote and spawns the agent again, so a baseline review spends agents and can end with uncounted votes; every baseline case still scores 0.92 or more. A backlog row (recommended), or fix the parser in this quick?
 
 ## AC tests
 
