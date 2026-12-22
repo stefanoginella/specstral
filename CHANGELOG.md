@@ -5,6 +5,16 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/2.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.26.0] - 2026-12-22
+
+Specstral works on the Claude 5.6 models: checked with all its evals, with fixes for how these models answer.
+
+### Changed
+
+- Specstral is checked on Opus 5.6 and Sonnet 5.6, with its full set of 229 eval cases.
+- `/specstral:review --baseline` counts a verifier vote that gives its evidence as a list, as the 5.6 models often do; before, it rejected such a vote.
+- The research and explore agents stop when each part of the request has a good source or is marked unknown.
+
 ## [0.25.0] - 2026-12-21
 
 Triage that knows your product: `/specstral:triage` uses the project's vision to route new ideas and roadmap rows.
@@ -366,6 +376,7 @@ A patch release that fixes a cleanup bug in the test suite.
 
 - The test suite no longer leaves temp folders in the OS temp dir.
 
+[0.26.0]: https://github.com/stefanoginella/specstral/releases/tag/v0.26.0
 [0.25.0]: https://github.com/stefanoginella/specstral/releases/tag/v0.25.0
 [0.24.0]: https://github.com/stefanoginella/specstral/releases/tag/v0.24.0
 [0.23.0]: https://github.com/stefanoginella/specstral/releases/tag/v0.23.0

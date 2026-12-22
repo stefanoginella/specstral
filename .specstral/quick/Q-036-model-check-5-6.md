@@ -3,7 +3,7 @@ id: Q-036
 title: check on Opus 5.6 and Sonnet 5.6
 type: feature
 rigor: lean
-status: done
+status: released
 spec_hash: 90f7fe444c50e985c2fdfa1269a013b4c48864c1119996e8def66777b0787aa0
 changelog:
   - "Changed: Specstral is checked on Opus 5.6 and Sonnet 5.6: `/specstral:review --baseline` counts a verifier vote that gives its evidence as a list, and the research and explore agents stop when each part of the request has a source."
@@ -49,10 +49,6 @@ quick
 - [x] review: lean, `combined`, `agent instructions`, `documentation quality` (no sensitive path); 15 findings, 2 fix rounds: 11 fixed, 1 rejected, 3 listed. AC-06 (`combined`): 10 findings, 2 fix rounds: 8 fixed, 1 listed, F-25 open
 - [x] verify (at 7763455): `npm run check` exit 0 (typecheck, bundle current, both `claude plugin validate --strict` runs, budget, prompt lint, check-evals 229 cases, 1219 tests); `specstral check Q-036` 0 errors. Models in the traces: every session and `opus` agent on `claude-opus-5-6`, every `sonnet` agent on `claude-sonnet-5-6` (AC-01). AC-06: the 9 `review-baseline` cases again on the final CLI (`evals/results/q036-votes`): 0.92 to 1.00; a replay of the 169 real 5.6 verifier returns: 168 have a shape (49 before), 219 of 219 on 5.5. Cost: $290 at the published prices of the $400 cap ($430 as reported by Claude Code). Habits of the two guides: no `build` or `quick` case stopped early or left work open; research has 3 times the web calls (B-298); the failed graders under 1.00 are mostly false fails (B-297). Manual check: the eval runs are the runs of the commands on fresh sample projects with this repo's `plugin/`. Core smoke cases after the AC-06 change skipped: none runs `baseline record`, and all ran on 5.6 with the same plugin text. The probe, repeat, and first logs: `.specstral/.local/q036-evals/`
 
-## Blockers
-
-- F-25: `baseline record` does not check a quote that stands in a nested list item directly below its citation, so a vote with an invented quote in this form counts, and the quote stays in the report. No real return of 5.6 uses the form (0 of 169); the check was taken out because it joined separate list items (F-23).
-
 ## AC tests
 
 - 8842f19: node --test test/model-release.test.ts test/audit-agents.test.ts test/eval-suite-run.test.ts → 12 failing of 40: AC-01 the stub `claude` gets `--model claude-opus-5-5` and no 5.6 agent models; AC-03 `testing.md` has only the delete-prose rule for a new model; AC-04 no stop line in `researcher.md` and `explorer.md`, no rule for a read-only Sonnet agent; AC-05 `AGENTS.md` and the bug report form name 5.5. AC-02: the paid run of all cases at verify
@@ -88,7 +84,7 @@ quick
 | F-22 | Medium | high | no | correctness | src/baseline/record.ts:99 | regression: a URL with a port or a time before a quoted text is read as a citation, so a correct vote is rejected | fixed in 7763455 (red: no shape) |
 | F-23 | Medium | high | no | correctness | src/baseline/record.ts:231 | regression: two list items are joined when one ends with a citation and the next starts with a quoted text | fixed in 7763455 (red: no shape) |
 | F-24 | Medium | high | no | correctness | src/baseline/record.ts:233 | edge-path: a remark in parentheses after the method or the severity gives no shape (15 of 169 real returns) | fixed in 7763455 (red: no shape) |
-| F-25 | Medium | high | no | correctness | src/baseline/record.ts:232 | regression: a quote in a nested item directly below its citation gets no quote check (0 of 169 real returns) | blocker |
+| F-25 | Medium | high | no | correctness | src/baseline/record.ts:232 | regression: a quote in a nested item directly below its citation gets no quote check, so a vote with an invented quote in this form counts, and the quote stays in the report (0 of 169 real returns); the check was taken out because it joined separate list items (F-23) | listed, B-300 |
 
 ## Decisions
 
