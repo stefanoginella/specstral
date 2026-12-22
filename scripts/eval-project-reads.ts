@@ -2,7 +2,7 @@
 // `AGENTS.md`) that the session and its agents read in the kept traces, its read count, and its size in tokens
 // (characters ÷ 4) at this repo's own file of the same path.
 //
-//   node scripts/eval-project-reads.ts evals/results/<run>
+//   node scripts/eval-project-reads.ts eval-results/<run>
 //
 // The command of a case: the `/specstral:<command>` of its prompt in aggregate-result.json, else the first word of
 // its folder name. Run it before `eval-suite.ts --clean`, which deletes the kept traces of the runs at 1.00.
@@ -169,7 +169,7 @@ export function readsTable(commands: CommandReads[], root: string): string {
 if (import.meta.main) {
   const folder = process.argv[2];
   if (!folder) {
-    console.error('project reads: no result folder. Next: node scripts/eval-project-reads.ts evals/results/<run>');
+    console.error('project reads: no result folder. Next: node scripts/eval-project-reads.ts eval-results/<run>');
     process.exit(1);
   }
   const commands = folderReads(folder);

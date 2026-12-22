@@ -1,12 +1,12 @@
 // Eval suite driver: one `claude plugin eval` invocation per case (.specstral/architecture/evals.md ## Full suite),
 // in parallel lanes, with a cost cap checked before each case.
 //
-//   node scripts/eval-suite.ts --out evals/results/<run> --cap <usd> [--runs 3] [--lanes 3] [--tag full] [case…]
-//   node scripts/eval-suite.ts --out evals/results/<run> --summary
-//   node scripts/eval-suite.ts --out evals/results/<run> --clean
-//   node scripts/eval-suite.ts --out evals/results/<run> --cap <usd> --reach <base> [--core] [--dry-run] [--runs n] [--tag t]
+//   node scripts/eval-suite.ts --out eval-results/<run> --cap <usd> [--runs 3] [--lanes 3] [--tag full] [case…]
+//   node scripts/eval-suite.ts --out eval-results/<run> --summary
+//   node scripts/eval-suite.ts --out eval-results/<run> --clean
+//   node scripts/eval-suite.ts --out eval-results/<run> --cap <usd> --reach <base> [--core] [--dry-run] [--runs n] [--tag t]
 //     (with --tag smoke, the heavy cases that only broad rules reach are skipped)
-//   node scripts/eval-suite.ts --out evals/results/<run> --map
+//   node scripts/eval-suite.ts --out eval-results/<run> --map
 // Reach and the reach map: .specstral/architecture/eval-reach.md.
 import { spawn } from 'node:child_process';
 import { chmodSync, existsSync, mkdirSync, openSync, readdirSync, readFileSync, realpathSync, rmSync, closeSync, statSync } from 'node:fs';
