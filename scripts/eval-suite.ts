@@ -284,7 +284,7 @@ if (import.meta.main) {
     },
   });
   const fail = (msg: string): never => { console.error(msg); process.exit(2); };
-  if (!values.out) fail('usage: node scripts/eval-suite.ts --out <dir> (--cap <usd> [--runs n] [--lanes n] [--tag t] [--reach <base> [--core] [--dry-run] | case…] | --summary | --clean | --map)');
+  if (!values.out) fail('usage: node scripts/eval-suite.ts --out eval-results/<run> (--cap <usd> [--runs n] [--lanes n] [--tag t] [--reach <base> [--core] [--dry-run] | case…] | --summary | --clean | --map)');
   const out = resolve(ROOT, values.out!);
   if (values.summary) {
     console.log(summary(readAggregates(out)));
@@ -313,6 +313,7 @@ if (import.meta.main) {
       try { cases = listCases(join(ROOT, 'evals'), positionals); } catch (e) { fail((e as Error).message); }
     }
     if (!(cap > 0) || !(runs >= 1) || !(lanes >= 1)) fail('--cap, --runs, and --lanes take positive numbers');
+    if (`${out}/`.startsWith(`${join(ROOT, 'evals')}/`)) fail('--out is in evals/: claude plugin eval starts no case when that folder holds more than 20,000 entries. Next: use --out eval-results/<run>');
     process.exit(await drive({ out, cap, runs, lanes, tag: values.tag!, model: values.model!, cases }));
   }
 }
