@@ -5,6 +5,8 @@ import { run, project, write, read, commitAll } from './helpers.ts';
 // Q-036 review F-16, F-17, F-18, F-20: the evidence of a verifier vote (`parseVote` and `recordVote`
 // of src/baseline/record.ts) kept the code of a fenced block, did not check a quote after a near form
 // of a citation, let a pasted field line replace a real field, and took a lone list marker as text.
+// F-22, F-23, F-24: it took a URL or a time as a citation, joined two list items to one citation, and
+// rejected a remark after the method or the severity.
 
 const SERVER = ['export function handle(req, res) {', "  if (req.method === 'DELETE') {", '    writeBookmarks([]);', '  }', '  res.end();', '}', ''].join('\n');
 
@@ -19,7 +21,7 @@ function ok(root: string, args: string[], input?: string): string {
 
 // Records one confirmed vote with this evidence on a Medium finding in a new project: true when the
 // vote has a shape, the row of the finding in the report, and its details on one line.
-function recordVote(evidence: string[]): { shape: boolean; row: string; details: string } {
+function recordVote(evidence: string[], method = '2 trace', severity = 'Medium'): { shape: boolean; row: string; details: string } {
   const root = project();
   write(root, '.gitignore', '.specstral/.local/\n');
   write(root, 'src/api/server.ts', SERVER);
@@ -48,7 +50,7 @@ function recordVote(evidence: string[]): { shape: boolean; row: string; details:
   ].join('\n');
   ok(root, ['record', 'src'], lens);
   assert.match(ok(root, ['next', 'src']), /^spawn: verifier F-01 any$/m);
-  const vote = ['agent: verifier F-01 any', 'verdict: confirmed', 'method: 2 trace', 'severity: Medium', ...evidence, 'trigger: DELETE /bookmarks', 'other defect: none', ''].join('\n');
+  const vote = ['agent: verifier F-01 any', 'verdict: confirmed', `method: ${method}`, `severity: ${severity}`, ...evidence, 'trigger: DELETE /bookmarks', 'other defect: none', ''].join('\n');
   const out = ok(root, ['record', 'src'], vote);
   ok(root, ['report', 'src']);
   const report = read(root, '.specstral/.local/reviews/baseline-path-src/report.md');
@@ -73,7 +75,6 @@ test('F-16: a fenced block inside the evidence is no evidence, and the text arou
 const forms: { name: string; lines: (quote: string) => string[] }[] = [
   { name: 'a citation in backticks', lines: (q) => [`- \`src/api/server.ts:3\` "${q}" runs`] },
   { name: 'a citation with a colon', lines: (q) => [`- src/api/server.ts:3: "${q}" runs`] },
-  { name: 'a citation with its quote in the next list item', lines: (q) => ['- src/api/server.ts:3', `  - "${q}" runs`] },
 ];
 
 for (const { name, lines } of forms) {
@@ -95,4 +96,28 @@ test('F-18: a field name that the vote already gave is text inside the evidence'
 test('F-20: evidence that is only list markers gives the vote no shape', () => {
   assert.equal(recordVote(['evidence:', '  -']).shape, false);
   assert.equal(recordVote(['evidence:', '1.', '2.']).shape, false);
+});
+
+test('F-22: a URL with a port or a time before a quoted text is no citation', () => {
+  for (const line of ['- DELETE to http://127.0.0.1:4173: "204 No Content"', '- DELETE to `http://127.0.0.1:4173` "succeeds"', '- DELETE to 127.0.0.1:4173: "204 No Content"', '- run at 12:30: "0 bookmarks" printed', '- run (12:30:15: "0 bookmarks" printed)']) {
+    const r = recordVote(['evidence:', line]);
+    assertConfirmed(r);
+    assert.ok(r.details.includes(line), r.details);
+  }
+});
+
+test('F-23: a quoted text that starts a list item is no quote of the citation that ends the item above', () => {
+  const r = recordVote(['evidence:', '- the clear is at src/api/server.ts:3', '- "No check" is what the lens says']);
+  assertConfirmed(r);
+  assert.ok(r.details.includes('the clear is at src/api/server.ts:3 - "No check" is what the lens says'), r.details);
+});
+
+test('F-24: a remark in parentheses after the method or the severity is dropped', () => {
+  const evidence = ['evidence: src/api/server.ts:3 "writeBookmarks([]);" runs'];
+  assertConfirmed(recordVote(evidence, '1 reproduce (read only, no test run)'));
+  const lowered = recordVote(evidence, '2 trace (the inputs were also run; same result)', 'Low (lowered from Medium)');
+  assertConfirmed(lowered);
+  assert.match(lowered.row, /\| Low \|/);
+  assert.equal(recordVote(evidence, '4 guess (read only)').shape, false, 'an unknown method');
+  assert.equal(recordVote(evidence, '2 trace', 'Minor (lowered from Medium)').shape, false, 'an unknown severity');
 });

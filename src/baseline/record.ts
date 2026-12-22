@@ -95,8 +95,9 @@ function closings(text: string, open: number, after?: string): number[] {
 
 // A citation `<file:line> "` or `<file:line>-<line> "`; a path may hold brackets and parentheses.
 const CITE = /([^\s"'`]+):(\d+)(?:-(\d+))? "/g;
-// The same in the evidence of a vote, also with the closing backtick or a colon after the line.
-const VOTE_CITE = /([^\s"'`]+):(\d+)(?:-(\d+))?(`?:?) "/g;
+// The same in the evidence of a vote, also with the closing backtick or a colon after the line; in
+// these two forms, a URL, or digits alone (a time, an IP address), is no path.
+const VOTE_CITE = /(?<![^\s"'`])(?!(?:[^\s"'`]*:\/\/[^\s"'`]*|[([]*[\d.:-]+)(?:`|: ))([^\s"'`]+):(\d+)(?:-(\d+))?(`?:?) "/g;
 
 const count = (text: string, c: string) => text.split(c).length - 1;
 
@@ -206,8 +207,9 @@ const FENCE = /^(?:(?:[-*+]|\d+[.)])\s+)*(`{3,}|~{3,})[^`]*$/;
 // The block of plugin/agents/verifier.md ## Return: its fields, the indented test text skipped. The
 // evidence also takes the lines below it, up to the next field (baseline-findings.md `- Verifiers`):
 // joined with a space, so that a citation wrapped before its quote still gets the quote check; each
-// list item keeps its marker, but for a quote that follows its citation. In the evidence, a field
-// that the vote already gave is text, and a fenced block is left out: it can hold reviewed code.
+// list item keeps its marker. In the evidence, a field that the vote already gave is text, and a
+// fenced block is left out: it can hold reviewed code. A remark in parentheses after the method or
+// the severity is dropped.
 function parseVote(body: string[]): Map<string, string> | undefined {
   const fields = new Map<string, string>();
   let last: string | undefined;
@@ -227,10 +229,9 @@ function parseVote(body: string[]): Map<string, string> | undefined {
     if (last !== 'evidence') continue;
     fence = FENCE.exec(text)?.[1];
     if (fence !== undefined) continue;
-    const before = fields.get(last)!;
-    if (/:\d+(-\d+)?`?:?$/.test(before)) text = text.replace(/^([-*+]|\d+[.)])\s+(?=")/, '');
-    fields.set(last, `${before} ${text}`.trim());
+    fields.set(last, `${fields.get(last)!} ${text}`.trim());
   }
+  for (const k of ['method', 'severity']) if (fields.has(k)) fields.set(k, fields.get(k)!.replace(/ \(.*$/, ''));
   for (const k of ['verdict', 'method', 'severity', 'evidence', 'other defect']) if (!fields.get(k)) return undefined;
   // List markers alone, dashes or numbers, are no evidence.
   if (!/\p{L}/u.test(fields.get('evidence')!)) return undefined;

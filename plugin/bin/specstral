@@ -4471,7 +4471,7 @@ function closings(text, open, after) {
   return out;
 }
 var CITE = /([^\s"'`]+):(\d+)(?:-(\d+))? "/g;
-var VOTE_CITE = /([^\s"'`]+):(\d+)(?:-(\d+))?(`?:?) "/g;
+var VOTE_CITE = /(?<![^\s"'`])(?!(?:[^\s"'`]*:\/\/[^\s"'`]*|[([]*[\d.:-]+)(?:`|: ))([^\s"'`]+):(\d+)(?:-(\d+))?(`?:?) "/g;
 var count = (text, c) => text.split(c).length - 1;
 function trimOpen(path) {
   let p = path;
@@ -4569,10 +4569,9 @@ function parseVote(body) {
     if (last !== "evidence") continue;
     fence = FENCE.exec(text)?.[1];
     if (fence !== void 0) continue;
-    const before = fields.get(last);
-    if (/:\d+(-\d+)?`?:?$/.test(before)) text = text.replace(/^([-*+]|\d+[.)])\s+(?=")/, "");
-    fields.set(last, `${before} ${text}`.trim());
+    fields.set(last, `${fields.get(last)} ${text}`.trim());
   }
+  for (const k of ["method", "severity"]) if (fields.has(k)) fields.set(k, fields.get(k).replace(/ \(.*$/, ""));
   for (const k of ["verdict", "method", "severity", "evidence", "other defect"]) if (!fields.get(k)) return void 0;
   if (!new RegExp("\\p{L}", "u").test(fields.get("evidence"))) return void 0;
   if (!/^(confirmed|plausible|refuted)$/.test(fields.get("verdict"))) return void 0;
