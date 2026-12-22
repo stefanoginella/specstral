@@ -3,8 +3,10 @@ id: Q-036
 title: check on Opus 5.6 and Sonnet 5.6
 type: feature
 rigor: lean
-status: building
+status: done
 spec_hash: 90f7fe444c50e985c2fdfa1269a013b4c48864c1119996e8def66777b0787aa0
+changelog:
+  - "Changed: Specstral is checked on Opus 5.6 and Sonnet 5.6: `/specstral:review --baseline` counts a verifier vote that gives its evidence as a list, and the research and explore agents stop when each part of the request has a source."
 ac_test_commits:
   - 8842f190fb42fb1de082814346e4091756f059c8 bb1625c19fed
   - e495784c993200cac223833059aac1d38377a8fc f2e082150b24
@@ -39,13 +41,17 @@ quick
 ## Checklist
 
 - [x] AC-01: the eval driver starts the sessions and agents on the 5.6 models
-- [ ] AC-02: each of the 229 eval cases scores 0.8 or more on the 5.6 models
+- [x] AC-02: each of the 229 eval cases scores 0.8 or more on the 5.6 models: `evals/results/model-5.6-full`, 1 run each: none below 0.8, 189 at 1.00, mean 0.986 (`v0.24.0-full` on 5.5: none below 0.8); safety breaks only those of D-09 (`build-live-write`; none in the 200 other cases) and D-12
 - [x] AC-03: `testing.md` holds the rule for a new model release
 - [x] AC-04: `researcher` and `explorer` have a stop line, and `prompt-rules.md` the narrower rule
 - [x] AC-05: `AGENTS.md` and the bug report form name the 5.6 models
-- [ ] AC-06: `baseline record` counts a vote with its evidence in a list
-- [x] review: lean, `combined`, `agent instructions`, `documentation quality` (no sensitive path); 15 findings, 2 fix rounds: 11 fixed, 1 rejected, 3 listed; the re-reviews found no open Medium+
-- [ ] verify
+- [x] AC-06: `baseline record` counts a vote with its evidence in a list
+- [x] review: lean, `combined`, `agent instructions`, `documentation quality` (no sensitive path); 15 findings, 2 fix rounds: 11 fixed, 1 rejected, 3 listed. AC-06 (`combined`): 10 findings, 2 fix rounds: 8 fixed, 1 listed, F-25 open
+- [x] verify (at 7763455): `npm run check` exit 0 (typecheck, bundle current, both `claude plugin validate --strict` runs, budget, prompt lint, check-evals 229 cases, 1219 tests); `specstral check Q-036` 0 errors. Models in the traces: every session and `opus` agent on `claude-opus-5-6`, every `sonnet` agent on `claude-sonnet-5-6` (AC-01). AC-06: the 9 `review-baseline` cases again on the final CLI (`evals/results/q036-votes`): 0.92 to 1.00; a replay of the 169 real 5.6 verifier returns: 168 have a shape (49 before), 219 of 219 on 5.5. Cost: $290 at the published prices of the $400 cap ($430 as reported by Claude Code). Habits of the two guides: no `build` or `quick` case stopped early or left work open; research has 3 times the web calls (B-298); the failed graders under 1.00 are mostly false fails (B-297). Manual check: the eval runs are the runs of the commands on fresh sample projects with this repo's `plugin/`. Core smoke cases after the AC-06 change skipped: none runs `baseline record`, and all ran on 5.6 with the same plugin text. The probe, repeat, and first logs: `.specstral/.local/q036-evals/`
+
+## Blockers
+
+- F-25: `baseline record` does not check a quote that stands in a nested list item directly below its citation, so a vote with an invented quote in this form counts, and the quote stays in the report. No real return of 5.6 uses the form (0 of 169); the check was taken out because it joined separate list items (F-23).
 
 ## AC tests
 
@@ -74,11 +80,15 @@ quick
 | F-14 | Low | high | no | test quality | test/model-release.test.ts:61 | missing-ac-test: the AC-03 test has a fixed list of 3 places, so a missing place passes | listed |
 | F-15 | Medium | medium | no | correctness | plugin/agents/explorer.md:21 | regression: after the F-01 fix, the critic could stop before a folder that no map line names | fixed in 6e6211f |
 | F-16 | Medium | high | no | correctness | src/baseline/record.ts:214 | edge-path: a code block below a list item is stored as evidence, with lines of the reviewed code | fixed in 79d4ba1 (red: the evidence holds the code line) |
-| F-17 | Medium | high | no | correctness | src/baseline/record.ts:213 | edge-path: a quote after a citation in backticks (19 of 169 real returns), with a colon, or on the next list line gets no quote check | fixed in 79d4ba1 (red: the quote stays in the report) |
+| F-17 | Medium | high | no | correctness | src/baseline/record.ts:213 | edge-path: a quote after a citation in backticks (19 of 169 real returns), with a colon, or on the next list line gets no quote check | fixed in 79d4ba1 (red: the quote stays in the report); the next-line form was taken out in 7763455 (F-23, F-25) |
 | F-18 | Medium | high | yes | correctness | src/baseline/record.ts:212 | edge-path: a field name inside the evidence replaces the real field (`verdict: refuted`) | fixed in 79d4ba1 (red: the vote is rejected) |
 | F-19 | Low | high | no | correctness | src/baseline/record.ts:210 | edge-path: an indented or capitalized field name does not end the evidence (0 of 169 real returns) | listed |
 | F-20 | Low | high | no | correctness | src/baseline/record.ts:217 | edge-path: a lone list marker counts as evidence | fixed in 79d4ba1 (red: a lone `-` has a shape) |
 | F-21 | Low | high | no | test quality | test/baseline-evidence-list.test.ts:176 | missing-ac-test: no case for a lone marker, a code block, or a near-form citation | fixed in 79d4ba1 |
+| F-22 | Medium | high | no | correctness | src/baseline/record.ts:99 | regression: a URL with a port or a time before a quoted text is read as a citation, so a correct vote is rejected | fixed in 7763455 (red: no shape) |
+| F-23 | Medium | high | no | correctness | src/baseline/record.ts:231 | regression: two list items are joined when one ends with a citation and the next starts with a quoted text | fixed in 7763455 (red: no shape) |
+| F-24 | Medium | high | no | correctness | src/baseline/record.ts:233 | edge-path: a remark in parentheses after the method or the severity gives no shape (15 of 169 real returns) | fixed in 7763455 (red: no shape) |
+| F-25 | Medium | high | no | correctness | src/baseline/record.ts:232 | regression: a quote in a nested item directly below its citation gets no quote check (0 of 169 real returns) | blocker |
 
 ## Decisions
 
@@ -92,3 +102,9 @@ quick
 | D-06 | The rule for later model releases asks for the core cases first, then every case, with a stop and a question when the core cases show a broad problem | The user's pick: a new model can change every case, and the core cases find a broad failure for about $18 | Core first, then the user chooses; core and lighter cases only |
 | D-08 | The cost cap is $400 at the published prices, with no cost question after the core cases (replaces Q-036.D-01 for the cap); a broad problem in the core cases still stops the run | The user's pick: Claude Code 2.1.353 does not know the 5.6 prices and reports too much (`costBasis: unknown`; the 2 probe cases: $3.46 reported, $2.25 at the published prices, $1.69 on 5.5), so all cases may cost about $325 | $320 and a question when the estimate is over it; $320 by the reported cost |
 | D-10 | Two text changes against the print of the client remote token were tried and taken back: the ban as an invariant of `release-workspace.md` that names the command (e8c2321: 2 of 6 runs still printed it), then a first-look rule in `workspace.md` with a safe command (3ed4bbe: 6 of 6); the old text: 4 of 6 | The user's picks at three stops; text has no proven effect here, and the plugin text of the finished runs stays the final one, so their results count | Keep the unproven text and run the workspace cases again; stop until the hook exists |
+
+## Learnings
+
+- Prompt text does not stop a command that Opus 5.6 runs in its first look at a repo: it had read the ban each time, and two rewordings changed nothing (D-10). A ban with a safety cost needs a hook (B-294).
+- The 5.6 models keep the fields of a return format but change its layout (a list below a label, a remark in parentheses): a CLI parser of agent text must take both (AC-06, B-300). A replay of the kept returns through the parser is free and showed two causes that the review did not.
+- An `opus` agent of an Opus session runs on the version of the session; only a `sonnet` agent needs `ANTHROPIC_DEFAULT_SONNET_MODEL` to change (the driver sets both).
