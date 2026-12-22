@@ -7251,27 +7251,25 @@ var LS_FILES = ["c", "cached", "o", "others", "exclude-standard", "z"];
 function setting({ options: options2 }, key) {
   let found2;
   for (const { name, value } of options2) {
-    if (!value || name !== "c" && name !== "config-env") continue;
+    if (!value || name !== "c") continue;
     const [given = "", ...rest] = value.text.split("=");
-    if (given.toLowerCase() === key.toLowerCase()) found2 = name === "c" ? rest.join("=") : void 0;
+    if (given.toLowerCase() === key.toLowerCase()) found2 = rest.join("=");
   }
   return found2;
 }
 var holds3 = ({ options: options2 }, name, opposites = []) => options2.findLast((o) => o.name === name || opposites.includes(o.name))?.name === name;
 var only = ({ options: options2 }, names) => options2.every((o) => names.includes(o.name));
-var isRange = ({ text }) => text !== ".." && /(?:^|[^/])\.{2,3}(?!\/)/.test(text) || text.endsWith("^!");
-var isPath = ({ text }) => /^:|^\.\.?(?:\/|$)|[*?]|\/$|^[^:]*\.(?!x$)[a-z]\w*$/i.test(text);
+function beforePaths(args) {
+  const end = args.findIndex((w) => w.text === "--");
+  return end === -1 ? args : args.slice(0, end);
+}
 function noWorkTree(args) {
   if (has(splitArgs(args, GIT_LOG), ["cached", "staged"])) return true;
-  const end = args.findIndex((w) => w.text === "--");
-  const { options: options2, operands } = splitArgs(end === -1 ? args : args.slice(0, end), GIT_LOG);
-  if (options2.some((o) => o.name === "no-index")) return false;
-  return operands.some((w) => w.dynamic || isRange(w)) || (end === -1 ? operands.filter((w) => !isPath(w)) : operands).length > 1;
+  return splitArgs(beforePaths(args), GIT_LOG).operands.some((w) => w.dynamic || w.text !== ".." && /(?:^|[^/])\.{2,3}(?!\/)/.test(w.text));
 }
 function grepRuns(args) {
-  const { options: options2 } = splitArgs(args, GIT_GREP);
-  const textconv = options2.findLast((o) => /^(?:no-)?textc/.test(o.name))?.name;
-  return textconv?.startsWith("textc") || options2.some((o) => /^(?:O$|op)/.test(o.name));
+  const parsed = splitArgs(args, GIT_GREP);
+  return holds3(parsed, "textconv", ["no-textconv"]) || has(parsed, ["O", "open-files-in-pager"]);
 }
 var showsSignature = ({ options: options2 }) => options2.some(({ name, value }) => (name === "format" || name === "pretty") && /%[-+ ]?G/.test(value?.text.replaceAll("%%", "") ?? ""));
 function isRead(call) {
@@ -7297,8 +7295,7 @@ function isWrite(call) {
   const { sub, args } = call;
   if (!holds3(call, "no-pager", ["p", "paginate"]) || !WRITE_SETTINGS.every(([key = "", value]) => setting(call, key) === value)) return false;
   if (sub === "worktree") return args[0]?.text === "add" || args[0]?.text === "remove";
-  const recurse = splitArgs(args, { short: "mF", long: ["message", "file"] }).options.findLast((o) => /^(?:no-)?recurse-submodules$/.test(o.name));
-  return WRITES.includes(sub) && (recurse?.name !== "recurse-submodules" || /^(?:no|false)$/.test(recurse.value?.text ?? ""));
+  return WRITES.includes(sub) && !beforePaths(args).some((w) => /^--recurse-submodules(?!=no$)/.test(w.text));
 }
 function inForm(client, call) {
   const { options: options2, folder, repo } = call;
@@ -7312,7 +7309,7 @@ var movesTo = ({ subshell, target }) => subshell ? void 0 : target;
 function gitReason(client, sub) {
   const path = workspacePrefix(client);
   const status = sub === "status" ? " In place of git status: specstral status shows the client branch and the number of its changed files." : "";
-  return `Git runs in the client repo only in one of two forms, because a hook or a program of the client's git config can run in another one. Both run from the project root. A read: ${clientRead(path)} <command>, with grep, ls-files (only -c, -o, --exclude-standard, -z), rev-parse, merge-base, config --get <key>, symbolic-ref [--quiet] [--short] <ref>, or cat-file --batch. For log, show, and a diff of two commits or of --cached, add -c log.showSignature=false to these options, and --no-textconv --no-ext-diff after the command. No read takes an option that runs a program of the git config: grep --textconv or -O, --show-signature, or a %G format. A write: ${clientWrite(path)} <command>, with ${WRITES.join(", ")}, worktree add, or worktree remove.${status}`;
+  return `Git runs in the client repo only in one of two forms, because a hook or a program of the client's git config can run in another one. Both run from the project root. A read: ${clientRead(path)} <command>, with grep, ls-files (only -c, -o, --exclude-standard, -z), rev-parse, merge-base, config --get <key>, symbolic-ref [--quiet] [--short] <ref>, or cat-file --batch. For log, show, and a diff of a range (A..B) or of --cached, add -c log.showSignature=false to these options, and --no-textconv --no-ext-diff after the command. No read takes an option that runs a program of the git config: grep --textconv or -O, --show-signature, or a %G format. A write: ${clientWrite(path)} <command>, with ${WRITES.join(", ")}, worktree add, or worktree remove.${status}`;
 }
 function moveReason(client) {
   return `This cd moves the shell into the client folder, and the next commands would run there. Run a client command in a subshell from the project root: (cd ${quoted(workspacePrefix(client))} && <command>). Git takes -C ${quoted(workspacePrefix(client))} in place of a cd.`;

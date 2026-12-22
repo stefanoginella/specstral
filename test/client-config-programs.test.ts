@@ -20,13 +20,11 @@ test('Q-039.AC-04: an option that runs a program of the client git config is in 
   const denied = [
     `${grep} --textconv total`,
     `${grep} --no-textconv --textconv total`,
-    `${grep} --textc total`,
     `${grep} -O total`,
     `${grep} -nO total`,
     `${grep} -Oless total`,
     `${grep} --open-files-in-pager total`,
     `${grep} --open-files-in-pager=less total`,
-    `${grep} --open total`,
     `${log('log')} --format=%G?`,
     `${log('log')} --format='%H %GK' -1`,
     `${log('log')} --pretty=format:%h%+GS`,

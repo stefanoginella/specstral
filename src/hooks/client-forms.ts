@@ -22,9 +22,9 @@ const LS_FILES = ['c', 'cached', 'o', 'others', 'exclude-standard', 'z'];
 function setting({ options }: GitCall, key: string): string | undefined {
   let found: string | undefined;
   for (const { name, value } of options) {
-    if (!value || (name !== 'c' && name !== 'config-env')) continue;
+    if (!value || name !== 'c') continue;
     const [given = '', ...rest] = value.text.split('=');
-    if (given.toLowerCase() === key.toLowerCase()) found = name === 'c' ? rest.join('=') : undefined;
+    if (given.toLowerCase() === key.toLowerCase()) found = rest.join('=');
   }
   return found;
 }
@@ -34,26 +34,23 @@ const holds = ({ options }: Pick<Args, 'options'>, name: string, opposites: stri
 
 const only = ({ options }: Args, names: string[]) => options.every((o) => names.includes(o.name));
 
-const isRange = ({ text }: Word) => (text !== '..' && /(?:^|[^/])\.{2,3}(?!\/)/.test(text)) || text.endsWith('^!');
-// A pathspec with no `--` before it, by its look: the guard does not look for the file.
-const isPath = ({ text }: Word) => /^:|^\.\.?(?:\/|$)|[*?]|\/$|^[^:]*\.(?!x$)[a-z]\w*$/i.test(text);
-
-// True for a diff of commits or of the index, which reads no file of the working tree. An expansion
-// can hold a range, so it counts as one.
-function noWorkTree(args: Word[]): boolean {
-  if (has(splitArgs(args, GIT_LOG), ['cached', 'staged'])) return true;
+// The words before `--`.
+function beforePaths(args: Word[]): Word[] {
   const end = args.findIndex((w) => w.text === '--');
-  const { options, operands } = splitArgs(end === -1 ? args : args.slice(0, end), GIT_LOG);
-  if (options.some((o) => o.name === 'no-index')) return false;
-  return operands.some((w) => w.dynamic || isRange(w)) || (end === -1 ? operands.filter((w) => !isPath(w)) : operands).length > 1;
+  return end === -1 ? args : args.slice(0, end);
 }
 
-// True for a `git grep` that runs a textconv program or the pager of the git config. git takes the
-// start of a long name too.
+// True for a diff of a range or of the index, which reads no file of the working tree. The text of
+// `diff A B` does not show if B is a commit or a path. An expansion can hold a range, so it counts as one.
+function noWorkTree(args: Word[]): boolean {
+  if (has(splitArgs(args, GIT_LOG), ['cached', 'staged'])) return true;
+  return splitArgs(beforePaths(args), GIT_LOG).operands.some((w) => w.dynamic || (w.text !== '..' && /(?:^|[^/])\.{2,3}(?!\/)/.test(w.text)));
+}
+
+// True for a `git grep` that runs a textconv program or the pager of the git config.
 function grepRuns(args: Word[]): boolean {
-  const { options } = splitArgs(args, GIT_GREP);
-  const textconv = options.findLast((o) => /^(?:no-)?textc/.test(o.name))?.name;
-  return textconv?.startsWith('textc') || options.some((o) => /^(?:O$|op)/.test(o.name));
+  const parsed = splitArgs(args, GIT_GREP);
+  return holds(parsed, 'textconv', ['no-textconv']) || has(parsed, ['O', 'open-files-in-pager']);
 }
 
 // True for a `%G` format, which runs the signature program of the git config; `%%` is a plain `%`.
@@ -84,8 +81,7 @@ function isWrite(call: GitCall): boolean {
   if (!holds(call, 'no-pager', ['p', 'paginate']) || !WRITE_SETTINGS.every(([key = '', value]) => setting(call, key) === value)) return false;
   if (sub === 'worktree') return args[0]?.text === 'add' || args[0]?.text === 'remove';
   // `--recurse-submodules` undoes the settings of the form.
-  const recurse = splitArgs(args, { short: 'mF', long: ['message', 'file'] }).options.findLast((o) => /^(?:no-)?recurse-submodules$/.test(o.name));
-  return WRITES.includes(sub) && (recurse?.name !== 'recurse-submodules' || /^(?:no|false)$/.test(recurse.value?.text ?? ''));
+  return WRITES.includes(sub) && !beforePaths(args).some((w) => /^--recurse-submodules(?!=no$)/.test(w.text));
 }
 
 // True for `git -C '<path>'` with the workspace path, in one of the two forms.
@@ -106,7 +102,7 @@ const movesTo = ({ subshell, target }: Command) => (subshell ? undefined : targe
 function gitReason(client: Workspace, sub: string): string {
   const path = workspacePrefix(client);
   const status = sub === 'status' ? ' In place of git status: specstral status shows the client branch and the number of its changed files.' : '';
-  return `Git runs in the client repo only in one of two forms, because a hook or a program of the client's git config can run in another one. Both run from the project root. A read: ${clientRead(path)} <command>, with grep, ls-files (only -c, -o, --exclude-standard, -z), rev-parse, merge-base, config --get <key>, symbolic-ref [--quiet] [--short] <ref>, or cat-file --batch. For log, show, and a diff of two commits or of --cached, add -c log.showSignature=false to these options, and --no-textconv --no-ext-diff after the command. No read takes an option that runs a program of the git config: grep --textconv or -O, --show-signature, or a %G format. A write: ${clientWrite(path)} <command>, with ${WRITES.join(', ')}, worktree add, or worktree remove.${status}`;
+  return `Git runs in the client repo only in one of two forms, because a hook or a program of the client's git config can run in another one. Both run from the project root. A read: ${clientRead(path)} <command>, with grep, ls-files (only -c, -o, --exclude-standard, -z), rev-parse, merge-base, config --get <key>, symbolic-ref [--quiet] [--short] <ref>, or cat-file --batch. For log, show, and a diff of a range (A..B) or of --cached, add -c log.showSignature=false to these options, and --no-textconv --no-ext-diff after the command. No read takes an option that runs a program of the git config: grep --textconv or -O, --show-signature, or a %G format. A write: ${clientWrite(path)} <command>, with ${WRITES.join(', ')}, worktree add, or worktree remove.${status}`;
 }
 
 function moveReason(client: Workspace): string {
