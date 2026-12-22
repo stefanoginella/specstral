@@ -41,7 +41,7 @@ A refusal is a stop for the user: the session writes it in the record's `## Bloc
 ## Commits
 
 - Client commit messages (D-07): Conventional Commits with a code-area scope, no trailer, and no Specstral ID, unless a client convention that setup adopted into the root files says otherwise (`references/setup-workspace.md`); a client trailer such as `Refs: #12` passes, a Specstral ID never does (D-26). Staged by path (`git add -- <path>…`), never a secret file (`secrets.md`).
-- The unit record (`report.md`, or the `Q-###.md` of a quick) lists each client commit in `## Client commits`: `- <commit>: <subject>`, the full SHA, written by the session after each client commit (`file-contracts.md`). The start gate counts only these full-SHA lines. Why: the one-way trace (I-004 D-12) stays readable after the client branch is merged or deleted.
+- The unit record (`report.md`, or the `Q-###.md` of a quick) lists each client commit in `## Client commits`: `- <commit>: <subject>`, the full SHA, written by the session after each client commit (`file-contracts.md`), from the agent's return, or from the client `git log` when an agent stopped without one (Q-040). The start gate counts only these full-SHA lines. Why: the one-way trace (I-004 D-12) stays readable after the client branch is merged or deleted.
 
 ## AC tests
 
@@ -75,5 +75,5 @@ In workspace mode, the review `<diff>` of a unit, a fix diff, and a `uat` fix di
 
 ## uat and quick
 
-- `uat` (D-05): before its first client write, `uat` runs `specstral set M-### building`, so the start refusals apply; its human actions use the client app; each fix is a commit on the client branch by the rules above, with its `## Client commits` line; after the fixes it pushes the client branch and updates the client draft PR by `## Push and draft PR`.
+- `uat` (D-05): before its first client write, `uat` runs `specstral set M-### building`, so the start refusals apply; its human actions use the client app; each fix round is one commit on the client branch by the rules above (Q-040), with its `## Client commits` line; after the fixes it pushes the client branch and updates the client draft PR by `## Push and draft PR`.
 - `quick`: the client branch `fix/<slug>`; the routing rule on unreleased initiative work (`release-and-quick.md` `## quick`) also reads the files changed on the client branch of the active initiative (`feat/<slug>`) against the client default branch, in the safe read form.
