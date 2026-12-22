@@ -287,7 +287,7 @@ function inlineFile(spec: Interpreter, command: Command, names: Names): string |
 }
 
 export const GIT_LOG: ArgSpec = { short: 'SGnLO', long: ['grep', 'author', 'committer', 'since', 'until', 'after', 'before'] };
-const GIT_GREP: Tool = { ...GREP, short: 'efABCm', attached: 'O', inputs: [], quiet: [...GREP.quiet!, 'name-only'] };
+export const GIT_GREP: Tool = { ...GREP, short: 'efABCm', attached: 'O', inputs: [], quiet: [...GREP.quiet!, 'name-only'] };
 // A patch option prints the lines also with an option that gives only a summary.
 const PATCH = ['p', 'u', 'patch', 'patch-with-stat', 'patch-with-raw', 'U', 'unified', 'L', 'c', 'cc'];
 const SUMMARY = ['s', 'no-patch', 'quiet', 'stat', 'shortstat', 'numstat', 'dirstat', 'summary', 'compact-summary', 'name-only', 'name-status', 'raw'];

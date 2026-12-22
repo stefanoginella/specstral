@@ -7242,17 +7242,24 @@ function noWorkTree(args) {
   if (options2.some((o) => o.name === "no-index")) return false;
   return operands.some((w) => w.dynamic || isRange(w)) || (end === -1 ? operands.filter((w) => !isPath(w)) : operands).length > 1;
 }
+function grepRuns(args) {
+  const { options: options2 } = splitArgs(args, GIT_GREP);
+  const textconv = options2.findLast((o) => /^(?:no-)?textc/.test(o.name))?.name;
+  return textconv?.startsWith("textc") || options2.some((o) => /^(?:O$|op)/.test(o.name));
+}
+var showsSignature = ({ options: options2 }) => options2.some(({ name, value }) => (name === "format" || name === "pretty") && /%[-+ ]?G/.test(value?.text.replaceAll("%%", "") ?? ""));
 function isRead(call) {
   const { sub, args } = call;
   if (!holds3(call, "no-optional-locks") || !READ_SETTINGS.every(([key = "", value]) => setting(call, key) === value)) return false;
-  if (sub === "grep" || sub === "rev-parse" || sub === "merge-base") return true;
+  if (sub === "grep") return !grepRuns(args);
+  if (sub === "rev-parse" || sub === "merge-base") return true;
   if (sub === "config") {
     const parsed2 = splitArgs(args, CONFIG);
     return has(parsed2, ["get"]) && parsed2.operands.length === 1;
   }
   if (sub === "log" || sub === "show" || sub === "diff") {
     const parsed2 = splitArgs(args, GIT_LOG);
-    const safe = setting(call, "log.showSignature") === "false" && !holds3(parsed2, "show-signature", ["no-show-signature"]);
+    const safe = setting(call, "log.showSignature") === "false" && !holds3(parsed2, "show-signature", ["no-show-signature"]) && !showsSignature(parsed2);
     return safe && holds3(parsed2, "no-textconv", ["textconv"]) && holds3(parsed2, "no-ext-diff", ["ext-diff"]) && (sub !== "diff" || noWorkTree(args));
   }
   const parsed = splitArgs(args, {});
@@ -7282,7 +7289,7 @@ function mayUseClient(commands) {
 function gitReason(client, sub) {
   const path = workspacePrefix(client);
   const status = sub === "status" ? " In place of git status: specstral status shows the client branch and the number of its changed files." : "";
-  return `Git runs in the client repo only in one of two forms, because a hook or a program of the client's git config can run in another one. Both run from the project root. A read: ${clientRead(path)} <command>, with grep, ls-files (only -c, -o, --exclude-standard, -z), rev-parse, merge-base, config --get <key>, symbolic-ref [--quiet] [--short] <ref>, or cat-file --batch. For log, show, and a diff of two commits or of --cached, add -c log.showSignature=false to these options, and --no-textconv --no-ext-diff after the command. A write: ${clientWrite(path)} <command>, with ${WRITES.join(", ")}, worktree add, or worktree remove.${status}`;
+  return `Git runs in the client repo only in one of two forms, because a hook or a program of the client's git config can run in another one. Both run from the project root. A read: ${clientRead(path)} <command>, with grep, ls-files (only -c, -o, --exclude-standard, -z), rev-parse, merge-base, config --get <key>, symbolic-ref [--quiet] [--short] <ref>, or cat-file --batch. For log, show, and a diff of two commits or of --cached, add -c log.showSignature=false to these options, and --no-textconv --no-ext-diff after the command. No read takes an option that runs a program of the git config: grep --textconv or -O, --show-signature, or a %G format. A write: ${clientWrite(path)} <command>, with ${WRITES.join(", ")}, worktree add, or worktree remove.${status}`;
 }
 function moveReason(client) {
   return `This cd moves the shell into the client folder, and the next commands would run there. Run a client command in a subshell from the project root: (cd ${quoted(workspacePrefix(client))} && <command>). Git takes -C ${quoted(workspacePrefix(client))} in place of a cd.`;
