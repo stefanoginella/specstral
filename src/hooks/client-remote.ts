@@ -41,8 +41,8 @@ function readsRemote(call: GitCall): boolean {
   if (call.sub !== 'remote') return false;
   const [action, name] = args.operands;
   if (action?.text === 'get-url') return true;
-  // `git remote show` with no name lists only the names; `xargs` can give it one.
-  const named = (action?.text === 'show' || action?.text === 'prune') && (name ?? call.command.from) !== undefined;
+  // `git remote show` with no name lists only the names.
+  const named = (action?.text === 'show' || action?.text === 'prune') && name !== undefined;
   return named || ((!action || action.text === 'show') && has(args, ['v', 'verbose']));
 }
 

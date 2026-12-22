@@ -105,6 +105,12 @@ interface Wrapper extends ArgSpec {
 }
 
 export const XARGS: ArgSpec = { short: 'InPLsdEaRSJ', long: ['max-args', 'max-procs', 'max-chars', 'delimiter', 'arg-file'] };
+// The text that `xargs -I` replaces with each name, or undefined: then the names stand after the words.
+export function replaced({ words }: Command): string | undefined {
+  const option = splitArgs(words.slice(1), XARGS, true).options.find((o) => ['I', 'J', 'i', 'replace'].includes(o.name));
+  return option && (option.value?.text ?? '{}');
+}
+
 const WRAPPERS = new Map<string, Wrapper>([
   ['sudo', { short: 'ughpCTRDrtU', long: ['user', 'group', 'host', 'prompt', 'chdir', 'chroot'], assigns: true }],
   ['doas', { short: 'uC' }],
@@ -641,7 +647,10 @@ class Reader {
         added.push({ name: value.text.slice(0, equals).replace('+', ''), value: { ...value, text: value.text.slice(equals + 1) } });
       }
       if (start >= operands.length) break;
-      if (name === 'xargs') from = this.add(words, assignments, redirects, from);
+      if (name === 'xargs') {
+        from = this.add(words, assignments, redirects, from);
+        if (replaced(from) === undefined) operands = [...operands, { ...newWord(), text: '{}', dynamic: true }];
+      }
       if (added.length > 0) assignments = [...assignments, ...added];
       words = operands.slice(start);
     }

@@ -40,7 +40,7 @@ test('Q-039.AC-02: a secret file after an option whose value is optional is an i
       'grep -C TOKEN .env',
       'sed -l p .env',
       "ruby -K -e 'puts ARGF.read' .env",
-      "find . -name .env | xargs --replace cat",
+      "find . -name .env | xargs --replace cat {}",
       "find . -name .env | xargs --max-lines cat",
     ],
     SECRET,

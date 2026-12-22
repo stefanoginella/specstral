@@ -1554,16 +1554,16 @@ function setFields(raw, updates) {
   const close = doc.bodyStart - 1;
   const cr = (lines2[close] ?? "").endsWith("\r") ? "\r" : "";
   const render2 = (key, value) => (typeof value === "string" ? [`${key}: ${formatScalar(value)}`] : [`${key}:`, ...value.map((v) => `  - ${formatScalar(v)}`)]).map((l) => l + cr);
-  const replaced = /* @__PURE__ */ new Map();
+  const replaced2 = /* @__PURE__ */ new Map();
   const appended = [];
   for (const [key, value] of Object.entries(updates)) {
     const f = doc.fields.find((field2) => field2.key === key);
-    if (f) replaced.set(f.line - 1, { last: f.lastLine - 1, lines: render2(key, value) });
+    if (f) replaced2.set(f.line - 1, { last: f.lastLine - 1, lines: render2(key, value) });
     else appended.push(...render2(key, value));
   }
   const out = [];
   for (let i = 0; i < lines2.length; i++) {
-    const replacement = replaced.get(i);
+    const replacement = replaced2.get(i);
     if (replacement) {
       out.push(...replacement.lines);
       i = replacement.last;
@@ -6229,7 +6229,7 @@ function runWorkspace(argv2, cwd2) {
 
 // src/hooks/guard.ts
 import { existsSync as existsSync11, readFileSync as readFileSync16, statSync as statSync7 } from "node:fs";
-import { dirname as dirname4, join as join16, resolve as resolve8 } from "node:path";
+import { dirname as dirname4, join as join17, resolve as resolve8 } from "node:path";
 
 // src/hooks/client-git.ts
 import { realpathSync as realpathSync4 } from "node:fs";
@@ -6274,6 +6274,10 @@ function splitArgs(words, { short = "", long = [], pairs = [], attached = "", co
 var has = ({ options: options2 }, names = []) => options2.some(({ name }) => names.includes(name));
 var program = (words) => basename2(words[0]?.text ?? "");
 var XARGS = { short: "InPLsdEaRSJ", long: ["max-args", "max-procs", "max-chars", "delimiter", "arg-file"] };
+function replaced({ words }) {
+  const option = splitArgs(words.slice(1), XARGS, true).options.find((o) => ["I", "J", "i", "replace"].includes(o.name));
+  return option && (option.value?.text ?? "{}");
+}
 var WRAPPERS = /* @__PURE__ */ new Map([
   ["sudo", { short: "ughpCTRDrtU", long: ["user", "group", "host", "prompt", "chdir", "chroot"], assigns: true }],
   ["doas", { short: "uC" }],
@@ -6754,7 +6758,10 @@ var Reader = class {
         added.push({ name: value.text.slice(0, equals).replace("+", ""), value: { ...value, text: value.text.slice(equals + 1) } });
       }
       if (start >= operands.length) break;
-      if (name2 === "xargs") from = this.add(words, assignments, redirects, from);
+      if (name2 === "xargs") {
+        from = this.add(words, assignments, redirects, from);
+        if (replaced(from) === void 0) operands = [...operands, { ...newWord(), text: "{}", dynamic: true }];
+      }
       if (added.length > 0) assignments = [...assignments, ...added];
       words = operands.slice(start);
     }
@@ -6828,6 +6835,9 @@ function real2(path) {
 }
 var isBelow = (folder, path) => real2(path).startsWith(real2(folder) + sep5);
 var inClient = ({ dir: dir2 }, path) => real2(path) === real2(dir2) || isBelow(dir2, path);
+
+// src/hooks/secret-commands.ts
+import { join as join15 } from "node:path";
 
 // src/hooks/secrets.ts
 import { basename as basename4, relative as relative10, resolve as resolve6, sep as sep6 } from "node:path";
@@ -6941,8 +6951,9 @@ var found = (file, folder) => file === void 0 ? void 0 : { file, folder };
 function pathIn(word, folder) {
   return found((word.brace ? braceWords(word.text) : [word.text]).find((path) => isSecretPath(folder ?? "/", path)), folder);
 }
-function globIn({ text }, folder) {
-  return text.startsWith("!") ? void 0 : found(braceWords(text).find(namesSecret), folder);
+function globIn({ text }, folder, start = "") {
+  const file = text.startsWith("!") ? void 0 : braceWords(text).find(namesSecret);
+  return found(file && join15(start, file), folder);
 }
 function gitPathIn(word, folder) {
   if (/^:(?:[!^]|\([^)]*exclude)/.test(word.text)) return void 0;
@@ -6972,7 +6983,7 @@ function toFile(redirects, scope) {
 function isHidden({ redirects, scope, pipe, part: part2 = 0 }) {
   const file = toFile(redirects, scope);
   if (file !== void 0 || !pipe || part2 === pipe.parts.length - 1) return file === true;
-  return pipe.parts.at(-1).every((last) => toFile(last.redirects, last.scope) ?? (program(last.words) === "wc" || TOOLS.has(program(last.words)) && !inputOf2(last)));
+  return pipe.parts.at(-1).every((last) => toFile(last.redirects, last.scope) ?? (program(last.words) === "wc" || inputOf2(last)?.quiet === true));
 }
 var isScript = ({ words }, count3, script) => words.length === count3 && words[0]?.text === "node" && words[1]?.text === "-e" && words[2]?.text === script;
 function isNames(command) {
@@ -6982,7 +6993,7 @@ function isNames(command) {
 }
 function foundIn({ words, folder }) {
   const files2 = [];
-  const start = words[1] && !/^[-(!]/.test(words[1].text) ? pathOf(words[1], folder) : folder;
+  const start = words[1] && !/^[-(!]/.test(words[1].text) ? words[1].text : "";
   const groups = [];
   let not = false;
   let starts = true;
@@ -6999,7 +7010,7 @@ function foundIn({ words, folder }) {
     let from = count3;
     if (starts || /^-i?(?:name|path|wholename)$/.test(text)) {
       const word = starts ? words[i] : words[++i];
-      const file = word && !not ? starts ? pathIn(word, folder) : globIn(word, start) : void 0;
+      const file = word && !not ? starts ? pathIn(word, folder) : globIn(word, folder, start) : void 0;
       if (file) files2.push(file);
     } else if (text === ")") {
       const group = groups.pop();
@@ -7011,23 +7022,54 @@ function foundIn({ words, folder }) {
   }
   return files2[0];
 }
+function filterOf({ words, part: part2 }) {
+  const tool = TOOLS.get(program(words));
+  if (tool !== GREP && tool !== RG) return void 0;
+  const args = splitArgs(words.slice(1), tool);
+  return part2 === 0 || has(args, tool.quiet) || inputsOf(tool, args).length > 0 ? void 0 : args;
+}
+function patternsOf({ options: options2, operands }) {
+  const given = options2.flatMap(({ name, value }) => value && (name === "e" || name === "regexp") ? [value] : []);
+  const patterns = given.length > 0 ? given : operands.slice(0, 1);
+  return patterns.flatMap((w) => w.text.replace(/[\\^$()]/g, "").split("|")).filter((text) => text !== "");
+}
+function keeps(filter, name) {
+  if (has(filter, ["v", "invert-match"])) return !patternsOf(filter).some((text) => `/${name.replaceAll("*", "")}`.includes(text));
+  return !patternsOf(filter).every((text) => /example|sample|template/.test(text));
+}
 function listedIn(command) {
-  const { words, folder, part: part2 } = command;
+  const { words, folder } = command;
   const name = program(words);
   if (name === "find") return foundIn(command);
-  const tool = TOOLS.get(name);
   const body = bodyIn(command);
   if (body) return body;
-  if (tool === GREP || tool === RG) {
-    const args = splitArgs(words.slice(1), tool);
-    const files2 = inputsOf(tool, args);
-    if (files2.length > 0 || part2 === 0) return namedIn(command);
-    if (has(args, ["v", "invert-match"])) return void 0;
-    const pattern2 = args.options.find((o) => o.name === "e" || o.name === "regexp")?.value ?? args.operands[0];
-    return found(pattern2?.text.replace(/[\\^$()]/g, "").split("|").find(namesSecret), folder);
-  }
+  const filter = filterOf(command);
+  if (filter) return has(filter, ["v", "invert-match"]) ? void 0 : found(patternsOf(filter).find(namesSecret), folder);
+  const tool = TOOLS.get(name);
+  if (tool === GREP || tool === RG) return namedIn(command);
   if (tool?.first || tool?.none) return void 0;
   return first(words.slice(1), ({ text }) => /^(?:-|:?!|:\^|:\()/.test(text) ? void 0 : textIn(text, folder));
+}
+var PASS = /* @__PURE__ */ new Set(["sort", "uniq", "head", "tail", "tr", "cat", "tee"]);
+function piped({ pipe, part: part2 = 0 }) {
+  const filters = [];
+  for (let i = part2 - 1; i >= 0; i--) {
+    const commands = pipe.parts[i];
+    const file = first(commands, listedIn);
+    if (file) return filters.every((filter2) => keeps(filter2, file.file)) ? file : void 0;
+    const filter = filterOf(commands[0]);
+    if (filter) filters.push(filter);
+    if (commands.length > 1 || !(filter || PASS.has(program(commands[0].words)))) return void 0;
+  }
+  return void 0;
+}
+function withName(command) {
+  const { from, words, redirects } = command;
+  const file = from && (program(from.words) === "find" ? foundIn(from) : bodyIn(from) ?? piped(from));
+  if (!file) return command;
+  const mark = replaced(from) ?? "{}";
+  const fill = (word) => ({ ...word, text: word.text.replaceAll(mark, () => file.file).replace(/\{\}|\$(?:[\d@*]|\{\d\})/g, () => file.file) });
+  return { ...command, words: words.map(fill), redirects: redirects.map((r) => ({ ...r, target: fill(r.target) })) };
 }
 var argsOf = (tool, words) => splitArgs(words.slice(1), tool, tool.runs);
 function inputsOf(tool, args) {
@@ -7040,47 +7082,23 @@ function operandsOf(tool, args) {
   const skip = tool === YQ && /^(?:e|ea|eval|eval-all)$/.test(args.operands[0]?.text ?? "") ? 2 : 1;
   return args.operands.slice(skip);
 }
-var Names = class {
-  finds = /* @__PURE__ */ new Map();
-  pipes = /* @__PURE__ */ new Map();
-  given({ from }) {
-    if (!from) return void 0;
-    if (program(from.words) === "find") {
-      if (!this.finds.has(from)) this.finds.set(from, foundIn(from));
-      return this.finds.get(from) ?? this.given(from);
-    }
-    return bodyIn(from) ?? this.piped(from);
-  }
-  // The secret file that the parts of the pipe before the command name.
-  piped({ pipe, part: part2 = 0 }) {
-    if (!pipe) return void 0;
-    if (!this.pipes.has(pipe)) this.pipes.set(pipe, this.search(pipe));
-    const found2 = this.pipes.get(pipe);
-    return found2 && found2.part < part2 ? found2.file : void 0;
-  }
-  search({ parts }) {
-    for (const [part2, commands] of parts.entries()) {
-      const file = first(commands, listedIn);
-      if (file !== void 0) return { part: part2, file };
-    }
-    return void 0;
-  }
-};
 var isInput = ({ op }) => op === "<" || op === "<>";
 var stdinFile = ({ redirects, folder }) => first(redirects.filter(isInput), (r) => pathIn(r.target, folder));
 function inputOf2({ words, redirects }) {
   const tool = words.length === 0 ? {} : TOOLS.get(program(words));
-  const args = argsOf(tool ?? {}, words);
-  const files2 = tool?.reads ? tool.reads(words) : tool && inputsOf(tool, args);
-  if (!files2 || has(args, tool?.quiet)) return void 0;
-  const globs = args.options.flatMap(({ name, value }) => value && tool?.inputs?.includes(name) ? [value] : []);
-  return { files: [...files2, ...redirects.filter(isInput).map((r) => r.target)], globs };
+  if (!tool) return void 0;
+  const args = argsOf(tool, words);
+  const files2 = tool.reads ? tool.reads(words) : inputsOf(tool, args);
+  const globs = args.options.flatMap(({ name, value }) => value && tool.inputs?.includes(name) ? [value] : []);
+  return { files: [...files2 ?? [], ...redirects.filter(isInput).map((r) => r.target)], globs, quiet: !files2 || has(args, tool.quiet) };
 }
-var inputFiles = (command) => inputOf2(command)?.files ?? [];
+function inputFiles(command) {
+  const input = inputOf2(command);
+  return input && !input.quiet ? input.files : [];
+}
 function namedIn(command) {
   const { files: files2, globs } = inputOf2(command) ?? { files: [], globs: [] };
-  const start = files2[0] ? pathOf(files2[0], command.folder) : command.folder;
-  return first(files2, (w) => pathIn(w, command.folder)) ?? first(globs, (w) => globIn(w, start));
+  return first(files2, (w) => pathIn(w, command.folder)) ?? first(globs, (w) => globIn(w, command.folder, files2[0]?.text));
 }
 var PRINTS_ENV = new RegExp(
   [
@@ -7104,16 +7122,16 @@ function inlineOf(command) {
   if (body === void 0 || operands[0] && operands[0].text !== "-") return void 0;
   return { args, scripts: [body], files: [...envFiles, ...operands.slice(1)] };
 }
-function inlineFile(command, names) {
+function inlineFile(command) {
   const inline = inlineOf(command);
   if (!inline || has(inline.args, ["i"])) return void 0;
-  return first(inline.scripts, (code2) => found(scriptIn(code2), command.folder)) ?? first(inline.files, (w) => pathIn(w, command.folder)) ?? stdinFile(command) ?? names.given(command);
+  return first(inline.scripts, (code2) => found(scriptIn(code2), command.folder)) ?? first(inline.files, (w) => pathIn(w, command.folder)) ?? stdinFile(command);
 }
 var GIT_LOG = { short: "SGnLO", long: ["grep", "author", "committer", "since", "until", "after", "before"] };
 var GIT_GREP = { ...GREP, short: "efABCm", attached: "O", inputs: [], quiet: [...GREP.quiet, "name-only"] };
 var PATCH = ["p", "u", "patch", "patch-with-stat", "patch-with-raw", "U", "unified", "L", "c", "cc"];
 var SUMMARY = ["s", "no-patch", "quiet", "stat", "shortstat", "numstat", "dirstat", "summary", "compact-summary", "name-only", "name-status", "raw"];
-function gitFile({ command, sub, args: rest, folder }, names) {
+function gitFile({ command, sub, args: rest, folder }) {
   const inWords = (words) => first(words, (w) => gitPathIn(w, folder));
   if (sub === "show" || sub === "diff" || sub === "log") {
     const args = splitArgs(rest, GIT_LOG);
@@ -7130,17 +7148,16 @@ function gitFile({ command, sub, args: rest, folder }, names) {
     const args = splitArgs(rest, {});
     if (has(args, ["t", "s", "e", "batch-check"])) return void 0;
     if (!has(args, ["batch", "batch-command"])) return inWords(args.operands);
-    return found(bodyIn(command)?.file, folder) ?? names.piped(command);
+    return found(bodyIn(command)?.file, folder) ?? piped(command);
   }
   return void 0;
 }
 function isDump(command) {
-  const { words, from } = command;
+  const { words } = command;
   const inline = inlineOf(command);
   if (inline) return inline.scripts.some((code2) => PRINTS_ENV.test(has(inline.args, ["p", "print"]) ? `print(${code2}` : code2));
   const name = program(words);
   if (name === "set") return words.length === 1;
-  if (from) return false;
   if (name === "env") return !has(splitArgs(words.slice(1), { short: "uCSP" }, true), ["i", "ignore-environment", "S", "split-string", "help", "version"]);
   const args = splitArgs(words.slice(1), {});
   if (args.operands.length > 0) return false;
@@ -7148,17 +7165,18 @@ function isDump(command) {
   if (name === "export") return args.options.every((o) => o.name === "p");
   return (name === "declare" || name === "typeset") && args.options.every((o) => o.name === "p" || o.name === "x");
 }
-function secretFile(command, names) {
+function secretFile(command) {
   const git2 = gitCall(command);
-  if (git2) return gitFile(git2, names);
-  return inputOf2(command) ? namedIn(command) ?? names.given(command) : inlineFile(command, names);
+  if (git2) return gitFile(git2);
+  const input = inputOf2(command);
+  if (!input) return inlineFile(command);
+  return input.quiet ? void 0 : namedIn(command);
 }
 function secretCommandReason(commands, cwd2) {
-  const names = new Names();
   for (const command of commands) {
     if (isHidden(command)) continue;
     if (isDump(command)) return DUMP_REASON;
-    const file = isNames(command) ? void 0 : secretFile(command, names);
+    const file = isNames(command) ? void 0 : secretFile(withName(command));
     if (file) return secretReason(file, cwd2);
   }
   return void 0;
@@ -7188,7 +7206,7 @@ function readsRemote(call) {
   if (call.sub !== "remote") return false;
   const [action, name] = args.operands;
   if (action?.text === "get-url") return true;
-  const named = (action?.text === "show" || action?.text === "prune") && (name ?? call.command.from) !== void 0;
+  const named = (action?.text === "show" || action?.text === "prune") && name !== void 0;
   return named || (!action || action.text === "show") && has(args, ["v", "verbose"]);
 }
 function isCut({ sub, args, command: { pipe, part: part2 = 0, redirects } }) {
@@ -7297,7 +7315,7 @@ function clientGitReason(client, commands) {
 
 // src/hooks/pre-tool-use.ts
 import { readFileSync as readFileSync15, realpathSync as realpathSync5 } from "node:fs";
-import { basename as basename5, dirname as dirname3, isAbsolute as isAbsolute8, join as join15, relative as relative11, resolve as resolve7 } from "node:path";
+import { basename as basename5, dirname as dirname3, isAbsolute as isAbsolute8, join as join16, relative as relative11, resolve as resolve7 } from "node:path";
 var EDIT_TOOLS = ["Edit", "Write", "MultiEdit", "NotebookEdit"];
 function parseInput(raw, cwd2) {
   const data2 = JSON.parse(raw);
@@ -7314,7 +7332,7 @@ function realPath(path) {
     return realpathSync5.native(path);
   } catch {
     try {
-      return join15(realpathSync5.native(dirname3(path)), basename5(path));
+      return join16(realpathSync5.native(dirname3(path)), basename5(path));
     } catch {
       return path;
     }
@@ -7381,14 +7399,14 @@ function secretRule({ cwd: cwd2, tool, input }, commands) {
 }
 function rootOf(cwd2) {
   for (let dir2 = resolve8(cwd2); ; dir2 = dirname4(dir2)) {
-    if (existsSync11(join16(dir2, CONFIG2))) return dir2;
+    if (existsSync11(join17(dir2, CONFIG2))) return dir2;
     if (dirname4(dir2) === dir2) return void 0;
   }
 }
 function clientOf(root) {
-  const file = statSync7(join16(root, CONFIG2));
+  const file = statSync7(join17(root, CONFIG2));
   const client = file.isFile() && file.size <= MAX_CONFIG ? workspaceKey(new Project(root)) : void 0;
-  return client && !client.problem && isBelow(root, client.dir) && existsSync11(join16(client.dir, ".git")) ? client : void 0;
+  return client && !client.problem && isBelow(root, client.dir) && existsSync11(join17(client.dir, ".git")) ? client : void 0;
 }
 function decide2(raw, cwd2, hook) {
   const call = parseCall(raw, cwd2);
@@ -7415,7 +7433,7 @@ var runGuardClientHook = (cwd2) => run(cwd2, "guard-client");
 
 // src/hooks/stop.ts
 import { closeSync as closeSync3, constants, fstatSync, ftruncateSync, lstatSync as lstatSync5, mkdirSync as mkdirSync5, openSync as openSync3, readFileSync as readFileSync17, statSync as statSync8, writeSync } from "node:fs";
-import { join as join17 } from "node:path";
+import { join as join18 } from "node:path";
 var MAX_CONTINUATIONS = 3;
 var LOCAL = ".local";
 var COUNTER = "stop-hook.json";
@@ -7458,7 +7476,7 @@ function lstatOrNone(path) {
 }
 function withCounter(specstral, use) {
   if (!lstatSync5(specstral).isDirectory()) return void 0;
-  const local = join17(specstral, LOCAL);
+  const local = join18(specstral, LOCAL);
   if (!lstatOrNone(local)) mkdirSync5(local);
   const folder = lstatSync5(local);
   if (!folder.isDirectory()) return void 0;

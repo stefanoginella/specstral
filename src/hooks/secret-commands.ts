@@ -1,9 +1,10 @@
+import { join } from 'node:path';
 import { gitCall } from './client-git.ts';
 import type { GitCall } from './client-git.ts';
 import { DUMP_REASON, NAMES_SCRIPT, braceWords, isSecretPath, namesSecret, secretReason } from './secrets.ts';
 import type { Found } from './secrets.ts';
-import { XARGS, has, pathOf, program, splitArgs } from './shell.ts';
-import type { Args, ArgSpec, Command, Pipe, Redirect, Scope, Word } from './shell.ts';
+import { XARGS, has, program, replaced, splitArgs } from './shell.ts';
+import type { Args, ArgSpec, Command, Redirect, Scope, Word } from './shell.ts';
 
 // The Bash rules of .specstral/architecture/tool-guard.md ## Secrets: a command that prints a part
 // of a secret file, or the environment. One question decides: does the call print it?
@@ -106,9 +107,10 @@ function pathIn(word: Word, folder: Folder): Found | undefined {
   return found((word.brace ? braceWords(word.text) : [word.text]).find((path) => isSecretPath(folder ?? '/', path)), folder);
 }
 
-// The same for a glob that the program reads; a `!` glob excludes its files.
-function globIn({ text }: Word, folder: Folder): Found | undefined {
-  return text.startsWith('!') ? undefined : found(braceWords(text).find(namesSecret), folder);
+// The same for a glob that the program reads from a start folder; a `!` glob excludes its files.
+function globIn({ text }: Word, folder: Folder, start = ''): Found | undefined {
+  const file = text.startsWith('!') ? undefined : braceWords(text).find(namesSecret);
+  return found(file && join(start, file), folder);
 }
 
 // The same for a git argument: a pathspec that is no exclude, or `<rev>:<path>`.
@@ -154,7 +156,7 @@ function toFile(redirects: Redirect[], scope: Scope | undefined): boolean | unde
 export function isHidden({ redirects, scope, pipe, part = 0 }: Command): boolean {
   const file = toFile(redirects, scope);
   if (file !== undefined || !pipe || part === pipe.parts.length - 1) return file === true;
-  return pipe.parts.at(-1)!.every((last) => toFile(last.redirects, last.scope) ?? (program(last.words) === 'wc' || (TOOLS.has(program(last.words)) && !inputOf(last))));
+  return pipe.parts.at(-1)!.every((last) => toFile(last.redirects, last.scope) ?? (program(last.words) === 'wc' || inputOf(last)?.quiet === true));
 }
 
 const isScript = ({ words }: Command, count: number, script: string) => words.length === count && words[0]?.text === 'node' && words[1]?.text === '-e' && words[2]?.text === script;
@@ -169,7 +171,7 @@ function isNames(command: Command): boolean {
 // The files that a `find` gives: its start paths and its name tests, without a negated or pruned one.
 function foundIn({ words, folder }: Command): Found | undefined {
   const files: Found[] = [];
-  const start = words[1] && !/^[-(!]/.test(words[1].text) ? pathOf(words[1], folder) : folder;
+  const start = words[1] && !/^[-(!]/.test(words[1].text) ? words[1].text : '';
   const groups: Array<{ count: number; not: boolean }> = [];
   let not = false;
   let starts = true;
@@ -186,7 +188,7 @@ function foundIn({ words, folder }: Command): Found | undefined {
     let from = count;
     if (starts || /^-i?(?:name|path|wholename)$/.test(text)) {
       const word = starts ? words[i] : words[++i];
-      const file = word && !not ? (starts ? pathIn(word, folder) : globIn(word, start)) : undefined;
+      const file = word && !not ? (starts ? pathIn(word, folder) : globIn(word, folder, start)) : undefined;
       if (file) files.push(file);
     } else if (text === ')') {
       const group = groups.pop();
@@ -199,25 +201,70 @@ function foundIn({ words, folder }: Command): Found | undefined {
   return files[0];
 }
 
-// The secret file that the output of a command in a pipe can name.
+// A filter of names in a pipe: a `grep` or `rg` that reads no file.
+function filterOf({ words, part }: Command): Args | undefined {
+  const tool = TOOLS.get(program(words));
+  if (tool !== GREP && tool !== RG) return undefined;
+  const args = splitArgs(words.slice(1), tool);
+  return part === 0 || has(args, tool.quiet) || inputsOf(tool, args).length > 0 ? undefined : args;
+}
+
+// The plain texts that the pattern of a filter looks for.
+function patternsOf({ options, operands }: Args): string[] {
+  const given = options.flatMap(({ name, value }) => (value && (name === 'e' || name === 'regexp') ? [value] : []));
+  const patterns = given.length > 0 ? given : operands.slice(0, 1);
+  return patterns.flatMap((w) => w.text.replace(/[\\^$()]/g, '').split('|')).filter((text) => text !== '');
+}
+
+// True when a filter keeps the name of a secret file: with `-v`, no pattern is a part of the name, and
+// else a pattern looks for more than the example files.
+function keeps(filter: Args, name: string): boolean {
+  if (has(filter, ['v', 'invert-match'])) return !patternsOf(filter).some((text) => `/${name.replaceAll('*', '')}`.includes(text));
+  return !patternsOf(filter).every((text) => /example|sample|template/.test(text));
+}
+
+// The secret file that a command in a pipe names in its output by itself.
 function listedIn(command: Command): Found | undefined {
-  const { words, folder, part } = command;
+  const { words, folder } = command;
   const name = program(words);
   if (name === 'find') return foundIn(command);
-  const tool = TOOLS.get(name);
   const body = bodyIn(command);
   if (body) return body;
-  if (tool === GREP || tool === RG) {
-    const args = splitArgs(words.slice(1), tool);
-    const files = inputsOf(tool, args);
-    if (files.length > 0 || part === 0) return namedIn(command);
-    // A filter of the names before it: its pattern keeps or drops them.
-    if (has(args, ['v', 'invert-match'])) return undefined;
-    const pattern = args.options.find((o) => o.name === 'e' || o.name === 'regexp')?.value ?? args.operands[0];
-    return found(pattern?.text.replace(/[\\^$()]/g, '').split('|').find(namesSecret), folder);
-  }
+  const filter = filterOf(command);
+  if (filter) return has(filter, ['v', 'invert-match']) ? undefined : found(patternsOf(filter).find(namesSecret), folder);
+  const tool = TOOLS.get(name);
+  if (tool === GREP || tool === RG) return namedIn(command);
   if (tool?.first || tool?.none) return undefined;
   return first(words.slice(1), ({ text }) => (/^(?:-|:?!|:\^|:\()/.test(text) ? undefined : textIn(text, folder)));
+}
+
+// The tools that give the names of their input on as they are.
+const PASS = new Set(['sort', 'uniq', 'head', 'tail', 'tr', 'cat', 'tee']);
+
+// The secret file that the parts of the pipe before a command name. The names pass only through a part
+// that sorts, cuts, or filters them.
+function piped({ pipe, part = 0 }: Command): Found | undefined {
+  const filters: Args[] = [];
+  for (let i = part - 1; i >= 0; i--) {
+    const commands = pipe!.parts[i]!;
+    const file = first(commands, listedIn);
+    if (file) return filters.every((filter) => keeps(filter, file.file)) ? file : undefined;
+    const filter = filterOf(commands[0]!);
+    if (filter) filters.push(filter);
+    if (commands.length > 1 || !(filter || PASS.has(program(commands[0]!.words)))) return undefined;
+  }
+  return undefined;
+}
+
+// A command behind `xargs` or `find -exec`, with the secret file that it gets in place of `{}`, the
+// text of `xargs -I`, and the arguments of a script (`$1`, `$@`).
+function withName(command: Command): Command {
+  const { from, words, redirects } = command;
+  const file = from && (program(from.words) === 'find' ? foundIn(from) : (bodyIn(from) ?? piped(from)));
+  if (!file) return command;
+  const mark = replaced(from) ?? '{}';
+  const fill = (word: Word) => ({ ...word, text: word.text.replaceAll(mark, () => file.file).replace(/\{\}|\$(?:[\d@*]|\{\d\})/g, () => file.file) });
+  return { ...command, words: words.map(fill), redirects: redirects.map((r) => ({ ...r, target: fill(r.target) })) };
 }
 
 const argsOf = (tool: Tool, words: Word[]) => splitArgs(words.slice(1), tool, tool.runs);
@@ -236,59 +283,29 @@ function operandsOf(tool: Tool, args: Args): Word[] {
   return args.operands.slice(skip);
 }
 
-// The secret file in the names that `xargs` or `find` gives to its command. The result of each pipe
-// and `find` is kept, so a long pipe is read once.
-class Names {
-  private readonly finds = new Map<Command, Found | undefined>();
-  private readonly pipes = new Map<Pipe, { part: number; file: Found } | undefined>();
-
-  given({ from }: Command): Found | undefined {
-    if (!from) return undefined;
-    if (program(from.words) === 'find') {
-      if (!this.finds.has(from)) this.finds.set(from, foundIn(from));
-      return this.finds.get(from) ?? this.given(from);
-    }
-    return bodyIn(from) ?? this.piped(from);
-  }
-
-  // The secret file that the parts of the pipe before the command name.
-  piped({ pipe, part = 0 }: Command): Found | undefined {
-    if (!pipe) return undefined;
-    if (!this.pipes.has(pipe)) this.pipes.set(pipe, this.search(pipe));
-    const found = this.pipes.get(pipe);
-    return found && found.part < part ? found.file : undefined;
-  }
-
-  private search({ parts }: Pipe): { part: number; file: Found } | undefined {
-    for (const [part, commands] of parts.entries()) {
-      const file = first(commands, listedIn);
-      if (file !== undefined) return { part, file };
-    }
-    return undefined;
-  }
-}
-
 const isInput = ({ op }: Redirect) => op === '<' || op === '<>';
 const stdinFile = ({ redirects, folder }: Command) => first(redirects.filter(isInput), (r) => pathIn(r.target, folder));
 
-// The files and the globs that a read or line tool reads, also through `<`. Undefined for another
-// program, and for a call that prints no part of a line. A shell prints the file of `$(< .env)`.
-function inputOf({ words, redirects }: Command): { files: Word[]; globs: Word[] } | undefined {
+// The files and the globs that a read or line tool reads, also through `<`; quiet, when it prints no part
+// of a line. Undefined for another program. A shell prints the file of `$(< .env)`.
+function inputOf({ words, redirects }: Command): { files: Word[]; globs: Word[]; quiet: boolean } | undefined {
   const tool = words.length === 0 ? {} : TOOLS.get(program(words));
-  const args = argsOf(tool ?? {}, words);
-  const files = tool?.reads ? tool.reads(words) : tool && inputsOf(tool, args);
-  if (!files || has(args, tool?.quiet)) return undefined;
-  const globs = args.options.flatMap(({ name, value }) => (value && tool?.inputs?.includes(name) ? [value] : []));
-  return { files: [...files, ...redirects.filter(isInput).map((r) => r.target)], globs };
+  if (!tool) return undefined;
+  const args = argsOf(tool, words);
+  const files = tool.reads ? tool.reads(words) : inputsOf(tool, args);
+  const globs = args.options.flatMap(({ name, value }) => (value && tool.inputs?.includes(name) ? [value] : []));
+  return { files: [...(files ?? []), ...redirects.filter(isInput).map((r) => r.target)], globs, quiet: !files || has(args, tool.quiet) };
 }
 
-export const inputFiles = (command: Command): Word[] => inputOf(command)?.files ?? [];
+export function inputFiles(command: Command): Word[] {
+  const input = inputOf(command);
+  return input && !input.quiet ? input.files : [];
+}
 
 // The secret file that the call of a tool names. A glob holds in the first folder that the tool searches.
 function namedIn(command: Command): Found | undefined {
   const { files, globs } = inputOf(command) ?? { files: [], globs: [] };
-  const start = files[0] ? pathOf(files[0], command.folder) : command.folder;
-  return first(files, (w) => pathIn(w, command.folder)) ?? first(globs, (w) => globIn(w, start));
+  return first(files, (w) => pathIn(w, command.folder)) ?? first(globs, (w) => globIn(w, command.folder, files[0]?.text));
 }
 
 // A call that prints the whole environment: maybe a text first, a function that keeps the values, or a copy.
@@ -318,11 +335,11 @@ function inlineOf(command: Command): { args: Args; scripts: string[]; files: Wor
   return { args, scripts: [body], files: [...envFiles, ...operands.slice(1)] };
 }
 
-function inlineFile(command: Command, names: Names): Found | undefined {
+function inlineFile(command: Command): Found | undefined {
   const inline = inlineOf(command);
   // `perl -i` prints to the file.
   if (!inline || has(inline.args, ['i'])) return undefined;
-  return first(inline.scripts, (code) => found(scriptIn(code), command.folder)) ?? first(inline.files, (w) => pathIn(w, command.folder)) ?? stdinFile(command) ?? names.given(command);
+  return first(inline.scripts, (code) => found(scriptIn(code), command.folder)) ?? first(inline.files, (w) => pathIn(w, command.folder)) ?? stdinFile(command);
 }
 
 export const GIT_LOG: ArgSpec = { short: 'SGnLO', long: ['grep', 'author', 'committer', 'since', 'until', 'after', 'before'] };
@@ -331,7 +348,7 @@ export const GIT_GREP: Tool = { ...GREP, short: 'efABCm', attached: 'O', inputs:
 const PATCH = ['p', 'u', 'patch', 'patch-with-stat', 'patch-with-raw', 'U', 'unified', 'L', 'c', 'cc'];
 const SUMMARY = ['s', 'no-patch', 'quiet', 'stat', 'shortstat', 'numstat', 'dirstat', 'summary', 'compact-summary', 'name-only', 'name-status', 'raw'];
 
-function gitFile({ command, sub, args: rest, folder }: GitCall, names: Names): Found | undefined {
+function gitFile({ command, sub, args: rest, folder }: GitCall): Found | undefined {
   const inWords = (words: Word[]) => first(words, (w) => gitPathIn(w, folder));
   if (sub === 'show' || sub === 'diff' || sub === 'log') {
     const args = splitArgs(rest, GIT_LOG);
@@ -349,21 +366,19 @@ function gitFile({ command, sub, args: rest, folder }: GitCall, names: Names): F
     const args = splitArgs(rest, {});
     if (has(args, ['t', 's', 'e', 'batch-check'])) return undefined;
     if (!has(args, ['batch', 'batch-command'])) return inWords(args.operands);
-    return found(bodyIn(command)?.file, folder) ?? names.piped(command);
+    return found(bodyIn(command)?.file, folder) ?? piped(command);
   }
   return undefined;
 }
 
 // True for a command that prints the whole environment.
 function isDump(command: Command): boolean {
-  const { words, from } = command;
+  const { words } = command;
   const inline = inlineOf(command);
   // `node -p` prints the value of its script.
   if (inline) return inline.scripts.some((code) => PRINTS_ENV.test(has(inline.args, ['p', 'print']) ? `print(${code}` : code));
   const name = program(words);
   if (name === 'set') return words.length === 1;
-  // `xargs` and `find` give the command its arguments.
-  if (from) return false;
   if (name === 'env') return !has(splitArgs(words.slice(1), { short: 'uCSP' }, true), ['i', 'ignore-environment', 'S', 'split-string', 'help', 'version']);
   const args = splitArgs(words.slice(1), {});
   if (args.operands.length > 0) return false;
@@ -372,19 +387,20 @@ function isDump(command: Command): boolean {
   return (name === 'declare' || name === 'typeset') && args.options.every((o) => o.name === 'p' || o.name === 'x');
 }
 
-function secretFile(command: Command, names: Names): Found | undefined {
+function secretFile(command: Command): Found | undefined {
   const git = gitCall(command);
-  if (git) return gitFile(git, names);
-  return inputOf(command) ? (namedIn(command) ?? names.given(command)) : inlineFile(command, names);
+  if (git) return gitFile(git);
+  const input = inputOf(command);
+  if (!input) return inlineFile(command);
+  return input.quiet ? undefined : namedIn(command);
 }
 
 // The reason to deny the commands of a Bash call, or undefined when none prints a secret.
 export function secretCommandReason(commands: Command[], cwd: string): string | undefined {
-  const names = new Names();
   for (const command of commands) {
     if (isHidden(command)) continue;
     if (isDump(command)) return DUMP_REASON;
-    const file = isNames(command) ? undefined : secretFile(command, names);
+    const file = isNames(command) ? undefined : secretFile(withName(command));
     if (file) return secretReason(file, cwd);
   }
   return undefined;
