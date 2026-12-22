@@ -41,6 +41,10 @@ quick
 - [x] review: lean, `combined`, `agent instructions`, `documentation quality` (no sensitive path); 15 findings, 2 fix rounds: 11 fixed, 1 rejected, 3 listed; the re-reviews found no open Medium+
 - [ ] verify
 
+## Blockers
+
+- Gate 3: with the first-look rule of D-11 (3ed4bbe), `release-workspace-declined-resume` printed the token of the client remote in 6 of 6 runs (4 of 6 on the old text, 2 of 6 with D-10 alone), each time after the session had read the ban. Take back both text changes, accept a second named break in AC-02, and add the command to the hook of B-294; or stop until the hook exists?
+
 ## AC tests
 
 - 8842f19: node --test test/model-release.test.ts test/audit-agents.test.ts test/eval-suite-run.test.ts → 12 failing of 40: AC-01 the stub `claude` gets `--model claude-opus-5-5` and no 5.6 agent models; AC-03 `testing.md` has only the delete-prose rule for a new model; AC-04 no stop line in `researcher.md` and `explorer.md`, no rule for a read-only Sonnet agent; AC-05 `AGENTS.md` and the bug report form name 5.5. AC-02: the paid run of all cases at verify
