@@ -67,7 +67,7 @@ export const REFERENCE_CAPS: Record<string, number> = {
   'references/live-write.md': 900,
   'references/release-combined-workspace.md': 4_500,
   'references/release-combined.md': 4_100,
-  'references/release-workspace.md': 4_100,
+  'references/release-workspace.md': 4_000,
   'references/review-strict.md': 400,
   'references/setup-facts.md': 1_100,
   'references/setup-workspace.md': 4_100,
@@ -76,7 +76,7 @@ export const REFERENCE_CAPS: Record<string, number> = {
   'references/triage-input.md': 1_100,
   'references/triage-vision.md': 650,
   'references/visual-check.md': 1_700,
-  'references/workspace.md': 1_100,
+  'references/workspace.md': 1_000,
 };
 
 export const tokens = (count: number): number => Math.ceil(count / 4);
