@@ -73,3 +73,42 @@ test('Q-039.AC-02: a read of a secret file is denied next to a heredoc whose bod
     reason: SECRET,
     allowed: ['cat <<EOF\nIt costs `5\nEOF', 'cat <<EOF\nUse ${NAME\nEOF\ncat README.md'],
   }));
+
+// The guard lets a whole call run when it cannot read one part of it, so each form of the shell stands
+// in a call that also reads a secret file.
+test("Q-039.AC-02: a read of a secret file is denied behind &, after &>, in a function, a case, and a [[ ]] list, and after an array, a $'…' string, and (( ))", () =>
+  guardTable(ROOT, {
+    denied: [
+      'cat .env &',
+      'npm start & cat .env',
+      'npm test &> out.txt; cat .env',
+      'f() { cat .env; }; f',
+      'function f { cat .env; }; f',
+      '[[ -f .env ]] && cat .env',
+      'case x in x) cat .env;; esac',
+      'case $1 in a|b) ls;; (*) cat .env; esac',
+      'a=(1 2); cat .env',
+      "cat $'.env'",
+      '((i=1)); cat .env',
+      'echo $((1+2)); cat .env',
+    ],
+    reason: SECRET,
+  }));
+
+test('Q-039.AC-02, Q-039.AC-05: an output to a file runs, also of a group or of the environment, and one to a terminal or a descriptor is denied', async () => {
+  await guardTable(ROOT, {
+    denied: ['cat .env > /dev/stdout', 'cat .env > /dev/stderr', 'cat .env > /dev/fd/2', 'cat .env > /dev/tty', '{ cat .env >&2; } > out.txt'],
+    reason: SECRET,
+    allowed: ['env > out.txt', '{ cat .env; } > out.txt', 'for i in 1 2; do cat .env; done > out.txt', "bash -c 'cat .env' > out.txt"],
+  });
+  await guardTable(ROOT, { denied: ['env > /dev/stdout'], reason: /every environment variable/ });
+});
+
+test('Q-039.AC-01: a Grep whose glob names a secret file among several patterns is denied', () => {
+  const grep = (glob: string) => ({ tool_name: 'Grep', tool_input: { pattern: 'TOKEN', glob, output_mode: 'content' } });
+  return guardTable(ROOT, {
+    denied: ['{.env,.env.local}', '*.ts, .env', '*.{ts,pem}', '*.ts .env.local'].map(grep),
+    reason: /(?:\.env|\.env\.local|\*\.pem) is a secret file/,
+    allowed: ['*.{ts,js}', '*.ts, !.env', '{.env.example,*.md}'].map(grep),
+  });
+});

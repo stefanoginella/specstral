@@ -5,7 +5,7 @@ import { clientRepo, ignore, project, run, workspaceKey } from './helpers.ts';
 
 // The risk "a program of the client repo's git config runs on the host" (.specstral/testing.md
 // ## Risks): the read form with an option that runs such a program is no safe form.
-test('Q-039.AC-04: an option that runs a program of the client git config is in no form: grep --textconv or -O, and a %G format of log or show', () => {
+test('Q-039.AC-04: an option that runs a program of the client git config is in no form: grep --textconv or -O, and --show-signature, --textconv, or a %G format of log or show', () => {
   const root = project();
   workspaceKey(root, 'workspace/');
   ignore(root, '/workspace/');
@@ -31,9 +31,13 @@ test('Q-039.AC-04: an option that runs a program of the client git config is in 
     `${log('log')} --format='%H %GK' -1`,
     `${log('log')} --pretty=format:%h%+GS`,
     `${log('show')} --pretty='tformat:%%%GF' HEAD`,
+    `${log('log')} --show-signature`,
+    `${log('log')} --textconv -1`,
+    `${log('show')} --no-show-signature --show-signature`,
+    `${log('show')} --textconv HEAD`,
   ];
   assert.deepEqual(denied.filter((command) => !/"permissionDecision":"deny"/.test(guard(command))), [], 'these calls run');
   for (const command of denied) assert.match(guard(command), /grep --textconv or -O/, command);
-  const allowed = [`${grep} --textconv --no-textconv total`, `${grep} --text -o total`, `${grep} --or -e a -e b`, `${grep} -e -O`, `${log('log')} --format='%h %%G %an'`, `${log('log')} --grep=%G?`];
+  const allowed = [`${grep} --textconv --no-textconv total`, `${grep} --text -o total`, `${grep} --or -e a -e b`, `${grep} -e -O`, `${log('log')} --format='%h %%G %an'`, `${log('log')} --grep=%G?`, ...['log', 'show'].flatMap((sub) => [`${log(sub)} --show-signature --no-show-signature`, `${log(sub)} --textconv --no-textconv`])];
   assert.deepEqual(allowed.filter((command) => guard(command) !== ''), [], 'these calls are denied');
 });
