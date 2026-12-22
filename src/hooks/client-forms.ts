@@ -20,13 +20,8 @@ const LS_FILES = ['c', 'cached', 'o', 'others', 'exclude-standard', 'z'];
 
 // The value that git takes for a setting: the last one wins, and a key has no case.
 function setting({ options }: GitCall, key: string): string | undefined {
-  let found: string | undefined;
-  for (const { name, value } of options) {
-    if (!value || name !== 'c') continue;
-    const [given = '', ...rest] = value.text.split('=');
-    if (given.toLowerCase() === key.toLowerCase()) found = rest.join('=');
-  }
-  return found;
+  const start = `${key.toLowerCase()}=`;
+  return options.findLast(({ name, value }) => name === 'c' && value?.text.toLowerCase().startsWith(start))?.value?.text.slice(start.length);
 }
 
 // True when the option is given, and none of its opposites comes after it.

@@ -6238,11 +6238,10 @@ import { basename as basename3, dirname as dirname2, join as join14, sep as sep5
 // src/hooks/shell.ts
 import { homedir } from "node:os";
 import { basename as basename2, isAbsolute as isAbsolute7, resolve as resolve5 } from "node:path";
-function splitArgs(words, { short = "", long = [], pairs = [], attached = "", counts: counts2 = [] }, first2 = false) {
+function splitArgs(words, { short = "", long = [], pairs = [] }, first2 = false) {
   const options2 = [];
   const operands = [];
   let i = 0;
-  const next3 = (name) => !counts2.includes(name) || /^\d+$/.test(words[i + 1]?.text ?? "") ? words[++i] : void 0;
   for (; i < words.length; i++) {
     const word = words[i];
     const { text } = word;
@@ -6255,16 +6254,16 @@ function splitArgs(words, { short = "", long = [], pairs = [], attached = "", co
       const name = text.slice(2, equals === -1 ? void 0 : equals);
       if (pairs.includes(name)) i++;
       if (equals !== -1) options2.push({ name, value: { ...word, text: text.slice(equals + 1) } });
-      else options2.push({ name, value: long.includes(name) || pairs.includes(name) ? next3(name) : void 0 });
+      else options2.push({ name, value: long.includes(name) || pairs.includes(name) ? words[++i] : void 0 });
     } else {
       for (let j = 1; j < text.length; j++) {
         const name = text[j];
         const rest = text.slice(j + 1);
-        if (!short.includes(name) && !(rest && attached.includes(name))) {
+        if (!short.includes(name)) {
           options2.push({ name });
           continue;
         }
-        options2.push({ name, value: rest ? { ...word, text: rest } : next3(name) });
+        options2.push({ name, value: rest ? { ...word, text: rest } : words[++i] });
         break;
       }
     }
@@ -6280,17 +6279,12 @@ function replaced({ words }) {
 }
 var WRAPPERS = /* @__PURE__ */ new Map([
   ["sudo", { short: "ughpCTRDrtU", long: ["user", "group", "host", "prompt", "chdir", "chroot"], assigns: true }],
-  ["doas", { short: "uC" }],
   ["command", {}],
-  ["builtin", {}],
   ["exec", { short: "a" }],
   ["time", { short: "fo" }],
   ["nohup", {}],
-  ["setsid", {}],
   ["nice", { short: "n", long: ["adjustment"] }],
-  ["stdbuf", { short: "ioe", long: ["input", "output", "error"] }],
   ["timeout", { short: "sk", long: ["signal", "kill-after"], skip: 1 }],
-  ["gtimeout", { short: "sk", long: ["signal", "kill-after"], skip: 1 }],
   ["env", { short: "uCSP", long: ["unset", "chdir", "split-string"], assigns: true }],
   ["xargs", XARGS],
   ["npx", { short: "pcw", long: ["package", "call", "workspace"] }],
@@ -6302,10 +6296,7 @@ var WRAPPERS = /* @__PURE__ */ new Map([
   ["bundle", { sub: "exec" }]
 ]);
 var SHELLS = /* @__PURE__ */ new Set(["bash", "sh", "zsh", "dash", "ksh"]);
-var MAX_DEPTH = 50;
 var MAX_SCRIPTS = 10;
-var MAX_WRAPPERS = 10;
-var MAX_REDIRECTS = 50;
 var ASSIGNMENT = /^[A-Za-z_]\w*\+?=/;
 var ASSIGNS = /([A-Za-z_]\w*)(?:\[[^\]\s]*\])?\+?=/y;
 var PLAIN = /[^ \t\r\n\\'"`$<>|&;()]+/y;
@@ -6321,14 +6312,10 @@ function pathOf(word, folder) {
   const shown = !word.dynamic && (word.quoted || !/[*?[{~]/.test(path)) && (folder !== void 0 || isAbsolute7(path));
   return shown ? resolve5(folder ?? "/", path) : void 0;
 }
-function follow(place, words) {
-  const { operands } = splitArgs(words.slice(1), {});
-  const target = operands[0];
-  const old = place.dir;
-  if (program(words) === "popd" || operands.length > 1) return { dir: void 0, old };
-  if (!target) return { dir: program(words) === "cd" ? homedir() : void 0, old };
-  if (target.text === "-") return { dir: place.old, old };
-  return { dir: pathOf(target, old), old };
+function follow(folder, words) {
+  const { operands: [target, ...rest] } = splitArgs(words.slice(1), {});
+  if (!target) return program(words) === "cd" ? homedir() : void 0;
+  return program(words) === "popd" || target.text === "-" || rest.length > 0 ? void 0 : pathOf(target, folder);
 }
 function findActions(words) {
   const actions = [];
@@ -6348,14 +6335,14 @@ var Reader = class {
   text = "";
   pos = 0;
   place;
+  // The current folder.
   subshell = false;
   scope;
   from;
   heredocs = [];
-  depth = 0;
   scripts = 0;
   constructor(folder) {
-    this.place = { dir: folder };
+    this.place = folder;
   }
   // Reads a whole text as a list of commands.
   script(text, scope) {
@@ -6485,13 +6472,11 @@ var Reader = class {
     });
   }
   command() {
-    if (++this.depth > MAX_DEPTH) unreadable();
     this.blank();
     while (this.match(/(?:!|time(?:[ \t]+-p)?)(?=[ \t])/y)) this.blank();
     const open = this.match(OPENS)?.[0];
     if (open === void 0) this.simple();
     else this.compound(open);
-    this.depth--;
   }
   compound(open) {
     const scope = { redirects: [], parent: this.scope };
@@ -6570,12 +6555,10 @@ var Reader = class {
   }
   // `$(…)`, `<(…)`, and `>(…)`, after the bracket. The output goes to a word, not to the scope around.
   substitution() {
-    if (++this.depth > MAX_DEPTH) unreadable();
     const { scope, heredocs } = this;
     Object.assign(this, { scope: void 0, heredocs: [] });
     this.nested(() => this.list([")"]));
     Object.assign(this, { scope, heredocs });
-    this.depth--;
   }
   simple() {
     const words = [];
@@ -6600,7 +6583,6 @@ var Reader = class {
   redirect(redirects) {
     const found2 = this.match(REDIRECT);
     if (!found2) return false;
-    if (redirects.length > MAX_REDIRECTS) unreadable();
     const [both, digits = "", op = ">"] = found2;
     this.blank();
     const target = this.word() ?? unreadable();
@@ -6751,7 +6733,7 @@ var Reader = class {
   }
   // Adds a simple command, without its wrappers, and reads the script or the action that it runs.
   run(words, assignments, redirects, from) {
-    for (let i = 0; i < MAX_WRAPPERS; i++) {
+    for (; ; ) {
       const name2 = program(words);
       const wrapper = WRAPPERS.get(name2);
       if (!wrapper) break;
@@ -6780,14 +6762,14 @@ var Reader = class {
     const name = program(words);
     if (name === "cd" || name === "pushd" || name === "popd") {
       this.place = follow(this.place, words);
-      command.target = this.place.dir;
+      command.target = this.place;
     }
     if (name === "find") this.actions(command);
     else if (name === "eval") this.inner(words.slice(1).map((w) => w.text).join(" "), command);
     else if (SHELLS.has(name)) this.shell(command);
   }
   add(words, assignments, redirects, from) {
-    const command = { words, assignments, redirects, scope: this.scope, subshell: this.subshell, folder: this.place.dir, from };
+    const command = { words, assignments, redirects, scope: this.scope, subshell: this.subshell, folder: this.place, from };
     this.commands.push(command);
     return command;
   }
@@ -6815,7 +6797,7 @@ var Reader = class {
     if (!heredoc) return;
     heredoc.then = () => {
       const place = this.place;
-      this.place = { dir: command.folder };
+      this.place = command.folder;
       this.nested(() => this.inner(heredoc.redirect.body ?? "", command));
       this.place = place;
     };
@@ -6903,7 +6885,6 @@ var OPENSSL = {
 var GREP = {
   short: "efABCmdD",
   long: ["regexp", "file", "include", "exclude", "exclude-from", "exclude-dir", "max-count", "after-context", "before-context", "context", "label", "binary-files", "directories", "devices"],
-  counts: ["A", "B", "C", "after-context", "before-context", "context"],
   first: true,
   given: ["e", "f", "regexp", "file"],
   quiet: ["q", "c", "l", "L", "quiet", "silent", "count", "files-with-matches", "files-without-match"],
@@ -6917,20 +6898,20 @@ var RG = {
   quiet: ["q", "c", "l", "quiet", "count", "count-matches", "files", "files-with-matches", "files-without-match"],
   inputs: ["g", "glob", "iglob"]
 };
-var SED = { short: "efl", long: ["expression", "file", "line-length"], counts: ["l"], first: true, given: ["e", "f", "expression", "file"], quiet: ["i", "I", "in-place"] };
+var SED = { short: "efl", long: ["expression", "file", "line-length"], first: true, given: ["e", "f", "expression", "file"], quiet: ["i", "I", "in-place"] };
 var AWK = { short: "Fvf", long: ["field-separator", "assign", "file"], first: true, given: ["f", "file"] };
 var JQ = { short: "fL", long: ["from-file", "indent"], pairs: ["arg", "argjson", "slurpfile", "rawfile"], first: true, given: ["f", "from-file"], files: ["slurpfile", "rawfile"] };
 var YQ = { short: "poI", long: ["input-format", "output-format", "indent", "from-file"], first: true, given: ["from-file"], quiet: ["i", "inplace", "in-place"] };
 var DIFF = { short: "xXIUC", long: ["exclude", "exclude-from", "ignore-matching-lines", "label"], quiet: ["q", "brief"] };
-var PLAIN2 = "cat tac nl head tail less more view bat batcat strings xxd od hexdump hd base64 base32 cut uniq comm paste join fold fmt column rev expand unexpand pr zcat gcat gtac ghead gtail gcut guniq gbase64";
+var PLAIN2 = "cat tac nl head tail less more view bat batcat strings xxd od hexdump hd base64 base32 cut uniq comm paste join fold fmt column rev expand unexpand pr zcat";
 var TOOLS = new Map([
   ...PLAIN2.split(" ").map((name) => [name, {}]),
-  ...["grep", "egrep", "fgrep", "zgrep", "ggrep", "ag", "ack"].map((name) => [name, GREP]),
+  ...["grep", "egrep", "fgrep", "zgrep", "ag", "ack"].map((name) => [name, GREP]),
   ...["awk", "gawk", "mawk", "nawk"].map((name) => [name, AWK]),
-  ...["diff", "gdiff", "sdiff", "colordiff"].map((name) => [name, DIFF]),
-  ...["sort", "gsort"].map((name) => [name, { short: "oktST", long: ["output", "key", "field-separator"], quiet: ["o", "output"] }]),
-  ...["sed", "gsed"].map((name) => [name, SED]),
-  ...["jq", "gojq"].map((name) => [name, JQ]),
+  ...["diff", "sdiff", "colordiff"].map((name) => [name, DIFF]),
+  ["sort", { short: "oktST", long: ["output", "key", "field-separator"], quiet: ["o", "output"] }],
+  ["sed", SED],
+  ["jq", JQ],
   ["rg", RG],
   ["yq", YQ],
   ["tr", { none: true }],
@@ -6942,13 +6923,10 @@ var TOOLS = new Map([
 ]);
 var JS2 = { short: "rCe", long: ["eval", "require", "import", "loader", "env-file", "env-file-if-exists", "input-type", "conditions"], code: ["e", "p", "eval", "print"] };
 var INTERPRETERS = new Map([
-  ...["node", "nodejs", "bun", "tsx", "ts-node"].map((name) => [name, JS2]),
+  ...["node", "bun", "tsx", "ts-node"].map((name) => [name, JS2]),
   ["python", { short: "WXmc", code: ["c"] }],
-  ["ruby", { short: "rICEe", attached: "K", code: ["e"] }],
-  ["perl", { short: "MmIeE", code: ["e", "E"] }],
-  ["php", { short: "dcr", code: ["r"] }],
-  ["lua", { short: "le", code: ["e"] }],
-  ["osascript", { short: "le", code: ["e"] }]
+  ["ruby", { short: "rICEe", code: ["e"] }],
+  ["perl", { short: "MmIeE", code: ["e", "E"] }]
 ]);
 var NAMES_STDIN = NAMES_SCRIPT.replace("process.argv[1]", "0");
 function first(items, find) {
@@ -6981,7 +6959,6 @@ function scriptIn(code2) {
     const before = code2[index - 1] ?? "\n";
     if (!/["'` \t=,:<]/.test(before) || !namesSecret(text)) continue;
     if (/\.(?:pem|key)$/.test(text) && !/["'`]/.test(before)) continue;
-    if (/[ \t]/.test(before) && /(?:^|\n)[ \t]*$/.test(code2.slice(Math.max(0, index - 80), index))) continue;
     return text;
   }
   return void 0;
@@ -7119,7 +7096,7 @@ var PRINTS_ENV = new RegExp(
   ].join("")
 );
 function inlineOf(command) {
-  const spec = INTERPRETERS.get(program(command.words).replace(/^(python|ruby|php|perl|lua)[\d.]+$/, "$1"));
+  const spec = INTERPRETERS.get(program(command.words).replace(/^(python|ruby|perl)[\d.]+$/, "$1"));
   if (!spec) return void 0;
   const args = splitArgs(command.words.slice(1), spec, true);
   const envFiles = args.options.flatMap(({ name, value }) => value && name.startsWith("env-file") ? [value] : []);
@@ -7139,7 +7116,7 @@ function inlineFile(command) {
   return first(inline.scripts, (code2) => found(scriptIn(code2), command.folder)) ?? first(inline.files, (w) => pathIn(w, command.folder)) ?? stdinFile(command);
 }
 var GIT_LOG = { short: "SGnLO", long: ["grep", "author", "committer", "since", "until", "after", "before"] };
-var GIT_GREP = { ...GREP, short: "efABCm", attached: "O", inputs: [], quiet: [...GREP.quiet, "name-only"] };
+var GIT_GREP = { ...GREP, short: "efABCm", inputs: [], quiet: [...GREP.quiet, "name-only"] };
 var PATCH = ["p", "u", "patch", "patch-with-stat", "patch-with-raw", "U", "unified", "L", "c", "cc"];
 var SUMMARY = ["s", "no-patch", "quiet", "stat", "shortstat", "numstat", "dirstat", "summary", "compact-summary", "name-only", "name-status", "raw"];
 function gitFile({ command, sub, args: rest, folder }) {
@@ -7150,7 +7127,7 @@ function gitFile({ command, sub, args: rest, folder }) {
     if (!patch) return sub === "show" ? inWords(args.operands.filter((w) => /^[^:]+:|^:\d:/.test(w.text))) : void 0;
     return inWords([...args.operands, ...args.options.flatMap(({ name, value }) => name === "L" && value ? [value] : [])]);
   }
-  if (sub === "blame" || sub === "annotate") return inWords(splitArgs(rest, { short: "LS", attached: "CM" }).operands);
+  if (sub === "blame" || sub === "annotate") return inWords(splitArgs(rest, { short: "LS" }).operands);
   if (sub === "grep") {
     const args = splitArgs(rest, GIT_GREP);
     return has(args, GIT_GREP.quiet) ? void 0 : inWords(inputsOf(GIT_GREP, args));
@@ -7249,13 +7226,8 @@ var WRITE_SETTINGS = settingsOf(clientWrite(""));
 var WRITES = ["switch", "add", "commit", "push", "fetch", "merge", "tag", "merge-tree", "commit-tree", "restore"];
 var LS_FILES = ["c", "cached", "o", "others", "exclude-standard", "z"];
 function setting({ options: options2 }, key) {
-  let found2;
-  for (const { name, value } of options2) {
-    if (!value || name !== "c") continue;
-    const [given = "", ...rest] = value.text.split("=");
-    if (given.toLowerCase() === key.toLowerCase()) found2 = rest.join("=");
-  }
-  return found2;
+  const start = `${key.toLowerCase()}=`;
+  return options2.findLast(({ name, value }) => name === "c" && value?.text.toLowerCase().startsWith(start))?.value?.text.slice(start.length);
 }
 var holds3 = ({ options: options2 }, name, opposites = []) => options2.findLast((o) => o.name === name || opposites.includes(o.name))?.name === name;
 var only = ({ options: options2 }, names) => options2.every((o) => names.includes(o.name));

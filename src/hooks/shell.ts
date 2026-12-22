@@ -4,7 +4,7 @@ import { basename, isAbsolute, resolve } from 'node:path';
 // Reads the text of a Bash call for the tool guard (.specstral/architecture/tool-guard.md ## Commands):
 // each simple command that it runs, also in a nested shell and behind a wrapper. It is no full shell:
 // it throws on a text that it cannot read, and the guard then lets the call run. One pass over the
-// text with no step back, and a limit on each nesting, keep it linear.
+// text with no step back, and a limit on the scripts in each other, keep it fast.
 
 export interface Word {
   // Without its quotes. An expansion stays as `$NAME`, `${NAME}`, or, for the output of a command, `$()`.
@@ -55,16 +55,13 @@ export interface ArgSpec {
   short?: string;
   long?: string[];
   pairs?: string[];
-  attached?: string; // The letters that take a value only in the same word (`-C10`).
-  counts?: string[]; // The names of `short` and `long` that take the next word only when it is a number.
 }
 
 // Splits the words after a program. With `first`, the options end at the first operand.
-export function splitArgs(words: Word[], { short = '', long = [], pairs = [], attached = '', counts = [] }: ArgSpec, first = false): Args {
+export function splitArgs(words: Word[], { short = '', long = [], pairs = [] }: ArgSpec, first = false): Args {
   const options: Args['options'] = [];
   const operands: Word[] = [];
   let i = 0;
-  const next = (name: string) => (!counts.includes(name) || /^\d+$/.test(words[i + 1]?.text ?? '') ? words[++i] : undefined);
   for (; i < words.length; i++) {
     const word = words[i]!;
     const { text } = word;
@@ -77,16 +74,16 @@ export function splitArgs(words: Word[], { short = '', long = [], pairs = [], at
       const name = text.slice(2, equals === -1 ? undefined : equals);
       if (pairs.includes(name)) i++;
       if (equals !== -1) options.push({ name, value: { ...word, text: text.slice(equals + 1) } });
-      else options.push({ name, value: long.includes(name) || pairs.includes(name) ? next(name) : undefined });
+      else options.push({ name, value: long.includes(name) || pairs.includes(name) ? words[++i] : undefined });
     } else {
       for (let j = 1; j < text.length; j++) {
         const name = text[j]!;
         const rest = text.slice(j + 1);
-        if (!short.includes(name) && !(rest && attached.includes(name))) {
+        if (!short.includes(name)) {
           options.push({ name });
           continue;
         }
-        options.push({ name, value: rest ? { ...word, text: rest } : next(name) });
+        options.push({ name, value: rest ? { ...word, text: rest } : words[++i] });
         break;
       }
     }
@@ -113,17 +110,12 @@ export function replaced({ words }: Command): string | undefined {
 
 const WRAPPERS = new Map<string, Wrapper>([
   ['sudo', { short: 'ughpCTRDrtU', long: ['user', 'group', 'host', 'prompt', 'chdir', 'chroot'], assigns: true }],
-  ['doas', { short: 'uC' }],
   ['command', {}],
-  ['builtin', {}],
   ['exec', { short: 'a' }],
   ['time', { short: 'fo' }],
   ['nohup', {}],
-  ['setsid', {}],
   ['nice', { short: 'n', long: ['adjustment'] }],
-  ['stdbuf', { short: 'ioe', long: ['input', 'output', 'error'] }],
   ['timeout', { short: 'sk', long: ['signal', 'kill-after'], skip: 1 }],
-  ['gtimeout', { short: 'sk', long: ['signal', 'kill-after'], skip: 1 }],
   ['env', { short: 'uCSP', long: ['unset', 'chdir', 'split-string'], assigns: true }],
   ['xargs', XARGS],
   ['npx', { short: 'pcw', long: ['package', 'call', 'workspace'] }],
@@ -136,10 +128,8 @@ const WRAPPERS = new Map<string, Wrapper>([
 ]);
 const SHELLS = new Set(['bash', 'sh', 'zsh', 'dash', 'ksh']);
 
-const MAX_DEPTH = 50; // Groups and substitutions in each other.
-const MAX_SCRIPTS = 10; // Texts that are read again: `bash -c`, `eval`, backticks, `find -exec`, a heredoc body.
-const MAX_WRAPPERS = 10; // Wrappers before one command.
-const MAX_REDIRECTS = 50; // Redirects of one command or group: each command in the group reads them.
+// Texts that are read again, in each other: `bash -c`, `eval`, backticks, `find -exec`, a heredoc body.
+const MAX_SCRIPTS = 10;
 
 const ASSIGNMENT = /^[A-Za-z_]\w*\+?=/;
 const ASSIGNS = /([A-Za-z_]\w*)(?:\[[^\]\s]*\])?\+?=/y;
@@ -148,15 +138,10 @@ const OPENS = /(?:if|while|until|for|select|case|function|\{|\[\[)(?=[\s;&|()<>]
 const CLOSES = /;;&|;;|;&|\)|(?:then|elif|else|fi|do|done|esac|\})(?=[\s;&|()<>]|$)/y;
 const REDIRECT = /(\d*)(<<<|<<-?|<>|<&|<(?!\()|>>|>\||>&|>(?!\())|&>>?/y;
 
-interface Place {
-  dir: string | undefined;
-  old?: string | undefined;
-}
-
 interface Heredoc {
   redirect: Redirect;
   strip: boolean;
-  place: Place; // The folder of the command that reads the body.
+  place: string | undefined; // The folder of the command that reads the body.
   then?: () => void; // Reads the body as a script.
 }
 
@@ -173,15 +158,11 @@ export function pathOf(word: Word, folder: string | undefined): string | undefin
   return shown ? resolve(folder ?? '/', path) : undefined;
 }
 
-// The folder after a `cd`, `pushd`, or `popd`.
-function follow(place: Place, words: Word[]): Place {
-  const { operands } = splitArgs(words.slice(1), {});
-  const target = operands[0];
-  const old = place.dir;
-  if (program(words) === 'popd' || operands.length > 1) return { dir: undefined, old };
-  if (!target) return { dir: program(words) === 'cd' ? homedir() : undefined, old };
-  if (target.text === '-') return { dir: place.old, old };
-  return { dir: pathOf(target, old), old };
+// The folder after a `cd`, `pushd`, or `popd`; undefined when only the shell knows it, as after `cd -`.
+function follow(folder: string | undefined, words: Word[]): string | undefined {
+  const { operands: [target, ...rest] } = splitArgs(words.slice(1), {});
+  if (!target) return program(words) === 'cd' ? homedir() : undefined;
+  return program(words) === 'popd' || target.text === '-' || rest.length > 0 ? undefined : pathOf(target, folder);
 }
 
 // The commands of the `-exec` actions of a `find`.
@@ -203,16 +184,15 @@ class Reader {
   readonly commands: Command[] = [];
   private text = '';
   private pos = 0;
-  private place: Place;
+  private place: string | undefined; // The current folder.
   private subshell = false;
   private scope: Scope | undefined;
   private from: Command | undefined;
   private heredocs: Heredoc[] = [];
-  private depth = 0;
   private scripts = 0;
 
   constructor(folder: string) {
-    this.place = { dir: folder };
+    this.place = folder;
   }
 
   // Reads a whole text as a list of commands.
@@ -289,7 +269,7 @@ class Reader {
 
   // Reads the `$(…)` and the backticks in a heredoc body whose end word has no quotes. A quote is
   // plain text there.
-  private expansions(text: string, place: Place): void {
+  private expansions(text: string, place: string | undefined): void {
     if (this.scripts === MAX_SCRIPTS) unreadable();
     const saved = { text: this.text, pos: this.pos, place: this.place };
     const word = newWord();
@@ -354,13 +334,11 @@ class Reader {
   }
 
   private command(): void {
-    if (++this.depth > MAX_DEPTH) unreadable();
     this.blank();
     while (this.match(/(?:!|time(?:[ \t]+-p)?)(?=[ \t])/y)) this.blank();
     const open = this.match(OPENS)?.[0];
     if (open === undefined) this.simple();
     else this.compound(open);
-    this.depth--;
   }
 
   private compound(open: string): void {
@@ -445,12 +423,10 @@ class Reader {
 
   // `$(…)`, `<(…)`, and `>(…)`, after the bracket. The output goes to a word, not to the scope around.
   private substitution(): void {
-    if (++this.depth > MAX_DEPTH) unreadable();
     const { scope, heredocs } = this;
     Object.assign(this, { scope: undefined, heredocs: [] });
     this.nested(() => this.list([')']));
     Object.assign(this, { scope, heredocs });
-    this.depth--;
   }
 
   private simple(): void {
@@ -477,7 +453,6 @@ class Reader {
   private redirect(redirects: Redirect[]): boolean {
     const found = this.match(REDIRECT);
     if (!found) return false;
-    if (redirects.length > MAX_REDIRECTS) unreadable();
     const [both, digits = '', op = '>'] = found;
     this.blank();
     const target = this.word() ?? unreadable();
@@ -640,7 +615,7 @@ class Reader {
 
   // Adds a simple command, without its wrappers, and reads the script or the action that it runs.
   private run(words: Word[], assignments: Command['assignments'], redirects: Redirect[], from: Command | undefined): void {
-    for (let i = 0; i < MAX_WRAPPERS; i++) {
+    for (;;) {
       const name = program(words);
       const wrapper = WRAPPERS.get(name);
       if (!wrapper) break;
@@ -670,7 +645,7 @@ class Reader {
     const name = program(words);
     if (name === 'cd' || name === 'pushd' || name === 'popd') {
       this.place = follow(this.place, words);
-      command.target = this.place.dir;
+      command.target = this.place;
     }
     if (name === 'find') this.actions(command);
     else if (name === 'eval') this.inner(words.slice(1).map((w) => w.text).join(' '), command);
@@ -678,7 +653,7 @@ class Reader {
   }
 
   private add(words: Word[], assignments: Command['assignments'], redirects: Redirect[], from: Command | undefined): Command {
-    const command: Command = { words, assignments, redirects, scope: this.scope, subshell: this.subshell, folder: this.place.dir, from };
+    const command: Command = { words, assignments, redirects, scope: this.scope, subshell: this.subshell, folder: this.place, from };
     this.commands.push(command);
     return command;
   }
@@ -710,7 +685,7 @@ class Reader {
     if (!heredoc) return;
     heredoc.then = () => {
       const place = this.place;
-      this.place = { dir: command.folder };
+      this.place = command.folder;
       this.nested(() => this.inner(heredoc.redirect.body ?? '', command));
       this.place = place;
     };

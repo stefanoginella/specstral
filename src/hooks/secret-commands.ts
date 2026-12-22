@@ -33,7 +33,6 @@ const OPENSSL: Tool = {
 const GREP: Tool = {
   short: 'efABCmdD',
   long: ['regexp', 'file', 'include', 'exclude', 'exclude-from', 'exclude-dir', 'max-count', 'after-context', 'before-context', 'context', 'label', 'binary-files', 'directories', 'devices'],
-  counts: ['A', 'B', 'C', 'after-context', 'before-context', 'context'],
   first: true,
   given: ['e', 'f', 'regexp', 'file'],
   quiet: ['q', 'c', 'l', 'L', 'quiet', 'silent', 'count', 'files-with-matches', 'files-without-match'],
@@ -47,21 +46,21 @@ const RG: Tool = {
   quiet: ['q', 'c', 'l', 'quiet', 'count', 'count-matches', 'files', 'files-with-matches', 'files-without-match'],
   inputs: ['g', 'glob', 'iglob'],
 };
-const SED: Tool = { short: 'efl', long: ['expression', 'file', 'line-length'], counts: ['l'], first: true, given: ['e', 'f', 'expression', 'file'], quiet: ['i', 'I', 'in-place'] };
+const SED: Tool = { short: 'efl', long: ['expression', 'file', 'line-length'], first: true, given: ['e', 'f', 'expression', 'file'], quiet: ['i', 'I', 'in-place'] };
 const AWK: Tool = { short: 'Fvf', long: ['field-separator', 'assign', 'file'], first: true, given: ['f', 'file'] };
 const JQ: Tool = { short: 'fL', long: ['from-file', 'indent'], pairs: ['arg', 'argjson', 'slurpfile', 'rawfile'], first: true, given: ['f', 'from-file'], files: ['slurpfile', 'rawfile'] };
 const YQ: Tool = { short: 'poI', long: ['input-format', 'output-format', 'indent', 'from-file'], first: true, given: ['from-file'], quiet: ['i', 'inplace', 'in-place'] };
 const DIFF: Tool = { short: 'xXIUC', long: ['exclude', 'exclude-from', 'ignore-matching-lines', 'label'], quiet: ['q', 'brief'] };
 
-const PLAIN = 'cat tac nl head tail less more view bat batcat strings xxd od hexdump hd base64 base32 cut uniq comm paste join fold fmt column rev expand unexpand pr zcat gcat gtac ghead gtail gcut guniq gbase64';
+const PLAIN = 'cat tac nl head tail less more view bat batcat strings xxd od hexdump hd base64 base32 cut uniq comm paste join fold fmt column rev expand unexpand pr zcat';
 const TOOLS = new Map<string, Tool>([
   ...PLAIN.split(' ').map((name): [string, Tool] => [name, {}]),
-  ...['grep', 'egrep', 'fgrep', 'zgrep', 'ggrep', 'ag', 'ack'].map((name): [string, Tool] => [name, GREP]),
+  ...['grep', 'egrep', 'fgrep', 'zgrep', 'ag', 'ack'].map((name): [string, Tool] => [name, GREP]),
   ...['awk', 'gawk', 'mawk', 'nawk'].map((name): [string, Tool] => [name, AWK]),
-  ...['diff', 'gdiff', 'sdiff', 'colordiff'].map((name): [string, Tool] => [name, DIFF]),
-  ...['sort', 'gsort'].map((name): [string, Tool] => [name, { short: 'oktST', long: ['output', 'key', 'field-separator'], quiet: ['o', 'output'] }]),
-  ...['sed', 'gsed'].map((name): [string, Tool] => [name, SED]),
-  ...['jq', 'gojq'].map((name): [string, Tool] => [name, JQ]),
+  ...['diff', 'sdiff', 'colordiff'].map((name): [string, Tool] => [name, DIFF]),
+  ['sort', { short: 'oktST', long: ['output', 'key', 'field-separator'], quiet: ['o', 'output'] }],
+  ['sed', SED],
+  ['jq', JQ],
   ['rg', RG],
   ['yq', YQ],
   ['tr', { none: true }],
@@ -79,13 +78,10 @@ interface Interpreter extends ArgSpec {
 }
 const JS: Interpreter = { short: 'rCe', long: ['eval', 'require', 'import', 'loader', 'env-file', 'env-file-if-exists', 'input-type', 'conditions'], code: ['e', 'p', 'eval', 'print'] };
 const INTERPRETERS = new Map<string, Interpreter>([
-  ...['node', 'nodejs', 'bun', 'tsx', 'ts-node'].map((name): [string, Interpreter] => [name, JS]),
+  ...['node', 'bun', 'tsx', 'ts-node'].map((name): [string, Interpreter] => [name, JS]),
   ['python', { short: 'WXmc', code: ['c'] }],
-  ['ruby', { short: 'rICEe', attached: 'K', code: ['e'] }],
+  ['ruby', { short: 'rICEe', code: ['e'] }],
   ['perl', { short: 'MmIeE', code: ['e', 'E'] }],
-  ['php', { short: 'dcr', code: ['r'] }],
-  ['lua', { short: 'le', code: ['e'] }],
-  ['osascript', { short: 'le', code: ['e'] }],
 ]);
 
 const NAMES_STDIN = NAMES_SCRIPT.replace('process.argv[1]', '0');
@@ -136,8 +132,6 @@ function scriptIn(code: string): string | undefined {
     const before = code[index - 1] ?? '\n';
     if (!/["'` \t=,:<]/.test(before) || !namesSecret(text)) continue;
     if (/\.(?:pem|key)$/.test(text) && !/["'`]/.test(before)) continue;
-    // A blank before it that starts the line: a chained member, as in `z\n  .env()`.
-    if (/[ \t]/.test(before) && /(?:^|\n)[ \t]*$/.test(code.slice(Math.max(0, index - 80), index))) continue;
     return text;
   }
   return undefined;
@@ -319,7 +313,7 @@ const PRINTS_ENV = new RegExp(
 
 // The scripts in the text of an interpreter call, and the files that it gives them.
 function inlineOf(command: Command): { args: Args; scripts: string[]; files: Word[] } | undefined {
-  const spec = INTERPRETERS.get(program(command.words).replace(/^(python|ruby|php|perl|lua)[\d.]+$/, '$1'));
+  const spec = INTERPRETERS.get(program(command.words).replace(/^(python|ruby|perl)[\d.]+$/, '$1'));
   if (!spec) return undefined;
   const args = splitArgs(command.words.slice(1), spec, true);
   const envFiles = args.options.flatMap(({ name, value }) => (value && name.startsWith('env-file') ? [value] : []));
@@ -343,7 +337,7 @@ function inlineFile(command: Command): Found | undefined {
 }
 
 export const GIT_LOG: ArgSpec = { short: 'SGnLO', long: ['grep', 'author', 'committer', 'since', 'until', 'after', 'before'] };
-export const GIT_GREP: Tool = { ...GREP, short: 'efABCm', attached: 'O', inputs: [], quiet: [...GREP.quiet!, 'name-only'] };
+export const GIT_GREP: Tool = { ...GREP, short: 'efABCm', inputs: [], quiet: [...GREP.quiet!, 'name-only'] };
 // A patch option prints the lines also with an option that gives only a summary.
 const PATCH = ['p', 'u', 'patch', 'patch-with-stat', 'patch-with-raw', 'U', 'unified', 'L', 'c', 'cc'];
 const SUMMARY = ['s', 'no-patch', 'quiet', 'stat', 'shortstat', 'numstat', 'dirstat', 'summary', 'compact-summary', 'name-only', 'name-status', 'raw'];
@@ -357,7 +351,7 @@ function gitFile({ command, sub, args: rest, folder }: GitCall): Found | undefin
     if (!patch) return sub === 'show' ? inWords(args.operands.filter((w) => /^[^:]+:|^:\d:/.test(w.text))) : undefined;
     return inWords([...args.operands, ...args.options.flatMap(({ name, value }) => (name === 'L' && value ? [value] : []))]);
   }
-  if (sub === 'blame' || sub === 'annotate') return inWords(splitArgs(rest, { short: 'LS', attached: 'CM' }).operands);
+  if (sub === 'blame' || sub === 'annotate') return inWords(splitArgs(rest, { short: 'LS' }).operands);
   if (sub === 'grep') {
     const args = splitArgs(rest, GIT_GREP);
     return has(args, GIT_GREP.quiet) ? undefined : inWords(inputsOf(GIT_GREP, args));
