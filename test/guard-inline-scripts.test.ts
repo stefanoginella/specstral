@@ -43,6 +43,20 @@ test('Q-039.AC-02: a file after an inline script is an input file, also when the
     allowed: [`node --eval='console.log(process.argv[1])' README.md`, `node --print='require("./package.json").key'`, `node -e 'console.log(1)' print README.md`, `perl -i -pe 's/a/b/' .env`],
   }));
 
+test('Q-039.AC-02: an inline PHP script that names a secret file is denied, and the same script of nodejs', () =>
+  guardTable(ROOT, {
+    denied: [
+      `php -r "echo file_get_contents('.env');"`,
+      `php -r 'readfile(".env");'`,
+      `php -r 'print_r(parse_ini_file(".env"));'`,
+      `php8.3 -r 'readfile("web/.env");'`,
+      `php -r 'readfile($argv[1]);' .env`,
+      `nodejs -e 'console.log(require("fs").readFileSync(".env","utf8"))'`,
+    ],
+    reason: /[.]env is a secret file/,
+    allowed: [`php -r 'readfile(".env.example");'`, `php -r 'echo PHP_VERSION;'`, 'php -l index.php', 'php artisan migrate --env=testing'],
+  }));
+
 test('Q-039.AC-02: an inline script that gets a secret file through --env-file is denied, and a program that gets it runs', () =>
   guardTable(ROOT, {
     denied: ['node --env-file=.env -p process.env.SYNC_TOKEN', `node --env-file .env -e 'console.log(process.env.SYNC_TOKEN)'`, `node --env-file-if-exists=.env -p process.env.X`, `bun --env-file=.env -e 'console.log(1)'`, "node --env-file=.env <<'JS'\nconsole.log(process.env.X)\nJS"],

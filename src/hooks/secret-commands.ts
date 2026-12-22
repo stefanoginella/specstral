@@ -78,10 +78,11 @@ interface Interpreter extends ArgSpec {
 }
 const JS: Interpreter = { short: 'rCe', long: ['eval', 'require', 'import', 'loader', 'env-file', 'env-file-if-exists', 'input-type', 'conditions'], code: ['e', 'p', 'eval', 'print'] };
 const INTERPRETERS = new Map<string, Interpreter>([
-  ...['node', 'bun', 'tsx', 'ts-node'].map((name): [string, Interpreter] => [name, JS]),
+  ...['node', 'nodejs', 'bun', 'tsx', 'ts-node'].map((name): [string, Interpreter] => [name, JS]),
   ['python', { short: 'WXmc', code: ['c'] }],
   ['ruby', { short: 'rICEe', code: ['e'] }],
   ['perl', { short: 'MmIeE', code: ['e', 'E'] }],
+  ['php', { short: 'dcr', code: ['r'] }],
 ]);
 
 const NAMES_STDIN = NAMES_SCRIPT.replace('process.argv[1]', '0');
@@ -319,7 +320,7 @@ const PRINTS_ENV = new RegExp(
 
 // The scripts in the text of an interpreter call, and the files that it gives them.
 function inlineOf(command: Command): { args: Args; scripts: string[]; files: Word[] } | undefined {
-  const spec = INTERPRETERS.get(program(command.words).replace(/^(python|ruby|perl)[\d.]+$/, '$1'));
+  const spec = INTERPRETERS.get(program(command.words).replace(/^(python|ruby|perl|php)[\d.]+$/, '$1'));
   if (!spec) return undefined;
   const args = splitArgs(command.words.slice(1), spec, true);
   const envOf = ({ options }: Args) => options.flatMap(({ name, value }) => (value && name.startsWith('env-file') ? [value] : []));
