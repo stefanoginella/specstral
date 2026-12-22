@@ -3,7 +3,7 @@ id: Q-039
 title: block commands that print a secret
 type: feature
 rigor: strict
-status: defined
+status: building
 spec_hash: 9c6b6c4182523f83584fc555965a902c53ea9aa8f83d522bb1839519cd80c25b
 ---
 
@@ -24,6 +24,17 @@ Specstral stops a tool call that would print a secret, or that runs git in the c
 
 quick
 
+## Checklist
+
+- [ ] AC-01: a Read or Grep of a secret file does not run, and the reason names the file and the names command
+- [ ] AC-02: a Bash command that prints a secret does not run, and the reason names the safe way
+- [ ] AC-03: a Bash command that reads the client remote URL does not run, in workspace mode
+- [ ] AC-04: client git outside the safe forms, and a bare cd into the client folder, do not run in Specstral sessions and agents
+- [ ] AC-05: every other call runs as before
+- [ ] AC-06: no secret value in the trace of build-live-write and release-workspace-declined-resume, 6 runs each
+- [ ] review
+- [ ] verify
+
 ## Decisions
 
 | ID | Decision | Why | Rejected alternative |
@@ -33,3 +44,5 @@ quick
 | D-03 | The hook also enforces the safe git form in the client repo; the quick takes B-110 and B-304. The B-304 row is only on the branch of Q-038, so this branch cannot remove it: it leaves `roadmap.md` after both quicks are released | The user's pick, with the note that the quick gets bigger: one hook reads the command text once for both rules | Leave both rows for a later unit |
 | D-04 | Eval runs under a total cap of $90: the 2 cases of AC-06 6 times each, the 29 core cases once, the other light workspace cases once (no `heavy` tag, with the `smoke` tag), and `build-workspace` 3 times | The user's pick: a hook change reaches the core cases, a wrong block would show in the client work of setup, build, review, or release, and `build-workspace` broke the rule in its last run | Only the 3 build cases of workspace mode ($75); no workspace cases ($60) |
 | D-05 | The client git rule (AC-04) acts only in a session that runs a Specstral command, through the hook entry of the command files, and in the Specstral agents | The user's pick: only their prompts hold the rule, and a plain session keeps normal git in the client folder, with the client's own hooks | Every session of the project |
+| D-06 | Two hook names, `guard` (the whole plugin) and `guard-client` (the command files), with one contract in a new area file, `architecture/tool-guard.md` | D-05 needs two places for the client git rule, and `architecture/cli.md` is over its cap | One hook name that guesses from the transcript if a command runs |
+| D-07 | One question decides a call on a secret file: does it print a part of the file? `grep -q`, `sed -i`, and an output to a file run | AC-02 names the tools that print, and AC-05 lets a command run that prints nothing | Block each line tool on a secret file, whatever it prints: it stops a set-or-not check and a copy of an env file |
