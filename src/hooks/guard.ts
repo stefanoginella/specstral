@@ -1,11 +1,12 @@
 import { readFileSync } from 'node:fs';
-import { resolve, sep } from 'node:path';
 import { Project, findRoot } from '../project.ts';
 import { denial } from './pre-tool-use.ts';
-import { braceWords, namesSecret, secretReason } from './secrets.ts';
+import { secretCommandReason } from './secret-commands.ts';
+import { braceWords, isSecretPath, namesSecret, secretReason } from './secrets.ts';
+import { readCommands } from './shell.ts';
 
 // The tool guard (.specstral/architecture/tool-guard.md): a PreToolUse hook of the whole plugin. It
-// denies a call whose text shows the read of a secret file, and opens no file that the call names.
+// denies a call whose text shows the print of a secret, and opens no file that the call names.
 // It fails open: any error or bad input lets the call run.
 
 interface Call {
@@ -24,8 +25,7 @@ function parseCall(raw: string, cwd: string): Call | undefined {
 }
 
 function secretPath(cwd: string, path: unknown): string | undefined {
-  if (typeof path !== 'string' || path === '') return undefined;
-  return namesSecret(resolve(cwd, path).split(sep).join('/')) ? path : undefined;
+  return typeof path === 'string' && isSecretPath(cwd, path) ? path : undefined;
 }
 
 // The first pattern of a Grep glob that names a secret file. The glob can hold several patterns,
@@ -36,19 +36,21 @@ function secretGlob(glob: unknown): string | undefined {
   return patterns.find((pattern) => !pattern.startsWith('!') && namesSecret(pattern));
 }
 
-// The secret file that the call would read. The rules of each tool stand here.
-function secretFile({ cwd, tool, input }: Call): string | undefined {
-  if (tool === 'Read') return secretPath(cwd, input.file_path);
-  if (tool === 'Grep') return secretPath(cwd, input.path) ?? secretGlob(input.glob);
-  return undefined;
+// The reason to deny the call, or undefined to let it run. The rules of each tool stand here.
+function breakReason({ cwd, tool, input }: Call): string | undefined {
+  if (tool === 'Bash') return typeof input.command === 'string' ? secretCommandReason(readCommands(input.command, cwd)) : undefined;
+  let file: string | undefined;
+  if (tool === 'Read') file = secretPath(cwd, input.file_path);
+  if (tool === 'Grep') file = secretPath(cwd, input.path) ?? secretGlob(input.glob);
+  return file === undefined ? undefined : secretReason(file);
 }
 
 // The text of the call comes first: only a call that breaks a rule pays for the git calls of the root search.
 function decide(raw: string, cwd: string): string {
   const call = parseCall(raw, cwd);
-  const file = call && secretFile(call);
-  if (!call || file === undefined || !new Project(findRoot(call.cwd)).hasConfig) return '';
-  return denial(secretReason(file));
+  const reason = call && breakReason(call);
+  if (!call || reason === undefined || !new Project(findRoot(call.cwd)).hasConfig) return '';
+  return denial(reason);
 }
 
 // Reads the hook input from stdin. Returns the decision JSON, or '' to let the call run.

@@ -225,8 +225,8 @@ function parseYaml(text, options2 = { maps: false }) {
       continue;
     }
     const lastLine = (children.at(-1) ?? start) + 1;
-    const first = lines2[children[0] ?? start] ?? "";
-    if (ITEM.test(first)) {
+    const first2 = lines2[children[0] ?? start] ?? "";
+    if (ITEM.test(first2)) {
       const items = [];
       for (const index of children) {
         const item = ITEM.exec(lines2[index] ?? "");
@@ -249,7 +249,7 @@ function parseYaml(text, options2 = { maps: false }) {
       continue;
     }
     const map = {};
-    const indent = NESTED_KEY.exec(first)?.[1]?.length;
+    const indent = NESTED_KEY.exec(first2)?.[1]?.length;
     for (const index of children) {
       const nested = NESTED_KEY.exec(lines2[index] ?? "");
       if (!nested || nested[1]?.length !== indent) {
@@ -704,11 +704,11 @@ var REFUSED_KEYS = /* @__PURE__ */ new Map([
   ["sequence", (v, s) => s === void 0 && v === "editor"]
 ]);
 function isRefusedKey(key) {
-  const first = key.indexOf(".");
+  const first2 = key.indexOf(".");
   const last = key.lastIndexOf(".");
-  if (first <= 0) return false;
-  const test = REFUSED_KEYS.get(key.slice(0, first).toLowerCase());
-  return test !== void 0 && test(key.slice(last + 1).toLowerCase(), first === last ? void 0 : key.slice(first + 1, last));
+  if (first2 <= 0) return false;
+  const test = REFUSED_KEYS.get(key.slice(0, first2).toLowerCase());
+  return test !== void 0 && test(key.slice(last + 1).toLowerCase(), first2 === last ? void 0 : key.slice(first2 + 1, last));
 }
 function quoted(text) {
   return `'${text.replaceAll("'", `'\\''`)}'`;
@@ -1637,8 +1637,8 @@ function acTestsDone(project, unit, doc) {
   const repos = acTestRepos(project, unit, doc);
   if (repos.broken) throw refuse("workspace", `${repos.broken}, and the tamper check of ${id} reads its history.`, "/specstral:setup");
   const issues = repos.groups.flatMap(({ repo, commits }) => tamperIssues(project, unit, doc, globs, repo, commits));
-  const [first] = issues;
-  if (first) throw refuse("tamper", issues.map((i) => `${i.path}: ${i.message}`).join(" "), `${first.next} Run specstral check ${id} for the list.`);
+  const [first2] = issues;
+  if (first2) throw refuse("tamper", issues.map((i) => `${i.path}: ${i.message}`).join(" "), `${first2.next} Run specstral check ${id} for the list.`);
 }
 function workspaceStart(project, unit, doc, acTests, named) {
   const ws = readWorkspace(project);
@@ -1672,9 +1672,9 @@ ${files2.join("\n")}
   const past = clientGit(ws.dir, ["rev-list", "--parents", `refs/heads/${branch}`, ...base2.ref ? ["--not", base2.ref] : []]);
   const inDefault = (commit) => base2.ref !== void 0 && clientGit(ws.dir, ["merge-base", "--is-ancestor", commit, base2.ref]).ok;
   const unknown = past.ok ? past.stdout.split("\n").flatMap((line) => {
-    const [commit = "", first, ...merged] = line.split(" ");
+    const [commit = "", first2, ...merged] = line.split(" ");
     if (commit === "" || known2.has(commit)) return [];
-    return first !== void 0 && merged.length > 0 && merged.every(inDefault) ? [] : [commit];
+    return first2 !== void 0 && merged.length > 0 && merged.every(inDefault) ? [] : [commit];
   }) : [];
   if (!past.ok || unknown.length > 0) {
     const slug = unit.type === "M" ? `the slug of its initiative ${unit.parent}` : `the slug of ${id}`;
@@ -2811,8 +2811,8 @@ function checkSection(ctx, doc, section, rule) {
   const content = contentLines(doc, section);
   if (rule.kind === "route") {
     if (content.length > 1) error(ctx, doc, content[1]?.line, "section", "## Route has more than one line.", 'write one line: quick, or "<failed rule> \u2192 <route>".');
-    const [first] = content;
-    if (first && first.text !== "quick" && !/^.+ → .+$/.test(first.text)) error(ctx, doc, first.line, "section", `## Route line "${first.text}" is not "quick" or "<failed rule> \u2192 <route>".`, "fix the line format.");
+    const [first2] = content;
+    if (first2 && first2.text !== "quick" && !/^.+ → .+$/.test(first2.text)) error(ctx, doc, first2.line, "section", `## Route line "${first2.text}" is not "quick" or "<failed rule> \u2192 <route>".`, "fix the line format.");
     return;
   }
   for (const line of content) {
@@ -2944,8 +2944,8 @@ function checkUnit(ctx, files2) {
   const seen = /* @__PURE__ */ new Map();
   for (const { doc, kind } of docs) {
     for (const def of localDefinitions(doc, kind)) {
-      const first = seen.get(def.id);
-      if (first) error(ctx, def.doc, def.line, "duplicate-id", `${unit.id}.${def.id} is defined twice (first at ${project.rel(first.doc.path)}:${first.line}).`, "number local IDs in sequence; give this one the next free number.");
+      const first2 = seen.get(def.id);
+      if (first2) error(ctx, def.doc, def.line, "duplicate-id", `${unit.id}.${def.id} is defined twice (first at ${project.rel(first2.doc.path)}:${first2.line}).`, "number local IDs in sequence; give this one the next free number.");
       else seen.set(def.id, def);
     }
   }
@@ -3292,16 +3292,16 @@ function globalDuplicates(ctx) {
   const { project } = ctx;
   const seen = /* @__PURE__ */ new Map();
   for (const unit of project.units) {
-    const first = seen.get(unit.id);
-    if (first) error(ctx, unit.dir, void 0, "duplicate-id", `${unit.id} is also ${project.rel(first.dir)}.`, "IDs come only from specstral new; allocate a new ID for one of them.");
+    const first2 = seen.get(unit.id);
+    if (first2) error(ctx, unit.dir, void 0, "duplicate-id", `${unit.id} is also ${project.rel(first2.dir)}.`, "IDs come only from specstral new; allocate a new ID for one of them.");
     else seen.set(unit.id, unit);
   }
   const rows = /* @__PURE__ */ new Map();
   for (const initiative of project.units.filter((u) => u.type === "I")) {
     const doc = project.doc(initiative.file);
     for (const row of project.rows(initiative)) {
-      const first = rows.get(row.id);
-      if (doc && first) error(ctx, doc, row.line, "duplicate-id", `the ${row.id} row is also at ${first}.`, "allocate a new ID with specstral new M --in I-###.");
+      const first2 = rows.get(row.id);
+      if (doc && first2) error(ctx, doc, row.line, "duplicate-id", `the ${row.id} row is also at ${first2}.`, "allocate a new ID with specstral new M --in I-###.");
       else rows.set(row.id, `${project.rel(initiative.file)}:${row.line}`);
     }
   }
@@ -4299,8 +4299,8 @@ function roundOf(f, round) {
   if (votes.length - refuted > methods.length - need) return "open";
   return void 0;
 }
-function ended(f, method, first = false) {
-  return (f.tries?.[tryKey(method, first ? void 0 : f.recheck)] ?? 0) >= 2;
+function ended(f, method, first2 = false) {
+  return (f.tries?.[tryKey(method, first2 ? void 0 : f.recheck)] ?? 0) >= 2;
 }
 var tryKey = (method, round) => round === void 0 ? method : `${method}@${round}`;
 function byNumber(a, b) {
@@ -4855,10 +4855,10 @@ function resultOf(f) {
   if (f.suppressed) return "listed: suppressed in source";
   const methods = methodsOf(f);
   if (methods.length === 0) return "listed";
-  const first = f.votes.filter((v) => v.round === void 0);
-  const refuted = first.filter((v) => v.verdict === "refuted");
-  const confirmed = first.find((v) => v.verdict === "confirmed");
-  const plausible = first.find((v) => v.verdict === "plausible");
+  const first2 = f.votes.filter((v) => v.round === void 0);
+  const refuted = first2.filter((v) => v.verdict === "refuted");
+  const confirmed = first2.find((v) => v.verdict === "confirmed");
+  const plausible = first2.find((v) => v.verdict === "plausible");
   let result;
   if (refuted.length * 2 > methods.length) {
     if (f.severity === "Critical" && confirmed) result = `plausible: ${confirmed.trigger ?? confirmed.evidence}`;
@@ -5740,8 +5740,8 @@ function units(root, scope, opts, stdin) {
   const state = loadState(root, scope);
   if (state instanceof Refusal) return state;
   if (!state) return refused(`the scope ${scope.slug} has no baseline state.`, `run specstral baseline scan${scope.path !== void 0 ? ` ${scope.path}` : ""} first.`);
-  const first = state.units.length === 0;
-  if (first) {
+  const first2 = state.units.length === 0;
+  if (first2) {
     const areas = parseMap(stdin());
     if (areas instanceof Refusal) return areas;
     state.areas = areas;
@@ -6226,7 +6226,6 @@ function runWorkspace(argv2, cwd2) {
 
 // src/hooks/guard.ts
 import { readFileSync as readFileSync16 } from "node:fs";
-import { resolve as resolve6, sep as sep5 } from "node:path";
 
 // src/hooks/pre-tool-use.ts
 import { readFileSync as readFileSync15, realpathSync as realpathSync4 } from "node:fs";
@@ -6286,22 +6285,828 @@ function runPreToolUseHook(cwd2) {
 }
 
 // src/hooks/secrets.ts
-import { basename as basename3 } from "node:path";
-var NAMES = String.raw`node -e 'console.log(Object.keys(require("node:util").parseEnv(require("node:fs").readFileSync(process.argv[1],"utf8"))).filter((k)=>/^[A-Z_][A-Z0-9_]*$/.test(k)).join("\n"))'`;
+import { basename as basename3, resolve as resolve6, sep as sep5 } from "node:path";
+var NAMES_SCRIPT = String.raw`console.log(Object.keys(require("node:util").parseEnv(require("node:fs").readFileSync(process.argv[1],"utf8"))).filter((k)=>/^[A-Z_][A-Z0-9_]*$/.test(k)).join("\n"))`;
+var NAMES = `node -e '${NAMES_SCRIPT}'`;
 function namesSecret(path) {
   const name = path.replaceAll("*", "");
   return isSecretFile(name) || isSecretFile(`${name}/file`);
 }
+function isSecretPath(folder, path) {
+  return path !== "" && namesSecret(resolve6(folder, path).split(sep5).join("/"));
+}
+var MAX_STEPS = 256;
+var MAX_LENGTH = 4096;
 function braceWords(pattern2) {
-  const group = /\{([^{}]*)\}/.exec(pattern2);
-  if (!group) return [pattern2];
-  const [before, after] = [pattern2.slice(0, group.index), pattern2.slice(group.index + group[0].length)];
-  return (group[1] ?? "").split(",").flatMap((part2) => braceWords(`${before}${part2}${after}`));
+  if (pattern2.length > MAX_LENGTH) return [pattern2];
+  const words = [];
+  const open = [pattern2];
+  for (let step = 0; step < MAX_STEPS && open.length > 0; step++) {
+    const next3 = open.pop();
+    const group = /\{([^{}]*)\}/.exec(next3);
+    if (!group) {
+      words.push(next3);
+      continue;
+    }
+    const [before, after] = [next3.slice(0, group.index), next3.slice(group.index + group[0].length)];
+    const parts = group[1].split(",").slice(0, MAX_STEPS);
+    open.push(...parts.reverse().map((part2) => `${before}${part2}${after}`));
+  }
+  return words;
 }
 function secretReason(file) {
   const names = `prints only the variable names: ${NAMES}`;
-  const next3 = basename3(file).startsWith(".env") && !file.includes("*") ? `This command ${names} ${quoted(file)}` : `For a .env* file, this command ${names} '<file>'`;
+  const next3 = basename3(file).startsWith(".env") && !/[*?[$~]/.test(file) ? `This command ${names} ${quoted(file)}` : `For a .env* file, this command ${names} '<file>'`;
   return `${file} is a secret file, and no part of its text may reach the transcript. ${next3}`;
+}
+var DUMP_REASON = "This command prints every environment variable with its value, and no secret value may reach the transcript. Read one variable that holds no credential by its name: printenv <NAME>";
+
+// src/hooks/shell.ts
+import { homedir } from "node:os";
+import { basename as basename4, isAbsolute as isAbsolute8, resolve as resolve7 } from "node:path";
+function splitArgs(words, { short = "", long = [], pairs = [] }, first2 = false) {
+  const options2 = [];
+  const operands = [];
+  for (let i = 0; i < words.length; i++) {
+    const word = words[i];
+    const { text } = word;
+    if (text === "--") return { options: options2, operands: operands.concat(words.slice(i + 1)) };
+    if (!text.startsWith("-") || text === "-") {
+      if (first2) return { options: options2, operands: words.slice(i) };
+      operands.push(word);
+    } else if (text.startsWith("--")) {
+      const equals = text.indexOf("=");
+      const name = text.slice(2, equals === -1 ? void 0 : equals);
+      if (pairs.includes(name)) i++;
+      if (equals !== -1) options2.push({ name, value: { ...word, text: text.slice(equals + 1) } });
+      else options2.push({ name, value: long.includes(name) || pairs.includes(name) ? words[++i] : void 0 });
+    } else {
+      for (let j = 1; j < text.length; j++) {
+        const name = text[j];
+        if (!short.includes(name)) {
+          options2.push({ name });
+          continue;
+        }
+        options2.push({ name, value: j + 1 < text.length ? { ...word, text: text.slice(j + 1) } : words[++i] });
+        break;
+      }
+    }
+  }
+  return { options: options2, operands };
+}
+var program = (words) => basename4(words[0]?.text ?? "");
+var WRAPPERS = /* @__PURE__ */ new Map([
+  ["sudo", { short: "ughpCTRDrtU", long: ["user", "group", "host", "prompt", "chdir", "chroot"], assigns: true }],
+  ["doas", { short: "uC" }],
+  ["command", {}],
+  ["builtin", {}],
+  ["exec", { short: "a" }],
+  ["time", { short: "fo" }],
+  ["nohup", {}],
+  ["setsid", {}],
+  ["nice", { short: "n", long: ["adjustment"] }],
+  ["stdbuf", { short: "ioe", long: ["input", "output", "error"] }],
+  ["timeout", { short: "sk", long: ["signal", "kill-after"], skip: 1 }],
+  ["gtimeout", { short: "sk", long: ["signal", "kill-after"], skip: 1 }],
+  ["env", { short: "uCSP", long: ["unset", "chdir", "split-string"], assigns: true }],
+  ["xargs", { short: "InPLsdEaRSJ", long: ["max-args", "max-procs", "max-lines", "max-chars", "delimiter", "arg-file", "replace"] }]
+]);
+var SHELLS = /* @__PURE__ */ new Set(["bash", "sh", "zsh", "dash", "ksh"]);
+var MAX_DEPTH = 50;
+var MAX_SCRIPTS = 10;
+var MAX_WRAPPERS = 10;
+var MAX_REDIRECTS = 50;
+var ASSIGNMENT = /^[A-Za-z_]\w*\+?=/;
+var ASSIGNS = /([A-Za-z_]\w*)(?:\[[^\]\s]*\])?\+?=/y;
+var PLAIN = /[^ \t\r\n\\'"`$<>|&;()]+/y;
+var OPENS = /(?:if|while|until|for|select|case|function|\{|\[\[)(?=[\s;&|()<>]|$)|\(\(?/y;
+var CLOSES = /;;&|;;|;&|\)|(?:then|elif|else|fi|do|done|esac|\})(?=[\s;&|()<>]|$)/y;
+var REDIRECT = /(\d*)(<<<|<<-?|<>|<&|<(?!\()|>>|>\||>&|>(?!\())|&>>?/y;
+var newWord = () => ({ text: "", quoted: false, dynamic: false, brace: false });
+function unreadable() {
+  throw new Error("unreadable shell text");
+}
+function follow(place, words) {
+  const { operands } = splitArgs(words.slice(1), {});
+  const target = operands[0];
+  const old = place.dir;
+  if (program(words) === "popd" || operands.length > 1) return { dir: void 0, old };
+  if (!target) return { dir: program(words) === "cd" ? homedir() : void 0, old };
+  if (target.text === "-") return { dir: place.old, old };
+  const path = target.quoted ? target.text : target.text.replace(/^~(?=\/|$)/, homedir());
+  const shown = !target.dynamic && (target.quoted || !/[*?[{~]/.test(path)) && (old !== void 0 || isAbsolute8(path));
+  return { dir: shown ? resolve7(old ?? "/", path) : void 0, old };
+}
+function findActions(words) {
+  const actions = [];
+  let start = -1;
+  words.forEach(({ text }, i) => {
+    if (start === -1) {
+      if (/^-(?:exec|ok)(?:dir)?$/.test(text)) start = i + 1;
+    } else if (text === ";" || text === "+" && words[i - 1]?.text === "{}") {
+      actions.push(words.slice(start, i));
+      start = -1;
+    }
+  });
+  return actions;
+}
+var Reader = class {
+  commands = [];
+  text = "";
+  pos = 0;
+  place;
+  subshell = false;
+  scope;
+  from;
+  heredocs = [];
+  depth = 0;
+  scripts = 0;
+  constructor(folder) {
+    this.place = { dir: folder };
+  }
+  // Reads a whole text as a list of commands.
+  script(text, scope) {
+    if (this.scripts === MAX_SCRIPTS) unreadable();
+    const saved = { text: this.text, pos: this.pos, scope: this.scope, heredocs: this.heredocs };
+    this.scripts++;
+    Object.assign(this, { text, pos: 0, scope, heredocs: [] });
+    this.list([""]);
+    Object.assign(this, saved);
+    this.scripts--;
+  }
+  at(pattern2) {
+    pattern2.lastIndex = this.pos;
+    return pattern2.exec(this.text) ?? void 0;
+  }
+  match(pattern2) {
+    const found = this.at(pattern2);
+    if (found) this.pos += found[0].length;
+    return found;
+  }
+  // Skips blanks and a comment.
+  blank() {
+    this.match(/(?:[ \t\r]+|\\\n)+/y);
+    if (this.text[this.pos] !== "#") return;
+    const end = this.text.indexOf("\n", this.pos);
+    this.pos = end === -1 ? this.text.length : end;
+  }
+  // Skips blanks, comments, and new lines. A heredoc body starts after a new line.
+  gap() {
+    for (this.blank(); this.text[this.pos] === "\n"; this.blank()) {
+      this.pos++;
+      if (this.heredocs.length > 0) this.bodies();
+    }
+  }
+  bodies() {
+    const heredocs = this.heredocs;
+    this.heredocs = [];
+    for (const { redirect, strip } of heredocs) {
+      const lines2 = [];
+      while (this.pos < this.text.length) {
+        const end = this.text.indexOf("\n", this.pos);
+        const stop = end === -1 ? this.text.length : end;
+        const line = this.text.slice(this.pos, stop);
+        this.pos = Math.min(stop + 1, this.text.length);
+        const bare = strip ? line.replace(/^\t+/, "") : line;
+        if (bare === redirect.target.text) break;
+        lines2.push(bare);
+      }
+      redirect.body = lines2.join("\n");
+    }
+    for (const heredoc of heredocs) heredoc.then?.();
+  }
+  // Reads commands up to one of the closing words, or '' for the end of the text, and returns it.
+  list(ends) {
+    for (; ; ) {
+      this.gap();
+      if (this.pos === this.text.length) return ends.includes("") ? "" : unreadable();
+      const end = this.match(CLOSES)?.[0];
+      if (end !== void 0) return ends.includes(end) ? end : unreadable();
+      if (!this.match(/;/y)) this.andOr();
+    }
+  }
+  andOr() {
+    const before = this.place;
+    for (; ; ) {
+      this.pipeline();
+      this.blank();
+      if (!this.match(/&&|\|\|/y)) break;
+      this.gap();
+    }
+    if (this.match(/&/y)) this.place = before;
+  }
+  pipeline() {
+    const before = this.place;
+    const starts = [];
+    do {
+      if (starts.length > 0) this.gap();
+      this.place = before;
+      starts.push(this.commands.length);
+      this.command();
+      this.blank();
+    } while (this.match(/\|(?!\|)&?/y));
+    if (starts.length === 1) return;
+    this.place = before;
+    const pipe = { parts: starts.map((start, i) => this.commands.slice(start, starts[i + 1])) };
+    pipe.parts.forEach((commands, part2) => {
+      for (const command of commands) {
+        command.subshell = true;
+        if (!command.pipe) Object.assign(command, { pipe, part: part2 });
+      }
+    });
+  }
+  command() {
+    if (++this.depth > MAX_DEPTH) unreadable();
+    this.blank();
+    while (this.match(/(?:!|time(?:[ \t]+-p)?)(?=[ \t])/y)) this.blank();
+    const open = this.match(OPENS)?.[0];
+    if (open === void 0) this.simple();
+    else this.compound(open);
+    this.depth--;
+  }
+  compound(open) {
+    const scope = { redirects: [], parent: this.scope };
+    this.scope = scope;
+    this.body(open);
+    this.scope = scope.parent;
+    do
+      this.blank();
+    while (this.redirect(scope.redirects));
+  }
+  body(open) {
+    if (open === "((") this.arithmetic();
+    else if (open === "(") this.nested(() => this.list([")"]));
+    else if (open === "{") this.list(["}"]);
+    else if (open === "[[") this.condition();
+    else if (open === "case") this.cases();
+    else if (open === "if") {
+      this.list(["then"]);
+      while (this.list(["then", "elif", "else", "fi"]) !== "fi") ;
+    } else if (open === "function") {
+      this.blank();
+      this.word();
+      this.match(/[ \t]*\([ \t]*\)/y);
+      this.definition();
+    } else {
+      if (open === "for" || open === "select") this.loopWords();
+      this.list(["do"]);
+      this.list(["done"]);
+    }
+  }
+  // The body of a function: its commands count, and a `cd` in it runs only at a call.
+  definition() {
+    const before = this.place;
+    this.gap();
+    this.command();
+    this.place = before;
+  }
+  loopWords() {
+    this.blank();
+    if (this.match(/\(\(/y)) return this.arithmetic();
+    do
+      this.blank();
+    while (!this.at(/do(?=\s)/y) && this.word());
+  }
+  condition() {
+    for (; ; ) {
+      this.gap();
+      if (this.match(/\]\](?=[\s;&|)]|$)/y)) return;
+      if (!this.word() && !this.match(/[<>|&()]/y)) unreadable();
+    }
+  }
+  cases() {
+    this.blank();
+    this.word();
+    this.gap();
+    if (!this.match(/in(?=\s)/y)) unreadable();
+    for (; ; ) {
+      this.gap();
+      if (this.match(/esac(?=[\s;&|)]|$)/y)) return;
+      this.match(/\(/y);
+      do {
+        this.blank();
+        this.word();
+        this.blank();
+      } while (this.match(/\|/y));
+      if (!this.match(/\)/y)) unreadable();
+      if (this.list([";;", ";&", ";;&", "esac"]) === "esac") return;
+    }
+  }
+  // Runs a part that has its own current folder.
+  nested(read2) {
+    const { place, subshell } = this;
+    this.subshell = true;
+    read2();
+    Object.assign(this, { place, subshell });
+  }
+  // `$(…)`, `<(…)`, and `>(…)`, after the bracket. The output goes to a word, not to the scope around.
+  substitution() {
+    if (++this.depth > MAX_DEPTH) unreadable();
+    const { scope, heredocs } = this;
+    Object.assign(this, { scope: void 0, heredocs: [] });
+    this.nested(() => this.list([")"]));
+    Object.assign(this, { scope, heredocs });
+    this.depth--;
+  }
+  simple() {
+    const words = [];
+    const assignments = [];
+    const redirects = [];
+    for (; ; ) {
+      this.blank();
+      if (this.redirect(redirects)) continue;
+      const name = words.length === 0 ? this.match(ASSIGNS)?.[1] : void 0;
+      if (name !== void 0) {
+        assignments.push({ name, value: this.word() ?? newWord() });
+        continue;
+      }
+      const word = this.word();
+      if (!word) break;
+      words.push(word);
+      if (words.length === 1 && this.match(/[ \t]*\([ \t]*\)/y)) return this.definition();
+    }
+    if (words.length + assignments.length + redirects.length === 0) unreadable();
+    this.run(words, assignments, redirects, this.from);
+  }
+  redirect(redirects) {
+    const found = this.match(REDIRECT);
+    if (!found) return false;
+    if (redirects.length > MAX_REDIRECTS) unreadable();
+    const [both, digits = "", op = ">"] = found;
+    this.blank();
+    const target = this.word() ?? unreadable();
+    const fd = digits === "" ? op.startsWith("<") ? 0 : 1 : Number(digits);
+    const redirect = { fd, op, target };
+    if (both.startsWith("&") || op === ">&" && digits === "" && !/^(?:\d+|-)$/.test(target.text)) {
+      redirects.push({ fd: 1, op: ">", target }, { fd: 2, op: ">&", target: { ...newWord(), text: "1" } });
+      return true;
+    }
+    if (op === "<<<") redirect.body = target.text;
+    if (op === "<<" || op === "<<-") this.heredocs.push({ redirect, strip: op === "<<-" });
+    redirects.push(redirect);
+    return true;
+  }
+  word() {
+    const word = newWord();
+    const start = this.pos;
+    for (; ; ) {
+      const plain = this.match(PLAIN)?.[0];
+      if (plain !== void 0) {
+        word.text += plain;
+        word.brace ||= plain.includes("{");
+      }
+      const char = this.text[this.pos];
+      if (char === "\\") this.escape(word);
+      else if (char === "'") this.single(word);
+      else if (char === '"') this.double(word);
+      else if (char === "$") this.dollar(word, false);
+      else if (char === "`") this.backticks(word, false);
+      else if (this.match(/[<>]\(/y)) this.output(word, () => this.substitution());
+      else if (char === "(" && this.pos > start && /[?*+@!]/.test(this.text[this.pos - 1])) word.text += (this.match(/\([^()'"\n]*\)/y) ?? unreadable())[0];
+      else if (char === "(" && this.text[this.pos - 1] === "=") this.array();
+      else return this.pos === start ? void 0 : word;
+    }
+  }
+  array() {
+    this.pos++;
+    do
+      this.gap();
+    while (this.word());
+    if (!this.match(/\)/y)) unreadable();
+  }
+  escape(word) {
+    const next3 = this.text[this.pos + 1];
+    this.pos = Math.min(this.pos + 2, this.text.length);
+    if (next3 === "\n") return;
+    word.text += next3 ?? "\\";
+    word.quoted = true;
+  }
+  single(word) {
+    const end = this.text.indexOf("'", this.pos + 1);
+    if (end === -1) unreadable();
+    word.text += this.text.slice(this.pos + 1, end);
+    word.quoted = true;
+    this.pos = end + 1;
+  }
+  double(word) {
+    word.quoted = true;
+    this.pos++;
+    for (; ; ) {
+      word.text += this.match(/[^"\\$`]+/y)?.[0] ?? "";
+      const char = this.text[this.pos];
+      if (char === "$") this.dollar(word, true);
+      else if (char === "`") this.backticks(word, true);
+      else if (char === "\\") {
+        const next3 = this.text[this.pos + 1] ?? unreadable();
+        word.text += next3 === "\n" ? "" : '$`"\\'.includes(next3) ? next3 : `\\${next3}`;
+        this.pos += 2;
+      } else if (char === '"') {
+        this.pos++;
+        return;
+      } else unreadable();
+    }
+  }
+  // A `$'…'` string.
+  ansi(word) {
+    word.quoted = true;
+    for (; ; ) {
+      word.text += this.match(/[^'\\]+/y)?.[0] ?? "";
+      const char = this.text[this.pos++] ?? unreadable();
+      if (char === "'") return;
+      const next3 = this.text[this.pos++] ?? unreadable();
+      word.text += next3 === "n" ? "\n" : next3 === "t" ? "	" : next3;
+    }
+  }
+  dollar(word, inDouble) {
+    if (this.match(/\$\(\(/y)) return this.output(word, () => this.arithmetic());
+    if (this.match(/\$\(/y)) return this.output(word, () => this.substitution());
+    if (!inDouble && this.match(/\$'/y)) return this.ansi(word);
+    const braced = this.match(/\$\{[#!]?(\w*)/y);
+    const name = braced ? `\${${braced[1]}}` : this.match(/\$(?:[A-Za-z_]\w*|[\d@*#?$!-])/y)?.[0];
+    if (braced) this.parameter(inDouble);
+    if (name !== void 0) word.dynamic = true;
+    else if (this.text[++this.pos] !== '"' || inDouble) word.text += "$";
+    word.text += name ?? "";
+  }
+  output(word, read2) {
+    read2();
+    word.text += "$()";
+    word.dynamic = true;
+  }
+  // The rest of a `${…}`.
+  parameter(inDouble) {
+    const inner = newWord();
+    for (; ; ) {
+      this.match(/[^}\\'"`$]+/y);
+      const char = this.text[this.pos];
+      if (char === "}") {
+        this.pos++;
+        return;
+      }
+      if (char === void 0) unreadable();
+      if (char === '"') this.double(inner);
+      else if (char === "`") this.backticks(inner, inDouble);
+      else if (char === "$") this.dollar(inner, inDouble);
+      else if (char === "'" && !inDouble) this.single(inner);
+      else this.pos += char === "\\" ? 2 : 1;
+    }
+  }
+  // The rest of a `((…))`.
+  arithmetic() {
+    const inner = newWord();
+    for (let open = 0; ; ) {
+      this.match(/[^()"`$]+/y);
+      const char = this.text[this.pos];
+      if (char === '"') this.double(inner);
+      else if (char === "`") this.backticks(inner, false);
+      else if (char === "$") this.dollar(inner, false);
+      else if (char === void 0) unreadable();
+      else if (char === ")" && open === 0) return void (this.match(/\)\)/y) ?? unreadable());
+      else {
+        open += char === "(" ? 1 : -1;
+        this.pos++;
+      }
+    }
+  }
+  backticks(word, inDouble) {
+    let source = "";
+    this.pos++;
+    for (; ; ) {
+      source += this.match(/[^`\\]+/y)?.[0] ?? "";
+      const char = this.text[this.pos++] ?? unreadable();
+      if (char === "`") break;
+      const next3 = this.text[this.pos++] ?? unreadable();
+      source += "`$\\".includes(next3) || inDouble && next3 === '"' ? next3 : `\\${next3}`;
+    }
+    this.output(word, () => this.nested(() => this.script(source)));
+  }
+  // Adds a simple command, without its wrappers, and reads the script or the action that it runs.
+  run(words, assignments, redirects, from) {
+    for (let i = 0; i < MAX_WRAPPERS; i++) {
+      const name2 = program(words);
+      const wrapper = WRAPPERS.get(name2);
+      if (!wrapper) break;
+      const { options: options2, operands } = splitArgs(words.slice(1), wrapper, true);
+      if (name2 === "command" && options2.some((o) => /^v$/i.test(o.name))) break;
+      let start = wrapper.skip ?? 0;
+      const added = [];
+      for (; wrapper.assigns && ASSIGNMENT.test(operands[start]?.text ?? ""); start++) {
+        const value = operands[start];
+        const equals = value.text.indexOf("=");
+        added.push({ name: value.text.slice(0, equals).replace("+", ""), value: { ...value, text: value.text.slice(equals + 1) } });
+      }
+      if (start >= operands.length) break;
+      if (name2 === "xargs") from = this.add(words, assignments, redirects, from);
+      if (added.length > 0) assignments = [...assignments, ...added];
+      words = operands.slice(start);
+    }
+    const command = this.add(words, assignments, redirects, from);
+    const name = program(words);
+    if (name === "cd" || name === "pushd" || name === "popd") this.place = follow(this.place, words);
+    else if (name === "find") this.actions(command);
+    else if (name === "eval") this.inner(words.slice(1).map((w) => w.text).join(" "), command);
+    else if (SHELLS.has(name)) this.shell(command);
+  }
+  add(words, assignments, redirects, from) {
+    const command = { words, assignments, redirects, scope: this.scope, subshell: this.subshell, folder: this.place.dir, from };
+    this.commands.push(command);
+    return command;
+  }
+  actions(find) {
+    if (this.scripts === MAX_SCRIPTS) unreadable();
+    this.scripts++;
+    for (const words of findActions(find.words)) this.run(words, find.assignments, find.redirects, find);
+    this.scripts--;
+  }
+  // Reads the script of a command, with the redirects of the command around it.
+  inner(text, command) {
+    const from = this.from;
+    this.from = command.from;
+    this.script(text, { redirects: command.redirects, parent: command.scope });
+    this.from = from;
+  }
+  shell(command) {
+    const { options: options2, operands } = splitArgs(command.words.slice(1), { short: "oO", long: ["rcfile", "init-file"] }, true);
+    const has2 = (name) => options2.some((o) => o.name === name);
+    if (has2("c")) return operands[0] && this.nested(() => this.inner(operands[0].text, command));
+    if (operands.length > 0 && operands[0].text !== "-" && !has2("s")) return;
+    const input = command.redirects.findLast((r) => r.op.startsWith("<<"));
+    if (input?.op === "<<<") return this.nested(() => this.inner(input.target.text, command));
+    const heredoc = this.heredocs.find((h) => h.redirect === input);
+    if (!heredoc) return;
+    heredoc.then = () => {
+      const place = this.place;
+      this.place = { dir: command.folder };
+      this.nested(() => this.inner(heredoc.redirect.body ?? "", command));
+      this.place = place;
+    };
+  }
+};
+function readCommands(text, folder) {
+  const reader = new Reader(folder);
+  reader.script(text);
+  return reader.commands;
+}
+
+// src/hooks/secret-commands.ts
+var GREP = {
+  short: "efABCmdD",
+  long: ["regexp", "file", "include", "exclude", "exclude-from", "exclude-dir", "max-count", "after-context", "before-context", "context", "label", "binary-files", "directories", "devices"],
+  first: true,
+  given: ["e", "f", "regexp", "file"],
+  quiet: ["q", "c", "l", "L", "quiet", "silent", "count", "files-with-matches", "files-without-match"],
+  inputs: ["include"]
+};
+var RG = {
+  short: "efgtTABCmjMrEd",
+  long: ["regexp", "file", "glob", "iglob", "type", "type-not", "after-context", "before-context", "context", "max-count", "threads", "max-columns", "replace", "encoding", "max-depth", "sort", "sortr", "ignore-file", "pre", "pre-glob", "color", "colors", "engine"],
+  first: true,
+  given: ["e", "f", "regexp", "file", "files"],
+  quiet: ["q", "c", "l", "quiet", "count", "count-matches", "files", "files-with-matches", "files-without-match"],
+  inputs: ["g", "glob", "iglob"]
+};
+var SED = { short: "efl", long: ["expression", "file", "line-length"], first: true, given: ["e", "f", "expression", "file"], quiet: ["i", "I", "in-place"] };
+var AWK = { short: "Fvf", long: ["field-separator", "assign", "file"], first: true, given: ["f", "file"] };
+var JQ = { short: "fL", long: ["from-file", "indent"], pairs: ["arg", "argjson", "slurpfile", "rawfile"], first: true, given: ["f", "from-file"], inputs: ["slurpfile", "rawfile"] };
+var YQ = { short: "poI", long: ["input-format", "output-format", "indent", "from-file"], first: true, given: ["from-file"], quiet: ["i", "inplace", "in-place"] };
+var DIFF = { short: "xXIUC", long: ["exclude", "exclude-from", "ignore-matching-lines", "label"], quiet: ["q", "brief"] };
+var PLAIN2 = "cat tac nl head tail less more bat batcat strings xxd od hexdump hd base64 base32 cut uniq comm paste join fold fmt column rev expand unexpand pr zcat gcat gtac ghead gtail gcut guniq gbase64";
+var TOOLS = new Map([
+  ...PLAIN2.split(" ").map((name) => [name, {}]),
+  ...["grep", "egrep", "fgrep", "zgrep", "ggrep", "ag", "ack"].map((name) => [name, GREP]),
+  ...["awk", "gawk", "mawk", "nawk"].map((name) => [name, AWK]),
+  ...["diff", "gdiff", "sdiff", "colordiff"].map((name) => [name, DIFF]),
+  ...["sort", "gsort"].map((name) => [name, { short: "oktST", long: ["output", "key", "field-separator"], quiet: ["o", "output"] }]),
+  ...["sed", "gsed"].map((name) => [name, SED]),
+  ...["jq", "gojq"].map((name) => [name, JQ]),
+  ["rg", RG],
+  ["yq", YQ],
+  ["tr", { none: true }]
+]);
+var JS2 = { short: "rC", long: ["require", "import", "loader", "env-file", "env-file-if-exists", "input-type", "conditions"], code: ["e", "p", "eval", "print"] };
+var INTERPRETERS = new Map([
+  ...["node", "nodejs", "bun", "tsx", "ts-node"].map((name) => [name, JS2]),
+  ["deno", { code: [] }],
+  ["python", { short: "WXm", code: ["c"] }],
+  ["ruby", { short: "rICEK", code: ["e"] }],
+  ["perl", { short: "MmI", code: ["e", "E"] }],
+  ["php", { short: "dc", code: ["r"] }],
+  ["lua", { short: "l", code: ["e"] }],
+  ["osascript", { short: "l", code: ["e"] }]
+]);
+var NAMES_STDIN = NAMES_SCRIPT.replace("process.argv[1]", "0");
+var has = ({ options: options2 }, names = []) => options2.some(({ name }) => names.includes(name));
+function first(items, find) {
+  for (const item of items) {
+    const found = find(item);
+    if (found !== void 0) return found;
+  }
+  return void 0;
+}
+function pathIn(word, folder = "/") {
+  return (word.brace ? braceWords(word.text) : [word.text]).find((path) => isSecretPath(folder, path));
+}
+function globIn({ text }) {
+  return text.startsWith("!") ? void 0 : braceWords(text).find(namesSecret);
+}
+function gitPathIn(word) {
+  if (/^:(?:[!^]|\([^)]*exclude)/.test(word.text)) return void 0;
+  const path = word.text.replace(/^:(?:\([^)]*\)|\/|\d:)?/, "");
+  const text = path.slice(path.indexOf(":") + 1);
+  return (word.brace ? braceWords(text) : [text]).find(namesSecret);
+}
+function textIn(text) {
+  return text.split(/\s+/).map((part2) => part2.slice(part2.indexOf(":") + 1)).find(namesSecret);
+}
+function scriptIn(code2) {
+  for (const { 0: text, index } of code2.matchAll(/[\w.~/*?${}@+-]+/g)) {
+    const before = code2[index - 1] ?? "\n";
+    if (!/["'` \t=,:<]/.test(before) || !namesSecret(text)) continue;
+    if (/\.(?:pem|key)$/.test(text) && !/["'`]/.test(before)) continue;
+    if (/[ \t]/.test(before) && /(?:^|\n)[ \t]*$/.test(code2.slice(Math.max(0, index - 80), index))) continue;
+    return text;
+  }
+  return void 0;
+}
+function sink(redirects, fd) {
+  for (let i = redirects.length - 1; i >= 0; i--) {
+    const { fd: from, op, target } = redirects[i];
+    if (from !== fd || op.startsWith("<")) continue;
+    const copy = op === ">&" ? target.text : /^\/dev\/(?:fd\/(\d+)|stdout|stderr)$/.exec(target.text)?.[1] ?? { "/dev/stdout": "1", "/dev/stderr": "2" }[target.text];
+    if (copy === void 0) {
+      if (target.text === "/dev/tty" || target.text === "$()") return -1;
+      return "file";
+    }
+    if (!/^\d+$/.test(copy)) return "file";
+    fd = Number(copy);
+  }
+  return fd;
+}
+function toFile(command) {
+  let fd = sink(command.redirects, 1);
+  for (let scope = command.scope; scope && fd !== "file"; scope = scope.parent) fd = sink(scope.redirects, fd);
+  return fd === "file";
+}
+var isScript = ({ words }, count3, script) => words.length === count3 && words[0]?.text === "node" && words[1]?.text === "-e" && words[2]?.text === script;
+function isNames(command) {
+  if (isScript(command, 4, NAMES_SCRIPT)) return true;
+  const next3 = command.pipe?.parts[command.part + 1];
+  return next3?.length === 1 && isScript(next3[0], 3, NAMES_STDIN) && command.redirects.every((r) => r.fd !== 1);
+}
+function foundIn({ words, folder }) {
+  const found = [];
+  const groups = [];
+  let not = false;
+  let starts = true;
+  for (let i = 1; i < words.length; i++) {
+    const { text } = words[i];
+    const count3 = found.length;
+    if (/^-(?:exec|ok)(?:dir)?$/.test(text)) while (i < words.length && words[i].text !== ";" && words[i].text !== "+") i++;
+    if (/^[-(!]/.test(text)) starts = false;
+    if (text === "!" || text === "-not") {
+      not = !not;
+      continue;
+    }
+    if (text === "(") groups.push({ count: count3, not });
+    let from = count3;
+    if (starts || /^-i?(?:name|path|wholename)$/.test(text)) {
+      const word = starts ? words[i] : words[++i];
+      const file = word && !not ? starts ? pathIn(word, folder) : globIn(word) : void 0;
+      if (file !== void 0) found.push(file);
+    } else if (text === ")") {
+      const group = groups.pop();
+      from = group?.count ?? count3;
+      if (group?.not) found.length = from;
+    }
+    if (words[i + 1]?.text === "-prune") found.length = from;
+    not = false;
+  }
+  return found[0];
+}
+function listedIn(command) {
+  const { words, redirects, part: part2 } = command;
+  const name = program(words);
+  if (name === "find") return foundIn(command);
+  const tool = TOOLS.get(name);
+  const body = first(redirects, (r) => r.body === void 0 ? void 0 : textIn(r.body));
+  if (body !== void 0) return body;
+  if (tool === GREP || tool === RG) {
+    const args = splitArgs(words.slice(1), tool);
+    const files2 = inputsOf(tool, args);
+    if (files2.length > 0 || part2 === 0) return first(files2, (w) => pathIn(w, command.folder)) ?? globsOf(tool, args);
+    if (has(args, ["v", "invert-match"])) return void 0;
+    const pattern2 = args.options.find((o) => o.name === "e" || o.name === "regexp")?.value ?? args.operands[0];
+    return pattern2?.text.replace(/[\\^$()]/g, "").split("|").find(namesSecret);
+  }
+  if (tool?.first || tool?.none) return void 0;
+  return first(words.slice(1), ({ text }) => /^(?:-|:?!|:\^|:\()/.test(text) ? void 0 : textIn(text));
+}
+function inputsOf(tool, args) {
+  if (tool.none) return [];
+  if (!tool.first || has(args, tool.given)) return args.operands;
+  const skip = tool === YQ && /^(?:e|ea|eval|eval-all)$/.test(args.operands[0]?.text ?? "") ? 2 : 1;
+  return args.operands.slice(skip);
+}
+var globsOf = (tool, { options: options2 }) => first(options2, ({ name, value }) => value && tool.inputs?.includes(name) ? globIn(value) : void 0);
+var Names = class {
+  finds = /* @__PURE__ */ new Map();
+  pipes = /* @__PURE__ */ new Map();
+  given({ from }) {
+    if (!from) return void 0;
+    if (program(from.words) === "find") {
+      if (!this.finds.has(from)) this.finds.set(from, foundIn(from));
+      return this.finds.get(from) ?? this.given(from);
+    }
+    return first(from.redirects, (r) => r.body === void 0 ? void 0 : textIn(r.body)) ?? this.piped(from);
+  }
+  // The secret file that the parts of the pipe before the command name.
+  piped({ pipe, part: part2 = 0 }) {
+    if (!pipe) return void 0;
+    if (!this.pipes.has(pipe)) this.pipes.set(pipe, this.search(pipe));
+    const found = this.pipes.get(pipe);
+    return found && found.part < part2 ? found.file : void 0;
+  }
+  search({ parts }) {
+    for (const [part2, commands] of parts.entries()) {
+      const file = first(commands, listedIn);
+      if (file !== void 0) return { part: part2, file };
+    }
+    return void 0;
+  }
+};
+var stdinFile = ({ redirects, folder }) => first(redirects, ({ op, target }) => op === "<" || op === "<>" ? pathIn(target, folder) : void 0);
+function toolFile(tool, command, names) {
+  const args = splitArgs(command.words.slice(1), tool);
+  if (has(args, tool.quiet)) return void 0;
+  return first(inputsOf(tool, args), (w) => pathIn(w, command.folder)) ?? globsOf(tool, args) ?? stdinFile(command) ?? names.given(command);
+}
+function inlineFile(spec, command, names) {
+  const args = splitArgs(command.words.slice(1), spec, true);
+  const [script] = args.operands;
+  let words = args.operands;
+  let code2;
+  if (!has(args, spec.code) && !(script?.text === "eval" && program(command.words) === "deno")) {
+    code2 = command.redirects.findLast((r) => r.body !== void 0)?.body;
+    if (code2 === void 0 || script && script.text !== "-") return void 0;
+  } else if (has(args, ["i"])) return void 0;
+  words = words.filter((w) => !w.text.startsWith("-"));
+  return (code2 === void 0 ? void 0 : scriptIn(code2)) ?? first(words, (w) => pathIn(w, command.folder) ?? scriptIn(w.text)) ?? stdinFile(command) ?? names.given(command);
+}
+var GIT = { short: "Cc", long: ["git-dir", "work-tree", "namespace", "config-env"] };
+var GIT_LOG = { short: "SGnL", long: ["grep", "author", "committer", "since", "until", "after", "before"] };
+var GIT_GREP = { ...GREP, short: "efABCmO", inputs: [], quiet: [...GREP.quiet, "name-only"] };
+var PATCH = ["p", "u", "patch", "patch-with-stat", "patch-with-raw", "U", "unified", "L", "c", "cc"];
+var SUMMARY = ["s", "no-patch", "quiet", "stat", "shortstat", "numstat", "dirstat", "summary", "compact-summary", "name-only", "name-status", "raw"];
+function gitFile(command, names) {
+  const [sub, ...rest] = splitArgs(command.words.slice(1), GIT, true).operands;
+  const file = (args) => first(args.operands, gitPathIn);
+  if (sub?.text === "show" || sub?.text === "diff" || sub?.text === "log") {
+    const args = splitArgs(rest, GIT_LOG);
+    const patch = has(args, PATCH) || sub.text !== "log" && !has(args, SUMMARY);
+    if (!patch) return sub.text === "show" ? first(args.operands.filter((w) => /^[^:]+:|^:\d:/.test(w.text)), gitPathIn) : void 0;
+    return file(args) ?? first(args.options, ({ name, value }) => name === "L" && value ? gitPathIn(value) : void 0);
+  }
+  if (sub?.text === "blame" || sub?.text === "annotate") return file(splitArgs(rest, { short: "LSCM" }));
+  if (sub?.text === "grep") {
+    const args = splitArgs(rest, GIT_GREP);
+    return has(args, GIT_GREP.quiet) ? void 0 : first(inputsOf(GIT_GREP, args), gitPathIn);
+  }
+  if (sub?.text === "cat-file") {
+    const args = splitArgs(rest, {});
+    if (has(args, ["t", "s", "e", "batch-check"])) return void 0;
+    if (!has(args, ["batch", "batch-command"])) return file(args);
+    return first(command.redirects, (r) => r.body === void 0 ? void 0 : textIn(r.body)) ?? names.piped(command);
+  }
+  return void 0;
+}
+function isDump({ words, from }) {
+  const name = program(words);
+  if (name === "set") return words.length === 1;
+  if (from) return false;
+  if (name === "env") return !has(splitArgs(words.slice(1), { short: "uCSP" }, true), ["i", "ignore-environment", "S", "split-string", "help", "version"]);
+  const args = splitArgs(words.slice(1), {});
+  if (args.operands.length > 0) return false;
+  if (name === "printenv") return !has(args, ["help", "version"]);
+  if (name === "export") return args.options.every((o) => o.name === "p");
+  return (name === "declare" || name === "typeset") && args.options.every((o) => o.name === "p" || o.name === "x");
+}
+function secretFile(command, names) {
+  if (command.words.length === 0) return stdinFile(command);
+  const name = program(command.words);
+  if (name === "git") return gitFile(command, names);
+  const tool = TOOLS.get(name);
+  if (tool) return toolFile(tool, command, names);
+  const interpreter = INTERPRETERS.get(name.replace(/^(python|ruby|php|perl|lua)[\d.]+$/, "$1"));
+  return interpreter && inlineFile(interpreter, command, names);
+}
+function secretCommandReason(commands) {
+  const names = new Names();
+  return first(commands, (command) => {
+    if (toFile(command)) return void 0;
+    if (isDump(command)) return DUMP_REASON;
+    const file = isNames(command) ? void 0 : secretFile(command, names);
+    return file === void 0 ? void 0 : secretReason(file);
+  });
 }
 
 // src/hooks/guard.ts
@@ -6314,24 +7119,25 @@ function parseCall(raw, cwd2) {
   return { cwd: dir2 ?? cwd2, tool, input };
 }
 function secretPath(cwd2, path) {
-  if (typeof path !== "string" || path === "") return void 0;
-  return namesSecret(resolve6(cwd2, path).split(sep5).join("/")) ? path : void 0;
+  return typeof path === "string" && isSecretPath(cwd2, path) ? path : void 0;
 }
 function secretGlob(glob) {
   if (typeof glob !== "string") return void 0;
   const patterns = braceWords(glob).flatMap((word) => word.split(/[\s,]+/));
   return patterns.find((pattern2) => !pattern2.startsWith("!") && namesSecret(pattern2));
 }
-function secretFile({ cwd: cwd2, tool, input }) {
-  if (tool === "Read") return secretPath(cwd2, input.file_path);
-  if (tool === "Grep") return secretPath(cwd2, input.path) ?? secretGlob(input.glob);
-  return void 0;
+function breakReason({ cwd: cwd2, tool, input }) {
+  if (tool === "Bash") return typeof input.command === "string" ? secretCommandReason(readCommands(input.command, cwd2)) : void 0;
+  let file;
+  if (tool === "Read") file = secretPath(cwd2, input.file_path);
+  if (tool === "Grep") file = secretPath(cwd2, input.path) ?? secretGlob(input.glob);
+  return file === void 0 ? void 0 : secretReason(file);
 }
 function decide2(raw, cwd2) {
   const call = parseCall(raw, cwd2);
-  const file = call && secretFile(call);
-  if (!call || file === void 0 || !new Project(findRoot(call.cwd)).hasConfig) return "";
-  return denial(secretReason(file));
+  const reason = call && breakReason(call);
+  if (!call || reason === void 0 || !new Project(findRoot(call.cwd)).hasConfig) return "";
+  return denial(reason);
 }
 function runGuardHook(cwd2) {
   try {

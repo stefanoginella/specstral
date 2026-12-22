@@ -1,11 +1,12 @@
-import { basename } from 'node:path';
+import { basename, resolve, sep } from 'node:path';
 import { isSecretFile } from '../commands/target.ts';
 import { quoted } from '../workspace.ts';
 
 // The secret files of the tool guard, by name (.specstral/architecture/tool-guard.md ## Secrets).
 
-// The names command of .specstral/architecture/secrets.md ## Rule, without its file.
-const NAMES = String.raw`node -e 'console.log(Object.keys(require("node:util").parseEnv(require("node:fs").readFileSync(process.argv[1],"utf8"))).filter((k)=>/^[A-Z_][A-Z0-9_]*$/.test(k)).join("\n"))'`;
+// The names command of .specstral/architecture/secrets.md ## Rule, without its file. Its stdin form reads 0.
+export const NAMES_SCRIPT = String.raw`console.log(Object.keys(require("node:util").parseEnv(require("node:fs").readFileSync(process.argv[1],"utf8"))).filter((k)=>/^[A-Z_][A-Z0-9_]*$/.test(k)).join("\n"))`;
+const NAMES = `node -e '${NAMES_SCRIPT}'`;
 
 // True when a path or a glob names a secret file, or a cloud credential folder as a whole. A `*`
 // can match nothing, so `.env*` names `.env`, and a bare `*` names no file.
@@ -14,17 +15,39 @@ export function namesSecret(path: string): boolean {
   return isSecretFile(name) || isSecretFile(`${name}/file`);
 }
 
-// The words of a brace pattern: `.env{,.local}` gives `.env` and `.env.local`.
+// The same for a path from a folder, which can itself be a cloud credential folder.
+export function isSecretPath(folder: string, path: string): boolean {
+  return path !== '' && namesSecret(resolve(folder, path).split(sep).join('/'));
+}
+
+// The words of a brace pattern: `.env{,.local}` gives `.env` and `.env.local`. A pattern can give a
+// huge number of words, so the steps and the length have a limit.
+const MAX_STEPS = 256;
+const MAX_LENGTH = 4096;
+
 export function braceWords(pattern: string): string[] {
-  const group = /\{([^{}]*)\}/.exec(pattern);
-  if (!group) return [pattern];
-  const [before, after] = [pattern.slice(0, group.index), pattern.slice(group.index + group[0].length)];
-  return (group[1] ?? '').split(',').flatMap((part) => braceWords(`${before}${part}${after}`));
+  if (pattern.length > MAX_LENGTH) return [pattern];
+  const words: string[] = [];
+  const open = [pattern];
+  for (let step = 0; step < MAX_STEPS && open.length > 0; step++) {
+    const next = open.pop()!;
+    const group = /\{([^{}]*)\}/.exec(next);
+    if (!group) {
+      words.push(next);
+      continue;
+    }
+    const [before, after] = [next.slice(0, group.index), next.slice(group.index + group[0].length)];
+    const parts = group[1]!.split(',').slice(0, MAX_STEPS);
+    open.push(...parts.reverse().map((part) => `${before}${part}${after}`));
+  }
+  return words;
 }
 
 // The reason of a denial: the file and the names command, which reads only a .env* file.
 export function secretReason(file: string): string {
   const names = `prints only the variable names: ${NAMES}`;
-  const next = basename(file).startsWith('.env') && !file.includes('*') ? `This command ${names} ${quoted(file)}` : `For a .env* file, this command ${names} '<file>'`;
+  const next = basename(file).startsWith('.env') && !/[*?[$~]/.test(file) ? `This command ${names} ${quoted(file)}` : `For a .env* file, this command ${names} '<file>'`;
   return `${file} is a secret file, and no part of its text may reach the transcript. ${next}`;
 }
+
+export const DUMP_REASON = "This command prints every environment variable with its value, and no secret value may reach the transcript. Read one variable that holds no credential by its name: printenv <NAME>";
