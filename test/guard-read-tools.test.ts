@@ -39,3 +39,23 @@ test('Q-039.AC-02: tee, dd, view, iconv, and openssl that print a secret file ar
       'openssl verify cert.pem',
     ],
   }));
+
+test('Q-039.AC-05: a pipe whose last part prints nothing of the secret file or the environment runs, and each other pipe is denied', async () => {
+  await guardTable(ROOT, {
+    denied: ['cat .env | sort', 'cat .env | cut -d= -f1', 'cat .env | tee copy.txt', 'cat .env >&2 | wc -l', 'cat .env | grep -q X; cat .env | sort', 'cat .env | { grep -q X; cat .env; }', 'export $(cat .env | xargs)', 'cat .env | unknown-tool'],
+    reason: SECRET,
+    allowed: [
+      "grep -v '^A=' .env | sort > .env.new",
+      'cat .env | grep -q X',
+      'cat .env | sort | grep -c TOKEN && echo ok',
+      'cat .env | wc -l',
+      'cat .env | tr a b | openssl enc -base64 -out copy.txt',
+      'sort < .env | tee copy.txt > /dev/null',
+      'cat .env | (sort > copy.txt)',
+      'env | sort > /tmp/x',
+      'printenv | wc -l',
+      'env | grep -q TOKEN',
+    ],
+  });
+  await guardTable(ROOT, { denied: ['npm test; printenv | sort', 'env | cut -d= -f1', 'env >&2 | wc -l'], reason: /every environment variable/ });
+});

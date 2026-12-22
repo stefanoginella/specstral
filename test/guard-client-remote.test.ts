@@ -14,11 +14,12 @@ test('Q-039.AC-03: ls-remote with no remote name, remote prune, and var -l print
       'git -C workspace ls-remote --sort -version:refname',
       // It prints the URL to stderr.
       'git -C workspace ls-remote > refs.txt',
+      'git -C workspace ls-remote | wc -l',
       'git -C workspace remote prune origin',
       'git -C workspace remote prune --dry-run origin',
       'git -C workspace var -l',
       'cd workspace && git ls-remote',
     ],
     reason: /specstral workspace release/,
-    allowed: ['git -C workspace ls-remote origin', 'git -C workspace ls-remote --heads origin main', 'git -C workspace var GIT_EDITOR', 'git -C workspace remote show', 'git ls-remote', 'git remote prune origin'],
+    allowed: ['git -C workspace ls-remote origin', 'git -C workspace ls-remote --heads origin main', 'git -C workspace var GIT_EDITOR', 'git -C workspace remote -v | grep -q upstream', 'git -C workspace remote show', 'git ls-remote', 'git remote prune origin'],
   }));

@@ -2,7 +2,7 @@ import { clientRead, workspacePrefix } from '../workspace.ts';
 import type { Workspace } from '../workspace.ts';
 import { gitCall } from './client-git.ts';
 import type { GitCall } from './client-git.ts';
-import { inputFiles, toFile } from './secret-commands.ts';
+import { inputFiles, isHidden } from './secret-commands.ts';
 import { has, pathOf, splitArgs } from './shell.ts';
 import type { ArgSpec, Command } from './shell.ts';
 
@@ -105,7 +105,7 @@ function readPaths(command: Command): Array<string | undefined> {
 // The repo folder, git dir, or config file of each command that prints a remote URL, of any repo.
 // It reads only the text, so a call with none needs no search for the project root.
 export function remoteReads(commands: Command[]): string[] {
-  return commands.filter((command) => !toFile(command) || gitCall(command)?.sub === 'ls-remote').flatMap(readPaths).filter((path) => path !== undefined);
+  return commands.filter((command) => !isHidden(command) || gitCall(command)?.sub === 'ls-remote').flatMap(readPaths).filter((path) => path !== undefined);
 }
 
 export function remoteReason(client: Workspace): string {

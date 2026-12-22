@@ -6955,24 +6955,15 @@ function scriptIn(code2) {
   }
   return void 0;
 }
-function sink(redirects, fd) {
-  for (let i = redirects.length - 1; i >= 0; i--) {
-    const { fd: from, op, target } = redirects[i];
-    if (from !== fd || op.startsWith("<")) continue;
-    const copy = op === ">&" ? target.text : /^\/dev\/(?:fd\/(\d+)|stdout|stderr)$/.exec(target.text)?.[1] ?? { "/dev/stdout": "1", "/dev/stderr": "2" }[target.text];
-    if (copy === void 0) {
-      if (target.text === "/dev/tty" || target.text === "$()") return -1;
-      return "file";
-    }
-    if (!/^\d+$/.test(copy)) return "file";
-    fd = Number(copy);
-  }
-  return fd;
+function toFile(redirects, scope) {
+  const out = redirects.findLast((r) => r.fd === 1 && !r.op.startsWith("<"));
+  if (out) return out.op !== ">&" && out.target.text !== "$()" && !/^\/dev\/(?:std|fd\/|tty)/.test(out.target.text);
+  return scope && toFile(scope.redirects, scope.parent);
 }
-function toFile(command) {
-  let fd = sink(command.redirects, 1);
-  for (let scope = command.scope; scope && fd !== "file"; scope = scope.parent) fd = sink(scope.redirects, fd);
-  return fd === "file";
+function isHidden({ redirects, scope, pipe, part: part2 = 0 }) {
+  const file = toFile(redirects, scope);
+  if (file !== void 0 || !pipe || part2 === pipe.parts.length - 1) return file === true;
+  return pipe.parts.at(-1).every((last) => toFile(last.redirects, last.scope) ?? (program(last.words) === "wc" || TOOLS.has(program(last.words)) && !inputOf2(last)));
 }
 var isScript = ({ words }, count3, script) => words.length === count3 && words[0]?.text === "node" && words[1]?.text === "-e" && words[2]?.text === script;
 function isNames(command) {
@@ -7146,7 +7137,7 @@ function secretFile(command, names) {
 function secretCommandReason(commands, cwd2) {
   const names = new Names();
   for (const command of commands) {
-    if (toFile(command)) continue;
+    if (isHidden(command)) continue;
     if (isDump(command)) return DUMP_REASON;
     const file = isNames(command) ? void 0 : secretFile(command, names);
     if (file) return secretReason(file, cwd2);
@@ -7235,7 +7226,7 @@ function readPaths(command) {
   return file ? configs([file.value && pathOf(file.value, call.folder)]) : [call.repo];
 }
 function remoteReads(commands) {
-  return commands.filter((command) => !toFile(command) || gitCall(command)?.sub === "ls-remote").flatMap(readPaths).filter((path) => path !== void 0);
+  return commands.filter((command) => !isHidden(command) || gitCall(command)?.sub === "ls-remote").flatMap(readPaths).filter((path) => path !== void 0);
 }
 function remoteReason(client) {
   const command = `${clientRead(workspacePrefix(client))} config --get remote.<remote>.url | sed -nE '${SLUG_SCRIPT}'`;

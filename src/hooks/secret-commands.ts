@@ -141,29 +141,20 @@ function scriptIn(code: string): string | undefined {
   return undefined;
 }
 
-// The descriptor of the scope around that a descriptor writes to, or 'file'. The last redirect wins,
-// and a copy (`2>&1`) takes the state before it.
-function sink(redirects: Redirect[], fd: number): number | 'file' {
-  for (let i = redirects.length - 1; i >= 0; i--) {
-    const { fd: from, op, target } = redirects[i]!;
-    if (from !== fd || op.startsWith('<')) continue;
-    const copy = op === '>&' ? target.text : /^\/dev\/(?:fd\/(\d+)|stdout|stderr)$/.exec(target.text)?.[1] ?? { '/dev/stdout': '1', '/dev/stderr': '2' }[target.text];
-    if (copy === undefined) {
-      // A terminal, or a program that gets the output.
-      if (target.text === '/dev/tty' || target.text === '$()') return -1;
-      return 'file';
-    }
-    if (!/^\d+$/.test(copy)) return 'file';
-    fd = Number(copy);
-  }
-  return fd;
+// Where the last redirect of stdout, of the command or of a group around it, sends the output: true for
+// a file, false for a terminal, a descriptor, or a program, and undefined with no redirect.
+function toFile(redirects: Redirect[], scope: Scope | undefined): boolean | undefined {
+  const out = redirects.findLast((r) => r.fd === 1 && !r.op.startsWith('<'));
+  if (out) return out.op !== '>&' && out.target.text !== '$()' && !/^\/dev\/(?:std|fd\/|tty)/.test(out.target.text);
+  return scope && toFile(scope.redirects, scope.parent);
 }
 
-// True when the output of the command goes to a file.
-export function toFile(command: Command): boolean {
-  let fd = sink(command.redirects, 1);
-  for (let scope: Scope | undefined = command.scope; scope && fd !== 'file'; scope = scope.parent) fd = sink(scope.redirects, fd);
-  return fd === 'file';
+// True when the output of the command reaches no transcript: it goes to a file, or the last part of
+// its pipe prints nothing of it.
+export function isHidden({ redirects, scope, pipe, part = 0 }: Command): boolean {
+  const file = toFile(redirects, scope);
+  if (file !== undefined || !pipe || part === pipe.parts.length - 1) return file === true;
+  return pipe.parts.at(-1)!.every((last) => toFile(last.redirects, last.scope) ?? (program(last.words) === 'wc' || (TOOLS.has(program(last.words)) && !inputOf(last))));
 }
 
 const isScript = ({ words }: Command, count: number, script: string) => words.length === count && words[0]?.text === 'node' && words[1]?.text === '-e' && words[2]?.text === script;
@@ -378,7 +369,7 @@ function secretFile(command: Command, names: Names): Found | undefined {
 export function secretCommandReason(commands: Command[], cwd: string): string | undefined {
   const names = new Names();
   for (const command of commands) {
-    if (toFile(command)) continue;
+    if (isHidden(command)) continue;
     if (isDump(command)) return DUMP_REASON;
     const file = isNames(command) ? undefined : secretFile(command, names);
     if (file) return secretReason(file, cwd);
