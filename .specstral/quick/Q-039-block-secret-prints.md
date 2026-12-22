@@ -5,7 +5,7 @@ type: feature
 rigor: strict
 changelog:
   - "Added: Specstral stops a tool call that would print a secret file, an environment dump, or the remote URL of a client repo, and git in a client repo outside the safe form, before it runs. The message names the safe way."
-status: building
+status: done
 spec_hash: 9c6b6c4182523f83584fc555965a902c53ea9aa8f83d522bb1839519cd80c25b
 ac_test_commits:
   - 52663ce8bf5bd4c228d07fbfe752ba5a9a376711 9c6b6c418252
@@ -37,7 +37,7 @@ quick
 - [x] AC-05: every other call runs as before
 - [x] AC-06: no secret value in the trace of build-live-write and release-workspace-declined-resume, 6 runs each
 - [x] review (8 lenses, one verifier per Medium finding and a panel for the High one; 2 fix rounds; 5 findings open as blockers; skipped: UI/a11y: no UI; data/API contract: no public interface, stored format, or config key)
-- [x] verify (checker, pass): `npm run check` (1303 tests, 0 failing), each `src/` commit holds its rebuilt bundle, 52663ce red (25 failing), the AC tests unchanged, `specstral check Q-039` 0 errors; evals and manual check below; verify fix 1: F-65 to F-67, then 1928 recorded tool calls replayed with no new false block
+- [x] verify (checker, pass): `npm run check` (1303 tests, 0 failing), each `src/` commit holds its rebuilt bundle, 52663ce red (25 failing), the AC tests unchanged, `specstral check Q-039` 0 errors; evals and manual check below; verify fix 1: F-65 to F-67, then 1928 recorded tool calls replayed with no new false block; CI green on PR #58
 
 ## AC tests
 
