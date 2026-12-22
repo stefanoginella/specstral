@@ -9,6 +9,7 @@ ac_test_commits:
   - 8842f190fb42fb1de082814346e4091756f059c8 bb1625c19fed
   - e495784c993200cac223833059aac1d38377a8fc f2e082150b24
   - 95007ca5d979927a5bfc9a684ebf7981da3f8f30 eb46a83b52eb
+  - 0c781670646d82ba09e7637b9e060344e3c25903 90f7fe444c50
 ---
 
 ## Spec
@@ -51,6 +52,7 @@ quick
 - 8842f19: node --test test/model-release.test.ts test/audit-agents.test.ts test/eval-suite-run.test.ts → 12 failing of 40: AC-01 the stub `claude` gets `--model claude-opus-5-5` and no 5.6 agent models; AC-03 `testing.md` has only the delete-prose rule for a new model; AC-04 no stop line in `researcher.md` and `explorer.md`, no rule for a read-only Sonnet agent; AC-05 `AGENTS.md` and the bug report form name 5.5. AC-02: the paid run of all cases at verify
 - e495784: node scripts/check-evals.ts → green: only the comment line that traces AC-02 changed to the text of D-09; the paid run proves the AC
 - 95007ca: node scripts/check-evals.ts → green: the same comment line, now with D-12
+- 0c78167: node --test test/baseline-evidence-list.test.ts → 7 failing: 6 votes with a list get `return: no shape`; one vote with text on the line and below keeps only the first line (AC-06)
 
 ## Findings
 
@@ -71,6 +73,12 @@ quick
 | F-13 | Low | medium | yes | documentation quality | .specstral/architecture/project-files.md:103 | doc-wrong: a model name means the version that the installed Claude Code knows, not the latest | listed |
 | F-14 | Low | high | no | test quality | test/model-release.test.ts:61 | missing-ac-test: the AC-03 test has a fixed list of 3 places, so a missing place passes | listed |
 | F-15 | Medium | medium | no | correctness | plugin/agents/explorer.md:21 | regression: after the F-01 fix, the critic could stop before a folder that no map line names | fixed in 6e6211f |
+| F-16 | Medium | high | no | correctness | src/baseline/record.ts:214 | edge-path: a code block below a list item is stored as evidence, with lines of the reviewed code | fixed in 79d4ba1 (red: the evidence holds the code line) |
+| F-17 | Medium | high | no | correctness | src/baseline/record.ts:213 | edge-path: a quote after a citation in backticks (19 of 169 real returns), with a colon, or on the next list line gets no quote check | fixed in 79d4ba1 (red: the quote stays in the report) |
+| F-18 | Medium | high | yes | correctness | src/baseline/record.ts:212 | edge-path: a field name inside the evidence replaces the real field (`verdict: refuted`) | fixed in 79d4ba1 (red: the vote is rejected) |
+| F-19 | Low | high | no | correctness | src/baseline/record.ts:210 | edge-path: an indented or capitalized field name does not end the evidence (0 of 169 real returns) | listed |
+| F-20 | Low | high | no | correctness | src/baseline/record.ts:217 | edge-path: a lone list marker counts as evidence | fixed in 79d4ba1 (red: a lone `-` has a shape) |
+| F-21 | Low | high | no | test quality | test/baseline-evidence-list.test.ts:176 | missing-ac-test: no case for a lone marker, a code block, or a near-form citation | fixed in 79d4ba1 |
 
 ## Decisions
 
