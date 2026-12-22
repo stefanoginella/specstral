@@ -6753,6 +6753,7 @@ var Reader = class {
   }
   // Adds a simple command, without its wrappers, and reads the script or the action that it runs.
   run(words, assignments, redirects, from) {
+    const envFiles = [];
     for (; ; ) {
       const name2 = program(words);
       const wrapper = WRAPPERS.get(name2);
@@ -6762,6 +6763,7 @@ var Reader = class {
         if (operands[0]?.text !== wrapper.sub) break;
         ({ options: options2, operands } = splitArgs(operands.slice(1), wrapper, true));
       }
+      envFiles.push(...options2.flatMap(({ name: option, value }) => option === "env-file" && value ? [value] : []));
       if (name2 === "command" && options2.some((o) => /^v$/i.test(o.name))) break;
       let start = wrapper.skip ?? 0;
       const added = [];
@@ -6778,7 +6780,7 @@ var Reader = class {
       if (added.length > 0) assignments = [...assignments, ...added];
       words = operands.slice(start);
     }
-    const command = this.add(words, assignments, redirects, from);
+    const command = Object.assign(this.add(words, assignments, redirects, from), { envFiles });
     const name = program(words);
     if (name === "cd" || name === "pushd" || name === "popd") {
       this.place = follow(this.place, words);
@@ -7122,7 +7124,7 @@ function inlineOf(command) {
   const spec = INTERPRETERS.get(program(command.words).replace(/^(python|ruby|perl)[\d.]+$/, "$1"));
   if (!spec) return void 0;
   const args = splitArgs(command.words.slice(1), spec, true);
-  const envFiles = args.options.flatMap(({ name, value }) => value && name.startsWith("env-file") ? [value] : []);
+  const envFiles = [...command.envFiles ?? [], ...args.options.flatMap(({ name, value }) => value && name.startsWith("env-file") ? [value] : [])];
   const { operands } = args;
   if (has(args, spec.code)) {
     const given = args.options.flatMap(({ name, value }) => value && spec.code.includes(name) ? [value] : []);

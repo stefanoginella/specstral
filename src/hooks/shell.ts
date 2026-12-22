@@ -42,6 +42,7 @@ export interface Command {
   from: Command | undefined; // The `xargs` or `find` that runs the command on its files.
   pipe?: Pipe; // The innermost pipe around the command, and the index of its part.
   part?: number;
+  envFiles?: Word[]; // The files that a wrapper loads for the command: `uv run --env-file .env`.
 }
 
 export interface Args {
@@ -615,6 +616,7 @@ class Reader {
 
   // Adds a simple command, without its wrappers, and reads the script or the action that it runs.
   private run(words: Word[], assignments: Command['assignments'], redirects: Redirect[], from: Command | undefined): void {
+    const envFiles: Word[] = [];
     for (;;) {
       const name = program(words);
       const wrapper = WRAPPERS.get(name);
@@ -624,6 +626,7 @@ class Reader {
         if (operands[0]?.text !== wrapper.sub) break;
         ({ options, operands } = splitArgs(operands.slice(1), wrapper, true));
       }
+      envFiles.push(...options.flatMap(({ name: option, value }) => (option === 'env-file' && value ? [value] : [])));
       // `command -v` only looks a program up.
       if (name === 'command' && options.some((o) => /^v$/i.test(o.name))) break;
       let start = wrapper.skip ?? 0;
@@ -641,7 +644,7 @@ class Reader {
       if (added.length > 0) assignments = [...assignments, ...added];
       words = operands.slice(start);
     }
-    const command = this.add(words, assignments, redirects, from);
+    const command = Object.assign(this.add(words, assignments, redirects, from), { envFiles });
     const name = program(words);
     if (name === 'cd' || name === 'pushd' || name === 'popd') {
       this.place = follow(this.place, words);

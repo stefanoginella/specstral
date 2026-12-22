@@ -322,7 +322,7 @@ function inlineOf(command: Command): { args: Args; scripts: string[]; files: Wor
   const spec = INTERPRETERS.get(program(command.words).replace(/^(python|ruby|perl)[\d.]+$/, '$1'));
   if (!spec) return undefined;
   const args = splitArgs(command.words.slice(1), spec, true);
-  const envFiles = args.options.flatMap(({ name, value }) => (value && name.startsWith('env-file') ? [value] : []));
+  const envFiles = [...(command.envFiles ?? []), ...args.options.flatMap(({ name, value }) => (value && name.startsWith('env-file') ? [value] : []))];
   const { operands } = args;
   if (has(args, spec.code)) {
     const given = args.options.flatMap(({ name, value }) => (value && spec.code.includes(name) ? [value] : []));

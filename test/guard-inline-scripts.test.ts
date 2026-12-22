@@ -50,6 +50,17 @@ test('Q-039.AC-02: an inline script that gets a secret file through --env-file i
     allowed: ['node --env-file=.env app.mjs', 'node --env-file=.env.example -p process.env.PORT'],
   }));
 
+test('Q-039.AC-02: an inline script that gets a secret file through the --env-file of uv run is denied, and a program that gets it runs', () =>
+  guardTable(ROOT, {
+    denied: [
+      `uv run --env-file .env python -c "import os; print(os.environ['SYNC_TOKEN'])"`,
+      `uv run --env-file=.env python -c "import os; print(os.environ['SYNC_TOKEN'])"`,
+      `uv run --env-file .env python - <<'PY'\nimport os\nprint(os.environ['SYNC_TOKEN'])\nPY`,
+    ],
+    reason: /^\.env is a secret file/,
+    allowed: ['uv run --env-file .env python app.py', 'uv run --env-file .env python -m pytest', `uv run --env-file .env.example python -c "import os; print(os.environ['PORT'])"`],
+  }));
+
 test('Q-039.AC-02: an inline script that prints the whole environment is denied', () =>
   guardTable(ROOT, {
     denied: [
