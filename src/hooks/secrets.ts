@@ -54,6 +54,7 @@ export function globSecret(glob: string): string | undefined {
 export interface Found {
   file: string;
   folder: string | undefined;
+  top?: boolean; // It starts from the top of the git repo that holds the folder.
 }
 
 // The reason of a denial: the file and the names command, which reads only a .env* file. The next call

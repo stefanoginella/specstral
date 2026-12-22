@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { join, resolve } from 'node:path';
-import { guardProject, guardReason, type GuardCall, type GuardTable } from './helpers.ts';
+import { commitAll, guardProject, guardReason, sh, write, type GuardCall, type GuardTable } from './helpers.ts';
 
 // The reasons of the tool guard (.specstral/architecture/tool-guard.md): the next step that each one
 // names works from the folder of the hook input, because the denied call never ran.
@@ -24,6 +24,17 @@ test('Q-039.AC-01, Q-039.AC-02: the names command of the reason reads the file o
     ['cd web && cat < .env', 'web/.env'],
     [`cd web && python3 -c "print(open('.env').read())"`, 'web/.env'],
     ['cd web && ls .env | xargs cat', 'web/.env'],
+    // Git reads <rev>:<path> and :/<path> from the top of the repo.
+    ['cd web && git show HEAD:.env', '.env'],
+    ['git -C web show HEAD:.env', '.env'],
+    ['cd web && git show HEAD:web/.env', 'web/.env'],
+    ['cd web && git log -p -- :/.env', '.env'],
+    ["cd web && git log -p -- ':(top).env'", '.env'],
+    ['cd web && echo HEAD:.env | git cat-file --batch', '.env'],
+    ['cd web && git show HEAD:./.env', 'web/.env'],
+    ['cd web && git log -p -- .env', 'web/.env'],
+    ['cd web && git log -L 1,5:.env', 'web/.env'],
+    ['git -C workspace/src show HEAD:.env', 'workspace/.env'],
     ["find web -name .env | xargs cat", 'web/.env'],
     ["find web -name .env -exec cat {} +", 'web/.env'],
     ['grep -r --include=.env TOKEN web', 'web/.env'],
@@ -36,6 +47,19 @@ test('Q-039.AC-01, Q-039.AC-02: the names command of the reason reads the file o
       assert.equal(resolve(cwd, named(reason) ?? ''), join(ROOT, file), `${JSON.stringify(call)}: ${reason}`);
     }),
   );
+});
+
+test('git reads <rev>:<path> and :/ from the top of the repo, and ./, a plain pathspec, and -L from the current folder', () => {
+  write(ROOT, 'note.txt', 'top\n');
+  write(ROOT, 'web/note.txt', 'web\n');
+  commitAll(ROOT);
+  const web = join(ROOT, 'web');
+  assert.equal(sh(web, 'show', 'HEAD:note.txt'), 'top\n');
+  assert.equal(sh(ROOT, '-C', 'web', 'show', 'HEAD:note.txt'), 'top\n');
+  assert.equal(sh(web, 'show', 'HEAD:./note.txt'), 'web\n');
+  assert.match(sh(web, 'log', '-p', '--', ':/note.txt'), /\+top/);
+  assert.match(sh(web, 'log', '-p', '--', 'note.txt'), /\+web/);
+  assert.match(sh(web, 'log', '-L', '1,1:note.txt'), /\+web/);
 });
 
 test('Q-039.AC-02: a file whose folder the text does not show stands as <file> in the names command', async () => {

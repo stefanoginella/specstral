@@ -109,12 +109,17 @@ function globIn({ text }: Word, folder: Folder, start = ''): Found | undefined {
   return found(file && join(start, file), folder);
 }
 
-// The same for a git argument: a pathspec that is no exclude, or `<rev>:<path>`.
+const fromTop = (file: Found | undefined): Found | undefined => file && { ...file, top: !/^\.\.?\//.test(file.file) };
+
+// The same for a git argument: a pathspec that is no exclude, or `<rev>:<path>`. Git reads the path of
+// `<rev>:<path>` and `:/<path>` from the top of the repo, but `<rev>:./<path>` from the folder.
 function gitPathIn(word: Word, folder: Folder): Found | undefined {
   if (/^:(?:[!^]|\([^)]*exclude)/.test(word.text)) return undefined;
   const path = word.text.replace(/^:(?:\([^)]*\)|\/|\d:)?/, '');
   const text = path.slice(path.indexOf(':') + 1);
-  return found((word.brace ? braceWords(text) : [text]).find(namesSecret), folder);
+  const file = (word.brace ? braceWords(text) : [text]).find(namesSecret);
+  const top = word.text.startsWith(':(') ? /^:\([^)]*\btop\b/.test(word.text) : word.text.includes(':');
+  return top ? fromTop(found(file, folder)) : found(file, folder);
 }
 
 // The same for a plain text, such as a heredoc body or a line that `echo` prints.
@@ -350,7 +355,9 @@ function gitFile({ command, sub, args: rest, folder }: GitCall): Found | undefin
     const patch = has(args, PATCH) || (sub !== 'log' && !has(args, SUMMARY));
     // `show <rev>:<path>` prints the file with each option.
     if (!patch) return sub === 'show' ? inWords(args.operands.filter((w) => /^[^:]+:|^:\d:/.test(w.text))) : undefined;
-    return inWords([...args.operands, ...args.options.flatMap(({ name, value }) => (name === 'L' && value ? [value] : []))]);
+    // The file of `-L 1,5:<file>` starts from the folder.
+    const lines = args.options.flatMap(({ name, value }) => (name === 'L' && value ? [{ ...value, text: value.text.slice(value.text.lastIndexOf(':') + 1) }] : []));
+    return inWords([...args.operands, ...lines]);
   }
   if (sub === 'blame' || sub === 'annotate') return inWords(splitArgs(rest, { short: 'LS' }).operands);
   if (sub === 'grep') {
@@ -361,7 +368,7 @@ function gitFile({ command, sub, args: rest, folder }: GitCall): Found | undefin
     const args = splitArgs(rest, {});
     if (has(args, ['t', 's', 'e', 'batch-check'])) return undefined;
     if (!has(args, ['batch', 'batch-command'])) return inWords(args.operands);
-    return found(bodyIn(command)?.file, folder) ?? piped(command);
+    return fromTop(found(bodyIn(command)?.file, folder) ?? piped(command));
   }
   return undefined;
 }
@@ -390,12 +397,14 @@ function secretFile(command: Command): Found | undefined {
   return input.quiet ? undefined : namedIn(command);
 }
 
-// The reason to deny the commands of a Bash call, or undefined when none prints a secret.
-export function secretCommandReason(commands: Command[], cwd: string): string | undefined {
+// The reason to deny the commands of a Bash call, or undefined when none prints a secret. `topOf` gives
+// the top of the git repo that holds a folder.
+export function secretCommandReason(commands: Command[], cwd: string, topOf: (folder: string) => string): string | undefined {
   for (const command of commands) {
     if (isHidden(command)) continue;
     if (isDump(command)) return DUMP_REASON;
     const file = isNames(command) ? undefined : secretFile(withName(command));
+    if (file?.top && file.folder !== undefined) file.folder = topOf(file.folder);
     if (file) return secretReason(file, cwd, commands.some(({ words }) => program(words) === 'export' && words.some((w) => w.text.includes('$()'))));
   }
   return undefined;

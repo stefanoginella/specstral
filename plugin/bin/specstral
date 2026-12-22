@@ -6963,11 +6963,14 @@ function globIn({ text }, folder, start = "") {
   const file = globSecret(text);
   return found(file && join15(start, file), folder);
 }
+var fromTop = (file) => file && { ...file, top: !/^\.\.?\//.test(file.file) };
 function gitPathIn(word, folder) {
   if (/^:(?:[!^]|\([^)]*exclude)/.test(word.text)) return void 0;
   const path = word.text.replace(/^:(?:\([^)]*\)|\/|\d:)?/, "");
   const text = path.slice(path.indexOf(":") + 1);
-  return found((word.brace ? braceWords(text) : [text]).find(namesSecret), folder);
+  const file = (word.brace ? braceWords(text) : [text]).find(namesSecret);
+  const top = word.text.startsWith(":(") ? /^:\([^)]*\btop\b/.test(word.text) : word.text.includes(":");
+  return top ? fromTop(found(file, folder)) : found(file, folder);
 }
 function textIn(text, folder) {
   return found(text.split(/\s+/).map((part2) => part2.slice(part2.indexOf(":") + 1)).find(namesSecret), folder);
@@ -7145,7 +7148,8 @@ function gitFile({ command, sub, args: rest, folder }) {
     const args = splitArgs(rest, GIT_LOG);
     const patch = has(args, PATCH) || sub !== "log" && !has(args, SUMMARY);
     if (!patch) return sub === "show" ? inWords(args.operands.filter((w) => /^[^:]+:|^:\d:/.test(w.text))) : void 0;
-    return inWords([...args.operands, ...args.options.flatMap(({ name, value }) => name === "L" && value ? [value] : [])]);
+    const lines2 = args.options.flatMap(({ name, value }) => name === "L" && value ? [{ ...value, text: value.text.slice(value.text.lastIndexOf(":") + 1) }] : []);
+    return inWords([...args.operands, ...lines2]);
   }
   if (sub === "blame" || sub === "annotate") return inWords(splitArgs(rest, { short: "LS" }).operands);
   if (sub === "grep") {
@@ -7156,7 +7160,7 @@ function gitFile({ command, sub, args: rest, folder }) {
     const args = splitArgs(rest, {});
     if (has(args, ["t", "s", "e", "batch-check"])) return void 0;
     if (!has(args, ["batch", "batch-command"])) return inWords(args.operands);
-    return found(bodyIn(command)?.file, folder) ?? piped(command);
+    return fromTop(found(bodyIn(command)?.file, folder) ?? piped(command));
   }
   return void 0;
 }
@@ -7180,11 +7184,12 @@ function secretFile(command) {
   if (!input) return inlineFile(command);
   return input.quiet ? void 0 : namedIn(command);
 }
-function secretCommandReason(commands, cwd2) {
+function secretCommandReason(commands, cwd2, topOf3) {
   for (const command of commands) {
     if (isHidden(command)) continue;
     if (isDump(command)) return DUMP_REASON;
     const file = isNames(command) ? void 0 : secretFile(withName(command));
+    if (file?.top && file.folder !== void 0) file.folder = topOf3(file.folder);
     if (file) return secretReason(file, cwd2, commands.some(({ words }) => program(words) === "export" && words.some((w) => w.text.includes("$()"))));
   }
   return void 0;
@@ -7327,8 +7332,8 @@ function secretGlob(cwd2, { path, glob }) {
   const file = typeof glob === "string" ? globSecret(glob) : void 0;
   return file === void 0 ? void 0 : { file, folder: resolve7(cwd2, typeof path === "string" ? path : "") };
 }
-function secretRule({ cwd: cwd2, tool, input }, commands) {
-  if (tool === "Bash") return secretCommandReason(commands, cwd2);
+function secretRule({ cwd: cwd2, tool, input }, commands, root) {
+  if (tool === "Bash") return secretCommandReason(commands, cwd2, (folder) => topOf2(root, folder));
   let file;
   if (tool === "Read") file = secretPath(cwd2, input.file_path);
   if (tool === "Grep") file = secretPath(cwd2, input.path) ?? secretGlob(cwd2, input);
@@ -7345,13 +7350,17 @@ function clientOf(root) {
   const client = file.isFile() && file.size <= MAX_CONFIG ? workspaceKey(new Project(root)) : void 0;
   return client && !client.problem && isBelow(root, client.dir) && statSync7(join16(client.dir, ".git"), { throwIfNoEntry: false })?.isDirectory() ? client : void 0;
 }
+function topOf2(root, folder) {
+  const client = clientOf(root);
+  return client && inClient(client, folder) ? client.dir : root;
+}
 function decide(raw, cwd2, hook) {
   const call = parseCall(raw, cwd2);
   const root = call && rootOf(call.cwd);
   const ours = typeof call?.agent === "string" && call.agent.startsWith("specstral:");
   if (!root || hook === "guard-client" && ours) return "";
   const commands = call.tool === "Bash" && typeof call.input.command === "string" ? readCommands(call.input.command, call.cwd) : [];
-  const secret = secretRule(call, commands);
+  const secret = secretRule(call, commands, root);
   if (secret !== void 0) return hook === "guard" ? denial(secret) : "";
   const client = commands.length > 0 ? clientOf(root) : void 0;
   if (!client) return "";

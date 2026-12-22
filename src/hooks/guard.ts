@@ -35,8 +35,8 @@ function secretGlob(cwd: string, { path, glob }: Call['input']): Found | undefin
 }
 
 // The reason of the secret rules, or undefined.
-function secretRule({ cwd, tool, input }: Call, commands: Command[]): string | undefined {
-  if (tool === 'Bash') return secretCommandReason(commands, cwd);
+function secretRule({ cwd, tool, input }: Call, commands: Command[], root: string): string | undefined {
+  if (tool === 'Bash') return secretCommandReason(commands, cwd, (folder) => topOf(root, folder));
   let file: Found | undefined;
   if (tool === 'Read') file = secretPath(cwd, input.file_path);
   if (tool === 'Grep') file = secretPath(cwd, input.path) ?? secretGlob(cwd, input);
@@ -62,6 +62,12 @@ function clientOf(root: string): Workspace | undefined {
   return client && !client.problem && isBelow(root, client.dir) && statSync(join(client.dir, '.git'), { throwIfNoEntry: false })?.isDirectory() ? client : undefined;
 }
 
+// The top of the git repo that holds a folder, without a call of git: the client folder, else the root.
+function topOf(root: string, folder: string): string {
+  const client = clientOf(root);
+  return client && inClient(client, folder) ? client.dir : root;
+}
+
 // The rules stand in the order of the contract, and the first break wins. A call gets one reason:
 // `guard-client` is silent on a call that `guard` denies or judges by all the rules.
 function decide(raw: string, cwd: string, hook: Hook): string {
@@ -71,7 +77,7 @@ function decide(raw: string, cwd: string, hook: Hook): string {
   const ours = typeof call?.agent === 'string' && call.agent.startsWith('specstral:');
   if (!root || (hook === 'guard-client' && ours)) return '';
   const commands = call.tool === 'Bash' && typeof call.input.command === 'string' ? readCommands(call.input.command, call.cwd) : [];
-  const secret = secretRule(call, commands);
+  const secret = secretRule(call, commands, root);
   if (secret !== undefined) return hook === 'guard' ? denial(secret) : '';
   const client = commands.length > 0 ? clientOf(root) : undefined;
   if (!client) return '';
