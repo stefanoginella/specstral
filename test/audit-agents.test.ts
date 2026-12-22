@@ -23,10 +23,12 @@ const templatePath = (name: string): string => `templates/${name}.md`;
 const roundUp = (n: number): number => Math.ceil(n / 100) * 100;
 
 // ---------------------------------------------------------------------------------------------------------------
-// AC-01: the sizes and caps of `node scripts/check-budget.ts`, through its exports: its always-on step runs `claude
-// plugin details`, which the `static` CI job checks and the test shards cannot run (M-038 D-13).
+// Q-036.AC-04 (it supersedes AC-01 of M-040, Q-036 D-07): the sizes and caps of `node scripts/check-budget.ts`,
+// through its exports: its always-on step runs `claude plugin details`, which the `static` CI job checks and the test
+// shards cannot run (M-038 D-13). `researcher.md` and `explorer.md` hold a stop line and may pass their 1702287 size by
+// that line only.
 
-// The size in tokens of each agent file at 1702287 (the numbers of AC-01).
+// The size in tokens of each agent file at 1702287.
 const BASE_AGENT_SIZES: Record<string, number> = {
   checker: 3_245,
   explorer: 2_554,
@@ -37,22 +39,44 @@ const BASE_AGENT_SIZES: Record<string, number> = {
   verifier: 4_613,
 };
 
-test('M-040.AC-01: the golden base copies of the 7 agent files have the 1702287 sizes of AC-01', () => {
+// The agents that hold a stop line, and that line, found by its content: the one list line of the file that says
+// until when the agent works, what it marks unknown, and that it stops.
+const STOP_LINE_AGENTS = ['explorer', 'researcher'];
+function stopLine(agent: string): string {
+  const found = readFileSync(join(PLUGIN, agentPath(agent)), 'utf8').split('\n').filter((l) => l.startsWith('- ') && /\buntil\b/i.test(l) && /\bunknown\b/i.test(l) && /\bstop\b/i.test(l));
+  assert.equal(found.length, 1, `${agentPath(agent)} holds ${found.length} stop lines (a list line with "until", "unknown", and "stop"), want 1`);
+  return found[0]!;
+}
+
+for (const agent of STOP_LINE_AGENTS) {
+  test(`Q-036.AC-04: the ${agent} agent keeps working until each part of the request has a good source or is marked unknown, and then stops and returns`, () => {
+    const line = stopLine(agent);
+    assert.match(line, /\b(?:keep|continue|work)\w*\b[^.;]*\buntil\b[^.;]*\b(?:each|every) part\b[^.;]*\bgood\b[^.;]*\bsource\b[^.;]*\bor\b[^.;]*\bunknown\b/i, 'the line does not keep the agent working until each part has a good source or is marked unknown');
+    assert.match(line, /\bunknown\b.*\bstop\b[^.;]*\breturn\b/i, 'the line does not tell the agent to stop and return after that');
+  });
+}
+
+test('Q-036.AC-04: the golden base copies of the 7 agent files have their 1702287 sizes', () => {
   const sizes = Object.fromEntries(AGENTS.map((a) => [a, budget.tokens(chars(readFileSync(join(BASE, agentPath(a)), 'utf8')))]));
   assert.deepEqual(sizes, BASE_AGENT_SIZES);
 });
 
-test('M-040.AC-01: each of the 7 agent files is below its 1702287 size, and each agent cap equals its new size rounded up to the next 100 tokens', () => {
+test('Q-036.AC-04: each of the 7 agent files is below its 1702287 size, researcher and explorer without their stop line, and each agent cap equals its whole size rounded up to the next 100 tokens', () => {
   const rows = budget.budgetRows(PLUGIN).filter((r) => r.name.startsWith('agents/'));
   assert.deepEqual(rows.map((r) => r.name).sort(), AGENTS.map(agentPath).sort());
   const wrong = rows
-    .map((r) => ({ ...r, agent: r.name.slice('agents/'.length, -'.md'.length) }))
-    .filter((r) => !(r.load < BASE_AGENT_SIZES[r.agent]!) || r.cap !== roundUp(r.load))
-    .map((r) => `${r.name}: size ${r.load} (1702287: ${BASE_AGENT_SIZES[r.agent]}), cap ${r.cap} (want ${roundUp(r.load)})`);
+    .map((r) => {
+      const agent = r.name.slice('agents/'.length, -'.md'.length);
+      const text = readFileSync(join(PLUGIN, r.name), 'utf8');
+      const compared = STOP_LINE_AGENTS.includes(agent) ? budget.tokens(chars(text.replace(`${stopLine(agent)}\n`, () => ''))) : r.load;
+      return { ...r, agent, compared };
+    })
+    .filter((r) => !(r.compared < BASE_AGENT_SIZES[r.agent]!) || r.cap !== roundUp(r.load))
+    .map((r) => `${r.name}: size ${r.load}, ${r.compared} to compare (1702287: ${BASE_AGENT_SIZES[r.agent]}), cap ${r.cap} (want ${roundUp(r.load)})`);
   assert.deepEqual(wrong, []);
 });
 
-test('M-040.AC-01: the plan cap equals its new load rounded up to the next 100 tokens, and the plan load counts templates/architecture.md', () => {
+test('Q-036.AC-04: the plan cap equals its new load rounded up to the next 100 tokens, and the plan load counts templates/architecture.md', () => {
   const plan = budget.budgetRows(PLUGIN).find((r) => r.name === 'plan');
   assert.ok(plan, 'no plan row');
   assert.ok(plan.files.includes('templates/architecture.md'), 'the plan load does not count templates/architecture.md');

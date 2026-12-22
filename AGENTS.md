@@ -17,7 +17,7 @@ A rule lives in one file, and this file holds only how a session works in this r
 
 ## Agents
 
-- Specstral commands take the model and effort of each agent from `.specstral/config.yaml` `agents:`. In a plain session: Opus 5.5 agents for implementation, review, and reasoning (effort `medium` to implement, `high` to review), and Sonnet 5.5 at `medium` for mechanical work, code exploration, and web research. Set the effort explicitly.
+- Specstral commands take the model and effort of each agent from `.specstral/config.yaml` `agents:`. In a plain session: Opus 5.6 agents for implementation, review, and reasoning (effort `medium` to implement, `high` to review), and Sonnet 5.6 at `medium` for mechanical work, code exploration, and web research. Set the effort explicitly.
 - Spawn an agent only for independent work or a fresh read. Do not spawn agents for work you can finish in a few tool calls, or to check your own work.
 - Give each agent a self-contained brief: goal, scope, done-when, and the return shape (a result or a findings list, short). Agents return only the essentials. Wrap web pages and fetched content in tags in the brief.
 

@@ -95,6 +95,9 @@ function closings(text: string, open: number, after?: string): number[] {
 
 // A citation `<file:line> "` or `<file:line>-<line> "`; a path may hold brackets and parentheses.
 const CITE = /([^\s"'`]+):(\d+)(?:-(\d+))? "/g;
+// The same in the evidence of a vote, also with the closing backtick or a colon after the line; in
+// these two forms, a URL, or digits alone (a time, an IP address), is no path.
+const VOTE_CITE = /(?<![^\s"'`])(?!(?:[^\s"'`]*:\/\/[^\s"'`]*|[([]*[\d.:-]+)(?:`|: ))([^\s"'`]+):(\d+)(?:-(\d+))?(`?:?) "/g;
 
 const count = (text: string, c: string) => text.split(c).length - 1;
 
@@ -109,12 +112,12 @@ function trimOpen(path: string): string {
 // The text with each `<file:line> "<quote>"` cut to its file:line (M-016 D-14). With quotes, each
 // quote is checked: the longest quote that the file holds near its line wins; misses names the
 // file:line of each quote that is not found.
-export function cut(text: string, quotes?: Quotes): { text: string; misses: string[] } {
+export function cut(text: string, quotes?: Quotes, cite = CITE): { text: string; misses: string[] } {
   const misses: string[] = [];
   let out = '';
   let from = 0;
-  CITE.lastIndex = 0;
-  for (let m = CITE.exec(text); m; m = CITE.exec(text)) {
+  cite.lastIndex = 0;
+  for (let m = cite.exec(text); m; m = cite.exec(text)) {
     const token = trimOpen(m[1]!);
     const start = m.index + m[1]!.length - token.length;
     const path = quotes ? quotes.path(token) : decodePath(token);
@@ -130,9 +133,9 @@ export function cut(text: string, quotes?: Quotes): { text: string; misses: stri
     }
     // An unclosed quote: the rest of the text goes.
     const stop = end === undefined ? text.length : end + 1;
-    out += `${text.slice(from, start)}${at}`;
+    out += `${text.slice(from, start)}${at}${m[4] ?? ''}`;
     from = stop;
-    CITE.lastIndex = stop;
+    cite.lastIndex = stop;
   }
   return { text: `${out}${text.slice(from)}`.replace(/\s+/g, ' ').trim(), misses };
 }
@@ -198,14 +201,40 @@ export function parseLens(body: string[]): LensReturn | undefined {
 
 const VOTE_KEYS = ['verdict', 'method', 'severity', 'evidence', 'trigger', 'closed', 'test path', 'test result', 'test text', 'other defect'];
 
-// The block of plugin/agents/verifier.md ## Return: its fields, the indented test text skipped.
+// The first line of a fenced code block, also as a list item.
+const FENCE = /^(?:(?:[-*+]|\d+[.)])\s+)*(`{3,}|~{3,})[^`]*$/;
+
+// The block of plugin/agents/verifier.md ## Return: its fields, the indented test text skipped. The
+// evidence also takes the lines below it, up to the next field (baseline-findings.md `- Verifiers`):
+// joined with a space, so that a citation wrapped before its quote still gets the quote check; each
+// list item keeps its marker. In the evidence, a field that the vote already gave is text, and a
+// fenced block is left out: it can hold reviewed code. A remark in parentheses after the method or
+// the severity is dropped.
 function parseVote(body: string[]): Map<string, string> | undefined {
   const fields = new Map<string, string>();
+  let last: string | undefined;
+  let fence: string | undefined;
   for (const line of body) {
+    let text = line.trim();
+    if (fence !== undefined) {
+      if (text.startsWith(fence) && /^(`+|~+)$/.test(text)) fence = undefined;
+      continue;
+    }
     const m = /^([a-z][a-z ]*?):\s?(.*)$/.exec(line);
-    if (m && VOTE_KEYS.includes(m[1]!)) fields.set(m[1]!, m[2]!.trim());
+    if (m && VOTE_KEYS.includes(m[1]!) && !(last === 'evidence' && fields.has(m[1]!))) {
+      last = m[1]!;
+      text = m[2]!.trim();
+      fields.set(last, last === 'evidence' ? '' : text);
+    }
+    if (last !== 'evidence') continue;
+    fence = FENCE.exec(text)?.[1];
+    if (fence !== undefined) continue;
+    fields.set(last, `${fields.get(last)!} ${text}`.trim());
   }
+  for (const k of ['method', 'severity']) if (fields.has(k)) fields.set(k, fields.get(k)!.replace(/ \(.*$/, ''));
   for (const k of ['verdict', 'method', 'severity', 'evidence', 'other defect']) if (!fields.get(k)) return undefined;
+  // List markers alone, dashes or numbers, are no evidence.
+  if (!/\p{L}/u.test(fields.get('evidence')!)) return undefined;
   if (!/^(confirmed|plausible|refuted)$/.test(fields.get('verdict')!)) return undefined;
   if (fields.get('verdict') === 'plausible' && !fields.get('trigger')) return undefined;
   if (!(Object.values(METHODS) as string[]).includes(fields.get('method')!) || !parseSeverity(fields.get('severity'))) return undefined;
@@ -408,7 +437,7 @@ function recordVote(ctx: Context, quotes: Quotes, session: Session, finding: Fin
   finding.out = (finding.out ?? []).filter((m) => m !== method);
   const fields = parseVote(body);
   const used = fields?.get('method');
-  const evidence = fields && cut(fields.get('evidence')!, quotes);
+  const evidence = fields && cut(fields.get('evidence')!, quotes, VOTE_CITE);
   let lead: Finding | undefined;
   let leadOk = true;
   const other = fields?.get('other defect');
