@@ -42,3 +42,69 @@ test('Q-039.AC-02: a file after an inline script is an input file, also when the
     reason: /^\.env is a secret file/,
     allowed: [`node --eval='console.log(process.argv[1])' README.md`, `node --print='require("./package.json").key'`, `node -e 'console.log(1)' print README.md`, `perl -i -pe 's/a/b/' .env`],
   }));
+
+test('Q-039.AC-02: an inline script that gets a secret file through --env-file is denied, and a program that gets it runs', () =>
+  guardTable(ROOT, {
+    denied: ['node --env-file=.env -p process.env.SYNC_TOKEN', `node --env-file .env -e 'console.log(process.env.SYNC_TOKEN)'`, `node --env-file-if-exists=.env -p process.env.X`, `bun --env-file=.env -e 'console.log(1)'`, "node --env-file=.env <<'JS'\nconsole.log(process.env.X)\nJS"],
+    reason: /^\.env is a secret file/,
+    allowed: ['node --env-file=.env app.mjs', 'node --env-file=.env.example -p process.env.PORT'],
+  }));
+
+test('Q-039.AC-02: an inline script that prints the whole environment is denied', () =>
+  guardTable(ROOT, {
+    denied: [
+      'node -p process.env',
+      `node -p 'JSON.stringify(process.env, null, 2)'`,
+      `node --print='process.env'`,
+      `node -e "console.log(process.env)"`,
+      `node -e "console.log('env:', process.env)"`,
+      `node -e "console.log(JSON.stringify(process.env))"`,
+      `node -e "console.log({ ...process.env })"`,
+      `node -e "console.log(Object.entries(process.env))"`,
+      `python3 -c "import os; print(os.environ)"`,
+      `python3 -c "import os; print(dict(os.environ))"`,
+      `python3 -c "import os, json; print(json.dumps(dict(os.environ)))"`,
+      "python3 - <<'PY'\nimport os\nprint(os.environ.items())\nPY",
+      `ruby -e "p ENV.to_h"`,
+      `ruby -e "puts ENV.inspect"`,
+      `perl -e 'print %ENV'`,
+    ],
+    reason: /every environment variable/,
+    allowed: [
+      'node -p process.env.PORT',
+      `node -p 'process.env["PORT"]'`,
+      `node -p 'Object.keys(process.env)'`,
+      `node -e 'console.log(process.env.PORT ?? "none")'`,
+      `node -e 'require("child_process").spawn("npm", ["test"], { env: process.env })'`,
+      `node -e 'console.log(require("child_process").execSync("git log", { env: process.env }).toString())'`,
+      `python3 -c "import os; print(os.environ['PORT'])"`,
+      `python3 -c "import os; print(os.environ.get('PORT'))"`,
+      `python3 -c "import os; print(sorted(os.environ))"`,
+      `ruby -e "p ENV['PORT']"`,
+      `ruby -e "p ENV.fetch('PORT')"`,
+      `ruby -e "puts ENV.keys"`,
+      `perl -e 'print $ENV{PORT}'`,
+      'node -p process.env > env.txt',
+      'node -p process.env | grep -q PORT',
+    ],
+  }));
+
+test('Q-039.AC-02: an inline script or a read tool behind a package runner is denied', () =>
+  guardTable(ROOT, {
+    denied: [
+      `uv run python -c "print(open('.env').read())"`,
+      `uv run --with requests python -c "print(open('.env').read())"`,
+      `uv run python - <<'PY'\nprint(open('.env').read())\nPY`,
+      `poetry run python -c "print(open('.env').read())"`,
+      `pipenv run python -c "print(open('.env').read())"`,
+      `npx tsx -e 'console.log(require("fs").readFileSync(".env","utf8"))'`,
+      `npx --yes -p tsx tsx -e 'console.log(require("fs").readFileSync(".env","utf8"))'`,
+      `bunx tsx -e 'console.log(require("fs").readFileSync(".env","utf8"))'`,
+      'pnpm exec cat .env',
+      'pnpm --filter web exec cat .env',
+      `bundle exec ruby -e 'puts File.read(".env")'`,
+      'find . -name .env | xargs npx cat',
+    ],
+    reason: /\.env is a secret file/,
+    allowed: ['uv run python app.py', 'uv sync', 'npx prettier --check .', 'npx', 'pnpm exec', 'pnpm install', 'bundle exec rspec', `npx tsx -e 'console.log(1)'`],
+  }));

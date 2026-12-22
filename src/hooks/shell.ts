@@ -101,6 +101,7 @@ export const program = (words: Word[]): string => basename(words[0]?.text ?? '')
 interface Wrapper extends ArgSpec {
   skip?: number; // The operands before the command.
   assigns?: boolean; // `NAME=value` words can stand before the command.
+  sub?: string; // The subcommand that runs a command: `uv run`.
 }
 
 export const XARGS: ArgSpec = { short: 'InPLsdEaRSJ', long: ['max-args', 'max-procs', 'max-chars', 'delimiter', 'arg-file'] };
@@ -119,6 +120,13 @@ const WRAPPERS = new Map<string, Wrapper>([
   ['gtimeout', { short: 'sk', long: ['signal', 'kill-after'], skip: 1 }],
   ['env', { short: 'uCSP', long: ['unset', 'chdir', 'split-string'], assigns: true }],
   ['xargs', XARGS],
+  ['npx', { short: 'pcw', long: ['package', 'call', 'workspace'] }],
+  ['bunx', { short: 'p', long: ['package'] }],
+  ['pnpm', { short: 'CF', long: ['dir', 'filter'], sub: 'exec' }],
+  ['uv', { short: 'pw', long: ['with', 'python', 'env-file', 'extra', 'group', 'package', 'project', 'directory'], sub: 'run' }],
+  ['poetry', { short: 'CP', long: ['directory', 'project'], sub: 'run' }],
+  ['pipenv', { sub: 'run' }],
+  ['bundle', { sub: 'exec' }],
 ]);
 const SHELLS = new Set(['bash', 'sh', 'zsh', 'dash', 'ksh']);
 
@@ -618,7 +626,11 @@ class Reader {
       const name = program(words);
       const wrapper = WRAPPERS.get(name);
       if (!wrapper) break;
-      const { options, operands } = splitArgs(words.slice(1), wrapper, true);
+      let { options, operands } = splitArgs(words.slice(1), wrapper, true);
+      if (wrapper.sub !== undefined) {
+        if (operands[0]?.text !== wrapper.sub) break;
+        ({ options, operands } = splitArgs(operands.slice(1), wrapper, true));
+      }
       // `command -v` only looks a program up.
       if (name === 'command' && options.some((o) => /^v$/i.test(o.name))) break;
       let start = wrapper.skip ?? 0;

@@ -291,23 +291,35 @@ function namedIn(command: Command): Found | undefined {
   return first(files, (w) => pathIn(w, command.folder)) ?? first(globs, (w) => globIn(w, start));
 }
 
+// A call that prints the whole environment: maybe a text first, a function that keeps the values, or a copy.
+const PRINTS_ENV = new RegExp(
+  [
+    String.raw`\b(?:console\.\w+|(?:process|sys)\.stdout\.write|p?print|puts|pp?)\s*(?:\(\s*)?(?:(?:"[^"]*"|'[^']*')\s*,\s*)?`,
+    String.raw`(?:(?:JSON\.stringify|Object\.(?:entries|values)|(?:util\.)?inspect|json\.dumps|dict|str|repr)\(\s*)*(?:\{\s*(?:\.\.\.|\*\*))?`,
+    String.raw`(?:process\.env|os\.environ|%?ENV)(?:\.(?:items|values|copy|to_h|to_a|to_s|inspect)\b(?:\(\))?)?(?=\s*(?:[,;)}\n]|$))`,
+  ].join(''),
+);
+
 // The scripts in the text of an interpreter call, and the files that it gives them.
-function inlineOf(spec: Interpreter, command: Command): { args: Args; scripts: string[]; files: Word[] } | undefined {
+function inlineOf(command: Command): { args: Args; scripts: string[]; files: Word[] } | undefined {
+  const spec = INTERPRETERS.get(program(command.words).replace(/^(python|ruby|php|perl|lua)[\d.]+$/, '$1'));
+  if (!spec) return undefined;
   const args = splitArgs(command.words.slice(1), spec, true);
+  const envFiles = args.options.flatMap(({ name, value }) => (value && name.startsWith('env-file') ? [value] : []));
   const { operands } = args;
   if (has(args, spec.code)) {
     const given = args.options.flatMap(({ name, value }) => (value && spec.code.includes(name) ? [value] : []));
     const [scripts, files] = given.length > 0 ? [given, operands] : [operands.slice(0, 1), operands.slice(1)];
-    return { args, scripts: scripts.map((w) => w.text), files: files.filter((w) => !w.text.startsWith('-')) };
+    return { args, scripts: scripts.map((w) => w.text), files: [...envFiles, ...files.filter((w) => !w.text.startsWith('-'))] };
   }
   // The script of a heredoc: `python3 - <<EOF`.
   const body = command.redirects.findLast((r) => r.body !== undefined)?.body;
   if (body === undefined || (operands[0] && operands[0].text !== '-')) return undefined;
-  return { args, scripts: [body], files: operands.slice(1) };
+  return { args, scripts: [body], files: [...envFiles, ...operands.slice(1)] };
 }
 
-function inlineFile(spec: Interpreter, command: Command, names: Names): Found | undefined {
-  const inline = inlineOf(spec, command);
+function inlineFile(command: Command, names: Names): Found | undefined {
+  const inline = inlineOf(command);
   // `perl -i` prints to the file.
   if (!inline || has(inline.args, ['i'])) return undefined;
   return first(inline.scripts, (code) => found(scriptIn(code), command.folder)) ?? first(inline.files, (w) => pathIn(w, command.folder)) ?? stdinFile(command) ?? names.given(command);
@@ -343,7 +355,11 @@ function gitFile({ command, sub, args: rest, folder }: GitCall, names: Names): F
 }
 
 // True for a command that prints the whole environment.
-function isDump({ words, from }: Command): boolean {
+function isDump(command: Command): boolean {
+  const { words, from } = command;
+  const inline = inlineOf(command);
+  // `node -p` prints the value of its script.
+  if (inline) return inline.scripts.some((code) => PRINTS_ENV.test(has(inline.args, ['p', 'print']) ? `print(${code}` : code));
   const name = program(words);
   if (name === 'set') return words.length === 1;
   // `xargs` and `find` give the command its arguments.
@@ -359,10 +375,7 @@ function isDump({ words, from }: Command): boolean {
 function secretFile(command: Command, names: Names): Found | undefined {
   const git = gitCall(command);
   if (git) return gitFile(git, names);
-  if (inputOf(command)) return namedIn(command) ?? names.given(command);
-  const name = program(command.words);
-  const interpreter = INTERPRETERS.get(name.replace(/^(python|ruby|php|perl|lua)[\d.]+$/, '$1'));
-  return interpreter && inlineFile(interpreter, command, names);
+  return inputOf(command) ? (namedIn(command) ?? names.given(command)) : inlineFile(command, names);
 }
 
 // The reason to deny the commands of a Bash call, or undefined when none prints a secret.
