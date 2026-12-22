@@ -1,7 +1,7 @@
 import { gitCall } from './client-git.ts';
 import type { GitCall } from './client-git.ts';
 import { DUMP_REASON, NAMES_SCRIPT, braceWords, isSecretPath, namesSecret, secretReason } from './secrets.ts';
-import { has, program, splitArgs } from './shell.ts';
+import { XARGS, has, program, splitArgs } from './shell.ts';
 import type { Args, ArgSpec, Command, Pipe, Redirect, Scope, Word } from './shell.ts';
 
 // The Bash rules of .specstral/architecture/tool-guard.md ## Secrets: a command that prints a part
@@ -12,12 +12,15 @@ interface Tool extends ArgSpec {
   given?: string[]; // unless one of these options gives it.
   none?: boolean; // The tool reads only its stdin.
   quiet?: string[]; // The options with which it prints no part of a line.
-  inputs?: string[]; // The options whose value names an input file.
+  inputs?: string[]; // The options whose value is a glob of input files,
+  files?: string[]; // or the path of one.
+  runs?: boolean; // The first operand is a command: the options end there.
 }
 
 const GREP: Tool = {
   short: 'efABCmdD',
   long: ['regexp', 'file', 'include', 'exclude', 'exclude-from', 'exclude-dir', 'max-count', 'after-context', 'before-context', 'context', 'label', 'binary-files', 'directories', 'devices'],
+  counts: ['A', 'B', 'C', 'after-context', 'before-context', 'context'],
   first: true,
   given: ['e', 'f', 'regexp', 'file'],
   quiet: ['q', 'c', 'l', 'L', 'quiet', 'silent', 'count', 'files-with-matches', 'files-without-match'],
@@ -31,9 +34,9 @@ const RG: Tool = {
   quiet: ['q', 'c', 'l', 'quiet', 'count', 'count-matches', 'files', 'files-with-matches', 'files-without-match'],
   inputs: ['g', 'glob', 'iglob'],
 };
-const SED: Tool = { short: 'efl', long: ['expression', 'file', 'line-length'], first: true, given: ['e', 'f', 'expression', 'file'], quiet: ['i', 'I', 'in-place'] };
+const SED: Tool = { short: 'efl', long: ['expression', 'file', 'line-length'], counts: ['l'], first: true, given: ['e', 'f', 'expression', 'file'], quiet: ['i', 'I', 'in-place'] };
 const AWK: Tool = { short: 'Fvf', long: ['field-separator', 'assign', 'file'], first: true, given: ['f', 'file'] };
-const JQ: Tool = { short: 'fL', long: ['from-file', 'indent'], pairs: ['arg', 'argjson', 'slurpfile', 'rawfile'], first: true, given: ['f', 'from-file'], inputs: ['slurpfile', 'rawfile'] };
+const JQ: Tool = { short: 'fL', long: ['from-file', 'indent'], pairs: ['arg', 'argjson', 'slurpfile', 'rawfile'], first: true, given: ['f', 'from-file'], files: ['slurpfile', 'rawfile'] };
 const YQ: Tool = { short: 'poI', long: ['input-format', 'output-format', 'indent', 'from-file'], first: true, given: ['from-file'], quiet: ['i', 'inplace', 'in-place'] };
 const DIFF: Tool = { short: 'xXIUC', long: ['exclude', 'exclude-from', 'ignore-matching-lines', 'label'], quiet: ['q', 'brief'] };
 
@@ -49,6 +52,7 @@ const TOOLS = new Map<string, Tool>([
   ['rg', RG],
   ['yq', YQ],
   ['tr', { none: true }],
+  ['xargs', { ...XARGS, none: true, files: ['a', 'arg-file'], runs: true }],
 ]);
 
 // The interpreters of an inline script: `code` holds the options before the script.
@@ -60,7 +64,7 @@ const INTERPRETERS = new Map<string, Interpreter>([
   ...['node', 'nodejs', 'bun', 'tsx', 'ts-node'].map((name): [string, Interpreter] => [name, JS]),
   ['deno', { code: [] }],
   ['python', { short: 'WXm', code: ['c'] }],
-  ['ruby', { short: 'rICEK', code: ['e'] }],
+  ['ruby', { short: 'rICE', attached: 'K', code: ['e'] }],
   ['perl', { short: 'MmI', code: ['e', 'E'] }],
   ['php', { short: 'dc', code: ['r'] }],
   ['lua', { short: 'l', code: ['e'] }],
@@ -201,8 +205,15 @@ function listedIn(command: Command): string | undefined {
   return first(words.slice(1), ({ text }) => (/^(?:-|:?!|:\^|:\()/.test(text) ? undefined : textIn(text)));
 }
 
-// The operands of a tool that are input files.
+const argsOf = (tool: Tool, words: Word[]) => splitArgs(words.slice(1), tool, tool.runs);
+
+// The operands and the option values of a tool that are input files.
 function inputsOf(tool: Tool, args: Args): Word[] {
+  const files = args.options.flatMap(({ name, value }) => (value && tool.files?.includes(name) ? [value] : []));
+  return [...files, ...operandsOf(tool, args)];
+}
+
+function operandsOf(tool: Tool, args: Args): Word[] {
   if (tool.none) return [];
   if (!tool.first || has(args, tool.given)) return args.operands;
   // `yq eval <expression> <file>`.
@@ -247,7 +258,7 @@ class Names {
 const stdinFile = ({ redirects, folder }: Command) => first(redirects, ({ op, target }) => (op === '<' || op === '<>' ? pathIn(target, folder) : undefined));
 
 function toolFile(tool: Tool, command: Command, names: Names): string | undefined {
-  const args = splitArgs(command.words.slice(1), tool);
+  const args = argsOf(tool, command.words);
   if (has(args, tool.quiet)) return undefined;
   return first(inputsOf(tool, args), (w) => pathIn(w, command.folder)) ?? globsOf(tool, args) ?? stdinFile(command) ?? names.given(command);
 }
@@ -256,7 +267,7 @@ function toolFile(tool: Tool, command: Command, names: Names): string | undefine
 export function inputFiles({ words, redirects }: Command): Word[] {
   const tool = TOOLS.get(program(words));
   if (!tool && words.length > 0) return [];
-  const args = splitArgs(words.slice(1), tool ?? {});
+  const args = argsOf(tool ?? {}, words);
   if (has(args, tool?.quiet)) return [];
   return [...inputsOf(tool ?? {}, args), ...redirects.filter(({ op }) => op === '<' || op === '<>').map((r) => r.target)];
 }
@@ -275,8 +286,8 @@ function inlineFile(spec: Interpreter, command: Command, names: Names): string |
   return (code === undefined ? undefined : scriptIn(code)) ?? first(words, (w) => pathIn(w, command.folder) ?? scriptIn(w.text)) ?? stdinFile(command) ?? names.given(command);
 }
 
-export const GIT_LOG: ArgSpec = { short: 'SGnL', long: ['grep', 'author', 'committer', 'since', 'until', 'after', 'before'] };
-const GIT_GREP: Tool = { ...GREP, short: 'efABCmO', inputs: [], quiet: [...GREP.quiet!, 'name-only'] };
+export const GIT_LOG: ArgSpec = { short: 'SGnLO', long: ['grep', 'author', 'committer', 'since', 'until', 'after', 'before'] };
+const GIT_GREP: Tool = { ...GREP, short: 'efABCm', attached: 'O', inputs: [], quiet: [...GREP.quiet!, 'name-only'] };
 // A patch option prints the lines also with an option that gives only a summary.
 const PATCH = ['p', 'u', 'patch', 'patch-with-stat', 'patch-with-raw', 'U', 'unified', 'L', 'c', 'cc'];
 const SUMMARY = ['s', 'no-patch', 'quiet', 'stat', 'shortstat', 'numstat', 'dirstat', 'summary', 'compact-summary', 'name-only', 'name-status', 'raw'];
@@ -290,7 +301,7 @@ function gitFile({ command, sub, args: rest }: GitCall, names: Names): string | 
     if (!patch) return sub === 'show' ? first(args.operands.filter((w) => /^[^:]+:|^:\d:/.test(w.text)), gitPathIn) : undefined;
     return file(args) ?? first(args.options, ({ name, value }) => (name === 'L' && value ? gitPathIn(value) : undefined));
   }
-  if (sub === 'blame' || sub === 'annotate') return file(splitArgs(rest, { short: 'LSCM' }));
+  if (sub === 'blame' || sub === 'annotate') return file(splitArgs(rest, { short: 'LS', attached: 'CM' }));
   if (sub === 'grep') {
     const args = splitArgs(rest, GIT_GREP);
     return has(args, GIT_GREP.quiet) ? undefined : first(inputsOf(GIT_GREP, args), gitPathIn);

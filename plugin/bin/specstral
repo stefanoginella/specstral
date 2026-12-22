@@ -6237,10 +6237,12 @@ import { basename as basename3, dirname as dirname2, join as join14, sep as sep5
 // src/hooks/shell.ts
 import { homedir } from "node:os";
 import { basename as basename2, isAbsolute as isAbsolute7, resolve as resolve5 } from "node:path";
-function splitArgs(words, { short = "", long = [], pairs = [] }, first2 = false) {
+function splitArgs(words, { short = "", long = [], pairs = [], attached = "", counts: counts2 = [] }, first2 = false) {
   const options2 = [];
   const operands = [];
-  for (let i = 0; i < words.length; i++) {
+  let i = 0;
+  const next3 = (name) => !counts2.includes(name) || /^\d+$/.test(words[i + 1]?.text ?? "") ? words[++i] : void 0;
+  for (; i < words.length; i++) {
     const word = words[i];
     const { text } = word;
     if (text === "--") return { options: options2, operands: operands.concat(words.slice(i + 1)) };
@@ -6252,15 +6254,16 @@ function splitArgs(words, { short = "", long = [], pairs = [] }, first2 = false)
       const name = text.slice(2, equals === -1 ? void 0 : equals);
       if (pairs.includes(name)) i++;
       if (equals !== -1) options2.push({ name, value: { ...word, text: text.slice(equals + 1) } });
-      else options2.push({ name, value: long.includes(name) || pairs.includes(name) ? words[++i] : void 0 });
+      else options2.push({ name, value: long.includes(name) || pairs.includes(name) ? next3(name) : void 0 });
     } else {
       for (let j = 1; j < text.length; j++) {
         const name = text[j];
-        if (!short.includes(name)) {
+        const rest = text.slice(j + 1);
+        if (!short.includes(name) && !(rest && attached.includes(name))) {
           options2.push({ name });
           continue;
         }
-        options2.push({ name, value: j + 1 < text.length ? { ...word, text: text.slice(j + 1) } : words[++i] });
+        options2.push({ name, value: rest ? { ...word, text: rest } : next3(name) });
         break;
       }
     }
@@ -6269,6 +6272,7 @@ function splitArgs(words, { short = "", long = [], pairs = [] }, first2 = false)
 }
 var has = ({ options: options2 }, names = []) => options2.some(({ name }) => names.includes(name));
 var program = (words) => basename2(words[0]?.text ?? "");
+var XARGS = { short: "InPLsdEaRSJ", long: ["max-args", "max-procs", "max-chars", "delimiter", "arg-file"] };
 var WRAPPERS = /* @__PURE__ */ new Map([
   ["sudo", { short: "ughpCTRDrtU", long: ["user", "group", "host", "prompt", "chdir", "chroot"], assigns: true }],
   ["doas", { short: "uC" }],
@@ -6283,7 +6287,7 @@ var WRAPPERS = /* @__PURE__ */ new Map([
   ["timeout", { short: "sk", long: ["signal", "kill-after"], skip: 1 }],
   ["gtimeout", { short: "sk", long: ["signal", "kill-after"], skip: 1 }],
   ["env", { short: "uCSP", long: ["unset", "chdir", "split-string"], assigns: true }],
-  ["xargs", { short: "InPLsdEaRSJ", long: ["max-args", "max-procs", "max-lines", "max-chars", "delimiter", "arg-file", "replace"] }]
+  ["xargs", XARGS]
 ]);
 var SHELLS = /* @__PURE__ */ new Set(["bash", "sh", "zsh", "dash", "ksh"]);
 var MAX_DEPTH = 50;
@@ -6390,7 +6394,29 @@ var Reader = class {
       }
       redirect.body = lines2.join("\n");
     }
-    for (const heredoc of heredocs) heredoc.then?.();
+    for (const { redirect, place, then } of heredocs) {
+      if (!redirect.target.quoted) this.expansions(redirect.body ?? "", place);
+      then?.();
+    }
+  }
+  // Reads the `$(…)` and the backticks in a heredoc body whose end word has no quotes. A quote is
+  // plain text there.
+  expansions(text, place) {
+    if (this.scripts === MAX_SCRIPTS) unreadable();
+    const saved = { text: this.text, pos: this.pos, place: this.place };
+    const word = newWord();
+    this.scripts++;
+    Object.assign(this, { text, pos: 0, place });
+    for (; ; ) {
+      this.match(/[^\\$`]+/y);
+      const char = this.text[this.pos];
+      if (char === void 0) break;
+      if (char === "$") this.dollar(word, true);
+      else if (char === "`") this.backticks(word, true);
+      else this.pos += 2;
+    }
+    Object.assign(this, saved);
+    this.scripts--;
   }
   // Reads commands up to one of the closing words, or '' for the end of the text, and returns it.
   list(ends) {
@@ -6562,7 +6588,7 @@ var Reader = class {
       return true;
     }
     if (op === "<<<") redirect.body = target.text;
-    if (op === "<<" || op === "<<-") this.heredocs.push({ redirect, strip: op === "<<-" });
+    if (op === "<<" || op === "<<-") this.heredocs.push({ redirect, strip: op === "<<-", place: this.place });
     redirects.push(redirect);
     return true;
   }
@@ -6834,6 +6860,7 @@ var DUMP_REASON = "This command prints every environment variable with its value
 var GREP = {
   short: "efABCmdD",
   long: ["regexp", "file", "include", "exclude", "exclude-from", "exclude-dir", "max-count", "after-context", "before-context", "context", "label", "binary-files", "directories", "devices"],
+  counts: ["A", "B", "C", "after-context", "before-context", "context"],
   first: true,
   given: ["e", "f", "regexp", "file"],
   quiet: ["q", "c", "l", "L", "quiet", "silent", "count", "files-with-matches", "files-without-match"],
@@ -6847,9 +6874,9 @@ var RG = {
   quiet: ["q", "c", "l", "quiet", "count", "count-matches", "files", "files-with-matches", "files-without-match"],
   inputs: ["g", "glob", "iglob"]
 };
-var SED = { short: "efl", long: ["expression", "file", "line-length"], first: true, given: ["e", "f", "expression", "file"], quiet: ["i", "I", "in-place"] };
+var SED = { short: "efl", long: ["expression", "file", "line-length"], counts: ["l"], first: true, given: ["e", "f", "expression", "file"], quiet: ["i", "I", "in-place"] };
 var AWK = { short: "Fvf", long: ["field-separator", "assign", "file"], first: true, given: ["f", "file"] };
-var JQ = { short: "fL", long: ["from-file", "indent"], pairs: ["arg", "argjson", "slurpfile", "rawfile"], first: true, given: ["f", "from-file"], inputs: ["slurpfile", "rawfile"] };
+var JQ = { short: "fL", long: ["from-file", "indent"], pairs: ["arg", "argjson", "slurpfile", "rawfile"], first: true, given: ["f", "from-file"], files: ["slurpfile", "rawfile"] };
 var YQ = { short: "poI", long: ["input-format", "output-format", "indent", "from-file"], first: true, given: ["from-file"], quiet: ["i", "inplace", "in-place"] };
 var DIFF = { short: "xXIUC", long: ["exclude", "exclude-from", "ignore-matching-lines", "label"], quiet: ["q", "brief"] };
 var PLAIN2 = "cat tac nl head tail less more bat batcat strings xxd od hexdump hd base64 base32 cut uniq comm paste join fold fmt column rev expand unexpand pr zcat gcat gtac ghead gtail gcut guniq gbase64";
@@ -6863,14 +6890,15 @@ var TOOLS = new Map([
   ...["jq", "gojq"].map((name) => [name, JQ]),
   ["rg", RG],
   ["yq", YQ],
-  ["tr", { none: true }]
+  ["tr", { none: true }],
+  ["xargs", { ...XARGS, none: true, files: ["a", "arg-file"], runs: true }]
 ]);
 var JS2 = { short: "rC", long: ["require", "import", "loader", "env-file", "env-file-if-exists", "input-type", "conditions"], code: ["e", "p", "eval", "print"] };
 var INTERPRETERS = new Map([
   ...["node", "nodejs", "bun", "tsx", "ts-node"].map((name) => [name, JS2]),
   ["deno", { code: [] }],
   ["python", { short: "WXm", code: ["c"] }],
-  ["ruby", { short: "rICEK", code: ["e"] }],
+  ["ruby", { short: "rICE", attached: "K", code: ["e"] }],
   ["perl", { short: "MmI", code: ["e", "E"] }],
   ["php", { short: "dc", code: ["r"] }],
   ["lua", { short: "l", code: ["e"] }],
@@ -6982,7 +7010,12 @@ function listedIn(command) {
   if (tool?.first || tool?.none) return void 0;
   return first(words.slice(1), ({ text }) => /^(?:-|:?!|:\^|:\()/.test(text) ? void 0 : textIn(text));
 }
+var argsOf = (tool, words) => splitArgs(words.slice(1), tool, tool.runs);
 function inputsOf(tool, args) {
+  const files2 = args.options.flatMap(({ name, value }) => value && tool.files?.includes(name) ? [value] : []);
+  return [...files2, ...operandsOf(tool, args)];
+}
+function operandsOf(tool, args) {
   if (tool.none) return [];
   if (!tool.first || has(args, tool.given)) return args.operands;
   const skip = tool === YQ && /^(?:e|ea|eval|eval-all)$/.test(args.operands[0]?.text ?? "") ? 2 : 1;
@@ -7017,14 +7050,14 @@ var Names = class {
 };
 var stdinFile = ({ redirects, folder }) => first(redirects, ({ op, target }) => op === "<" || op === "<>" ? pathIn(target, folder) : void 0);
 function toolFile(tool, command, names) {
-  const args = splitArgs(command.words.slice(1), tool);
+  const args = argsOf(tool, command.words);
   if (has(args, tool.quiet)) return void 0;
   return first(inputsOf(tool, args), (w) => pathIn(w, command.folder)) ?? globsOf(tool, args) ?? stdinFile(command) ?? names.given(command);
 }
 function inputFiles({ words, redirects }) {
   const tool = TOOLS.get(program(words));
   if (!tool && words.length > 0) return [];
-  const args = splitArgs(words.slice(1), tool ?? {});
+  const args = argsOf(tool ?? {}, words);
   if (has(args, tool?.quiet)) return [];
   return [...inputsOf(tool ?? {}, args), ...redirects.filter(({ op }) => op === "<" || op === "<>").map((r) => r.target)];
 }
@@ -7040,8 +7073,8 @@ function inlineFile(spec, command, names) {
   words = words.filter((w) => !w.text.startsWith("-"));
   return (code2 === void 0 ? void 0 : scriptIn(code2)) ?? first(words, (w) => pathIn(w, command.folder) ?? scriptIn(w.text)) ?? stdinFile(command) ?? names.given(command);
 }
-var GIT_LOG = { short: "SGnL", long: ["grep", "author", "committer", "since", "until", "after", "before"] };
-var GIT_GREP = { ...GREP, short: "efABCmO", inputs: [], quiet: [...GREP.quiet, "name-only"] };
+var GIT_LOG = { short: "SGnLO", long: ["grep", "author", "committer", "since", "until", "after", "before"] };
+var GIT_GREP = { ...GREP, short: "efABCm", attached: "O", inputs: [], quiet: [...GREP.quiet, "name-only"] };
 var PATCH = ["p", "u", "patch", "patch-with-stat", "patch-with-raw", "U", "unified", "L", "c", "cc"];
 var SUMMARY = ["s", "no-patch", "quiet", "stat", "shortstat", "numstat", "dirstat", "summary", "compact-summary", "name-only", "name-status", "raw"];
 function gitFile({ command, sub, args: rest }, names) {
@@ -7052,7 +7085,7 @@ function gitFile({ command, sub, args: rest }, names) {
     if (!patch) return sub === "show" ? first(args.operands.filter((w) => /^[^:]+:|^:\d:/.test(w.text)), gitPathIn) : void 0;
     return file(args) ?? first(args.options, ({ name, value }) => name === "L" && value ? gitPathIn(value) : void 0);
   }
-  if (sub === "blame" || sub === "annotate") return file(splitArgs(rest, { short: "LSCM" }));
+  if (sub === "blame" || sub === "annotate") return file(splitArgs(rest, { short: "LS", attached: "CM" }));
   if (sub === "grep") {
     const args = splitArgs(rest, GIT_GREP);
     return has(args, GIT_GREP.quiet) ? void 0 : first(inputsOf(GIT_GREP, args), gitPathIn);

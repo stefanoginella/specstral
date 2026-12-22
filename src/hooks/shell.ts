@@ -55,13 +55,17 @@ export interface ArgSpec {
   short?: string;
   long?: string[];
   pairs?: string[];
+  attached?: string; // The letters that take a value only in the same word (`-C10`).
+  counts?: string[]; // The names of `short` and `long` that take the next word only when it is a number.
 }
 
 // Splits the words after a program. With `first`, the options end at the first operand.
-export function splitArgs(words: Word[], { short = '', long = [], pairs = [] }: ArgSpec, first = false): Args {
+export function splitArgs(words: Word[], { short = '', long = [], pairs = [], attached = '', counts = [] }: ArgSpec, first = false): Args {
   const options: Args['options'] = [];
   const operands: Word[] = [];
-  for (let i = 0; i < words.length; i++) {
+  let i = 0;
+  const next = (name: string) => (!counts.includes(name) || /^\d+$/.test(words[i + 1]?.text ?? '') ? words[++i] : undefined);
+  for (; i < words.length; i++) {
     const word = words[i]!;
     const { text } = word;
     if (text === '--') return { options, operands: operands.concat(words.slice(i + 1)) };
@@ -73,15 +77,16 @@ export function splitArgs(words: Word[], { short = '', long = [], pairs = [] }: 
       const name = text.slice(2, equals === -1 ? undefined : equals);
       if (pairs.includes(name)) i++;
       if (equals !== -1) options.push({ name, value: { ...word, text: text.slice(equals + 1) } });
-      else options.push({ name, value: long.includes(name) || pairs.includes(name) ? words[++i] : undefined });
+      else options.push({ name, value: long.includes(name) || pairs.includes(name) ? next(name) : undefined });
     } else {
       for (let j = 1; j < text.length; j++) {
         const name = text[j]!;
-        if (!short.includes(name)) {
+        const rest = text.slice(j + 1);
+        if (!short.includes(name) && !(rest && attached.includes(name))) {
           options.push({ name });
           continue;
         }
-        options.push({ name, value: j + 1 < text.length ? { ...word, text: text.slice(j + 1) } : words[++i] });
+        options.push({ name, value: rest ? { ...word, text: rest } : next(name) });
         break;
       }
     }
@@ -98,6 +103,7 @@ interface Wrapper extends ArgSpec {
   assigns?: boolean; // `NAME=value` words can stand before the command.
 }
 
+export const XARGS: ArgSpec = { short: 'InPLsdEaRSJ', long: ['max-args', 'max-procs', 'max-chars', 'delimiter', 'arg-file'] };
 const WRAPPERS = new Map<string, Wrapper>([
   ['sudo', { short: 'ughpCTRDrtU', long: ['user', 'group', 'host', 'prompt', 'chdir', 'chroot'], assigns: true }],
   ['doas', { short: 'uC' }],
@@ -112,12 +118,12 @@ const WRAPPERS = new Map<string, Wrapper>([
   ['timeout', { short: 'sk', long: ['signal', 'kill-after'], skip: 1 }],
   ['gtimeout', { short: 'sk', long: ['signal', 'kill-after'], skip: 1 }],
   ['env', { short: 'uCSP', long: ['unset', 'chdir', 'split-string'], assigns: true }],
-  ['xargs', { short: 'InPLsdEaRSJ', long: ['max-args', 'max-procs', 'max-lines', 'max-chars', 'delimiter', 'arg-file', 'replace'] }],
+  ['xargs', XARGS],
 ]);
 const SHELLS = new Set(['bash', 'sh', 'zsh', 'dash', 'ksh']);
 
 const MAX_DEPTH = 50; // Groups and substitutions in each other.
-const MAX_SCRIPTS = 10; // Texts that are read again: `bash -c`, `eval`, backticks, `find -exec`.
+const MAX_SCRIPTS = 10; // Texts that are read again: `bash -c`, `eval`, backticks, `find -exec`, a heredoc body.
 const MAX_WRAPPERS = 10; // Wrappers before one command.
 const MAX_REDIRECTS = 50; // Redirects of one command or group: each command in the group reads them.
 
@@ -136,6 +142,7 @@ interface Place {
 interface Heredoc {
   redirect: Redirect;
   strip: boolean;
+  place: Place; // The folder of the command that reads the body.
   then?: () => void; // Reads the body as a script.
 }
 
@@ -248,7 +255,30 @@ class Reader {
       }
       redirect.body = lines.join('\n');
     }
-    for (const heredoc of heredocs) heredoc.then?.();
+    for (const { redirect, place, then } of heredocs) {
+      if (!redirect.target.quoted) this.expansions(redirect.body ?? '', place);
+      then?.();
+    }
+  }
+
+  // Reads the `$(…)` and the backticks in a heredoc body whose end word has no quotes. A quote is
+  // plain text there.
+  private expansions(text: string, place: Place): void {
+    if (this.scripts === MAX_SCRIPTS) unreadable();
+    const saved = { text: this.text, pos: this.pos, place: this.place };
+    const word = newWord();
+    this.scripts++;
+    Object.assign(this, { text, pos: 0, place });
+    for (;;) {
+      this.match(/[^\\$`]+/y);
+      const char = this.text[this.pos];
+      if (char === undefined) break;
+      if (char === '$') this.dollar(word, true);
+      else if (char === '`') this.backticks(word, true);
+      else this.pos += 2;
+    }
+    Object.assign(this, saved);
+    this.scripts--;
   }
 
   // Reads commands up to one of the closing words, or '' for the end of the text, and returns it.
@@ -432,7 +462,7 @@ class Reader {
       return true;
     }
     if (op === '<<<') redirect.body = target.text;
-    if (op === '<<' || op === '<<-') this.heredocs.push({ redirect, strip: op === '<<-' });
+    if (op === '<<' || op === '<<-') this.heredocs.push({ redirect, strip: op === '<<-', place: this.place });
     redirects.push(redirect);
     return true;
   }
