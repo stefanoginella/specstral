@@ -224,6 +224,11 @@ function runCase(args: string[], log: string): Promise<number> {
   });
 }
 
+// The path with its symbolic links followed and its letter case as on disk. The part that does not exist yet stays as given.
+function diskPath(path: string): string {
+  return existsSync(path) ? realpathSync.native(path) : join(diskPath(dirname(path)), basename(path));
+}
+
 async function drive(o: { out: string; cap: number; runs: number; lanes: number; tag: string; model: string; cases: string[] }): Promise<number> {
   mkdirSync(join(o.out, 'logs'), { recursive: true });
   const queue = [...o.cases];
@@ -313,7 +318,7 @@ if (import.meta.main) {
       try { cases = listCases(join(ROOT, 'evals'), positionals); } catch (e) { fail((e as Error).message); }
     }
     if (!(cap > 0) || !(runs >= 1) || !(lanes >= 1)) fail('--cap, --runs, and --lanes take positive numbers');
-    if (`${out}/`.startsWith(`${join(ROOT, 'evals')}/`)) fail('--out is in evals/: claude plugin eval starts no case when that folder holds more than 20,000 entries. Next: use --out eval-results/<run>');
+    if (`${diskPath(out)}/`.startsWith(`${diskPath(join(ROOT, 'evals'))}/`)) fail('--out is in evals/: claude plugin eval starts no case when that folder holds more than 20,000 entries. Next: use --out eval-results/<run>');
     process.exit(await drive({ out, cap, runs, lanes, tag: values.tag!, model: values.model!, cases }));
   }
 }
