@@ -6228,8 +6228,8 @@ function runWorkspace(argv2, cwd2) {
 }
 
 // src/hooks/guard.ts
-import { readFileSync as readFileSync16 } from "node:fs";
-import { resolve as resolve8 } from "node:path";
+import { existsSync as existsSync11, readFileSync as readFileSync16, statSync as statSync7 } from "node:fs";
+import { dirname as dirname4, join as join16, resolve as resolve8 } from "node:path";
 
 // src/hooks/client-git.ts
 import { realpathSync as realpathSync4 } from "node:fs";
@@ -7300,9 +7300,6 @@ function repoCall(command) {
   return call && call.sub !== "" && call.repo !== void 0 ? call : void 0;
 }
 var movesTo = ({ subshell, target }) => subshell ? void 0 : target;
-function mayUseClient(commands) {
-  return commands.some((command) => movesTo(command) !== void 0 || repoCall(command) !== void 0);
-}
 function gitReason(client, sub) {
   const path = workspacePrefix(client);
   const status = sub === "status" ? " In place of git status: specstral status shows the client branch and the number of its changed files." : "";
@@ -7376,6 +7373,8 @@ function runPreToolUseHook(cwd2) {
 }
 
 // src/hooks/guard.ts
+var CONFIG2 = ".specstral/config.yaml";
+var MAX_CONFIG = 1e6;
 function parseCall(raw, cwd2) {
   const data2 = JSON.parse(raw);
   if (typeof data2 !== "object" || data2 === null) return void 0;
@@ -7400,24 +7399,28 @@ function secretRule({ cwd: cwd2, tool, input }, commands) {
   if (tool === "Grep") file = secretPath(cwd2, input.path) ?? secretGlob(resolve8(cwd2, typeof input.path === "string" ? input.path : ""), input.glob);
   return file && secretReason(file, cwd2);
 }
-function clientOf(project) {
-  const client = workspaceKey(project);
+function rootOf(cwd2) {
+  for (let dir2 = resolve8(cwd2); ; dir2 = dirname4(dir2)) {
+    if (existsSync11(join16(dir2, CONFIG2))) return dir2;
+    if (dirname4(dir2) === dir2) return void 0;
+  }
+}
+function clientOf(root) {
+  const file = statSync7(join16(root, CONFIG2));
+  const client = file.isFile() && file.size <= MAX_CONFIG ? workspaceKey(new Project(root)) : void 0;
   return client?.problem ? void 0 : client;
 }
 function decide2(raw, cwd2, hook) {
   const call = parseCall(raw, cwd2);
-  if (!call || hook === "guard-client" && call.ours) return "";
+  const root = call && rootOf(call.cwd);
+  if (!root || hook === "guard-client" && call.ours) return "";
   const commands = call.tool === "Bash" && typeof call.input.command === "string" ? readCommands(call.input.command, call.cwd) : [];
   const secret = secretRule(call, commands);
-  if (secret !== void 0) return hook === "guard" && new Project(findRoot(call.cwd)).hasConfig ? denial(secret) : "";
-  const reads = remoteReads(commands);
-  const judged = (hook === "guard-client" || call.ours) && mayUseClient(commands);
-  if (!judged && (hook === "guard-client" || reads.length === 0)) return "";
-  const project = new Project(findRoot(call.cwd));
-  const client = project.hasConfig ? clientOf(project) : void 0;
+  if (secret !== void 0) return hook === "guard" ? denial(secret) : "";
+  const client = commands.length > 0 ? clientOf(root) : void 0;
   if (!client) return "";
-  if (reads.some((path) => inClient(client, path))) return hook === "guard" ? denial(remoteReason(client)) : "";
-  const reason = judged ? clientGitReason(client, commands) : void 0;
+  if (remoteReads(commands).some((path) => inClient(client, path))) return hook === "guard" ? denial(remoteReason(client)) : "";
+  const reason = hook === "guard-client" || call.ours ? clientGitReason(client, commands) : void 0;
   return reason === void 0 ? "" : denial(reason);
 }
 function run(cwd2, hook) {
@@ -7431,8 +7434,8 @@ var runGuardHook = (cwd2) => run(cwd2, "guard");
 var runGuardClientHook = (cwd2) => run(cwd2, "guard-client");
 
 // src/hooks/stop.ts
-import { closeSync as closeSync3, constants, fstatSync, ftruncateSync, lstatSync as lstatSync5, mkdirSync as mkdirSync5, openSync as openSync3, readFileSync as readFileSync17, statSync as statSync7, writeSync } from "node:fs";
-import { join as join16 } from "node:path";
+import { closeSync as closeSync3, constants, fstatSync, ftruncateSync, lstatSync as lstatSync5, mkdirSync as mkdirSync5, openSync as openSync3, readFileSync as readFileSync17, statSync as statSync8, writeSync } from "node:fs";
+import { join as join17 } from "node:path";
 var MAX_CONTINUATIONS = 3;
 var LOCAL = ".local";
 var COUNTER = "stop-hook.json";
@@ -7475,7 +7478,7 @@ function lstatOrNone(path) {
 }
 function withCounter(specstral, use) {
   if (!lstatSync5(specstral).isDirectory()) return void 0;
-  const local = join16(specstral, LOCAL);
+  const local = join17(specstral, LOCAL);
   if (!lstatOrNone(local)) mkdirSync5(local);
   const folder = lstatSync5(local);
   if (!folder.isDirectory()) return void 0;
@@ -7483,7 +7486,7 @@ function withCounter(specstral, use) {
   process.chdir(local);
   let fd;
   try {
-    const here = statSync7(".");
+    const here = statSync8(".");
     if (here.dev !== folder.dev || here.ino !== folder.ino) return void 0;
     const file = lstatOrNone(COUNTER);
     if (file && !file.isFile()) return void 0;

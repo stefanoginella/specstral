@@ -103,7 +103,6 @@ function readPaths(command: Command): Array<string | undefined> {
 }
 
 // The repo folder, git dir, or config file of each command that prints a remote URL, of any repo.
-// It reads only the text, so a call with none needs no search for the project root.
 export function remoteReads(commands: Command[]): string[] {
   return commands.filter((command) => !isHidden(command) || gitCall(command)?.sub === 'ls-remote').flatMap(readPaths).filter((path) => path !== undefined);
 }

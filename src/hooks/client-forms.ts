@@ -103,11 +103,6 @@ function repoCall(command: Command): GitCall | undefined {
 // The folder to which a `cd` moves the shell itself.
 const movesTo = ({ subshell, target }: Command) => (subshell ? undefined : target);
 
-// True when a command can break the rule, by the text alone: only such a call needs the project.
-export function mayUseClient(commands: Command[]): boolean {
-  return commands.some((command) => movesTo(command) !== undefined || repoCall(command) !== undefined);
-}
-
 function gitReason(client: Workspace, sub: string): string {
   const path = workspacePrefix(client);
   const status = sub === 'status' ? ' In place of git status: specstral status shows the client branch and the number of its changed files.' : '';

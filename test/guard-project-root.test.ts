@@ -1,0 +1,55 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { execFileSync, spawnSync } from 'node:child_process';
+import { rmSync, symlinkSync } from 'node:fs';
+import { join } from 'node:path';
+import { ROOT as REPO, clientRepo, guardProject, guardReason, guardTable, project, read, sh, tempDir, write, type GuardCall } from './helpers.ts';
+
+// The project that the tool guard protects (.specstral/architecture/tool-guard.md ## Where it runs). The
+// hook also runs in a repo that somebody else wrote.
+
+const env = (root: string): GuardCall[] => [
+  { tool_name: 'Read', tool_input: { file_path: join(root, '.env') } },
+  { tool_name: 'Grep', tool_input: { pattern: 'TOKEN', path: join(root, '.env') } },
+  'cat ../../.env',
+  'printenv',
+];
+
+test('Q-039.AC-01, Q-039.AC-02: the secret rules hold from a vendored clone and from a submodule of the project', async () => {
+  const root = project();
+  clientRepo(join(root, 'vendor/clone'));
+  sh(root, '-c', 'protocol.file.allow=always', 'submodule', 'add', '-q', project(''), 'vendor/module');
+  for (const cwd of ['vendor/clone', 'vendor/module']) await guardTable(root, { cwd: join(root, cwd), denied: env(root) });
+});
+
+test('Q-039.AC-05: a nested project with its own config.yaml is its own root', async () => {
+  const root = guardProject();
+  const nested = join(root, 'vendor/own');
+  clientRepo(nested);
+  write(nested, '.specstral/config.yaml', 'default_branch: main\n');
+  await guardTable(root, { cwd: nested, allowed: [`git -C ${root}/workspace remote -v`] });
+});
+
+test('Q-039.AC-05: the guard does not read a config.yaml that is no regular file, or one over 1 MB, and the call runs', async () => {
+  const root = guardProject();
+  const config = join(root, '.specstral/config.yaml');
+  const text = read(root, '.specstral/config.yaml');
+  const outside = tempDir();
+  const call = 'git -C workspace remote -v';
+  const link = (name: string) => {
+    rmSync(config);
+    symlinkSync(join(outside, name), config);
+  };
+  write(outside, 'small.yaml', text);
+  link('small.yaml');
+  assert.match(await guardReason(root, call), /specstral workspace release/);
+  write(outside, 'large.yaml', text + `# ${'x'.repeat(1000)}\n`.repeat(1100));
+  link('large.yaml');
+  assert.equal(await guardReason(root, call), '');
+  // A named pipe with no writer stands in for a device with no end: a read of it waits.
+  execFileSync('mkfifo', [join(outside, 'endless')]);
+  link('endless');
+  const input = JSON.stringify({ cwd: root, hook_event_name: 'PreToolUse', tool_name: 'Bash', tool_input: { command: call } });
+  const { status, signal, stdout } = spawnSync(process.execPath, [join(REPO, 'src/cli.ts'), 'hook', 'guard'], { cwd: root, input, encoding: 'utf8', timeout: 4000, killSignal: 'SIGKILL' });
+  assert.deepEqual([status, signal, stdout], [0, null, '']);
+});
