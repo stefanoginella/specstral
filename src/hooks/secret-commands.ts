@@ -1,7 +1,7 @@
 import { join } from 'node:path';
 import { gitCall } from './client-git.ts';
 import type { GitCall } from './client-git.ts';
-import { DUMP_REASON, NAMES_SCRIPT, braceWords, isSecretPath, namesSecret, secretReason } from './secrets.ts';
+import { DUMP_REASON, NAMES_SCRIPT, braceWords, globSecret, isSecretPath, namesSecret, secretReason } from './secrets.ts';
 import type { Found } from './secrets.ts';
 import { XARGS, has, program, replaced, splitArgs } from './shell.ts';
 import type { Args, ArgSpec, Command, Redirect, Scope, Word } from './shell.ts';
@@ -103,9 +103,9 @@ function pathIn(word: Word, folder: Folder): Found | undefined {
   return found((word.brace ? braceWords(word.text) : [word.text]).find((path) => isSecretPath(folder ?? '/', path)), folder);
 }
 
-// The same for a glob that the program reads from a start folder; a `!` glob excludes its files.
+// The same for a glob that the program reads from a start folder.
 function globIn({ text }: Word, folder: Folder, start = ''): Found | undefined {
-  const file = text.startsWith('!') ? undefined : braceWords(text).find(namesSecret);
+  const file = globSecret(text);
   return found(file && join(start, file), folder);
 }
 

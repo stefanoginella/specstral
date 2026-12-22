@@ -1,6 +1,6 @@
-import { realpathSync } from 'node:fs';
-import { basename, dirname, join, sep } from 'node:path';
+import { sep } from 'node:path';
 import type { Workspace } from '../workspace.ts';
+import { realPath } from './input.ts';
 import { pathOf, program, splitArgs } from './shell.ts';
 import type { Args, ArgSpec, Command, Word } from './shell.ts';
 
@@ -28,17 +28,8 @@ export function gitCall(command: Command): GitCall | undefined {
   return { command, options, sub: sub?.text ?? '', args, folder, repo: dir ? pathOf(dir, folder) : folder };
 }
 
-// The path with its symlinks resolved; a part that does not exist stays as it is.
-function real(path: string): string {
-  try {
-    return realpathSync.native(path);
-  } catch {
-    return dirname(path) === path ? path : join(real(dirname(path)), basename(path));
-  }
-}
-
 // True for a path in the folder, not for the folder itself.
-export const isBelow = (folder: string, path: string): boolean => real(path).startsWith(real(folder) + sep);
+export const isBelow = (folder: string, path: string): boolean => realPath(path).startsWith(realPath(folder) + sep);
 
 // True for the client folder and each path in it.
-export const inClient = ({ dir }: Workspace, path: string): boolean => real(path) === real(dir) || isBelow(dir, path);
+export const inClient = ({ dir }: Workspace, path: string): boolean => realPath(path) === realPath(dir) || isBelow(dir, path);

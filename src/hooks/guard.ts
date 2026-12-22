@@ -6,9 +6,10 @@ import type { Workspace } from '../workspace.ts';
 import { clientGitReason } from './client-forms.ts';
 import { inClient, isBelow } from './client-git.ts';
 import { remoteReads, remoteReason } from './client-remote.ts';
-import { denial } from './pre-tool-use.ts';
+import { denial, parseCall } from './input.ts';
+import type { Call } from './input.ts';
 import { secretCommandReason } from './secret-commands.ts';
-import { braceWords, isSecretPath, namesSecret, secretReason } from './secrets.ts';
+import { globSecret, isSecretPath, secretReason } from './secrets.ts';
 import type { Found } from './secrets.ts';
 import { readCommands } from './shell.ts';
 import type { Command } from './shell.ts';
@@ -24,33 +25,13 @@ const MAX_CONFIG = 1_000_000;
 
 type Hook = 'guard' | 'guard-client';
 
-interface Call {
-  cwd: string;
-  tool: string;
-  input: Record<string, unknown>;
-  ours: boolean; // A Specstral agent makes the call.
-}
-
-function parseCall(raw: string, cwd: string): Call | undefined {
-  const data: unknown = JSON.parse(raw);
-  if (typeof data !== 'object' || data === null) return undefined;
-  const { cwd: dir, tool_name: tool, tool_input: input, agent_type: agent } = data as Record<string, unknown>;
-  if (typeof tool !== 'string' || typeof input !== 'object' || input === null) return undefined;
-  if (dir !== undefined && typeof dir !== 'string') return undefined;
-  return { cwd: dir ?? cwd, tool, input: input as Record<string, unknown>, ours: typeof agent === 'string' && agent.startsWith('specstral:') };
-}
-
 function secretPath(cwd: string, path: unknown): Found | undefined {
   return typeof path === 'string' && isSecretPath(cwd, path) ? { file: path, folder: cwd } : undefined;
 }
 
-// The first pattern of a Grep glob that names a secret file. The glob can hold several patterns,
-// with a space or a comma between them; a `!` pattern excludes its files.
-function secretGlob(folder: string, glob: unknown): Found | undefined {
-  if (typeof glob !== 'string') return undefined;
-  const patterns = braceWords(glob).flatMap((word) => word.split(/[\s,]+/));
-  const file = patterns.find((pattern) => !pattern.startsWith('!') && namesSecret(pattern));
-  return file === undefined ? undefined : { file, folder };
+function secretGlob(cwd: string, { path, glob }: Call['input']): Found | undefined {
+  const file = typeof glob === 'string' ? globSecret(glob) : undefined;
+  return file === undefined ? undefined : { file, folder: resolve(cwd, typeof path === 'string' ? path : '') };
 }
 
 // The reason of the secret rules, or undefined.
@@ -58,7 +39,7 @@ function secretRule({ cwd, tool, input }: Call, commands: Command[]): string | u
   if (tool === 'Bash') return secretCommandReason(commands, cwd);
   let file: Found | undefined;
   if (tool === 'Read') file = secretPath(cwd, input.file_path);
-  if (tool === 'Grep') file = secretPath(cwd, input.path) ?? secretGlob(resolve(cwd, typeof input.path === 'string' ? input.path : ''), input.glob);
+  if (tool === 'Grep') file = secretPath(cwd, input.path) ?? secretGlob(cwd, input);
   return file && secretReason(file, cwd);
 }
 
@@ -85,14 +66,16 @@ function clientOf(root: string): Workspace | undefined {
 function decide(raw: string, cwd: string, hook: Hook): string {
   const call = parseCall(raw, cwd);
   const root = call && rootOf(call.cwd);
-  if (!root || (hook === 'guard-client' && call.ours)) return '';
+  // A Specstral agent makes the call.
+  const ours = typeof call?.agent === 'string' && call.agent.startsWith('specstral:');
+  if (!root || (hook === 'guard-client' && ours)) return '';
   const commands = call.tool === 'Bash' && typeof call.input.command === 'string' ? readCommands(call.input.command, call.cwd) : [];
   const secret = secretRule(call, commands);
   if (secret !== undefined) return hook === 'guard' ? denial(secret) : '';
   const client = commands.length > 0 ? clientOf(root) : undefined;
   if (!client) return '';
   if (remoteReads(commands).some((path) => inClient(client, path))) return hook === 'guard' ? denial(remoteReason(client)) : '';
-  const reason = hook === 'guard-client' || call.ours ? clientGitReason(client, commands) : undefined;
+  const reason = hook === 'guard-client' || ours ? clientGitReason(client, commands) : undefined;
   return reason === undefined ? '' : denial(reason);
 }
 

@@ -43,6 +43,12 @@ export function braceWords(pattern: string): string[] {
   return words;
 }
 
+// The first pattern of a glob that names a secret file. A glob can hold several patterns, with a space
+// or a comma between them; a `!` pattern excludes its files.
+export function globSecret(glob: string): string | undefined {
+  return braceWords(glob).flatMap((word) => word.split(/[\s,]+/)).find((pattern) => !pattern.startsWith('!') && namesSecret(pattern));
+}
+
 // A secret file as the call names it, and the folder that it starts from: undefined when the text of
 // the call does not show it.
 export interface Found {
