@@ -2,6 +2,13 @@
 name: define
 description: Define one milestone (goal, scope, acceptance criteria) and get the user's approval. Usage: /specstral:define M-### [focus]
 disable-model-invocation: true
+hooks:
+  PreToolUse:
+    - matcher: "Bash"
+      hooks:
+        - type: command
+          command: '"${CLAUDE_PLUGIN_ROOT}/bin/specstral" hook guard-client'
+          timeout: 5
 ---
 
 # Define

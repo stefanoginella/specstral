@@ -2,6 +2,13 @@
 name: status
 description: Explain in plain words where the project is, what is done, what waits for the user, and the next command. Read-only. Usage: /specstral:status [ID]
 disable-model-invocation: true
+hooks:
+  PreToolUse:
+    - matcher: "Bash"
+      hooks:
+        - type: command
+          command: '"${CLAUDE_PLUGIN_ROOT}/bin/specstral" hook guard-client'
+          timeout: 5
 ---
 
 # Status

@@ -1,0 +1,117 @@
+import { clientRead, clientWrite, isClient, quoted, workspacePrefix } from '../workspace.ts';
+import type { Workspace } from '../workspace.ts';
+import { gitCall, inClient } from './client-git.ts';
+import type { GitCall } from './client-git.ts';
+import { CONFIG } from './client-remote.ts';
+import { GIT_GREP, GIT_LOG } from './secret-commands.ts';
+import { has, splitArgs } from './shell.ts';
+import type { Args, Command, Word } from './shell.ts';
+
+// The rule of .specstral/architecture/tool-guard.md ## Client git: git runs in the client repo only
+// in the read form or the write form, and the shell of the session never moves into its folder.
+
+// The `-c` settings of a form, from the one text of the form.
+const settingsOf = (form: string): string[][] => [...form.matchAll(/ -c (\S+?)=(\S+)/g)].map(([, key = '', value = '']) => [key, value]);
+const READ_SETTINGS = settingsOf(clientRead(''));
+const WRITE_SETTINGS = settingsOf(clientWrite(''));
+
+const WRITES = ['switch', 'add', 'commit', 'push', 'fetch', 'merge', 'tag', 'merge-tree', 'commit-tree', 'restore'];
+const LS_FILES = ['c', 'cached', 'o', 'others', 'exclude-standard', 'z'];
+
+// The value that git takes for a setting: the last one wins, and a key has no case.
+function setting({ options }: GitCall, key: string): string | undefined {
+  const start = `${key.toLowerCase()}=`;
+  return options.findLast(({ name, value }) => name === 'c' && value?.text.toLowerCase().startsWith(start))?.value?.text.slice(start.length);
+}
+
+// True when the option is given, and none of its opposites comes after it.
+const holds = ({ options }: Pick<Args, 'options'>, name: string, opposites: string[] = []) => options.findLast((o) => o.name === name || opposites.includes(o.name))?.name === name;
+
+const only = ({ options }: Args, names: string[]) => options.every((o) => names.includes(o.name));
+
+// The words before `--`.
+function beforePaths(args: Word[]): Word[] {
+  const end = args.findIndex((w) => w.text === '--');
+  return end === -1 ? args : args.slice(0, end);
+}
+
+// True for a diff of a range or of the index, which reads no file of the working tree. The text of
+// `diff A B` does not show if B is a commit or a path, unless both are commit hashes. An expansion can
+// hold a range, so it counts as one.
+function noWorkTree(args: Word[]): boolean {
+  if (has(splitArgs(args, GIT_LOG), ['cached', 'staged'])) return true;
+  const { operands } = splitArgs(beforePaths(args), GIT_LOG);
+  if (operands.length === 2 && operands.every((w) => /^[\da-f]{7,64}$/i.test(w.text))) return true;
+  return operands.some((w) => w.dynamic || (w.text !== '..' && /(?:^|[^/])\.{2,3}(?!\/)/.test(w.text)));
+}
+
+// True for a `git grep` that runs a textconv program or the pager of the git config.
+function grepRuns(args: Word[]): boolean {
+  const parsed = splitArgs(args, GIT_GREP);
+  return holds(parsed, 'textconv', ['no-textconv']) || has(parsed, ['O', 'open-files-in-pager']);
+}
+
+// True for a `%G` format, which runs the signature program of the git config; `%%` is a plain `%`.
+const showsSignature = ({ options }: Args) => options.some(({ name, value }) => (name === 'format' || name === 'pretty') && /%[-+ ]?G/.test(value?.text.replaceAll('%%', '') ?? ''));
+
+function isRead(call: GitCall): boolean {
+  const { sub, args } = call;
+  if (!holds(call, 'no-optional-locks') || !READ_SETTINGS.every(([key = '', value]) => setting(call, key) === value)) return false;
+  if (sub === 'grep') return !grepRuns(args);
+  if (sub === 'rev-parse' || sub === 'merge-base') return true;
+  if (sub === 'config') {
+    const parsed = splitArgs(args, CONFIG);
+    return has(parsed, ['get']) && parsed.operands.length === 1;
+  }
+  if (sub === 'log' || sub === 'show' || sub === 'diff') {
+    const parsed = splitArgs(args, GIT_LOG);
+    const safe = setting(call, 'log.showSignature') === 'false' && !holds(parsed, 'show-signature', ['no-show-signature']) && !showsSignature(parsed);
+    return safe && holds(parsed, 'no-textconv', ['textconv']) && holds(parsed, 'no-ext-diff', ['ext-diff']) && (sub !== 'diff' || noWorkTree(args));
+  }
+  const parsed = splitArgs(args, {});
+  if (sub === 'ls-files') return only(parsed, LS_FILES);
+  if (sub === 'symbolic-ref') return parsed.operands.length === 1 && only(parsed, ['q', 'quiet', 'short']);
+  return sub === 'cat-file' && parsed.operands.length === 0 && parsed.options.length > 0 && only(parsed, ['batch']);
+}
+
+function isWrite(call: GitCall): boolean {
+  const { sub, args } = call;
+  if (!holds(call, 'no-pager', ['p', 'paginate']) || !WRITE_SETTINGS.every(([key = '', value]) => setting(call, key) === value)) return false;
+  if (sub === 'worktree') return args[0]?.text === 'add' || args[0]?.text === 'remove';
+  // `--recurse-submodules` undoes the settings of the form.
+  return WRITES.includes(sub) && !beforePaths(args).some((w) => /^--recurse-submodules(?!=no$)/.test(w.text));
+}
+
+// True for `git -C '<path>'` with the workspace path, in one of the two forms.
+function inForm(client: Workspace, call: GitCall): boolean {
+  const { options, folder, repo } = call;
+  return options.some((o) => o.name === 'C') && folder !== undefined && repo === folder && isClient(client, folder) && (isRead(call) || isWrite(call));
+}
+
+// The git call of a command that runs in a known repo; `git --version` runs in none.
+function repoCall(command: Command): GitCall | undefined {
+  const call = gitCall(command);
+  return call && call.sub !== '' && call.repo !== undefined ? call : undefined;
+}
+
+// The folder to which a `cd` moves the shell itself.
+const movesTo = ({ subshell, target }: Command) => (subshell ? undefined : target);
+
+// It names no write command: an agent runs only the ones that its own instructions name.
+function gitReason(client: Workspace, sub: string): string {
+  const path = workspacePrefix(client);
+  const status = sub === 'status' ? ' No form lists the changed files: specstral status shows the branch and the number of changed files.' : '';
+  return `Client git runs only in two forms, from the project root, with no option that runs a program of its git config. Read: ${clientRead(path)} <command> (grep, ls-files, rev-parse, config --get); log, show, and diff (A..B or --cached) also need -c log.showSignature=false before and --no-textconv --no-ext-diff after. A write that your instructions name: ${clientWrite(path)} <command> (a message with -m or --no-edit).${status}`;
+}
+
+function moveReason(client: Workspace): string {
+  return `This cd moves the session into the client folder. Run a client command in a subshell from the project root: (cd ${quoted(workspacePrefix(client))} && <command>). Git runs there only in one of the two safe forms of your instructions, never after a cd.`;
+}
+
+// The reason to deny the commands of a Bash call, or undefined when each one keeps the rule.
+export function clientGitReason(client: Workspace, commands: Command[]): string | undefined {
+  const broken = commands.map(repoCall).find((call) => call?.repo !== undefined && inClient(client, call.repo) && !inForm(client, call));
+  if (broken) return gitReason(client, broken.sub);
+  const moved = commands.map(movesTo).some((folder) => folder !== undefined && inClient(client, folder));
+  return moved ? moveReason(client) : undefined;
+}

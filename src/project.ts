@@ -3,7 +3,7 @@ import { dirname, join, relative } from 'node:path';
 import { contentLines, findSection, parseConfig, parseDoc, parseTable, scalar, type Doc } from './markdown.ts';
 import { git, topLevel } from './git.ts';
 import { MILESTONE_TYPES, RIGORS } from './schema.ts';
-import { isClient, readWorkspace } from './workspace.ts';
+import { isClient, workspaceKey } from './workspace.ts';
 
 // The `.specstral/` tree of .specstral/architecture/project-files.md ## Tree, read from one working tree.
 
@@ -121,19 +121,23 @@ function rootAbove(top: string): string | undefined {
   if (existsSync(join(top, '.specstral')) || dirname(top) === top) return undefined;
   const root = topLevel(dirname(top));
   if (!root) return undefined;
-  return isClient(readWorkspace(new Project(root)), top) ? root : undefined;
+  return isClient(workspaceKey(new Project(root)), top) ? root : undefined;
 }
 
 export class Project {
   root: string;
   dir: string;
-  units: Unit[];
+  #units: Unit[] | undefined;
   #docs = new Map<string, Doc>();
 
   constructor(root: string) {
     this.root = root;
     this.dir = join(root, '.specstral');
-    this.units = discoverUnits(this.dir);
+  }
+
+  // Scanned at the first use: the root search and the tool guard read no unit.
+  get units(): Unit[] {
+    return (this.#units ??= discoverUnits(this.dir));
   }
 
   get hasConfig(): boolean {

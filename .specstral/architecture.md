@@ -15,7 +15,7 @@
 
 | Path | Content |
 |---|---|
-| `plugin/` | Everything shipped to users: `.claude-plugin/plugin.json`, `skills/`, `agents/`, `references/`, `templates/`, `bin/` |
+| `plugin/` | Everything shipped to users: `.claude-plugin/plugin.json`, `skills/`, `agents/`, `hooks/`, `references/`, `templates/`, `bin/` |
 | `plugin/bin/specstral` | The built CLI bundle, committed |
 | `.claude-plugin/marketplace.json` | Marketplace entry, `source: "./plugin"` |
 | `src/` | CLI source (TypeScript) |
@@ -98,7 +98,7 @@ WHAT Specstral is and how it behaves. These files are the source of truth for th
 - Branching, commits, versioning, changelog: [git](architecture/git.md)
 - The project tree, file jobs, writers, decisions, glossary, `config.yaml`, the `AGENTS.md` block: [project files](architecture/project-files.md)
 - Frontmatter and section contracts, size caps: [file contracts](architecture/file-contracts.md)
-- The CLI and the hooks: [CLI](architecture/cli.md)
+- The CLI and the hooks: [CLI](architecture/cli.md); the hook that stops a secret print and unsafe client git: [tool guard](architecture/tool-guard.md)
 - Workspace mode: one client repo in a nested folder, its setup, CLI reads, and agent rules: [workspace mode](architecture/workspace.md); `build`, `quick`, and `uat` in the client repo: [workspace flow](architecture/workspace-flow.md); the release in the client repo: [workspace release](architecture/workspace-release.md); the combined release of several quicks in the client repo: [workspace combined release](architecture/workspace-combined-release.md)
 - The eval harness of this repo: [evals](architecture/evals.md); the rules for writing and running its cases: [eval authoring](architecture/eval-authoring.md)
 - The eval sample project and its states: [eval fixture](architecture/eval-fixture.md)

@@ -10,6 +10,7 @@ node_modules
 # Eval results (local only). `claude plugin eval` writes to evals/results when it gets no --output-dir.
 eval-results/
 evals/results
+eval-results/
 
 # Specstral per-machine state
 .specstral/.local/

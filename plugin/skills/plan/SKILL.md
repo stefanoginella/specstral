@@ -2,6 +2,13 @@
 name: plan
 description: Plan one initiative: interview, project files, and milestone rows on the initiative branch. Rerun to continue or to change the active initiative. Usage: /specstral:plan [idea | focus]
 disable-model-invocation: true
+hooks:
+  PreToolUse:
+    - matcher: "Bash"
+      hooks:
+        - type: command
+          command: '"${CLAUDE_PLUGIN_ROOT}/bin/specstral" hook guard-client'
+          timeout: 5
 ---
 
 # Plan

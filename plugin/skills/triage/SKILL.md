@@ -2,6 +2,13 @@
 name: triage
 description: Order the roadmap and route each idea of one input: ask only what the order needs, propose the routes, Next rows, merges, and rejects, and commit roadmap.md. Usage: /specstral:triage [<text | file | #issue | issue URL>]
 disable-model-invocation: true
+hooks:
+  PreToolUse:
+    - matcher: "Bash"
+      hooks:
+        - type: command
+          command: '"${CLAUDE_PLUGIN_ROOT}/bin/specstral" hook guard-client'
+          timeout: 5
 ---
 
 # Triage

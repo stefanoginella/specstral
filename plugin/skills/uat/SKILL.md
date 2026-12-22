@@ -2,6 +2,13 @@
 name: uat
 description: Let the user check what only a person can check on one built milestone, fix what they report, and record their acceptance. Usage: /specstral:uat M-### [focus]
 disable-model-invocation: true
+hooks:
+  PreToolUse:
+    - matcher: "Bash"
+      hooks:
+        - type: command
+          command: '"${CLAUDE_PLUGIN_ROOT}/bin/specstral" hook guard-client'
+          timeout: 5
 ---
 
 # UAT

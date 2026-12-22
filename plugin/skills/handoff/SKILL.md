@@ -2,6 +2,13 @@
 name: handoff
 description: Move the work of this session into a new session with nothing lost: write a single-use handoff file and the command to start it. Usage: /specstral:handoff [focus]
 disable-model-invocation: true
+hooks:
+  PreToolUse:
+    - matcher: "Bash"
+      hooks:
+        - type: command
+          command: '"${CLAUDE_PLUGIN_ROOT}/bin/specstral" hook guard-client'
+          timeout: 5
 ---
 
 # Handoff
