@@ -1,29 +1,11 @@
 import { test } from 'node:test';
-import assert from 'node:assert/strict';
-import { join } from 'node:path';
-import { clientRepo, ignore, project, run, sh, workspaceKey } from './helpers.ts';
+import { guardProject, guardTable } from './helpers.ts';
 
 // Calls that print a secret or the client remote URL, and that the first version of the tool guard
-// let run (Q-039 F-01, F-02, F-03, F-06).
+// let run (Q-039 F-01, F-02, F-03).
 
-const ROOT = project();
-workspaceKey(ROOT, 'workspace/');
-ignore(ROOT, '/workspace/');
-clientRepo(join(ROOT, 'workspace'));
-sh(join(ROOT, 'workspace'), 'remote', 'add', 'origin', 'https://user:placeholder-token-1234@github.com/example/shop.git');
-
-function guard(command: string): string {
-  const { status, stdout, stderr } = run(['hook', 'guard'], ROOT, {}, JSON.stringify({ cwd: ROOT, hook_event_name: 'PreToolUse', tool_name: 'Bash', tool_input: { command } }));
-  assert.deepEqual([status, stderr], [0, ''], command);
-  return stdout;
-}
-
-function check(denied: string[], reason: RegExp, allowed: string[]): void {
-  const missed = denied.filter((command) => !/"permissionDecision":"deny"/.test(guard(command)));
-  assert.deepEqual(missed, [], 'these calls run');
-  for (const command of denied) assert.match(guard(command), reason, command);
-  assert.deepEqual(allowed.filter((command) => guard(command) !== ''), [], 'these calls are denied');
-}
+const ROOT = guardProject();
+const check = (denied: string[], reason: RegExp, allowed: string[]) => guardTable(ROOT, { denied, reason, allowed });
 
 const SECRET = /\.env is a secret file/;
 
