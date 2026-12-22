@@ -7195,6 +7195,10 @@ var SLUG_SCRIPT = String.raw`s#(\.git)?/*$##; s#^.*[:/]+([^/:]+/[^/:]+)$#\1#p`;
 var CONFIG_FILE = /\/\.git\/config$/;
 var CONFIG = { short: "ft", long: ["file", "blob", "type", "default", "value", "url", "comment"] };
 var CONFIG_OTHER = ["global", "system", "blob", "name-only", "unset", "unset-all", "remove-section"];
+function findsRemote(pattern2) {
+  if (/^\^(?!r|url)[a-z]{2}/i.test(pattern2) && !pattern2.replace(/\([^()]*\)/g, "").includes("|")) return false;
+  return /remote|url|origin|upstream/i.test(pattern2) || !/[a-z]/i.test(pattern2);
+}
 function readsConfig(args) {
   if (has(args, CONFIG_OTHER)) return false;
   const [first2, second] = args.operands;
@@ -7202,7 +7206,7 @@ function readsConfig(args) {
   const get2 = first2?.text === "get";
   const key = get2 ? second : first2;
   if (!key) return false;
-  if (has(args, get2 ? ["regexp"] : ["get-regexp"])) return /remote|url/i.test(key.text) || !/[a-z]/i.test(key.text);
+  if (has(args, get2 ? ["regexp"] : ["get-regexp"])) return findsRemote(key.text);
   if (!get2 && second && !has(args, ["get", "get-all"])) return false;
   return /^remote\./i.test(key.text);
 }

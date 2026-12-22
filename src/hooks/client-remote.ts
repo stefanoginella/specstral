@@ -17,6 +17,14 @@ export const CONFIG: ArgSpec = { short: 'ft', long: ['file', 'blob', 'type', 'de
 // The options with which `git config` reads another config, prints no value, or removes a key.
 const CONFIG_OTHER = ['global', 'system', 'blob', 'name-only', 'unset', 'unset-all', 'remove-section'];
 
+// True when a key pattern can match a remote URL, by its text. No pattern of the call runs: a slow one
+// would keep the hook busy past its time limit. One that starts with two letters, the first no `r`, and
+// has no `|` outside a group matches only keys of another section (`^branch`); `url.*` can hold a URL too.
+function findsRemote(pattern: string): boolean {
+  if (/^\^(?!r|url)[a-z]{2}/i.test(pattern) && !pattern.replace(/\([^()]*\)/g, '').includes('|')) return false;
+  return /remote|url|origin|upstream/i.test(pattern) || !/[a-z]/i.test(pattern);
+}
+
 function readsConfig(args: Args): boolean {
   if (has(args, CONFIG_OTHER)) return false;
   const [first, second] = args.operands;
@@ -24,8 +32,7 @@ function readsConfig(args: Args): boolean {
   const get = first?.text === 'get';
   const key = get ? second : first;
   if (!key) return false;
-  // No pattern of the call runs: a slow one would keep the hook busy past its time limit.
-  if (has(args, get ? ['regexp'] : ['get-regexp'])) return /remote|url/i.test(key.text) || !/[a-z]/i.test(key.text);
+  if (has(args, get ? ['regexp'] : ['get-regexp'])) return findsRemote(key.text);
   // `git config <key> <value>` writes the key.
   if (!get && second && !has(args, ['get', 'get-all'])) return false;
   return /^remote\./i.test(key.text);
