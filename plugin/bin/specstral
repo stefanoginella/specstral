@@ -7124,11 +7124,13 @@ function inlineOf(command) {
   const spec = INTERPRETERS.get(program(command.words).replace(/^(python|ruby|perl)[\d.]+$/, "$1"));
   if (!spec) return void 0;
   const args = splitArgs(command.words.slice(1), spec, true);
-  const envFiles = [...command.envFiles ?? [], ...args.options.flatMap(({ name, value }) => value && name.startsWith("env-file") ? [value] : [])];
+  const envOf = ({ options: options2 }) => options2.flatMap(({ name, value }) => value && name.startsWith("env-file") ? [value] : []);
+  const envFiles = [...command.envFiles ?? [], ...envOf(args)];
   const { operands } = args;
   if (has(args, spec.code)) {
     const given = args.options.flatMap(({ name, value }) => value && spec.code.includes(name) ? [value] : []);
     const [scripts, files2] = given.length > 0 ? [given, operands] : [operands.slice(0, 1), operands.slice(1)];
+    if (given.length === 0) envFiles.push(...envOf(splitArgs(files2, spec, true)));
     return { args, scripts: scripts.map((w) => w.text), files: [...envFiles, ...files2.filter((w) => !w.text.startsWith("-"))] };
   }
   const body = command.redirects.findLast((r) => r.body !== void 0)?.body;

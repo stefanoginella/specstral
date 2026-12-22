@@ -50,6 +50,20 @@ test('Q-039.AC-02: an inline script that gets a secret file through --env-file i
     allowed: ['node --env-file=.env app.mjs', 'node --env-file=.env.example -p process.env.PORT'],
   }));
 
+test('Q-039.AC-02: an inline script that gets a secret file through an --env-file after the script is denied', () =>
+  guardTable(ROOT, {
+    denied: [
+      'node -p process.env.X --env-file=.env',
+      'node -p process.env.X --env-file .env',
+      'node --print process.env.X --env-file=.env',
+      'node -pe process.env.X --env-file=.env',
+      'node -p process.env.X --env-file-if-exists=.env',
+      "node -e 'console.log(process.env.X)' --env-file=.env",
+    ],
+    reason: /^\.env is a secret file/,
+    allowed: ['node app.mjs --env-file=.env', `node -e 'console.log(1)' x --env-file=.env`, 'node -p 1 -- --env-file=.env', 'node -p process.env.PORT --env-file=.env.example'],
+  }));
+
 test('Q-039.AC-02: an inline script that gets a secret file through the --env-file of uv run is denied, and a program that gets it runs', () =>
   guardTable(ROOT, {
     denied: [

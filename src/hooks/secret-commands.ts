@@ -322,11 +322,14 @@ function inlineOf(command: Command): { args: Args; scripts: string[]; files: Wor
   const spec = INTERPRETERS.get(program(command.words).replace(/^(python|ruby|perl)[\d.]+$/, '$1'));
   if (!spec) return undefined;
   const args = splitArgs(command.words.slice(1), spec, true);
-  const envFiles = [...(command.envFiles ?? []), ...args.options.flatMap(({ name, value }) => (value && name.startsWith('env-file') ? [value] : []))];
+  const envOf = ({ options }: Args) => options.flatMap(({ name, value }) => (value && name.startsWith('env-file') ? [value] : []));
+  const envFiles = [...(command.envFiles ?? []), ...envOf(args)];
   const { operands } = args;
   if (has(args, spec.code)) {
     const given = args.options.flatMap(({ name, value }) => (value && spec.code.includes(name) ? [value] : []));
     const [scripts, files] = given.length > 0 ? [given, operands] : [operands.slice(0, 1), operands.slice(1)];
+    // `node -p <script>` also takes the options right after its script.
+    if (given.length === 0) envFiles.push(...envOf(splitArgs(files, spec, true)));
     return { args, scripts: scripts.map((w) => w.text), files: [...envFiles, ...files.filter((w) => !w.text.startsWith('-'))] };
   }
   // The script of a heredoc: `python3 - <<EOF`.
