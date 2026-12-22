@@ -54,11 +54,12 @@ function rootOf(cwd: string): string | undefined {
 
 // The workspace of the project, or undefined with workspace mode off or a key that is no path. Somebody
 // else can have written the repo, so a config.yaml that is a device or a huge file is not read, and the
-// client folder must be below the root, links followed, with a .git of its own, which no clone can bring.
+// client folder must be below the root, links followed, with a .git folder, which no clone can bring: a
+// submodule holds a .git file.
 function clientOf(root: string): Workspace | undefined {
   const file = statSync(join(root, CONFIG));
   const client = file.isFile() && file.size <= MAX_CONFIG ? workspaceKey(new Project(root)) : undefined;
-  return client && !client.problem && isBelow(root, client.dir) && existsSync(join(client.dir, '.git')) ? client : undefined;
+  return client && !client.problem && isBelow(root, client.dir) && statSync(join(client.dir, '.git'), { throwIfNoEntry: false })?.isDirectory() ? client : undefined;
 }
 
 // The rules stand in the order of the contract, and the first break wins. A call gets one reason:
