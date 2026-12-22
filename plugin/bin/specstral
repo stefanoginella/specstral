@@ -6897,15 +6897,15 @@ var TOOLS = new Map([
   ["tr", { none: true }],
   ["xargs", { ...XARGS, none: true, files: ["a", "arg-file"], runs: true }]
 ]);
-var JS2 = { short: "rC", long: ["require", "import", "loader", "env-file", "env-file-if-exists", "input-type", "conditions"], code: ["e", "p", "eval", "print"] };
+var JS2 = { short: "rCe", long: ["eval", "require", "import", "loader", "env-file", "env-file-if-exists", "input-type", "conditions"], code: ["e", "p", "eval", "print"] };
 var INTERPRETERS = new Map([
   ...["node", "nodejs", "bun", "tsx", "ts-node"].map((name) => [name, JS2]),
-  ["python", { short: "WXm", code: ["c"] }],
-  ["ruby", { short: "rICE", attached: "K", code: ["e"] }],
-  ["perl", { short: "MmI", code: ["e", "E"] }],
-  ["php", { short: "dc", code: ["r"] }],
-  ["lua", { short: "l", code: ["e"] }],
-  ["osascript", { short: "l", code: ["e"] }]
+  ["python", { short: "WXmc", code: ["c"] }],
+  ["ruby", { short: "rICEe", attached: "K", code: ["e"] }],
+  ["perl", { short: "MmIeE", code: ["e", "E"] }],
+  ["php", { short: "dcr", code: ["r"] }],
+  ["lua", { short: "le", code: ["e"] }],
+  ["osascript", { short: "le", code: ["e"] }]
 ]);
 var NAMES_STDIN = NAMES_SCRIPT.replace("process.argv[1]", "0");
 function first(items, find) {
@@ -7075,8 +7075,9 @@ function inlineOf(spec, command) {
   const args = splitArgs(command.words.slice(1), spec, true);
   const { operands } = args;
   if (has(args, spec.code)) {
-    const isCode = (i) => i === 0 || spec.code.includes(operands[i - 1].text.replace(/^--?/, ""));
-    return { args, scripts: operands.filter((_, i) => isCode(i)).map((w) => w.text), files: operands.filter((w, i) => !isCode(i) && !w.text.startsWith("-")) };
+    const given = args.options.flatMap(({ name, value }) => value && spec.code.includes(name) ? [value] : []);
+    const [scripts, files2] = given.length > 0 ? [given, operands] : [operands.slice(0, 1), operands.slice(1)];
+    return { args, scripts: scripts.map((w) => w.text), files: files2.filter((w) => !w.text.startsWith("-")) };
   }
   const body = command.redirects.findLast((r) => r.body !== void 0)?.body;
   if (body === void 0 || operands[0] && operands[0].text !== "-") return void 0;

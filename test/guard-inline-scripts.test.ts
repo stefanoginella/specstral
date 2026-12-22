@@ -25,3 +25,20 @@ test('Q-039.AC-02: the reason for a script that reads a secret file names the fi
   });
   assert.doesNotMatch(await guardReason(ROOT, `python3 -c "print('placeholder-token-1234' in open('web/.env').read())"`), /placeholder/);
 });
+
+test('Q-039.AC-02: a file after an inline script is an input file, also when the script stands in the word of its option, or when a plain word looks like an option', () =>
+  guardTable(ROOT, {
+    denied: [
+      `node --eval='console.log(require("fs").readFileSync(process.argv[1],"utf8"))' .env`,
+      `node --print='require("fs").readFileSync(process.argv[1],"utf8")' .env`,
+      `python3 -c'import sys; print(open(sys.argv[1]).read())' .env`,
+      `ruby -e'puts File.read(ARGV[0])' .env`,
+      `node -e 'console.log(require("fs").readFileSync(process.argv[2],"utf8"))' print .env`,
+      `node -e 'console.log(require("fs").readFileSync(process.argv[2],"utf8"))' e .env`,
+      `node -pe 'require("fs").readFileSync(process.argv[1],"utf8")' .env`,
+      `node --eval='console.log(require("fs").readFileSync(".env","utf8"))'`,
+      `perl -ne 'print' .env`,
+    ],
+    reason: /^\.env is a secret file/,
+    allowed: [`node --eval='console.log(process.argv[1])' README.md`, `node --print='require("./package.json").key'`, `node -e 'console.log(1)' print README.md`, `perl -i -pe 's/a/b/' .env`],
+  }));

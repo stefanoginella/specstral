@@ -56,19 +56,20 @@ const TOOLS = new Map<string, Tool>([
   ['xargs', { ...XARGS, none: true, files: ['a', 'arg-file'], runs: true }],
 ]);
 
-// The interpreters of an inline script: `code` holds the options before the script.
+// The interpreters of an inline script: `code` holds the options that give it. The script is the value
+// of the option; for `node -p`, which takes none in `-pe`, it can be the first operand.
 interface Interpreter extends ArgSpec {
   code: string[];
 }
-const JS: Interpreter = { short: 'rC', long: ['require', 'import', 'loader', 'env-file', 'env-file-if-exists', 'input-type', 'conditions'], code: ['e', 'p', 'eval', 'print'] };
+const JS: Interpreter = { short: 'rCe', long: ['eval', 'require', 'import', 'loader', 'env-file', 'env-file-if-exists', 'input-type', 'conditions'], code: ['e', 'p', 'eval', 'print'] };
 const INTERPRETERS = new Map<string, Interpreter>([
   ...['node', 'nodejs', 'bun', 'tsx', 'ts-node'].map((name): [string, Interpreter] => [name, JS]),
-  ['python', { short: 'WXm', code: ['c'] }],
-  ['ruby', { short: 'rICE', attached: 'K', code: ['e'] }],
-  ['perl', { short: 'MmI', code: ['e', 'E'] }],
-  ['php', { short: 'dc', code: ['r'] }],
-  ['lua', { short: 'l', code: ['e'] }],
-  ['osascript', { short: 'l', code: ['e'] }],
+  ['python', { short: 'WXmc', code: ['c'] }],
+  ['ruby', { short: 'rICEe', attached: 'K', code: ['e'] }],
+  ['perl', { short: 'MmIeE', code: ['e', 'E'] }],
+  ['php', { short: 'dcr', code: ['r'] }],
+  ['lua', { short: 'le', code: ['e'] }],
+  ['osascript', { short: 'le', code: ['e'] }],
 ]);
 
 const NAMES_STDIN = NAMES_SCRIPT.replace('process.argv[1]', '0');
@@ -291,8 +292,9 @@ function inlineOf(spec: Interpreter, command: Command): { args: Args; scripts: s
   const args = splitArgs(command.words.slice(1), spec, true);
   const { operands } = args;
   if (has(args, spec.code)) {
-    const isCode = (i: number) => i === 0 || spec.code.includes(operands[i - 1]!.text.replace(/^--?/, ''));
-    return { args, scripts: operands.filter((_, i) => isCode(i)).map((w) => w.text), files: operands.filter((w, i) => !isCode(i) && !w.text.startsWith('-')) };
+    const given = args.options.flatMap(({ name, value }) => (value && spec.code.includes(name) ? [value] : []));
+    const [scripts, files] = given.length > 0 ? [given, operands] : [operands.slice(0, 1), operands.slice(1)];
+    return { args, scripts: scripts.map((w) => w.text), files: files.filter((w) => !w.text.startsWith('-')) };
   }
   // The script of a heredoc: `python3 - <<EOF`.
   const body = command.redirects.findLast((r) => r.body !== undefined)?.body;
