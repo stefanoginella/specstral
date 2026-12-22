@@ -2,6 +2,13 @@
 name: release
 description: Release the active initiative or done quicks: version, changelog, merge, and tag, after one confirmation. Usage: /specstral:release [I-### | Q-### …]
 disable-model-invocation: true
+hooks:
+  PreToolUse:
+    - matcher: "Bash"
+      hooks:
+        - type: command
+          command: '"${CLAUDE_PLUGIN_ROOT}/bin/specstral" hook guard-client'
+          timeout: 5
 ---
 
 # Release

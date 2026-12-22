@@ -275,7 +275,7 @@ function inlineFile(spec: Interpreter, command: Command, names: Names): string |
   return (code === undefined ? undefined : scriptIn(code)) ?? first(words, (w) => pathIn(w, command.folder) ?? scriptIn(w.text)) ?? stdinFile(command) ?? names.given(command);
 }
 
-const GIT_LOG: ArgSpec = { short: 'SGnL', long: ['grep', 'author', 'committer', 'since', 'until', 'after', 'before'] };
+export const GIT_LOG: ArgSpec = { short: 'SGnL', long: ['grep', 'author', 'committer', 'since', 'until', 'after', 'before'] };
 const GIT_GREP: Tool = { ...GREP, short: 'efABCmO', inputs: [], quiet: [...GREP.quiet!, 'name-only'] };
 // A patch option prints the lines also with an option that gives only a summary.
 const PATCH = ['p', 'u', 'patch', 'patch-with-stat', 'patch-with-raw', 'U', 'unified', 'L', 'c', 'cc'];

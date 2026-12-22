@@ -13,7 +13,7 @@ import type { ArgSpec, Command } from './shell.ts';
 const SLUG_SCRIPT = String.raw`s#(\.git)?/*$##; s#^.*[:/]+([^/:]+/[^/:]+)$#\1#p`;
 
 const CONFIG_FILE = /\/\.git\/config$/;
-const CONFIG: ArgSpec = { short: 'ft', long: ['file', 'blob', 'type', 'default', 'value', 'url', 'comment'] };
+export const CONFIG: ArgSpec = { short: 'ft', long: ['file', 'blob', 'type', 'default', 'value', 'url', 'comment'] };
 // The options with which `git config` reads another config, prints no value, or writes.
 const CONFIG_OTHER = ['global', 'system', 'blob', 'name-only', 'add', 'replace-all', 'unset', 'unset-all', 'rename-section', 'remove-section', 'e', 'edit'];
 const CONFIG_WRITES = ['set', 'unset', 'rename-section', 'remove-section', 'edit'];

@@ -38,6 +38,7 @@ export interface Command {
   scope: Scope | undefined;
   subshell: boolean; // A `cd` here changes no folder after it.
   folder: string | undefined; // The current folder, or undefined when the text does not show it.
+  target?: string | undefined; // The folder after a `cd` or `pushd`, when the text shows it.
   from: Command | undefined; // The `xargs` or `find` that runs the command on its files.
   pipe?: Pipe; // The innermost pipe around the command, and the index of its part.
   part?: number;
@@ -263,13 +264,16 @@ class Reader {
 
   private andOr(): void {
     const before = this.place;
+    const start = this.commands.length;
     for (;;) {
       this.pipeline();
       this.blank();
       if (!this.match(/&&|\|\|/y)) break;
       this.gap();
     }
-    if (this.match(/&/y)) this.place = before;
+    if (!this.match(/&/y)) return;
+    this.place = before;
+    for (const command of this.commands.slice(start)) command.subshell = true;
   }
 
   private pipeline(): void {
@@ -601,8 +605,11 @@ class Reader {
     }
     const command = this.add(words, assignments, redirects, from);
     const name = program(words);
-    if (name === 'cd' || name === 'pushd' || name === 'popd') this.place = follow(this.place, words);
-    else if (name === 'find') this.actions(command);
+    if (name === 'cd' || name === 'pushd' || name === 'popd') {
+      this.place = follow(this.place, words);
+      command.target = this.place.dir;
+    }
+    if (name === 'find') this.actions(command);
     else if (name === 'eval') this.inner(words.slice(1).map((w) => w.text).join(' '), command);
     else if (SHELLS.has(name)) this.shell(command);
   }

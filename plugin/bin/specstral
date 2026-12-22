@@ -467,10 +467,10 @@ function shapeOf(value) {
 }
 function checkAgents(value) {
   if (typeof value === "string" || Array.isArray(value)) return [];
-  return Object.entries(value).flatMap(([role, setting]) => {
+  return Object.entries(value).flatMap(([role, setting2]) => {
     if (!AGENT_ROLES.includes(role)) return [`agents.${role}: unknown role; roles are ${AGENT_ROLES.join(", ")}`];
-    const match = typeof setting === "string" ? /^\S+ (\S+)$/.exec(setting) : null;
-    if (!match || !EFFORTS.includes(match[1] ?? "")) return [`agents.${role}: "${String(setting)}" is not "<model> <effort>" with effort one of ${EFFORTS.join(", ")}`];
+    const match = typeof setting2 === "string" ? /^\S+ (\S+)$/.exec(setting2) : null;
+    if (!match || !EFFORTS.includes(match[1] ?? "")) return [`agents.${role}: "${String(setting2)}" is not "<model> <effort>" with effort one of ${EFFORTS.join(", ")}`];
     return [];
   });
 }
@@ -1382,13 +1382,13 @@ function rootRepo(root) {
   return { dir: root, prefix: "", tip: "HEAD", label: "HEAD", checkedOut: true, git: (args) => git(root, [...NO_SIGNATURE, ...args]) };
 }
 function clientTestRepo(project, unit, ws) {
-  const run = (args) => clientGit(ws.dir, [...NO_SIGNATURE, ...args]);
+  const run2 = (args) => clientGit(ws.dir, [...NO_SIGNATURE, ...args]);
   const branch = clientBranch(project, unit);
   const tip = (branch && hasClientBranch(ws, branch) ? `refs/heads/${branch}` : clientDefaultBranch(ws)) ?? "HEAD";
-  const at = run(["symbolic-ref", "--quiet", "HEAD"]);
+  const at = run2(["symbolic-ref", "--quiet", "HEAD"]);
   const checkedOut = tip === "HEAD" || at.ok && at.stdout.trim() === tip;
   const label = tip === "HEAD" ? "the client HEAD" : `the client branch ${tip.replace(/^refs\/(?:heads|remotes)\//, "")}`;
-  return { dir: ws.dir, prefix: workspacePrefix(ws), tip, label, checkedOut, git: run };
+  return { dir: ws.dir, prefix: workspacePrefix(ws), tip, label, checkedOut, git: run2 };
 }
 function acTestRepos(project, unit, doc, readClient = true) {
   const root = rootRepo(project.root);
@@ -1408,7 +1408,7 @@ function unreachedCommits(project, unit, doc) {
   const none = { commits: [], off: false };
   if (commits.length === 0) return none;
   const ws = workspaceKey(project);
-  const notIn = (run) => (c) => !run(["cat-file", "-e", `${c}^{commit}`]).ok;
+  const notIn = (run2) => (c) => !run2(["cat-file", "-e", `${c}^{commit}`]).ok;
   const rootless = commits.filter(notIn((args) => git(project.root, args)));
   const record2 = project.doc(project.recordFile(unit));
   const map = record2 ? mapLines(record2) : [];
@@ -4693,13 +4693,13 @@ function earlier(ctx, quotes, f, block, out) {
     }
     return true;
   }
-  const run = state.runs?.length;
-  if (!run) return false;
+  const run2 = state.runs?.length;
+  if (!run2) return false;
   const file = f.location.replace(/:\d+$/, "");
   const cites = (text) => [...text.matchAll(/([^\s"'`(\[]+):(\d+)/g)].some((m) => `${quotes.path(m[1])}:${m[2]}` === f.location);
   const lines2 = quotes.lines(file);
   const gone = (g) => !lines2 || !lines2.some((_, at) => fingerprint(repoPath(ctx, file), g.bugClass, lines2, at + 1) === g.fingerprint);
-  const moved = state.findings.find((g) => g.recheck === run && !g.closed && g.location.replace(/:\d+$/, "") === file && g.bugClass === f.bugClass && roundOf(g, run) === "open" && g.votes.some((v) => v.round === run && v.verdict !== "refuted" && cites(v.evidence)) && gone(g));
+  const moved = state.findings.find((g) => g.recheck === run2 && !g.closed && g.location.replace(/:\d+$/, "") === file && g.bugClass === f.bugClass && roundOf(g, run2) === "open" && g.votes.some((v) => v.round === run2 && v.verdict !== "refuted" && cites(v.evidence)) && gone(g));
   if (!moved) return false;
   moved.location = f.location;
   moved.fingerprint = f.fingerprint;
@@ -4879,8 +4879,8 @@ function resultOf(f) {
   return result;
 }
 function notRevalidated(state, f) {
-  const run = state.runs?.length;
-  return run !== void 0 && f.recheck === run && !f.closed && roundOf(f, run) === void 0;
+  const run2 = state.runs?.length;
+  return run2 !== void 0 && f.recheck === run2 && !f.closed && roundOf(f, run2) === void 0;
 }
 var verified = (f) => {
   const r = resultOf(f);
@@ -4942,13 +4942,13 @@ function summary(state, scope) {
 var ids = (list2) => list2.length === 0 ? "none" : [...list2].sort(byNumber).map((f) => f.id).join(", ");
 function changes(state) {
   const n = state.runs.length;
-  const run = state.runs.at(-1);
-  const isNew = (f) => Number(f.id.slice(2)) >= run.firstNew;
+  const run2 = state.runs.at(-1);
+  const isNew = (f) => Number(f.id.slice(2)) >= run2.firstNew;
   const closedNow = (f, word) => f.closedIn === n && f.closed.startsWith(word);
   const waiting = state.findings.filter((f) => notRevalidated(state, f));
   const open = state.findings.filter((f) => !isNew(f) && !f.closed && !resultOf(f).startsWith("rejected") && !waiting.includes(f));
   return [
-    `- Run before: head ${run.before}`,
+    `- Run before: head ${run2.before}`,
     `- Fixed: ${ids(state.findings.filter((f) => f.closed !== void 0 && closedNow(f, "fixed")))}`,
     `- False positive: ${ids(state.findings.filter((f) => f.closed !== void 0 && closedNow(f, "false positive")))}`,
     `- Still open: ${ids(open)}`,
@@ -5030,10 +5030,10 @@ function dateOf(d) {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
 function keepReport(root, scope, state) {
-  const run = state.runs?.at(-1);
-  if (run) delete run.open;
-  if (!run?.keep) return;
-  delete run.keep;
+  const run2 = state.runs?.at(-1);
+  if (run2) delete run2.open;
+  if (!run2?.keep) return;
+  delete run2.keep;
   const path = join12(root, reportPathOf(scope));
   if (!existsSync8(path)) return;
   const kept = readdirSync5(join12(root, scope.folder)).filter((f) => /^report-\d{4}-\d{2}-\d{2}-\d+\.md$/.test(f)).length;
@@ -5131,8 +5131,8 @@ function sarifOf(text) {
   const o = obj(log);
   return o && o.version === "2.1.0" && Array.isArray(o.runs) ? o : void 0;
 }
-function ruleOf(run, result) {
-  const tool = obj(run.tool);
+function ruleOf(run2, result) {
+  const tool = obj(run2.tool);
   const driver = obj(tool?.driver);
   const extensions = arr(tool?.extensions).map(obj);
   const ref = obj(result.rule);
@@ -5228,7 +5228,7 @@ function add(ctx, tally, f) {
   tally.lines.push(`finding: ${f.id} ${encodePath(f.location)} ${f.bugClass}`);
   if (redactFinding(f)) tally.lines.push(`redacted: ${f.id}`);
 }
-function sarifResult(ctx, quotes, tally, run, source, result) {
+function sarifResult(ctx, quotes, tally, run2, source, result) {
   const kind = str(result.kind);
   if (kind === "pass" || kind === "notApplicable" || kind === "informational" || result.baselineState === "absent") {
     tally.notOpen++;
@@ -5259,7 +5259,7 @@ function sarifResult(ctx, quotes, tally, run, source, result) {
     else tally.lines.push(`rejected: quote not found: ${encodePath(start === void 0 ? file : `${file}:${start}`)}`);
     return;
   }
-  const rule = ruleOf(run, result);
+  const rule = ruleOf(run2, result);
   const bugClass = clean(str(result.ruleId) ?? str(obj(result.rule)?.id) ?? str(rule?.id)) || "sarif-result";
   const repo = repoPath(ctx, file);
   let location = file;
@@ -5333,12 +5333,12 @@ function importReport(ctx, file, input) {
   if (sarif) {
     if (input) return refused(`--file ${file} is a SARIF 2.1.0 file, which the CLI parses: --input is the return of a free-form normalizer.`, `run specstral baseline import --file ${encodePath(checked.shown)} again, with no --input.`);
     for (const r of arr(sarif.runs)) {
-      const run = obj(r);
-      if (!run) continue;
-      const source2 = clean(str(obj(obj(run.tool)?.driver)?.name)) || sourceOf(checked.abs);
-      for (const result of arr(run.results)) {
+      const run2 = obj(r);
+      if (!run2) continue;
+      const source2 = clean(str(obj(obj(run2.tool)?.driver)?.name)) || sourceOf(checked.abs);
+      for (const result of arr(run2.results)) {
         const o = obj(result);
-        if (o) sarifResult(ctx, quotes, tally, run, source2, o);
+        if (o) sarifResult(ctx, quotes, tally, run2, source2, o);
       }
     }
     if (tally.lines.some((l) => l.startsWith("finding: "))) ctx.state.reported = false;
@@ -6404,13 +6404,16 @@ var Reader = class {
   }
   andOr() {
     const before = this.place;
+    const start = this.commands.length;
     for (; ; ) {
       this.pipeline();
       this.blank();
       if (!this.match(/&&|\|\|/y)) break;
       this.gap();
     }
-    if (this.match(/&/y)) this.place = before;
+    if (!this.match(/&/y)) return;
+    this.place = before;
+    for (const command of this.commands.slice(start)) command.subshell = true;
   }
   pipeline() {
     const before = this.place;
@@ -6719,8 +6722,11 @@ var Reader = class {
     }
     const command = this.add(words, assignments, redirects, from);
     const name = program(words);
-    if (name === "cd" || name === "pushd" || name === "popd") this.place = follow(this.place, words);
-    else if (name === "find") this.actions(command);
+    if (name === "cd" || name === "pushd" || name === "popd") {
+      this.place = follow(this.place, words);
+      command.target = this.place.dir;
+    }
+    if (name === "find") this.actions(command);
     else if (name === "eval") this.inner(words.slice(1).map((w) => w.text).join(" "), command);
     else if (SHELLS.has(name)) this.shell(command);
   }
@@ -7150,6 +7156,84 @@ function remoteReason(client) {
   return `This command reads the remote URL of the client repo. The URL can hold a token, and no part of a token may reach the transcript. The \`remote\` fact of specstral workspace release <ID> names the remote and its <owner>/<repo>. This command prints only <owner>/<repo>: ${command}`;
 }
 
+// src/hooks/client-forms.ts
+var settingsOf = (form) => [...form.matchAll(/ -c (\S+?)=(\S+)/g)].map(([, key = "", value = ""]) => [key, value]);
+var READ_SETTINGS = settingsOf(clientRead(""));
+var WRITE_SETTINGS = settingsOf(clientWrite(""));
+var WRITES = ["switch", "add", "commit", "push", "fetch", "merge", "tag", "merge-tree", "commit-tree", "restore"];
+var LS_FILES = ["c", "cached", "o", "others", "exclude-standard", "z"];
+function setting({ options: options2 }, key) {
+  let found;
+  for (const { name, value } of options2) {
+    if (!value || name !== "c" && name !== "config-env") continue;
+    const [given = "", ...rest] = value.text.split("=");
+    if (given.toLowerCase() === key.toLowerCase()) found = name === "c" ? rest.join("=") : void 0;
+  }
+  return found;
+}
+var holds3 = ({ options: options2 }, name, opposites = []) => options2.findLast((o) => o.name === name || opposites.includes(o.name))?.name === name;
+var only = ({ options: options2 }, names) => options2.every((o) => names.includes(o.name));
+var isRange = ({ text }) => text !== ".." && /(?:^|[^/])\.{2,3}(?!\/)/.test(text) || text.endsWith("^!");
+var isPath = ({ text }) => /^:|^\.\.?(?:\/|$)|[*?]|\/$|^[^:]*\.(?!x$)[a-z]\w*$/i.test(text);
+function noWorkTree(args) {
+  if (has(splitArgs(args, GIT_LOG), ["cached", "staged"])) return true;
+  const end = args.findIndex((w) => w.text === "--");
+  const { options: options2, operands } = splitArgs(end === -1 ? args : args.slice(0, end), GIT_LOG);
+  if (options2.some((o) => o.name === "no-index")) return false;
+  return operands.some((w) => w.dynamic || isRange(w)) || (end === -1 ? operands.filter((w) => !isPath(w)) : operands).length > 1;
+}
+function isRead(call) {
+  const { sub, args } = call;
+  if (!holds3(call, "no-optional-locks") || !READ_SETTINGS.every(([key = "", value]) => setting(call, key) === value)) return false;
+  if (sub === "grep" || sub === "rev-parse" || sub === "merge-base") return true;
+  if (sub === "config") {
+    const parsed2 = splitArgs(args, CONFIG);
+    return has(parsed2, ["get"]) && parsed2.operands.length === 1;
+  }
+  if (sub === "log" || sub === "show" || sub === "diff") {
+    const parsed2 = splitArgs(args, GIT_LOG);
+    const safe = setting(call, "log.showSignature") === "false" && !holds3(parsed2, "show-signature", ["no-show-signature"]);
+    return safe && holds3(parsed2, "no-textconv", ["textconv"]) && holds3(parsed2, "no-ext-diff", ["ext-diff"]) && (sub !== "diff" || noWorkTree(args));
+  }
+  const parsed = splitArgs(args, {});
+  if (sub === "ls-files") return only(parsed, LS_FILES);
+  if (sub === "symbolic-ref") return parsed.operands.length === 1 && only(parsed, ["q", "quiet", "short"]);
+  return sub === "cat-file" && parsed.operands.length === 0 && parsed.options.length > 0 && only(parsed, ["batch"]);
+}
+function isWrite(call) {
+  const { sub, args } = call;
+  if (!holds3(call, "no-pager", ["p", "paginate"]) || !WRITE_SETTINGS.every(([key = "", value]) => setting(call, key) === value)) return false;
+  if (sub === "worktree") return args[0]?.text === "add" || args[0]?.text === "remove";
+  const recurse = splitArgs(args, { short: "mF", long: ["message", "file"] }).options.findLast((o) => /^(?:no-)?recurse-submodules$/.test(o.name));
+  return WRITES.includes(sub) && (recurse?.name !== "recurse-submodules" || /^(?:no|false)$/.test(recurse.value?.text ?? ""));
+}
+function inForm(client, call) {
+  const { options: options2, folder, repo } = call;
+  return options2.some((o) => o.name === "C") && folder !== void 0 && repo === folder && isClient(client, folder) && (isRead(call) || isWrite(call));
+}
+function repoCall(command) {
+  const call = gitCall(command);
+  return call && call.sub !== "" && call.repo !== void 0 ? call : void 0;
+}
+var movesTo = ({ subshell, target }) => subshell ? void 0 : target;
+function mayUseClient(commands) {
+  return commands.some((command) => movesTo(command) !== void 0 || repoCall(command) !== void 0);
+}
+function gitReason(client, sub) {
+  const path = workspacePrefix(client);
+  const status = sub === "status" ? " In place of git status: specstral status shows the client branch and the number of its changed files." : "";
+  return `Git runs in the client repo only in one of two forms, because a hook or a program of the client's git config can run in another one. Both run from the project root. A read: ${clientRead(path)} <command>, with grep, ls-files (only -c, -o, --exclude-standard, -z), rev-parse, merge-base, config --get <key>, symbolic-ref [--quiet] [--short] <ref>, or cat-file --batch. For log, show, and a diff of two commits or of --cached, add -c log.showSignature=false to these options, and --no-textconv --no-ext-diff after the command. A write: ${clientWrite(path)} <command>, with ${WRITES.join(", ")}, worktree add, or worktree remove.${status}`;
+}
+function moveReason(client) {
+  return `This cd moves the shell into the client folder, and the next commands would run there. Run a client command in a subshell from the project root: (cd ${quoted(workspacePrefix(client))} && <command>). Git takes -C ${quoted(workspacePrefix(client))} in place of a cd.`;
+}
+function clientGitReason(client, commands) {
+  const broken = commands.map(repoCall).find((call) => call?.repo !== void 0 && inClient(client, call.repo) && !inForm(client, call));
+  if (broken) return gitReason(client, broken.sub);
+  const moved = commands.map(movesTo).some((folder) => folder !== void 0 && inClient(client, folder));
+  return moved ? moveReason(client) : void 0;
+}
+
 // src/hooks/pre-tool-use.ts
 import { readFileSync as readFileSync15, realpathSync as realpathSync5 } from "node:fs";
 import { basename as basename5, dirname as dirname3, isAbsolute as isAbsolute8, join as join15, relative as relative10, resolve as resolve7 } from "node:path";
@@ -7211,10 +7295,10 @@ function runPreToolUseHook(cwd2) {
 function parseCall(raw, cwd2) {
   const data2 = JSON.parse(raw);
   if (typeof data2 !== "object" || data2 === null) return void 0;
-  const { cwd: dir2, tool_name: tool, tool_input: input } = data2;
+  const { cwd: dir2, tool_name: tool, tool_input: input, agent_type: agent } = data2;
   if (typeof tool !== "string" || typeof input !== "object" || input === null) return void 0;
   if (dir2 !== void 0 && typeof dir2 !== "string") return void 0;
-  return { cwd: dir2 ?? cwd2, tool, input };
+  return { cwd: dir2 ?? cwd2, tool, input, ours: typeof agent === "string" && agent.startsWith("specstral:") };
 }
 function secretPath(cwd2, path) {
   return typeof path === "string" && isSecretPath(cwd2, path) ? path : void 0;
@@ -7231,30 +7315,35 @@ function secretRule({ cwd: cwd2, tool, input }, commands) {
   if (tool === "Grep") file = secretPath(cwd2, input.path) ?? secretGlob(input.glob);
   return file === void 0 ? void 0 : secretReason(file);
 }
-function clientRule(project, reads) {
+function clientOf(project) {
   const client = workspaceKey(project);
-  if (!client || client.problem) return void 0;
-  return reads.some((path) => inClient(client, path)) ? remoteReason(client) : void 0;
+  return client?.problem ? void 0 : client;
 }
-function decide2(raw, cwd2) {
+function decide2(raw, cwd2, hook) {
   const call = parseCall(raw, cwd2);
-  if (!call) return "";
+  if (!call || hook === "guard-client" && call.ours) return "";
   const commands = call.tool === "Bash" && typeof call.input.command === "string" ? readCommands(call.input.command, call.cwd) : [];
   const secret = secretRule(call, commands);
-  const reads = secret === void 0 ? remoteReads(commands) : [];
-  if (secret === void 0 && reads.length === 0) return "";
+  if (secret !== void 0) return hook === "guard" && new Project(findRoot(call.cwd)).hasConfig ? denial(secret) : "";
+  const reads = remoteReads(commands);
+  const judged = (hook === "guard-client" || call.ours) && mayUseClient(commands);
+  if (!judged && (hook === "guard-client" || reads.length === 0)) return "";
   const project = new Project(findRoot(call.cwd));
-  if (!project.hasConfig) return "";
-  const reason = secret ?? clientRule(project, reads);
+  const client = project.hasConfig ? clientOf(project) : void 0;
+  if (!client) return "";
+  if (reads.some((path) => inClient(client, path))) return hook === "guard" ? denial(remoteReason(client)) : "";
+  const reason = judged ? clientGitReason(client, commands) : void 0;
   return reason === void 0 ? "" : denial(reason);
 }
-function runGuardHook(cwd2) {
+function run(cwd2, hook) {
   try {
-    return decide2(readFileSync16(0, "utf8"), cwd2);
+    return decide2(readFileSync16(0, "utf8"), cwd2, hook);
   } catch {
     return "";
   }
 }
+var runGuardHook = (cwd2) => run(cwd2, "guard");
+var runGuardClientHook = (cwd2) => run(cwd2, "guard-client");
 
 // src/hooks/stop.ts
 import { closeSync as closeSync3, constants, fstatSync, ftruncateSync, lstatSync as lstatSync5, mkdirSync as mkdirSync5, openSync as openSync3, readFileSync as readFileSync17, statSync as statSync7, writeSync } from "node:fs";
@@ -7362,7 +7451,8 @@ var USAGE = `Usage:
 var HOOKS = {
   stop: runStopHook,
   "pre-tool-use": runPreToolUseHook,
-  guard: runGuardHook
+  guard: runGuardHook,
+  "guard-client": runGuardClientHook
 };
 function runHook(argv2, cwd2) {
   const hook = argv2.length === 1 ? HOOKS[argv2[0] ?? ""] : void 0;

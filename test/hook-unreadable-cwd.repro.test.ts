@@ -11,6 +11,8 @@ const CLI = join(ROOT, 'src/cli.ts');
 const INPUTS: Record<string, string> = {
   stop: JSON.stringify({ session_id: 's1', stop_hook_active: false }),
   'pre-tool-use': JSON.stringify({ session_id: 's1', tool_name: 'Edit', tool_input: { file_path: 'test/a.test.ts' } }),
+  guard: JSON.stringify({ session_id: 's1', tool_name: 'Bash', tool_input: { command: 'cat .env' } }),
+  'guard-client': JSON.stringify({ session_id: 's1', tool_name: 'Bash', tool_input: { command: 'git -C workspace status' } }),
 };
 
 function hookInGoneDir(name: string) {
@@ -19,7 +21,7 @@ function hookInGoneDir(name: string) {
   return spawnSync('/bin/sh', ['-c', script, 'sh', dir, process.execPath, CLI, name], { encoding: 'utf8', input: INPUTS[name] });
 }
 
-for (const name of ['stop', 'pre-tool-use']) {
+for (const name of ['stop', 'pre-tool-use', 'guard', 'guard-client']) {
   test(`Q-020.AC-02: hook ${name} exits 0 with no stack trace and no output when the working directory cannot be read`, () => {
     const result = hookInGoneDir(name);
     assert.equal(result.status, 0, result.stderr);

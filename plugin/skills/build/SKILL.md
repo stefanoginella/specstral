@@ -12,6 +12,11 @@ hooks:
       hooks:
         - type: command
           command: '"${CLAUDE_PLUGIN_ROOT}/bin/specstral" hook pre-tool-use'
+    - matcher: "Bash"
+      hooks:
+        - type: command
+          command: '"${CLAUDE_PLUGIN_ROOT}/bin/specstral" hook guard-client'
+          timeout: 5
 ---
 
 # Build
