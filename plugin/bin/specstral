@@ -4471,18 +4471,19 @@ function closings(text, open, after) {
   return out;
 }
 var CITE = /([^\s"'`]+):(\d+)(?:-(\d+))? "/g;
+var VOTE_CITE = /([^\s"'`]+):(\d+)(?:-(\d+))?(`?:?) "/g;
 var count = (text, c) => text.split(c).length - 1;
 function trimOpen(path) {
   let p = path;
   while (p[0] === "(" && count(p, "(") > count(p, ")") || p[0] === "[" && count(p, "[") > count(p, "]")) p = p.slice(1);
   return p;
 }
-function cut2(text, quotes) {
+function cut2(text, quotes, cite = CITE) {
   const misses = [];
   let out = "";
   let from = 0;
-  CITE.lastIndex = 0;
-  for (let m = CITE.exec(text); m; m = CITE.exec(text)) {
+  cite.lastIndex = 0;
+  for (let m = cite.exec(text); m; m = cite.exec(text)) {
     const token = trimOpen(m[1]);
     const start = m.index + m[1].length - token.length;
     const path = quotes ? quotes.path(token) : decodePath(token);
@@ -4497,9 +4498,9 @@ function cut2(text, quotes) {
       else end = found;
     }
     const stop = end === void 0 ? text.length : end + 1;
-    out += `${text.slice(from, start)}${at}`;
+    out += `${text.slice(from, start)}${at}${m[4] ?? ""}`;
     from = stop;
-    CITE.lastIndex = stop;
+    cite.lastIndex = stop;
   }
   return { text: `${out}${text.slice(from)}`.replace(/\s+/g, " ").trim(), misses };
 }
@@ -4548,19 +4549,32 @@ function parseLens(body) {
   return { blocks, notRead: list2 === "" || list2 === "none" ? [] : list2.split(/,\s*/).filter((p) => p !== "") };
 }
 var VOTE_KEYS = ["verdict", "method", "severity", "evidence", "trigger", "closed", "test path", "test result", "test text", "other defect"];
+var FENCE = /^(?:(?:[-*+]|\d+[.)])\s+)*(`{3,}|~{3,})[^`]*$/;
 function parseVote(body) {
   const fields = /* @__PURE__ */ new Map();
   let last;
+  let fence;
   for (const line of body) {
-    const m = /^([a-z][a-z ]*?):\s?(.*)$/.exec(line);
-    if (m && VOTE_KEYS.includes(m[1])) {
-      last = m[1];
-      fields.set(last, m[2].trim());
-    } else if (last === "evidence") {
-      fields.set(last, `${fields.get(last)} ${line.trim()}`.trim());
+    let text = line.trim();
+    if (fence !== void 0) {
+      if (text.startsWith(fence) && /^(`+|~+)$/.test(text)) fence = void 0;
+      continue;
     }
+    const m = /^([a-z][a-z ]*?):\s?(.*)$/.exec(line);
+    if (m && VOTE_KEYS.includes(m[1]) && !(last === "evidence" && fields.has(m[1]))) {
+      last = m[1];
+      text = m[2].trim();
+      fields.set(last, last === "evidence" ? "" : text);
+    }
+    if (last !== "evidence") continue;
+    fence = FENCE.exec(text)?.[1];
+    if (fence !== void 0) continue;
+    const before = fields.get(last);
+    if (/:\d+(-\d+)?`?:?$/.test(before)) text = text.replace(/^([-*+]|\d+[.)])\s+(?=")/, "");
+    fields.set(last, `${before} ${text}`.trim());
   }
   for (const k of ["verdict", "method", "severity", "evidence", "other defect"]) if (!fields.get(k)) return void 0;
+  if (!new RegExp("\\p{L}", "u").test(fields.get("evidence"))) return void 0;
   if (!/^(confirmed|plausible|refuted)$/.test(fields.get("verdict"))) return void 0;
   if (fields.get("verdict") === "plausible" && !fields.get("trigger")) return void 0;
   if (!Object.values(METHODS).includes(fields.get("method")) || !parseSeverity(fields.get("severity"))) return void 0;
@@ -4723,7 +4737,7 @@ function recordVote(ctx, quotes, session, finding, method, body, out) {
   finding.out = (finding.out ?? []).filter((m) => m !== method);
   const fields = parseVote(body);
   const used = fields?.get("method");
-  const evidence = fields && cut2(fields.get("evidence"), quotes);
+  const evidence = fields && cut2(fields.get("evidence"), quotes, VOTE_CITE);
   let lead;
   let leadOk = true;
   const other = fields?.get("other defect");
