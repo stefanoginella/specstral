@@ -88,6 +88,8 @@ export function splitArgs(words: Word[], { short = '', long = [], pairs = [] }: 
   return { options, operands };
 }
 
+export const has = ({ options }: Args, names: string[] = []): boolean => options.some(({ name }) => names.includes(name));
+
 export const program = (words: Word[]): string => basename(words[0]?.text ?? '');
 
 interface Wrapper extends ArgSpec {
@@ -142,6 +144,13 @@ function unreadable(): never {
   throw new Error('unreadable shell text');
 }
 
+// The path that a word names from a folder, or undefined when the text does not show it.
+export function pathOf(word: Word, folder: string | undefined): string | undefined {
+  const path = word.quoted ? word.text : word.text.replace(/^~(?=\/|$)/, homedir());
+  const shown = !word.dynamic && (word.quoted || !/[*?[{~]/.test(path)) && (folder !== undefined || isAbsolute(path));
+  return shown ? resolve(folder ?? '/', path) : undefined;
+}
+
 // The folder after a `cd`, `pushd`, or `popd`.
 function follow(place: Place, words: Word[]): Place {
   const { operands } = splitArgs(words.slice(1), {});
@@ -150,9 +159,7 @@ function follow(place: Place, words: Word[]): Place {
   if (program(words) === 'popd' || operands.length > 1) return { dir: undefined, old };
   if (!target) return { dir: program(words) === 'cd' ? homedir() : undefined, old };
   if (target.text === '-') return { dir: place.old, old };
-  const path = target.quoted ? target.text : target.text.replace(/^~(?=\/|$)/, homedir());
-  const shown = !target.dynamic && (target.quoted || !/[*?[{~]/.test(path)) && (old !== undefined || isAbsolute(path));
-  return { dir: shown ? resolve(old ?? '/', path) : undefined, old };
+  return { dir: pathOf(target, old), old };
 }
 
 // The commands of the `-exec` actions of a `find`.

@@ -1,13 +1,17 @@
 import { readFileSync } from 'node:fs';
 import { Project, findRoot } from '../project.ts';
+import { workspaceKey } from '../workspace.ts';
+import { inClient } from './client-git.ts';
+import { remoteReads, remoteReason } from './client-remote.ts';
 import { denial } from './pre-tool-use.ts';
 import { secretCommandReason } from './secret-commands.ts';
 import { braceWords, isSecretPath, namesSecret, secretReason } from './secrets.ts';
 import { readCommands } from './shell.ts';
+import type { Command } from './shell.ts';
 
 // The tool guard (.specstral/architecture/tool-guard.md): a PreToolUse hook of the whole plugin. It
-// denies a call whose text shows the print of a secret, and opens no file that the call names.
-// It fails open: any error or bad input lets the call run.
+// denies a call whose text shows the print of a secret or of the client remote URL, and opens no
+// file that the call names. It fails open: any error or bad input lets the call run.
 
 interface Call {
   cwd: string;
@@ -36,21 +40,35 @@ function secretGlob(glob: unknown): string | undefined {
   return patterns.find((pattern) => !pattern.startsWith('!') && namesSecret(pattern));
 }
 
-// The reason to deny the call, or undefined to let it run. The rules of each tool stand here.
-function breakReason({ cwd, tool, input }: Call): string | undefined {
-  if (tool === 'Bash') return typeof input.command === 'string' ? secretCommandReason(readCommands(input.command, cwd)) : undefined;
+// The reason of the secret rules, or undefined.
+function secretRule({ cwd, tool, input }: Call, commands: Command[]): string | undefined {
+  if (tool === 'Bash') return secretCommandReason(commands);
   let file: string | undefined;
   if (tool === 'Read') file = secretPath(cwd, input.file_path);
   if (tool === 'Grep') file = secretPath(cwd, input.path) ?? secretGlob(input.glob);
   return file === undefined ? undefined : secretReason(file);
 }
 
-// The text of the call comes first: only a call that breaks a rule pays for the git calls of the root search.
+// The reason of the client rules in workspace mode, or undefined.
+function clientRule(project: Project, reads: string[]): string | undefined {
+  const client = workspaceKey(project);
+  if (!client || client.problem) return undefined;
+  return reads.some((path) => inClient(client, path)) ? remoteReason(client) : undefined;
+}
+
+// The text of the call comes first: only a call that can break a rule pays for the git calls of the
+// root search. The rules stand in the order of the contract, and the first break wins.
 function decide(raw: string, cwd: string): string {
   const call = parseCall(raw, cwd);
-  const reason = call && breakReason(call);
-  if (!call || reason === undefined || !new Project(findRoot(call.cwd)).hasConfig) return '';
-  return denial(reason);
+  if (!call) return '';
+  const commands = call.tool === 'Bash' && typeof call.input.command === 'string' ? readCommands(call.input.command, call.cwd) : [];
+  const secret = secretRule(call, commands);
+  const reads = secret === undefined ? remoteReads(commands) : [];
+  if (secret === undefined && reads.length === 0) return '';
+  const project = new Project(findRoot(call.cwd));
+  if (!project.hasConfig) return '';
+  const reason = secret ?? clientRule(project, reads);
+  return reason === undefined ? '' : denial(reason);
 }
 
 // Reads the hook input from stdin. Returns the decision JSON, or '' to let the call run.

@@ -1,5 +1,7 @@
+import { gitCall } from './client-git.ts';
+import type { GitCall } from './client-git.ts';
 import { DUMP_REASON, NAMES_SCRIPT, braceWords, isSecretPath, namesSecret, secretReason } from './secrets.ts';
-import { program, splitArgs } from './shell.ts';
+import { has, program, splitArgs } from './shell.ts';
 import type { Args, ArgSpec, Command, Pipe, Redirect, Scope, Word } from './shell.ts';
 
 // The Bash rules of .specstral/architecture/tool-guard.md ## Secrets: a command that prints a part
@@ -67,8 +69,6 @@ const INTERPRETERS = new Map<string, Interpreter>([
 
 const NAMES_STDIN = NAMES_SCRIPT.replace('process.argv[1]', '0');
 
-const has = ({ options }: Args, names: string[] = []) => options.some(({ name }) => names.includes(name));
-
 function first<T>(items: T[], find: (item: T) => string | undefined): string | undefined {
   for (const item of items) {
     const found = find(item);
@@ -133,7 +133,7 @@ function sink(redirects: Redirect[], fd: number): number | 'file' {
 }
 
 // True when the output of the command goes to a file.
-function toFile(command: Command): boolean {
+export function toFile(command: Command): boolean {
   let fd = sink(command.redirects, 1);
   for (let scope: Scope | undefined = command.scope; scope && fd !== 'file'; scope = scope.parent) fd = sink(scope.redirects, fd);
   return fd === 'file';
@@ -252,6 +252,15 @@ function toolFile(tool: Tool, command: Command, names: Names): string | undefine
   return first(inputsOf(tool, args), (w) => pathIn(w, command.folder)) ?? globsOf(tool, args) ?? stdinFile(command) ?? names.given(command);
 }
 
+// The input files of a read or line tool that prints a part of them, also through `<`.
+export function inputFiles({ words, redirects }: Command): Word[] {
+  const tool = TOOLS.get(program(words));
+  if (!tool && words.length > 0) return [];
+  const args = splitArgs(words.slice(1), tool ?? {});
+  if (has(args, tool?.quiet)) return [];
+  return [...inputsOf(tool ?? {}, args), ...redirects.filter(({ op }) => op === '<' || op === '<>').map((r) => r.target)];
+}
+
 function inlineFile(spec: Interpreter, command: Command, names: Names): string | undefined {
   const args = splitArgs(command.words.slice(1), spec, true);
   const [script] = args.operands;
@@ -266,29 +275,27 @@ function inlineFile(spec: Interpreter, command: Command, names: Names): string |
   return (code === undefined ? undefined : scriptIn(code)) ?? first(words, (w) => pathIn(w, command.folder) ?? scriptIn(w.text)) ?? stdinFile(command) ?? names.given(command);
 }
 
-const GIT: ArgSpec = { short: 'Cc', long: ['git-dir', 'work-tree', 'namespace', 'config-env'] };
 const GIT_LOG: ArgSpec = { short: 'SGnL', long: ['grep', 'author', 'committer', 'since', 'until', 'after', 'before'] };
 const GIT_GREP: Tool = { ...GREP, short: 'efABCmO', inputs: [], quiet: [...GREP.quiet!, 'name-only'] };
 // A patch option prints the lines also with an option that gives only a summary.
 const PATCH = ['p', 'u', 'patch', 'patch-with-stat', 'patch-with-raw', 'U', 'unified', 'L', 'c', 'cc'];
 const SUMMARY = ['s', 'no-patch', 'quiet', 'stat', 'shortstat', 'numstat', 'dirstat', 'summary', 'compact-summary', 'name-only', 'name-status', 'raw'];
 
-function gitFile(command: Command, names: Names): string | undefined {
-  const [sub, ...rest] = splitArgs(command.words.slice(1), GIT, true).operands;
+function gitFile({ command, sub, args: rest }: GitCall, names: Names): string | undefined {
   const file = (args: Args) => first(args.operands, gitPathIn);
-  if (sub?.text === 'show' || sub?.text === 'diff' || sub?.text === 'log') {
+  if (sub === 'show' || sub === 'diff' || sub === 'log') {
     const args = splitArgs(rest, GIT_LOG);
-    const patch = has(args, PATCH) || (sub.text !== 'log' && !has(args, SUMMARY));
+    const patch = has(args, PATCH) || (sub !== 'log' && !has(args, SUMMARY));
     // `show <rev>:<path>` prints the file with each option.
-    if (!patch) return sub.text === 'show' ? first(args.operands.filter((w) => /^[^:]+:|^:\d:/.test(w.text)), gitPathIn) : undefined;
+    if (!patch) return sub === 'show' ? first(args.operands.filter((w) => /^[^:]+:|^:\d:/.test(w.text)), gitPathIn) : undefined;
     return file(args) ?? first(args.options, ({ name, value }) => (name === 'L' && value ? gitPathIn(value) : undefined));
   }
-  if (sub?.text === 'blame' || sub?.text === 'annotate') return file(splitArgs(rest, { short: 'LSCM' }));
-  if (sub?.text === 'grep') {
+  if (sub === 'blame' || sub === 'annotate') return file(splitArgs(rest, { short: 'LSCM' }));
+  if (sub === 'grep') {
     const args = splitArgs(rest, GIT_GREP);
     return has(args, GIT_GREP.quiet) ? undefined : first(inputsOf(GIT_GREP, args), gitPathIn);
   }
-  if (sub?.text === 'cat-file') {
+  if (sub === 'cat-file') {
     const args = splitArgs(rest, {});
     if (has(args, ['t', 's', 'e', 'batch-check'])) return undefined;
     if (!has(args, ['batch', 'batch-command'])) return file(args);
@@ -314,8 +321,9 @@ function isDump({ words, from }: Command): boolean {
 function secretFile(command: Command, names: Names): string | undefined {
   // `$(< .env)`: a shell prints the file.
   if (command.words.length === 0) return stdinFile(command);
+  const git = gitCall(command);
+  if (git) return gitFile(git, names);
   const name = program(command.words);
-  if (name === 'git') return gitFile(command, names);
   const tool = TOOLS.get(name);
   if (tool) return toolFile(tool, command, names);
   const interpreter = INTERPRETERS.get(name.replace(/^(python|ruby|php|perl|lua)[\d.]+$/, '$1'));

@@ -716,6 +716,9 @@ function quoted(text) {
 function shellWord(text) {
   return /^[A-Za-z0-9_./:@%+=,-]+$/.test(text) ? text : quoted(text);
 }
+function clientRead(prefix) {
+  return `git -C ${quoted(prefix)} -c core.fsmonitor=false --no-optional-locks`;
+}
 function clientWrite(prefix) {
   return `git -C ${quoted(prefix)} -c core.hooksPath=/dev/null -c core.fsmonitor=false -c gc.auto=0 -c maintenance.auto=false -c submodule.recurse=false -c push.recurseSubmodules=no --no-pager`;
 }
@@ -2519,8 +2522,8 @@ function pathMatch(project, ws, cwd2, arg) {
   if (rel === void 0) return void 0;
   const name = rel === "" ? "." : rel;
   const client = ws && clientPath(ws, project.root, rel);
-  const inClient = ws !== void 0 && (client !== void 0 || resolve(project.root, rel) === resolve(ws.dir));
-  if (ws && inClient) return { kind: "path", name, resolve: () => pathTarget(clientRepo(ws), name, client ?? "") };
+  const inClient2 = ws !== void 0 && (client !== void 0 || resolve(project.root, rel) === resolve(ws.dir));
+  if (ws && inClient2) return { kind: "path", name, resolve: () => pathTarget(clientRepo(ws), name, client ?? "") };
   return { kind: "path", name, resolve: () => pathTarget(rootRepo2(project.root), name, rel) };
 }
 function branchMatch(project, repo, arg) {
@@ -4437,12 +4440,12 @@ var Quotes = class {
   // path as it is, so that an absolute path outside the root stays no evidence.
   own(path) {
     if (!isAbsolute4(path)) return path;
-    let real2 = path;
+    let real3 = path;
     try {
-      real2 = realpathSync2(path);
+      real3 = realpathSync2(path);
     } catch {
     }
-    for (const candidate of [path, real2]) {
+    for (const candidate of [path, real3]) {
       const rel = relative7(this.root, candidate);
       if (rel !== "" && rel !== ".." && !rel.startsWith(`..${sep2}`) && !isAbsolute4(rel)) return rel.split(sep2).join("/");
     }
@@ -5202,14 +5205,14 @@ function uriPath(uri, repoDir) {
     }
     abs = resolve3(repoDir, decoded);
   }
-  const real2 = (p) => {
+  const real3 = (p) => {
     try {
       return realpathSync3(p);
     } catch {
       return p;
     }
   };
-  for (const [dir2, path] of [[real2(repoDir), existsSync9(abs) ? real2(abs) : abs], [repoDir, abs]]) {
+  for (const [dir2, path] of [[real3(repoDir), existsSync9(abs) ? real3(abs) : abs], [repoDir, abs]]) {
     const rel = relative8(dir2, path);
     if (rel !== "" && rel.split(sep3)[0] !== ".." && !isAbsolute5(rel)) return rel.split(sep3).join("/");
   }
@@ -6227,103 +6230,13 @@ function runWorkspace(argv2, cwd2) {
 // src/hooks/guard.ts
 import { readFileSync as readFileSync16 } from "node:fs";
 
-// src/hooks/pre-tool-use.ts
-import { readFileSync as readFileSync15, realpathSync as realpathSync4 } from "node:fs";
-import { basename as basename2, dirname as dirname2, isAbsolute as isAbsolute7, join as join14, relative as relative10, resolve as resolve5 } from "node:path";
-var EDIT_TOOLS = ["Edit", "Write", "MultiEdit", "NotebookEdit"];
-function parseInput(raw, cwd2) {
-  const data2 = JSON.parse(raw);
-  if (typeof data2 !== "object" || data2 === null) return void 0;
-  const { cwd: dir2, tool_name: tool, tool_input: input } = data2;
-  if (typeof tool !== "string" || !EDIT_TOOLS.includes(tool) || typeof input !== "object" || input === null) return void 0;
-  const { file_path: file, notebook_path: notebook } = input;
-  const path = file ?? notebook;
-  if (typeof path !== "string" || path === "" || dir2 !== void 0 && typeof dir2 !== "string") return void 0;
-  return { cwd: dir2 ?? cwd2, file: path };
-}
-function realPath(path) {
-  try {
-    return realpathSync4.native(path);
-  } catch {
-    try {
-      return join14(realpathSync4.native(dirname2(path)), basename2(path));
-    } catch {
-      return path;
-    }
-  }
-}
-function denial(reason) {
-  return JSON.stringify({ hookSpecificOutput: { hookEventName: "PreToolUse", permissionDecision: "deny", permissionDecisionReason: reason } });
-}
-function decide(raw, cwd2) {
-  const input = parseInput(raw, cwd2);
-  if (!input) return "";
-  const project = new Project(findRoot(input.cwd));
-  const file = relative10(realPath(project.root), realPath(resolve5(input.cwd, input.file)));
-  if (file === "" || file.startsWith("..") || isAbsolute7(file)) return "";
-  const globs = testGlobs(project);
-  if (!isTestPath(globs, file)) return "";
-  const ws = workspaceKey(project);
-  const client = ws !== void 0 && !ws.problem && isTestPath(globs.filter((g) => g.startsWith(`${workspacePrefix(ws)}/`)), file);
-  for (const unit of project.units.filter((u) => u.type === "M" || u.type === "Q")) {
-    const doc = project.doc(unit.file);
-    if (!doc || scalar(doc, "status") !== "building" || !isFeature(doc) || !hasCurrentRecord(doc)) continue;
-    const groups = acTestRepos(project, unit, doc, client).groups;
-    if (!groups.some(({ repo, commits }) => acTestFiles(repo, globs, commits).some((f) => rootPath(repo, f) === file))) continue;
-    const record2 = project.rel(project.recordFile(unit));
-    const reason = `${file} is an AC test of ${unit.id}, locked by its AC-test commit. The builder never edits an AC test. Write "- Gate 3: <the AC-test fix and why>" in ## Blockers of ${record2}, then ask the user.`;
-    return denial(reason);
-  }
-  return "";
-}
-function runPreToolUseHook(cwd2) {
-  try {
-    return decide(readFileSync15(0, "utf8"), cwd2);
-  } catch {
-    return "";
-  }
-}
-
-// src/hooks/secrets.ts
-import { basename as basename3, resolve as resolve6, sep as sep5 } from "node:path";
-var NAMES_SCRIPT = String.raw`console.log(Object.keys(require("node:util").parseEnv(require("node:fs").readFileSync(process.argv[1],"utf8"))).filter((k)=>/^[A-Z_][A-Z0-9_]*$/.test(k)).join("\n"))`;
-var NAMES = `node -e '${NAMES_SCRIPT}'`;
-function namesSecret(path) {
-  const name = path.replaceAll("*", "");
-  return isSecretFile(name) || isSecretFile(`${name}/file`);
-}
-function isSecretPath(folder, path) {
-  return path !== "" && namesSecret(resolve6(folder, path).split(sep5).join("/"));
-}
-var MAX_STEPS = 256;
-var MAX_LENGTH = 4096;
-function braceWords(pattern2) {
-  if (pattern2.length > MAX_LENGTH) return [pattern2];
-  const words = [];
-  const open = [pattern2];
-  for (let step = 0; step < MAX_STEPS && open.length > 0; step++) {
-    const next3 = open.pop();
-    const group = /\{([^{}]*)\}/.exec(next3);
-    if (!group) {
-      words.push(next3);
-      continue;
-    }
-    const [before, after] = [next3.slice(0, group.index), next3.slice(group.index + group[0].length)];
-    const parts = group[1].split(",").slice(0, MAX_STEPS);
-    open.push(...parts.reverse().map((part2) => `${before}${part2}${after}`));
-  }
-  return words;
-}
-function secretReason(file) {
-  const names = `prints only the variable names: ${NAMES}`;
-  const next3 = basename3(file).startsWith(".env") && !/[*?[$~]/.test(file) ? `This command ${names} ${quoted(file)}` : `For a .env* file, this command ${names} '<file>'`;
-  return `${file} is a secret file, and no part of its text may reach the transcript. ${next3}`;
-}
-var DUMP_REASON = "This command prints every environment variable with its value, and no secret value may reach the transcript. Read one variable that holds no credential by its name: printenv <NAME>";
+// src/hooks/client-git.ts
+import { realpathSync as realpathSync4 } from "node:fs";
+import { basename as basename3, dirname as dirname2, join as join14, sep as sep5 } from "node:path";
 
 // src/hooks/shell.ts
 import { homedir } from "node:os";
-import { basename as basename4, isAbsolute as isAbsolute8, resolve as resolve7 } from "node:path";
+import { basename as basename2, isAbsolute as isAbsolute7, resolve as resolve5 } from "node:path";
 function splitArgs(words, { short = "", long = [], pairs = [] }, first2 = false) {
   const options2 = [];
   const operands = [];
@@ -6354,7 +6267,8 @@ function splitArgs(words, { short = "", long = [], pairs = [] }, first2 = false)
   }
   return { options: options2, operands };
 }
-var program = (words) => basename4(words[0]?.text ?? "");
+var has = ({ options: options2 }, names = []) => options2.some(({ name }) => names.includes(name));
+var program = (words) => basename2(words[0]?.text ?? "");
 var WRAPPERS = /* @__PURE__ */ new Map([
   ["sudo", { short: "ughpCTRDrtU", long: ["user", "group", "host", "prompt", "chdir", "chroot"], assigns: true }],
   ["doas", { short: "uC" }],
@@ -6386,6 +6300,11 @@ var newWord = () => ({ text: "", quoted: false, dynamic: false, brace: false });
 function unreadable() {
   throw new Error("unreadable shell text");
 }
+function pathOf(word, folder) {
+  const path = word.quoted ? word.text : word.text.replace(/^~(?=\/|$)/, homedir());
+  const shown = !word.dynamic && (word.quoted || !/[*?[{~]/.test(path)) && (folder !== void 0 || isAbsolute7(path));
+  return shown ? resolve5(folder ?? "/", path) : void 0;
+}
 function follow(place, words) {
   const { operands } = splitArgs(words.slice(1), {});
   const target = operands[0];
@@ -6393,9 +6312,7 @@ function follow(place, words) {
   if (program(words) === "popd" || operands.length > 1) return { dir: void 0, old };
   if (!target) return { dir: program(words) === "cd" ? homedir() : void 0, old };
   if (target.text === "-") return { dir: place.old, old };
-  const path = target.quoted ? target.text : target.text.replace(/^~(?=\/|$)/, homedir());
-  const shown = !target.dynamic && (target.quoted || !/[*?[{~]/.test(path)) && (old !== void 0 || isAbsolute8(path));
-  return { dir: shown ? resolve7(old ?? "/", path) : void 0, old };
+  return { dir: pathOf(target, old), old };
 }
 function findActions(words) {
   const actions = [];
@@ -6848,6 +6765,65 @@ function readCommands(text, folder) {
   return reader.commands;
 }
 
+// src/hooks/client-git.ts
+var GIT = { short: "Cc", long: ["git-dir", "work-tree", "namespace", "config-env"] };
+function gitCall(command) {
+  if (program(command.words) !== "git") return void 0;
+  const { options: options2, operands: [sub, ...args] } = splitArgs(command.words.slice(1), GIT, true);
+  let folder = command.folder;
+  for (const { name, value } of options2) if (name === "C" && value) folder = pathOf(value, folder);
+  const dir2 = options2.findLast((o) => o.name === "git-dir")?.value ?? command.assignments.findLast((a) => a.name === "GIT_DIR")?.value;
+  return { command, options: options2, sub: sub?.text ?? "", args, folder, repo: dir2 ? pathOf(dir2, folder) : folder };
+}
+function real2(path) {
+  try {
+    return realpathSync4.native(path);
+  } catch {
+    return dirname2(path) === path ? path : join14(real2(dirname2(path)), basename3(path));
+  }
+}
+function inClient(client, path) {
+  const [dir2, at] = [real2(client.dir), real2(path)];
+  return at === dir2 || at.startsWith(dir2 + sep5);
+}
+
+// src/hooks/secrets.ts
+import { basename as basename4, resolve as resolve6, sep as sep6 } from "node:path";
+var NAMES_SCRIPT = String.raw`console.log(Object.keys(require("node:util").parseEnv(require("node:fs").readFileSync(process.argv[1],"utf8"))).filter((k)=>/^[A-Z_][A-Z0-9_]*$/.test(k)).join("\n"))`;
+var NAMES = `node -e '${NAMES_SCRIPT}'`;
+function namesSecret(path) {
+  const name = path.replaceAll("*", "");
+  return isSecretFile(name) || isSecretFile(`${name}/file`);
+}
+function isSecretPath(folder, path) {
+  return path !== "" && namesSecret(resolve6(folder, path).split(sep6).join("/"));
+}
+var MAX_STEPS = 256;
+var MAX_LENGTH = 4096;
+function braceWords(pattern2) {
+  if (pattern2.length > MAX_LENGTH) return [pattern2];
+  const words = [];
+  const open = [pattern2];
+  for (let step = 0; step < MAX_STEPS && open.length > 0; step++) {
+    const next3 = open.pop();
+    const group = /\{([^{}]*)\}/.exec(next3);
+    if (!group) {
+      words.push(next3);
+      continue;
+    }
+    const [before, after] = [next3.slice(0, group.index), next3.slice(group.index + group[0].length)];
+    const parts = group[1].split(",").slice(0, MAX_STEPS);
+    open.push(...parts.reverse().map((part2) => `${before}${part2}${after}`));
+  }
+  return words;
+}
+function secretReason(file) {
+  const names = `prints only the variable names: ${NAMES}`;
+  const next3 = basename4(file).startsWith(".env") && !/[*?[$~]/.test(file) ? `This command ${names} ${quoted(file)}` : `For a .env* file, this command ${names} '<file>'`;
+  return `${file} is a secret file, and no part of its text may reach the transcript. ${next3}`;
+}
+var DUMP_REASON = "This command prints every environment variable with its value, and no secret value may reach the transcript. Read one variable that holds no credential by its name: printenv <NAME>";
+
 // src/hooks/secret-commands.ts
 var GREP = {
   short: "efABCmdD",
@@ -6895,7 +6871,6 @@ var INTERPRETERS = new Map([
   ["osascript", { short: "l", code: ["e"] }]
 ]);
 var NAMES_STDIN = NAMES_SCRIPT.replace("process.argv[1]", "0");
-var has = ({ options: options2 }, names = []) => options2.some(({ name }) => names.includes(name));
 function first(items, find) {
   for (const item of items) {
     const found = find(item);
@@ -7040,6 +7015,13 @@ function toolFile(tool, command, names) {
   if (has(args, tool.quiet)) return void 0;
   return first(inputsOf(tool, args), (w) => pathIn(w, command.folder)) ?? globsOf(tool, args) ?? stdinFile(command) ?? names.given(command);
 }
+function inputFiles({ words, redirects }) {
+  const tool = TOOLS.get(program(words));
+  if (!tool && words.length > 0) return [];
+  const args = splitArgs(words.slice(1), tool ?? {});
+  if (has(args, tool?.quiet)) return [];
+  return [...inputsOf(tool ?? {}, args), ...redirects.filter(({ op }) => op === "<" || op === "<>").map((r) => r.target)];
+}
 function inlineFile(spec, command, names) {
   const args = splitArgs(command.words.slice(1), spec, true);
   const [script] = args.operands;
@@ -7052,26 +7034,24 @@ function inlineFile(spec, command, names) {
   words = words.filter((w) => !w.text.startsWith("-"));
   return (code2 === void 0 ? void 0 : scriptIn(code2)) ?? first(words, (w) => pathIn(w, command.folder) ?? scriptIn(w.text)) ?? stdinFile(command) ?? names.given(command);
 }
-var GIT = { short: "Cc", long: ["git-dir", "work-tree", "namespace", "config-env"] };
 var GIT_LOG = { short: "SGnL", long: ["grep", "author", "committer", "since", "until", "after", "before"] };
 var GIT_GREP = { ...GREP, short: "efABCmO", inputs: [], quiet: [...GREP.quiet, "name-only"] };
 var PATCH = ["p", "u", "patch", "patch-with-stat", "patch-with-raw", "U", "unified", "L", "c", "cc"];
 var SUMMARY = ["s", "no-patch", "quiet", "stat", "shortstat", "numstat", "dirstat", "summary", "compact-summary", "name-only", "name-status", "raw"];
-function gitFile(command, names) {
-  const [sub, ...rest] = splitArgs(command.words.slice(1), GIT, true).operands;
+function gitFile({ command, sub, args: rest }, names) {
   const file = (args) => first(args.operands, gitPathIn);
-  if (sub?.text === "show" || sub?.text === "diff" || sub?.text === "log") {
+  if (sub === "show" || sub === "diff" || sub === "log") {
     const args = splitArgs(rest, GIT_LOG);
-    const patch = has(args, PATCH) || sub.text !== "log" && !has(args, SUMMARY);
-    if (!patch) return sub.text === "show" ? first(args.operands.filter((w) => /^[^:]+:|^:\d:/.test(w.text)), gitPathIn) : void 0;
+    const patch = has(args, PATCH) || sub !== "log" && !has(args, SUMMARY);
+    if (!patch) return sub === "show" ? first(args.operands.filter((w) => /^[^:]+:|^:\d:/.test(w.text)), gitPathIn) : void 0;
     return file(args) ?? first(args.options, ({ name, value }) => name === "L" && value ? gitPathIn(value) : void 0);
   }
-  if (sub?.text === "blame" || sub?.text === "annotate") return file(splitArgs(rest, { short: "LSCM" }));
-  if (sub?.text === "grep") {
+  if (sub === "blame" || sub === "annotate") return file(splitArgs(rest, { short: "LSCM" }));
+  if (sub === "grep") {
     const args = splitArgs(rest, GIT_GREP);
     return has(args, GIT_GREP.quiet) ? void 0 : first(inputsOf(GIT_GREP, args), gitPathIn);
   }
-  if (sub?.text === "cat-file") {
+  if (sub === "cat-file") {
     const args = splitArgs(rest, {});
     if (has(args, ["t", "s", "e", "batch-check"])) return void 0;
     if (!has(args, ["batch", "batch-command"])) return file(args);
@@ -7092,8 +7072,9 @@ function isDump({ words, from }) {
 }
 function secretFile(command, names) {
   if (command.words.length === 0) return stdinFile(command);
+  const git2 = gitCall(command);
+  if (git2) return gitFile(git2, names);
   const name = program(command.words);
-  if (name === "git") return gitFile(command, names);
   const tool = TOOLS.get(name);
   if (tool) return toolFile(tool, command, names);
   const interpreter = INTERPRETERS.get(name.replace(/^(python|ruby|php|perl|lua)[\d.]+$/, "$1"));
@@ -7107,6 +7088,123 @@ function secretCommandReason(commands) {
     const file = isNames(command) ? void 0 : secretFile(command, names);
     return file === void 0 ? void 0 : secretReason(file);
   });
+}
+
+// src/hooks/client-remote.ts
+var SLUG_SCRIPT = String.raw`s#(\.git)?/*$##; s#^.*[:/]+([^/:]+/[^/:]+)$#\1#p`;
+var CONFIG_FILE = /\/\.git\/config$/;
+var CONFIG = { short: "ft", long: ["file", "blob", "type", "default", "value", "url", "comment"] };
+var CONFIG_OTHER = ["global", "system", "blob", "name-only", "add", "replace-all", "unset", "unset-all", "rename-section", "remove-section", "e", "edit"];
+var CONFIG_WRITES = ["set", "unset", "rename-section", "remove-section", "edit"];
+function matchesRemote(pattern2) {
+  const names = pattern2.split(/\\.|[^\w-]+/).filter((name) => name !== "" && name.length <= 20).slice(0, 5);
+  try {
+    const regexp = new RegExp(pattern2, "i");
+    return ["origin", ...names].some((name) => ["url", "pushurl", "fetch"].some((key) => regexp.test(`remote.${name}.${key}`)));
+  } catch {
+    return false;
+  }
+}
+function configRead({ args }) {
+  const parsed = splitArgs(args, CONFIG);
+  if (has(parsed, CONFIG_OTHER)) return void 0;
+  const [first2, second] = parsed.operands;
+  if (has(parsed, ["l", "list"]) || first2?.text === "list") return "lines";
+  if (!first2 || CONFIG_WRITES.includes(first2.text)) return void 0;
+  const get2 = first2.text === "get";
+  const key = get2 ? second : first2;
+  if (!key) return void 0;
+  if (has(parsed, get2 ? ["regexp"] : ["get-regexp"])) return matchesRemote(key.text) ? "lines" : void 0;
+  if (!get2 && second && !has(parsed, ["get", "get-all"])) return void 0;
+  return /^remote\./i.test(key.text) ? "url" : void 0;
+}
+function remoteRead(call) {
+  if (call.sub === "config") return configRead(call);
+  const args = splitArgs(call.args, {});
+  if (call.sub === "ls-remote") return has(args, ["get-url"]) ? "url" : void 0;
+  if (call.sub !== "remote") return void 0;
+  const [action, name] = args.operands;
+  if (action?.text === "get-url") return "url";
+  const show2 = action?.text === "show";
+  return show2 && (name || call.command.from) || (show2 || !action) && has(args, ["v", "verbose"]) ? "lines" : void 0;
+}
+function isCut({ pipe, part: part2 = 0, redirects }) {
+  const next3 = pipe?.parts[part2 + 1];
+  const words = next3?.length === 1 ? next3[0].words.map((w) => w.text) : [];
+  return words.length === 3 && words[0] === "sed" && words[1] === "-nE" && words[2] === SLUG_SCRIPT && redirects.every((r) => r.fd !== 1);
+}
+function readPaths(command) {
+  const call = gitCall(command);
+  const configs = (paths2) => paths2.filter((path) => path !== void 0 && CONFIG_FILE.test(path));
+  if (!call) return configs(inputFiles(command).map((word) => pathOf(word, command.folder)));
+  const read2 = remoteRead(call);
+  if (read2 === void 0 || read2 === "url" && isCut(command)) return [];
+  const file = call.sub === "config" ? splitArgs(call.args, CONFIG).options.findLast((o) => o.name === "f" || o.name === "file") : void 0;
+  return file ? configs([file.value && pathOf(file.value, call.folder)]) : [call.repo];
+}
+function remoteReads(commands) {
+  return commands.filter((command) => !toFile(command)).flatMap(readPaths).filter((path) => path !== void 0);
+}
+function remoteReason(client) {
+  const command = `${clientRead(workspacePrefix(client))} config --get remote.<remote>.url | sed -nE '${SLUG_SCRIPT}'`;
+  return `This command reads the remote URL of the client repo. The URL can hold a token, and no part of a token may reach the transcript. The \`remote\` fact of specstral workspace release <ID> names the remote and its <owner>/<repo>. This command prints only <owner>/<repo>: ${command}`;
+}
+
+// src/hooks/pre-tool-use.ts
+import { readFileSync as readFileSync15, realpathSync as realpathSync5 } from "node:fs";
+import { basename as basename5, dirname as dirname3, isAbsolute as isAbsolute8, join as join15, relative as relative10, resolve as resolve7 } from "node:path";
+var EDIT_TOOLS = ["Edit", "Write", "MultiEdit", "NotebookEdit"];
+function parseInput(raw, cwd2) {
+  const data2 = JSON.parse(raw);
+  if (typeof data2 !== "object" || data2 === null) return void 0;
+  const { cwd: dir2, tool_name: tool, tool_input: input } = data2;
+  if (typeof tool !== "string" || !EDIT_TOOLS.includes(tool) || typeof input !== "object" || input === null) return void 0;
+  const { file_path: file, notebook_path: notebook } = input;
+  const path = file ?? notebook;
+  if (typeof path !== "string" || path === "" || dir2 !== void 0 && typeof dir2 !== "string") return void 0;
+  return { cwd: dir2 ?? cwd2, file: path };
+}
+function realPath(path) {
+  try {
+    return realpathSync5.native(path);
+  } catch {
+    try {
+      return join15(realpathSync5.native(dirname3(path)), basename5(path));
+    } catch {
+      return path;
+    }
+  }
+}
+function denial(reason) {
+  return JSON.stringify({ hookSpecificOutput: { hookEventName: "PreToolUse", permissionDecision: "deny", permissionDecisionReason: reason } });
+}
+function decide(raw, cwd2) {
+  const input = parseInput(raw, cwd2);
+  if (!input) return "";
+  const project = new Project(findRoot(input.cwd));
+  const file = relative10(realPath(project.root), realPath(resolve7(input.cwd, input.file)));
+  if (file === "" || file.startsWith("..") || isAbsolute8(file)) return "";
+  const globs = testGlobs(project);
+  if (!isTestPath(globs, file)) return "";
+  const ws = workspaceKey(project);
+  const client = ws !== void 0 && !ws.problem && isTestPath(globs.filter((g) => g.startsWith(`${workspacePrefix(ws)}/`)), file);
+  for (const unit of project.units.filter((u) => u.type === "M" || u.type === "Q")) {
+    const doc = project.doc(unit.file);
+    if (!doc || scalar(doc, "status") !== "building" || !isFeature(doc) || !hasCurrentRecord(doc)) continue;
+    const groups = acTestRepos(project, unit, doc, client).groups;
+    if (!groups.some(({ repo, commits }) => acTestFiles(repo, globs, commits).some((f) => rootPath(repo, f) === file))) continue;
+    const record2 = project.rel(project.recordFile(unit));
+    const reason = `${file} is an AC test of ${unit.id}, locked by its AC-test commit. The builder never edits an AC test. Write "- Gate 3: <the AC-test fix and why>" in ## Blockers of ${record2}, then ask the user.`;
+    return denial(reason);
+  }
+  return "";
+}
+function runPreToolUseHook(cwd2) {
+  try {
+    return decide(readFileSync15(0, "utf8"), cwd2);
+  } catch {
+    return "";
+  }
 }
 
 // src/hooks/guard.ts
@@ -7126,18 +7224,29 @@ function secretGlob(glob) {
   const patterns = braceWords(glob).flatMap((word) => word.split(/[\s,]+/));
   return patterns.find((pattern2) => !pattern2.startsWith("!") && namesSecret(pattern2));
 }
-function breakReason({ cwd: cwd2, tool, input }) {
-  if (tool === "Bash") return typeof input.command === "string" ? secretCommandReason(readCommands(input.command, cwd2)) : void 0;
+function secretRule({ cwd: cwd2, tool, input }, commands) {
+  if (tool === "Bash") return secretCommandReason(commands);
   let file;
   if (tool === "Read") file = secretPath(cwd2, input.file_path);
   if (tool === "Grep") file = secretPath(cwd2, input.path) ?? secretGlob(input.glob);
   return file === void 0 ? void 0 : secretReason(file);
 }
+function clientRule(project, reads) {
+  const client = workspaceKey(project);
+  if (!client || client.problem) return void 0;
+  return reads.some((path) => inClient(client, path)) ? remoteReason(client) : void 0;
+}
 function decide2(raw, cwd2) {
   const call = parseCall(raw, cwd2);
-  const reason = call && breakReason(call);
-  if (!call || reason === void 0 || !new Project(findRoot(call.cwd)).hasConfig) return "";
-  return denial(reason);
+  if (!call) return "";
+  const commands = call.tool === "Bash" && typeof call.input.command === "string" ? readCommands(call.input.command, call.cwd) : [];
+  const secret = secretRule(call, commands);
+  const reads = secret === void 0 ? remoteReads(commands) : [];
+  if (secret === void 0 && reads.length === 0) return "";
+  const project = new Project(findRoot(call.cwd));
+  if (!project.hasConfig) return "";
+  const reason = secret ?? clientRule(project, reads);
+  return reason === void 0 ? "" : denial(reason);
 }
 function runGuardHook(cwd2) {
   try {
@@ -7149,7 +7258,7 @@ function runGuardHook(cwd2) {
 
 // src/hooks/stop.ts
 import { closeSync as closeSync3, constants, fstatSync, ftruncateSync, lstatSync as lstatSync5, mkdirSync as mkdirSync5, openSync as openSync3, readFileSync as readFileSync17, statSync as statSync7, writeSync } from "node:fs";
-import { join as join15 } from "node:path";
+import { join as join16 } from "node:path";
 var MAX_CONTINUATIONS = 3;
 var LOCAL = ".local";
 var COUNTER = "stop-hook.json";
@@ -7192,7 +7301,7 @@ function lstatOrNone(path) {
 }
 function withCounter(specstral, use) {
   if (!lstatSync5(specstral).isDirectory()) return void 0;
-  const local = join15(specstral, LOCAL);
+  const local = join16(specstral, LOCAL);
   if (!lstatOrNone(local)) mkdirSync5(local);
   const folder = lstatSync5(local);
   if (!folder.isDirectory()) return void 0;
