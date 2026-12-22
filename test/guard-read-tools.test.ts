@@ -59,3 +59,17 @@ test('Q-039.AC-05: a pipe whose last part prints nothing of the secret file or t
   });
   await guardTable(ROOT, { denied: ['npm test; printenv | sort', 'env | cut -d= -f1', 'env >&2 | wc -l'], reason: /every environment variable/ });
 });
+
+test('Q-039.AC-02: a read of a secret file is denied next to a heredoc whose body the guard cannot read', () =>
+  guardTable(ROOT, {
+    denied: [
+      'cat .env; cat <<EOF\nIt costs `5\nEOF',
+      'cat .env\ncat > notes.md <<EOF\nUse ${NAME\nEOF',
+      'cat > notes.md <<EOF\nUse $(date\nEOF\ncat .env',
+      'cat > notes.md <<EOF\nIt costs `5\nEOF\ncd web && cat ../.env',
+      'cat <<EOF\n$(cat .env) and `5\nEOF',
+      'cat <<A <<B\n`\nA\n$(cat .env)\nB',
+    ],
+    reason: SECRET,
+    allowed: ['cat <<EOF\nIt costs `5\nEOF', 'cat <<EOF\nUse ${NAME\nEOF\ncat README.md'],
+  }));

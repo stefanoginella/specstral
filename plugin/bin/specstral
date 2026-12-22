@@ -6407,8 +6407,19 @@ var Reader = class {
       redirect.body = lines2.join("\n");
     }
     for (const { redirect, place, then } of heredocs) {
-      if (!redirect.target.quoted) this.expansions(redirect.body ?? "", place);
-      then?.();
+      if (!redirect.target.quoted) this.attempt(() => this.expansions(redirect.body ?? "", place));
+      if (then) this.attempt(then);
+    }
+  }
+  // Reads a heredoc body. One that it cannot read stops only itself: the shell still runs the commands
+  // around it. The limit of nested scripts stops the whole read.
+  attempt(read2) {
+    const saved = { ...this };
+    try {
+      read2();
+    } catch (error2) {
+      if (this.scripts === MAX_SCRIPTS) throw error2;
+      Object.assign(this, saved);
     }
   }
   // Reads the `$(…)` and the backticks in a heredoc body whose end word has no quotes. A quote is

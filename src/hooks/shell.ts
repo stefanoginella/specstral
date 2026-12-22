@@ -270,8 +270,20 @@ class Reader {
       redirect.body = lines.join('\n');
     }
     for (const { redirect, place, then } of heredocs) {
-      if (!redirect.target.quoted) this.expansions(redirect.body ?? '', place);
-      then?.();
+      if (!redirect.target.quoted) this.attempt(() => this.expansions(redirect.body ?? '', place));
+      if (then) this.attempt(then);
+    }
+  }
+
+  // Reads a heredoc body. One that it cannot read stops only itself: the shell still runs the commands
+  // around it. The limit of nested scripts stops the whole read.
+  private attempt(read: () => void): void {
+    const saved = { ...this };
+    try {
+      read();
+    } catch (error) {
+      if (this.scripts === MAX_SCRIPTS) throw error;
+      Object.assign(this, saved);
     }
   }
 
