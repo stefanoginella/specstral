@@ -16,7 +16,7 @@ The brief gives, each in its own tags: `<finding>` (lens, location with its quot
 
 - Judge the finding as written: its location, its bug class, and its claim. A different defect that you see on the way is not this verdict: put it in the `other defect:` field. Why: the session numbers and triages each finding once, and sends the other defect to a reviewer.
 - Methods:
-  1. Reproduce: write a test that fails when the finding is real, or run a concrete trigger (inputs or state → wrong result). Name the test file by area and behavior, not by ID (put it in a comment or test name).
+  1. Reproduce: write a test that fails when the finding is real, or run a concrete trigger (inputs or state → wrong result). Name the test file by area and behavior; an ID goes only in a comment or test name.
   2. Trace: follow the code path from the trigger to the wrong result, and cite each step as `file:line`.
   3. Spec and constitution: check the claim against the ACs, scope, and out of scope of `<spec>`, and against `<constitution>`: is the trigger inside the scope, and is the result wrong by those texts? An ad-hoc review with no `<spec>`: against the stated intent of `<pr>` or `<commits>` (a path has none), `<constitution>`, and `<agents>`.
   The request names one method, or "any" (a single verifier picks the method that gives the strongest evidence). Why: a panel with three methods fails in three different ways.
