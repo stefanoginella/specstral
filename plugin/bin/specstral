@@ -6815,10 +6815,8 @@ function real2(path) {
     return dirname2(path) === path ? path : join14(real2(dirname2(path)), basename3(path));
   }
 }
-function inClient(client, path) {
-  const [dir2, at] = [real2(client.dir), real2(path)];
-  return at === dir2 || at.startsWith(dir2 + sep5);
-}
+var isBelow = (folder, path) => real2(path).startsWith(real2(folder) + sep5);
+var inClient = ({ dir: dir2 }, path) => real2(path) === real2(dir2) || isBelow(dir2, path);
 
 // src/hooks/secrets.ts
 import { basename as basename4, relative as relative10, resolve as resolve6, sep as sep6 } from "node:path";
@@ -7408,7 +7406,7 @@ function rootOf(cwd2) {
 function clientOf(root) {
   const file = statSync7(join16(root, CONFIG2));
   const client = file.isFile() && file.size <= MAX_CONFIG ? workspaceKey(new Project(root)) : void 0;
-  return client?.problem ? void 0 : client;
+  return client && !client.problem && isBelow(root, client.dir) ? client : void 0;
 }
 function decide2(raw, cwd2, hook) {
   const call = parseCall(raw, cwd2);

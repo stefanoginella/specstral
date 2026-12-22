@@ -4,7 +4,7 @@ import { Project } from '../project.ts';
 import { workspaceKey } from '../workspace.ts';
 import type { Workspace } from '../workspace.ts';
 import { clientGitReason } from './client-forms.ts';
-import { inClient } from './client-git.ts';
+import { inClient, isBelow } from './client-git.ts';
 import { remoteReads, remoteReason } from './client-remote.ts';
 import { denial } from './pre-tool-use.ts';
 import { secretCommandReason } from './secret-commands.ts';
@@ -72,11 +72,12 @@ function rootOf(cwd: string): string | undefined {
 }
 
 // The workspace of the project, or undefined with workspace mode off or a key that is no path. Somebody
-// else can have written the repo, so a config.yaml that is a device or a huge file is not read.
+// else can have written the repo, so a config.yaml that is a device or a huge file is not read, and a
+// link to the root or a folder above it is no client folder.
 function clientOf(root: string): Workspace | undefined {
   const file = statSync(join(root, CONFIG));
   const client = file.isFile() && file.size <= MAX_CONFIG ? workspaceKey(new Project(root)) : undefined;
-  return client?.problem ? undefined : client;
+  return client && !client.problem && isBelow(root, client.dir) ? client : undefined;
 }
 
 // The rules stand in the order of the contract, and the first break wins. A call gets one reason:

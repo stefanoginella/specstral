@@ -37,8 +37,8 @@ function real(path: string): string {
   }
 }
 
+// True for a path in the folder, not for the folder itself.
+export const isBelow = (folder: string, path: string): boolean => real(path).startsWith(real(folder) + sep);
+
 // True for the client folder and each path in it.
-export function inClient(client: Workspace, path: string): boolean {
-  const [dir, at] = [real(client.dir), real(path)];
-  return at === dir || at.startsWith(dir + sep);
-}
+export const inClient = ({ dir }: Workspace, path: string): boolean => real(path) === real(dir) || isBelow(dir, path);
