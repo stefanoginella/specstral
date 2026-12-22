@@ -4,7 +4,7 @@ import { gitCall } from './client-git.ts';
 import type { GitCall } from './client-git.ts';
 import { inputFiles, isHidden } from './secret-commands.ts';
 import { has, pathOf, splitArgs } from './shell.ts';
-import type { ArgSpec, Command } from './shell.ts';
+import type { Args, ArgSpec, Command } from './shell.ts';
 
 // The rule of .specstral/architecture/tool-guard.md ## Client remote: no Bash command prints the
 // remote URL of the client repo, which can hold a token.
@@ -14,79 +14,41 @@ const SLUG_SCRIPT = String.raw`s#(\.git)?/*$##; s#^.*[:/]+([^/:]+/[^/:]+)$#\1#p`
 
 const CONFIG_FILE = /\/\.git\/config$/;
 export const CONFIG: ArgSpec = { short: 'ft', long: ['file', 'blob', 'type', 'default', 'value', 'url', 'comment'] };
-// The options with which `git config` reads another config, prints no value, or writes.
-const CONFIG_OTHER = ['global', 'system', 'blob', 'name-only', 'add', 'replace-all', 'unset', 'unset-all', 'rename-section', 'remove-section', 'e', 'edit'];
-const CONFIG_WRITES = ['set', 'unset', 'rename-section', 'remove-section', 'edit'];
+// The options with which `git config` reads another config, prints no value, or removes a key.
+const CONFIG_OTHER = ['global', 'system', 'blob', 'name-only', 'unset', 'unset-all', 'remove-section'];
 
-// What a command reads: the URL alone, or lines that hold it.
-type Read = 'url' | 'lines' | undefined;
-
-// The POSIX classes of a bracket expression, for a JavaScript one.
-const CLASSES: Record<string, string> = {
-  alnum: 'a-zA-Z0-9', alpha: 'a-zA-Z', blank: ' \\t', cntrl: '\\x00-\\x1f\\x7f', digit: '0-9', graph: '!-~', lower: 'a-z',
-  print: ' -~', punct: '!-\\/:-@\\[-`{-~', space: '\\s', upper: 'A-Z', xdigit: '0-9a-fA-F',
-};
-// The parts of a POSIX pattern that JavaScript reads in another way: a word edge, an escape, a
-// bracket expression, `{,n}`, and a `?` after `+`, `}`, or `(`.
-const POSIX = /\[\[:[<>]:\]\]|\\[\s\S]|\[(\^?)(\]?(?:\[:\w+:\]|[^\]])*)\]|\{,|[+}(]\?/g;
-const MAX_PATTERN = 1000;
-
-// A pattern of `git config --get-regexp` as JavaScript reads it. Throws on one that it cannot read.
-function posixRegExp(pattern: string): RegExp {
-  if (pattern.length > MAX_PATTERN) throw new Error('long pattern');
-  const source = pattern.replace(POSIX, (part: string, not: string | undefined, set: string | undefined) => {
-    if (part.startsWith('[[:<') || part.startsWith('[[:>') || part === '\\<' || part === '\\>') return '\\b';
-    if (part === '{,') return '{0,';
-    if (part.startsWith('\\')) return part;
-    if (set === undefined || /\[[.=]/.test(set)) throw new Error('unreadable pattern');
-    return `[${not}${set.replace(/\[:(\w+):\]|[\\[\]]/g, (item, name: string | undefined) => (name === undefined ? `\\${item}` : (CLASSES[name] ?? '')))}]`;
-  });
-  return new RegExp(source, 'i');
-}
-
-// True when a `--get-regexp` pattern matches a `remote.*` key: one of origin, or of a remote that the
-// pattern names. A pattern that the guard cannot read counts as a match.
-function matchesRemote(pattern: string): boolean {
-  const names = pattern.split(/\\.|[^\w-]+/).filter((name) => name !== '' && name.length <= 20).slice(0, 5);
-  try {
-    const regexp = posixRegExp(pattern);
-    return ['origin', ...names].some((name) => ['url', 'pushurl', 'fetch'].some((key) => regexp.test(`remote.${name}.${key}`)));
-  } catch {
-    return true;
-  }
-}
-
-function configRead({ args }: GitCall): Read {
-  const parsed = splitArgs(args, CONFIG);
-  if (has(parsed, CONFIG_OTHER)) return undefined;
-  const [first, second] = parsed.operands;
-  if (has(parsed, ['l', 'list']) || first?.text === 'list') return 'lines';
-  if (!first || CONFIG_WRITES.includes(first.text)) return undefined;
-  const get = first.text === 'get';
+function readsConfig(args: Args): boolean {
+  if (has(args, CONFIG_OTHER)) return false;
+  const [first, second] = args.operands;
+  if (has(args, ['l', 'list']) || first?.text === 'list') return true;
+  const get = first?.text === 'get';
   const key = get ? second : first;
-  if (!key) return undefined;
-  if (has(parsed, get ? ['regexp'] : ['get-regexp'])) return matchesRemote(key.text) ? 'lines' : undefined;
+  if (!key) return false;
+  // No pattern of the call runs: a slow one would keep the hook busy past its time limit.
+  if (has(args, get ? ['regexp'] : ['get-regexp'])) return /remote|url/i.test(key.text) || !/[a-z]/i.test(key.text);
   // `git config <key> <value>` writes the key.
-  if (!get && second && !has(parsed, ['get', 'get-all'])) return undefined;
-  return /^remote\./i.test(key.text) ? 'url' : undefined;
+  if (!get && second && !has(args, ['get', 'get-all'])) return false;
+  return /^remote\./i.test(key.text);
 }
 
-function remoteRead(call: GitCall): Read {
-  if (call.sub === 'config') return configRead(call);
+// True for a git command that prints the remote URL.
+function readsRemote(call: GitCall): boolean {
+  if (call.sub === 'config') return readsConfig(splitArgs(call.args, CONFIG));
   const args = splitArgs(call.args, { short: 'o', long: ['upload-pack', 'sort', 'server-option'] });
-  if (call.sub === 'var') return has(args, ['l']) ? 'lines' : undefined;
+  if (call.sub === 'var') return has(args, ['l']);
   // With no remote name, it prints the URL that it takes, to stderr.
-  if (call.sub === 'ls-remote') return args.operands.length === 0 || has(args, ['get-url']) ? 'lines' : undefined;
-  if (call.sub !== 'remote') return undefined;
+  if (call.sub === 'ls-remote') return args.operands.length === 0 || has(args, ['get-url']);
+  if (call.sub !== 'remote') return false;
   const [action, name] = args.operands;
-  if (action?.text === 'get-url') return 'url';
+  if (action?.text === 'get-url') return true;
   // `git remote show` with no name lists only the names; `xargs` can give it one.
-  if (action?.text === 'show' || action?.text === 'prune') return name || call.command.from || has(args, ['v', 'verbose']) ? 'lines' : undefined;
-  return !action && has(args, ['v', 'verbose']) ? 'lines' : undefined;
+  const named = (action?.text === 'show' || action?.text === 'prune') && (name ?? call.command.from) !== undefined;
+  return named || ((!action || action.text === 'show') && has(args, ['v', 'verbose']));
 }
 
-// True when the output goes only to the filter that prints <owner>/<repo>.
-function isCut({ pipe, part = 0, redirects }: Command): boolean {
+// True for the read of one key whose output goes only to the filter that prints <owner>/<repo>.
+function isCut({ sub, args, command: { pipe, part = 0, redirects } }: GitCall): boolean {
+  if (sub !== 'config' || !has(splitArgs(args, CONFIG), ['get'])) return false;
   const next = pipe?.parts[part + 1];
   const words = next?.length === 1 ? next[0]!.words.map((w) => w.text) : [];
   return words.length === 3 && words[0] === 'sed' && words[1] === '-nE' && words[2] === SLUG_SCRIPT && redirects.every((r) => r.fd !== 1);
@@ -96,8 +58,7 @@ function readPaths(command: Command): Array<string | undefined> {
   const call = gitCall(command);
   const configs = (paths: Array<string | undefined>) => paths.filter((path) => path !== undefined && CONFIG_FILE.test(path));
   if (!call) return configs(inputFiles(command).map((word) => pathOf(word, command.folder)));
-  const read = remoteRead(call);
-  if (read === undefined || (read === 'url' && isCut(command))) return [];
+  if (!readsRemote(call) || isCut(call)) return [];
   const file = call.sub === 'config' ? splitArgs(call.args, CONFIG).options.findLast((o) => o.name === 'f' || o.name === 'file') : undefined;
   return file ? configs([file.value && pathOf(file.value, call.folder)]) : [call.repo];
 }

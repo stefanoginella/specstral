@@ -7168,69 +7168,31 @@ function secretCommandReason(commands, cwd2) {
 var SLUG_SCRIPT = String.raw`s#(\.git)?/*$##; s#^.*[:/]+([^/:]+/[^/:]+)$#\1#p`;
 var CONFIG_FILE = /\/\.git\/config$/;
 var CONFIG = { short: "ft", long: ["file", "blob", "type", "default", "value", "url", "comment"] };
-var CONFIG_OTHER = ["global", "system", "blob", "name-only", "add", "replace-all", "unset", "unset-all", "rename-section", "remove-section", "e", "edit"];
-var CONFIG_WRITES = ["set", "unset", "rename-section", "remove-section", "edit"];
-var CLASSES2 = {
-  alnum: "a-zA-Z0-9",
-  alpha: "a-zA-Z",
-  blank: " \\t",
-  cntrl: "\\x00-\\x1f\\x7f",
-  digit: "0-9",
-  graph: "!-~",
-  lower: "a-z",
-  print: " -~",
-  punct: "!-\\/:-@\\[-`{-~",
-  space: "\\s",
-  upper: "A-Z",
-  xdigit: "0-9a-fA-F"
-};
-var POSIX = /\[\[:[<>]:\]\]|\\[\s\S]|\[(\^?)(\]?(?:\[:\w+:\]|[^\]])*)\]|\{,|[+}(]\?/g;
-var MAX_PATTERN = 1e3;
-function posixRegExp(pattern2) {
-  if (pattern2.length > MAX_PATTERN) throw new Error("long pattern");
-  const source = pattern2.replace(POSIX, (part2, not, set) => {
-    if (part2.startsWith("[[:<") || part2.startsWith("[[:>") || part2 === "\\<" || part2 === "\\>") return "\\b";
-    if (part2 === "{,") return "{0,";
-    if (part2.startsWith("\\")) return part2;
-    if (set === void 0 || /\[[.=]/.test(set)) throw new Error("unreadable pattern");
-    return `[${not}${set.replace(/\[:(\w+):\]|[\\[\]]/g, (item, name) => name === void 0 ? `\\${item}` : CLASSES2[name] ?? "")}]`;
-  });
-  return new RegExp(source, "i");
-}
-function matchesRemote(pattern2) {
-  const names = pattern2.split(/\\.|[^\w-]+/).filter((name) => name !== "" && name.length <= 20).slice(0, 5);
-  try {
-    const regexp = posixRegExp(pattern2);
-    return ["origin", ...names].some((name) => ["url", "pushurl", "fetch"].some((key) => regexp.test(`remote.${name}.${key}`)));
-  } catch {
-    return true;
-  }
-}
-function configRead({ args }) {
-  const parsed = splitArgs(args, CONFIG);
-  if (has(parsed, CONFIG_OTHER)) return void 0;
-  const [first2, second] = parsed.operands;
-  if (has(parsed, ["l", "list"]) || first2?.text === "list") return "lines";
-  if (!first2 || CONFIG_WRITES.includes(first2.text)) return void 0;
-  const get2 = first2.text === "get";
+var CONFIG_OTHER = ["global", "system", "blob", "name-only", "unset", "unset-all", "remove-section"];
+function readsConfig(args) {
+  if (has(args, CONFIG_OTHER)) return false;
+  const [first2, second] = args.operands;
+  if (has(args, ["l", "list"]) || first2?.text === "list") return true;
+  const get2 = first2?.text === "get";
   const key = get2 ? second : first2;
-  if (!key) return void 0;
-  if (has(parsed, get2 ? ["regexp"] : ["get-regexp"])) return matchesRemote(key.text) ? "lines" : void 0;
-  if (!get2 && second && !has(parsed, ["get", "get-all"])) return void 0;
-  return /^remote\./i.test(key.text) ? "url" : void 0;
+  if (!key) return false;
+  if (has(args, get2 ? ["regexp"] : ["get-regexp"])) return /remote|url/i.test(key.text) || !/[a-z]/i.test(key.text);
+  if (!get2 && second && !has(args, ["get", "get-all"])) return false;
+  return /^remote\./i.test(key.text);
 }
-function remoteRead(call) {
-  if (call.sub === "config") return configRead(call);
+function readsRemote(call) {
+  if (call.sub === "config") return readsConfig(splitArgs(call.args, CONFIG));
   const args = splitArgs(call.args, { short: "o", long: ["upload-pack", "sort", "server-option"] });
-  if (call.sub === "var") return has(args, ["l"]) ? "lines" : void 0;
-  if (call.sub === "ls-remote") return args.operands.length === 0 || has(args, ["get-url"]) ? "lines" : void 0;
-  if (call.sub !== "remote") return void 0;
+  if (call.sub === "var") return has(args, ["l"]);
+  if (call.sub === "ls-remote") return args.operands.length === 0 || has(args, ["get-url"]);
+  if (call.sub !== "remote") return false;
   const [action, name] = args.operands;
-  if (action?.text === "get-url") return "url";
-  if (action?.text === "show" || action?.text === "prune") return name || call.command.from || has(args, ["v", "verbose"]) ? "lines" : void 0;
-  return !action && has(args, ["v", "verbose"]) ? "lines" : void 0;
+  if (action?.text === "get-url") return true;
+  const named = (action?.text === "show" || action?.text === "prune") && (name ?? call.command.from) !== void 0;
+  return named || (!action || action.text === "show") && has(args, ["v", "verbose"]);
 }
-function isCut({ pipe, part: part2 = 0, redirects }) {
+function isCut({ sub, args, command: { pipe, part: part2 = 0, redirects } }) {
+  if (sub !== "config" || !has(splitArgs(args, CONFIG), ["get"])) return false;
   const next3 = pipe?.parts[part2 + 1];
   const words = next3?.length === 1 ? next3[0].words.map((w) => w.text) : [];
   return words.length === 3 && words[0] === "sed" && words[1] === "-nE" && words[2] === SLUG_SCRIPT && redirects.every((r) => r.fd !== 1);
@@ -7239,8 +7201,7 @@ function readPaths(command) {
   const call = gitCall(command);
   const configs = (paths2) => paths2.filter((path) => path !== void 0 && CONFIG_FILE.test(path));
   if (!call) return configs(inputFiles(command).map((word) => pathOf(word, command.folder)));
-  const read2 = remoteRead(call);
-  if (read2 === void 0 || read2 === "url" && isCut(command)) return [];
+  if (!readsRemote(call) || isCut(call)) return [];
   const file = call.sub === "config" ? splitArgs(call.args, CONFIG).options.findLast((o) => o.name === "f" || o.name === "file") : void 0;
   return file ? configs([file.value && pathOf(file.value, call.folder)]) : [call.repo];
 }

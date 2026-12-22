@@ -427,7 +427,7 @@ export interface GuardTable {
 // The reason of a denied call, or '' when it runs.
 export function guardReason(root: string, call: GuardCall, { hook = 'guard', cwd = root }: GuardTable = {}): Promise<string> {
   return new Promise((resolve, reject) => {
-    const child = spawn(process.execPath, [CLI, 'hook', hook], { cwd: root });
+    const child = spawn(process.execPath, [CLI, 'hook', hook], { cwd: root, timeout: 10_000, killSignal: 'SIGKILL' });
     let stdout = '';
     let stderr = '';
     child.stdout.on('data', (d: Buffer) => (stdout += d.toString()));

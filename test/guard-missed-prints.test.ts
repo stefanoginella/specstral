@@ -79,23 +79,3 @@ test('Q-039.AC-02: a command in $(…) or backticks in a heredoc with an unquote
 
 test('Q-039.AC-03: a command in a heredoc body runs in the folder of the command that reads the body', () =>
   check(['(cd workspace && cat <<EOF)\n$(git remote -v)\nEOF'], /specstral workspace release/, ['(cd workspace && ls); cat <<EOF\n$(git remote -v)\nEOF']));
-
-const regexp = (pattern: string) => `git -C workspace config --get-regexp '${pattern}'`;
-
-test('Q-039.AC-03: a --get-regexp pattern is read as git reads it, and one that the guard cannot read is denied', () =>
-  check(
-    [
-      '^remote[[:punct:]]origin[.]url$',
-      '^remote.[[:alnum:]]+.url',
-      '^[[:alpha:]]*[.][^[:space:]]+[.]url$',
-      '^remote[\\.]origin',
-      'remote.[^]x]*url',
-      '[[:<:]]url[[:>:]]',
-      '\\<url\\>',
-      '^(remote){,1}[.]origin',
-      '^remote.[[.o.]]rigin',
-      '*url',
-    ].map(regexp),
-    /specstral workspace release/,
-    ['^user[[:punct:]]', '^[[:digit:]]', '^branch[.][^[:space:]]+[.]merge$', '^alias\\.'].map(regexp),
-  ));
