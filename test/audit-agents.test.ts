@@ -578,7 +578,7 @@ test('M-040.AC-02: the cite check passes a cut rule that cites a record with cat
 });
 
 // The agent files are those of the M-040 close b623a1a (test/golden/m040-head/), not the working tree: later units change
-// rules that M-040 did not cut, such as the commit rule of the implementer (Q-040.AC-02, Q-040.AC-03).
+// rules that M-040 did not cut, such as the commit rule of the implementer (Q-040).
 test('M-040.AC-02: each rule of an agent file at 1702287 is still in its agent file, changed only in its pointers or by the scope and reason of AC-04, or is named in the cut list with its file, its category, and its reason', () => {
   assert.deepEqual(agentIssues(baseState(), closeState(), recordCutLines()), []);
 });
