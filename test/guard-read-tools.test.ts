@@ -129,4 +129,4 @@ test('Q-039.AC-02: a call of a shell function with "$@" that prints a secret fil
   }));
 
 test('the guard ends within its time limit on many calls of a function with a long body', () =>
-  guardTable(ROOT, { denied: [`f() { echo ${'a '.repeat(20_000)}"$@"; }; ${'f;'.repeat(20_000)} cat .env`], reason: SECRET }));
+  guardTable(ROOT, { denied: [`f() { echo ${'a '.repeat(40_000)}"$@"; }; ${'f;'.repeat(40_000)} cat .env`], reason: SECRET }));
