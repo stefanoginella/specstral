@@ -444,3 +444,32 @@ test('Q-022.AC-03: the setup skill Read first section tells a session to read ea
   assert.match(line, /`cat`|\bcat\b/);
   assert.match(line, /\bnever\b/);
 });
+
+const COMMENT_FILES = ['agents/implementer.md', 'agents/test-writer.md', 'references/build-rules.md'];
+
+test('Q-038.AC-02: a comments line that is missing in one of its 3 files, or differs there, fails with rule comments and names the file', () => {
+  const line = '- Comments: only what the code cannot show.';
+  const files = Object.fromEntries(COMMENT_FILES.map((f) => [f, `# File\n\n${line}\n`]));
+  const issues = (changed: Record<string, string>) => lintPlugin(plugin({ ...files, ...changed })).filter((i) => i.rule === 'comments');
+  assert.deepEqual(issues({}), []);
+  for (const file of COMMENT_FILES) {
+    for (const [kind, text] of [['missing', '# File\n\nNo rule here.\n'], ['different', '# File\n\n- Comments: what the code cannot show.\n']] as const) {
+      const found = issues({ [file]: text });
+      assert.deepEqual(found.map((i) => `${i.level} ${i.file}`), [`error ${file}`], `${kind}: ${file}`);
+      assert.ok(formatIssue(found[0]!).startsWith(`error plugin/${file} comments: `), formatIssue(found[0]!));
+    }
+  }
+});
+
+test('Q-038.AC-02: the 3 real files hold one equal comments line: only what the code cannot show, such as a reason or a limit, in few words, and no repeat of a Markdown file', () => {
+  for (const file of COMMENT_FILES) assert.ok(realLine(file, '- Comments:'), `${file} has no "- Comments:" line`);
+  const line = realLine('agents/implementer.md', '- Comments:') ?? '';
+  for (const file of COMMENT_FILES) assert.equal(realLine(file, '- Comments:'), line, file);
+  assert.match(line, /\bonly\b/i);
+  assert.match(line, /\bcode (?:cannot|can't|can not|does not|doesn't) (?:show|say)\b/i);
+  assert.match(line, /\breasons?\b|\bwhy\b/i);
+  assert.match(line, /\blimits?\b/i);
+  assert.match(line, /\bfew words\b|\bshort\b|\bbrief\b/i);
+  assert.match(line, /\b(?:no|not|never)\b[^.;]*(?:\bMarkdown\b|\.md\b)/i);
+  assert.deepEqual(lintPlugin(join(ROOT, 'plugin')).filter((i) => i.rule === 'comments'), []);
+});

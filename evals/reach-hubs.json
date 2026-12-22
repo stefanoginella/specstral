@@ -312,6 +312,11 @@
    "cases": ["build-lean"]
   },
   {
+   "bullet": "Code comments",
+   "lines": ["- Comments:"],
+   "cases": []
+  },
+  {
    "bullet": "Current releases",
    "lines": ["- A new"],
    "cases": ["build-guard", "build-departure"]
