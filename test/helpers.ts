@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { spawn, spawnSync, execFileSync } from 'node:child_process';
 import { chmodSync, existsSync, mkdtempSync, mkdirSync, readdirSync, writeFileSync, readFileSync, realpathSync, rmSync, utimesSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { availableParallelism, tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -408,4 +408,55 @@ process.exit(1);
       }
     },
   };
+}
+
+// The tool guard (.specstral/architecture/tool-guard.md): the Bash commands that a hook must deny, with
+// a reason that matches, and the ones that it must let run. One command is one Node process, so a few
+// run at a time, and the table fails with each command that broke.
+export interface GuardTable {
+  hook?: 'guard' | 'guard-client';
+  cwd?: string;
+  denied?: string[];
+  reason?: RegExp;
+  allowed?: string[];
+}
+
+// The reason of a denied command, or '' when it runs.
+export function guardReason(root: string, command: string, { hook = 'guard', cwd = root }: GuardTable = {}): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const child = spawn(process.execPath, [CLI, 'hook', hook], { cwd: root });
+    let stdout = '';
+    let stderr = '';
+    child.stdout.on('data', (d: Buffer) => (stdout += d.toString()));
+    child.stderr.on('data', (d: Buffer) => (stderr += d.toString()));
+    child.on('close', (status) => {
+      if (status !== 0 || stderr !== '') return reject(new Error(`${command}: exit ${status}: ${stderr}`));
+      resolve(stdout === '' ? '' : (JSON.parse(stdout) as { hookSpecificOutput: { permissionDecisionReason: string } }).hookSpecificOutput.permissionDecisionReason);
+    });
+    child.stdin.end(JSON.stringify({ cwd, hook_event_name: 'PreToolUse', tool_name: 'Bash', tool_input: { command } }));
+  });
+}
+
+export async function guardTable(root: string, table: GuardTable): Promise<void> {
+  const { denied = [], reason = /./, allowed = [] } = table;
+  const rows = [...denied.map((command) => ({ command, denies: true })), ...allowed.map((command) => ({ command, denies: false }))];
+  const problems: string[] = [];
+  const worker = async () => {
+    for (let row = rows.shift(); row; row = rows.shift()) {
+      const text = await guardReason(root, row.command, table);
+      if (row.denies ? !reason.test(text) : text !== '') problems.push(`${row.command}: ${text || 'it runs'}`);
+    }
+  };
+  await Promise.all(Array.from({ length: availableParallelism() }, worker));
+  assert.deepEqual(problems, []);
+}
+
+// A project in workspace mode, with the client repo in workspace/ and a token in its remote URL.
+export function guardProject(): string {
+  const root = project();
+  workspaceKey(root, 'workspace/');
+  ignore(root, '/workspace/');
+  clientRepo(join(root, 'workspace'));
+  sh(join(root, 'workspace'), 'remote', 'add', 'origin', 'https://user:placeholder-token-1234@github.com/example/shop.git');
+  return root;
 }

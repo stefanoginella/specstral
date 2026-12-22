@@ -62,7 +62,6 @@ interface Interpreter extends ArgSpec {
 const JS: Interpreter = { short: 'rC', long: ['require', 'import', 'loader', 'env-file', 'env-file-if-exists', 'input-type', 'conditions'], code: ['e', 'p', 'eval', 'print'] };
 const INTERPRETERS = new Map<string, Interpreter>([
   ...['node', 'nodejs', 'bun', 'tsx', 'ts-node'].map((name): [string, Interpreter] => [name, JS]),
-  ['deno', { code: [] }],
   ['python', { short: 'WXm', code: ['c'] }],
   ['ruby', { short: 'rICE', attached: 'K', code: ['e'] }],
   ['perl', { short: 'MmI', code: ['e', 'E'] }],
@@ -272,18 +271,25 @@ export function inputFiles({ words, redirects }: Command): Word[] {
   return [...inputsOf(tool ?? {}, args), ...redirects.filter(({ op }) => op === '<' || op === '<>').map((r) => r.target)];
 }
 
-function inlineFile(spec: Interpreter, command: Command, names: Names): string | undefined {
+// The scripts in the text of an interpreter call, and the files that it gives them.
+function inlineOf(spec: Interpreter, command: Command): { args: Args; scripts: string[]; files: Word[] } | undefined {
   const args = splitArgs(command.words.slice(1), spec, true);
-  const [script] = args.operands;
-  let words = args.operands;
-  let code: string | undefined;
-  if (!has(args, spec.code) && !(script?.text === 'eval' && program(command.words) === 'deno')) {
-    // The script of a heredoc: `python3 - <<EOF`.
-    code = command.redirects.findLast((r) => r.body !== undefined)?.body;
-    if (code === undefined || (script && script.text !== '-')) return undefined;
-  } else if (has(args, ['i'])) return undefined; // `perl -i` prints to the file.
-  words = words.filter((w) => !w.text.startsWith('-'));
-  return (code === undefined ? undefined : scriptIn(code)) ?? first(words, (w) => pathIn(w, command.folder) ?? scriptIn(w.text)) ?? stdinFile(command) ?? names.given(command);
+  const { operands } = args;
+  if (has(args, spec.code)) {
+    const isCode = (i: number) => i === 0 || spec.code.includes(operands[i - 1]!.text.replace(/^--?/, ''));
+    return { args, scripts: operands.filter((_, i) => isCode(i)).map((w) => w.text), files: operands.filter((w, i) => !isCode(i) && !w.text.startsWith('-')) };
+  }
+  // The script of a heredoc: `python3 - <<EOF`.
+  const body = command.redirects.findLast((r) => r.body !== undefined)?.body;
+  if (body === undefined || (operands[0] && operands[0].text !== '-')) return undefined;
+  return { args, scripts: [body], files: operands.slice(1) };
+}
+
+function inlineFile(spec: Interpreter, command: Command, names: Names): string | undefined {
+  const inline = inlineOf(spec, command);
+  // `perl -i` prints to the file.
+  if (!inline || has(inline.args, ['i'])) return undefined;
+  return first(inline.scripts, scriptIn) ?? first(inline.files, (w) => pathIn(w, command.folder)) ?? stdinFile(command) ?? names.given(command);
 }
 
 export const GIT_LOG: ArgSpec = { short: 'SGnLO', long: ['grep', 'author', 'committer', 'since', 'until', 'after', 'before'] };
