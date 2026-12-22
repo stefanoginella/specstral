@@ -15,7 +15,7 @@ hooks:
 
 ## Goal
 
-One released unit: its branch merged into the default branch with a merge commit, a `CHANGELOG.md` section for the version, the `released` state, and a tag, after one confirmation. The unit is the active initiative, one `done` quick, or two or more `done` quicks together (`release-combined.md`); a hotfix is a quick and its release. The readers are the user, who confirms the gate-2 list, and the project's users, who read `CHANGELOG.md`.
+One released unit: its branch merged into the default branch with a merge commit, a `CHANGELOG.md` section for the version, the `released` state, and a tag, after one confirmation. The unit is the active initiative, one `done` quick, or two or more `done` quicks together (`release-combined.md`). The readers are the user, who confirms the gate-2 list, and the project's users, who read `CHANGELOG.md`.
 
 Good looks like: one gate-2 list that shows every action and choice, so the user answers once; a short changelog for users; every release change in one release commit on the unit branch, so it reaches the default branch only through the merge. Failure modes to avoid: a file written or a state changed before the user's yes; a second question after the yes; a direct commit on the default branch; a rewritten merge message or a moved tag.
 
