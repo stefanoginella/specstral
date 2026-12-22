@@ -94,14 +94,15 @@ function repoCall(command: Command): GitCall | undefined {
 // The folder to which a `cd` moves the shell itself.
 const movesTo = ({ subshell, target }: Command) => (subshell ? undefined : target);
 
+// It names no write command: an agent runs only the ones that its own instructions name.
 function gitReason(client: Workspace, sub: string): string {
   const path = workspacePrefix(client);
-  const status = sub === 'status' ? ' In place of git status: specstral status shows the client branch and the number of its changed files.' : '';
-  return `Git runs in the client repo only in one of two forms, because a hook or a program of the client's git config can run in another one. Both run from the project root. A read: ${clientRead(path)} <command>, with grep, ls-files (only -c, -o, --exclude-standard, -z), rev-parse, merge-base, config --get <key>, symbolic-ref [--quiet] [--short] <ref>, or cat-file --batch. For log, show, and a diff of a range (A..B) or of --cached, add -c log.showSignature=false to these options, and --no-textconv --no-ext-diff after the command. No read takes an option that runs a program of the git config: grep --textconv or -O, --show-signature, or a %G format. A write: ${clientWrite(path)} <command>, with ${WRITES.join(', ')}, worktree add, or worktree remove.${status}`;
+  const status = sub === 'status' ? ' No form lists the changed files: specstral status shows the branch and the number of changed files.' : '';
+  return `Client git runs only in two forms, from the project root, with no option that runs a program of its git config. Read: ${clientRead(path)} <command> (grep, ls-files, rev-parse, config --get); log, show, and diff (A..B or --cached) also need -c log.showSignature=false before and --no-textconv --no-ext-diff after. A write that your instructions name: ${clientWrite(path)} <command> (a message with -m or --no-edit).${status}`;
 }
 
 function moveReason(client: Workspace): string {
-  return `This cd moves the shell into the client folder, and the next commands would run there. Run a client command in a subshell from the project root: (cd ${quoted(workspacePrefix(client))} && <command>). Git takes -C ${quoted(workspacePrefix(client))} in place of a cd.`;
+  return `This cd moves the session into the client folder. Run a client command in a subshell from the project root: (cd ${quoted(workspacePrefix(client))} && <command>). Git runs there only in one of the two safe forms of your instructions, never after a cd.`;
 }
 
 // The reason to deny the commands of a Bash call, or undefined when each one keeps the rule.

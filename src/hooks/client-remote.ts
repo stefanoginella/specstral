@@ -69,6 +69,6 @@ export function remoteReads(commands: Command[]): string[] {
 }
 
 export function remoteReason(client: Workspace): string {
-  const command = `${clientRead(workspacePrefix(client))} config --get remote.<remote>.url | sed -nE '${SLUG_SCRIPT}'`;
-  return `This command reads the remote URL of the client repo. The URL can hold a token, and no part of a token may reach the transcript. The \`remote\` fact of specstral workspace release <ID> names the remote and its <owner>/<repo>. This command prints only <owner>/<repo>: ${command}`;
+  const get = `${clientRead(workspacePrefix(client))} config --get`;
+  return `This command prints the remote URL of the client repo, which can hold a token, and no part of a token may reach the transcript. The \`remote\` fact of specstral workspace release <ID> names the remote and its <owner>/<repo>. With no unit ID, run these from the project root. The name of the remote: ${get} branch.<branch>.remote. Its <owner>/<repo>: ${get} remote.<remote>.url | sed -nE '${SLUG_SCRIPT}'. For another key: ${get} <key>`;
 }

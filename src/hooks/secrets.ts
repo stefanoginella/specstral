@@ -57,14 +57,18 @@ export interface Found {
 }
 
 // The reason of a denial: the file and the names command, which reads only a .env* file. The next call
-// runs from the folder of the hook input, because a `cd` of the denied call never ran.
-export function secretReason({ file: name, folder }: Found, cwd: string): string {
-  const fixed = /^[/~$]/.test(name);
-  const file = fixed || folder === undefined ? name : relative(cwd, resolve(folder, name));
+// runs from the folder of the hook input, because a `cd` of the denied call never ran. `loads`: the
+// call gives the values to the shell.
+export function secretReason({ file: name, folder }: Found, cwd: string, loads = false): string {
+  const file = /^[/~$]/.test(name) || folder === undefined ? name : relative(cwd, resolve(folder, name));
   const known = (name.startsWith('/') || folder !== undefined) && !/[*?[{$~]/.test(name);
-  const names = `prints only the variable names: ${NAMES}`;
-  const next = known && basename(file).startsWith('.env') ? `This command ${names} ${quoted(file)}` : `For a .env* file, this command ${names} '<file>'`;
-  return `${file} is a secret file, and no part of its text may reach the transcript. ${next}`;
+  const env = basename(file).startsWith('.env');
+  const next = [
+    ...(env ? [] : ['ls and test -f still run on it.']),
+    ...(loads ? ['To give its values to a program, let the program load the file: node --env-file=<file>.'] : []),
+    `${env && known ? 'This command' : 'For a .env* file, this command'} prints only the variable names: ${NAMES} ${env && known ? quoted(file) : "'<file>'"}`,
+  ];
+  return `${file} is a secret file, and no part of its text may reach the transcript. ${next.join(' ')}`;
 }
 
-export const DUMP_REASON = "This command prints every environment variable with its value, and no secret value may reach the transcript. Read one variable that holds no credential by its name: printenv <NAME>";
+export const DUMP_REASON = 'This command prints every environment variable with its value, and no secret value may reach the transcript. For one variable that holds no credential: printenv <NAME>. To check that a variable is set: test -n "$NAME" && echo set';

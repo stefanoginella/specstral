@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { join, resolve } from 'node:path';
-import { guardProject, guardReason, type GuardCall } from './helpers.ts';
+import { guardProject, guardReason, type GuardCall, type GuardTable } from './helpers.ts';
 
 // The reasons of the tool guard (.specstral/architecture/tool-guard.md): the next step that each one
 // names works from the folder of the hook input, because the denied call never ran.
@@ -42,4 +42,37 @@ test('Q-039.AC-02: a file whose folder the text does not show stands as <file> i
   for (const command of ['cd "$DIR" && cat .env', 'cat "$DIR/.env"', 'cat ~/.env', 'cat web/.env*']) {
     assert.equal(named(await guardReason(ROOT, command)), '<file>', command);
   }
+});
+
+// Each part that the reason must name, and none that it must not.
+async function names(command: string, parts: RegExp[], options: GuardTable = {}, not: RegExp[] = []): Promise<string> {
+  const reason = await guardReason(ROOT, command, options);
+  for (const part of parts) assert.match(reason, part, command);
+  for (const part of not) assert.doesNotMatch(reason, part, command);
+  return reason;
+}
+
+test('Q-039.AC-03: the reason of a remote read says where its commands run, and names the read of the remote name and of another key', async () => {
+  const read = "git -C 'workspace' -c core\\.fsmonitor=false --no-optional-locks config --get";
+  const parts = [/from the project root/, new RegExp(`${read} branch\\.<branch>\\.remote`), new RegExp(`${read} <key>`)];
+  await names('git remote -v', parts, { cwd: CLIENT });
+  await names('git -C workspace config --list', parts);
+});
+
+test('Q-039.AC-04: the reason of client git names both forms and no list of the write commands, and stays short', async () => {
+  const client: GuardTable = { hook: 'guard-client' };
+  const reason = await names('git -C workspace checkout -- a.ts', [/from the project root/, /A\.\.B/, /--cached/, /your instructions name/, /-m or --no-edit/], client, [/restore|worktree|merge-tree|\bswitch\b/]);
+  assert.ok(reason.length <= 620, `${reason.length} characters: ${reason}`);
+  await names('git -C workspace status', [/specstral status/, /number of changed files/], client);
+});
+
+test('Q-039.AC-04: the reason of a cd names the subshell form, and no git with only -C', async () => {
+  await names('cd workspace && npm test', [/\(cd 'workspace' && <command>\)/, /two safe forms/], { hook: 'guard-client' }, [/-C/]);
+});
+
+test('Q-039.AC-02: the reason names a next step that works: ls and test -f for a key file, --env-file for a call that loads the file, and a check that prints no value for the environment', async () => {
+  await names('cat certs/server.key', [/\bls\b/, /test -f/]);
+  await names('cat .env', [], {}, [/test -f/, /--env-file/]);
+  await names('export $(cat .env | xargs)', [/node --env-file=<file>/]);
+  await names('env', [/printenv <NAME>/, /test -n "\$NAME" && echo set/]);
 });

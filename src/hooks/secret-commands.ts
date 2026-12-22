@@ -396,7 +396,7 @@ export function secretCommandReason(commands: Command[], cwd: string): string | 
     if (isHidden(command)) continue;
     if (isDump(command)) return DUMP_REASON;
     const file = isNames(command) ? undefined : secretFile(withName(command));
-    if (file) return secretReason(file, cwd);
+    if (file) return secretReason(file, cwd, commands.some(({ words }) => program(words) === 'export' && words.some((w) => w.text.includes('$()'))));
   }
   return undefined;
 }

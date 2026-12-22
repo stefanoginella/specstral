@@ -6878,15 +6878,18 @@ function braceWords(pattern2) {
 function globSecret(glob) {
   return braceWords(glob).flatMap((word) => word.split(/[\s,]+/)).find((pattern2) => !pattern2.startsWith("!") && namesSecret(pattern2));
 }
-function secretReason({ file: name, folder }, cwd2) {
-  const fixed = /^[/~$]/.test(name);
-  const file = fixed || folder === void 0 ? name : relative10(cwd2, resolve6(folder, name));
+function secretReason({ file: name, folder }, cwd2, loads = false) {
+  const file = /^[/~$]/.test(name) || folder === void 0 ? name : relative10(cwd2, resolve6(folder, name));
   const known2 = (name.startsWith("/") || folder !== void 0) && !/[*?[{$~]/.test(name);
-  const names = `prints only the variable names: ${NAMES}`;
-  const next3 = known2 && basename4(file).startsWith(".env") ? `This command ${names} ${quoted(file)}` : `For a .env* file, this command ${names} '<file>'`;
-  return `${file} is a secret file, and no part of its text may reach the transcript. ${next3}`;
+  const env = basename4(file).startsWith(".env");
+  const next3 = [
+    ...env ? [] : ["ls and test -f still run on it."],
+    ...loads ? ["To give its values to a program, let the program load the file: node --env-file=<file>."] : [],
+    `${env && known2 ? "This command" : "For a .env* file, this command"} prints only the variable names: ${NAMES} ${env && known2 ? quoted(file) : "'<file>'"}`
+  ];
+  return `${file} is a secret file, and no part of its text may reach the transcript. ${next3.join(" ")}`;
 }
-var DUMP_REASON = "This command prints every environment variable with its value, and no secret value may reach the transcript. Read one variable that holds no credential by its name: printenv <NAME>";
+var DUMP_REASON = 'This command prints every environment variable with its value, and no secret value may reach the transcript. For one variable that holds no credential: printenv <NAME>. To check that a variable is set: test -n "$NAME" && echo set';
 
 // src/hooks/secret-commands.ts
 var DD = {
@@ -7182,7 +7185,7 @@ function secretCommandReason(commands, cwd2) {
     if (isHidden(command)) continue;
     if (isDump(command)) return DUMP_REASON;
     const file = isNames(command) ? void 0 : secretFile(withName(command));
-    if (file) return secretReason(file, cwd2);
+    if (file) return secretReason(file, cwd2, commands.some(({ words }) => program(words) === "export" && words.some((w) => w.text.includes("$()"))));
   }
   return void 0;
 }
@@ -7232,8 +7235,8 @@ function remoteReads(commands) {
   return commands.filter((command) => !isHidden(command) || gitCall(command)?.sub === "ls-remote").flatMap(readPaths).filter((path) => path !== void 0);
 }
 function remoteReason(client) {
-  const command = `${clientRead(workspacePrefix(client))} config --get remote.<remote>.url | sed -nE '${SLUG_SCRIPT}'`;
-  return `This command reads the remote URL of the client repo. The URL can hold a token, and no part of a token may reach the transcript. The \`remote\` fact of specstral workspace release <ID> names the remote and its <owner>/<repo>. This command prints only <owner>/<repo>: ${command}`;
+  const get2 = `${clientRead(workspacePrefix(client))} config --get`;
+  return `This command prints the remote URL of the client repo, which can hold a token, and no part of a token may reach the transcript. The \`remote\` fact of specstral workspace release <ID> names the remote and its <owner>/<repo>. With no unit ID, run these from the project root. The name of the remote: ${get2} branch.<branch>.remote. Its <owner>/<repo>: ${get2} remote.<remote>.url | sed -nE '${SLUG_SCRIPT}'. For another key: ${get2} <key>`;
 }
 
 // src/hooks/client-forms.ts
@@ -7297,11 +7300,11 @@ function repoCall(command) {
 var movesTo = ({ subshell, target }) => subshell ? void 0 : target;
 function gitReason(client, sub) {
   const path = workspacePrefix(client);
-  const status = sub === "status" ? " In place of git status: specstral status shows the client branch and the number of its changed files." : "";
-  return `Git runs in the client repo only in one of two forms, because a hook or a program of the client's git config can run in another one. Both run from the project root. A read: ${clientRead(path)} <command>, with grep, ls-files (only -c, -o, --exclude-standard, -z), rev-parse, merge-base, config --get <key>, symbolic-ref [--quiet] [--short] <ref>, or cat-file --batch. For log, show, and a diff of a range (A..B) or of --cached, add -c log.showSignature=false to these options, and --no-textconv --no-ext-diff after the command. No read takes an option that runs a program of the git config: grep --textconv or -O, --show-signature, or a %G format. A write: ${clientWrite(path)} <command>, with ${WRITES.join(", ")}, worktree add, or worktree remove.${status}`;
+  const status = sub === "status" ? " No form lists the changed files: specstral status shows the branch and the number of changed files." : "";
+  return `Client git runs only in two forms, from the project root, with no option that runs a program of its git config. Read: ${clientRead(path)} <command> (grep, ls-files, rev-parse, config --get); log, show, and diff (A..B or --cached) also need -c log.showSignature=false before and --no-textconv --no-ext-diff after. A write that your instructions name: ${clientWrite(path)} <command> (a message with -m or --no-edit).${status}`;
 }
 function moveReason(client) {
-  return `This cd moves the shell into the client folder, and the next commands would run there. Run a client command in a subshell from the project root: (cd ${quoted(workspacePrefix(client))} && <command>). Git takes -C ${quoted(workspacePrefix(client))} in place of a cd.`;
+  return `This cd moves the session into the client folder. Run a client command in a subshell from the project root: (cd ${quoted(workspacePrefix(client))} && <command>). Git runs there only in one of the two safe forms of your instructions, never after a cd.`;
 }
 function clientGitReason(client, commands) {
   const broken = commands.map(repoCall).find((call) => call?.repo !== void 0 && inClient(client, call.repo) && !inForm(client, call));

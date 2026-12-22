@@ -35,7 +35,7 @@ test('Q-039.AC-04: an option that runs a program of the client git config is in 
     `${log('show')} --textconv HEAD`,
   ];
   assert.deepEqual(denied.filter((command) => !/"permissionDecision":"deny"/.test(guard(command))), [], 'these calls run');
-  for (const command of denied) assert.match(guard(command), /grep --textconv or -O/, command);
+  for (const command of denied) assert.match(guard(command), /no option that runs a program of its git config/, command);
   const allowed = [`${grep} --textconv --no-textconv total`, `${grep} --text -o total`, `${grep} --or -e a -e b`, `${grep} -e -O`, `${log('log')} --format='%h %%G %an'`, `${log('log')} --grep=%G?`, ...['log', 'show'].flatMap((sub) => [`${log(sub)} --show-signature --no-show-signature`, `${log(sub)} --textconv --no-textconv`])];
   assert.deepEqual(allowed.filter((command) => guard(command) !== ''), [], 'these calls are denied');
 });
