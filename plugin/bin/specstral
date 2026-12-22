@@ -7202,13 +7202,14 @@ function configRead({ args }) {
 }
 function remoteRead(call) {
   if (call.sub === "config") return configRead(call);
-  const args = splitArgs(call.args, {});
-  if (call.sub === "ls-remote") return has(args, ["get-url"]) ? "url" : void 0;
+  const args = splitArgs(call.args, { short: "o", long: ["upload-pack", "sort", "server-option"] });
+  if (call.sub === "var") return has(args, ["l"]) ? "lines" : void 0;
+  if (call.sub === "ls-remote") return args.operands.length === 0 || has(args, ["get-url"]) ? "lines" : void 0;
   if (call.sub !== "remote") return void 0;
   const [action, name] = args.operands;
   if (action?.text === "get-url") return "url";
-  const show2 = action?.text === "show";
-  return show2 && (name || call.command.from) || (show2 || !action) && has(args, ["v", "verbose"]) ? "lines" : void 0;
+  if (action?.text === "show" || action?.text === "prune") return name || call.command.from || has(args, ["v", "verbose"]) ? "lines" : void 0;
+  return !action && has(args, ["v", "verbose"]) ? "lines" : void 0;
 }
 function isCut({ pipe, part: part2 = 0, redirects }) {
   const next3 = pipe?.parts[part2 + 1];
@@ -7225,7 +7226,7 @@ function readPaths(command) {
   return file ? configs([file.value && pathOf(file.value, call.folder)]) : [call.repo];
 }
 function remoteReads(commands) {
-  return commands.filter((command) => !toFile(command)).flatMap(readPaths).filter((path) => path !== void 0);
+  return commands.filter((command) => !toFile(command) || gitCall(command)?.sub === "ls-remote").flatMap(readPaths).filter((path) => path !== void 0);
 }
 function remoteReason(client) {
   const command = `${clientRead(workspacePrefix(client))} config --get remote.<remote>.url | sed -nE '${SLUG_SCRIPT}'`;

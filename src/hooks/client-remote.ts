@@ -73,14 +73,16 @@ function configRead({ args }: GitCall): Read {
 
 function remoteRead(call: GitCall): Read {
   if (call.sub === 'config') return configRead(call);
-  const args = splitArgs(call.args, {});
-  if (call.sub === 'ls-remote') return has(args, ['get-url']) ? 'url' : undefined;
+  const args = splitArgs(call.args, { short: 'o', long: ['upload-pack', 'sort', 'server-option'] });
+  if (call.sub === 'var') return has(args, ['l']) ? 'lines' : undefined;
+  // With no remote name, it prints the URL that it takes, to stderr.
+  if (call.sub === 'ls-remote') return args.operands.length === 0 || has(args, ['get-url']) ? 'lines' : undefined;
   if (call.sub !== 'remote') return undefined;
   const [action, name] = args.operands;
   if (action?.text === 'get-url') return 'url';
   // `git remote show` with no name lists only the names; `xargs` can give it one.
-  const show = action?.text === 'show';
-  return (show && (name || call.command.from)) || ((show || !action) && has(args, ['v', 'verbose'])) ? 'lines' : undefined;
+  if (action?.text === 'show' || action?.text === 'prune') return name || call.command.from || has(args, ['v', 'verbose']) ? 'lines' : undefined;
+  return !action && has(args, ['v', 'verbose']) ? 'lines' : undefined;
 }
 
 // True when the output goes only to the filter that prints <owner>/<repo>.
@@ -103,7 +105,7 @@ function readPaths(command: Command): Array<string | undefined> {
 // The repo folder, git dir, or config file of each command that prints a remote URL, of any repo.
 // It reads only the text, so a call with none needs no search for the project root.
 export function remoteReads(commands: Command[]): string[] {
-  return commands.filter((command) => !toFile(command)).flatMap(readPaths).filter((path) => path !== undefined);
+  return commands.filter((command) => !toFile(command) || gitCall(command)?.sub === 'ls-remote').flatMap(readPaths).filter((path) => path !== undefined);
 }
 
 export function remoteReason(client: Workspace): string {
