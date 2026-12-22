@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { chmodSync, copyFileSync, existsSync, mkdirSync, readFileSync, symlinkSync } from 'node:fs';
 import { join } from 'node:path';
-import { ROOT, tempDir, write } from './helpers.ts';
+import { ROOT, sh, tempDir, write } from './helpers.ts';
 
 // The eval suite driver run as a process, in a sandbox copy of the repo: its scripts, a link to
 // node_modules, and eval cases a, b, c, and d, so the driver writes no file of this repo (its
@@ -28,8 +28,8 @@ function sandbox(): Sandbox {
   return { dir, log, models, env: { PATH: `${join(dir, 'stub')}:${process.env.PATH ?? ''}`, CLAUDE_CODE_PROMPT_CACHE_TTL: '1h' } };
 }
 
-function driver(box: Sandbox, args: string[]) {
-  return spawnSync(process.execPath, [join(box.dir, 'scripts/eval-suite.ts'), '--out', join(box.dir, 'out'), ...args], {
+function driver(box: Sandbox, args: string[], out = join(box.dir, 'out')) {
+  return spawnSync(process.execPath, [join(box.dir, 'scripts/eval-suite.ts'), '--out', out, ...args], {
     cwd: box.dir, encoding: 'utf8', env: { ...process.env, ...box.env }, timeout: 60_000,
   });
 }
@@ -79,3 +79,43 @@ test('Q-019.AC-03: --dry-run with no case names and no --reach is a usage error 
   assert.match(result.stderr, /--dry-run/);
   assert.deepEqual(logLines(box), []);
 });
+
+// --- Q-037.AC-01: no case runs with its results in evals/ ---
+
+function assertRefused(box: Sandbox, result: ReturnType<typeof driver>): void {
+  assert.deepEqual(logLines(box), [], 'a case started');
+  assert.equal(result.status, 2, `${result.stdout}${result.stderr}`);
+  assert.ok(result.stderr.includes('eval-results/<run>'), result.stderr);
+}
+
+const IN_EVALS: { name: string; out: (dir: string) => string }[] = [
+  { name: 'evals/ itself', out: () => 'evals/' },
+  { name: 'a folder in evals/', out: () => 'evals/results/x' },
+  { name: 'an absolute path in evals/', out: (dir) => join(dir, 'evals/results/x') },
+  { name: 'a path that leads back into evals/', out: () => 'eval-results/../evals/x' },
+];
+
+for (const { name, out } of IN_EVALS) {
+  test(`Q-037.AC-01: a run with ${name} as --out starts no case, exits with code 2, and names eval-results/<run>`, () => {
+    const box = sandbox();
+    assertRefused(box, driver(box, ['--cap', '100', '--runs', '1', 'a'], out(box.dir)));
+  });
+}
+
+test('Q-037.AC-01: a --reach run with an --out folder in evals/ starts no case, exits with code 2, and names eval-results/<run>', () => {
+  const box = sandbox();
+  write(box.dir, 'evals/_fixture/sample.sh', '');
+  sh(box.dir, 'init', '-q');
+  sh(box.dir, 'add', 'evals');
+  sh(box.dir, '-c', 'user.name=Test', '-c', 'user.email=test@example.com', '-c', 'commit.gpgsign=false', 'commit', '-q', '-m', 'test: cases');
+  write(box.dir, 'evals/a/case.yaml', 'name: a\nprompt: changed\n');
+  assertRefused(box, driver(box, ['--cap', '100', '--runs', '1', '--reach', 'HEAD'], 'evals/results/x'));
+});
+
+for (const out of ['eval-results/x', 'evals-old/x']) {
+  test(`Q-037.AC-01: a run with --out ${out}, beside evals/, starts its case`, () => {
+    const box = sandbox();
+    const result = driver(box, ['--cap', '100', '--runs', '1', 'a'], out);
+    assert.deepEqual(logLines(box), ['start ttl=5m', 'end'], `${result.stdout}${result.stderr}`);
+  });
+}
