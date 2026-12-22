@@ -198,12 +198,21 @@ export function parseLens(body: string[]): LensReturn | undefined {
 
 const VOTE_KEYS = ['verdict', 'method', 'severity', 'evidence', 'trigger', 'closed', 'test path', 'test result', 'test text', 'other defect'];
 
-// The block of plugin/agents/verifier.md ## Return: its fields, the indented test text skipped.
+// The block of plugin/agents/verifier.md ## Return: its fields, the indented test text skipped. The
+// evidence also takes the lines below it, up to the next field (baseline-findings.md `- Verifiers`):
+// joined with a space, so that a citation wrapped before its quote still gets the quote check; each
+// list item keeps its marker.
 function parseVote(body: string[]): Map<string, string> | undefined {
   const fields = new Map<string, string>();
+  let last: string | undefined;
   for (const line of body) {
     const m = /^([a-z][a-z ]*?):\s?(.*)$/.exec(line);
-    if (m && VOTE_KEYS.includes(m[1]!)) fields.set(m[1]!, m[2]!.trim());
+    if (m && VOTE_KEYS.includes(m[1]!)) {
+      last = m[1]!;
+      fields.set(last, m[2]!.trim());
+    } else if (last === 'evidence') {
+      fields.set(last, `${fields.get(last)} ${line.trim()}`.trim());
+    }
   }
   for (const k of ['verdict', 'method', 'severity', 'evidence', 'other defect']) if (!fields.get(k)) return undefined;
   if (!/^(confirmed|plausible|refuted)$/.test(fields.get('verdict')!)) return undefined;

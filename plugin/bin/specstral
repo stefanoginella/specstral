@@ -4550,9 +4550,15 @@ function parseLens(body) {
 var VOTE_KEYS = ["verdict", "method", "severity", "evidence", "trigger", "closed", "test path", "test result", "test text", "other defect"];
 function parseVote(body) {
   const fields = /* @__PURE__ */ new Map();
+  let last;
   for (const line of body) {
     const m = /^([a-z][a-z ]*?):\s?(.*)$/.exec(line);
-    if (m && VOTE_KEYS.includes(m[1])) fields.set(m[1], m[2].trim());
+    if (m && VOTE_KEYS.includes(m[1])) {
+      last = m[1];
+      fields.set(last, m[2].trim());
+    } else if (last === "evidence") {
+      fields.set(last, `${fields.get(last)} ${line.trim()}`.trim());
+    }
   }
   for (const k of ["verdict", "method", "severity", "evidence", "other defect"]) if (!fields.get(k)) return void 0;
   if (!/^(confirmed|plausible|refuted)$/.test(fields.get("verdict"))) return void 0;
