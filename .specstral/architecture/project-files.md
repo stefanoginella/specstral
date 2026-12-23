@@ -48,7 +48,7 @@ Templates (in the plugin's `templates/`) give each file its sections, its size c
 | Area file `architecture/<area>.md` | One architecture topic or domain area that outgrows its section of `architecture.md` (for example a data model, or a table of business rules). The section keeps one line and the link. Current state. A session reads it only when its unit touches that area. |
 | `testing.md` | Project test design: test levels, what to test at each level, what not to test, test commands, test paths, mutation tool (if any), risk table (P×I, 1-3 each). |
 | `design.md` | UX, UI direction (with its style tile), voice, motion, do and don't, token roles and rationale with a pointer to the token file, screen list with the newest design of each screen (mockup path, and design-tool frame when one exists). Only after a `design` milestone. |
-| `roadmap.md` | Next/Later initiatives and the `Quick:` pointer rows of `## Next` (`file-contracts.md` `## Frontmatter and section contracts`), backlog rows `B-###` (by the row test, `commands.md` `## Start, interview, and close routines`; incl. `Rule:` proposals and `Rare:` problems; a row that waits on a milestone or a date has a due field, `file-contracts.md` `## Frontmatter and section contracts`), open manual actions. |
+| `roadmap.md` | Next/Later initiatives and the `Quick:` pointer rows of `## Next` (`file-contracts.md` `## Frontmatter and section contracts`), backlog rows `B-###` (by the row test, `commands.md` `## Start, interview, and close routines`; incl. `Rule:` proposals and `Rare:` problems; a row that waits on a milestone or a date has a due field, and a row that a triage checked and kept has a `Checked:` date, `file-contracts.md` `## Frontmatter and section contracts`), open manual actions. |
 | `glossary.md` | Project terms (`## Glossary`). |
 | Initiative `plan.md` | Summary, problem, outcome, scope, approach, milestone rows, initiative decisions, risks. |
 | Milestone `spec.md` | WHAT: goal (what and why), scope, out of scope, ACs, decisions, open questions, amendments. Frozen at approval. A record after `done`. |
@@ -95,10 +95,10 @@ Agent roles and start values (tune with real use):
 
 | Role | Value |
 |---|---|
-| `lean` (a `lean` unit: the test writer, the implementers, and the reviewers, also the agent instructions reviewer) | `opus medium` |
+| `lean` (a `lean` unit: the test writer, the implementers, and the reviewers, also the agent instructions reviewer; the second read of a `triage` check, by the `explorer` agent) | `opus medium` |
 | `strict` (a `strict` unit: the test writer, implementers, checker, reviewers, and the verifier of a Medium finding) | `opus medium` |
 | `strict_deep` (a `strict` unit: the security lens, High/Critical panels; a `lean` unit: the verifier of a High or Critical finding) | `opus high` |
-| `mechanical` (research, by the `researcher` agent; the code facts of a big repo in `setup`, by the `explorer` agent) | `sonnet medium` |
+| `mechanical` (research, by the `researcher` agent; the code facts of a big repo in `setup`, and the check of old backlog rows in `triage`, by the `explorer` agent) | `sonnet medium` |
 
 - Models are family aliases (`opus`, `sonnet`, `haiku`). Claude Code resolves them to the latest model of the family. Why: no change at each model release. On providers where an alias maps to an older model, the user sets full model IDs. Aliases that can change family are not used.
 - Effort is always set explicitly per spawned agent. Why: 5.5 models default to `medium`.

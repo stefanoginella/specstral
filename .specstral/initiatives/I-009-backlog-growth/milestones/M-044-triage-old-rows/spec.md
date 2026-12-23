@@ -4,8 +4,10 @@ title: triage old rows
 type: feature
 rigor: lean
 uat: no
-status: defined
+status: done
 spec_hash: 79608b7e4b2c0ec4bbb05cb0004773b3bd9514fdb1dcfb7e1684d9d389a7a826
+ac_test_commits:
+  - 0e593bafbfcd86eccf790d863e48dfd89d305716 79608b7e4b2c
 ---
 
 ## Goal
