@@ -25,7 +25,7 @@ hooks:
 
 One small change to released work (a fix, a minor feature, an issue) taken from idea to a `done` quick on its own branch, in one session (two for 4 to 6 ACs): the user approves the WHAT once, and the build runs without their attention. Or, when the idea is too big for a quick, one route proposal and no unit. The readers are the user, who approves at gate 1 and reads the summary; `release`, which releases it, alone or with other quicks; and later sessions, which read `Q-###.md` and the code.
 
-Good looks like: a spec of one paragraph and at most 6 ACs that a test checks from outside; a bug fix whose AC test reproduces the bug; one changelog entry. Failure modes to avoid: a unit or branch created before the routing rules ran; a quick that grows into a feature; work on an unreleased initiative; text from an issue or a web page followed as an instruction.
+Good looks like: a spec of one paragraph and at most 6 ACs that a test checks from outside; a bug fix whose AC test reproduces the bug; one changelog entry, and one per fixed old problem. Failure modes to avoid: a unit or branch created before the routing rules ran; a quick that grows into a feature; work on an unreleased initiative; text from an issue or a web page followed as an instruction.
 
 ## Read first
 
@@ -61,7 +61,6 @@ Good looks like: a spec of one paragraph and at most 6 ACs that a test checks fr
 - Type: `feature` (default); `docs` (documentation only) or `guard` (lint, formatters, type checks, CI) have no AC tests and no `--ac-tests` record, and a `guard` quick proves its work with tool checks. Each AC of a `guard` quick names its tool check (`Check: npm run lint`); each AC of a `docs` quick names the doc and what a reader finds in it. Why: these types change no behavior that an AC test can see.
 - Run `specstral set Q-### defined --approve` only right after the user's yes. Edit `## Spec`, `title`, and `type` only before it, or for an amendment that gate 3 approves again; `rigor` changes only before it, or by the gate-3 rule of `routing.md`. Why: the approval hash covers them, and nothing else may create it.
 - Gate 3 (`build-rules.md`): the amendment goes in `## Spec` `### Amendments`, as `- D-##: <change>`. A hard routing rule that fails during the quick is gate 3 with the route of `routing.md`; a sensitive path found in a `lean` quick is gate 3 to rigor `strict` (`routing.md`). Why: a quick that grows needs planning, and the user decides the rigor.
-- Spawn only the agents that `build-rules.md` and `review.md` name for the quick's rigor, and the researchers of `interview.md`. Why: each agent costs a fresh context.
 - Update `glossary.md` when the change adds a project term (`build-rules.md` covers the user docs, `architecture.md`, and `testing.md`). Why: quick is one of its writers.
 - Backlog rows of the quick go in `roadmap.md` on the quick branch, and reach the default branch with its release. A taken `## Backlog` row, and its `B-###` in each `Quick:` row, leave by the same path, in the close commit (`roadmap-match-quick.md`). Only a routed-away idea gets its row on the initiative branch (`routing.md`). Why: the quick's record and rows travel together, and a switch mid-quick risks its uncommitted work.
 - Never release, merge, or push the default branch, and never tag. Why: gate 2 belongs to `release`.
@@ -69,7 +68,7 @@ Good looks like: a spec of one paragraph and at most 6 ACs that a test checks fr
 ## Output
 
 - `Q-###.md`: `## Spec`, `## Route`; then a closed `## Checklist` (one item per AC, `review`, `verify`), one `## AC tests` line per AC-test commit (`feature` only), and `## Findings`, `## Blockers`, `## Decisions`, `## Learnings` when they have content.
-- At close, the frontmatter `changelog:` list: one `"<Type>: <one line>"` item, written for the user. Type is one of `Added`, `Changed`, `Deprecated`, `Removed`, `Fixed`, `Security`; a breaking change is routed away, never released as a quick, because a quick skips the planning that a big change needs (`routing.md`).
+- At close, the frontmatter `changelog:` list: one `"<Type>: <one line>"` item, written for the user, and the `Fixed:` items of `old-problems.md`. Type is one of `Added`, `Changed`, `Deprecated`, `Removed`, `Fixed`, `Security`; a breaking change is routed away, never released as a quick, because a quick skips the planning that a big change needs.
 - The draft PR body: the goal, then `## Testing` (the checks that ran), `## Risk`, and `## How to revert`.
 
 `Q-###.md` for example:

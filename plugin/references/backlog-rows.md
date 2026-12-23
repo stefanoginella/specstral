@@ -1,6 +1,6 @@
 # Backlog rows
 
-Which ideas and problems become a `## Backlog` row of `.specstral/roadmap.md`, and where the others go. Every command that ends with `<plugin root>/references/close.md` reads it, only when it has a candidate for a row: a suggestion, a problem outside its unit, a pre-existing finding, a blocker that becomes a row, or an idea of the user. `triage` keeps its own rules, a baseline review writes its rows by `<plugin root>/references/baseline-review.md`, and a `Rule:` row follows `close.md`. `<plugin root>` is the folder that holds this `references/` folder.
+Which ideas and problems become a `## Backlog` row of `.specstral/roadmap.md`, and where the others go. Every command that ends with `close.md` reads it, only with a candidate for a row: a suggestion, a problem outside its unit, a pre-existing finding, a blocker that becomes a row, or an idea of the user. `triage` keeps its own rules, a baseline review writes its rows by `baseline-review.md`, and a `Rule:` row follows `close.md`. `<plugin root>` is the folder that holds this `references/` folder.
 
 ## Goal
 
@@ -17,7 +17,7 @@ A backlog that the user can read and order, with nothing lost silently. The read
   - A milder harm (a wrong message, a slower run, a stop with a clear error): no row, except for a Critical or High finding (below).
 - A problem with no known way to happen in real use (the code or the docs show that nothing reaches it, not only that no trigger is named) gets no row. With serious harm, it is a known limit: one sentence in the section of its part in `architecture.md`, or in the area file of that part. `uat` and `release` do not write these files: `uat` puts it in `## Not added`, `release` in its summary. Why: a session reads that file before it changes the part.
 - A suggestion or problem that gets no row goes in `## Not added` of the unit record (`report.md`, or `Q-###.md`), one line each, `- <suggestion>: <reason>`, and in the summary. The section stands before `## Learnings`, and exists only while it has a line. `setup`, `plan`, `define`, and `release` write no such section and name it only in the summary. A review finding never gets a line there: `## Findings` holds it. Why: a later session can find it, and the user can still ask for the row.
-- A pre-existing finding outside the unit's scope is not fixed. Unless its verdict rejects it (`review.md`), its harm and its proof decide the result, at both rigors: `listed, B-###` with a row in one of these cases, else `listed` with no row. The row has the form of a proven problem, or `Rare:` for a rare serious harm. Why: Medium includes wrong behavior on an edge path that nobody may ever meet.
+- A pre-existing finding outside the unit's scope is not fixed, except by `old-problems.md`. Unless its verdict rejects it (`review.md`) or that file gives its result, its harm and its proof decide, in a milestone, a quick, and a `uat` fix review, at both rigors: `listed, B-###` with a row in one of these cases, else `listed` with no row. The row has the form of a proven problem, or `Rare:` for a rare serious harm. Why: Medium includes wrong behavior on an edge path that nobody may meet.
   - Critical or High, with confidence `high` or not refuted by its verifier.
   - Medium, with confidence `high` and a trigger of normal use.
   - Medium of serious harm (above), with confidence `medium` or higher.
@@ -25,7 +25,7 @@ A backlog that the user can read and order, with nothing lost silently. The read
 - An open `## Backlog` row that already holds the idea, compared by meaning, takes the place of a new row, also for an idea of the user or a blocker. Before `specstral new B`, read the rows of the current, the default, and the active initiative branch (one not checked out: `git show <branch>:.specstral/roadmap.md`). Why: one home per idea.
   - A row of the branch that would get the new row: add one short sentence with the new fact at the end of its text, before a ` Source:` text and the due and added groups; the rest stays. With no new fact, the row does not change.
   - A row that only the other branch holds stays as it is. Name it by its ID, with the new fact, in `## Not added` (`- <idea>: B-### on <branch> holds it; <new fact>`), or in the summary of a command with no unit record; for a review finding, only in its result.
-  - A finding that gets a row by a case above, and that a row of either branch holds, ends as `listed, B-###` with the ID of that row.
+  - A finding of a case above that a row of either branch holds ends as `listed, B-###` with that ID.
   - A row that the branch of the new row removed since `git merge-base` with the other one, or that leaves at this close, does not count as open: a problem that is left gets a new row. Why: the merge removes the old one.
 
 ## Done when

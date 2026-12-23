@@ -1,6 +1,6 @@
 # Review
 
-The review pipeline of a unit, by rigor: lenses, quote check, dedup, verifiers, triage, and fix rounds. `build` and `quick` run it after the code is done and before verify; `uat` runs it on its fixes. The record is the unit's `report.md` (milestone) or its `Q-###.md` (quick). `review` runs it on one target, read-only, by `<plugin root>/references/review-adhoc.md`. `<plugin root>` is the folder that holds this `references/` folder.
+The review pipeline of a unit, by rigor: lenses, quote check, dedup, verifiers, triage, and fix rounds. `build` and `quick` run it after the code and before verify; `uat` runs it on its fixes. The record: `report.md` (milestone) or `Q-###.md` (quick). `review` runs it on one target, read-only, by `review-adhoc.md`. `<plugin root>` is the folder that holds this `references/` folder.
 
 ## Parts
 
@@ -11,6 +11,7 @@ Read a part only when its condition holds, before the step that needs it:
 - `<plugin root>/references/review-uat.md`: every `uat` run.
 - `<plugin root>/references/build-types.md`: a `guard`, `docs`, `design`, or `spike` unit.
 - `<plugin root>/references/backlog-rows.md`: a unit review with a pre-existing finding.
+- `<plugin root>/references/old-problems.md`: a `feature` `quick` whose review has a pre-existing finding.
 
 ## Goal
 
@@ -31,7 +32,7 @@ A fresh context finds what the author missed, and the build ends with each findi
   | Re-review and `uat` fix review `security` reviewer | `lean` | `strict_deep` |
 
   Why: rigor changes who does the work, and the config holds the models.
-- Spawning (a contract): by `<plugin root>/references/agents.md`. Spawn only the agents this file names. Why: each agent costs a fresh context.
+- Spawning (a contract): by `agents.md`. Spawn only the agents this file names. Why: each agent costs a fresh context.
 - Lenses (a contract):
   - `lean`: 1 `reviewer` with the lens set `combined`. When the diff touches a sensitive path in `constitution.md`, also 1 `reviewer` with the lens set `security`.
   - `lean`, every unit type but `design` (also `docs` and `guard`): when the diff changes prompts, skills, agent files, `AGENTS.md`, or `CLAUDE.md`, also 1 `reviewer` with the lens set `agent instructions`. Why: no `lean` lens set holds it, and an agent reads a prompt in any diff the same way.
@@ -78,11 +79,11 @@ A fresh context finds what the author missed, and the build ends with each findi
   - A rejection records the cited code or spec line of the refutation. A lowered severity: the row records the highest severity of the votes that did not refute.
   Why: an uncited refutation hides a real finding, and an unproven trigger gets a test before any code.
 - Triage, in this order:
-  - A fix that would change the scope, the ACs, or an AC test is gate 3: write the `Gate 3:` blocker and ask (the gate-3 rule of the command).
-  - Pre-existing and outside the unit's scope: not fixed; its result by `backlog-rows.md`.
+  - Pre-existing and outside the unit's scope: by `old-problems.md` in a `feature` `quick`; else not fixed, its result by `backlog-rows.md`.
+  - A fix that would change the scope, the ACs, or an AC test is gate 3: write the `Gate 3:` blocker and ask (the command's gate-3 rule).
   - `lean`: Critical, High, or Medium, in scope, confidence `high`: fix. Critical or High, in scope, without confidence `high`: by its verdict result, as in `strict`; never rejected for missing evidence.
   - `strict`: Critical, High, or Medium, in scope, with the verdict result fix: fix.
-  - Test first (both rigors): a reproduction test in a new test file. Red: the finding is confirmed, and the fix follows. No red test: a Medium is listed (`listed: no reproduction (<what was tried>)`); a High or Critical is a blocker.
+  - Test first (both rigors): a reproduction test in a new test file. Red: the fix follows. No red test: a Medium is listed (`listed: no reproduction (<what was tried>)`); a High or Critical is a blocker (not an old problem).
   - A blocker: the result `blocker`, and a `- F-##: <text>` line in `## Blockers`.
   - Low, in scope, trivial to fix: fix in fix round 1.
   - Other Low findings: listed (below).
@@ -93,8 +94,8 @@ A fresh context finds what the author missed, and the build ends with each findi
 - Low findings that are not fixed: at most 5 rows in `## Findings`; the result cell of the last one ends with `(+<n> more Low)`. A single Low finding never becomes a backlog row; a nit class that recurs becomes a `Rule:` backlog row (a proposed lint or constitution rule). Why: Low findings are noise unless they repeat.
 - Rounds: 1 review, then at most 2 fix rounds. After each fix round, run the real checks, then re-review. A re-review is 1 `reviewer` with the lens set `combined` (`design` for a `design` milestone, `docs` for a `docs` unit, `guard` for a `guard` unit); its `<diff>` is only the fix diff (in workspace mode, by the two ranges of `<diff>` in `<plugin root>/references/workspace.md`) and the waiting project docs changed since the last review, and its request names the findings it checks and the checks that ran after the fix: does the fix close each one, and does it add a new Medium+ finding? It reports no new Low findings. Its new findings get the verifiers above. Why: a full review per round never converges.
 - Re-review security (a contract): when the fix diff of a `feature` or `guard` unit (milestone or quick) touches a sensitive path in `constitution.md`, also 1 `reviewer` with the lens set `security`, on the same fix diff, at the role of the first review's `security` reviewer (`lean`; `strict_deep` in `strict`). Its request is a re-review request: the security findings of earlier rounds (or none), and new Medium+ findings of the fix diff; no new Low findings. Why: a fix can open a hole in a sensitive path, and review and re-review keep one security rule.
-- Proof of a fix: the re-review names, per finding, the check that proves the fix (a test, an eval, a manual check; for a fix of prose with no test or eval, its own reading of the fixed text), and returns `closed in text, not proven: <check>` when that check has not run since the fix. Run each such check that you can (an eval under the unit's cost cap) before the next fix round, or at verify after the last one. Pass: the result stays. Fail: the finding is open, for the next fix round. A check that has not run by the end of the command (for example a manual check that only the user can run): the result `blocker`, and `- F-##: closed in text, not proven: <check> did not run` in `## Blockers`. Why: a fix that reads right can still fail its check.
-- Findings still open after fix round 2 become blockers: `- F-##: <text>` in the record's `## Blockers`. The session finishes all other work and ends; the user decides each blocker. Why: an endless fix loop costs more than the user's decision.
+- Proof of a fix: the re-review names, per finding, the check that proves the fix (a test, an eval, a manual check; for a fix of prose with no test or eval, its own reading of the text), and returns `closed in text, not proven: <check>` when that check has not run since the fix. Run each such check that you can (an eval under the unit's cost cap) before the next fix round, or at verify after the last one. Pass: the result stays. Fail: the finding is open, for the next fix round. A check that has not run by the end of the command (for example a manual check that only the user can run): the result `blocker`, and `- F-##: closed in text, not proven: <check> did not run` in `## Blockers`. Why: a fix that reads right can still fail its check.
+- Findings still open after fix round 2 become blockers: `- F-##: <text>` in `## Blockers`. The session finishes all other work and ends; the user decides each blocker. Why: an endless fix loop costs more than a decision.
 - A decided blocker leaves `## Blockers`, and its `## Findings` result records the decision: `accepted: <reason>`, a `fixed in` result, or `listed, B-###`. Why: `## Blockers` holds only open blockers.
 
 ## Output

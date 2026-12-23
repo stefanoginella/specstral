@@ -304,7 +304,7 @@
   {
    "bullet": "Deliver what the spec asks",
    "lines": ["- Deliver what"],
-   "cases": ["build-copy", "build-close-blocker"]
+   "cases": ["build-copy", "build-close-blocker", "quick-old-problems", "quick-old-problems-feature", "quick-old-problems-workspace"]
   },
   {
    "bullet": "No hard-coded values",
