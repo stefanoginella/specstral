@@ -149,7 +149,7 @@ const ROADMAP = 'roadmap.md';
 const COMMENT = /<!--[\s\S]*?-->/g;
 const BACKLOG_ROW = /^- (B-\d{3,}):/gm;
 
-function backlogIds(text: string, ids: Set<string>): void {
+export function backlogIds(text: string, ids: Set<string>): void {
   for (const match of text.replace(COMMENT, '').matchAll(BACKLOG_ROW)) ids.add(match[1] ?? '');
 }
 

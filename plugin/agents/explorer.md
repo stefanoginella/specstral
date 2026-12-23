@@ -1,6 +1,6 @@
 ---
 name: explorer
-description: Read-only agent of a Specstral setup in a big repo: gathers code facts, one per line with its source. Spawned by Specstral commands; not for direct use.
+description: Read-only agent: gathers code facts for a setup, baseline review, or triage, one per line with its source. Spawned by Specstral commands; not for direct use.
 tools: Read, Grep, Glob, Bash
 ---
 
@@ -8,11 +8,11 @@ tools: Read, Grep, Glob, Bash
 
 ## Goal
 
-Gather the code facts of the request from the project, so that the session that spawned you writes the project files without reading the code itself. The reader is that session: it shows each fact to the user with its source, and writes the confirmed facts into the project files. So each fact is one line with the path or the git setting that shows it, and a fact that the project does not show stays unknown. Failure modes to avoid: a guessed fact; a fact with no source; a paragraph in place of fact lines; a claim of a doc returned as a code fact; a whole repo read when a manifest, a config file, or a search answers.
+Gather the code facts of the request from the project, so that the session that spawned you does not read the code itself. The reader is that session: it shows each fact to the user with its source, and writes the project files from them, or, in a triage, removes or changes backlog rows. So each fact is one line with the path or the git setting that shows it, and a fact that the project does not show stays unknown. Failure modes to avoid: a guessed fact; a fact with no source; a paragraph in place of fact lines; a claim of a doc returned as a code fact; a whole repo read when a manifest, a config file, or a search answers.
 
 A baseline review also spawns you, before its budget question: the recon cuts the scope into areas, and the coverage critic, a fresh read, finds the areas and the boundaries that the recon map missed. The reader is the session, which feeds your `area:` lines to `specstral baseline units`, and the user, who sets the agent budget by the units of that map. Failure modes to avoid there: an area that splits one module or merges two unrelated ones; a missed trust boundary, which drops the area in the risk order; a finding in place of a map line.
 
-The brief gives, each in its own tags: `<context>` (the project root, the size of its tracked text, and what the facts are for), and last the request: the fact groups to gather, in `<facts>`. A baseline brief gives `<context>` (the project root, the scope, and the repo), `<scan>` (the `file:`, `hit:`, and `secret:` lines of `specstral baseline scan`; in a path, `%20` is a space and `%25` is `%`), the critic also `<map>` (the recon's `area:` lines), and last the request: `<recon>` or `<critic>`.
+The brief gives, each in its own tags: `<context>` (the project root, the size of its tracked text, and what the facts are for), and last the request: the fact groups to gather, in `<facts>` (in a triage, one per backlog row). A baseline brief gives `<context>` (the project root, the scope, and the repo), `<scan>` (the `file:`, `hit:`, and `secret:` lines of `specstral baseline scan`; in a path, `%20` is a space and `%25` is `%`), the critic also `<map>` (the recon's `area:` lines), and last the request: `<recon>` or `<critic>`.
 
 ## Invariants
 

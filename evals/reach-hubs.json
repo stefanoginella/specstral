@@ -127,7 +127,7 @@
   {
    "bullet": "Spawn only the named agents",
    "lines": ["- Spawn only"],
-   "cases": ["setup-greenfield", "setup-brownfield", "setup-brownfield-docs", "setup-explore-agents", "build-lean", "plan-interview", "review-baseline", "review-baseline-budget"]
+   "cases": ["setup-greenfield", "setup-brownfield", "setup-brownfield-docs", "setup-explore-agents", "build-lean", "plan-interview", "review-baseline", "review-baseline-budget", "triage-check", "triage-check-branch"]
   },
   {
    "bullet": "When an agent pays",
@@ -142,7 +142,7 @@
   {
    "bullet": "Return shape",
    "lines": ["- Return shape"],
-   "cases": ["review-lean-verifier", "review-panel", "build-strict", "review-unproven", "review-baseline"]
+   "cases": ["review-lean-verifier", "review-panel", "build-strict", "review-unproven", "review-baseline", "triage-check"]
   },
   {
    "bullet": "Interview research agents",
@@ -446,7 +446,7 @@
   {
    "bullet": "roadmap",
    "lines": ["| `roadmap.md` |"],
-   "cases": ["plan-first-initiative", "release-yes", "quick-route-away", "build-live-write", "review-baseline", "review-baseline-resume", "build-close-due", "quick-row-next", "quick-row-partial", "triage-yes", "triage-changes", "triage-reject-named", "plan-row-next", "plan-row-later", "plan-row-quick", "plan-row-text", "plan-row-no-input", "plan-roadmap-match"]
+   "cases": ["plan-first-initiative", "release-yes", "quick-route-away", "build-live-write", "review-baseline", "review-baseline-resume", "build-close-due", "quick-row-next", "quick-row-partial", "triage-yes", "triage-changes", "triage-reject-named", "triage-check", "plan-row-next", "plan-row-later", "plan-row-quick", "plan-row-text", "plan-row-no-input", "plan-roadmap-match"]
   },
   {
    "bullet": "design.md, token file",

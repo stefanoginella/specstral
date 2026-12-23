@@ -23,7 +23,7 @@ A backlog that the user can read and order, with nothing lost silently. The read
   - Medium of serious harm (above), with confidence `medium` or higher.
   - With no known way to happen (above): `listed`, also when a case fits.
 - An open `## Backlog` row that already holds the idea, compared by meaning, takes the place of a new row, also for an idea of the user or a blocker. Before `specstral new B`, read the rows of the current, the default, and the active initiative branch (one not checked out: `git show <branch>:.specstral/roadmap.md`). Why: one home per idea.
-  - A row of the branch that would get the new row: add one short sentence with the new fact at the end of its text, before a ` Source:` text and the due and added groups; the rest stays. With no new fact, the row does not change.
+  - A row of the branch that would get the new row: add one short sentence with the new fact at the end of its text, before its ` Source:`, ` Checked:`, due, and added parts; the rest stays. With no new fact, the row does not change.
   - A row that only the other branch holds stays as it is. Name it by its ID, with the new fact, in `## Not added` (`- <idea>: B-### on <branch> holds it; <new fact>`), or in the summary of a command with no unit record; for a review finding, only in its result.
   - A finding of a case above that a row of either branch holds ends as `listed, B-###` with that ID.
   - A row that the branch of the new row removed since `git merge-base` with the other one, or that leaves at this close, does not count as open: a problem that is left gets a new row. Why: the merge removes the old one.

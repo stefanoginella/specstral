@@ -1,4 +1,5 @@
 import { CliError, refuse } from './issues.ts';
+import { runBacklog } from './commands/backlog.ts';
 import { runNew } from './commands/new.ts';
 import { runSet } from './commands/set.ts';
 import { runStatus } from './commands/status.ts';
@@ -18,6 +19,7 @@ const USAGE = `Usage:
   specstral set <ID> <state> [--approve] [--ac-tests [--commit <sha>]]
   specstral status [ID]
   specstral check [ID]
+  specstral backlog [--all]
   specstral quote < lines "[<base>:]<file>:<line> <quote>"
   specstral target [<arg>]
   specstral baseline <scan|units|lookup|next|record|report> [<path>] [--budget <n>] [--all-lenses] [--max <n>] [--input <file>]
@@ -46,6 +48,7 @@ const VERBS: Record<string, (argv: string[], cwd: string) => string | CheckResul
   set: runSet,
   status: runStatus,
   check: runCheck,
+  backlog: runBacklog,
   quote: runQuote,
   target: runTarget,
   baseline: runBaseline,

@@ -2,7 +2,7 @@ import { spawnSync } from 'node:child_process';
 import { closeSync, existsSync, lstatSync, openSync, readFileSync, readSync } from 'node:fs';
 import { isAbsolute, join, posix, relative, resolve, sep } from 'node:path';
 import { parse } from '../args.ts';
-import { NO_SIGNATURE, defaultBranch, git, gitBytes, gitPrefix, isRepo, type GitResult } from '../git.ts';
+import { NO_SIGNATURE, batchBlobs, defaultBranch, git, gitBytes, gitPrefix, isRepo, type GitResult } from '../git.ts';
 import { escapeControl, refuse, usage } from '../issues.ts';
 import { scalar } from '../markdown.ts';
 import { Project, findRoot } from '../project.ts';
@@ -215,26 +215,6 @@ function blobFiles(repo: Repo, entries: { path: string; blob: string }[]): Sized
     add(e.at, e.path, repo.bytes(['cat-file', 'blob', e.blob], ''));
   }
   return sized();
-}
-
-// The blobs of a cat-file --batch output, in input order.
-function batchBlobs(out: Buffer): Buffer[] {
-  const blobs: Buffer[] = [];
-  let at = 0;
-  while (at < out.length) {
-    const end = out.indexOf(10, at);
-    if (end < 0) break;
-    const header = out.subarray(at, end).toString('utf8').split(' ');
-    if (header[1] === 'missing' || header.length < 3) {
-      blobs.push(Buffer.alloc(0));
-      at = end + 1;
-      continue;
-    }
-    const size = Number(header[2]);
-    blobs.push(out.subarray(end + 1, end + 1 + size));
-    at = end + 1 + size + 1;
-  }
-  return blobs;
 }
 
 // The changed files of base..head at head: no deleted file, no submodule commit; a changed secret

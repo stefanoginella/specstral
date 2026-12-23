@@ -1,6 +1,6 @@
 import { agentsBlock, blockRevision } from '../agents-block.ts';
 import { parse } from '../args.ts';
-import { dueRows, localToday, nextRows } from '../backlog.ts';
+import { dueRows, localToday, nextRows, roadmapDoc } from '../backlog.ts';
 import { NO_SIGNATURE, currentBranch, defaultBranch, git as runGit, isRepo, unmergedBranches } from '../git.ts';
 import { refuse, usage } from '../issues.ts';
 import { contentLines, findSection, scalar } from '../markdown.ts';
@@ -197,7 +197,7 @@ function unitLine(project: Project, unit: Unit): string {
 function dueLines(project: Project): string[] {
   const today = localToday();
   const lines: string[] = [];
-  for (const row of dueRows(project)) {
+  for (const row of dueRows(roadmapDoc(project))) {
     let command: string | undefined;
     if (row.kind === 'date' && row.value <= today) command = '/specstral:plan';
     if (row.kind === 'milestone') {
@@ -216,7 +216,7 @@ function dueLines(project: Project): string[] {
 // `/specstral:quick`; an initiative row up to its first `: ` and `/specstral:plan`.
 function roadmapLine(project: Project, next: string): string | undefined {
   if (next !== OTHERWISE) return undefined;
-  const [row] = nextRows(project);
+  const [row] = nextRows(roadmapDoc(project));
   if (!row) return undefined;
   if (row.quick) return `Roadmap: ${row.text} → /specstral:quick`;
   const cut = row.text.indexOf(': ');
