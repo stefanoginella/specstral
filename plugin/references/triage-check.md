@@ -1,6 +1,6 @@
 # Triage check
 
-The check of old backlog rows in `triage`, and the place of its `Rare:` rows. The session reads this file when `specstral backlog` names a row to check, or when `roadmap.md` of the default branch has a `Rare:` row; with no row to check, only the `Rare:` rule applies, and no agent starts. The steps named here are the steps of the triage skill's order. `<plugin root>` is the folder that holds this `references/` folder.
+The check of old backlog rows in `triage`, its `--all` run, the place of its `Rare:` rows, and the move of the rows of other sections. The session reads this file with `--all`, when `specstral backlog` names a row to check, or when `roadmap.md` of the default branch has a `Rare:` row or a row of another section (below); with no row to check, only the rules of the `Rare:` rows and the other sections apply, and no agent starts. The steps named here are the steps of the triage skill's order. `<plugin root>` is the folder that holds this `references/` folder.
 
 ## Goal
 
@@ -8,8 +8,8 @@ A row that is done, no longer true, a duplicate, or not worth a row leaves the b
 
 ## Invariants
 
-- The rows to check are the lines of `specstral backlog`, and no other row: `<B-###> added <date>`, `checked <date>` when it has one, then its marks: `user` (the user's idea, or a row with no known origin), `named` (a `## Next` or `## Later` row names it), `unused` (a `Rare:` row that no unit took for 90 days). Why: a few rows per run keep the list true at a low cost.
-- The first read: 1 `explorer` (role `mechanical`) for all these rows, by `<plugin root>/references/agents.md`, after step 4. Read no code for the check yourself. Why: the rows and their code would fill the session's context.
+- The rows to check are the lines of `specstral backlog` (`--all`: `specstral backlog --all`), and no other row: `<B-###> added <date>`, `checked <date>` when it has one, then its marks: `user` (the user's idea, or a row with no known origin), `named` (a `## Next` or `## Later` row names it), `unused` (a `Rare:` row that no unit took for 90 days). Why: a few rows per run keep the list true at a low cost.
+- The first read: 1 `explorer` (role `mechanical`) for all these rows (with `--all`, several, below), by `<plugin root>/references/agents.md`, after step 4. Read no code for the check yourself. Why: the rows and their code would fill the session's context.
 - The second read: when the first one calls rows `done` or `no longer true`, 1 more `explorer` (role `lean`) gets only those rows, each with its first result as a claim to test. Its request adds: look for a part of the row that is still open in that code; when there is one, the result is `open` or `partly`. Its result replaces the first one. Why: a wrong `done` loses an open problem, and a fresh read on a stronger model finds the part that the first one missed.
 - The brief of both reads (a contract):
   - `<context>`: the project root, "a check of old backlog rows", the name of the default branch, and how to read it. Checked out: its files. Another branch checked out: only through git, `git show '<branch>:<path>'`, `git grep -n '<pattern>' '<branch>'`, and `git log '<branch>'`. In workspace mode, the code is the default branch of the client repo (`git symbolic-ref --short refs/remotes/origin/HEAD`, else `main`, else `master`), read only by branch, in the safe form of the agent's `- Workspace:` line. Why: the triage changes the rows of the default branch, and work on another branch is not released.
@@ -34,7 +34,30 @@ A row that is done, no longer true, a duplicate, or not worth a row leaves the b
 - The date: after the yes, each checked row that stays holds ` Checked: <today>.` (the local date) once, at the end of its text: after a ` Source:` text, before the due and added groups, and in place of an older date. Every row of the check that is not rejected gets it, `unknown` too. Why: `specstral backlog` takes the row again only after 90 days, and the date reaches every clone.
 - Changes in words (step 5): the new proposal uses the same results, with no new agent. A row that the user keeps moves to `Checked, stays:` and gets its date. Why: the code did not change, and the user's word settles the row.
 - `Rare:` rows: no proposed `## Next` row names only `Rare:` rows, also not one that is there already: it leaves `## Next`, and its rows stay in `## Backlog`. A `Rare:` row may join a proposed row whose work changes the same file, and the reason names that file. A row of step 4 stays as it is. Why: the harm is serious but rare, so its fix belongs with other work on that file.
+- Rows of other sections, in each run: the proposal moves each open row (a list line) of a section other than `## Next`, `## Later`, `## Backlog`, and `## Manual actions`, for example an old `## Deferred`, to `## Backlog`, in the form `- B-###: <text> (added <date>)`: its text, ID, due field, and added date stay. A row with no ID is shown as `no ID yet` and gets a new `B-###` in step 6; one with no date gets today. The moved row gets no ` Checked:` date, as no agent read it. The proposal names each row with its move, and that the section leaves when no row is left in it. A row that the initiative branch took stays (step 4). Why: no command reads such a section, so its rows are forgotten.
+- An `--all` run (a contract) is only the check and these moves. Why: its list is long already, and the order is better after the check.
+  - The first read: 1 `explorer` per about 20 rows, in the printed order, at most 8 at once (the queue of `agents.md`). When all have returned, the second read is 1 agent for all rows that they call `done` or `no longer true`.
+  - One proposal with one question, and no question before it. It has no merge, no route by the vision, and no new order: `## Next` and `## Later` keep their rows, order, and words, but a rejected `B-###` leaves each row that names it, by the reject rule of the skill. The `Rare:` rule changes no `## Next` row here.
+  - The parts, one short line per row or per list of IDs, each only with content: the rejects grouped by reason, the new texts, the passed conditions, the moved rows, `Checked, stays:`, and `Not checked:`. The next step of a passed condition is a new text, or a reject with a reason that its marks allow; the row stands only there.
+  - With no row to check and none to move: say so, ask nothing, and commit nothing.
+  - The summary names `/specstral:triage` as the run that orders `## Next`.
+
+For example, the parts of an `--all` run:
+
+```
+Reject, done:
+- B-021 (message for an empty list): src/cli.ts:18. It also leaves Next "Quick: Fix two messages".
+Reject, no real effect:
+- B-027 (rename a variable): no user or check sees it.
+New text:
+- B-030: out "sort the list, and "; in: nothing (src/cli.ts:31 sorts it).
+Move to ## Backlog from ## Deferred, which then leaves:
+- B-013 (count of the links).
+- "Print the version" (no ID yet, added today).
+Checked, stays: B-022 to B-026, B-028, B-029.
+```
 
 ## Done when
 
-- Each line of `specstral backlog` has one result in the proposal, each reject with its reason and proof, or is named as not checked; after the yes, each checked row that stays holds one ` Checked: <today>.`; with no row to check, no agent started.
+- Each line of `specstral backlog` (`--all`: every row to check) has one result in the proposal, each reject with its reason and proof, or is named as not checked; after the yes, each checked row that stays holds one ` Checked: <today>.`; with no row to check, no agent started.
+- Each open row of another section was shown with its move; after an `--all` run, `## Next` and `## Later` differ only by the rejected IDs.

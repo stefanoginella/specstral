@@ -38,7 +38,7 @@ export const COMMAND_CAPS: Record<string, CommandCap> = {
   review: { files: ['references/start.md', 'references/review.md', 'references/review-adhoc.md', 'references/agents.md'], cap: 12_700 },
   setup: { files: ['references/start.md', 'references/close.md', 'references/setup-host.md', 'references/setup-docs.md', 'templates/config.yaml', 'templates/agents-block.md'], cap: 13_200 },
   status: { files: ['references/start.md'], cap: 3_000 },
-  triage: { files: ['references/start.md', 'references/roadmap-match.md', 'references/close.md', 'references/triage-merge.md'], cap: 8_700 },
+  triage: { files: ['references/start.md', 'references/roadmap-match.md', 'references/close.md', 'references/triage-merge.md'], cap: 8_800 },
   uat: { files: ['references/start.md', 'references/build-rules.md', 'references/close.md', 'references/test-quality.md', 'references/review.md', 'references/review-uat.md', 'references/agents.md'], cap: 19_000 },
 };
 
@@ -74,8 +74,8 @@ export const REFERENCE_CAPS: Record<string, number> = {
   'references/setup-facts.md': 1_100,
   'references/setup-workspace.md': 4_100,
   'references/triage-ask.md': 1_100,
-  'references/triage-check.md': 1_900,
-  'references/triage-commit.md': 1_300,
+  'references/triage-check.md': 2_600,
+  'references/triage-commit.md': 1_400,
   'references/triage-input.md': 1_200,
   'references/triage-vision.md': 650,
   'references/visual-check.md': 1_700,
