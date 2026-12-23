@@ -2,7 +2,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { parse } from '../args.ts';
 import { backlogRows, localToday, namesHeldRow, nextRows, type BacklogRow } from '../backlog.ts';
 import { NO_SIGNATURE, batchBlobs, defaultBranch, git, gitBytes, gitLines } from '../git.ts';
-import { backlogIds } from '../ids.ts';
+import { addRoadmapRowIds } from '../ids.ts';
 import { refuse, usage } from '../issues.ts';
 import { parseDoc, scalar, type Doc } from '../markdown.ts';
 import { Project, byId, findRoot, parseUnitName } from '../project.ts';
@@ -72,7 +72,7 @@ function idsAt(root: string, commits: string[]): Map<string, Set<string>> {
     const blobs = batchBlobs(gitBytes(root, ['cat-file', '--batch'], chunk.map((sha) => `${sha}\n`).join('')));
     chunk.forEach((sha, j) => {
       const ids = new Set<string>();
-      backlogIds((blobs[j] ?? Buffer.alloc(0)).toString('utf8').replaceAll('\r\n', '\n'), ids);
+      addRoadmapRowIds((blobs[j] ?? Buffer.alloc(0)).toString('utf8').replaceAll('\r\n', '\n'), ids);
       idsOf.set(sha, ids);
     });
   }

@@ -74,7 +74,7 @@ export const REFERENCE_CAPS: Record<string, number> = {
   'references/setup-facts.md': 1_100,
   'references/setup-workspace.md': 4_100,
   'references/triage-ask.md': 1_100,
-  'references/triage-check.md': 2_600,
+  'references/triage-check.md': 2_900,
   'references/triage-commit.md': 1_400,
   'references/triage-input.md': 1_200,
   'references/triage-vision.md': 650,

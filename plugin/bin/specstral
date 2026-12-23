@@ -1240,7 +1240,7 @@ function blobs(root, shas) {
 var ROADMAP = "roadmap.md";
 var COMMENT = /<!--[\s\S]*?-->/g;
 var BACKLOG_ROW2 = /^- (B-\d{3,}):/gm;
-function backlogIds2(text, ids2) {
+function addRoadmapRowIds(text, ids2) {
   for (const match of text.replace(COMMENT, "").matchAll(BACKLOG_ROW2)) ids2.add(match[1] ?? "");
 }
 function addRowFile(rel, sha, files2) {
@@ -1249,7 +1249,7 @@ function addRowFile(rel, sha, files2) {
 }
 function readRowFiles(root, files2, ids2) {
   for (const text of blobs(root, [...files2.plans])) rowIds("plan.md", text, ids2);
-  for (const text of blobs(root, [...files2.roadmaps])) backlogIds2(text, ids2);
+  for (const text of blobs(root, [...files2.roadmaps])) addRoadmapRowIds(text, ids2);
 }
 function historyIds(root, files2, ids2) {
   const log = git(root, [...NO_SIGNATURE, "log", "--all", "--no-renames", "--raw", "--no-abbrev", "--format=", "--", ".specstral"]);
@@ -1275,7 +1275,7 @@ function definedIds(root, withGit, backlog) {
       if (INITIATIVE_PLAN.test(`initiatives/${name}/plan.md`) && existsSync3(plan)) rowIds(plan, readFileSync2(plan, "utf8"), ids2);
     }
     const roadmap = join4(dir2, ROADMAP);
-    if (backlog && statOf(roadmap)?.isFile()) backlogIds2(readFileSync2(roadmap, "utf8"), ids2);
+    if (backlog && statOf(roadmap)?.isFile()) addRoadmapRowIds(readFileSync2(roadmap, "utf8"), ids2);
   }
   if (!withGit) return ids2;
   const files2 = { backlog, plans: /* @__PURE__ */ new Set(), roadmaps: /* @__PURE__ */ new Set() };
@@ -1350,7 +1350,7 @@ function idsAt(root, commits) {
 `).join("")));
     chunk.forEach((sha, j) => {
       const ids2 = /* @__PURE__ */ new Set();
-      backlogIds2((blobs2[j] ?? Buffer.alloc(0)).toString("utf8").replaceAll("\r\n", "\n"), ids2);
+      addRoadmapRowIds((blobs2[j] ?? Buffer.alloc(0)).toString("utf8").replaceAll("\r\n", "\n"), ids2);
       idsOf.set(sha, ids2);
     });
   }
