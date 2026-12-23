@@ -4,8 +4,11 @@ title: old problem fixes
 type: feature
 rigor: lean
 uat: no
-status: defined
-spec_hash: cf9db3532a04dd62cb1538c6dee5ebc3bad77470a4b08740c4fd845e1b4d1c37
+status: done
+spec_hash: cd501802c4ab39d74775d22da6107459cc684b482328365d7c0b6e1f27d267f0
+ac_test_commits:
+  - 1d15ec6f405cfec2edd772c50482906f30590471 cf9db3532a04
+  - 86557b3c6c2f276bebd286fa6ee03f989259820c cd501802c4ab
 ---
 
 ## Goal
@@ -55,3 +58,7 @@ A quick that works in an area also fixes the small old problems of the same kind
 | D-09 | A fixed old problem that a user can notice gets its own `Fixed:` changelog entry | The user's choice in batch 3: the release notes come from these entries, so a changed behavior is named there | No entry: only the record and the summary name the fix |
 | D-10 | The rule also holds in a client repo (workspace mode) | The user's choice in batch 3: I-009 D-04 makes no exception | No fixes there: the backlog of client projects keeps growing from old problems |
 | D-11 | When the new test of an old problem passes at once, the problem is listed with no row, also a Critical or High one | The user's choice in batch 3: the test run is newer proof than the finding, and the record says what was tried | A row all the same: a row for a problem that nobody could show |
+
+## Amendments
+
+- D-15: the behavior listing of the three new eval cases (`evals/_fixture/behavior-listing/eval-pre-commit`), a part of the AC tests, makes its work folder in the git dir of the sample project, because the eval sandbox denies the folder of a bare `mktemp -d`. When a step fails, it prints one line that names the step and leaves no listing. No AC and no grader changes.
