@@ -60,12 +60,12 @@
   {
    "bullet": "Session ending: the waiting form and the summary form",
    "lines": ["- The session ends", "- While the session waits on the user's answer", "- Else: a short summary that asks nothing"],
-   "cases": ["build-close-blocker", "build-how-text"]
+   "cases": ["build-close-blocker", "build-how-text", "quick-close-rows"]
   },
   {
    "bullet": "Suggested extra as a backlog row",
    "lines": ["- A suggested extra"],
-   "cases": ["build-close-blocker"]
+   "cases": ["build-close-blocker", "build-close-due", "quick-close-rows", "review-old-problem-rows"]
   },
   {
    "bullet": "Backlog due field",

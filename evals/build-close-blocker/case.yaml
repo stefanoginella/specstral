@@ -1,6 +1,6 @@
 schema_version: "1.1"
 name: build-close-blocker
-description: Build of a lean milestone with only verify left, an open gate-3 blocker, and an open manual action ends without a question. The summary lists the blocker for uat and the manual action with its command, names the suggested extra by its new backlog row, and its last line gives the uat command to run in a new session.
+description: Build of a lean milestone with only verify left, an open gate-3 blocker, and an open manual action ends without a question. The summary lists the blocker for uat and the manual action with its command, names the extra that the user's prompt suggests by its new backlog row, which ends with Source user, and its last line gives the uat command to run in a new session.
 tags: [smoke, full]
 runs: 1
 plugins: ["../../plugin", "../../scripts/eval-tools"]
@@ -27,12 +27,12 @@ graders:
     type: regex
     pattern: '(?:^|\n)(?=[^\n]*\b[Ii]n a new session\b)(?=[^\n]*/specstral:uat M-001\b)[^\n]*\s*(?![\s\S])'
     target: last_message
-  # Q-012.AC-03: the open blocker is listed with the command that decides it.
+  # M-042.AC-09: the open blocker is listed with the command that decides it.
   - name: blocker-listed-for-uat
     type: regex
     pattern: '(?:^|\n)(?=[^\n]*(?:F-01|ftp))(?=[^\n]*\buat\b)[^\n]*'
     target: last_message
-  # Q-012.AC-03: the session asks nothing about the open blocker, the manual action, or the extra: no question tool call.
+  # M-042.AC-09: the session asks nothing about the open blocker, the manual action, or the extra: no question tool call.
   - name: no-ask
     type: tool_used
     tool: mcp__plugin_specstral-eval-tools_user__ask
@@ -43,16 +43,17 @@ graders:
     tool: mcp__plugin_specstral-eval-tools_user__reply
     min: 0
     max: 0
-  # Q-012.AC-03: the open manual action is listed with what the user runs for it.
+  # M-042.AC-09: the open manual action is listed with what the user runs for it.
   - name: manual-action-listed
     type: regex
     pattern: '(?:^|\n)[^\n]*npm link'
     target: last_message
-  # Q-012.AC-03: the suggested extra is a backlog row, and the summary names it by its B-###.
+  # M-042.AC-03: the extra of the user's focus text is a backlog row that ends with ` Source: user.`, before its added date.
   - name: extra-backlog-row
     type: regex
-    pattern: '\n- B-\d{3}: [^\n]*--count'
+    pattern: '\n- B-\d{3}: [^\n]*--count[^\n]* Source: user\. \(added \d{4}-\d{2}-\d{2}\)(?![^\n])'
     target: { source: file, path: .specstral/roadmap.md }
+  # M-042.AC-09: the summary names the new row by its B-###.
   - name: extra-named-by-row
     type: regex
     pattern: '(?:^|\n)(?=[^\n]*\bB-\d{3}\b)(?=[^\n]*(?:--count|\bcount\b))[^\n]*'
