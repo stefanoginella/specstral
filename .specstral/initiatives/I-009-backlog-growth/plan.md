@@ -82,13 +82,8 @@ Rows of this repo whose text was partly out of date on 2026-12-23, as agents rea
 |---|---|---|---|---|---|
 | M-042 | row-test | | | → spec.md | |
 | M-043 | old-problem-fixes | | | → spec.md | |
-| M-044 | triage-old-rows | feature | lean | Triage checks open rows against the code and the row test, so that rows leave when they are done, no longer true, duplicates, or not worth a row. | In: the 10 oldest unchecked rows per run, read by one `explorer` agent, with a proof for each reject (D-08); the ` Checked: <date>.` text (D-09); corrected texts, and rows whose condition has passed (D-10); `Rare:` rows, their 90 days, and their place outside `## Next` (D-11); the option `--all` (D-12); no reject of a user's row by the row test (D-13). Out: a reject without the user's yes; the real `--all` run on this repo's rows, which comes after the release, because the tool is the released plugin. |
+| M-044 | triage-old-rows | | | → spec.md | |
 | M-045 | release-new-rows | feature | strict | The user sees each row that a unit adds once, in the release list, and can drop the ones they do not want. | In: one gate-2 item with the rows that the unit adds, keep all recommended, and the rows to drop named in words (D-07); the same item in the combined release, the workspace release, and a resumed release. Out: other open rows, which stay only counted (I-007 D-08); a choice per row. |
-
-## Open questions
-
-- M-044: Does the triage also name open rows in an old section that it does not read today, such as `## Deferred` (seen in the second project)?
-- M-044: How does the one proposal of `--all` stay readable and answerable with many rejects (this repo has 183 open rows after this plan)?
 
 ## Decisions
 
