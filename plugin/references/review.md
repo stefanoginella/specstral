@@ -10,6 +10,7 @@ Read a part only when its condition holds, before the step that needs it:
 - `<plugin root>/references/review-adhoc.md`: every `review` run.
 - `<plugin root>/references/review-uat.md`: every `uat` run.
 - `<plugin root>/references/build-types.md`: a `guard`, `docs`, `design`, or `spike` unit.
+- `<plugin root>/references/backlog-rows.md`: a unit review with a pre-existing finding.
 
 ## Goal
 
@@ -78,7 +79,7 @@ A fresh context finds what the author missed, and the build ends with each findi
   Why: an uncited refutation hides a real finding, and an unproven trigger gets a test before any code.
 - Triage, in this order:
   - A fix that would change the scope, the ACs, or an AC test is gate 3: write the `Gate 3:` blocker and ask (the gate-3 rule of the command).
-  - Pre-existing and outside the unit's scope: listed, not fixed. Pre-existing Medium+ also gets a backlog row (`specstral new B`).
+  - Pre-existing and outside the unit's scope: not fixed; its result by `backlog-rows.md`.
   - `lean`: Critical, High, or Medium, in scope, confidence `high`: fix. Critical or High, in scope, without confidence `high`: by its verdict result, as in `strict`; never rejected for missing evidence.
   - `strict`: Critical, High, or Medium, in scope, with the verdict result fix: fix.
   - Test first (both rigors): a reproduction test in a new test file. Red: the finding is confirmed, and the fix follows. No red test: a Medium is listed (`listed: no reproduction (<what was tried>)`); a High or Critical is a blocker.

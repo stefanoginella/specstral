@@ -38,7 +38,7 @@ export const COMMAND_CAPS: Record<string, CommandCap> = {
   review: { files: ['references/start.md', 'references/review.md', 'references/review-adhoc.md', 'references/agents.md'], cap: 12_700 },
   setup: { files: ['references/start.md', 'references/close.md', 'references/setup-host.md', 'references/setup-docs.md', 'templates/config.yaml', 'templates/agents-block.md'], cap: 13_200 },
   status: { files: ['references/start.md'], cap: 3_000 },
-  triage: { files: ['references/start.md', 'references/roadmap-match.md', 'references/close.md', 'references/triage-merge.md'], cap: 8_800 },
+  triage: { files: ['references/start.md', 'references/roadmap-match.md', 'references/close.md', 'references/triage-merge.md'], cap: 8_700 },
   uat: { files: ['references/start.md', 'references/build-rules.md', 'references/close.md', 'references/test-quality.md', 'references/review.md', 'references/review-uat.md', 'references/agents.md'], cap: 19_000 },
 };
 
@@ -58,6 +58,7 @@ export const AGENT_CAPS: Record<string, number> = {
 // D-06, D-09): its size rounded up to the next 100 tokens.
 export const REFERENCE_CAPS: Record<string, number> = {
   'references/ai-checklist.md': 1_500,
+  'references/backlog-rows.md': 1_500,
   'references/baseline-review.md': 6_100,
   'references/build-types.md': 1_000,
   'references/build-workspace.md': 2_000,

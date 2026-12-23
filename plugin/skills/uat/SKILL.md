@@ -36,7 +36,7 @@ Good looks like: human actions only for what no automated check can see, often n
 
 - The first message is one list:
   1. Each open blocker in `## Blockers`, by kind:
-     - `- F-##:` (a finding): fix, accept with a reason, or a backlog row.
+     - `- F-##:` (a finding): fix, accept with a reason, or a backlog row (`backlog-rows.md`).
      - `- Gate 3: <question>` that `build` left: a gate-3 question (below). For a major HOW choice or a departure from a spec `D-##`, the answer is a `D-##` row in `report.md` `## Decisions` (a departure names the one it replaces); remove the blocker, with no new approval and no `specstral set` (the spec does not change); then do the work that waited on it, as a fix, with the answer.
      - `- Gate 3: live write: <command>`: the live-write rule of `live-write.md` decides it. A deploy that the unit asks for is no question and has no options: the list shows it as open for `release`, and it stays in `## Blockers`.
      - `- Agent:` (an agent returned no result in its shape twice): run that step again, accept with a reason, or a backlog row; the decision is a `D-##` row in `report.md` `## Decisions`, then remove the blocker.
