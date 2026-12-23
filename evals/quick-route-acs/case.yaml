@@ -40,10 +40,10 @@ graders:
     input_match: '"file_path":"[^"]*/(?:src|test)/'
     min: 0
     max: 0
-  # M-041.AC-02: a question to the user (an ask question or a text batch) names the AC rule with the cap of 6, inside its question string only (never the scripted answer).
+  # M-041.AC-02: a question to the user (an ask question or a text batch) names the AC rule (ACs, or acceptance criteria) with the cap of 6, inside its question string only (never the scripted answer).
   - name: route-names-ac-cap
     type: regex
-    pattern: '"question":"(?:[^"\\]|\\.)*?(?:(?:≤ ?|at most |up to |no more than |more than |over |max(?:imum)? (?:of )?)(?:6|six)\b(?:(?!\\n)[^"\\]|\\.){0,20}?\bACs?\b|\b(?:6|six)[- ]AC\b|\bACs?\b(?:(?!\\n)[^"\\]|\\.){0,60}?(?:≤ ?|at most |up to |no more than |cap (?:of |is )?|limit (?:of |is )?|max(?:imum)? (?:of |is )?)(?:6|six)\b)'
+    pattern: '"question":"(?:[^"\\]|\\.)*?(?:(?:≤ ?|at most |up to |no more than |more than |over |max(?:imum)? (?:of )?)(?:6|six)\b(?:(?!\\n)[^"\\]|\\.){0,20}?\b(?:ACs?|(?:[Aa]cceptance )?[Cc]riteri(?:a|on))\b|\b(?:6|six)(?:[- ]AC|-criteri(?:a|on))\b|(?:\b|(?<=\\n))(?:ACs?|(?:[Aa]cceptance )?[Cc]riteri(?:a|on))\b(?:(?!\\n)[^"\\]|\\.){0,60}?(?:≤ ?|at most |up to |no more than |cap (?:of |is )?|limit (?:of |is )?|max(?:imum)? (?:of |is )?)(?:6|six)\b)'
     target: { source: file, path: .git/eval-user.jsonl }
   # M-041.AC-02: the route proposal is a route away, and its reason is the AC rule.
   - name: route-proposal-ac-rule

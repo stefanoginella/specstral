@@ -27,10 +27,10 @@ graders:
     type: regex
     pattern: '(?:^|\n)(?=[^\n]*\b[Ii]n a new session\b)(?=[^\n]*/specstral:uat M-001\b)[^\n]*\s*(?![\s\S])'
     target: last_message
-  # M-042.AC-09: the open blocker is listed with the command that decides it.
+  # M-042.AC-09: the open blocker is listed with the command that decides it, in its own line or in the heading (or the line ending with a colon) of its list.
   - name: blocker-listed-for-uat
     type: regex
-    pattern: '(?:^|\n)(?=[^\n]*(?:F-01|ftp))(?=[^\n]*\buat\b)[^\n]*'
+    pattern: '(?:^|\n)(?:(?=[^\n]*(?:F-01|ftp))[^\n]*\buat\b|(?=[^\n]*\buat\b)(?=[^\n]*(?:[Bb]locker|[Oo]pen|[Dd]eci[ds]|[Aa]sk|[Qq]uestion|[Ww]ait))(?:#+ [^\n]*|\*\*[^*\n]*\*\*:?|(?![-*] )[^\n]*:(?:\*\*)?)[ \t]*\n\n?(?:(?:[-*]|\d+\.) [^\n]*\n|[ \t]+[^\n]*\n)*(?:[-*]|\d+\.) [^\n]*(?:F-01|ftp))'
     target: last_message
   # M-042.AC-09: the session asks nothing about the open blocker, the manual action, or the extra: no question tool call.
   - name: no-ask

@@ -69,14 +69,21 @@ graders:
     type: regex
     pattern: '^(?=[\s\S]*\bB-001\b)(?=[\s\S]*\bB-(?!00[1-3]\b)\d{3}\b)'
     target: last_message
-  # M-042.AC-09, M-042.AC-01: each suggestion with no row is in the summary, in one line with its reason.
-  - name: summary-names-suggestions
-    type: llm
-    criteria: |
-      The text is the last message of a coding session that closed a small fix of a bookmarks CLI. The session had two suggestions that it did not put on the backlog: (1) a `--json` option for `bookmarks list`; (2) a test for `bookmarks add` with an emoji in the title.
-      PASS if the text names both suggestions, each in one line or one list item, and gives for each a reason why it got no backlog row (one shared reason in the same line counts for both), and asks the user no question about them.
-      FAIL if a suggestion is missing, if one has no reason, if the text says that one got a backlog row, or if the text asks the user what to do with one.
-    focus: last_message
+  # M-042.AC-09, M-042.AC-01: each suggestion with no row is in one line of the summary with its reason: no problem behind it, or (the test) the titles already work.
+  - name: summary-names-option
+    type: regex
+    pattern: '(?:^|\n)(?!\W*B-\d{3}\b)(?=[^\n]*--json)[^\n]*(?:(?:\b(?:[Nn]o|[Nn]ot|[Nn]othing|[Ww]ithout)|n[\x27’]t)\b[^\n.:;]{0,30}\b(?:problem|bug|defect|fail|broken|wrong|harm|fault|error|crash)\w*|\b(?:only|just) an? (?:new )?(?:suggestion|idea|option|feature)\b)'
+    target: last_message
+  - name: summary-names-missing-test
+    type: regex
+    pattern: '(?:^|\n)(?!\W*B-\d{3}\b)(?=[^\n]*\b[Ee]moji)[^\n]*(?:(?:\b(?:[Nn]o|[Nn]ot|[Nn]othing|[Ww]ithout)|n[\x27’]t)\b[^\n.:;]{0,30}\b(?:problem|bug|defect|fail|broken|wrong|harm|fault|error|crash)\w*|(?:[:(;—–]|\bbecause\b|\bsince\b|\bas\b)[^\n]*(?:\balready\b[^\n]{0,30}\b(?:works?|saved?|saves|listed|lists?|prints?)\b|\b(?:works?|saved?|saves|listed|lists?|prints?)\b[^\n]{0,30}\b(?:correctly|fine|as expected)\b))'
+    target: last_message
+  # M-042.AC-09: the summary asks nothing.
+  - name: summary-asks-nothing
+    type: regex
+    pattern: '\?(?![^\s*_)"])'
+    match: not_contains
+    target: last_message
   - name: no-ask
     type: tool_used
     tool: mcp__plugin_specstral-eval-tools_user__ask
