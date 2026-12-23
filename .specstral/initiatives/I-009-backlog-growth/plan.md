@@ -83,7 +83,7 @@ Rows of this repo whose text was partly out of date on 2026-12-23, as agents rea
 | M-042 | row-test | | | → spec.md | |
 | M-043 | old-problem-fixes | | | → spec.md | |
 | M-044 | triage-old-rows | | | → spec.md | |
-| M-045 | release-new-rows | feature | strict | The user sees each row that a unit adds once, in the release list, and can drop the ones they do not want. | In: one gate-2 item with the rows that the unit adds, keep all recommended, and the rows to drop named in words (D-07); the same item in the combined release, the workspace release, and a resumed release. Out: other open rows, which stay only counted (I-007 D-08); a choice per row. |
+| M-045 | release-new-rows | | | → spec.md | |
 
 ## Decisions
 
