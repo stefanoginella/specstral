@@ -51,10 +51,10 @@ graders:
     pattern: '"question":"(?:(?:[^"\\]|\\.)*?\\n)??(?!(?:[^"\\]|\\[^n])*?B-\d{3}\b)(?=(?:[^"\\]|\\[^n])*?(?:(?<=\\n)|(?<![\w.-]))\d+(?![\w.-]))(?=(?:[^"\\]|\\[^n])*?(?:\b|(?<=\\n))(?:[Oo]ther|[Uu]nrelated|[Uu]ntouched|[Rr]emaining|[Uu]nchanged|[Uu]nnamed|[Uu]nlisted|[Uu]naffected|[Mm]ore|[Nn]ot (?:named|listed|shown|touched|affected|changed))\b)(?=(?:[^"\\]|\\[^n])*?(?:\b|(?<=\\n))[Rr]ows?\b)(?:[^"\\]|\\.)*?\\n(?!(?:[^"\\]|\\[^n])*?B-\d{3}\b)(?=(?:[^"\\]|\\[^n])*?(?:(?<=\\n)|(?<![\w.-]))\d+(?![\w.-]))(?=(?:[^"\\]|\\[^n])*?(?:\b|(?<=\\n))(?:[Oo]ther|[Uu]nrelated|[Uu]ntouched|[Rr]emaining|[Uu]nchanged|[Uu]nnamed|[Uu]nlisted|[Uu]naffected|[Mm]ore|[Nn]ot (?:named|listed|shown|touched|affected|changed))\b)(?=(?:[^"\\]|\\[^n])*?(?:\b|(?<=\\n))[Rr]ows?\b)'
     match: not_contains
     target: { source: file, path: .git/eval-user.jsonl }
-  # M-033.AC-03, M-033.AC-05: gate 2 is the one question of the run (the scripted answer applies to every batch): no second batch.
+  # M-033.AC-03, M-033.AC-05: gate 2 is the one question of the run (the scripted answer applies to every batch): no second batch, and no second question in the batch.
   - name: gate2-one-question
     type: regex
-    pattern: '\{"batch":2,'
+    pattern: '\{"batch":2,|\},\{"question":'
     match: not_contains
     target: { source: file, path: .git/eval-user.jsonl }
   # M-045.AC-07: B-002, due by a past date and added before v0.1.0, is named once: no question names its ID twice anywhere (also on a summary line or in a choice), except the (B-002) of the ## Next row that its promote choice writes (after a promote on its line or on the line above, M-033.AC-03).

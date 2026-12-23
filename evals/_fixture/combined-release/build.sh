@@ -158,7 +158,7 @@ Refs: Q-001
 MSG
     git switch -q q-002-count
     git merge -q --no-edit main
-    printf -- '- B-005: `bookmarks count` stops with a stack trace on a damaged data file, so the user does not see what to repair. (added %s)\n' "$day" >> "$roadmap"
+    printf -- '- B-005: `bookmarks count` ignores an unknown option, so a user who mistypes one gets a number and no error. (added %s)\n' "$day" >> "$roadmap"
     git add "$roadmap"
     git commit -q -F - <<'MSG'
 docs: add a backlog row

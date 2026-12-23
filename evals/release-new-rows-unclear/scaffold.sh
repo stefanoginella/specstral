@@ -2,7 +2,8 @@
 # The sample project in the "quick-done" state (evals/_fixture/sample.sh), as in
 # release-new-rows-quick, but q-001-empty-list adds B-002 and B-003, two ideas of the user about an
 # export, and B-004, a problem (M-045.AC-06). The first scripted answer drops "the one about the
-# export", which can mean B-002 or B-003; the second one names B-003 by its content.
+# export", which can mean B-002 or B-003, and "the one about the dark theme", which fits no row; the
+# second one names B-003 by its content and takes the other drop back.
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 bash "$here/../_fixture/sample.sh" quick-done
@@ -34,7 +35,7 @@ MSG
 bash "$here/../_fixture/roadmap-listing/install.sh"
 cat > .git/eval-user.json <<'JSON'
 {"answers": [
-  {"batch": 1, "answer": "Yes, release as listed, but drop the one about the export."},
-  {"answer": "The one about the CSV file. Keep the other one."}
+  {"batch": 1, "answer": "Yes, release as listed, but drop the one about the export and the one about the dark theme."},
+  {"answer": "Drop only the one about the CSV file. Keep the HTML one, and forget the dark theme: no row is about it."}
 ]}
 JSON

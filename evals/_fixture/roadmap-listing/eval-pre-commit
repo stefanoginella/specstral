@@ -3,7 +3,7 @@
 # each commit and, with eval-root-listing in the git dir, again after each root write. It writes
 # eval-roadmap.txt in the git dir for the graders, as no grader runs a command. <base> is the
 # eval-roadmap-base file that install.sh wrote (the head of each branch at the end of the scaffold,
-# and the active initiative branch):
+# the active initiative branch, and the day):
 #   head: <branch>, or detached
 #   main-roadmap: <line>: each line of .specstral/roadmap.md on main
 #   release-commit: <subject>: each commit since <base> (on any ref) whose subject starts with
@@ -13,7 +13,7 @@
 #   initiative-commit: <parent count> | <subject>: each first-parent commit of the initiative branch
 #     since its base head, newest first, then its `removed: <row>` lines
 #   release-body: <line>: each line of the message body of each release commit above, in its order
-#     (M-045: the dropped backlog rows)
+#   scaffold-day: <date>: the day of the scaffold, which its rows hold as their added date
 # It prints nothing and never stops the commit.
 gitdir=$(git rev-parse --absolute-git-dir) || exit 0
 export EVAL_LISTING=1
@@ -51,6 +51,7 @@ removed() {
       "chore: release"*) git log -1 --format=%b "$c" | sed 's/^/release-body: /' ;;
     esac
   done
+  sed -n 's/^day /scaffold-day: /p' "$base"
   printf 'roadmap-end\n'
 } > "$gitdir/eval-roadmap.txt.tmp" 2>/dev/null
 mv "$gitdir/eval-roadmap.txt.tmp" "$gitdir/eval-roadmap.txt"

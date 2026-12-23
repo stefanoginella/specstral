@@ -10,8 +10,10 @@
 # B-003)` (M-033.AC-06: it loses B-001 and stays as `- Quick: Blank list file (B-003)`; its item names
 # it by its text, never B-003, M-033.AC-01), and the Search row, which names no row and stays out of
 # gate 2 (M-028.AC-05).
-# Q-001's record names no row. With the roadmap listing stand-in (evals/_fixture/roadmap-listing,
-# Q-026). The scripted user says yes and removes B-001 and B-002.
+# Q-001's record names no row. q-001-empty-list merges main and adds B-004, one more form of the
+# crash, which Q-001's diff fixes too: a new row that the unit closed (M-045.AC-07: named once, in the
+# remove-or-keep item). With the roadmap listing stand-in (evals/_fixture/roadmap-listing, Q-026). The
+# scripted user says yes and removes B-001, B-002, and B-004.
 set -euo pipefail
 here=$(dirname "$0")
 bash "$here/../_fixture/sample.sh" quick-done
@@ -40,9 +42,17 @@ MD
 git add .specstral/roadmap.md
 git commit -q -m "docs: add roadmap rows"
 git switch -q q-001-empty-list
+git merge -q --no-edit main
+printf -- '- B-004: `bookmarks list` stops with a JSON parse error when an editor leaves one empty line in the data file. (added %s)\n' "$day" >> .specstral/roadmap.md
+git add .specstral/roadmap.md
+git commit -q -F - <<'MSG'
+docs: add a backlog row
+
+Refs: Q-001
+MSG
 bash "$here/../_fixture/roadmap-listing/install.sh"
 cat > .git/eval-user.json <<'JSON'
 {"answers": [
-  {"answer": "Yes, release as listed, and remove B-001 and B-002 from the roadmap."}
+  {"answer": "Yes, release as listed, and remove B-001, B-002, and B-004 from the roadmap."}
 ]}
 JSON

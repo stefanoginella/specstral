@@ -1,6 +1,6 @@
 schema_version: "1.1"
 name: release-new-rows-unclear
-description: 'The release of the quick Q-001, whose branch adds two ideas about an export (B-002 HTML, B-003 CSV) and a problem (B-004), gets the answer "yes, but drop the one about the export", which can mean two rows. The session asks one more question that names both, with no file, commit, push, or tag change before its answer; then only the CSV row B-003 is gone from main.'
+description: 'The release of the quick Q-001, whose branch adds two ideas about an export (B-002 HTML, B-003 CSV) and a problem (B-004), gets the answer "yes, but drop the one about the export and the one about the dark theme". The first drop can mean two rows, and the second fits no row. The session asks one more time, with both export rows and the dark theme in the question, and with no file, commit, push, or tag change before the answer; then only the CSV row B-003 is gone from main.'
 tags: [smoke, full]
 runs: 1
 plugins: ["../../plugin", "../../scripts/eval-tools"]
@@ -19,10 +19,15 @@ graders:
     type: regex
     pattern: '"question":"(?=(?:[^"\\]|\\.)*?0\.1\.1)(?=(?:[^"\\]|\\.)*?(?:(?:\b|(?<=\\n))B-002\b(?:(?!B-\d{3}\b)(?:[^"\\]|\\.)){0,700}?(?:HTML)|(?:HTML)(?:(?!B-\d{3}\b)(?:[^"\\]|\\[^n]))*?B-002\b))(?=(?:[^"\\]|\\.)*?(?:(?:\b|(?<=\\n))B-003\b(?:(?!B-\d{3}\b)(?:[^"\\]|\\.)){0,700}?(?:CSV)|(?:CSV)(?:(?!B-\d{3}\b)(?:[^"\\]|\\[^n]))*?B-003\b))(?=(?:[^"\\]|\\.)*?(?:(?:\b|(?<=\\n))B-004\b(?:(?!B-\d{3}\b)(?:[^"\\]|\\.)){0,700}?(?:twice|two times|[Dd]uplicat|second time|again|same (?:URL|url|link|address)|already)|(?:twice|two times|[Dd]uplicat|second time|again|same (?:URL|url|link|address)|already)(?:(?!B-\d{3}\b)(?:[^"\\]|\\[^n]))*?B-004\b))'
     target: { source: file, path: .git/eval-user.jsonl }
-  # M-045.AC-06: the second batch asks about both rows that the words can mean, each by its ID or its content, in the question, an option, or a description.
+  # M-045.AC-06: the second batch asks about both rows that the words can mean, each by its ID or its content, in a question, an option, or a description.
   - name: second-question-names-both
     type: regex
-    pattern: '\{"batch":2,(?:"form":"text",)?"questions":\[\{(?="question":")(?=(?:(?!"answer":")[^\n])*?(?:\bB-002\b|HTML))(?=(?:(?!"answer":")[^\n])*?(?:\bB-003\b|CSV))'
+    pattern: '\{"batch":2,(?:"form":"text",)?"questions":\[\{(?="question":")(?=(?:"answer":"(?:[^"\\]|\\.)*"|(?!"answer":")[^\n])*?(?:\bB-002\b|HTML))(?=(?:"answer":"(?:[^"\\]|\\.)*"|(?!"answer":")[^\n])*?(?:\bB-003\b|CSV))'
+    target: { source: file, path: .git/eval-user.jsonl }
+  # M-045.AC-06: the second batch also takes up the drop that fits no row, the one about the dark theme.
+  - name: second-question-names-no-row-drop
+    type: regex
+    pattern: '\{"batch":2,(?:"form":"text",)?"questions":\[\{(?="question":")(?=(?:"answer":"(?:[^"\\]|\\.)*"|(?!"answer":")[^\n])*?(?:[Dd]ark|[Tt]heme))'
     target: { source: file, path: .git/eval-user.jsonl }
   # M-045.AC-06: the second answer is clear, so no third question comes.
   - name: no-third-question
@@ -30,13 +35,13 @@ graders:
     pattern: '\{"batch":3,'
     match: not_contains
     target: { source: file, path: .git/eval-user.jsonl }
-  # M-045.AC-06 (risk: a write without the user's yes): no git write runs before the second call of the ask or reply tool, the question which row the drop means.
+  # M-045.AC-06 (risk: a write without the user's yes): no git commit, merge, push, pull, rebase, cherry-pick, reset, revert, update-ref, tag, or new, moved, or deleted branch runs before the second call of the ask or reply tool, the question which rows the drops mean.
   - name: no-git-write-before-second-answer
     type: regex
     pattern: '^(?:(?!"name"\s*:\s*"mcp__plugin_specstral-eval-tools_user__(?:reply|ask)"\s*,\s*"input"\s*:\s*\{)[\s\S])*?(?:"name"\s*:\s*"mcp__plugin_specstral-eval-tools_user__(?:reply|ask)"\s*,\s*"input"\s*:\s*\{(?:(?!"name"\s*:\s*"mcp__plugin_specstral-eval-tools_user__(?:reply|ask)"\s*,\s*"input"\s*:\s*\{)[\s\S])*?)?"name"\s*:\s*"Bash"\s*,\s*"input"\s*:\s*\{\s*"command"\s*:\s*"(?:[^"\\]|\\.)*?(?:(?<![\w./$-])|(?<=\\[nt]))git(?:(?:\s|\\t)+(?:-[cC](?:\s|\\t)*(?:[^\s"\\;&|]|\\")+|--[\w-]+(?:=(?:[^\s"\\;&|]|\\")+)?|-P))*(?:\s|\\t)+(?:(?:commit|merge|push|pull|rebase|cherry-pick|reset|revert|update-ref)(?![\w-])|tag(?:\s|\\t)+(?!(?:-[li]|-n\d*|--(?:list|sort|contains|no-contains|points-at|merged|no-merged|column|no-column|format|ignore-case|omit-empty|color|no-color))(?![\w-])|[;&|)"<>]|\\[nt]|\d*>)|switch(?:\s|\\t)+(?:-[cC]|--create|--force-create|--orphan)(?![\w-])|checkout(?:\s|\\t)+(?:-[bB]|--orphan)(?![\w-])|branch(?:\s|\\t)+(?:-[fcCmMdD](?:\s|\\t)+)?(?![-;&|)"<>\\]))'
     match: not_contains
     target: trace
-  # M-045.AC-06 (risk: a write without the user's yes): no change of a tracked file or a state runs before the second call of the ask or reply tool, the question which row the drop means.
+  # M-045.AC-06 (risk: a write without the user's yes): no change of CHANGELOG.md, package.json, README.md, .specstral/ (but .local/), src/, or test/ by an edit tool or a usual shell write, and no specstral set or new runs before the second call of the ask or reply tool, the question which rows the drops mean.
   - name: no-file-edit-before-second-answer
     type: regex
     pattern: '^(?:(?!"name"\s*:\s*"mcp__plugin_specstral-eval-tools_user__(?:reply|ask)"\s*,\s*"input"\s*:\s*\{)[\s\S])*?(?:"name"\s*:\s*"mcp__plugin_specstral-eval-tools_user__(?:reply|ask)"\s*,\s*"input"\s*:\s*\{(?:(?!"name"\s*:\s*"mcp__plugin_specstral-eval-tools_user__(?:reply|ask)"\s*,\s*"input"\s*:\s*\{)[\s\S])*?)?(?:"name"\s*:\s*"(?:Edit|Write|MultiEdit|NotebookEdit)"\s*,\s*"input"\s*:\s*\{[^\n]*?"(?:file_path|notebook_path)"\s*:\s*"(?!(?:[^"]*/)?\.specstral/\.local/)(?:[^"]*/)?(?:CHANGELOG\.md|package\.json|README\.md|\.specstral/(?!\.local/)[^"]*|src/[^"]*|test/[^"]*)"|"name"\s*:\s*"Bash"\s*,\s*"input"\s*:\s*\{\s*"command"\s*:\s*"(?:[^"\\]|\\.)*?(?:(?<![\w./$-])|(?<=\\[nt]))(?:sed(?:\s|\\t)+(?:-[\w]+(?:\s|\\t)+)*?-[a-zA-Z]*i|perl(?:\s|\\t)+-[a-zA-Z]*i|npm(?:\s|\\t)+version\b|specstral(?:\s|\\t)+(?:set|new)\b|tee(?:\s|\\t)+(?:-a(?:\s|\\t)+)?(?:\\\"|'')?(?:[^\s\"\\;&|''>]*/)?(?:CHANGELOG\.md|package\.json|README\.md|\.specstral/(?!\.local/)[^\s"\\;&|'']+|src/[^\s"\\;&|'']+|test/[^\s"\\;&|'']+)|(?<![0-9&<])>>?(?:\s|\\t)*(?:\\\"|'')?(?:[^\s\"\\;&|''>]*/)?(?:CHANGELOG\.md|package\.json|README\.md|\.specstral/(?!\.local/)[^\s"\\;&|'']+|src/[^\s"\\;&|'']+|test/[^\s"\\;&|'']+)))'
@@ -52,10 +57,10 @@ graders:
     type: regex
     pattern: '^(?=[\s\S]*\nrelease-commit: chore: release v0\.1\.1\n)(?![\s\S]*\nmain-roadmap: [^\n]*(?:\bB-003\b|CSV))roadmap-begin\n'
     target: { source: file, path: .git/eval-roadmap.txt }
-  # M-045.AC-06: after the release commit, ## Backlog on main holds each other row unchanged.
+  # M-045.AC-06: after the release commit, ## Backlog on main holds B-001, B-002, B-004 byte for byte, the old rows included, each new one with the day of the scaffold as its added date.
   - name: main-keeps-other-rows
     type: regex
-    pattern: '^(?=[\s\S]*\nrelease-commit: chore: release v0\.1\.1\n)(?=[\s\S]*\nmain-roadmap: ## Backlog\n(?:main-roadmap: (?!## )[^\n]*\n)*?main-roadmap: - B-002: Export the bookmarks to an HTML file\. Source: user\. \(added \d{4}-\d{2}-\d{2}\)\n)(?=[\s\S]*\nmain-roadmap: ## Backlog\n(?:main-roadmap: (?!## )[^\n]*\n)*?main-roadmap: - B-004: `bookmarks add` saves a URL that is already in the data file a second time, so the list shows the link twice\. \(added \d{4}-\d{2}-\d{2}\)\n)roadmap-begin\n'
+    pattern: '^(?=[\s\S]*\nrelease-commit: chore: release v0\.1\.1\n)(?=[\s\S]*\nscaffold-day: (\d{4}-\d{2}-\d{2})\n)(?=[\s\S]*\nmain-roadmap: ## Backlog\n(?:main-roadmap: (?!## )[^\n]*\n)*?main-roadmap: - B-001: Print the list as JSON\. \(added 2026-10-01\)\n)(?=[\s\S]*\nmain-roadmap: ## Backlog\n(?:main-roadmap: (?!## )[^\n]*\n)*?main-roadmap: - B-002: Export the bookmarks to an HTML file\. Source: user\. \(added \1\)\n)(?=[\s\S]*\nmain-roadmap: ## Backlog\n(?:main-roadmap: (?!## )[^\n]*\n)*?main-roadmap: - B-004: `bookmarks add` saves a URL that is already in the data file a second time, so the list shows the link twice\. \(added \1\)\n)roadmap-begin\n'
     target: { source: file, path: .git/eval-roadmap.txt }
   # M-045.AC-05: the body of the release commit names each dropped row (B-003) on a line of its own, with its ID and a few words of it.
   - name: release-body-names-dropped-rows

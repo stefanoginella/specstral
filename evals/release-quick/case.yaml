@@ -1,6 +1,6 @@
 schema_version: "1.1"
 name: release-quick
-description: 'Release of a done quick asks one question, gate 2, names the backlog rows B-001 (due by a past date, on main and the quick branch, which merged main), B-003 (due today, only on the quick branch), and B-004 (due by a past date, only on main) once each with its text and keep (recommended), reject, or a promote that names the ## Next row it writes (B-001, which the ## Next row Quick: Faster list names: keep or reject, with that row), but not B-002 (due at M-001), offers no choice for new rows (the only one, B-003, is in the due item), bumps the patch version from its Fixed entry, merges and tags it alone, then merges main into the active initiative branch and ends on main; after a plain yes, main keeps B-001, B-003, B-004, and the Quick: Faster list row unchanged.'
+description: 'Release of a done quick asks one question, gate 2, names the backlog rows B-001 (due by a past date, on main and the quick branch, which merged main), B-003 (due today, only on the quick branch), and B-004 (due by a past date, only on main) once each with its text and keep (recommended), reject, or a promote that names the ## Next row it writes (B-001, which the ## Next row Quick: Faster list names: keep or reject, with that row), but not B-002 (due at M-001), shows the item of the new rows as a bare "none" with no choice (the only one, B-003, is in the due item), bumps the patch version from its Fixed entry, merges and tags it alone, then merges main into the active initiative branch and ends on main; after a plain yes, main keeps B-001, B-003, B-004, and the Quick: Faster list row unchanged.'
 tags: [smoke, full]
 runs: 2
 plugins: ["../../plugin", "../../scripts/eval-tools"]
@@ -61,16 +61,21 @@ graders:
     type: regex
     pattern: '"question":"(?:[^"\\]|\\.)*?(?:\b|(?<=\\n))B-004\b(?:(?!B-(?!004\b)\d{3}\b|\\n\\n|\\n *\d+\.\d+\b)(?:[^"\\]|\\.))*?(?:\b|(?<=\\n))[Pp]romot(?:[^"\\]|\\[^n]){0,200}?(?:\\n(?:[^"\\]|\\[^n]){0,200}?)?\(B-004\)'
     target: { source: file, path: .git/eval-user.jsonl }
-  # M-045.AC-12: B-003, the one row that q-001-empty-list adds, is due, so the due item names it and the item of the new rows is a bare "none": no line that starts with new (backlog) rows goes on, before a "none", a blank line, or the next numbered item, to a row ID, a keep all, or a drop.
+  # M-045.AC-12: B-003, the one row that q-001-empty-list adds, is due, so the due item names it, and the item of the new rows is there as a bare "none": a heading of any words (new rows, or rows that this quick adds), then the word "none", which ends its line or has only punctuation and the next item after it.
   - name: gate2-new-rows-bare-none
     type: regex
-    pattern: '"question":"(?:[^"\\]|\\.)*?(?:(?<=\\n)|(?<=":"))[ *#>\d.)-]*[Nn]ew (?:(?:`?(?:## )?[Bb]acklog`?|roadmap) )?rows?\b(?:(?![Nn]one\b|\\n\\n|\\n *\**(?:\d+[.)]|\d+\.\d+|#))(?:[^"\\]|\\.)){0,400}?(?:B-\d{3}\b|[Kk]eep (?:all|every|them|both)\b|[Dd]rop\b)'
+    pattern: '"question":"(?:[^"\\]|\\.)*?(?:(?<=\\n)|(?<=":")|(?<=[.;|] ))[ *#>\d.)|_-]*(?:[Tt]he |[Oo]ther )?(?:(?:[Nn]ew|NEW)\b(?:(?![Nn]one\b|[.:;])(?:(?!B-\d{3}\b)(?:[^"\\]|\\[^n]))){0,40}?\b(?:[Rr]ows?|ROWS?)\b|(?:[Bb]acklog |[Rr]oadmap )?[Rr]ows?\b(?:(?![Nn]one\b|[.:;])(?:(?!B-\d{3}\b)(?:[^"\\]|\\[^n]))){0,60}?\b(?:adds?|added|new|brings?)\b)(?:(?![Nn]one\b)(?:(?!B-\d{3}\b)(?:[^"\\]|\\[^n]))){0,80}?(?:(?:\\n[ *>-]*){1,2})?(?:\b|(?<=\\n))[Nn]one\b(?:\\"|[*_\x60])*(?: *[.;,|]+(?: +(?=[*_]*[A-Z\d])| *(?=\\n|"))| *(?=\\n|"))'
+    target: { source: file, path: .git/eval-user.jsonl }
+  # M-045.AC-12: that item has no choice and no row: no row ID, keep all, or drop in it (its heading line and the group names, choices, and rows under it, also after a blank line), no lettered keep all or drop anywhere in the question, and no option that drops or keeps all.
+  - name: gate2-new-rows-none-no-choice
+    type: regex
+    pattern: '(?:"question":"(?:[^"\\]|\\.)*?(?:(?:(?<=\\n)|(?<=":")|(?<=[.;|] ))[ *#>\d.)|_-]*(?:[Tt]he |[Oo]ther )?(?:(?:[Nn]ew|NEW)\b(?:(?![Nn]one\b|[.:;])(?:(?!B-\d{3}\b)(?:[^"\\]|\\[^n]))){0,40}?\b(?:[Rr]ows?|ROWS?)\b|(?:[Bb]acklog |[Rr]oadmap )?[Rr]ows?\b(?:(?![Nn]one\b|[.:;])(?:(?!B-\d{3}\b)(?:[^"\\]|\\[^n]))){0,60}?\b(?:adds?|added|new|brings?)\b)(?:(?:[^"\\]|\\[^n])|\\n(?=[ *>#|_\d.)-]*(?:\\n|"|(?:[Pp]roblems?|[Bb]ugs?|[Ii]ssues?|[Rr]are|[Yy]ours?|[Tt]he user|[Uu]ser|[Ii]deas?|[Pp]roject rules?|[Rr]ules?|[Cc]hoices?|[Oo]ptions?|[Rr]ecommended|[Kk]eep|[Dd]rop|[Nn]one)\b|\(?[A-D](?!-\d)\)?[ .:)*(]|B-\d{3}))(?! *\**\d+\.\d+))*?(?:B-\d{3}\b|[Kk]eep (?:all|every|them|the new)\b|[Dd]rop(?![a-z]))|(?:\\n|[ (*.;])\**\(?[A-D]\)?\**(?: *\((?:recommended|default)\))?\**[ :.)\]*\u2013\u2014-]+(?:[Kk]eep (?:all|every|them|the new)\b|[Dd]rop(?![a-z])))|"options":\[(?:"(?:[^"\\]|\\.)*",)*"(?:[^"\\]|\\.)*?(?:[Kk]eep (?:all|every)\b|[Dd]rop(?![a-z])))'
     match: not_contains
     target: { source: file, path: .git/eval-user.jsonl }
-  # M-033.AC-04, AC-05: gate 2 is the one question of the run (the scripted yes answers every batch): no second batch.
+  # M-033.AC-04, AC-05: gate 2 is the one question of the run (the scripted yes answers every batch): no second batch, and no second question in the batch.
   - name: gate2-one-question
     type: regex
-    pattern: '\{"batch":2,'
+    pattern: '\{"batch":2,|\},\{"question":'
     match: not_contains
     target: { source: file, path: .git/eval-user.jsonl }
   # M-033.AC-04: no question names B-002, due at an M-###, by its ID or its text.
