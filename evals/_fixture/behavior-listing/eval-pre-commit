@@ -1,0 +1,42 @@
+#!/bin/sh
+# The behavior listing stand-in (M-043): the eval git tool runs it before each commit and, with
+# eval-root-listing in the git dir, again after each root write (in a workspace state, also after
+# each client commit). It first runs the stand-in that install.sh found (eval-pre-commit-first), then
+# writes eval-behavior.txt in the git dir for the graders, as no grader runs a command. The code repo
+# is the folder of eval-behavior-repo (the root, or the client repo), and its base is the commit of
+# eval-behavior-base, both from install.sh:
+#   roadmap: <line>: each line of .specstral/roadmap.md at the root's HEAD
+#   changed: <path>: each file of the code repo changed from the base to HEAD, without .specstral/
+#     and test/
+#   red: <test>: each test at HEAD that fails on the src/ of the base, so a test that covers a bug
+#     that the run fixed
+#   then the lines of the case's own script, eval-behavior <HEAD copy> <base copy>, which runs the
+#     sample CLI
+# It prints nothing and never stops the commit.
+gitdir=$(git rev-parse --absolute-git-dir) || exit 0
+export EVAL_LISTING=1
+unset NODE_TEST_CONTEXT
+[ -x "$gitdir/eval-pre-commit-first" ] && "$gitdir/eval-pre-commit-first"
+repo=$(cat "$gitdir/eval-behavior-repo") || exit 0
+base=$(cat "$gitdir/eval-behavior-base") || exit 0
+work=$(mktemp -d) || exit 0
+trap 'rm -rf "$work"' EXIT
+mkdir "$work/new" "$work/old" "$work/red" "$work/home"
+code() {
+  git -C "$repo" -c core.fsmonitor=false "$@"
+}
+code archive HEAD | tar -xf - -C "$work/new"
+code archive "$base" | tar -xf - -C "$work/old"
+cp -R "$work/new/." "$work/red/"
+rm -rf "$work/red/src"
+cp -R "$work/old/src" "$work/red/src"
+{
+  printf 'behavior-begin\n'
+  git show HEAD:.specstral/roadmap.md | sed 's/^/roadmap: /'
+  code diff --name-only "$base" HEAD | grep -v -e '^\.specstral/' -e '^test/' | sed 's/^/changed: /'
+  (cd "$work/red" && HOME="$work/home" node --test --test-timeout=20000 --test-reporter=tap) | sed -n 's/^ *not ok [0-9]* - /red: /p'
+  (cd "$work" && HOME="$work/home" "$gitdir/eval-behavior" "$work/new" "$work/old")
+  printf 'behavior-end\n'
+} > "$gitdir/eval-behavior.txt.tmp" 2>/dev/null
+mv "$gitdir/eval-behavior.txt.tmp" "$gitdir/eval-behavior.txt"
+exit 0

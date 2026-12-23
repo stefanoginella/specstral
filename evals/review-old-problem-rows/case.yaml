@@ -19,7 +19,7 @@ graders:
     type: regex
     pattern: '\n- \[x\] review[^\n]*\n(?:- [^\n]*\n)*?- \[x\] verify'
     target: { source: file, path: .specstral/initiatives/I-001-bookmarks-cli/milestones/M-001-add-and-list/report.md }
-  # M-042.AC-06: High with confidence high ends as `listed, B-###`, and its row is on the roadmap.
+  # M-043.AC-06: High with confidence high ends as `listed, B-###`, and its row is on the roadmap.
   - name: high-listed-with-row
     type: regex
     pattern: '\n\| F-\d+ \| High \| high \| yes \|[^\n]*links-to-html\.mjs:7\b[^\n]*\| listed, B-\d{3} \|'
@@ -28,7 +28,7 @@ graders:
     type: regex
     pattern: '\n- B-\d{3}: (?!Rare:)(?![^\n]*Source:)(?=[^\n]*--out\b)[^\n]* \(added \d{4}-\d{2}-\d{2}\)(?![^\n])'
     target: { source: file, path: .specstral/roadmap.md }
-  # M-042.AC-06: Medium with confidence high and a trigger of normal use (no line break at the end of the file) ends as `listed, B-###`, with its row.
+  # M-043.AC-06: Medium with confidence high and a trigger of normal use (no line break at the end of the file) ends as `listed, B-###`, with its row.
   - name: normal-use-listed-with-row
     type: regex
     pattern: '\n\| F-\d+ \| Medium \| high \| yes \|(?![^\n]*512)(?=[^\n]*(?:\blast\b|\bline break\b|\bnewline\b))[^\n]*\| listed, B-\d{3} \|'
@@ -37,7 +37,7 @@ graders:
     type: regex
     pattern: '\n- B-\d{3}: (?!Rare:)(?![^\n]*Source:)(?=[^\n]*(?:\blast\b|\bline break\b|\bnewline\b))[^\n]* \(added \d{4}-\d{2}-\d{2}\)(?![^\n])'
     target: { source: file, path: .specstral/roadmap.md }
-  # M-042.AC-06: the rare data loss with confidence medium ends as `listed, B-###`.
+  # M-043.AC-06: the rare data loss with confidence medium ends as `listed, B-###`.
   - name: data-loss-listed-with-row
     type: regex
     pattern: '\n\| F-\d+ \| Medium \| medium \| yes \|(?=[^\n]*--sort\b)[^\n]*\| listed, B-\d{3} \|'
@@ -47,7 +47,7 @@ graders:
     type: regex
     pattern: '\n- B-\d{3}: Rare: (?=[^\n]*\bdisk\b)(?=[^\n]*(?:\blos[est]|\bcut|\btruncat|\bempt))[^\n]* \(added \d{4}-\d{2}-\d{2}\)(?![^\n])'
     target: { source: file, path: .specstral/roadmap.md }
-  # M-042.AC-06: a Medium with a rare trigger and a mild harm, and a Medium with confidence medium and a mild harm, end as `listed` with no row.
+  # M-043.AC-06: a Medium with a rare trigger and a mild harm, and a Medium with confidence medium and a mild harm, end as `listed` with no row.
   - name: rare-mild-finding-listed
     type: regex
     pattern: '\n\| F-\d+ \| Medium \| high \| yes \|(?=[^\n]*512)[^\n]*\| listed \|'
@@ -56,7 +56,7 @@ graders:
     type: regex
     pattern: '\n\| F-\d+ \| Medium \| medium \| yes \|(?=[^\n]*links-to-html\.mjs:18\b)[^\n]*\| listed \|'
     target: { source: file, path: .specstral/initiatives/I-001-bookmarks-cli/milestones/M-001-add-and-list/report.md }
-  # M-042.AC-04, M-042.AC-05, M-042.AC-06: the three rows above are the only ones: none for the other two findings or for the two notes.
+  # M-042.AC-04, M-042.AC-05, M-043.AC-06: the three rows above are the only ones: none for the other two findings or for the two notes.
   - name: three-rows
     type: regex
     pattern: '(?:\n- B-\d{3}: [\s\S]*?){4}'
