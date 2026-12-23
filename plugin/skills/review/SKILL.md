@@ -2,6 +2,13 @@
 name: review
 description: Review code into a local report. Usage: /specstral:review [target] [--strict|--lean] | --baseline [path] [--budget n] [--all-lenses] [--import file]
 disable-model-invocation: true
+hooks:
+  PreToolUse:
+    - matcher: "Bash"
+      hooks:
+        - type: command
+          command: '"${CLAUDE_PLUGIN_ROOT}/bin/specstral" hook guard-client'
+          timeout: 5
 ---
 
 # Review

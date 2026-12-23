@@ -11,10 +11,13 @@ import { ROOT } from './helpers.ts';
 // comments at 1702287 (`git show 1702287:plugin/agents/<name>.md` as `agents/<name>.md`, `git show
 // 1702287:plugin/templates/<name>.md` as `templates/<name>.md`), so the tests need no history (CI checks out one
 // commit). The rule model (parse, normalize, sentences, the cut list) is a copy of the one of
-// test/audit-sessions.test.ts (M-039), which stays unchanged.
+// test/audit-sessions.test.ts (M-039), which stays unchanged. test/golden/m040-head/ holds the 7 agent files at the
+// M-040 close b623a1a: the AC-02 rule check compares the base with it, not with the working tree, because later units
+// change rules that M-040 did not cut, as in M-039 (M-041 D-15).
 
 const PLUGIN = join(ROOT, 'plugin');
 const BASE = join(ROOT, 'test/golden/m040-base');
+const CLOSE = join(ROOT, 'test/golden/m040-head');
 const RECORD = join(ROOT, '.specstral/initiatives/I-008-lean-prompts/milestones/M-040-audit-agents');
 const AGENTS = ['checker', 'explorer', 'implementer', 'researcher', 'reviewer', 'test-writer', 'verifier'];
 const TEMPLATES = ['agents-block', 'architecture-area', 'architecture', 'changelog', 'constitution', 'design', 'glossary', 'initiative-plan', 'milestone-plan', 'milestone-spec', 'quick', 'report-sibling', 'report', 'research', 'roadmap', 'testing', 'vision'];
@@ -94,6 +97,8 @@ const baseState = (): State => new Map([
   ...AGENTS.map((a) => [agentPath(a), readFileSync(join(BASE, agentPath(a)), 'utf8')] as [string, string]),
   ...TEMPLATES.map((t) => [templatePath(t), readFileSync(join(BASE, templatePath(t)), 'utf8')] as [string, string]),
 ]);
+// The agent files at the M-040 close b623a1a, the head of the AC-02 rule check.
+const closeState = (): State => new Map(AGENTS.map((a) => [agentPath(a), readFileSync(join(CLOSE, agentPath(a)), 'utf8')] as [string, string]));
 const headState = (): State => {
   const state: State = new Map();
   for (const a of AGENTS) if (existsSync(join(PLUGIN, agentPath(a)))) state.set(agentPath(a), readFileSync(join(PLUGIN, agentPath(a)), 'utf8'));
@@ -572,8 +577,10 @@ test('M-040.AC-02: the cite check passes a cut rule that cites a record with cat
   assert.deepEqual(citeIssues(base, [cutOf(CHECKER, DOD_PASS.slice(2), 'thinking-verify', 'it restates the run invariant')]), [], 'a Done when line that cites no record');
 });
 
+// The agent files are those of the M-040 close b623a1a (test/golden/m040-head/), not the working tree: later units change
+// rules that M-040 did not cut, such as the commit rule of the implementer (Q-040).
 test('M-040.AC-02: each rule of an agent file at 1702287 is still in its agent file, changed only in its pointers or by the scope and reason of AC-04, or is named in the cut list with its file, its category, and its reason', () => {
-  assert.deepEqual(agentIssues(baseState(), headState(), recordCutLines()), []);
+  assert.deepEqual(agentIssues(baseState(), closeState(), recordCutLines()), []);
 });
 
 test('M-040.AC-02: each cut rule of an agent file that cites a record names, as its reason, the CLI check or lint rule that now enforces it', () => {

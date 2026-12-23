@@ -5,6 +5,21 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/2.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.27.0] - 2026-12-23
+
+Specstral now stops commands that would print a secret, and a unit of work makes fewer commits.
+
+### Added
+
+- Specstral stops a tool call that would print a secret file, an environment dump, or a client repo's remote URL, before it runs; the message names the safe way.
+- In workspace mode, Specstral's commands and agents cannot run git in the client repo outside the safe form; the message names the right form.
+
+### Changed
+
+- `build`, `quick`, and `uat` make one commit per step: the approved spec, the AC tests, the code, each fix round, and the close.
+- The agents name a new file after its area and behavior, never after a unit or finding ID, and write short code comments that repeat no spec or doc.
+- This repo's eval results go to `eval-results/`, so old results no longer reach the 20,000-entry limit of `claude plugin eval`; the eval driver refuses an `--out` folder in `evals/`.
+
 ## [0.26.0] - 2026-12-22
 
 Specstral works on the Claude 5.6 models: checked with all its evals, with fixes for how these models answer.
@@ -376,6 +391,7 @@ A patch release that fixes a cleanup bug in the test suite.
 
 - The test suite no longer leaves temp folders in the OS temp dir.
 
+[0.27.0]: https://github.com/stefanoginella/specstral/releases/tag/v0.27.0
 [0.26.0]: https://github.com/stefanoginella/specstral/releases/tag/v0.26.0
 [0.25.0]: https://github.com/stefanoginella/specstral/releases/tag/v0.25.0
 [0.24.0]: https://github.com/stefanoginella/specstral/releases/tag/v0.24.0

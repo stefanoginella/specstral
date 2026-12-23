@@ -225,8 +225,8 @@ function parseYaml(text, options2 = { maps: false }) {
       continue;
     }
     const lastLine = (children.at(-1) ?? start) + 1;
-    const first = lines2[children[0] ?? start] ?? "";
-    if (ITEM.test(first)) {
+    const first2 = lines2[children[0] ?? start] ?? "";
+    if (ITEM.test(first2)) {
       const items = [];
       for (const index of children) {
         const item = ITEM.exec(lines2[index] ?? "");
@@ -249,7 +249,7 @@ function parseYaml(text, options2 = { maps: false }) {
       continue;
     }
     const map = {};
-    const indent = NESTED_KEY.exec(first)?.[1]?.length;
+    const indent = NESTED_KEY.exec(first2)?.[1]?.length;
     for (const index of children) {
       const nested = NESTED_KEY.exec(lines2[index] ?? "");
       if (!nested || nested[1]?.length !== indent) {
@@ -321,20 +321,20 @@ function list(doc, key) {
   return Array.isArray(value) ? value : [];
 }
 function sections(doc) {
-  const found = [];
+  const found2 = [];
   let fenced = false;
   for (let i = doc.bodyStart; i < doc.lines.length; i++) {
     const text = doc.lines[i] ?? "";
     if (/^\s*(```|~~~)/.test(text)) fenced = !fenced;
     if (fenced) continue;
     const match = /^(#{1,6})[ ]+(.+?)[ ]*#*[ ]*$/.exec(text);
-    if (match) found.push({ title: match[2] ?? "", level: match[1]?.length ?? 0, start: i, end: doc.lines.length });
+    if (match) found2.push({ title: match[2] ?? "", level: match[1]?.length ?? 0, start: i, end: doc.lines.length });
   }
-  for (const [index, section] of found.entries()) {
-    const next3 = found.slice(index + 1).find((s) => s.level <= section.level);
+  for (const [index, section] of found2.entries()) {
+    const next3 = found2.slice(index + 1).find((s) => s.level <= section.level);
     if (next3) section.end = next3.start;
   }
-  return found;
+  return found2;
 }
 function findSection(doc, title, level = 2, within) {
   return sections(doc).find(
@@ -467,10 +467,10 @@ function shapeOf(value) {
 }
 function checkAgents(value) {
   if (typeof value === "string" || Array.isArray(value)) return [];
-  return Object.entries(value).flatMap(([role, setting]) => {
+  return Object.entries(value).flatMap(([role, setting2]) => {
     if (!AGENT_ROLES.includes(role)) return [`agents.${role}: unknown role; roles are ${AGENT_ROLES.join(", ")}`];
-    const match = typeof setting === "string" ? /^\S+ (\S+)$/.exec(setting) : null;
-    if (!match || !EFFORTS.includes(match[1] ?? "")) return [`agents.${role}: "${String(setting)}" is not "<model> <effort>" with effort one of ${EFFORTS.join(", ")}`];
+    const match = typeof setting2 === "string" ? /^\S+ (\S+)$/.exec(setting2) : null;
+    if (!match || !EFFORTS.includes(match[1] ?? "")) return [`agents.${role}: "${String(setting2)}" is not "<model> <effort>" with effort one of ${EFFORTS.join(", ")}`];
     return [];
   });
 }
@@ -704,17 +704,20 @@ var REFUSED_KEYS = /* @__PURE__ */ new Map([
   ["sequence", (v, s) => s === void 0 && v === "editor"]
 ]);
 function isRefusedKey(key) {
-  const first = key.indexOf(".");
+  const first2 = key.indexOf(".");
   const last = key.lastIndexOf(".");
-  if (first <= 0) return false;
-  const test = REFUSED_KEYS.get(key.slice(0, first).toLowerCase());
-  return test !== void 0 && test(key.slice(last + 1).toLowerCase(), first === last ? void 0 : key.slice(first + 1, last));
+  if (first2 <= 0) return false;
+  const test = REFUSED_KEYS.get(key.slice(0, first2).toLowerCase());
+  return test !== void 0 && test(key.slice(last + 1).toLowerCase(), first2 === last ? void 0 : key.slice(first2 + 1, last));
 }
 function quoted(text) {
   return `'${text.replaceAll("'", `'\\''`)}'`;
 }
 function shellWord(text) {
   return /^[A-Za-z0-9_./:@%+=,-]+$/.test(text) ? text : quoted(text);
+}
+function clientRead(prefix) {
+  return `git -C ${quoted(prefix)} -c core.fsmonitor=false --no-optional-locks`;
 }
 function clientWrite(prefix) {
   return `git -C ${quoted(prefix)} -c core.hooksPath=/dev/null -c core.fsmonitor=false -c gc.auto=0 -c maintenance.auto=false -c submodule.recurse=false -c push.recurseSubmodules=no --no-pager`;
@@ -902,17 +905,20 @@ function rootAbove(top) {
   if (existsSync2(join2(top, ".specstral")) || dirname(top) === top) return void 0;
   const root = topLevel(dirname(top));
   if (!root) return void 0;
-  return isClient(readWorkspace(new Project(root)), top) ? root : void 0;
+  return isClient(workspaceKey(new Project(root)), top) ? root : void 0;
 }
 var Project = class {
   root;
   dir;
-  units;
+  #units;
   #docs = /* @__PURE__ */ new Map();
   constructor(root) {
     this.root = root;
     this.dir = join2(root, ".specstral");
-    this.units = discoverUnits(this.dir);
+  }
+  // Scanned at the first use: the root search and the tool guard read no unit.
+  get units() {
+    return this.#units ??= discoverUnits(this.dir);
   }
   get hasConfig() {
     return existsSync2(join2(this.dir, "config.yaml"));
@@ -1376,13 +1382,13 @@ function rootRepo(root) {
   return { dir: root, prefix: "", tip: "HEAD", label: "HEAD", checkedOut: true, git: (args) => git(root, [...NO_SIGNATURE, ...args]) };
 }
 function clientTestRepo(project, unit, ws) {
-  const run = (args) => clientGit(ws.dir, [...NO_SIGNATURE, ...args]);
+  const run2 = (args) => clientGit(ws.dir, [...NO_SIGNATURE, ...args]);
   const branch = clientBranch(project, unit);
   const tip = (branch && hasClientBranch(ws, branch) ? `refs/heads/${branch}` : clientDefaultBranch(ws)) ?? "HEAD";
-  const at = run(["symbolic-ref", "--quiet", "HEAD"]);
+  const at = run2(["symbolic-ref", "--quiet", "HEAD"]);
   const checkedOut = tip === "HEAD" || at.ok && at.stdout.trim() === tip;
   const label = tip === "HEAD" ? "the client HEAD" : `the client branch ${tip.replace(/^refs\/(?:heads|remotes)\//, "")}`;
-  return { dir: ws.dir, prefix: workspacePrefix(ws), tip, label, checkedOut, git: run };
+  return { dir: ws.dir, prefix: workspacePrefix(ws), tip, label, checkedOut, git: run2 };
 }
 function acTestRepos(project, unit, doc, readClient = true) {
   const root = rootRepo(project.root);
@@ -1402,7 +1408,7 @@ function unreachedCommits(project, unit, doc) {
   const none = { commits: [], off: false };
   if (commits.length === 0) return none;
   const ws = workspaceKey(project);
-  const notIn = (run) => (c) => !run(["cat-file", "-e", `${c}^{commit}`]).ok;
+  const notIn = (run2) => (c) => !run2(["cat-file", "-e", `${c}^{commit}`]).ok;
   const rootless = commits.filter(notIn((args) => git(project.root, args)));
   const record2 = project.doc(project.recordFile(unit));
   const map = record2 ? mapLines(record2) : [];
@@ -1548,16 +1554,16 @@ function setFields(raw, updates) {
   const close = doc.bodyStart - 1;
   const cr = (lines2[close] ?? "").endsWith("\r") ? "\r" : "";
   const render2 = (key, value) => (typeof value === "string" ? [`${key}: ${formatScalar(value)}`] : [`${key}:`, ...value.map((v) => `  - ${formatScalar(v)}`)]).map((l) => l + cr);
-  const replaced = /* @__PURE__ */ new Map();
+  const replaced2 = /* @__PURE__ */ new Map();
   const appended = [];
   for (const [key, value] of Object.entries(updates)) {
     const f = doc.fields.find((field2) => field2.key === key);
-    if (f) replaced.set(f.line - 1, { last: f.lastLine - 1, lines: render2(key, value) });
+    if (f) replaced2.set(f.line - 1, { last: f.lastLine - 1, lines: render2(key, value) });
     else appended.push(...render2(key, value));
   }
   const out = [];
   for (let i = 0; i < lines2.length; i++) {
-    const replacement = replaced.get(i);
+    const replacement = replaced2.get(i);
     if (replacement) {
       out.push(...replacement.lines);
       i = replacement.last;
@@ -1634,8 +1640,8 @@ function acTestsDone(project, unit, doc) {
   const repos = acTestRepos(project, unit, doc);
   if (repos.broken) throw refuse("workspace", `${repos.broken}, and the tamper check of ${id} reads its history.`, "/specstral:setup");
   const issues = repos.groups.flatMap(({ repo, commits }) => tamperIssues(project, unit, doc, globs, repo, commits));
-  const [first] = issues;
-  if (first) throw refuse("tamper", issues.map((i) => `${i.path}: ${i.message}`).join(" "), `${first.next} Run specstral check ${id} for the list.`);
+  const [first2] = issues;
+  if (first2) throw refuse("tamper", issues.map((i) => `${i.path}: ${i.message}`).join(" "), `${first2.next} Run specstral check ${id} for the list.`);
 }
 function workspaceStart(project, unit, doc, acTests, named) {
   const ws = readWorkspace(project);
@@ -1669,9 +1675,9 @@ ${files2.join("\n")}
   const past = clientGit(ws.dir, ["rev-list", "--parents", `refs/heads/${branch}`, ...base2.ref ? ["--not", base2.ref] : []]);
   const inDefault = (commit) => base2.ref !== void 0 && clientGit(ws.dir, ["merge-base", "--is-ancestor", commit, base2.ref]).ok;
   const unknown = past.ok ? past.stdout.split("\n").flatMap((line) => {
-    const [commit = "", first, ...merged] = line.split(" ");
+    const [commit = "", first2, ...merged] = line.split(" ");
     if (commit === "" || known2.has(commit)) return [];
-    return first !== void 0 && merged.length > 0 && merged.every(inDefault) ? [] : [commit];
+    return first2 !== void 0 && merged.length > 0 && merged.every(inDefault) ? [] : [commit];
   }) : [];
   if (!past.ok || unknown.length > 0) {
     const slug = unit.type === "M" ? `the slug of its initiative ${unit.parent}` : `the slug of ${id}`;
@@ -1910,7 +1916,7 @@ function localToday() {
 }
 
 // src/version.ts
-var VERSION = true ? "0.26.0" : "dev";
+var VERSION = true ? "0.27.0" : "dev";
 
 // src/commands/status.ts
 var UNIT_BRANCH = /^([iqr])-(\d{3,})-/;
@@ -1925,7 +1931,7 @@ function branches(project) {
   };
 }
 function doneQuicks(project, git2) {
-  const found = [];
+  const found2 = [];
   for (const branch of git2?.unmerged ?? []) {
     const match = UNIT_BRANCH.exec(branch);
     if (match?.[1] !== "q") continue;
@@ -1933,9 +1939,9 @@ function doneQuicks(project, git2) {
     if (project.unit(id)) continue;
     const quick = quickOnRef(project.root, `refs/heads/${branch}`, id);
     if (!quick || scalar(quick.doc, "status") !== "done") continue;
-    found.push({ id, title: scalar(quick.doc, "title") ?? quick.slug });
+    found2.push({ id, title: scalar(quick.doc, "title") ?? quick.slug });
   }
-  return found.sort(byId);
+  return found2.sort(byId);
 }
 function blockers(project, unit) {
   const doc = project.doc(project.recordFile(unit));
@@ -2063,13 +2069,13 @@ var WORKSPACE_BLOCK_LINE = "- Workspace: the client repo is at ";
 function setupLine(project) {
   if (!project.hasConfig) return void 0;
   const template = readTemplate("agents-block.md").replaceAll("\r\n", "\n").trimEnd();
-  const found = agentsBlock(project.root);
+  const found2 = agentsBlock(project.root);
   const outOfDate = "Setup: the AGENTS.md block is out of date \u2192 /specstral:setup";
-  if (!found) return outOfDate;
-  const [ours, theirs] = [blockRevision(found.text), blockRevision(template)];
+  if (!found2) return outOfDate;
+  const [ours, theirs] = [blockRevision(found2.text), blockRevision(template)];
   if (ours !== theirs) return ours < theirs ? outOfDate : void 0;
   const workspace = workspaceKey(project) !== void 0;
-  const block = found.text.split("\n").filter((l) => !(workspace && l.startsWith(WORKSPACE_BLOCK_LINE))).join("\n");
+  const block = found2.text.split("\n").filter((l) => !(workspace && l.startsWith(WORKSPACE_BLOCK_LINE))).join("\n");
   return block === template ? void 0 : outOfDate;
 }
 function runStatus(argv2, cwd2) {
@@ -2246,15 +2252,15 @@ function blobFiles(repo, entries2) {
     if (Number(size2) <= HEAD_BYTES) small.push({ at, ...e });
     else large.push({ at, ...e, size: Number(size2) });
   });
-  const found = /* @__PURE__ */ new Map();
+  const found2 = /* @__PURE__ */ new Map();
   let total = 0;
   const add2 = (at, path, content) => {
     if (isBinary(content)) return;
     const chars2 = content.toString("utf8").length;
-    found.set(at, { path, chars: chars2 });
+    found2.set(at, { path, chars: chars2 });
     total += chars2;
   };
-  const sized = (atLeast) => ({ files: [...found.entries()].sort((a, b) => a[0] - b[0]).map(([, f]) => f), atLeast });
+  const sized = (atLeast) => ({ files: [...found2.entries()].sort((a, b) => a[0] - b[0]).map(([, f]) => f), atLeast });
   for (let i = 0; i < small.length; i += 1e3) {
     if (total > LIMIT) return sized(total);
     const chunk = small.slice(i, i + 1e3);
@@ -2516,8 +2522,8 @@ function pathMatch(project, ws, cwd2, arg) {
   if (rel === void 0) return void 0;
   const name = rel === "" ? "." : rel;
   const client = ws && clientPath(ws, project.root, rel);
-  const inClient = ws !== void 0 && (client !== void 0 || resolve(project.root, rel) === resolve(ws.dir));
-  if (ws && inClient) return { kind: "path", name, resolve: () => pathTarget(clientRepo(ws), name, client ?? "") };
+  const inClient2 = ws !== void 0 && (client !== void 0 || resolve(project.root, rel) === resolve(ws.dir));
+  if (ws && inClient2) return { kind: "path", name, resolve: () => pathTarget(clientRepo(ws), name, client ?? "") };
   return { kind: "path", name, resolve: () => pathTarget(rootRepo2(project.root), name, rel) };
 }
 function branchMatch(project, repo, arg) {
@@ -2651,9 +2657,9 @@ var QUICK_SPEC = {
   Amendments: CONTRACTS.amendments
 };
 function unreached(ctx, unit, doc) {
-  let found = ctx.unreached.get(unit.id);
-  if (!found) ctx.unreached.set(unit.id, found = unreachedCommits(ctx.project, unit, doc));
-  return found;
+  let found2 = ctx.unreached.get(unit.id);
+  if (!found2) ctx.unreached.set(unit.id, found2 = unreachedCommits(ctx.project, unit, doc));
+  return found2;
 }
 function error(ctx, doc, line, rule, message, next3) {
   const path = typeof doc === "string" ? doc : doc.path;
@@ -2808,8 +2814,8 @@ function checkSection(ctx, doc, section, rule) {
   const content = contentLines(doc, section);
   if (rule.kind === "route") {
     if (content.length > 1) error(ctx, doc, content[1]?.line, "section", "## Route has more than one line.", 'write one line: quick, or "<failed rule> \u2192 <route>".');
-    const [first] = content;
-    if (first && first.text !== "quick" && !/^.+ → .+$/.test(first.text)) error(ctx, doc, first.line, "section", `## Route line "${first.text}" is not "quick" or "<failed rule> \u2192 <route>".`, "fix the line format.");
+    const [first2] = content;
+    if (first2 && first2.text !== "quick" && !/^.+ → .+$/.test(first2.text)) error(ctx, doc, first2.line, "section", `## Route line "${first2.text}" is not "quick" or "<failed rule> \u2192 <route>".`, "fix the line format.");
     return;
   }
   for (const line of content) {
@@ -2824,9 +2830,9 @@ function checkSection(ctx, doc, section, rule) {
 function checkContracts(ctx, doc, contracts, kind) {
   const all = sections(doc);
   for (const [title, rule] of Object.entries(contracts)) {
-    const found = all.filter((s) => s.level === 2 && s.title === title);
-    if (found.length > 1) error(ctx, doc, (found[1]?.start ?? 0) + 1, "section", `## ${title} appears ${found.length} times.`, "merge the sections into one.");
-    for (const section of found) checkSection(ctx, doc, section, rule);
+    const found2 = all.filter((s) => s.level === 2 && s.title === title);
+    if (found2.length > 1) error(ctx, doc, (found2[1]?.start ?? 0) + 1, "section", `## ${title} appears ${found2.length} times.`, "merge the sections into one.");
+    for (const section of found2) checkSection(ctx, doc, section, rule);
   }
   const checklists = "Checklist" in contracts ? all.filter((s) => s.level === 2 && s.title === "Checklist") : [];
   for (const sub of all.filter((s) => checklists.some((c) => s.start > c.start && s.start < c.end))) {
@@ -2941,8 +2947,8 @@ function checkUnit(ctx, files2) {
   const seen = /* @__PURE__ */ new Map();
   for (const { doc, kind } of docs) {
     for (const def of localDefinitions(doc, kind)) {
-      const first = seen.get(def.id);
-      if (first) error(ctx, def.doc, def.line, "duplicate-id", `${unit.id}.${def.id} is defined twice (first at ${project.rel(first.doc.path)}:${first.line}).`, "number local IDs in sequence; give this one the next free number.");
+      const first2 = seen.get(def.id);
+      if (first2) error(ctx, def.doc, def.line, "duplicate-id", `${unit.id}.${def.id} is defined twice (first at ${project.rel(first2.doc.path)}:${first2.line}).`, "number local IDs in sequence; give this one the next free number.");
       else seen.set(def.id, def);
     }
   }
@@ -3120,14 +3126,14 @@ function checkAcTests(ctx, scope, withGit) {
   }
   const skipped = /* @__PURE__ */ new Set();
   const skip = (unit, doc) => {
-    const found = unreached(ctx, unit, doc);
-    if (found.commits.length === 0 || skipped.has(unit.id)) return found.commits;
+    const found2 = unreached(ctx, unit, doc);
+    if (found2.commits.length === 0 || skipped.has(unit.id)) return found2.commits;
     skipped.add(unit.id);
-    const shown = found.commits.map((c) => c.slice(0, 12)).join(", ");
-    const why = found.off ? "workspace mode is off" : "its map lines name another workspace path, whose client repo is out of reach";
-    const next3 = found.off ? "to check them, turn workspace mode on with the client repo that holds them (/specstral:setup)." : "to check them, point the workspace: key of config.yaml at the client repo that holds them (/specstral:setup).";
+    const shown = found2.commits.map((c) => c.slice(0, 12)).join(", ");
+    const why = found2.off ? "workspace mode is off" : "its map lines name another workspace path, whose client repo is out of reach";
+    const next3 = found2.off ? "to check them, turn workspace mode on with the client repo that holds them (/specstral:setup)." : "to check them, point the workspace: key of config.yaml at the client repo that holds them (/specstral:setup).";
     warn(ctx, doc.path, "workspace", `${unit.id} records the client AC-test commits ${shown}, and ${why}: check skips the client tamper check and the traceability of ${unit.id}.`, next3, doc.fields.find((f) => f.key === "ac_test_commits")?.line);
-    return found.commits;
+    return found2.commits;
   };
   for (const { unit, doc } of watched) {
     const out = skip(unit, doc);
@@ -3289,16 +3295,16 @@ function globalDuplicates(ctx) {
   const { project } = ctx;
   const seen = /* @__PURE__ */ new Map();
   for (const unit of project.units) {
-    const first = seen.get(unit.id);
-    if (first) error(ctx, unit.dir, void 0, "duplicate-id", `${unit.id} is also ${project.rel(first.dir)}.`, "IDs come only from specstral new; allocate a new ID for one of them.");
+    const first2 = seen.get(unit.id);
+    if (first2) error(ctx, unit.dir, void 0, "duplicate-id", `${unit.id} is also ${project.rel(first2.dir)}.`, "IDs come only from specstral new; allocate a new ID for one of them.");
     else seen.set(unit.id, unit);
   }
   const rows = /* @__PURE__ */ new Map();
   for (const initiative of project.units.filter((u) => u.type === "I")) {
     const doc = project.doc(initiative.file);
     for (const row of project.rows(initiative)) {
-      const first = rows.get(row.id);
-      if (doc && first) error(ctx, doc, row.line, "duplicate-id", `the ${row.id} row is also at ${first}.`, "allocate a new ID with specstral new M --in I-###.");
+      const first2 = rows.get(row.id);
+      if (doc && first2) error(ctx, doc, row.line, "duplicate-id", `the ${row.id} row is also at ${first2}.`, "allocate a new ID with specstral new M --in I-###.");
       else rows.set(row.id, `${project.rel(initiative.file)}:${row.line}`);
     }
   }
@@ -4296,8 +4302,8 @@ function roundOf(f, round) {
   if (votes.length - refuted > methods.length - need) return "open";
   return void 0;
 }
-function ended(f, method, first = false) {
-  return (f.tries?.[tryKey(method, first ? void 0 : f.recheck)] ?? 0) >= 2;
+function ended(f, method, first2 = false) {
+  return (f.tries?.[tryKey(method, first2 ? void 0 : f.recheck)] ?? 0) >= 2;
 }
 var tryKey = (method, round) => round === void 0 ? method : `${method}@${round}`;
 function byNumber(a, b) {
@@ -4493,9 +4499,9 @@ function cut2(text, quotes, cite = CITE) {
     let end = ends[0];
     if (quotes) {
       const last = m[3] === void 0 ? void 0 : Number(m[3]);
-      const found = [...ends].reverse().find((j) => quotes.find(path, Number(m[2]), text.slice(open + 1, j), last) !== void 0);
-      if (found === void 0) misses.push(at);
-      else end = found;
+      const found2 = [...ends].reverse().find((j) => quotes.find(path, Number(m[2]), text.slice(open + 1, j), last) !== void 0);
+      if (found2 === void 0) misses.push(at);
+      else end = found2;
     }
     const stop = end === void 0 ? text.length : end + 1;
     out += `${text.slice(from, start)}${at}${m[4] ?? ""}`;
@@ -4687,13 +4693,13 @@ function earlier(ctx, quotes, f, block, out) {
     }
     return true;
   }
-  const run = state.runs?.length;
-  if (!run) return false;
+  const run2 = state.runs?.length;
+  if (!run2) return false;
   const file = f.location.replace(/:\d+$/, "");
   const cites = (text) => [...text.matchAll(/([^\s"'`(\[]+):(\d+)/g)].some((m) => `${quotes.path(m[1])}:${m[2]}` === f.location);
   const lines2 = quotes.lines(file);
   const gone = (g) => !lines2 || !lines2.some((_, at) => fingerprint(repoPath(ctx, file), g.bugClass, lines2, at + 1) === g.fingerprint);
-  const moved = state.findings.find((g) => g.recheck === run && !g.closed && g.location.replace(/:\d+$/, "") === file && g.bugClass === f.bugClass && roundOf(g, run) === "open" && g.votes.some((v) => v.round === run && v.verdict !== "refuted" && cites(v.evidence)) && gone(g));
+  const moved = state.findings.find((g) => g.recheck === run2 && !g.closed && g.location.replace(/:\d+$/, "") === file && g.bugClass === f.bugClass && roundOf(g, run2) === "open" && g.votes.some((v) => v.round === run2 && v.verdict !== "refuted" && cites(v.evidence)) && gone(g));
   if (!moved) return false;
   moved.location = f.location;
   moved.fingerprint = f.fingerprint;
@@ -4852,10 +4858,10 @@ function resultOf(f) {
   if (f.suppressed) return "listed: suppressed in source";
   const methods = methodsOf(f);
   if (methods.length === 0) return "listed";
-  const first = f.votes.filter((v) => v.round === void 0);
-  const refuted = first.filter((v) => v.verdict === "refuted");
-  const confirmed = first.find((v) => v.verdict === "confirmed");
-  const plausible = first.find((v) => v.verdict === "plausible");
+  const first2 = f.votes.filter((v) => v.round === void 0);
+  const refuted = first2.filter((v) => v.verdict === "refuted");
+  const confirmed = first2.find((v) => v.verdict === "confirmed");
+  const plausible = first2.find((v) => v.verdict === "plausible");
   let result;
   if (refuted.length * 2 > methods.length) {
     if (f.severity === "Critical" && confirmed) result = `plausible: ${confirmed.trigger ?? confirmed.evidence}`;
@@ -4873,8 +4879,8 @@ function resultOf(f) {
   return result;
 }
 function notRevalidated(state, f) {
-  const run = state.runs?.length;
-  return run !== void 0 && f.recheck === run && !f.closed && roundOf(f, run) === void 0;
+  const run2 = state.runs?.length;
+  return run2 !== void 0 && f.recheck === run2 && !f.closed && roundOf(f, run2) === void 0;
 }
 var verified = (f) => {
   const r = resultOf(f);
@@ -4936,13 +4942,13 @@ function summary(state, scope) {
 var ids = (list2) => list2.length === 0 ? "none" : [...list2].sort(byNumber).map((f) => f.id).join(", ");
 function changes(state) {
   const n = state.runs.length;
-  const run = state.runs.at(-1);
-  const isNew = (f) => Number(f.id.slice(2)) >= run.firstNew;
+  const run2 = state.runs.at(-1);
+  const isNew = (f) => Number(f.id.slice(2)) >= run2.firstNew;
   const closedNow = (f, word) => f.closedIn === n && f.closed.startsWith(word);
   const waiting = state.findings.filter((f) => notRevalidated(state, f));
   const open = state.findings.filter((f) => !isNew(f) && !f.closed && !resultOf(f).startsWith("rejected") && !waiting.includes(f));
   return [
-    `- Run before: head ${run.before}`,
+    `- Run before: head ${run2.before}`,
     `- Fixed: ${ids(state.findings.filter((f) => f.closed !== void 0 && closedNow(f, "fixed")))}`,
     `- False positive: ${ids(state.findings.filter((f) => f.closed !== void 0 && closedNow(f, "false positive")))}`,
     `- Still open: ${ids(open)}`,
@@ -5024,10 +5030,10 @@ function dateOf(d) {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
 function keepReport(root, scope, state) {
-  const run = state.runs?.at(-1);
-  if (run) delete run.open;
-  if (!run?.keep) return;
-  delete run.keep;
+  const run2 = state.runs?.at(-1);
+  if (run2) delete run2.open;
+  if (!run2?.keep) return;
+  delete run2.keep;
   const path = join12(root, reportPathOf(scope));
   if (!existsSync8(path)) return;
   const kept = readdirSync5(join12(root, scope.folder)).filter((f) => /^report-\d{4}-\d{2}-\d{2}-\d+\.md$/.test(f)).length;
@@ -5125,8 +5131,8 @@ function sarifOf(text) {
   const o = obj(log);
   return o && o.version === "2.1.0" && Array.isArray(o.runs) ? o : void 0;
 }
-function ruleOf(run, result) {
-  const tool = obj(run.tool);
+function ruleOf(run2, result) {
+  const tool = obj(run2.tool);
   const driver = obj(tool?.driver);
   const extensions = arr(tool?.extensions).map(obj);
   const ref = obj(result.rule);
@@ -5222,7 +5228,7 @@ function add(ctx, tally, f) {
   tally.lines.push(`finding: ${f.id} ${encodePath(f.location)} ${f.bugClass}`);
   if (redactFinding(f)) tally.lines.push(`redacted: ${f.id}`);
 }
-function sarifResult(ctx, quotes, tally, run, source, result) {
+function sarifResult(ctx, quotes, tally, run2, source, result) {
   const kind = str(result.kind);
   if (kind === "pass" || kind === "notApplicable" || kind === "informational" || result.baselineState === "absent") {
     tally.notOpen++;
@@ -5253,7 +5259,7 @@ function sarifResult(ctx, quotes, tally, run, source, result) {
     else tally.lines.push(`rejected: quote not found: ${encodePath(start === void 0 ? file : `${file}:${start}`)}`);
     return;
   }
-  const rule = ruleOf(run, result);
+  const rule = ruleOf(run2, result);
   const bugClass = clean(str(result.ruleId) ?? str(obj(result.rule)?.id) ?? str(rule?.id)) || "sarif-result";
   const repo = repoPath(ctx, file);
   let location = file;
@@ -5327,12 +5333,12 @@ function importReport(ctx, file, input) {
   if (sarif) {
     if (input) return refused(`--file ${file} is a SARIF 2.1.0 file, which the CLI parses: --input is the return of a free-form normalizer.`, `run specstral baseline import --file ${encodePath(checked.shown)} again, with no --input.`);
     for (const r of arr(sarif.runs)) {
-      const run = obj(r);
-      if (!run) continue;
-      const source2 = clean(str(obj(obj(run.tool)?.driver)?.name)) || sourceOf(checked.abs);
-      for (const result of arr(run.results)) {
+      const run2 = obj(r);
+      if (!run2) continue;
+      const source2 = clean(str(obj(obj(run2.tool)?.driver)?.name)) || sourceOf(checked.abs);
+      for (const result of arr(run2.results)) {
         const o = obj(result);
-        if (o) sarifResult(ctx, quotes, tally, run, source2, o);
+        if (o) sarifResult(ctx, quotes, tally, run2, source2, o);
       }
     }
     if (tally.lines.some((l) => l.startsWith("finding: "))) ctx.state.reported = false;
@@ -5676,14 +5682,14 @@ function scan(root, ws, scope) {
   const finished = loaded !== void 0 && isFinished(loaded, dueVerifiers(loaded).length);
   const head2 = commitOf(scope.repo, "HEAD");
   if (!head2) return refused(`${scope.repo.client ? `the client repo ${scope.repo.label}` : "the root"} has no commit yet, so the baseline has no head.`, "commit the files, then run /specstral:review --baseline again.");
-  const found = scanFiles(scope.repo, scope.rel);
-  if (found instanceof Refusal) return found;
+  const found2 = scanFiles(scope.repo, scope.rel);
+  if (found2 instanceof Refusal) return found2;
   const listed2 = uncommitted(scope.repo, scope.rel);
   if (listed2 instanceof Refusal) return listed2;
   const changed = listed2.filter((p) => !p.slice(scope.repo.prefix.length).startsWith(OWN));
   const state = loaded ?? newState(scope, head2);
-  state.files = found.files;
-  state.secrets = found.secrets;
+  state.files = found2.files;
+  state.secrets = found2.secrets;
   const later2 = loaded && loaded.units.length > 0 ? applyChanges(state, scope, () => differsFrom(scope.repo, scope.rel, loaded.heads.latest)) : { changed: [], folders: [], reopened: [] };
   if (finished && later2.changed.length === 0) {
     return refused(`the baseline of ${scope.slug} is finished at ${state.heads.latest}: no file of a covered unit changed since, and its report is written.`, `delete ${scope.folder}/ for a full new run, then run specstral baseline scan again.`);
@@ -5705,11 +5711,11 @@ function scan(root, ws, scope) {
   }
   for (const path of later2.changed) lines2.push(`changed: ${encodePath(path)}`);
   for (const path of later2.folders) lines2.push(`new folder: ${encodePath(path)}`);
-  for (const f of found.files) {
+  for (const f of found2.files) {
     lines2.push(`file: ${encodePath(f.path)} ${f.chars}`);
     for (const [cls, at] of Object.entries(f.hits)) lines2.push(`hit: ${encodePath(f.path)} ${cls} ${at.join(",")}`);
   }
-  for (const path of found.secrets) lines2.push(`secret: ${encodePath(path)}`);
+  for (const path of found2.secrets) lines2.push(`secret: ${encodePath(path)}`);
   return lines2;
 }
 var AREA = /^area:\s+(.+?)\s+(\S+)\s+(\S+)\s*$/;
@@ -5737,8 +5743,8 @@ function units(root, scope, opts, stdin) {
   const state = loadState(root, scope);
   if (state instanceof Refusal) return state;
   if (!state) return refused(`the scope ${scope.slug} has no baseline state.`, `run specstral baseline scan${scope.path !== void 0 ? ` ${scope.path}` : ""} first.`);
-  const first = state.units.length === 0;
-  if (first) {
+  const first2 = state.units.length === 0;
+  if (first2) {
     const areas = parseMap(stdin());
     if (areas instanceof Refusal) return areas;
     state.areas = areas;
@@ -5897,8 +5903,8 @@ function latestTag(ws, ref) {
   for (const name of names) {
     const m = TAG.exec(name);
     if (!m) continue;
-    const found = { name, prefix: m[1] ?? "", version: version(m, 2) };
-    if (!best || compare(found.version, best.version) > 0) best = found;
+    const found2 = { name, prefix: m[1] ?? "", version: version(m, 2) };
+    if (!best || compare(found2.version, best.version) > 0) best = found2;
   }
   return best;
 }
@@ -5927,11 +5933,11 @@ function changelogAt(ws, ref, files2) {
   if (file === void 0 || text === void 0) return void 0;
   const lines2 = text.split("\n").map((l) => l.replace(/\r$/, ""));
   const outside = outsideFences(lines2);
-  const found = lines2.flatMap((line2, at) => {
+  const found2 = lines2.flatMap((line2, at) => {
     const m = outside[at] ? headingVersion(line2) : void 0;
     return m ? [{ at, m }] : [];
   });
-  const [newest] = found;
+  const [newest] = found2;
   if (!newest) return void 0;
   const current = version(newest.m, 1);
   const line = lines2[newest.at] ?? "";
@@ -6188,9 +6194,9 @@ function versionFacts(changes2, initiative, ws, ref) {
   let versionFile = "none";
   for (const [file, parse2] of VERSION_FILES) {
     const text = files2.includes(file) ? fileAt(ws, ref, file) : void 0;
-    const found = text === void 0 ? void 0 : parse2(text);
-    if (found !== void 0 && wanted.has(found)) {
-      versionFile = `${file} ${found}`;
+    const found2 = text === void 0 ? void 0 : parse2(text);
+    if (found2 !== void 0 && wanted.has(found2)) {
+      versionFile = `${file} ${found2}`;
       break;
     }
   }
@@ -6221,37 +6227,1231 @@ function runWorkspace(argv2, cwd2) {
   return releaseSet(cwd2, ids2);
 }
 
-// src/hooks/pre-tool-use.ts
-import { readFileSync as readFileSync15, realpathSync as realpathSync4 } from "node:fs";
-import { basename as basename2, dirname as dirname2, isAbsolute as isAbsolute7, join as join14, relative as relative10, resolve as resolve5 } from "node:path";
-var EDIT_TOOLS = ["Edit", "Write", "MultiEdit", "NotebookEdit"];
-function parseInput(raw, cwd2) {
+// src/hooks/guard.ts
+import { existsSync as existsSync11, readFileSync as readFileSync15, statSync as statSync7 } from "node:fs";
+import { dirname as dirname3, join as join16, resolve as resolve7 } from "node:path";
+
+// src/hooks/client-git.ts
+import { sep as sep5 } from "node:path";
+
+// src/hooks/input.ts
+import { realpathSync as realpathSync4 } from "node:fs";
+import { basename as basename2, dirname as dirname2, join as join14 } from "node:path";
+function parseCall(raw, cwd2) {
   const data2 = JSON.parse(raw);
   if (typeof data2 !== "object" || data2 === null) return void 0;
-  const { cwd: dir2, tool_name: tool, tool_input: input } = data2;
-  if (typeof tool !== "string" || !EDIT_TOOLS.includes(tool) || typeof input !== "object" || input === null) return void 0;
-  const { file_path: file, notebook_path: notebook } = input;
-  const path = file ?? notebook;
-  if (typeof path !== "string" || path === "" || dir2 !== void 0 && typeof dir2 !== "string") return void 0;
-  return { cwd: dir2 ?? cwd2, file: path };
+  const { cwd: dir2 = cwd2, tool_name: tool, tool_input: input, agent_type: agent } = data2;
+  if (typeof tool !== "string" || typeof input !== "object" || input === null || typeof dir2 !== "string") return void 0;
+  return { cwd: dir2, tool, input, agent };
+}
+function denial(reason) {
+  return JSON.stringify({ hookSpecificOutput: { hookEventName: "PreToolUse", permissionDecision: "deny", permissionDecisionReason: reason } });
 }
 function realPath(path) {
   try {
     return realpathSync4.native(path);
   } catch {
-    try {
-      return join14(realpathSync4.native(dirname2(path)), basename2(path));
-    } catch {
-      return path;
-    }
+    return dirname2(path) === path ? path : join14(realPath(dirname2(path)), basename2(path));
   }
 }
-function decide(raw, cwd2) {
-  const input = parseInput(raw, cwd2);
-  if (!input) return "";
-  const project = new Project(findRoot(input.cwd));
-  const file = relative10(realPath(project.root), realPath(resolve5(input.cwd, input.file)));
-  if (file === "" || file.startsWith("..") || isAbsolute7(file)) return "";
+
+// src/hooks/shell.ts
+import { homedir } from "node:os";
+import { basename as basename3, isAbsolute as isAbsolute7, resolve as resolve5 } from "node:path";
+function splitArgs(words, { short = "", long = [], pairs = [] }, first2 = false) {
+  const options2 = [];
+  const operands = [];
+  let i = 0;
+  for (; i < words.length; i++) {
+    const word = words[i];
+    const { text } = word;
+    if (text === "--") return { options: options2, operands: operands.concat(words.slice(i + 1)) };
+    if (!text.startsWith("-") || text === "-") {
+      if (first2) return { options: options2, operands: words.slice(i) };
+      operands.push(word);
+    } else if (text.startsWith("--")) {
+      const equals = text.indexOf("=");
+      const name = text.slice(2, equals === -1 ? void 0 : equals);
+      if (pairs.includes(name)) i++;
+      if (equals !== -1) options2.push({ name, value: { ...word, text: text.slice(equals + 1) } });
+      else options2.push({ name, value: long.includes(name) || pairs.includes(name) ? words[++i] : void 0 });
+    } else {
+      for (let j = 1; j < text.length; j++) {
+        const name = text[j];
+        const rest = text.slice(j + 1);
+        if (!short.includes(name)) {
+          options2.push({ name });
+          continue;
+        }
+        options2.push({ name, value: rest ? { ...word, text: rest } : words[++i] });
+        break;
+      }
+    }
+  }
+  return { options: options2, operands };
+}
+var has = ({ options: options2 }, names = []) => options2.some(({ name }) => names.includes(name));
+var program = (words) => basename3(words[0]?.text ?? "");
+var XARGS = { short: "InPLsdEaRSJ", long: ["max-args", "max-procs", "max-chars", "delimiter", "arg-file"] };
+function replaced({ words }) {
+  const option = splitArgs(words.slice(1), XARGS, true).options.find((o) => ["I", "J", "i", "replace"].includes(o.name));
+  return option && (option.value?.text ?? "{}");
+}
+var WRAPPERS = /* @__PURE__ */ new Map([
+  ["sudo", { short: "ughpCTRDrtU", long: ["user", "group", "host", "prompt", "chdir", "chroot"], assigns: true }],
+  ["command", {}],
+  ["exec", { short: "a" }],
+  ["time", { short: "fo" }],
+  ["nohup", {}],
+  ["nice", { short: "n", long: ["adjustment"] }],
+  ["timeout", { short: "sk", long: ["signal", "kill-after"], skip: 1 }],
+  ["env", { short: "uCSP", long: ["unset", "chdir", "split-string"], assigns: true }],
+  ["xargs", XARGS],
+  ["npx", { short: "pcw", long: ["package", "call", "workspace"] }],
+  ["bunx", { short: "p", long: ["package"] }],
+  ["pnpm", { short: "CF", long: ["dir", "filter"], sub: "exec" }],
+  ["uv", { short: "pw", long: ["with", "python", "env-file", "extra", "group", "package", "project", "directory"], sub: "run" }],
+  ["poetry", { short: "CP", long: ["directory", "project"], sub: "run" }],
+  ["pipenv", { sub: "run" }],
+  ["bundle", { sub: "exec" }]
+]);
+var SHELLS = /* @__PURE__ */ new Set(["bash", "sh", "zsh", "dash", "ksh"]);
+var MAX_SCRIPTS = 10;
+var MAX_CALLED = 1e6;
+var ASSIGNMENT = /^[A-Za-z_]\w*\+?=/;
+var ASSIGNS = /([A-Za-z_]\w*)(?:\[[^\]\s]*\])?\+?=/y;
+var PLAIN = /[^ \t\r\n\\'"`$<>|&;()]+/y;
+var OPENS = /(?:if|while|until|for|select|case|function|\{|\[\[)(?=[\s;&|()<>]|$)|\(\(?/y;
+var CLOSES = /;;&|;;|;&|\)|(?:then|elif|else|fi|do|done|esac|\})(?=[\s;&|()<>]|$)/y;
+var REDIRECT = /(\d*)(<<<|<<-?|<>|<&|<(?!\()|>>|>\||>&|>(?!\())|&>>?/y;
+var BODY_START = /^\{(?:\s|#.*\n)*$/;
+var BODY_END = /^\s*(?:;(?:\s|#.*\n)*)?\}/;
+var isArguments = (word) => word.dynamic && word.text === "$@";
+var newWord = () => ({ text: "", quoted: false, dynamic: false, brace: false });
+function unreadable() {
+  throw new Error("unreadable shell text");
+}
+function pathOf(word, folder) {
+  const path = word.quoted ? word.text : word.text.replace(/^~(?=\/|$)/, homedir());
+  const shown = !word.dynamic && (word.quoted || !/[*?[{~]/.test(path)) && (folder !== void 0 || isAbsolute7(path));
+  return shown ? resolve5(folder ?? "/", path) : void 0;
+}
+function follow(folder, words) {
+  const { operands: [target, ...rest] } = splitArgs(words.slice(1), {});
+  if (!target) return program(words) === "cd" ? homedir() : void 0;
+  return program(words) === "popd" || target.text === "-" || rest.length > 0 ? void 0 : pathOf(target, folder);
+}
+function findActions(words) {
+  const actions = [];
+  let start = -1;
+  words.forEach(({ text }, i) => {
+    if (start === -1) {
+      if (/^-(?:exec|ok)(?:dir)?$/.test(text)) start = i + 1;
+    } else if (text === ";" || text === "+" && words[i - 1]?.text === "{}") {
+      actions.push(words.slice(start, i));
+      start = -1;
+    }
+  });
+  return actions;
+}
+var Reader = class {
+  commands = [];
+  text = "";
+  pos = 0;
+  place;
+  // The current folder.
+  subshell = false;
+  scope;
+  from;
+  heredocs = [];
+  scripts = 0;
+  last;
+  // The last simple command of the text.
+  functions = /* @__PURE__ */ new Map();
+  // The functions whose body is one command with "$@".
+  calling = false;
+  called = 0;
+  constructor(folder) {
+    this.place = folder;
+  }
+  // Reads a whole text as a list of commands.
+  script(text, scope) {
+    if (this.scripts === MAX_SCRIPTS) unreadable();
+    const saved = { text: this.text, pos: this.pos, scope: this.scope, heredocs: this.heredocs, last: this.last };
+    this.scripts++;
+    Object.assign(this, { text, pos: 0, scope, heredocs: [] });
+    this.list([""]);
+    Object.assign(this, saved);
+    this.scripts--;
+  }
+  at(pattern2) {
+    pattern2.lastIndex = this.pos;
+    return pattern2.exec(this.text) ?? void 0;
+  }
+  match(pattern2) {
+    const found2 = this.at(pattern2);
+    if (found2) this.pos += found2[0].length;
+    return found2;
+  }
+  // Skips blanks and a comment.
+  blank() {
+    this.match(/(?:[ \t\r]+|\\\n)+/y);
+    if (this.text[this.pos] !== "#") return;
+    const end = this.text.indexOf("\n", this.pos);
+    this.pos = end === -1 ? this.text.length : end;
+  }
+  // Skips blanks, comments, and new lines. A heredoc body starts after a new line.
+  gap() {
+    for (this.blank(); this.text[this.pos] === "\n"; this.blank()) {
+      this.pos++;
+      if (this.heredocs.length > 0) this.bodies();
+    }
+  }
+  bodies() {
+    const heredocs = this.heredocs;
+    this.heredocs = [];
+    for (const { redirect, strip } of heredocs) {
+      const lines2 = [];
+      while (this.pos < this.text.length) {
+        const end = this.text.indexOf("\n", this.pos);
+        const stop = end === -1 ? this.text.length : end;
+        const line = this.text.slice(this.pos, stop);
+        this.pos = Math.min(stop + 1, this.text.length);
+        const bare = strip ? line.replace(/^\t+/, "") : line;
+        if (bare === redirect.target.text) break;
+        lines2.push(bare);
+      }
+      redirect.body = lines2.join("\n");
+    }
+    for (const { redirect, place, then } of heredocs) {
+      if (!redirect.target.quoted) this.attempt(() => this.expansions(redirect.body ?? "", place));
+      if (then) this.attempt(then);
+    }
+  }
+  // Reads a heredoc body. One that it cannot read stops only itself: the shell still runs the commands
+  // around it. The limit of nested scripts stops the whole read.
+  attempt(read2) {
+    const saved = { ...this };
+    try {
+      read2();
+    } catch (error2) {
+      if (this.scripts === MAX_SCRIPTS) throw error2;
+      Object.assign(this, saved);
+    }
+  }
+  // Reads the `$(…)` and the backticks in a heredoc body whose end word has no quotes. A quote is
+  // plain text there.
+  expansions(text, place) {
+    if (this.scripts === MAX_SCRIPTS) unreadable();
+    const saved = { text: this.text, pos: this.pos, place: this.place, last: this.last };
+    const word = newWord();
+    this.scripts++;
+    Object.assign(this, { text, pos: 0, place });
+    for (; ; ) {
+      this.match(/[^\\$`]+/y);
+      const char = this.text[this.pos];
+      if (char === void 0) break;
+      if (char === "$") this.dollar(word, true);
+      else if (char === "`") this.backticks(word, true);
+      else this.pos += 2;
+    }
+    Object.assign(this, saved);
+    this.scripts--;
+  }
+  // Reads commands up to one of the closing words, or '' for the end of the text, and returns it.
+  list(ends) {
+    for (; ; ) {
+      this.gap();
+      if (this.pos === this.text.length) return ends.includes("") ? "" : unreadable();
+      const end = this.match(CLOSES)?.[0];
+      if (end !== void 0) return ends.includes(end) ? end : unreadable();
+      if (!this.match(/;/y)) this.andOr();
+    }
+  }
+  andOr() {
+    const before = this.place;
+    const start = this.commands.length;
+    for (; ; ) {
+      this.pipeline();
+      this.blank();
+      if (!this.match(/&&|\|\|/y)) break;
+      this.gap();
+    }
+    if (!this.match(/&/y)) return;
+    this.place = before;
+    for (const command of this.commands.slice(start)) command.subshell = true;
+  }
+  pipeline() {
+    const before = this.place;
+    const starts = [];
+    do {
+      if (starts.length > 0) this.gap();
+      this.place = before;
+      starts.push(this.commands.length);
+      this.command();
+      this.blank();
+    } while (this.match(/\|(?!\|)&?/y));
+    if (starts.length === 1) return;
+    this.place = before;
+    const pipe = { parts: starts.map((start, i) => this.commands.slice(start, starts[i + 1])) };
+    pipe.parts.forEach((commands, part2) => {
+      for (const command of commands) {
+        command.subshell = true;
+        if (!command.pipe) Object.assign(command, { pipe, part: part2 });
+      }
+    });
+  }
+  command() {
+    this.blank();
+    while (this.match(/(?:!|time(?:[ \t]+-p)?)(?=[ \t])/y)) this.blank();
+    const open = this.match(OPENS)?.[0];
+    if (open === void 0) this.simple();
+    else this.compound(open);
+  }
+  compound(open) {
+    const scope = { redirects: [], parent: this.scope };
+    this.scope = scope;
+    this.body(open);
+    this.scope = scope.parent;
+    do
+      this.blank();
+    while (this.redirect(scope.redirects));
+  }
+  body(open) {
+    if (open === "((") this.arithmetic();
+    else if (open === "(") this.nested(() => this.list([")"]));
+    else if (open === "{") this.list(["}"]);
+    else if (open === "[[") this.condition();
+    else if (open === "case") this.cases();
+    else if (open === "if") {
+      this.list(["then"]);
+      while (this.list(["then", "elif", "else", "fi"]) !== "fi") ;
+    } else if (open === "function") {
+      this.blank();
+      const name = this.word()?.text ?? "";
+      this.match(/[ \t]*\([ \t]*\)/y);
+      this.definition(name);
+    } else {
+      if (open === "for" || open === "select") this.loopWords();
+      this.list(["do"]);
+      this.list(["done"]);
+    }
+  }
+  // The body of a function: its commands count, and a `cd` in it runs only at a call. When the body is
+  // one command with "$@", the command counts only at each call.
+  definition(name) {
+    const before = this.place;
+    this.gap();
+    const start = this.pos;
+    this.command();
+    this.place = before;
+    this.functions.delete(name);
+    const { last, text } = this;
+    if (last?.words.filter(isArguments).length !== 1) return;
+    if (!BODY_START.test(text.slice(start, last.start)) || !BODY_END.test(text.slice(last.end))) return;
+    this.commands.splice(last.first, last.after - last.first);
+    this.functions.set(name, last);
+  }
+  // Runs a simple command, or the body of the function that it calls. A call in that body is not followed.
+  call(words, assignments, redirects) {
+    const body = this.calling ? void 0 : this.functions.get(words[0]?.text ?? "");
+    if (body) this.called += body.end - body.start;
+    if (!body || this.called > MAX_CALLED) return this.run(words, assignments, redirects, this.from);
+    this.calling = true;
+    this.run(
+      body.words.flatMap((word) => isArguments(word) ? words.slice(1) : [word]),
+      [...assignments, ...body.assignments],
+      // The last redirect wins: the one of the command, then of the braces, then of the call.
+      [...redirects, ...body.scope?.redirects ?? [], ...body.redirects],
+      this.from
+    );
+    this.calling = false;
+  }
+  loopWords() {
+    this.blank();
+    if (this.match(/\(\(/y)) return this.arithmetic();
+    do
+      this.blank();
+    while (!this.at(/do(?=\s)/y) && this.word());
+  }
+  condition() {
+    for (; ; ) {
+      this.gap();
+      if (this.match(/\]\](?=[\s;&|)]|$)/y)) return;
+      if (!this.word() && !this.match(/[<>|&()]/y)) unreadable();
+    }
+  }
+  cases() {
+    this.blank();
+    this.word();
+    this.gap();
+    if (!this.match(/in(?=\s)/y)) unreadable();
+    for (; ; ) {
+      this.gap();
+      if (this.match(/esac(?=[\s;&|)]|$)/y)) return;
+      this.match(/\(/y);
+      do {
+        this.blank();
+        this.word();
+        this.blank();
+      } while (this.match(/\|/y));
+      if (!this.match(/\)/y)) unreadable();
+      if (this.list([";;", ";&", ";;&", "esac"]) === "esac") return;
+    }
+  }
+  // Runs a part that has its own current folder.
+  nested(read2) {
+    const { place, subshell } = this;
+    this.subshell = true;
+    read2();
+    Object.assign(this, { place, subshell });
+  }
+  // `$(…)`, `<(…)`, and `>(…)`, after the bracket. The output goes to a word, not to the scope around.
+  substitution() {
+    const { scope, heredocs } = this;
+    Object.assign(this, { scope: void 0, heredocs: [] });
+    this.nested(() => this.list([")"]));
+    Object.assign(this, { scope, heredocs });
+  }
+  simple() {
+    const words = [];
+    const assignments = [];
+    const redirects = [];
+    const start = this.pos;
+    for (; ; ) {
+      this.blank();
+      if (this.redirect(redirects)) continue;
+      const name = words.length === 0 ? this.match(ASSIGNS)?.[1] : void 0;
+      if (name !== void 0) {
+        assignments.push({ name, value: this.word() ?? newWord() });
+        continue;
+      }
+      const word = this.word();
+      if (!word) break;
+      words.push(word);
+      if (words.length === 1 && this.match(/[ \t]*\([ \t]*\)/y)) return this.definition(word.text);
+    }
+    if (words.length + assignments.length + redirects.length === 0) unreadable();
+    const first2 = this.commands.length;
+    this.call(words, assignments, redirects);
+    this.last = { words, assignments, redirects, scope: this.scope, start, end: this.pos, first: first2, after: this.commands.length };
+  }
+  redirect(redirects) {
+    const found2 = this.match(REDIRECT);
+    if (!found2) return false;
+    const [both, digits = "", op = ">"] = found2;
+    this.blank();
+    const target = this.word() ?? unreadable();
+    const fd = digits === "" ? op.startsWith("<") ? 0 : 1 : Number(digits);
+    const redirect = { fd, op, target };
+    if (both.startsWith("&") || op === ">&" && digits === "" && !/^(?:\d+|-)$/.test(target.text)) {
+      redirects.push({ fd: 1, op: ">", target }, { fd: 2, op: ">&", target: { ...newWord(), text: "1" } });
+      return true;
+    }
+    if (op === "<<<") redirect.body = target.text;
+    if (op === "<<" || op === "<<-") this.heredocs.push({ redirect, strip: op === "<<-", place: this.place });
+    redirects.push(redirect);
+    return true;
+  }
+  word() {
+    const word = newWord();
+    const start = this.pos;
+    for (; ; ) {
+      const plain = this.match(PLAIN)?.[0];
+      if (plain !== void 0) {
+        word.text += plain;
+        word.brace ||= plain.includes("{");
+      }
+      const char = this.text[this.pos];
+      if (char === "\\") this.escape(word);
+      else if (char === "'") this.single(word);
+      else if (char === '"') this.double(word);
+      else if (char === "$") this.dollar(word, false);
+      else if (char === "`") this.backticks(word, false);
+      else if (this.match(/[<>]\(/y)) this.output(word, () => this.substitution());
+      else if (char === "(" && this.pos > start && /[?*+@!]/.test(this.text[this.pos - 1])) word.text += (this.match(/\([^()'"\n]*\)/y) ?? unreadable())[0];
+      else if (char === "(" && this.text[this.pos - 1] === "=") this.array();
+      else return this.pos === start ? void 0 : word;
+    }
+  }
+  array() {
+    this.pos++;
+    do
+      this.gap();
+    while (this.word());
+    if (!this.match(/\)/y)) unreadable();
+  }
+  escape(word) {
+    const next3 = this.text[this.pos + 1];
+    this.pos = Math.min(this.pos + 2, this.text.length);
+    if (next3 === "\n") return;
+    word.text += next3 ?? "\\";
+    word.quoted = true;
+  }
+  single(word) {
+    const end = this.text.indexOf("'", this.pos + 1);
+    if (end === -1) unreadable();
+    word.text += this.text.slice(this.pos + 1, end);
+    word.quoted = true;
+    this.pos = end + 1;
+  }
+  double(word) {
+    word.quoted = true;
+    this.pos++;
+    for (; ; ) {
+      word.text += this.match(/[^"\\$`]+/y)?.[0] ?? "";
+      const char = this.text[this.pos];
+      if (char === "$") this.dollar(word, true);
+      else if (char === "`") this.backticks(word, true);
+      else if (char === "\\") {
+        const next3 = this.text[this.pos + 1] ?? unreadable();
+        word.text += next3 === "\n" ? "" : '$`"\\'.includes(next3) ? next3 : `\\${next3}`;
+        this.pos += 2;
+      } else if (char === '"') {
+        this.pos++;
+        return;
+      } else unreadable();
+    }
+  }
+  // A `$'…'` string.
+  ansi(word) {
+    word.quoted = true;
+    for (; ; ) {
+      word.text += this.match(/[^'\\]+/y)?.[0] ?? "";
+      const char = this.text[this.pos++] ?? unreadable();
+      if (char === "'") return;
+      const next3 = this.text[this.pos++] ?? unreadable();
+      word.text += next3 === "n" ? "\n" : next3 === "t" ? "	" : next3;
+    }
+  }
+  dollar(word, inDouble) {
+    if (this.match(/\$\(\(/y)) return this.output(word, () => this.arithmetic());
+    if (this.match(/\$\(/y)) return this.output(word, () => this.substitution());
+    if (!inDouble && this.match(/\$'/y)) return this.ansi(word);
+    const braced = this.match(/\$\{[#!]?(\w*)/y);
+    const name = braced ? `\${${braced[1]}}` : this.match(/\$(?:[A-Za-z_]\w*|[\d@*#?$!-])/y)?.[0];
+    if (braced) this.parameter(inDouble);
+    if (name !== void 0) word.dynamic = true;
+    else if (this.text[++this.pos] !== '"' || inDouble) word.text += "$";
+    word.text += name ?? "";
+  }
+  output(word, read2) {
+    read2();
+    word.text += "$()";
+    word.dynamic = true;
+  }
+  // The rest of a `${…}`.
+  parameter(inDouble) {
+    const inner = newWord();
+    for (; ; ) {
+      this.match(/[^}\\'"`$]+/y);
+      const char = this.text[this.pos];
+      if (char === "}") {
+        this.pos++;
+        return;
+      }
+      if (char === void 0) unreadable();
+      if (char === '"') this.double(inner);
+      else if (char === "`") this.backticks(inner, inDouble);
+      else if (char === "$") this.dollar(inner, inDouble);
+      else if (char === "'" && !inDouble) this.single(inner);
+      else this.pos += char === "\\" ? 2 : 1;
+    }
+  }
+  // The rest of a `((…))`.
+  arithmetic() {
+    const inner = newWord();
+    for (let open = 0; ; ) {
+      this.match(/[^()"`$]+/y);
+      const char = this.text[this.pos];
+      if (char === '"') this.double(inner);
+      else if (char === "`") this.backticks(inner, false);
+      else if (char === "$") this.dollar(inner, false);
+      else if (char === void 0) unreadable();
+      else if (char === ")" && open === 0) return void (this.match(/\)\)/y) ?? unreadable());
+      else {
+        open += char === "(" ? 1 : -1;
+        this.pos++;
+      }
+    }
+  }
+  backticks(word, inDouble) {
+    let source = "";
+    this.pos++;
+    for (; ; ) {
+      source += this.match(/[^`\\]+/y)?.[0] ?? "";
+      const char = this.text[this.pos++] ?? unreadable();
+      if (char === "`") break;
+      const next3 = this.text[this.pos++] ?? unreadable();
+      source += "`$\\".includes(next3) || inDouble && next3 === '"' ? next3 : `\\${next3}`;
+    }
+    this.output(word, () => this.nested(() => this.script(source)));
+  }
+  // Adds a simple command, without its wrappers, and reads the script or the action that it runs.
+  run(words, assignments, redirects, from) {
+    const envFiles = [];
+    for (; ; ) {
+      const name2 = program(words);
+      const wrapper = WRAPPERS.get(name2);
+      if (!wrapper) break;
+      let { options: options2, operands } = splitArgs(words.slice(1), wrapper, true);
+      if (wrapper.sub !== void 0) {
+        if (operands[0]?.text !== wrapper.sub) break;
+        ({ options: options2, operands } = splitArgs(operands.slice(1), wrapper, true));
+      }
+      envFiles.push(...options2.flatMap(({ name: option, value }) => option === "env-file" && value ? [value] : []));
+      if (name2 === "command" && options2.some((o) => /^v$/i.test(o.name))) break;
+      let start = wrapper.skip ?? 0;
+      const added = [];
+      for (; wrapper.assigns && ASSIGNMENT.test(operands[start]?.text ?? ""); start++) {
+        const value = operands[start];
+        const equals = value.text.indexOf("=");
+        added.push({ name: value.text.slice(0, equals).replace("+", ""), value: { ...value, text: value.text.slice(equals + 1) } });
+      }
+      if (start >= operands.length) break;
+      if (name2 === "xargs") {
+        from = this.add(words, assignments, redirects, from);
+        if (replaced(from) === void 0) operands = [...operands, { ...newWord(), text: "{}", dynamic: true }];
+      }
+      if (added.length > 0) assignments = [...assignments, ...added];
+      words = operands.slice(start);
+    }
+    const command = Object.assign(this.add(words, assignments, redirects, from), { envFiles });
+    const name = program(words);
+    if (name === "cd" || name === "pushd" || name === "popd") {
+      this.place = follow(this.place, words);
+      command.target = this.place;
+    }
+    if (name === "find") this.actions(command);
+    else if (name === "eval") this.inner(words.slice(1).map((w) => w.text).join(" "), command);
+    else if (SHELLS.has(name)) this.shell(command);
+  }
+  add(words, assignments, redirects, from) {
+    const command = { words, assignments, redirects, scope: this.scope, subshell: this.subshell, folder: this.place, from };
+    this.commands.push(command);
+    return command;
+  }
+  actions(find) {
+    if (this.scripts === MAX_SCRIPTS) unreadable();
+    this.scripts++;
+    for (const words of findActions(find.words)) this.run(words, find.assignments, find.redirects, find);
+    this.scripts--;
+  }
+  // Reads the script of a command, with the redirects of the command around it.
+  inner(text, command) {
+    const from = this.from;
+    this.from = command.from;
+    this.script(text, { redirects: command.redirects, parent: command.scope });
+    this.from = from;
+  }
+  shell(command) {
+    const { options: options2, operands } = splitArgs(command.words.slice(1), { short: "oO", long: ["rcfile", "init-file"] }, true);
+    const has2 = (name) => options2.some((o) => o.name === name);
+    if (has2("c")) return operands[0] && this.nested(() => this.inner(operands[0].text, command));
+    if (operands.length > 0 && operands[0].text !== "-" && !has2("s")) return;
+    const input = command.redirects.findLast((r) => r.op.startsWith("<<"));
+    if (input?.op === "<<<") return this.nested(() => this.inner(input.target.text, command));
+    const heredoc = this.heredocs.find((h) => h.redirect === input);
+    if (!heredoc) return;
+    heredoc.then = () => {
+      const place = this.place;
+      this.place = command.folder;
+      this.nested(() => this.inner(heredoc.redirect.body ?? "", command));
+      this.place = place;
+    };
+  }
+};
+function readCommands(text, folder) {
+  const reader = new Reader(folder);
+  reader.script(text);
+  return reader.commands;
+}
+
+// src/hooks/client-git.ts
+var GIT = { short: "Cc", long: ["git-dir", "work-tree", "namespace", "config-env"] };
+function gitCall(command) {
+  if (program(command.words) !== "git") return void 0;
+  const { options: options2, operands: [sub, ...args] } = splitArgs(command.words.slice(1), GIT, true);
+  let folder = command.folder;
+  for (const { name, value } of options2) if (name === "C" && value) folder = pathOf(value, folder);
+  const dir2 = options2.findLast((o) => o.name === "git-dir")?.value ?? command.assignments.findLast((a) => a.name === "GIT_DIR")?.value;
+  return { command, options: options2, sub: sub?.text ?? "", args, folder, repo: dir2 ? pathOf(dir2, folder) : folder };
+}
+var isBelow = (folder, path) => realPath(path).startsWith(realPath(folder) + sep5);
+var inClient = ({ dir: dir2 }, path) => realPath(path) === realPath(dir2) || isBelow(dir2, path);
+
+// src/hooks/secret-commands.ts
+import { join as join15 } from "node:path";
+
+// src/hooks/secrets.ts
+import { basename as basename4, relative as relative10, resolve as resolve6, sep as sep6 } from "node:path";
+var NAMES_SCRIPT = String.raw`console.log(Object.keys(require("node:util").parseEnv(require("node:fs").readFileSync(process.argv[1],"utf8"))).filter((k)=>/^[A-Z_][A-Z0-9_]*$/.test(k)).join("\n"))`;
+var NAMES = `node -e '${NAMES_SCRIPT}'`;
+function namesSecret(path) {
+  const name = path.replaceAll("*", "");
+  return isSecretFile(name) || isSecretFile(`${name}/file`);
+}
+function isSecretPath(folder, path) {
+  return path !== "" && namesSecret(resolve6(folder, path).split(sep6).join("/"));
+}
+var MAX_STEPS = 256;
+var MAX_LENGTH = 4096;
+function braceWords(pattern2) {
+  if (pattern2.length > MAX_LENGTH) return [pattern2];
+  const words = [];
+  const open = [pattern2];
+  for (let step = 0; step < MAX_STEPS && open.length > 0; step++) {
+    const next3 = open.pop();
+    const group = /\{([^{}]*)\}/.exec(next3);
+    if (!group) {
+      words.push(next3);
+      continue;
+    }
+    const [before, after] = [next3.slice(0, group.index), next3.slice(group.index + group[0].length)];
+    const parts = group[1].split(",").slice(0, MAX_STEPS);
+    open.push(...parts.reverse().map((part2) => `${before}${part2}${after}`));
+  }
+  return words;
+}
+function globSecret(glob) {
+  return braceWords(glob).flatMap((word) => word.split(/[\s,]+/)).find((pattern2) => !pattern2.startsWith("!") && namesSecret(pattern2));
+}
+function secretReason({ file: name, folder }, cwd2, loads = false) {
+  const file = /^[/~$]/.test(name) || folder === void 0 ? name : relative10(cwd2, resolve6(folder, name));
+  const known2 = (name.startsWith("/") || folder !== void 0) && !/[*?[{$~]/.test(name);
+  const env = basename4(file).startsWith(".env");
+  const next3 = [
+    ...env ? [] : ["ls and test -f still run on it."],
+    ...loads ? ["To give its values to a program, let the program load the file: node --env-file=<file>."] : [],
+    `${env && known2 ? "This command" : "For a .env* file, this command"} prints only the variable names: ${NAMES} ${env && known2 ? quoted(file) : "'<file>'"}`
+  ];
+  return `${file} is a secret file, and no part of its text may reach the transcript. ${next3.join(" ")}`;
+}
+var DUMP_REASON = 'This command prints every environment variable with its value, and no secret value may reach the transcript. For one variable that holds no credential: printenv <NAME>. To check that a variable is set: test -n "$NAME" && echo set';
+
+// src/hooks/secret-commands.ts
+var DD = {
+  reads: (words) => words.some((w) => /^of=(?!\/dev\/(?:std|fd|tty))/.test(w.text)) ? void 0 : words.filter((w) => w.text.startsWith("if=")).map((w) => ({ ...w, text: w.text.slice(3) }))
+};
+var OPENSSL = {
+  reads(words) {
+    const given = (...options2) => words.some((w) => options2.includes(w.text));
+    return given("-out") || given("-noout", "-pubout") && !given("-text") ? void 0 : words.filter((_, i) => words[i - 1]?.text === "-in");
+  }
+};
+var GREP = {
+  short: "efABCmdD",
+  long: ["regexp", "file", "include", "exclude", "exclude-from", "exclude-dir", "max-count", "after-context", "before-context", "context", "label", "binary-files", "directories", "devices"],
+  first: true,
+  given: ["e", "f", "regexp", "file"],
+  quiet: ["q", "c", "l", "L", "quiet", "silent", "count", "files-with-matches", "files-without-match"],
+  inputs: ["include"]
+};
+var RG = {
+  short: "efgtTABCmjMrEd",
+  long: ["regexp", "file", "glob", "iglob", "type", "type-not", "after-context", "before-context", "context", "max-count", "threads", "max-columns", "replace", "encoding", "max-depth", "sort", "sortr", "ignore-file", "pre", "pre-glob", "color", "colors", "engine"],
+  first: true,
+  given: ["e", "f", "regexp", "file", "files"],
+  quiet: ["q", "c", "l", "quiet", "count", "count-matches", "files", "files-with-matches", "files-without-match"],
+  inputs: ["g", "glob", "iglob"]
+};
+var SED = { short: "efl", long: ["expression", "file", "line-length"], first: true, given: ["e", "f", "expression", "file"], quiet: ["i", "I", "in-place"] };
+var AWK = { short: "Fvf", long: ["field-separator", "assign", "file"], first: true, given: ["f", "file"] };
+var JQ = { short: "fL", long: ["from-file", "indent"], pairs: ["arg", "argjson", "slurpfile", "rawfile"], first: true, given: ["f", "from-file"], files: ["slurpfile", "rawfile"] };
+var YQ = { short: "poI", long: ["input-format", "output-format", "indent", "from-file"], first: true, given: ["from-file"], quiet: ["i", "inplace", "in-place"] };
+var DIFF = { short: "xXIUC", long: ["exclude", "exclude-from", "ignore-matching-lines", "label"], quiet: ["q", "brief"] };
+var PLAIN2 = "cat tac nl head tail less more view bat batcat strings xxd od hexdump hd base64 base32 cut uniq comm paste join fold fmt column rev expand unexpand pr zcat";
+var TOOLS = new Map([
+  ...PLAIN2.split(" ").map((name) => [name, {}]),
+  ...["grep", "egrep", "fgrep", "zgrep", "ag", "ack"].map((name) => [name, GREP]),
+  ...["awk", "gawk", "mawk", "nawk"].map((name) => [name, AWK]),
+  ...["diff", "sdiff", "colordiff"].map((name) => [name, DIFF]),
+  ["sort", { short: "oktST", long: ["output", "key", "field-separator"], quiet: ["o", "output"] }],
+  ["sed", SED],
+  ["jq", JQ],
+  ["rg", RG],
+  ["yq", YQ],
+  ["tr", { none: true }],
+  ["tee", { none: true }],
+  ["iconv", { short: "fto", long: ["from-code", "to-code", "output"], quiet: ["o", "output"] }],
+  ["dd", DD],
+  ["openssl", OPENSSL],
+  ["xargs", { ...XARGS, none: true, files: ["a", "arg-file"], runs: true }]
+]);
+var JS2 = { short: "rCe", long: ["eval", "require", "import", "loader", "env-file", "env-file-if-exists", "input-type", "conditions"], code: ["e", "p", "eval", "print"] };
+var INTERPRETERS = new Map([
+  ...["node", "nodejs", "bun", "tsx", "ts-node"].map((name) => [name, JS2]),
+  ["python", { short: "WXmc", code: ["c"] }],
+  ["ruby", { short: "rICEe", code: ["e"] }],
+  ["perl", { short: "MmIeE", code: ["e", "E"] }],
+  ["php", { short: "dcr", code: ["r"] }]
+]);
+var NAMES_STDIN = NAMES_SCRIPT.replace("process.argv[1]", "0");
+function first(items, find) {
+  for (const item of items) {
+    const found2 = find(item);
+    if (found2 !== void 0) return found2;
+  }
+  return void 0;
+}
+var found = (file, folder) => file === void 0 ? void 0 : { file, folder };
+function pathIn(word, folder) {
+  return found((word.brace ? braceWords(word.text) : [word.text]).find((path) => isSecretPath(folder ?? "/", path)), folder);
+}
+function globIn({ text }, folder, start = "") {
+  const file = globSecret(text);
+  return found(file && join15(start, file), folder);
+}
+var fromTop = (file) => file && { ...file, top: !/^\.\.?\//.test(file.file) };
+function gitPathIn(word, folder) {
+  if (/^:(?:[!^]|\([^)]*exclude)/.test(word.text)) return void 0;
+  const path = word.text.replace(/^:(?:\([^)]*\)|\/|\d:)?/, "");
+  const text = path.slice(path.indexOf(":") + 1);
+  const file = (word.brace ? braceWords(text) : [text]).find(namesSecret);
+  const top = word.text.startsWith(":(") ? /^:\([^)]*\btop\b/.test(word.text) : word.text.includes(":");
+  return top ? fromTop(found(file, folder)) : found(file, folder);
+}
+function textIn(text, folder) {
+  return found(text.split(/\s+/).map((part2) => part2.slice(part2.indexOf(":") + 1)).find(namesSecret), folder);
+}
+var bodyIn = ({ redirects, folder }) => first(redirects, (r) => r.body === void 0 ? void 0 : textIn(r.body, folder));
+function scriptIn(code2, js) {
+  for (const { 0: text, index } of code2.matchAll(/[\w.~/*?${}@+-]+/g)) {
+    const before = code2[index - 1] ?? "\n";
+    if (!/["'` \t=,:<]/.test(before) || !namesSecret(text)) continue;
+    if (/\.(?:pem|key)$/.test(text) && !/["'`]/.test(before)) continue;
+    if (!js && before === "`" && code2[index + text.length] === "`") continue;
+    return text;
+  }
+  return void 0;
+}
+function toFile(redirects, scope) {
+  const out = redirects.findLast((r) => r.fd === 1 && !r.op.startsWith("<"));
+  if (out) return out.op !== ">&" && out.target.text !== "$()" && !/^\/dev\/(?:std|fd\/|tty)/.test(out.target.text);
+  return scope && toFile(scope.redirects, scope.parent);
+}
+function isHidden({ redirects, scope, pipe, part: part2 = 0 }) {
+  const file = toFile(redirects, scope);
+  if (file !== void 0 || !pipe || part2 === pipe.parts.length - 1) return file === true;
+  return pipe.parts.at(-1).every((last) => toFile(last.redirects, last.scope) ?? (program(last.words) === "wc" || inputOf2(last)?.quiet === true));
+}
+var isScript = ({ words }, count3, script) => words.length === count3 && words[0]?.text === "node" && words[1]?.text === "-e" && words[2]?.text === script;
+function isNames(command) {
+  if (isScript(command, 4, NAMES_SCRIPT)) return true;
+  const next3 = command.pipe?.parts[command.part + 1];
+  return next3?.length === 1 && isScript(next3[0], 3, NAMES_STDIN) && command.redirects.every((r) => r.fd !== 1);
+}
+function foundIn({ words, folder }) {
+  const files2 = [];
+  const start = words[1] && !/^[-(!]/.test(words[1].text) ? words[1].text : "";
+  const groups = [];
+  let not = false;
+  let starts = true;
+  for (let i = 1; i < words.length; i++) {
+    const { text } = words[i];
+    const count3 = files2.length;
+    if (/^-(?:exec|ok)(?:dir)?$/.test(text)) while (i < words.length && words[i].text !== ";" && words[i].text !== "+") i++;
+    if (/^[-(!]/.test(text)) starts = false;
+    if (text === "!" || text === "-not") {
+      not = !not;
+      continue;
+    }
+    if (text === "(") groups.push({ count: count3, not });
+    let from = count3;
+    if (starts || /^-i?(?:name|path|wholename)$/.test(text)) {
+      const word = starts ? words[i] : words[++i];
+      const file = word && !not ? starts ? pathIn(word, folder) : globIn(word, folder, start) : void 0;
+      if (file) files2.push(file);
+    } else if (text === ")") {
+      const group = groups.pop();
+      from = group?.count ?? count3;
+      if (group?.not) files2.length = from;
+    }
+    if (words[i + 1]?.text === "-prune") files2.length = from;
+    not = false;
+  }
+  return files2[0];
+}
+function filterOf({ words, part: part2 }) {
+  const tool = TOOLS.get(program(words));
+  if (tool !== GREP && tool !== RG) return void 0;
+  const args = splitArgs(words.slice(1), tool);
+  return part2 === 0 || has(args, tool.quiet) || inputsOf(tool, args).length > 0 ? void 0 : args;
+}
+function patternsOf({ options: options2, operands }) {
+  const given = options2.flatMap(({ name, value }) => value && (name === "e" || name === "regexp") ? [value] : []);
+  const patterns = (given.length > 0 ? given : operands.slice(0, 1)).flatMap((w) => w.text.replace(/[\\^()]/g, "").split("|"));
+  return patterns.map((text) => ({ text: text.replaceAll("$", ""), end: text.endsWith("$") })).filter(({ text }) => text !== "");
+}
+function keeps(filter, name) {
+  const patterns = patternsOf(filter);
+  if (has(filter, ["v", "invert-match"])) return !patterns.some(({ text, end }) => !(end && name.endsWith("*")) && `/${name.replaceAll("*", "")}`.includes(text));
+  return patterns.length === 0 || !patterns.every(({ text }) => /example|sample|template/.test(text));
+}
+function listedIn(command) {
+  const { words, folder } = command;
+  const name = program(words);
+  if (name === "find") return foundIn(command);
+  const body = bodyIn(command);
+  if (body) return body;
+  const filter = filterOf(command);
+  if (filter) return has(filter, ["v", "invert-match"]) ? void 0 : found(patternsOf(filter).find(({ text }) => namesSecret(text))?.text, folder);
+  const tool = TOOLS.get(name);
+  if (tool === GREP || tool === RG) return namedIn(command);
+  if (tool?.first || tool?.none) return void 0;
+  return first(words.slice(1), ({ text }) => /^(?:-|:?!|:\^|:\()/.test(text) ? void 0 : textIn(text, folder));
+}
+var PASS = /* @__PURE__ */ new Set(["sort", "uniq", "head", "tail", "tr", "cat", "tee"]);
+function piped({ pipe, part: part2 = 0 }) {
+  const filters = [];
+  for (let i = part2 - 1; i >= 0; i--) {
+    const commands = pipe.parts[i];
+    const file = first(commands, listedIn);
+    if (file) return filters.every((filter2) => keeps(filter2, file.file)) ? file : void 0;
+    const filter = filterOf(commands[0]);
+    if (filter) filters.push(filter);
+    if (commands.length > 1 || !(filter || PASS.has(program(commands[0].words)))) return void 0;
+  }
+  return void 0;
+}
+function withName(command) {
+  const { from, words, redirects } = command;
+  const file = from && (program(from.words) === "find" ? foundIn(from) : bodyIn(from) ?? piped(from));
+  if (!file) return command;
+  const mark = replaced(from) ?? "{}";
+  const fill = (word) => ({ ...word, text: word.text.replaceAll(mark, () => file.file).replace(/\{\}|\$(?:[\d@*]|\{\d\})/g, () => file.file) });
+  return { ...command, words: words.map(fill), redirects: redirects.map((r) => ({ ...r, target: fill(r.target) })) };
+}
+var argsOf = (tool, words) => splitArgs(words.slice(1), tool, tool.runs);
+function inputsOf(tool, args) {
+  const files2 = args.options.flatMap(({ name, value }) => value && tool.files?.includes(name) ? [value] : []);
+  return [...files2, ...operandsOf(tool, args)];
+}
+function operandsOf(tool, args) {
+  if (tool.none) return [];
+  if (!tool.first || has(args, tool.given)) return args.operands;
+  const skip = tool === YQ && /^(?:e|ea|eval|eval-all)$/.test(args.operands[0]?.text ?? "") ? 2 : 1;
+  return args.operands.slice(skip);
+}
+var isInput = ({ op }) => op === "<" || op === "<>";
+var stdinFile = ({ redirects, folder }) => first(redirects.filter(isInput), (r) => pathIn(r.target, folder));
+function inputOf2({ words, redirects }) {
+  const tool = words.length === 0 ? {} : TOOLS.get(program(words));
+  if (!tool) return void 0;
+  const args = argsOf(tool, words);
+  const files2 = tool.reads ? tool.reads(words) : inputsOf(tool, args);
+  const globs = args.options.flatMap(({ name, value }) => value && tool.inputs?.includes(name) ? [value] : []);
+  return { files: [...files2 ?? [], ...redirects.filter(isInput).map((r) => r.target)], globs, quiet: !files2 || has(args, tool.quiet) };
+}
+function inputFiles(command) {
+  const input = inputOf2(command);
+  return input && !input.quiet ? input.files : [];
+}
+function namedIn(command) {
+  const { files: files2, globs } = inputOf2(command) ?? { files: [], globs: [] };
+  return first(files2, (w) => pathIn(w, command.folder)) ?? first(globs, (w) => globIn(w, command.folder, files2[0]?.text));
+}
+var PRINT = String.raw`\b(?:console\.\w+|(?:process|sys)\.stdout\.write|p?print|puts|pp?)\s*`;
+var printsEnv = (env) => new RegExp(
+  [
+    String.raw`${PRINT}(?:\(\s*)?(?:(?:"[^"]*"|'[^']*')\s*,\s*)?`,
+    // `sorted(os.environ)` gives only the names.
+    String.raw`(?:(?:JSON\.stringify|Object\.(?:entries|values)|(?:util\.)?inspect|json\.dumps|dict|str|repr|(?:sorted|list)(?=\(\s*os\.environ\.(?:items|values)\b))\(\s*)*(?:\{\s*(?:\.\.\.|\*\*))?`,
+    String.raw`(?:${env})(?:\.(?:items|values|copy|to_h|to_a|to_s|inspect)\b(?:\(\))?)?(?=\s*(?:[,;)}\n]|$))`,
+    String.raw`(?![)}\t ]*(?:\[|\.(?!(?:items|values|copy|sort|slice|join)\b)))`
+  ].join("")
+);
+var PRINTS_ENV = printsEnv(String.raw`process\.env|os\.environ`);
+var PRINTS_RUBY_ENV = printsEnv("%?ENV");
+var PAIRS = /\w\s*,\s*(\w+)\s+in\s+[\w.(]*os\.environ\)?\.items\(|\[\s*\w+\s*,\s*(\w+)\s*\]\s+of\s+Object\.entries\(process\.env\)|Object\.entries\(process\.env\)[^;\n]*?\(\[\s*\w+\s*,\s*(\w+)\s*\]\)\s*=>/;
+function printsPairs(code2) {
+  const value = PAIRS.exec(code2)?.slice(1).find((name) => name !== void 0);
+  return value !== void 0 && new RegExp(String.raw`${PRINT}\([^;\n]*(?<!\b(?:len|bool|Boolean)\()(?<=[(,+{]\s*)\b${value}\s*[,)}+]`).test(code2);
+}
+function inlineOf(command) {
+  const spec = INTERPRETERS.get(program(command.words).replace(/^(python|ruby|perl|php)[\d.]+$/, "$1"));
+  if (!spec) return void 0;
+  const js = spec === JS2;
+  const args = splitArgs(command.words.slice(1), spec, true);
+  const envOf = ({ options: options2 }) => options2.flatMap(({ name, value }) => value && name.startsWith("env-file") ? [value] : []);
+  const envFiles = [...command.envFiles ?? [], ...envOf(args)];
+  const { operands } = args;
+  if (has(args, spec.code)) {
+    const given = args.options.flatMap(({ name, value }) => value && spec.code.includes(name) ? [value] : []);
+    const [scripts, files2] = given.length > 0 ? [given, operands] : [operands.slice(0, 1), operands.slice(1)];
+    if (given.length === 0) envFiles.push(...envOf(splitArgs(files2, spec, true)));
+    return { js, args, scripts: scripts.map((w) => w.text), files: [...envFiles, ...files2.filter((w) => !w.text.startsWith("-"))] };
+  }
+  const body = command.redirects.findLast((r) => r.body !== void 0)?.body;
+  if (body === void 0 || operands[0] && operands[0].text !== "-") return void 0;
+  return { js, args, scripts: [body], files: [...envFiles, ...operands.slice(1)] };
+}
+function inlineFile(command) {
+  const inline = inlineOf(command);
+  if (!inline || has(inline.args, ["i"])) return void 0;
+  return first(inline.scripts, (code2) => found(scriptIn(code2, inline.js), command.folder)) ?? first(inline.files, (w) => pathIn(w, command.folder)) ?? stdinFile(command);
+}
+var GIT_LOG = { short: "SGnLO", long: ["grep", "author", "committer", "since", "until", "after", "before"] };
+var GIT_GREP = { ...GREP, short: "efABCm", inputs: [], quiet: [...GREP.quiet, "name-only"] };
+var PATCH = ["p", "u", "patch", "patch-with-stat", "patch-with-raw", "U", "unified", "L", "c", "cc"];
+var SUMMARY = ["s", "no-patch", "quiet", "stat", "shortstat", "numstat", "dirstat", "summary", "compact-summary", "name-only", "name-status", "raw"];
+function gitFile({ command, sub, args: rest, folder }) {
+  const inWords = (words) => first(words, (w) => gitPathIn(w, folder));
+  if (sub === "show" || sub === "diff" || sub === "log") {
+    const args = splitArgs(rest, GIT_LOG);
+    const patch = has(args, PATCH) || sub !== "log" && !has(args, SUMMARY);
+    if (!patch) return sub === "show" ? inWords(args.operands.filter((w) => /^[^:]+:|^:\d:/.test(w.text))) : void 0;
+    const lines2 = args.options.flatMap(({ name, value }) => name === "L" && value ? [{ ...value, text: value.text.slice(value.text.lastIndexOf(":") + 1) }] : []);
+    return inWords([...args.operands, ...lines2]);
+  }
+  if (sub === "blame" || sub === "annotate") return inWords(splitArgs(rest, { short: "LS" }).operands);
+  if (sub === "grep") {
+    const args = splitArgs(rest, GIT_GREP);
+    return has(args, GIT_GREP.quiet) ? void 0 : inWords(inputsOf(GIT_GREP, args));
+  }
+  if (sub === "cat-file") {
+    const args = splitArgs(rest, {});
+    if (has(args, ["t", "s", "e", "batch-check"])) return void 0;
+    if (!has(args, ["batch", "batch-command"])) return inWords(args.operands);
+    return fromTop(found(bodyIn(command)?.file, folder) ?? piped(command));
+  }
+  return void 0;
+}
+function isDump(command) {
+  const { words } = command;
+  const inline = inlineOf(command);
+  const name = program(words);
+  if (inline) {
+    if (/^(?:ruby|perl)/.test(name)) return inline.scripts.some((code2) => PRINTS_RUBY_ENV.test(code2));
+    const scripts = has(inline.args, ["p", "print"]) ? inline.scripts.map((code2) => `print(${code2}`) : inline.scripts;
+    return scripts.some((code2) => PRINTS_ENV.test(code2) || printsPairs(code2));
+  }
+  if (name === "set") return words.length === 1;
+  if (name === "env") return !has(splitArgs(words.slice(1), { short: "uCSP" }, true), ["i", "ignore-environment", "S", "split-string", "help", "version"]);
+  const args = splitArgs(words.slice(1), {});
+  if (args.operands.length > 0) return false;
+  if (name === "printenv") return !has(args, ["help", "version"]);
+  if (name === "export") return args.options.every((o) => o.name === "p");
+  return (name === "declare" || name === "typeset") && args.options.every((o) => o.name === "p" || o.name === "x");
+}
+function secretFile(command) {
+  const git2 = gitCall(command);
+  if (git2) return gitFile(git2);
+  const input = inputOf2(command);
+  if (!input) return inlineFile(command);
+  return input.quiet ? void 0 : namedIn(command);
+}
+function secretCommandReason(commands, cwd2, topOf3) {
+  for (const command of commands) {
+    if (isHidden(command)) continue;
+    if (isDump(command)) return DUMP_REASON;
+    const file = isNames(command) ? void 0 : secretFile(withName(command));
+    if (file?.top && file.folder !== void 0) file.folder = topOf3(file.folder);
+    if (file) return secretReason(file, cwd2, commands.some(({ words }) => program(words) === "export" && words.some((w) => w.text.includes("$()"))));
+  }
+  return void 0;
+}
+
+// src/hooks/client-remote.ts
+var SLUG_SCRIPT = String.raw`s#(\.git)?/*$##; s#^.*[:/]+([^/:]+/[^/:]+)$#\1#p`;
+var CONFIG_FILE = /\/\.git\/config$/;
+var CONFIG = { short: "ft", long: ["file", "blob", "type", "default", "value", "url", "comment"] };
+var CONFIG_OTHER = ["global", "system", "blob", "name-only", "unset", "unset-all", "remove-section"];
+function findsRemote(pattern2) {
+  if (/^\^(?!r|url)[a-z]{2}/i.test(pattern2) && !pattern2.replace(/\([^()]*\)/g, "").includes("|")) return false;
+  return /remote|url|origin|upstream/i.test(pattern2) || !/[a-z]/i.test(pattern2);
+}
+function readsConfig(args) {
+  if (has(args, CONFIG_OTHER)) return false;
+  const [first2, second] = args.operands;
+  if (has(args, ["l", "list"]) || first2?.text === "list") return true;
+  const get2 = first2?.text === "get";
+  const key = get2 ? second : first2;
+  if (!key) return false;
+  if (has(args, get2 ? ["regexp"] : ["get-regexp"])) return findsRemote(key.text);
+  if (!get2 && second && !has(args, ["get", "get-all"])) return false;
+  return /^remote\./i.test(key.text);
+}
+function readsRemote(call) {
+  if (call.sub === "config") return readsConfig(splitArgs(call.args, CONFIG));
+  const args = splitArgs(call.args, { short: "o", long: ["upload-pack", "sort", "server-option"] });
+  if (call.sub === "var") return has(args, ["l"]);
+  if (call.sub === "ls-remote") return args.operands.length === 0 || has(args, ["get-url"]);
+  if (call.sub !== "remote") return false;
+  const [action, name] = args.operands;
+  if (action?.text === "get-url") return true;
+  const named = (action?.text === "show" || action?.text === "prune") && name !== void 0;
+  return named || (!action || action.text === "show") && has(args, ["v", "verbose"]);
+}
+function isCut({ sub, args, command: { pipe, part: part2 = 0, redirects } }) {
+  if (sub !== "config" || !has(splitArgs(args, CONFIG), ["get"])) return false;
+  const next3 = pipe?.parts[part2 + 1];
+  const words = next3?.length === 1 ? next3[0].words.map((w) => w.text) : [];
+  return words.length === 3 && words[0] === "sed" && words[1] === "-nE" && words[2] === SLUG_SCRIPT && redirects.every((r) => r.fd !== 1);
+}
+function readPaths(command) {
+  const call = gitCall(command);
+  const configs = (paths2) => paths2.filter((path) => path !== void 0 && CONFIG_FILE.test(path));
+  if (!call) return configs(inputFiles(command).map((word) => pathOf(word, command.folder)));
+  if (!readsRemote(call) || isCut(call)) return [];
+  const file = call.sub === "config" ? splitArgs(call.args, CONFIG).options.findLast((o) => o.name === "f" || o.name === "file") : void 0;
+  return file ? configs([file.value && pathOf(file.value, call.folder)]) : [call.repo];
+}
+function remoteReads(commands) {
+  return commands.filter((command) => !isHidden(command) || gitCall(command)?.sub === "ls-remote").flatMap(readPaths).filter((path) => path !== void 0);
+}
+function remoteReason(client) {
+  const get2 = `${clientRead(workspacePrefix(client))} config --get`;
+  return `This command prints the remote URL of the client repo, which can hold a token, and no part of a token may reach the transcript. The \`remote\` fact of specstral workspace release <ID> names the remote and its <owner>/<repo>. With no unit ID, run these from the project root. The name of the remote: ${get2} branch.<branch>.remote. Its <owner>/<repo>: ${get2} remote.<remote>.url | sed -nE '${SLUG_SCRIPT}'. For another key: ${get2} <key>`;
+}
+
+// src/hooks/client-forms.ts
+var settingsOf = (form) => [...form.matchAll(/ -c (\S+?)=(\S+)/g)].map(([, key = "", value = ""]) => [key, value]);
+var READ_SETTINGS = settingsOf(clientRead(""));
+var WRITE_SETTINGS = settingsOf(clientWrite(""));
+var WRITES = ["switch", "add", "commit", "push", "fetch", "merge", "tag", "merge-tree", "commit-tree", "restore"];
+var LS_FILES = ["c", "cached", "o", "others", "exclude-standard", "z"];
+function setting({ options: options2 }, key) {
+  const start = `${key.toLowerCase()}=`;
+  return options2.findLast(({ name, value }) => name === "c" && value?.text.toLowerCase().startsWith(start))?.value?.text.slice(start.length);
+}
+var holds3 = ({ options: options2 }, name, opposites = []) => options2.findLast((o) => o.name === name || opposites.includes(o.name))?.name === name;
+var only = ({ options: options2 }, names) => options2.every((o) => names.includes(o.name));
+function beforePaths(args) {
+  const end = args.findIndex((w) => w.text === "--");
+  return end === -1 ? args : args.slice(0, end);
+}
+function noWorkTree(args) {
+  if (has(splitArgs(args, GIT_LOG), ["cached", "staged"])) return true;
+  const { operands } = splitArgs(beforePaths(args), GIT_LOG);
+  if (operands.length === 2 && operands.every((w) => /^[\da-f]{7,64}$/i.test(w.text))) return true;
+  return operands.some((w) => w.dynamic || w.text !== ".." && /(?:^|[^/])\.{2,3}(?!\/)/.test(w.text));
+}
+function grepRuns(args) {
+  const parsed = splitArgs(args, GIT_GREP);
+  return holds3(parsed, "textconv", ["no-textconv"]) || has(parsed, ["O", "open-files-in-pager"]);
+}
+var showsSignature = ({ options: options2 }) => options2.some(({ name, value }) => (name === "format" || name === "pretty") && /%[-+ ]?G/.test(value?.text.replaceAll("%%", "") ?? ""));
+function isRead(call) {
+  const { sub, args } = call;
+  if (!holds3(call, "no-optional-locks") || !READ_SETTINGS.every(([key = "", value]) => setting(call, key) === value)) return false;
+  if (sub === "grep") return !grepRuns(args);
+  if (sub === "rev-parse" || sub === "merge-base") return true;
+  if (sub === "config") {
+    const parsed2 = splitArgs(args, CONFIG);
+    return has(parsed2, ["get"]) && parsed2.operands.length === 1;
+  }
+  if (sub === "log" || sub === "show" || sub === "diff") {
+    const parsed2 = splitArgs(args, GIT_LOG);
+    const safe = setting(call, "log.showSignature") === "false" && !holds3(parsed2, "show-signature", ["no-show-signature"]) && !showsSignature(parsed2);
+    return safe && holds3(parsed2, "no-textconv", ["textconv"]) && holds3(parsed2, "no-ext-diff", ["ext-diff"]) && (sub !== "diff" || noWorkTree(args));
+  }
+  const parsed = splitArgs(args, {});
+  if (sub === "ls-files") return only(parsed, LS_FILES);
+  if (sub === "symbolic-ref") return parsed.operands.length === 1 && only(parsed, ["q", "quiet", "short"]);
+  return sub === "cat-file" && parsed.operands.length === 0 && parsed.options.length > 0 && only(parsed, ["batch"]);
+}
+function isWrite(call) {
+  const { sub, args } = call;
+  if (!holds3(call, "no-pager", ["p", "paginate"]) || !WRITE_SETTINGS.every(([key = "", value]) => setting(call, key) === value)) return false;
+  if (sub === "worktree") return args[0]?.text === "add" || args[0]?.text === "remove";
+  return WRITES.includes(sub) && !beforePaths(args).some((w) => /^--recurse-submodules(?!=no$)/.test(w.text));
+}
+function inForm(client, call) {
+  const { options: options2, folder, repo } = call;
+  return options2.some((o) => o.name === "C") && folder !== void 0 && repo === folder && isClient(client, folder) && (isRead(call) || isWrite(call));
+}
+function repoCall(command) {
+  const call = gitCall(command);
+  return call && call.sub !== "" && call.repo !== void 0 ? call : void 0;
+}
+var movesTo = ({ subshell, target }) => subshell ? void 0 : target;
+function gitReason(client, sub) {
+  const path = workspacePrefix(client);
+  const status = sub === "status" ? " No form lists the changed files: specstral status shows the branch and the number of changed files." : "";
+  return `Client git runs only in two forms, from the project root, with no option that runs a program of its git config. Read: ${clientRead(path)} <command> (grep, ls-files, rev-parse, config --get); log, show, and diff (A..B or --cached) also need -c log.showSignature=false before and --no-textconv --no-ext-diff after. A write that your instructions name: ${clientWrite(path)} <command> (a message with -m or --no-edit).${status}`;
+}
+function moveReason(client) {
+  return `This cd moves the session into the client folder. Run a client command in a subshell from the project root: (cd ${quoted(workspacePrefix(client))} && <command>). Git runs there only in one of the two safe forms of your instructions, never after a cd.`;
+}
+function clientGitReason(client, commands) {
+  const broken = commands.map(repoCall).find((call) => call?.repo !== void 0 && inClient(client, call.repo) && !inForm(client, call));
+  if (broken) return gitReason(client, broken.sub);
+  const moved = commands.map(movesTo).some((folder) => folder !== void 0 && inClient(client, folder));
+  return moved ? moveReason(client) : void 0;
+}
+
+// src/hooks/guard.ts
+var CONFIG2 = ".specstral/config.yaml";
+var MAX_CONFIG = 1e6;
+function secretPath(cwd2, path) {
+  return typeof path === "string" && isSecretPath(cwd2, path) ? { file: path, folder: cwd2 } : void 0;
+}
+function secretGlob(cwd2, { path, glob }) {
+  const file = typeof glob === "string" ? globSecret(glob) : void 0;
+  return file === void 0 ? void 0 : { file, folder: resolve7(cwd2, typeof path === "string" ? path : "") };
+}
+function secretRule({ cwd: cwd2, tool, input }, commands, root) {
+  if (tool === "Bash") return secretCommandReason(commands, cwd2, (folder) => topOf2(root, folder));
+  let file;
+  if (tool === "Read") file = secretPath(cwd2, input.file_path);
+  if (tool === "Grep") file = secretPath(cwd2, input.path) ?? secretGlob(cwd2, input);
+  return file && secretReason(file, cwd2);
+}
+function rootOf(cwd2) {
+  for (let dir2 = resolve7(cwd2); ; dir2 = dirname3(dir2)) {
+    if (existsSync11(join16(dir2, CONFIG2))) return dir2;
+    if (dirname3(dir2) === dir2) return void 0;
+  }
+}
+function clientOf(root) {
+  try {
+    const file = statSync7(join16(root, CONFIG2));
+    const client = file.isFile() && file.size <= MAX_CONFIG ? workspaceKey(new Project(root)) : void 0;
+    return client && !client.problem && isBelow(root, client.dir) && statSync7(join16(client.dir, ".git")).isDirectory() ? client : void 0;
+  } catch {
+    return void 0;
+  }
+}
+function topOf2(root, folder) {
+  const client = clientOf(root);
+  return client && inClient(client, folder) ? client.dir : root;
+}
+function decide(raw, cwd2, hook) {
+  const call = parseCall(raw, cwd2);
+  const root = call && rootOf(call.cwd);
+  const ours = typeof call?.agent === "string" && call.agent.startsWith("specstral:");
+  if (!root || hook === "guard-client" && ours) return "";
+  const commands = call.tool === "Bash" && typeof call.input.command === "string" ? readCommands(call.input.command, call.cwd) : [];
+  const secret = secretRule(call, commands, root);
+  if (secret !== void 0) return hook === "guard" ? denial(secret) : "";
+  const client = commands.length > 0 ? clientOf(root) : void 0;
+  if (!client) return "";
+  if (remoteReads(commands).some((path) => inClient(client, path))) return hook === "guard" ? denial(remoteReason(client)) : "";
+  const reason = hook === "guard-client" || ours ? clientGitReason(client, commands) : void 0;
+  return reason === void 0 ? "" : denial(reason);
+}
+function run(cwd2, hook) {
+  try {
+    return decide(readFileSync15(0, "utf8"), cwd2, hook);
+  } catch {
+    return "";
+  }
+}
+var runGuardHook = (cwd2) => run(cwd2, "guard");
+var runGuardClientHook = (cwd2) => run(cwd2, "guard-client");
+
+// src/hooks/pre-tool-use.ts
+import { readFileSync as readFileSync16 } from "node:fs";
+import { isAbsolute as isAbsolute8, relative as relative11, resolve as resolve8 } from "node:path";
+var EDIT_TOOLS = ["Edit", "Write", "MultiEdit", "NotebookEdit"];
+function decide2(raw, cwd2) {
+  const call = parseCall(raw, cwd2);
+  const path = call?.input.file_path ?? call?.input.notebook_path;
+  if (!call || !EDIT_TOOLS.includes(call.tool) || typeof path !== "string" || path === "") return "";
+  const project = new Project(findRoot(call.cwd));
+  const file = relative11(realPath(project.root), realPath(resolve8(call.cwd, path)));
+  if (file === "" || file.startsWith("..") || isAbsolute8(file)) return "";
   const globs = testGlobs(project);
   if (!isTestPath(globs, file)) return "";
   const ws = workspaceKey(project);
@@ -6263,21 +7463,21 @@ function decide(raw, cwd2) {
     if (!groups.some(({ repo, commits }) => acTestFiles(repo, globs, commits).some((f) => rootPath(repo, f) === file))) continue;
     const record2 = project.rel(project.recordFile(unit));
     const reason = `${file} is an AC test of ${unit.id}, locked by its AC-test commit. The builder never edits an AC test. Write "- Gate 3: <the AC-test fix and why>" in ## Blockers of ${record2}, then ask the user.`;
-    return JSON.stringify({ hookSpecificOutput: { hookEventName: "PreToolUse", permissionDecision: "deny", permissionDecisionReason: reason } });
+    return denial(reason);
   }
   return "";
 }
 function runPreToolUseHook(cwd2) {
   try {
-    return decide(readFileSync15(0, "utf8"), cwd2);
+    return decide2(readFileSync16(0, "utf8"), cwd2);
   } catch {
     return "";
   }
 }
 
 // src/hooks/stop.ts
-import { closeSync as closeSync3, constants, fstatSync, ftruncateSync, lstatSync as lstatSync5, mkdirSync as mkdirSync5, openSync as openSync3, readFileSync as readFileSync16, statSync as statSync7, writeSync } from "node:fs";
-import { join as join15 } from "node:path";
+import { closeSync as closeSync3, constants, fstatSync, ftruncateSync, lstatSync as lstatSync5, mkdirSync as mkdirSync5, openSync as openSync3, readFileSync as readFileSync17, statSync as statSync8, writeSync } from "node:fs";
+import { join as join17 } from "node:path";
 var MAX_CONTINUATIONS = 3;
 var LOCAL = ".local";
 var COUNTER = "stop-hook.json";
@@ -6287,7 +7487,7 @@ function backgroundWork(tasks) {
   if (!Array.isArray(tasks)) return false;
   return tasks.some((task) => typeof task === "object" && task !== null && !Array.isArray(task));
 }
-function parseInput2(raw, cwd2) {
+function parseInput(raw, cwd2) {
   const data2 = JSON.parse(raw);
   if (typeof data2 !== "object" || data2 === null) return void 0;
   const { session_id: session, cwd: dir2, stop_hook_active: active, background_tasks: tasks } = data2;
@@ -6298,7 +7498,7 @@ function parseInput2(raw, cwd2) {
 function count2(fd, input) {
   if (!input.active) return 0;
   try {
-    const saved = JSON.parse(readFileSync16(fd, "utf8"));
+    const saved = JSON.parse(readFileSync17(fd, "utf8"));
     return saved.session === input.session && typeof saved.count === "number" ? saved.count : 0;
   } catch {
     return 0;
@@ -6320,7 +7520,7 @@ function lstatOrNone(path) {
 }
 function withCounter(specstral, use) {
   if (!lstatSync5(specstral).isDirectory()) return void 0;
-  const local = join15(specstral, LOCAL);
+  const local = join17(specstral, LOCAL);
   if (!lstatOrNone(local)) mkdirSync5(local);
   const folder = lstatSync5(local);
   if (!folder.isDirectory()) return void 0;
@@ -6328,7 +7528,7 @@ function withCounter(specstral, use) {
   process.chdir(local);
   let fd;
   try {
-    const here = statSync7(".");
+    const here = statSync8(".");
     if (here.dev !== folder.dev || here.ino !== folder.ino) return void 0;
     const file = lstatOrNone(COUNTER);
     if (file && !file.isFile()) return void 0;
@@ -6341,8 +7541,8 @@ function withCounter(specstral, use) {
     process.chdir(back);
   }
 }
-function decide2(raw, cwd2) {
-  const input = parseInput2(raw, cwd2);
+function decide3(raw, cwd2) {
+  const input = parseInput(raw, cwd2);
   if (!input || input.backgroundWork) return "";
   const project = new Project(findRoot(input.cwd));
   const reason = project.units.map((unit) => openWork(project, unit)).find((r) => r !== void 0);
@@ -6359,7 +7559,7 @@ function decide2(raw, cwd2) {
 }
 function runStopHook(cwd2) {
   try {
-    return decide2(readFileSync16(0, "utf8"), cwd2);
+    return decide3(readFileSync17(0, "utf8"), cwd2);
   } catch {
     return "";
   }
@@ -6380,11 +7580,13 @@ var USAGE = `Usage:
   specstral --version`;
 var HOOKS = {
   stop: runStopHook,
-  "pre-tool-use": runPreToolUseHook
+  "pre-tool-use": runPreToolUseHook,
+  guard: runGuardHook,
+  "guard-client": runGuardClientHook
 };
 function runHook(argv2, cwd2) {
   const hook = argv2.length === 1 ? HOOKS[argv2[0] ?? ""] : void 0;
-  if (!hook) throw refuse("hook", `hook takes one name: ${Object.keys(HOOKS).join(" or ")}.`, "fix the hook command in the skill frontmatter.");
+  if (!hook) throw refuse("hook", `hook takes one name: ${Object.keys(HOOKS).join(", ")}.`, "fix the hook command in the skill frontmatter, or in hooks/hooks.json of the plugin.");
   return hook(cwd2);
 }
 var VERBS = {

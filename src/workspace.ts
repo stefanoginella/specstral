@@ -336,6 +336,11 @@ export function shellWord(text: string): string {
   return /^[A-Za-z0-9_./:@%+=,-]+$/.test(text) ? text : quoted(text);
 }
 
+// The start of the read form of git in the client repo (.specstral/architecture/workspace.md ## Layout).
+export function clientRead(prefix: string): string {
+  return `git -C ${quoted(prefix)} -c core.fsmonitor=false --no-optional-locks`;
+}
+
 // The fixed form of a git write in the client repo (.specstral/architecture/workspace-flow.md ## Git
 // in the client repo): no client hook, fsmonitor, pager, auto gc, or submodule recursion runs.
 export function clientWrite(prefix: string): string {

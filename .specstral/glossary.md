@@ -92,6 +92,8 @@
 
 **Token file**: the one code file with the design tokens, at the path that `architecture.md` names. The source of the values: `design.md` never copies them, and mockups hold them inline.
 
+**Tool guard**: the two `PreToolUse` hooks (`guard`, `guard-client`) that stop a tool call before it runs, when its text shows a print of a secret or client git outside the safe form (`architecture/tool-guard.md`). A guard against a habit. _Avoid_: sandbox, secret scanner.
+
 **Unit**: a work unit with an ID and a state: an initiative, a milestone, or a quick. A task `T-##` is a part of a `strict` milestone, with no state.
 
 **Verifier**: a read-only `strict` review agent that tries to refute one finding: 1 per Medium+ finding, a panel of 3 for High and Critical. Verdicts: `confirmed`, `plausible`, `refuted`. `lean` has no verifiers. _Avoid_: checker, verify agent.

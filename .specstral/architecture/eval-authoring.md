@@ -8,7 +8,7 @@ The rules for writing eval cases, graders, and fixtures of this repo, and for ru
 - Graders on `.git/eval-user.jsonl`: match only inside the `question`, `text`, `options`, or `descriptions` strings of a batch line, never the whole line. Why: the line also holds the scripted `answer`, so a whole-line match passes on the answer (Q-010 D-05, D-07, F-10: two false passes).
 - In a `.git/eval-user.jsonl` question string, a line's first word follows `\n` with no word boundary, so a grader regex uses `(?:\b|(?<=\\n))` before it, never `\b` alone. Why: a Q-012 grader missed every line start.
 - A grader that checks that a text batch does not offer a phrase reads only its reply line. Why: a gate can quote the user's reply above it (Q-014 F-10, a false fail).
-- A grader that checks the commits of a run reads them from the `eval-root-listing` hook of the eval git tool, which lists each commit's files after every git write. Why: no trace grader sees them (Q-013 AC tests).
+- A grader that checks the commits of a run reads them from the `eval-root-listing` hook of the eval git tool, which lists each commit's files after every git write: `.git/eval-commits.txt` (kind, `Refs:` trailers, subject) and `.git/eval-commit-messages.txt` (kind, files, whole message; Q-040). Why: no trace grader sees them (Q-013 AC tests).
 - A grader that counts agent spawns keys on `"name":"Agent","input":` with `"parent_tool_use_id":null`. Why: the `system` task events of the stream-json trace (`task_started`, `task_progress`) also name `subagent_type` (Q-017 F-22).
 - An eval case that depends on a count in a prompt has a grader that the count was reached. Why: `setup-missing-values` never reached its 5 values (Q-024 learnings).
 

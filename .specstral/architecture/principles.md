@@ -4,7 +4,7 @@
 
 - Keep things simple: KISS, DRY, YAGNI.
 - Plans and code are secure (OWASP), performant, maintainable, and follow the stack's best practices.
-- Code comments describe the current state, behavior, or intent. Never history or past changes.
+- Code comments describe the current state, behavior, or intent. Never history or past changes. A new comment is short and says only what the code cannot show: the `- Comments:` line of `plugin/references/build-rules.md` `## Invariants` (Q-038). Why: a comment that repeats the code or a Markdown file becomes wrong when the first text changes.
 
 ## Safety
 

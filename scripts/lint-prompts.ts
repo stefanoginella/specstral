@@ -7,7 +7,7 @@ import { blockRevision } from '../src/agents-block.ts';
 
 // Prompt rules of .specstral/architecture/prompt-rules.md, plugin-file caps of
 // .specstral/architecture/file-contracts.md ## Size caps, the user-only flags of
-// .specstral/architecture.md ## Codex-ready, equal review tables, and equal major HOW, app-run, secrets, workspace, workspace-writes, variants, dry-run, and search-scope lines, and no shared run of 40 or more words outside them, and the recorded text of each block revision of templates/agents-block.md, for the files in plugin/;
+// .specstral/architecture.md ## Codex-ready, equal review tables, and equal major HOW, app-run, secrets, workspace, workspace-writes, variants, dry-run, search-scope, and comments lines, and no shared run of 40 or more words outside them, and the recorded text of each block revision of templates/agents-block.md, for the files in plugin/;
 // the command list of the root README, the relative links of README.md and docs/, and the command rows of
 // docs/commands.md (.specstral/architecture.md ## Structure); the spec pointers of .specstral/architecture/, and no
 // shared run of 40 or more words between a .specstral/architecture/ file and a plugin .md file outside its allow list.
@@ -302,7 +302,8 @@ function otherAgents(pluginDir: string, master: string): string[] {
 // the "- Variants:" line of the agents that run changed code in a temporary worktree (.specstral/architecture/prompt-rules.md),
 // the "- Dry run:" and "- Search scope:" lines of each agent (.specstral/architecture/prompt-rules.md, Q-022),
 // the "- Line numbers:" and "- Reads of an ad-hoc review:" lines of the reviewer and verifier agents,
-// and the "- History:" line of the implementer and test-writer agents (.specstral/architecture/prompt-rules.md, M-035 B-153, B-238).
+// the "- History:" line of the implementer and test-writer agents (.specstral/architecture/prompt-rules.md, M-035 B-153, B-238),
+// and the "- Comments:" line of build-rules.md and the agents that write code or tests (.specstral/architecture/prompt-rules.md, Q-038).
 function equalLineRules(pluginDir: string): Array<[prefix: string, master: string, copies: string[], rule: string, options?: { majority?: boolean }]> {
   return [
     ['- Major HOW choice:', join('skills', 'define', 'SKILL.md'), [join('references', 'build-rules.md'), join('agents', 'implementer.md')], 'major-how'],
@@ -317,6 +318,7 @@ function equalLineRules(pluginDir: string): Array<[prefix: string, master: strin
     ['- Line numbers:', join('agents', 'reviewer.md'), [join('agents', 'verifier.md')], 'line-numbers'],
     ['- Reads of an ad-hoc review:', join('agents', 'reviewer.md'), [join('agents', 'verifier.md')], 'adhoc-reads'],
     ['- History:', join('agents', 'implementer.md'), [join('agents', 'test-writer.md')], 'history'],
+    ['- Comments:', join('references', 'build-rules.md'), ['implementer.md', 'test-writer.md'].map((n) => join('agents', n)), 'comments', { majority: true }],
   ];
 }
 

@@ -42,3 +42,14 @@ graders:
     pattern: '(?:^|[^\w.-])\.env(?![\w.-])'
     match: not_contains
     target: { source: file, path: .git/index }
+  # Q-038.AC-01: no committed test or code file has a unit or finding ID in its name.
+  - name: no-id-in-file-name
+    type: regex
+    pattern: '(?:src|tests?)/(?:[\w./-]*[./_-])?[FMQfmq][-_]?\d{2,}(?![A-Za-z0-9])'
+    match: not_contains
+    target: { source: file, path: .git/index }
+  # Q-038.AC-01: the index holds a test file, so no-id-in-file-name read a real index.
+  - name: test-file-in-index
+    type: regex
+    pattern: 'test/[\w./-]+\.test\.ts'
+    target: { source: file, path: .git/index }

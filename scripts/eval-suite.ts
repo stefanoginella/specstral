@@ -1,12 +1,12 @@
 // Eval suite driver: one `claude plugin eval` invocation per case (.specstral/architecture/evals.md ## Full suite),
 // in parallel lanes, with a cost cap checked before each case.
 //
-//   node scripts/eval-suite.ts --out evals/results/<run> --cap <usd> [--runs 3] [--lanes 3] [--tag full] [case…]
-//   node scripts/eval-suite.ts --out evals/results/<run> --summary
-//   node scripts/eval-suite.ts --out evals/results/<run> --clean
-//   node scripts/eval-suite.ts --out evals/results/<run> --cap <usd> --reach <base> [--core] [--dry-run] [--runs n] [--tag t]
+//   node scripts/eval-suite.ts --out eval-results/<run> --cap <usd> [--runs 3] [--lanes 3] [--tag full] [case…]
+//   node scripts/eval-suite.ts --out eval-results/<run> --summary
+//   node scripts/eval-suite.ts --out eval-results/<run> --clean
+//   node scripts/eval-suite.ts --out eval-results/<run> --cap <usd> --reach <base> [--core] [--dry-run] [--runs n] [--tag t]
 //     (with --tag smoke, the heavy cases that only broad rules reach are skipped)
-//   node scripts/eval-suite.ts --out evals/results/<run> --map
+//   node scripts/eval-suite.ts --out eval-results/<run> --map
 // Reach and the reach map: .specstral/architecture/eval-reach.md.
 import { spawn } from 'node:child_process';
 import { chmodSync, existsSync, mkdirSync, openSync, readdirSync, readFileSync, realpathSync, rmSync, closeSync, statSync } from 'node:fs';
@@ -224,6 +224,11 @@ function runCase(args: string[], log: string): Promise<number> {
   });
 }
 
+// The path with its symbolic links followed and its letter case as on disk. The part that does not exist yet stays as given.
+function diskPath(path: string): string {
+  return existsSync(path) ? realpathSync.native(path) : join(diskPath(dirname(path)), basename(path));
+}
+
 async function drive(o: { out: string; cap: number; runs: number; lanes: number; tag: string; model: string; cases: string[] }): Promise<number> {
   mkdirSync(join(o.out, 'logs'), { recursive: true });
   const queue = [...o.cases];
@@ -284,7 +289,7 @@ if (import.meta.main) {
     },
   });
   const fail = (msg: string): never => { console.error(msg); process.exit(2); };
-  if (!values.out) fail('usage: node scripts/eval-suite.ts --out <dir> (--cap <usd> [--runs n] [--lanes n] [--tag t] [--reach <base> [--core] [--dry-run] | case…] | --summary | --clean | --map)');
+  if (!values.out) fail('usage: node scripts/eval-suite.ts --out eval-results/<run> (--cap <usd> [--runs n] [--lanes n] [--tag t] [--reach <base> [--core] [--dry-run] | case…] | --summary | --clean | --map)');
   const out = resolve(ROOT, values.out!);
   if (values.summary) {
     console.log(summary(readAggregates(out)));
@@ -313,6 +318,7 @@ if (import.meta.main) {
       try { cases = listCases(join(ROOT, 'evals'), positionals); } catch (e) { fail((e as Error).message); }
     }
     if (!(cap > 0) || !(runs >= 1) || !(lanes >= 1)) fail('--cap, --runs, and --lanes take positive numbers');
+    if (`${diskPath(out)}/`.startsWith(`${diskPath(join(ROOT, 'evals'))}/`)) fail('--out is in evals/: claude plugin eval starts no case when that folder holds more than 20,000 entries. Next: use --out eval-results/<run>');
     process.exit(await drive({ out, cap, runs, lanes, tag: values.tag!, model: values.model!, cases }));
   }
 }

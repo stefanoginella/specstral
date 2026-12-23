@@ -372,7 +372,6 @@ export const CLI_TEMPLATES: Record<string, string> = {
   'templates/research.md': 'new R',
 };
 const CORE_VERBS = new Set(['status', 'check']);
-const CORE_HOOKS = new Set(['stop', 'pre-tool-use']);
 
 export interface ReachInput {
   changes: Change[];
@@ -461,9 +460,9 @@ export function reach(input: ReachInput): Map<string, string[]> {
     if (path.startsWith('src/')) {
       touchesProduct = true;
       const verb = /^src\/commands\/([a-z-]+)\.ts$/.exec(path)?.[1];
-      const hook = /^src\/hooks\/([a-z-]+)\.ts$/.exec(path)?.[1];
       if (verb && !CORE_VERBS.has(verb)) broad(ranVerb(verb), `${path} (${verb})`);
-      else if (hook && !CORE_HOOKS.has(hook)) continue;
+      // Git hooks do not run in eval runs.
+      else if (path === 'src/hooks/commit-msg.ts') continue;
       else add(core, `${path} (core)`);
       continue;
     }

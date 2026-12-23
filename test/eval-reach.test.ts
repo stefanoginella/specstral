@@ -229,10 +229,10 @@ test('a CLI template reaches the cases that ran its new kind, a version bump not
   assert.deepEqual(reached([plus('plugin/skills/build/agents/openai.yaml', 'x'), plus('plugin/bin/specstral', 'x')]), { 'new-case': ['no recorded run'] });
 });
 
-test('a CLI command file reaches the cases that ran its verb; status, check, the session hooks, and a module the core', () => {
+test('a CLI command file reaches the cases that ran its verb; status, check, the session hooks, the plugin hooks, and a module the core', () => {
   assert.deepEqual(Object.keys(reached([plus('src/commands/quote.ts', 'x')])), ['build-a', 'new-case']);
   assert.deepEqual(Object.keys(reached([plus('src/commands/new.ts', 'x')])), ['build-workspace', 'new-case', 'plan-a']);
-  for (const path of ['src/commands/status.ts', 'src/hooks/stop.ts', 'src/project.ts']) assert.deepEqual(Object.keys(reached([plus(path, 'x')])), ['build-a', 'new-case', 'setup-a'], path);
+  for (const path of ['src/commands/status.ts', 'src/hooks/stop.ts', 'src/hooks/guard.ts', 'src/hooks/secrets.ts', 'plugin/hooks/hooks.json', 'src/project.ts']) assert.deepEqual(Object.keys(reached([plus(path, 'x')])), ['build-a', 'new-case', 'setup-a'], path);
   assert.deepEqual(reached([plus('src/hooks/commit-msg.ts', 'x')]), { 'new-case': ['no recorded run'] });
 });
 
