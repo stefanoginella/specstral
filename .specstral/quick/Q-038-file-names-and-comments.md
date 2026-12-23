@@ -3,7 +3,7 @@ id: Q-038
 title: no IDs in file names, and short code comments
 type: feature
 rigor: lean
-status: done
+status: released
 spec_hash: 958ac685eb4eb1aa2d927c2c57820bbc31f9c620c80d4cc5ba4ce5057d46c15f
 changelog:
   - "Changed: The agents name a new file after its area and behavior, never after a unit or finding ID, and write short code comments that repeat no spec or doc."

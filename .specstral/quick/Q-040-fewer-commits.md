@@ -3,7 +3,7 @@ id: Q-040
 title: fewer commits
 type: feature
 rigor: lean
-status: done
+status: released
 spec_hash: abaa07de4787caff0f8db81893bc103eca998a39afb6dd2d7bc1f437840c5749
 ac_test_commits:
   - 187e13afbade27b90700f311702e3d9cff5aeda9 1c2a919e1c75

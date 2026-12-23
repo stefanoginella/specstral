@@ -3,7 +3,7 @@ id: Q-037
 title: eval results outside evals/
 type: feature
 rigor: lean
-status: done
+status: released
 spec_hash: a60c552be9030c0c6bcc3af02efdc142fec8d87be8bf331d46002737fd7573a0
 changelog:
   - "Changed: Eval results go to `eval-results/`, so old results no longer reach the 20,000-entry limit of `claude plugin eval`; the eval driver refuses an `--out` folder in `evals/`."
