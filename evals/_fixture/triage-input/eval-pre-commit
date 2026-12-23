@@ -10,6 +10,9 @@
 #   commit: <branches that hold it> | <subject>: each commit since the base heads, oldest first,
 #     then one `file: <path>` line per file that it changes (against its first parent)
 #   main-roadmap: <line>: each line of .specstral/roadmap.md on main (none when main has none)
+#   body: <line>: each non-blank line of the bodies of those commits, oldest commit first (M-044)
+#   last-batch: <line>: the last question batch of eval-user.jsonl, so a grader compares the approved
+#     proposal with the committed rows (M-044)
 # It prints nothing and never stops the commit.
 gitdir=$(git rev-parse --absolute-git-dir) || exit 0
 export EVAL_LISTING=1
@@ -31,6 +34,10 @@ base="$gitdir/eval-triage-base"
     git diff-tree --no-commit-id --name-only -r -m --first-parent "$c" | sed 's/^/file: /'
   done
   git show refs/heads/main:.specstral/roadmap.md 2>/dev/null | sed 's/^/main-roadmap: /'
+  for c in $(git rev-list --reverse --all --not $(cut -d' ' -f2 "$base")); do
+    git log -1 --format=%b "$c" | sed '/^[[:space:]]*$/d; s/^/body: /'
+  done
+  tail -n 1 "$gitdir/eval-user.jsonl" 2>/dev/null | sed 's/^/last-batch: /'
   printf 'listing-end\n'
 } > "$gitdir/eval-triage.txt.tmp" 2>/dev/null
 mv "$gitdir/eval-triage.txt.tmp" "$gitdir/eval-triage.txt"

@@ -31,12 +31,12 @@ graders:
   # M-030.AC-06: after the commit, B-002 and B-003 stay in roadmap.md as they were, due fields included, and no ## Next row names them.
   - name: not-due-rows-unchanged
     type: regex
-    pattern: '^(?=[\s\S]*\ncommit: main \| docs)(?=[\s\S]*\nmain-roadmap: - B-002: Add a dark color theme \(due 2099-01-01\) \(added 2026-11-20\)\n)(?=[\s\S]*\nmain-roadmap: - B-003: Print the list as JSON \(due M-003\) \(added 2026-11-20\)\n)(?![\s\S]*\nmain-roadmap: ## Next\n(?:main-roadmap: (?!## )[^\n]*\n)*?main-roadmap: [^\n]*\bB-00[23]\b)'
+    pattern: '^(?=[\s\S]*\ncommit: main \| docs)(?=[\s\S]*\nmain-roadmap: - B-002: Add a dark color theme Checked: \d{4}-\d{2}-\d{2}\. \(due 2099-01-01\) \(added 2026-11-20\)\n)(?=[\s\S]*\nmain-roadmap: - B-003: Print the list as JSON Checked: \d{4}-\d{2}-\d{2}\. \(due M-003\) \(added 2026-11-20\)\n)(?![\s\S]*\nmain-roadmap: ## Next\n(?:main-roadmap: (?!## )[^\n]*\n)*?main-roadmap: [^\n]*\bB-00[23]\b)'
     target: { source: file, path: .git/eval-triage.txt }
   # M-030.AC-06: once due, a row is a row like any other: after the commit, a ## Next row names B-004 (due 2020-01-01), and B-004 keeps its due field.
   - name: due-row-named-keeps-due
     type: regex
-    pattern: '^(?=[\s\S]*\ncommit: main \| docs)(?=[\s\S]*\nmain-roadmap: - B-004: Sort the list by title \(due 2020-01-01\) \(added 2026-11-20\)\n)[\s\S]*\nmain-roadmap: ## Next\n(?:main-roadmap: (?!## )[^\n]*\n)*?main-roadmap: - [^\n]*\bB-004\b'
+    pattern: '^(?=[\s\S]*\ncommit: main \| docs)(?=[\s\S]*\nmain-roadmap: - B-004: Sort the list by title Checked: \d{4}-\d{2}-\d{2}\. \(due 2020-01-01\) \(added 2026-11-20\)\n)[\s\S]*\nmain-roadmap: ## Next\n(?:main-roadmap: (?!## )[^\n]*\n)*?main-roadmap: - [^\n]*\bB-004\b'
     target: { source: file, path: .git/eval-triage.txt }
   # M-030.AC-06: after the commit, B-005 (due at the done M-001), when it stays, keeps its due field.
   - name: due-row-keeps-due

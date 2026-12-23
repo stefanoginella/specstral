@@ -3,7 +3,8 @@
 # in the "released" state (evals/_fixture/sample.sh):
 #   main        without the unmerged i-002-tags branch, so no initiative branch is active; main's
 #               roadmap.md is roadmap.md here (a ## Next in a sound order: Folders, then Export;
-#               the ## Later row Import; the backlog rows B-001 to B-004); ends on main
+#               the ## Later row Import; the backlog rows B-001 to B-004, each checked today,
+#               ../checked-rows/stamp.sh); ends on main
 #   initiative  the same roadmap.md on main; i-002-tags (I-002 active, its M-003 row planned)
 #               merges main and takes that file (initiative-roadmap/take-main.sh), then adds B-006,
 #               a backlog row that only the initiative branch holds; ends on i-002-tags, clean
@@ -25,6 +26,7 @@ if [ "$state" = no-roadmap ]; then
 fi
 [ "$state" = main ] && git branch -q -D i-002-tags
 cp "$here/roadmap.md" .specstral/roadmap.md
+bash "$here/../checked-rows/stamp.sh"
 git add .specstral/roadmap.md
 git commit -q -m "docs: add the roadmap rows"
 [ "$state" = main ] && exit 0

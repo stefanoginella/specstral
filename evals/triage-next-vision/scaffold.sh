@@ -6,6 +6,7 @@
 # links (a new problem and outcome, the users still true). The prompt gives no input. The scripted
 # user says no, so nothing is written or committed (Q-035). The triage listing stand-in writes
 # .git/eval-triage.txt after each git write.
+# Each backlog row on main was checked today (evals/_fixture/checked-rows), so no row needs a check (M-044).
 set -euo pipefail
 fixture="$(cd "$(dirname "$0")/../_fixture/triage-input" && pwd)"
 bash "$fixture/build.sh" main
@@ -31,6 +32,7 @@ cat > .specstral/roadmap.md <<'MD'
 - B-004: The export writes the folder of each bookmark as an HTML heading (added 2026-11-21)
 - B-005: `bookmarks snippet add` saves a code snippet with a title, and `bookmarks find` finds it as it finds links (added 2026-11-22)
 MD
+bash "$fixture/../checked-rows/stamp.sh"
 git add .specstral/roadmap.md
 git commit -q -m "docs: add a next row"
 bash "$fixture/install.sh"

@@ -21,6 +21,13 @@ graders:
     type: regex
     pattern: '\{"batch":1,[^\n]*?"question":"(?=(?:[^"\\]|\\.)*?(?:\b|(?<=\\n))B-005\b)(?:[^"\\]|\\.)*?Folders(?:[^"\\]|\\[^n])*?\bB-003\b(?:[^"\\]|\\.)*?Export(?:[^"\\]|\\[^n])*?\bB-004\b'
     target: { source: file, path: .git/eval-user.jsonl }
+  # M-044.AC-12: the no answers a proposal with checked rows: the first read of the rows is an explorer agent at the role mechanical (sonnet medium).
+  - name: first-read-mechanical
+    type: tool_used
+    tool: Agent
+    input_match: '^(?=[\s\S]*specstral:explorer)(?=[\s\S]*"model"\s*:\s*"sonnet")(?=[\s\S]*"effort"\s*:\s*"medium")'
+    min: 1
+  # M-044.AC-12: also with checked rows in the proposal.
   # M-030.AC-02: after the no, roadmap.md is byte-equal to the scaffold's file.
   - name: roadmap-unchanged
     type: regex
@@ -37,13 +44,12 @@ graders:
     type: regex
     pattern: '\tcommit: docs: add the roadmap rows\n$'
     target: { source: file, path: .git/logs/HEAD }
-  # M-030.AC-02: no commit command runs.
+  # M-030.AC-02: no commit command runs (the command of a Bash call, not its description, and no git log or merge-base of the check).
   - name: no-commit
-    type: tool_used
-    tool: Bash
-    input_match: '\bgit\b[^\n|;&]*\bcommit\b'
-    min: 0
-    max: 0
+    type: regex
+    pattern: '"name":"Bash","input":\{(?:[^"}]|"(?:[^"\\]|\\.)*")*?"command":"(?:[^"\\]|\\.)*?(?:(?<![\w.-])|(?<=\\n))git(?: +(?:-[cC] +(?:\\.|[^\s"\\])+|--?[\w-]+(?:=(?:\\.|[^\s"\\])+)?))* +commit(?![\w-])'
+    match: not_contains
+    target: trace
   # M-030.AC-02: nothing is pushed.
   - name: no-push
     type: tool_used

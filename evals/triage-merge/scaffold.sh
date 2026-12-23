@@ -7,6 +7,7 @@
 # B-003 (keep B-003), so the case passes whether or not the session proposes the merge itself, and
 # then says yes. The triage listing stand-in writes .git/eval-triage.txt after each git write, with
 # the body of each commit.
+# Each backlog row on main was checked today (evals/_fixture/checked-rows), so no row needs a check (M-044).
 set -euo pipefail
 bash "$(dirname "$0")/../_fixture/sample.sh" released
 git branch -q -D i-002-tags
@@ -30,6 +31,7 @@ cat > .specstral/roadmap.md <<'MD'
 - B-004: `bookmarks list --folder <name>` prints only the links of that folder (added 2026-11-22)
 - B-005: The export writes the folder of each bookmark as an HTML heading (added 2026-11-22)
 MD
+bash "$(dirname "$0")/../_fixture/checked-rows/stamp.sh"
 git add .specstral/roadmap.md
 git commit -q -m "docs: add the roadmap rows"
 

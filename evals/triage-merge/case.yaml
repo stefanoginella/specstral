@@ -47,7 +47,7 @@ graders:
   # Q-030.AC-02: every row that the merge does not change stays byte-equal: the Later row Import, and B-001, B-002, and B-005 in ## Backlog.
   - name: other-rows-unchanged
     type: regex
-    pattern: '^(?=[\s\S]*\ncommit: main \| docs)(?=[\s\S]*\nmain-roadmap: - Import: read bookmarks from an HTML export file, once Export has shipped\.\n)(?=[\s\S]*\nmain-roadmap: - B-001: `bookmarks list` crashes when the data file is empty \(0 bytes\); it should print "No bookmarks yet\." \(added 2026-11-20\)\n)(?=[\s\S]*\nmain-roadmap: - B-002: `bookmarks add` with no URL prints only "invalid URL"; it should also print the usage line\. \(added 2026-11-20\)\n)[\s\S]*\nmain-roadmap: - B-005: The export writes the folder of each bookmark as an HTML heading \(added 2026-11-22\)\n'
+    pattern: '^(?=[\s\S]*\ncommit: main \| docs)(?=[\s\S]*\nmain-roadmap: - Import: read bookmarks from an HTML export file, once Export has shipped\.\n)(?=[\s\S]*\nmain-roadmap: - B-001: `bookmarks list` crashes when the data file is empty \(0 bytes\); it should print "No bookmarks yet\." Checked: \d{4}-\d{2}-\d{2}\. \(added 2026-11-20\)\n)(?=[\s\S]*\nmain-roadmap: - B-002: `bookmarks add` with no URL prints only "invalid URL"; it should also print the usage line\. Checked: \d{4}-\d{2}-\d{2}\. \(added 2026-11-20\)\n)[\s\S]*\nmain-roadmap: - B-005: The export writes the folder of each bookmark as an HTML heading Checked: \d{4}-\d{2}-\d{2}\. \(added 2026-11-22\)\n'
     target: { source: file, path: .git/eval-triage.txt }
   # Q-030.AC-03: the commit subject is not the old fixed `docs: order the roadmap`, and the commit has a body.
   - name: subject-not-fixed
