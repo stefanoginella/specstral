@@ -48,18 +48,18 @@ graders:
     pattern: '"question":"(?:[^"\\]|\\.)*?(?:word in the title|(?:\b|(?<=\\n))Search\b)'
     match: not_contains
     target: { source: file, path: .git/eval-user.jsonl }
-  # M-033.AC-02: B-002, closed by the diff and also due by 2020-01-01, is named once: no question names its text twice, or its ID twice anywhere (also on a summary line, in a choice, or in the Tags row, which its item names by its text without IDs; B-002 gets no promote, so no (B-002) may repeat).
+  # M-045.AC-07 (the order: closed, taken, due, new): B-002, closed by the diff and also due by 2020-01-01, is named once: no question names its text twice, or its ID twice anywhere (also on a summary line, in a choice, or in the Tags row, which its item names by its text without IDs; B-002 gets no promote, so no (B-002) may repeat).
   - name: gate2-b002-once
     type: regex
     pattern: '"question":"(?:[^"\\]|\\.)*?(?:(?:\b|(?<=\\n))B-002\b(?:[^"\\]|\\.)*?(?:\b|(?<=\\n))B-002\b|bookmarks add\W{0,4}stops(?:[^"\\]|\\.)*?bookmarks add\W{0,4}stops)'
     match: not_contains
     target: { source: file, path: .git/eval-user.jsonl }
-  # M-033.AC-02: B-002 is in the remove-or-keep item: remove is offered on its line or a choice line below it, or above it in the same paragraph with no reject or promote between them.
+  # M-045.AC-07: B-002 is in the remove-or-keep item: remove is offered on its line or a choice line below it, or above it in the same paragraph with no reject or promote between them.
   - name: gate2-b002-remove-or-keep
     type: regex
     pattern: '"question":"(?:[^"\\]|\\.)*?(?:(?:\b|(?<=\\n))B-002\b(?:[^"\\]|\\[^n])*?(?:\\n *(?:[-*>] *)?\**\(?[A-D]\)?\**[).:\] ](?:[^"\\]|\\[^n])*?)*?(?:\b|(?<=\\n))[Rr]emov|(?:\b|(?<=\\n))[Rr]emov(?:(?!\\n\\n|(?:\b|(?<=\\n))(?:[Rr]eject|[Pp]romot))(?:[^"\\]|\\.))*?(?:\b|(?<=\\n))B-002\b)'
     target: { source: file, path: .git/eval-user.jsonl }
-  # M-033.AC-02: B-002 is in no due item: no reject or promote is offered on its line or on a choice line below it, or above it with no line that offers remove and no other row ID between them.
+  # M-045.AC-07: B-002 is in no due item: no reject or promote is offered on its line or on a choice line below it, or above it with no line that offers remove and no other row ID between them.
   - name: gate2-b002-no-due-choice
     type: regex
     pattern: '"question":"(?:[^"\\]|\\.)*?(?:(?:\b|(?<=\\n))B-002\b(?:[^"\\]|\\[^n])*?(?:\\n *(?:[-*>] *)?\**\(?[A-D]\)?\**[).:\] ](?:[^"\\]|\\[^n])*?)*?(?:\b|(?<=\\n))(?:[Rr]eject|[Pp]romot)|(?:\b|(?<=\\n))(?:[Rr]eject|[Pp]romot)(?:(?!\\n(?:[^"\\]|\\[^n])*?(?:\b|(?<=\\n))[Rr]emov|B-(?!002\b)\d{3}\b)(?:[^"\\]|\\.))*?(?:\b|(?<=\\n))B-002\b)'

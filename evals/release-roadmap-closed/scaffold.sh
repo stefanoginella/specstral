@@ -3,7 +3,7 @@
 # (i-002-tags deleted), plus roadmap rows on main after the v0.1.0 release: B-001, the crash that
 # Q-001's record fixes in other words (a row it did not take); B-002, the same crash in `add`, which
 # Q-001's diff fixes by the way (store.ts readBookmarks, which add calls), and which is also due by a
-# past date (M-033.AC-02: named once, in the remove-or-keep item); B-003, added before the v0.1.0
+# past date (M-045.AC-07: named once, in the remove-or-keep item); B-003, added before the v0.1.0
 # release with no due field, which Q-001 does not touch (M-033.AC-01: not named, kept as it is); and
 # the Later row Import, which Q-001 does not touch. ## Next holds the Tags row, which names B-002
 # (M-033.AC-06: it loses the ID and keeps its text), the pointer `- Quick: Blank list file (B-001,

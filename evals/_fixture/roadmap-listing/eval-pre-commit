@@ -12,6 +12,8 @@
 #   initiative-roadmap: <line>: each line of .specstral/roadmap.md on the initiative branch
 #   initiative-commit: <parent count> | <subject>: each first-parent commit of the initiative branch
 #     since its base head, newest first, then its `removed: <row>` lines
+#   release-body: <line>: each line of the message body of each release commit above, in its order
+#     (M-045: the dropped backlog rows)
 # It prints nothing and never stops the commit.
 gitdir=$(git rev-parse --absolute-git-dir) || exit 0
 export EVAL_LISTING=1
@@ -44,6 +46,11 @@ removed() {
       removed "$c"
     done
   fi
+  for c in $(git rev-list --all --not $heads 2>/dev/null); do
+    case "$(git log -1 --format=%s "$c")" in
+      "chore: release"*) git log -1 --format=%b "$c" | sed 's/^/release-body: /' ;;
+    esac
+  done
   printf 'roadmap-end\n'
 } > "$gitdir/eval-roadmap.txt.tmp" 2>/dev/null
 mv "$gitdir/eval-roadmap.txt.tmp" "$gitdir/eval-roadmap.txt"

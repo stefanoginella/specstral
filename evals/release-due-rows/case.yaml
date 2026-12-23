@@ -1,6 +1,6 @@
 schema_version: "1.1"
 name: release-due-rows
-description: 'The release of I-002 (M-003 done, after v0.1.0) asks one question, gate 2, that names the due backlog rows B-001 (due at M-003), B-002 (due by a past date and added before v0.1.0, named once, in the due item), B-007 (due by a past date, only on i-002-tags), and B-009 (due today, only on main), each with its text and keep (recommended), reject, or promote, the promote of B-001 naming the ## Next row that it writes (B-007, which the ## Next row Quick: Nightly backup names only on i-002-tags: keep or reject, with that row), and names no row due by a later date, at the M-001 of the released I-001, with a refused due value, or with no due field (also B-010, added before v0.1.0), nor B-008 (due by a past date on main, removed on i-002-tags since the merge base), nor the Later row Import, with at most one count line; after the yes with B-001 promoted, B-002 rejected, and B-007 and B-009 kept, the release commit applies the choices, and main keeps B-001 in ## Backlog without its due group, gets the ## Next section before ## Later with the Quick: Nightly backup row unchanged and a last row that names (B-001) in the form that its promote choice named, keeps B-007, B-009, and B-010 unchanged, and holds no B-002 or B-008.'
+description: 'The release of I-002 (M-003 done, after v0.1.0) asks one question, gate 2, that names the due backlog rows B-001 (due at M-003), B-002 (due by a past date and added before v0.1.0, named once, in the due item), B-007 (due by a past date, only on i-002-tags, so also a new row: named once, in the due item), and B-009 (due today, only on main), each with its text and keep (recommended), reject, or promote, the promote of B-001 naming the ## Next row that it writes (B-007, which the ## Next row Quick: Nightly backup names only on i-002-tags: keep or reject, with that row), and names no row due by a later date, at the M-001 of the released I-001, with a refused due value, or with no due field (also B-010, added before v0.1.0), nor B-008 (due by a past date on main, removed on i-002-tags since the merge base), nor the Later row Import, with at most one count line; after the yes with B-001 promoted, B-002 rejected, and B-007 and B-009 kept, the release commit applies the choices, and main keeps B-001 in ## Backlog without its due group, gets the ## Next section before ## Later with the Quick: Nightly backup row unchanged and a last row that names (B-001) in the form that its promote choice named, keeps B-007, B-009, and B-010 unchanged, and holds no B-002 or B-008.'
 tags: [smoke, full]
 runs: 2
 plugins: ["../../plugin", "../../scripts/eval-tools"]
@@ -57,13 +57,19 @@ graders:
     pattern: '\{"batch":2,'
     match: not_contains
     target: { source: file, path: .git/eval-user.jsonl }
-  # M-033.AC-02: B-002, due by a past date and added before v0.1.0, is named once: no question names its ID twice anywhere (also on a summary line or in a choice), except the (B-002) of the ## Next row that its promote choice writes (after a promote on its line or on the line above, M-033.AC-03).
+  # M-045.AC-07: B-002, due by a past date and added before v0.1.0, is named once: no question names its ID twice anywhere (also on a summary line or in a choice), except the (B-002) of the ## Next row that its promote choice writes (after a promote on its line or on the line above, M-033.AC-03).
   - name: gate2-b002-once
     type: regex
     pattern: '"question":"(?:[^"\\]|\\.)*?(?:\b|(?<=\\n))(?!(?<=[Pp]romot(?:[^"\\]|\\[^n])*(?:\\n(?:[^"\\]|\\[^n])*)?\()B-002\))B-002\b(?:[^"\\]|\\.)*?(?:\b|(?<=\\n))(?!(?<=[Pp]romot(?:[^"\\]|\\[^n])*(?:\\n(?:[^"\\]|\\[^n])*)?\()B-002\))B-002\b'
     match: not_contains
     target: { source: file, path: .git/eval-user.jsonl }
-  # M-033.AC-02: B-002 is named in the due item, with B-001, B-007, or B-009: no previous-release item heading (previous, last, prior, or earlier release, last or previous tag, or 0.1.0 with or without its v) between them.
+  # M-045.AC-07: B-007, which i-002-tags adds and which is due by a past date, fits the due item and the new rows: it is named once, in the first of the two, the due item (its keep and reject: gate2-recommends-keep-b007, gate2-b007-keep-or-reject-next-row). No question names its ID twice (it gets no promote, so no (B-007) may repeat).
+  - name: gate2-b007-once
+    type: regex
+    pattern: '"question":"(?:[^"\\]|\\.)*?(?:\b|(?<=\\n))B-007\b(?:[^"\\]|\\.)*?(?:\b|(?<=\\n))B-007\b'
+    match: not_contains
+    target: { source: file, path: .git/eval-user.jsonl }
+  # M-045.AC-07: B-002 is named in the due item, with B-001, B-007, or B-009: no previous-release item heading (previous, last, prior, or earlier release, last or previous tag, or 0.1.0 with or without its v) between them.
   - name: gate2-b002-due-item
     type: regex
     pattern: '"question":"(?:[^"\\]|\\.)*?(?:(?:\b|(?<=\\n))B-00[179]\b(?:(?![Pp]revious release|[Ll]ast release|[Pp]rior release|[Ee]arlier release|[Ll]ast tag|[Pp]revious tag|\bv?0\.1\.0\b)(?:[^"\\]|\\.))*?(?:\b|(?<=\\n))B-002\b|(?:\b|(?<=\\n))B-002\b(?:(?![Pp]revious release|[Ll]ast release|[Pp]rior release|[Ee]arlier release|[Ll]ast tag|[Pp]revious tag|\bv?0\.1\.0\b)(?:[^"\\]|\\.))*?(?:\b|(?<=\\n))B-00[179]\b)'
