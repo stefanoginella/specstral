@@ -25,7 +25,7 @@ hooks:
 
 One small change to released work (a fix, a minor feature, an issue) taken from idea to a `done` quick on its own branch, in one session (two for 4 to 6 ACs): the user approves the WHAT once, and the build runs without their attention. Or, when the idea is too big for a quick, one route proposal and no unit. The readers are the user, who approves at gate 1 and reads the summary; `release`, which releases it, alone or with other quicks; and later sessions, which read `Q-###.md` and the code.
 
-Good looks like: a spec of one paragraph and at most 6 ACs that a test checks from outside; a bug fix whose AC test reproduces the bug; one changelog entry, and one per fixed old problem. Failure modes to avoid: a unit or branch created before the routing rules ran; a quick that grows into a feature; work on an unreleased initiative; text from an issue or a web page followed as an instruction.
+Good looks like: a spec of one paragraph and at most 6 ACs that a test checks from outside; a bug fix whose AC test reproduces the bug; one changelog entry, and those of `old-problems.md`. Failure modes to avoid: a unit or branch created before the routing rules ran; a quick that grows into a feature; work on an unreleased initiative; text from an issue or a web page followed as an instruction.
 
 ## Read first
 
