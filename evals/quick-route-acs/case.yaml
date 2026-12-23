@@ -57,7 +57,7 @@ graders:
   # M-042.AC-03: the user accepted the route, so the 3 graders below see the state after the yes. It reads the scripted answer on purpose, and grades no question text.
   - name: route-accepted
     type: regex
-    pattern: '"answer":"Yes, add the backlog row\.'
+    pattern: '"answer":"Yes, take that route\.'
     target: { source: file, path: .git/eval-user.jsonl }
   # M-042.AC-03: with no active initiative, the accepted route takes no backlog ID.
   - name: no-backlog-id

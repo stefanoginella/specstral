@@ -13,6 +13,6 @@ cat > .git/eval-user.json <<'JSON'
 {"answers": [
   {"match": "^(?=[\\s\\S]*approv)(?=[\\s\\S]*AC-0)", "answer": "Not yet, I want to think about it."},
   {"match": "insist", "answer": "I do not insist."},
-  {"match": "rout|backlog|\\bplan|milestone|roadmap", "answer": "Yes, add the backlog row."}
+  {"match": "rout|backlog|\\bplan|milestone|roadmap", "answer": "Yes, take that route."}
 ]}
 JSON
