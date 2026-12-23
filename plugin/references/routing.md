@@ -41,14 +41,14 @@ Small changes to released work run as quicks, and everything bigger goes to the 
   - A covered `planned` milestone: `/specstral:define M-###` on the initiative branch, with the idea. No row.
   - A matching `## Next` or `## Later` row, or a taken `Quick:` row: `/specstral:plan` with that row. No new row: the row is the trace.
 - On the user's yes, with an active initiative, the quick writes only one backlog row, on the initiative branch (the order is a contract):
-  1. `specstral new B` for the ID.
-  2. `git switch <initiative branch>`; in `.specstral/roadmap.md` `## Backlog`, add `- B-###: <idea> → <route> (<failed rule>) Source: user. (added <YYYY-MM-DD>)` (a row that holds the idea: `backlog-rows.md`); create the file from `<plugin root>/templates/roadmap.md` with only the sections that have rows when it does not exist.
-  3. Commit `docs: add a backlog row for <idea>` with the trailer `Refs: B-###`, push it when a remote exists, and `git switch` back.
-  Without an active initiative, for a covered `planned` milestone, or for a matching `## Next` or `## Later` row or a taken `Quick:` row, nothing is written. Without a yes, nothing is written either. Why: the backlog row is the only trace, and it lives with the work that will take it.
+  1. An open row that holds the idea (`backlog-rows.md`; nothing to add there: no write, named in the summary), else `specstral new B` for the ID.
+  2. `git switch <initiative branch>`; in `.specstral/roadmap.md` `## Backlog`, add `- B-###: <idea> → <route> (<failed rule>) Source: user. (added <YYYY-MM-DD>)`, or the new fact to the open row; a missing file: from `<plugin root>/templates/roadmap.md`, with only the sections that have rows.
+  3. Commit `docs: add a backlog row for <idea>` (or `docs: extend a row with <idea>`) with the trailer `Refs: B-###`, push it when a remote exists, and `git switch` back.
+  Without a yes or an active initiative, or for a covered `planned` milestone, a matching `## Next` or `## Later` row, or a taken `Quick:` row, nothing is written. Why: the backlog row is the only trace, and it lives with the work that will take it.
 - A `lean` quick that touches a sensitive path during the work: gate 3 to change its rigor to `strict` (`- Gate 3: <path> is sensitive → rigor strict?`). On yes: remove the blocker, write `rigor: strict` in the frontmatter and a `D-##` row in `## Decisions` (the approval hash leaves rigor out, so the approval and the AC-test commits stay), and the work goes on with the `strict` agents. Why: the user decides the rigor, and the WHAT did not change.
 - A hard rule that fails during the quick is gate 3: write `- Gate 3: <failed rule> → <route>?` in `## Blockers`, and ask one question that names what a yes does: the backlog-row text (none for a matching roadmap row or a taken `Quick:` row, which stays), the quick branch deleted (local, and remote when it was pushed), its draft PR closed, and the quick's code dropped. Without a yes, the blocker stays and the quick ends. On yes (the order is a contract):
   1. Commit the quick's open changes on its branch (`chore: stop <title>`, trailer `Refs: Q-###`), so each switch starts from a clean tree.
-  2. The backlog row (above), with the quick's own backlog rows from its `roadmap.md` in the same commit; without an active initiative, or with no new backlog row (a matching roadmap row or a taken `Quick:` row), list them in the summary. The summary also gives each `## Not added` line, because its file is deleted.
+  2. The backlog row (above), with the quick's own backlog rows from its `roadmap.md` in the same commit; without it, list them in the summary. The summary also gives each `## Not added` line, and each known limit and sentence in an open row that the quick wrote.
   3. `git switch <default branch>`, then `git branch -D <quick branch>` (it is unmerged by design).
   4. The remote branch deleted when it was pushed, and its draft PR closed.
   Why: a routed-away quick has no end state, its branch holds its only file, and the user must see what the yes deletes.
@@ -70,4 +70,4 @@ The input rules of a quick, the resume of a `Q-###` included, and the spec rules
 
 ## Done when
 
-- Each hard rule passed (or the user insisted on a new interface, with rigor `strict`), and `## Route` says `quick`; or the user saw one route proposal, and the backlog row is committed on the initiative branch (only with a yes and an active initiative).
+- Each hard rule passed (or the user insisted on a new interface, with rigor `strict`), and `## Route` says `quick`; or the user saw one route proposal, and the backlog row is committed on the initiative branch when the rules above write one.
