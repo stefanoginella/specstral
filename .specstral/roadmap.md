@@ -217,6 +217,7 @@
 - B-322: `npm test` failed one time without a cause in the code: the `git grep` of M-014.AC-06 (`test/fixture.test.ts`) ended with SIGTRAP, and the same code passed before and after it (M-042). (added 2026-12-23)
 - B-323: `quick-route-acs` does not check that the route question says that no row is written when no initiative is active (M-042 F-22): only the reading of its runs shows it. (added 2026-12-23)
 - B-324: The comment of `plugin/templates/quick.md` says "Up to 3" acceptance criteria, but a quick can have 6 since M-041, so a session that follows the template can leave out criteria (M-043). (added 2026-12-23)
+- B-325: Three texts of a release or a build have no rule that they reach git or `gh` through a file, so a code span or a `$` in them can run in the user's shell when the session puts them in double quotes: the notes of the GitHub release of a single release (`plugin/references/release-order.md` step 6), the body of a release commit with an accepted blocker (step 2 there, and step 2 of `release-combined.md`), and the draft PR body of `build` and `quick` (`plugin/references/build-rules.md` step 9). The combined release and the triage have such a rule already. No run showed the bad form (M-045 F-07, F-08). (added 2026-12-23)
 
 ## Manual actions
 

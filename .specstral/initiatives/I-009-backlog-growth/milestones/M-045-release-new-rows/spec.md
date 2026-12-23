@@ -4,8 +4,10 @@ title: release new rows
 type: feature
 rigor: strict
 uat: no
-status: defined
+status: building
 spec_hash: 1e450ef11ce1c4139b128ba75a19d2071415eaa9c93861dfcf48daaf92c55edc
+ac_test_commits:
+  - 5c0ab1d94419f675cf4d923046928d5fd127283a 1e450ef11ce1
 ---
 
 ## Goal
