@@ -42,6 +42,8 @@ const CONTRACTS = {
   // In workspace mode, the map lines beside the commit lines (.specstral/architecture/workspace-flow.md ## AC tests).
   acTestsWorkspace: lines(new RegExp(`${AC_TEST_LINE.source}|${MAP_LINE.source}`), '- <commit>: <red-run command> → <failure summary>, or - <full AC ID>: <client file with the workspace prefix>: <test name>'),
   clientCommits: lines(CLIENT_COMMIT_LINE, '- <commit (the full SHA)>: <subject>'),
+  // The suggestion holds text of its own, so a line with an empty one fails.
+  notAdded: lines(/^- [^\s:].*: \S/, '- <suggestion>: <reason>'),
   learnings: lines(/^- \S/, '- <text>'),
   acs: lines(/^- AC-\d{2,}: \S/, '- AC-01: <observable result>, when <condition>.'),
   questions: lines(/^- \S/, '- <question>'),
@@ -60,6 +62,7 @@ const RECORD: Record<string, LineRule> = {
   Decisions: CONTRACTS.decisions,
   'AC tests': CONTRACTS.acTests,
   'Client commits': CONTRACTS.clientCommits,
+  'Not added': CONTRACTS.notAdded,
   Learnings: CONTRACTS.learnings,
 };
 

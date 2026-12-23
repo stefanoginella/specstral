@@ -58,6 +58,10 @@ status: {{status}}
 | ID | Decision | Why | Rejected alternative |
 |---|---|---|---|
 
+## Not added
+
+<!-- Only when a suggestion or problem got no backlog row, else remove the section: one line each, "- <suggestion>: <reason>". Example: - A dark footer: no problem behind it -->
+
 ## Learnings
 
 <!-- Up to 5. Example: - The footer reads the year from the build time, not the request. -->

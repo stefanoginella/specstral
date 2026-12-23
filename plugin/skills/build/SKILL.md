@@ -87,7 +87,7 @@ Refs: M-001
 
 - The `Done when` items of `build-rules.md` and its parts are true.
 - The `changelog:` list is written (when a change is user-visible), and the close routine is done. The milestone is `done` with `uat: no`, and stays `building` with `uat: yes`.
-- The summary gives the outcome first, then one line per built item, open blocker (with the command that asks it next), and suggested extra (by its backlog row), without the record's text again, and ends in the form of `close.md`.
+- The summary gives the outcome first, then one line per built item, without the record's text again, then the list and the last line of the `close.md` ending.
 
 ## Stop and ask when
 

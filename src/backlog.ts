@@ -19,7 +19,7 @@ export interface DueRow {
 }
 
 // A real calendar date in the form YYYY-MM-DD (no 2026-02-30, no 2026-2-3).
-function isRealDate(text: string): boolean {
+export function isRealDate(text: string): boolean {
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(text);
   if (!match) return false;
   const [year, month, day] = [Number(match[1]), Number(match[2]), Number(match[3])];

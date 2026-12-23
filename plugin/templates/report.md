@@ -45,6 +45,10 @@ id: {{id}}
 
 <!-- Written by uat: one line per issue the user reports, "- <bug|change|routed|design>: <issue> → <result>". Result: "fixed in <commit> (red: <failure summary>)" (bug), "D-##, fixed in <commit>" (change), the new M-### or B-### (routed), or the commit (design). Last line on acceptance: "- accepted: <YYYY-MM-DD>". Example: - bug: list crashes on an empty data file → fixed in 4d5e6f7 (red: 1 failing: list exits 1 on an empty file) -->
 
+## Not added
+
+<!-- Only when a suggestion or problem got no backlog row, else remove the section: one line each, "- <suggestion>: <reason>". A review finding stays in Findings. Example: - A JSON option for list: no problem behind it -->
+
 ## Learnings
 
 <!-- Up to 5. A learning that should become a project rule is a Rule: backlog row instead. Example: - node --test runs the .ts tests with no build step. -->
