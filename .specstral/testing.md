@@ -33,6 +33,7 @@ HOW this repo tests Specstral: the free checks, the skill evals, and the manual 
 - `node scripts/eval-suite.ts --out <dir> --clean`: adds the runs of `<dir>` to the reach map, then deletes the kept run folders of the runs at 1.00.
 - `node scripts/eval-suite.ts --out eval-results/<run> --cap <usd> --reach <base> [--core] [--dry-run] [--runs 1 --tag smoke]`: runs the cases that the changes since `<base>` reach (with `--tag smoke`, without the heavy cases that only a broad rule reaches); `--out <dir> --map` adds a result folder's runs to the reach map (`architecture/eval-reach.md`).
 - `node scripts/eval-project-reads.ts <dir>`: prints, per command, each project file (`.specstral/**`, `AGENTS.md`) that the sessions and agents of the kept traces of a result folder read, its read count, and its size in tokens in this repo (M-034 D-05). Run it before `--clean`, which deletes the kept traces of the runs at 1.00.
+- `node scripts/count-backlog-rows.ts [<project path>] [--since <tag or date>]`: prints the backlog rows added (the user's own in brackets) and closed per unit, from the git history of `.specstral/roadmap.md`, and whether the last 10 quicks that closed a row added fewer rows than they closed (the goal of I-009, D-14). It reads only.
 - The eval run commands, the driver detail, and the eval rules: `architecture/evals.md`.
 
 ## Test paths

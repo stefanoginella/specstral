@@ -21,7 +21,7 @@
 | `src/` | CLI source (TypeScript) |
 | `test/` | CLI and hook unit tests |
 | `evals/` | Plugin eval suite and the sample project fixture ([evals](architecture/evals.md)). Why here: `--eval-dir` cannot leave the plugin root, and `plugin/` ships to users |
-| `scripts/` | Build, prompt lint, budget checks; `eval-tools/`, a dev-only plugin that the eval cases load for its `bin/`, and `eval-tools-noask/`, its `bin/git` alone |
+| `scripts/` | Build, prompt lint, budget checks, the count of backlog rows (`count-backlog-rows.ts`, I-009 D-14); `eval-tools/`, a dev-only plugin that the eval cases load for its `bin/`, and `eval-tools-noask/`, its `bin/git` alone |
 | `.specstral/` | The Specstral files of this repo: the product contracts in `architecture/`, the plans, and the tests |
 | `README.md` | The user docs entry point: what Specstral is, a walkthrough, install, prerequisites, the commands, safety, sandbox options. The prompt lint checks that it names each command, and that each relative link of it and of `docs/` has its file and heading. Not in `plugin/`. Why: GitHub shows the root README, and a second copy drifts |
 | `docs/` | The user reference that the README links to: `commands.md` (every command, setup in detail), `review.md` (ad-hoc and baseline review), `workspace-mode.md`. The prompt lint checks that the row of each command in `commands.md` names each argument and flag of the `Usage:` line of its skill. Each fact in one file: the README summarizes and links, never copies. Why: a short README for new users, and one home per detail |

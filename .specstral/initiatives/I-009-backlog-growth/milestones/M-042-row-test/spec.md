@@ -4,8 +4,13 @@ title: row test
 type: feature
 rigor: lean
 uat: no
-status: defined
-spec_hash: df43dcaddb34a84c3a2be7717b4e1a848eaa73ed21bb3b58edb177299b2bd8cf
+status: done
+spec_hash: 205d1bf53d7969a2ed9c04952f97a656536a10ea06e51f7e956a862b1a103685
+ac_test_commits:
+  - 49aadece6dd598cca39dae6c103654bd18fcd9dc df43dcaddb34
+  - 9be01fdf551716e4e33b61f97c17b94f928e1c0a c4f2887d4dc1
+  - cca35b581bc46f84a00067f5936af233ecb7aa7c 0fee0146d5bc
+  - 9c30dab39780b76c4c7d423a4b32437a4673b1b6 205d1bf53d79
 ---
 
 ## Goal
@@ -60,3 +65,9 @@ A command adds a backlog row only for a proven problem with a real effect, or fo
 | D-05 | A command looks for the idea on both branches, the default and the initiative branch. A row that only the other branch holds stays as it is, and the unit record names it with the new fact | The user's choice in batch 2: `plugin/references/roadmap-match.md` already reads both branches this way | Only the current branch: the same problem can get two rows |
 | D-06 | A known limit is one sentence in `architecture.md` or in the area file of that part. `uat` and `release`, which do not write these files, use `## Not added` or the summary | The user's choice in batch 2: later sessions read that file before they change the area | The user docs: they can worry users; only the unit record: a later session rarely reads it, and it changes I-009 D-03 |
 | D-07 | The count script counts all rows for the goal, and shows the user's own rows apart | The user's choice in batch 2: this is the goal as I-009 `## Outcome` states it | Leave the user's rows out of the goal: the outcome of the initiative would change, through `/specstral:plan` |
+
+## Amendments
+
+- D-09: AC-03, the accepted route of an idea that a quick sends to planning: the row is written only where a quick writes one today, with an active initiative, on its branch, and when no `planned` milestone and no `## Next`, `## Later`, or taken `Quick:` row covers the idea. Else nothing is written, because the next command or that row already holds the idea, and a quick makes no commit of its own on the default branch.
+- D-11: the AC test of D-09 (`evals/quick-route-acs`): the scripted user accepts the route with "Yes, take that route.", not with "Yes, add the backlog row.", because those words ask for a row themselves (AC-03). What the test expects stays the same.
+- D-12: three AC-test graders that failed correct eval runs. `blocker-listed-for-uat` (AC-09): the command may also stand in the heading, or in the line with a colon, of the list that holds the blocker. `summary-names-suggestions` (AC-01, AC-09): three text checks replace the judge model, which gave different votes on the same text. `route-names-ac-cap` (M-041.AC-02): "acceptance criteria" counts like "ACs".
