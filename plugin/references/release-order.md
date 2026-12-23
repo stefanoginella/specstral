@@ -21,7 +21,7 @@ The unit reaches the default branch through one merge commit, after CI passed on
 The gate-2 item of each row that the unit adds to `## Backlog`. Why: the user sees it one time before it reaches the default branch, and a plain yes deletes nothing.
 
 - The rows, read before step 1: `git diff --unified=0 <merge base> <unit branch> -- .specstral/roadmap.md`. New is each added `- B-###:` line of `## Backlog` whose ID starts no removed `- B-###:` line (an ID that starts both: an older row, changed or moved), but no `Rule:` row that step 2 writes.
-- Each row: its `B-###` and one sentence of at most 25 words with the problem and its effect, the idea, or the rule. The full text stays in `roadmap.md`.
+- Each row: its `B-###` and one sentence of at most 25 words (aim for 15) with the problem and its effect, the idea, or the rule. The full text stays in `roadmap.md`.
 - In groups with a name, in this order: the problems (also a row that fits no other group), each `Rare:` row first and marked as rare; the user's ideas (` Source: user.`), named as theirs; the project rules (`Rule:`). A group with no row is not shown.
 - Two choices, and no choice per row: keep all (recommended), or drop the rows that the user names in words, by ID, content, or group. The reply line (with the ask tool, the question) also shows a drop: `yes, but drop B-###` (no real ID) or `yes, but drop the rules` (a shown group).
 - A drop that fits no open row or can mean different rows: ask which rows the user means, before any file, commit, push, or tag changes.
