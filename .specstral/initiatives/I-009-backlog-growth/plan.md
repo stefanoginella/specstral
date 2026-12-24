@@ -100,7 +100,7 @@ Rows of this repo whose text was partly out of date on 2026-12-23, as agents rea
 | M-043 | old-problem-fixes | | | → spec.md | |
 | M-044 | triage-old-rows | | | → spec.md | |
 | M-045 | release-new-rows | | | → spec.md | |
-| M-046 | release-stop-cases | feature | strict | A release that stopped before its release commit goes on without a lost change and without a skipped step, whichever way it stopped. Today a commit made by hand skips the release commit (M-045 F-46), and a put-back during an open merge loses the changes of the default branch (F-47). | The full list of the ways a release can stop before its release commit (a start: `## Approach`), each with one rule and one test, for the single, the combined, and the workspace release; the check for the release commit (D-18); the question at an open merge (D-19); the tests that F-48 misses: the new read of the state after a put-back, and the question of a stopped combined release before its switch; F-49; the reference file for a stopped release (D-20), with its cap; the spec lines first (`release-and-quick.md` `## release`, `combined-release.md` `## Resume`); `docs/commands.md`; new eval cases, and the `release-*` cases that the change reaches. At the close, F-46 to F-49 in the M-045 `report.md` get their result, and the three lines leave its `## Blockers`. Out: a release that stopped after its release commit, which keeps its rules (also B-127 and B-182); a change of the gate-2 list; a change of the CLI, unless `define` finds that `status` needs one. |
+| M-046 | release-stop-cases | | | → spec.md | |
 
 ## Decisions
 
@@ -127,10 +127,6 @@ Rows of this repo whose text was partly out of date on 2026-12-23, as agents rea
 | D-19 | When a merge is open, the release asks first: cancel it with `git merge --abort`, and the release merges again later, or stop, so that the user finishes it. The question says that a cancel loses the conflict fixes made so far. No put-back is offered while the merge is open (F-47) | The user's choice on 2026-12-24: the user can go on in the same session, and nothing is lost without a yes | Always stop: always one more run |
 | D-20 | The rules for a stopped release move to a reference file of their own, which the session reads only when it finds a stopped release | The user's choice on 2026-12-24: the prompts are at their size limit, and a normal release then reads less | Cut other text: two such cuts in M-045 lost a rule (F-01, F-30); raise the limits: the tests of M-038 and M-039 change, and each release loads more |
 | D-21 | One milestone, M-046, for D-17 to D-20 | The user's choice at the split on 2026-12-24: one review, and one eval run of the release cases, which cost $26.35 in M-045 | Two milestones, the move of the text first: smaller steps, but two more sessions and a second eval run |
-
-## Open questions
-
-- M-046: What does the release say when the commit made by hand (D-18) also holds other work of the user, which an undo would remove too? A. It shows `git revert <sha>` and names the other changed files, so that the user commits them again (Recommended: judgment: one command, and nothing is lost unseen); B. it names only the files of the release step, and the user undoes them by hand.
 
 ## Risks
 
