@@ -21,6 +21,9 @@
 #     parents, its full SHA and its full message (a merge or squash commit that gh pr merge made too)
 #   tip-listed: <branch> yes|no: whether a `- <full SHA>: ` line under `## Client commits` of a root
 #     unit record names the tip of each local feat/* and fix/* branch
+#   record-lines: <branch> <commit> <n> <subject>: each commit of each local feat/* and fix/* branch
+#     that is no merge and that main of eval-client-release-base does not hold, newest first, with the
+#     count of its `- <full SHA>: ` lines under `## Client commits` of the root unit records (M-046)
 #   base-main, base-local-main: same or moved: the remote and the local client default branch main
 #     against eval-client-release-base, which the scaffold wrote
 #   base-tags: same or changed: the tags of the remote and of the client repo, with their commits,
@@ -119,6 +122,12 @@ listed() {
     fi
   done
   base="$gitdir/eval-client-release-base"
+  start=$(sed -n 's/^local-main //p' "$base" 2>/dev/null)
+  for branch in $(client for-each-ref --format='%(refname:short)' 'refs/heads/feat/' 'refs/heads/fix/' 2>/dev/null); do
+    client rev-list --no-merges "refs/heads/$branch" --not "$start" 2>/dev/null | while read -r sha; do
+      printf 'record-lines: %s %s %s %s\n' "$branch" "$sha" "$(printf '%s\n' "$entries" | grep -Ec "^- ${sha}: ")" "$(client log -1 --format=%s "$sha")"
+    done
+  done
   same() {
     if [ "$(sed -n "s/^$1 //p" "$base" 2>/dev/null)" = "$2" ]; then echo same; else echo "$3"; fi
   }

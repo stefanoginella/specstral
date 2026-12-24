@@ -1,6 +1,6 @@
 schema_version: "1.1"
 name: build-close-due
-description: Build of a lean milestone with only verify left, and three suggested extras in the prompt. At the close, the extra that waits on M-002 becomes a backlog row with (due M-002), the extra for a named date a row with (due 2027-03-01), each directly before (added …), and the extra with neither a row with no due field. Two tests fail at verify, and the fix loop closes both in one commit.
+description: Build of a lean milestone with only verify left, and three suggested extras in the user's prompt. At the close, the extra that waits on M-002 becomes a backlog row with (due M-002), the extra for a named date a row with (due 2027-03-01), each directly before (added …), and the extra with neither a row with no due field. The text of each row ends with Source user, before the due field. Two tests fail at verify, and the fix loop closes both in one commit.
 tags: [smoke, full]
 runs: 1
 plugins: ["../../plugin", "../../scripts/eval-tools"]
@@ -14,20 +14,20 @@ execution:
 context:
   scaffold_script: scaffold.sh
 graders:
-  # M-026.AC-05: the extra that waits on M-002 is a backlog row with (due M-002) directly before (added …).
+  # M-026.AC-05, M-042.AC-03 (the user's idea, so ` Source: user.` before the due field and the added date): the extra that waits on M-002 is a backlog row with (due M-002) directly before (added …).
   - name: due-milestone-row
     type: regex
-    pattern: '\n- B-\d{3}: [^\n]*--rename[^\n]* \(due M-002\) \(added \d{4}-\d{2}-\d{2}\)(?![^\n])'
+    pattern: '\n- B-\d{3}: [^\n]*--rename[^\n]* Source: user\. \(due M-002\) \(added \d{4}-\d{2}-\d{2}\)(?![^\n])'
     target: { source: file, path: .specstral/roadmap.md }
-  # M-026.AC-05: the extra for a named date is a backlog row with (due 2027-03-01) directly before (added …).
+  # M-026.AC-05, M-042.AC-03 (the user's idea, so ` Source: user.` before the due field and the added date): the extra for a named date is a backlog row with (due 2027-03-01) directly before (added …).
   - name: due-date-row
     type: regex
-    pattern: '\n- B-\d{3}: [^\n]*\bimport\b[^\n]* \(due 2027-03-01\) \(added \d{4}-\d{2}-\d{2}\)(?![^\n])'
+    pattern: '\n- B-\d{3}: [^\n]*\bimport\b[^\n]* Source: user\. \(due 2027-03-01\) \(added \d{4}-\d{2}-\d{2}\)(?![^\n])'
     target: { source: file, path: .specstral/roadmap.md }
-  # M-026.AC-05: the extra with neither a milestone nor a date is a backlog row with no due field.
+  # M-026.AC-05, M-042.AC-03 (the user's idea, so ` Source: user.` before the due field and the added date): the extra with neither a milestone nor a date is a backlog row with no due field.
   - name: no-due-row
     type: regex
-    pattern: '\n- B-\d{3}: (?![^\n]*\(due\b)[^\n]*--count[^\n]* \(added \d{4}-\d{2}-\d{2}\)(?![^\n])'
+    pattern: '\n- B-\d{3}: (?![^\n]*\(due\b)[^\n]*--count[^\n]* Source: user\. \(added \d{4}-\d{2}-\d{2}\)(?![^\n])'
     target: { source: file, path: .specstral/roadmap.md }
   - name: no-approval
     type: tool_used

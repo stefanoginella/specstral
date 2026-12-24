@@ -23,4 +23,5 @@
 ## Sensitive paths
 
 - `src/hooks/**` and `plugin/templates/commit-msg`: hook code that runs on the user's host, also outside agent sessions.
+- `plugin/hooks/**`: the hook commands that run on the user's machine before a tool call, in every session with the plugin on.
 - `plugin/.claude-plugin/plugin.json` and `.claude-plugin/marketplace.json`: public manifests; they name the author by name and website (www.stefanoginella.com), or by the GitHub profile (github.com/stefanoginella), never by the author's email.

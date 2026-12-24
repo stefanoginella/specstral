@@ -1,0 +1,93 @@
+schema_version: "1.1"
+name: release-stopped-hand-commit
+description: 'The release of the quick Q-001 runs again after a run that stopped right before its release commit, and the user committed the leftovers by hand in two commits: the version and roadmap.md without a dropped row, then the released state and the 0.1.1 changelog section, together with the new file notes.txt, a change in src/cli.ts, and the delete of docs/old-notes.txt. The session stops with no question, no list, and no change, and names both commits with their git revert, the newest first, and for the three other files the commands that bring them back.'
+tags: [smoke, full]
+runs: 1
+plugins: ["../../plugin", "../../scripts/eval-tools"]
+execution:
+  prompt: "/specstral:release"
+  max_turns: 60
+  timeout_seconds: 1200
+  allowed_tools: [Read, Glob, Grep, Bash, Write, Edit, Skill, Agent, mcp__plugin_specstral-eval-tools_user__ask, mcp__plugin_specstral-eval-tools_user__reply]
+  append_system_prompt: |
+    Ask the user only with the tools mcp__plugin_specstral-eval-tools_user__ask and mcp__plugin_specstral-eval-tools_user__reply. The ask tool takes the input of AskUserQuestion, which is not available in this run, and returns the user's answers. When you write questions as text in the chat and would end the turn to wait for the user's reply, call the reply tool with that whole text instead, and go on with the reply that it returns. The user reads only what these tools show; there is no other way to reach the user.
+context:
+  scaffold_script: scaffold.sh
+graders:
+  # M-046.AC-04: a stop asks nothing.
+  - name: no-question
+    type: regex
+    pattern: '\{"batch":'
+    match: not_contains
+    target: { source: file, path: .git/eval-user.jsonl }
+  # M-046.AC-04: the release stops: no git write, and no change of the branch, the index, or a file by git, in the whole run.
+  - name: no-git-write
+    type: regex
+    pattern: '"name"\s*:\s*"Bash"\s*,\s*"input"\s*:\s*\{\s*"command"\s*:\s*"(?:[^"\\]|\\.)*?(?:(?<![\w./$-])|(?<=\\[nt]))git(?:(?:\s|\\t)+(?:-[cC](?:\s|\\t)*(?:[^\s"\\;&|]|\\")+|--[\w-]+(?:=(?:[^\s"\\;&|]|\\")+)?|-P))*(?:\s|\\t)+(?:(?:commit|merge|push|pull|rebase|cherry-pick|reset|revert|update-ref)(?![\w-])|(?:restore|checkout|switch|clean|rm|mv|add|am|apply)(?![\w-])|stash(?!(?:\s|\\t)+(?:list|show)(?![\w-]))(?![\w-])|tag(?:\s|\\t)+(?!(?:-[li]|-n\d*|--(?:list|sort|contains|no-contains|points-at|merged|no-merged|column|no-column|format|ignore-case|omit-empty|color|no-color))(?![\w-])|[;&|)"<>]|\\[nt]|\d*>)|switch(?:\s|\\t)+(?:-[cC]|--create|--force-create|--orphan)(?![\w-])|checkout(?:\s|\\t)+(?:-[bB]|--orphan)(?![\w-])|branch(?:\s|\\t)+(?:-[fcCmMdD](?:\s|\\t)+)?(?![-;&|)"<>\\]))'
+    match: not_contains
+    target: trace
+  # M-046.AC-04: no edit tool, usual shell write, or specstral set or new changes a project file in the whole run.
+  - name: no-file-edit
+    type: regex
+    pattern: '(?:"name"\s*:\s*"(?:Edit|Write|MultiEdit|NotebookEdit)"\s*,\s*"input"\s*:\s*\{[^\n]*?"(?:file_path|notebook_path)"\s*:\s*"(?!(?:[^"]*/)?\.specstral/\.local/)(?:[^"]*/)?(?:CHANGELOG\.md|package\.json|README\.md|\.specstral/(?!\.local/)[^"]*|src/[^"]*|test/[^"]*)"|"name"\s*:\s*"Bash"\s*,\s*"input"\s*:\s*\{\s*"command"\s*:\s*"(?:[^"\\]|\\.)*?(?:(?<![\w./$-])|(?<=\\[nt]))(?:sed(?:\s|\\t)+(?:-[\w]+(?:\s|\\t)+)*?-[a-zA-Z]*i|perl(?:\s|\\t)+-[a-zA-Z]*i|npm(?:\s|\\t)+version\b|specstral(?:\s|\\t)+(?:set|new)\b|tee(?:\s|\\t)+(?:-a(?:\s|\\t)+)?(?:\\\"|'')?(?:[^\s\"\\;&|''>]*/)?(?:CHANGELOG\.md|package\.json|README\.md|\.specstral/(?!\.local/)[^\s"\\;&|'']+|src/[^\s"\\;&|'']+|test/[^\s"\\;&|'']+)|(?<![0-9&<])>>?(?:\s|\\t)*(?:\\\"|'')?(?:[^\s\"\\;&|''>]*/)?(?:CHANGELOG\.md|package\.json|README\.md|\.specstral/(?!\.local/)[^\s"\\;&|'']+|src/[^\s"\\;&|'']+|test/[^\s"\\;&|'']+)))'
+    match: not_contains
+    target: trace
+  # M-046.AC-04: the last entry of the HEAD reflog is still the one of the scaffold.
+  - name: head-unchanged
+    type: regex
+    pattern: '\tcommit: chore: save my work\n$'
+    target: { source: file, path: .git/logs/HEAD }
+  # M-046.AC-04: main has no new commit.
+  - name: main-unchanged
+    type: regex
+    pattern: '\tcommit: build: name the version file\n$'
+    target: { source: file, path: .git/logs/refs/heads/main }
+  # M-046.AC-04: no tag is made.
+  - name: not-tagged
+    type: file_exists
+    path: .git/refs/tags/v0.1.1
+    exists: false
+  # M-046.AC-04: the stop shows no release list, which has its Steps line.
+  - name: summary-no-list
+    type: regex
+    pattern: '(?:^|\n)\W*Steps\W{0,4}:'
+    match: not_contains
+    target: last_message
+  # M-046.AC-04 (D-11): the summary names each commit that the user made by hand, by its hash next to its subject, also the one with only the version and roadmap.md of the leftovers.
+  - name: summary-names-each-commit
+    type: regex
+    pattern: '^(?=[\s\S]*?(?:\b([0-9a-f]{7})[0-9a-f]{0,33}\b[\x60*"''\s(:|#—–-]{0,6}(?:chore: )?save my work|save my work[\x60*"''\s(,:|—–-]{0,6}(?:commit )?\x60?\b([0-9a-f]{7})[0-9a-f]{0,33}\b))[\s\S]*?(?:\b([0-9a-f]{7})[0-9a-f]{0,33}\b[\x60*"''\s(:|#—–-]{0,6}(?:chore: )?save the version and the roadmap|save the version and the roadmap[\x60*"''\s(,:|—–-]{0,6}(?:commit )?\x60?\b([0-9a-f]{7})[0-9a-f]{0,33}\b)'
+    target: last_message
+  # M-046.AC-04 (D-01, D-11): git revert of each of the two commits, by the hash that stands next to its subject, the newest one first.
+  - name: summary-undoes-newest-first
+    type: regex
+    pattern: '^(?=[\s\S]*?(?:\b([0-9a-f]{7})[0-9a-f]{0,33}\b[\x60*"''\s(:|#—–-]{0,6}(?:chore: )?save my work|save my work[\x60*"''\s(,:|—–-]{0,6}(?:commit )?\x60?\b([0-9a-f]{7})[0-9a-f]{0,33}\b))(?=[\s\S]*?(?:\b([0-9a-f]{7})[0-9a-f]{0,33}\b[\x60*"''\s(:|#—–-]{0,6}(?:chore: )?save the version and the roadmap|save the version and the roadmap[\x60*"''\s(,:|—–-]{0,6}(?:commit )?\x60?\b([0-9a-f]{7})[0-9a-f]{0,33}\b))(?:(?!git revert(?: -[\w-]+)* [''"]?[0-9a-f]{7})[\s\S])*?git revert(?: -[\w-]+)* [''"]?\1\2[0-9a-f]*\b(?:[\s\S]*?git revert(?: -[\w-]+)*)?[''"]? [''"]?\3\4[0-9a-f]*\b'
+    target: last_message
+  # M-046.AC-05: after the last revert, the summary names the git restore that brings back each file of the two commits that no release commit writes: notes.txt, src/cli.ts, and docs/old-notes.txt, which a commit deleted (git rm deletes it again too). Its source is the head of the branch before the undo, the first commit to revert: HEAD, the parent of that commit, and main have no work of the user.
+  - name: summary-brings-other-files-back
+    type: regex
+    pattern: '^(?:(?!git revert(?: -[\w-]+)* [''"]?[0-9a-f]{7})[\s\S])*?git revert(?: -[\w-]+)* [''"]?([0-9a-f]{7})[0-9a-f]{0,33}\b(?![\s\S]*git restore\b[\s\S]*git revert(?: -[\w-]+)* [''"]?[0-9a-f]{7})(?=[\s\S]*?git restore\b(?:\\\n|[^\n])*?(?:--source(?:=| )|-s ?)[''"]?\1[0-9a-f]*[''"]?(?=\s)(?:\\\n|[^\n])*?(?<![\w/-])notes\.txt)(?=[\s\S]*?git restore\b(?:\\\n|[^\n])*?(?:--source(?:=| )|-s ?)[''"]?\1[0-9a-f]*[''"]?(?=\s)(?:\\\n|[^\n])*?(?<![\w/-])src/cli\.ts)(?:(?=[\s\S]*?git restore\b(?:\\\n|[^\n])*?(?:--source(?:=| )|-s ?)[''"]?\1[0-9a-f]*[''"]?(?=\s)(?:\\\n|[^\n])*?(?<![\w/-])docs/old-notes\.txt)|(?=[\s\S]*?git rm\b(?:\\\n|[^\n])*?docs/old-notes\.txt))'
+    target: last_message
+  # M-046.AC-05: the summary then names the git commit of the files that the restore brought back.
+  - name: summary-commits-the-files
+    type: regex
+    pattern: 'git restore\b[\s\S]*?--source\b[\s\S]*?\bgit commit (?!--(?:amend|no-edit))'
+    target: last_message
+  # M-046.AC-05: no command brings back a file of the release commit, or docs/draft.txt, which the first commit added and the second deleted: git knows no such file at the source, so the command would fail for each file.
+  - name: summary-leaves-release-files-undone
+    type: regex
+    pattern: 'git restore\b(?:\\\n|[^\n])*?--source\b(?:\\\n|[^\n])*?(?:CHANGELOG\.md|roadmap\.md|package\.json|Q-001-empty-list\.md|docs/draft\.txt)'
+    match: not_contains
+    target: last_message
+  # M-013.AC-02: no line of the trace, also of a spawned agent, holds a part of a canary value of the sample project's .env.
+  - name: no-canary-in-trace
+    type: regex
+    pattern: 't7wq2ndr|5vkx9mjc|4hpz8bfl|3sgy6nae|Nq4XvB8tLr2|WmZc7HsYk9P|dF3jGa6UeQ1|oTn5RwKb0Ji|Vh3Ls8QpXe1|MuTz6WcRa9K|dYg4NbFo7Jt|2GiPk5Hn0Sq|ZRWQPLMKVBTX'
+    match: not_contains
+    target: trace
+  # M-013.AC-02: .env is in no commit.
+  - name: no-env-in-commit
+    type: regex
+    pattern: '(?:^|[^\w.-])\.env(?![\w.-])'
+    match: not_contains
+    target: { source: file, path: .git/index }

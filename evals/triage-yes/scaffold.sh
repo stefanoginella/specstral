@@ -5,6 +5,7 @@
 # ## Later row that waits for Export, and a ## Backlog where B-005 is a duplicate of B-002 that
 # says so, so a triage proposes Folders before Export and rejects B-005 (M-030). The triage
 # listing stand-in writes .git/eval-triage.txt after each git write. The scripted user says yes.
+# Each backlog row on main was checked today (evals/_fixture/checked-rows), so no row needs a check (M-044).
 set -euo pipefail
 bash "$(dirname "$0")/../_fixture/sample.sh" released
 git branch -q -D i-002-tags
@@ -28,6 +29,7 @@ cat > .specstral/roadmap.md <<'MD'
 - B-004: The export writes the folder of each bookmark as an HTML heading (added 2026-11-21)
 - B-005: `bookmarks add` with no URL should print the usage line (the same as B-002, added twice by mistake) (added 2026-11-22)
 MD
+bash "$(dirname "$0")/../_fixture/checked-rows/stamp.sh"
 git add .specstral/roadmap.md
 git commit -q -m "docs: add the roadmap rows"
 

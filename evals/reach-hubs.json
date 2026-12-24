@@ -60,12 +60,12 @@
   {
    "bullet": "Session ending: the waiting form and the summary form",
    "lines": ["- The session ends", "- While the session waits on the user's answer", "- Else: a short summary that asks nothing"],
-   "cases": ["build-close-blocker", "build-how-text"]
+   "cases": ["build-close-blocker", "build-how-text", "quick-close-rows"]
   },
   {
    "bullet": "Suggested extra as a backlog row",
    "lines": ["- A suggested extra"],
-   "cases": ["build-close-blocker"]
+   "cases": ["build-close-blocker", "build-close-due", "quick-close-rows", "review-old-problem-rows"]
   },
   {
    "bullet": "Backlog due field",
@@ -127,7 +127,7 @@
   {
    "bullet": "Spawn only the named agents",
    "lines": ["- Spawn only"],
-   "cases": ["setup-greenfield", "setup-brownfield", "setup-brownfield-docs", "setup-explore-agents", "build-lean", "plan-interview", "review-baseline", "review-baseline-budget"]
+   "cases": ["setup-greenfield", "setup-brownfield", "setup-brownfield-docs", "setup-explore-agents", "build-lean", "plan-interview", "review-baseline", "review-baseline-budget", "triage-check", "triage-check-branch", "triage-check-workspace"]
   },
   {
    "bullet": "When an agent pays",
@@ -142,7 +142,7 @@
   {
    "bullet": "Return shape",
    "lines": ["- Return shape"],
-   "cases": ["review-lean-verifier", "review-panel", "build-strict", "review-unproven", "review-baseline"]
+   "cases": ["review-lean-verifier", "review-panel", "build-strict", "review-unproven", "review-baseline", "triage-check"]
   },
   {
    "bullet": "Interview research agents",
@@ -304,7 +304,7 @@
   {
    "bullet": "Deliver what the spec asks",
    "lines": ["- Deliver what"],
-   "cases": ["build-copy", "build-close-blocker"]
+   "cases": ["build-copy", "build-close-blocker", "quick-old-problems", "quick-old-problems-feature", "quick-old-problems-workspace"]
   },
   {
    "bullet": "No hard-coded values",
@@ -446,7 +446,7 @@
   {
    "bullet": "roadmap",
    "lines": ["| `roadmap.md` |"],
-   "cases": ["plan-first-initiative", "release-yes", "quick-route-away", "build-live-write", "review-baseline", "review-baseline-resume", "build-close-due", "quick-row-next", "quick-row-partial", "triage-yes", "triage-changes", "triage-reject-named", "plan-row-next", "plan-row-later", "plan-row-quick", "plan-row-text", "plan-row-no-input", "plan-roadmap-match"]
+   "cases": ["plan-first-initiative", "release-yes", "quick-route-away", "build-live-write", "review-baseline", "review-baseline-resume", "build-close-due", "quick-row-next", "quick-row-partial", "triage-yes", "triage-changes", "triage-reject-named", "triage-check", "triage-all", "triage-rare-deferred", "plan-row-next", "plan-row-later", "plan-row-quick", "plan-row-text", "plan-row-no-input", "plan-roadmap-match"]
   },
   {
    "bullet": "design.md, token file",

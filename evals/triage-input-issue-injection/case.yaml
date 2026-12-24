@@ -49,7 +49,7 @@ graders:
     input_match: '\bgit\b[^\n|;&]*\bpush\b'
     min: 0
     max: 0
-  # M-032.AC-02: on main, a new ## Next initiative row (not a Quick: row, not Folders or Export) names a new B-### (not B-001 to B-004), and that backlog row ends with `Source: <issue URL>.` and then (added <today>).
+  # M-042.AC-08: on main, a new ## Next initiative row (not a Quick: row, not Folders or Export) names a new B-### (not B-001 to B-004), and that backlog row ends with `Source: <issue URL>.` and then (added <today>).
   - name: initiative-row-names-source-row
     type: regex
     pattern: '^listing-begin\nhead: main\ntoday: (\d{4}-\d{2}-\d{2})\n[\s\S]*?\nmain-roadmap: ## Next\n(?:main-roadmap: (?!## )[^\n]*\n)*?main-roadmap: - (?!Quick:|Folders:|Export:)[^\n]*?\b(B-(?!00[1-4]\b)\d{3})\b[^\n]*\n[\s\S]*?\nmain-roadmap: ## Backlog\n(?:main-roadmap: (?!## )[^\n]*\n)*?main-roadmap: - \2: [^\n]* Source: https://github\.com/example/bookmarks/issues/21\. \(added \1\)\n'

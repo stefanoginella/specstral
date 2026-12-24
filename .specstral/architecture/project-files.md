@@ -44,16 +44,16 @@ Templates (in the plugin's `templates/`) give each file its sections, its size c
 | `config.yaml` | Knobs (`## config.yaml`). The record of setup choices. |
 | `vision.md` | High-level overview: problem, users, outcome. |
 | `constitution.md` | Non-negotiables, Definition of Done, sensitive paths. |
-| `architecture.md` | One section per architecture topic (`setup-and-plan.md` `## plan`): target, stack, structure, boundaries, data storage, access, environments, external services, background work, logs and monitoring; then the token file path. A topic that does not apply: `None: <reason>`. Current state. |
+| `architecture.md` | One section per architecture topic (`setup-and-plan.md` `## plan`): target, stack, structure, boundaries, data storage, access, environments, external services, background work, logs and monitoring; then the token file path. A topic that does not apply: `None: <reason>`. Also each known limit, one sentence in the section or the area file of its part: a problem with serious harm and no known way to happen in real use (M-042 D-06). Current state. |
 | Area file `architecture/<area>.md` | One architecture topic or domain area that outgrows its section of `architecture.md` (for example a data model, or a table of business rules). The section keeps one line and the link. Current state. A session reads it only when its unit touches that area. |
 | `testing.md` | Project test design: test levels, what to test at each level, what not to test, test commands, test paths, mutation tool (if any), risk table (P×I, 1-3 each). |
 | `design.md` | UX, UI direction (with its style tile), voice, motion, do and don't, token roles and rationale with a pointer to the token file, screen list with the newest design of each screen (mockup path, and design-tool frame when one exists). Only after a `design` milestone. |
-| `roadmap.md` | Next/Later initiatives and the `Quick:` pointer rows of `## Next` (`file-contracts.md` `## Frontmatter and section contracts`), backlog rows `B-###` (incl. `Rule:` proposals; a row that waits on a milestone or a date has a due field, `file-contracts.md` `## Frontmatter and section contracts`), open manual actions. |
+| `roadmap.md` | Next/Later initiatives and the `Quick:` pointer rows of `## Next` (`file-contracts.md` `## Frontmatter and section contracts`), backlog rows `B-###` (by the row test, `commands.md` `## Start, interview, and close routines`; incl. `Rule:` proposals and `Rare:` problems; a row that waits on a milestone or a date has a due field, and a row that a triage checked and kept has a `Checked:` date, `file-contracts.md` `## Frontmatter and section contracts`), open manual actions. |
 | `glossary.md` | Project terms (`## Glossary`). |
 | Initiative `plan.md` | Summary, problem, outcome, scope, approach, milestone rows, initiative decisions, risks. |
 | Milestone `spec.md` | WHAT: goal (what and why), scope, out of scope, ACs, decisions, open questions, amendments. Frozen at approval. A record after `done`. |
 | Milestone `plan.md` | HOW (`strict`): tasks, test design. Living during build. |
-| `report.md` | Summary (when long), checklist, AC-test red run, decisions, findings, blockers, UAT log, learnings. |
+| `report.md` | Summary (when long), checklist, AC-test red run, decisions, findings, blockers, UAT log, suggestions with no backlog row, learnings. |
 | Record sibling `report-<topic>.md` | The detail of one section of a milestone `report.md` that would pass its cap; the section keeps its short form and the link (`file-contracts.md` `## Record siblings`). |
 | `Q-###.md` | The whole quick (`release-and-quick.md` `## quick`). |
 | `R-###.md` | One research or explore result. A record after its first commit (`## Writers`). |
@@ -95,10 +95,10 @@ Agent roles and start values (tune with real use):
 
 | Role | Value |
 |---|---|
-| `lean` (a `lean` unit: the test writer, the implementers, and the reviewers, also the agent instructions reviewer) | `opus medium` |
+| `lean` (a `lean` unit: the test writer, the implementers, and the reviewers, also the agent instructions reviewer; the second read of a `triage` check, by the `explorer` agent) | `opus medium` |
 | `strict` (a `strict` unit: the test writer, implementers, checker, reviewers, and the verifier of a Medium finding) | `opus medium` |
 | `strict_deep` (a `strict` unit: the security lens, High/Critical panels; a `lean` unit: the verifier of a High or Critical finding) | `opus high` |
-| `mechanical` (research, by the `researcher` agent; the code facts of a big repo in `setup`, by the `explorer` agent) | `sonnet medium` |
+| `mechanical` (research, by the `researcher` agent; the code facts of a big repo in `setup`, and the check of old backlog rows in `triage`, by the `explorer` agent) | `sonnet medium` |
 
 - Models are family aliases (`opus`, `sonnet`, `haiku`). Claude Code resolves them to the latest model of the family. Why: no change at each model release. On providers where an alias maps to an older model, the user sets full model IDs. Aliases that can change family are not used.
 - Effort is always set explicitly per spawned agent. Why: 5.5 models default to `medium`.

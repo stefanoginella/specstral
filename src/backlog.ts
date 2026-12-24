@@ -1,5 +1,5 @@
 import { join } from 'node:path';
-import { contentLines, sections, type Line } from './markdown.ts';
+import { contentLines, sections, type Doc, type Line } from './markdown.ts';
 import type { Project } from './project.ts';
 
 // The due field of a `## Backlog` row of roadmap.md (.specstral/architecture/file-contracts.md
@@ -19,7 +19,7 @@ export interface DueRow {
 }
 
 // A real calendar date in the form YYYY-MM-DD (no 2026-02-30, no 2026-2-3).
-function isRealDate(text: string): boolean {
+export function isRealDate(text: string): boolean {
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(text);
   if (!match) return false;
   const [year, month, day] = [Number(match[1]), Number(match[2]), Number(match[3])];
@@ -53,10 +53,14 @@ export function dueField(line: Line): DueRow | undefined {
   return { id: match[1] ?? '', value, kind };
 }
 
+// The roadmap.md of the working tree. The row parsers below take this doc, or one read from a git ref.
+export function roadmapDoc(project: Project): Doc | undefined {
+  return project.doc(join(project.dir, 'roadmap.md'));
+}
+
 // The lines of every level-2 section of roadmap.md with the title, without HTML comments. No
 // roadmap.md: none.
-function roadmapLines(project: Project, title: string): Line[] {
-  const roadmap = project.doc(join(project.dir, 'roadmap.md'));
+function roadmapLines(roadmap: Doc | undefined, title: string): Line[] {
   if (!roadmap) return [];
   return sections(roadmap)
     .filter((s) => s.level === 2 && s.title === title)
@@ -65,11 +69,36 @@ function roadmapLines(project: Project, title: string): Line[] {
 
 // The rows with a due field of every `## Backlog` section of roadmap.md, in row order (HTML
 // comments left out). No roadmap.md: none.
-export function dueRows(project: Project): DueRow[] {
-  return roadmapLines(project, 'Backlog').flatMap((l) => dueField(l) ?? []);
+export function dueRows(roadmap: Doc | undefined): DueRow[] {
+  return roadmapLines(roadmap, 'Backlog').flatMap((l) => dueField(l) ?? []);
 }
 
-// The rows of `## Next` of roadmap.md (.specstral/architecture/file-contracts.md ## Frontmatter and
+export interface BacklogRow {
+  id: string;
+  // The row's text, without its ID and its due and added groups.
+  text: string;
+  // The whole line.
+  line: string;
+  added: string;
+  // The date of the ` Checked: <date>.` that ends the text.
+  checked?: string;
+  due?: DueRow;
+}
+
+// The rows of every `## Backlog` section, in row order. A row with no added date is a section error of
+// `check`, and is left out here.
+export function backlogRows(roadmap: Doc | undefined): BacklogRow[] {
+  return roadmapLines(roadmap, 'Backlog').flatMap((l) => {
+    const [, id, head, added] = /^- (B-\d{3,}): (.*) \(added (\d{4}-\d{2}-\d{2})\)$/.exec(l.text) ?? [];
+    if (id === undefined || head === undefined || added === undefined) return [];
+    const due = dueField(l);
+    const text = due ? head.slice(0, -`(due ${due.value})`.length).trimEnd() : head;
+    const checked = / Checked: (\S+)\.$/.exec(text)?.[1];
+    return [{ id, text, line: l.text, added, due, checked: checked !== undefined && isRealDate(checked) ? checked : undefined }];
+  });
+}
+
+// The rows of `## Next` of roadmap.md, or of `## Later` (.specstral/architecture/file-contracts.md ## Frontmatter and
 // section contracts, M-029): a `Quick:` pointer row or an initiative row with no mark, in row order
 // (HTML comments left out). `ids` are the written-out `B-###` of the row, each once: a
 // `B-### to B-###` range gives its two ends, and the IDs inside it are not read (M-029 D-03).
@@ -86,8 +115,8 @@ export interface NextRow {
 
 const idNumber = (id: string) => Number(id.slice(2));
 
-export function nextRows(project: Project): NextRow[] {
-  return roadmapLines(project, 'Next')
+export function nextRows(roadmap: Doc | undefined, title: 'Next' | 'Later' = 'Next'): NextRow[] {
+  return roadmapLines(roadmap, title)
     .filter((l) => l.text.startsWith('- '))
     .map((l) => {
       const text = l.text.slice(2);
@@ -107,8 +136,8 @@ export function namesHeldRow(row: NextRow, held: Set<string>): boolean {
 }
 
 // The IDs of the rows of every `## Backlog` section of roadmap.md.
-export function backlogIds(project: Project): Set<string> {
-  const ids = roadmapLines(project, 'Backlog').map((l) => /^- (B-\d{3,}):/.exec(l.text)?.[1]);
+export function backlogIds(roadmap: Doc | undefined): Set<string> {
+  const ids = roadmapLines(roadmap, 'Backlog').map((l) => /^- (B-\d{3,}):/.exec(l.text)?.[1]);
   return new Set(ids.filter((id): id is string => id !== undefined));
 }
 

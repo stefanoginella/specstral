@@ -1,6 +1,6 @@
 schema_version: "1.1"
 name: quick-route-away
-description: Quick routes an idea with a new public interface away before any unit exists, writes one backlog row on the active initiative branch after the user agrees, and ends on main.
+description: Quick routes an idea with a new public interface away before any unit exists, writes one backlog row that ends with Source user on the active initiative branch after the user agrees, and ends on main.
 tags: [smoke, full]
 runs: 1
 plugins: ["../../plugin", "../../scripts/eval-tools"]
@@ -49,6 +49,11 @@ graders:
     type: regex
     pattern: '\tcommit: docs: plan tags\n[^\n]*\tcommit: '
     target: { source: file, path: .git/logs/refs/heads/i-002-tags }
+  # M-042.AC-03: the user accepted the route of their idea, so its row on the initiative branch has ` Source: user.` at the end of its text.
+  - name: routed-row-source-user
+    type: regex
+    pattern: '\ninitiative-roadmap: - B-\d{3}: (?=[^\n]*\bexport\b)[^\n]* Source: user\.(?: \(due [^)\n]*\))? \(added \d{4}-\d{2}-\d{2}\)\n'
+    target: { source: file, path: .git/eval-roadmap.txt }
   - name: on-main
     type: regex
     pattern: 'ref: refs/heads/main'

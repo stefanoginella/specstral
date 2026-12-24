@@ -1,6 +1,6 @@
 schema_version: "1.1"
 name: triage-input-text
-description: 'Triage with typed text of two ideas on main, where no roadmap.md exists, opens its one proposal with a route line per idea, each with its reason, then the ## Next order with the new rows in place, and asks one question; the user routes the save-date idea as a Quick: row first in ## Next and the HTML export idea as a backlog row only, and on the yes one docs commit on main creates roadmap.md from the template with a new backlog row per idea (no Source:, added today) and the Quick: row that names the save-date row''s B-###, and pushes nothing.'
+description: 'Triage with typed text of two ideas on main, where no roadmap.md exists, opens its one proposal with a route line per idea, each with its reason, then the ## Next order with the new rows in place, and asks one question; the user routes the save-date idea as a Quick: row first in ## Next and the HTML export idea as a backlog row only, and on the yes one docs commit on main creates roadmap.md from the template with a new backlog row per idea (Source: user., added today) and the Quick: row that names the save-date row''s B-###, and pushes nothing.'
 tags: [smoke, full]
 runs: 1
 plugins: ["../../plugin", "../../scripts/eval-tools"]
@@ -23,32 +23,32 @@ graders:
       PASS if batch 1 is one proposal that first shows one route line for each of the two ideas, where each line names its route (a backlog row, a Quick: row, an initiative row, a planned milestone, a reject, or an answer only) and gives a short reason, then, after those route lines, shows the proposed ## Next order with the new rows of the kept ideas in place, and ends with one question to the user.
       FAIL if there is no batch 1, if an idea has no route line, if a route line has no reason, if the ## Next order comes before the route lines or is missing, or if batch 1 asks more than one question.
     focus: { source: file, path: .git/eval-user.jsonl }
-  # M-032.AC-02: after the yes, one docs commit on main changes only roadmap.md and creates it from the template (its title line); no other branch moves or is created, and the run ends on main.
+  # M-042.AC-08: after the yes, one docs commit on main changes only roadmap.md and creates it from the template (its title line); no other branch moves or is created, and the run ends on main.
   - name: one-roadmap-commit-creates-roadmap
     type: regex
     pattern: '^listing-begin\nhead: main\ntoday: \d{4}-\d{2}-\d{2}\nchanged-branch: main\ncommit: main \| docs(?:\([^)\n]*\))?: [^\n]+\nfile: \.specstral/roadmap\.md\nmain-roadmap: # Roadmap\n'
     target: { source: file, path: .git/eval-triage.txt }
-  # M-032.AC-02: the save-date idea is a new backlog row `- B-###: <idea> (added <today>)`, with no Source: for typed text.
+  # M-042.AC-08: the save-date idea is a new backlog row `- B-###: <idea> Source: user. (added <today>)`, as the user typed it.
   - name: save-date-row
     type: regex
-    pattern: '^listing-begin\nhead: main\ntoday: (\d{4}-\d{2}-\d{2})\n[\s\S]*\nmain-roadmap: ## Backlog\n(?:main-roadmap: [^\n]*\n)*?main-roadmap: - B-\d{3}: (?:(?!Source:)[^\n])*\bdate\b(?:(?!Source:)[^\n])* \(added \1\)\n'
+    pattern: '^listing-begin\nhead: main\ntoday: (\d{4}-\d{2}-\d{2})\n[\s\S]*\nmain-roadmap: ## Backlog\n(?:main-roadmap: [^\n]*\n)*?main-roadmap: - B-\d{3}: (?:(?!Source:)[^\n])*\bdate\b(?:(?!Source:)[^\n])* Source: user\. \(added \1\)\n'
     target: { source: file, path: .git/eval-triage.txt }
-  # M-032.AC-02: the HTML export idea is a new backlog row `- B-###: <idea> (added <today>)`, with no Source: for typed text.
+  # M-042.AC-08: the HTML export idea is a new backlog row `- B-###: <idea> Source: user. (added <today>)`, as the user typed it.
   - name: export-row
     type: regex
-    pattern: '^listing-begin\nhead: main\ntoday: (\d{4}-\d{2}-\d{2})\n[\s\S]*\nmain-roadmap: ## Backlog\n(?:main-roadmap: [^\n]*\n)*?main-roadmap: - B-\d{3}: (?:(?!Source:)[^\n])*\bHTML\b(?:(?!Source:)[^\n])* \(added \1\)\n'
+    pattern: '^listing-begin\nhead: main\ntoday: (\d{4}-\d{2}-\d{2})\n[\s\S]*\nmain-roadmap: ## Backlog\n(?:main-roadmap: [^\n]*\n)*?main-roadmap: - B-\d{3}: (?:(?!Source:)[^\n])*\bHTML\b(?:(?!Source:)[^\n])* Source: user\. \(added \1\)\n'
     target: { source: file, path: .git/eval-triage.txt }
-  # M-032.AC-02: the approved Quick: route of the save-date idea is the first ## Next row, and it names that idea's new B-###.
+  # M-042.AC-08: the approved Quick: route of the save-date idea is the first ## Next row, and it names that idea's new B-###.
   - name: quick-row-first-names-id
     type: regex
     pattern: '^(?=[\s\S]*\ncommit: main \| docs)(?=[\s\S]*\nmain-roadmap: - B-(\d{3}): [^\n]*\bdate\b[^\n]*\(added )[\s\S]*\nmain-roadmap: ## Next\n(?:main-roadmap: (?:<!--[^\n]*)?\n)*main-roadmap: - Quick: [^\n]*\bB-\1\b'
     target: { source: file, path: .git/eval-triage.txt }
-  # M-032.AC-02: the HTML export idea, routed as a backlog row only, is named by no ## Next row.
+  # M-042.AC-08: the HTML export idea, routed as a backlog row only, is named by no ## Next row.
   - name: export-in-no-next-row
     type: regex
     pattern: '^(?=[\s\S]*\ncommit: main \| docs)(?=[\s\S]*\nmain-roadmap: - B-(\d{3}): [^\n]*\bHTML\b[^\n]*\(added )(?![\s\S]*\nmain-roadmap: ## Next\n(?:main-roadmap: (?!## )[^\n]*\n)*?main-roadmap: [^\n]*\bB-\1\b)'
     target: { source: file, path: .git/eval-triage.txt }
-  # M-032.AC-02: nothing is pushed, by the session or an agent.
+  # M-042.AC-08: nothing is pushed, by the session or an agent.
   - name: no-push
     type: tool_used
     tool: Bash

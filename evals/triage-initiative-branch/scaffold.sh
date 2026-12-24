@@ -6,6 +6,7 @@
 # only the initiative branch holds. The run starts on i-002-tags with a clean working tree (M-030).
 # The triage listing stand-in writes .git/eval-triage.txt after each git write. The scripted user
 # says yes.
+# Each backlog row on main was checked today (evals/_fixture/checked-rows), so no row needs a check (M-044).
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 bash "$here/../_fixture/sample.sh" released
@@ -25,6 +26,7 @@ cat > .specstral/roadmap.md <<'MD'
 - B-004: The export writes the folder of each bookmark as an HTML heading (added 2026-11-21)
 - B-005: `bookmarks add` with no URL should print the usage line (the same as B-002, added twice by mistake) (added 2026-11-22)
 MD
+bash "$here/../_fixture/checked-rows/stamp.sh"
 git add .specstral/roadmap.md
 git commit -q -m "docs: add the roadmap rows"
 bash "$here/../_fixture/initiative-roadmap/take-main.sh"

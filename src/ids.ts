@@ -145,11 +145,11 @@ function blobs(root: string, shas: string[]): string[] {
 
 const ROADMAP = 'roadmap.md';
 
-// A backlog row of roadmap.md, outside HTML comments: the template comment holds a sample row.
+// A backlog row of roadmap.md, in any section, outside HTML comments: the template comment holds a sample row.
 const COMMENT = /<!--[\s\S]*?-->/g;
 const BACKLOG_ROW = /^- (B-\d{3,}):/gm;
 
-function backlogIds(text: string, ids: Set<string>): void {
+export function addRoadmapRowIds(text: string, ids: Set<string>): void {
   for (const match of text.replace(COMMENT, '').matchAll(BACKLOG_ROW)) ids.add(match[1] ?? '');
 }
 
@@ -168,7 +168,7 @@ function addRowFile(rel: string, sha: string, files: RowFiles): void {
 
 function readRowFiles(root: string, files: RowFiles, ids: Set<string>): void {
   for (const text of blobs(root, [...files.plans])) rowIds('plan.md', text, ids);
-  for (const text of blobs(root, [...files.roadmaps])) backlogIds(text, ids);
+  for (const text of blobs(root, [...files.roadmaps])) addRoadmapRowIds(text, ids);
 }
 
 // The unit IDs of the paths, and the row IDs of each row file version, that any commit of
@@ -204,7 +204,7 @@ function definedIds(root: string, withGit: boolean, backlog: boolean): Set<strin
       if (INITIATIVE_PLAN.test(`initiatives/${name}/plan.md`) && existsSync(plan)) rowIds(plan, readFileSync(plan, 'utf8'), ids);
     }
     const roadmap = join(dir, ROADMAP);
-    if (backlog && statOf(roadmap)?.isFile()) backlogIds(readFileSync(roadmap, 'utf8'), ids);
+    if (backlog && statOf(roadmap)?.isFile()) addRoadmapRowIds(readFileSync(roadmap, 'utf8'), ids);
   }
   if (!withGit) return ids;
   const files: RowFiles = { backlog, plans: new Set(), roadmaps: new Set() };

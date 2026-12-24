@@ -3,7 +3,8 @@
 # i-002-tags branch, so the run starts on main with no active initiative branch. roadmap.md on
 # main gets the rows of triage-yes: a ## Next whose order breaks a stated dependency (Export needs
 # Folders first), the ## Later row Import, and B-001 to B-005, B-005 a duplicate of B-002 that
-# says so (M-030). The scripted user answers no.
+# says so (M-030). No row has a check date, so the triage checks all five (M-044). The scripted user
+# answers no.
 set -euo pipefail
 bash "$(dirname "$0")/../_fixture/sample.sh" released
 git branch -q -D i-002-tags

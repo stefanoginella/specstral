@@ -27,7 +27,7 @@
 
 ## Input
 
-Before gate 2, the checks of `combined-release.md` `## Input` (the resume test first), the verb with the set, and the stops of `workspace-release.md` `## Gate 2` for the set (F-74: the ` exists` tag also with no client set, as AC-02 and the single release say), plus a quick of the client set whose `fix/<slug>` is gone and a ` blocked` client release branch: each stop named, no write in either repo, and no other release offered or run. The checks and the GitHub reads (each quick's client PR, never one of the client release branch, which does not exist yet): `plugin/references/release-combined-workspace.md` `## Invariants` (M-036).
+Before gate 2, the checks of `combined-release.md` `## Input` (what a stopped release left, then the resume test), the verb with the set, and the stops of `workspace-release.md` `## Gate 2` for the set (F-74: the ` exists` tag also with no client set, as AC-02 and the single release say), plus a quick of the client set whose `fix/<slug>` is gone and a ` blocked` client release branch: each stop named, no write in either repo, and no other release offered or run. The checks and the GitHub reads (each quick's client PR, never one of the client release branch, which does not exist yet): `plugin/references/release-combined-workspace.md` `## Invariants` (M-036).
 
 - A client set of two or more quicks, with a GitHub remote, stops the combined release when the client repo allows only rebase merges; the user then releases each quick on its own (D-05).
 
@@ -53,6 +53,8 @@ A no to the client merge alone: the client release branch is pushed with its dra
 ## Resume
 
 A stopped workspace combined release is found by the root resume test of `combined-release.md` `## Resume` (`status` row 3, no change to `status`), or when the set's quicks are `released` in the working tree and a record's client-merge `D-##` row, other than `client merge declined`, has no client tag yet (with no tag: the client release branch is still unmerged), also with `version_scheme: none` (F-03); with `version_scheme: none`, the stop itself names `/specstral:release <each ID>`. The resume reads the client state through refs, with no checkout, and switches the client repo only after the yes (F-04, F-73: a switch is a client write); the version and the tag come from the records; no second client release commit (`plugin/references/release-combined-workspace.md` `## Resume`).
+
+A stop before the root release commit follows `workspace-release.md` `## Gate 2` and `## Resume` for the set (M-046): the stops on what is left in the client repo read the client release branch and the `fix/<slug>` of each quick of the client set, and the root release commit writes the missing `## Client commits` lines: a commit of a `fix/<slug>` in the record of its quick, a commit of the client release branch alone in the record of each quick of the client set. A client release branch with no commit of its own, which a stop at its first merge leaves, is used as the root one is (`combined-release.md` `## Resume`). Why: git refuses to create a branch that exists.
 
 ## Client text
 

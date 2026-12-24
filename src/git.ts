@@ -27,6 +27,26 @@ export function gitBytes(cwd: string, args: string[], input: string, env?: NodeJ
   return result.status === 0 ? result.stdout : Buffer.alloc(0);
 }
 
+// The blobs of a cat-file --batch output, in input order; a missing one is empty.
+export function batchBlobs(out: Buffer): Buffer[] {
+  const blobs: Buffer[] = [];
+  let at = 0;
+  while (at < out.length) {
+    const end = out.indexOf(10, at);
+    if (end < 0) break;
+    const header = out.subarray(at, end).toString('utf8').split(' ');
+    if (header[1] === 'missing' || header.length < 3) {
+      blobs.push(Buffer.alloc(0));
+      at = end + 1;
+      continue;
+    }
+    const size = Number(header[2]);
+    blobs.push(out.subarray(end + 1, end + 1 + size));
+    at = end + 1 + size + 1;
+  }
+  return blobs;
+}
+
 // The first max bytes of stdout, or fewer: git is stopped once its output passes max, so a read of
 // a large blob holds at most max bytes and one pipe chunk in memory.
 export function gitPrefix(cwd: string, args: string[], max: number, env?: NodeJS.ProcessEnv): Buffer {

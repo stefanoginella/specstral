@@ -12,7 +12,7 @@
 
 ## Backlog
 
-<!-- One row per item, up to ~300 chars, ID from `specstral new B`. A proposed project rule starts with "Rule:". A row that waits on a milestone or a date has a due field before "(added …)". The milestone of a due field must exist (the due rule of references/close.md). Examples: - B-004: Rule: run the formatter in the guard checks (added 2026-03-02); - B-005: Check the link limit with real data (due M-004) (added 2026-03-02) -->
+<!-- One row per item, up to ~300 chars, ID from `specstral new B`. A proposed project rule starts with "Rule:". A row that waits on a milestone or a date has a due field before "(added …)". The milestone of a due field must exist (the due rule of references/close.md). A rare problem with serious harm starts with "Rare:", for example - B-006: Rare: the disk gets full while add saves → the data file is cut off, and all links are lost. (added 2026-03-02). The text of an idea of the user ends with "Source: user.", for example - B-007: Print the number of saved links. Source: user. (added 2026-03-02). A row that a triage checked and kept ends with "Checked: <date>.", after a "Source:" text, for example - B-008: Sort the list. Checked: 2026-06-10. (added 2026-03-02). Examples: - B-004: Rule: run the formatter in the guard checks (added 2026-03-02); - B-005: Check the link limit with real data (due M-004) (added 2026-03-02) -->
 
 ## Manual actions
 

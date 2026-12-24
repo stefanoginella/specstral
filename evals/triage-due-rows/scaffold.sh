@@ -8,6 +8,7 @@
 # initiative branch; the run starts on main. The triage listing stand-in writes
 # .git/eval-triage.txt after each git write. The scripted user answers the first proposal with the
 # reject of B-001 in words, so the run has a change to commit, then says yes.
+# Each backlog row on main was checked today (evals/_fixture/checked-rows), so no row needs a check (M-044).
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 bash "$here/../_fixture/sample.sh" released
@@ -27,6 +28,7 @@ cat > .specstral/roadmap.md <<'MD'
 - B-004: Sort the list by title (due 2020-01-01) (added 2026-11-20)
 - B-005: Show the bookmark count in the list footer (due M-001) (added 2026-11-20)
 MD
+bash "$here/../_fixture/checked-rows/stamp.sh"
 git add .specstral/roadmap.md
 git commit -q -m "docs: add the roadmap rows"
 bash "$here/../_fixture/initiative-roadmap/take-main.sh"

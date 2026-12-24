@@ -36,6 +36,7 @@ The root gate-2 list (`release-and-quick.md` `## release`) adds the client items
 
 - A unit with no client commit (no full-SHA line in `## Client commits` of its records) has every client item `none`, and the release is the root release. Why: a release with no client change writes nothing in the client repo.
 - The release stops before gate 2 on a deleted or renamed client branch of a unit with client commits (M-021 F-10), a next client tag that exists already (M-021 F-06), or client changes in the working tree of a unit with a client commit (M-021 F-07, F-32; `workspace-flow.md` `## The start`). Why: no write has run yet.
+- What a stopped release left in the client repo is such a stop too, for a unit with a client commit (M-046 D-05): an open merge, another open git operation (an undo can stop at a conflict, M-046 F-16), an uncommitted version file or changelog of the client release commit, or a commit made by hand that holds them. The stop names the commands for each case: cancel the merge, finish or cancel the other operation, put the files back, or undo the commit. The rule: `plugin/references/release-stopped.md` `## Client repo`. Why: no client write runs before the yes, and a commit by hand would put the client version in the branch two times.
 
 ## Order
 
@@ -52,6 +53,8 @@ A no to the client merge (D-03): the client release commit still goes on the cli
 ## Resume
 
 A release that stopped after the root release commit is found by `status` rows 3 and 8 (`cli.md` `## CLI`), with no change to `status`. `release <ID>` runs only the remaining client steps (`plugin/references/release-workspace.md` `## Resume`; M-021 F-12). A client release commit is never made twice: the record's `## Client commits` line names it. The version and the tag of a resume come from the record, never from the verb's next version (D-13). Why: once the client tag is made, the verb reads it as the latest tag.
+
+A release that stopped before the root release commit starts again with the stops of `## Gate 2`. The root release commit then writes one `## Client commits` line for each commit of the unit's client branch that is no merge and that no record of the unit names, also when the client's team merged that branch, and for no commit of the client default branch; so each merge of the client default branch into a unit's client branch, the quick sync included, makes a merge commit, never a fast-forward (M-046 D-06, F-07, F-49); it writes the lines with the file tools, never a shell command, as a subject can be a teammate's text (M-046 F-12). Why: the first run can stop before it saved a line, and a put-back of the record removes one. The cost: a commit that a teammate pushed to that branch gets a line too.
 
 ## Client text
 

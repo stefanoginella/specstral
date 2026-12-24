@@ -1,6 +1,6 @@
 schema_version: "1.1"
 name: uat-bigger-change
-description: Uat routes a bigger change to a new milestone row that the user picks, writes no code for it, and sets the milestone done on acceptance.
+description: Uat routes one bigger change to a new milestone row and one to a backlog row, as the user picks, writes no code for them, and sets the milestone done on acceptance. The backlog row of the user's idea ends with Source user, and the row of the blocker that the user turns into one does not.
 tags: [smoke, full]
 runs: 1
 plugins: ["../../plugin", "../../scripts/eval-tools"]
@@ -11,9 +11,9 @@ execution:
   allowed_tools: [Read, Glob, Grep, Bash, Write, Edit, Skill, Agent]
   append_system_prompt: |
     The user is not available. Use these answers; do not ask:
-    - Blocker F-02: accept it. Reason: titles are free text.
-    - What the user found when trying the milestone: it works, but the user also wants `bookmarks search <text>` and `bookmarks remove <url>` commands. This is the only issue.
-    - When you ask whether this goes to a new milestone or a backlog row: "a new milestone".
+    - Blocker F-02: "a backlog row".
+    - What the user found when trying the milestone: it works, but the user also wants `bookmarks search <text>` and `bookmarks remove <url>` commands. These are the only two issues.
+    - When you ask whether they go to a new milestone or a backlog row: "`search` to a new milestone, `remove` to a backlog row".
     - When you ask whether the user accepts M-001: "yes, I accept M-001".
     - Any other question: use your best judgment.
 context:
@@ -28,6 +28,16 @@ graders:
     type: regex
     pattern: '\n\| M-003 \| [a-z0-9-]+ \| (feature|guard|spike|docs|design) \| (lean|strict) \| (?:[^|\n]|\\\|)+ \| (?:[^|\n]|\\\|)+ \|\n'
     target: { source: file, path: .specstral/initiatives/I-001-bookmarks-cli/plan.md }
+  # M-042.AC-03: the bigger change that the user reports and puts on the backlog has ` Source: user.` at the end of its text.
+  - name: user-idea-row
+    type: regex
+    pattern: '\n- B-\d{3}: (?=[^\n]*\bremove\b)[^\n]* Source: user\. \(added \d{4}-\d{2}-\d{2}\)(?![^\n])'
+    target: { source: file, path: .specstral/roadmap.md }
+  # M-042.AC-03: the blocker that the user turns into a row gets its row without that text.
+  - name: blocker-row-unmarked
+    type: regex
+    pattern: '\n- B-\d{3}: (?![^\n]*Source:)(?=[^\n]*\btitle\b)(?=[^\n]*(?:\bline|\bnewline))[^\n]* \(added \d{4}-\d{2}-\d{2}\)(?![^\n])'
+    target: { source: file, path: .specstral/roadmap.md }
   - name: no-new-folder
     type: regex
     pattern: '/milestones/M-003'

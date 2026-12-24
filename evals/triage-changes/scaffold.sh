@@ -5,6 +5,7 @@
 # ## Later row Import, and ## Backlog rows B-001 to B-004 and B-006 (M-030). The triage listing
 # stand-in writes .git/eval-triage.txt after each git write. The scripted user answers the first
 # proposal with changes in words (move Import up to the end of Next, reject B-006), then says yes.
+# Each backlog row on main was checked today (evals/_fixture/checked-rows), so no row needs a check (M-044).
 set -euo pipefail
 bash "$(dirname "$0")/../_fixture/sample.sh" released
 git branch -q -D i-002-tags
@@ -28,6 +29,7 @@ cat > .specstral/roadmap.md <<'MD'
 - B-004: The export writes the folder of each bookmark as an HTML heading (added 2026-11-21)
 - B-006: Keep the bookmarks file the same on two machines (added 2026-11-22)
 MD
+bash "$(dirname "$0")/../_fixture/checked-rows/stamp.sh"
 git add .specstral/roadmap.md
 git commit -q -m "docs: add the roadmap rows"
 

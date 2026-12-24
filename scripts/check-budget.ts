@@ -20,8 +20,8 @@ export function parseAlwaysOn(output: string): number | undefined {
 // (M-037 D-09). Tokens are characters ÷ 4. Each cap is the load rounded up to the next 100 tokens: the M-034 load,
 // and for a command whose load dropped in M-037 (build, define, plan, quick, review, triage, uat), its M-037 load
 // (M-037 D-05), and for one whose load dropped in M-038 (define, plan, setup, triage, uat), its M-038 load (M-038
-// D-03), and for each command, its M-039 load after the audit (M-039 D-05). A raise is an edit of the cap, with its
-// reason in the commit body.
+// D-03), and for each command, its M-039 load after the audit (M-039 D-05), but for release, its M-046 load. A raise
+// is an edit of the cap, with its reason in the commit body.
 export interface CommandCap {
   // The always-read plugin files besides the SKILL.md, relative to the plugin folder.
   files: string[];
@@ -58,6 +58,7 @@ export const AGENT_CAPS: Record<string, number> = {
 // D-06, D-09): its size rounded up to the next 100 tokens.
 export const REFERENCE_CAPS: Record<string, number> = {
   'references/ai-checklist.md': 1_500,
+  'references/backlog-rows.md': 1_500,
   'references/baseline-review.md': 6_100,
   'references/build-types.md': 1_000,
   'references/build-workspace.md': 2_000,
@@ -65,15 +66,18 @@ export const REFERENCE_CAPS: Record<string, number> = {
   'references/design.md': 6_200,
   'references/explore.md': 1_700,
   'references/live-write.md': 900,
+  'references/old-problems.md': 1_900,
   'references/release-combined-workspace.md': 4_500,
-  'references/release-combined.md': 4_100,
-  'references/release-workspace.md': 4_000,
+  'references/release-combined.md': 4_500,
+  'references/release-stopped.md': 2_600,
+  'references/release-workspace.md': 4_300,
   'references/review-strict.md': 400,
   'references/setup-facts.md': 1_100,
   'references/setup-workspace.md': 4_100,
   'references/triage-ask.md': 1_100,
-  'references/triage-commit.md': 1_200,
-  'references/triage-input.md': 1_100,
+  'references/triage-check.md': 3_000,
+  'references/triage-commit.md': 1_400,
+  'references/triage-input.md': 1_200,
   'references/triage-vision.md': 650,
   'references/visual-check.md': 1_700,
   'references/workspace.md': 1_000,

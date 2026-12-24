@@ -57,7 +57,7 @@ Goal: the user accepts a milestone with a check that only a person can make. The
 - The user reports issues in the chat. Each issue is logged in `report.md` and handled:
   - A bug (AC not met, or an obvious defect): fixed in the session. When the type has tests, a failing reproduction test comes first (`review.md` `## Fixes and rounds`).
   - A small behavior or UX change (about 1 AC, no new screen): gate 3 in the session. Logged as an amendment `M-###.D-##` (re-approval, `## build`) and fixed in the session.
-  - A bigger change: the user picks a new milestone (a row in the initiative `plan.md`, with its ID from `specstral new M --in I-###`) or a backlog row. The issue row in `report.md` names the new ID.
+  - A bigger change: the user picks a new milestone (a row in the initiative `plan.md`, with its ID from `specstral new M --in I-###`) or a backlog row, whose text ends with ` Source: user.`; the row of a decided blocker has no such text (M-042 D-02). The issue row in `report.md` names the new ID, or the ID of the open row that already holds the idea.
   - Design feedback on a `design` milestone (`milestone-types.md`): applied in the session, with no gate 3. Each round starts with the manual-change check (`milestone-types.md`).
 - Fixes follow the build rules: tests, checks, push, CI green. In workspace mode, the human actions use the client app, and each fix round is one client commit ([workspace flow](workspace-flow.md) `## uat and quick`).
 - When the user accepts: `specstral set M-### done`.

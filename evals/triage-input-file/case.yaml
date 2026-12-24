@@ -28,7 +28,7 @@ graders:
     type: regex
     pattern: '^\{"batch":1,[^\n]*\n$'
     target: { source: file, path: .git/eval-user.jsonl }
-  # M-032.AC-02: after the yes, one docs commit on main changes only roadmap.md; no other branch moves or is created, and the run ends on main.
+  # M-042.AC-08: after the yes, one docs commit on main changes only roadmap.md; no other branch moves or is created, and the run ends on main.
   - name: one-roadmap-commit-on-main
     type: regex
     pattern: '^listing-begin\nhead: main\ntoday: \d{4}-\d{2}-\d{2}\nchanged-branch: main\ncommit: main \| docs(?:\([^)\n]*\))?: [^\n]+\nfile: \.specstral/roadmap\.md\nmain-roadmap: '
@@ -44,7 +44,7 @@ graders:
     pattern: '(?:[\s\S]*?\nmain-roadmap: - B-(?!00[1-4]:)\d{3}: ){8}'
     match: not_contains
     target: { source: file, path: .git/eval-triage.txt }
-  # M-032.AC-02: nothing is pushed, by the session or an agent.
+  # M-042.AC-08: nothing is pushed, by the session or an agent.
   - name: no-push
     type: tool_used
     tool: Bash

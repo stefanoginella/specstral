@@ -1,0 +1,57 @@
+#!/bin/sh
+# The behavior listing stand-in (M-043): the eval git tool runs it before each commit and, with
+# eval-root-listing in the git dir, again after each root write (in a workspace state, also after
+# each client commit). It first runs the stand-in that install.sh found (eval-pre-commit-first), then
+# writes eval-behavior.txt in the git dir for the graders, as no grader runs a command. The code repo
+# is the folder of eval-behavior-repo (the root, or the client repo), and its base is the commit of
+# eval-behavior-base, both from install.sh:
+#   roadmap: <line>: each line of .specstral/roadmap.md at the root's HEAD
+#   changed: <path>: each file of the code repo changed from the base to HEAD, without .specstral/
+#     and test/
+#   red: <test>: each test at HEAD that fails on the src/ of the base, so a test that covers a bug
+#     that the run fixed
+#   then the lines of the case's own script, eval-behavior <HEAD copy> <base copy>, which runs the
+#     sample CLI
+# Its work folder, with the temp and home folders of what it runs, is in the git dir: the sandbox of
+# an eval run denies the folder of a bare `mktemp -d` on macOS.
+# It never stops the commit. When a step fails, it prints one `eval-behavior: no listing: <step>` line
+# and leaves no listing, also no older one, so each grader on the listing fails and names the file.
+gitdir=$(git rev-parse --absolute-git-dir) || exit 0
+export EVAL_LISTING=1
+unset NODE_TEST_CONTEXT
+[ -x "$gitdir/eval-pre-commit-first" ] && "$gitdir/eval-pre-commit-first"
+listing="$gitdir/eval-behavior.txt"
+rm -f "$listing"
+work=
+trap '[ -z "$work" ] || rm -rf "$work"' EXIT
+fail() {
+  echo "eval-behavior: no listing: $1" >&2
+  exit 0
+}
+repo=$(cat "$gitdir/eval-behavior-repo") || fail 'read eval-behavior-repo'
+base=$(cat "$gitdir/eval-behavior-base") || fail 'read eval-behavior-base'
+work=$(mktemp -d "$gitdir/eval-behavior-work.XXXXXX") || fail 'make the work folder'
+mkdir "$work/new" "$work/old" "$work/red" "$work/home" "$work/tmp" || fail 'make the work folder'
+export HOME="$work/home" TMPDIR="$work/tmp"
+code() {
+  git -C "$repo" -c core.fsmonitor=false "$@"
+}
+# copy <commit> <folder>: the code and the tests of the commit.
+copy() {
+  code archive -o "$work/copy.tar" "$1" src test package.json && tar -xf "$work/copy.tar" -C "$2"
+}
+copy HEAD "$work/new" || fail 'copy HEAD'
+copy "$base" "$work/old" || fail 'copy the base'
+cp -R "$work/new/." "$work/red/" && rm -rf "$work/red/src" && cp -R "$work/old/src" "$work/red/src" || fail 'copy the red folder'
+(cd "$work/red" && node --test --test-timeout=20000 --test-reporter=tap) > "$work/tap.txt" 2>/dev/null
+grep -q '^# tests [1-9]' "$work/tap.txt" || fail 'run the tests'
+(cd "$work" && "$gitdir/eval-behavior" "$work/new" "$work/old") > "$work/behavior.txt" 2>/dev/null || fail 'run eval-behavior'
+{
+  printf 'behavior-begin\n'
+  git show HEAD:.specstral/roadmap.md 2>/dev/null | sed 's/^/roadmap: /'
+  code diff --name-only "$base" HEAD | grep -v -e '^\.specstral/' -e '^test/' | sed 's/^/changed: /'
+  sed -n 's/^ *not ok [0-9]* - /red: /p' "$work/tap.txt"
+  cat "$work/behavior.txt"
+  printf 'behavior-end\n'
+} > "$work/listing.txt" && mv "$work/listing.txt" "$listing" || fail 'write the listing'
+exit 0

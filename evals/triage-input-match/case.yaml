@@ -41,7 +41,7 @@ graders:
   # M-032.AC-06: B-002 on main keeps its text and date and gains ` Source: <issue URL>.` at the end of its text.
   - name: main-match-gains-source
     type: regex
-    pattern: '\nmain-roadmap: - B-002: `bookmarks add` with no URL prints only "invalid URL"; it should also print the usage line\. Source: https://github\.com/example/bookmarks/issues/14\. \(added 2026-11-20\)\n'
+    pattern: '\nmain-roadmap: - B-002: `bookmarks add` with no URL prints only "invalid URL"; it should also print the usage line\. Source: https://github\.com/example/bookmarks/issues/14\. Checked: \d{4}-\d{2}-\d{2}\. \(added 2026-11-20\)\n'
     target: { source: file, path: .git/eval-triage.txt }
   # M-032.AC-06: the commit adds no new row for the usage-line request.
   - name: no-new-usage-row

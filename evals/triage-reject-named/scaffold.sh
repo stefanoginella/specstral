@@ -5,6 +5,7 @@
 # B-003, and the Folders initiative row that names B-004 and B-005 (M-030). The triage listing
 # stand-in writes .git/eval-triage.txt after each git write. The scripted user answers the first
 # proposal with the reject of B-003 and B-005 in words, then says yes.
+# Each backlog row on main was checked today (evals/_fixture/checked-rows), so no row needs a check (M-044).
 set -euo pipefail
 bash "$(dirname "$0")/../_fixture/sample.sh" released
 git branch -q -D i-002-tags
@@ -25,6 +26,7 @@ cat > .specstral/roadmap.md <<'MD'
 - B-004: `bookmarks add --folder <name>` saves the link in that folder (added 2026-11-21)
 - B-005: `bookmarks list --folder <name>` prints only the links of that folder (added 2026-11-21)
 MD
+bash "$(dirname "$0")/../_fixture/checked-rows/stamp.sh"
 git add .specstral/roadmap.md
 git commit -q -m "docs: add the roadmap rows"
 

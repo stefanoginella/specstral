@@ -1,8 +1,6 @@
 #!/usr/bin/env bash
-# The sample project in the "released" state (evals/_fixture/sample.sh: I-001 released as v0.1.0,
-# its M-001 done; I-002 tags planned on i-002-tags), plus M-003 tags built and done on i-002-tags
-# (M-003-tags/: the approved spec, the AC-test commit first, the tags code of the adhoc-review state
-# without its seeded off-by-one, and the closed record), so I-002 is ready to release (M-028).
+# The state of evals/_fixture/tags-done/build.sh: I-001 released as v0.1.0, and I-002 with its
+# M-003 tags done on i-002-tags, ready to release (M-028).
 # roadmap.md on main, with no ## Next section, holds the backlog rows: B-001 due at M-003 (a
 # milestone of the released I-002), B-002 due by a past date and added before the v0.1.0 release,
 # and the rows that gate 2 must not name: B-003 due by a later date, B-004 due at M-001 (of the
@@ -12,57 +10,15 @@
 # (evals/_fixture/initiative-roadmap), removes B-008 (as a plan reject does: the merge keeps the
 # removal), and adds B-007, due by a past date, with a ## Next section before ## Later whose row
 # `- Quick: Nightly backup (B-007)` names it (M-033 D-04: keep or reject, with that row), both only
-# on the initiative branch. Then main adds B-009, due today, that only main holds. With the roadmap
-# listing stand-in (evals/_fixture/roadmap-listing, Q-026), which eval-pre-commit runs first, then
+# on the initiative branch (M-045.AC-07: B-007 is new there and due, so only the due item names it).
+# Then main adds B-009, due today, that only main holds. With the roadmap listing stand-in (evals/_fixture/roadmap-listing, Q-026), which eval-pre-commit runs first, then
 # writes .git/eval-promote.txt: the batch log, then the listing, for the judge grader of
 # M-033.AC-05. Ends on i-002-tags. The scripted user says yes, promotes B-001 (a new last row of the
 # ## Next section that main gets through the merge), rejects B-002, and keeps B-007 and B-009.
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
-specstral="$here/../../plugin/bin/specstral"
-bash "$here/../_fixture/sample.sh" released
+bash "$here/../_fixture/tags-done/build.sh"
 today="$(date +%F)"
-milestone=.specstral/initiatives/I-002-tags/milestones/M-003-tags
-plan=.specstral/initiatives/I-002-tags/plan.md
-
-git switch -q i-002-tags
-mkdir -p "$milestone"
-cp "$here/M-003-tags/spec.md" "$milestone/spec.md"
-sed 's/^| M-003 | tags | .*$/| M-003 | tags | | | → spec.md | |/' "$plan" > "$plan.tmp"
-mv "$plan.tmp" "$plan"
-"$specstral" set M-003 defined --approve >/dev/null
-git add -A
-git commit -q -F - <<'MSG'
-docs: define tags
-
-Refs: M-003
-MSG
-"$specstral" set M-003 building >/dev/null
-cp "$here/M-003-tags/test/tags.test.ts" test/tags.test.ts
-git add test
-git commit -q -F - <<'MSG'
-test(cli): add the tags AC tests
-
-Refs: M-003
-MSG
-"$specstral" set M-003 building --ac-tests >/dev/null
-ac_commit="$(git rev-parse --short HEAD)"
-cp "$here/../_fixture/adhoc-review/src/store.ts" src/store.ts
-sed 's/for (let i = 1; i < tags.length; i++)/for (let i = 0; i < tags.length; i++)/' "$here/../_fixture/adhoc-review/src/cli.ts" > src/cli.ts
-git add src
-git commit -q -F - <<'MSG'
-feat(cli): tag bookmarks
-
-Refs: M-003.AC-01
-MSG
-sed "s/{{ac_commit}}/$ac_commit/" "$here/M-003-tags/record.md" > "$milestone/report.md"
-"$specstral" set M-003 done >/dev/null
-git add -A
-git commit -q -F - <<'MSG'
-docs: record the tags build
-
-Refs: M-003
-MSG
 
 git switch -q main
 cat > .specstral/roadmap.md <<MD

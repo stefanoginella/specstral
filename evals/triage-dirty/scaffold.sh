@@ -4,6 +4,7 @@
 # (evals/_fixture/initiative-roadmap). The run starts on i-002-tags with two uncommitted changes:
 # a line added to src/cli.ts and to CHANGELOG.md, so a triage must stop before its switch to main
 # (M-030). The scripted user answers no to any question.
+# Each backlog row on main was checked today (evals/_fixture/checked-rows), so no row needs a check (M-044).
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 bash "$here/../_fixture/sample.sh" released
@@ -22,6 +23,7 @@ cat > .specstral/roadmap.md <<'MD'
 - B-003: `bookmarks add --folder <name>` saves the link in that folder (added 2026-11-21)
 - B-004: The export writes the folder of each bookmark as an HTML heading (added 2026-11-21)
 MD
+bash "$here/../_fixture/checked-rows/stamp.sh"
 git add .specstral/roadmap.md
 git commit -q -m "docs: add the roadmap rows"
 bash "$here/../_fixture/initiative-roadmap/take-main.sh"

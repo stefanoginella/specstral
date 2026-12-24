@@ -3,7 +3,7 @@ import { join, relative } from 'node:path';
 import { MAP_LINE, acTestCommits, acTestRepos, acs, isFeature, mapLines, mapProblem, referencedAcs, tamperIssues, testFiles, testGlobs, traced, unreachedCommits, type Ac, type TestRepo } from '../ac-tests.ts';
 import { BLOCK_END, BLOCK_START, agentsBlock } from '../agents-block.ts';
 import { parse } from '../args.ts';
-import { backlogIds, dueField, namesHeldRow, nextRows } from '../backlog.ts';
+import { backlogIds, dueField, namesHeldRow, nextRows, roadmapDoc } from '../backlog.ts';
 import { CAPS, QUICK_ACS, REPORT_SUMMARY_OVER, SUMMARY_CAP, capLevel, capMessage, chars, type Cap } from '../caps.ts';
 import { NO_SIGNATURE, isRepo } from '../git.ts';
 import { unitHash } from '../hash.ts';
@@ -42,6 +42,8 @@ const CONTRACTS = {
   // In workspace mode, the map lines beside the commit lines (.specstral/architecture/workspace-flow.md ## AC tests).
   acTestsWorkspace: lines(new RegExp(`${AC_TEST_LINE.source}|${MAP_LINE.source}`), '- <commit>: <red-run command> → <failure summary>, or - <full AC ID>: <client file with the workspace prefix>: <test name>'),
   clientCommits: lines(CLIENT_COMMIT_LINE, '- <commit (the full SHA)>: <subject>'),
+  // The suggestion holds text of its own, so a line with an empty one fails.
+  notAdded: lines(/^- [^\s:].*: \S/, '- <suggestion>: <reason>'),
   learnings: lines(/^- \S/, '- <text>'),
   acs: lines(/^- AC-\d{2,}: \S/, '- AC-01: <observable result>, when <condition>.'),
   questions: lines(/^- \S/, '- <question>'),
@@ -60,6 +62,7 @@ const RECORD: Record<string, LineRule> = {
   Decisions: CONTRACTS.decisions,
   'AC tests': CONTRACTS.acTests,
   'Client commits': CONTRACTS.clientCommits,
+  'Not added': CONTRACTS.notAdded,
   Learnings: CONTRACTS.learnings,
 };
 
@@ -893,8 +896,8 @@ function globalDuplicates(ctx: Context): void {
 function checkNextRows(ctx: Context): void {
   const { project } = ctx;
   const path = join(project.dir, 'roadmap.md');
-  const held = backlogIds(project);
-  for (const row of nextRows(project)) {
+  const held = backlogIds(roadmapDoc(project));
+  for (const row of nextRows(roadmapDoc(project))) {
     const gone = row.ids.filter((id) => !held.has(id));
     const none = !namesHeldRow(row, held);
     const kind = row.quick ? 'the Quick: row' : 'this ## Next row';

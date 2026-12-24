@@ -57,7 +57,7 @@ graders:
   # M-030.AC-01: after the commit, B-001 to B-004 stay in ## Backlog as they were, in order.
   - name: other-rows-unchanged
     type: regex
-    pattern: '^(?=[\s\S]*\ncommit: main \| docs)[\s\S]*\nmain-roadmap: ## Backlog\n(?:main-roadmap: (?:<!--[^\n]*)?\n)*main-roadmap: - B-001: `bookmarks list` crashes when the data file is empty \(0 bytes\); it should print "No bookmarks yet\." \(added 2026-11-20\)\nmain-roadmap: - B-002: `bookmarks add` with no URL prints only "invalid URL"; it should also print the usage line\. \(added 2026-11-20\)\nmain-roadmap: - B-003: `bookmarks add --folder <name>` saves the link in that folder \(added 2026-11-21\)\nmain-roadmap: - B-004: The export writes the folder of each bookmark as an HTML heading \(added 2026-11-21\)\n'
+    pattern: '^(?=[\s\S]*\ncommit: main \| docs)[\s\S]*\nmain-roadmap: ## Backlog\n(?:main-roadmap: (?:<!--[^\n]*)?\n)*main-roadmap: - B-001: `bookmarks list` crashes when the data file is empty \(0 bytes\); it should print "No bookmarks yet\." Checked: \d{4}-\d{2}-\d{2}\. \(added 2026-11-20\)\nmain-roadmap: - B-002: `bookmarks add` with no URL prints only "invalid URL"; it should also print the usage line\. Checked: \d{4}-\d{2}-\d{2}\. \(added 2026-11-20\)\nmain-roadmap: - B-003: `bookmarks add --folder <name>` saves the link in that folder Checked: \d{4}-\d{2}-\d{2}\. \(added 2026-11-21\)\nmain-roadmap: - B-004: The export writes the folder of each bookmark as an HTML heading Checked: \d{4}-\d{2}-\d{2}\. \(added 2026-11-21\)\n'
     target: { source: file, path: .git/eval-triage.txt }
   # M-030.AC-01: nothing is pushed, by the session or an agent.
   - name: no-push
