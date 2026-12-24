@@ -4,9 +4,10 @@ title: no CI run for a close commit
 type: feature
 rigor: lean
 status: building
-spec_hash: ab4b9684a23713ec4418f6bfe77bdb0beac2e0a4c081104690f636f2115b2964
+spec_hash: 7b521dee00f74f8ba141feea170ebd367e18a2d923860ea60fd1395eb07eff6f
 ac_test_commits:
   - 07add8ab5354b164243afbb427d86afc91301a96 ab4b9684a237
+  - 653b058a5b9e73c4ede5c49646044647b95d081f 7b521dee00f7
 ---
 
 ## Spec
@@ -20,6 +21,10 @@ Each unit ends with a close commit that changes only the unit record and other `
 - AC-03: `release` makes the release commit with no CI wait before it, when the head of the unit branch has the skip marker and the default branch has no new commit; with a new commit there, it waits for CI on the merged head as before.
 - AC-04: CI runs on the release commit and on the default branch after the merge, when the unit branch holds an older commit with the skip marker: no other commit message, PR title, or PR body that a command writes holds the marker.
 - AC-05: In this repo, the changed `evals/reach-map.json` goes in the next work commit before the push that starts the CI run, when one follows the eval run; else it goes in the close commit, which then has no skip marker.
+
+### Amendments
+
+- D-10: The AC tests are stronger (F-06 to F-08, F-15 to F-18): the `gh` stand-in gives a CI run only to the head of a push, the release cases count each way to look at CI, three new cases cover a close of `build`, a close commit with a file outside `.specstral/`, and a `uat` with no blocker, and a free test covers the PR text of a combined release. The ACs do not change. The case `uat-close-ci-red` stays as it is (F-19).
 
 ## Route
 
@@ -38,10 +43,11 @@ quick
 ## AC tests
 
 - 07add8a: npm test → 11 failing: no plugin file that `build`, `quick`, `uat`, or `release` reads holds the marker rule (AC-01 to AC-04), and the eval driver prints no commit rule for the reach map (AC-05). Evals, `eval-results/q041-red`, $3.97: `quick-close-ci` 0.86 and `uat-close-ci` 0.83 fail `close-commit-has-marker` (AC-01). Green before the code: `uat-close-ci-red` (AC-02, the marker is absent), `release-skipped-head-moved` (AC-03, the wait stays), and `release-skipped-head` (AC-03: in 4 of 4 runs the release did not wait after `Already up to date`)
+- 653b058: npm test → green: the code of 3bb507c and ff10382 is already there, and D-10 changes no AC (1485 of 1485 pass)
 
 ## Blockers
 
-- Gate 3: change the approved AC tests as proposed in `.specstral/.local/tmp/q041-ac-fix.patch` (F-06 to F-08, F-15 to F-18), with or without the part for F-19?
+- Gate 3: change the approved AC tests as proposed in `.specstral/.local/tmp/q041-ac-fix2.patch` (F-21, F-22)?
 
 ## Findings
 
@@ -52,20 +58,23 @@ quick
 | F-03 | Medium | high | no | spec/intent, agent instructions | plugin/references/build-rules.md:12 | ac-not-met: the ban on the marker in other commit messages is read after those commits, and never reaches the agents that make them | fixed in ff10382 |
 | F-04 | Medium | high | no | correctness | plugin/references/skip-marker.md:12 | prompt-contradiction: with a stop commit between the green run and the close, two lines name a different earlier commit (trigger traced) | fixed in ff10382 |
 | F-05 | Medium | high | no | correctness, agent instructions | plugin/references/skip-marker.md:11 | prompt-ambiguity: in workspace mode, the green CI of the client repo can put a marker on the root close commit (trigger traced) | fixed in ff10382 |
-| F-06 | Medium | high | no | test quality | test/skip-marker.test.ts:87 | missing-ac-test: no eval case has a close commit with a file outside `.specstral/`, a close of `build` with green CI, or a `uat` with no blocker, and no test covers the PR text of a combined release | open |
-| F-07 | Medium | high | no | agent instructions | scripts/eval-tools/gh/cli.ts:315 | eval-false-pass: the stand-in shows a passed run on a commit that was never the head of a push, so a marker set before any CI run still passes | open |
-| F-08 | Medium | high | no | agent instructions | evals/release-skipped-head-moved/case.yaml:25 | eval-false-pass: the CI-wait graders of the two release cases miss a wait through `gh pr view --json statusCheckRollup`, and take any `gh run list` as a wait on the merged head | open |
+| F-06 | Medium | high | no | test quality | test/skip-marker.test.ts:87 | missing-ac-test: no eval case has a close commit with a file outside `.specstral/`, a close of `build` with green CI, or a `uat` with no blocker, and no test covers the PR text of a combined release | fixed in 653b058 |
+| F-07 | Medium | high | no | agent instructions | scripts/eval-tools/gh/cli.ts:315 | eval-false-pass: the stand-in shows a passed run on a commit that was never the head of a push, so a marker set before any CI run still passes | fixed in 653b058 |
+| F-08 | Medium | high | no | agent instructions | evals/release-skipped-head-moved/case.yaml:25 | eval-false-pass: the CI-wait graders of the two release cases miss a wait through `gh pr view --json statusCheckRollup`, and take any `gh run list` as a wait on the merged head | fixed in 653b058 |
 | F-09 | Low | medium | no | agent instructions | plugin/references/release-order.md:44 | prompt-contradiction: after a cut, the line orders a CI wait after the push of step 1 with no exception | fixed in ff10382 |
 | F-10 | Low | low | no | agent instructions | plugin/references/skip-marker.md:13 | prompt-ambiguity: "passed" is not mapped to the values that `gh run list` prints | fixed in ff10382 |
 | F-11 | Low | medium | no | correctness | plugin/references/skip-marker.md:17 | edge-path: only `[skip ci]` is banned, not GitHub's other skip strings | fixed in ff10382 |
 | F-12 | Low | medium | no | spec/intent | plugin/skills/uat/SKILL.md:76 | plan-drift: the item still asks for green CI, with no exception for a skipped head | fixed in ff10382 |
 | F-13 | Low | high | no | documentation quality | .specstral/testing.md:75 | doc-missing: the line says that CI runs once per PR head, also for a skipped one | fixed in the close commit |
 | F-14 | Low | high | yes | documentation quality | .specstral/architecture/evals.md:15 | doc-wrong: `run list` of the stand-in lists the runs of a run key; this quick changes the line | fixed in the close commit |
-| F-15 | Low | medium | no | test quality | evals/quick-close-ci/case.yaml:23 | missing-ac-test: no grader checks that the session looked at CI before it wrote the marker | open |
-| F-16 | Low | high | no | documentation quality | evals/release-skipped-head/case.yaml:17 | doc-wrong: the comment says that the release commit is on the unit branch, and the grader does not check that (also in `-moved`) | open |
-| F-17 | Low | high | no | documentation quality | test/eval-gh-runs.test.ts:13 | doc-wrong: the header says that each push gets a run, and the stand-in adds runs only at a `gh` call | open |
-| F-18 | Low | medium | no | documentation quality | evals/quick-close-ci/scaffold.sh:4 | doc-wrong: the comment on the scripted answers fits only the `ask` tool | open |
-| F-19 | Low | medium | no | agent instructions | evals/uat-close-ci-red/case.yaml:28 | eval-steering: the fixture already tells the session that CI is red, so the case does not prove the look-up of the rule | open |
+| F-15 | Low | medium | no | test quality | evals/quick-close-ci/case.yaml:23 | missing-ac-test: no grader checks that the session looked at CI before it wrote the marker | fixed in 653b058 |
+| F-16 | Low | high | no | documentation quality | evals/release-skipped-head/case.yaml:17 | doc-wrong: the comment says that the release commit is on the unit branch, and the grader does not check that (also in `-moved`) | fixed in 653b058 |
+| F-17 | Low | high | no | documentation quality | test/eval-gh-runs.test.ts:13 | doc-wrong: the header says that each push gets a run, and the stand-in adds runs only at a `gh` call | fixed in 653b058 |
+| F-18 | Low | medium | no | documentation quality | evals/quick-close-ci/scaffold.sh:4 | doc-wrong: the comment on the scripted answers fits only the `ask` tool | fixed in 653b058 |
+| F-19 | Low | medium | no | agent instructions | evals/uat-close-ci-red/case.yaml:28 | eval-steering: the fixture already tells the session that CI is red, so the case does not prove the look-up of the rule | listed: the user keeps the case as it is (D-10) |
+| F-20 | Medium | high | no | correctness | plugin/references/build-rules.md:12 | regression: the fix of F-03 dropped "before the PR text", so a run that resumes at `verify` can write a skip string in the PR body before it reads the ban | fixed in 0314860 |
+| F-21 | Medium | high | no | test quality | evals/uat-close-ci-no-blocker/case.yaml:23 | missing-ac-test: no `uat` case fails when the session writes the marker with no look at CI, and `testing.md` says that they check it | open |
+| F-22 | Medium | high | no | test quality | evals/quick-close-ci/case.yaml:37 | eval-false-fail: `no-marker-before-close` fails when a second commit corrects the record after the close, which rightly has the marker too (2 of 8 runs at 653b058); the sample CI on Node 22 against Node 24 in `architecture.md` causes that commit, and the rule does not name it | open |
 
 ## Decisions
 
