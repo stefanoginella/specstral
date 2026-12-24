@@ -13,8 +13,9 @@ The backlog of a Specstral project grows on its own: the 22 quicks of this repo 
 - Triage checks the 10 oldest unchecked rows against the code and the row test, or every unchecked row with `--all`, and proposes rejects and corrected texts (D-08 to D-12). Rows that the user asked for only leave when they are done or out of date (D-13).
 - The release list shows the rows that the unit adds, and the user can drop some (D-07).
 - A dev script counts the rows added and closed per unit (D-14).
+- Before the release of I-009, a last milestone fixes the three open blockers of M-045 (F-46 to F-48): a release that stopped before its release commit gets one clear rule for each way it can stop (D-17 to D-20).
 
-Milestones, in build order: M-042 row-test (`lean`), M-043 old-problem-fixes (`lean`), M-044 triage-old-rows (`lean`), M-045 release-new-rows (`strict`: release gate 2 is the yes before the pushes, the merge, and the tag, a `testing.md` risk of P×I 6).
+Milestones, in build order: M-042 row-test (`lean`), M-043 old-problem-fixes (`lean`), M-044 triage-old-rows (`lean`), M-045 release-new-rows (`strict`), M-046 release-stop-cases (`strict`). The last two are `strict` because release gate 2 is the yes before the pushes, the merge, and the tag, a `testing.md` risk of P×I 6.
 
 ## Problem
 
@@ -33,6 +34,7 @@ Work that closes backlog rows adds more rows than it closes. The user says that 
 ## Scope
 
 - In: the row test, the rare rules, the review fix rule, the release item, the triage check with `--all`, and the dev script, with their spec lines, evals, and user docs.
+- In, added on 2026-12-24: the rules for a release that stopped before its release commit, because the new release item of M-045 made them wrong in rare cases (M-045 F-46 to F-49; D-17 to D-20).
 - Out: the `## Next` row "Living file size" and the `## Later` row "Review signal", which stay as they are (D-01); the eval graders that fail correct runs (B-241, B-114), which are a `## Next` row of their own; a change of the `Rule:` rows.
 - Applied with this plan: the `Rule:` rows B-311 (`constitution.md` `## Sensitive paths`), B-289, B-299, and B-313 (`testing.md` `## Rules`), as the user chose in batch 4.
 
@@ -61,6 +63,20 @@ Measured on 2026-12-23, before the triage commit 7379ab1. The rows on `main` com
 - Origin of the 197 rows: 68 were added outside a unit (mostly the user's ideas), 60 are about evals and graders, 29 are review findings that were not fixed, 28 are other suggestions of a unit, 7 are side remarks of agents, and 5 are `Rule:` rows.
 - Stale rows are a small part: 10 of the 197 were done, no longer true, or duplicates. The triage commit 299cd8e rejected B-148 and B-187 because the plugin validation passes, and left B-176, which had the same cause.
 
+A release that stopped before its release commit, as read on 2026-12-24 (for M-046). The rules stand in `plugin/skills/release/SKILL.md` `## Invariants` (the question about uncommitted files, and "A release to resume") and in `plugin/references/release-combined.md` `## Resume`:
+
+- The ways to stop that are known, a start for the full list:
+  - a code conflict in step 1, with the merge still open (F-47);
+  - red CI on the merged head, with a clean tree and no release commit;
+  - a stop inside step 2, before or after `specstral set <ID> released`, with uncommitted files, also when the `commit-msg` hook refuses the commit;
+  - leftovers of step 2 that the user committed by hand, with or without the `released` state (F-46);
+  - an edit of the user in one of the files of the release commit;
+  - in workspace mode, an uncommitted `## Client commits` line in the unit record (F-49).
+- The single release resumes on the `released` state and never looks for the release commit. The combined release already looks for it, by its `Refs:` trailers. With `version_scheme: none`, the message is `chore: release <YYYY-MM-DD>`, so a check for the commit has to know both forms.
+- `specstral status` also reads only the state (`releaseToResume` in `src/commands/status.ts`). Its `Next:` line names the right command in each case above, so no change of the CLI is expected.
+- `git restore` during an open merge keeps the merge open and takes the side of the current branch, so the changes of the default branch are lost when the merge is committed.
+- Room on 2026-12-24: the skill body has 5 characters left under the 11,000 of `test/skill-bodies.test.ts`. The command loads about 9,640 tokens, and `test/skill-bodies-budget.test.ts` allows at most 9,657. A lower load is allowed, with its cap lowered to the next 100 tokens. `release-combined.md` has about 60 tokens left under its cap of 4,300.
+
 Rows of this repo whose text was partly out of date on 2026-12-23, as agents read the code. They are test material for the first `--all` run after the release; check each one again:
 
 - B-002: the check of the printed milestone IDs exists; the rule that step 2 keeps the frontmatter is left.
@@ -84,6 +100,7 @@ Rows of this repo whose text was partly out of date on 2026-12-23, as agents rea
 | M-043 | old-problem-fixes | | | → spec.md | |
 | M-044 | triage-old-rows | | | → spec.md | |
 | M-045 | release-new-rows | | | → spec.md | |
+| M-046 | release-stop-cases | feature | strict | A release that stopped before its release commit goes on without a lost change and without a skipped step, whichever way it stopped. Today a commit made by hand skips the release commit (M-045 F-46), and a put-back during an open merge loses the changes of the default branch (F-47). | The full list of the ways a release can stop before its release commit (a start: `## Approach`), each with one rule and one test, for the single, the combined, and the workspace release; the check for the release commit (D-18); the question at an open merge (D-19); the tests that F-48 misses: the new read of the state after a put-back, and the question of a stopped combined release before its switch; F-49; the reference file for a stopped release (D-20), with its cap; the spec lines first (`release-and-quick.md` `## release`, `combined-release.md` `## Resume`); `docs/commands.md`; new eval cases, and the `release-*` cases that the change reaches. At the close, F-46 to F-49 in the M-045 `report.md` get their result, and the three lines leave its `## Blockers`. Out: a release that stopped after its release commit, which keeps its rules (also B-127 and B-182); a change of the gate-2 list; a change of the CLI, unless `define` finds that `status` needs one. |
 
 ## Decisions
 
@@ -105,11 +122,21 @@ Rows of this repo whose text was partly out of date on 2026-12-23, as agents rea
 | D-14 | A dev script in `scripts/` counts the rows added and closed per unit from git, also for a project at another path; it does not ship. The goal is in `## Outcome` | The user's choice in batch 4: the first count was partly a guess from text patterns, and a script counts the same way each time | Count by hand; do not measure |
 | D-15 | A new `testing.md` risk, "a real problem gets no backlog row and is forgotten", at P 2 × I 2 = 4 | The user's choice in batch 4: the finding stays in the unit record, the summary names it, and serious harm still gets a row | P 2 × I 3 = 6, which makes M-042 and M-044 `strict` |
 | D-16 | Four milestones, M-042 to M-045: the row test first, then the review fixes, the triage check, and the release list last | The user's choice at the split: the triage check uses the row test, and the costly release change comes when the form of the rows has settled | Three milestones, with M-043 inside M-042: more than about 12 ACs; five milestones, with `--all` on its own: two more sessions |
+| D-17 | The blockers F-46 to F-48 of M-045 are fixed before the release of I-009, in a new milestone that covers every way a release can stop before its release commit, F-49 included | The user's choice on 2026-12-24: each fix round of M-045 repaired one such case, and the next review found another (M-045 `## Learnings`) | Only F-46 to F-48, where the review can find one more case; backlog rows for the three, and the release now |
+| D-18 | A release goes on after its release commit only when that commit exists. When the unit is `released` and the commit is missing, the release stops, shows the commit that the user made by hand, and says how to undo it. For uncommitted leftovers with the `released` state, the question offers only to put them back (F-46) | The user's choice on 2026-12-24: the resume rule reads only the state, so a commit by hand before the next run also skips the release commit | Show the whole list again and make the commit: the rows that the first run dropped are gone from the branch, so the list cannot show them; only change the question: a commit before the next run still gets through |
+| D-19 | When a merge is open, the release asks first: cancel it with `git merge --abort`, and the release merges again later, or stop, so that the user finishes it. The question says that a cancel loses the conflict fixes made so far. No put-back is offered while the merge is open (F-47) | The user's choice on 2026-12-24: the user can go on in the same session, and nothing is lost without a yes | Always stop: always one more run |
+| D-20 | The rules for a stopped release move to a reference file of their own, which the session reads only when it finds a stopped release | The user's choice on 2026-12-24: the prompts are at their size limit, and a normal release then reads less | Cut other text: two such cuts in M-045 lost a rule (F-01, F-30); raise the limits: the tests of M-038 and M-039 change, and each release loads more |
+| D-21 | One milestone, M-046, for D-17 to D-20 | The user's choice at the split on 2026-12-24: one review, and one eval run of the release cases, which cost $26.35 in M-045 | Two milestones, the move of the text first: smaller steps, but two more sessions and a second eval run |
+
+## Open questions
+
+- M-046: What does the release say when the commit made by hand (D-18) also holds other work of the user, which an undo would remove too? A. It shows `git revert <sha>` and names the other changed files, so that the user commits them again (Recommended: judgment: one command, and nothing is lost unseen); B. it names only the files of the release step, and the user undoes them by hand.
 
 ## Risks
 
 - A real problem gets no row and is forgotten (`testing.md`, P×I 4): serious harm always gets a row, and `## Not added` and the summary keep the rest (D-03, D-05, D-06).
-- The gate-2 list of a release changes, and gate 2 is the yes before the pushes, the merge, and the tag (`testing.md` risk of P×I 6): M-045 is `strict`, and the `release-*` eval cases with their negative graders run for it.
+- The gate-2 list of a release changes, and gate 2 is the yes before the pushes, the merge, and the tag (`testing.md` risk of P×I 6): M-045 and M-046 are `strict`, and the `release-*` eval cases with their negative graders run for them.
+- A rule gets lost when the text for a stopped release moves to its own file (D-20): the tests hold each moved rule, and the review compares the old text with the new one.
 - A quick grows because its review fixes old problems: the limit of 3, the same kind of bug, and only files that the quick already changes (D-04).
 - An `explorer` agent calls a row done when it is not: each reject shows its proof, and only the user's yes removes a row (D-08).
 - The prompt loads pass their caps: the new rules go in parts that load only when needed (`## Approach`).
