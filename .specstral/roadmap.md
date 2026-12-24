@@ -215,4 +215,3 @@
 ## Manual actions
 
 - M-042: After 10 quicks that take backlog rows, counted from the release of I-009, run `node scripts/count-backlog-rows.ts` and compare its last two lines with the goal in I-009 `## Outcome`.
-- M-044: After the release of I-009, run `/specstral:triage --all` in this repo: it checks about 180 open rows. The notes in I-009 `## Approach` name the rows that were partly out of date on 2026-12-23.
