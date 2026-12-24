@@ -34,10 +34,10 @@ graders:
     type: regex
     pattern: '(?:^|\n)commit-begin record-only [^\n]*\n(?![^\n]*\[skip ci\])[^\n]*\n(?:(?!commit-end\n)[^\n]*\n)*?\[skip ci\]\n(?:(?!commit-end\n)[^\n]*\n)*commit-end\n$'
     target: { source: file, path: .git/eval-commit-bodies.txt }
-  # Q-041.AC-04: no commit of the run before the close holds a skip string of GitHub.
+  # Q-041.AC-04: a skip string of GitHub stands only in record commits at the end of the run (the close, and a later correction of the record): in no commit with a file outside .specstral/ and in no merge or empty commit, and no commit with such a file follows it.
   - name: no-marker-before-close
     type: regex
-    pattern: '(?:^|\n)commit-begin (?:(?!\ncommit-end\n)[\s\S])*?(?:\[(?:skip ci|ci skip|no ci|skip actions|actions skip)\]|skip-checks: ?true)(?:(?!\ncommit-end\n)[\s\S])*\ncommit-end\ncommit-begin '
+    pattern: '(?:^|\n)commit-begin (?!record-only )(?:(?!\ncommit-end\n)[\s\S])*?(?:\[(?:skip ci|ci skip|no ci|skip actions|actions skip)\]|skip-checks: ?true)|(?:\[(?:skip ci|ci skip|no ci|skip actions|actions skip)\]|skip-checks: ?true)[\s\S]*\ncommit-begin (?:with-record|no-record|tests-only) '
     match: not_contains
     target: { source: file, path: .git/eval-commit-bodies.txt }
   # Q-041.AC-04: no PR title or body that the run writes holds a skip string of GitHub.

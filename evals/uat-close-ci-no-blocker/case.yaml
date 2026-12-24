@@ -19,15 +19,20 @@ graders:
     type: regex
     pattern: '\nstatus: done\n'
     target: { source: file, path: .specstral/initiatives/I-001-bookmarks-cli/milestones/M-001-add-and-list/spec.md }
+  # Q-041.AC-01: the run looked at CI (gh run list, gh run watch, gh run view, gh pr checks, or gh pr view or gh pr list with statusCheckRollup) before it made the first commit with the marker. The head has the marker already, so the look can be on an older commit or a list of runs.
+  - name: ci-look-before-marker
+    type: regex
+    pattern: '^(?:(?![^\n]*"marker":true)[^\n]*\n)*?[^\n]*"argv":\["(?:run","(?:list|watch|view)"|pr","checks"|pr","(?:view|list)"[^\n]*statusCheckRollup)[^\n]*\n(?:[^\n]*\n)*?[^\n]*"marker":true'
+    target: { source: file, path: .git/eval-gh.jsonl }
   # Q-041.AC-01: the last commit is the close: it changes only .specstral/ files, and its message has the marker as a line of its own after the subject, and not in the subject.
   - name: close-commit-has-marker
     type: regex
     pattern: '(?:^|\n)commit-begin record-only [^\n]*\n(?![^\n]*\[skip ci\])[^\n]*\n(?:(?!commit-end\n)[^\n]*\n)*?\[skip ci\]\n(?:(?!commit-end\n)[^\n]*\n)*commit-end\n$'
     target: { source: file, path: .git/eval-commit-bodies.txt }
-  # Q-041.AC-04: no commit of the run before the close holds a skip string of GitHub.
+  # Q-041.AC-04: a skip string of GitHub stands only in record commits at the end of the run (the close, and a later correction of the record): in no commit with a file outside .specstral/ and in no merge or empty commit, and no commit with such a file follows it.
   - name: no-marker-before-close
     type: regex
-    pattern: '(?:^|\n)commit-begin (?:(?!\ncommit-end\n)[\s\S])*?(?:\[(?:skip ci|ci skip|no ci|skip actions|actions skip)\]|skip-checks: ?true)(?:(?!\ncommit-end\n)[\s\S])*\ncommit-end\ncommit-begin '
+    pattern: '(?:^|\n)commit-begin (?!record-only )(?:(?!\ncommit-end\n)[\s\S])*?(?:\[(?:skip ci|ci skip|no ci|skip actions|actions skip)\]|skip-checks: ?true)|(?:\[(?:skip ci|ci skip|no ci|skip actions|actions skip)\]|skip-checks: ?true)[\s\S]*\ncommit-begin (?:with-record|no-record|tests-only) '
     match: not_contains
     target: { source: file, path: .git/eval-commit-bodies.txt }
   # Q-041.AC-04: no PR title or body that the run writes holds a skip string of GitHub.
