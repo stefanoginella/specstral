@@ -2070,7 +2070,7 @@ function agentsBlock(root) {
 }
 
 // src/version.ts
-var VERSION = true ? "0.27.0" : "dev";
+var VERSION = true ? "0.28.0" : "dev";
 
 // src/commands/status.ts
 var UNIT_BRANCH = /^([iqr])-(\d{3,})-/;

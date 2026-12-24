@@ -5,6 +5,42 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/2.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.28.0] - 2026-12-24
+
+A backlog that stays small: commands add a row only for a proven problem with a real effect or for an idea of yours, `/specstral:triage` checks old rows against the code, and `/specstral:release` shows each new row before you confirm.
+
+A release that stopped halfway now goes on without losing your changes or skipping a step.
+
+### Added
+
+- Each `/specstral:triage` run checks up to 10 old backlog rows against the code and proposes, with proof, which to remove or correct; nothing changes without your yes.
+- `/specstral:triage --all` checks every backlog row that needs a check, in one proposal; the new `specstral backlog [--all]` lists these rows.
+- The `/specstral:release` list shows each new backlog row in one sentence; a plain yes keeps them all, or name rows to drop: `yes, but drop B-###`.
+- The review of a `feature` quick also fixes up to 3 old bugs of the same kind in the files it changes, each with a test that fails first.
+- `specstral check` checks the lines of the new `## Not added` section.
+
+### Changed
+
+- Commands add a backlog row only for a proven problem with a real effect, or for an idea that you ask for, marked `Source: user.`.
+- Every other suggestion is listed with its reason in the new `## Not added` section of the unit's record, and in the summary.
+- A rare problem gets a row, marked `Rare:`, only when its harm is serious; an old problem that a review finds gets one by its harm and its proof.
+- An open row that already holds an idea gets the new fact, so no second row is added; a quick that fixes an old bug removes the row it covers.
+- When `/specstral:quick` sends an idea to planning, its question shows a backlog row only when your yes writes one.
+- A backlog row that a triage checked and kept ends with `Checked: <date>.`, and is checked again after 90 days.
+- A `Rare:` row gets no `## Next` row of its own; a triage proposes to remove one unused for 90 days, unless it is yours or planned.
+- `/specstral:triage` proposes to move the rows of other `roadmap.md` sections, such as `## Deferred`, to `## Backlog`.
+- A reply that changes the release list but holds no yes no longer starts the release: you see the changed list and are asked again.
+- `/specstral:release` stops with the right commands when a revert, cherry-pick, or rebase is open, or when git refuses a merge or switch because of your change.
+
+### Fixed
+
+- After a stop at a merge conflict, the next release asks whether to cancel the merge or let you finish it, and no longer loses the default branch's changes.
+- When you committed by hand what a stopped release left, the next release stops and shows the commands that undo it, instead of skipping its release commit.
+- After a stop before its release commit, the next release asks about the uncommitted files first and then shows the whole list again.
+- A file that you staged yourself no longer goes into the release commit; it stays in your project, uncommitted.
+- A combined release whose first merge stopped at a conflict uses the release branch that exists, and no longer fails on it.
+- In workspace mode, a release stops at what an earlier run left in the client repo, and the record gets a line for each client commit without one.
+
 ## [0.27.0] - 2026-12-23
 
 Specstral now stops commands that would print a secret, and a unit of work makes fewer commits.
