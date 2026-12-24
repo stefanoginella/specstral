@@ -566,9 +566,9 @@
    "cases": ["define-interview", "plan-interview"]
   },
   {
-   "bullet": "Use your recommendations",
-   "lines": ["- With the"],
-   "cases": ["define-interview", "define-long-batch", "define-partial-reply"]
+   "bullet": "Questions left to the session",
+   "lines": ["- When the user"],
+   "cases": ["define-interview", "define-long-batch", "define-partial-reply", "plan-interview"]
   },
   {
    "bullet": "Facts and researchers",
