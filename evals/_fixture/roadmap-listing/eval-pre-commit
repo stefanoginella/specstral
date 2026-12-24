@@ -13,6 +13,9 @@
 #   initiative-commit: <parent count> | <subject>: each first-parent commit of the initiative branch
 #     since its base head, newest first, then its `removed: <row>` lines
 #   release-body: <line>: each line of the message body of each release commit above, in its order
+#   release-file: <path>: each file that a release commit above changes against its first parent, in
+#     its order (M-046)
+#   uncommitted: <path>: each changed or untracked file of the working tree (M-046)
 #   scaffold-day: <date>: the day of the scaffold, which its rows hold as their added date
 # It prints nothing and never stops the commit.
 gitdir=$(git rev-parse --absolute-git-dir) || exit 0
@@ -51,6 +54,12 @@ removed() {
       "chore: release"*) git log -1 --format=%b "$c" | sed 's/^/release-body: /' ;;
     esac
   done
+  for c in $(git rev-list --all --not $heads 2>/dev/null); do
+    case "$(git log -1 --format=%s "$c")" in
+      "chore: release"*) git diff-tree --no-commit-id --name-only -r "$c^1" "$c" | sed 's/^/release-file: /' ;;
+    esac
+  done
+  git --no-optional-locks status --porcelain --untracked-files=all 2>/dev/null | cut -c4- | sed 's/^/uncommitted: /'
   sed -n 's/^day /scaffold-day: /p' "$base"
   printf 'roadmap-end\n'
 } > "$gitdir/eval-roadmap.txt.tmp" 2>/dev/null

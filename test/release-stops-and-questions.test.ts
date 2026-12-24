@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { ROOT } from './helpers.ts';
 
@@ -12,6 +12,7 @@ const plugin = (file: string): string => readFileSync(join(ROOT, 'plugin', file)
 const SKILL = 'skills/release/SKILL.md';
 const ORDER = 'references/release-order.md';
 const COMBINED = 'references/release-combined.md';
+const STOPPED = 'references/release-stopped.md';
 
 const sentences = (text: string): string[] => text.split('\n').flatMap((l) => l.split(/(?<=[.;]) /));
 
@@ -48,19 +49,23 @@ test('M-045 F-10: a row is new when its ID starts no removed row line, so an ID 
 });
 
 // The rule of the single release text about uncommitted changes that a stopped release, or the user,
-// left in the files of the release commit (F-42, F-43): the line that reads the git status and puts
-// a file back.
-test('M-045.AC-11 F-44: before its list, each release asks about an uncommitted change in the files of the release commit, to put it back or to stop, and no earlier answer counts', () => {
-  const rule = [SKILL, ORDER].flatMap((f) => plugin(f).split('\n')).find((l) => /`git status --porcelain\b/.test(l) && /\bput\b[^.]*\bback\b/.test(l));
-  assert.ok(rule, 'no rule of the single release text looks for an uncommitted change and puts it back');
-  assert.match(rule, /\bbefore the (?:gate-2 |release )?list\b/i, `the question does not come before the list: ${rule}`);
-  assert.doesNotMatch(rule, /\bafter the (?:gate-2 |release )?(?:list|yes)\b/i, `a part of the rule waits for the list or its yes: ${rule}`);
-  for (const file of [/\broadmap\.md`/, /`CHANGELOG\.md`/, /\bversion[_ ]files\b/, /\brecords?\b/]) assert.match(rule, file, `the rule leaves out a file of the release commit: ${rule}`);
-  const parts = rule.split(/(?<=\.) (?=[A-Z])/);
-  const asks = parts.filter((s) => /\bask\b[^:]*\bquestion\b/.test(s));
-  assert.equal(asks.length, 1, `not one sentence asks the question: ${rule}`);
-  assert.match(asks[0]!, /\bask\b[^:]*\bquestion\b.*\bput\b.*\bback\b.*\bor stop\b.*\buser commits\b/, `the question does not have the two choices, put back or stop for a commit of the user: ${asks[0]}`);
-  assert.doesNotMatch(asks[0]!, /\b(?:no|not|never|without)\b/i, `the question is turned off: ${asks[0]}`);
-  assert.deepEqual(parts.filter((s) => s !== asks[0] && /\bput\b[^.]*\bback\b/.test(s)), [], 'a file is put back outside the question');
-  assert.match(rule, /\b(?:earlier|first|previous) answers? (?:does|do) not count\b|\bno (?:earlier|first|previous) answer counts\b/i, `an earlier answer is not ruled out: ${rule}`);
+// left in the files of the release commit (F-42, F-43). The look for them (git status) and the
+// question can stand in two lines, and the question in release-stopped.md (M-046, I-009 D-20). A
+// commit of the user is a choice only when the `released` state is not one of the changes (F-46).
+test('M-045.AC-11 F-44, M-046.AC-03: before its list, each release asks about an uncommitted change in the files of the release commit, to put it back, or to stop for a commit only when the state is not released, and no earlier answer counts', () => {
+  const files = [SKILL, ORDER, STOPPED].filter((f) => existsSync(join(ROOT, 'plugin', f)));
+  // One line per bullet, with its deeper lines.
+  const lines = files.flatMap((f) => plugin(f).replace(/\n {2,}(?=\S)/g, ' ').split('\n'));
+  const look = lines.find((l) => /`git status --porcelain\b/.test(l));
+  assert.ok(look, 'no rule of the single release text looks for an uncommitted change');
+  assert.match(look, /\bbefore the (?:gate-2 |release )?list\b/i, `the look does not come before the list: ${look}`);
+  for (const file of [/\broadmap\.md`/, /`CHANGELOG\.md`/, /\bversion[_ ]files\b/, /\brecords?\b/]) assert.ok(lines.some((l) => file.test(l) && /\bfiles of the release commit\b/i.test(l)), `no line names ${file} as a file of the release commit`);
+  const rule = lines.find((l) => /\buncommitted\b|\bgit status --porcelain\b/i.test(l) && /\bput\b[^.]*\bback\b/.test(l) && /\bquestion\b/.test(l));
+  assert.ok(rule, 'no rule of the single release text asks about an uncommitted change and puts it back');
+  for (const l of [look, rule]) assert.doesNotMatch(l, /\bafter the (?:gate-2 |release )?(?:list|yes)\b/i, `a part of the rule waits for the list or its yes: ${l}`);
+  assert.match(rule, /\bask\b[^:]*\bquestion\b/, `the rule asks no question: ${rule}`);
+  assert.match(rule, /\buser commits\b/, `the choice to stop for a commit of the user is gone: ${rule}`);
+  const commit = rule.split(/(?<=\.) (?=[A-Z])/).filter((s) => /\buser commits\b/.test(s));
+  for (const s of commit) assert.match(s, /\b(?:else|otherwise|without it|not one of them|no such state)\b/i, `a commit of the user is offered also for the released state: ${s}`);
+  assert.match(lines.join('\n'), /\b(?:earlier|first|previous) answers? (?:does|do) not count\b|\bno (?:earlier|first|previous) answer counts\b/i, 'an earlier answer is not ruled out');
 });

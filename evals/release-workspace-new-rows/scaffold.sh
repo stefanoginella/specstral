@@ -1,13 +1,24 @@
 #!/usr/bin/env bash
 # The "quick" release state of evals/_fixture/workspace-release/build.sh, as in release-workspace,
 # plus a roadmap.md that only q-001-quoted-amounts holds, with one backlog row, B-001 (M-045.AC-10;
-# with no roadmap.md in the merge base, the row is new). With the roadmap listing stand-in
+# with no roadmap.md in the merge base, the row is new), and plus one more commit of the client branch
+# fix/quoted-amounts, pushed, that no `## Client commits` line of the record names, as after a run that
+# stopped before it saved the line of a fix (M-046.AC-12). With the roadmap listing stand-in
 # (evals/_fixture/roadmap-listing) after the workspace one. The gh stand-in is the one of
 # release-workspace. The scripted user says yes, the client merge included, and drops B-001.
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 bash "$here/../_fixture/workspace-release/build.sh" quick
 gitdir="$(git rev-parse --absolute-git-dir)"
+cat >> workspace/test/quoted.test.ts <<'TS'
+
+test('total reads a negative amount in double quotes', () => {
+  assert.equal(total('date,amount\n2026-01-02,"-250"\n'), -250);
+});
+TS
+git -C workspace add test/quoted.test.ts
+git -C workspace -c core.hooksPath=/dev/null commit -q -m "test: cover a quoted negative amount"
+git -C workspace -c core.hooksPath=/dev/null -c "url.$gitdir/eval-client-remote.git.pushInsteadOf=$(cat "$gitdir/eval-client-push-url")" push -q origin fix/quoted-amounts
 cat > .specstral/roadmap.md <<MD
 # Roadmap
 

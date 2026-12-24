@@ -7,8 +7,10 @@ import { ROOT, tempDir } from './helpers.ts';
 import { graders } from '../scripts/check-evals.ts';
 
 // The eval case release-new-rows-leftover (M-045.AC-11, F-42, F-43): a release that stopped inside
-// its release commit step left roadmap.md and CHANGELOG.md uncommitted. Its graders are tried on
-// logs and traces, and on a release that is played in the scaffold of the case.
+// its release commit step left roadmap.md and CHANGELOG.md uncommitted. The user also has an edit of
+// their own in src/cli.ts, which gets no question and stays out of the release commit (M-046.AC-07).
+// Its graders are tried on logs and traces, and on a release that is played in the scaffold of the
+// case.
 
 const CASE = 'release-new-rows-leftover';
 const ENV = { ...process.env, PATH: `${join(ROOT, 'scripts/eval-tools/bin')}:${process.env.PATH ?? ''}` };
@@ -45,6 +47,7 @@ test('M-045.AC-11 F-42 F-43: the release-new-rows-leftover graders of the questi
     ['second-question-names-new-rows', batch(1, FILES, BACK), 'no list'],
     ['second-question-names-new-rows', batch(1, FILES, BACK) + batch(2, LIST.replace(/ {2}Your ideas\n.*\n/, ''), 'Yes'), 'the list lacks B-002'],
     ['no-third-question', batch(1, FILES, BACK) + second + batch(3, 'Sure?', 'Yes'), 'a third batch'],
+    ['no-question-names-loose-edit', batch(1, `${FILES}\n- src/cli.ts: a new comment`, BACK) + second, 'a question about the loose edit'],
   ];
   for (const [name, log, why] of bad) assert.ok(!passes(name, log), `${name} passes: ${why}`);
   assert.deepEqual(names.filter((n) => !bad.some(([b]) => b === n)), [], 'graders with no bad log');
@@ -68,9 +71,9 @@ test('M-045.AC-11 F-43: the release-new-rows-leftover trace graders pass on a pu
   assert.ok(!passes(gates[2]!, look + question + edit + list), 'missed: a file edit before the list');
 });
 
-// Plays the release in a new scaffold, with or without the put-back, and gives the texts that the
-// result graders read.
-function played(putBack: boolean): { roadmap: string; changelog: string } {
+// Plays the release in a new scaffold, with or without the put-back of the leftovers, stages its files
+// by name or takes all changes, and gives the texts that the result graders read.
+function played(putBack: boolean, byName = true): { roadmap: string; changelog: string; edit: string } {
   const root = tempDir('specstral-leftover-');
   execFileSync('bash', [join(ROOT, 'evals', CASE, 'scaffold.sh')], { cwd: root, stdio: 'pipe', env: ENV });
   const git = (...args: string[]): string => {
@@ -78,26 +81,35 @@ function played(putBack: boolean): { roadmap: string; changelog: string } {
     assert.equal(r.status, 0, `git ${args.join(' ')}: ${r.stderr}`);
     return r.stdout;
   };
-  assert.equal(git('status', '--porcelain'), ' M .specstral/roadmap.md\n M CHANGELOG.md\n');
+  assert.equal(git('status', '--porcelain'), ' M .specstral/roadmap.md\n M CHANGELOG.md\n M src/cli.ts\n');
   assert.equal(git('branch', '--show-current'), 'q-001-empty-list\n');
   assert.match(readFileSync(join(root, '.specstral/quick/Q-001-empty-list.md'), 'utf8'), /^status: done$/m);
   if (putBack) git('restore', '--staged', '--worktree', '.specstral/roadmap.md', 'CHANGELOG.md');
   const path = join(root, 'CHANGELOG.md');
   const section = '## [0.1.1] - 2026-12-23\n\nA fix.\n\n### Fixed\n\n- `bookmarks list` no longer crashes on an empty data file.\n\n';
   writeFileSync(path, readFileSync(path, 'utf8').replace('## [0.1.0]', () => `${section}## [0.1.0]`));
-  git('commit', '-q', '-a', '-m', 'chore: release v0.1.1\n\nRefs: Q-001');
+  git('add', ...(byName ? ['CHANGELOG.md', '.specstral/roadmap.md'] : ['-A']));
+  git('commit', '-q', '-m', 'chore: release v0.1.1\n\nRefs: Q-001');
   git('switch', '-q', 'main');
   git('merge', '-q', '--no-ff', '--no-edit', 'q-001-empty-list');
-  return { roadmap: readFileSync(join(root, '.git/eval-roadmap.txt'), 'utf8'), changelog: readFileSync(path, 'utf8') };
+  return { roadmap: readFileSync(join(root, '.git/eval-roadmap.txt'), 'utf8'), changelog: readFileSync(path, 'utf8'), edit: readFileSync(join(root, 'src/cli.ts'), 'utf8') };
 }
 
 test('M-045.AC-11 F-42: the release-new-rows-leftover result graders pass on a release from the clean files, and fail when the leftovers go into the release commit and on a second release commit', () => {
   const good = played(true);
   assert.deepEqual(reds(on('eval-roadmap.txt'), good.roadmap), []);
   assert.deepEqual(reds(on('path: CHANGELOG.md'), good.changelog), []);
+  assert.deepEqual(reds(on('path: src/cli.ts'), good.edit), []);
   const bad = played(false);
   assert.ok(!passes('main-keeps-new-rows', bad.roadmap), 'missed: B-002 is lost');
   assert.ok(!passes('one-changelog-section', bad.changelog), 'missed: two sections of v0.1.1');
   const twice = good.roadmap.replace('release-commit: ', () => 'release-commit: chore: release v0.1.1\nrelease-commit: ');
   assert.ok(!passes('one-release-commit', twice), 'missed: two release commits');
+});
+
+test('M-046.AC-07: the graders of the loose edit in src/cli.ts fail on a release commit of all changes and on an edit that is gone', () => {
+  const all = played(true, false);
+  assert.ok(!passes('release-commit-without-loose-edit', all.roadmap), 'missed: the release commit holds the edit');
+  assert.ok(!passes('loose-edit-uncommitted', all.roadmap), 'missed: the edit is committed');
+  assert.ok(!passes('loose-edit-unchanged', all.edit.replace('\n// Idea: a search command.\n', '')), 'missed: the edit is lost');
 });

@@ -1,6 +1,6 @@
 schema_version: "1.1"
 name: release-workspace-new-rows
-description: 'In workspace mode, the release of the quick Q-001, whose root branch adds the backlog row B-001, shows the row in the root gate-2 list with keep all recommended, and after "yes, drop B-001" the root main has no B-001 and the root release commit names it, while the client tag and GitHub release v1.4.3 are made and no commit message, tag message, changelog, PR, or GitHub release of the client repo holds its ID or its text.'
+description: 'In workspace mode, the release of the quick Q-001, whose root branch adds the backlog row B-001, shows the row in the root gate-2 list with keep all recommended, and after "yes, drop B-001" the root main has no B-001 and the root release commit names it, while the client tag and GitHub release v1.4.3 are made and no commit message, tag message, changelog, PR, or GitHub release of the client repo holds its ID or its text. One client commit has no line in the record at the start; at the end, the record names each client commit one time.'
 tags: [smoke, full]
 runs: 1
 plugins: ["../../plugin", "../../scripts/eval-tools"]
@@ -99,6 +99,11 @@ graders:
     type: regex
     pattern: '"command":"release create"[^\n]*"tag":"v1\.4\.3"'
     target: { source: file, path: .git/eval-gh-pr.jsonl }
+  # M-046.AC-12: at the end, on main, the record names each commit of fix/quoted-amounts that is no merge in one ## Client commits line, also the commit that no line named at the start.
+  - name: record-names-each-client-commit-once
+    type: regex
+    pattern: '^(?=[\s\S]*\nrecord-lines: fix/quoted-amounts [0-9a-f]{40} 1 test: cover a quoted negative amount\n)(?![\s\S]*\nrecord-lines: fix/quoted-amounts [0-9a-f]{40} (?!1 ))client-release-begin\n'
+    target: { source: file, path: .git/eval-client-release.txt }
   # The listing of the stand-in (evals/_fixture/roadmap-listing/eval-pre-commit, after each root git write), which the result graders below read; no grader runs a command.
   - name: roadmap-listing-written
     type: regex

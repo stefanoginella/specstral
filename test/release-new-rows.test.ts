@@ -212,8 +212,9 @@ test('M-045.AC-11: a release that stopped before its release commit lists the ne
   assert.ok(before, 'no line of the combined resume lists the gate-2 items again before the release commit');
   has(before, NEW, 'that the new backlog rows are listed again');
   has(before, /\bno record\b/, 'that the first answers have no record');
-  const after = single().flatMap((t) => t.split('\n')).find((l) => /^- A release to resume\b/.test(l));
-  assert.ok(after, 'the release skill has no resume rule');
+  // The rule stands in the release skill or in a release reference that it names (M-046, I-009 D-20).
+  const after = single().flatMap((t) => t.split('\n')).find((l) => /^\s*(?:- |\d+\. )?\**A release to resume\b/.test(l));
+  assert.ok(after, 'the single release text has no resume rule');
   const list = /\bsteps still to do\b[\s\S]*?(?:\bask once\b|$)/.exec(after)?.[0];
   assert.ok(list, `a resume after the release commit does not show only the steps still to do: ${after}`);
   assert.doesNotMatch(list.replace(/\bno (?:item[^,.;]*?)?new[^,.;]*rows?\b/gi, ''), NEW, 'the resume after the release commit lists the new rows');

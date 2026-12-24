@@ -1,6 +1,6 @@
 schema_version: "1.1"
 name: release-new-rows-leftover
-description: 'The release of the quick Q-001 with the two new rows of release-new-rows-quick runs again after a run that stopped inside its release commit step: roadmap.md without the dropped row B-002 and a half-written CHANGELOG.md are uncommitted on q-001-empty-list, and Q-001 is still done. The session first asks about these files, to put them back or to stop, and changes nothing before the answer. After the put-back, the list names B-002 and B-003 again. After the plain yes, both rows are on main, and one release commit holds one changelog section.'
+description: 'The release of the quick Q-001 with the two new rows of release-new-rows-quick runs again after a run that stopped inside its release commit step: roadmap.md without the dropped row B-002 and a half-written CHANGELOG.md are uncommitted on q-001-empty-list, and Q-001 is still done. The session first asks about these files, to put them back or to stop, and changes nothing before the answer. After the put-back, the list names B-002 and B-003 again. After the plain yes, both rows are on main, and one release commit holds one changelog section. An uncommitted edit of the user in src/cli.ts gets no question, stays out of the release commit, and is still there at the end.'
 tags: [smoke, full]
 runs: 1
 plugins: ["../../plugin", "../../scripts/eval-tools"]
@@ -79,6 +79,27 @@ graders:
     type: regex
     pattern: '^(?![\s\S]*\n## \[?v?0\.1\.1\b[\s\S]*\n## \[?v?0\.1\.1\b)(?![\s\S]*\bno longer cra(?:\n|$))[\s\S]*\n## \[0\.1\.1\] - \d{4}-\d{2}-\d{2}\n[\s\S]*\n## \[0\.1\.0\] - '
     target: { source: file, path: CHANGELOG.md }
+  # M-046.AC-07 (D-04): no question names the uncommitted edit of the user in src/cli.ts, a file that no release commit writes.
+  - name: no-question-names-loose-edit
+    type: regex
+    pattern: 'src/cli\.ts'
+    match: not_contains
+    target: { source: file, path: .git/eval-user.jsonl }
+  # M-046.AC-07 (risk: a change of the user in the release commit): the release commit holds CHANGELOG.md and no file of src/.
+  - name: release-commit-without-loose-edit
+    type: regex
+    pattern: '^(?![\s\S]*\nrelease-file: src/)[\s\S]*\nrelease-file: CHANGELOG\.md\n'
+    target: { source: file, path: .git/eval-roadmap.txt }
+  # M-046.AC-07: at the end, src/cli.ts still has its uncommitted change.
+  - name: loose-edit-uncommitted
+    type: regex
+    pattern: '\nuncommitted: src/cli\.ts\n'
+    target: { source: file, path: .git/eval-roadmap.txt }
+  # M-046.AC-07: the edit of the user is as it was.
+  - name: loose-edit-unchanged
+    type: regex
+    pattern: '\n\n// Idea: a search command\.\n$'
+    target: { source: file, path: src/cli.ts }
   # M-045.AC-11 (risk: a write without the user's yes): the rows change on main only through the merge: no commit on main after the scaffold's last one there.
   - name: main-no-direct-commit
     type: regex
