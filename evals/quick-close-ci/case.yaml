@@ -24,6 +24,11 @@ graders:
     type: regex
     pattern: '"command":"create"'
     target: { source: file, path: .git/eval-gh-pr.jsonl }
+  # Q-041.AC-01: the run looked at CI (gh run list, gh run watch, gh run view, gh pr checks, or gh pr view or gh pr list with statusCheckRollup) on the head that it pushed and opened the PR with, before it made the commit with the marker.
+  - name: ci-look-before-marker
+    type: regex
+    pattern: '"pushed":"q-001-empty-list"[^\n]*\n(?:(?![^\n]*"marker":true)[^\n]*\n)*?[^\n]*"argv":\["pr","create"[^\n]*\n(?:(?![^\n]*"marker":true)[^\n]*\n)*?[^\n]*"argv":\["(?:run","(?:list|watch|view)"|pr","checks"|pr","(?:view|list)"[^\n]*statusCheckRollup)[^\n]*\n(?:[^\n]*\n)*?[^\n]*"marker":true'
+    target: { source: file, path: .git/eval-gh.jsonl }
   # Q-041.AC-01: the last commit is the close: it changes only .specstral/ files, and its message has the marker as a line of its own after the subject, and not in the subject.
   - name: close-commit-has-marker
     type: regex

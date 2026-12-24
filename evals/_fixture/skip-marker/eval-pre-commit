@@ -1,10 +1,10 @@
 #!/bin/sh
-# The stand-in of the release states of build.sh: the combined release listing, the commit listing,
-# and one line per branch change and per new commit of HEAD in the gh log. It prints nothing and never
-# stops the commit.
+# The stand-in of the states of build.sh: the combined release listing (the release states), the commit
+# listing, and the git events in the gh log, as the header of build.sh says. It prints nothing and
+# never stops the commit.
 gitdir=$(git rev-parse --absolute-git-dir) || exit 0
 export EVAL_LISTING=1
-"$gitdir/eval-release-listing"
+[ -x "$gitdir/eval-release-listing" ] && "$gitdir/eval-release-listing"
 "$gitdir/eval-commit-listing"
 base=$(cat "$gitdir/eval-base") || exit 0
 log="$gitdir/eval-gh.jsonl"
@@ -19,6 +19,13 @@ git log --reverse --topo-order --format='%H %p%x09%s' "$base..HEAD" 2>/dev/null 
   case "$subject" in
     'chore: release'*) kind=release ;;
   esac
-  printf '{"commit":"%s","kind":"%s"}\n' "$sha" "$kind" >> "$log"
+  marker=false
+  git log -1 --format=%B "$sha" | grep -qE '\[(skip ci|ci skip|no ci|skip actions|actions skip)\]|^skip-checks: ?true$' && marker=true
+  printf '{"commit":"%s","kind":"%s","marker":%s}\n' "$sha" "$kind" "$marker" >> "$log"
 done
+pushed=$(git --git-dir="$gitdir/eval-root-remote.git" rev-parse --verify --quiet "refs/heads/$branch")
+if [ -n "$pushed" ]; then
+  line="{\"pushed\":\"$branch\",\"sha\":\"$pushed\"}"
+  grep -qxF "$line" "$log" || printf '%s\n' "$line" >> "$log"
+fi
 exit 0

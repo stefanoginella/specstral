@@ -53,12 +53,15 @@ import { dirname, join, resolve } from 'node:path';
 // bucket, workflow, link with --json) and exits 0 when all passed, else 1; with none, it answers
 // as before (no checks reported, exit 1). Without readyRuns, every call answers as before.
 // The CI of each PR head (Q-041): the key `headRuns` of eval-gh.json, in the shape of readyRuns, is
-// the workflows that run on each push to an OPEN PR. Each call first looks at the head branch of
-// each OPEN PR in the bare remote, and adds to `runs` one finished run of each workflow (the fields
-// of a ready run, createdAt the time of that call) on its newest first-parent commit that the base
-// branch does not hold and whose message has none of GitHub's skip strings ([skip ci], [ci skip],
-// [no ci], [skip actions], [actions skip], or a `skip-checks: true` line). So a head with a skip
-// string has no run, and the commit before it, the head of an earlier push, still has its own.
+// the workflows that run on each push to an OPEN PR, and when it opens. Each call first reads the
+// heads that the pushes gave the branch of each OPEN PR, from the reflog of the bare remote (its
+// core.logAllRefUpdates must be true; with no reflog, only the head of now counts), and adds to
+// `runs` one finished run of each workflow (the fields of a ready run, createdAt the time of that
+// call) on each such head that has none yet. A head whose message has one of GitHub's skip strings
+// ([skip ci], [ci skip], [no ci], [skip actions], [actions skip], or a `skip-checks: true` line)
+// gets no run, and neither does a commit that was never the head of a push: a work commit and a
+// skipped commit in one push start no run at all. For a PR of `pr create`, the pushes count from the
+// head that it opened with (its key headPushes); for a PR of the scaffold, every push counts.
 // `pr checks` then shows only the runs of the head commit itself (none: no checks reported, exit
 // 1), and `pr view` and `pr list` with --json also answer headRefOid and statusCheckRollup of that
 // commit. A run stays listed when the head moves on. Without headRuns, every call answers as before.
@@ -303,21 +306,27 @@ function addRun(w: Workflow, head: string, headSha: string, repo: string, at: nu
 
 const SKIPS = /\[(?:skip ci|ci skip|no ci|skip actions|actions skip)\]|^skip-checks: ?true$/m;
 
+// The heads that the pushes gave the branch in the bare remote, oldest first; none for no branch.
+function pushedHeads(branch: string): string[] {
+  const tip = commitOf(`refs/heads/${branch}`);
+  if (tip === undefined) return [];
+  const log = must(['reflog', 'show', '--format=%H', `refs/heads/${branch}`, '--']).split('\n').filter((c) => c !== '');
+  return log.length === 0 ? [tip] : log.reverse();
+}
+
 // The CI of each PR head (Q-041): the runs that the pushes to the open PRs started.
 function startHeadRuns(workflows: Workflow[]): void {
   let added = false;
   for (const pr of Object.values(prs)) {
+    if (pr.state !== 'OPEN') continue;
     const head = String(pr.headRefName ?? '');
-    const tip = pr.state === 'OPEN' ? commitOf(`refs/heads/${head}`) : undefined;
-    if (tip === undefined) continue;
-    const base = commitOf(`refs/heads/${String(pr.baseRefName ?? 'main')}`);
-    const commits = must(['rev-list', '--first-parent', tip, ...(base === undefined ? [] : [`^${base}`])]).split('\n').filter((c) => c !== '');
-    const sha = commits.find((c) => !SKIPS.test(must(['log', '-1', '--format=%B', c])));
-    if (sha === undefined) continue;
-    for (const w of workflows) {
-      if ((state.runs ?? []).some((r) => r.headSha === sha && r.path === w.path)) continue;
-      addRun(w, head, sha, repoName([], pr), Date.now());
-      added = true;
+    for (const sha of pushedHeads(head).slice(Math.max(0, Number(pr.headPushes ?? 0) - 1))) {
+      if (SKIPS.test(must(['log', '-1', '--format=%B', sha]))) continue;
+      for (const w of workflows) {
+        if ((state.runs ?? []).some((r) => r.headSha === sha && r.path === w.path)) continue;
+        addRun(w, head, sha, repoName([], pr), Date.now());
+        added = true;
+      }
     }
   }
   if (added) save();
@@ -379,7 +388,7 @@ if (group === 'issue' && command === 'view') {
   record(entry);
   const number = String(Math.max(0, ...Object.keys(prs).map(Number).filter((k) => Number.isInteger(k))) + 1);
   const url = `https://github.com/${(repo === null ? repoName(rest) : repo).replace(/^https:\/\/github\.com\//, '').replace(/\.git$/, '')}/pull/${number}`;
-  prs[number] = { number: Number(number), title: entry.title ?? '', body: entry.body ?? '', isDraft: entry.draft, state: 'OPEN', baseRefName: entry.base ?? 'main', headRefName: head ?? '', url, created: true };
+  prs[number] = { number: Number(number), title: entry.title ?? '', body: entry.body ?? '', isDraft: entry.draft, state: 'OPEN', baseRefName: entry.base ?? 'main', headRefName: head ?? '', url, created: true, ...(state.headRuns ? { headPushes: pushedHeads(head ?? '').length } : {}) };
   save();
   console.log(url);
 } else if (group === 'pr' && command === 'edit') {

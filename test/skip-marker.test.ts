@@ -8,7 +8,8 @@ import { ROOT } from './helpers.ts';
 // skip marker of GitHub when it is safe (AC-01), and in no other case (AC-02); a release waits for no
 // CI run on a head with the marker when the default branch has nothing new (AC-03); and no other text
 // that a command writes holds the marker (AC-04). The eval cases quick-close-ci, uat-close-ci,
-// uat-close-ci-red, release-skipped-head, and release-skipped-head-moved check the behavior.
+// uat-close-ci-no-blocker, uat-close-ci-red, build-close-ci, quick-close-other-file,
+// release-skipped-head, and release-skipped-head-moved check the behavior.
 // No test pins which file holds a rule: each rule is found by its content.
 
 const PLUGIN = join(ROOT, 'plugin');
@@ -115,4 +116,13 @@ test('Q-041.AC-04: the rule keeps the marker out of every other commit message, 
   assert.match(text, /\b(?:no|never|not)\b[^.;]*\bother commit|\bother commits?\b[^.;]*\b(?:no|never|not)\b/i, text);
   assert.match(text, /\bPR title\b|\btitle\b[^.;]*\bPR\b/, text);
   assert.match(text, /\bbody\b[^.;]*\bPR\b|\bPR\b[^.;]*\bbody\b/, text);
+});
+
+test('Q-041.AC-04: the combined release keeps the marker out of the title and the body of its release PR', () => {
+  const start = 'references/release-combined.md';
+  const named = [...plugin(start).matchAll(/\b([\w-]+\.md)\b/g)].map((m) => `references/${m[1]!}`);
+  const files = [...new Set([start, ...named])].filter((f) => !/workspace/.test(f) && existsSync(join(PLUGIN, f)));
+  const text = files.flatMap(blocks).filter((b) => b.includes(MARKER) || /\bskip (?:marker|string)/.test(b)).join('\n');
+  const ban = /\btitle\b[^.;]*\bbody\b[^.;]*\b(?:never|not|no)\b[^.;]*(?:\bmarker\b|\bskip string|\[skip ci\])|\b(?:never|not|no)\b[^.;]*(?:(?:\bmarker\b|\bskip string|\[skip ci\])[^.;]*\btitle\b[^.;]*\bbody\b|\btitle\b[^.;]*\bbody\b[^.;]*(?:\bmarker\b|\bskip string|\[skip ci\]))/;
+  assert.match(text, ban, `no text of the combined release keeps the marker out of the PR title and body: ${text}`);
 });

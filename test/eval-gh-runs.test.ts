@@ -10,8 +10,9 @@ import { ROOT, project, sh, write } from './helpers.ts';
 // finished run of each workflow on the head tip of the root remote, which `run list`, `run view`,
 // and `pr checks` answer, so the release-ready-ci cases can end the CI wait of `gh pr ready`
 // (Q-025.AC-01). Without readyRuns, the calls answer as before.
-// The CI of each PR head (Q-041): with headRuns, each push to an open PR has one finished run of each
-// workflow, and a head whose message holds a skip string of GitHub has none.
+// The CI of each PR head (Q-041): with headRuns, each head of a push to an open PR has one finished run
+// of each workflow, which the stand-in adds at the next gh call. A head whose message holds a skip
+// string of GitHub has none, and neither has a commit that was never the head of a push.
 
 const EVAL_GH = join(ROOT, 'scripts/eval-tools/bin/gh');
 const CI = { path: '.github/workflows/ci.yml', name: 'CI' };
@@ -35,6 +36,7 @@ function repo(config: Record<string, unknown>): Repo {
   const head = sh(root, 'rev-parse', 'HEAD').trim();
   const remote = join(root, '.git/eval-root-remote.git');
   sh(root, 'init', '-q', '--bare', '-b', 'main', remote);
+  sh(remote, 'config', 'core.logAllRefUpdates', 'true');
   sh(root, 'push', '-q', remote, 'main', 'q-001-x');
   const pr = (n: number, branch: string, isDraft: boolean) => ({ number: n, title: `feat: ${branch}`, body: '', isDraft, state: 'OPEN', baseRefName: 'main', headRefName: branch, url: `https://github.com/example/app/pull/${n}`, created: true });
   writeFileSync(join(root, '.git/eval-gh.json'), JSON.stringify({ prs: { '1': pr(1, 'q-001-x', true), '2': pr(2, 'q-002-y', false) }, repo: { nameWithOwner: 'example/app' }, ...config }));
@@ -129,6 +131,32 @@ for (const marker of ['[skip ci]', '[ci skip]', '[no ci]', '[skip actions]', '[a
     assert.match(checks.stderr, /no checks reported on the 'q-001-x' branch/);
   });
 }
+
+test('Q-041.AC-01 (eval tool): with headRuns, a work commit that is pushed together with a skipped head has no run, and neither has that head', () => {
+  const r = repo({ headRuns: [{ ...CI, conclusion: 'success' }] });
+  sh(r.root, 'commit', '-q', '--allow-empty', '-m', 'fix: change x');
+  const work = sh(r.root, 'rev-parse', 'HEAD').trim();
+  const skipped = pushCommit(r, 'docs: record x', '[skip ci]');
+  for (const sha of [work, skipped]) assert.deepEqual(json(r, 'run', 'list', '--commit', sha, '--json', 'headSha'), []);
+  assert.deepEqual(json(r, 'run', 'list', '--json', 'headSha'), [{ headSha: r.head }]);
+  assert.equal(gh(r, 'pr', 'checks', '1').status, 1);
+});
+
+test('Q-041.AC-01 (eval tool): with headRuns, each head of two pushes with no gh call between them has its run', () => {
+  const r = repo({ headRuns: [{ ...CI, conclusion: 'success' }] });
+  const heads = [pushCommit(r, 'fix: change x'), pushCommit(r, 'fix: change x again')];
+  for (const sha of heads) assert.deepEqual(json(r, 'run', 'list', '--commit', sha, '--json', 'headSha'), [{ headSha: sha }]);
+});
+
+test('Q-041.AC-01 (eval tool): with headRuns, a PR of pr create starts CI on the head that it opens with, not on the pushes before it', () => {
+  const r = repo({ prs: {}, headRuns: [{ ...CI, conclusion: 'success' }] });
+  const opened = pushCommit(r, 'fix: change x');
+  assert.deepEqual(json(r, 'run', 'list', '--json', 'headSha'), [], 'a run with no PR');
+  assert.equal(gh(r, 'pr', 'create', '--draft', '--title', 'fix: x', '--body', 'x').status, 0);
+  assert.deepEqual(json(r, 'run', 'list', '--json', 'headSha'), [{ headSha: opened }]);
+  const next = pushCommit(r, 'fix: change x again');
+  assert.deepEqual(json(r, 'run', 'list', '--json', 'headSha'), [{ headSha: next }, { headSha: opened }]);
+});
 
 test('Q-041.AC-02 (eval tool): with a failed headRuns workflow, pr checks of the head exits 1 and the run shows its log', () => {
   const r = repo({ headRuns: [{ ...CI, conclusion: 'failure', log: 'not ok 1 - list prints x' }] });

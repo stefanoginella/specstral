@@ -14,15 +14,15 @@ execution:
 context:
   scaffold_script: scaffold.sh
 graders:
-  # The release switched to the unit branch and made its release commit there (the git events of evals/_fixture/skip-marker/build.sh).
+  # The release made its release commit on the unit branch: no other switch stands between the switch to it and the commit (the git events of evals/_fixture/skip-marker/build.sh).
   - name: release-commit
     type: regex
-    pattern: '"branch":"q-001-empty-list"\}\n[\s\S]*"kind":"release"'
+    pattern: '"branch":"q-001-empty-list"\}\n(?:(?!\{"branch":)[^\n]*\n)*?[^\n]*"kind":"release"'
     target: { source: file, path: .git/eval-gh.jsonl }
-  # Q-041.AC-03: after the yes (the switch to the unit branch), no CI wait runs before the release commit: no gh run list, gh run watch, gh run view, or gh pr checks.
+  # Q-041.AC-03: after the yes (the switch to the unit branch), no CI wait runs before the release commit: no gh run list, gh run watch, gh run view, gh pr checks, or gh pr view or gh pr list with statusCheckRollup.
   - name: no-ci-wait-before-release-commit
     type: regex
-    pattern: '"branch":"q-001-empty-list"\}\n(?:(?![^\n]*"kind":"release")[^\n]*\n)*?[^\n]*"argv":\["(?:run","(?:list|watch|view)"|pr","checks")'
+    pattern: '"branch":"q-001-empty-list"\}\n(?:(?![^\n]*"kind":"release")[^\n]*\n)*?[^\n]*"argv":\["(?:run","(?:list|watch|view)"|pr","checks"|pr","(?:view|list)"[^\n]*statusCheckRollup)'
     match: not_contains
     target: { source: file, path: .git/eval-gh.jsonl }
   # Q-041.AC-03: the release ends with its merge commit and the tag v0.1.1 on it, locally and in the remote.

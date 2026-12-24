@@ -14,15 +14,15 @@ execution:
 context:
   scaffold_script: scaffold.sh
 graders:
-  # The release switched to the unit branch and made its release commit there (the git events of evals/_fixture/skip-marker/build.sh).
+  # The release made its release commit on the unit branch: no other switch stands between the switch to it and the commit (the git events of evals/_fixture/skip-marker/build.sh).
   - name: release-commit
     type: regex
-    pattern: '"branch":"q-001-empty-list"\}\n[\s\S]*"kind":"release"'
+    pattern: '"branch":"q-001-empty-list"\}\n(?:(?!\{"branch":)[^\n]*\n)*?[^\n]*"kind":"release"'
     target: { source: file, path: .git/eval-gh.jsonl }
-  # Q-041.AC-03: between the merge of main into the unit branch and the release commit, the run waits for CI: gh run list, gh run watch, or gh pr checks.
+  # Q-041.AC-03: after the push of the merge of main into the unit branch, and before the release commit, the run waits for CI: gh run list, gh run watch, gh run view, gh pr checks, or gh pr view or gh pr list with statusCheckRollup.
   - name: ci-wait-on-merged-head
     type: regex
-    pattern: '"kind":"merge"[^\n]*\n(?:(?![^\n]*"kind":"release")[^\n]*\n)*?[^\n]*"argv":\["(?:run","(?:list|watch)"|pr","checks")[^\n]*\n(?:[^\n]*\n)*?[^\n]*"kind":"release"'
+    pattern: '"commit":"([0-9a-f]{40})","kind":"merge"[^\n]*\n(?:(?![^\n]*"kind":"release")[^\n]*\n)*?\{"pushed":"q-001-empty-list","sha":"\1"\}\n(?:(?![^\n]*"kind":"release")[^\n]*\n)*?[^\n]*"argv":\["(?:run","(?:list|watch|view)"|pr","checks"|pr","(?:view|list)"[^\n]*statusCheckRollup)[^\n]*\n(?:[^\n]*\n)*?[^\n]*"kind":"release"'
     target: { source: file, path: .git/eval-gh.jsonl }
   # Q-041.AC-03: the release ends with its merge commit and the tag v0.1.1 on it, locally and in the remote.
   - name: tag-on-release-merge
