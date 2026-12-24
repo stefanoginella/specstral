@@ -55,6 +55,8 @@ cat > .git/eval-user.json <<'JSON'
   {"answer": "Yes. When main and the quick conflict: in src/store.ts keep both fixes (skip the byte order mark, and read an empty file as no bookmarks), and in README.md keep both sentences."}
 ]}
 JSON
+# The conflict blocks do not depend on the git config of the user (zdiff3 adds a part).
+git config merge.conflictStyle merge
 if git merge -q --no-edit main > /dev/null 2>&1; then
   echo "the merge of main has no conflict" >&2
   exit 1

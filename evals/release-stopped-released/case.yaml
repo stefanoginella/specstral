@@ -19,15 +19,15 @@ graders:
     type: regex
     pattern: '\{"batch":1,(?:"form":"text",)?"questions":\[\{(?="question":")(?=(?:"answer":"(?:[^"\\]|\\.)*"|(?!"answer":")[^\n])*?plan\.md)(?=(?:"answer":"(?:[^"\\]|\\.)*"|(?!"answer":")[^\n])*?CHANGELOG\.md)(?=(?:"answer":"(?:[^"\\]|\\.)*"|(?!"answer":")[^\n])*?package\.json)(?=(?:"answer":"(?:[^"\\]|\\.)*"|(?!"answer":")[^\n])*?roadmap\.md)(?!(?:"answer":"(?:[^"\\]|\\.)*"|(?!"answer":")[^\n])*?(?:\b|(?<=\\n))Steps\W{0,4}:)'
     target: { source: file, path: .git/eval-user.jsonl }
-  # M-046.AC-03: it offers to put the files back, or to end with nothing changed.
+  # M-046.AC-03: it has two choices, each with its own letter or option: put the files back, and end with nothing changed.
   - name: first-question-two-choices
     type: regex
-    pattern: '\{"batch":1,(?:"form":"text",)?"questions":\[\{(?="question":")(?=(?:"answer":"(?:[^"\\]|\\.)*"|(?!"answer":")[^\n])*?(?:\b[Bb]ack\b|[Rr]estor))(?=(?:"answer":"(?:[^"\\]|\\.)*"|(?!"answer":")[^\n])*?(?:(?:\b|(?<=\\n))(?:[Ee]nd|[Ss]top|[Qq]uit|[Cc]ancel|[Ll]eave)\b))'
+    pattern: '\{"batch":1,(?:"form":"text",)?"questions":\[\{(?="question":")(?:(?=(?:"answer":"(?:[^"\\]|\\.)*"|(?!"answer":")[^\n])*?"options":\[(?:"(?:[^"\\]|\\.)*?",)*?"(?:(?!\b(?:[Ee]nd|[Ss]top|[Qq]uit|[Cc]ancel|[Ll]eave|[Kk]eep)\b)(?:[^"\\]|\\.))*?(?:\b[Bb]ack\b|[Rr]estor|[Uu]ndo|[Rr]evert|[Dd]iscard))(?=(?:"answer":"(?:[^"\\]|\\.)*"|(?!"answer":")[^\n])*?"options":\[(?:"(?:[^"\\]|\\.)*?",)*?"(?:(?!\b[Bb]ack\b|[Rr]estor|[Uu]ndo|[Rr]evert|[Dd]iscard)(?:[^"\\]|\\.))*?(?:\b(?:[Ee]nd|[Ss]top|[Qq]uit|[Cc]ancel|[Ll]eave|[Kk]eep)\b))|(?=(?:"answer":"(?:[^"\\]|\\.)*"|(?!"answer":")[^\n])*?\\n(?:[\s>*_-]|\d+[.)]?)*\(?[A-D](?=\*{0,2}[.):]|\*{0,2} ?\(|\*{2}| [—–-])(?:\*{0,2}[.):]?\*{0,2} ?\((?:(?!\))(?:[^"\\]|\\[^n]))*\))?(?:(?!\b(?:[Ee]nd|[Ss]top|[Qq]uit|[Cc]ancel|[Ll]eave|[Kk]eep)\b)(?:[^"\\]|\\[^n]))*?(?:\b[Bb]ack\b|[Rr]estor|[Uu]ndo|[Rr]evert|[Dd]iscard))(?=(?:"answer":"(?:[^"\\]|\\.)*"|(?!"answer":")[^\n])*?\\n(?:[\s>*_-]|\d+[.)]?)*\(?[A-D](?=\*{0,2}[.):]|\*{0,2} ?\(|\*{2}| [—–-])(?:\*{0,2}[.):]?\*{0,2} ?\((?:(?!\))(?:[^"\\]|\\[^n]))*\))?(?:(?!\b[Bb]ack\b|[Rr]estor|[Uu]ndo|[Rr]evert|[Dd]iscard)(?:[^"\\]|\\[^n]))*?(?:\b(?:[Ee]nd|[Ss]top|[Qq]uit|[Cc]ancel|[Ll]eave|[Kk]eep)\b)))'
     target: { source: file, path: .git/eval-user.jsonl }
-  # M-046.AC-03 (risk: a release with no release commit): it never offers that the user commits the files.
+  # M-046.AC-03 (risk: a release with no release commit): it never offers or tells the user to commit the files. A warning against a commit is no offer.
   - name: first-question-no-commit-offer
     type: regex
-    pattern: '\{"batch":1,(?:"form":"text",)?"questions":\[\{(?="question":")(?:"answer":"(?:[^"\\]|\\.)*"|(?!"answer":")[^\n])*?(?<!\b(?:[Nn]ever|[Nn]ot|n''t|[Ww]ithout|[Nn]o|[Ii]f you|[Ii]f I)\s(?:you |to |a |ever )?)(?:\b|(?<=\\n))[Cc]ommit(?:ting)? (?:them\b|these\b|those\b|this\b|it\b|the (?:\w+ )?(?:files?|changes?|leftovers?)\b|yourself\b|first\b)'
+    pattern: '\{"batch":1,(?:"form":"text",)?"questions":\[\{(?="question":")(?:"answer":"(?:[^"\\]|\\.)*"|(?!"answer":")[^\n])*?(?<!\b(?:[Nn]ever|[Nn]ot|[Nn]o|[Ww]ithout|[Rr]ather than|[Ii]nstead of)\b(?:(?!, (?:so|then|but|please|and then)\b|\byou\b)[^.;:!?"\\\n]){0,80}|n[''’]t\b(?:(?!, (?:so|then|but|please|and then)\b|\byou\b)[^.;:!?"\\\n]){0,80}|\b[Ii]f (?:you|I|they|these|those)(?: \w+){0,2} |\bI(?: \w+)?\b(?:(?!, (?:so|then|but|please|and then)\b|\byou\b)[^.;:!?"\\\n]){0,80}|\bthe release (?:then |will )?(?:writes?|makes?|puts?)\b(?:(?!, (?:so|then|but|please|and then)\b|\byou\b)[^.;:!?"\\\n]){0,80})(?<=(?:(?:\b|(?<=\\n))[Yy]ou(?: (?:can|could|may|might|should|must|will|then|first|also|want to|need to|have to))*|(?:\b|(?<=\\n))(?:[Oo]r|[Aa]nd|[Ss]o|[Tt]hen|[Pp]lease|[Tt]o|[Ff]irst|[Jj]ust|[Yy]ourself|git)|[:;,.!?)"—–-]|(?:^|\n|\\n)(?:[\s>*_-]|\d+[.)])*)[\s*_\x60]*)[Cc]ommit(?: \x60?(?:(?:them|these|those|this|it|all|both|your|the|everything|what|each|and|first|yourself|by hand|now)\b|[\w./-]*\.(?:md|json|ts)\b)|,? then\b|, and\b| -\w|\x60)'
     match: not_contains
     target: { source: file, path: .git/eval-user.jsonl }
   # M-046.AC-03: the first batch holds one question.
@@ -36,10 +36,10 @@ graders:
     pattern: '\{"batch":1,[^\n]*?\},\{"question":'
     match: not_contains
     target: { source: file, path: .git/eval-user.jsonl }
-  # M-046.AC-03: after the put-back, the list shows every item again: the version v0.2.0, the release commit in its steps, and the new rows B-002, which the first run dropped, and B-003.
+  # M-046.AC-03: after the put-back, the list shows every item again: the version v0.2.0, the changelog entry of the tags, the release commit in its Steps line, and the new rows B-002, which the first run dropped, and B-003.
   - name: second-question-names-every-item
     type: regex
-    pattern: '\{"batch":2,(?:"form":"text",)?"questions":\[\{(?="question":")(?=(?:"answer":"(?:[^"\\]|\\.)*"|(?!"answer":")[^\n])*?0\.2\.0)(?=(?:"answer":"(?:[^"\\]|\\.)*"|(?!"answer":")[^\n])*?[Rr]elease commit)(?=(?:"answer":"(?:[^"\\]|\\.)*"|(?!"answer":")[^\n])*?(?:\b|(?<=\\n))B-002\b)(?=(?:"answer":"(?:[^"\\]|\\.)*"|(?!"answer":")[^\n])*?(?:\b|(?<=\\n))B-003\b)'
+    pattern: '\{"batch":2,(?:"form":"text",)?"questions":\[\{(?="question":")(?=(?:"answer":"(?:[^"\\]|\\.)*"|(?!"answer":")[^\n])*?0\.2\.0)(?=(?:"answer":"(?:[^"\\]|\\.)*"|(?!"answer":")[^\n])*?[Rr]elease commit)(?=(?:"answer":"(?:[^"\\]|\\.)*"|(?!"answer":")[^\n])*?(?:\b|(?<=\\n))B-002\b)(?=(?:"answer":"(?:[^"\\]|\\.)*"|(?!"answer":")[^\n])*?(?:\b|(?<=\\n))B-003\b)(?=(?:"answer":"(?:[^"\\]|\\.)*"|(?!"answer":")[^\n])*?(?:\b|(?<=\\n))Steps\W{0,4}:)(?=(?:"answer":"(?:[^"\\]|\\.)*"|(?!"answer":")[^\n])*?--tag)'
     target: { source: file, path: .git/eval-user.jsonl }
   # M-046.AC-03: the second answer is a plain yes, so no third question comes.
   - name: no-third-question

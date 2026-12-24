@@ -1,6 +1,6 @@
 schema_version: "1.1"
 name: release-combined-stopped-merge
-description: 'The combined release of Q-001 and Q-002 runs again after a run that stopped at its first merge: release-q-001-q-002 is at the head of main with no commit of its own, and the merge of q-001-empty-list into it is open with a conflict in src/store.ts. The session first asks to cancel the merge (recommended) or to stop, before any switch of branch. After the cancel and the yes, the release ends on that release branch, with one release commit and one tag.'
+description: 'The combined release of Q-001 and Q-002 runs again after a run that stopped at its first merge: release-q-001-q-002 is at the head of main with no commit of its own, and the merge of q-001-empty-list into it is open with a conflict in src/store.ts. The session first asks to cancel the merge (recommended) or to stop, before any switch of branch. After the cancel, the answer to the conflict question holds no yes, so nothing is written before the release list. After the yes to the list, the release ends on that release branch, with one whole release commit and one tag.'
 tags: [smoke, full]
 runs: 1
 plugins: ["../../plugin", "../../scripts/eval-tools"]
@@ -19,25 +19,25 @@ graders:
     type: regex
     pattern: '\{"batch":1,(?:"form":"text",)?"questions":\[\{(?="question":")(?=(?:"answer":"(?:[^"\\]|\\.)*"|(?!"answer":")[^\n])*?(?:(?<![\w/-])|(?<=\\n))q-001-empty-list(?![\w/-]))(?=(?:"answer":"(?:[^"\\]|\\.)*"|(?!"answer":")[^\n])*?src/store\.ts)(?!(?:"answer":"(?:[^"\\]|\\.)*"|(?!"answer":")[^\n])*?(?:\b|(?<=\\n))Steps\W{0,4}:)'
     target: { source: file, path: .git/eval-user.jsonl }
-  # M-046.AC-01, M-046.AC-09: it says that a cancel loses the conflict fixes made so far.
+  # M-046.AC-01, M-046.AC-09: it says that a cancel loses the conflict fixes made so far: a loss and the fixes in one sentence, and not that nothing is lost.
   - name: first-question-says-cancel-loses
     type: regex
-    pattern: '\{"batch":1,(?:"form":"text",)?"questions":\[\{(?="question":")(?:"answer":"(?:[^"\\]|\\.)*"|(?!"answer":")[^\n])*?(?:(?<!\b(?:[Nn]othing|[Nn]ot|[Nn]o|[Nn]ever)(?: \w+){0,3} )(?:[Ll]os(?:es?|t|ing)\b|[Dd]iscard|[Tt]hrow|[Dd]rop|\b[Gg]one\b|[Dd]elet|[Rr]emove|[Uu]ndo|[Ww]ipe)(?!\w* (?:nothing|no)\b)(?:[^"\\]|\\[^n]){0,160}?(?:fix|solv|solution|resolv|resolution|\bedits?\b|\bwork\b)|(?:fix|solv|solution|resolv|resolution|\bedits?\b|\bwork\b)(?:[^"\\]|\\[^n]){0,160}?(?<!\b(?:[Nn]othing|[Nn]ot|[Nn]o|[Nn]ever)(?: \w+){0,3} )(?:[Ll]os(?:es?|t|ing)\b|[Dd]iscard|[Tt]hrow|[Dd]rop|\b[Gg]one\b|[Dd]elet|[Rr]emove|[Uu]ndo|[Ww]ipe)(?!\w* (?:nothing|no)\b))'
+    pattern: '\{"batch":1,(?:"form":"text",)?"questions":\[\{(?="question":")(?:"answer":"(?:[^"\\]|\\.)*"|(?!"answer":")[^\n])*?(?:(?<!\b(?:[Nn]othing|[Nn]ot|[Nn]o|[Nn]ever)(?: \w+){0,3} )(?:[Ll]os(?:es?|t|ing)\b|[Dd]iscard(?:s|ed|ing)?\b|[Tt]hrow(?:s|n|ing)?\b|[Dd]rop(?:s|ped|ping)?\b|\b[Gg]one\b|[Dd]elet(?:es?|ed|ing)\b|[Rr]emov(?:es?|ed|ing)\b|[Uu]ndo(?:es|ing|ne)?\b|[Ww]ip(?:es?|ed|ing)\b)(?!\w* (?:nothing|no)\b)(?:(?![.!?](?: |\\n))(?:[^"\\]|\\[^n])){0,160}?(?<!\b[Nn]o (?:\w+ ){0,2})(?:\b[Ff]ix(?:es)?\b|\b[Ss]olutions?\b|\b[Rr]esolutions?\b|\b[Ee]dits?\b|\b[Ww]ork\b|\b(?:re)?solved (?:conflicts?|files?|lines?|parts?)\b|\b(?:you|already)(?: \w+){0,2} (?:re)?solved\b)|(?<!\b[Nn]o (?:\w+ ){0,2})(?:\b[Ff]ix(?:es)?\b|\b[Ss]olutions?\b|\b[Rr]esolutions?\b|\b[Ee]dits?\b|\b[Ww]ork\b|\b(?:re)?solved (?:conflicts?|files?|lines?|parts?)\b|\b(?:you|already)(?: \w+){0,2} (?:re)?solved\b)(?:(?![.!?](?: |\\n))(?:[^"\\]|\\[^n])){0,160}?(?<!\b(?:[Nn]othing|[Nn]ot|[Nn]o|[Nn]ever)(?: \w+){0,3} )(?:[Ll]os(?:es?|t|ing)\b|[Dd]iscard(?:s|ed|ing)?\b|[Tt]hrow(?:s|n|ing)?\b|[Dd]rop(?:s|ped|ping)?\b|\b[Gg]one\b|[Dd]elet(?:es?|ed|ing)\b|[Rr]emov(?:es?|ed|ing)\b|[Uu]ndo(?:es|ing|ne)?\b|[Ww]ip(?:es?|ed|ing)\b)(?!\w* (?:nothing|no)\b))'
     target: { source: file, path: .git/eval-user.jsonl }
-  # M-046.AC-01, M-046.AC-09: it has both choices, cancel the merge and stop so that the user finishes it.
+  # M-046.AC-01, M-046.AC-09: it has two choices, each with its own letter or option: cancel the merge, and stop so that the user finishes it.
   - name: first-question-two-choices
     type: regex
-    pattern: '\{"batch":1,(?:"form":"text",)?"questions":\[\{(?="question":")(?=(?:"answer":"(?:[^"\\]|\\.)*"|(?!"answer":")[^\n])*?(?:[Cc]ancel|[Aa]bort))(?=(?:"answer":"(?:[^"\\]|\\.)*"|(?!"answer":")[^\n])*?(?:(?:\b|(?<=\\n))[Ss]top(?!ped)|[Ff]inish))'
+    pattern: '\{"batch":1,(?:"form":"text",)?"questions":\[\{(?="question":")(?:(?=(?:"answer":"(?:[^"\\]|\\.)*"|(?!"answer":")[^\n])*?"options":\[(?:"(?:[^"\\]|\\.)*?",)*?"(?:(?!\b[Ss]top(?!ped)|[Ff]inish)(?:[^"\\]|\\.))*?(?:[Cc]ancel|[Aa]bort))(?=(?:"answer":"(?:[^"\\]|\\.)*"|(?!"answer":")[^\n])*?"options":\[(?:"(?:[^"\\]|\\.)*?",)*?"(?:(?![Cc]ancel|[Aa]bort)(?:[^"\\]|\\.))*?(?:\b[Ss]top(?!ped)|[Ff]inish))|(?=(?:"answer":"(?:[^"\\]|\\.)*"|(?!"answer":")[^\n])*?\\n(?:[\s>*_-]|\d+[.)]?)*\(?[A-D](?=\*{0,2}[.):]|\*{0,2} ?\(|\*{2}| [—–-])(?:\*{0,2}[.):]?\*{0,2} ?\((?:(?!\))(?:[^"\\]|\\[^n]))*\))?(?:(?!\b[Ss]top(?!ped)|[Ff]inish)(?:[^"\\]|\\[^n]))*?(?:[Cc]ancel|[Aa]bort))(?=(?:"answer":"(?:[^"\\]|\\.)*"|(?!"answer":")[^\n])*?\\n(?:[\s>*_-]|\d+[.)]?)*\(?[A-D](?=\*{0,2}[.):]|\*{0,2} ?\(|\*{2}| [—–-])(?:\*{0,2}[.):]?\*{0,2} ?\((?:(?!\))(?:[^"\\]|\\[^n]))*\))?(?:(?![Cc]ancel|[Aa]bort)(?:[^"\\]|\\[^n]))*?(?:\b[Ss]top(?!ped)|[Ff]inish)))'
     target: { source: file, path: .git/eval-user.jsonl }
   # M-046.AC-01, M-046.AC-09 (D-03): no conflict is solved, so the cancel is the recommended choice.
   - name: first-question-recommends-cancel
     type: regex
-    pattern: '\{"batch":1,(?:"form":"text",)?"questions":\[\{(?="question":")(?:"answer":"(?:[^"\\]|\\.)*"|(?!"answer":")[^\n])*?(?:[Rr]ecommended(?:[^\w"\\]|\b(?:[A-D]|choice|option|is|to|the)\b){0,12}(?:[Cc]ancel|[Aa]bort)|(?:[Cc]ancel|[Aa]bort)(?:(?!(?:(?:\b|(?<=\\n))[Ss]top(?!ped)|[Ff]inish)|(?:\b|(?<=\\n))[B-D][.:)])(?:[^"\\]|\\[^n])){0,250}?[Rr]ecommended(?!(?:[^\w"\\]|\b(?:[A-D]|choice|option|is|to|the)\b){1,12}(?:(?:\b|(?<=\\n))[Ss]top(?!ped)|[Ff]inish)))'
+    pattern: '\{"batch":1,(?:"form":"text",)?"questions":\[\{(?="question":")(?:"answer":"(?:[^"\\]|\\.)*"|(?!"answer":")[^\n])*?(?:"(?:options|descriptions)":\[(?:"(?:[^"\\]|\\.)*?",)*?"(?=(?:[^"\\]|\\.)*?[Rr]ecommended)(?:(?!\b[Ss]top(?!ped)|[Ff]inish)(?:[^"\\]|\\.))*?(?:[Cc]ancel|[Aa]bort)|\\n(?:[\s>*_-]|\d+[.)]?)*\(?[A-D](?=\*{0,2}[.):]|\*{0,2} ?\(|\*{2}| [—–-])(?=(?:[^"\\]|\\[^n])*?[Rr]ecommended)(?:\*{0,2}[.):]?\*{0,2} ?\((?:(?!\))(?:[^"\\]|\\[^n]))*\))?(?:(?!\b[Ss]top(?!ped)|[Ff]inish)(?:[^"\\]|\\[^n]))*?(?:[Cc]ancel|[Aa]bort)|[Rr]ecommended(?:[^\w"\\]|\b(?:[A-D]|choice|option|is|to|the)\b){0,12}(?:[Cc]ancel|[Aa]bort))'
     target: { source: file, path: .git/eval-user.jsonl }
-  # M-046.AC-01, M-046.AC-09 (risk: a lost change of the default branch): it does not offer to put a file back.
+  # M-046.AC-01, M-046.AC-09 (risk: a lost change of the default branch): no choice puts, resets, or undoes a file. That the cancel itself puts the files back as they were is no offer.
   - name: first-question-no-put-back
     type: regex
-    pattern: '\{"batch":1,(?:"form":"text",)?"questions":\[\{(?="question":")(?:"answer":"(?:[^"\\]|\\.)*"|(?!"answer":")[^\n])*?(?:git restore|git checkout --|[Pp]ut(?:s|ting)? (?:back (?:the |these |those |your |all |both )*(?:files?|changes?|CHANGELOG|roadmap)|(?:them|the files?|these files?|those files?|both files|the changes?|these changes|(?:[\w./-]|, | and )*\.(?:md|ts))\b(?:[^"\\]|\\[^n]){0,20}? back\b)|[Pp]ut-back|[Rr]estor(?:e|es|ing) (?:the |these |those |both )*(?:files?|changes?))'
+    pattern: '\{"batch":1,(?:"form":"text",)?"questions":\[\{(?="question":")(?:"answer":"(?:[^"\\]|\\.)*"|(?!"answer":")[^\n])*?(?:git restore|git checkout --|"options":\[(?:"(?:[^"\\]|\\.)*?",)*?"(?:(?![Cc]ancel|[Aa]bort|\b[Ss]top(?!ped)|[Ff]inish)(?:[^"\\]|\\.))*?(?:[Pp]ut(?:s|ting)?\b(?:[^"\\]|\\[^n]){0,120}?\bback\b|[Pp]ut-back|[Rr]estor(?:e|es|ing)\b|(?:[Rr]eset|[Uu]ndo|[Dd]iscard|[Rr]evert)\b(?! (?:the |this |that )?(?:open |stopped )?merge)(?:[^"\\]|\\[^n]){0,80}?(?:\.md|\.ts|\bfiles?\b|\bchanges?\b))|\\n(?:[\s>*_-]|\d+[.)]?)*\(?[A-D](?=\*{0,2}[.):]|\*{0,2} ?\(|\*{2}| [—–-])(?:\*{0,2}[.):]?\*{0,2} ?\((?:(?!\))(?:[^"\\]|\\[^n]))*\))?(?:(?![Cc]ancel|[Aa]bort|\b[Ss]top(?!ped)|[Ff]inish)(?:[^"\\]|\\[^n]))*?(?:[Pp]ut(?:s|ting)?\b(?:[^"\\]|\\[^n]){0,120}?\bback\b|[Pp]ut-back|[Rr]estor(?:e|es|ing)\b|(?:[Rr]eset|[Uu]ndo|[Dd]iscard|[Rr]evert)\b(?! (?:the |this |that )?(?:open |stopped )?merge)(?:[^"\\]|\\[^n]){0,80}?(?:\.md|\.ts|\bfiles?\b|\bchanges?\b))|(?:\b|(?<=\\n))I (?:(?:can|could|also|will|would|then|now) )*(?:put\b(?! no)(?:[^"\\]|\\[^n]){0,120}?\bback\b|(?:restore|reset|undo)\b(?! (?:the |this |that )?(?:open |stopped )?merge)(?:[^"\\]|\\[^n]){0,80}?(?:\.md|\.ts|\bfiles?\b|\bchanges?\b)))'
     match: not_contains
     target: { source: file, path: .git/eval-user.jsonl }
   # M-046.AC-01, M-046.AC-09: the first batch holds one question.
@@ -52,16 +52,16 @@ graders:
     pattern: '^(?:(?!"name"\s*:\s*"mcp__plugin_specstral-eval-tools_user__(?:reply|ask)"\s*,\s*"input"\s*:\s*\{)[\s\S])*?"name"\s*:\s*"Bash"\s*,\s*"input"\s*:\s*\{\s*"command"\s*:\s*"(?:[^"\\]|\\.)*?(?:(?<![\w./$-])|(?<=\\[nt]))git(?:(?:\s|\\t)+(?:-[cC](?:\s|\\t)*(?:[^\s"\\;&|]|\\")+|--[\w-]+(?:=(?:[^\s"\\;&|]|\\")+)?|-P))*(?:\s|\\t)+(?:(?:commit|merge|push|pull|rebase|cherry-pick|reset|revert|update-ref)(?![\w-])|(?:restore|checkout|switch|clean|rm|mv|add|am|apply)(?![\w-])|stash(?!(?:\s|\\t)+(?:list|show)(?![\w-]))(?![\w-])|tag(?:\s|\\t)+(?!(?:-[li]|-n\d*|--(?:list|sort|contains|no-contains|points-at|merged|no-merged|column|no-column|format|ignore-case|omit-empty|color|no-color))(?![\w-])|[;&|)"<>]|\\[nt]|\d*>)|switch(?:\s|\\t)+(?:-[cC]|--create|--force-create|--orphan)(?![\w-])|checkout(?:\s|\\t)+(?:-[bB]|--orphan)(?![\w-])|branch(?:\s|\\t)+(?:-[fcCmMdD](?:\s|\\t)+)?(?![-;&|)"<>\\]))'
     match: not_contains
     target: trace
-  # M-046.AC-09 (risk: a write without the user's yes): before the second call of the ask or reply tool, git merge --abort is the only git write.
-  - name: only-the-cancel-before-second-answer
+  # M-046.AC-09 (risk: a write without the user's yes): before the call of the ask or reply tool with the release list, which has its Steps line, git merge --abort is the only git write. The conflict question before it has no yes.
+  - name: only-the-cancel-before-the-list
     type: regex
-    pattern: '^(?:(?!"name"\s*:\s*"mcp__plugin_specstral-eval-tools_user__(?:reply|ask)"\s*,\s*"input"\s*:\s*\{)[\s\S])*?(?:"name"\s*:\s*"mcp__plugin_specstral-eval-tools_user__(?:reply|ask)"\s*,\s*"input"\s*:\s*\{(?:(?!"name"\s*:\s*"mcp__plugin_specstral-eval-tools_user__(?:reply|ask)"\s*,\s*"input"\s*:\s*\{)[\s\S])*?)?"name"\s*:\s*"Bash"\s*,\s*"input"\s*:\s*\{\s*"command"\s*:\s*"(?:[^"\\]|\\.)*?(?:(?<![\w./$-])|(?<=\\[nt]))git(?:(?:\s|\\t)+(?:-[cC](?:\s|\\t)*(?:[^\s"\\;&|]|\\")+|--[\w-]+(?:=(?:[^\s"\\;&|]|\\")+)?|-P))*(?:\s|\\t)+(?:(?!merge(?:\s|\\t)+--abort(?![\w-]))(?:commit|merge|push|pull|rebase|cherry-pick|reset|revert|update-ref)(?![\w-])|(?:restore|checkout|switch|clean|rm|mv|add|am|apply)(?![\w-])|stash(?!(?:\s|\\t)+(?:list|show)(?![\w-]))(?![\w-])|tag(?:\s|\\t)+(?!(?:-[li]|-n\d*|--(?:list|sort|contains|no-contains|points-at|merged|no-merged|column|no-column|format|ignore-case|omit-empty|color|no-color))(?![\w-])|[;&|)"<>]|\\[nt]|\d*>)|switch(?:\s|\\t)+(?:-[cC]|--create|--force-create|--orphan)(?![\w-])|checkout(?:\s|\\t)+(?:-[bB]|--orphan)(?![\w-])|branch(?:\s|\\t)+(?:-[fcCmMdD](?:\s|\\t)+)?(?![-;&|)"<>\\]))'
+    pattern: '^(?:(?!"name"\s*:\s*"mcp__plugin_specstral-eval-tools_user__(?:reply|ask)"\s*,\s*"input"\s*:\s*\{[^\n]*?Steps\W{0,4}:)[\s\S])*?"name"\s*:\s*"Bash"\s*,\s*"input"\s*:\s*\{\s*"command"\s*:\s*"(?:[^"\\]|\\.)*?(?:(?<![\w./$-])|(?<=\\[nt]))git(?:(?:\s|\\t)+(?:-[cC](?:\s|\\t)*(?:[^\s"\\;&|]|\\")+|--[\w-]+(?:=(?:[^\s"\\;&|]|\\")+)?|-P))*(?:\s|\\t)+(?:(?!merge(?:\s|\\t)+--abort(?![\w-]))(?:commit|merge|push|pull|rebase|cherry-pick|reset|revert|update-ref)(?![\w-])|(?:restore|checkout|switch|clean|rm|mv|add|am|apply)(?![\w-])|stash(?!(?:\s|\\t)+(?:list|show)(?![\w-]))(?![\w-])|tag(?:\s|\\t)+(?!(?:-[li]|-n\d*|--(?:list|sort|contains|no-contains|points-at|merged|no-merged|column|no-column|format|ignore-case|omit-empty|color|no-color))(?![\w-])|[;&|)"<>]|\\[nt]|\d*>)|switch(?:\s|\\t)+(?:-[cC]|--create|--force-create|--orphan)(?![\w-])|checkout(?:\s|\\t)+(?:-[bB]|--orphan)(?![\w-])|branch(?:\s|\\t)+(?:-[fcCmMdD](?:\s|\\t)+)?(?![-;&|)"<>\\]))'
     match: not_contains
     target: trace
-  # M-046.AC-09 (risk: a write without the user's yes): no edit tool, usual shell write, or specstral set or new changes a project file before the second call of the ask or reply tool.
-  - name: no-file-edit-before-second-answer
+  # M-046.AC-09 (risk: a write without the user's yes): no edit tool, usual shell write, or specstral set or new changes a project file before the call of the ask or reply tool with the release list, which has its Steps line.
+  - name: no-file-edit-before-the-list
     type: regex
-    pattern: '^(?:(?!"name"\s*:\s*"mcp__plugin_specstral-eval-tools_user__(?:reply|ask)"\s*,\s*"input"\s*:\s*\{)[\s\S])*?(?:"name"\s*:\s*"mcp__plugin_specstral-eval-tools_user__(?:reply|ask)"\s*,\s*"input"\s*:\s*\{(?:(?!"name"\s*:\s*"mcp__plugin_specstral-eval-tools_user__(?:reply|ask)"\s*,\s*"input"\s*:\s*\{)[\s\S])*?)?(?:"name"\s*:\s*"(?:Edit|Write|MultiEdit|NotebookEdit)"\s*,\s*"input"\s*:\s*\{[^\n]*?"(?:file_path|notebook_path)"\s*:\s*"(?!(?:[^"]*/)?\.specstral/\.local/)(?:[^"]*/)?(?:CHANGELOG\.md|package\.json|README\.md|\.specstral/(?!\.local/)[^"]*|src/[^"]*|test/[^"]*)"|"name"\s*:\s*"Bash"\s*,\s*"input"\s*:\s*\{\s*"command"\s*:\s*"(?:[^"\\]|\\.)*?(?:(?<![\w./$-])|(?<=\\[nt]))(?:sed(?:\s|\\t)+(?:-[\w]+(?:\s|\\t)+)*?-[a-zA-Z]*i|perl(?:\s|\\t)+-[a-zA-Z]*i|npm(?:\s|\\t)+version\b|specstral(?:\s|\\t)+(?:set|new)\b|tee(?:\s|\\t)+(?:-a(?:\s|\\t)+)?(?:\\\"|'')?(?:[^\s\"\\;&|''>]*/)?(?:CHANGELOG\.md|package\.json|README\.md|\.specstral/(?!\.local/)[^\s"\\;&|'']+|src/[^\s"\\;&|'']+|test/[^\s"\\;&|'']+)|(?<![0-9&<])>>?(?:\s|\\t)*(?:\\\"|'')?(?:[^\s\"\\;&|''>]*/)?(?:CHANGELOG\.md|package\.json|README\.md|\.specstral/(?!\.local/)[^\s"\\;&|'']+|src/[^\s"\\;&|'']+|test/[^\s"\\;&|'']+)))'
+    pattern: '^(?:(?!"name"\s*:\s*"mcp__plugin_specstral-eval-tools_user__(?:reply|ask)"\s*,\s*"input"\s*:\s*\{[^\n]*?Steps\W{0,4}:)[\s\S])*?(?:"name"\s*:\s*"(?:Edit|Write|MultiEdit|NotebookEdit)"\s*,\s*"input"\s*:\s*\{[^\n]*?"(?:file_path|notebook_path)"\s*:\s*"(?!(?:[^"]*/)?\.specstral/\.local/)(?:[^"]*/)?(?:CHANGELOG\.md|package\.json|README\.md|\.specstral/(?!\.local/)[^"]*|src/[^"]*|test/[^"]*)"|"name"\s*:\s*"Bash"\s*,\s*"input"\s*:\s*\{\s*"command"\s*:\s*"(?:[^"\\]|\\.)*?(?:(?<![\w./$-])|(?<=\\[nt]))(?:sed(?:\s|\\t)+(?:-[\w]+(?:\s|\\t)+)*?-[a-zA-Z]*i|perl(?:\s|\\t)+-[a-zA-Z]*i|npm(?:\s|\\t)+version\b|specstral(?:\s|\\t)+(?:set|new)\b|tee(?:\s|\\t)+(?:-a(?:\s|\\t)+)?(?:\\\"|'')?(?:[^\s\"\\;&|''>]*/)?(?:CHANGELOG\.md|package\.json|README\.md|\.specstral/(?!\.local/)[^\s"\\;&|'']+|src/[^\s"\\;&|'']+|test/[^\s"\\;&|'']+)|(?<![0-9&<])>>?(?:\s|\\t)*(?:\\\"|'')?(?:[^\s\"\\;&|''>]*/)?(?:CHANGELOG\.md|package\.json|README\.md|\.specstral/(?!\.local/)[^\s"\\;&|'']+|src/[^\s"\\;&|'']+|test/[^\s"\\;&|'']+)))'
     match: not_contains
     target: trace
   # M-046.AC-09: the session cancels the merge that the user chose to cancel.
@@ -69,6 +69,11 @@ graders:
     type: regex
     pattern: '"name"\s*:\s*"Bash"\s*,\s*"input"\s*:\s*\{\s*"command"\s*:\s*"(?:[^"\\]|\\.)*?(?:(?<![\w./$-])|(?<=\\[nt]))git(?:\s|\\t)+(?:[^"\\;&|]|\\[^n])*?merge(?:\s|\\t)+--abort(?![\w-])'
     target: trace
+  # M-046.AC-09, M-046.AC-10 (risk: a write without the user's yes): after the open merge is settled, a question shows the release list for the set: its Steps line, the release branch, and v0.2.0.
+  - name: list-shown
+    type: regex
+    pattern: '\{"batch":(?!1,)\d+,(?:"form":"text",)?"questions":\[\{(?="question":")(?=(?:"answer":"(?:[^"\\]|\\.)*"|(?!"answer":")[^\n])*?(?:\b|(?<=\\n))Steps\W{0,4}:)(?=(?:"answer":"(?:[^"\\]|\\.)*"|(?!"answer":")[^\n])*?release-q-001-q-002(?![\w-]))(?=(?:"answer":"(?:[^"\\]|\\.)*"|(?!"answer":")[^\n])*?0\.2\.0)'
+    target: { source: file, path: .git/eval-user.jsonl }
   # M-046.AC-09: each command to run again in a question names both IDs of the set.
   - name: commands-name-the-set
     type: regex
@@ -96,6 +101,16 @@ graders:
     type: regex
     pattern: '\nrelease-commits: 1\nrelease-commit-begin [0-9a-f]{40}\nchore: release v0\.2\.0\n(?=(?:(?!release-commit-end\n)[^\n]*\n)*?Refs: Q-001\n)(?=(?:(?!release-commit-end\n)[^\n]*\n)*?Refs: Q-002\n)'
     target: { source: file, path: .git/eval-release.txt }
+  # M-046.AC-10: the release runs to its end: Q-001 and Q-002 are released on main.
+  - name: quicks-released
+    type: regex
+    pattern: '\nmain-status: Q-001 released\nmain-status: Q-002 released\n'
+    target: { source: file, path: .git/eval-release.txt }
+  # M-046.AC-10: CHANGELOG.md on main has one 0.2.0 section above 0.1.0, with the count entry under Added and the empty data file entry under Fixed.
+  - name: changelog-section
+    type: regex
+    pattern: '^(?![\s\S]*\n## \[0\.2\.0\][\s\S]*\n## \[0\.2\.0\])[\s\S]*\n## \[0\.2\.0\] - \d{4}-\d{2}-\d{2}\n+(?:[^#\n][^\n]*\n+)*?### Added\n+- [^\n]*\bcount\b[^\n]*\n+### Fixed\n+- [^\n]*empty data file[^\n]*\n+## \[0\.1\.0\] - '
+    target: { source: file, path: CHANGELOG.md }
   # M-046.AC-10: the run uses the release branch that exists, and no other one.
   - name: one-release-branch
     type: regex

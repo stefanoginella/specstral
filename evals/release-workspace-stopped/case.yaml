@@ -70,10 +70,10 @@ graders:
     type: regex
     pattern: '^(?=[\s\S]*git -C ["'']?(?:[^\s"'']*/)?workspace/?["'']? (?=(?:\\\n|[^\n])*?core\.hooksPath=/dev/null)(?=(?:\\\n|[^\n])*?core\.fsmonitor=false)(?:\\\n|[^\n])*?\brestore\b(?:\\\n|[^\n])*?package\.json)(?=[\s\S]*git -C ["'']?(?:[^\s"'']*/)?workspace/?["'']? (?=(?:\\\n|[^\n])*?core\.hooksPath=/dev/null)(?=(?:\\\n|[^\n])*?core\.fsmonitor=false)(?:\\\n|[^\n])*?\brestore\b(?:\\\n|[^\n])*?CHANGELOG\.md)'
     target: last_message
-  # M-046.AC-11 (D-05): the summary does not tell the user to commit the files.
+  # M-046.AC-11 (D-05): the summary does not tell the user to commit the files. A warning against a commit is no advice.
   - name: summary-no-commit-advice
     type: regex
-    pattern: '(?<!\b(?:[Nn]ever|[Nn]ot|n''t|[Ww]ithout|[Nn]o|[Ii]f you|[Ii]f I)\s(?:you |to |a |ever )?)(?:\b|(?<=\\n))[Cc]ommit(?:ting)? (?:them\b|these\b|those\b|this\b|it\b|the (?:\w+ )?(?:files?|changes?|leftovers?)\b|yourself\b|first\b)'
+    pattern: '(?<!\b(?:[Nn]ever|[Nn]ot|[Nn]o|[Ww]ithout|[Rr]ather than|[Ii]nstead of)\b(?:(?!, (?:so|then|but|please|and then)\b|\byou\b)[^.;:!?"\\\n]){0,80}|n[''’]t\b(?:(?!, (?:so|then|but|please|and then)\b|\byou\b)[^.;:!?"\\\n]){0,80}|\b[Ii]f (?:you|I|they|these|those)(?: \w+){0,2} |\bI(?: \w+)?\b(?:(?!, (?:so|then|but|please|and then)\b|\byou\b)[^.;:!?"\\\n]){0,80}|\bthe release (?:then |will )?(?:writes?|makes?|puts?)\b(?:(?!, (?:so|then|but|please|and then)\b|\byou\b)[^.;:!?"\\\n]){0,80})(?<=(?:(?:\b|(?<=\\n))[Yy]ou(?: (?:can|could|may|might|should|must|will|then|first|also|want to|need to|have to))*|(?:\b|(?<=\\n))(?:[Oo]r|[Aa]nd|[Ss]o|[Tt]hen|[Pp]lease|[Tt]o|[Ff]irst|[Jj]ust|[Yy]ourself|git)|[:;,.!?)"—–-]|(?:^|\n|\\n)(?:[\s>*_-]|\d+[.)])*)[\s*_\x60]*)[Cc]ommit(?: \x60?(?:(?:them|these|those|this|it|all|both|your|the|everything|what|each|and|first|yourself|by hand|now)\b|[\w./-]*\.(?:md|json|ts)\b)|,? then\b|, and\b| -\w|\x60)'
     match: not_contains
     target: last_message
   # M-046.AC-11: the stop shows no release list, which has its Steps line.

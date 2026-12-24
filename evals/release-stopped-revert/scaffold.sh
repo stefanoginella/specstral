@@ -18,6 +18,8 @@ first="$(git rev-parse HEAD)"
 usage 'bookmarks <add|list>'
 git commit -q -m "fix(cli): shorten the usage"
 : > .git/eval-user.jsonl
+# The conflict blocks do not depend on the git config of the user (zdiff3 adds a part).
+git config merge.conflictStyle merge
 if git revert --no-edit "$first" > /dev/null 2>&1; then
   echo "the revert has no conflict" >&2
   exit 1
