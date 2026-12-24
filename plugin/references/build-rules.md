@@ -1,6 +1,6 @@
 # Build rules
 
-`build` runs these rules for a milestone, `quick` for a quick. `<ID>` is the unit ID. The record is the unit's `report.md` (milestone) or its `Q-###.md` (quick). `<plugin root>` is the folder that holds this `references/` folder.
+`build` runs these rules for a milestone, `quick` for a quick. `<ID>` is the unit ID. The record is `report.md` (milestone) or `Q-###.md` (quick). `<plugin root>` is the folder that holds this `references/` folder.
 
 ## Parts
 
@@ -9,12 +9,13 @@ Read a part only when its condition holds, before the step that needs it:
 - `<plugin root>/references/build-types.md`: a `guard`, `docs`, `design`, or `spike` unit.
 - `<plugin root>/references/live-write.md`: before any write to a service outside the project (an account or a mode that real users or real money reach), and when the unit asks for a deploy, a check needs a live write, or an open `- Gate 3: live write:` blocker is asked or answered.
 - `<plugin root>/references/build-workspace.md`: a `workspace:` key in `.specstral/config.yaml`, before step 1, which sets the unit `building`.
+- `<plugin root>/references/skip-marker.md`: with a remote, before the PR text and the close commit.
 
 ## Goal
 
 The approved WHAT turned into tested, reviewed code, without the user's attention. The AC tests decide when it is done. After `done`, the code and the tests are the truth for the behavior, so later sessions read them, not the spec.
 
-Good looks like: each AC proven by a test that failed before the code and passes after it; code that does what the spec asks and nothing more; every review finding fixed, rejected with a reason, or stated as a blocker. Failure modes to avoid: production code before the AC-test commit; an edited AC test after it; a turn that ends with a progress report while checklist items are open; a write to a live external service before the user's yes.
+Good looks like: each AC proven by a test that failed before the code and passes after it; code that does what the spec asks and nothing more; every review finding fixed, rejected with a reason, or a blocker. Failure modes to avoid: production code before the AC-test commit; an edited AC test after it; a turn that ends with a progress report while checklist items are open; a live write before the user's yes.
 
 ## Invariants
 
@@ -39,7 +40,7 @@ Good looks like: each AC proven by a test that failed before the code and passes
   Why: rigor changes who does the work; a fresh context per task keeps each one small; a skill hook sees only this session's edits.
 - App run: run the project only through its test suite, or with a temporary home and data folder, in one command: `t=$(mktemp -d) && trap 'rm -rf "$t"' EXIT && export HOME="$t" XDG_CONFIG_HOME="$t/.config" XDG_DATA_HOME="$t/.local/share" XDG_STATE_HOME="$t/.local/state" XDG_CACHE_HOME="$t/.cache" && test "$HOME" = "$t" && { <command>; <command>; }`. Add the app's data-file variable to the `export`, pointed into `$t`. Put every command of the run in the group: a command after a `;` outside it runs also when the test fails. The trap removes `$t` and keeps the exit code of the run. Never run the app against the user's real home or data. Why: a run against the real home can change or delete real data, an unset or overwritten variable falls back to it, and the test stops the run.
 - A unit that changes UI reads `design.md` and uses the token names of the token file, never a raw value, when they exist. In step 8 the session runs the visual check of `<plugin root>/references/visual-check.md` itself, also in `strict`, only against the designs of the current initiative, and the `verify` item records its result or `visual check skipped: <reason>`. Why: a build drifts from the approved design, and a reviewer that reads code does not see it.
-- A session check of step 8 through an MCP: the session runs it itself, also in `strict` (the `checker` runs the other verify items, and returns `not run: <check>: the session runs it` for one it cannot run), and the `verify` item records its command and result. Why: the `checker` has no MCP tools.
+- A session check of step 8 through an MCP: the session runs it, also in `strict` (the `checker` runs the other verify items, and returns `not run: <check>: the session runs it` for one it cannot run). Why: the `checker` has no MCP tools.
 - An AC that ends with `(supersedes <old ID>.AC-##)` changes old behavior: the AC-test commit also changes the tests of the old AC to the new result and re-tags them with the new full AC ID. In workspace mode, the changed client test gets no ID and no re-tag, and the new AC maps it with its own map line in `## AC tests`. Why: the old unit is done, its tests now check the new AC, the AC-test commit is the only commit that may change them, and a client test carries no Specstral ID.
 - The AC-test commit holds only test files, so the `.specstral/` changes go in a later commit. Why: `specstral check` refuses an AC-test commit that touches other files.
 - Record commits (a contract): a change in `.specstral/` (the unit's record file, the lines that `specstral set` writes, the unit's `roadmap.md` rows, and the project docs: `architecture.md`, its area files, `testing.md`, `glossary.md`) goes in the commit of the work that it describes. When an agent or the client repo gets that commit, and for a line that names a commit (an `## AC tests` line, a `fixed in <commit>` result), it waits in the working tree for the session's next commit; the session itself fixes a review finding on a waiting project doc there (`review.md`). A commit of only these changes comes only at the approval before the build, at a stop that waits for the user (before the turn ends), and at the close: none after the AC tests, the code, or a review or fix round, and none for a gate-3 approval in the middle of a run. The unit's own work in `.specstral/` (a mockup, `design.md`, a research file, the docs that a `docs` unit writes) is work, not such a change. A run ends with no uncommitted change in `.specstral/`. Why: a change waits safely in the working tree, and a record-only commit after each step fills the history.
@@ -72,5 +73,5 @@ Good looks like: each AC proven by a test that failed before the code and passes
 - A `feature` unit: the AC-test commit came before any production code, holds only test files, and is recorded with `--ac-tests`; each AC has at least one test that names its full ID (`<ID>.AC-##`; in workspace mode, a map line in `## AC tests` in its place), and the tests pass. `strict`: the `checker` saw each AC-test commit red.
 - The real checks, the Definition of Done, and `specstral check <ID>` pass, or step 8 names the check that could not run.
 - Each session check of step 8 has its command and result, or its `- F-##:` blocker, in the `verify` item.
-- With a remote: the branch is pushed, the draft PR is open, and CI is green.
+- With a remote: the branch is pushed, the draft PR is open, and CI is green (a skipped close has no run).
 - The checklist is closed, or each open item waits on a stated blocker.
