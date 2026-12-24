@@ -32,8 +32,12 @@ Good looks like: one gate-2 list that shows every action and choice, so the user
 ## Invariants
 
 - Release only the active initiative with all its milestones `done`, or `done` quicks. Why: a release ships whole units, and the default branch stays releasable.
-- Write nothing and change no state before the user's yes: no file, no commit, no merge, no tag. Why: gate 2 is the user's decision. Exception: a chosen put-back (next rule).
-- Before the gate-2 list of each release, also combined or resumed, run `git status --porcelain --untracked-files=all -- <files>` on the files of the release commit: `.specstral/roadmap.md`, `CHANGELOG.md`, the `version_files`, and the unit record. When it prints files, show each change, and ask one question first: put them back to the last commit (`git restore --staged --worktree <file>`; delete an untracked one), or stop, so the user commits them first. Then read the state again (an uncommitted `released` is gone), and build the list from the clean files. No change: no question or word on it. Why: a stopped release leaves changes, an earlier answer does not count, and a change can be the user's own edit.
+- Write nothing and change no state before the user's yes: no file, no commit, no merge, no tag. Why: gate 2 is the user's decision. Exception: a cancel of an open merge or a put-back that the user chose (next rule).
+- Before the gate-2 list of each release, also combined or resumed, look for what a stopped release leaves. A hit: read `${CLAUDE_PLUGIN_ROOT}/references/release-stopped.md` and settle it first. No hit: no question or word on it. Why: an earlier answer does not count, and a change can be the user's own edit. The hits:
+  - an open merge, revert, cherry-pick, or rebase (`git status`);
+  - an uncommitted change (`git status --porcelain --untracked-files=all -- <files>`) in the files of the release commit: `.specstral/roadmap.md`, `CHANGELOG.md`, the `version_files`, and the unit record (an initiative: its `plan.md` and the `report.md` of each milestone; a quick, also each one of a set: its `Q-###.md`). A change in another file is no hit: it stays as it is;
+  - the `released` state of the unit;
+  - a new release section on the unit branch (`git diff <default branch>...<unit branch> -- CHANGELOG.md`).
 - Gate 2 is one question with one list, and the user confirms it once. An item gets lettered choices only when it has a choice; the steps line gets none, as the steps are the same in each release. As long-question text, gate 2 is an exception to the form of `start.md`: one numbered question; each item with a choice gets a sub-number (`1.1`, `1.2`, …) with its lettered choices, the recommended one first and marked; the reply line is `Reply here: yes` (each item at its recommended choice) or the changes, for example `yes, 1.2B`.
   - the version, and the changelog section as it will be written, by `release-order.md` `## Version and changelog`;
   - the fixed steps on one line, never a list: `Steps: <step> → <step> → … (no choice)`, each in words, not a git command, with its real values (branch names, `v<version>`): the release commit on the unit branch, the merge into the default branch (through the PR with a GitHub remote, else a local merge commit), the pushes (with a remote), the tag `v<version>`, the GitHub release (with a GitHub remote), the project's routine deploy (a deploy script or CI), for a quick when an initiative is active (an unmerged `i-###-` branch in `specstral status`) the merge of the default branch into that branch and its push, and last the delete of the unit branch, local and remote (with a remote);
@@ -49,7 +53,6 @@ Good looks like: one gate-2 list that shows every action and choice, so the user
 - Without a yes (changes declined, "not yet", or no answer): nothing changes, and the summary says what is open. Why: the next `release` starts from the same state.
 - After the yes, the order of `release-order.md` `## Order` is a contract. Why: every change reaches the default branch through the merge, and the tag comes after every live action.
 - Keep the merge message that git or GitHub writes. Never move, delete, or recreate a tag. Why: the commit-msg hook accepts git's messages, and a published tag is history.
-- A release to resume: the unit is `released`, and its branch is the current, unmerged branch; or the default branch has its release commit and no tag `v<version>` (`specstral status` names both; with `version_scheme: none`, only `/specstral:release <ID>`). Show the steps still to do (from step 3 of `release-order.md`; skip what is done; a ready PR: the last paragraph of `## CI wait` there; the live writes are the `live write after the merge` rows of the record, each marked `may have run already`; the step-7 removals are the `remove on` rows) as the gate-2 list, ask once, and go on from there. Why: the CLI has no transition back from `released`.
 - A live write (a `Gate 3: live write:` command, or a deploy) runs only after the user's yes at gate 2, and only once. Why: it can be hard to undo, and reaches real people.
 - Never `--no-verify`, never force push. Why: the hooks and the history are the backstop.
 
@@ -74,7 +77,7 @@ A new-install fix.
 ## Done when
 
 - With the yes: the release commit is on the unit branch, the unit is `released`, and `release-order.md` `## Done when` holds. After a quick, the active initiative branch has the default branch merged in.
-- Without a yes: no file, state, branch, or tag changed, but by a chosen put-back.
+- Without a yes: no file, state, branch, or tag changed, but by a cancel or put-back that the user chose.
 - The summary gives the outcome first (the version, or what is open), then one line per merge and tag, decided blocker, backlog row, and live write that ran or became a manual action, without the record's text again, and ends in the form of `close.md`.
 
 ## Stop and ask when
