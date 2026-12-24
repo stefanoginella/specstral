@@ -4,10 +4,11 @@ title: release new rows
 type: feature
 rigor: strict
 uat: no
-status: building
-spec_hash: 1e450ef11ce1c4139b128ba75a19d2071415eaa9c93861dfcf48daaf92c55edc
+status: done
+spec_hash: ea1e3c3d805603c726f4bd3ceec8ea52e633d7342facbad98fae0ed90619998c
 ac_test_commits:
   - 5c0ab1d94419f675cf4d923046928d5fd127283a 1e450ef11ce1
+  - fc4348c0f0c997e21eee0af351a3a9d3739896d7 ea1e3c3d8056
 ---
 
 ## Goal
@@ -56,3 +57,8 @@ The user sees each backlog row that a unit adds one time, in the release list, a
 | D-05 | The `Rule:` rows that the release itself writes from its learnings are not in the item. Only the summary names them, as today | The user's choice in batch 2: a release learns most of them after the yes | Show the ones that are known before the yes: a second kind of row in the item, with no ID yet |
 | D-06 | A later unit that finds a problem whose row the user dropped can add a new row for it by the row test, and the list of that release shows it | The user's choice in batch 2: a problem that a triage rejected works the same way today, and the code can have changed | Each command first searches the history for a dropped row: a search per new row, and a problem that got worse can stay hidden |
 | D-07 | The item shows the rows in groups: the problems, with the `Rare:` rows first, then the user's ideas, then the rules. In a combined release, each quick has its own groups | The user's choice in batch 2: the user can drop a whole group in words | By ID: the kinds are mixed |
+
+## Amendments
+
+- D-09: The AC tests change as the review asks (F-14 to F-23, F-38 to F-40), with no change of an acceptance criterion: gate 2 is one question also inside one batch, the empty item is there as a bare "none", a rare row has its own mark, each sentence of a row counts for the 25 words, the drop is a choice of its own, a drop that fits no row is asked too, a new row that the unit closed is named only in the closed item, and the text tests fail when a rule leaves the prompts. The user's yes at gate 3.
+- D-10: A reply to the release list that changes it and holds no yes is no yes: the session shows the changed list and asks again, and no file, commit, push, or tag changes before the yes (F-06). It holds for each item of the list. The user's choice at gate 3; rejected: such a reply counts as the yes, because a release can then start before the user meant it. A new eval case, `release-new-rows-no-yes`, tests it (AC-05, AC-06).
