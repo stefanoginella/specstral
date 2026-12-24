@@ -86,6 +86,8 @@
 
 **Settings text**: the argument of `/specstral:setup`, a key and value or a plain sentence (`set default_rigor to strict`). A rerun with it changes only the settings it names and asks no batch-1 question; text that answers a batch that setup wrote as text with no ask tool is that batch's answers ([setup-and-plan.md](architecture/setup-and-plan.md) `## setup`).
 
+**Skip marker**: the line `[skip ci]` in the message body of a close commit, for which GitHub then starts no CI run. Only a close commit that changes only `.specstral/` files, on code that CI passed, has it (`architecture/git.md` `## Commits`). Other texts name it in words, never by its string.
+
 **Smoke suite**: the eval run with `--tag smoke`: 1 run, threshold 0.8. A change to `plugin/`, `evals/`, or `src/` runs the smoke cases that it reaches at the end; a milestone also runs the core cases. A heavy case runs in it only by a narrow rule.
 
 **Tamper check**: a `check` rule for `feature` units while `building` and at `set done`: each AC-test commit is in the history of `HEAD` and touches only test files, and each AC test file was last changed in a recorded AC-test commit, with no uncommitted change.
