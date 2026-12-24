@@ -1,6 +1,6 @@
 # Release stopped rules
 
-What a release does with what a stopped release left. The release skill reads this file only on a hit of its look before the gate-2 list, and names the files of the release commit there. Below, `<default>` is the default branch.
+What a release does with what a stopped release left. The release skill reads this file only on a hit of its look before the gate-2 list, and names the files of the release commit there; `release-workspace.md` names the hits in the client repo. Below, `<default>` is the default branch.
 
 ## Goal
 
@@ -22,6 +22,14 @@ The release goes on or stops, with no change of the user or of `<default>` lost,
 ## Resume
 
 - A release to resume, only when the unit is `released` and its branch or the default branch holds its release commit: `chore: release v<version>`, or `chore: release <YYYY-MM-DD>` with `version_scheme: none`, with the `Refs:` trailer of each unit, also when the user made it by hand with that message (`git log --all-match --grep='^chore: release ' --grep='^Refs: <ID>$' --format='%h %s' <unit branch> <default>`). Its branch is the current, unmerged branch; or the default branch has its release commit and no tag `v<version>` (`specstral status` names both; with `version_scheme: none`, only `/specstral:release <ID>`). Show the steps still to do (from step 3 of `release-order.md`; skip what is done; a ready PR: the last paragraph of `## CI wait` there; the live writes are the `live write after the merge` rows of the record, each marked `may have run already`; the step-7 removals are the `remove on` rows) as the gate-2 list, ask once, and go on from there. Why: the CLI has no transition back from `released`; the state alone does not prove the commit, and the commit stays in the history after its revert.
+
+## Client repo
+
+In workspace mode, on a hit that `release-workspace.md` names in the client repo: stop with no list and no question, write nothing in either repo, and name the commands of each hit for the user, in the order below, then `/specstral:release <ID>`. Each command below stands for the whole fixed write form of `release-workspace.md`, from `git -C` on and with each `-c` option, with real values. When the branch of a commit is not checked out, `switch <branch>` comes first. Why: no client write runs before the yes, and the form keeps the client's hooks off.
+
+- An open merge: `merge --abort`. Say that it loses the conflict fixes made so far, and name no other hit: the next run looks again.
+- An uncommitted version file or changelog of the client release commit: `restore --staged --worktree -- <files>`. Show their changes, as it drops each edit in them, and tell the user not to commit them. Why: a commit by hand puts the client version in the branch two times.
+- A commit made by hand that holds them: for each of the two files, the newest commit that `log --no-textconv --no-ext-diff --no-merges -S'<text>' --format='%H %s' <base>..<client branch> -- <file>` prints in the read form, for the text of its new version line or section heading. It is no hit when a `## Client commits` line names it, or step 2 of `release-workspace.md` `## Order` reuses it. Name each by hash and subject, with its undo by the rule of `## Invariants`: `revert --no-edit <commit>`, the newest first; then for its files other than these two, `restore --source=<head> --staged --worktree -- <files>` and `commit -m "chore: keep my other work"`, `<head>` being the client branch before the undo.
 
 ## Done when
 
