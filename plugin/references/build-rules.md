@@ -9,7 +9,7 @@ Read a part only when its condition holds, before the step that needs it:
 - `<plugin root>/references/build-types.md`: a `guard`, `docs`, `design`, or `spike` unit.
 - `<plugin root>/references/live-write.md`: before any write to a service outside the project (an account or a mode that real users or real money reach), and when the unit asks for a deploy, a check needs a live write, or an open `- Gate 3: live write:` blocker is asked or answered.
 - `<plugin root>/references/build-workspace.md`: a `workspace:` key in `.specstral/config.yaml`, before step 1, which sets the unit `building`.
-- `<plugin root>/references/skip-marker.md`: with a remote, before the first agent brief or commit, and before the close commit.
+- `<plugin root>/references/skip-marker.md`: with a remote, before the first agent brief, commit, or PR text, and before the close commit.
 
 ## Goal
 
@@ -49,7 +49,7 @@ Good looks like: each AC proven by a test that failed before the code and passes
 - Deliver what the spec asks. An extra (not a fix by `old-problems.md`) is not built: `close.md` says where it goes. Why: unrequested work costs review time and adds risk.
 - Never hard-code values to pass a test. Why: a hard-coded pass hides a missing behavior.
 - Comments: short, only what code cannot show (a reason, a limit), no repeat of .md text.
-- A new dependency, tool, or CI action: use its current release, checked in its registry or its releases page, never a version from memory. Why: a remembered version can be old or deprecated.
+- A new dependency, tool, or CI action: use its current release, checked in its registry or releases page, never from memory. Why: a remembered version can be old or deprecated.
 - History: never rewrite a commit (no `reset` to an earlier commit, `rebase`, `commit --amend`, or squash); a correction is a new commit. Temporary files follow `<plugin root>/references/start.md`; a temporary home or worktree comes from `mktemp -d` and is removed at the end. Why: AC-test commits are recorded by hash, findings and blockers cite commits, and a pushed branch needs a force push after a rewrite.
 - Gate 3: a change of scope or ACs (also an AC-test fix, or a review fix that changes them) stops the work with one question. Before you ask, write it in the record's `## Blockers` as `- Gate 3: <question>`. On yes: remove the blocker (the amendment is its record), add `- D-##: <change>` to the spec's amendments, run `specstral set <ID> defined --approve`, then `specstral set <ID> building`, then, for a `feature` unit, new AC tests, a new AC-test commit, a red run (or a green reason, step 5), and a new `--ac-tests` record. On a big change, stop and propose the route that the command names. Without a yes, the blocker stays and the work ends with the close routine, whose summary names the blocker for a rerun of this command (`<plugin root>/references/close.md`). Why: the user approves the WHAT, and the Stop hook lets the session wait only when a blocker is stated.
 - Live write: no write to a service outside the project (an account or a mode that real users or real money reach) without the user's yes for that write, also in this unattended run. Read and follow `live-write.md` before any such write, for a deploy or a check that needs one, and when a `- Gate 3: live write:` blocker is asked or answered. Why: the stop holds in every session, and its procedure loads only in these cases.
