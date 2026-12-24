@@ -51,9 +51,9 @@ test('M-045 F-10: a row is new when its ID starts no removed row line, so an ID 
 // The rule of the single release text about uncommitted changes that a stopped release, or the user,
 // left in the files of the release commit (F-42, F-43). The look for them (git status) and the
 // question can stand in two lines, and the question in release-stopped.md (M-046, I-009 D-20). A
-// commit of the user is a choice only when neither the `released` state (F-46) nor a new release
-// section (M-046 D-10) is one of the changes.
-test('M-045.AC-11 F-44, M-046.AC-03: before its list, each release asks about an uncommitted change in the files of the release commit, to put it back, or to stop for a commit only when neither the released state nor a new release section is one of the changes, puts nothing back outside that question, and counts no earlier answer', () => {
+// commit of the user is a choice only when none of these is one of the changes: the `released` state
+// (F-46), a new release section (M-046 D-10), and the next version (M-046 D-15).
+test('M-045.AC-11 F-44, M-046.AC-03: before its list, each release asks about an uncommitted change in the files of the release commit, to put it back, or to stop for a commit only when the released state, a new release section, and the next version are none of the changes, puts nothing back outside that question, and counts no earlier answer', () => {
   const files = [SKILL, ORDER, STOPPED].filter((f) => existsSync(join(ROOT, 'plugin', f)));
   // One line per bullet, with its deeper lines.
   const lines = files.flatMap((f) => plugin(f).replace(/\n {2,}(?=\S)/g, ' ').split('\n'));
@@ -74,6 +74,6 @@ test('M-045.AC-11 F-44, M-046.AC-03: before its list, each release asks about an
   const outside = parts.filter((s) => /\bput\b[^.]*\bback\b/i.test(s) && !/\bor\b[^.]*\b(?:end|stop)\b/.test(s) && !/\b(?:after|a|the) put-back\b/i.test(s));
   assert.deepEqual(outside, [], 'a file is put back outside the question');
   const commit = parts.filter((s) => /\buser commits\b/.test(s));
-  for (const s of commit) assert.match(s, /\b(?:else|otherwise|without it|not one of them|no such state)\b/i, `a commit of the user is offered also for the released state or a new section: ${s}`);
+  for (const s of commit) assert.match(s, /\b(?:else|otherwise|without it|not one of them|no such state)\b/i, `a commit of the user is offered also for the released state, a new section, or the next version: ${s}`);
   assert.match(lines.join('\n'), /\b(?:earlier|first|previous) answers? (?:does|do) not count\b|\bno (?:earlier|first|previous) answer counts\b/i, 'an earlier answer is not ruled out');
 });

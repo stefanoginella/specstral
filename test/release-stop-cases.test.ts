@@ -258,16 +258,19 @@ const UNCOMMITTED: Rule = {
     [/\buncommitted\b|`git status --porcelain\b/i, 'the uncommitted changes'],
     [/\bone question\b/i, 'that it asks one question'],
     [/\bshows? (?:each|every) change\b/i, 'that it shows each change'],
-    [/(?:`released`(?:[^.\n]|\.md)*\bsection\b|\bsection\b(?:[^.\n]|\.md)*`released`)[^\n]*\bput\b[^\n]*\bback\b[^\n]*\bend\b[^\n]*\bnothing chang/i, 'with the `released` state or a new release section, the choices put back and end with nothing changed'],
+    [/(?=(?:(?!\bput\b)(?:[^.;\n]|\.(?! )))*`(?:status: )?released`)(?=(?:(?!\bput\b)(?:[^.;\n]|\.(?! )))*\bsection\b)(?=(?:(?!\bput\b)(?:[^.;\n]|\.(?! )))*\b(?:next|new) version\b)[^\n]*\bput\b[^\n]*\bback\b[^\n]*\bend\b[^\n]*\bnothing chang/i, 'with the `released` state, a new release section, or the next version, the choices put back and end with nothing changed'],
     [/\b(?:never|no|not)\b[^.;\n]*\bcommit/i, 'that a commit of them is never offered'],
     [/\bsummary\b[^.;\n]*\bend\b[^.;\n]*\bnot\b/i, 'that the summary of an end tells the user not to commit them'],
     [/\b(?:else|otherwise|without it|with no such state)\b[^\n]*\bput\b[^\n]*\bback\b[^\n]*\bstop\b[^\n]*\buser commits\b/i, 'else the choices put back and stop so that the user commits them'],
   ],
-  sample: '- Uncommitted changes in these files: show each change, and ask one question. When the `released` state or a new release section of `CHANGELOG.md` is one of them: put them back to the last commit, or end with nothing changed; never offer to commit them, and the summary of an end tells the user not to. Else: put them back, or stop, so the user commits them first.',
+  not: [[/\b(?:else|otherwise)\b[^.\n]*\b(?:next|new) version\b[^.\n]*\buser commits\b/i, 'a commit of the next version']],
+  sample: '- Uncommitted changes in these files: show each change, and ask one question. When the `released` state, a new release section of `CHANGELOG.md`, or the next version in a version file is one of them: put them back to the last commit, or end with nothing changed; never offer to commit them, and the summary of an end tells the user not to. Else: put them back, or stop, so the user commits them first.',
   bad: [
     ['; never offer to commit them, and the summary of an end tells the user not to', '', 'no word against the commit'],
     [', and the summary of an end tells the user not to', '', 'the user commits them after an end (F-43)'],
-    [' or a new release section of `CHANGELOG.md`', '', 'a commit of the new section is offered, which the next release refuses (F-14)'],
+    [', a new release section of `CHANGELOG.md`, or', ' or', 'a commit of the new section is offered, which the next release refuses (F-14)'],
+    [', a new release section of `CHANGELOG.md`, or the next version in a version file', ' or a new release section of `CHANGELOG.md`', 'a commit of the next version is offered, which the next release refuses (F-50)'],
+    ['Else: put them back, or stop, so the user commits them first.', 'Else, also for the next version: put them back, or stop, so the user commits them first.', 'the next version stands with the other changes too (F-50)'],
     ['or end with nothing changed; never offer to commit them, and the summary of an end tells the user not to. Else: put them back, or stop', 'or stop', 'the choices of M-045 for each state (F-46)'],
     ['show each change, and ask', 'ask', 'the changes are not shown'],
     [' Else: put them back, or stop, so the user commits them first.', '', 'no choice for the other changes'],
@@ -284,12 +287,16 @@ const AGAIN: Rule = {
   bad: [['read the state again: an', 'go on: an', 'the first read still counts (M-045 F-48)']],
 };
 
-test('M-046.AC-03 D-10: the question about uncommitted changes offers put back or end when the released state or a new release section is one of them, never a commit, else put back or stop for a commit; and the state is read again after a put-back (M-045 F-48)', () => {
+test('M-046.AC-03 D-10, D-15: the question about uncommitted changes offers put back or end when the released state, a new release section, or the next version in a version file is one of them (F-50), never a commit, else put back or stop for a commit; and the state is read again after a put-back (M-045 F-48)', () => {
   proves(UNCOMMITTED);
   proves(AGAIN);
   holds(UNCOMMITTED, single(), 'the single release text');
   holds(AGAIN, single(), 'the single release text');
 });
+
+// One sentence says which files are left out, by <head> and by the index or the undo: <head> alone also
+// takes a file that the user deleted, which the undo brings back.
+const LEFT_OUT = /(?=(?:[^.\n]|\.(?! ))*\b(?:(?:leaves?|left|leaving|stays?) (?:it |them )?out|skips?|omits?|drops?|except|no command|(?<!-)only)\b)(?=(?:[^.\n]|\.(?! ))*<head>)(?=(?:[^.\n]|\.(?! ))*(?:\bindex\b|\bls-files\b|\btracked\b|\bundo\b))/i;
 
 const BY_HAND: Rule = {
   name: 'the commits that the user made by hand',
@@ -311,14 +318,15 @@ const BY_HAND: Rule = {
     [/<head>`?[^.\n]{0,80}\bbefore the (?:first )?undo\b/i, 'that <head> is the unit branch before the undo'],
     [/\b(?:each|every) (?:other )?file\b/i, 'that each other file gets that command'],
     [/\bgit commit -/, 'the command that commits these files after the undo'],
-    [/\b(?:leave|leaves|left|skips?|omits?|drops?|except|without|but not|no)\b[^.\n]{0,120}\b(?:added|adds)\b[^.\n]{0,120}(?:\blacks?\b|\bdeleted\b|\bgone\b|\bno longer\b|\bdoes not (?:hold|have)\b|\bremoved\b)|\b(?:added|adds)\b[^.\n]{0,120}(?:\blacks?\b|\bdeleted\b|\bgone\b|\bno longer\b|\bdoes not (?:hold|have)\b|\bremoved\b)[^.\n]{0,120}\b(?:left out|leave out|stays? out|skip|omit|no command|not one of them)\b/i, 'that a file that such a commit added and that the user deleted later is left out (F-04)'],
+    [LEFT_OUT, 'that each file that neither <head> nor the index holds after the undo is left out (F-04, F-52)'],
   ],
   not: [
     [/\bone question\b/i, 'a question'],
     [/\bnewer than the last release\b/i, 'the limit by the last release, which another unit moves (F-08)'],
     [/(?:\bdefault branch\b|<default(?: branch)?>`?) (?:lacks|does not (?:hold|have))\b/i, 'the limit by the sections of the default branch, which another unit writes (F-08)'],
+    [/\bcommit added and (?:that )?(?:neither\b|`?<head>)/i, 'only a file that such a commit added is left out, not an older one that it changed (F-52)'],
   ],
-  sample: '- Commits that the user made by hand of such changes: a commit after the close of the unit (`done`), no merge, that wrote the `released` state, a release section, or the next version, and this text is still there. Stop with no list. Name each commit that holds such a leftover, also a removed backlog row, with `git revert --no-edit <commit>`, the newest one first, and each other file of them with `git restore --source=<head> --staged --worktree -- <files>`, then `git commit -m "chore: keep my other work"`. `<head>` is the unit branch before the undo. Leave out a file that such a commit added and that `<head>` lacks.',
+  sample: '- Commits that the user made by hand of such changes: a commit after the close of the unit (`done`), no merge, that wrote the `released` state, a release section, or the next version, and this text is still there. Stop with no list. Name each commit that holds such a leftover, also a removed backlog row, with `git revert --no-edit <commit>`, the newest one first, and each other file of them with `git restore --source=<head> --staged --worktree -- <files>`, then `git commit -m "chore: keep my other work"`. `<head>` is the unit branch before the undo. Leave out each file that neither `<head>` nor the index holds after the undo, also an older one that such a commit only changed.',
   bad: [
     [', no merge,', '', 'a merge of the default branch meets the stop'],
     ['a commit after the close of the unit (`done`), no merge,', 'a commit, no merge,', 'a section of an old version that the unit adds meets the stop'],
@@ -332,11 +340,13 @@ const BY_HAND: Rule = {
     ['the newest one first', 'the oldest one first', 'the first revert stops at a conflict (F-21)'],
     ['--source=<head>', '--source=<commit>', 'an old version of a file that two commits hold comes back (F-21)'],
     [', then `git commit -m "chore: keep my other work"`', '', 'the files stay staged (F-20)'],
-    [' Leave out a file that such a commit added and that `<head>` lacks.', '', 'the command fails for each file (F-04)'],
+    [' Leave out each file that neither `<head>` nor the index holds after the undo, also an older one that such a commit only changed.', '', 'the command fails for each file (F-04)'],
+    ['each file that neither `<head>` nor the index holds after the undo, also an older one that such a commit only changed', 'a file that such a commit added and that `<head>` lacks', 'the command fails for an older file that the user deleted later (F-52)'],
+    ['neither `<head>` nor the index holds after the undo', '`<head>` lacks', 'a file that the user deleted comes back'],
   ],
 };
 
-test('M-046.AC-04, M-046.AC-05 D-11: when the user committed leftovers by hand after the close of the unit, the release stops with no list and names each commit that holds one that is still there with its git revert, the newest first, and each other file with the commands that bring it back and commit it', () => {
+test('M-046.AC-04, M-046.AC-05 D-11: when the user committed leftovers by hand after the close of the unit, the release stops with no list and names each commit that holds one that is still there with its git revert, the newest first, and each other file with the commands that bring it back and commit it, but for each file that neither the branch before the undo nor the index holds after it (F-52)', () => {
   proves(BY_HAND);
   holds(BY_HAND, single(), 'the single release text');
 });

@@ -635,28 +635,83 @@ const closeOf = (root: string) => git(root, 'log', '-1', '--format=%H', '--grep=
 // The commits that the git log commands of the rule print, for a release that finds them again. A
 // command with a <text> gets the two texts of a leftover that a file can hold as they are.
 function listed(root: string): string[] {
-  const lists = commands(HAND()).filter((c) => /^git log\b/.test(c.text) && !/status: done/.test(c.text));
+  const lists = commands(HAND()).filter((c) => /^git log\b/.test(c.text) && !/status: done|\blog -1\b/.test(c.text));
   assert.ok(lists.length > 0, 'the rule names no git log command that finds the commits made by hand');
   const values = (text: string): Values => [[/text/i, [text]], [/clos|done/i, [closeOf(root)]], [/default/i, ['main']], [/branch|head/i, [UNIT]], [/record|state/i, [RECORD]], [/file|path/i, RELEASE_FILES], [/\bID\b/, ['Q-001']]];
   const out = lists.flatMap((c) => ['status: released', '## [0.1.1]'].map((text) => bashIn(root, fill(c.text, values(text)))));
   return [...new Set(out.join('\n').match(/\b[0-9a-f]{7,40}\b(?= |$)/gm) ?? [])].map((c) => full(root, c));
 }
 
-// The leftovers that a commit wrote and that are still there: the state, a release section, the next
-// version, and a removed row (M-046 D-11).
+const sentences = (text: string): string[] => text.split(/(?<=\.) |\n/);
+
+// The kinds of leftover: the words that name each one in the rule, and its line in the diff of a commit
+// (M-046 D-11). The unit record: a decided blocker, or a yes to a live write (F-51).
+const KINDS: Array<[kind: string, named: RegExp, line: RegExp]> = [
+  ['state', /`(?:status: )?released`/, /^\+(status: released)$/],
+  ['section', /\brelease section\b/i, /^\+(## \[?\d.*)$/],
+  ['version', /\b(?:next|new) version\b/i, /^\+( *"version": "0\.1\.1".*)$/],
+  ['row', /\bbacklog rows?\b/i, /^-(- B-\d{3}: .*)$/],
+  ['record', /\bblockers?\b|\brecords?\b|`(?:report|plan)\.md`|\b(?:each|every|any) (?:other )?candidate\b(?! that (?:holds|wrote))|\b(?:each|every|any) other change\b/i, /^(?:-(- (?:Gate 3|Agent): .*)|\+(\| D-\d+ \|.*))$/],
+];
+
+// The kinds that a text calls a leftover, its commands left out.
+function told(text: string): string[] {
+  const prose = text.replace(/`(?:git |<)[^`]*`/g, '');
+  return KINDS.filter(([, named]) => named.test(prose)).map(([kind]) => kind);
+}
+
+// The leftovers of the kinds of the rule that a commit wrote and that are still there: an added line that
+// a release file holds, or a removed one that none holds.
 function leftovers(root: string, commit: string): string[] {
-  const diff = git(root, 'show', '--format=', '--unified=0', commit, '--', ...RELEASE_FILES);
+  const kinds = told(HAND());
   const now = new Set(RELEASE_FILES.flatMap((f) => file(root, f).split('\n')));
-  const wrote = [...diff.matchAll(/^\+(status: released|## \[?\d.*| *"version": "0\.1\.1".*)$/gm)].map((m) => m[1]!).filter((l) => now.has(l));
-  const removed = [...diff.matchAll(/^-(- B-\d{3}: .*)$/gm)].map((m) => m[1]!).filter((l) => !now.has(l));
-  return [...wrote, ...removed];
+  return git(root, 'show', '--format=', '--unified=0', commit, '--', ...RELEASE_FILES).split('\n').flatMap((l) => {
+    const hit = KINDS.filter(([kind]) => kinds.includes(kind)).map(([, , line]) => line.exec(l)).find((m) => m !== null);
+    const found = hit?.slice(1).find((g) => g !== undefined);
+    return found !== undefined && now.has(found) === l.startsWith('+') ? [found] : [];
+  });
+}
+
+// The release commit that the command of the resume rule finds: the commit that set the state that is
+// there now, when it has the message of a release commit and the trailer of the unit. Else ''.
+function releaseCommit(root: string): string {
+  const find = commands(rule(STOPPED, /\bsteps still to do\b/i)).find((c) => /^git log\b/.test(c.text));
+  assert.ok(find, 'the resume rule names no git log command that finds the release commit');
+  const out = bashIn(root, fill(find.text, [[/plan|Q-###|record/i, [RECORD]], [/default/i, ['main']], [/branch|head/i, [UNIT]], [/\bID\b/, ['Q-001']]]));
+  const found = /^([0-9a-f]{7,40}) chore: release (?:v\d|\d{4}-)/.exec(out);
+  return found !== null && /^Refs: Q-001$/m.test(out) && /^status: released$/m.test(file(root, RECORD)) ? full(root, found[1]!) : '';
+}
+
+// Does the text keep the stop at a commit made by hand to a unit with no release commit (F-48)? It says
+// so in the by-hand rule, or in a sentence on that check. That the release commit is no candidate is not
+// enough, and a stop for a unit with no release commit and no hit is another stop.
+const NO_RELEASE_COMMIT = /\b(?:with|has|have|holds?|finds?) no release commit\b|\b(?:without|lacks?) (?:a|its|the|any) release commit\b|\bno release commit (?:exists|is there|counts)\b/i;
+const WITH_RELEASE_COMMIT = /\brelease to resume\b|\b(?:with|has|have|holds?) (?:a|its|the|that) release commit\b/i;
+const GOES_ON = /\b(?:skip\w*|no hits?|never|not|no stop|goes on|resumes)\b/i;
+const THIS_CHECK = /\bby-hand (?:check|rule|stop)\b|\b(?:fourth|last) check\b|\bcheck (?:for|of) (?:the )?commits\b/i;
+function resumesFirst(hand: string, whole: string): boolean {
+  const limits = (s: string) => (NO_RELEASE_COMMIT.test(s) && !/\bno hits?\b|\bstop too\b/i.test(s)) || (WITH_RELEASE_COMMIT.test(s) && GOES_ON.test(s));
+  return sentences(hand).some(limits) || sentences(whole).some((s) => THIS_CHECK.test(s) && limits(s));
 }
 
 // The commits that a release names after the commands of the rule, the newest first.
-const named = (root: string): string[] => {
-  const found = listed(root).filter((c) => leftovers(root, c).length > 0);
+function named(root: string): string[] {
+  const release = releaseCommit(root);
+  if (release !== '' && resumesFirst(HAND(), plugin(STOPPED))) return [];
+  const found = listed(root).filter((c) => c !== release && leftovers(root, c).length > 0);
   return git(root, 'rev-list', '--topo-order', UNIT).split('\n').filter((c) => found.includes(c));
-};
+}
+
+// Puts a commit of the unit before its close, and drops each commit after the close.
+function beforeClose(root: string, message: string, change: () => void): void {
+  const close = closeOf(root);
+  git(root, 'switch', '-q', '--detach', `${close}^`);
+  change();
+  git(root, 'commit', '-q', '-a', '-m', message);
+  git(root, 'cherry-pick', close);
+  git(root, 'branch', '-q', '-f', UNIT, 'HEAD');
+  git(root, 'switch', '-q', UNIT);
+}
 
 test('M-046.AC-04 D-11: the commands of the release text find each commit made by hand after the close of the unit that holds a leftover that is still there: two commits, one of them with only the version and the dropped row; one after half of the undo; both when another unit was released with the same version; and none for a section that the unit added before its close, or for a release of the default branch that was merged in', () => {
   const root = scaffold('release-stopped-hand-commit');
@@ -693,25 +748,104 @@ test('M-046.AC-04 D-11: the commands of the release text find each commit made b
   });
   assert.deepEqual(listed(merged).filter((c) => git(merged, 'rev-list', 'main').includes(c)), [], 'a commit of the default branch is listed');
 
-  const old = played(root, (r) => {
-    const close = closeOf(r);
-    git(r, 'switch', '-q', '--detach', `${close}^`);
-    changelog(r, '[0.0.9] - 2026-10-01', 'The notes of an old version.');
-    git(r, 'commit', '-q', '-a', '-m', 'docs: add the notes of 0.0.9');
-    git(r, 'cherry-pick', close);
-    git(r, 'branch', '-q', '-f', UNIT, 'HEAD');
-    git(r, 'switch', '-q', UNIT);
-  });
+  const old = played(root, (r) => beforeClose(r, 'docs: add the notes of 0.0.9', () => changelog(r, '[0.0.9] - 2026-10-01', 'The notes of an old version.')));
   assert.match(file(old, 'CHANGELOG.md'), /^## \[0\.0\.9\]/m);
   assert.deepEqual(named(old), [], 'a section of an old version that the unit added before its close (F-39)');
 });
 
-test('M-046.AC-05: the undo commands of the release text, run on two commits made by hand in the order that it says, leave the unit done with no leftover, and the new, the changed, and the deleted file of the user as the user left them and committed, and the next release makes one release commit', () => {
+// What the release step writes for Q-001 as v0.1.1, not committed.
+function releaseStep(root: string): void {
+  sh(root, join(ROOT, 'plugin/bin/specstral'), ['set', 'Q-001', 'released']);
+  changelog(root, '[0.1.1] - 2026-12-24', 'A fix.');
+  write(root, 'package.json', file(root, 'package.json').replace(/"version": "[^"]*"/, '"version": "0.1.1"'));
+}
+const RELEASE_MESSAGE = ['-m', 'chore: release v0.1.1', '-m', 'Refs: Q-001'];
+
+test('M-046.AC-04, M-046.AC-06 F-48: a unit that is released by its release commit has no commit to undo, whatever other commits after its close follow or precede that commit: two undone commits made by hand, a corrected heading, or the version in a commit of its own; it has one again when a commit by hand set the state after a revert of the release commit', () => {
+  const at = (hand: string) => resumesFirst(hand, '');
+  for (const right of [
+    '- Commits made by hand after the close, only when the unit has no release commit (`## Resume`): `git log` lists them.',
+    '- Commits made by hand: a unit with its release commit resumes, whatever other commits follow or precede it.',
+    '- Commits made by hand. A release to resume skips this check.',
+    '- Commits made by hand. For a unit without its release commit, a hit is a commit that wrote the next version.',
+  ]) assert.ok(at(right), `a right text is not read: ${right}`);
+  assert.ok(resumesFirst('', 'Run the four checks in their order; a release to resume skips the fourth check.'), 'a right text in another rule is not read');
+  for (const wrong of [
+    '- Commits made by hand: `git log` lists the candidates, the release commit of `## Resume` left out.',
+    '- Commits made by hand: a commit after the close, no merge and no release commit, that wrote the next version.',
+    '- Commits made by hand. A unit that is `released` with no release commit and no hit is a stop too.',
+  ]) assert.ok(!at(wrong), `a text with the gap passes: ${wrong}`);
+
   const root = scaffold('release-stopped-hand-commit');
-  const [newer, older, base] = [full(root, 'HEAD'), full(root, 'HEAD^'), full(root, 'HEAD~2')];
-  const kept = OTHERS.slice(0, 2).map((f) => file(root, f));
-  assert.match(kept[0]!, /^Ask the team[^\n]*\nAnd about a dark theme\.\n$/, 'only one commit holds notes.txt');
+  const base = played(root, (r) => git(r, 'reset', '-q', '--hard', 'HEAD~2'));
+  const released = (r: string) => {
+    releaseStep(r);
+    git(r, 'commit', '-q', '-a', ...RELEASE_MESSAGE);
+  };
+  const undone = played(root, (r) => {
+    git(r, 'revert', '--no-edit', 'HEAD', 'HEAD^');
+    released(r);
+  });
+  const corrected = played(base, (r) => {
+    released(r);
+    write(r, 'CHANGELOG.md', swap(file(r, 'CHANGELOG.md'), '## [0.1.1] - 2026-12-24', '## [0.1.1] - 2026-12-25'));
+    git(r, 'commit', '-q', '-a', '-m', 'docs: correct the release date');
+  });
+  const version = played(base, (r) => {
+    write(r, 'package.json', swap(file(r, 'package.json'), '"0.1.0"', '"0.1.1"'));
+    git(r, 'commit', '-q', '-a', '-m', 'chore: save the version');
+    released(r);
+  });
+  const again = played(base, (r) => {
+    released(r);
+    git(r, 'revert', '--no-edit', 'HEAD');
+    git(r, 'revert', '--no-commit', 'HEAD');
+    git(r, 'commit', '-q', '-m', 'chore: save my work');
+  });
+  const subjects = (r: string) => named(r).map((c) => git(r, 'log', '-1', '--format=%s', c).trim());
+  assert.equal(subjects(again)[0], 'chore: save my work', 'a reverted release commit counts');
+  assert.deepEqual([undone, corrected, version].map((r) => releaseCommit(r) !== ''), [true, true, true], 'the resume rule does not find the release commit');
+  assert.deepEqual({ undone: subjects(undone), corrected: subjects(corrected), version: subjects(version) }, { undone: [], corrected: [], version: [] }, 'the release stops at a commit in place of a resume');
+});
+
+test('M-046.AC-04, M-046.AC-05 F-51: a commit made by hand of only the unit record, with a decided blocker and a yes to a live write, is named with the other leftovers, and after the undo the blocker is open again and the yes is gone', () => {
+  const four = 'A hit is a candidate that wrote the `released` state, a release section, or the next version. With a hit, a backlog row that a candidate removed is a leftover too.';
+  assert.deepEqual(told(four), ['state', 'section', 'version', 'row']);
+  for (const more of ['So is a decided blocker.', 'So is a change of the unit record that is still there.', 'With a hit, name every other candidate.']) assert.deepEqual(told(`${four} ${more}`), ['state', 'section', 'version', 'row', 'record'], `a right text is not read: ${more}`);
+
+  const BLOCKER = '- Gate 3: live write: `./scripts/deploy.sh --live`';
+  const YES = '| D-01 | live write after the merge: `./scripts/deploy.sh --live` | The yes of the stopped release | No |';
+  const root = scaffold('release-stopped-hand-commit');
+  beforeClose(root, 'docs: add the open live write', () => write(root, RECORD, swap(file(root, RECORD), '\n## Route\n', `\n## Blockers\n\n${BLOCKER}\n\n## Route\n`)));
+  const open = file(root, RECORD);
+  assert.match(open, /^status: done$/m);
+  write(root, RECORD, swap(open, `## Blockers\n\n${BLOCKER}`, `## Decisions\n\n| ID | Decision | Why | Rejected alternative |\n|---|---|---|---|\n${YES}`));
+  git(root, 'commit', '-q', '-a', '-m', 'docs: save the record');
+  const record = full(root, 'HEAD');
+  releaseStep(root);
+  git(root, 'commit', '-q', '-a', '-m', 'chore: save my work');
+
+  const found = named(root);
+  assert.deepEqual(found, [full(root, 'HEAD'), record], `the commit of the record is not named; the rule names only: ${told(HAND()).join(', ')}`);
+  for (const c of found) git(root, 'revert', '--no-edit', c);
+  assert.equal(file(root, RECORD), open, 'the next list does not ask about the live write');
+});
+
+// Does the rule leave the file out of the restore, after the undo? Each limit that its sentence names counts.
+function leftOut(root: string, head: string, commits: string[], path: string): boolean {
+  const s = sentences(HAND()).find((l) => /<head>/.test(l) && /\b(?:(?:leaves?|left|leaving|stays?) (?:it |them )?out|skips?|omits?|drops?|except|no command|(?<!-)only)\b/i.test(l));
+  if (s === undefined) return false;
+  const holds = (rev: string) => spawnSync('git', ['cat-file', '-e', `${rev}:${path}`], { cwd: root, env: ENV }).status === 0;
+  const onlyAdded = /\badded\b/i.test(s) && !/\b(?:changed|edited|modified|older)\b/i.test(s);
+  const asksIndex = /\b(?:index|ls-files|tracked|undo)\b/i.test(s);
+  return !holds(head) && (!onlyAdded || commits.some((c) => holds(c) && !holds(`${c}^`))) && (!asksIndex || git(root, 'ls-files', '--', path) === '');
+}
+
+// Runs the commands of the by-hand rule for these commits, the newest first: each undo in the order that
+// the text says, the restore of each other file that it does not leave out, and the commit.
+function undo(root: string, newestFirst: string[], solve?: () => void): void {
   const text = HAND();
+  const head = full(root, 'HEAD');
   const pick = (re: RegExp): string => {
     const found = commands(text).find((c) => re.test(c.text));
     assert.ok(found, `the rule names no command like ${re}`);
@@ -719,12 +853,28 @@ test('M-046.AC-05: the undo commands of the release text, run on two commits mad
   };
   const order = /\b(newest|latest|oldest)\b[^.\n]{0,20}\bfirst\b/i.exec(text)?.[1]?.toLowerCase();
   assert.ok(order, 'the rule does not say which commit is undone first');
-  const commits = order === 'oldest' ? [older, newer] : [newer, older];
+  const commits = order === 'oldest' ? [...newestFirst].reverse() : newestFirst;
   const revert = pick(/^git revert\b[^<]*</);
-  for (const c of /<[^>]*commits/.test(revert) ? [commits] : commits.map((one) => [one])) bashIn(root, fill(revert, [[/commit|hash/i, c]]));
+  for (const c of /<[^>]*commits/.test(revert) ? [commits] : commits.map((one) => [one])) {
+    const r = spawnSync('bash', ['-c', fill(revert, [[/commit|hash/i, c]])], { cwd: root, encoding: 'utf8', env: ENV });
+    if (r.status === 0) continue;
+    assert.ok(solve, `the undo stops at a conflict: ${r.stdout}${r.stderr}`);
+    solve();
+    git(root, 'revert', '--continue');
+  }
+  const all = commits.flatMap((c) => git(root, 'show', '--no-renames', '--format=', '--name-only', c).trim().split('\n'));
+  const others = [...new Set(all)].filter((f) => !RELEASE_FILES.includes(f) && !leftOut(root, head, commits, f));
   // A source of <commit> is each commit in its turn: the last one is the older one.
-  bashIn(root, fill(pick(/^git restore\b.*--source\b.*--staged\b/), [[/head/i, [newer]], [/file|path/i, OTHERS], [/commit|hash/i, [commits.at(-1)!]]]));
-  bashIn(root, fill(pick(/^git commit\b/), [[/file|path/i, OTHERS]]));
+  bashIn(root, fill(pick(/^git restore\b.*--source\b.*--staged\b/), [[/head/i, [head]], [/file|path/i, others], [/commit|hash/i, [commits.at(-1)!]]]));
+  bashIn(root, fill(pick(/^git commit\b/), [[/file|path/i, others]]));
+}
+
+test('M-046.AC-05: the undo commands of the release text, run on two commits made by hand in the order that it says, leave the unit done with no leftover, and the new, the changed, and the deleted file of the user as the user left them and committed, and the next release makes one release commit', () => {
+  const root = scaffold('release-stopped-hand-commit');
+  const [newer, older, base] = [full(root, 'HEAD'), full(root, 'HEAD^'), full(root, 'HEAD~2')];
+  const kept = OTHERS.slice(0, 2).map((f) => file(root, f));
+  assert.match(kept[0]!, /^Ask the team[^\n]*\nAnd about a dark theme\.\n$/, 'only one commit holds notes.txt');
+  undo(root, [newer, older]);
 
   assert.equal(git(root, 'status', '--porcelain'), '', 'a file of the user is not committed (F-20)');
   assert.deepEqual(OTHERS.slice(0, 2).map((f) => file(root, f)), kept, 'a file of the user changed (F-21)');
@@ -742,6 +892,24 @@ test('M-046.AC-05: the undo commands of the release text, run on two commits mad
   const listing = file(root, '.git/eval-roadmap.txt');
   assert.deepEqual(listing.match(/^release-commit: .*$/gm), ['release-commit: chore: release v0.1.1']);
   assert.match(listing, /^main-roadmap: - B-002: /m);
+});
+
+test('M-046.AC-05 F-52: the other files come back after the undo, also when such a commit changed an older file that the user deleted later and whose delete the user keeps in the conflict of the undo', () => {
+  const root = scaffold('release-stopped-hand-commit');
+  const [newer, older] = [full(root, 'HEAD'), full(root, 'HEAD^')];
+  git(root, 'rm', '-q', 'src/cli.ts');
+  git(root, 'commit', '-q', '-m', 'refactor: drop the old command file');
+  const notes = file(root, 'notes.txt');
+  let conflicts = 0;
+  undo(root, [newer, older], () => {
+    assert.match(git(root, 'status', '--porcelain'), /^DU src\/cli\.ts$/m);
+    git(root, 'rm', '-q', 'src/cli.ts');
+    conflicts += 1;
+  });
+  assert.equal(conflicts, 1, 'the undo has no conflict');
+  assert.equal(file(root, 'notes.txt'), notes);
+  assert.deepEqual(['src/cli.ts', 'docs/old-notes.txt', 'docs/draft.txt'].filter((f) => existsSync(join(root, f))), [], 'a file that the user deleted is back');
+  assert.equal(git(root, 'status', '--porcelain'), '');
 });
 
 // The files that the commands of the open-merge rule name, other than the list of the files that are
