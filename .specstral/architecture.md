@@ -58,7 +58,7 @@
 
 ## Background work
 
-- CI (`.github/workflows/check.yml`) runs the free checks of `npm run check` on each PR to `main` and on each push to `main`, on Node 24, one run per head: `npm run check:static` in one job, and `npm test` in 4 parallel shards (`node --test --test-shard`). A tag push runs nothing (Q-015).
+- CI (`.github/workflows/check.yml`) runs the free checks of `npm run check` on each PR to `main` and on each push to `main`, on Node 24, one run per head (none for a close commit with the skip marker, Q-041): `npm run check:static` in one job, and `npm test` in 4 parallel shards (`node --test --test-shard`). A tag push runs nothing (Q-015).
 
 ## Logs and monitoring
 
