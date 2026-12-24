@@ -11,9 +11,9 @@ changelog:
 The gate-2 list of `/specstral:release` has one item with the new backlog rows of the unit, in the single, the combined, and the workspace release. The rule has one home, `plugin/references/release-order.md` `## New backlog rows`: a git comparison of `roadmap.md` finds the rows, a drop leaves like a rejected row, and the release commit names it.
 
 - Decided at gate 3: D-09 (stricter AC tests), D-10 (a reply with no yes is asked again). Decided in the build: D-08 (eval cap), D-11 (a question about uncommitted files before the list).
-- Three open blockers for the release of I-009, all from the last review and all on rare paths: F-46, F-47, F-48. F-46 and F-47 are gaps of D-11: a leftover `released` state that the user commits by hand, and an open merge after a code conflict.
+- The last review left three blockers, all on rare paths and all gaps of D-11: F-46, F-47, F-48. M-046 fixed them, and F-49 too.
 - All 40 `release-*` eval cases ran on the final text: none under 0.8. Evals $26.35 of the $45 cap, and at most $1.76 for the manual check.
-- Room in the prompts: `release` loads about 9,640 tokens, and the tests of M-038 and M-039 allow only 9,601 to 9,657. The skill body has 5 characters left under its tested 11,000. A fix of F-46 or F-47 needs an equal cut, or a part of its own for the resume rules.
+- Room in the prompts at the close: `release` loaded about 9,640 tokens, and the skill body had 5 characters left under its tested 11,000. So M-046 put the rules for a stopped release in a file of their own.
 
 ## Checklist
 
@@ -28,12 +28,6 @@ The gate-2 list of `/specstral:release` has one item with the new backlog rows o
 
 - 5c0ab1d: npm test → 12 failing in `test/release-new-rows.test.ts`, one per AC (AC-01 to AC-12): the release prompts have no item and no rule for the new rows. Two more failures come from the waiting spec lines, which name `plugin/references/release-order.md` `## New backlog rows` before it exists. Eval cases, free graders on a played release of today's behavior, no paid run: `release-new-rows` (AC-01 to AC-03, AC-05, AC-07, AC-08) 14 of 30 red, `release-new-rows-quick` (AC-01 to AC-04) 4 of 18, `release-new-rows-unclear` (AC-01, AC-05, AC-06) 4 of 13, `release-combined-new-rows` (AC-05, AC-09) 7 of 19, `release-combined-new-rows-resume` (AC-11) 5 of 17, `release-workspace-new-rows` (AC-05, AC-10) 6 of 22. Green by design: the negative graders, the graders of the kept rows, the new graders of `release-quick` (AC-12) and `release-due-rows` (AC-07), and `test/release-new-rows-graders.test.ts`, which tests the graders
 - fc4348c: npm test → 1 failing in `test/release-new-rows.test.ts` (D-10, M-045.AC-05): the release skill says "an edit is the decision: run the edited list", so a reply with no yes starts the release. The other changed tests (D-09) are green: the prompts of T-02 and T-03 have these rules already, and each closed gap has a bad list or a changed prompt text that was green before and is red now
-
-## Blockers
-
-- F-46: a release that stopped right before its commit, whose leftovers the user then commits by hand, goes on with no release commit: no version commit, and the first drops ship unseen. Rare. A fix: never offer the commit for the `released` state, only the put-back.
-- F-47: a release that stopped at a code conflict has an open merge. The answer "put it back" then removes the changelog section and the roadmap rows of the default branch, and they are lost after the merge. Rare. A fix: with an open merge, end or finish the merge first, and offer no put-back.
-- F-48: two parts of the rule on uncommitted changes have no test: the new read of the state, and the question of a stopped combined release.
 
 ## Findings
 
@@ -84,10 +78,10 @@ The gate-2 list of `/specstral:release` has one item with the new backlog rows o
 | F-43 | Medium | high | no | correctness | plugin/skills/release/SKILL.md:52 | edge-path: the restore of the files of step 2 also deletes the own uncommitted edits of the user in them, with no word (from the fix of F-11) | fixed in 1318189 (D-11) |
 | F-44 | Medium | high | no | test quality | test/release-new-rows.test.ts:209 | missing-ac-test: no test fails when the rule for a single release that stopped before its commit leaves the skill (AC-11) | fixed in 1318189 (red: 1 failing: no rule looks for an uncommitted change) |
 | F-45 | Medium | high | no | checker | plugin/references/release-order.md:24 | ac-not-met: one row of the second run of `release-new-rows` has a sentence of 26 words (AC-01) | fixed in 1318189 (red: the eval `release-new-rows` 0.97, 26 words) |
-| F-46 | Medium | high | no | correctness | plugin/skills/release/SKILL.md:52 | regression: the user chooses "stop" and commits a leftover that holds the `released` state; the next run then resumes at step 3 with no release commit, and the new rows are not shown again (AC-11; from the fix of F-43) | blocker |
-| F-47 | Medium | high | no | correctness | plugin/skills/release/SKILL.md:36 | edge-path: after a stop at a code conflict of step 1, the merge is still open, and the put-back removes the side of the default branch: its changelog section and its roadmap rows are lost at the merge (from the fix of F-43) | blocker |
-| F-48 | Medium | high | no | test quality | test/release-stops-and-questions.test.ts:54 | missing-ac-test: no test holds the new read of the state after a put-back, or the question of a combined resume before its switch (AC-11) | blocker |
-| F-49 | Medium | medium | no | correctness | plugin/skills/release/SKILL.md:36 | edge-path: in workspace mode, the put-back can remove the uncommitted `## Client commits` line of a client fix | listed: no reproduction (traced: the close routine of a stopped release commits the line; only an interrupted session loses it) |
+| F-46 | Medium | high | no | correctness | plugin/skills/release/SKILL.md:52 | regression: the user chooses "stop" and commits a leftover that holds the `released` state; the next run then resumes at step 3 with no release commit, and the new rows are not shown again (AC-11; from the fix of F-43) | fixed in M-046, 3254158 (red: 24062ee, no rule stops at a `released` unit with no release commit) |
+| F-47 | Medium | high | no | correctness | plugin/skills/release/SKILL.md:36 | edge-path: after a stop at a code conflict of step 1, the merge is still open, and the put-back removes the side of the default branch: its changelog section and its roadmap rows are lost at the merge (from the fix of F-43) | fixed in M-046, 3254158 (red: 24062ee, no rule for an open merge) |
+| F-48 | Medium | high | no | test quality | test/release-stops-and-questions.test.ts:54 | missing-ac-test: no test holds the new read of the state after a put-back, or the question of a combined resume before its switch (AC-11) | fixed in M-046, 24062ee (the tests of the new read of the state, and of the order in a combined release) |
+| F-49 | Medium | medium | no | correctness | plugin/skills/release/SKILL.md:36 | edge-path: in workspace mode, the put-back can remove the uncommitted `## Client commits` line of a client fix | fixed in M-046, fc55595 (red: 24062ee, no rule writes the missing line of a client commit) |
 
 ## Decisions
 

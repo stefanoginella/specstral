@@ -4,8 +4,10 @@ title: release stop cases
 type: feature
 rigor: strict
 uat: no
-status: defined
+status: building
 spec_hash: ef054ed6e5aee69039bf7995c5d2379d53564b457a32d0d735bb2371892ab226
+ac_test_commits:
+  - 24062ee42d107d14c244be3d357defe908bea219 ef054ed6e5ae
 ---
 
 ## Goal

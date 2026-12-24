@@ -36,6 +36,7 @@ The root gate-2 list (`release-and-quick.md` `## release`) adds the client items
 
 - A unit with no client commit (no full-SHA line in `## Client commits` of its records) has every client item `none`, and the release is the root release. Why: a release with no client change writes nothing in the client repo.
 - The release stops before gate 2 on a deleted or renamed client branch of a unit with client commits (M-021 F-10), a next client tag that exists already (M-021 F-06), or client changes in the working tree of a unit with a client commit (M-021 F-07, F-32; `workspace-flow.md` `## The start`). Why: no write has run yet.
+- What a stopped release left in the client repo is such a stop too, for a unit with a client commit (M-046 D-05): an open merge, an uncommitted version file or changelog of the client release commit, or a commit made by hand that holds them. The stop names the command for each case: cancel the merge, put the files back, or undo the commit. The rule: `plugin/references/release-stopped.md` `## Client repo`. Why: no client write runs before the yes, so the user runs the command, and a commit by hand would put the client version in the branch two times.
 
 ## Order
 
@@ -52,6 +53,8 @@ A no to the client merge (D-03): the client release commit still goes on the cli
 ## Resume
 
 A release that stopped after the root release commit is found by `status` rows 3 and 8 (`cli.md` `## CLI`), with no change to `status`. `release <ID>` runs only the remaining client steps (`plugin/references/release-workspace.md` `## Resume`; M-021 F-12). A client release commit is never made twice: the record's `## Client commits` line names it. The version and the tag of a resume come from the record, never from the verb's next version (D-13). Why: once the client tag is made, the verb reads it as the latest tag.
+
+A release that stopped before the root release commit starts again with the stops of `## Gate 2`. The root release commit then writes one `## Client commits` line for each commit of the unit's client branch, past the client default branch, that is no merge and that no record of the unit names (M-046 D-06). Why: the first run can stop before it saved the line of a fix, and a put-back of the record removes a line that was saved. The cost: a commit that a teammate pushed to that branch gets a line too.
 
 ## Client text
 
