@@ -9,13 +9,13 @@ Read a part only when its condition holds, before the step that needs it:
 - `<plugin root>/references/build-types.md`: a `guard`, `docs`, `design`, or `spike` unit.
 - `<plugin root>/references/live-write.md`: before any write to a service outside the project (an account or a mode that real users or real money reach), and when the unit asks for a deploy, a check needs a live write, or an open `- Gate 3: live write:` blocker is asked or answered.
 - `<plugin root>/references/build-workspace.md`: a `workspace:` key in `.specstral/config.yaml`, before step 1, which sets the unit `building`.
-- `<plugin root>/references/skip-marker.md`: with a remote, before the PR text and the close commit.
+- `<plugin root>/references/skip-marker.md`: with a remote, before the first agent brief or commit, and before the close commit.
 
 ## Goal
 
-The approved WHAT turned into tested, reviewed code, without the user's attention. The AC tests decide when it is done. After `done`, the code and the tests are the truth for the behavior, so later sessions read them, not the spec.
+The approved WHAT turned into tested, reviewed code, without the user's attention. The AC tests decide when it is done. After `done`, the code and tests are the truth for behavior, so later sessions read them, not the spec.
 
-Good looks like: each AC proven by a test that failed before the code and passes after it; code that does what the spec asks and nothing more; every review finding fixed, rejected with a reason, or a blocker. Failure modes to avoid: production code before the AC-test commit; an edited AC test after it; a turn that ends with a progress report while checklist items are open; a live write before the user's yes.
+Good looks like: each AC proven by a test that failed before the code and passes after it; code that does only what the spec asks; every review finding fixed, rejected with a reason, or a blocker. Failure modes to avoid: production code before the AC-test commit; an edited AC test after it; a progress report that ends the turn with open checklist items; a live write before the user's yes.
 
 ## Invariants
 

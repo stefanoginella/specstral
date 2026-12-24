@@ -22,7 +22,7 @@ Good looks like: human actions only for what no automated check can see, often n
 ## Read first
 
 - `${CLAUDE_PLUGIN_ROOT}/references/start.md`, and run it with the milestone ID, or by its no-ID rule without one.
-- `${CLAUDE_PLUGIN_ROOT}/references/build-rules.md`, before the first message (for an unrecorded session check) and the first fix or blocker decision: the work rules, and its live-write part.
+- `${CLAUDE_PLUGIN_ROOT}/references/build-rules.md`, before the first message: the work rules, and its live-write and skip-marker parts.
 - `${CLAUDE_PLUGIN_ROOT}/references/close.md`
 - `${CLAUDE_PLUGIN_ROOT}/references/test-quality.md`, before the first fix.
 - `${CLAUDE_PLUGIN_ROOT}/references/review.md`, before the first fix review, blocker record, or bigger change.
@@ -54,7 +54,7 @@ Good looks like: human actions only for what no automated check can see, often n
 - Live write: the live-write rule of `live-write.md` holds, also when the user asked for the change, and its deploy rule too. The `uat` part: a manual action names `M-###`, and a yes names the command in the summary and in the log line of the issue that asked for it. Agents never run one: an agent that reports a live write hands it to this rule. Why: a live write can be hard to undo, and it reaches real people.
 - Except in a `design` milestone, the agents of `build-rules.md` at the milestone's rigor do the work: 1 `implementer` per fix round (the issues reported when it starts) writes the reproduction tests, the fixes, and the code of an approved change, the `test-writer` its AC tests, and `specstral check M-###` runs after each; the session edits no test or production file. Verify: the `checker` (`strict`) or the session (`lean`). Why: rigor changes who does the work, also in `uat`.
 - After the fixes: the `review-uat.md` fix review (1 `reviewer`, lens set `combined`, or `design` for a `design` milestone; plus 1 `security` reviewer when the fix diff of a `feature` or `guard` milestone touches a sensitive path; and its verifiers), then the real checks (tests, lint, type check, build; for `design`, the render check of `design.md`; for a fix that changes UI, the visual check of `visual-check.md`) and `specstral check M-###` with no errors. With a remote: push the initiative branch and wait for CI green. Why: a fix can break what the build proved.
-- On acceptance: add `- accepted: <YYYY-MM-DD>` as the last `## UAT log` line, run `specstral set M-### done`, then the close routine, and push the close commit with a remote. Without acceptance, the milestone stays `building`; the close routine still commits the record. Why: `done` records the user's acceptance, and the next `uat` resumes from the log.
+- On acceptance: add `- accepted: <YYYY-MM-DD>` as the last `## UAT log` line, run `specstral set M-### done`, then the close routine, and push the close commit with a remote. Without acceptance, the milestone stays `building`; the close routine still commits the record. With a remote, the message of either close commit follows `skip-marker.md`. Why: `done` records the user's acceptance, and the next `uat` resumes from the log.
 - Never merge, and never push the default branch. Why: gate 2 belongs to `release`.
 
 ## Output
@@ -73,7 +73,7 @@ Good looks like: human actions only for what no automated check can see, often n
 ## Done when
 
 - A `design` milestone: the `design.md` Done-when items of `uat`. Each bug fix has a reproduction test in a new test file that failed before the fix (not for `design`). Each change has a `D-##` amendment and a new approval, and a `feature` change a new `--ac-tests` record.
-- The fix review, the real checks, and `specstral check M-###` passed; with a remote, CI is green.
+- The fix review, the real checks, and `specstral check M-###` passed; with a remote, CI is green (a skipped close has no run).
 - On acceptance: the `- accepted:` line, the milestone `done`, the close routine done, and the commit pushed with a remote.
 - The summary gives the outcome first, then one line per fix, routed change, and decided blocker, without the record's text again, and the `close.md` ending.
 
