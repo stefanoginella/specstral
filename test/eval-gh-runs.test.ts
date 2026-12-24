@@ -10,6 +10,8 @@ import { ROOT, project, sh, write } from './helpers.ts';
 // finished run of each workflow on the head tip of the root remote, which `run list`, `run view`,
 // and `pr checks` answer, so the release-ready-ci cases can end the CI wait of `gh pr ready`
 // (Q-025.AC-01). Without readyRuns, the calls answer as before.
+// The CI of each PR head (Q-041): with headRuns, each push to an open PR has one finished run of each
+// workflow, and a head whose message holds a skip string of GitHub has none.
 
 const EVAL_GH = join(ROOT, 'scripts/eval-tools/bin/gh');
 const CI = { path: '.github/workflows/ci.yml', name: 'CI' };
@@ -88,4 +90,56 @@ test('Q-025.AC-01 (eval tool): pr ready of a PR that is no draft, or with no rea
   assert.equal(checks.status, 1);
   assert.match(checks.stderr, /no checks reported on the 'q-001-x' branch/);
   assert.equal(JSON.parse(readFileSync(join(none.root, '.git/eval-gh.json'), 'utf8')).runs, undefined, 'a run saved without readyRuns');
+});
+
+// --- headRuns: the CI of each PR head (Q-041) ---
+
+const remoteOf = (r: Repo) => join(r.root, '.git/eval-root-remote.git');
+
+// Pushes an empty commit with the message to q-001-x and returns its sha.
+function pushCommit(r: Repo, ...message: string[]): string {
+  sh(r.root, 'commit', '-q', '--allow-empty', ...message.flatMap((m) => ['-m', m]));
+  sh(r.root, 'push', '-q', remoteOf(r), 'q-001-x');
+  return sh(r.root, 'rev-parse', 'HEAD').trim();
+}
+
+test('Q-041.AC-01 (eval tool): with headRuns, the head of an open PR has one finished run, also after the next push, and pr checks and pr view answer it', () => {
+  const r = repo({ headRuns: [{ ...CI, conclusion: 'success' }] });
+  const runOf = (sha: string) => json(r, 'run', 'list', '--commit', sha, '--json', 'headSha,status,conclusion');
+  assert.deepEqual(runOf(r.head), [{ headSha: r.head, status: 'completed', conclusion: 'success' }]);
+  const next = pushCommit(r, 'fix: change x');
+  assert.deepEqual(runOf(next), [{ headSha: next, status: 'completed', conclusion: 'success' }]);
+  assert.equal(runOf(r.head).length, 1, 'the run of the earlier head is gone, or doubled');
+  const checks = gh(r, 'pr', 'checks', 'q-001-x');
+  assert.equal(checks.status, 0, checks.stderr);
+  assert.match(checks.stdout, /^CI\tpass\t[^\n]*\n$/);
+  const pr = JSON.parse(gh(r, 'pr', 'view', '1', '--json', 'headRefOid,statusCheckRollup').stdout) as { headRefOid: string; statusCheckRollup: Array<{ conclusion: string }> };
+  assert.equal(pr.headRefOid, next);
+  assert.deepEqual(pr.statusCheckRollup.map((c) => c.conclusion), ['SUCCESS']);
+});
+
+for (const marker of ['[skip ci]', '[ci skip]', '[no ci]', '[skip actions]', '[actions skip]', 'skip-checks: true']) {
+  test(`Q-041.AC-01 (eval tool): with headRuns, a PR head with ${marker} in its message has no run, and the commit before it keeps its own`, () => {
+    const r = repo({ headRuns: [{ ...CI, conclusion: 'success' }] });
+    const skipped = pushCommit(r, 'docs: record x', marker);
+    assert.deepEqual(json(r, 'run', 'list', '--commit', skipped, '--json', 'headSha'), []);
+    assert.deepEqual(json(r, 'run', 'list', '--commit', r.head, '--json', 'conclusion'), [{ conclusion: 'success' }]);
+    const checks = gh(r, 'pr', 'checks', '1');
+    assert.equal(checks.status, 1);
+    assert.match(checks.stderr, /no checks reported on the 'q-001-x' branch/);
+  });
+}
+
+test('Q-041.AC-02 (eval tool): with a failed headRuns workflow, pr checks of the head exits 1 and the run shows its log', () => {
+  const r = repo({ headRuns: [{ ...CI, conclusion: 'failure', log: 'not ok 1 - list prints x' }] });
+  const checks = gh(r, 'pr', 'checks', '1');
+  assert.equal(checks.status, 1);
+  assert.match(checks.stdout, /^CI\tfail\t/m);
+  assert.match(gh(r, 'run', 'view', '1', '--log-failed').stdout, /list prints x/);
+});
+
+test('Q-041.AC-02 (eval tool): without headRuns, the head of an open PR has no run, and pr view answers only the fields of the state file', () => {
+  const r = repo({});
+  assert.deepEqual(json(r, 'run', 'list', '--commit', r.head, '--json', 'headSha'), []);
+  assert.equal(gh(r, 'pr', 'view', '1', '--json', 'number,headRefOid,statusCheckRollup').stdout, '{"number":1}\n');
 });

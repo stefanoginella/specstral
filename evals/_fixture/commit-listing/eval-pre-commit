@@ -10,13 +10,17 @@
 # of the working tree.
 # It also writes .git/eval-commit-messages.txt (Q-040): one line per commit, in
 # the same order, as `<kind> [<files>] <message>`, the files with a space between
-# them and the whole message on one line. Graders read the two files; the agent
-# never does.
+# them and the whole message on one line.
+# And .git/eval-commit-bodies.txt (Q-041): each commit, in the same order, as
+# `commit-begin <kind> [<files>]`, the message with its own lines, and
+# `commit-end`. Graders read the three files; the agent never does.
 gitdir=$(git rev-parse --git-dir) || exit 0
 base=$(cat "$gitdir/eval-base") || exit 0
 out="$gitdir/eval-commits.txt"
 messages="$gitdir/eval-commit-messages.txt"
+bodies="$gitdir/eval-commit-bodies.txt"
 : > "$messages.tmp"
+: > "$bodies.tmp"
 git log --reverse --format=%H "$base..HEAD" | while read -r c; do
   files=$(git diff-tree --no-commit-id --name-only -r "$c")
   spec=$(printf '%s\n' "$files" | grep -c '^\.specstral/')
@@ -38,8 +42,14 @@ git log --reverse --format=%H "$base..HEAD" | while read -r c; do
   printf '%s %s | %s\n' "$kind" "$refs" "$subject"
   message=$(git log -1 --format=%B "$c" | tr '\n' ' ')
   printf '%s [%s] %s\n' "$kind" "$(printf '%s' "$files" | tr '\n' ' ')" "$message" >> "$messages.tmp"
+  {
+    printf 'commit-begin %s [%s]\n' "$kind" "$(printf '%s' "$files" | tr '\n' ' ')"
+    git log -1 --format=%B "$c"
+    printf 'commit-end\n'
+  } >> "$bodies.tmp"
 done > "$out.tmp"
 git status --porcelain --untracked-files=all -- .specstral | cut -c4- | sed 's/^/uncommitted /' >> "$out.tmp"
 mv "$out.tmp" "$out"
 mv "$messages.tmp" "$messages"
+mv "$bodies.tmp" "$bodies"
 exit 0

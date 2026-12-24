@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { chmodSync, copyFileSync, existsSync, mkdirSync, readFileSync, symlinkSync } from 'node:fs';
 import { join } from 'node:path';
-import { ROOT, sh, tempDir, write } from './helpers.ts';
+import { ROOT, read, sh, tempDir, write } from './helpers.ts';
 
 // The eval suite driver run as a process, in a sandbox copy of the repo: its scripts, a link to
 // node_modules, and eval cases a, b, c, and d, so the driver writes no file of this repo (its
@@ -117,5 +117,34 @@ for (const out of ['eval-results/x', 'evals-old/x']) {
     const box = sandbox();
     const result = driver(box, ['--cap', '100', '--runs', '1', 'a'], out);
     assert.deepEqual(logLines(box), ['start ttl=5m', 'end'], `${result.stdout}${result.stderr}`);
+  });
+}
+
+// --- Q-041.AC-05: the driver says where the changed reach map goes, each time that it updates the map ---
+
+// A finished run of case a in the result folder out, with a kept trace that reads one plugin file.
+function recordedRun(box: Sandbox): void {
+  write(box.dir, 'plugin/references/close.md', '# Close\n');
+  const command = `cat ${join(box.dir, 'plugin/references/close.md')}`;
+  write(box.dir, 'trace.jsonl', `${JSON.stringify({ type: 'assistant', message: { content: [{ type: 'tool_use', name: 'Bash', input: { command } }] } })}\n`);
+  const run = { score: 0.5, costUsd: 0.1, durationSeconds: 5, startedAt: '2026-03-01T10:00:00Z', tracePath: join(box.dir, 'trace.jsonl') };
+  write(box.dir, 'out/a/aggregate-result.json', JSON.stringify({ costUsd: 0.1, startedAt: '2026-03-01T10:00:00Z', cases: [{ name: 'a', arms: { with: [run] }, aggregates: { score: 0.5 } }] }));
+}
+
+for (const { name, args } of [
+  { name: 'a run of a case', args: ['--cap', '100', '--runs', '1', 'b'] },
+  { name: '--map', args: ['--map'] },
+  { name: '--clean', args: ['--clean'] },
+]) {
+  test(`Q-041.AC-05: after ${name}, the driver says that the changed reach map goes in the next work commit before the push, else in the close commit, which then has no skip marker`, () => {
+    const box = sandbox();
+    recordedRun(box);
+    const result = driver(box, args);
+    const all = `${result.stdout}${result.stderr}`;
+    assert.match(read(box.dir, 'evals/reach-map.json'), /references\/close\.md/, all);
+    const rule = all.replace(/\s+/g, ' ');
+    assert.match(rule, /\bnext work commit\b[^.;]*\bbefore\b[^.;]*\bpush/, 'the output does not name the next work commit before the push');
+    assert.match(rule, /\bnext work commit\b.*\b(?:else|otherwise)\b[^.]*\bclose commit\b/, 'the output does not name the close commit as the other place');
+    assert.match(rule, /\bclose commit\b.*\b(?:no|without(?: the| a)?|not(?: have)?(?: the| a)?) skip marker\b/, 'the output does not say that this close commit has no skip marker');
   });
 }
