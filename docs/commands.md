@@ -71,8 +71,8 @@ A release can stop before its end, for example at a merge conflict or at red CI,
 - An open revert, cherry-pick, or rebase: it stops without a question, and names the commands that finish or cancel it.
 - Uncommitted changes in the files that a release writes: `roadmap.md`, `CHANGELOG.md`, the files that hold the version, and the record of the released work (the `plan.md` of the initiative and the `report.md` of each milestone, or the `Q-###.md` of a quick). It shows each change and asks you to choose:
   - Put the files back to the last commit: these changes are lost, and the release goes on.
-  - Stop, so that you can commit them first: for an edit of your own. When the changes already mark the work as `released`, or hold a new release section of `CHANGELOG.md`, this choice is to end with nothing changed, and the release tells you not to commit them.
-- A commit that you made by hand of what a stopped release left (the `released` state, a release section, or the next version), after the work was closed: it stops without a question, and names each such commit with the `git revert` command that undoes it, the newest first. The undo also removes your own edits in the files that a release writes.
+  - Stop, so that you can commit them first: for an edit of your own. When the changes already mark the work as `released`, or hold a new release section of `CHANGELOG.md` or the next version, this choice is to end with nothing changed, and the release tells you not to commit them.
+- A commit that you made by hand of what a stopped release left (the `released` state, a release section, or the next version), after the work was closed, while no release commit exists yet: it stops without a question, and names each such commit with the `git revert` command that undoes it, the newest first. It also names each other commit that holds a removed backlog row, a decided blocker, or a yes to a command on a live service, so the next confirmation asks about them again. The undo also removes your own edits in the files that a release writes.
   - When the commit also holds other files of yours, it names the commands that bring them back after the undo.
   - A secret file in such a commit is not committed again: it stays on your disk, and you make git ignore it. Its value stays in the history, so rotate the credential before you push.
   - A commit that changes only `roadmap.md` does not stop the release.
@@ -81,7 +81,7 @@ A stop changes nothing, and its summary gives the commands to run, in their orde
 
 An uncommitted change in any other file gets no question, and the release does not commit it. When you staged it, the release unstages it after your yes; its content stays as it is. When git refuses a merge or a switch of the release because of such a change, the release shows the error and the files and stops. It never stashes, commits, or drops your change. Commit or move the change, then run the release again.
 
-When the earlier release already made its release commit (`chore: release …`), the confirmation shows only the steps still to do. A command on a live service that you said yes to is marked, as it may have run already.
+When the earlier release already made its release commit (`chore: release …`), the confirmation shows only the steps still to do, also when you made other commits before or after it. A command on a live service that you said yes to is marked, as it may have run already.
 
 With several quicks, the release looks at the branch of each one before it switches branches. For the client repo of workspace mode, see [Workspace mode](workspace-mode.md).
 
