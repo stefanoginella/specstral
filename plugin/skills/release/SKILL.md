@@ -32,13 +32,13 @@ Good looks like: one gate-2 list that shows every action and choice, so the user
 ## Invariants
 
 - Release only the active initiative with all its milestones `done`, or `done` quicks. Why: a release ships whole units, and the default branch stays releasable.
-- Write nothing and change no state before the user's yes: no file, no commit, no merge, no tag. Why: gate 2 is the user's decision. Exception: a cancel of an open merge or a put-back that the user chose (next rule).
+- Write nothing and change no state before the user's yes: no file, no commit, no merge, no tag. Why: gate 2 is the user's decision. Exception: a cancel or put-back that the user chose.
 - Before the gate-2 list of each release, also combined or resumed, look for what a stopped release leaves. A hit: read `${CLAUDE_PLUGIN_ROOT}/references/release-stopped.md` and settle it first. No hit: no question or word on it. Why: an earlier answer does not count, and a change can be the user's own edit. The hits:
-  - an open merge, revert, cherry-pick, or rebase (`git status`);
+  - an open merge, revert, cherry-pick, or rebase (`git status`), checked before the `git switch` stop of `start.md`, the unit of a `Next:` line, and the check that the unit is `done`: a rebase shows the files of a middle commit;
   - an uncommitted change (`git status --porcelain --untracked-files=all -- <files>`) in the files of the release commit: `.specstral/roadmap.md`, `CHANGELOG.md`, the `version_files`, and the unit record (an initiative: its `plan.md` and the `report.md` of each milestone; a quick, also each one of a set: its `Q-###.md`). A change in another file is no hit: it stays as it is;
   - the `released` state of the unit;
-  - a new release section on the unit branch (`git diff <default branch>...<unit branch> -- CHANGELOG.md`).
-- Gate 2 is one question with one list, and the user confirms it once. An item gets lettered choices only when it has a choice; the steps line gets none, as the steps are the same in each release. As long-question text, gate 2 is an exception to the form of `start.md`: one numbered question; each item with a choice gets a sub-number (`1.1`, `1.2`, …) with its lettered choices, the recommended one first and marked; the reply line is `Reply here: yes` (each item at its recommended choice) or the changes, for example `yes, 1.2B`.
+  - a commit on the unit branch, no merge, that changes one of these files after the close of the unit (the first `status: done` of a `Q-###.md`, the last one of a milestone's `spec.md`).
+- Gate 2 is one question with one list, and the user confirms it once. An item gets lettered choices only when it has a choice; the steps line gets none: it is fixed. As long-question text, gate 2 is an exception to the form of `start.md`: one numbered question; each item with a choice gets a sub-number (`1.1`, `1.2`, …) with its lettered choices, the recommended one first and marked; the reply line is `Reply here: yes` (each item at its recommended choice) or the changes, for example `yes, 1.2B`.
   - the version, and the changelog section as it will be written, by `release-order.md` `## Version and changelog`;
   - the fixed steps on one line, never a list: `Steps: <step> → <step> → … (no choice)`, each in words, not a git command, with its real values (branch names, `v<version>`): the release commit on the unit branch, the merge into the default branch (through the PR with a GitHub remote, else a local merge commit), the pushes (with a remote), the tag `v<version>`, the GitHub release (with a GitHub remote), the project's routine deploy (a deploy script or CI), for a quick when an initiative is active (an unmerged `i-###-` branch in `specstral status`) the merge of the default branch into that branch and its push, and last the delete of the unit branch, local and remote (with a remote);
   - each open `## Next`, `## Later`, or `## Backlog` row that the unit may have closed, in `roadmap.md` on the default branch and on the unit branch before step 1 (the one not checked out read with `git show <branch>:.specstral/roadmap.md`, never a switch), picked by meaning from its record (goal, ACs, changelog entries, findings) and the files of its diff, also with no ID named: its ID and text, remove or keep. Why: `plan` and `quick` remove only the rows that a unit takes, so a row closed by the way stays;
@@ -58,13 +58,9 @@ Good looks like: one gate-2 list that shows every action and choice, so the user
 
 ## Output
 
-`CHANGELOG.md` for example:
+For example, in `CHANGELOG.md`:
 
 ```markdown
-# Changelog
-
-<the intro of the template>
-
 ## [0.1.1] - 2026-03-09
 
 A new-install fix.
@@ -85,6 +81,7 @@ A new-install fix.
 - A milestone of the initiative is not `done`, or the quick is not `done`: give the user the next command from `specstral status`.
 - A quick has a `**Breaking:**` entry: a breaking change needs an initiative.
 - A code merge conflict.
+- Git refuses a merge or switch (also to update the local default branch) for a change of the user: show the error and files, and stop. Never stash, commit, or drop it, because it is not yours; `/specstral:release <ID>` goes on once it is settled.
 - CI is red on the merged head before the release commit: nothing is released.
 - CI is red, or the CI wait of `gh pr ready` reaches its time limit, or the PR merge fails, after the release commit: do not merge or tag. Show the failure; the unit stays `released`, and after the fix `/specstral:release <ID>` resumes.
 - The deploy or a live write fails after the merge, or the host refuses it after the user's yes: do not tag, and ask no second question (step 5 of `release-order.md`).
