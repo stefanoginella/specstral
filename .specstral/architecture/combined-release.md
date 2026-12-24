@@ -5,7 +5,7 @@
 ## Input
 
 - Two or more IDs, each a `done` quick on its own unmerged `q-###-` branch (I-005 D-02), each read on its branch through git, with no checkout. Why: the quicks live on several branches, and a no leaves the current branch as it was.
-- A set that is a stopped combined release goes to `## Resume` first. Why: its quicks are `released`, so the set checks would refuse the set that the user must finish.
+- What a stopped release left is settled first (`## Resume`, M-046); then a set that is a stopped combined release goes to `## Resume`. Why: its quicks are `released`, so the set checks would refuse the set that the user must finish.
 - Refused whole before gate 2, with each reason named and nothing changed (D-05): an unknown ID, an ID that is not a quick, a quick that is not `done`, an ID named twice, and git older than 2.38 (D-06). In workspace mode, the client stops: [workspace combined release](workspace-combined-release.md) (M-025). The refusal ends the command, with no other release offered or run. Why: the user named the set, so a silent change to it is a release the user did not ask for.
 - It runs from the current branch, and switches nothing before the yes.
 - No ID, and a `Next:` line that names several quicks: the IDs of that line, in its order, are the set; a stopped combined release (`cli.md` row 3) resumes, and another line (rows 8 and 9) runs as if its IDs were given, with no set question before gate 2 (Q-033 D-01). Why: the user still chooses the set at gate 2, which names each quick, so a set question would ask twice; and a subset of a stopped set is no resume.

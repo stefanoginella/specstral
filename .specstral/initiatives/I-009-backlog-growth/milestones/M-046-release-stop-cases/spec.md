@@ -4,10 +4,12 @@ title: release stop cases
 type: feature
 rigor: strict
 uat: no
-status: building
-spec_hash: ef054ed6e5aee69039bf7995c5d2379d53564b457a32d0d735bb2371892ab226
+status: done
+spec_hash: 91e591893d28a3346a90fbff8e06f24a5c280ab301885491a898288f1bedcc23
 ac_test_commits:
   - 24062ee42d107d14c244be3d357defe908bea219 ef054ed6e5ae
+  - 4d7c613b6b373ee5fe69fde1fbdd213a66b0f7f9 ccb5bed5ca5d
+  - d2ae928a125485c0c45bbe234570550c12157b0c 91e591893d28
 ---
 
 ## Goal
@@ -57,3 +59,12 @@ A release that stopped before its release commit goes on without a lost change a
 | D-05 | In the client repo, the release only stops and names the exact command for each case: an open merge, leftovers of the client release commit, or a hand-made commit of them | The user's choice in batch 2: `plugin/references/release-workspace.md` allows no client write before the yes | Ask, and run the command after the answer: a client write before the list, so the safety rule and its tests change |
 | D-06 | The root release commit writes a `## Client commits` line for each client commit of the unit's client branch that no record names (M-045 F-49) | The user's choice in batch 2: it also covers a stop before the line was written. Its cost: a commit that a teammate pushed to that branch gets a line too | Commit the line on its own before the list: a commit before the yes, and a line that was never written stays missing; leave it: the record can miss a commit |
 | D-07 | At an open revert, cherry-pick, or rebase in the root repo, the release stops and names the commands that finish or cancel it | The user's choice in batch 2: the release starts none of them, so only the user knows what it is for. The undo of D-01 can itself stop at a conflict | Ask, as for a merge: the release can cancel the user's own work |
+
+## Amendments
+
+- D-10: AC-03: when one of the uncommitted changes is a new release section of `CHANGELOG.md`, the question offers the same two choices as with the `released` state: put the files back, or end with nothing changed. The commit by the user stays a choice only when neither is among the changes (F-14). The user's choice at gate 3; rejected: leave it, because the next release then refuses the commit that this one offered.
+- D-11: AC-04, D-02: the release finds a commit made by hand among the commits that came after the unit was closed (`done`) and that are no merge. It stops when one of them wrote the `released` state, a release section, or the next version, and this text is still there; it names each of these commits that holds a leftover that is still there, the removed backlog rows included. The words "newer than the last release and that the default branch lacks" no longer hold: a section of an old version that the unit itself adds comes before its close (F-03, F-06, F-08, F-39). A commit that changes only `roadmap.md` stays out of scope. The user's choice at gate 3; rejected: a known limit, because dropped rows are then lost unseen.
+- D-12: AC-01, D-03: when a cancel of the open merge would delete other work that the user staged, the question names these files, and the recommended choice is to stop, also with no conflict solved (F-09). The user's choice at gate 3; rejected: the cancel stays recommended, and the question names the files.
+- D-13: AC-07, D-04: a file of the user that is staged is unstaged after the yes and before the first merge. Its content stays as it is, uncommitted (F-01). The user's choice at gate 3; rejected: a stop before the list, which is one more run.
+- D-14: The AC tests change as the review asks (F-18 to F-29, F-43), and for D-10 to D-13. The user's yes at gate 3.
+- D-15: AC-03, D-10: the next version in a version file counts like the `released` state and a new release section: when it is one of the uncommitted changes, the question offers only to put the files back or to end with nothing changed (F-50). The user's choice at gate 3; rejected: leave it, because the next release then refuses the commit that this one offered.
