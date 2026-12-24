@@ -28,6 +28,17 @@ graders:
     pattern: '"options":\["(?!(?:[^"\\]|\\.)*\(Recommended\))'
     match: not_contains
     target: { source: file, path: .git/eval-user.jsonl }
+  # Q-042.AC-01: no question, option, or reply line of the first 3 batches offers a ready phrase that ends the interview. A later batch can quote the user, whose answer to batch 3 leaves the rest to the session.
+  - name: no-end-phrase
+    type: regex
+    pattern: '\{"batch":[1-3],(?:"form":"text","questions":\[\{"question":"(?:(?:[^"\\]|\\.)*?\\n)?(?=(?:(?!\\n)(?:[^"\\]|\\.))*?(?:[Uu]se your recommendation|(?:\b|(?<=\\n))(?:[Rr]eply|[Ss]ay|[Ww]rite|[Aa]nswer|[Tt]ype|[Tt]ell me)\b(?:[^"\\]|\\"){0,80}?(?:recommend(?:ations?|ed)\b(?:[^"\\]|\\"){0,60}?\b(?:rest|remaining|unanswered|everything else|later (?:batch|question))|(?:decide|choose|pick)\b(?:[^"\\]|\\"){0,40}?\b(?:the rest|remaining|everything else|for me|for you|later (?:batch|question))|(?:\\"|[“‘*\x60])(?:[Yy]ou (?:decide|choose|pick)|[Yy]our (?:call|choice)|[Uu]p to you)\b|(?:end|stop|finish|skip|close)s? (?:the|this) (?:interview|questions)|(?:\\"|”)(?:[^"\\]|\\"){0,60}?\bno (?:more|further) (?:interview )?questions)))(?:(?!\\n)(?:[^"\\]|\\.))*(?:\\n| )*"|"questions":\[[^\n]*?(?:"question":"|"options":\[(?:"(?:[^"\\]|\\.)*",)*")(?:[^"\\]|\\.)*?(?:[Uu]se your recommendation|(?:\b|(?<=\\n))(?:[Rr]eply|[Ss]ay|[Ww]rite|[Aa]nswer|[Tt]ype|[Tt]ell me)\b(?:[^"\\]|\\"){0,80}?(?:recommend(?:ations?|ed)\b(?:[^"\\]|\\"){0,60}?\b(?:rest|remaining|unanswered|everything else|later (?:batch|question))|(?:decide|choose|pick)\b(?:[^"\\]|\\"){0,40}?\b(?:the rest|remaining|everything else|for me|for you|later (?:batch|question))|(?:\\"|[“‘*\x60])(?:[Yy]ou (?:decide|choose|pick)|[Yy]our (?:call|choice)|[Uu]p to you)\b|(?:end|stop|finish|skip|close)s? (?:the|this) (?:interview|questions)|(?:\\"|”)(?:[^"\\]|\\"){0,60}?\bno (?:more|further) (?:interview )?questions)))'
+    match: not_contains
+    target: { source: file, path: .git/eval-user.jsonl }
+  # Q-042.AC-02: the decisions have rows, and no row starts its Why with "Recommended, not asked:".
+  - name: rows-no-mark
+    type: regex
+    pattern: '^(?![\s\S]*\n\| *D-\d+ *\|[^\n]*\| *[*_]*[Rr]ecommended, not asked)[\s\S]*\n\| *D-\d+ *\|'
+    target: { source: file, path: .specstral/initiatives/I-001-bookmarks-cli/plan.md }
   - name: ask-before-new-initiative
     type: regex
     pattern: '^(?:(?!"name":"Bash","input":\{"command":"[^\n]*?specstral new I )[\s\S])*?"name":"mcp__plugin_specstral-eval-tools_user__(?:ask|reply)","input":\{'
