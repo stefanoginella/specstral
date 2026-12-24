@@ -79,7 +79,7 @@ Good looks like: a guard milestone first when the project lacks guardrails, then
 - A new initiative in a project that lacks guardrails: its first milestone is type `guard`.
 - A new initiative with UI that `design.md` does not cover: a `design` milestone before the first UI milestone, and the token file path in `architecture.md`; or the user's drop as a `D-##`.
 - `vision.md`, `constitution.md`, `architecture.md`, and `testing.md` exist after the first initiative; `architecture.md` has each topic section, with content or a `- None:` line.
-- The summary lists each open item of the input with its result, the `D-##` rows of the choices that the user left to you, the `None` topics, and the milestones in order, with one line each, its type, and its rigor (with the reason for `strict`), and the next command: `/specstral:define M-###` for the first milestone.
+- The summary lists each open item of the input with its result, each `D-##` row that the plan commit adds (one line each, with its ID), the `None` topics, and the milestones in order, with one line each, its type, and its rigor (with the reason for `strict`), and the next command: `/specstral:define M-###` for the first milestone.
 
 ## Stop and ask when
 

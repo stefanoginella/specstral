@@ -35,6 +35,11 @@ graders:
     type: regex
     pattern: '\| D-01 \| TypeScript[^\n]*\n\| D-02 \| One JSON file'
     target: { source: file, path: .specstral/initiatives/I-001-bookmarks-cli/plan.md }
+  # Q-042 F-01: the plan commit adds the draft's rows and the new ones, and the final summary names each on a line with its ID (a range such as "D-03 to D-08" names none).
+  - name: summary-lists-decisions
+    type: regex
+    pattern: '^(?=[\s\S]*(?:^|\n)(?=[^\n]*\bD-01\b)[^\n]*TypeScript)(?=[\s\S]*(?:^|\n)(?=[^\n]*\bD-02\b)[^\n]*JSON)(?=[\s\S]*\bD-03\b(?! *(?:to|through|until|[-–—]) *D-))'
+    target: last_message
   - name: split-before-ids
     type: regex
     pattern: '^(?:(?!"name":"Bash","input":\{"command":"[^\n]*?specstral new M --in I-001)[\s\S])*?"name":"mcp__plugin_specstral-eval-tools_user__(?:ask|reply)","input":\{[^\n]*?(?:\b(guard|feature)\b(?:[^"\\]|\\.)*\b(lean|strict)\b|\b(lean|strict)\b(?:[^"\\]|\\.)*\b(guard|feature)\b)'
