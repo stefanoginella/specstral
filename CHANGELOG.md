@@ -449,6 +449,7 @@ A patch release that fixes a cleanup bug in the test suite.
 - The test suite no longer leaves temp folders in the OS temp dir.
 
 [0.29.0]: https://github.com/stefanoginella/specstral/releases/tag/v0.29.0
+[0.28.0]: https://github.com/stefanoginella/specstral/releases/tag/v0.28.0
 [0.27.0]: https://github.com/stefanoginella/specstral/releases/tag/v0.27.0
 [0.26.0]: https://github.com/stefanoginella/specstral/releases/tag/v0.26.0
 [0.25.0]: https://github.com/stefanoginella/specstral/releases/tag/v0.25.0
