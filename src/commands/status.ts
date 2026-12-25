@@ -8,7 +8,7 @@ import { Project, byId, findRoot, quickOnRef, type MilestoneRow, type Unit } fro
 import { readTemplate } from '../templates.ts';
 import { VERSION } from '../version.ts';
 import { readWorkspace, workspaceKey, workspaceLine, type Workspace } from '../workspace.ts';
-import { checklist, checklistClosed } from './set.ts';
+import { checklist, isReopened, milestoneCommand } from './set.ts';
 
 // The derived view of .specstral/architecture/cli.md ## CLI: line 1 is the version, in workspace mode the
 // workspace line, then the units, then `Next: <command>`.
@@ -110,14 +110,14 @@ export function nextCommand(project: Project, git: Branches | undefined, workspa
   if (working) return `/specstral:quick ${working.id}`;
   const initiative = activeInitiative(project);
   const milestones = initiative ? milestoneList(project, initiative) : [];
+  // A reopened milestone, whatever its place in the order: only uat closes it again (row 4a).
+  const reopened = git && milestones.find((m) => m.unit && isReopened(project, m.unit));
+  if (reopened) return `/specstral:uat ${reopened.id}`;
   const current = milestones.find((m) => milestoneStatus(project, m) !== 'done');
   if (current) {
     const status = milestoneStatus(project, current);
-    const doc = current.unit && project.doc(current.unit.file);
-    const uat = doc ? scalar(doc, 'uat') : undefined;
     if (status === 'planned') return `/specstral:define ${current.id}`;
-    if (current.unit && status === 'building' && checklistClosed(checklist(project, current.unit)) && uat === 'yes') return `/specstral:uat ${current.id}`;
-    if (status === 'defined' || status === 'building') return `/specstral:build ${current.id}`;
+    if (current.unit && (status === 'defined' || status === 'building')) return milestoneCommand(project, current.unit);
   }
   if (initiative && milestones.length > 0 && !current) return `/specstral:release ${initiative.id}`;
   const done = quicks.find((q) => project.status(q) === 'done');

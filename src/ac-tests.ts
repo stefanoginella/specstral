@@ -279,11 +279,34 @@ export function mapProblem(repo: TestRepo, tip: string, map: MapLine): string | 
 
 const FIX = 'an AC-test fix is a gate-3 question; after the new approval, commit the fix and record it with --ac-tests.';
 
+// The recorded AC-test commits of the other milestones of the unit's initiative: milestones share
+// test files, and the user approved these changes with the ACs of the other milestone (Q-043 D-03).
+function siblingCommits(project: Project, unit: Unit): string[] {
+  if (unit.type !== 'M' || !unit.parent) return [];
+  return project.milestones(unit.parent).flatMap((m) => {
+    const doc = m.id === unit.id ? undefined : project.doc(m.file);
+    return doc ? acTestCommits(doc) : [];
+  });
+}
+
+// The newest commit that changed an AC test file after the unit's own AC-test commits that touch it
+// (own) and that no milestone of the initiative recorded; undefined when there is none. The newest
+// change of all is read too: a merge that takes an older version of the file adds no commit after
+// the own ones.
+function unrecordedChange(repo: TestRepo, file: string, own: string[], recorded: Set<string>): string | undefined {
+  const log = (args: string[], not: string[] = []) => repo.git(['--literal-pathspecs', 'log', ...args, '--format=%H', '--end-of-options', repo.tip, ...not.map((c) => `^${c}`), '--', file]).stdout.split('\n').filter((c) => c !== '');
+  const later = log([], own);
+  const [last] = log(['-1']);
+  return later.find((c) => !recorded.has(c)) ?? (last === undefined || own.includes(last) || later.includes(last) ? undefined : last);
+}
+
 // Tamper check (.specstral/architecture/cli.md ## CLI) of a feature unit: its recorded AC-test
 // commits that the repo holds (acTestRepos), on the history of the repo's tip. The caller decides
-// the scope (building, or the set done transition). A finding names a client file with the
-// workspace prefix.
-export function tamperIssues(project: Project, unit: Unit, doc: Doc, globs: string[], repo: TestRepo, commits: string[]): Issue[] {
+// the scope (building, the set done transition, or the reopen of a done milestone). A finding names
+// a client file with the workspace prefix. With reopen, no next step names a new approval or
+// --ac-tests, which a done milestone does not take.
+export function tamperIssues(project: Project, unit: Unit, doc: Doc, globs: string[], repo: TestRepo, commits: string[], reopen = false): Issue[] {
+  const fix = reopen ? 'else change it with a new milestone (/specstral:plan).' : FIX;
   const spec = project.rel(doc.path);
   const line = doc.fields.find((f) => f.key === 'ac_test_commits')?.line;
   const issue = (path: string, message: string, next: string, at?: number): Issue => ({ level: 'error', path, line: at, rule: 'tamper', message, next });
@@ -293,29 +316,30 @@ export function tamperIssues(project: Project, unit: Unit, doc: Doc, globs: stri
   for (const commit of commits) {
     const short = commit.slice(0, 12);
     if (!repo.git(['merge-base', '--is-ancestor', commit, repo.tip]).ok) {
-      issues.push(issue(spec, `AC-test commit ${short} of ${unit.id} is not in the history of ${repo.label}.`, `restore the history that holds it (no rebase or reset past an AC-test commit); ${FIX}`, line));
+      issues.push(issue(spec, `AC-test commit ${short} of ${unit.id} is not in the history of ${repo.label}.`, `restore the history that holds it (no rebase or reset past an AC-test commit); ${fix}`, line));
       continue;
     }
     const shape = commitShape(repo, globs, commit);
     if (shape.merge) {
-      issues.push(issue(spec, `AC-test commit ${short} of ${unit.id} is a merge.`, `the AC-test commit is one plain commit of test files; ${FIX}`, line));
+      issues.push(issue(spec, `AC-test commit ${short} of ${unit.id} is a merge.`, `the AC-test commit is one plain commit of test files; ${fix}`, line));
       continue;
     }
     for (const file of shape.outside) {
-      issues.push(issue(spec, `AC-test commit ${short} of ${unit.id} touches ${escapeControl(rootPath(repo, file))}, which is not under the test paths.`, `an AC-test commit holds only test files; add the path to ## Test paths in testing.md when it is a test helper or fixture, else ${FIX}`, line));
+      issues.push(issue(spec, `AC-test commit ${short} of ${unit.id} touches ${escapeControl(rootPath(repo, file))}, which is not under the test paths.`, `an AC-test commit holds only test files; add the path to ## Test paths in testing.md when it is a test helper or fixture, ${reopen ? fix : `else ${FIX}`}`, line));
     }
   }
-  const recorded = new Set(commits);
+  const recorded = new Set([...commits, ...siblingCommits(project, unit)]);
   for (const file of acTestFiles(repo, globs, commits)) {
     const path = escapeControl(rootPath(repo, file));
     if (repo.checkedOut && repo.git(['--literal-pathspecs', 'status', '--porcelain', '--', file]).stdout.trim() !== '') {
-      issues.push(issue(path, `AC test of ${unit.id} has an uncommitted change.`, `undo it with ${restore(file)}; ${FIX}`));
+      issues.push(issue(path, `AC test of ${unit.id} has an uncommitted change.`, reopen ? `undo it with ${restore(file)}, then run specstral set ${unit.id} building again.` : `undo it with ${restore(file)}; ${FIX}`));
       continue;
     }
-    const last = repo.git(['--literal-pathspecs', 'log', '-1', '--format=%H', '--end-of-options', repo.tip, '--', file]).stdout.trim();
-    if (last === '' || recorded.has(last)) continue;
-    const what = repo.git(['cat-file', '-e', `${repo.tip}:${file}`]).ok ? 'changed' : 'deleted';
-    issues.push(issue(path, `AC test of ${unit.id} was ${what} in ${last.slice(0, 12)}, after its AC-test commit.`, `restore it from the AC-test commit; ${FIX}`));
+    const bad = unrecordedChange(repo, file, commits.filter((c) => touched(repo, c).includes(file)), recorded);
+    if (bad === undefined) continue;
+    const what = repo.git(['cat-file', '-e', `${bad}:${file}`]).ok ? 'changed' : 'deleted';
+    // A restore is one more unrecorded commit, so it does not help a done milestone.
+    issues.push(issue(path, `AC test of ${unit.id} was ${what} in ${bad.slice(0, 12)}, after its AC-test commit.`, reopen ? `make the change with a new milestone (/specstral:plan): ${unit.id} is done, and its AC tests changed in a commit that no milestone recorded.` : `restore it from the AC-test commit; ${FIX}`));
   }
   return issues;
 }

@@ -1692,7 +1692,21 @@ function mapProblem(repo, tip, map) {
   return void 0;
 }
 var FIX = "an AC-test fix is a gate-3 question; after the new approval, commit the fix and record it with --ac-tests.";
-function tamperIssues(project, unit, doc, globs, repo, commits) {
+function siblingCommits(project, unit) {
+  if (unit.type !== "M" || !unit.parent) return [];
+  return project.milestones(unit.parent).flatMap((m) => {
+    const doc = m.id === unit.id ? void 0 : project.doc(m.file);
+    return doc ? acTestCommits(doc) : [];
+  });
+}
+function unrecordedChange(repo, file, own, recorded) {
+  const log = (args, not = []) => repo.git(["--literal-pathspecs", "log", ...args, "--format=%H", "--end-of-options", repo.tip, ...not.map((c) => `^${c}`), "--", file]).stdout.split("\n").filter((c) => c !== "");
+  const later2 = log([], own);
+  const [last] = log(["-1"]);
+  return later2.find((c) => !recorded.has(c)) ?? (last === void 0 || own.includes(last) || later2.includes(last) ? void 0 : last);
+}
+function tamperIssues(project, unit, doc, globs, repo, commits, reopen2 = false) {
+  const fix = reopen2 ? "else change it with a new milestone (/specstral:plan)." : FIX;
   const spec = project.rel(doc.path);
   const line = doc.fields.find((f) => f.key === "ac_test_commits")?.line;
   const issue = (path, message, next3, at) => ({ level: "error", path, line: at, rule: "tamper", message, next: next3 });
@@ -1701,29 +1715,29 @@ function tamperIssues(project, unit, doc, globs, repo, commits) {
   for (const commit of commits) {
     const short = commit.slice(0, 12);
     if (!repo.git(["merge-base", "--is-ancestor", commit, repo.tip]).ok) {
-      issues.push(issue(spec, `AC-test commit ${short} of ${unit.id} is not in the history of ${repo.label}.`, `restore the history that holds it (no rebase or reset past an AC-test commit); ${FIX}`, line));
+      issues.push(issue(spec, `AC-test commit ${short} of ${unit.id} is not in the history of ${repo.label}.`, `restore the history that holds it (no rebase or reset past an AC-test commit); ${fix}`, line));
       continue;
     }
     const shape = commitShape(repo, globs, commit);
     if (shape.merge) {
-      issues.push(issue(spec, `AC-test commit ${short} of ${unit.id} is a merge.`, `the AC-test commit is one plain commit of test files; ${FIX}`, line));
+      issues.push(issue(spec, `AC-test commit ${short} of ${unit.id} is a merge.`, `the AC-test commit is one plain commit of test files; ${fix}`, line));
       continue;
     }
     for (const file of shape.outside) {
-      issues.push(issue(spec, `AC-test commit ${short} of ${unit.id} touches ${escapeControl(rootPath(repo, file))}, which is not under the test paths.`, `an AC-test commit holds only test files; add the path to ## Test paths in testing.md when it is a test helper or fixture, else ${FIX}`, line));
+      issues.push(issue(spec, `AC-test commit ${short} of ${unit.id} touches ${escapeControl(rootPath(repo, file))}, which is not under the test paths.`, `an AC-test commit holds only test files; add the path to ## Test paths in testing.md when it is a test helper or fixture, ${reopen2 ? fix : `else ${FIX}`}`, line));
     }
   }
-  const recorded = new Set(commits);
+  const recorded = /* @__PURE__ */ new Set([...commits, ...siblingCommits(project, unit)]);
   for (const file of acTestFiles(repo, globs, commits)) {
     const path = escapeControl(rootPath(repo, file));
     if (repo.checkedOut && repo.git(["--literal-pathspecs", "status", "--porcelain", "--", file]).stdout.trim() !== "") {
-      issues.push(issue(path, `AC test of ${unit.id} has an uncommitted change.`, `undo it with ${restore(file)}; ${FIX}`));
+      issues.push(issue(path, `AC test of ${unit.id} has an uncommitted change.`, reopen2 ? `undo it with ${restore(file)}, then run specstral set ${unit.id} building again.` : `undo it with ${restore(file)}; ${FIX}`));
       continue;
     }
-    const last = repo.git(["--literal-pathspecs", "log", "-1", "--format=%H", "--end-of-options", repo.tip, "--", file]).stdout.trim();
-    if (last === "" || recorded.has(last)) continue;
-    const what = repo.git(["cat-file", "-e", `${repo.tip}:${file}`]).ok ? "changed" : "deleted";
-    issues.push(issue(path, `AC test of ${unit.id} was ${what} in ${last.slice(0, 12)}, after its AC-test commit.`, `restore it from the AC-test commit; ${FIX}`));
+    const bad = unrecordedChange(repo, file, commits.filter((c) => touched(repo, c).includes(file)), recorded);
+    if (bad === void 0) continue;
+    const what = repo.git(["cat-file", "-e", `${bad}:${file}`]).ok ? "changed" : "deleted";
+    issues.push(issue(path, `AC test of ${unit.id} was ${what} in ${bad.slice(0, 12)}, after its AC-test commit.`, reopen2 ? `make the change with a new milestone (/specstral:plan): ${unit.id} is done, and its AC tests changed in a commit that no milestone recorded.` : `restore it from the AC-test commit; ${FIX}`));
   }
   return issues;
 }
@@ -1838,6 +1852,23 @@ function checklist(project, unit) {
 function checklistClosed(list2) {
   return list2.exists && list2.open.length === 0 && list2.malformed.length === 0 && list2.closed.length > 0;
 }
+var INITIATIVES2 = ".specstral/initiatives/";
+function isReopened(project, unit) {
+  if (unit.type !== "M" || !["defined", "building"].includes(project.status(unit) ?? "")) return false;
+  const log = git(project.root, [...NO_SIGNATURE, "log", "--full-history", "--no-renames", "--no-textconv", "--no-ext-diff", "--format=%H", "-G^status:.*done", "HEAD", "--", `:(glob)${INITIATIVES2}*/milestones/${unit.id}-*/spec.md`]);
+  return log.stdout.split("\n").filter((c) => log.ok && c !== "").some(
+    (commit) => git(project.root, ["ls-tree", "-r", "-z", "--name-only", commit, "--", INITIATIVES2]).stdout.split("\0").some((path) => {
+      const [, , , milestones, folder = "", file, ...deeper] = path.split("/");
+      if (milestones !== "milestones" || file !== "spec.md" || deeper.length > 0 || parseUnitName(folder)?.id !== unit.id) return false;
+      return scalar(parseDoc(path, git(project.root, ["cat-file", "blob", `${commit}:${path}`]).stdout), "status") === "done";
+    })
+  );
+}
+function milestoneCommand(project, unit) {
+  const doc = project.doc(unit.file);
+  const uat = project.status(unit) === "building" && checklistClosed(checklist(project, unit)) && doc && scalar(doc, "uat") === "yes";
+  return uat || isReopened(project, unit) ? `/specstral:uat ${unit.id}` : `/specstral:build ${unit.id}`;
+}
 function verifyHash(unit, type, raw, doc) {
   const recorded = scalar(doc, "spec_hash");
   if (recorded !== unitHash(type, raw)) {
@@ -1845,7 +1876,7 @@ function verifyHash(unit, type, raw, doc) {
     throw refuse(
       "spec-hash",
       `${unit.id} ${file} changed after approval${recorded ? "" : " (no spec_hash recorded)"}.`,
-      `undo the edit, or get the user's yes to the change and run specstral set ${unit.id} defined --approve.`
+      scalar(doc, "status") === "done" ? `undo the edit; a done milestone takes no new approval.` : `undo the edit, or get the user's yes to the change and run specstral set ${unit.id} defined --approve.`
     );
   }
 }
@@ -1854,13 +1885,35 @@ function acTestsDone(project, unit, doc) {
   if (!hasCurrentRecord(doc)) {
     throw refuse("ac-tests", `${id} has no AC-test commit recorded under its current approval (${(scalar(doc, "spec_hash") ?? "").slice(0, 12)}).`, `commit the AC tests, see them fail, and run specstral set ${id} building --ac-tests; after an amendment, the new approval needs a new AC-test commit.`);
   }
+  const issues = tamperCheck(project, unit, doc);
+  const [first2] = issues;
+  if (first2) throw refuse("tamper", issues.map((i) => `${i.path}: ${i.message}`).join(" "), `${first2.next} Run specstral check ${id} for the list.`);
+}
+function tamperCheck(project, unit, doc, reopen2 = false) {
+  const id = unit.id;
   const globs = testGlobs(project);
   if (globs.length === 0) throw refuse("test-paths", `no globs under ## Test paths in .specstral/testing.md, and the tamper check of ${id} needs them.`, 'add one "- `<glob>`" line per test location under ## Test paths.');
   const repos = acTestRepos(project, unit, doc);
   if (repos.broken) throw refuse("workspace", `${repos.broken}, and the tamper check of ${id} reads its history.`, "/specstral:setup");
-  const issues = repos.groups.flatMap(({ repo, commits }) => tamperIssues(project, unit, doc, globs, repo, commits));
-  const [first2] = issues;
-  if (first2) throw refuse("tamper", issues.map((i) => `${i.path}: ${i.message}`).join(" "), `${first2.next} Run specstral check ${id} for the list.`);
+  return repos.groups.flatMap(({ repo, commits }) => tamperIssues(project, unit, doc, globs, repo, commits, reopen2));
+}
+function reopen(project, unit, raw, doc) {
+  const id = unit.id;
+  const initiative = unit.parent ? project.unit(unit.parent) : void 0;
+  const state = initiative && project.status(initiative);
+  if (state !== "active") throw refuse("transition", `${unit.parent} of ${id} is ${state ?? "without a status"}, and only a done milestone of an active initiative can be reopened.`, "change released work with /specstral:quick, or with a new initiative (/specstral:plan).");
+  const type = scalar(doc, "type") ?? "";
+  if (!["feature", "guard", "docs"].includes(type)) throw refuse("transition", `${id} is a done ${type} milestone; only a feature, guard, or docs milestone can be reopened.`, "make the change with a new milestone (/specstral:plan).");
+  const other = project.milestones(unit.parent ?? "").find((m) => m.id !== id && project.status(m) === "building");
+  if (other) throw refuse("transition", `${other.id} is building, and ${id} can be reopened only while no other milestone of ${unit.parent} is.`, `finish ${other.id} first (${milestoneCommand(project, other)}).`);
+  verifyHash(unit, "M", raw, doc);
+  workspaceStart(project, unit, doc, false, false);
+  if (isFeature(doc)) reopenTamper(project, unit, doc);
+  return { status: "building" };
+}
+function reopenTamper(project, unit, doc) {
+  const issues = tamperCheck(project, unit, doc, true);
+  if (issues.length > 0) throw refuse("tamper", issues.map((i) => `${i.path}: ${i.message}`).join(" "), [...new Set(issues.map((i) => i.next))].join(" "));
 }
 function workspaceStart(project, unit, doc, acTests, named) {
   const ws = readWorkspace(project);
@@ -1990,6 +2043,10 @@ function setWorkUnit(project, unit, type, raw, doc, from, to, approve, acTests, 
     return { status: "defined", spec_hash: unitHash(type, raw) };
   }
   if (to === "building") {
+    if (type === "M" && from === "done") {
+      if (acTests) throw refuse("transition", `${id} is done; its AC-test commit is recorded, and a new one needs a new approval first.`, `/specstral:uat ${id} reopens it and takes a change through its approval.`);
+      return reopen(project, unit, raw, doc);
+    }
     if (!["defined", "building"].includes(from)) throw refuse("transition", `${id} is ${from}; building needs defined (or building, for a resume).`, from === "planned" ? `define and approve it first (/specstral:define ${id}).` : "run specstral status for the next command.");
     workspaceStart(project, unit, doc, acTests, named !== void 0);
     if (!acTests) return { status: "building" };
@@ -2134,14 +2191,13 @@ function nextCommand(project, git2, workspace, branchDone) {
   if (working) return `/specstral:quick ${working.id}`;
   const initiative = activeInitiative(project);
   const milestones = initiative ? milestoneList(project, initiative) : [];
+  const reopened = git2 && milestones.find((m) => m.unit && isReopened(project, m.unit));
+  if (reopened) return `/specstral:uat ${reopened.id}`;
   const current = milestones.find((m) => milestoneStatus(project, m) !== "done");
   if (current) {
     const status = milestoneStatus(project, current);
-    const doc = current.unit && project.doc(current.unit.file);
-    const uat = doc ? scalar(doc, "uat") : void 0;
     if (status === "planned") return `/specstral:define ${current.id}`;
-    if (current.unit && status === "building" && checklistClosed(checklist(project, current.unit)) && uat === "yes") return `/specstral:uat ${current.id}`;
-    if (status === "defined" || status === "building") return `/specstral:build ${current.id}`;
+    if (current.unit && (status === "defined" || status === "building")) return milestoneCommand(project, current.unit);
   }
   if (initiative && milestones.length > 0 && !current) return `/specstral:release ${initiative.id}`;
   const done = quicks.find((q) => project.status(q) === "done");

@@ -4,11 +4,11 @@ import { QUICK_ACS } from '../caps.ts';
 import { parse } from '../args.ts';
 import { writableProject } from '../context.ts';
 import { setFields } from '../frontmatter-edit.ts';
-import { head } from '../git.ts';
+import { NO_SIGNATURE, git, head } from '../git.ts';
 import { unitHash } from '../hash.ts';
-import { escapeControl, refuse, usage } from '../issues.ts';
+import { escapeControl, refuse, usage, type Issue } from '../issues.ts';
 import { contentLines, findSection, list, parseDoc, scalar, type Doc } from '../markdown.ts';
-import type { Project, Unit } from '../project.ts';
+import { parseUnitName, type Project, type Unit } from '../project.ts';
 import { STATES } from '../schema.ts';
 import { clientBranch, clientChanges, clientDefault, clientGit, hasClientBranch, listedClientCommits, readWorkspace, refusedConfig, unknownDefault, workspacePrefix } from '../workspace.ts';
 
@@ -45,6 +45,32 @@ export function checklistClosed(list: Checklist): boolean {
   return list.exists && list.open.length === 0 && list.malformed.length === 0 && list.closed.length > 0;
 }
 
+const INITIATIVES = '.specstral/initiatives/';
+
+// A reopened milestone (.specstral/architecture/work-units.md ## States): it is defined or building,
+// and a commit in the history of HEAD holds its spec.md as done. The search goes by the milestone ID,
+// so a changed slug does not hide the commit. The spec.md of each commit that touches a line like the
+// status is parsed, as the body can hold such a line too.
+export function isReopened(project: Project, unit: Unit): boolean {
+  if (unit.type !== 'M' || !['defined', 'building'].includes(project.status(unit) ?? '')) return false;
+  const log = git(project.root, [...NO_SIGNATURE, 'log', '--full-history', '--no-renames', '--no-textconv', '--no-ext-diff', '--format=%H', '-G^status:.*done', 'HEAD', '--', `:(glob)${INITIATIVES}*/milestones/${unit.id}-*/spec.md`]);
+  return log.stdout.split('\n').filter((c) => log.ok && c !== '').some((commit) =>
+    git(project.root, ['ls-tree', '-r', '-z', '--name-only', commit, '--', INITIATIVES]).stdout.split('\0').some((path) => {
+      const [, , , milestones, folder = '', file, ...deeper] = path.split('/');
+      if (milestones !== 'milestones' || file !== 'spec.md' || deeper.length > 0 || parseUnitName(folder)?.id !== unit.id) return false;
+      return scalar(parseDoc(path, git(project.root, ['cat-file', 'blob', `${commit}:${path}`]).stdout), 'status') === 'done';
+    }),
+  );
+}
+
+// The command that goes on with a milestone that is defined or building
+// (.specstral/architecture/cli.md ## CLI, rows 4a, 6, and 7).
+export function milestoneCommand(project: Project, unit: Unit): string {
+  const doc = project.doc(unit.file);
+  const uat = project.status(unit) === 'building' && checklistClosed(checklist(project, unit)) && doc && scalar(doc, 'uat') === 'yes';
+  return uat || isReopened(project, unit) ? `/specstral:uat ${unit.id}` : `/specstral:build ${unit.id}`;
+}
+
 function verifyHash(unit: Unit, type: 'M' | 'Q', raw: string, doc: Doc): void {
   const recorded = scalar(doc, 'spec_hash');
   if (recorded !== unitHash(type, raw)) {
@@ -52,7 +78,7 @@ function verifyHash(unit: Unit, type: 'M' | 'Q', raw: string, doc: Doc): void {
     throw refuse(
       'spec-hash',
       `${unit.id} ${file} changed after approval${recorded ? '' : ' (no spec_hash recorded)'}.`,
-      `undo the edit, or get the user's yes to the change and run specstral set ${unit.id} defined --approve.`,
+      scalar(doc, 'status') === 'done' ? `undo the edit; a done milestone takes no new approval.` : `undo the edit, or get the user's yes to the change and run specstral set ${unit.id} defined --approve.`,
     );
   }
 }
@@ -64,13 +90,42 @@ function acTestsDone(project: Project, unit: Unit, doc: Doc): void {
   if (!hasCurrentRecord(doc)) {
     throw refuse('ac-tests', `${id} has no AC-test commit recorded under its current approval (${(scalar(doc, 'spec_hash') ?? '').slice(0, 12)}).`, `commit the AC tests, see them fail, and run specstral set ${id} building --ac-tests; after an amendment, the new approval needs a new AC-test commit.`);
   }
+  const issues = tamperCheck(project, unit, doc);
+  const [first] = issues;
+  if (first) throw refuse('tamper', issues.map((i) => `${i.path}: ${i.message}`).join(' '), `${first.next} Run specstral check ${id} for the list.`);
+}
+
+function tamperCheck(project: Project, unit: Unit, doc: Doc, reopen = false): Issue[] {
+  const id = unit.id;
   const globs = testGlobs(project);
   if (globs.length === 0) throw refuse('test-paths', `no globs under ## Test paths in .specstral/testing.md, and the tamper check of ${id} needs them.`, 'add one "- `<glob>`" line per test location under ## Test paths.');
   const repos = acTestRepos(project, unit, doc);
   if (repos.broken) throw refuse('workspace', `${repos.broken}, and the tamper check of ${id} reads its history.`, '/specstral:setup');
-  const issues = repos.groups.flatMap(({ repo, commits }) => tamperIssues(project, unit, doc, globs, repo, commits));
-  const [first] = issues;
-  if (first) throw refuse('tamper', issues.map((i) => `${i.path}: ${i.message}`).join(' '), `${first.next} Run specstral check ${id} for the list.`);
+  return repos.groups.flatMap(({ repo, commits }) => tamperIssues(project, unit, doc, globs, repo, commits, reopen));
+}
+
+// The reopen of a done milestone (.specstral/architecture/work-units.md ## States, Q-043). The other
+// building milestone comes before the spec and the tests: its unfinished work can be in a shared
+// test file, and the next step of the tamper check would undo it.
+function reopen(project: Project, unit: Unit, raw: string, doc: Doc): Record<string, string> {
+  const id = unit.id;
+  const initiative = unit.parent ? project.unit(unit.parent) : undefined;
+  const state = initiative && project.status(initiative);
+  if (state !== 'active') throw refuse('transition', `${unit.parent} of ${id} is ${state ?? 'without a status'}, and only a done milestone of an active initiative can be reopened.`, 'change released work with /specstral:quick, or with a new initiative (/specstral:plan).');
+  const type = scalar(doc, 'type') ?? '';
+  if (!['feature', 'guard', 'docs'].includes(type)) throw refuse('transition', `${id} is a done ${type} milestone; only a feature, guard, or docs milestone can be reopened.`, 'make the change with a new milestone (/specstral:plan).');
+  const other = project.milestones(unit.parent ?? '').find((m) => m.id !== id && project.status(m) === 'building');
+  if (other) throw refuse('transition', `${other.id} is building, and ${id} can be reopened only while no other milestone of ${unit.parent} is.`, `finish ${other.id} first (${milestoneCommand(project, other)}).`);
+  verifyHash(unit, 'M', raw, doc);
+  workspaceStart(project, unit, doc, false, false);
+  if (isFeature(doc)) reopenTamper(project, unit, doc);
+  return { status: 'building' };
+}
+
+function reopenTamper(project: Project, unit: Unit, doc: Doc): void {
+  const issues = tamperCheck(project, unit, doc, true);
+  // check runs no tamper check on a done unit, so the refusal gives every next step.
+  if (issues.length > 0) throw refuse('tamper', issues.map((i) => `${i.path}: ${i.message}`).join(' '), [...new Set(issues.map((i) => i.next))].join(' '));
 }
 
 // The start of a unit in workspace mode (.specstral/architecture/workspace-flow.md ## The start): it
@@ -247,6 +302,10 @@ function setWorkUnit(project: Project, unit: Unit, type: 'M' | 'Q', raw: string,
     return { status: 'defined', spec_hash: unitHash(type, raw) };
   }
   if (to === 'building') {
+    if (type === 'M' && from === 'done') {
+      if (acTests) throw refuse('transition', `${id} is done; its AC-test commit is recorded, and a new one needs a new approval first.`, `/specstral:uat ${id} reopens it and takes a change through its approval.`);
+      return reopen(project, unit, raw, doc);
+    }
     if (!['defined', 'building'].includes(from)) throw refuse('transition', `${id} is ${from}; building needs defined (or building, for a resume).`, from === 'planned' ? `define and approve it first (/specstral:define ${id}).` : 'run specstral status for the next command.');
     workspaceStart(project, unit, doc, acTests, named !== undefined);
     if (!acTests) return { status: 'building' };
