@@ -74,6 +74,7 @@ export const REFERENCE_CAPS: Record<string, number> = {
   'references/review-strict.md': 400,
   'references/setup-facts.md': 1_100,
   'references/setup-workspace.md': 4_100,
+  'references/skip-marker.md': 700,
   'references/triage-ask.md': 1_100,
   'references/triage-check.md': 3_000,
   'references/triage-commit.md': 1_400,

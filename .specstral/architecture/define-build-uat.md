@@ -32,7 +32,7 @@ Invariants (for `feature` milestones; other types follow `milestone-types.md`):
 3. The builder never edits an AC test. It reports a wrong AC test. Every AC-test fix is a gate-3 question; when a test writer wrote the AC tests, it proposes the fix. Why: test tampering is a real failure mode, and the AC tests define "done".
 4. An approved AC change (amendment, AC-test fix, re-define) gets a new approval and a new AC-test commit with its `--ac-tests` record (`work-units.md` `## Rigor`).
 5. Review (`review.md`), then verify: the real checks (tests, lint, type check, build), the DoD in `constitution.md`, `specstral check M-###` (AC traceability and tamper check), and a session check for each `feature` AC whose result shows only in a running environment that `testing.md` names; the `verify` item records its command and result, and one that could not run is a `blocker` finding (`plugin/references/build-rules.md` `## Invariants`, step 8). Why: `uat` then shows it as evidence and asks the user only what needs a person, and a `uat: no` milestone cannot close past it unseen.
-6. Push only after verify is green, with the draft PR and the CI wait (step 9 of `build-rules.md`; the PR body: `plugin/skills/build/SKILL.md` `## Output`). Why: CI sees only green heads, although the AC-test commit is red. Without a remote or CI, the local checks decide.
+6. Push only after verify is green, with the draft PR and the CI wait (step 9 of `build-rules.md`; the PR body: `plugin/skills/build/SKILL.md` `## Output`). Why: CI sees only green heads, although the AC-test commit is red. Without a remote or CI, the local checks decide. The close commit that follows gets no CI run of its own when the skip marker is safe (`git.md` `## Commits`, Q-041).
 
 Other rules:
 

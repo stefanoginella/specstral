@@ -22,6 +22,8 @@ export const MODEL = 'claude-opus-5-6';
 export const AGENT_MODELS = { ANTHROPIC_DEFAULT_OPUS_MODEL: 'claude-opus-5-6', ANTHROPIC_DEFAULT_SONNET_MODEL: 'claude-sonnet-5-6' };
 export const JUDGE = 'claude-haiku-5-5';
 export const MIN_LEFT = 1;
+// .specstral/architecture/eval-reach.md ## Files and driver.
+const MAP_COMMIT_RULE = `Next: a changed ${MAP_FILE} goes in the next work commit (code or a fix round) before the push that starts CI, else in the close commit, which then has no skip marker; never in a commit of its own or an AC-test commit.`;
 
 interface Grader { name: string; passed: boolean; scored?: boolean }
 interface Run { score: number; costUsd?: number; durationSeconds?: number; startedAt?: string; error?: unknown; tracePath?: string | null; graders?: Grader[] }
@@ -153,13 +155,15 @@ export function mapRuns(map: ReachMap, out: string, files: Set<string>): number 
   return added;
 }
 
-function updateMap(out: string): number {
+// Adds the runs of `out` to the reach map, and prints the count and the commit that takes the changed map.
+function updateMap(out: string): void {
   const path = join(ROOT, MAP_FILE);
   const map = readMap(path);
   const added = mapRuns(map, out, pluginFiles(ROOT));
   pruneMap(map, loadCases(join(ROOT, 'evals')).map((c) => c.name));
   writeMap(path, map);
-  return added;
+  console.log(`reach map: ${added} runs added`);
+  console.log(MAP_COMMIT_RULE);
 }
 
 // The reached cases, longest recorded run first (a case with no recorded run first of all), with the rules and the
@@ -266,7 +270,7 @@ async function drive(o: { out: string; cap: number; runs: number; lanes: number;
   };
   await Promise.all(Array.from({ length: o.lanes }, lane));
   console.log(summary(readAggregates(o.out)));
-  console.log(`reach map: ${updateMap(o.out)} runs added`);
+  updateMap(o.out);
   return status;
 }
 
@@ -294,9 +298,9 @@ if (import.meta.main) {
   if (values.summary) {
     console.log(summary(readAggregates(out)));
   } else if (values.map) {
-    console.log(`reach map: ${updateMap(out)} runs added`);
+    updateMap(out);
   } else if (values.clean) {
-    console.log(`reach map: ${updateMap(out)} runs added`);
+    updateMap(out);
     const targets = cleanTargets(readAggregates(out), [tmpdir(), '/tmp']);
     clean(targets);
     console.log(`removed ${targets.length} kept run folders`);

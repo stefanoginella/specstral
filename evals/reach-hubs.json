@@ -182,6 +182,11 @@
    "cases": ["build-workspace", "quick-workspace", "uat-workspace"]
   },
   {
+   "bullet": "Part: skip marker",
+   "lines": ["- `<plugin root>/references/skip-marker.md`:"],
+   "cases": ["quick-close-ci", "quick-close-other-file", "build-close-ci", "uat-close-ci", "uat-close-ci-no-blocker", "uat-close-ci-red"]
+  },
+  {
    "bullet": "Order: set building, resume",
    "lines": ["- The order", "1. `specstral set"],
    "cases": ["build-lean", "build-guard", "build-design", "review-docs"]
@@ -404,7 +409,7 @@
   {
    "bullet": "Done: remote",
    "lines": ["- With a"],
-   "cases": ["build-guard"]
+   "cases": ["build-guard", "quick-close-ci", "quick-close-other-file", "build-close-ci", "uat-close-ci", "uat-close-ci-no-blocker", "uat-close-ci-red"]
   },
   {
    "bullet": "Done: checklist",
