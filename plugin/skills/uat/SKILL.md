@@ -1,6 +1,6 @@
 ---
 name: uat
-description: Let the user check what only a person can check on one built milestone, fix what they report, and record their acceptance. Usage: /specstral:uat M-### [focus]
+description: Let the user check a built milestone, or try a done one, fix what they report, and record their acceptance. Usage: /specstral:uat M-### [focus]
 disable-model-invocation: true
 hooks:
   PreToolUse:
@@ -15,13 +15,14 @@ hooks:
 
 ## Goal
 
-The user's acceptance of one milestone that `build` finished and that has a check only a person can make. The user makes those checks, decides the open blockers, and reports issues in the chat; the session gets bugs and small changes fixed under the build rules, routes bigger changes, and sets the milestone `done` when the user accepts. The readers are the user, whose time goes only to what needs a person, and later sessions and `release`, which read the `## UAT log` and the decided findings in `report.md`.
+The user's acceptance of one milestone that `build` finished and that has a check only a person can make, or that is `done` and the user tries by hand before the release. The session gets the reported bugs and small changes fixed under the build rules, routes bigger changes, and sets the milestone `done` when the user accepts. The readers are the user, and later sessions and `release`, which read the `## UAT log` and the decided findings in `report.md`.
 
-Good looks like: human actions only for what no automated check can see, often none; each issue handled in one pass, with one log line; each fix proven by a test that failed before it. Failure modes to avoid: a human action for an AC that a test, an eval case, or a session run already proves; a fix without a failing test first; an AC test edited to fit a fix; a behavior change without gate 3; a bigger change built in this session; `done` before the user accepts.
+Good looks like: human actions only for what no automated check can see, often none; each fix proven by a test that failed before it. Failure modes to avoid: a human action for an AC that a test, an eval case, or a session run already proves; a fix without a failing test first; an AC test edited to fit a fix; a behavior change without gate 3; a bigger change built in this session; `done` before the user accepts.
 
 ## Read first
 
 - `${CLAUDE_PLUGIN_ROOT}/references/start.md`, and run it with the milestone ID, or by its no-ID rule without one.
+- `${CLAUDE_PLUGIN_ROOT}/references/uat-done.md`, before the first message, only for a milestone that is or was `done` (`git log --oneline -G'^status: done' -- ':(glob).specstral/initiatives/*/milestones/M-###-*/spec.md'` prints a commit).
 - `${CLAUDE_PLUGIN_ROOT}/references/build-rules.md`, before the first message: the work rules, and its live-write and skip-marker parts.
 - `${CLAUDE_PLUGIN_ROOT}/references/close.md`
 - `${CLAUDE_PLUGIN_ROOT}/references/test-quality.md`, before the first fix.
@@ -80,5 +81,6 @@ Good looks like: human actions only for what no automated check can see, often n
 ## Stop and ask when
 
 - The milestone is not `building`, its checklist has open items (run `/specstral:build M-###` first), or it has `uat: no` (`build` sets it `done`).
+  - Not for one that is or was `done`: `uat-done.md` decides.
 - A gate-3 question (above).
 - A fix finding is still open after 2 fix rounds: it becomes a `- F-##:` blocker; show it to the user.

@@ -44,7 +44,7 @@ Only the CLI writes states (`specstral set`). It refuses transitions in the wron
 | Unit | States | Main file (holds the status) |
 |---|---|---|
 | Initiative | `active` → `released` | `initiatives/I-###-slug/plan.md` |
-| Milestone | `planned` → `defined` → `building` → `done` | `initiatives/…/milestones/M-###-slug/spec.md` |
+| Milestone | `planned` → `defined` → `building` → `done` (→ `building`: a reopen, below) | `initiatives/…/milestones/M-###-slug/spec.md` |
 | Quick | `planned` → `defined` → `building` → `done` → `released` | `quick/Q-###-slug.md` |
 
 Initial states (written by `specstral new`): initiative `active`, milestone `planned`, quick `planned`. A milestone row (`file-contracts.md` `## Frontmatter and section contracts`) has no status field: it is `planned`.
@@ -54,9 +54,18 @@ Transition rules:
 - `planned`: editable. A `planned` milestone is a row in `## Milestones` of the initiative `plan.md` (ID, slug, type, rigor, goal, scope sketch), with no folder, until `define` starts it. `define` creates the folder and a `planned` `spec.md` from the row (`specstral new M-###`), and the row becomes an index row that keeps only the ID and the slug. Why: a milestone fact lives in one place, its row until `define`, then its `spec.md` (`principles.md` `## Artifacts and context`).
 - Approval hash: `spec_hash` is a sha256 of the frozen part of the unit. Milestone: `spec.md` without the CLI-owned fields (`file-contracts.md` `## Frontmatter and section contracts`). Quick: the `title` and `type` fields and the `## Spec` section of `Q-###.md`. Why: the quick file also holds the build record, which changes during the build, and a rigor change during a quick changes who does the work, not the WHAT (`release-and-quick.md` `## quick`).
 - Approval has one path: `specstral set <ID> defined --approve`. The model runs it only right after the user's yes at gate 1 or gate 3. It records a new hash, and it refuses while the spec has open questions (`file-contracts.md` `## Frontmatter and section contracts`). It is allowed from `planned`, `defined` (re-define), and `building` (amendment or re-define).
-- `building` needs `defined` (or `building`, for a resume) and a matching hash. Every other `set` on a `defined` or `building` unit also verifies the hash and refuses on a mismatch. Why: edits after approval are caught at every step, also on resume.
+- `building` needs `defined` (or `building`, for a resume; or a `done` milestone, for a reopen, below) and a matching hash. Every other `set` on a `defined` or `building` unit also verifies the hash and refuses on a mismatch. Why: edits after approval are caught at every step, also on resume.
 - `--ac-tests` (with `building`) adds the current commit, or the commit that `--commit <sha>` names, to the unit's AC-test commits, only when the tamper check would accept it: one plain commit of test files only, in the history of HEAD, and not yet recorded (`cli.md` `## CLI`). It is allowed once per approval. Why: the agent that the tamper check watches cannot move the pointer (`define-build-uat.md` `## build`).
 - Milestone or quick `done` needs no open checklist items and a passing tamper check. A `feature` unit also needs an AC-test commit recorded under its current approval. Why: an amendment needs new AC tests (`define-build-uat.md` `## build`), and a build that skips the AC-test commit passes a tamper check with no commits. Open blockers are allowed; they are decided in `uat` or at gate 2 (`define-build-uat.md` `## build`).
+- Reopen (Q-043): `specstral set M-### building` takes a `done` milestone back to `building`, so that `uat` can fix what the user finds by hand before the release (`define-build-uat.md` `## uat`). It writes only the state: `spec_hash` and `ac_test_commits` stay, so an unchanged spec needs no new approval and no new AC-test commit. Else it changes nothing, and the refusal names the reason and the next step. It needs all of these:
+  - The type is `feature`, `guard`, or `docs` (Q-043 D-04). Why: after `done`, the code is the truth for a design, and a `spike` has nothing to try.
+  - The initiative is `active`. Why: released work changes through a quick or a new initiative.
+  - No other milestone of the initiative is `building` (Q-043 D-02). Why: both share one branch, and the AC tests of an unfinished milestone can be red by design, so the checks of a fix would fail. So also after the reopen: while a reopened milestone of the initiative is `building`, `specstral set` refuses to start another one, and a reopened `defined` one goes back to `building` only when no other is.
+  - The spec matches the approval hash. The next step is to undo the edit: a `done` milestone takes no new approval.
+  - A `feature` milestone passes the tamper check (`cli.md` `## CLI`). The next step is to undo an uncommitted change; for a committed one, a new milestone.
+  - In workspace mode, the start refusals of `workspace-flow.md` `## The start` pass.
+- A quick has no reopen. Why: it is small, and a new quick changes it after the release.
+- A reopened milestone is one that is `defined` or `building` while a commit in the history of the current branch holds its `spec.md` as `done`. It goes back to `done` by the same rules as every milestone, only through `uat`, after the user accepts again. Why: the history already holds the fact, so no new field can go stale.
 - Initiative `released` needs all its milestones `done`. Quick `released` needs `done`.
 - Roadmap Next and Later items are rows, not folders, until `plan` starts them.
 
