@@ -30,7 +30,6 @@ Good looks like: acceptance criteria that a test can check from outside, with th
 - `design`: the design method, `${CLAUDE_PLUGIN_ROOT}/references/design.md`.
 - `${CLAUDE_PLUGIN_ROOT}/references/define-variants.md`: a `strict` milestone or a type other than `feature`, before the first write of `spec.md` or `plan.md`.
 - `strict`: `${CLAUDE_PLUGIN_ROOT}/templates/milestone-plan.md` and `${CLAUDE_PLUGIN_ROOT}/references/test-quality.md`, before you write `plan.md`.
-- The lens rules, before gate 1 (not for a `spike`): `awk '/^(- |#)/{p=/^- Lens/} p' '${CLAUDE_PLUGIN_ROOT}/agents/reviewer.md' '${CLAUDE_PLUGIN_ROOT}/references/review.md'`.
 
 ## Invariants
 
@@ -49,13 +48,12 @@ Good looks like: acceptance criteria that a test can check from outside, with th
   - `## Open questions`: `- <question>`, only while a question is open.
   - Frontmatter: the `type` and `rigor` that `specstral new M-###` wrote (the user can change the rigor at gate 1), and `uat` (below).
   Why: `build` and `specstral check` parse these sections.
-- `strict`: also write `plan.md`, by `define-variants.md`.
 - `uat` of a `feature` milestone: `yes` when an AC needs a person, a check that no test, eval case, or session run can prove: for example a subjective look or the design, how text reads on screen, a live session that a person drives, a live service, or credentials. Else `no`, also for what tests prove and for a result in a running environment that the AC tests do not run, which `build` checks with a `testing.md` tool (a CLI, an MCP, a local environment). The other types have a fixed value that `specstral check` names. Why: the user's time goes only to what needs a person; gate 1 shows the value, so the user can still ask for `yes`.
 - `design`: the interview and the direction pick of `references/design.md` `## Define`, before gate 1.
 - A `feature` milestone that changes UI: its ACs use the screen names of the `.specstral/design.md` `## Screens` list. Ask whether the user has a design-tool frame for a screen it changes; record it as an `- Existing design:` scope line. Why: `build` compares those screens with their design.
 - Show the user each conflict between the spec and `constitution.md`. Never resolve one silently. Why: the constitution holds the user's non-negotiables.
 - Gate 1 is one question: show the goal, the acceptance criteria, the `uat` value (and the session check a `no` rests on), the rigor, the expected review lenses, and the `D-##` rows; for `strict`, also the `## Approach` of `plan.md` (the shape and each choice with its reason), then the tasks and the test design. Ask whether the user approves the milestone as written. One approval covers `spec.md` and `plan.md`. Run `specstral set M-### defined --approve` only right after the user's yes. When the CLI refuses, fix what its message names; when the fix changes the goal, scope, or ACs that the user saw, ask again. Why: an approval of choices that the user did not see is a blind yes; the approval hash records the user's decision, and nothing else may create it.
-- Expected review lenses, at gate 1: each lens that always runs, by its own name, also inside a set such as `combined`; each extra lens (one with a trigger, or the `security` reviewer) that the ACs, the scope, or a sensitive path of `constitution.md` make likely, with its reason; and that the build adds the lenses that its diff needs. When the user adds or removes a lens with a trigger there: a `D-##` row, then gate 1 again with that row. A lens that always runs, and `security`, stay: say so. Never write the full list to `spec.md`, because `build` could take that guess as final. Why: the user sees what the rigor means for the review.
+- Expected review lenses, at gate 1 (`spike`: by `define-variants.md`): read the lens rules: `awk '/^(- |#)/{p=/^- Lens/} p' '${CLAUDE_PLUGIN_ROOT}/agents/reviewer.md' '${CLAUDE_PLUGIN_ROOT}/references/review.md'`. An extra lens is one that does not always run for the type and rigor; a `security` reviewer beside `combined` or `guard` is one too. Name each lens that always runs, by its own name, also in a set; each extra lens that a diff can start at this type and rigor, when the ACs, the scope, or a sensitive path of `constitution.md` make it likely, with its reason; and that the build adds the others of that kind that its diff needs. The user can add any extra lens, even one that no diff starts here, or remove one other than `security`: a `D-##` row, then gate 1 again with it. A lens that always runs gets no row: say that it runs already, or stays. Never write the full list to `spec.md`, as `build` could take it as final. Why: the user sees what the rigor means.
 - Edit `spec.md` only before the approval. Why: an edit after it breaks the hash, and `build` refuses to start. (`plan.md` is not hashed: `build` keeps it current.)
 - Without a yes (changes, "not yet", or no answer), the draft stays uncommitted for the next `define`, and the state does not change. Apply the changes, and ask again. In a re-define, tell the user that the draft no longer matches the approved hash, so `build` refuses until they approve it or run `git restore` on it. Why: one commit records the approved spec.
 - A `defined` or `building` milestone can be re-defined: the same flow and a new approval. Why: the user can change the WHAT; a re-approved `building` milestone needs new AC tests in `build`.
@@ -77,10 +75,6 @@ status: defined
 spec_hash: <written by the CLI>
 ---
 
-## Goal
-
-The user saves a link from the terminal and sees it again later. …
-
 ## Acceptance criteria
 
 - AC-01: `bookmarks list` prints the URL and title of a saved link, when the user ran `bookmarks add <url> <title>` before.
@@ -94,7 +88,7 @@ Then one commit after the approval, with the milestone folder, the initiative `p
 - Without a yes: the state is unchanged, nothing is committed, and the summary says what is still open.
 - Each major HOW choice that the interview asked is a `D-##` row, and gate 1 showed the `D-##` rows (and the `## Approach` for `strict`) and the expected review lenses.
 - A `strict` milestone has a `plan.md` with at least one `- T-01:` line and a `## Test design` section; a `lean` milestone has no `plan.md`.
-- `spec.md` has its `uat` value by the rule above, and at least one `- AC-01:` line.
+- `spec.md` has its `uat` value, and at least one `- AC-01:` line.
 - A `design` milestone: the `define` Done-when items of `references/design.md`.
 - After the gate-1 answer (`close.md` ending), the next command: `/specstral:build M-###` after approval, else `/specstral:define M-###`.
 

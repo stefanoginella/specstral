@@ -44,7 +44,7 @@ A fresh context finds what the author missed, and the build ends with each findi
     - `data/API contract`: the diff changes a public interface, a stored data format, a schema, a migration, or a config key.
     - `agent instructions`: the diff changes prompts, skills, agent files, `AGENTS.md`, or `CLAUDE.md`.
     - `documentation quality`: the diff changes behavior that a user sees (a command, an option or flag, an output, a default, a config key), also when it changes no user doc; or the diff changes user docs, or an AC names a doc.
-  - The first review of a `build`, at every type and rigor: a `D-##` row of the approved spec that adds a lens with a trigger gives 1 more `reviewer` with that lens as its set, when no reviewer holds it already; a row that removes one stops its reviewer (`strict`: skipped, with the row as the reason), but never `security` or a lens that always runs. The diff decides every other lens. Why: the user chose it at the approval.
+  - The first review of a `build`: a `D-##` row of the approved spec that adds a lens gives 1 more `reviewer` with that lens as its set, unless one holds it already (`security` inside `combined` or `guard` does not count). A row that removes a lens stops its reviewer (`strict`: skipped, with the row as the reason), but never `security` or a lens that always runs for the type and rigor. The rules above and the diff decide every other lens. Why: the user chose it at the approval.
   - Each reviewer returns a `Checked:` line (its lenses, the files it read, its runs) and a `Files not read:` line. A changed file that no reviewer of a lens read gets one more `reviewer` of that lens, with only those files in `<diff>`, once; a secret file (the `- Secrets:` line of `<plugin root>/references/start.md`) with the reason `secret file` gets none, as the next reviewer meets the same rule.
   Why: an unread file is an unreviewed file.
 - The reviewer's brief puts the long data first, each kind in its own tags, and the request last:
@@ -112,5 +112,5 @@ The record's `## Findings`, one row per finding, the text starting with the bug 
 
 ## Done when
 
-- `strict`: each in-scope Medium+ finding has its verdicts, and each skipped lens is in the `review` item with a reason. `lean`: each in-scope High or Critical finding without confidence `high` has its verdict.
+- `strict`: each in-scope Medium+ finding has its verdicts. `lean`: each in-scope High or Critical finding without confidence `high` has its verdict.
 - Each `fixed in` result after a re-review has its proving check run, or a `closed in text, not proven` blocker.
