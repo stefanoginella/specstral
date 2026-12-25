@@ -58,7 +58,7 @@
 
 **Manual action**: a step that waits for the user (examples: DNS, API keys), a `- <unit ID or setup>: <action>` row in `roadmap.md` `## Manual actions`. Done rows leave. A declined live write becomes one, with its exact command.
 
-**Milestone**: `M-###`: a significant step of an initiative, built in one `build` session. It has a type and a rigor, two separate fields. States: `planned` → `defined` → `building` → `done`. _Avoid_: phase, sprint.
+**Milestone**: `M-###`: a significant step of an initiative, built in one `build` session. It has a type and a rigor, two separate fields. States: `planned` → `defined` → `building` → `done`; a reopen takes it back to `building`. _Avoid_: phase, sprint.
 
 **Milestone row**: a row in `## Milestones` of the initiative `plan.md`. A full row (ID, slug, type, rigor, goal, scope sketch) is a `planned` milestone with no folder. `specstral new M-###` creates the folder and turns it into an index row (ID and slug only).
 
@@ -71,6 +71,8 @@
 **Reach**: a change reaches an eval case when the case's session read a changed file in a recorded run (the reach map), its command skill changed, the hub map lists it for a changed hub bullet, or its own files or fixture state changed (`architecture/eval-reach.md`).
 
 **Record sibling**: `report-<topic>.md` next to a milestone `report.md`: the detail of one section that would take the record past its cap; the section keeps its short form and the link. The last resort, at most 2 per record (`architecture/file-contracts.md` `## Record siblings`). _Avoid_: split file, eval-runs file.
+
+**Reopen**: `specstral set M-### building` on a `done` milestone of the active initiative, so that `uat` fixes what the user found by hand. The approval and the AC-test commits stay; the user accepts the milestone again (`architecture/work-units.md` `## States`). _Avoid_: re-define, revert.
 
 **Remediation group**: the verified Medium+ findings of one bug class in one area of a baseline review, routed to `plan` (with a Critical or High finding) or `quick`, with one neutral backlog row. _Avoid_: fix group, cluster.
 
@@ -88,7 +90,7 @@
 
 **Smoke suite**: the eval run with `--tag smoke`: 1 run, threshold 0.8. A change to `plugin/`, `evals/`, or `src/` runs the smoke cases that it reaches at the end; a milestone also runs the core cases. A heavy case runs in it only by a narrow rule.
 
-**Tamper check**: a `check` rule for `feature` units while `building` and at `set done`: each AC-test commit is in the history of `HEAD` and touches only test files, and each AC test file was last changed in a recorded AC-test commit, with no uncommitted change.
+**Tamper check**: a rule for `feature` units while `building`, at `set done`, and at a reopen: each AC-test commit is in the history of `HEAD` and touches only test files, and each AC test file changed after it only in recorded AC-test commits of the unit or of another milestone of its initiative, with no uncommitted change.
 
 **Token file**: the one code file with the design tokens, at the path that `architecture.md` names. The source of the values: `design.md` never copies them, and mockups hold them inline.
 
