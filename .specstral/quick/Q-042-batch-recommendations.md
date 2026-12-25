@@ -3,7 +3,7 @@ id: Q-042
 title: remove the recommendations phrase
 type: feature
 rigor: lean
-status: done
+status: released
 spec_hash: ba9513effc73bae88bd14a44d583075e33b8faaa70f27a2300b46f4ef1b2e00a
 ac_test_commits:
   - 0899d5b0db40aaa786652e36be9748c3e52367a0 ba9513effc73

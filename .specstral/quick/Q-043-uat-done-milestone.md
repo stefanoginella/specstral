@@ -3,7 +3,7 @@ id: Q-043
 title: try a done milestone by hand in uat
 type: feature
 rigor: lean
-status: done
+status: released
 spec_hash: 7e73c91a10edf2d6ba008ae53e59c873a9532e50b83da3900a8bf3d039f2f630
 ac_test_commits:
   - dffd28af8925b9e8a8adb16c9fc9ec107f46863b 7e73c91a10ed

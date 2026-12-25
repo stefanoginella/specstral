@@ -5,6 +5,27 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/2.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.29.0] - 2026-12-25
+
+You can now try a `done` milestone by hand before its release, and have the bugs that you find fixed without a new milestone.
+
+Closing a unit no longer repeats a CI run that already passed, and interview questions no longer offer a ready phrase to skip the rest.
+
+### Added
+
+- `/specstral:uat M-###` also works on a `done` milestone before the release: it gives you one thing to try for each acceptance criterion.
+- On a `done` milestone, `uat` fixes the bugs and small changes that you report, and then asks you to accept the milestone again.
+- `specstral set M-### building` reopens a `done` milestone.
+
+### Changed
+
+- `build`, `quick`, and `uat` start no CI run for a close commit that changes only `.specstral/` files after CI passed, and `release` waits for no such run.
+- The summary of `/specstral:plan` lists each new decision; the approval question of `define` and `quick` shows the decisions that you left to the agent like every other one.
+
+### Removed
+
+- Interview questions no longer offer the phrase "use your recommendations for the rest"; say in your own words what the agent may choose.
+
 ## [0.28.0] - 2026-12-24
 
 A backlog that stays small: commands add a row only for a proven problem with a real effect or for an idea of yours, `/specstral:triage` checks old rows against the code, and `/specstral:release` shows each new row before you confirm.
@@ -427,6 +448,7 @@ A patch release that fixes a cleanup bug in the test suite.
 
 - The test suite no longer leaves temp folders in the OS temp dir.
 
+[0.29.0]: https://github.com/stefanoginella/specstral/releases/tag/v0.29.0
 [0.27.0]: https://github.com/stefanoginella/specstral/releases/tag/v0.27.0
 [0.26.0]: https://github.com/stefanoginella/specstral/releases/tag/v0.26.0
 [0.25.0]: https://github.com/stefanoginella/specstral/releases/tag/v0.25.0

@@ -3,7 +3,7 @@ id: Q-041
 title: no CI run for a close commit
 type: feature
 rigor: lean
-status: done
+status: released
 spec_hash: 37402afa7d784eb67fdb3181844dcde2bca16c3cbcf17e7468f5d44ddcc19aff
 ac_test_commits:
   - 07add8ab5354b164243afbb427d86afc91301a96 ab4b9684a237
