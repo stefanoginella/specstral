@@ -16,6 +16,7 @@ All lenses are read-only. They run the project only through its test suite, or b
 The lens sets by rigor and unit type (`lean`: one combined lens, plus the security, agent instructions, and documentation quality lenses by their triggers; `strict`: one agent per lens; `design`, `docs`, and `guard` units: their own sets), the mutation run of the `strict` test quality lens, and their whys: `plugin/references/review.md` `## Invariants` (`- Lenses`: the `lean` sets and the triggers), `plugin/references/review-strict.md` `## Invariants` (the `strict` sets), `plugin/references/build-types.md` `## Invariants` (the `design`, `docs`, and `guard` sets), and `plugin/agents/reviewer.md` `## Lenses` (M-036, M-037).
 
 - `strict`: each skipped lens goes in `report.md` with a one-line reason.
+- A `D-##` row of the approved milestone spec that adds a lens or removes an extra one (`define-build-uat.md` `## define`) holds in the review of its `build`, and the diff decides every other lens (Q-044): `plugin/references/review.md` `## Invariants` (`- Lenses`). A re-review, a `uat` fix review, and an ad-hoc review keep their own sets. Why: the user made that choice for the build at the approval.
 
 ## Pipeline
 

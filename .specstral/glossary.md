@@ -50,7 +50,7 @@
 
 **Initiative**: `I-###`: a releasable effort, a full feature or a full first implementation, split into milestones. Minor or major bump. One is `active` at a time, on its `i-###-<slug>` branch. _Avoid_: epic, project.
 
-**Lens**: one read-only review view. Core: spec/intent, correctness, security, simplicity, test quality. Others run in `strict` when the diff or the spec needs them: performance, UI/a11y, data/API contract, agent instructions, documentation quality; the last two also in `lean`.
+**Lens**: one read-only review view. Core: spec/intent, correctness, security, simplicity, test quality. Others run in `strict` when the diff or the spec needs them: performance, UI/a11y, data/API contract, agent instructions, documentation quality; the last two also in `lean`. An extra lens is one that does not always run for the type and rigor of the unit; at the approval in `define`, the user can add one, or remove one other than security, as a `D-##` row that `build` follows.
 
 **Live write**: a write to a service that real users or real money reach (payments, a shop, DNS, email, hosting). A test mode or a sandbox account is not live; without proof, the write is live. It needs the user's yes; a deploy that a unit asks for runs only in `release`.
 
