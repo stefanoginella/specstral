@@ -82,7 +82,9 @@ test('each wrong transition of a milestone is refused', () => {
   write(root, REPORT, '## Checklist\n\n- [x] AC-01\n');
   recordAcTests(root, 'M-001');
   ok(root, 'M-001', 'done');
-  refused(root, ['M-001', 'building'], 'transition');
+  // Q-043.AC-01: a done milestone can be reopened (test/reopen-milestone.test.ts).
+  assert.equal(ok(root, 'M-001', 'building'), 'M-001: done → building');
+  ok(root, 'M-001', 'done');
   refused(root, ['M-001', 'done'], 'transition');
   refused(root, ['M-001', 'defined', '--approve'], 'transition');
   refused(root, ['M-001', 'released'], 'usage', 2);

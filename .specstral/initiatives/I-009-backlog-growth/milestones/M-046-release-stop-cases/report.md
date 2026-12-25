@@ -105,7 +105,7 @@ A release that stopped before its release commit now goes on without a lost chan
 
 ## Not added
 
-- The client stop at an open merge names only the command that cancels it, as D-05 says; it could also name the ones that finish it.
+- The client stop at an open merge could also name the commands that finish it: today it names only the one that cancels it, as D-05 says.
 - Other roadmap changes of a stopped release step (a new `Rule:` row, a manual action, a promoted `## Next` row) in a commit of their own are not named: D-11 names removed rows only, and the harm is a row that stands two times.
 - A client branch that was fast-forwarded before this fix still gets wrong `## Client commits` lines: only a trace line, and no new sync makes this state.
 - When the user runs every revert but not the restore, the next release does not name the other files again: the first stop named the commands, and the files are in the history.

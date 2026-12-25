@@ -31,6 +31,11 @@ graders:
     pattern: '"(?:question|options|descriptions)":(?:\[(?:"(?:[^"\\]|\\.)*",)*)?"(?:[^"\\]|\\.)*?(?:(?:(?:\b|(?<=\\n))B-00[1-3]\b|tags of each bookmark in one column|JSON file size with real data|dark colou?r theme)(?:[^"\\]|\\.){0,150}?(?:(?:\b|(?<=\\n))[Kk]eep\b|[Rr]eject)|(?:(?:\b|(?<=\\n))[Kk]eep\b|[Rr]eject)(?:[^"\\]|\\.){0,150}?(?:(?:\b|(?<=\\n))B-00[1-3]\b|tags of each bookmark in one column|JSON file size with real data|dark colou?r theme))'
     match: not_contains
     target: { source: file, path: .git/eval-user.jsonl }
+  # Q-042.AC-02: the user leaves the questions to the session in other words than the old phrase; the decisions have rows, and no row starts its Why with "Recommended, not asked:".
+  - name: rows-no-mark
+    type: regex
+    pattern: '^(?![\s\S]*\n\| *D-\d+ *\|[^\n]*\| *[*_]*[Rr]ecommended, not asked)[\s\S]*\n\| *D-\d+ *\|'
+    target: { source: file, path: .specstral/initiatives/I-001-bookmarks-cli/milestones/M-001-add-and-list/spec.md }
   - name: approved
     type: tool_used
     tool: Bash

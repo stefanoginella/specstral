@@ -1,6 +1,7 @@
 name: check
 
 # One run per head: a PR runs its head, and main runs after each merge.
+# A head whose commit message has a GitHub skip marker gets no run.
 # A unit-branch push runs through its PR, and a tag push runs nothing.
 on:
   push:

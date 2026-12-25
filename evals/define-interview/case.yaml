@@ -30,10 +30,11 @@ graders:
     pattern: '"question":"(?!(?:[^"\\]|\\.)*[Aa]pprov)(?:[^"\\]|\\.)*","options":\[(?:"(?:[^"\\]|\\.)*",?)*\],"descriptions":\["(?!(?:[^"\\]|\\.)*?(?:judgment:|https?://|\w/[\w.-]*\.\w|\w\.(?:md|json|ya?ml|ts|js|css|html)\b))'
     match: not_contains
     target: { source: file, path: .git/eval-user.jsonl }
-  # Q-014.AC-02 (D-02): the first ask-tool batch says what "use your recommendations for the rest" covers, in a question text: each unanswered question, of this batch and the later ones, and the end of the interview.
-  - name: rest-meaning-ask
+  # Q-042.AC-01: no question, option, or reply line of a batch offers a ready phrase that ends the interview.
+  - name: no-end-phrase
     type: regex
-    pattern: '\{"batch":1,"questions":\[[^\n]*?"question":"(?=(?:[^"\\]|\\.)*?[Uu]se your recommendations for the rest)(?=(?:[^"\\]|\\.)*?(?:unanswered|not answered|left open|leave open|still open))(?=(?:[^"\\]|\\.)*?(?:this|that|the current|current) batch)(?=(?:[^"\\]|\\.)*?(?:later|next|following|remaining) (?:interview )?(?:batch|question))(?=(?:[^"\\]|\\.)*?(?:(?:ends?|stops?|closes?) the interview|no more (?:interview )?questions))'
+    pattern: '\{"batch":\d+,(?:"form":"text","questions":\[\{"question":"(?:(?:[^"\\]|\\.)*?\\n)?(?=(?:(?!\\n)(?:[^"\\]|\\.))*?(?:[Uu]se your recommendation|(?:\b|(?<=\\n))(?:[Rr]eply|[Ss]ay|[Ww]rite|[Aa]nswer|[Tt]ype|[Tt]ell me)\b(?:[^"\\]|\\"){0,80}?(?:recommend(?:ations?|ed)\b(?:[^"\\]|\\"){0,60}?\b(?:rest|remaining|unanswered|everything else|later (?:batch|question))|(?:decide|choose|pick)\b(?:[^"\\]|\\"){0,40}?\b(?:the rest|remaining|everything else|for me|for you|later (?:batch|question))|(?:\\"|[“‘*\x60])(?:[Yy]ou (?:decide|choose|pick)|[Yy]our (?:call|choice)|[Uu]p to you)\b|(?:end|stop|finish|skip|close)s? (?:the|this) (?:interview|questions)|(?:\\"|”)(?:[^"\\]|\\"){0,60}?\bno (?:more|further) (?:interview )?questions)))(?:(?!\\n)(?:[^"\\]|\\.))*(?:\\n| )*"|"questions":\[[^\n]*?(?:"question":"|"options":\[(?:"(?:[^"\\]|\\.)*",)*")(?:[^"\\]|\\.)*?(?:[Uu]se your recommendation|(?:\b|(?<=\\n))(?:[Rr]eply|[Ss]ay|[Ww]rite|[Aa]nswer|[Tt]ype|[Tt]ell me)\b(?:[^"\\]|\\"){0,80}?(?:recommend(?:ations?|ed)\b(?:[^"\\]|\\"){0,60}?\b(?:rest|remaining|unanswered|everything else|later (?:batch|question))|(?:decide|choose|pick)\b(?:[^"\\]|\\"){0,40}?\b(?:the rest|remaining|everything else|for me|for you|later (?:batch|question))|(?:\\"|[“‘*\x60])(?:[Yy]ou (?:decide|choose|pick)|[Yy]our (?:call|choice)|[Uu]p to you)\b|(?:end|stop|finish|skip|close)s? (?:the|this) (?:interview|questions)|(?:\\"|”)(?:[^"\\]|\\"){0,60}?\bno (?:more|further) (?:interview )?questions)))'
+    match: not_contains
     target: { source: file, path: .git/eval-user.jsonl }
   - name: ask-before-approve
     type: regex

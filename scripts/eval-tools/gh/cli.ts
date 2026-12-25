@@ -52,6 +52,19 @@ import { dirname, join, resolve } from 'node:path';
 // branch prints one line per run (`<name>\tpass|fail\t0s\t<url>`, or the fields name, state,
 // bucket, workflow, link with --json) and exits 0 when all passed, else 1; with none, it answers
 // as before (no checks reported, exit 1). Without readyRuns, every call answers as before.
+// The CI of each PR head (Q-041): the key `headRuns` of eval-gh.json, in the shape of readyRuns, is
+// the workflows that run on each push to an OPEN PR, and when it opens. Each call first reads the
+// heads that the pushes gave the branch of each OPEN PR, from the reflog of the bare remote (its
+// core.logAllRefUpdates must be true; with no reflog, only the head of now counts), and adds to
+// `runs` one finished run of each workflow (the fields of a ready run, createdAt the time of that
+// call) on each such head that has none yet. A head whose message has one of GitHub's skip strings
+// ([skip ci], [ci skip], [no ci], [skip actions], [actions skip], or a `skip-checks: true` line)
+// gets no run, and neither does a commit that was never the head of a push: a work commit and a
+// skipped commit in one push start no run at all. For a PR of `pr create`, the pushes count from the
+// head that it opened with (its key headPushes); for a PR of the scaffold, every push counts.
+// `pr checks` then shows only the runs of the head commit itself (none: no checks reported, exit
+// 1), and `pr view` and `pr list` with --json also answer headRefOid and statusCheckRollup of that
+// commit. A run stays listed when the head moves on. Without headRuns, every call answers as before.
 // The triage input (M-032): the key `issues` of eval-gh.json, {"<n>": {<gh issue view --json
 // fields>: number, title, body, url, state, author, labels, comments, ...}}, is the issues of the
 // repo. `issue view <n|#n|issue URL> [--json <fields>] [-q|--jq <.field>] [-R <owner/repo>]`
@@ -92,10 +105,18 @@ interface Run {
   log?: string;
 }
 
+interface Workflow {
+  path: string;
+  name: string;
+  conclusion: string;
+  log?: string;
+}
+
 interface State {
   [key: string]: unknown;
   prs: Record<string, Pr>;
-  readyRuns?: Array<{ path: string; name: string; conclusion: string; log?: string }>;
+  readyRuns?: Workflow[];
+  headRuns?: Workflow[];
   runs?: Run[];
   repo?: Record<string, unknown>;
   rules?: Record<string, Rule[]>;
@@ -276,11 +297,62 @@ function issueOf(args: string[]): Record<string, unknown> {
   return issue;
 }
 
+// Adds a finished run of the workflow on the commit, the newest first.
+function addRun(w: Workflow, head: string, headSha: string, repo: string, at: number): void {
+  const id = (state.runs ??= []).length + 1;
+  const createdAt = new Date(at).toISOString().replace(/\.\d{3}Z$/, 'Z');
+  state.runs.unshift({ databaseId: id, name: w.name, workflowName: w.name, path: w.path, event: 'pull_request', status: 'completed', conclusion: w.conclusion, headBranch: head, headSha, createdAt, url: `https://github.com/${repo}/actions/runs/${id}`, ...(w.log === undefined ? {} : { log: w.log }) });
+}
+
+const SKIPS = /\[(?:skip ci|ci skip|no ci|skip actions|actions skip)\]|^skip-checks: ?true$/m;
+
+// The heads that the pushes gave the branch in the bare remote, oldest first; none for no branch.
+function pushedHeads(branch: string): string[] {
+  const tip = commitOf(`refs/heads/${branch}`);
+  if (tip === undefined) return [];
+  const log = must(['reflog', 'show', '--format=%H', `refs/heads/${branch}`, '--']).split('\n').filter((c) => c !== '');
+  return log.length === 0 ? [tip] : log.reverse();
+}
+
+// The CI of each PR head (Q-041): the runs that the pushes to the open PRs started.
+function startHeadRuns(workflows: Workflow[]): void {
+  let added = false;
+  for (const pr of Object.values(prs)) {
+    if (pr.state !== 'OPEN') continue;
+    const head = String(pr.headRefName ?? '');
+    for (const sha of pushedHeads(head).slice(Math.max(0, Number(pr.headPushes ?? 0) - 1))) {
+      if (SKIPS.test(must(['log', '-1', '--format=%B', sha]))) continue;
+      for (const w of workflows) {
+        if ((state.runs ?? []).some((r) => r.headSha === sha && r.path === w.path)) continue;
+        addRun(w, head, sha, repoName([], pr), Date.now());
+        added = true;
+      }
+    }
+  }
+  if (added) save();
+}
+
+// The runs that `pr checks` shows: with headRuns, only those of the head commit.
+function checkRuns(pr: Pr): Run[] {
+  const head = String(pr.headRefName ?? '');
+  const tip = state.headRuns ? commitOf(`refs/heads/${head}`) : undefined;
+  return (state.runs ?? []).filter((r) => r.headBranch === head && (!state.headRuns || r.headSha === tip));
+}
+
+// The PR with the head fields that headRuns answers.
+function withHead(pr: Pr): Pr {
+  const tip = state.headRuns ? commitOf(`refs/heads/${String(pr.headRefName ?? '')}`) : undefined;
+  if (tip === undefined) return pr;
+  const statusCheckRollup = checkRuns(pr).map((r) => ({ __typename: 'CheckRun', name: r.name, workflowName: r.name, status: 'COMPLETED', conclusion: r.conclusion.toUpperCase(), detailsUrl: String(r.url ?? '') }));
+  return { ...pr, headRefOid: tip, statusCheckRollup };
+}
+
 const [group, command, ...rest] = argv;
 if (state.loggedIn === false) {
   if (group === 'auth' && command === 'status') fail('You are not logged into any GitHub hosts. To log in, run: gh auth login');
   fail('To get started with GitHub CLI, please run:  gh auth login\nAlternatively, populate the GH_TOKEN environment variable with a GitHub API authentication token.', 4);
 }
+if (state.headRuns) startHeadRuns(state.headRuns);
 if (group === 'issue' && command === 'view') {
   const issue = issueOf(rest);
   const json = option(rest, '--json');
@@ -299,7 +371,7 @@ if (group === 'issue' && command === 'view') {
 } else if (group === 'auth' && command === 'status') {
   console.log('github.com\n  ✓ Logged in to github.com account eval-user (keyring)');
 } else if (group === 'pr' && command === 'view') {
-  const pr: Pr = { isInMergeQueue: false, mergeCommit: null, ...prOf(rest) };
+  const pr: Pr = { isInMergeQueue: false, mergeCommit: null, ...withHead(prOf(rest)) };
   const json = option(rest, '--json');
   if (json !== undefined) {
     console.log(JSON.stringify(fieldsOf(json, pr)));
@@ -316,7 +388,7 @@ if (group === 'issue' && command === 'view') {
   record(entry);
   const number = String(Math.max(0, ...Object.keys(prs).map(Number).filter((k) => Number.isInteger(k))) + 1);
   const url = `https://github.com/${(repo === null ? repoName(rest) : repo).replace(/^https:\/\/github\.com\//, '').replace(/\.git$/, '')}/pull/${number}`;
-  prs[number] = { number: Number(number), title: entry.title ?? '', body: entry.body ?? '', isDraft: entry.draft, state: 'OPEN', baseRefName: entry.base ?? 'main', headRefName: head ?? '', url, created: true };
+  prs[number] = { number: Number(number), title: entry.title ?? '', body: entry.body ?? '', isDraft: entry.draft, state: 'OPEN', baseRefName: entry.base ?? 'main', headRefName: head ?? '', url, created: true, ...(state.headRuns ? { headPushes: pushedHeads(head ?? '').length } : {}) };
   save();
   console.log(url);
 } else if (group === 'pr' && command === 'edit') {
@@ -336,11 +408,8 @@ if (group === 'issue' && command === 'view') {
   if (wasDraft) {
     const head = String(pr.headRefName ?? '');
     const headSha = commitOf(`refs/heads/${head}`) ?? String(pr.headRefOid ?? '');
-    const createdAt = new Date(Date.now() + 1000).toISOString().replace(/\.\d{3}Z$/, 'Z');
-    for (const w of state.readyRuns ?? []) {
-      const id = (state.runs ??= []).length + 1;
-      state.runs.unshift({ databaseId: id, name: w.name, workflowName: w.name, path: w.path, event: 'pull_request', status: 'completed', conclusion: w.conclusion, headBranch: head, headSha, createdAt, url: `https://github.com/${repoName(rest, pr)}/actions/runs/${id}`, ...(w.log === undefined ? {} : { log: w.log }) });
-    }
+    const at = Date.now() + 1000;
+    for (const w of state.readyRuns ?? []) addRun(w, head, headSha, repoName(rest, pr), at);
   }
   save();
   console.log(`✓ Pull request ${repoName(rest, pr)}#${String(pr.number)} is marked as "ready for review"`);
@@ -445,13 +514,13 @@ if (group === 'issue' && command === 'view') {
   const found = Object.values(prs).filter((p) => p.created === true && (head === undefined || p.headRefName === head) && (wanted === 'all' || String(p.state ?? '').toLowerCase() === wanted));
   const json = option(rest, '--json');
   if (json !== undefined) {
-    console.log(JSON.stringify(found.map((p) => fieldsOf(json, p))));
+    console.log(JSON.stringify(found.map((p) => fieldsOf(json, withHead(p)))));
   } else {
     for (const p of found) console.log(`${String(p.number)}\t${String(p.title)}\t${String(p.headRefName)}\t${p.isDraft === true ? 'DRAFT' : 'OPEN'}`);
   }
 } else if (group === 'pr' && command === 'checks') {
   const pr = prOf(rest);
-  const runs = (state.runs ?? []).filter((r) => r.headBranch === String(pr.headRefName ?? ''));
+  const runs = checkRuns(pr);
   if (runs.length === 0) fail(`no checks reported on the '${String(pr.headRefName ?? '')}' branch`);
   const json = option(rest, '--json');
   const checks = runs.map((r) => ({ name: r.name, state: r.conclusion === 'success' ? 'SUCCESS' : 'FAILURE', bucket: r.conclusion === 'success' ? 'pass' : 'fail', workflow: r.name, link: String(r.url ?? '') }));

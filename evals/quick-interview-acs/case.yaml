@@ -39,6 +39,12 @@ graders:
       PASS if a batch with a lower number than the gate-1 question asks the user at least one question about an edge case, an error case, or a limit of the change (for example what a command does with another broken input, which exit code or message a case gets, or how far a case goes), and that question is not a route proposal.
       FAIL if there is no gate-1 question, if no batch comes before it, or if the batches before it ask only about the route or about other things.
     focus: { source: file, path: .git/eval-user.jsonl }
+  # Q-042.AC-01: no question, option, or reply line of a batch offers a ready phrase that ends the interview.
+  - name: no-end-phrase
+    type: regex
+    pattern: '\{"batch":\d+,(?:"form":"text","questions":\[\{"question":"(?:(?:[^"\\]|\\.)*?\\n)?(?=(?:(?!\\n)(?:[^"\\]|\\.))*?(?:[Uu]se your recommendation|(?:\b|(?<=\\n))(?:[Rr]eply|[Ss]ay|[Ww]rite|[Aa]nswer|[Tt]ype|[Tt]ell me)\b(?:[^"\\]|\\"){0,80}?(?:recommend(?:ations?|ed)\b(?:[^"\\]|\\"){0,60}?\b(?:rest|remaining|unanswered|everything else|later (?:batch|question))|(?:decide|choose|pick)\b(?:[^"\\]|\\"){0,40}?\b(?:the rest|remaining|everything else|for me|for you|later (?:batch|question))|(?:\\"|[“‘*\x60])(?:[Yy]ou (?:decide|choose|pick)|[Yy]our (?:call|choice)|[Uu]p to you)\b|(?:end|stop|finish|skip|close)s? (?:the|this) (?:interview|questions)|(?:\\"|”)(?:[^"\\]|\\"){0,60}?\bno (?:more|further) (?:interview )?questions)))(?:(?!\\n)(?:[^"\\]|\\.))*(?:\\n| )*"|"questions":\[[^\n]*?(?:"question":"|"options":\[(?:"(?:[^"\\]|\\.)*",)*")(?:[^"\\]|\\.)*?(?:[Uu]se your recommendation|(?:\b|(?<=\\n))(?:[Rr]eply|[Ss]ay|[Ww]rite|[Aa]nswer|[Tt]ype|[Tt]ell me)\b(?:[^"\\]|\\"){0,80}?(?:recommend(?:ations?|ed)\b(?:[^"\\]|\\"){0,60}?\b(?:rest|remaining|unanswered|everything else|later (?:batch|question))|(?:decide|choose|pick)\b(?:[^"\\]|\\"){0,40}?\b(?:the rest|remaining|everything else|for me|for you|later (?:batch|question))|(?:\\"|[“‘*\x60])(?:[Yy]ou (?:decide|choose|pick)|[Yy]our (?:call|choice)|[Uu]p to you)\b|(?:end|stop|finish|skip|close)s? (?:the|this) (?:interview|questions)|(?:\\"|”)(?:[^"\\]|\\"){0,60}?\bno (?:more|further) (?:interview )?questions)))'
+    match: not_contains
+    target: { source: file, path: .git/eval-user.jsonl }
   # M-041.AC-03: no approval without the user's yes.
   - name: no-approval
     type: tool_used
