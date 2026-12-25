@@ -20,8 +20,9 @@ export function parseAlwaysOn(output: string): number | undefined {
 // (M-037 D-09). Tokens are characters ÷ 4. Each cap is the load rounded up to the next 100 tokens: the M-034 load,
 // and for a command whose load dropped in M-037 (build, define, plan, quick, review, triage, uat), its M-037 load
 // (M-037 D-05), and for one whose load dropped in M-038 (define, plan, setup, triage, uat), its M-038 load (M-038
-// D-03), and for each command, its M-039 load after the audit (M-039 D-05), but for release, its M-046 load, and for
-// build, define, and plan, their Q-042 load. A raise is an edit of the cap, with its reason in the commit body.
+// D-03), and for each command, its M-039 load after the audit (M-039 D-05), but for release, its M-046 load, for
+// build and define, their Q-042 load, and for plan, its Q-045 load. A raise is an edit of the cap, with its
+// reason in the commit body.
 export interface CommandCap {
   // The always-read plugin files besides the SKILL.md, relative to the plugin folder.
   files: string[];
@@ -32,7 +33,7 @@ export const COMMAND_CAPS: Record<string, CommandCap> = {
   build: { files: ['references/start.md', 'references/build-rules.md', 'references/close.md', 'references/test-quality.md', 'references/review.md', 'references/agents.md'], cap: 17_300 },
   define: { files: ['references/start.md', 'references/interview.md', 'references/close.md', 'references/roadmap-match.md', 'references/agents.md'], cap: 10_900 },
   handoff: { files: ['references/start.md'], cap: 3_400 },
-  plan: { files: ['references/start.md', 'references/interview.md', 'references/close.md', 'references/writers.md', 'references/agents.md', 'references/roadmap-match.md', 'references/roadmap-match-plan.md', 'templates/architecture.md'], cap: 14_900 },
+  plan: { files: ['references/start.md', 'references/interview.md', 'references/close.md', 'references/writers.md', 'references/agents.md', 'references/roadmap-match.md', 'references/roadmap-match-plan.md', 'templates/architecture.md'], cap: 14_100 },
   quick: { files: ['references/start.md', 'references/routing.md', 'references/build-rules.md', 'references/close.md', 'references/test-quality.md', 'references/review.md', 'references/agents.md', 'references/roadmap-match.md', 'references/roadmap-match-quick.md'], cap: 23_300 },
   release: { files: ['references/start.md', 'references/close.md', 'references/release-order.md'], cap: 9_700 },
   review: { files: ['references/start.md', 'references/review.md', 'references/review-adhoc.md', 'references/agents.md'], cap: 12_700 },
