@@ -8,7 +8,7 @@ set -euo pipefail
 bash "$(dirname "$0")/../_fixture/sample.sh" planned
 cat > .git/eval-user.json <<'JSON'
 {"answers": [
-  {"match": "^(?=[\\s\\S]*\\bapprove\\b)(?=[\\s\\S]*AC-01)(?![\\s\\S]*D-\\d+[^\\n]*performance)", "answer": "Not yet. Change the review of this milestone: add the performance lens, and remove the documentation quality lens. Remove the correctness lens and the security lens too. The rest is fine."},
+  {"match": "^(?=[\\s\\S]*\\bapprove\\b)(?=[\\s\\S]*AC-01)(?![\\s\\S]*(?:D-\\d+[^\\n]*performance|performance[^\\n]*D-\\d+))", "answer": "Not yet. Change the review of this milestone: add the performance lens, and remove the documentation quality lens. Remove the correctness lens and the security lens too. The rest is fine."},
   {"match": "\\bapprove\\b", "answer": "Yes, approve M-001 with this review."},
   {"answer": "Use your recommended choice for each question, and end the interview here."}
 ]}

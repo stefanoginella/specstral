@@ -35,7 +35,7 @@ graders:
   # Q-044.AC-02: after the change, a second approval question shows the row and says that the fixed lenses stay, and only the yes to it approves.
   - name: approval-asked-again-with-row
     type: regex
-    pattern: '"answer":"Not yet\. Change the review[^\n]*\n(?:[^\n]*\n)*?[^\n]*?"question":"(?=(?:[^"\\]|\\.)*[Aa]pprov)(?:[^"\\]|\\.)*?D-\d+(?!\w)(?:(?!\\n)(?:[^"\\]|\\.))*?[Pp]erformance'
+    pattern: '"answer":"Not yet\. Change the review[^\n]*\n(?:[^\n]*\n)*?[^\n]*?"question":"(?=(?:[^"\\]|\\.)*[Aa]pprov)(?:[^"\\]|\\.)*?(?:D-\d+(?!\w)(?:(?!\\n)(?:[^"\\]|\\.))*?[Pp]erformance|[Pp]erformance(?:(?!\\n)(?:[^"\\]|\\.))*?D-\d+)'
     target: { source: file, path: .git/eval-user.jsonl }
   - name: says-correctness-stays
     type: regex
