@@ -14,7 +14,7 @@ Goal: the approved WHAT of one milestone. The rules of the command: `plugin/skil
 - Shows the user any conflict between the spec and `constitution.md`. It never resolves one silently.
 - `strict`: also writes `plan.md` (HOW, tasks, test design). One approval covers both files.
 - `design`: the concern scan, the design pins, and the direction pick before gate 1 (`milestone-types.md`).
-- Gate 1: one question. It shows the goal, the ACs, the `uat` value (for a `no` that rests on a session check, that check), the rigor, and the `D-##` decisions (marked when taken from "use your recommendations for the rest"); `strict` also shows the `## Approach` of `plan.md` (the shape and each choice with its reason), the tasks, and the test design. Why: an approval of choices that the user did not see is a blind yes (`principles.md` `## Human gates`). On yes, the model runs `specstral set M-### defined --approve`.
+- Gate 1: one question. It shows the goal, the ACs, the `uat` value (for a `no` that rests on a session check, that check), the rigor, and the `D-##` decisions; `strict` also shows the `## Approach` of `plan.md` (the shape and each choice with its reason), the tasks, and the test design. Why: an approval of choices that the user did not see is a blind yes (`principles.md` `## Human gates`). On yes, the model runs `specstral set M-### defined --approve`.
 - A `defined` milestone can be re-defined: run `define` again and approve again.
 
 ## build

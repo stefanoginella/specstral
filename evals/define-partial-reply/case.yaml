@@ -18,6 +18,12 @@ graders:
     type: regex
     pattern: '\{"batch":1,"form":"text","questions":\[\{"question":"(?=(?:[^"\\]|\\.)*?\|\s*:?-{3,})(?=(?:[^"\\]|\\.)*?[Tt]itle)'
     target: { source: file, path: .git/eval-user.jsonl }
+  # Q-042.AC-01: the whole text of batch 1, not only its reply line, offers no ready phrase that ends the interview (no user reply comes before it, so it quotes none).
+  - name: no-end-phrase-batch1
+    type: regex
+    pattern: '\{"batch":1,"form":"text","questions":\[\{"question":"(?:[^"\\]|\\.)*?(?:[Uu]se your recommendation|(?:\b|(?<=\\n))(?:[Rr]eply|[Ss]ay|[Ww]rite|[Aa]nswer|[Tt]ype|[Tt]ell me)\b(?:[^"\\]|\\"){0,80}?(?:recommend(?:ations?|ed)\b(?:[^"\\]|\\"){0,60}?\b(?:rest|remaining|unanswered|everything else|later (?:batch|question))|(?:decide|choose|pick)\b(?:[^"\\]|\\"){0,40}?\b(?:the rest|remaining|everything else|for me|for you|later (?:batch|question))|(?:\\"|[“‘*\x60])(?:[Yy]ou (?:decide|choose|pick)|[Yy]our (?:call|choice)|[Uu]p to you)\b|(?:end|stop|finish|skip|close)s? (?:the|this) (?:interview|questions)|(?:\\"|”)(?:[^"\\]|\\"){0,60}?\bno (?:more|further) (?:interview )?questions))'
+    match: not_contains
+    target: { source: file, path: .git/eval-user.jsonl }
   # M-010.AC-05: the reply answers only question 1, so batch 2 asks again only the title question.
   - name: reask-title
     type: regex

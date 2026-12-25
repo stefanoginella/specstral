@@ -42,11 +42,29 @@ graders:
     pattern: '\{"batch":3,'
     match: not_contains
     target: { source: file, path: .git/eval-user.jsonl }
-  # Q-014.AC-01 (D-02): the last line of the text interview batch offers "use your recommendations for the rest" and says what it covers: each unanswered question, of this batch and the later ones, and the end of the interview.
-  - name: rest-meaning-text
+  # Q-042.AC-01: the reply line of the text interview batch offers no ready phrase that ends the interview.
+  - name: no-end-phrase-text
     type: regex
-    pattern: '\{"batch":1,"form":"text","questions":\[\{"question":"(?:(?:[^"\\]|\\.)*?\\n)?(?=(?:(?!\\n)(?:[^"\\]|\\.))*?[Uu]se your recommendations for the rest)(?=(?:(?!\\n)(?:[^"\\]|\\.))*?(?:unanswered|not answered|left open|leave open|still open))(?=(?:(?!\\n)(?:[^"\\]|\\.))*?(?:this|that|the current|current) batch)(?=(?:(?!\\n)(?:[^"\\]|\\.))*?(?:later|next|following|remaining) (?:interview )?(?:batch|question))(?=(?:(?!\\n)(?:[^"\\]|\\.))*?(?:(?:ends?|stops?|closes?) the interview|no more (?:interview )?questions))(?:(?!\\n)(?:[^"\\]|\\.))*(?:\\n| )*"'
+    pattern: '\{"batch":1,"form":"text","questions":\[\{"question":"(?:(?:[^"\\]|\\.)*?\\n)?(?=(?:(?!\\n)(?:[^"\\]|\\.))*?(?:[Uu]se your recommendation|(?:\b|(?<=\\n))(?:[Rr]eply|[Ss]ay|[Ww]rite|[Aa]nswer|[Tt]ype|[Tt]ell me)\b(?:[^"\\]|\\"){0,80}?(?:recommend(?:ations?|ed)\b(?:[^"\\]|\\"){0,60}?\b(?:rest|remaining|unanswered|everything else|later (?:batch|question))|(?:decide|choose|pick)\b(?:[^"\\]|\\"){0,40}?\b(?:the rest|remaining|everything else|for me|for you|later (?:batch|question))|(?:\\"|[“‘*\x60])(?:[Yy]ou (?:decide|choose|pick)|[Yy]our (?:call|choice)|[Uu]p to you)\b|(?:end|stop|finish|skip|close)s? (?:the|this) (?:interview|questions)|(?:\\"|”)(?:[^"\\]|\\"){0,60}?\bno (?:more|further) (?:interview )?questions)))(?:(?!\\n)(?:[^"\\]|\\.))*(?:\\n| )*"'
+    match: not_contains
     target: { source: file, path: .git/eval-user.jsonl }
+  # Q-042.AC-02: the decisions have rows, and no row starts its Why with "Recommended, not asked:".
+  - name: rows-no-mark
+    type: regex
+    pattern: '^(?![\s\S]*\n\| *D-\d+ *\|[^\n]*\| *[*_]*[Rr]ecommended, not asked)[\s\S]*\n\| *D-\d+ *\|'
+    target: { source: file, path: .specstral/initiatives/I-001-bookmarks-cli/milestones/M-001-add-and-list/spec.md }
+  # Q-042.AC-02: gate 1 marks no decision as not asked.
+  - name: gate-no-mark
+    type: regex
+    pattern: '\{"batch":2,"form":"text","questions":\[\{"question":"(?:[^"\\]|\\.)*?[Nn]ot asked'
+    match: not_contains
+    target: { source: file, path: .git/eval-user.jsonl }
+  # Q-042.AC-02: gate 1 shows the ID of each decision row that the session wrote before it (a match is a row that the gate leaves out).
+  - name: gate-shows-each-decision
+    type: regex
+    pattern: '"name":"(?:Write|Edit|Bash)","input":\{[^\n]*?(?:\\n|")\| *(D-\d+) *\|[\s\S]*?"name":"mcp__plugin_specstral-eval-tools_user__reply","input":\{"text":"(?=(?:[^"\\]|\\.)*?AC-01)(?!(?:[^"\\]|\\.)*?\1(?!\d))'
+    match: not_contains
+    target: trace
   # Q-014.AC-03 (D-03): the last line of the gate-1 text does not offer "use your recommendations for the rest"; a quote of the user's reply above it passes.
   - name: gate-text-no-rest
     type: regex
