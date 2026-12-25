@@ -14,6 +14,7 @@ import { contentLines, findSection, parseTable, scalar, sections, withoutComment
 import { OPEN_QUESTION, Project, ROW_HEADER, findRoot, indexRow, parseUnitName, rowProblems, sameHeader, siblingNames, statOf, type Unit } from '../project.ts';
 import { validateFrontmatter, type FileKind } from '../schema.ts';
 import { CLIENT_COMMIT_LINE, clientBranch, clientDefault, clientGit, hasClientBranch, readWorkspace, refusedConfig, unknownDefault, workspacePrefix, type ClientDefault, type Workspace } from '../workspace.ts';
+import { isReopened } from './set.ts';
 import { isSecretFile } from './target.ts';
 
 // The lint of .specstral/architecture/cli.md ## CLI: frontmatter, states and hash, references, duplicate IDs,
@@ -622,7 +623,7 @@ function checkRefs(ctx: Context, doc: Doc, known: () => Set<string>, cache: Map<
 
 // AC traceability (.specstral/architecture/acceptance-and-tests.md ## Acceptance criteria, .specstral/architecture/cli.md ## CLI): each AC of a traced unit that is not superseded
 // has a test file that names its full ID, in workspace mode a map line of ## AC tests (checkMap). A
-// supersede marker names an AC of finished work.
+// supersede marker names an AC of finished work, or of a reopened milestone.
 // Tamper check: the AC tests of a building feature unit are as its AC-test commits left them, in
 // workspace mode on the client history.
 function checkAcTests(ctx: Context, scope: Unit[], withGit: boolean): void {
@@ -637,7 +638,7 @@ function checkAcTests(ctx: Context, scope: Unit[], withGit: boolean): void {
       for (const target of ac.supersedes) {
         const owner = project.unit(target.split('.')[0] ?? '');
         const status = owner && project.status(owner);
-        if (owner && status !== 'done' && status !== 'released') {
+        if (owner && status !== 'done' && status !== 'released' && !isReopened(project, owner)) {
           error(ctx, doc, ac.line.line, 'supersedes', `${ac.id} supersedes ${target}, but ${owner.id} is ${status ?? 'without a status'}.`, `supersede only ACs of done or released units; change an AC of unfinished work in its own spec.`);
         }
       }

@@ -10,7 +10,7 @@ import { escapeControl, refuse, usage, type Issue } from '../issues.ts';
 import { contentLines, findSection, list, parseDoc, scalar, type Doc } from '../markdown.ts';
 import { parseUnitName, type Project, type Unit } from '../project.ts';
 import { STATES } from '../schema.ts';
-import { clientBranch, clientChanges, clientDefault, clientGit, hasClientBranch, listedClientCommits, readWorkspace, refusedConfig, unknownDefault, workspacePrefix } from '../workspace.ts';
+import { clientBranch, clientChanges, clientDefault, clientGit, hasClientBranch, listedClientCommits, readWorkspace, refusedConfig, shellWord, unknownDefault, workspacePrefix } from '../workspace.ts';
 
 // State transitions and the approval rules of .specstral/architecture/work-units.md ## States.
 
@@ -71,14 +71,15 @@ export function milestoneCommand(project: Project, unit: Unit): string {
   return uat || isReopened(project, unit) ? `/specstral:uat ${unit.id}` : `/specstral:build ${unit.id}`;
 }
 
-function verifyHash(unit: Unit, type: 'M' | 'Q', raw: string, doc: Doc): void {
+function verifyHash(project: Project, unit: Unit, type: 'M' | 'Q', raw: string, doc: Doc): void {
   const recorded = scalar(doc, 'spec_hash');
   if (recorded !== unitHash(type, raw)) {
     const file = type === 'M' ? 'spec.md' : 'the ## Spec section';
+    const path = shellWord(escapeControl(project.rel(unit.file)));
     throw refuse(
       'spec-hash',
       `${unit.id} ${file} changed after approval${recorded ? '' : ' (no spec_hash recorded)'}.`,
-      scalar(doc, 'status') === 'done' ? `undo the edit; a done milestone takes no new approval.` : `undo the edit, or get the user's yes to the change and run specstral set ${unit.id} defined --approve.`,
+      scalar(doc, 'status') === 'done' ? `undo the edit: git diff HEAD -- ${path} shows one that is not committed, git log -p -- ${path} a committed one; put the approved text back, then run /specstral:uat ${unit.id}. A done milestone takes no new approval.` : `undo the edit, or get the user's yes to the change and run specstral set ${unit.id} defined --approve.`,
     );
   }
 }
@@ -116,10 +117,18 @@ function reopen(project: Project, unit: Unit, raw: string, doc: Doc): Record<str
   if (!['feature', 'guard', 'docs'].includes(type)) throw refuse('transition', `${id} is a done ${type} milestone; only a feature, guard, or docs milestone can be reopened.`, 'make the change with a new milestone (/specstral:plan).');
   const other = project.milestones(unit.parent ?? '').find((m) => m.id !== id && project.status(m) === 'building');
   if (other) throw refuse('transition', `${other.id} is building, and ${id} can be reopened only while no other milestone of ${unit.parent} is.`, `finish ${other.id} first (${milestoneCommand(project, other)}).`);
-  verifyHash(unit, 'M', raw, doc);
+  verifyHash(project, unit, 'M', raw, doc);
   workspaceStart(project, unit, doc, false, false);
   if (isFeature(doc)) reopenTamper(project, unit, doc);
   return { status: 'building' };
+}
+
+// Next to a reopened milestone, no other one of the initiative is building (Q-043 D-02): a milestone
+// goes from defined to building only when neither it nor a building one is reopened.
+function startNextToReopened(project: Project, unit: Unit): void {
+  const others = project.milestones(unit.parent ?? '').filter((m) => m.id !== unit.id && project.status(m) === 'building');
+  const other = others.length > 0 && isReopened(project, unit) ? others[0] : others.find((m) => isReopened(project, m));
+  if (other) throw refuse('transition', `${other.id} is building, and no other milestone of ${unit.parent} is building while a reopened one is.`, `finish ${other.id} first (${milestoneCommand(project, other)}).`);
 }
 
 function reopenTamper(project: Project, unit: Unit, doc: Doc): void {
@@ -288,12 +297,12 @@ function setInitiative(project: Project, unit: Unit, from: string, to: string): 
 function setWorkUnit(project: Project, unit: Unit, type: 'M' | 'Q', raw: string, doc: Doc, from: string, to: string, approve: boolean, acTests: boolean, named: string | undefined): Record<string, string | string[]> {
   const id = unit.id;
   const verifies = ['defined', 'building'].includes(from) && !approve;
-  if (verifies) verifyHash(unit, type, raw, doc);
+  if (verifies) verifyHash(project, unit, type, raw, doc);
 
   if (to === 'planned') throw refuse('transition', `planned is the initial state; new writes it.`, `re-define with /specstral:define ${id}, which approves again.`);
   if (to === 'defined') {
     if (!approve) throw refuse('approval', `${id} reaches defined only through approval.`, `after the user's yes at gate 1 or gate 3, run specstral set ${id} defined --approve.`);
-    if (!['planned', 'defined', 'building'].includes(from)) throw refuse('transition', `${id} is ${from}; approval is allowed from planned, defined, or building.`, 'change done work with a new milestone or a quick.');
+    if (!['planned', 'defined', 'building'].includes(from)) throw refuse('transition', `${id} is ${from}; approval is allowed from planned, defined, or building.`, type === 'M' ? `make a small change with /specstral:uat ${id}, else change done work with a new milestone (/specstral:plan).` : 'change done work with a new milestone or a quick.');
     const questions = openQuestions(type, doc);
     if (questions.length > 0) throw refuse('open-questions', `${id} has ${questions.length} open question(s): ${questions.join(' ')}`, 'resolve them with the user and remove the section, then approve.');
     const count = acs(unit, doc).length;
@@ -307,6 +316,7 @@ function setWorkUnit(project: Project, unit: Unit, type: 'M' | 'Q', raw: string,
       return reopen(project, unit, raw, doc);
     }
     if (!['defined', 'building'].includes(from)) throw refuse('transition', `${id} is ${from}; building needs defined (or building, for a resume).`, from === 'planned' ? `define and approve it first (/specstral:define ${id}).` : 'run specstral status for the next command.');
+    if (type === 'M' && from === 'defined') startNextToReopened(project, unit);
     workspaceStart(project, unit, doc, acTests, named !== undefined);
     if (!acTests) return { status: 'building' };
     if (scalar(doc, 'type') !== 'feature') throw refuse('ac-tests', `${id} is type ${scalar(doc, 'type')}; only feature units have AC tests.`, 'drop --ac-tests.');

@@ -332,7 +332,7 @@ export function tamperIssues(project: Project, unit: Unit, doc: Doc, globs: stri
   for (const file of acTestFiles(repo, globs, commits)) {
     const path = escapeControl(rootPath(repo, file));
     if (repo.checkedOut && repo.git(['--literal-pathspecs', 'status', '--porcelain', '--', file]).stdout.trim() !== '') {
-      issues.push(issue(path, `AC test of ${unit.id} has an uncommitted change.`, reopen ? `undo it with ${restore(file)}, then run specstral set ${unit.id} building again.` : `undo it with ${restore(file)}; ${FIX}`));
+      issues.push(issue(path, `AC test of ${unit.id} has an uncommitted change.`, reopen ? `undo it with ${restore(file)}, then run /specstral:uat ${unit.id}.` : `undo it with ${restore(file)}; ${FIX}`));
       continue;
     }
     const bad = unrecordedChange(repo, file, commits.filter((c) => touched(repo, c).includes(file)), recorded);

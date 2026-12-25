@@ -40,6 +40,7 @@ Any time: quick (on released work), triage (the roadmap order), review, status, 
   - A proven problem outside the unit gets a row when a user gets a wrong result from it, or when it makes a check fail correct code or pass wrong code.
   - Each idea that you ask for and the unit does not take gets a row, with no test of its value. The text of its row ends with `Source: user.`. The exception is an idea that a quick sends to planning: it gets its row only while an initiative is active, on the branch of that initiative, and only when no planned milestone, Next row, or Later row covers it. Else no row is written: that milestone or row, or the `/specstral:plan` command that the quick gives you, already holds the idea.
   - A blocker that you turn into a row in `uat` or `release` always gets one, without `Source: user.`.
+  - A problem or change that you report in the `uat` of a `done` milestone, while another milestone is `building`, gets one after you say yes to the offer to save it ([Try a done milestone by hand](#try-a-done-milestone-by-hand)).
   - A rare problem is one that needs a named, unusual trigger, and that happened to no real user. It gets a row only when its harm is serious (a data leak, data loss, a security hole, or an unwanted live write), and that row starts with `Rare:`. The next line says when an old problem of a review gets one.
   - An old problem that a review finds outside the unit, and that the list above does not settle (a quick fixed it, its new test passed at once, or it is a blocker), gets a row when it is Critical or High and the review did not refute it, when it is Medium, proven, and met in normal use, or when it is Medium with serious harm and at least a traced code path. With or without a row, the finding stays in `## Findings` of the record, and its result names the row when it has one.
   - A lesson that should become a project rule gets a row. It starts with `Rule:`.
@@ -67,10 +68,13 @@ Before you release an initiative, you can try each of its `done` milestones your
 
 - What it shows: the open blockers of the milestone, and one thing to try for each acceptance criterion, also for one that a test proves. A criterion that a later one replaced gets none. When you find nothing, no file and no state changes.
 - What reopens it: the first bug that you report, small change that you approve, or blocker that you want fixed. The milestone goes back to `building`, and the fix follows the same rules as in every `uat`: a failing test first, a review, and the checks. A backlog row that holds the fixed problem leaves the roadmap. The milestone is `done` again only after you accept it again.
+- What does not reopen it: you can also accept a blocker with a reason, or make it a backlog row. That is saved, and the milestone stays `done`.
 - When it cannot be reopened, nothing is fixed, and you get the reason and the next command:
   - It is a `design` or `spike` milestone, or its initiative is released.
   - Another milestone of the initiative is `building`: finish that one first. `uat` offers to save your problem as a backlog row, and writes it only after your yes.
-  - Its approved spec changed after the approval, or its acceptance tests changed in a commit that is no recorded AC-test commit of a milestone of the initiative.
+  - Its approved spec changed after the approval: undo the edit, then run the command again.
+  - One of its acceptance tests has a change that is not committed: undo it, then run the command again.
+  - Its acceptance tests changed in a commit that is no recorded AC-test commit of a milestone of the initiative.
   - In workspace mode, the client repo is not ready for a build ([Workspace mode](workspace-mode.md)).
 - What `status` says: while a reopened milestone waits, `/specstral:uat M-###` is the next command for the initiative, and the initiative cannot be released.
 

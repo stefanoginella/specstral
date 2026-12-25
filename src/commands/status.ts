@@ -193,7 +193,8 @@ function unitLine(project: Project, unit: Unit): string {
 }
 
 // The due backlog rows (.specstral/architecture/cli.md ## CLI, M-026 D-01 to D-06): a date on or
-// before the local date, or a milestone that is `defined`, `building`, or `done` in the working tree.
+// before the local date, or a milestone that is `defined`, `building`, or `done` in the working tree. A
+// reopened milestone counts as `done`: `uat` works on it, and `define` does not.
 function dueLines(project: Project): string[] {
   const today = localToday();
   const lines: string[] = [];
@@ -203,8 +204,8 @@ function dueLines(project: Project): string[] {
     if (row.kind === 'milestone') {
       const unit = project.unit(row.value);
       const status = unit?.type === 'M' ? project.status(unit) : undefined;
-      if (status === 'defined' || status === 'building') command = `/specstral:define ${row.value}`;
-      else if (status === 'done') command = '/specstral:plan';
+      if (unit && (status === 'done' || isReopened(project, unit))) command = '/specstral:plan';
+      else if (status === 'defined' || status === 'building') command = `/specstral:define ${row.value}`;
     }
     if (command) lines.push(`Due: ${row.id} (due ${row.value}) → ${command}`);
   }

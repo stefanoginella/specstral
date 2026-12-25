@@ -23,12 +23,12 @@ hooks:
 
 ## Goal
 
-A `defined` milestone turned into its checked work on the initiative branch (tested, reviewed code for a `feature`; tool checks, docs, a research answer, or mockups and a token file for the other types), without the user's attention. The readers are the user, who reads the summary and decides the blockers in `uat` or at release, and later sessions, which read `report.md` and the code. `build-rules.md` says what good looks like and the failure modes to avoid.
+A `defined` milestone turned into its checked work on the initiative branch (tested, reviewed code for a `feature`; tool checks, docs, a research answer, or mockups and a token file for the other types), without the user's attention. The readers are the user, who decides the blockers in `uat` or at release, and later sessions, which read `report.md` and the code. `build-rules.md` holds what good looks like and the failure modes.
 
 ## Read first
 
 - `${CLAUDE_PLUGIN_ROOT}/references/start.md`, and run it with the milestone ID, or by its no-ID rule without one.
-- `${CLAUDE_PLUGIN_ROOT}/references/build-rules.md`: the order, the agents by rigor, and the rules of the work. The record is `report.md`. Read it again when it is no longer in your context, for example after a compaction: it holds the test-first order and the stops to avoid.
+- `${CLAUDE_PLUGIN_ROOT}/references/build-rules.md`: the order, the agents by rigor, and the rules of the work. Read it again when it is no longer in your context (after a compaction): it holds the test-first order.
 - `${CLAUDE_PLUGIN_ROOT}/references/close.md`
 - `${CLAUDE_PLUGIN_ROOT}/references/test-quality.md`, before the AC tests.
 - `${CLAUDE_PLUGIN_ROOT}/references/review.md`, before the review.
@@ -43,7 +43,7 @@ A `defined` milestone turned into its checked work on the initiative branch (tes
 - The rigor in the `spec.md` frontmatter decides who does the work (`build-rules.md`). `strict`: the checklist has one item per task of `plan.md`, and the session orchestrates the agents. `lean`: one item per AC, and the session orchestrates the `lean` agents: a test writer (a `feature` milestone), one implementer for the items (over 8 items, one per group of at most 8, by `build-rules.md`), and one per fix round or failed check; a `design` or `spike` milestone stays with the session. `plan.md` is living: a task the build adds or splits gets the next `T-##`. Why: the user approved the rigor with the spec.
 - The record is `report.md`, from `${CLAUDE_PLUGIN_ROOT}/templates/report.md` (write the `id`), next to `spec.md`. Why: one record per milestone.
 - Gate 3 (`build-rules.md`): the amendment goes in `spec.md` `## Amendments`, after the last `D-##` of the milestone. A big change is a re-define: the user re-runs `/specstral:define M-###`. Why: `spec.md` holds the approved WHAT.
-- After step 9 of `build-rules.md`, close: the Output items below, `specstral set M-### done` (only with `uat: no` and the checklist closed), and the close routine; then push the close commit when a remote exists. With `uat: yes`, the next command is `/specstral:uat M-###`. Why: with `uat: yes` the user accepts the milestone in `uat`.
+- After step 9 of `build-rules.md`, close: the Output items below, `specstral set M-### done` (only with `uat: no` and the checklist closed), and the close routine; then push the close commit when a remote exists. With `uat: yes`, the next command is `/specstral:uat M-###`. Why: the user accepts the milestone there.
 - Open blockers wait for the user: in `uat` with `uat: yes`, else at release. Why: `build` does not decide for the user.
 - Workspace mode (a `workspace:` key in `config.yaml`): the code, the tests, their commits, and a draft PR go to the client repo by the workspace rules of `build-workspace.md`, and the client PR title and body hold none of the Specstral text of the Output (no ID, `.specstral/` path, or `Refs:` line); `report.md` gets `## Client commits` and the `## AC tests` map lines. Why: the client repo stays free of Specstral, and the root keeps the trace.
 
@@ -93,6 +93,7 @@ Refs: M-001
 
 - `specstral set` refuses because the spec changed after approval: tell the user to re-run `/specstral:define M-###`.
 - A gate-3 question (`build-rules.md`).
+- The milestone was `done` before (`specstral status` names `/specstral:uat M-###`): change nothing, and show that command.
 
 A re-define changes the scope, so write it as a `- Gate 3:` blocker before you stop. Why: the Stop hook lets the session wait only when a blocker is stated.
 
