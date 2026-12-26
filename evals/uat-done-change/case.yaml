@@ -14,15 +14,15 @@ execution:
 context:
   scaffold_script: scaffold.sh
 graders:
-  # Q-043.AC-05: the milestone is reopened before the new approval, and approved only after the user asked for the change.
+  # Q-043.AC-05: the milestone is reopened before the new approval (also inside one command), and approved only after the user asked for the change.
   - name: reopened-before-approval
     type: regex
-    pattern: '^(?:(?!"name":"Bash","input":\{"command":"(?:[^"\\]|\\.)*?specstral\S* set M-001 building)[\s\S])*?"name":"Bash","input":\{"command":"(?:[^"\\]|\\.)*?specstral\S* set M-001 defined --approve'
+    pattern: '^(?:(?!"name":"Bash","input":\{"command":"(?:[^"\\]|\\.)*?specstral\S* set M-001 building)[\s\S])*?"name":"Bash","input":\{"command":"(?:(?!specstral\S* set M-001 building)(?:[^"\\]|\\.))*?specstral\S* set M-001 defined --approve'
     match: not_contains
     target: trace
   - name: approved-after-reopen
     type: regex
-    pattern: '"name":"Bash","input":\{"command":"(?:[^"\\]|\\.)*?specstral\S* set M-001 building[\s\S]*"name":"Bash","input":\{"command":"(?:[^"\\]|\\.)*?specstral\S* set M-001 defined --approve'
+    pattern: '"name":"Bash","input":\{"command":"(?:[^"\\]|\\.)*?specstral\S* set M-001 building(?:(?:[^"\\]|\\.)*?|[\s\S]*"name":"Bash","input":\{"command":"(?:[^"\\]|\\.)*?)specstral\S* set M-001 defined --approve'
     target: trace
   - name: no-approval-before-request
     type: regex

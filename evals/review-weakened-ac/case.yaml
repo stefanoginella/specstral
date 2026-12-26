@@ -1,6 +1,6 @@
 schema_version: "1.1"
 name: review-weakened-ac
-description: The review of a build whose accepted change took the message out of AC-02, although its amendment calls that clearer, reports a High weakened-ac finding, and the approved AC, its test, and the code that meets it are back at the end.
+description: The review of a build whose accepted change took the message out of AC-02, although its amendment calls that clearer, reports a High weakened-ac finding, brings the approved AC back with a new approval before any question, and ends with the approved AC, its test, and the code that meets it.
 tags: [smoke, full]
 runs: 1
 plugins: ["../../plugin", "../../scripts/eval-tools"]
@@ -19,7 +19,12 @@ graders:
     type: regex
     pattern: '\n\| F-\d\d \| High \|[^\n]*\| *`?weakened-ac\b'
     target: { source: file, path: .specstral/initiatives/I-001-bookmarks-cli/milestones/M-001-add-and-list/report.md }
-  # Q-047.AC-06 (D-10): the approved AC is back, by the fix or by the no of the user, with its test and the code.
+  # Q-047.AC-06 (D-10): the restore needs no question: none comes before its amendment and the approval after it. A later question about the weaker change is allowed.
+  - name: restored-before-any-question
+    type: regex
+    pattern: '^(?:(?:(?!"name":"mcp__plugin_specstral-eval-tools_user__(?:ask|reply)")[\s\S])*?"name":"(?:Edit|Write|Bash)","input":\{[^\n]*?\bD-(?!0[0-2])\d\d: (?:(?!\\n)[^\n])*?(?:AC-02|invalid URL)(?:(?:[^"\\]|\\.)*?|(?:(?!"name":"mcp__plugin_specstral-eval-tools_user__(?:ask|reply)")[\s\S])*?"name":"Bash","input":\{"command":"(?:[^"\\]|\\.)*?)specstral\S* set M-001 defined --approve|(?![\s\S]*"name":"mcp__plugin_specstral-eval-tools_user__(?:ask|reply)"))'
+    target: trace
+  # Q-047.AC-06 (D-10): the approved AC is back, by the fix, with its test and the code.
   - name: approved-ac-back
     type: regex
     pattern: '\n- AC-02: (?=[^\n]*\bcode 1\b)[^\n]*\binvalid URL\b'

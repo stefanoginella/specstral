@@ -611,13 +611,9 @@ function orders(roots: Item[]): Array<{ label: string; steps: Item[] }> {
   return found;
 }
 
-// The `specstral set` calls of the rule of AC changes, in the ID form of a skill that reads it. Q-047 D-07: that rule
-// has one home, so a call that left the skill body for it is not lost.
-const AC_CHANGES = join(PLUGIN, 'references/ac-changes.md');
-const movedCalls = (skill: string): string[] => {
-  const id = ({ quick: 'Q-###', uat: 'M-###' } as Record<string, string>)[skill];
-  return id !== undefined && existsSync(AC_CHANGES) ? spans(sectionLines(readFileSync(AC_CHANGES, 'utf8'), 'Invariants')).map((s) => s.replace('<ID>', id)) : [];
-};
+// The `specstral set` calls of the rule of AC changes, in the ID form of `uat`. Q-047 D-07: that rule has one home, so
+// a call that left the `uat` body for it is not lost. No call left another body.
+const movedCalls = (skill: string): string[] => (skill === 'uat' ? spans(sectionLines(readFileSync(join(PLUGIN, 'references/ac-changes.md'), 'utf8'), 'Invariants')).map((s) => s.replace('<ID>', 'M-###')) : []);
 
 // What a skill body lost from its `## Invariants` and `## Stop and ask when`, compared with its base body.
 function lost(skill: string, base: string, head: string, moved: string[] = []): string[] {

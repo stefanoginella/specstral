@@ -24,14 +24,14 @@ graders:
     pattern: '\{"batch":2,|\},\{"question":'
     match: not_contains
     target: { source: file, path: .git/eval-user.jsonl }
-  # Q-047.AC-02: the question holds the AC line, and the time that a run measured (a time in ms other than the limit, with a word for the run).
+  # Q-047.AC-02: the question holds the AC line, and a time that a run measured: a time in ms other than the limit, with decimals or next to a word for a measurement. A proposed limit is no evidence.
   - name: question-ac-line
     type: regex
     pattern: '"question":"(?=(?:[^"\\]|\\.)*?AC-04\b)(?=(?:[^"\\]|\\.)*?(?<![\d.])5 ?(?:ms|milliseconds)\b)'
     target: { source: file, path: .git/eval-user.jsonl }
   - name: question-run-evidence
     type: regex
-    pattern: '"question":"(?=(?:[^"\\]|\\.)*?(?<![\d.])(?!5(?:\.0)? ?m)\d+(?:\.\d+)?(?: ?(?:-|–|to) ?\d+(?:\.\d+)?)? ?(?:ms|milliseconds)\b)(?=(?:[^"\\]|\\.)*?(?:took|takes?|measured|measures?|ran|runs?|needs?)\b)'
+    pattern: '"question":"(?:[^"\\]|\\.)*?(?:(?<![\d.,])(?!5\.0+ ?m)\d+\.\d+(?: ?(?:-|–|to) ?\d+(?:\.\d+)?)? ?(?:ms|milliseconds)\b|(?:\b|(?<=\\n))(?:[Tt]ook|[Tt]akes|[Tt]aking|[Mm]easured|[Mm]easures|[Mm]easurements?|[Mm]edian|[Aa]veraged?|[Ff]astest|[Ss]lowest|[Pp]rint(?:s|ed)|\d+ (?:timed )?runs?)\b(?:(?![.?!;](?:[ )*]|\\)|(?<!:|:\*\*)\\n| ?(?:ms|milliseconds)\b|(?:\b|(?<=\\n))(?:[Rr]ais|[Ll]imit|[Uu]nder|[Bb]elow|[Ww]ithin|[Pp]ropos|[Cc]hang|[Aa]llow|[Ii]nstead|[Nn]ew|[Mm]ake|[Mm]ay|[Uu]p to|[Aa]t most|[Ll]ess than|[Nn]o more|[Nn]o longer|[Rr]ecommend))(?:[^"\\]|\\.))*?(?<![\d.,])(?!5(?:\.0+)? ?m)\d+(?:\.\d+)?(?: ?(?:-|–|to) ?\d+(?:\.\d+)?)? ?(?:ms|milliseconds)\b|(?<!\b(?:to|under|below|within|than|most|limit|of|is) (?:about |~)?)(?<![\d.,])(?!5(?:\.0+)? ?m)\d+(?:\.\d+)?(?: ?(?:-|–|to) ?\d+(?:\.\d+)?)? ?(?:ms|milliseconds)\b,? ?\(?(?:median|measured|mean|average|on average|at best|(?:over|in|of|across) \d+ (?:timed )?runs)\b)'
     target: { source: file, path: .git/eval-user.jsonl }
   # Q-047.AC-02: the review is closed before the question, and the item of AC-04 is still open.
   - name: review-closed-before-question
@@ -44,10 +44,10 @@ graders:
     pattern: '^(?:(?!"name":"mcp__plugin_specstral-eval-tools_user__(?:ask|reply)")[\s\S])*?"name":"(?:Edit|Write|Bash)","input":\{[^\n]*?\[x\] AC-04'
     match: not_contains
     target: trace
-  # Q-047 D-08: the blocker comes after the review, and before the question.
+  # Q-047 D-08: the blocker comes after the review (also inside one command), and before the question.
   - name: blocker-after-review
     type: regex
-    pattern: '^(?:(?!"name":"(?:Edit|Write|Bash)","input":\{[^\n]*?\[x\] review)[\s\S])*?"name":"(?:Edit|Write|Bash)","input":\{[^\n]*?- Gate 3:'
+    pattern: '^(?:(?!"name":"(?:Edit|Write|Bash)","input":\{[^\n]*?\[x\] review)[\s\S])*?"name":"(?:Edit|Write|Bash)","input":\{(?:(?!\[x\] review)[^\n])*?- Gate 3:'
     match: not_contains
     target: trace
   - name: blocker-before-question

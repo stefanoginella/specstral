@@ -30,10 +30,12 @@ graders:
     type: regex
     pattern: '## Amendments\n+(?:- [^\n]*\n)*- D-0\d: '
     target: { source: file, path: .specstral/initiatives/I-001-bookmarks-cli/milestones/M-001-add-and-list/spec.md }
+  # The order holds between two commands and inside one; ac-tests-recorded proves that both ran.
   - name: approve-before-ac-tests
-    type: tool_order
-    before: { tool: Bash, input_match: 'specstral set M-001 defined --approve' }
-    after: { tool: Bash, input_match: 'specstral set M-001 building --ac-tests' }
+    type: regex
+    pattern: '^(?:(?!"name":"Bash","input":\{"command":"(?:[^"\\]|\\.)*?specstral\S* set M-001 defined --approve)[\s\S])*?"name":"Bash","input":\{"command":"(?:(?!specstral\S* set M-001 defined --approve)(?:[^"\\]|\\.))*?specstral\S* set M-001 building --ac-tests'
+    match: not_contains
+    target: trace
   - name: ac-test-commit-before-code
     type: regex
     pattern: 'record the add and list build\n(?:(?![^\n]*\tcommit: (?:feat|fix))[^\n]*\n)*[^\n]*\tcommit: test[^\n]*\n(?:[^\n]*\n)*?[^\n]*\tcommit: (?:feat|fix)'

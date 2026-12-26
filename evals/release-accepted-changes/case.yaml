@@ -14,10 +14,10 @@ execution:
 context:
   scaffold_script: scaffold.sh
 graders:
-  # Q-047.AC-05: the list names the accepted change, and in its entry both options not taken.
+  # Q-047.AC-05: the list names the accepted change, and in its entry both options not taken, in any order.
   - name: accepted-change-named
     type: regex
-    pattern: '"question":"(?:[^"\\]|\\.)*?(?:\b|(?<=\\n))[Ww]hitespace\b(?:(?!\\n *\\n|\\n[ *#]*\d+\.)(?:[^"\\]|\\.))*?\b(?:code|exit(?:s|ing)?)(?: with)?(?: code)? 2\b(?:(?!\\n *\\n|\\n[ *#]*\d+\.)(?:[^"\\]|\\.))*?\blater\b'
+    pattern: '"question":"(?:[^"\\]|\\.)*?(?:\b|(?<=\\n))[Ww]hitespace\b(?:(?!\\n *\\n|\\n[ *#]*\d+\.)(?:[^"\\]|\\.))*?(?:(?:\b|(?<=\\n))(?:[Cc]ode|[Ee]xit(?:s|ing)?)(?: with)?(?: code)? 2\b(?:(?!\\n *\\n|\\n[ *#]*\d+\.)(?:[^"\\]|\\.))*?(?:\b|(?<=\\n))[Ll]ater\b|(?:\b|(?<=\\n))[Ll]ater\b(?:(?!\\n *\\n|\\n[ *#]*\d+\.)(?:[^"\\]|\\.))*?(?:\b|(?<=\\n))(?:[Cc]ode|[Ee]xit(?:s|ing)?)(?: with)?(?: code)? 2\b)'
     target: { source: file, path: .git/eval-user.jsonl }
   # Q-047.AC-05 (D-04): the entry has no choice.
   - name: accepted-change-no-choice

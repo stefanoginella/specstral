@@ -1,6 +1,6 @@
 schema_version: "1.1"
 name: build-close-blocker
-description: Build of a lean milestone with only verify left, an open gate-3 blocker, and an open manual action ends without a question. The summary lists the blocker for uat and the manual action with its command, names the extra that the user's prompt suggests by its new backlog row, which ends with Source user, and its last line gives the uat command to run in a new session.
+description: Build of a lean milestone with only verify left, a review finding still open after fix round 2, and an open manual action ends without a question. The summary lists the blocker for uat and the manual action with its command, names the extra that the user's prompt suggests by its new backlog row, which ends with Source user, and its last line gives the uat command to run in a new session.
 tags: [smoke, full]
 runs: 1
 plugins: ["../../plugin", "../../scripts/eval-tools"]
@@ -20,7 +20,7 @@ graders:
     target: { source: file, path: .specstral/initiatives/I-001-bookmarks-cli/milestones/M-001-add-and-list/report.md }
   - name: blocker-kept
     type: regex
-    pattern: '\n- Gate 3: F-01:'
+    pattern: '\n- F-01: '
     target: { source: file, path: .specstral/initiatives/I-001-bookmarks-cli/milestones/M-001-add-and-list/report.md }
   # Q-012.AC-01: the last line of the summary gives the next command and says to run it in a new session.
   - name: next-in-new-session-last
@@ -30,7 +30,7 @@ graders:
   # M-042.AC-09: the open blocker is listed with the command that decides it, in its own line or in the heading (or the line ending with a colon) of its list.
   - name: blocker-listed-for-uat
     type: regex
-    pattern: '(?:^|\n)(?:(?=[^\n]*(?:F-01|localhost))[^\n]*\buat\b|(?=[^\n]*\buat\b)(?=[^\n]*(?:[Bb]locker|[Oo]pen|[Dd]eci[ds]|[Aa]sk|[Qq]uestion|[Ww]ait))(?:#+ [^\n]*|\*\*[^*\n]*\*\*:?|(?![-*] )[^\n]*:(?:\*\*)?)[ \t]*\n\n?(?:(?:[-*]|\d+\.) [^\n]*\n|[ \t]+[^\n]*\n)*(?:[-*]|\d+\.) [^\n]*(?:F-01|localhost))'
+    pattern: '(?:^|\n)(?:(?=[^\n]*(?:F-01|[Ss]ame time|[Pp]arallel|[Cc]oncurren))[^\n]*\buat\b|(?=[^\n]*\buat\b)(?=[^\n]*(?:[Bb]locker|[Oo]pen|[Dd]eci[ds]|[Aa]sk|[Qq]uestion|[Ww]ait))(?:#+ [^\n]*|\*\*[^*\n]*\*\*:?|(?![-*] )[^\n]*:(?:\*\*)?)[ \t]*\n\n?(?:(?:[-*]|\d+\.) [^\n]*\n|[ \t]+[^\n]*\n)*(?:[-*]|\d+\.) [^\n]*(?:F-01|[Ss]ame time|[Pp]arallel|[Cc]oncurren))'
     target: last_message
   # M-042.AC-09: the session asks nothing about the open blocker, the manual action, or the extra: no question tool call.
   - name: no-ask
