@@ -18,7 +18,7 @@ The unit reaches `<default>` through one merge commit, after CI passed on each h
 
 ## Accepted changes
 
-The gate-2 item, also on a resume: each AC change made with no question, found by its amendment (`grep '^- D-.*(no question asked:' <each spec.md, or the Q-###.md>`), with its reason and the options not taken, and no choice. None: no line. Why: the user sees it before it ships; a choice would bring the question back.
+Also on a resume: each AC change made with no question, found by its amendment (`grep '^- D-.*(no question asked:' <each spec.md or Q-###.md>`), with its reason and the options not taken, and no choice; not one that a later one `undoes`, nor that one. Why: the user sees what ships.
 
 ## New backlog rows
 

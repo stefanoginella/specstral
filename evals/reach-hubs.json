@@ -169,7 +169,7 @@
   {
    "bullet": "Part: AC changes",
    "lines": ["- `<plugin root>/references/ac-changes.md`:"],
-   "cases": ["build-ac-test-fix", "build-weaker-ac", "review-weakened-ac", "uat-small-change"]
+   "cases": ["build-ac-test-fix", "build-weaker-ac", "quick-missing-case", "review-weakened-ac", "uat-small-change", "uat-waiting-change"]
   },
   {
    "bullet": "Part: unit types",
@@ -299,7 +299,7 @@
   {
    "bullet": "Never edit an AC test",
    "lines": ["- Never edit"],
-   "cases": ["build-ac-test-fix", "build-lean", "uat-bug", "uat-small-change", "build-supersedes"]
+   "cases": ["build-ac-test-fix", "build-lean", "quick-missing-case", "uat-bug", "uat-small-change", "build-supersedes"]
   },
   {
    "bullet": "States through the CLI",
@@ -334,7 +334,7 @@
   {
    "bullet": "Gate 3",
    "lines": ["- Gate 3:"],
-   "cases": ["build-ac-test-fix", "build-weaker-ac", "review-weakened-ac", "build-departure", "build-how", "quick-gate3-strict", "uat-small-change"]
+   "cases": ["build-ac-test-fix", "build-weaker-ac", "quick-missing-case", "review-weakened-ac", "build-departure", "build-how", "quick-gate3-strict", "uat-small-change", "uat-waiting-change"]
   },
   {
    "bullet": "Live write",

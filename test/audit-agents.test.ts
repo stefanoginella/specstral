@@ -709,6 +709,9 @@ const REPLACED: Array<[file: string, from: string, to: string]> = [
   [agentPath('test-writer'), "(after the user's yes and the new approval)", '(after the new approval)'],
   [agentPath('test-writer'), 'Why: every AC-test fix is a gate-3 question.', 'Why: the AC tests define done, so the session judges each fix first.'],
   [templatePath('report'), 'AC-02 says exit code 1, but the AC test expects 2. Which one is right?', 'AC-02 asks for a sorted list, but the data has no dates. Drop the sorting?'],
+  // Q-047 D-12: the example of an amendment ends with its mark.
+  [templatePath('milestone-spec'), '- D-03: AC-02 also covers an empty list.', '- D-03: AC-02 also covers an empty list (no question asked: a missing case; not taken: none)'],
+  [templatePath('quick'), '- D-02: AC-01 also covers the print view.', '- D-02: AC-01 also covers the print view (no question asked: a missing case; not taken: none)'],
 ];
 const replacedBase = (): State => REPLACED.reduce((state, [file, from, to]) => edit(state, file, from, to), baseState());
 

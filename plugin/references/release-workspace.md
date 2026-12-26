@@ -46,7 +46,7 @@ A no to the client merge: the client release commit still goes on the client bra
 
 ## Resume
 
-A release that stopped after the root release commit (`specstral status` names `/specstral:release <ID>`): run the verb, read the record's client-merge `D-##` row, and with a GitHub remote `gh pr view <client branch> -R <owner>/<repo> --json state,mergeCommit`. Show and run only the client steps still to do, in the order above:
+A release that stopped after the root release commit (`specstral status` names `/specstral:release <ID>`): run the verb, read the record's client-merge `D-##` row, and with a GitHub remote `gh pr view <client branch> -R <owner>/<repo> --json state,mergeCommit`. Show the accepted changes, then show and run only the client steps still to do, in the order above:
 
 - the client merge, unless `merged: yes` or the PR is `MERGED`;
 - the client tag of the `D-##` row, unless `rev-parse --verify --quiet refs/tags/<tag>` finds it;

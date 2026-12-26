@@ -124,5 +124,6 @@ quick
 - The routing rules route the idea away, or a hard rule fails during the quick (`routing.md`).
 - A gate-3 question (`build-rules.md`).
 - `specstral set` refuses because the spec changed after approval: show the change, and ask for a new approval.
+  - Not for an amendment of a stopped run: `ac-changes.md`.
 
 Stops to avoid: the ones that `build-rules.md` names.

@@ -301,7 +301,7 @@ function setWorkUnit(project: Project, unit: Unit, type: 'M' | 'Q', raw: string,
 
   if (to === 'planned') throw refuse('transition', `planned is the initial state; new writes it.`, `re-define with /specstral:define ${id}, which approves again.`);
   if (to === 'defined') {
-    if (!approve) throw refuse('approval', `${id} reaches defined only through approval.`, `after the user's yes at gate 1 or gate 3, or for a change that ${AC_CHANGES} accepts, run specstral set ${id} defined --approve.`);
+    if (!approve) throw refuse('approval', `${id} reaches defined only through approval.`, `after the user's yes at gate 1 or gate 3, or for a change that ${AC_CHANGES} accepts or that the user asked for in uat, run specstral set ${id} defined --approve.`);
     if (!['planned', 'defined', 'building'].includes(from)) throw refuse('transition', `${id} is ${from}; approval is allowed from planned, defined, or building.`, type === 'M' ? `make a small change with /specstral:uat ${id}, else change done work with a new milestone (/specstral:plan).` : 'change done work with a new milestone or a quick.');
     const questions = openQuestions(type, doc);
     if (questions.length > 0) throw refuse('open-questions', `${id} has ${questions.length} open question(s): ${questions.join(' ')}`, 'resolve them with the user and remove the section, then approve.');

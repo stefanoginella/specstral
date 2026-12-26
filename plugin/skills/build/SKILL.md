@@ -91,7 +91,7 @@ Refs: M-001
 
 ## Stop and ask when
 
-- `specstral set` refuses because the spec changed after approval: tell the user to re-run `/specstral:define M-###`.
+- `specstral set` refuses because the spec changed after approval: tell the user to re-run `/specstral:define M-###`. Not for an amendment of a stopped run: `ac-changes.md`.
 - A gate-3 question (`build-rules.md`).
 - The milestone was `done` before (`specstral status` names `/specstral:uat M-###`): change nothing, and show that command.
 
