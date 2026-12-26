@@ -23,6 +23,7 @@ A safe change of an AC or its test costs the user no question, and the spec show
   2. `specstral set <ID> defined --approve`, only for an accepted or a requested change, or right after the user's yes, then `specstral set <ID> building`.
   3. A `feature` unit: the AC tests of the change (new tests: in a new test file), a red run (or `green: <reason>`), one new AC-test commit, and `specstral set <ID> building --ac-tests` with its `## AC tests` line (steps 3 to 5 of `build-rules.md`).
   Why: the lock of the AC tests stays, and each change leaves a trace.
+- Review: each accepted change since the last review is in the `<diff>` of a re-review, also when no fix needs one. The fix of a `weakened-ac` finding does not wait: it brings the approved AC and its test back, as an accepted change (it is stricter), with the code that meets them; only the weaker change waits. Why: the session judged its own change, and a weaker AC needs a yes.
 - The last summary names each accepted change of the unit on one line, with the options not taken, also one of an earlier session (`grep '(no question asked:' <spec>`). Why: nobody asked the user about them.
 
 ## Done when
