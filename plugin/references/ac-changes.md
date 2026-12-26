@@ -1,16 +1,21 @@
 # Changes of ACs and AC tests
 
-For `build`, `quick`, and `uat`, on top of `<plugin root>/references/build-rules.md`: read it when a change of an AC or its test comes up after the approval, or when the spec's amendments hold `no question asked`. `<plugin root>` is the folder that holds this `references/` folder.
+For `build`, `quick`, and `uat`, on top of `<plugin root>/references/build-rules.md`: read it when a change of an AC or its test comes up or waits after the approval, or when the spec's amendments hold `no question asked`. `<plugin root>` is the folder that holds this `references/` folder.
 
 ## Goal
 
-A safe change of an AC or its test costs the user no question, and the spec shows it. Failure modes to avoid: a question about a change that only corrects or tightens; a test changed to fit the code; a change with no amendment.
+A safe change of an AC or its test costs the user no question, and the spec shows it. Failure modes to avoid: a question about a change that only corrects or tightens; a test changed to fit the code; a change with no amendment; a weaker AC without a yes, or a question about it before the other work is done.
 
 ## Invariants
 
-- Accepted change: a change needs no question when it corrects a wrong AC test, makes an AC stricter or clearer, or adds a missing case inside the approved goal and scope. With several options, take the one that you recommend. Each other change is asked (`- Gate 3:` of `build-rules.md`). Why: a stop for a safe change protects nothing.
+- Accepted change: a change needs no question when it corrects a wrong AC test, makes an AC stricter or clearer, or adds a missing case inside the approved goal and scope. With several options, take the one that you recommend. A big change stops the work (`- Gate 3:` of `build-rules.md`), and each other one waits (below). Why: a stop for a safe change protects nothing.
   - A test fix is safe only when the approved AC text already asks for what the corrected test checks; else it is a change of the AC, judged as one. Why: a test that checks less than its AC is a weaker criterion that no line shows.
   - A missing case can be a new AC, with its checklist item in `build` and `quick`; a quick stays at 6 ACs or fewer. Why: an AC with no item can close without its code, and `routing.md` limits a quick.
+- Waiting change: a change that makes an AC weaker, has an unclear effect, or is outside the approved goal or scope waits for all other work: every other item, the review with its fix rounds, and the checks. A mixed change is split: its strict part is an accepted change, and its weak part waits. Why: the user answers once, with the facts, and a wrong guess costs a question, never a criterion.
+  - The item of the AC stays open and names the wait: `- [ ] AC-02: <text> (waits: <the change>)`. With tasks: the task items of that AC. A change of no AC: the `verify` item. In `uat`: the log line.
+  - The red test of the waiting AC is the only failure that verify allows. It goes to no fix loop and is no finding, and `verify` stays open until a run with no failure. No push while it is red, not even of the close commit. Why: CI sees only green heads.
+  - Only then write the `- Gate 3: <question>` blocker, and ask about this change alone, with the AC line now and as proposed, and the run evidence (the command and what it printed). Several changes: one question each. Why: an open blocker lets the Stop hook allow a stop, so an earlier one could end the work too soon.
+  - After a yes: the steps below, the code, a re-review of that diff by `review.md`, then the checks and the push. After a no, the AC stays as approved: when the code can meet it, the blocker leaves and the work on it goes on. Else, and with no answer, the work ends as `- Gate 3:` of `build-rules.md` says.
 - The builder never edits an AC test under its approval. A `test-writer` that wrote the AC tests proposes a fix ("propose"), the session judges it, and the `test-writer` applies it ("apply") after the new approval. Why: the AC tests define done, and test tampering is a real failure mode.
 - The steps of each change (the order is a contract):
   1. The AC line, when it changes, and the amendment line: `- D-##: <change> (no question asked: <reason>; not taken: <options, or none>)`. After a user's yes: only `- D-##: <change>`, and its blocker leaves.
@@ -21,3 +26,4 @@ A safe change of an AC or its test costs the user no question, and the spec show
 ## Done when
 
 - Each change has its amendment and a new approval, and in a `feature` unit a recorded AC-test commit; no AC test changed outside one.
+- A change without a yes has its blocker, which allows its open item, its red test, and the missing push, also under the `Done when` items of `build-rules.md`.

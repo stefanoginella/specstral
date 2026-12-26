@@ -262,14 +262,9 @@
    "cases": ["build-strict", "quick-strict"]
   },
   {
-   "bullet": "Wrong AC test",
-   "lines": ["- An implementer"],
-   "cases": ["build-ac-test-fix"]
-  },
-  {
    "bullet": "The fix loop",
    "lines": ["- The fix loop:"],
-   "cases": ["build-strict", "quick-strict"]
+   "cases": ["build-weaker-ac", "build-strict", "quick-strict"]
   },
   {
    "bullet": "App run",
