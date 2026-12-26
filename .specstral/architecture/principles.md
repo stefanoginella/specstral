@@ -26,9 +26,10 @@ The session stops and waits for the user only at these 3 gates:
 |---|---|---|
 | 1 | Approve the WHAT: a milestone spec (and its plan in `strict`), or a quick | `define`, `quick` |
 | 2 | Merge to the default branch, push of the default branch, tags, releases, deploys | `release`; `setup` (its own commit) |
-| 3 | A change of scope or ACs after approval (amendment); a departure from a spec decision (`define-build-uat.md` `## build`); a major HOW choice that the approved unit does not answer (`define-build-uat.md` `## define`); a write to a live external service, except a deploy (`## Safety`) | `build`, `uat`, `quick` |
+| 3 | A change of an AC or its test after approval that makes the AC weaker or whose effect is unclear, asked after the rest of the work, and a change so big that it needs a new `define` (`define-build-uat.md` `## build`, Q-047); a departure from a spec decision (`define-build-uat.md` `## build`); a major HOW choice that the approved unit does not answer (`define-build-uat.md` `## define`); a write to a live external service, except a deploy (`## Safety`) | `build`, `uat`, `quick` |
 
 - All other checks are automatic: `specstral check`, tests, CI green, state transition rules. They need no user attention.
+- A safe change of an AC or its test needs no gate: it corrects a wrong AC test, makes an AC stricter or clearer, or adds a missing case inside the approved goal and scope (`define-build-uat.md` `## build`, Q-047). Why: such a stop costs the user's attention and protects nothing. The reviewer checks each one, and the last summary and the `release` list name it.
 - A gate asks one question. Gate 2 in `release` and in `setup` is one list of all the actions and choices, with one confirmation.
 - A long gate question goes as markdown text in the chat with its full content (gate 1 shows the whole spec), by the long-question rule of `commands.md` `## Start, interview, and close routines`, and the session acts on it only after a yes in the user's reply. Why: the user approves what they can read.
 - Every question to the user holds what the user needs to answer it: `plugin/references/start.md` `## Invariants` (M-036).
