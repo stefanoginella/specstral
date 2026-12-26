@@ -6,7 +6,7 @@ import { ROOT } from './helpers.ts';
 
 // Q-047 F-22: each rule of the AC changes, checked in the one bullet that holds it, so a rule that moves, loses its
 // condition, or says the opposite fails (test/ac-changes.test.ts finds the rules anywhere in a file). The cases of
-// the review findings F-01, F-02, F-04, F-06 to F-09, F-12, F-14, F-16, F-18, F-27, F-43, and F-45 to F-47 are here too.
+// the review findings F-01, F-02, F-04, F-06 to F-09, F-12, F-14, F-16, F-18, F-27, F-43, F-45 to F-47, and F-57 to F-59 are here too.
 
 const HOME = 'references/ac-changes.md';
 const lines = (file: string): string[] => readFileSync(join(ROOT, 'plugin', file), 'utf8').split('\n');
@@ -91,6 +91,11 @@ test('Q-047 F-06: after a no the wait leaves, code still to write gets a re-revi
   says(none, /\bblocker and the mark stay\b/);
 });
 
+test('Q-047 F-58: after a yes the blocker and the waits: mark leave, and in uat the log line is open until its fix; the item of the AC closes when the change is answered and the AC passes', () => {
+  says(nested(WAITING, /^\s*- After a yes\b/), /\bblocker and the `waits:` mark leave\b/, /\bin `uat`[^.;)]*\blog\b[^.;)]*`open`[^.;)]*\buntil its fix\b/);
+  says(nested(WAITING, /`- \[ \] AC-02: <text> \(waits: <the change>\)`/), /\bcloses\b[^.]*\banswer\b[^.]*\bAC passes\b/);
+});
+
 test('Q-047 F-02: uat names a waiting change of an earlier session in its first list, asks it alone after the other work, and works on no open line with waits: before its yes', () => {
   const uat = own('skills/uat/SKILL.md', '- `- Gate 3: <question>` that an earlier session left');
   says(uat, /\bwaiting\b/, /`ac-changes\.md`/, /\bafter the other work\b/, /\bnever (?:asked )?(?:here|with the acceptance)\b/);
@@ -120,6 +125,11 @@ test('Q-047 F-14: a changed AC changes its existing test, and a clearer wording 
   says(line, /\bexisting test\b/, /\bwording\b[^.]*\bname or (?:the )?comment\b/, /`green: <reason>`/);
 });
 
+test('Q-047 F-57: the commit that updates only the name or the comment of a test, with green, also covers a test that already holds the change', () => {
+  const only = sentence(nested(STEPS, /--ac-tests`/), /\bname or (?:the )?comment\b/);
+  says(only, /\bwording\b/, /\btest already holds the change\b/, /`missing-amendment`/, /\bonly the name or (?:the )?comment\b/, /`green: <reason>`/);
+});
+
 test('Q-047 F-22, F-01: a test-writer proposes and applies an AC-test fix, and an agent\'s committed edit is restored in a commit that a new approval records', () => {
   const builder = own(HOME, '- A wrong AC test:');
   says(builder, /`test-writer`[^.]*\bproposes\b/, /\bsession judges\b/, /\bapplies it\b[^.]*\bafter the new approval\b/);
@@ -128,14 +138,21 @@ test('Q-047 F-22, F-01: a test-writer proposes and applies an AC-test fix, and a
   assert.match(own('references/build-rules.md', "- A spawned agent's edits pass no hook"), /\bedit of an AC test\b[^.]*`ac-changes\.md`/);
 });
 
-test('Q-047 F-04, F-55: a rerun goes on from an amendment with the mark of an accepted or a requested change, and each other changed spec is a stop of build, quick, and uat', () => {
+test('Q-047 F-04, F-55: a rerun goes on from an amendment with a mark, and each other changed spec is a stop of build, quick, and uat', () => {
   const rerun = lines(HOME).find((l) => /git diff HEAD -- </.test(l));
   assert.ok(rerun, 'no rule reads git diff HEAD of the spec');
-  says(rerun, /\bonly\b[^.]*\bamendments?\b[^.]*\bmark\b/, /\bstep 2\b/, /\b[Aa]ny other difference\b[^.]*\bstop\b/);
+  says(rerun, /\bonly\b[^.]*\bamendments?\b[^.]*\bmarks?\b/, /\bstep 2\b/, /\b[Aa]ny other difference\b[^.]*\bstop\b/);
   for (const skill of ['build', 'quick', 'uat']) {
     const stop = item(`skills/${skill}/SKILL.md`, '- `specstral set` refuses because the spec changed after approval').join('\n');
     assert.match(stop, /`ac-changes\.md`/, skill);
   }
+});
+
+test('Q-047 F-59: a rerun goes on from several uncommitted amendments, each with any of the three marks, and their AC lines; one with no mark is a stop', () => {
+  const rerun = own(HOME, '- A rerun whose `specstral set` refuses');
+  says(sentence(rerun, /\bstep 2\b/), /\bonly by amendments, each with one of the three marks\b/, /\btheir AC lines\b/);
+  says(sentence(rerun, /\bis the stop of the command\b/), /\bamendment with no mark\b/, /\bany other difference\b/);
+  assert.match(rerun, /\bWhy:[^.]*\bapproval\b[^.]*\bno commit\b/);
 });
 
 // --- The review (F-22, F-12, F-13, F-05, F-16, F-18, F-27) ---
@@ -144,6 +161,7 @@ test('Q-047 F-22, F-12: a late accepted change gets a re-review, and the fix of 
   const review = own(HOME, '- Review:');
   says(review, /\beach accepted change since the last review\b[^.]*`<diff>` of a re-review, also when no fix needs one\b/, /`weakened-ac`[^.]*\bafter fix round 2\b[^.]*\bno round\b/);
   assert.match(own('references/review.md', '- Findings still open after fix round 2'), /`weakened-ac`/);
+  assert.match(item('skills/uat/SKILL.md', '- A fix finding is still open after 2 fix rounds').join('\n'), /\bNot\b[^.]*`weakened-ac`[^.]*`ac-changes\.md`/);
 });
 
 test('Q-047 F-05, F-13: triage decides whether a finding is fixed before the accepted change, and the review goal names only a weaker AC or a changed scope without the user', () => {
