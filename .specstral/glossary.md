@@ -6,13 +6,13 @@
 
 **Acceptance criterion**: one line, `AC-##: <observable result>, when <condition>.`, observable from outside (UI, API, CLI output, or a file), with no implementation words. A `guard`, `docs`, `spike`, or `design` AC names its check.
 
-**Accepted change**: a change of an AC or its test after the approval that the session makes without a question, because it corrects a wrong AC test, makes the AC stricter or clearer, or adds a missing case. Its amendment line says `no question asked`. _Avoid_: silent change.
+**Accepted change**: a change of an AC or its test after the approval that the session makes without a question, because it corrects a wrong AC test, makes the AC stricter or clearer, or adds a missing case inside the approved goal and scope. Its amendment line says `no question asked`. _Avoid_: silent change.
 
 **Ad-hoc review**: `/specstral:review` on one review target: the review pipeline, read-only, with no fix rounds; each finding ends `confirmed`, `plausible`, `rejected`, or `listed` in a local report in `.specstral/.local/reviews/`. _Avoid_: audit, baseline review (the whole-repo mode).
 
 **Amendment**: a change of an AC or its test after approval: a `- D-##: <change>` line in `## Amendments`, a new approval, and, in a `feature` unit, a new AC-test commit. It is an accepted change, a change that the user asked for in `uat`, or a waiting change after the user's yes. A big change re-runs `define` instead.
 
-**Approval hash**: `spec_hash`, a sha256 of the frozen part of a unit (milestone: `spec.md` without the CLI-owned fields; quick: `title`, `type`, and `## Spec`). `specstral set <ID> defined --approve` records it after the user's yes; every later `set` verifies it.
+**Approval hash**: `spec_hash`, a sha256 of the frozen part of a unit (milestone: `spec.md` without the CLI-owned fields; quick: `title`, `type`, and `## Spec`). `specstral set <ID> defined --approve` records it after the user's yes, or for an accepted change or a change that the user asked for in `uat`; every later `set` verifies it.
 
 **Area file**: `architecture/<area>.md`: one architecture topic or domain area that outgrows its section of `architecture.md`. The section keeps one line and the link. Current state. A session reads it only when its unit touches that area.
 
@@ -44,7 +44,7 @@
 
 **Fingerprint**: the 12-hex sha-256 of a baseline finding's path, bug class, and whitespace-free flagged line, with a `:<n>` repeat counter; it survives line moves, not line edits. _Avoid_: finding ID (`F-##`).
 
-**Gate**: one of the 3 points where the session stops and waits for the user: 1 approve the WHAT; 2 merge, push of the default branch, tags, releases, deploys; 3 a change after approval that is a waiting change or needs a new `define`, a departure from a decision, a major HOW choice, or a live write other than a deploy. One question each. _Avoid_: interview question.
+**Gate**: one of the 3 points where the session stops and waits for the user: 1 approve the WHAT; 2 merge, push of the default branch, tags, releases, deploys; 3 a change after approval that is a waiting change, needs a new `define`, or breaks a routing rule in a quick, a departure from a decision, a major HOW choice, or a live write other than a deploy. One question each. _Avoid_: interview question.
 
 **Handoff file**: a single-use file in `.specstral/.local/handoff/`: a self-contained prompt with the chat-only state, pointers to the unit files, the focus, and the exact next step. The session that it starts deletes it as the last step of that work.
 
@@ -104,7 +104,7 @@
 
 **Verifier**: a read-only `strict` review agent that tries to refute one finding: 1 per Medium+ finding, a panel of 3 for High and Critical. Verdicts: `confirmed`, `plausible`, `refuted`. `lean` has no verifiers. _Avoid_: checker, verify agent.
 
-**Waiting change**: a change of an AC or its test that makes the AC weaker or whose effect is unclear. The session finishes all other work, then asks about it alone.
+**Waiting change**: a change of an AC or its test that makes the AC weaker, whose effect is unclear, or that is outside the approved goal or scope. The session finishes all other work, then asks about it alone.
 
 **Workspace mode**: the layout where the user's repo holds `.specstral/` and one client repo sits in a nested folder that the root ignores, at the `workspace:` path of `config.yaml`. The client repo gets no Specstral file, hook, ID, or trailer, and its files are data. Workspace repo is the coming name of the client repo, for a rename unit after M-021 (M-021 D-05). _Avoid_: client mode, submodule.
 
