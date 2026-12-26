@@ -15,7 +15,7 @@ Specstral gives the work the same shape every time: from a rough idea to a worki
 
 - **One workflow, every time.** Idea, plan, milestones, then define, build, release. Each step is a command with the same inputs, outputs, and checks.
 - **Your decisions, not your time.** The agent interviews you only on decisions, each question with a recommended answer and its reason. It looks up the facts itself: your code, versions, docs.
-- **Tests before code.** Acceptance tests come from the spec you approved. They are run, seen red, and committed before any production code. The builder never edits them, and a check in the CLI catches it if one changes.
+- **Tests before code.** Acceptance tests come from the spec you approved. They are run, seen red, and committed before any production code. The builder never edits them, and a check in the CLI catches a change that has no new approval in the spec.
 - **Reviews that check themselves.** Review lenses (spec, correctness, security, simplicity, tests, and more) look at each diff, and verifier agents test the findings against the code before anything gets fixed.
 - **Memory in files, not in the chat.** Specs, decisions, and progress are Markdown files in `.specstral/`, in git. Each command is a fresh session that picks up where the last one stopped.
 - **Rules in code, not only in prompts.** A small CLI owns the states and IDs and refuses steps out of order. A `commit-msg` hook checks every commit message, and a `Refs:` trailer traces each change to its acceptance criteria.
@@ -107,9 +107,9 @@ Want to see the files of a real project? This repo is built with Specstral: brow
 
 - **One command, one session.** Each command ends with a summary whose last line is the next command: run it in a new session. When a session stops early (a `/clear`, a crash, your stop), run the same command again, and it continues from its files.
 - **You drive.** The commands are yours to run: the model cannot start them by itself.
-- **Three gates.** The agent stops for you only to approve what to build, to merge or release, and when the approved scope must change. See [Safety](#safety).
+- **Three gates.** The agent stops for you only to approve what to build, to merge or release, and when the approved scope must change or an acceptance criterion must get weaker. See [Safety](#safety).
 - **The files are the state.** Only the CLI changes states and IDs. Don't edit the `status:`, `spec_hash:`, or `ac_test_commits:` lines by hand. `specstral status` shows where you are.
-- **AC tests are fixed.** After the AC-test commit, a change to an AC test needs your yes.
+- **AC tests are fixed.** After the AC-test commit, an AC test changes only with a new approval in the spec. The agent makes a safe change without your yes: it corrects a wrong test, makes a criterion stricter or clearer, or adds a missing case. The summary and the release list name each one. A change that makes a criterion weaker needs your yes, and the agent asks for it at the end, after all other work.
 - **Agents cost tokens.** `strict` milestones and baseline reviews run more agents than `lean` ones. A `triage` starts one or two agents when old backlog rows need a check; `triage --all` starts one per about 20 rows, and one more for a second look. Set the model and effort of each agent role in `.specstral/config.yaml` (`agents:`).
 - **GitHub first.** Pushes, draft PRs, CI, and releases go through `gh`. Without a remote, the local checks decide.
 - **Claude Code only, for now.** A Codex plugin is on the [roadmap](.specstral/roadmap.md).
@@ -119,7 +119,7 @@ Want to see the files of a real project? This repo is built with Specstral: brow
 ## Safety
 
 - Specstral is not a sandbox. See [Sandbox](#sandbox).
-- The session stops for you only at 3 gates: your approval of what to build (`define`, `quick`); a merge, push of the default branch, tag, release, or deploy (`release`, and the setup commit); and a change of the approved scope, a major design choice that the approved milestone does not answer, or a write to a live service (`build`, `uat`, `quick`).
+- The session stops for you only at 3 gates: your approval of what to build (`define`, `quick`); a merge, push of the default branch, tag, release, or deploy (`release`, and the setup commit); and a change of the approved scope, a change that makes an acceptance criterion weaker (asked after all other work), a major design choice that the approved milestone does not answer, or a write to a live service (`build`, `uat`, `quick`).
 - Live services: no write to an account or a mode that real users or real money reach (payments, a shop, DNS, email, hosting) without your yes for that write, also in an unattended build. On no, the write becomes a manual action in `.specstral/roadmap.md`.
 - The agent runs your project outside its test suite only with a temporary home folder, so a run cannot change your real data.
 - The agent pushes unit branches and opens draft PRs by itself. Setup proposes branch protection on the default branch (a PR required, admins included, no force push), so the agent cannot push to it. Protection does not stop a PR merge with your login: only your yes at a gate-2 question (in `release`, or in `setup` for its own PR) does. On a private repo, branch protection needs a paid GitHub plan; without it, setup records a manual action.

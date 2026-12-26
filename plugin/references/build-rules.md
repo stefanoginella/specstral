@@ -6,7 +6,7 @@
 
 Read a part only when its condition holds, before the step that needs it:
 
-- `<plugin root>/references/ac-changes.md`: a change of an AC or its test comes up after the approval (a wrong AC test, a denied edit, a review fix), an open item holds `waits:`, or the spec's amendments hold `no question asked`.
+- `<plugin root>/references/ac-changes.md`: a change of an AC or its test comes up after the approval (a wrong AC test, a denied edit, a review fix), an open item or log line holds `waits:`, or the spec's amendments hold `no question asked`.
 - `<plugin root>/references/build-types.md`: a `guard`, `docs`, `design`, or `spike` unit.
 - `<plugin root>/references/live-write.md`: before any write to a service outside the project (an account or a mode that real users or real money reach), and when the unit asks for a deploy, a check needs a live write, or an open `- Gate 3: live write:` blocker is asked or answered.
 - `<plugin root>/references/build-workspace.md`: a `workspace:` key in `.specstral/config.yaml`, before step 1, which sets the unit `building`.
