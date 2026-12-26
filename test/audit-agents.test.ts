@@ -701,8 +701,19 @@ test('M-040.AC-03: the keep check finds a lost heading, Return line, Return exam
   assert.deepEqual(change('implementer', 'Before you return, run the real checks (tests, lint, type check, build)', 'Before you return, run the checks (tests, lint, type check, build)'), ['implementer: scope, stop, or real-check line: - Before you return, run the real checks']);
 });
 
+// The kept sentences and the template example that a later unit replaced, as they read now: the AC-03 and AC-05 checks
+// of the working tree compare with the 1702287 base in which only these are changed. Q-047.AC-01: a fix of a wrong AC
+// test is no gate-3 question.
+const REPLACED: Array<[file: string, from: string, to: string]> = [
+  [IMPLEMENTER, 'and every AC-test fix is a gate-3 question for the user.', 'and a fix of one needs a new approval, which the session makes.'],
+  [agentPath('test-writer'), "(after the user's yes and the new approval)", '(after the new approval)'],
+  [agentPath('test-writer'), 'Why: every AC-test fix is a gate-3 question.', 'Why: the AC tests define done, so the session judges each fix first.'],
+  [templatePath('report'), 'AC-02 says exit code 1, but the AC test expects 2. Which one is right?', 'AC-02 asks for a sorted list, but the data has no dates. Drop the sorting?'],
+];
+const replacedBase = (): State => REPLACED.reduce((state, [file, from, to]) => edit(state, file, from, to), baseState());
+
 test('M-040.AC-03: each agent file still holds its section headings, its ## Return format, each lint-equal line, each confirmation rule, each named stop and stop to avoid, and, in researcher, explorer, and implementer, the scope, stop, and real-check lines, word for word except its pointers, compared with 1702287', () => {
-  const [base, head] = [baseState(), headState()];
+  const [base, head] = [replacedBase(), headState()];
   assert.deepEqual(AGENTS.flatMap((a) => keepIssues(a, base.get(agentPath(a))!, head.get(agentPath(a)) ?? '')), []);
 });
 
@@ -912,7 +923,7 @@ test('M-040.AC-05: the comment check passes a sentence cut with a cut-list line 
 });
 
 test('M-040.AC-05: each guiding comment of a template at 1702287 still holds what its section is for, its example, its row limit, and (a file-top comment) the size cap, each other sentence is still there or in the cut list with the skill or specstral check rule that holds it, and the specstral: markers of agents-block.md are unchanged', () => {
-  assert.deepEqual(commentIssues(baseState(), headState(), recordCutLines()), []);
+  assert.deepEqual(commentIssues(replacedBase(), headState(), recordCutLines()), []);
 });
 
 // ---------------------------------------------------------------------------------------------------------------

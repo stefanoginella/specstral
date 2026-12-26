@@ -25,7 +25,7 @@ id: {{id}}
 
 ## Blockers
 
-<!-- Open blockers only: an unresolved finding (- F-##:), a pending gate-3 question (- Gate 3:), or an agent with no result in its return shape (- Agent: <agent> (<step>): …). A decided blocker moves to Findings or Decisions. Example: - Gate 3: AC-02 says exit code 1, but the AC test expects 2. Which one is right? -->
+<!-- Open blockers only: an unresolved finding (- F-##:), a pending gate-3 question (- Gate 3:), or an agent with no result in its return shape (- Agent: <agent> (<step>): …). A decided blocker moves to Findings or Decisions. Example: - Gate 3: AC-02 asks for a sorted list, but the data has no dates. Drop the sorting? -->
 
 ## Findings
 

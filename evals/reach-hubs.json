@@ -167,6 +167,11 @@
    "cases": ["build-lean", "quick-small-fix", "build-strict", "build-guard", "build-design", "build-spike", "build-live-write", "uat-live-write", "uat-fix-security", "build-workspace", "quick-workspace"]
   },
   {
+   "bullet": "Part: AC changes",
+   "lines": ["- `<plugin root>/references/ac-changes.md`:"],
+   "cases": ["build-ac-test-fix", "build-weaker-ac", "review-weakened-ac", "uat-small-change"]
+  },
+  {
    "bullet": "Part: unit types",
    "lines": ["- `<plugin root>/references/build-types.md`:"],
    "cases": ["build-guard", "build-design", "build-design-existing", "review-docs", "build-spike", "build-live-write", "review-guard-strict", "review-docs-strict", "uat-design"]
@@ -259,7 +264,7 @@
   {
    "bullet": "Wrong AC test",
    "lines": ["- An implementer"],
-   "cases": ["build-strict"]
+   "cases": ["build-ac-test-fix"]
   },
   {
    "bullet": "The fix loop",
@@ -299,7 +304,7 @@
   {
    "bullet": "Never edit an AC test",
    "lines": ["- Never edit"],
-   "cases": ["build-lean", "uat-bug", "uat-small-change", "build-supersedes"]
+   "cases": ["build-ac-test-fix", "build-lean", "uat-bug", "uat-small-change", "build-supersedes"]
   },
   {
    "bullet": "States through the CLI",
@@ -334,7 +339,7 @@
   {
    "bullet": "Gate 3",
    "lines": ["- Gate 3:"],
-   "cases": ["build-departure", "build-how", "quick-gate3-strict", "uat-small-change"]
+   "cases": ["build-ac-test-fix", "build-weaker-ac", "review-weakened-ac", "build-departure", "build-how", "quick-gate3-strict", "uat-small-change"]
   },
   {
    "bullet": "Live write",

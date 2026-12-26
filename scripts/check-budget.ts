@@ -57,6 +57,7 @@ export const AGENT_CAPS: Record<string, number> = {
 // The cap of each reference file that no command row counts, by its path relative to the plugin folder (M-037 D-05,
 // D-06, D-09): its size rounded up to the next 100 tokens.
 export const REFERENCE_CAPS: Record<string, number> = {
+  'references/ac-changes.md': 700,
   'references/ai-checklist.md': 1_500,
   'references/backlog-rows.md': 1_500,
   'references/baseline-review.md': 6_100,

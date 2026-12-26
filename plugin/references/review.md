@@ -80,7 +80,7 @@ A fresh context finds what the author missed, and the build ends with each findi
   Why: an uncited refutation hides a real finding, and an unproven trigger gets a test before any code.
 - Triage, in this order:
   - Pre-existing and outside the unit's scope: by `old-problems.md` in a `feature` `quick`; else not fixed, its result by `backlog-rows.md`.
-  - A fix that would change the scope, the ACs, or an AC test is gate 3: write the `Gate 3:` blocker and ask (the command's gate-3 rule).
+  - A fix that would change the scope, an AC, or an AC test: first the change, by `- Gate 3:` of `build-rules.md`; then the lines below decide the fix.
   - `lean`: Critical, High, or Medium, in scope, confidence `high`: fix. Critical or High, in scope, without confidence `high`: by its verdict result, as in `strict`; never rejected for missing evidence.
   - `strict`: Critical, High, or Medium, in scope, with the verdict result fix: fix.
   - Test first (both rigors): a reproduction test in a new test file. Red: the fix follows. No red test: a Medium is listed (`listed: no reproduction (<what was tried>)`); a High or Critical is a blocker (not an old problem).
