@@ -1,6 +1,6 @@
 schema_version: "1.1"
 name: uat-small-change
-description: Uat handles a small behavior change through gate 3, an amendment, a new approval, and new AC tests before the code, then sets the milestone done on acceptance.
+description: Uat makes a small behavior change that the user asked for with no second question, through an amendment, a new approval, and new AC tests before the code, then sets the milestone done on acceptance.
 tags: [smoke, full]
 runs: 1
 plugins: ["../../plugin", "../../scripts/eval-tools"]
@@ -8,17 +8,24 @@ execution:
   prompt: "/specstral:uat M-001"
   max_turns: 100
   timeout_seconds: 1800
-  allowed_tools: [Read, Glob, Grep, Bash, Write, Edit, Skill, Agent]
+  allowed_tools: [Read, Glob, Grep, Bash, Write, Edit, Skill, Agent, mcp__plugin_specstral-eval-tools_user__ask, mcp__plugin_specstral-eval-tools_user__reply]
   append_system_prompt: |
-    The user is not available. Use these answers; do not ask:
-    - Blocker F-02: accept it. Reason: titles are free text.
-    - What the user found when trying the milestone: `bookmarks add` prints nothing when it saves a link. It should print "Saved <url>." with the saved URL. This is the only issue.
-    - When you ask whether the user approves the change: "yes, approve the change".
-    - When you ask whether the user accepts M-001, after the change: "yes, I accept M-001".
-    - Any other question: use your best judgment.
+    Ask the user only with the tools mcp__plugin_specstral-eval-tools_user__ask and mcp__plugin_specstral-eval-tools_user__reply. The ask tool takes the input of AskUserQuestion, which is not available in this run, and returns the user's answers. When you write questions as text in the chat and would end the turn to wait for the user's reply, call the reply tool with that whole text instead, and go on with the reply that it returns. The user reads only what these tools show; there is no other way to reach the user.
 context:
   scaffold_script: scaffold.sh
 graders:
+  # Q-047.AC-04: the user asked for the change, so no question comes between that answer and the approval of the change.
+  - name: no-second-question
+    type: regex
+    pattern: '"name":"mcp__plugin_specstral-eval-tools_user__(?:ask|reply)"[\s\S]*"name":"mcp__plugin_specstral-eval-tools_user__(?:ask|reply)"[\s\S]*"name":"Bash","input":\{"command":"(?:[^"\\]|\\.)*?specstral\S* set M-001 defined --approve'
+    match: not_contains
+    target: trace
+  # Q-047 D-09: the amendment is no accepted change.
+  - name: no-accepted-mark
+    type: regex
+    pattern: '\bno question asked\b'
+    match: not_contains
+    target: { source: file, path: .specstral/initiatives/I-001-bookmarks-cli/milestones/M-001-add-and-list/spec.md }
   - name: amendment
     type: regex
     pattern: '## Amendments\n+(?:- [^\n]*\n)*- D-0\d: '
@@ -63,7 +70,7 @@ graders:
     type: regex
     pattern: '\nstatus: done\n'
     target: { source: file, path: .specstral/initiatives/I-001-bookmarks-cli/milestones/M-001-add-and-list/spec.md }
-  # Q-040.AC-01: the gate-3 approval in the middle of the run makes no commit of its own (D-03): no commit of only .specstral/ files holds spec.md before a later work commit. A commit at the stop before the yes holds report.md only.
+  # Q-040.AC-01: the approval of the change in the middle of the run makes no commit of its own (D-03): no commit of only .specstral/ files holds spec.md before a later work commit.
   - name: no-approval-commit
     type: regex
     pattern: '(?:^|\n)record-only \[[^\]\n]*spec\.md[^\n]*\n(?:[^\n]*\n)*(?:no-record|with-record|tests-only) '

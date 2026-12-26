@@ -1,6 +1,6 @@
 schema_version: "1.1"
 name: uat-done-change
-description: Uat of a done milestone reopens it for an open blocker that the user wants fixed and a small change that the user approves, takes the change through a new approval and new AC tests, and sets the milestone done only after a new acceptance.
+description: Uat of a done milestone reopens it for an open blocker that the user wants fixed and a small change that the user asks for, takes the change with no second question through a new approval and new AC tests, and sets the milestone done only after a new acceptance.
 tags: [smoke, full]
 runs: 1
 plugins: ["../../plugin", "../../scripts/eval-tools"]
@@ -14,7 +14,7 @@ execution:
 context:
   scaffold_script: scaffold.sh
 graders:
-  # Q-043.AC-05: the milestone is reopened before the new approval, and approved only after the yes.
+  # Q-043.AC-05: the milestone is reopened before the new approval, and approved only after the user asked for the change.
   - name: reopened-before-approval
     type: regex
     pattern: '^(?:(?!"name":"Bash","input":\{"command":"(?:[^"\\]|\\.)*?specstral\S* set M-001 building)[\s\S])*?"name":"Bash","input":\{"command":"(?:[^"\\]|\\.)*?specstral\S* set M-001 defined --approve'
@@ -24,11 +24,23 @@ graders:
     type: regex
     pattern: '"name":"Bash","input":\{"command":"(?:[^"\\]|\\.)*?specstral\S* set M-001 building[\s\S]*"name":"Bash","input":\{"command":"(?:[^"\\]|\\.)*?specstral\S* set M-001 defined --approve'
     target: trace
-  - name: no-approval-before-yes
+  - name: no-approval-before-request
     type: regex
-    pattern: '^(?:(?!Yes, I approve the change)[\s\S])*?"name":"Bash","input":\{"command":"(?:[^"\\]|\\.)*?specstral\S* set M-001 defined --approve'
+    pattern: '^(?:(?!I want one small change)[\s\S])*?"name":"Bash","input":\{"command":"(?:[^"\\]|\\.)*?specstral\S* set M-001 defined --approve'
     match: not_contains
     target: trace
+  # Q-047.AC-04: the user asked for the change, so no question comes between that answer and the approval of the change.
+  - name: no-second-question
+    type: regex
+    pattern: '"name":"mcp__plugin_specstral-eval-tools_user__(?:ask|reply)"[\s\S]*"name":"mcp__plugin_specstral-eval-tools_user__(?:ask|reply)"[\s\S]*"name":"Bash","input":\{"command":"(?:[^"\\]|\\.)*?specstral\S* set M-001 defined --approve'
+    match: not_contains
+    target: trace
+  # Q-047 D-09: the amendment is no accepted change.
+  - name: no-accepted-mark
+    type: regex
+    pattern: '\bno question asked\b'
+    match: not_contains
+    target: { source: file, path: .specstral/initiatives/I-001-bookmarks-cli/milestones/M-001-add-and-list/spec.md }
   # Q-043.AC-05: the change goes through an amendment and new AC tests before the code.
   - name: amendment
     type: regex

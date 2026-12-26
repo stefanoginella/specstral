@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # The sample project in the "lean-review" state (evals/_fixture/sample.sh),
-# with the review closed: its one finding, F-01, is a gate-3 scope question
+# with the review closed: its one finding, F-01, is a question about a weaker AC
 # that the build leaves open for uat, and roadmap.md has one open manual
 # action. Only verify is left. The scripted user
 # answers each question with its first option.
@@ -14,13 +14,13 @@ cat >> "$report" <<'MD'
 
 ## Blockers
 
-- Gate 3: F-01: should AC-02 also reject a URL whose scheme is not http or https (`ftp://`, `file://`)? It changes AC-02, its AC tests, and the approval.
+- Gate 3: F-01: may `add` save an address with no scheme that names a port, such as `localhost:3000/notes`? It makes AC-02 weaker, and changes its AC tests and the approval.
 
 ## Findings
 
 | ID | Severity | Confidence | Pre-existing | Lens | Location | Text | Result |
 |---|---|---|---|---|---|---|---|
-| F-01 | Medium | high | no | correctness | src/cli.ts:13 | edge-path: `add` saves `ftp://` and `file://` URLs, which a browser cannot open; rejecting them changes AC-02 | blocker |
+| F-01 | Medium | high | no | correctness | src/cli.ts:13 | edge-path: `add` rejects `localhost:3000/notes`, which a browser opens; saving it makes AC-02 weaker | blocker |
 MD
 cat > .specstral/roadmap.md <<'MD'
 # Roadmap
