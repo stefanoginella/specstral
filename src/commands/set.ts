@@ -1,5 +1,5 @@
 import { readFileSync, writeFileSync } from 'node:fs';
-import { acTestCommits, acTestRepos, acs, clientTestRepo, commitShape, hasCurrentRecord, isFeature, rootPath, rootRepo, tamperIssues, testGlobs, type TestRepo } from '../ac-tests.ts';
+import { AC_CHANGES, acTestCommits, acTestRepos, acs, clientTestRepo, commitShape, hasCurrentRecord, isFeature, rootPath, rootRepo, tamperIssues, testGlobs, type TestRepo } from '../ac-tests.ts';
 import { QUICK_ACS } from '../caps.ts';
 import { parse } from '../args.ts';
 import { writableProject } from '../context.ts';
@@ -79,7 +79,7 @@ function verifyHash(project: Project, unit: Unit, type: 'M' | 'Q', raw: string, 
     throw refuse(
       'spec-hash',
       `${unit.id} ${file} changed after approval${recorded ? '' : ' (no spec_hash recorded)'}.`,
-      scalar(doc, 'status') === 'done' ? `undo the edit: git diff HEAD -- ${path} shows one that is not committed, git log -p -- ${path} a committed one; put the approved text back, then run /specstral:uat ${unit.id}. A done milestone takes no new approval.` : `undo the edit, or get the user's yes to the change and run specstral set ${unit.id} defined --approve.`,
+      scalar(doc, 'status') === 'done' ? `undo the edit: git diff HEAD -- ${path} shows one that is not committed, git log -p -- ${path} a committed one; put the approved text back, then run /specstral:uat ${unit.id}. A done milestone takes no new approval.` : `undo the edit, or get the user's yes to the change (no yes for one that ${AC_CHANGES} accepts) and run specstral set ${unit.id} defined --approve.`,
     );
   }
 }
@@ -301,7 +301,7 @@ function setWorkUnit(project: Project, unit: Unit, type: 'M' | 'Q', raw: string,
 
   if (to === 'planned') throw refuse('transition', `planned is the initial state; new writes it.`, `re-define with /specstral:define ${id}, which approves again.`);
   if (to === 'defined') {
-    if (!approve) throw refuse('approval', `${id} reaches defined only through approval.`, `after the user's yes at gate 1 or gate 3, run specstral set ${id} defined --approve.`);
+    if (!approve) throw refuse('approval', `${id} reaches defined only through approval.`, `after the user's yes at gate 1 or gate 3, or for a change that ${AC_CHANGES} accepts or that the user asked for in uat, run specstral set ${id} defined --approve.`);
     if (!['planned', 'defined', 'building'].includes(from)) throw refuse('transition', `${id} is ${from}; approval is allowed from planned, defined, or building.`, type === 'M' ? `make a small change with /specstral:uat ${id}, else change done work with a new milestone (/specstral:plan).` : 'change done work with a new milestone or a quick.');
     const questions = openQuestions(type, doc);
     if (questions.length > 0) throw refuse('open-questions', `${id} has ${questions.length} open question(s): ${questions.join(' ')}`, 'resolve them with the user and remove the section, then approve.');
@@ -324,7 +324,7 @@ function setWorkUnit(project: Project, unit: Unit, type: 'M' | 'Q', raw: string,
     const hash12 = (scalar(doc, 'spec_hash') ?? '').slice(0, 12);
     const recorded = list(doc, 'ac_test_commits');
     if (recorded.some((item) => item.endsWith(` ${hash12}`))) {
-      throw refuse('ac-tests', `${id} already has an AC-test commit for this approval (${hash12}).`, 'an AC-test fix is a gate-3 question; after the new approval, record the new commit.');
+      throw refuse('ac-tests', `${id} already has an AC-test commit for this approval (${hash12}).`, `an AC-test fix follows ${AC_CHANGES}; after the new approval, record the new commit.`);
     }
     acTestCheck(project, unit, doc, target);
     return { status: 'building', ac_test_commits: [...recorded, `${target.commit} ${hash12}`] };

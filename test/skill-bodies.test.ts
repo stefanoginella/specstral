@@ -534,7 +534,8 @@ test('M-039.AC-02: each new reference file of D-05 exists, and its skill\'s ## R
 const EQUAL_LABELS = ['- Major HOW choice:', '- App run:', '- Secrets:', '- Secrets in a session:', '- Workspace:', '- Workspace writes:', '- Variants:', '- Dry run:', '- Search scope:', '- Line numbers:', '- Reads of an ad-hoc review:', '- History:'];
 
 // The gate, confirmation, push, merge, and live-write sentences that each body keeps, each with the answer it waits
-// for, as at the base (a pointer may change).
+// for, as at the base (a pointer may change). Q-047 changed the approval and the amendment of a quick, and the small
+// change of `uat`: `test/ac-changes.test.ts` holds their rules.
 const KEPT: Record<string, string[]> = {
   define: [
     'Ask whether the user approves the milestone as written.',
@@ -547,10 +548,8 @@ const KEPT: Record<string, string[]> = {
     'On yes: `specstral set Q-### defined --approve`, then commit `docs: define <title>` with the trailer `Refs: Q-###`.',
     'Without a yes (a no, or "not yet"): commit the `planned` file on the quick branch (`docs: draft <title>`), and the next command is `/specstral:quick Q-###`.',
     'While gate 1 waits on the user, the session ends in the waiting form of `close.md`.',
-    'Run `specstral set Q-### defined --approve` only right after the user\'s yes.',
     'A deploy that the goal asks for is no question, here or later: it runs only in `release`, after the merge (the deploy rule of `live-write.md`).',
     'Close: the Output items, `specstral set Q-### done`, the close routine, and a push of the close commit when a remote exists.',
-    'Gate 3 (`build-rules.md`): the amendment goes in `## Spec` `### Amendments`, as `- D-##: <change>`.',
     'Never release, merge, or push the default branch, and never tag.',
   ],
   release: [
@@ -574,9 +573,6 @@ const KEPT: Record<string, string[]> = {
   ],
   uat: [
     '`- Gate 3: live write: <command>`: the live-write rule of `live-write.md` decides it.',
-    'Small change (about 1 AC, no new screen): gate 3, one question.',
-    'Before you ask, write `- Gate 3: <question>` in `## Blockers`.',
-    'Without a yes, the blocker stays.',
     'Live write: the live-write rule of `live-write.md` holds, also when the user asked for the change, and its deploy rule too.',
     'Agents never run one: an agent that reports a live write hands it to this rule.',
     'With a remote: push the initiative branch and wait for CI green.',
@@ -615,12 +611,16 @@ function orders(roots: Item[]): Array<{ label: string; steps: Item[] }> {
   return found;
 }
 
+// The `specstral set` calls of the rule of AC changes, in the ID form of `uat`. Q-047 D-07: that rule has one home, so
+// a call that left the `uat` body for it is not lost. No call left another body.
+const movedCalls = (skill: string): string[] => (skill === 'uat' ? spans(sectionLines(readFileSync(join(PLUGIN, 'references/ac-changes.md'), 'utf8'), 'Invariants')).map((s) => s.replace('<ID>', 'M-###')) : []);
+
 // What a skill body lost from its `## Invariants` and `## Stop and ask when`, compared with its base body.
-function lost(skill: string, base: string, head: string): string[] {
+function lost(skill: string, base: string, head: string, moved: string[] = []): string[] {
   const issues: string[] = [];
   const [baseLines, headLines] = [sectionLines(base, 'Invariants'), sectionLines(head, 'Invariants')];
   for (const line of baseLines.filter((l) => EQUAL_LABELS.some((label) => l.startsWith(`${label} `)))) if (!headLines.includes(line)) issues.push(`${skill}: lint-equal line: ${line.slice(0, 60)}`);
-  const headSpans = spans(headLines);
+  const headSpans = [...spans(headLines), ...moved];
   for (const span of new Set(spans(baseLines))) {
     const want = spans(baseLines).filter((s) => s === span).length;
     if (headSpans.filter((s) => s === span).length < want) issues.push(`${skill}: specstral set call: ${span}`);
@@ -673,5 +673,5 @@ test('M-038.AC-04: the keep check passes the base and a pointer-only change, and
 
 test('M-038.AC-04: each of the eight skill bodies still holds, in its ## Invariants, each gate with its answer, each specstral set call, each confirmation rule, each lint-equal line, and one line per step of each contract order; and its ## Stop and ask when list, compared with 4c3c1a1', () => {
   const [base, head] = [baseState(), headState()];
-  assert.deepEqual(SKILLS.flatMap((s) => lost(s, base.skills.get(s) ?? '', head.skills.get(s) ?? '')), []);
+  assert.deepEqual(SKILLS.flatMap((s) => lost(s, base.skills.get(s) ?? '', head.skills.get(s) ?? '', movedCalls(s))), []);
 });

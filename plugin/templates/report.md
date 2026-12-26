@@ -25,7 +25,7 @@ id: {{id}}
 
 ## Blockers
 
-<!-- Open blockers only: an unresolved finding (- F-##:), a pending gate-3 question (- Gate 3:), or an agent with no result in its return shape (- Agent: <agent> (<step>): …). A decided blocker moves to Findings or Decisions. Example: - Gate 3: AC-02 says exit code 1, but the AC test expects 2. Which one is right? -->
+<!-- Open blockers only: an unresolved finding (- F-##:), a pending gate-3 question (- Gate 3:), or an agent with no result in its return shape (- Agent: <agent> (<step>): …). A decided blocker moves to Findings or Decisions. Example: - Gate 3: AC-02 asks for a sorted list, but the data has no dates. Drop the sorting? -->
 
 ## Findings
 
@@ -43,7 +43,7 @@ id: {{id}}
 
 ## UAT log
 
-<!-- Written by uat: one line per issue the user reports, "- <bug|change|routed|design>: <issue> → <result>". Result: "fixed in <commit> (red: <failure summary>)" (bug), "D-##, fixed in <commit>" (change), the new M-### or B-### (routed), or the commit (design). A routed idea that an open row already holds: the B-### of that row. Last line on acceptance: "- accepted: <YYYY-MM-DD>". Example: - bug: list crashes on an empty data file → fixed in 4d5e6f7 (red: 1 failing: list exits 1 on an empty file) -->
+<!-- Written by uat: one line per issue the user reports, "- <bug|change|routed|design>: <issue> → <result>". Result: "fixed in <commit> (red: <failure summary>)" (bug), "D-##, fixed in <commit>" (change), the new M-### or B-### (routed), or the commit (design). A change that waits for the user: "open (waits: <the change>)"; after a no: "declined". A routed idea that an open row already holds: the B-### of that row. Last line on acceptance: "- accepted: <YYYY-MM-DD>". Example: - bug: list crashes on an empty data file → fixed in 4d5e6f7 (red: 1 failing: list exits 1 on an empty file) -->
 
 ## Not added
 

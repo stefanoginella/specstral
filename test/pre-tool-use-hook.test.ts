@@ -60,9 +60,9 @@ function locked(): string {
   return root;
 }
 
-test('an edit of an AC test file is denied, with a reason that names the file and the gate-3 blocker', () => {
+test('an edit of an AC test file is denied, with a reason that names the file and points to the rule of AC changes, with no order to ask the user (Q-047.AC-01)', () => {
   const root = locked();
-  denies(edit(root, join(root, AC_TEST)), /^test\/cart\.test\.ts is an AC test of M-001, locked by its AC-test commit\. .*Write "- Gate 3: <the AC-test fix and why>" in ## Blockers of \.specstral\/initiatives\/I-001-shop\/milestones\/M-001-cart\/report\.md, then ask the user\.$/);
+  denies(edit(root, join(root, AC_TEST)), /^test\/cart\.test\.ts is an AC test of M-001, locked by its AC-test commit\.(?!.*\bask the user\b) .*\bac-changes\.md\b/);
   for (const tool of ['Write', 'MultiEdit', 'NotebookEdit']) denies(edit(root, join(root, AC_TEST), tool), /AC test of M-001/);
   denies(edit(join(root, 'test'), 'cart.test.ts'), /AC test of M-001/);
 });
