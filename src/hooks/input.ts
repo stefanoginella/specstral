@@ -1,10 +1,11 @@
-import { existsSync, realpathSync } from 'node:fs';
+import { existsSync, realpathSync, statSync } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
 
 // What the hooks share (.specstral/architecture/cli.md ## Hooks): the read of a tool call, the output
-// of a denial, the real path of a file, and the project root.
+// of a denial, the real path of a file, the project root, and the check of its config.yaml.
 
-export const CONFIG = '.specstral/config.yaml';
+const CONFIG = '.specstral/config.yaml';
+const MAX_CONFIG = 1_000_000;
 
 export interface Call {
   cwd: string;
@@ -44,4 +45,11 @@ export function rootOf(cwd: string): string | undefined {
     if (existsSync(join(dir, CONFIG))) return dir;
     if (dirname(dir) === dir) return undefined;
   }
+}
+
+// Whether config.yaml of the root is safe to read. Somebody else can have written the repo, so one that
+// is a device or a huge file is not read.
+export function hasSafeConfig(root: string): boolean {
+  const file = statSync(join(root, CONFIG), { throwIfNoEntry: false });
+  return file !== undefined && file.isFile() && file.size <= MAX_CONFIG;
 }

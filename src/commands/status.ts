@@ -113,27 +113,29 @@ function branchUnit(project: Project, branch: string | undefined): Unit | undefi
   return match ? project.unit(`${match[1]?.toUpperCase()}-${match[2]}`) : undefined;
 }
 
-// The units in work (.specstral/architecture/compaction-hooks.md ## After): each quick that is not
-// released, the active initiative, and its milestone in work; with none of them, the unit of the
-// current branch.
-export function unitsInWork(project: Project): Unit[] {
-  const units = openQuicks(project);
+// The IDs of the units in work, in order (.specstral/architecture/compaction-hooks.md ## After): the
+// units of a release that is not finished, which another branch can hold; the active initiative and its
+// milestone in work; each quick that is not released. With none of them, the unit of the current branch.
+export function unitsInWork(project: Project): string[] {
+  const git = branches(project);
+  const ids = unfinishedRelease(project, git) ?? [];
   const initiative = activeInitiative(project);
   if (initiative) {
     const milestones = milestoneList(project, initiative);
     const current = (reopenedMilestone(project, milestones) ?? firstOpenMilestone(project, milestones))?.unit;
-    units.push(initiative, ...(current ? [current] : []));
+    ids.push(initiative.id, ...(current ? [current.id] : []));
   }
-  if (units.length > 0) return units;
-  const unit = branchUnit(project, currentBranch(project.root));
-  return unit ? [unit] : [];
+  ids.push(...openQuicks(project).map((q) => q.id));
+  if (ids.length > 0) return [...new Set(ids)];
+  const unit = branchUnit(project, git?.current);
+  return unit ? [unit.id] : [];
 }
 
 export function nextCommand(project: Project, git: Branches | undefined, workspace: Workspace | undefined, branchDone: DoneQuick[]): string {
   if (git?.unmerged.includes('specstral-setup')) return 'merge the specstral-setup PR (gate 2), then run specstral status';
   if (!project.hasConfig) return '/specstral:setup';
   if (workspace?.problem) return '/specstral:setup';
-  const set = combinedRelease(git) ?? (git ? untaggedRelease(project) : undefined);
+  const set = unfinishedRelease(project, git);
   if (set && set.length > 0) return `/specstral:release ${set.join(' ')}`;
   const quicks = openQuicks(project);
   const working = quicks.find((q) => ['planned', 'defined', 'building'].includes(project.status(q) ?? ''));
@@ -166,6 +168,11 @@ export function nextCommand(project: Project, git: Branches | undefined, workspa
   // released work fits quick too (Q-027).
   if (unitBranches.length > 0) return '/specstral:plan';
   return OTHERWISE;
+}
+
+// The unit IDs of a release that is not finished: a combined one, else one with no tag yet.
+function unfinishedRelease(project: Project, git: Branches | undefined): string[] | undefined {
+  return combinedRelease(git) ?? (git ? untaggedRelease(project) : undefined);
 }
 
 // A combined release that stopped (.specstral/architecture/combined-release.md ## Resume): an

@@ -6,7 +6,7 @@ import type { Workspace } from '../workspace.ts';
 import { clientGitReason } from './client-forms.ts';
 import { inClient, isBelow } from './client-git.ts';
 import { remoteReads, remoteReason } from './client-remote.ts';
-import { CONFIG, denial, parseCall, rootOf } from './input.ts';
+import { denial, hasSafeConfig, parseCall, rootOf } from './input.ts';
 import type { Call } from './input.ts';
 import { secretCommandReason } from './secret-commands.ts';
 import { globSecret, isSecretPath, secretReason } from './secrets.ts';
@@ -19,8 +19,6 @@ import type { Command } from './shell.ts';
 // Specstral agent also client git outside its forms. `guard-client`, of the command files, denies that
 // client git in the session. They open no file that the call names. They fail open: any error or bad
 // input lets the call run.
-
-const MAX_CONFIG = 1_000_000;
 
 type Hook = 'guard' | 'guard-client';
 
@@ -42,15 +40,14 @@ function secretRule({ cwd, tool, input }: Call, commands: Command[], root: strin
   return file && secretReason(file, cwd);
 }
 
-// The workspace of the project, or undefined with workspace mode off or a key that is no path. Somebody
-// else can have written the repo, so a config.yaml that is a device or a huge file is not read, and the
-// client folder must be below the root, links followed, with a .git folder, which no clone can bring: a
-// submodule holds a .git file. An error, as for a link to itself, also gives undefined: it must not cancel
-// a denial of the secret rules.
+// The workspace of the project, or undefined with workspace mode off, a config.yaml that is not safe to
+// read, or a key that is no path. Somebody else can have written the repo, so the client folder must be
+// below the root, links followed, with a .git folder, which no clone can bring: a submodule holds a .git
+// file. An error, as for a link to itself, also gives undefined: it must not cancel a denial of the secret
+// rules.
 function clientOf(root: string): Workspace | undefined {
   try {
-    const file = statSync(join(root, CONFIG));
-    const client = file.isFile() && file.size <= MAX_CONFIG ? workspaceKey(new Project(root)) : undefined;
+    const client = hasSafeConfig(root) ? workspaceKey(new Project(root)) : undefined;
     return client && !client.problem && isBelow(root, client.dir) && statSync(join(client.dir, '.git')).isDirectory() ? client : undefined;
   } catch {
     return undefined;
