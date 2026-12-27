@@ -43,4 +43,4 @@ status: {{status}}
 
 ## Amendments
 
-<!-- Approved changes after approval. Example: - D-03: AC-02 also covers an empty list. -->
+<!-- Approved changes after approval. Each ends with its mark: (no question asked: <reason>; not taken: <options, or none>), (the user asked for it), or (the user said yes). Example: - D-03: AC-02 also covers an empty list (no question asked: a missing case; not taken: none) -->

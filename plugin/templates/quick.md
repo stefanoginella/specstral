@@ -22,7 +22,7 @@ status: {{status}}
 
 ### Amendments
 
-<!-- Approved changes after approval. Example: - D-02: AC-01 also covers the print view. -->
+<!-- Approved changes after approval. Each ends with its mark: (no question asked: <reason>; not taken: <options, or none>), or (the user said yes). Example: - D-02: AC-01 also covers the print view (no question asked: a missing case; not taken: none) -->
 
 ## Route
 

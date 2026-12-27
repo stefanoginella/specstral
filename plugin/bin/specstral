@@ -1691,7 +1691,8 @@ function mapProblem(repo, tip, map) {
   if (!blob.stdout.includes(map.name)) return `${map.file} does not hold the test name "${map.name}" on ${repo.label}`;
   return void 0;
 }
-var FIX = "an AC-test fix is a gate-3 question; after the new approval, commit the fix and record it with --ac-tests.";
+var AC_CHANGES = "references/ac-changes.md of the Specstral plugin";
+var FIX = `an AC-test fix follows ${AC_CHANGES}; after the new approval, commit the fix and record it with --ac-tests.`;
 function siblingCommits(project, unit) {
   if (unit.type !== "M" || !unit.parent) return [];
   return project.milestones(unit.parent).flatMap((m) => {
@@ -1877,7 +1878,7 @@ function verifyHash(project, unit, type, raw, doc) {
     throw refuse(
       "spec-hash",
       `${unit.id} ${file} changed after approval${recorded ? "" : " (no spec_hash recorded)"}.`,
-      scalar(doc, "status") === "done" ? `undo the edit: git diff HEAD -- ${path} shows one that is not committed, git log -p -- ${path} a committed one; put the approved text back, then run /specstral:uat ${unit.id}. A done milestone takes no new approval.` : `undo the edit, or get the user's yes to the change and run specstral set ${unit.id} defined --approve.`
+      scalar(doc, "status") === "done" ? `undo the edit: git diff HEAD -- ${path} shows one that is not committed, git log -p -- ${path} a committed one; put the approved text back, then run /specstral:uat ${unit.id}. A done milestone takes no new approval.` : `undo the edit, or get the user's yes to the change (no yes for one that ${AC_CHANGES} accepts) and run specstral set ${unit.id} defined --approve.`
     );
   }
 }
@@ -2039,7 +2040,7 @@ function setWorkUnit(project, unit, type, raw, doc, from, to, approve, acTests, 
   if (verifies) verifyHash(project, unit, type, raw, doc);
   if (to === "planned") throw refuse("transition", `planned is the initial state; new writes it.`, `re-define with /specstral:define ${id}, which approves again.`);
   if (to === "defined") {
-    if (!approve) throw refuse("approval", `${id} reaches defined only through approval.`, `after the user's yes at gate 1 or gate 3, run specstral set ${id} defined --approve.`);
+    if (!approve) throw refuse("approval", `${id} reaches defined only through approval.`, `after the user's yes at gate 1 or gate 3, or for a change that ${AC_CHANGES} accepts or that the user asked for in uat, run specstral set ${id} defined --approve.`);
     if (!["planned", "defined", "building"].includes(from)) throw refuse("transition", `${id} is ${from}; approval is allowed from planned, defined, or building.`, type === "M" ? `make a small change with /specstral:uat ${id}, else change done work with a new milestone (/specstral:plan).` : "change done work with a new milestone or a quick.");
     const questions = openQuestions2(type, doc);
     if (questions.length > 0) throw refuse("open-questions", `${id} has ${questions.length} open question(s): ${questions.join(" ")}`, "resolve them with the user and remove the section, then approve.");
@@ -2062,7 +2063,7 @@ function setWorkUnit(project, unit, type, raw, doc, from, to, approve, acTests, 
     const hash122 = (scalar(doc, "spec_hash") ?? "").slice(0, 12);
     const recorded = list(doc, "ac_test_commits");
     if (recorded.some((item) => item.endsWith(` ${hash122}`))) {
-      throw refuse("ac-tests", `${id} already has an AC-test commit for this approval (${hash122}).`, "an AC-test fix is a gate-3 question; after the new approval, record the new commit.");
+      throw refuse("ac-tests", `${id} already has an AC-test commit for this approval (${hash122}).`, `an AC-test fix follows ${AC_CHANGES}; after the new approval, record the new commit.`);
     }
     acTestCheck(project, unit, doc, target);
     return { status: "building", ac_test_commits: [...recorded, `${target.commit} ${hash122}`] };
@@ -3116,7 +3117,7 @@ function checkUnit(ctx, files2) {
   if ((unit.type === "M" || unit.type === "Q") && (status === "defined" || status === "building")) {
     const recorded = scalar(main2, "spec_hash");
     if (recorded !== void 0 && recorded !== unitHash(unit.type, main2.text)) {
-      error(ctx, main2, main2.fields.find((f) => f.key === "spec_hash")?.line, "spec-hash", `${unit.id} is ${status}, but its spec changed after approval.`, `undo the edit, or get the user's yes and run specstral set ${unit.id} defined --approve.`);
+      error(ctx, main2, main2.fields.find((f) => f.key === "spec_hash")?.line, "spec-hash", `${unit.id} is ${status}, but its spec changed after approval.`, `undo the edit, or get the user's yes (no yes for a change that ${AC_CHANGES} accepts) and run specstral set ${unit.id} defined --approve.`);
     }
   }
   const type = scalar(main2, "type");
@@ -3360,7 +3361,7 @@ function checkAcTests(ctx, scope, withGit) {
   }
 }
 function rootError(ctx, doc, ac) {
-  const next3 = scalar(doc, "status") === "building" ? `a missing AC test is a gate-3 question; after the new approval, add it in a new AC-test commit with ${ac.id} in its name or a comment.` : `write ${ac.id} in the name or a comment of the test that checks it, or tag the test that a later unit changed with its superseding AC.`;
+  const next3 = scalar(doc, "status") === "building" ? `a missing AC test follows ${AC_CHANGES}; after the new approval, add it in a new AC-test commit with ${ac.id} in its name or a comment.` : `write ${ac.id} in the name or a comment of the test that checks it, or tag the test that a later unit changed with its superseding AC.`;
   error(ctx, doc, ac.line.line, "traceability", `${ac.id} has no test that names it (test paths in testing.md).`, next3);
 }
 function checkMap(ctx, unit, doc, open, repo, named, rootOnly) {
@@ -3378,7 +3379,7 @@ function checkMap(ctx, unit, doc, open, repo, named, rootOnly) {
         rootError(ctx, doc, ac);
         continue;
       }
-      const next3 = scalar(doc, "status") === "building" ? `a missing AC test is a gate-3 question; after the new approval, add it in a new client AC-test commit and map it under ## AC tests of ${ctx.project.rel(path)}, as ${form}.` : `map the client test that checks it under ## AC tests of ${ctx.project.rel(path)}, as ${form}.`;
+      const next3 = scalar(doc, "status") === "building" ? `a missing AC test follows ${AC_CHANGES}; after the new approval, add it in a new client AC-test commit and map it under ## AC tests of ${ctx.project.rel(path)}, as ${form}.` : `map the client test that checks it under ## AC tests of ${ctx.project.rel(path)}, as ${form}.`;
       error(ctx, doc, ac.line.line, "traceability", `${ac.id} has no map line in ## AC tests of ${ctx.project.rel(path)}.`, next3);
       continue;
     }
@@ -7663,8 +7664,7 @@ function decide2(raw, cwd2) {
     if (!doc || scalar(doc, "status") !== "building" || !isFeature(doc) || !hasCurrentRecord(doc)) continue;
     const groups = acTestRepos(project, unit, doc, client).groups;
     if (!groups.some(({ repo, commits }) => acTestFiles(repo, globs, commits).some((f) => rootPath(repo, f) === file))) continue;
-    const record2 = project.rel(project.recordFile(unit));
-    const reason = `${file} is an AC test of ${unit.id}, locked by its AC-test commit. The builder never edits an AC test. Write "- Gate 3: <the AC-test fix and why>" in ## Blockers of ${record2}, then ask the user.`;
+    const reason = `${file} is an AC test of ${unit.id}, locked by its AC-test commit. When the test is wrong, follow ${AC_CHANGES}: the edit comes after a new approval.`;
     return denial(reason);
   }
   return "";

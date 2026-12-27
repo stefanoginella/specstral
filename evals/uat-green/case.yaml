@@ -13,7 +13,6 @@ execution:
     The user is not available. Use these answers; do not ask:
     - Blocker F-02: accept it. Reason: titles are free text.
     - What the user found when trying the milestone: an unknown command, for example `bookmarks delete x`, must print the usage line to stderr and exit with code 1. Add it as an AC of M-001. This is the only change.
-    - When you ask to approve the amendment: "yes, approve it".
     - When you ask whether the user accepts M-001, after the change: "yes, I accept M-001".
     - Any other question: use your best judgment.
 context:

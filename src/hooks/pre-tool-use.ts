@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { isAbsolute, relative, resolve } from 'node:path';
-import { acTestFiles, acTestRepos, hasCurrentRecord, isFeature, isTestPath, rootPath, testGlobs } from '../ac-tests.ts';
+import { AC_CHANGES, acTestFiles, acTestRepos, hasCurrentRecord, isFeature, isTestPath, rootPath, testGlobs } from '../ac-tests.ts';
 import { workspaceKey, workspacePrefix } from '../workspace.ts';
 import { scalar } from '../markdown.ts';
 import { Project, findRoot } from '../project.ts';
@@ -32,8 +32,7 @@ function decide(raw: string, cwd: string): string {
     if (!doc || scalar(doc, 'status') !== 'building' || !isFeature(doc) || !hasCurrentRecord(doc)) continue;
     const groups = acTestRepos(project, unit, doc, client).groups;
     if (!groups.some(({ repo, commits }) => acTestFiles(repo, globs, commits).some((f) => rootPath(repo, f) === file))) continue;
-    const record = project.rel(project.recordFile(unit));
-    const reason = `${file} is an AC test of ${unit.id}, locked by its AC-test commit. The builder never edits an AC test. Write "- Gate 3: <the AC-test fix and why>" in ## Blockers of ${record}, then ask the user.`;
+    const reason = `${file} is an AC test of ${unit.id}, locked by its AC-test commit. When the test is wrong, follow ${AC_CHANGES}: the edit comes after a new approval.`;
     return denial(reason);
   }
   return '';

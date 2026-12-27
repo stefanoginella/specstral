@@ -277,7 +277,10 @@ export function mapProblem(repo: TestRepo, tip: string, map: MapLine): string | 
   return undefined;
 }
 
-const FIX = 'an AC-test fix is a gate-3 question; after the new approval, commit the fix and record it with --ac-tests.';
+// The rule that says when a change of an AC or its test needs no yes (Q-047).
+export const AC_CHANGES = 'references/ac-changes.md of the Specstral plugin';
+
+const FIX = `an AC-test fix follows ${AC_CHANGES}; after the new approval, commit the fix and record it with --ac-tests.`;
 
 // The recorded AC-test commits of the other milestones of the unit's initiative: milestones share
 // test files, and the user approved these changes with the ACs of the other milestone (Q-043 D-03).
