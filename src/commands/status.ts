@@ -1,7 +1,7 @@
 import { agentsBlock, blockRevision } from '../agents-block.ts';
 import { parse } from '../args.ts';
 import { dueRows, localToday, nextRows, roadmapDoc } from '../backlog.ts';
-import { NO_SIGNATURE, currentBranch, defaultBranch, git as runGit, isRepo, unmergedBranches } from '../git.ts';
+import { NO_SIGNATURE, currentBranch, defaultBranch, git as runGit, gitLines, isRepo, unmergedBranches } from '../git.ts';
 import { refuse, usage } from '../issues.ts';
 import { contentLines, findSection, scalar } from '../markdown.ts';
 import { Project, byId, findRoot, quickOnRef, type MilestoneRow, type Unit } from '../project.ts';
@@ -118,7 +118,7 @@ function branchUnit(project: Project, branch: string | undefined): Unit | undefi
 // milestone in work; each quick that is not released. With none of them, the unit of the current branch.
 export function unitsInWork(project: Project): string[] {
   const git = branches(project);
-  const ids = unfinishedRelease(project, git) ?? [];
+  const ids = unfinishedRelease(project, git) ?? (git ? datedRelease(project) : undefined) ?? [];
   const initiative = activeInitiative(project);
   if (initiative) {
     const milestones = milestoneList(project, initiative);
@@ -188,13 +188,31 @@ function combinedRelease(git: Branches | undefined): string[] | undefined {
 // A release stopped before its tag (.specstral/architecture/release-and-quick.md ## release): the latest `chore: release v<version>` commit of
 // the current branch has no tag `v<version>`. Returns the ID of each of its `Refs:` trailers, in order.
 function untaggedRelease(project: Project): string[] | undefined {
+  const latest = latestRelease(project, 'v[0-9]', /^chore: release (v\S+)\n/);
+  if (!latest || runGit(project.root, ['rev-parse', '-q', '--verify', `refs/tags/${latest.version}`]).ok) return undefined;
+  return latest.ids;
+}
+
+// With `version_scheme: none`, no tag marks the end of a release: the latest dated release commit counts
+// as not finished while a local branch of the release exists, because the release deletes it last. Only
+// the compaction hook uses this; the `Next:` line does not name such a release.
+function datedRelease(project: Project): string[] | undefined {
+  if (project.configValue('version_scheme') !== 'none') return undefined;
+  const ids = latestRelease(project, '[0-9]{4}-', /^chore: release (\d{4}-\d{2}-\d{2})\n/)?.ids ?? [];
+  const heads = gitLines(project.root, ['for-each-ref', '--format=%(refname:lstrip=2)', 'refs/heads']);
+  const isOf = (branch: string, id: string) => branch.startsWith(`${id}-`) || (RELEASE_BRANCH.test(branch) && `${branch}-`.includes(`-${id}-`));
+  return heads.some((branch) => ids.some((id) => isOf(branch, id.toLowerCase()))) ? ids : undefined;
+}
+
+// The latest release commit of the current branch whose subject matches: its version or date, and the
+// ID of each of its `Refs:` trailers, in order.
+function latestRelease(project: Project, grep: string, subject: RegExp): { version: string; ids: string[] } | undefined {
   // The grep also matches a body line, so the subject decides; %x00 ends each commit. The
   // newest 20 matches bound the read on a long history.
-  const log = runGit(project.root, [...NO_SIGNATURE, 'log', '-n', '20', '-E', '--grep=^chore: release v[0-9]', '--format=%s%n%b%x00', 'HEAD']);
-  const latest = (log.ok ? log.stdout.split('\0') : []).map((c) => c.trimStart()).find((c) => /^chore: release v\S+\n/.test(c));
-  const version = latest && /^chore: release (v\S+)/.exec(latest)?.[1];
-  if (!latest || !version || runGit(project.root, ['rev-parse', '-q', '--verify', `refs/tags/${version}`]).ok) return undefined;
-  return [...latest.matchAll(/^Refs: ([IQ]-\d{3,})$/gm)].map((m) => m[1] as string);
+  const log = runGit(project.root, [...NO_SIGNATURE, 'log', '-n', '20', '-E', `--grep=^chore: release ${grep}`, '--format=%s%n%b%x00', 'HEAD']);
+  const latest = (log.ok ? log.stdout.split('\0') : []).map((c) => c.trimStart()).find((c) => subject.test(c));
+  const version = latest && subject.exec(latest)?.[1];
+  return latest && version ? { version, ids: [...latest.matchAll(/^Refs: ([IQ]-\d{3,})$/gm)].map((m) => m[1] as string) } : undefined;
 }
 
 // A release stopped after its `released` commit: the current branch is still unmerged (.specstral/architecture/release-and-quick.md ## release).
