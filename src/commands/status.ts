@@ -1,7 +1,7 @@
 import { agentsBlock, blockRevision } from '../agents-block.ts';
 import { parse } from '../args.ts';
 import { dueRows, localToday, nextRows, roadmapDoc } from '../backlog.ts';
-import { NO_SIGNATURE, currentBranch, defaultBranch, git as runGit, isRepo, unmergedBranches } from '../git.ts';
+import { NO_SIGNATURE, currentBranch, defaultBranch, git as runGit, gitLines, isRepo, unmergedBranches } from '../git.ts';
 import { refuse, usage } from '../issues.ts';
 import { contentLines, findSection, scalar } from '../markdown.ts';
 import { Project, byId, findRoot, quickOnRef, type MilestoneRow, type Unit } from '../project.ts';
@@ -99,21 +99,52 @@ function milestoneStatus(project: Project, m: Milestone): string | undefined {
   return m.unit ? project.status(m.unit) : 'planned';
 }
 
+// A reopened milestone, whatever its place in the order: only uat closes it again (row 4a).
+function reopenedMilestone(project: Project, milestones: Milestone[]): Milestone | undefined {
+  return milestones.find((m) => m.unit && isReopened(project, m.unit));
+}
+
+function firstOpenMilestone(project: Project, milestones: Milestone[]): Milestone | undefined {
+  return milestones.find((m) => milestoneStatus(project, m) !== 'done');
+}
+
+function branchUnit(project: Project, branch: string | undefined): Unit | undefined {
+  const match = UNIT_BRANCH.exec(branch ?? '');
+  return match ? project.unit(`${match[1]?.toUpperCase()}-${match[2]}`) : undefined;
+}
+
+// The IDs of the units in work, in order (.specstral/architecture/compaction-hooks.md ## After): the
+// units of a release that is not finished, which another branch can hold; the active initiative and its
+// milestone in work; each quick that is not released. With none of them, the unit of the current branch.
+export function unitsInWork(project: Project): string[] {
+  const git = branches(project);
+  const ids = unfinishedRelease(project, git) ?? (git ? datedRelease(project) : undefined) ?? [];
+  const initiative = activeInitiative(project);
+  if (initiative) {
+    const milestones = milestoneList(project, initiative);
+    const current = (reopenedMilestone(project, milestones) ?? firstOpenMilestone(project, milestones))?.unit;
+    ids.push(initiative.id, ...(current ? [current.id] : []));
+  }
+  ids.push(...openQuicks(project).map((q) => q.id));
+  if (ids.length > 0) return [...new Set(ids)];
+  const unit = branchUnit(project, git?.current);
+  return unit ? [unit.id] : [];
+}
+
 export function nextCommand(project: Project, git: Branches | undefined, workspace: Workspace | undefined, branchDone: DoneQuick[]): string {
   if (git?.unmerged.includes('specstral-setup')) return 'merge the specstral-setup PR (gate 2), then run specstral status';
   if (!project.hasConfig) return '/specstral:setup';
   if (workspace?.problem) return '/specstral:setup';
-  const set = combinedRelease(git) ?? (git ? untaggedRelease(project) : undefined);
+  const set = unfinishedRelease(project, git);
   if (set && set.length > 0) return `/specstral:release ${set.join(' ')}`;
   const quicks = openQuicks(project);
   const working = quicks.find((q) => ['planned', 'defined', 'building'].includes(project.status(q) ?? ''));
   if (working) return `/specstral:quick ${working.id}`;
   const initiative = activeInitiative(project);
   const milestones = initiative ? milestoneList(project, initiative) : [];
-  // A reopened milestone, whatever its place in the order: only uat closes it again (row 4a).
-  const reopened = git && milestones.find((m) => m.unit && isReopened(project, m.unit));
+  const reopened = git && reopenedMilestone(project, milestones);
   if (reopened) return `/specstral:uat ${reopened.id}`;
-  const current = milestones.find((m) => milestoneStatus(project, m) !== 'done');
+  const current = firstOpenMilestone(project, milestones);
   if (current) {
     const status = milestoneStatus(project, current);
     if (status === 'planned') return `/specstral:define ${current.id}`;
@@ -139,6 +170,11 @@ export function nextCommand(project: Project, git: Branches | undefined, workspa
   return OTHERWISE;
 }
 
+// The unit IDs of a release that is not finished: a combined one, else one with no tag yet.
+function unfinishedRelease(project: Project, git: Branches | undefined): string[] | undefined {
+  return combinedRelease(git) ?? (git ? untaggedRelease(project) : undefined);
+}
+
 // A combined release that stopped (.specstral/architecture/combined-release.md ## Resume): an
 // unmerged release-q-… branch exists, from any branch (M-024 D-13); the current one first, else
 // the first by name. Returns the quick IDs of its name, in order.
@@ -152,20 +188,37 @@ function combinedRelease(git: Branches | undefined): string[] | undefined {
 // A release stopped before its tag (.specstral/architecture/release-and-quick.md ## release): the latest `chore: release v<version>` commit of
 // the current branch has no tag `v<version>`. Returns the ID of each of its `Refs:` trailers, in order.
 function untaggedRelease(project: Project): string[] | undefined {
+  const latest = latestRelease(project, 'v[0-9]', /^chore: release (v\S+)\n/);
+  if (!latest || runGit(project.root, ['rev-parse', '-q', '--verify', `refs/tags/${latest.version}`]).ok) return undefined;
+  return latest.ids;
+}
+
+// With `version_scheme: none`, no tag marks the end of a release: the latest dated release commit counts
+// as not finished while a local branch of the release exists, because the release deletes it last. Only
+// the compaction hook uses this; the `Next:` line does not name such a release.
+function datedRelease(project: Project): string[] | undefined {
+  if (project.configValue('version_scheme') !== 'none') return undefined;
+  const ids = latestRelease(project, '[0-9]{4}-', /^chore: release (\d{4}-\d{2}-\d{2})\n/)?.ids ?? [];
+  const heads = gitLines(project.root, ['for-each-ref', '--format=%(refname:lstrip=2)', 'refs/heads']);
+  const isOf = (branch: string, id: string) => branch.startsWith(`${id}-`) || (RELEASE_BRANCH.test(branch) && `${branch}-`.includes(`-${id}-`));
+  return heads.some((branch) => ids.some((id) => isOf(branch, id.toLowerCase()))) ? ids : undefined;
+}
+
+// The latest release commit of the current branch whose subject matches: its version or date, and the
+// ID of each of its `Refs:` trailers, in order.
+function latestRelease(project: Project, grep: string, subject: RegExp): { version: string; ids: string[] } | undefined {
   // The grep also matches a body line, so the subject decides; %x00 ends each commit. The
   // newest 20 matches bound the read on a long history.
-  const log = runGit(project.root, [...NO_SIGNATURE, 'log', '-n', '20', '-E', '--grep=^chore: release v[0-9]', '--format=%s%n%b%x00', 'HEAD']);
-  const latest = (log.ok ? log.stdout.split('\0') : []).map((c) => c.trimStart()).find((c) => /^chore: release v\S+\n/.test(c));
-  const version = latest && /^chore: release (v\S+)/.exec(latest)?.[1];
-  if (!latest || !version || runGit(project.root, ['rev-parse', '-q', '--verify', `refs/tags/${version}`]).ok) return undefined;
-  return [...latest.matchAll(/^Refs: ([IQ]-\d{3,})$/gm)].map((m) => m[1] as string);
+  const log = runGit(project.root, [...NO_SIGNATURE, 'log', '-n', '20', '-E', `--grep=^chore: release ${grep}`, '--format=%s%n%b%x00', 'HEAD']);
+  const latest = (log.ok ? log.stdout.split('\0') : []).map((c) => c.trimStart()).find((c) => subject.test(c));
+  const version = latest && subject.exec(latest)?.[1];
+  return latest && version ? { version, ids: [...latest.matchAll(/^Refs: ([IQ]-\d{3,})$/gm)].map((m) => m[1] as string) } : undefined;
 }
 
 // A release stopped after its `released` commit: the current branch is still unmerged (.specstral/architecture/release-and-quick.md ## release).
 function releaseToResume(project: Project, git: Branches | undefined): Unit | undefined {
-  const match = git?.current !== undefined && git.unmerged.includes(git.current) ? UNIT_BRANCH.exec(git.current) : null;
-  const unit = match && match[1] !== 'r' ? project.unit(`${match[1]?.toUpperCase()}-${match[2]}`) : undefined;
-  return unit && project.status(unit) === 'released' ? unit : undefined;
+  const unit = git?.current !== undefined && git.unmerged.includes(git.current) ? branchUnit(project, git.current) : undefined;
+  return unit && unit.type !== 'R' && project.status(unit) === 'released' ? unit : undefined;
 }
 
 function rowLine(row: MilestoneRow): string {

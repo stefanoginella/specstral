@@ -15,6 +15,12 @@ export function escapeControl(text: string): string {
   return text.replace(/[\x00-\x1f\x7f-\x9f]/g, (c) => `\\x${c.charCodeAt(0).toString(16).padStart(2, '0')}`);
 }
 
+// Text that somebody else can have written, for the inside of a tag that marks it as data: with no `<`,
+// it cannot close the tag.
+export function escapeTags(text: string): string {
+  return text.replaceAll('<', '&lt;');
+}
+
 export function formatIssue(issue: Issue): string {
   const at = issue.line === undefined ? issue.path : `${issue.path}:${issue.line}`;
   return `${issue.level} ${at} ${issue.rule}: ${issue.message} Next: ${issue.next}`;

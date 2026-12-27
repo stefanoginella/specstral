@@ -1,5 +1,5 @@
 {
-  "description": "Stops a tool call that would print a secret, and git of a Specstral agent in the client repo outside the safe forms, in a project with .specstral/config.yaml.",
+  "description": "In a project with .specstral/config.yaml: stops a tool call that would print a secret, and git of a Specstral agent in the client repo outside the safe forms; tells the host what the summary of a compaction keeps, and the session how to go on after it.",
   "hooks": {
     "PreToolUse": [
       {
@@ -8,6 +8,29 @@
           {
             "type": "command",
             "command": "\"${CLAUDE_PLUGIN_ROOT}/bin/specstral\" hook guard",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "PreCompact": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"${CLAUDE_PLUGIN_ROOT}/bin/specstral\" hook pre-compact",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "SessionStart": [
+      {
+        "matcher": "compact",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"${CLAUDE_PLUGIN_ROOT}/bin/specstral\" hook session-start",
             "timeout": 5
           }
         ]

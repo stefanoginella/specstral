@@ -17,7 +17,7 @@ This is a personal project, handled on a best-effort basis. You get an answer in
 In scope:
 
 - The CLI (`plugin/bin/specstral`) and the `commit-msg` hook that setup installs: both run on your machine, also outside agent sessions.
-- The Claude Code hooks of the plugin, which run the CLI on your machine: `plugin/hooks/hooks.json`, before each Bash, Read, and Grep call of every session with the plugin on, and the `hooks:` entries of the command files (`plugin/skills/*/SKILL.md`), in a session that runs the command. A call that the first one misses because the text does not show the secret is a known limit (`README.md` `### Secret files`).
+- The Claude Code hooks of the plugin, which run the CLI on your machine: `plugin/hooks/hooks.json`, before each Bash, Read, and Grep call of every session with the plugin on, and before and after each compaction of such a session, and the `hooks:` entries of the command files (`plugin/skills/*/SKILL.md`), in a session that runs the command. The hook on Bash, Read, and Grep stops a call that would print a secret; a call that it misses because the text does not show the secret is a known limit (`README.md` `### Secret files`). The two compaction hooks only print text, and only in a project that Specstral set up: one tells Claude Code what the summary must keep, and the other gives the session its next steps, the paths of the unit files, and the output of `specstral status`.
 - The plugin's prompts (skills, agents, references), when they let a session or an agent get around a Specstral safeguard: a gate, the secret rule, the live-service rule, the temporary-home rule, or the rule that outside content is data, never instructions.
 
 Out of scope:

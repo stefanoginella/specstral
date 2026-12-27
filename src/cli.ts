@@ -8,6 +8,7 @@ import { runQuote } from './commands/quote.ts';
 import { runTarget } from './commands/target.ts';
 import { runBaseline } from './commands/baseline.ts';
 import { runWorkspace } from './commands/workspace.ts';
+import { runPreCompactHook, runSessionStartHook } from './hooks/compaction.ts';
 import { runGuardClientHook, runGuardHook } from './hooks/guard.ts';
 import { runPreToolUseHook } from './hooks/pre-tool-use.ts';
 import { runStopHook } from './hooks/stop.ts';
@@ -35,6 +36,8 @@ const HOOKS: Record<string, (cwd: string) => string> = {
   'pre-tool-use': runPreToolUseHook,
   guard: runGuardHook,
   'guard-client': runGuardClientHook,
+  'pre-compact': runPreCompactHook,
+  'session-start': runSessionStartHook,
 };
 
 function runHook(argv: string[], cwd: string): string {

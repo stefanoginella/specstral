@@ -1,8 +1,11 @@
-import { realpathSync } from 'node:fs';
-import { basename, dirname, join } from 'node:path';
+import { existsSync, realpathSync, statSync } from 'node:fs';
+import { basename, dirname, join, resolve } from 'node:path';
 
-// What the PreToolUse hooks share (.specstral/architecture/cli.md ## Hooks): the read of the hook
-// input, the output of a denial, and the real path of a file.
+// What the hooks share (.specstral/architecture/cli.md ## Hooks): the read of a tool call, the output
+// of a denial, the real path of a file, the project root, and the check of its config.yaml.
+
+const CONFIG = '.specstral/config.yaml';
+const MAX_CONFIG = 1_000_000;
 
 export interface Call {
   cwd: string;
@@ -33,4 +36,20 @@ export function realPath(path: string): string {
   } catch {
     return dirname(path) === path ? path : join(realPath(dirname(path)), basename(path));
   }
+}
+
+// The project root: the nearest folder at or above a folder that holds config.yaml. It asks no git: the
+// folder can be in another repo of the project.
+export function rootOf(cwd: string): string | undefined {
+  for (let dir = resolve(cwd); ; dir = dirname(dir)) {
+    if (existsSync(join(dir, CONFIG))) return dir;
+    if (dirname(dir) === dir) return undefined;
+  }
+}
+
+// Whether config.yaml of the root is safe to read. Somebody else can have written the repo, so one that
+// is a device or a huge file is not read.
+export function hasSafeConfig(root: string): boolean {
+  const file = statSync(join(root, CONFIG), { throwIfNoEntry: false });
+  return file !== undefined && file.isFile() && file.size <= MAX_CONFIG;
 }
