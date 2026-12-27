@@ -712,6 +712,10 @@ const REPLACED: Array<[file: string, from: string, to: string]> = [
   // Q-047 D-12: the example of an amendment ends with its mark.
   [templatePath('milestone-spec'), '- D-03: AC-02 also covers an empty list.', '- D-03: AC-02 also covers an empty list (no question asked: a missing case; not taken: none)'],
   [templatePath('quick'), '- D-02: AC-01 also covers the print view.', '- D-02: AC-01 also covers the print view (no question asked: a missing case; not taken: none)'],
+  // Q-049.AC-02: a major HOW choice is a decision row also with only one sensible option.
+  [templatePath('milestone-spec'), 'Only decisions with a real alternative.', 'Each major HOW choice, also one with only one sensible option; another decision only with a real alternative.'],
+  [templatePath('quick'), 'Only decisions with a real alternative.', 'Each major HOW choice, also one with only one sensible option; another decision only with a real alternative.'],
+  [templatePath('report'), 'Build-time decisions, only with a real alternative, in', 'Build-time decisions: each answer to a gate-3 question, and another one only with a real alternative, in'],
 ];
 const replacedBase = (): State => REPLACED.reduce((state, [file, from, to]) => edit(state, file, from, to), baseState());
 

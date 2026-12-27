@@ -53,7 +53,7 @@ status: {{status}}
 
 ## Decisions
 
-<!-- Only decisions with a real alternative. -->
+<!-- Each major HOW choice, also one with only one sensible option; another decision only with a real alternative. -->
 
 | ID | Decision | Why | Rejected alternative |
 |---|---|---|---|

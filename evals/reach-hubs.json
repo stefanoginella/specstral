@@ -194,7 +194,7 @@
   {
    "bullet": "Order: set building, resume",
    "lines": ["- The order", "1. `specstral set"],
-   "cases": ["build-lean", "build-guard", "build-design", "review-docs"]
+   "cases": ["build-lean", "build-guard", "build-design", "review-docs", "build-choices-resume"]
   },
   {
    "bullet": "Order: checklist",
@@ -204,7 +204,7 @@
   {
    "bullet": "Order: AC tests and HOW questions",
    "lines": ["3. AC tests."],
-   "cases": ["build-how", "build-lean", "quick-small-fix"]
+   "cases": ["build-how", "build-lean", "quick-small-fix", "build-choices-together"]
   },
   {
    "bullet": "Order: AC-test commit",
@@ -354,7 +354,7 @@
   {
    "bullet": "Spec D-## rows",
    "lines": ["- Follow the", "- A departure", "- A major", "- Then remove", "- Implementer briefs:"],
-   "cases": ["build-departure", "build-how", "uat-how"]
+   "cases": ["build-departure", "build-how", "uat-how", "build-choices-together", "build-choices-resume"]
   },
   {
    "bullet": "Decisions table",
