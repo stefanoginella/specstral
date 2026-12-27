@@ -99,6 +99,36 @@ function milestoneStatus(project: Project, m: Milestone): string | undefined {
   return m.unit ? project.status(m.unit) : 'planned';
 }
 
+// A reopened milestone, whatever its place in the order: only uat closes it again (row 4a).
+function reopenedMilestone(project: Project, milestones: Milestone[]): Milestone | undefined {
+  return milestones.find((m) => m.unit && isReopened(project, m.unit));
+}
+
+function firstOpenMilestone(project: Project, milestones: Milestone[]): Milestone | undefined {
+  return milestones.find((m) => milestoneStatus(project, m) !== 'done');
+}
+
+function branchUnit(project: Project, branch: string | undefined): Unit | undefined {
+  const match = UNIT_BRANCH.exec(branch ?? '');
+  return match ? project.unit(`${match[1]?.toUpperCase()}-${match[2]}`) : undefined;
+}
+
+// The units in work (.specstral/architecture/compaction-hooks.md ## After): each quick that is not
+// released, the active initiative, and its milestone in work; with none of them, the unit of the
+// current branch.
+export function unitsInWork(project: Project): Unit[] {
+  const units = openQuicks(project);
+  const initiative = activeInitiative(project);
+  if (initiative) {
+    const milestones = milestoneList(project, initiative);
+    const current = (reopenedMilestone(project, milestones) ?? firstOpenMilestone(project, milestones))?.unit;
+    units.push(initiative, ...(current ? [current] : []));
+  }
+  if (units.length > 0) return units;
+  const unit = branchUnit(project, currentBranch(project.root));
+  return unit ? [unit] : [];
+}
+
 export function nextCommand(project: Project, git: Branches | undefined, workspace: Workspace | undefined, branchDone: DoneQuick[]): string {
   if (git?.unmerged.includes('specstral-setup')) return 'merge the specstral-setup PR (gate 2), then run specstral status';
   if (!project.hasConfig) return '/specstral:setup';
@@ -110,10 +140,9 @@ export function nextCommand(project: Project, git: Branches | undefined, workspa
   if (working) return `/specstral:quick ${working.id}`;
   const initiative = activeInitiative(project);
   const milestones = initiative ? milestoneList(project, initiative) : [];
-  // A reopened milestone, whatever its place in the order: only uat closes it again (row 4a).
-  const reopened = git && milestones.find((m) => m.unit && isReopened(project, m.unit));
+  const reopened = git && reopenedMilestone(project, milestones);
   if (reopened) return `/specstral:uat ${reopened.id}`;
-  const current = milestones.find((m) => milestoneStatus(project, m) !== 'done');
+  const current = firstOpenMilestone(project, milestones);
   if (current) {
     const status = milestoneStatus(project, current);
     if (status === 'planned') return `/specstral:define ${current.id}`;
@@ -163,9 +192,8 @@ function untaggedRelease(project: Project): string[] | undefined {
 
 // A release stopped after its `released` commit: the current branch is still unmerged (.specstral/architecture/release-and-quick.md ## release).
 function releaseToResume(project: Project, git: Branches | undefined): Unit | undefined {
-  const match = git?.current !== undefined && git.unmerged.includes(git.current) ? UNIT_BRANCH.exec(git.current) : null;
-  const unit = match && match[1] !== 'r' ? project.unit(`${match[1]?.toUpperCase()}-${match[2]}`) : undefined;
-  return unit && project.status(unit) === 'released' ? unit : undefined;
+  const unit = git?.current !== undefined && git.unmerged.includes(git.current) ? branchUnit(project, git.current) : undefined;
+  return unit && unit.type !== 'R' && project.status(unit) === 'released' ? unit : undefined;
 }
 
 function rowLine(row: MilestoneRow): string {

@@ -106,6 +106,7 @@ Want to see the files of a real project? This repo is built with Specstral: brow
 ## Things to know
 
 - **One command, one session.** Each command ends with a summary whose last line is the next command: run it in a new session. When a session stops early (a `/clear`, a crash, your stop), run the same command again, and it continues from its files.
+- **A long session keeps its place.** When Claude Code replaces a long conversation with a summary (a compaction), two hooks of the plugin help the work go on. One asks for a summary that keeps your answers and the open questions, and the other tells the agent where the work is and which files to read again.
 - **You drive.** The commands are yours to run: the model cannot start them by itself.
 - **Three gates.** The agent stops for you only to approve what to build, to merge or release, and when the approved scope must change or a change can make an acceptance criterion weaker. See [Safety](#safety).
 - **The files are the state.** Only the CLI changes states and IDs. Don't edit the `status:`, `spec_hash:`, or `ac_test_commits:` lines by hand. `specstral status` shows where you are.
