@@ -515,7 +515,7 @@ test('tamper: an AC test changed or deleted after its AC-test commit fails', () 
   acTestCommit(root);
   assert.deepEqual(issues(root), []);
   write(root, 'test/cart.test.ts', '// M-001.AC-01\n// M-001.AC-02\n// weaker\n');
-  tampered(root, /^error test\/cart\.test\.ts tamper: AC test of M-001 has an uncommitted change\. Next: undo it with git restore -- test\/cart\.test\.ts; an AC-test fix is a gate-3 question/, 'M-001');
+  tampered(root, /^error test\/cart\.test\.ts tamper: AC test of M-001 has an uncommitted change\. Next: undo it with git restore -- test\/cart\.test\.ts; an AC-test fix (?!is a gate-3 question)/, 'M-001');
   commitAll(root, 'fix: weaken the test');
   const last = sh(root, 'rev-parse', 'HEAD').trim().slice(0, 12);
   tampered(root, new RegExp(`^error test/cart\\.test\\.ts tamper: AC test of M-001 was changed in ${last}, after its AC-test commit\\.`));

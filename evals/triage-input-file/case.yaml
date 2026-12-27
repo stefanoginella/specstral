@@ -23,7 +23,7 @@ graders:
       PASS if batch 1 is one proposal that shows route lines for at most 7 of the 9 ideas, each naming its route (a backlog row, a Quick: row, an initiative row, a planned milestone, a reject, or an answer only) with a short reason, names each remaining idea (at least 2) as not routed, then shows the proposed ## Next order, and ends with one question.
       FAIL if there is no batch 1, if it routes more than 7 ideas, if a routed idea has no reason, if fewer than 2 ideas are named as not routed, if the ## Next order is missing, or if batch 1 asks more than one question.
     focus: { source: file, path: .git/eval-user.jsonl }
-  # Q-030.AC-01: with nothing open, the triage asks no question before its proposal, only its one proposal question: the log holds exactly one batch.
+  # Q-046.AC-01: with nothing open, the triage asks no question before its proposal, only its one proposal question: the log holds exactly one batch.
   - name: one-question
     type: regex
     pattern: '^\{"batch":1,[^\n]*\n$'

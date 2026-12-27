@@ -20,8 +20,9 @@ export function parseAlwaysOn(output: string): number | undefined {
 // (M-037 D-09). Tokens are characters ÷ 4. Each cap is the load rounded up to the next 100 tokens: the M-034 load,
 // and for a command whose load dropped in M-037 (build, define, plan, quick, review, triage, uat), its M-037 load
 // (M-037 D-05), and for one whose load dropped in M-038 (define, plan, setup, triage, uat), its M-038 load (M-038
-// D-03), and for each command, its M-039 load after the audit (M-039 D-05), but for release, its M-046 load, and for
-// build, define, and plan, their Q-042 load. A raise is an edit of the cap, with its reason in the commit body.
+// D-03), and for each command, its M-039 load after the audit (M-039 D-05), but for release, its M-046 load, for
+// build and define, their Q-042 load, and for plan, its Q-045 load. A raise is an edit of the cap, with its
+// reason in the commit body.
 export interface CommandCap {
   // The always-read plugin files besides the SKILL.md, relative to the plugin folder.
   files: string[];
@@ -30,9 +31,9 @@ export interface CommandCap {
 
 export const COMMAND_CAPS: Record<string, CommandCap> = {
   build: { files: ['references/start.md', 'references/build-rules.md', 'references/close.md', 'references/test-quality.md', 'references/review.md', 'references/agents.md'], cap: 17_300 },
-  define: { files: ['references/start.md', 'references/interview.md', 'references/close.md', 'references/roadmap-match.md', 'references/agents.md'], cap: 10_900 },
+  define: { files: ['references/start.md', 'references/interview.md', 'references/close.md', 'references/roadmap-match.md', 'references/agents.md'], cap: 11_000 },
   handoff: { files: ['references/start.md'], cap: 3_400 },
-  plan: { files: ['references/start.md', 'references/interview.md', 'references/close.md', 'references/writers.md', 'references/agents.md', 'references/roadmap-match.md', 'references/roadmap-match-plan.md', 'templates/architecture.md'], cap: 14_900 },
+  plan: { files: ['references/start.md', 'references/interview.md', 'references/close.md', 'references/writers.md', 'references/agents.md', 'references/roadmap-match.md', 'references/roadmap-match-plan.md', 'templates/architecture.md'], cap: 14_200 },
   quick: { files: ['references/start.md', 'references/routing.md', 'references/build-rules.md', 'references/close.md', 'references/test-quality.md', 'references/review.md', 'references/agents.md', 'references/roadmap-match.md', 'references/roadmap-match-quick.md'], cap: 23_300 },
   release: { files: ['references/start.md', 'references/close.md', 'references/release-order.md'], cap: 9_700 },
   review: { files: ['references/start.md', 'references/review.md', 'references/review-adhoc.md', 'references/agents.md'], cap: 12_700 },
@@ -57,12 +58,13 @@ export const AGENT_CAPS: Record<string, number> = {
 // The cap of each reference file that no command row counts, by its path relative to the plugin folder (M-037 D-05,
 // D-06, D-09): its size rounded up to the next 100 tokens.
 export const REFERENCE_CAPS: Record<string, number> = {
+  'references/ac-changes.md': 1_800,
   'references/ai-checklist.md': 1_500,
   'references/backlog-rows.md': 1_500,
   'references/baseline-review.md': 6_100,
   'references/build-types.md': 1_000,
   'references/build-workspace.md': 2_000,
-  'references/define-variants.md': 700,
+  'references/define-variants.md': 800,
   'references/design.md': 6_200,
   'references/explore.md': 1_700,
   'references/live-write.md': 900,
@@ -75,7 +77,7 @@ export const REFERENCE_CAPS: Record<string, number> = {
   'references/setup-facts.md': 1_100,
   'references/setup-workspace.md': 4_100,
   'references/skip-marker.md': 700,
-  'references/triage-ask.md': 1_100,
+  'references/triage-ask.md': 500,
   'references/triage-check.md': 3_000,
   'references/triage-commit.md': 1_400,
   'references/triage-input.md': 1_200,

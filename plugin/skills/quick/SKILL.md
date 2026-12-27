@@ -59,8 +59,8 @@ Good looks like: a spec of one paragraph and at most 6 ACs that a test checks fr
 - The quick branch starts from the default branch, and the quick changes only released work. Why: the default branch stays releasable, and unreleased initiative work is fixed in its own `uat` or a new milestone.
 - The ACs, a bug fix, and the rigor: `routing.md` `## Quick spec`.
 - Type: `feature` (default); `docs` (documentation only) or `guard` (lint, formatters, type checks, CI) have no AC tests and no `--ac-tests` record, and a `guard` quick proves its work with tool checks. Each AC of a `guard` quick names its tool check (`Check: npm run lint`); each AC of a `docs` quick names the doc and what a reader finds in it. Why: these types change no behavior that an AC test can see.
-- Run `specstral set Q-### defined --approve` only right after the user's yes. Edit `## Spec`, `title`, and `type` only before it, or for an amendment that gate 3 approves again; `rigor` changes only before it, or by the gate-3 rule of `routing.md`. Why: the approval hash covers them, and nothing else may create it.
-- Gate 3 (`build-rules.md`): the amendment goes in `## Spec` `### Amendments`, as `- D-##: <change>`. A hard routing rule that fails during the quick is gate 3 with the route of `routing.md`; a sensitive path found in a `lean` quick is gate 3 to rigor `strict` (`routing.md`). Why: a quick that grows needs planning, and the user decides the rigor.
+- Run `specstral set Q-### defined --approve` only right after the user's yes, or for an accepted change of `ac-changes.md`. Edit `## Spec`, `title`, and `type` only before it, or for an amendment that it approves again; `rigor` changes only before it, or by the gate-3 rule of `routing.md`. Why: the approval hash covers them, and nothing else may create it.
+- Gate 3 (`build-rules.md`): each amendment, also one with no question, goes in `## Spec` `### Amendments`, as `- D-##: <change>` in the form of `ac-changes.md`. A hard routing rule that fails during the quick is gate 3 with the route of `routing.md`; a sensitive path found in a `lean` quick is gate 3 to rigor `strict` (`routing.md`). Why: a quick that grows needs planning, and the user decides the rigor.
 - Update `glossary.md` when the change adds a project term (`build-rules.md` covers the user docs, `architecture.md`, and `testing.md`). Why: quick is one of its writers.
 - Backlog rows of the quick go in `roadmap.md` on the quick branch, and reach the default branch with its release. A taken `## Backlog` row, and its `B-###` in each `Quick:` row, leave by the same path, in the close commit (`roadmap-match-quick.md`). Only a routed-away idea gets its row on the initiative branch (`routing.md`). Why: the quick's record and rows travel together, and a switch mid-quick risks its uncommitted work.
 - Never release, merge, or push the default branch, and never tag. Why: gate 2 belongs to `release`.
@@ -114,7 +114,7 @@ quick
 
 - A routed-away idea: the `Done when` items of `routing.md` are true, and the summary gives the route and the next command.
 - The first session of a quick of 4 to 6 ACs: its approval after the yes, its commit, nothing built.
-- A quick's build session: `specstral set Q-### defined --approve` ran only after the user's yes, the `Done when` items of `build-rules.md` and its parts are true, the `changelog:` list is written, `specstral set Q-### done` succeeded, and the close routine is done. The quick is not released.
+- A quick's build session: `specstral set Q-### defined --approve` ran only after the user's yes or for an accepted change, the `Done when` items of `build-rules.md` and its parts are true, the `changelog:` list is written, `specstral set Q-### done` succeeded, and the close routine is done. The quick is not released.
 - The summary gives the outcome first, then one line per change, without the record's text again, then the list and the last line of the `close.md` ending.
 
 ## Stop and ask when
@@ -124,5 +124,6 @@ quick
 - The routing rules route the idea away, or a hard rule fails during the quick (`routing.md`).
 - A gate-3 question (`build-rules.md`).
 - `specstral set` refuses because the spec changed after approval: show the change, and ask for a new approval.
+  - Not for an amendment of a stopped run: `ac-changes.md`.
 
 Stops to avoid: the ones that `build-rules.md` names.

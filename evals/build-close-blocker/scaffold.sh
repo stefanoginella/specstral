@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # The sample project in the "lean-review" state (evals/_fixture/sample.sh),
-# with the review closed: its one finding, F-01, is a gate-3 scope question
-# that the build leaves open for uat, and roadmap.md has one open manual
+# with the review closed: its one finding, F-01, is still open after
+# fix round 2, so it waits for uat, and roadmap.md has one open manual
 # action. Only verify is left. The scripted user
 # answers each question with its first option.
 set -euo pipefail
@@ -14,13 +14,13 @@ cat >> "$report" <<'MD'
 
 ## Blockers
 
-- Gate 3: F-01: should AC-02 also reject a URL whose scheme is not http or https (`ftp://`, `file://`)? It changes AC-02, its AC tests, and the approval.
+- F-01: two `add` runs at the same time can lose a bookmark: each reads the data file before the other one writes it; still open after fix round 2
 
 ## Findings
 
 | ID | Severity | Confidence | Pre-existing | Lens | Location | Text | Result |
 |---|---|---|---|---|---|---|---|
-| F-01 | Medium | high | no | correctness | src/cli.ts:13 | edge-path: `add` saves `ftp://` and `file://` URLs, which a browser cannot open; rejecting them changes AC-02 | blocker |
+| F-01 | Medium | high | no | correctness | src/store.ts:22 | race-condition: two `add` runs at the same time can lose a bookmark: each reads the data file before the other one writes it | blocker |
 MD
 cat > .specstral/roadmap.md <<'MD'
 # Roadmap

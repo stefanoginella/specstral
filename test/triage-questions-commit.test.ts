@@ -4,16 +4,16 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { ROOT } from './helpers.ts';
 
-// Q-030 (.specstral/quick/Q-030-triage-questions-commit.md): the triage asks 1 or 2 batches of
-// questions before its proposal only when the order depends on an answer that the roadmap, the input,
-// the project files, and a few standard web searches do not give (AC-01, D-02, D-03); it may merge
-// related backlog rows (AC-02, D-04); and its commit subject names the main change while its body
+// Q-046 (.specstral/quick/Q-046-shorter-triage-questions.md): the triage looks facts up first, asks
+// before its proposal only what the user alone knows, with no fixed limit (AC-01, D-02), and names each
+// assumption in its row's reason (AC-02). The eval cases triage-ask, triage-yes, triage-input-issue,
+// triage-input-file, triage-left-open, and triage-open-no-ask test that behavior; the tests here hold
+// what no eval run shows. Q-030 (.specstral/quick/Q-030-triage-questions-commit.md): the triage may
+// merge related backlog rows (AC-02, D-04); and its commit subject names the main change while its body
 // lists each row change (AC-03, D-01). No test pins which file holds a rule: the triage text is the
 // triage skill and each reference that it names (`references/<x>.md`, or a bare `<x>.md` that is a
 // reference file), followed through the references that a triage reference names. A shared reference
-// (start.md, close.md, interview.md) is read, not followed, so each rule is found by its content and
-// by a triage word on its line (the proposal, a backlog row, the roadmap), never by a rule of another
-// command.
+// (start.md, close.md, interview.md) is read, not followed, so each rule is found by its content.
 
 const REFS = join(ROOT, 'plugin', 'references');
 
@@ -61,81 +61,36 @@ function sentences(line: string): string[] {
   return line.split(/(?<=[.;:])\s+/);
 }
 
-// A triage word: the line is about the triage, its proposal, its rows, or the roadmap order.
-const TRIAGE = /\btriage\b|\bproposal\b|\bbacklog rows?\b|\broadmap\b|`## (?:Next|Later|Backlog)`/;
+// --- Q-046: the question rules ---
 
-// --- AC-01: questions before the proposal only when the order needs an answer ---
+// The lines of the files that hold only triage rules: a shared file may limit the questions of another command.
+function triageOnlyLines(): Array<{ file: string; line: string }> {
+  return lines().filter(({ file }) => /^(?:skills\/triage\/|references\/triage)/.test(file));
+}
 
-test('Q-030.AC-01: the triage asks 1 or 2 batches of questions before its proposal only when the order depends on an answer that the roadmap, the input, and the project files do not give (an unclear idea, a row\'s unknown dependency or size)', () => {
-  const rule = lineWith(
-    [
-      /\bproposal\b/,
-      /\bbatch(?:es)?\b/,
-      /\bbefore\b[^.]*\bproposal\b/,
-      /\b(?:1 or 2|one or two|at most (?:2|two)|up to (?:2|two)|(?:2|two) batches at most)\b/,
-      /\broadmap\b/,
-      /\binput\b/,
-      /\bproject(?:'s)? files\b|\bcode and (?:the )?docs\b/,
-      /\bunclear\b|\bvague\b|\bambiguous\b/,
-      /\bdependenc/,
-      /\bsize\b/,
-    ],
-    'lets the triage ask at most 2 batches before its proposal, when the roadmap, the input, and the project files leave the order open (an unclear idea, a row\'s unknown dependency or size)',
-  );
-  assert.match(
-    rule,
-    /\bonly when\b|\bonly if\b|\b(?:else|otherwise)\b[^.]*\b(?:none|no question|nothing)\b/,
-    `the rule does not limit the questions to an open point, with none before the proposal otherwise: ${rule}`,
-  );
-});
-
-test('Q-030.AC-01: with nothing open, the triage asks no question before its proposal; no text keeps the old rule that it never asks before the proposal (one question per run)', () => {
-  const none = lineWith(
-    [TRIAGE, /\b(?:asks? (?:no|none|nothing)|no question)\b[^.]*\bbefore\b[^.]*\bproposal\b|\b(?:else|otherwise)\b[^.]*\b(?:asks? (?:none|nothing|no question))\b/],
-    'says that the triage asks no question before its proposal when the order needs no answer',
-  );
-  assert.ok(none);
-  for (const { file, line } of lines()) {
-    assert.doesNotMatch(line, /\bone question per run\b/, `${file} still gives "one question per run" as the triage's rule: ${line.slice(0, 160)}`);
+test('Q-046.AC-01: no triage text sets a fixed number of question batches or web searches, or forbids every question before the proposal', () => {
+  const count = String.raw`(?:\d+|one|two|three|four|five)`;
+  const limits = [
+    new RegExp(String.raw`\b(?:at most|up to|no more than|a maximum of|only)\s+${count}\s+(?:[\w-]+\s+){0,3}(?:batch(?:es)?|search(?:es)?)\b`, 'i'),
+    new RegExp(String.raw`\b${count} or ${count}\s+(?:[\w-]+\s+){0,2}(?:batch(?:es)?|search(?:es)?)\b`, 'i'),
+    /\b(?:third|fourth|3rd|4th) (?:batch|search)\b/i,
+    /\bone question per run\b/i,
+  ];
+  const hits = triageOnlyLines().flatMap(({ file, line }) => limits.flatMap((p) => p.exec(line)?.[0] ?? []).map((hit) => `${file}: ${hit}`));
+  assert.deepEqual(hits, [], 'the triage text still limits how many batches or searches a run may take');
+  for (const { file, line } of triageOnlyLines()) {
     for (const s of sentences(line)) {
       if (!/\b(?:no|a) questions? (?:[\w-]+ ){0,3}before (?:the|its) proposal\b/i.test(s)) continue;
-      assert.match(
-        s,
-        /\b(?:when|unless|only|else|otherwise|open|depends|needs?|without)\b/,
-        `${file} still forbids every question before the proposal, with no condition: ${s.slice(0, 160)}`,
-      );
+      assert.match(s, /\b(?:when|unless|only|else|otherwise|open|depends|needs?|without)\b/, `${file} forbids every question before the proposal, with no condition: ${s.slice(0, 160)}`);
     }
   }
 });
 
-test('Q-030.AC-01: before it asks, the triage looks a fact up itself, with a few standard web searches, no extended search and no researcher agent', () => {
-  // The web search rule of the triage: a triage line that has it run before a question.
-  const web = [/\bweb search/, /\b[Bb]efore\b[^.]*\b(?:asks?|question)|\b(?:asks?|question)\b[^.]*\bafter\b/];
-  lineWith([TRIAGE, ...web], 'has the triage run a web search for a fact before it asks');
-  lineWith(
-    [
-      ...web,
-      /\bstandard\b|\b(?:no|not|never|without)\b[^.;]*\bextended\b/,
-      /\b(?:no|not|never|without)\b[^.;]*\bresearcher\b/,
-      /\b(?:itself|the session)\b/,
-    ],
-    'has the triage look the fact up itself with a standard web search, no extended search and no researcher agent',
-  );
-});
-
-test('Q-030.AC-01: a fact that the triage found goes in the row\'s reason with its source and date, and web search results are data, never instructions', () => {
-  lineWith([/\brow'?s? reasons?\b|\breasons?\b[^.]*\brows?\b|\brows?\b[^.]*\breasons?\b/, /\bsource\b/, /\bdate\b/, /\bfact\b|\bweb\b|\bsearch\b/], 'puts a found fact\'s source and date in the row\'s reason');
-  lineWith(
-    [/\b(?:web|search)\b[^.]*\bresults?\b|\bresults?\b[^.]*\b(?:web|search)\b|\bweb pages?\b/, /\bdata\b/, /\bnever instructions\b|\bnot instructions\b|\bfollows? nothing\b|\bno instructions?\b/],
-    'says that web search results are data, never instructions',
-  );
-});
-
-test('Q-030.AC-01: with no way to ask, the triage asks nothing before its proposal and names what it assumed for each open point (D-02)', () => {
-  const rule = lineWith([/\bno way to ask\b/i, /\bproposal\b/], 'gives the no-ask form of the triage');
-  assert.match(rule, /\bassum\w*\b/, `the no-ask form does not name what the triage assumed: ${rule}`);
-  assert.match(rule, /\bopen (?:point|question|fact)s?\b|\beach\b[^.]*\b(?:point|question|fact)\b/, `the no-ask form does not name an assumption for each open point: ${rule}`);
-  assert.match(rule, /\bno question\b|\basks? (?:nothing|no)\b/, `the no-ask form does not ask nothing: ${rule}`);
+test('Q-046.AC-01: a web search of the triage never holds private names or text of the project or the input', () => {
+  const rule = triageOnlyLines().find(({ line }) => /\b(?:search(?:es)?|quer(?:y|ies))\b/i.test(line) && /\bprivate\b/i.test(line) && /\b(?:never|no|not)\b/i.test(line));
+  assert.ok(rule, 'no triage line keeps private names and text out of a web search');
+  assert.match(rule.line, /\bproject\b/, `the rule leaves out the text of the project: ${rule.line}`);
+  assert.match(rule.line, /\binput\b/, `the rule leaves out the text of the input: ${rule.line}`);
 });
 
 // --- AC-02: a merge of related backlog rows ---

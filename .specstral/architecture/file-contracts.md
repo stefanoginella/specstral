@@ -20,7 +20,7 @@ Section contracts. The CLI and the Stop hook parse these, so headings and line f
 
 | File | Section | Line format |
 |---|---|---|
-| `report.md`, `Q-###.md` | `## Checklist` | `- [ ] <item>` open, `- [x] <item>` closed |
+| `report.md`, `Q-###.md` | `## Checklist` | `- [ ] <item>` open, `- [x] <item>` closed; an open item that waits on a change of its AC ends with `(waits: <the change>)` (`define-build-uat.md` `## build`, Q-047), which the CLI reads as text, and a `## UAT log` line can hold the same mark |
 | `report.md`, `Q-###.md` | `## Blockers` | `- <F-##, Gate 3, or Agent>: <text>` (only open blockers; a decided blocker moves to Findings or Decisions: an `Agent:` blocker (`prompt-rules.md`) to a `D-##` row) |
 | `report.md`, `Q-###.md` | `## Findings` | table: ID, severity, confidence, pre-existing, lens, location, text, result |
 | `report.md`, `Q-###.md`, initiative `plan.md`, milestone `spec.md` | `## Decisions` | table: ID, decision, why, rejected alternative |
@@ -30,7 +30,7 @@ Section contracts. The CLI and the Stop hook parse these, so headings and line f
 | `report.md`, `Q-###.md` | `## Learnings` | `- <text>` |
 | Milestone `spec.md` | `## Acceptance criteria` | ACs (`acceptance-and-tests.md` `## Acceptance criteria`) |
 | Milestone `spec.md` | `## Open questions` | `- <question>`; the section exists only while a question is open |
-| Milestone `spec.md` | `## Amendments` | `- D-##: <change>` |
+| Milestone `spec.md` | `## Amendments` | `- D-##: <change>`; an accepted change (`define-build-uat.md` `## build`, Q-047) ends with `(no question asked: <reason>; not taken: <options, or none>)`, a small change that the user asked for in `uat` with `(the user asked for it)`, and a change after a yes with `(the user said yes)`; `undoes D-##` in the text names an accepted change that it takes back. `check` reads them as text |
 | Initiative `plan.md` | `## Milestones` | table: ID, slug, type, rigor, goal, scope sketch, in build order (`cli.md` `## CLI`). A full row fills every cell. An index row (the milestone has a folder) is `\| M-### \| <slug> \| \| \| → spec.md \| \|` |
 | Initiative `plan.md` | `## Open questions` | `- M-###: <question>` for a full row of this initiative; `- <question>` only in a draft (`commands.md` `## Start, interview, and close routines`). The section exists only while a line is left |
 | Milestone `plan.md` | `## Tasks` | `- T-##: <task>` |

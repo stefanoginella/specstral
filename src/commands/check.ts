@@ -1,6 +1,6 @@
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
-import { MAP_LINE, acTestCommits, acTestRepos, acs, isFeature, mapLines, mapProblem, referencedAcs, tamperIssues, testFiles, testGlobs, traced, unreachedCommits, type Ac, type TestRepo } from '../ac-tests.ts';
+import { AC_CHANGES, MAP_LINE, acTestCommits, acTestRepos, acs, isFeature, mapLines, mapProblem, referencedAcs, tamperIssues, testFiles, testGlobs, traced, unreachedCommits, type Ac, type TestRepo } from '../ac-tests.ts';
 import { BLOCK_END, BLOCK_START, agentsBlock } from '../agents-block.ts';
 import { parse } from '../args.ts';
 import { backlogIds, dueField, namesHeldRow, nextRows, roadmapDoc } from '../backlog.ts';
@@ -407,7 +407,7 @@ function checkUnit(ctx: Context, files: UnitFiles): void {
   if ((unit.type === 'M' || unit.type === 'Q') && (status === 'defined' || status === 'building')) {
     const recorded = scalar(main, 'spec_hash');
     if (recorded !== undefined && recorded !== unitHash(unit.type, main.text)) {
-      error(ctx, main, main.fields.find((f) => f.key === 'spec_hash')?.line, 'spec-hash', `${unit.id} is ${status}, but its spec changed after approval.`, `undo the edit, or get the user's yes and run specstral set ${unit.id} defined --approve.`);
+      error(ctx, main, main.fields.find((f) => f.key === 'spec_hash')?.line, 'spec-hash', `${unit.id} is ${status}, but its spec changed after approval.`, `undo the edit, or get the user's yes (no yes for a change that ${AC_CHANGES} accepts) and run specstral set ${unit.id} defined --approve.`);
     }
   }
   const type = scalar(main, 'type');
@@ -693,7 +693,7 @@ function checkAcTests(ctx: Context, scope: Unit[], withGit: boolean): void {
 }
 
 function rootError(ctx: Context, doc: Doc, ac: Ac): void {
-  const next = scalar(doc, 'status') === 'building' ? `a missing AC test is a gate-3 question; after the new approval, add it in a new AC-test commit with ${ac.id} in its name or a comment.` : `write ${ac.id} in the name or a comment of the test that checks it, or tag the test that a later unit changed with its superseding AC.`;
+  const next = scalar(doc, 'status') === 'building' ? `a missing AC test follows ${AC_CHANGES}; after the new approval, add it in a new AC-test commit with ${ac.id} in its name or a comment.` : `write ${ac.id} in the name or a comment of the test that checks it, or tag the test that a later unit changed with its superseding AC.`;
   error(ctx, doc, ac.line.line, 'traceability', `${ac.id} has no test that names it (test paths in testing.md).`, next);
 }
 
@@ -716,7 +716,7 @@ function checkMap(ctx: Context, unit: Unit, doc: Doc, open: Ac[], repo: TestRepo
         rootError(ctx, doc, ac);
         continue;
       }
-      const next = scalar(doc, 'status') === 'building' ? `a missing AC test is a gate-3 question; after the new approval, add it in a new client AC-test commit and map it under ## AC tests of ${ctx.project.rel(path)}, as ${form}.` : `map the client test that checks it under ## AC tests of ${ctx.project.rel(path)}, as ${form}.`;
+      const next = scalar(doc, 'status') === 'building' ? `a missing AC test follows ${AC_CHANGES}; after the new approval, add it in a new client AC-test commit and map it under ## AC tests of ${ctx.project.rel(path)}, as ${form}.` : `map the client test that checks it under ## AC tests of ${ctx.project.rel(path)}, as ${form}.`;
       error(ctx, doc, ac.line.line, 'traceability', `${ac.id} has no map line in ## AC tests of ${ctx.project.rel(path)}.`, next);
       continue;
     }
