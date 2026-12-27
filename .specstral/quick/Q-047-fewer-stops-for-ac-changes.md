@@ -3,7 +3,7 @@ id: Q-047
 title: fewer stops for changes of acceptance criteria
 type: feature
 rigor: strict
-status: done
+status: released
 spec_hash: 392294244a501b5e84b62ce9e678bc92fc52837253b6c3d78f0b4883e747c692
 ac_test_commits:
   - 70f6751c7bd66f72318e198367778fc76074ea82 196403c7b035
@@ -112,12 +112,8 @@ quick
 | F-57 | Medium | high | no | correctness | plugin/references/ac-changes.md:31 | edge-path: the fix of a `missing-amendment` finding needs a new AC-test commit, and no text said what it holds (from fix round 1) | fixed in 8b44337 (red: no sentence covers a test that already holds the change) |
 | F-58 | Medium | medium | no | correctness | plugin/references/ac-changes.md:20 | edge-path: after a yes, the `waits:` mark stayed, so a rerun asked again about an approved change (from fix round 1) | fixed in 8b44337 (red: the yes line names only the blocker), the spec line in the close commit |
 | F-59 | Medium | medium | no | correctness | plugin/references/ac-changes.md:30 | edge-path: the rerun rule covered one uncommitted amendment, but a run can hold several (from fix round 1) | fixed in 8b44337 (red: the rule names one amendment), the spec line in the close commit |
-| F-60 | Medium | medium | no | correctness | plugin/references/ac-changes.md:20 | edge-path: after a yes or a no, a run of `build` or `quick` that stops before the late code can finish it with no re-review, because no open item asks for one | blocker |
+| F-60 | Medium | medium | no | correctness | plugin/references/ac-changes.md:20 | edge-path: after a yes or a no, a run of `build` or `quick` that stops before the late code can finish it with no re-review, because no open item asks for one | listed, B-346 |
 | F-61 | Low | high | no | test quality | evals/build-close-blocker/case.yaml:61 | wrong-result: `no-approval` forbids each approval, but a session can correct the test of AC-02 in this sample as an accepted change, which the new rule wants (seen in q047-final) | listed: the case still passes at 0.92, and a change of an AC test needs a new approval |
-
-## Blockers
-
-- F-60: after a yes or a no to a weaker change, a run of `build` or `quick` that stops before the late code is written can finish that code with no re-review: the `review` item is closed, and nothing makes the next run read `ac-changes.md`. Found after fix round 2. A fix: open the `review` item again at the answer
 
 ## Decisions
 

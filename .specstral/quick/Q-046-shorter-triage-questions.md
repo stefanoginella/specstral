@@ -3,7 +3,7 @@ id: Q-046
 title: shorter triage questions
 type: feature
 rigor: lean
-status: done
+status: released
 spec_hash: 7ea7fb2eb4959ead26d11e0096b97b2ba32313eec0bbcc36cc8326f6676c65cf
 ac_test_commits:
   - 50259030142f3ae9d8ba7b2e153d974cbab2b34d 7ea7fb2eb495

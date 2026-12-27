@@ -3,7 +3,7 @@ id: Q-045
 title: simpler plan row questions
 type: feature
 rigor: lean
-status: done
+status: released
 spec_hash: ddab3ff11146b2d4d68b2797c631b065a235810c1ff61b7ca933bce16f3586df
 ac_test_commits:
   - 393777e76f27fa28f4b59307da815973d8e1036c 24273ed5d011

@@ -3,7 +3,7 @@ id: Q-044
 title: name the expected review lenses in define
 type: feature
 rigor: lean
-status: done
+status: released
 spec_hash: 07bd6fcf8ed0ae81b63a2fbb1f2e002ab60e862fa59dc11bc4bf61e30d5f8523
 ac_test_commits:
   - c2d50356f944b46ab43ab36ed6e836f59d0c7765 ab28effc59ca
