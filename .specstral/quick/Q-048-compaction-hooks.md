@@ -3,8 +3,10 @@ id: Q-048
 title: continue the right work after a compaction
 type: feature
 rigor: strict
-status: defined
+status: building
 spec_hash: 37a9300f328545976a18c143b7f0c3f6457887e603bc1dbeaad26c02e7318911
+ac_test_commits:
+  - 67d2036f710a2b9059e1bcb778c9ff617a9a4efb 37a9300f3285
 ---
 
 ## Spec
@@ -20,6 +22,52 @@ When a session gets long, Claude Code replaces the conversation with a summary (
 ## Route
 
 quick
+
+## Checklist
+
+- [x] AC-01: the host gets instructions for the summary before a compaction
+- [x] AC-02: the session gets the status, the unit files, and what to do after a compaction
+- [x] AC-03: the hooks are silent in every other case
+- [ ] review
+- [ ] verify
+
+## AC tests
+
+- 67d2036: node --test test/compaction-hooks.test.ts → 17 failing: the CLI has no `pre-compact` or `session-start` hook, and `hooks.json` has no entry for them
+
+## Blockers
+
+- Gate 3: change AC-01 and AC-02 so that the summary also keeps what a question offered, actions that already ran, and a seen credential, and so that the file does not beat an unsaved answer of the user, a gate counts only with the exact answer of the user, and a release has its unit files (F-01, F-02, F-04 to F-07, F-09, F-10)?
+
+## Findings
+
+| ID | Severity | Confidence | Pre-existing | Lens | Location | Text | Result |
+|---|---|---|---|---|---|---|---|
+| F-01 | Medium | high | no | agent instructions | src/hooks/compaction.ts:16 | prompt-ambiguity: the summary keeps the words of an answer (`yes, 1.2B`), not what the question offered, so the letters lose their meaning (3 votes: plausible, lowered from High) | open: fix round 1 |
+| F-02 | Medium | high | no | correctness | src/hooks/compaction.ts:31 | wrong-result: in a release after its merge or on a `release-q-…` branch, the text says that no unit is in work (also spec/intent and agent instructions) | open: fix round 1 |
+| F-03 | Low | high | no | correctness | src/hooks/compaction.ts:24 | wrong-result: the list comes from the project state, but the text calls it the unit that the session works on (`uat` of a `done` milestone, `define` of a later one) | open: fix round 1 |
+| F-04 | Medium | medium | no | agent instructions | src/hooks/compaction.ts:26 | prompt-contradiction: "the file is right" also beats a correction of the user that no file holds yet (also spec/intent and security) | open: fix round 1 |
+| F-05 | Medium | high | no | agent instructions | src/hooks/compaction.ts:25 | prompt-ambiguity: "whose condition holds now" skips a file with the condition "before the review" while the review runs | open: fix round 1 |
+| F-06 | Medium | high | no | agent instructions | src/hooks/compaction.ts:27 | prompt-contradiction: a gate that the user answered with a no or a choice is asked again | open: fix round 1 |
+| F-07 | Medium | medium | no | security | src/hooks/compaction.ts:27 | broken-access: any file text that says "approved" counts as the yes of the user, also for a merge or a live write | open: fix round 1 |
+| F-08 | Medium | high | no | agent instructions | src/hooks/compaction.ts:29 | prompt-contradiction: the ban to end the turn with the `Next:` line has no end point | rejected: quote not found: src/hooks/compaction.ts:29 (the source escapes the backticks); the new wording limits the ban to unfinished work |
+| F-09 | Medium | medium | no | agent instructions | src/hooks/compaction.ts:14 | prompt-ambiguity: the summary is not asked for a deploy or live write that already ran, so it can run twice | open: fix round 1 |
+| F-10 | Medium | medium | no | agent instructions | src/hooks/compaction.ts:20 | prompt-ambiguity: the summary is not asked for a seen credential that still needs its `rotate` row | open: fix round 1 |
+| F-11 | Low | high | no | documentation quality | SECURITY.md:20 | doc-missing: the list of moments when the plugin hooks run lacks the compaction | open: fix round 1 |
+| F-12 | Medium | high | no | security | src/hooks/compaction.ts:56 | injection: the file name of a record sibling is free text in the instruction part | open: fix round 1 |
+| F-13 | Medium | high | no | security | src/hooks/compaction.ts:54 | sensitive-data-exposure: a unit file that links to a secret file is listed as a file to read | open: fix round 1 |
+| F-14 | Medium | high | no | security | src/hooks/compaction.ts:87 | wrong-result: in a nested project with no git repo of its own, the list and the status come from two projects | open: fix round 1 |
+| F-15 | Medium | high | no | test quality | test/compaction-hooks.test.ts:61 | missing-ac-test: six checks of the texts also pass on the opposite instruction (lines 60, 61, 67, 68, 69, 72) | open: fix round 1 |
+| F-16 | Medium | high | no | test quality | test/compaction-hooks.test.ts:178 | missing-ac-test: no test has a unit in work on the branch of another unit | open: fix round 1 |
+| F-17 | Low | high | no | simplicity | src/hooks/compaction.ts:40 | duplicate-logic: the escape helper is a copy of the one in `src/baseline/report.ts` | open: fix round 1 |
+| F-18 | Low | high | no | simplicity | src/hooks/compaction.ts:44 | naming: `compacted` does not check that a compaction happened | open: fix round 1 |
+| F-19 | Low | high | no | correctness | src/hooks/compaction.ts:59 | edge-path: with more than 20 files, the milestone in work is cut before the quicks | open: fix round 1 |
+| F-20 | Low | high | no | documentation quality | .specstral/architecture/eval-reach.md:13 | doc-wrong: "run in every session" is not true for the two new hooks | open: fix round 1 |
+| F-21 | Low | high | no | documentation quality | README.md:109 | doc-missing: where the hooks act, and that a gate can be asked again | open: fix round 1 |
+| F-22 | Low | high | no | security | src/hooks/compaction.ts:88 | insecure-default: `config.yaml` and the unit files are read with no check of type or size | open: fix round 1 |
+| F-23 | Low | high | no | test quality | test/compaction-limits.test.ts:32 | missing-ac-test: the test of long names does not reach its limit, and no test holds the order of the parts | open: fix round 1 |
+| F-24 | Low | high | yes | simplicity | plugin/skills/build/SKILL.md:31 | duplicate-logic: `build` and `quick` also say to read `build-rules.md` again after a compaction | listed: kept, because the hook can print nothing |
+| F-25 | Low | high | yes | security | src/workspace.ts:140 | insecure-default: in workspace mode, `status` runs the `core.fsmonitor` program of the root repo, now also after a compaction | listed: any `git status` there runs it too (+3 more Low) |
 
 ## Decisions
 
