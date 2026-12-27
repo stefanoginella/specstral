@@ -1,12 +1,12 @@
-import { existsSync, readFileSync, statSync } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
+import { readFileSync, statSync } from 'node:fs';
+import { join, resolve } from 'node:path';
 import { Project } from '../project.ts';
 import { workspaceKey } from '../workspace.ts';
 import type { Workspace } from '../workspace.ts';
 import { clientGitReason } from './client-forms.ts';
 import { inClient, isBelow } from './client-git.ts';
 import { remoteReads, remoteReason } from './client-remote.ts';
-import { denial, parseCall } from './input.ts';
+import { CONFIG, denial, parseCall, rootOf } from './input.ts';
 import type { Call } from './input.ts';
 import { secretCommandReason } from './secret-commands.ts';
 import { globSecret, isSecretPath, secretReason } from './secrets.ts';
@@ -20,7 +20,6 @@ import type { Command } from './shell.ts';
 // client git in the session. They open no file that the call names. They fail open: any error or bad
 // input lets the call run.
 
-const CONFIG = '.specstral/config.yaml';
 const MAX_CONFIG = 1_000_000;
 
 type Hook = 'guard' | 'guard-client';
@@ -41,15 +40,6 @@ function secretRule({ cwd, tool, input }: Call, commands: Command[], root: strin
   if (tool === 'Read') file = secretPath(cwd, input.file_path);
   if (tool === 'Grep') file = secretPath(cwd, input.path) ?? secretGlob(cwd, input);
   return file && secretReason(file, cwd);
-}
-
-// The project root: the nearest folder at or above a folder that holds config.yaml. It asks no git: the
-// folder can be in another repo of the project.
-function rootOf(cwd: string): string | undefined {
-  for (let dir = resolve(cwd); ; dir = dirname(dir)) {
-    if (existsSync(join(dir, CONFIG))) return dir;
-    if (dirname(dir) === dir) return undefined;
-  }
 }
 
 // The workspace of the project, or undefined with workspace mode off or a key that is no path. Somebody

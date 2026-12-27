@@ -6430,16 +6430,13 @@ function runWorkspace(argv2, cwd2) {
   return releaseSet(cwd2, ids2);
 }
 
-// src/hooks/guard.ts
-import { existsSync as existsSync12, readFileSync as readFileSync16, statSync as statSync7 } from "node:fs";
-import { dirname as dirname3, join as join16, resolve as resolve7 } from "node:path";
-
-// src/hooks/client-git.ts
-import { sep as sep5 } from "node:path";
+// src/hooks/compaction.ts
+import { readFileSync as readFileSync16 } from "node:fs";
 
 // src/hooks/input.ts
-import { realpathSync as realpathSync4 } from "node:fs";
-import { basename as basename2, dirname as dirname2, join as join14 } from "node:path";
+import { existsSync as existsSync12, realpathSync as realpathSync4 } from "node:fs";
+import { basename as basename2, dirname as dirname2, join as join14, resolve as resolve5 } from "node:path";
+var CONFIG = ".specstral/config.yaml";
 function parseCall(raw, cwd2) {
   const data2 = JSON.parse(raw);
   if (typeof data2 !== "object" || data2 === null) return void 0;
@@ -6457,10 +6454,48 @@ function realPath(path) {
     return dirname2(path) === path ? path : join14(realPath(dirname2(path)), basename2(path));
   }
 }
+function rootOf(cwd2) {
+  for (let dir2 = resolve5(cwd2); ; dir2 = dirname2(dir2)) {
+    if (existsSync12(join14(dir2, CONFIG))) return dir2;
+    if (dirname2(dir2) === dir2) return void 0;
+  }
+}
+
+// src/hooks/compaction.ts
+var BEFORE = `This project uses Specstral. After the compaction, the session goes on from your summary and the project files, so what neither holds is lost. Besides your usual content, keep each of these that applies:
+
+- The Specstral command that the session runs, if any: its name, arguments, and unit ID (for example \`/specstral:build M-002\`), the step that it is at, and the next step.
+- The user's answers, preferences, and corrections that no file holds yet.
+- Each gate or question to the user: the exact words of the user's answer, or that it is still open. Why: "approved" without the user's words does not count as a yes.
+- Each spawned agent or background command that still runs, with its task, and each result that no file holds yet.
+- The unit files (the plans, specs, and records in \`.specstral/\`) by path, not their content. Why: the session reads them again, and a copy gets out of date.
+
+Write no secret value: name a secret by its variable or credential name, never by its value or a part of it. Why: the summary is stored as plain text.`;
+function compactedRoot(raw, cwd2) {
+  const data2 = JSON.parse(raw);
+  if (typeof data2 !== "object" || data2 === null || Array.isArray(data2)) return void 0;
+  const { cwd: dir2 = cwd2, agent_id: agent } = data2;
+  if (typeof dir2 !== "string" || agent !== void 0 && agent !== null) return void 0;
+  return rootOf(dir2);
+}
+function runPreCompactHook(cwd2) {
+  try {
+    return compactedRoot(readFileSync16(0, "utf8"), cwd2) === void 0 ? "" : BEFORE;
+  } catch {
+    return "";
+  }
+}
+
+// src/hooks/guard.ts
+import { readFileSync as readFileSync17, statSync as statSync7 } from "node:fs";
+import { join as join16, resolve as resolve8 } from "node:path";
+
+// src/hooks/client-git.ts
+import { sep as sep5 } from "node:path";
 
 // src/hooks/shell.ts
 import { homedir } from "node:os";
-import { basename as basename3, isAbsolute as isAbsolute7, resolve as resolve5 } from "node:path";
+import { basename as basename3, isAbsolute as isAbsolute7, resolve as resolve6 } from "node:path";
 function splitArgs(words, { short = "", long = [], pairs = [] }, first2 = false) {
   const options2 = [];
   const operands = [];
@@ -6537,7 +6572,7 @@ function unreadable() {
 function pathOf(word, folder) {
   const path = word.quoted ? word.text : word.text.replace(/^~(?=\/|$)/, homedir());
   const shown = !word.dynamic && (word.quoted || !/[*?[{~]/.test(path)) && (folder !== void 0 || isAbsolute7(path));
-  return shown ? resolve5(folder ?? "/", path) : void 0;
+  return shown ? resolve6(folder ?? "/", path) : void 0;
 }
 function follow(folder, words) {
   const { operands: [target, ...rest] } = splitArgs(words.slice(1), {});
@@ -7087,7 +7122,7 @@ var inClient = ({ dir: dir2 }, path) => realPath(path) === realPath(dir2) || isB
 import { join as join15 } from "node:path";
 
 // src/hooks/secrets.ts
-import { basename as basename4, relative as relative10, resolve as resolve6, sep as sep6 } from "node:path";
+import { basename as basename4, relative as relative10, resolve as resolve7, sep as sep6 } from "node:path";
 var NAMES_SCRIPT = String.raw`console.log(Object.keys(require("node:util").parseEnv(require("node:fs").readFileSync(process.argv[1],"utf8"))).filter((k)=>/^[A-Z_][A-Z0-9_]*$/.test(k)).join("\n"))`;
 var NAMES = `node -e '${NAMES_SCRIPT}'`;
 function namesSecret(path) {
@@ -7095,7 +7130,7 @@ function namesSecret(path) {
   return isSecretFile(name) || isSecretFile(`${name}/file`);
 }
 function isSecretPath(folder, path) {
-  return path !== "" && namesSecret(resolve6(folder, path).split(sep6).join("/"));
+  return path !== "" && namesSecret(resolve7(folder, path).split(sep6).join("/"));
 }
 var MAX_STEPS = 256;
 var MAX_LENGTH = 4096;
@@ -7120,7 +7155,7 @@ function globSecret(glob) {
   return braceWords(glob).flatMap((word) => word.split(/[\s,]+/)).find((pattern2) => !pattern2.startsWith("!") && namesSecret(pattern2));
 }
 function secretReason({ file: name, folder }, cwd2, loads = false) {
-  const file = /^[/~$]/.test(name) || folder === void 0 ? name : relative10(cwd2, resolve6(folder, name));
+  const file = /^[/~$]/.test(name) || folder === void 0 ? name : relative10(cwd2, resolve7(folder, name));
   const known2 = (name.startsWith("/") || folder !== void 0) && !/[*?[{$~]/.test(name);
   const env = basename4(file).startsWith(".env");
   const next3 = [
@@ -7458,7 +7493,7 @@ function secretCommandReason(commands, cwd2, topOf3) {
 // src/hooks/client-remote.ts
 var SLUG_SCRIPT = String.raw`s#(\.git)?/*$##; s#^.*[:/]+([^/:]+/[^/:]+)$#\1#p`;
 var CONFIG_FILE = /\/\.git\/config$/;
-var CONFIG = { short: "ft", long: ["file", "blob", "type", "default", "value", "url", "comment"] };
+var CONFIG2 = { short: "ft", long: ["file", "blob", "type", "default", "value", "url", "comment"] };
 var CONFIG_OTHER = ["global", "system", "blob", "name-only", "unset", "unset-all", "remove-section"];
 function findsRemote(pattern2) {
   if (/^\^(?!r|url)[a-z]{2}/i.test(pattern2) && !pattern2.replace(/\([^()]*\)/g, "").includes("|")) return false;
@@ -7476,7 +7511,7 @@ function readsConfig(args) {
   return /^remote\./i.test(key.text);
 }
 function readsRemote(call) {
-  if (call.sub === "config") return readsConfig(splitArgs(call.args, CONFIG));
+  if (call.sub === "config") return readsConfig(splitArgs(call.args, CONFIG2));
   const args = splitArgs(call.args, { short: "o", long: ["upload-pack", "sort", "server-option"] });
   if (call.sub === "var") return has(args, ["l"]);
   if (call.sub === "ls-remote") return args.operands.length === 0 || has(args, ["get-url"]);
@@ -7487,7 +7522,7 @@ function readsRemote(call) {
   return named || (!action || action.text === "show") && has(args, ["v", "verbose"]);
 }
 function isCut({ sub, args, command: { pipe, part: part2 = 0, redirects } }) {
-  if (sub !== "config" || !has(splitArgs(args, CONFIG), ["get"])) return false;
+  if (sub !== "config" || !has(splitArgs(args, CONFIG2), ["get"])) return false;
   const next3 = pipe?.parts[part2 + 1];
   const words = next3?.length === 1 ? next3[0].words.map((w) => w.text) : [];
   return words.length === 3 && words[0] === "sed" && words[1] === "-nE" && words[2] === SLUG_SCRIPT && redirects.every((r) => r.fd !== 1);
@@ -7497,7 +7532,7 @@ function readPaths(command) {
   const configs = (paths2) => paths2.filter((path) => path !== void 0 && CONFIG_FILE.test(path));
   if (!call) return configs(inputFiles(command).map((word) => pathOf(word, command.folder)));
   if (!readsRemote(call) || isCut(call)) return [];
-  const file = call.sub === "config" ? splitArgs(call.args, CONFIG).options.findLast((o) => o.name === "f" || o.name === "file") : void 0;
+  const file = call.sub === "config" ? splitArgs(call.args, CONFIG2).options.findLast((o) => o.name === "f" || o.name === "file") : void 0;
   return file ? configs([file.value && pathOf(file.value, call.folder)]) : [call.repo];
 }
 function remoteReads(commands) {
@@ -7541,7 +7576,7 @@ function isRead(call) {
   if (sub === "grep") return !grepRuns(args);
   if (sub === "rev-parse" || sub === "merge-base") return true;
   if (sub === "config") {
-    const parsed2 = splitArgs(args, CONFIG);
+    const parsed2 = splitArgs(args, CONFIG2);
     return has(parsed2, ["get"]) && parsed2.operands.length === 1;
   }
   if (sub === "log" || sub === "show" || sub === "diff") {
@@ -7585,14 +7620,13 @@ function clientGitReason(client, commands) {
 }
 
 // src/hooks/guard.ts
-var CONFIG2 = ".specstral/config.yaml";
 var MAX_CONFIG = 1e6;
 function secretPath(cwd2, path) {
   return typeof path === "string" && isSecretPath(cwd2, path) ? { file: path, folder: cwd2 } : void 0;
 }
 function secretGlob(cwd2, { path, glob }) {
   const file = typeof glob === "string" ? globSecret(glob) : void 0;
-  return file === void 0 ? void 0 : { file, folder: resolve7(cwd2, typeof path === "string" ? path : "") };
+  return file === void 0 ? void 0 : { file, folder: resolve8(cwd2, typeof path === "string" ? path : "") };
 }
 function secretRule({ cwd: cwd2, tool, input }, commands, root) {
   if (tool === "Bash") return secretCommandReason(commands, cwd2, (folder) => topOf2(root, folder));
@@ -7601,15 +7635,9 @@ function secretRule({ cwd: cwd2, tool, input }, commands, root) {
   if (tool === "Grep") file = secretPath(cwd2, input.path) ?? secretGlob(cwd2, input);
   return file && secretReason(file, cwd2);
 }
-function rootOf(cwd2) {
-  for (let dir2 = resolve7(cwd2); ; dir2 = dirname3(dir2)) {
-    if (existsSync12(join16(dir2, CONFIG2))) return dir2;
-    if (dirname3(dir2) === dir2) return void 0;
-  }
-}
 function clientOf(root) {
   try {
-    const file = statSync7(join16(root, CONFIG2));
+    const file = statSync7(join16(root, CONFIG));
     const client = file.isFile() && file.size <= MAX_CONFIG ? workspaceKey(new Project(root)) : void 0;
     return client && !client.problem && isBelow(root, client.dir) && statSync7(join16(client.dir, ".git")).isDirectory() ? client : void 0;
   } catch {
@@ -7636,7 +7664,7 @@ function decide(raw, cwd2, hook) {
 }
 function run(cwd2, hook) {
   try {
-    return decide(readFileSync16(0, "utf8"), cwd2, hook);
+    return decide(readFileSync17(0, "utf8"), cwd2, hook);
   } catch {
     return "";
   }
@@ -7645,15 +7673,15 @@ var runGuardHook = (cwd2) => run(cwd2, "guard");
 var runGuardClientHook = (cwd2) => run(cwd2, "guard-client");
 
 // src/hooks/pre-tool-use.ts
-import { readFileSync as readFileSync17 } from "node:fs";
-import { isAbsolute as isAbsolute8, relative as relative11, resolve as resolve8 } from "node:path";
+import { readFileSync as readFileSync18 } from "node:fs";
+import { isAbsolute as isAbsolute8, relative as relative11, resolve as resolve9 } from "node:path";
 var EDIT_TOOLS = ["Edit", "Write", "MultiEdit", "NotebookEdit"];
 function decide2(raw, cwd2) {
   const call = parseCall(raw, cwd2);
   const path = call?.input.file_path ?? call?.input.notebook_path;
   if (!call || !EDIT_TOOLS.includes(call.tool) || typeof path !== "string" || path === "") return "";
   const project = new Project(findRoot(call.cwd));
-  const file = relative11(realPath(project.root), realPath(resolve8(call.cwd, path)));
+  const file = relative11(realPath(project.root), realPath(resolve9(call.cwd, path)));
   if (file === "" || file.startsWith("..") || isAbsolute8(file)) return "";
   const globs = testGlobs(project);
   if (!isTestPath(globs, file)) return "";
@@ -7671,14 +7699,14 @@ function decide2(raw, cwd2) {
 }
 function runPreToolUseHook(cwd2) {
   try {
-    return decide2(readFileSync17(0, "utf8"), cwd2);
+    return decide2(readFileSync18(0, "utf8"), cwd2);
   } catch {
     return "";
   }
 }
 
 // src/hooks/stop.ts
-import { closeSync as closeSync3, constants, fstatSync, ftruncateSync, lstatSync as lstatSync5, mkdirSync as mkdirSync5, openSync as openSync3, readFileSync as readFileSync18, statSync as statSync8, writeSync } from "node:fs";
+import { closeSync as closeSync3, constants, fstatSync, ftruncateSync, lstatSync as lstatSync5, mkdirSync as mkdirSync5, openSync as openSync3, readFileSync as readFileSync19, statSync as statSync8, writeSync } from "node:fs";
 import { join as join17 } from "node:path";
 var MAX_CONTINUATIONS = 3;
 var LOCAL = ".local";
@@ -7700,7 +7728,7 @@ function parseInput(raw, cwd2) {
 function count2(fd, input) {
   if (!input.active) return 0;
   try {
-    const saved = JSON.parse(readFileSync18(fd, "utf8"));
+    const saved = JSON.parse(readFileSync19(fd, "utf8"));
     return saved.session === input.session && typeof saved.count === "number" ? saved.count : 0;
   } catch {
     return 0;
@@ -7761,7 +7789,7 @@ function decide3(raw, cwd2) {
 }
 function runStopHook(cwd2) {
   try {
-    return decide3(readFileSync18(0, "utf8"), cwd2);
+    return decide3(readFileSync19(0, "utf8"), cwd2);
   } catch {
     return "";
   }
@@ -7785,7 +7813,8 @@ var HOOKS = {
   stop: runStopHook,
   "pre-tool-use": runPreToolUseHook,
   guard: runGuardHook,
-  "guard-client": runGuardClientHook
+  "guard-client": runGuardClientHook,
+  "pre-compact": runPreCompactHook
 };
 function runHook(argv2, cwd2) {
   const hook = argv2.length === 1 ? HOOKS[argv2[0] ?? ""] : void 0;

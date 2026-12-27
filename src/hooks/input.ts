@@ -1,8 +1,10 @@
-import { realpathSync } from 'node:fs';
-import { basename, dirname, join } from 'node:path';
+import { existsSync, realpathSync } from 'node:fs';
+import { basename, dirname, join, resolve } from 'node:path';
 
-// What the PreToolUse hooks share (.specstral/architecture/cli.md ## Hooks): the read of the hook
-// input, the output of a denial, and the real path of a file.
+// What the hooks share (.specstral/architecture/cli.md ## Hooks): the read of a tool call, the output
+// of a denial, the real path of a file, and the project root.
+
+export const CONFIG = '.specstral/config.yaml';
 
 export interface Call {
   cwd: string;
@@ -32,5 +34,14 @@ export function realPath(path: string): string {
     return realpathSync.native(path);
   } catch {
     return dirname(path) === path ? path : join(realPath(dirname(path)), basename(path));
+  }
+}
+
+// The project root: the nearest folder at or above a folder that holds config.yaml. It asks no git: the
+// folder can be in another repo of the project.
+export function rootOf(cwd: string): string | undefined {
+  for (let dir = resolve(cwd); ; dir = dirname(dir)) {
+    if (existsSync(join(dir, CONFIG))) return dir;
+    if (dirname(dir) === dir) return undefined;
   }
 }
