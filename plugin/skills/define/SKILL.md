@@ -33,10 +33,10 @@ Good looks like: acceptance criteria that a test can check from outside, with th
 
 ## Invariants
 
-- A milestone that is only a full row: run `specstral new M-###` first, before any other write. The CLI creates the folder and a `planned` `spec.md` from the row (title, type, rigor, goal, scope sketch, and its open questions from the initiative `plan.md`), and turns the row into its index row. Never create the folder or write the index row yourself, except as a `specstral` message names. Why: a milestone fact lives in one place, and the CLI moves it in one step.
+- A milestone that is only a full row: run `specstral new M-###` before any other write. The CLI creates the folder and a `planned` `spec.md` from the row (title, type, rigor, goal, scope sketch, and its open questions from the initiative `plan.md`), and turns the row into its index row. Never create the folder or write the index row yourself, except as a `specstral` message names. Why: a milestone fact lives in one place, and the CLI moves it in one step.
 - Interview by `interview.md`, for what `spec.md` and the project files cannot show: behavior at the edges, error cases, limits, and what the user checks by hand. Start with the questions in `## Open questions` (each ends decided, or out of scope with the later milestone that takes it) and the due rows of `roadmap-match.md`. The draft is `spec.md`. The depth follows the `rigor:` line: `lean`, a small tree (usually 2-4 batches); `strict`, a deeper one (failure modes, data at its limits, the risks of `testing.md`, the sensitive paths it touches), with prior art. Why: each question costs the user's attention, a missing edge case comes back as an amendment, the approval refuses an open question, and `strict` work is where a defect costs most.
 - Major HOW choice: a new runtime dependency or external service, a change of the data model or of a stored format, or a new or changed public interface. Why: later work builds on it, and it costs most to undo.
-- The interview asks each major HOW choice that has a real alternative and that `architecture.md`, `constitution.md`, and the initiative decisions do not answer, at both rigors. Before gate 1, look for more in each AC, and in `strict` in each task of `plan.md`, and ask them in one batch. One with only one sensible option is no question. Each one, asked or not, is a `D-##` row that gate 1 shows. Smaller choices stay with `build`. Why: the tasks come after the interview, and `build` stops for each major choice that no file answers.
+- An open major HOW choice is one that `architecture.md`, `constitution.md`, the initiative decisions, and `report.md` `## Decisions` (re-define) do not answer; a `spike` AC's question is none: its research answers it. The interview asks each open one with a real alternative, at both rigors. Before gate 1, look for more in each AC and (`strict`) each task of `plan.md`, and ask them in one batch. One with one sensible option: no question. Each open one, asked or not, is a `D-##` row that gate 1 shows. Smaller choices stay with `build`. Why: the tasks come after the interview, and `build` stops for each open choice.
 - Write `spec.md`:
   - `## Goal`: one paragraph, what and why: the problem and who it is for.
   - `## Scope` and `## Out of scope`.
@@ -44,9 +44,9 @@ Good looks like: acceptance criteria that a test can check from outside, with th
     - By type (the `type:` line): `define-variants.md`.
     - Size: about 12 ACs at most, for every type; a `design` milestone over that splits by surface: propose the split through `/specstral:plan`. The first `feature` milestone of an initiative is a thin end-to-end slice: the main path end to end, plus only the edge cases without which it is not usable, under the same limit. A variant of one result (with or without an optional argument) is part of its AC, not a new one. Count the ACs before gate 1: above the limit, move the other edge cases to `## Out of scope` with the later milestone that takes them, and show the split at gate 1. Why: a thin slice proves the whole path early, and each AC costs tests, code, and review.
   - An AC that changes the result of an AC of a `done` milestone or a `done` or `released` quick ends with `(supersedes <ID>.AC-##)`, the full ID of the old AC; find it in the old unit's spec. Example: `- AC-02: The export prints "No links", when no link is saved (supersedes M-002.AC-04).` Why: old specs are records, so traceability skips the old AC, and `build` re-tags its tests.
-  - `## Decisions`: `D-##` rows: each major HOW choice (above); another decision only with a real alternative.
+  - `## Decisions`: `D-##` rows: each open major HOW choice; another decision only with a real alternative.
   - `## Open questions`: `- <question>`, only while a question is open.
-  - Frontmatter: the `type` and `rigor` that `specstral new M-###` wrote (the user can change the rigor at gate 1), and `uat` (below).
+  - Frontmatter: the `type` and `rigor` that `specstral new M-###` wrote (the user can change the rigor at gate 1), and `uat`.
   Why: `build` and `specstral check` parse these sections.
 - `uat` of a `feature` milestone: `yes` when an AC needs a person, a check that no test, eval case, or session run can prove: for example a subjective look or the design, how text reads on screen, a live session that a person drives, a live service, or credentials. Else `no`, also for what tests prove and for a result in a running environment that the AC tests do not run, which `build` checks with a `testing.md` tool (a CLI, an MCP, a local environment). The other types have a fixed value that `specstral check` names. Why: the user's time goes only to what needs a person; gate 1 shows the value, so the user can still ask for `yes`.
 - `design`: the interview and the direction pick of `references/design.md` `## Define`, before gate 1.
@@ -86,7 +86,7 @@ Then one commit after the approval, with the milestone folder, the initiative `p
 
 - With the user's yes: `specstral set M-### defined --approve` succeeded, and the close routine is done.
 - Without a yes: the summary says what is still open.
-- Each major HOW choice of the ACs and the tasks that no project file answers is a `D-##` row, and gate 1 showed all that its line names.
+- Each open major HOW choice is a `D-##` row, and gate 1 showed all that its line names.
 - A `lean` milestone has no `plan.md`.
 - `spec.md` has its `uat` value, and at least one `- AC-01:` line.
 - A `design` milestone: the `define` Done-when items of `references/design.md`.

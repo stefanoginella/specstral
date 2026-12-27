@@ -36,7 +36,7 @@ id: {{id}}
 
 ## Decisions
 
-<!-- Build-time decisions: each answer to a gate-3 question, and another one only with a real alternative, in the same D-## series as spec.md. One row each, up to ~400 chars. Example row: | D-02 | Write the data file atomically | A crash keeps the old file | Write in place: a crash corrupts it | -->
+<!-- Build-time decisions: each departure from a spec D-##, each major HOW choice that the user answered, and another one only with a real alternative, in the same D-## series as spec.md. One row each, up to ~400 chars. Example row: | D-02 | Write the data file atomically | A crash keeps the old file | Write in place: a crash corrupts it | -->
 
 | ID | Decision | Why | Rejected alternative |
 |---|---|---|---|
