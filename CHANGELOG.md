@@ -5,6 +5,15 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/2.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.31.0] - 2026-12-27
+
+A long session in a Specstral project now goes on with the right work after Claude Code compacts it (replaces the conversation with a summary).
+
+### Added
+
+- Before a compaction in a Specstral project, Claude Code is told to keep your answers, open questions, and the pushes or deploys that a running command already made.
+- After a compaction, the session gets the current status, reads its unit files and rules again, and goes on with the same command.
+
 ## [0.30.0] - 2026-12-27
 
 Specstral now asks you less while it plans, sorts the roadmap, and builds, and `/specstral:define` shows which reviews a milestone will get before you approve it.
@@ -466,6 +475,7 @@ A patch release that fixes a cleanup bug in the test suite.
 
 - The test suite no longer leaves temp folders in the OS temp dir.
 
+[0.31.0]: https://github.com/stefanoginella/specstral/releases/tag/v0.31.0
 [0.30.0]: https://github.com/stefanoginella/specstral/releases/tag/v0.30.0
 [0.29.0]: https://github.com/stefanoginella/specstral/releases/tag/v0.29.0
 [0.28.0]: https://github.com/stefanoginella/specstral/releases/tag/v0.28.0

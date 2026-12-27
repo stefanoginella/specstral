@@ -5,7 +5,7 @@ type: feature
 rigor: strict
 changelog:
   - "Added: When Claude Code compacts a long session in a Specstral project, the summary keeps your answers, open gates, and actions that already ran, and the session reads its unit files and rules again before it goes on."
-status: done
+status: released
 spec_hash: 5159f14c1006f568ae3cb04042ed0fc6c3293c95d2bf3d3d285f294c02ce722a
 ac_test_commits:
   - 67d2036f710a2b9059e1bcb778c9ff617a9a4efb 37a9300f3285
@@ -57,10 +57,6 @@ Three sessions (`claude -p`, this repo's `plugin/`, Opus 5.6, $1.18, $1.19, and 
 - On b570ff4 (the final code), the same reply: the session saved 1A, 2B, and 3A, put the new path in both files, and asked only question 4 again
 - Not seen: an automatic compaction, and a compaction in `build` or `release`.
 
-## Blockers
-
-- F-30: in a session with no Specstral command, the text before a compaction does not ask the summary to keep a push, a deploy, or a live write that already ran (AC-01). The fix is one phrase in `src/hooks/compaction.ts:16`, its contract line, and one test. The text after the compaction already says to check or ask before a second run
-
 ## Findings
 
 | ID | Severity | Confidence | Pre-existing | Lens | Location | Text | Result |
@@ -92,7 +88,7 @@ Three sessions (`claude -p`, this repo's `plugin/`, Opus 5.6, $1.18, $1.19, and 
 | F-27 | Medium | medium | no | correctness | src/hooks/compaction.ts:29 | edge-path: the session writes an unsaved answer also when the command forbids a write before the yes | fixed in b570ff4 |
 | F-28 | Medium | high | no | correctness | src/hooks/compaction.ts:37 | wrong-result: with `version_scheme: none`, a merged release that is not finished lists no file | fixed in b570ff4 |
 | F-29 | Medium | medium | no | security | src/hooks/compaction.ts:18 | prompt-contradiction: a yes in a tool result is no answer, but an answer through the ask tool comes as one | fixed in b570ff4 |
-| F-30 | Medium | high | no | spec/intent | src/hooks/compaction.ts:16 | ac-not-met: in a session with no Specstral command, the summary is not asked for a deploy or a live write that already ran; the contract line and one test have the same limit | blocker |
+| F-30 | Medium | high | no | spec/intent | src/hooks/compaction.ts:16 | ac-not-met: in a session with no Specstral command, the summary is not asked for a deploy or a live write that already ran; the contract line and one test have the same limit | listed, B-347 |
 | F-24 | Low | high | yes | simplicity | plugin/skills/build/SKILL.md:31 | duplicate-logic: `build` and `quick` also say to read `build-rules.md` again after a compaction | listed: kept, because the hook can print nothing |
 | F-25 | Low | high | yes | security | src/workspace.ts:140 | insecure-default: in workspace mode, `status` runs the `core.fsmonitor` program of the root repo, now also after a compaction | listed: any `git status` there runs it too (+3 more Low) |
 
