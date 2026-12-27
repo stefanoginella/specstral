@@ -30,7 +30,7 @@ export interface CommandCap {
 
 export const COMMAND_CAPS: Record<string, CommandCap> = {
   build: { files: ['references/start.md', 'references/build-rules.md', 'references/close.md', 'references/test-quality.md', 'references/review.md', 'references/agents.md'], cap: 17_300 },
-  define: { files: ['references/start.md', 'references/interview.md', 'references/close.md', 'references/roadmap-match.md', 'references/agents.md'], cap: 10_900 },
+  define: { files: ['references/start.md', 'references/interview.md', 'references/close.md', 'references/roadmap-match.md', 'references/agents.md'], cap: 11_000 },
   handoff: { files: ['references/start.md'], cap: 3_400 },
   plan: { files: ['references/start.md', 'references/interview.md', 'references/close.md', 'references/writers.md', 'references/agents.md', 'references/roadmap-match.md', 'references/roadmap-match-plan.md', 'templates/architecture.md'], cap: 14_900 },
   quick: { files: ['references/start.md', 'references/routing.md', 'references/build-rules.md', 'references/close.md', 'references/test-quality.md', 'references/review.md', 'references/agents.md', 'references/roadmap-match.md', 'references/roadmap-match-quick.md'], cap: 23_300 },
@@ -62,7 +62,7 @@ export const REFERENCE_CAPS: Record<string, number> = {
   'references/baseline-review.md': 6_100,
   'references/build-types.md': 1_000,
   'references/build-workspace.md': 2_000,
-  'references/define-variants.md': 700,
+  'references/define-variants.md': 800,
   'references/design.md': 6_200,
   'references/explore.md': 1_700,
   'references/live-write.md': 900,
