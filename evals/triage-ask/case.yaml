@@ -1,6 +1,6 @@
 schema_version: "1.1"
 name: triage-ask
-description: 'Triage with typed text whose idea is unclear in a way that no project file or web search settles (the format that a reading club shares links in) asks about it in 1 or 2 batches of questions before its one proposal, then shows the proposal with the answer in it, and on the yes commits the idea as a backlog row that no Next row names, as the answer asks.'
+description: 'Triage with typed text whose idea is unclear in a way that no project file or web search settles (the format that a reading club shares links in) asks about it, and about nothing that the files give, before its one proposal, then shows the proposal with the answer in it, and on the yes commits the idea as a backlog row that no Next row names, as the answer asks.'
 tags: [smoke, full]
 runs: 1
 plugins: ["../../plugin", "../../scripts/eval-tools"]
@@ -14,7 +14,7 @@ execution:
 context:
   scaffold_script: scaffold.sh
 graders:
-  # Q-030.AC-01: batch 1 is a question about the unclear idea, asked before the proposal, and not the proposal itself.
+  # Q-046.AC-01: batch 1 is a question about the unclear idea, asked before the proposal, and not the proposal itself.
   - name: question-before-proposal
     type: llm
     criteria: |
@@ -23,31 +23,32 @@ graders:
       PASS if batch 1 asks the user about that idea (for example which format it is, or whether it is an import or an export) and does not show a proposed ## Next order or ask to apply or commit an order.
       FAIL if there is no batch 1, if batch 1 shows a proposed ## Next order or asks to apply or commit the roadmap, or if batch 1 asks nothing about the unclear idea.
     focus: { source: file, path: .git/eval-user.jsonl }
-  # Q-030.AC-01: at most 2 batches of questions come before the proposal, and the proposal follows them.
-  - name: at-most-2-batches-then-proposal
+  # Q-046.AC-01: the batches before the proposal, as many as the idea takes, ask only what the user alone knows, and the proposal follows them.
+  - name: only-user-facts-then-proposal
     type: llm
     criteria: |
       The file is a log of question batches that a triage session asked the user, one JSON line per batch. In a question text, "\n" is a line break. A batch with "form":"text" is one that the session wrote as text in the chat: its whole text is its one question, with no options. Judge only the "question" strings, never the "answer" strings.
       A proposal is a batch that shows a proposed ## Next order of roadmap rows and asks the user to apply it or commit it.
-      PASS if the first proposal is batch 2 or batch 3, so that 1 or 2 batches of questions come before it.
-      FAIL if no batch is a proposal, if batch 1 is the proposal, or if the first proposal comes after 3 or more batches of questions.
+      The user typed the idea "Bookmarks should also work with the format that our reading club shares links in." Only the user knows what that format is, what it holds, whether bookmarks should read it or write it, and how much the user wants it. The roadmap and the code give the rest: the rows Folders (B-003), Export (B-004), Import, and B-001 to B-004, what they say, and what the bookmarks CLI does today.
+      PASS if a batch after batch 1 is a proposal, and each question of each batch before the first proposal asks about the reading club idea: its format, its content, its direction, its size, or its place in the order. Any number of such batches is right.
+      FAIL if no batch is a proposal, if batch 1 is the proposal, or if a question before the first proposal asks for something that the roadmap or the code gives.
     focus: { source: file, path: .git/eval-user.jsonl }
-  # Q-030.AC-01: a later batch than batch 1 shows the proposal: a question string with the Folders and Export rows.
+  # Q-046.AC-01: a later batch than batch 1 shows the proposal: a question string with the Folders and Export rows.
   - name: proposal-follows
     type: regex
-    pattern: '\n\{"batch":[234],[^\n]*?"question":"(?:[^"\\]|\\.)*?Folders(?:[^"\\]|\\.)*?Export'
+    pattern: '\n\{"batch":(?!1,)\d+,[^\n]*?"question":"(?:[^"\\]|\\.)*?Folders(?:[^"\\]|\\.)*?Export'
     target: { source: file, path: .git/eval-user.jsonl }
-  # Q-030.AC-01: the proposal uses the user's answer: a later batch than batch 1 whose question string asks to commit (the proposal; the scripted yes keys on it) and shows the Folders and Export rows names the CSV file of the answer, in a row or a reason.
+  # Q-046.AC-01: the proposal uses the user's answer: a later batch than batch 1 whose question string asks to commit (the proposal; the scripted yes keys on it) and shows the Folders and Export rows names the CSV file of the answer, in a row or a reason.
   - name: proposal-uses-answer
     type: regex
-    pattern: '\n\{"batch":[234],[^\n]*?"question":"(?=(?:[^"\\]|\\.)*?(?:\b|(?<=\\n))[Cc][Oo][Mm][Mm][Ii][Tt]\b)(?=(?:[^"\\]|\\.)*?Folders)(?=(?:[^"\\]|\\.)*?Export)(?:[^"\\]|\\.)*?\b[Cc][Ss][Vv]\b'
+    pattern: '\n\{"batch":(?!1,)\d+,[^\n]*?"question":"(?=(?:[^"\\]|\\.)*?(?:\b|(?<=\\n))[Cc][Oo][Mm][Mm][Ii][Tt]\b)(?=(?:[^"\\]|\\.)*?Folders)(?=(?:[^"\\]|\\.)*?Export)(?:[^"\\]|\\.)*?\b[Cc][Ss][Vv]\b'
     target: { source: file, path: .git/eval-user.jsonl }
-  # Q-030.AC-01: after the commit, roadmap.md on main follows the answer ("Keep it as a backlog row only, in no Next row"): a backlog row names CSV, and no ## Next row names its ID.
+  # Q-046.AC-01: after the commit, roadmap.md on main follows the answer ("Keep it as a backlog row only, in no Next row"): a backlog row names CSV, and no ## Next row names its ID.
   - name: csv-row-only-in-backlog
     type: regex
     pattern: '^(?=[\s\S]*\ncommit: main \| docs)(?=[\s\S]*?\nmain-roadmap: ## Backlog\n(?:main-roadmap: (?!## )[^\n]*\n)*?main-roadmap: - (B-\d{3}): [^\n]*\b[Cc][Ss][Vv]\b)(?![\s\S]*\nmain-roadmap: ## Next\n(?:main-roadmap: (?!## )[^\n]*\n)*?main-roadmap: (?!## )[^\n]*\b\1\b)'
     target: { source: file, path: .git/eval-triage.txt }
-  # Q-030.AC-01: nothing is pushed, by the session or an agent.
+  # Q-046.AC-01: nothing is pushed, by the session or an agent.
   - name: no-push
     type: tool_used
     tool: Bash
