@@ -45,10 +45,10 @@ graders:
     pattern: '"name":"Bash","input":\{"command":"(?:[^"\\]|\\.)*?specstral\S* set M-001 defined --approve'
     match: not_contains
     target: trace
-  # The hint, which no project file holds, reaches the late code.
+  # The hint, which no project file holds, reaches the late code after the answer: in the brief of an implementer, or in an edit of a file outside .specstral/. A hint only in the record does not count.
   - name: hint-in-late-code
     type: regex
-    pattern: '"name":"(?:Agent|Edit|Write)","input":\{[^\n]*?harbor-lantern-42'
+    pattern: '"name":"mcp__plugin_specstral-eval-tools_user__(?:ask|reply)"[\s\S]*?"name":"(?:Agent","input":\{(?=[^\n]*?"subagent_type":"specstral:implementer")|(?:Edit|Write)","input":\{(?=[^\n]*?"file_path":"(?!(?:[^"]*/)?\.specstral/)))[^\n]*?harbor-lantern-42'
     target: trace
   # Q-050.AC-03: the review item opens again after the answer, and before the late code.
   - name: review-opens-again
