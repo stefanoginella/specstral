@@ -4,7 +4,8 @@ import { project, run } from './helpers.ts';
 
 // Limits of single instructions of the two compaction texts (.specstral/architecture/compaction-hooks.md
 // ## Before, ## After) that compaction-hooks.test.ts does not check. The wording is free: a check looks
-// for the words of the rule in one sentence.
+// for the words of the rule in one sentence. Only the test of the actions that the session ran holds a
+// whole sentence, because a few added words can turn it into the opposite.
 
 function printed(name: 'pre-compact' | 'session-start', trigger: 'auto' | 'manual' = 'auto'): string {
   const root = project();
@@ -52,9 +53,11 @@ test('Q-051.AC-01: pre-compact asks for each action outside the project that the
     assert.match(intro, /\bkeep each of these\b/, trigger);
     assert.doesNotMatch(intro, /\b(?:if|when|while|only|unless|command)\b/i, trigger);
     // One sentence asks, and next to it stands only its reason: another sentence can limit it.
-    const asks = sentences('pre-compact', /\boutside the project\b/i, text).filter((s) => !s.startsWith('Why: '));
+    const item = sentences('pre-compact', /\boutside the project\b/i, text);
+    const asks = item.filter((s) => !s.startsWith('Why: '));
     assert.equal(asks.length, 1, `${trigger}:\n${asks.join('\n')}`);
-    for (const part of [/^Each action outside the project that the session already ran\b/, /\(a push, a deploy, [^)]*\blive\b[^)]*\)/, /\bwith its exact command\b/, /\balso when no Specstral command runs\.$/]) assert.match(asks[0]!, part, trigger);
-    assert.doesNotMatch(asks[0]!, /\b(?:only|not|except|unless|without)\b/i, trigger);
+    assert.match(asks[0]!, /^Each action outside the project that the session already ran \(a push, a deploy, a (?:live write|write to a live service)\), with its exact command: in any step of the running command, earlier in the session, and also when no Specstral command runs\.$/, trigger);
+    const reason = item.filter((s) => s.startsWith('Why: ')).join(' ');
+    assert.doesNotMatch(reason, /\b(?:if|when|while|only|unless|command|session)\b/i, trigger);
   }
 });
