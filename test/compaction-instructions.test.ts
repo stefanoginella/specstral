@@ -6,14 +6,18 @@ import { project, run } from './helpers.ts';
 // ## Before, ## After) that compaction-hooks.test.ts does not check. The wording is free: a check looks
 // for the words of the rule in one sentence.
 
-// The sentences of the one list item of a hook text that matches `about`.
-function sentences(name: 'pre-compact' | 'session-start', about: RegExp, trigger: 'auto' | 'manual' = 'auto'): string[] {
+function printed(name: 'pre-compact' | 'session-start', trigger: 'auto' | 'manual' = 'auto'): string {
   const root = project();
   const event = name === 'pre-compact' ? { hook_event_name: 'PreCompact', trigger } : { hook_event_name: 'SessionStart', source: 'compact' };
   const result = run(['hook', name], root, {}, JSON.stringify({ ...event, cwd: root }));
   assert.deepEqual([result.status, result.stderr], [0, '']);
-  const items = result.stdout.split('\n').filter((l) => l.startsWith('- ') && about.test(l));
-  assert.equal(items.length, 1, `not one list item for ${about}:\n${result.stdout}`);
+  return result.stdout;
+}
+
+// The sentences of the one list item of a hook text that matches `about`.
+function sentences(name: 'pre-compact' | 'session-start', about: RegExp, text = printed(name)): string[] {
+  const items = text.split('\n').filter((l) => l.startsWith('- ') && about.test(l));
+  assert.equal(items.length, 1, `not one list item for ${about}:\n${text}`);
   return items[0]!.slice(2).split(/(?<=[.!?])\s+/);
 }
 
@@ -40,22 +44,17 @@ test('Q-048 F-29: pre-compact counts an answer through the ask tool as an answer
   assert.ok(some(item, /\bfile\b/i, /\bweb page\b/i, /\boutput of a command\b/i, /\bnot an answer of the user\b/i), item.join('\n'));
 });
 
-// "with no running command", "when no Specstral command runs", "whether or not a command runs", and the like.
-const COMMAND = String.raw`(?:\s+(?:an?|any|the|running|active|current|\S*specstral\S*)){0,4}\s+commands?\b`;
-const NO_COMMAND = new RegExp(String.raw`\b(?:whether or not|with or without|without|no|outside(?: of)?|(?:not|\w+n['’]t) run(?:ning)?)${COMMAND}|\bwhether${COMMAND}[^.,;]{0,20}\bor not\b`, 'gi');
-const LEAVES_OUT = /(?<!\bnot )\bonly\b|\bnot\b(?! (?:only|just)\b)|n['’]t\b|\b(?:never|except|excluding|unless|nothing|none|skip|omit|drop|ignore|leave out|empty)\b|\bno (?:action|push|deploy|need)/i;
-
 test('Q-051.AC-01: pre-compact asks for each action outside the project that the session already ran, with its exact command, also when no Specstral command runs, in a manual and an automatic compaction', () => {
   for (const trigger of ['manual', 'auto'] as const) {
-    const item = sentences('pre-compact', /\boutside the project\b/i, trigger);
-    const text = `${trigger}:\n${item.join('\n')}`;
-    assert.ok(some(item, /\b(?:each|every|all|any)\b.{0,30}\bactions?\b.{0,30}\boutside the project\b/i, /\bran\b|\b(?:has|have|was|were|already) (?:run|done|made)\b/i), text);
-    for (const kind of [/\bpush/i, /\bdeploy/i, /\blive\b/i]) assert.match(item.join(' '), kind, text);
-    assert.ok(some(item, /(?<!\b(?:no|not|without) (?:its |the |their )?)\b(?:exact|verbatim|word for word)\b/i, /\bcommands?\b/i), text);
-    // A sentence takes in the session with no running command, and none limits the item to a command.
-    const plain = item.filter((s) => s.search(NO_COMMAND) >= 0);
-    assert.ok(some(plain, /\b(?:also|even|or|and|too|both|whether|each|every|all|any)\b/i), `no word on a session with no running command, ${text}`);
-    assert.ok(!some(plain.map((s) => s.replace(NO_COMMAND, '')), LEAVES_OUT), `leaves out a session with no running command, ${text}`);
-    assert.ok(!some(item, /(?<!\bnot )\b(?:only|unless)\b.{0,60}\b(?:running|specstral) command\b/i), `limits the item to a running command, ${text}`);
+    const text = printed('pre-compact', trigger);
+    // The words before the list hold for every session, so they name no condition.
+    const intro = text.slice(0, text.indexOf('\n- '));
+    assert.match(intro, /\bkeep each of these\b/, trigger);
+    assert.doesNotMatch(intro, /\b(?:if|when|while|only|unless|command)\b/i, trigger);
+    // One sentence asks, and next to it stands only its reason: another sentence can limit it.
+    const asks = sentences('pre-compact', /\boutside the project\b/i, text).filter((s) => !s.startsWith('Why: '));
+    assert.equal(asks.length, 1, `${trigger}:\n${asks.join('\n')}`);
+    for (const part of [/^Each action outside the project that the session already ran\b/, /\(a push, a deploy, [^)]*\blive\b[^)]*\)/, /\bwith its exact command\b/, /\balso when no Specstral command runs\.$/]) assert.match(asks[0]!, part, trigger);
+    assert.doesNotMatch(asks[0]!, /\b(?:only|not|except|unless|without)\b/i, trigger);
   }
 });
