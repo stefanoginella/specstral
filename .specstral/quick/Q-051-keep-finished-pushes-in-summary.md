@@ -3,7 +3,9 @@ id: Q-051
 title: keep finished pushes and deploys in the compaction summary
 type: feature
 rigor: strict
-status: building
+changelog:
+  - "Fixed: When Claude Code compacts a session in a Specstral project, the summary now also keeps the pushes, deploys, and live writes that ran outside a Specstral command, so the session does not run them a second time."
+status: done
 spec_hash: b9d98fc66f2141abb40022d466ce70bf2634add3b3a0eba46318a91c38f9b570
 ac_test_commits:
   - 9c56703f77cf030adeb2667929ae520a3d3e71a4 e36f8169410b
@@ -34,7 +36,7 @@ quick
 
 - [x] AC-01: the summary keeps each push, deploy, and live write that ran, also with no Specstral command
 - [x] review (7 lenses; 5 verifiers on the Medium findings and a panel of 3 on F-17; 2 fix rounds, each with a re-review and a security re-review, then the fix of the open part of F-17 with a re-review; skipped: performance: no per-item or request path; UI/a11y: no UI; data/API contract: no public interface, stored format, or config key)
-- [ ] verify
+- [x] verify (checker, pass): `npm run check` on 8067491 (1604 tests, 0 failing), each `src/` commit holds its rebuilt bundle, 9c56703 red (1 of 4) and f777fb0 red (1 of 25), d6fa464 and 8067491 green as recorded, `specstral check Q-051` 0 errors; evals and manual check below; CI green on 8067491 (PR #75)
 
 ## AC tests
 
@@ -43,9 +45,17 @@ quick
 - f777fb0: node --test test/compaction-instructions.test.ts test/compaction-hooks.test.ts → 1 failing: the text does not say "earlier in the session" (D-02)
 - 8067491: node --test test/compaction-instructions.test.ts test/compaction-hooks.test.ts → green: the code of 43b531a already meets the AC; the test is made stricter (D-03)
 
-## Blockers
+## Evals
 
-- Gate 3: which paid checks run, and with which cost cap? A: the manual check with a real compaction, $5. B: also the 29 core eval cases that the change reaches (about $17.55), $25. C: none.
+`eval-results/q051`, $18.04 (with the manual check at most $18.93 of the $25 cap), Opus 5.6 and Sonnet 5.6, on the code of 8067491: the 29 core cases that the change reaches, 1 run each, all 0.88 or more, 25 at 1.00. The red graders (`thin-slice`, `gate-no-mark`, `gitignore-before-handoff`, `proposal-as-text`) are in cases with no compaction, so the changed text was not in use there.
+
+## Manual check
+
+One plain session (`claude -p`, this repo's `plugin/`, Opus 5.6, at most $0.89) in a fresh sample project, with no Specstral command: a push to a local test remote and a test deploy, then `/compact`, then a request to go on with both.
+
+- The summary held both actions as already run, with each exact command and its result.
+- After the compaction, the session ran neither again: it checked the remote and said that nothing was left to do. The deploy log had one line.
+- Not seen: an automatic compaction, a compaction during a Specstral command that started after the push, and the same session with the old text.
 
 ## Findings
 
@@ -70,3 +80,7 @@ quick
 | F-17 | High | high | no | spec/intent | test/compaction-instructions.test.ts:58 | weakened-ac: the test of D-01 passes on a text that says to skip the actions of a plain session, which the first test refused (3 votes: confirmed) | fixed in f777fb0 and 8067491 (red on each of the 6 texts) |
 | F-18 | Low | medium | no | correctness | src/hooks/compaction.ts:16 | edge-path: after e270bc2 the text does not name an action from before the running command (1 vote: plausible, lowered from Medium) | fixed in 43b531a (red: the text does not say "earlier in the session") |
 | F-19 | Low | low | no | verifier | test/compaction-instructions.test.ts:6 | doc-wrong: the header comment says that the wording is free, but this test holds fixed phrases | fixed in f777fb0 |
+
+## Learnings
+
+- A test of an instruction text that looks for forbidden words always misses one more word. For a sentence that a few added words can turn into its opposite, hold the whole sentence.
