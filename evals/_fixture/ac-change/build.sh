@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # M-001 (lean) building, in the current folder, after the "defined" state of sample.sh: one AC-test
 # commit, recorded; the code, in one commit; and a report whose checklist has the given AC open, with
-# review and verify. For the cases on changes of an AC or its test (Q-047).
+# review and verify. For the cases on changes of an AC or its test (Q-047), and on items that agents
+# could not finish (Q-050).
 #   build.sh <test file> <cli.ts> <open AC, or none> <failures of the red run>
 # The caller changes the approved spec before it, and adds the commit listing stand-in after it.
 set -euo pipefail

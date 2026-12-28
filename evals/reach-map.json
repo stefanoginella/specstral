@@ -109,6 +109,9 @@
   {"run":"q043-smoke/build-supersedes#1","at":"2026-12-25T11:01:53.719Z","cost":2.7,"secs":397,"files":["references/agents.md","references/build-rules.md","references/close.md","references/review.md","references/start.md","references/test-quality.md","templates/report.md"],"agents":["implementer","reviewer","test-writer"],"verbs":["check","quote","set","status"]},
   {"run":"v0.28.0-full/build-supersedes#1","at":"2026-12-24T13:24:02.593Z","cost":2.9,"secs":418,"files":["agents/implementer.md","agents/test-writer.md","references/agents.md","references/build-rules.md","references/close.md","references/review.md","references/start.md","references/test-quality.md","templates/report.md"],"agents":["implementer","reviewer","test-writer"],"verbs":["check","quote","set","status"]}
  ],
+ "build-unfinished-first": [
+  {"run":"q050-first/build-unfinished-first#1","at":"2026-12-28T09:30:23.468Z","cost":3.16,"secs":473,"files":["references/ac-changes.md","references/agents.md","references/build-rules.md","references/close.md","references/review.md","references/start.md","references/test-quality.md"],"agents":["implementer","reviewer"],"verbs":["check","quote","status"]}
+ ],
  "build-unfinished-item": [
   {"run":"q050-red/build-unfinished-item#1","at":"2026-12-28T08:59:19.677Z","cost":2.34,"secs":348,"files":["references/ac-changes.md","references/agents.md","references/build-rules.md","references/close.md","references/review.md","references/start.md","references/test-quality.md","templates/report.md"],"agents":["implementer","reviewer"],"verbs":["check","quote","status"]}
  ],
