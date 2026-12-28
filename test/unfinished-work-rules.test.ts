@@ -61,6 +61,19 @@ test('Q-050 F-08: the review item that opens again names the late code, closes a
   assert.match(own(BUILD, PART), /\bopen item\b[^,]*`late code:`/);
 });
 
+test('Q-050 F-17: the late code of an unfinished item gets the lenses of a first review, that of a waiting change a re-review, and the item tells them apart', () => {
+  assert.match(sentence(CHANGES, /`- \[ \] review \(late code: [^`]*\bfirst review\)`/), /\bunfinished item\b/);
+  const first = sentence(CHANGES, /\bcloses after a first review\b/);
+  for (const part of [/\bunfinished item\b/, /\bonly the late code\b/, /`- Lenses` line of `review\.md`/, /\bverifiers\b/, /\bfix rounds\b/]) assert.match(first, part);
+  assert.doesNotMatch(first, /\bre-review\b|\bwaiting change\b/);
+  const again = sentence(CHANGES, /\bcloses after a re-review\b/);
+  for (const part of [/\bwaiting change\b/, /\bonly the late code\b/, /`- Rounds:`/, /`- Re-review security`/]) assert.match(again, part);
+  assert.doesNotMatch(again, /\bunfinished\b/);
+  assert.match(own(CHANGES, '- After a yes:'), /\bre-review of the late code \(an unfinished item: a first review\)/);
+  // The lines of review.md that the two sentences name.
+  for (const line of ['- Lenses (a contract):', '- Rounds:', '- Re-review security']) own('references/review.md', line);
+});
+
 test('Q-050 F-09: the brief of a new try, also in a later session, gives the hint, the failing check, and what was tried, and the record keeps the three', () => {
   const brief = sentence(CHANGES, /\bbrief of (?:each|the) new try\b/);
   for (const part of [/\blater session\b/, /\bhint\b|\brow\b/]) assert.match(brief, part);
