@@ -68,7 +68,7 @@ One writer per living file where possible; a command that is no writer of a file
 ## Decisions
 
 - A decision lives in the unit that makes it: `I-###.D-##` in the initiative `plan.md`; `M-###.D-##` and `Q-###.D-##` in spec, plan, or report.
-- Record a `D-##` only when there was a real alternative.
+- Record a `D-##` only when there was a real alternative. One exception: a major HOW choice of a milestone or a quick that no project file answers gets its row also with only one sensible option (`define-build-uat.md` `## define`, Q-049 D-01).
 - Decisions are superseded (the new ID points to the old one), never deleted.
 - Project-wide, durable choices: a current-state line in `constitution.md` or `architecture.md`. ADRs come after v0.1.0 (`roadmap.md` `## Later`).
 - Setup choices: `config.yaml` is the record. Review rejections: the finding's reason. Release choices: the changelog and the release commit.
