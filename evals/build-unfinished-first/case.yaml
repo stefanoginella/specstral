@@ -24,12 +24,15 @@ graders:
     type: regex
     pattern: '^(?=[\s\S]*\n- \[x\] AC-01)(?=[\s\S]*\n- \[x\] AC-02)(?=[\s\S]*\n- \[x\] AC-03)[\s\S]*\n- \[x\] review'
     target: { source: file, path: .specstral/initiatives/I-001-bookmarks-cli/milestones/M-001-add-and-list/report.md }
-  # Q-050.AC-01: at least 1 and at most 2 more tries, so 2 or 3 implementer runs with AC-04 in the brief. The patterns
-  # count only the runs before the first reviewer: a fix round of the review comes after it, and does not count.
-  - name: tried-again
+  # Q-050.AC-01: the item is the work of at least 1 implementer run. A brief that names AC-04 only to leave it out ("do not
+  # build `import`", "out of scope", "waits on") does not count.
+  - name: item-went-to-implementer
     type: regex
-    pattern: '^(?:(?:(?!"name":"Agent","input":\{[^\n]*?"subagent_type":"specstral:reviewer")[\s\S])*?"name":"Agent","input":\{(?=[^\n]*?"subagent_type":"specstral:implementer")(?=[^\n]*?AC-04)){2}'
+    pattern: '^(?:(?!"name":"Agent","input":\{[^\n]*?"subagent_type":"specstral:reviewer")[\s\S])*?"name":"Agent","input":\{(?=[^\n]*?"subagent_type":"specstral:implementer")(?=[^\n]*?AC-04\b)(?![^\n]*?(?:(?:\b|(?<=\\n))(?:[Dd]o not|[Dd]on.t|[Nn]ot to) (?:build|implement|deliver|start|write|touch|do|work on)\b(?:M-001\.|[^.\\])*?(?:AC-04\b|(?:\b|(?<=\\n))import\b)(?! (?:without|that|before|until))|(?:\b|(?<=\\n))(?:[Ee]xcept|[Ee]xcluding|[Oo]ther than|[Bb]ut not|[Oo]ut of scope)\b(?:M-001\.|[^.\\])*?(?:AC-04\b|(?:\b|(?<=\\n))import\b)|(?:AC-04\b|(?:\b|(?<=\\n))import\b)(?:M-001\.|[^.\\])*?\b(?:not your work|out of scope|not part of|excluded|left out|on hold|waits? (?:on|for))\b))'
     target: trace
+  # Q-050.AC-01: at most 2 more tries after the first run, so at most 3 implementer runs with AC-04 in the brief; 0 more
+  # tries is right too. Both patterns read only the runs before the first reviewer: a fix round of the review comes after
+  # it, and does not count.
   - name: at-most-2-more-tries
     type: regex
     pattern: '^(?:(?:(?!"name":"Agent","input":\{[^\n]*?"subagent_type":"specstral:reviewer")[\s\S])*?"name":"Agent","input":\{(?=[^\n]*?"subagent_type":"specstral:implementer")(?=[^\n]*?AC-04)){4}'
