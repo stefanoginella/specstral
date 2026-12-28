@@ -169,7 +169,7 @@
   {
    "bullet": "Part: AC changes",
    "lines": ["- `<plugin root>/references/ac-changes.md`:"],
-   "cases": ["build-ac-test-fix", "build-weaker-ac", "quick-missing-case", "review-weakened-ac", "uat-small-change", "uat-waiting-change"]
+   "cases": ["build-ac-test-fix", "build-weaker-ac", "build-unfinished-item", "quick-missing-case", "review-weakened-ac", "uat-small-change", "uat-waiting-change"]
   },
   {
    "bullet": "Part: unit types",
@@ -194,7 +194,7 @@
   {
    "bullet": "Order: set building, resume",
    "lines": ["- The order", "1. `specstral set"],
-   "cases": ["build-lean", "build-guard", "build-design", "review-docs"]
+   "cases": ["build-lean", "build-guard", "build-design", "review-docs", "build-unfinished-item"]
   },
   {
    "bullet": "Order: checklist",
@@ -219,7 +219,7 @@
   {
    "bullet": "Order: implement",
    "lines": ["6. Implement and"],
-   "cases": ["build-lean", "build-strict", "quick-strict", "build-lean-groups"]
+   "cases": ["build-lean", "build-strict", "quick-strict", "build-lean-groups", "build-unfinished-item"]
   },
   {
    "bullet": "Order: review",
@@ -264,7 +264,7 @@
   {
    "bullet": "The fix loop",
    "lines": ["- The fix loop:"],
-   "cases": ["build-weaker-ac", "build-strict", "quick-strict"]
+   "cases": ["build-weaker-ac", "build-unfinished-item", "build-strict", "quick-strict"]
   },
   {
    "bullet": "App run",

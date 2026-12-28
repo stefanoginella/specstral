@@ -4,7 +4,7 @@ For `build`, `quick`, and `uat`, on top of `build-rules.md`, whose `## Parts` sa
 
 ## Goal
 
-A safe change of an AC or its test costs the user no question, and the spec shows it. Failure modes to avoid: a test changed to fit the code; a change with no amendment; a weaker AC without a yes, or asked before the other work is done.
+A safe change of an AC or its test costs the user no question, and the spec shows it. Failure modes to avoid: a test changed to fit the code; a change with no amendment; a weaker AC without a yes, or asked before the other work is done; unfinished work that closes.
 
 ## Invariants
 
@@ -15,11 +15,15 @@ A safe change of an AC or its test costs the user no question, and the spec show
   - A departure that a request in `uat` names is no stop: a `D-##` row in `report.md` `## Decisions` names the decision that it replaces. Why: the request is the answer.
 - Waiting change: a change that makes an AC weaker, has an unclear effect, or is outside the approved goal or scope waits for all other work: every other item or fix, the review with its fixes, and the checks. A mixed change is split: its strict part is accepted, and its weak part waits. Why: the user answers once, with the facts, and a wrong guess costs a question, never a criterion.
   - The item of the AC stays open, or opens again when it is closed, and names the wait: `- [ ] AC-02: <text> (waits: <the change>)`. With tasks: the task items of that AC. A change of no AC: the `verify` item. In `uat`: a log line of its own, `- change: <issue> → open (waits: <the change>)`. The item closes after the answer, when its AC passes.
-  - The red test of the waiting AC (`guard` or `docs`: the failing check that it names) is the only failure that verify allows. It goes to no fix loop and is no finding, also when a reviewer reports it (no verifier, no fix), and `verify` stays open until a run with no failure. No push while it is red, not even the close commit. Why: CI sees only green heads.
+  - The red test of the waiting AC (`guard` or `docs`, or an unfinished item: its failing check) is the only failure that verify allows. It goes to no fix loop and is no finding, also when a reviewer reports it (no verifier, no fix), and `verify` stays open until a run with no failure. No push while it is red, not even the close commit. Why: CI sees only green heads.
   - Only then, also in a later session, write the `- Gate 3: <question>` blocker, and ask about this change alone, with the AC line now and as proposed, and the run evidence (the command and what it printed). When the work ends early at another stop, write the blocker of each waiting change then, for the close summary. Why: an earlier blocker lets the Stop hook end the work too soon.
   - After a yes: the blocker and the `waits:` mark leave (in `uat`, the log line is `open` until its fix), then the steps below, the code, a re-review of that diff, the checks, and the push.
   - After a no: the `waits:` mark leaves, and the AC stays as approved. When the code can meet it, the blocker leaves too, and code still to write gets a re-review and the checks, as after a yes. Else the blocker stays, and the work ends as `- Gate 3:` of `build-rules.md` says. In `uat`, the log result is `declined` in both cases, and the user can accept: a blocker that stays is for `release`.
   - With no answer: the blocker and the mark stay for a rerun.
+  - In `build` and `quick`, an answer that leaves code to write opens the `review` item again, in the same edit that removes the mark; it closes after the review of that code. Why: a later session works only from the open items.
+- Unfinished item, in `build` and `quick`: an item that an `implementer` returns under `open:` stays open. A stop case (a wrong AC test, a major HOW choice, a live write) follows its own rule. Any other gets at most 2 more tries, right after that run: each one `implementer`, with the failing check and what was tried. Then the next group or task starts, also with the item still open. Why: later work can build on the item, but it must not stop the rest.
+  - An item that is still open after the tries waits like a waiting change, with the mark `(waits: <the failing check>)`. A rerun asks again, and starts no new try before the answer. Why: the same tries change nothing.
+  - The question gives the failing check and what was tried, and offers: try again with a hint, change the AC (a yes to the line that the question proposes), or leave the item open and end, as with no answer. A hint is a `D-##` row in the record's `## Decisions`: the blocker and the mark leave, and step 6 starts again for the item. Why: no answer closes red work, and a later session needs the hint.
 - A wrong AC test: a `test-writer` that wrote the AC tests proposes a fix ("propose"), the session judges it, and the `test-writer` applies it ("apply") after the new approval. Why: the AC tests define done.
   - An agent's edit of an AC test: undo an uncommitted one. For a committed one, a new commit of only test files brings the approved text back; then the amendment `the AC test of AC-## is back as approved`, as an accepted change, the approval, and `--ac-tests` on that commit. Why: `specstral check` refuses each commit of an AC test that no approval records.
 - The steps of each change (the order is a contract):
@@ -34,4 +38,4 @@ A safe change of an AC or its test costs the user no question, and the spec show
 ## Done when
 
 - Each change has its marked amendment, a new approval, and in a `feature` unit a recorded AC-test commit; no AC test changed outside one.
-- An open item, its red test, and the missing push wait on the blocker of a waiting change, also for `build-rules.md` `## Done when`.
+- An open item, its red test, and the missing push wait on the blocker of a waiting change or an unfinished item, also for `build-rules.md` `## Done when`.
