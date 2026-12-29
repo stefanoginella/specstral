@@ -701,6 +701,8 @@ test('M-040.AC-03: the keep check finds a lost heading, Return line, Return exam
   assert.deepEqual(change('implementer', 'Before you return, run the real checks (tests, lint, type check, build)', 'Before you return, run the checks (tests, lint, type check, build)'), ['implementer: scope, stop, or real-check line: - Before you return, run the real checks']);
 });
 
+const SAVE_RESULT = 'When the brief names `specstral result add`, save your result by the reference file that the brief names, and return only the line that the command prints; this save is the one exception to the read-only rule.';
+
 // The kept sentences and the template example that a later unit replaced, as they read now: the AC-03 and AC-05 checks
 // of the working tree compare with the 1702287 base in which only these are changed. Q-047.AC-01: a fix of a wrong AC
 // test is no gate-3 question.
@@ -716,6 +718,9 @@ const REPLACED: Array<[file: string, from: string, to: string]> = [
   [templatePath('milestone-spec'), 'Only decisions with a real alternative.', 'Each major HOW choice that no project file answers, also one with only one sensible option; another decision only with a real alternative.'],
   [templatePath('quick'), 'Only decisions with a real alternative.', 'Each major HOW choice that no project file answers, also one with only one sensible option; another decision only with a real alternative.'],
   [templatePath('report'), 'Build-time decisions, only with a real alternative, in', 'Build-time decisions: each departure from a spec D-##, each major HOW choice that the user answered, and another one only with a real alternative, in'],
+  // M-048 D-07: a reviewer or verifier saves its result when its brief names the command; its form stays.
+  [agentPath('reviewer'), '## Return\n\n', `## Return\n\n${SAVE_RESULT}\n\n`],
+  [agentPath('verifier'), '## Return\n\n', `## Return\n\n${SAVE_RESULT}\n\n`],
 ];
 const replacedBase = (): State => REPLACED.reduce((state, [file, from, to]) => edit(state, file, from, to), baseState());
 
