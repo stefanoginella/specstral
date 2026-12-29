@@ -44,6 +44,14 @@ test('a trace gives the target verb of an ad-hoc review as a verb run (M-015 F-1
   assert.deepEqual(traceReads(trace, FILES).verbs, ['target']);
 });
 
+test('a trace gives the result verb of a saved review result as a verb run, and a change of its command file reaches that case', () => {
+  const { verbs } = traceReads(toolUse('Bash', { command: "specstral result add M-001 review-1 reviewer 'combined' <<'SPECSTRAL_RESULT'\nNo findings.\nSPECSTRAL_RESULT" }, 'toolu_1'), FILES);
+  assert.deepEqual(verbs, ['result']);
+  const map = mapOf({ 'build-a': { verbs }, 'setup-a': { verbs: ['status'] } });
+  const cases = [info('build-a', 'build'), info('setup-a', 'setup', { tags: ['core'] })];
+  assert.deepEqual([...reach({ changes: [plus('src/commands/result.ts', 'x')], cases, map, hubs: HUBS, sampleText: SAMPLE }).keys()], ['build-a']);
+});
+
 function run(id: string, at: string, files: string[] = ['references/start.md']): RecordedRun {
   return { run: id, at, cost: 1, secs: 10, files, agents: [], verbs: ['status'] };
 }
