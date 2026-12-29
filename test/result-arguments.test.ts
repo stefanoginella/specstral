@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { CORRECTNESS, EMPTY_TITLE, RESULTS, ROOT, addResult, refusal, review, reviewProject } from './helpers.ts';
+import { ALL_READ, CHECKED, CORRECTNESS, EMPTY_TITLE, RESULTS, ROOT, TRACE, addResult, refusal, review, reviewProject, saved } from './helpers.ts';
 
 // The command line of `specstral result add`, and the lens names that it knows
 // (.specstral/architecture/review-results.md ## Verb).
@@ -36,6 +36,14 @@ test('M-048.AC-02: a wrong command line is a usage error, shows no raw control c
     ['M-001', 'review-1', 'reviewer', 'bugs\n\u001b[31mred'],
     ['M-001', 'review-1', 'reviewer'],
     ['M-001', 'review-1', 'reviewer', 'combined', 'extra'],
+    ['M-001', 'review-1', 'implementer', 'combined'],
+    ['M-001', 'review-1', 'reviewer', 'combined', '--checks', 'F-01,F-2'],
+    ['M-001', 'review-1', 'reviewer', 'combined', '--checks', ''],
+    ['M-001', 'review-1', 'verifier', 'F-01'],
+    ['M-001', 'review-1', 'verifier', '../F-01', 'trace'],
+    ['M-001', 'review-1', 'verifier', 'F-01', '2 trace'],
+    [...TRACE, 'extra'],
+    [...TRACE, '--checks', 'F-01'],
   ];
   for (const args of wrong) {
     const result = addResult(root, args, review([EMPTY_TITLE]));
@@ -44,4 +52,10 @@ test('M-048.AC-02: a wrong command line is a usage error, shows no raw control c
     assert.match(result.stderr, /^usage: [^\n\u001b]* Next: run specstral --help\.\nUsage:\n/);
   }
   assert.equal(existsSync(join(root, RESULTS)), false);
+});
+
+test('M-048.AC-01: a re-review can answer a finding that has no saved result', () => {
+  const root = reviewProject();
+  const answer = ['F-07: closed: npm test passed after the fix', CHECKED, ALL_READ, ''].join('\n');
+  assert.equal(saved(root, ['M-001', 'review-2', 'reviewer', 'combined', '--checks', 'F-07'], answer), 'saved: no findings');
 });

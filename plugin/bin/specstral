@@ -40,7 +40,8 @@ function parse(argv2, allowed) {
     approve: { type: "boolean" },
     "ac-tests": { type: "boolean" },
     commit: { type: "string" },
-    all: { type: "boolean" }
+    all: { type: "boolean" },
+    checks: { type: "string" }
   };
   let values;
   let positionals;
@@ -52,7 +53,7 @@ function parse(argv2, allowed) {
   for (const flag of Object.keys(values)) {
     if (!allowed.includes(flag)) throw usage(`--${flag} is not an option of this verb.`);
   }
-  return { positionals, in: values.in, approve: values.approve ?? false, acTests: values["ac-tests"] ?? false, commit: values.commit, all: values.all ?? false };
+  return { positionals, in: values.in, approve: values.approve ?? false, acTests: values["ac-tests"] ?? false, commit: values.commit, all: values.all ?? false, checks: values.checks };
 }
 
 // src/backlog.ts
@@ -4692,6 +4693,7 @@ var CONFIDENCES = ["high", "medium", "low"];
 var YES_NO = ["yes", "no"];
 var VERDICTS = ["confirmed", "plausible", "refuted"];
 var MAX_DESCRIPTION = 250;
+var METHOD_NAMES = ["any", ...Object.keys(METHODS)];
 var ROTATE = /^\s*rotate:(.*)$/;
 function linesOf(input) {
   const lines2 = input.split("\n").map((l, i) => ({ n: i + 1, text: l.replace(/\r$/, "") }));
@@ -4830,6 +4832,84 @@ function readReview(input, checks = []) {
     rotate: seen
   }));
 }
+var VOTE_FIELDS = ["verdict", "method", "severity", "evidence", "trigger", "test path", "test result", "test text", "other defect"];
+var TEST_FIELDS = ["test path", "test result", "test text"];
+var OTHER2 = /^(?:Critical|High|Medium|Low) \S.*?(?::\d+(?:-\d+)? ".+"| "secret file"| \(secret file\)):\s*\S/i;
+function testText(parts) {
+  const [first2 = "", ...rest] = parts ?? [];
+  const indents = rest.filter((l) => l.trim() !== "").map((l) => /^\s*/.exec(l)[0]);
+  let common = indents[0] ?? "";
+  for (const indent of indents) while (!indent.startsWith(common)) common = common.slice(0, -1);
+  const lines2 = rest.map((l) => l.startsWith(common) ? l.slice(common.length) : "");
+  if (first2.trim() !== "") lines2.unshift(first2.trim());
+  while (lines2[0]?.trim() === "") lines2.shift();
+  while (lines2.at(-1)?.trim() === "") lines2.pop();
+  return lines2.join("\n");
+}
+function readVote(input, method) {
+  const problems = [];
+  const fields = /* @__PURE__ */ new Map();
+  const rotate = [];
+  let parts;
+  let inTest = false;
+  for (const { n, text } of linesOf(input)) {
+    const indented = /^\s/.test(text);
+    if (inTest && (indented || text === "")) {
+      parts.push(text);
+      continue;
+    }
+    if (text.trim() === "") continue;
+    const m = /^\s*([a-z][a-z ]*?):(.*)$/.exec(text);
+    const turn = ROTATE.exec(text);
+    if (m && VOTE_FIELDS.includes(m[1])) {
+      const name = m[1];
+      parts = [m[2]];
+      if (fields.has(name)) problems.push(`vote, ${name}: given twice`);
+      else fields.set(name, parts);
+      inTest = name === "test text";
+    } else if (turn) {
+      parts = [turn[1]];
+      rotate.push(parts);
+      inTest = false;
+    } else if (indented && parts) {
+      parts.push(text);
+    } else {
+      problems.push(fields.size > 0 ? `vote, line ${n}: belongs to no field` : `line ${n}: belongs to no block`);
+      parts = [];
+      inTest = false;
+    }
+  }
+  const get2 = (name) => name === "test text" ? testText(fields.get(name)) : valueOf(fields.get(name));
+  const fixed = (name, values) => {
+    const value = get2(name);
+    const found2 = choice(values, value);
+    if (value !== "" && found2 === void 0) problems.push(invalid(`vote, ${name}`, value, listOf(values)));
+    return found2;
+  };
+  const verdict = fixed("verdict", VERDICTS);
+  const used = fixed("method", Object.values(METHODS));
+  const severity = fixed("severity", SEVERITIES);
+  if (used !== void 0 && method !== "any" && used !== METHODS[method]) problems.push(invalid("vote, method", used, `the method ${method} of the command line`));
+  const tested = TEST_FIELDS.some((name) => get2(name) !== "");
+  const required = ["verdict", "method", "severity", "evidence", "other defect", ...verdict === "plausible" ? ["trigger"] : [], ...tested ? TEST_FIELDS : []];
+  for (const name of required) if (get2(name) === "") problems.push(`vote, ${name}: missing`);
+  const result = get2("test result");
+  if (result !== "" && !/^(?:red|green):\s*\S/i.test(result)) problems.push(invalid("vote, test result", result, "red: <output> or green: <output>"));
+  const other = get2("other defect");
+  const noOther = /^none\.?$/i.test(other);
+  if (other !== "" && !noOther && !OTHER2.test(other)) problems.push(invalid("vote, other defect", other, 'none or <severity> <file:line> "<quote>": <one line>'));
+  const seen = rotateOf(rotate, problems);
+  return done(problems, () => ({
+    verdict,
+    method: used,
+    severity,
+    evidence: get2("evidence"),
+    ...get2("trigger") === "" ? {} : { trigger: get2("trigger") },
+    ...tested ? { test: { path: get2("test path"), result, text: get2("test text") } } : {},
+    ...noOther ? {} : { otherDefect: other },
+    rotate: seen
+  }));
+}
 
 // src/results/quotes.ts
 import { posix as posix3 } from "node:path";
@@ -4886,6 +4966,23 @@ function locate(block, quotes) {
   }
   const at = `${path}${location.slice(m[1].length)}`;
   return { location: at, quote, rejected: at };
+}
+function checkAnswers(answers, quotes) {
+  const checked = answers.map(({ id, text }) => ({ id, ...markQuotes(text, quotes) }));
+  return {
+    answers: checked.map(({ id, text }) => ({ id, text })),
+    misses: checked.flatMap(({ id, wrong }) => wrong.map((at) => `answer ${id}: quote not found: ${at}`))
+  };
+}
+var OTHER_SECRET = /^\S+ ([^\s"][^"]*?)(?:(?<!:\d+(?:-\d+)?[`:]?) "secret file"| \(secret file\)):/;
+function checkVote({ evidence, otherDefect = "" }, quotes) {
+  const cited = OTHER_SECRET.exec(otherDefect)?.[1];
+  const path = cited === void 0 ? void 0 : quotes.path(unwrap(cited));
+  const noSecret = path === void 0 || quotes.isSecret(path) ? [] : [path];
+  return [
+    ...markQuotes(evidence, quotes).wrong.map((at) => `vote, evidence: quote not found: ${at}`),
+    ...[...noSecret, ...markQuotes(otherDefect, quotes).wrong].map((at) => `vote, other defect: quote not found: ${at}`)
+  ];
 }
 function checkFindings(blocks, quotes) {
   const misses = [];
@@ -4990,6 +5087,7 @@ function cleaned(value) {
   if (typeof value !== "object" || value === null) return value;
   return Object.fromEntries(Object.entries(value).map(([key, v]) => [key, cleaned(v)]));
 }
+var cleanLines = (text) => redacted(text).replace(/[^\n\t]+/g, escapeControl);
 var isText = (v) => typeof v === "string";
 var isId = (v) => typeof v === "string" && /^F-\d{2,9}$/.test(v);
 var oneOf2 = (values) => (v) => values.includes(v);
@@ -5019,7 +5117,7 @@ var isFinding = shape({
 });
 var isVote = shape({
   finding: isId,
-  method: oneOf2(["any", ...Object.keys(METHODS)]),
+  method: oneOf2(METHOD_NAMES),
   verdict: oneOf2(VERDICTS),
   severity: oneOf2(SEVERITIES),
   test: optional(oneOf2(["red", "green"])),
@@ -5120,6 +5218,26 @@ function findingText(f) {
   return `${[head2, ...reports].map((lines2) => lines2.join("\n")).join("\n\n")}
 `;
 }
+function voteText(finding, step, method, vote) {
+  const lines2 = [
+    `# ${finding}, ${step}, verifier ${method}`,
+    "",
+    ...row("verdict", vote.verdict),
+    ...row("method", vote.method),
+    ...row("severity", vote.severity),
+    ...row("evidence", vote.evidence),
+    ...row("trigger", vote.trigger),
+    ...row("other defect", vote.otherDefect ?? "none"),
+    ...row("test path", vote.test?.path),
+    ...row("test result", vote.test?.result)
+  ];
+  if (vote.test) {
+    const fence = "`".repeat(Math.max(3, ...(vote.test.text.match(/`+/g) ?? []).map((run2) => run2.length + 1)));
+    lines2.push("", "## Test text", "", fence, vote.test.text, fence);
+  }
+  return `${lines2.join("\n")}
+`;
+}
 function saveReview(results, source, lensSet, review) {
   const { state, files: files2 } = results;
   const { findings, ...rest } = cleaned(review);
@@ -5143,6 +5261,27 @@ function saveReview(results, source, lensSet, review) {
   state.results.push({ ...source, agent, again: [...again], ...rest });
   state.tries = state.tries.filter((t) => t.step !== source.step || t.agent !== agent);
   return { saved, again: [...again] };
+}
+function saveVote({ state, files: files2 }, source, finding, method, vote) {
+  const { test, ...rest } = vote;
+  const all = { ...cleaned(rest), ...test && { test: { path: clean(test.path), result: clean(test.result), text: cleanLines(test.text) } } };
+  files2.set(`${finding}-${source.step}-${method}.md`, voteText(finding, source.step, method, all));
+  state.results.push({
+    ...source,
+    agent: `verifier ${finding} ${method}`,
+    again: [],
+    answers: [],
+    notRead: [],
+    rotate: all.rotate,
+    vote: {
+      finding,
+      method,
+      verdict: all.verdict,
+      severity: all.severity,
+      test: test && (/^red:/i.test(test.result) ? "red" : "green"),
+      otherDefect: all.otherDefect
+    }
+  });
 }
 
 // src/commands/result.ts
@@ -5175,42 +5314,86 @@ function commits(root, ws) {
   const client = hasClient ? clientGit(ws.dir, ["rev-parse", "--verify", "--quiet", "HEAD"]).stdout.trim() : "";
   return { head: head(root) ?? "none", ...client === "" ? {} : { client } };
 }
-function addReview(project, unit, step, lensSet) {
-  const read2 = readReview(readFileSync15(0, "utf8"));
-  if ("problems" in read2) throw refusal("result-form", read2.problems.length === 1 ? "problem" : "problems", read2.problems, "correct each of these lines, then run the same command again with the whole result on stdin.");
+var formRefusal = (problems) => refusal("result-form", problems.length === 1 ? "problem" : "problems", problems, "correct each of these lines, then run the same command again with the whole result on stdin.");
+var quoteRefusal = (misses, keep) => refusal("result-quote", misses.length === 1 ? "quote not found" : "quotes not found", misses, `copy each of these quotes again from its line in the file (a removed line: <base>:<file>:<line>), ${keep}, then run the same command again with the whole result on stdin.`);
+function addReview(project, unit, step, lensSet, checks) {
+  const read2 = readReview(readFileSync15(0, "utf8"), checks);
+  if ("problems" in read2) throw formRefusal(read2.problems);
   const { blocks, ...rest } = read2.result;
   const ws = readWorkspace(project);
-  const { findings, misses } = checkFindings(blocks, new ResultQuotes(project.root, ws));
+  const quotes = new ResultQuotes(project.root, ws);
+  const { findings, misses } = checkFindings(blocks, quotes);
+  const checked = checkAnswers(rest.answers, quotes);
+  misses.push(...checked.misses);
   const source = { step, ...commits(project.root, ws) };
   const out = updateResults(project, unit, (results) => {
-    if (misses.length === 0 || !isFirstTry(results, step, lensSet)) return saveReview(results, source, lensSet, { ...rest, findings });
-    return refusal("result-quote", misses.length === 1 ? "quote not found" : "quotes not found", misses, "copy each of these quotes again from its line in the file (a removed line: <base>:<file>:<line>), keep every finding, then run the same command again with the whole result on stdin.");
+    if (misses.length === 0 || !isFirstTry(results, step, lensSet)) return saveReview(results, source, lensSet, { ...rest, answers: checked.answers, findings });
+    return quoteRefusal(misses, "keep every finding and answer");
   });
   if (out instanceof CliError) throw out;
   const lines2 = [out.saved.length > 0 ? `saved: ${out.saved.join(", ")}` : "", out.again.length > 0 ? `again: ${out.again.join(", ")}` : ""].filter((l) => l !== "");
   return lines2.join("; ") || "saved: no findings";
 }
+function addVote(project, unit, step, finding, method) {
+  const read2 = readVote(readFileSync15(0, "utf8"), method);
+  if ("problems" in read2) throw formRefusal(read2.problems);
+  const vote = read2.result;
+  const ws = readWorkspace(project);
+  const misses = checkVote(vote, new ResultQuotes(project.root, ws));
+  const source = { step, ...commits(project.root, ws) };
+  const line = (verdict) => `saved: ${finding} ${method} ${verdict}`;
+  updateResults(project, unit, (results) => {
+    const { findings, results: saved } = results.state;
+    if (!findings.some((f) => f.id === finding)) throw refuse("result-finding", `${finding} is no saved finding of ${unit.id}.`, "run the command as your brief gives it; when it is the same, return your full text and this error.");
+    const first2 = saved.find((r) => r.step === step && r.vote?.finding === finding && r.vote.method === method)?.vote;
+    if (first2) throw refuse("result-vote", `${finding} has a saved ${method} vote in the step ${step} already, and each method counts once.`, `return this line of the saved vote as your whole result: ${line(first2.verdict)}`);
+    if (misses.length > 0) throw quoteRefusal(misses, "check that your verdict still holds");
+    saveVote(results, source, finding, method, vote);
+  });
+  return line(vote.verdict);
+}
+function noExtra(extra) {
+  if (extra.length > 0) throw usage(`unexpected argument "${clean(extra[0])}".`);
+}
+function reviewerArgs([lensSet, ...extra], checks) {
+  if (lensSet === void 0) throw usage("result add needs <ID> <step> reviewer '<lens set>'.");
+  if (!LENS_SETS.includes(lensSet)) throw usage(`"${clean(lensSet)}" is no lens set: ${LENS_SETS.join(", ")}.`);
+  noExtra(extra);
+  const ids2 = checks?.split(",") ?? [];
+  const wrong = ids2.find((id) => !isId(id));
+  if (wrong !== void 0) throw usage(`"${clean(wrong)}" in --checks is no finding ID; write --checks F-01,F-02.`);
+  return (project, unit, step) => addReview(project, unit, step, lensSet, ids2);
+}
+function verifierArgs([finding, name, ...extra], checks) {
+  if (finding === void 0 || name === void 0) throw usage(`result add needs <ID> <step> verifier <F-##> <${METHOD_NAMES.join("|")}>.`);
+  if (!isId(finding)) throw usage(`"${clean(finding)}" is no finding ID, for example F-01.`);
+  const method = METHOD_NAMES.find((m) => m === name);
+  if (method === void 0) throw usage(`"${clean(name)}" is no method of a verifier: ${METHOD_NAMES.join(", ")}.`);
+  noExtra(extra);
+  if (checks !== void 0) throw usage("--checks is an option of reviewer, not of verifier.");
+  return (project, unit, step) => addVote(project, unit, step, finding, method);
+}
 function runAdd(argv2, cwd2) {
-  const [id, step, agent, lensSet, ...extra] = parse(argv2, []).positionals;
-  if (id === void 0 || step === void 0 || agent === void 0 || lensSet === void 0) throw usage("result add needs <ID> <step> reviewer '<lens set>'.");
+  const { positionals, checks } = parse(argv2, ["checks"]);
+  const [id, step, agent, ...rest] = positionals;
+  if (id === void 0 || step === void 0 || agent === void 0) throw usage("result add needs <ID> <step>, then reviewer '<lens set>' or verifier <F-##> <method>.");
   if (!/^[MQ]-\d{3,}$/.test(id)) throw usage(`"${clean(id)}" is not a milestone or quick ID.`);
   if (!SLUG.test(step) || step.length > SLUG_MAX) throw usage(`the step "${clean(step)}" is no lowercase slug of at most ${SLUG_MAX} characters, for example review-1.`);
-  if (agent !== "reviewer") throw usage(`"${clean(agent)}" is no agent of result add: reviewer.`);
-  if (!LENS_SETS.includes(lensSet)) throw usage(`"${clean(lensSet)}" is no lens set: ${LENS_SETS.join(", ")}.`);
-  if (extra.length > 0) throw usage(`unexpected argument "${clean(extra[0])}".`);
+  if (agent !== "reviewer" && agent !== "verifier") throw usage(`"${clean(agent)}" is no agent of result add: reviewer, verifier.`);
+  const add2 = agent === "reviewer" ? reviewerArgs(rest, checks) : verifierArgs(rest, checks);
   refuseTemporary(findRoot(cwd2), id);
   const project = writableProject(cwd2);
-  return addReview(project, buildingUnit(project, id), step, lensSet);
+  return add2(project, buildingUnit(project, id), step);
 }
-var cleanLines = (text) => text.split("\n").map(clean).join("\n");
+var cleanLines2 = (text) => text.split("\n").map(clean).join("\n");
 function runResult(argv2, cwd2) {
   const [action, ...rest] = argv2;
   try {
     if (action === "add") return runAdd(rest, cwd2);
     throw usage(action === void 0 ? "result needs an action: add." : `"${clean(action)}" is no action of result: add.`);
   } catch (error2) {
-    if (error2 instanceof Error) error2.message = cleanLines(error2.message);
-    if (error2 instanceof CliError) error2.next = cleanLines(error2.next);
+    if (error2 instanceof Error) error2.message = cleanLines2(error2.message);
+    if (error2 instanceof CliError) error2.next = cleanLines2(error2.next);
     throw error2;
   }
 }
@@ -8463,7 +8646,8 @@ var USAGE = `Usage:
   specstral check [ID]
   specstral backlog [--all]
   specstral quote < lines "[<base>:]<file>:<line> <quote>"
-  specstral result add <ID> <step> reviewer '<lens set>' < result
+  specstral result add <ID> <step> reviewer '<lens set>' [--checks F-##,F-##] < result
+  specstral result add <ID> <step> verifier <F-##> <any|reproduce|trace|spec> < result
   specstral target [<arg>]
   specstral baseline <scan|units|lookup|next|record|report> [<path>] [--budget <n>] [--all-lenses] [--max <n>] [--input <file>]
   specstral workspace release <ID>

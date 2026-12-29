@@ -23,7 +23,8 @@ const USAGE = `Usage:
   specstral check [ID]
   specstral backlog [--all]
   specstral quote < lines "[<base>:]<file>:<line> <quote>"
-  specstral result add <ID> <step> reviewer '<lens set>' < result
+  specstral result add <ID> <step> reviewer '<lens set>' [--checks F-##,F-##] < result
+  specstral result add <ID> <step> verifier <F-##> <any|reproduce|trace|spec> < result
   specstral target [<arg>]
   specstral baseline <scan|units|lookup|next|record|report> [<path>] [--budget <n>] [--all-lenses] [--max <n>] [--input <file>]
   specstral workspace release <ID>

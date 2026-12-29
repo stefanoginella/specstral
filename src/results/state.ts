@@ -1,13 +1,12 @@
 import { existsSync, lstatSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { redact } from '../baseline/patterns.ts';
-import { METHODS } from '../baseline/record.ts';
 import { SEVERITIES, type Severity } from '../baseline/state.ts';
 import { escapeControl, refuse } from '../issues.ts';
 import { contentLines, findSection, parseDoc } from '../markdown.ts';
 import type { Project, Unit } from '../project.ts';
 import { inResultsFolder, resultsFolder, writeWhole } from './folder.ts';
-import { CONFIDENCES, LENSES, VERDICTS, type Block, type Method, type Review, type Vote } from './form.ts';
+import { CONFIDENCES, LENSES, METHOD_NAMES, VERDICTS, type Block, type Method, type Review, type Vote } from './form.ts';
 
 // The saved results of one unit (.specstral/architecture/review-results.md ## Numbers and findings
 // that come back, ## Files): state.json, which only the CLI reads, and one Markdown file per finding
@@ -118,7 +117,7 @@ const cleanLines = (text: string) => redacted(text).replace(/[^\n\t]+/g, escapeC
 type Check = (value: unknown) => boolean;
 const isText: Check = (v) => typeof v === 'string';
 // At most 9 digits, so that the next number is exact.
-const isId: Check = (v) => typeof v === 'string' && /^F-\d{2,9}$/.test(v);
+export const isId: Check = (v) => typeof v === 'string' && /^F-\d{2,9}$/.test(v);
 const oneOf = (values: readonly unknown[]): Check => (v) => values.includes(v);
 const optional = (check: Check): Check => (v) => v === undefined || check(v);
 const listOf = (check: Check): Check => (v) => Array.isArray(v) && v.every(check);
@@ -147,7 +146,7 @@ const isFinding = shape<Required<Finding>>({
 });
 const isVote = shape<Required<SavedVote>>({
   finding: isId,
-  method: oneOf(['any', ...Object.keys(METHODS)]),
+  method: oneOf(METHOD_NAMES),
   verdict: oneOf(VERDICTS),
   severity: oneOf(SEVERITIES),
   test: optional(oneOf(['red', 'green'])),

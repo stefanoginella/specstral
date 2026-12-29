@@ -2,7 +2,7 @@ import { posix } from 'node:path';
 import { Quotes, SECRET_FILE, citations, fingerprint } from '../baseline/record.ts';
 import { fileLines } from '../commands/quote.ts';
 import type { Workspace } from '../workspace.ts';
-import { unwrap, type Block, type Review } from './form.ts';
+import { unwrap, type Block, type Review, type Vote } from './form.ts';
 import type { Checked } from './state.ts';
 
 // The quote check of a saved result (.specstral/architecture/review-results.md ## Quotes).
@@ -77,6 +77,29 @@ function locate(block: Block, quotes: ResultQuotes): Pick<Checked, 'location' | 
   }
   const at = `${path}${location.slice(m[1]!.length)}`;
   return { location: at, quote, rejected: at };
+}
+
+// The answers of a re-review after the quote check, and one problem line per wrong quote.
+export function checkAnswers(answers: Review['answers'], quotes: ResultQuotes): { answers: Review['answers']; misses: string[] } {
+  const checked = answers.map(({ id, text }) => ({ id, ...markQuotes(text, quotes) }));
+  return {
+    answers: checked.map(({ id, text }) => ({ id, text })),
+    misses: checked.flatMap(({ id, wrong }) => wrong.map((at) => `answer ${id}: quote not found: ${at}`)),
+  };
+}
+
+// The location of an `other defect:` that has no line, which only a secret file can have.
+const OTHER_SECRET = /^\S+ ([^\s"][^"]*?)(?:(?<!:\d+(?:-\d+)?[`:]?) "secret file"| \(secret file\)):/;
+
+// One problem line per wrong quote of a vote.
+export function checkVote({ evidence, otherDefect = '' }: Vote, quotes: ResultQuotes): string[] {
+  const cited = OTHER_SECRET.exec(otherDefect)?.[1];
+  const path = cited === undefined ? undefined : quotes.path(unwrap(cited));
+  const noSecret = path === undefined || quotes.isSecret(path) ? [] : [path];
+  return [
+    ...markQuotes(evidence, quotes).wrong.map((at) => `vote, evidence: quote not found: ${at}`),
+    ...[...noSecret, ...markQuotes(otherDefect, quotes).wrong].map((at) => `vote, other defect: quote not found: ${at}`),
+  ];
 }
 
 // The findings of a reviewer after the quote check, and one problem line per wrong quote.

@@ -40,6 +40,8 @@ export interface Review {
 }
 
 export type Method = 'any' | keyof typeof METHODS;
+// The methods of the command line.
+export const METHOD_NAMES = ['any', ...Object.keys(METHODS)] as readonly Method[];
 
 export interface Vote {
   verdict: (typeof VERDICTS)[number];
