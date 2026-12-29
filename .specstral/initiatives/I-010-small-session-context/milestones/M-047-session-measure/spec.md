@@ -4,8 +4,10 @@ title: session measure
 type: feature
 rigor: lean
 uat: no
-status: defined
+status: done
 spec_hash: 0b2a9766c8ae1bf5b2b736e04edbc1d716530c5fa8b262517179f19519ff1d03
+ac_test_commits:
+  - 7ad5a067afee41892617ed80f67316be6cc47b17 0b2a9766c8ae
 ---
 
 ## Goal
