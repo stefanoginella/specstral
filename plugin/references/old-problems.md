@@ -8,7 +8,7 @@ The quick also fixes the few old bugs that are the same mistake as its own work,
 
 ## Invariants
 
-- An old problem fits when all of these are true. Judge it after the quote check, the dedup, and the verdicts, and before each fix round. Why: the fix stays small only when the cause, the file, and the contracts are known.
+- An old problem fits when all of these are true. Judge it after the verdicts, and before each fix round. Why: the fix stays small only when the cause, the file, and the contracts are known.
   - It would end as `listed, B-###` by `backlog-rows.md`, with a new row or an open one.
   - It is the same mistake in other code, for example a second command that also crashes on an empty data file. Compare it with the bug that the quick fixes, or with a bug of the quick's own change that the review finds and that gets fixed. The same bug class or the same function alone is not enough. When that own bug is not fixed after all, the old problem does not fit; one already fixed and committed keeps its fix, its result, and its place in the limit.
   - Its fix changes only files that the quick's diff already changes. Only test files are free: a user doc that the fix must change counts too.

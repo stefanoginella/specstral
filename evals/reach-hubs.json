@@ -142,7 +142,7 @@
   {
    "bullet": "Return shape",
    "lines": ["- Return shape"],
-   "cases": ["review-lean-verifier", "review-panel", "build-strict", "review-unproven", "review-baseline", "triage-check"]
+   "cases": ["review-lean-verifier", "review-panel", "build-strict", "review-unproven", "review-baseline", "triage-check", "review-result-fallback"]
   },
   {
    "bullet": "Interview research agents",
@@ -254,7 +254,7 @@
   {
    "bullet": "Briefs",
    "lines": ["- Each brief"],
-   "cases": ["build-strict", "quick-strict", "build-strict-live-write"]
+   "cases": ["build-strict", "quick-strict", "build-strict-live-write", "review-lean-verifier"]
   },
   {
    "bullet": "Check after each agent",
