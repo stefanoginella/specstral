@@ -20,7 +20,7 @@ Section contracts. The CLI and the Stop hook parse these, so headings and line f
 
 | File | Section | Line format |
 |---|---|---|
-| `report.md`, `Q-###.md` | `## Checklist` | `- [ ] <item>` open, `- [x] <item>` closed; an open item that waits on a change of its AC ends with `(waits: <the change>)` (`define-build-uat.md` `## build`, Q-047), which the CLI reads as text, and a `## UAT log` line can hold the same mark |
+| `report.md`, `Q-###.md` | `## Checklist` | `- [ ] <item>` open, `- [x] <item>` closed; an open item that waits on a change of its AC ends with `(waits: <the change>)`, and one that the agents could not finish with `(waits: <the failing check>; tried: <what was tried>)` (`define-build-uat.md` `## build`, Q-047, Q-050); the `review` item that opens again for late code is `- [ ] review (late code: <AC>)`, or `- [ ] review (late code: <AC> first review)` for an unfinished item, also only text for the CLI (Q-050), which the CLI reads as text, and a `## UAT log` line can hold the same mark |
 | `report.md`, `Q-###.md` | `## Blockers` | `- <F-##, Gate 3, or Agent>: <text>` (only open blockers; a decided blocker moves to Findings or Decisions: an `Agent:` blocker (`prompt-rules.md`) to a `D-##` row) |
 | `report.md`, `Q-###.md` | `## Findings` | table: ID, severity, confidence, pre-existing, lens, location, text, result |
 | `report.md`, `Q-###.md`, initiative `plan.md`, milestone `spec.md` | `## Decisions` | table: ID, decision, why, rejected alternative |
