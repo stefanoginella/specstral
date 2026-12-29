@@ -29,9 +29,12 @@ export function run(args: string[], cwd = ROOT, env: Record<string, string> = {}
   return { status: result.status, stdout: result.stdout, stderr: result.stderr };
 }
 
-export function runAsync(args: string[], cwd: string): Promise<RunResult> {
+export function runAsync(args: string[], cwd: string, input = ''): Promise<RunResult> {
   return new Promise((resolve) => {
     const child = spawn(process.execPath, [CLI, ...args], { cwd });
+    // A command that ends before it reads its input closes the pipe.
+    child.stdin.on('error', () => {});
+    child.stdin.end(input);
     let stdout = '';
     let stderr = '';
     child.stdout.on('data', (d: Buffer) => (stdout += d.toString()));
@@ -462,4 +465,176 @@ export function guardProject(): string {
   clientRepo(join(root, 'workspace'));
   sh(join(root, 'workspace'), 'remote', 'add', 'origin', 'https://user:placeholder-token-1234@github.com/example/shop.git');
   return root;
+}
+
+// The saved review results (M-048, .specstral/architecture/review-results.md): a project with two
+// source files and M-001 cart (docs, so set done needs no AC-test commit) of I-001 shop, building.
+export const RESULTS = '.specstral/.local/results';
+export const CART_REPORT = WS_REPORT;
+export const QUICK_FILE = '.specstral/quick/Q-001-typo.md';
+
+const STORE = `import { writeFileSync } from 'node:fs';
+
+const items: string[] = [];
+
+export function add(url: string, title: string): void {
+  items.push(\`\${url} \${String(title)}\`);
+  writeFileSync('items.json', JSON.stringify(items));
+}
+
+export function list(): string[] {
+  return items.slice(0, items.length - 1);
+}
+`;
+const SERVE = `import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+export function serve(root: string, url: string): string {
+  return readFileSync(join(root, url), 'utf8');
+}
+`;
+const FINDINGS_HEAD = '## Findings\n\n| ID | Severity | Confidence | Pre-existing | Lens | Location | Text | Result |\n|---|---|---|---|---|---|---|---|\n';
+
+export function findingRow(id: string, severity: string, result = 'fixed in 3c4d5e6'): string {
+  return `| ${id} | ${severity} | high | no | correctness | src/store.ts:6 | edge-path: an invented defect | ${result} |`;
+}
+
+// The record body of a unit with a closed checklist, and the given ## Findings rows and ## Blockers lines.
+export function reviewRecord(rows: string[] = [], blockers: string[] = []): string {
+  return `## Checklist\n\n- [x] review\n- [x] verify\n${blockers.length > 0 ? `\n## Blockers\n\n${blockers.join('\n')}\n` : ''}${rows.length > 0 ? `\n${FINDINGS_HEAD}${rows.join('\n')}\n` : ''}`;
+}
+
+function build(root: string, id: string): void {
+  for (const args of [['set', id, 'defined', '--approve'], ['set', id, 'building']]) {
+    const result = run(args, root);
+    assert.equal(result.status, 0, `${args.join(' ')}: ${result.stderr}`);
+  }
+}
+
+export function reviewMilestone(root: string, id = 'M-001', slug = 'cart'): void {
+  const dir = `.specstral/initiatives/I-001-shop/milestones/${id}-${slug}`;
+  write(root, `${dir}/spec.md`, `---\nid: ${id}\ntitle: ${slug}\ntype: docs\nrigor: lean\nuat: no\nstatus: planned\n---\n\n## Acceptance criteria\n\n- AC-01: The guide names each command, when a user opens it.\n`);
+  build(root, id);
+  write(root, `${dir}/report.md`, `---\nid: ${id}\n---\n\n${reviewRecord()}`);
+}
+
+export function reviewQuick(root: string, id = 'Q-001', slug = 'typo'): void {
+  const file = `.specstral/quick/${id}-${slug}.md`;
+  write(root, file, `---\nid: ${id}\ntitle: ${slug}\ntype: docs\nrigor: lean\nstatus: planned\n---\n\n## Spec\n\nFix the guide.\n\n### Acceptance criteria\n\n- AC-01: The guide reads "Cart", when it shows.\n`);
+  build(root, id);
+  write(root, file, `${read(root, file)}\n${reviewRecord()}`);
+}
+
+// With ignored: false, the project's .gitignore does not name .specstral/.local/.
+export function reviewProject(options: { ignored?: boolean; milestones?: Array<[id: string, slug: string]> } = {}): string {
+  const root = project();
+  const milestones = options.milestones ?? [['M-001', 'cart']];
+  write(root, '.gitignore', options.ignored === false ? 'node_modules/\n' : '.specstral/.local/\n');
+  write(root, 'src/store.ts', STORE);
+  write(root, 'src/serve.ts', SERVE);
+  write(root, '.specstral/initiatives/I-001-shop/plan.md', `---\nid: I-001\ntitle: shop\nstatus: active\n---\n\n## Milestones\n\n| ID | Slug | Type | Rigor | Goal | Scope sketch |\n|---|---|---|---|---|---|\n${milestones.map(([id, slug]) => `| ${id} | ${slug} | | | → spec.md | |\n`).join('')}`);
+  sh(root, 'switch', '-q', '-c', 'i-001-shop');
+  for (const [id, slug] of milestones) reviewMilestone(root, id, slug);
+  commitAll(root, 'docs: define the shop');
+  return root;
+}
+
+// The result form of plugin/agents/reviewer.md ## Return.
+const BLOCK_FIELDS = ['lens', 'location', 'quote', 'bug class', 'severity', 'confidence', 'pre-existing', 'description', 'threat model', 'rationale'] as const;
+export type Block = Partial<Record<(typeof BLOCK_FIELDS)[number], string>>;
+
+export const EMPTY_TITLE: Block = {
+  lens: 'correctness',
+  location: 'src/store.ts:6',
+  quote: 'String(title)',
+  'bug class': 'edge-path',
+  severity: 'Medium',
+  confidence: 'high',
+  'pre-existing': 'no',
+  description: 'an empty title is saved as "undefined"',
+  rationale: 'add() passes the title unchecked, src/store.ts:5 "title: string"',
+};
+export const PATH_READ: Block = {
+  lens: 'security',
+  location: 'src/serve.ts:5',
+  quote: 'join(root, url)',
+  'bug class': 'injection',
+  severity: 'High',
+  confidence: 'low',
+  'pre-existing': 'yes',
+  description: 'a path with ../ reads any file',
+  'threat model': 'a web page in the browser; the local port to the files; that only own pages call the port',
+  rationale: 'the url goes to join() unchecked, src/serve.ts:4 "url: string"',
+};
+
+export const CHECKED = 'Checked: correctness; src/store.ts, src/serve.ts; no runs';
+export const ALL_READ = 'Files not read: none';
+
+export function block(fields: Block): string {
+  return BLOCK_FIELDS.filter((f) => fields[f] !== undefined).map((f, i) => `${i === 0 ? '- ' : '  '}${f}: ${fields[f]}`).join('\n');
+}
+
+export function review(blocks: Block[], last: string[] = [CHECKED, ALL_READ]): string {
+  return [...(blocks.length > 0 ? blocks.map(block) : ['No findings.']), ...last, ''].join('\n');
+}
+
+// The result form of plugin/agents/verifier.md ## Return: a confirmed trace vote on EMPTY_TITLE, with
+// the given fields in place of its own; an undefined field is left out.
+export function vote(fields: Record<string, string | undefined> = {}): string {
+  const all = { verdict: 'confirmed', method: '2 trace', severity: 'Medium', evidence: 'src/store.ts:6 "String(title)" turns a missing title into text', 'other defect': 'none', ...fields };
+  const order = ['verdict', 'method', 'severity', 'evidence', 'trigger', 'test path', 'test result', 'test text', 'other defect'];
+  return `${order.flatMap((f) => (all[f as keyof typeof all] === undefined ? [] : [`${f}:${all[f as keyof typeof all]?.startsWith('\n') ? '' : ' '}${all[f as keyof typeof all]}`])).join('\n')}\n`;
+}
+
+export const CORRECTNESS = ['M-001', 'review-1', 'reviewer', 'correctness'];
+export const SECURITY = ['M-001', 'review-1', 'reviewer', 'security'];
+export const TRACE = ['M-001', 'review-1', 'verifier', 'F-01', 'trace'];
+
+export function addResult(root: string, args: string[], input: string): RunResult {
+  return run(['result', 'add', ...args], root, {}, input);
+}
+
+// Saves a result and returns the one line that the agent hands back.
+export function saved(root: string, args: string[], input: string): string {
+  const result = addResult(root, args, input);
+  assert.equal(result.status, 0, result.stderr || result.stdout);
+  assert.equal(result.stderr, '');
+  assert.match(result.stdout, /^[^\n]+\n$/, 'one line');
+  return result.stdout.trimEnd();
+}
+
+// The lines of `result list`, and those of one kind.
+export function listed(root: string, step = 'review-1', id = 'M-001'): string[] {
+  const result = run(['result', 'list', id, step], root);
+  assert.equal(result.status, 0, result.stderr || result.stdout);
+  assert.equal(result.stderr, '');
+  return result.stdout.trimEnd().split('\n');
+}
+
+export function kind(lines: string[], name: string): string[] {
+  return lines.filter((l) => l.startsWith(`${name}: `));
+}
+
+// The first line of a refusal of `result add`, and its problem lines, before the Next: text.
+export function refusal(result: RunResult): { head: string; problems: string[]; next: string } {
+  assert.equal(result.status, 1, `exit ${result.status}: ${result.stdout}${result.stderr}`);
+  assert.equal(result.stdout, '');
+  const at = result.stderr.lastIndexOf(' Next: ');
+  assert.ok(at > 0, `no Next: ${result.stderr}`);
+  const [head = '', ...problems] = result.stderr.slice(0, at).trimEnd().split('\n');
+  return { head, problems, next: result.stderr.slice(at + 7).trim() };
+}
+
+// Each path under a folder with its content; a link is not followed.
+export function tree(dir: string): Record<string, string> {
+  const out: Record<string, string> = {};
+  if (!existsSync(dir)) return out;
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const path = join(dir, entry.name);
+    if (entry.isDirectory()) {
+      out[`${entry.name}/`] = '';
+      for (const [name, text] of Object.entries(tree(path))) out[`${entry.name}/${name}`] = text;
+    } else out[entry.name] = entry.isFile() ? readFileSync(path, 'utf8') : 'no file';
+  }
+  return out;
 }
