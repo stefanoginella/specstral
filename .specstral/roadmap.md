@@ -232,7 +232,3 @@
 - B-367: Setting per step and project for other models: `off` (Claude only, the default), `add` (both, for better reviews), or `replace` (only the other model, for less Claude usage; Claude still verifies High and Critical findings). A project must opt in before its code goes to another company. Interviews, approvals, AC tests, triage, and release stay on Claude. A local model gets `replace` only for fact collection until B-293 allows more. Related: B-059. Source: user. (added 2026-12-29)
 - B-368: Local model workers (for B-292 and B-293): any local server with an OpenAI-compatible API, such as oMLX, LM Studio, or Ollama, set by address, model, and context limit. Each job has its own short prompt: one question, about 5 to 10 rules, named files, a filled example of the output, and "not found" as an allowed answer. Code checks each result and refuses a prompt over the limit. A setup test (JSON output, a long prompt, a tool call if needed) decides which jobs a model gets. The trial compares a short and a long prompt on 2 or 3 models. Source: user. (added 2026-12-29)
 - B-369: `/specstral:review` takes the results of its agents through files, as `build`, `quick`, and `uat` do after I-010: the agents hand in their results with the same command, and the session gets one short line per finding (I-010 D-04). Source: user. (added 2026-12-29)
-
-## Manual actions
-
-- M-047: Run `/specstral:plan I-010` to replace the 300k target in the plan (Summary, Outcome, D-02) with the aim of M-047 D-05: 25% less, at the same rigor and model.

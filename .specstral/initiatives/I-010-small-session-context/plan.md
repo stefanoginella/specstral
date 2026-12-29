@@ -6,7 +6,7 @@ status: active
 
 ## Summary
 
-The main session of `build`, `quick`, and `uat` fills up with the text of its agents: the median largest context of a `build` is 423k tokens. After this initiative, the session only coordinates, and the median is about 300k or less (D-02).
+The main session of `build`, `quick`, and `uat` fills up with the text of its agents: the median largest context of a `build` is 423k tokens. After this initiative, the session only coordinates, and the aim is a median 25% smaller for each of the three commands, at the same rigor and model (D-14).
 
 - A dev script measures the saved sessions before and after the change (D-03).
 - Each agent hands in its result through a new `specstral` command, which checks it, writes it to a file in `.specstral/.local/`, and prints a short status. The session gets only that status (D-05).
@@ -29,8 +29,7 @@ Where the tokens go in an average `build` of about 440k:
 
 ## Outcome
 
-- The median largest context of a `build` session is about 300k tokens or less, about 30% less than now (D-02).
-- The targets for `quick` and `uat` come from the first measurement.
+- The median largest context of a `build`, a `quick`, and a `uat` session is 25% smaller than in the first measurement, compared at the same rigor and model (D-14). It is an aim: a miss blocks nothing.
 - The second measurement needs real sessions that run the released change, so it comes after the release. M-047 says how many sessions it needs.
 - No review finding and no failed check gets lost on the new way through the files.
 
@@ -96,7 +95,7 @@ Room in the prompts (B-305): on 2026-12-22, `plugin/agents/implementer.md` was 1
 | ID | Decision | Why | Rejected alternative |
 |---|---|---|---|
 | D-01 | The initiative takes B-254, B-354 to B-356, and B-305. B-348, B-284, B-280, and the "Feedback loop" row stay in the roadmap | The user's choice in batch 1: it keeps the plan on one goal, and the new text needs the room of B-305 | Take more of these rows |
-| D-02 | The target is a median of about 300k tokens in `build`, about 30% less. The first measurement sets the targets for `quick` and `uat` | The user's choice in batch 1: returns, briefs, and code reading are about 145k tokens of an average `build`, and an estimated 100k to 120k of it can go | Under 200k, which also needs a shorter session start or a new session for each part of a milestone; no number |
+| D-02 | The target is a median of about 300k tokens in `build`, about 30% less. The first measurement sets the targets for `quick` and `uat`. Replaced by D-14 | The user's choice in batch 1: returns, briefs, and code reading are about 145k tokens of an average `build`, and an estimated 100k to 120k of it can go | Under 200k, which also needs a shorter session start or a new session for each part of a milestone; no number |
 | D-03 | A dev script in `scripts/` reads the saved Claude Code sessions on the user's machine and prints only numbers. It runs before and after the change, and does not ship | The user's choice in batch 1: both measurements then count the same way, on real work | Only eval runs, whose sample project is small; no measurement |
 | D-04 | Only `build`, `quick`, and `uat` change. The same change for `/specstral:review` gets a row in the roadmap | The user's choice in batch 1: the roadmap row names these three, and fewer eval cases need a new run | Also change `/specstral:review` now |
 | D-05 | An agent hands in its result through a new `specstral` command. The command checks the form and the quotes, writes the file, and prints the short status that the agent returns | The user's choice in batch 2: read-only agents need no `Write` tool, and the same agent fixes a wrong form | The agent writes the file itself with `Write`, which no rule can limit to one folder |
@@ -108,6 +107,7 @@ Room in the prompts (B-305): on 2026-12-22, `plugin/agents/implementer.md` was 1
 | D-11 | The script of D-03 also counts the compactions of each session and unit. The record format does not change | The user's choice in batch 3: the script reads the saved sessions anyway | A line in the record of each unit; no count |
 | D-12 | A new `testing.md` risk, "a review finding or a failed check gets lost between the agent that reports it and the record", at P 2 × I 3 = 6 | The user's choice in batch 3: a baseline review lost a Critical finding in a similar step (B-279) | P 2 × I 2 = 4, which leaves the milestones `lean` |
 | D-13 | Six milestones, M-047 to M-052: the measurement first, the review results before the merge agent, then the other agents, the briefs, and the code exploration | The user's choice at the split: each one works on its own, and the review gets its two risky steps one at a time | Five, with M-049 inside M-048: probably more than about 12 ACs in one `strict` milestone; five, without M-050: about 21k tokens of returns per `build` stay in the session |
+| D-14 | The aim of M-047 D-05 is the target of the initiative: 25% less than in the first measurement, for each command, at the same rigor and model. It replaces D-02 | The user's choice in the `define` of M-047: the 300k came from sessions of mixed models, so a change in the mix of models would change the result | Keep the fixed 300k for `build` |
 
 ## Risks
 
