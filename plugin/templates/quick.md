@@ -53,7 +53,7 @@ status: {{status}}
 
 ## Decisions
 
-<!-- Only decisions with a real alternative. -->
+<!-- Each major HOW choice that no project file answers, also one with only one sensible option; another decision only with a real alternative. -->
 
 | ID | Decision | Why | Rejected alternative |
 |---|---|---|---|

@@ -44,7 +44,7 @@
 
 **Fingerprint**: the 12-hex sha-256 of a baseline finding's path, bug class, and whitespace-free flagged line, with a `:<n>` repeat counter; it survives line moves, not line edits. _Avoid_: finding ID (`F-##`).
 
-**Gate**: one of the 3 points where the session stops and waits for the user: 1 approve the WHAT; 2 merge, push of the default branch, tags, releases, deploys; 3 a change after approval that is a waiting change, needs a new `define`, or breaks a routing rule in a quick, a departure from a decision, a major HOW choice, or a live write other than a deploy. One question each. _Avoid_: interview question.
+**Gate**: one of the 3 points where the session stops and waits for the user: 1 approve the WHAT; 2 merge, push of the default branch, tags, releases, deploys; 3 a change after approval that is a waiting change, needs a new `define`, or breaks a routing rule in a quick, a departure from a decision, a major HOW choice, or a live write other than a deploy. One question each, but the open major HOW choices come together in one batch. _Avoid_: interview question.
 
 **Handoff file**: a single-use file in `.specstral/.local/handoff/`: a self-contained prompt with the chat-only state, pointers to the unit files, the focus, and the exact next step. The session that it starts deletes it as the last step of that work.
 

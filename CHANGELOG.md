@@ -5,6 +5,22 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/2.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.32.0] - 2026-12-29
+
+Builds stop for you less often: Specstral asks the major technical choices early and together, and work that the agents cannot finish waits for one question at the end.
+
+### Changed
+
+- `/specstral:define` and `/specstral:quick` show every open major technical choice as a decision in the approval question.
+- `/specstral:build` and `/specstral:quick` ask the major technical choices that are still open together, before the first test.
+- `/specstral:build` and `/specstral:quick` keep work that the agents could not finish open, go on with the rest, and ask you one question about it at the end.
+- Code written after your answer to such a question is always reviewed.
+
+### Fixed
+
+- A yes to a weaker acceptance criterion is no longer lost when the session stops right after your answer.
+- When Claude Code compacts a session, the summary now also keeps the pushes, deploys, and live writes that ran outside a Specstral command, so they do not run twice.
+
 ## [0.31.0] - 2026-12-27
 
 A long session in a Specstral project now goes on with the right work after Claude Code compacts it (replaces the conversation with a summary).
@@ -475,6 +491,7 @@ A patch release that fixes a cleanup bug in the test suite.
 
 - The test suite no longer leaves temp folders in the OS temp dir.
 
+[0.32.0]: https://github.com/stefanoginella/specstral/releases/tag/v0.32.0
 [0.31.0]: https://github.com/stefanoginella/specstral/releases/tag/v0.31.0
 [0.30.0]: https://github.com/stefanoginella/specstral/releases/tag/v0.30.0
 [0.29.0]: https://github.com/stefanoginella/specstral/releases/tag/v0.29.0
