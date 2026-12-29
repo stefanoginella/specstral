@@ -167,11 +167,10 @@ class Reader {
     const { content } = object(line.message);
     const blocks = blocksOf(content);
     const text = typeof content === 'string' ? content : string(blocks[0]?.text);
-    if (line.isMeta === true) {
-      if (this.counting) this.skillVersion ??= this.version(SKILL_VERSION, text);
-      return;
-    }
-    const name = COMMAND.exec(text)?.[1];
+    // Claude Code sets isMeta on the lines that it adds, such as the skill text, and also on the messages of agents.
+    const meta = line.isMeta === true;
+    if (meta && this.counting) this.skillVersion ??= this.version(SKILL_VERSION, text);
+    const name = meta ? undefined : COMMAND.exec(text)?.[1];
     if (name !== undefined) {
       this.startCommand(name, text, string(line.timestamp));
       return;
@@ -179,6 +178,7 @@ class Reader {
     const origin = object(line.origin);
     if (origin.kind === 'peer') this.peer(origin, textOf(content));
     else if (origin.kind === 'task-notification' || (origin.kind === undefined && text.startsWith('<task-notification>'))) this.notification('end', textOf(content));
+    if (meta) return;
     for (const block of blocks) if (block.type === 'tool_result' && this.first('result', block.tool_use_id)) this.toolResult(block, object(line.toolUseResult));
   }
 
