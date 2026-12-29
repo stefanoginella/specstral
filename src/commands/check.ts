@@ -14,6 +14,7 @@ import { contentLines, findSection, parseTable, scalar, sections, withoutComment
 import { OPEN_QUESTION, Project, ROW_HEADER, findRoot, indexRow, parseUnitName, rowProblems, sameHeader, siblingNames, statOf, type Unit } from '../project.ts';
 import { validateFrontmatter, type FileKind } from '../schema.ts';
 import { CLIENT_COMMIT_LINE, clientBranch, clientDefault, clientGit, hasClientBranch, readWorkspace, refusedConfig, unknownDefault, workspacePrefix, type ClientDefault, type Workspace } from '../workspace.ts';
+import { FINDING_ROW, findingRowIssues } from '../results/rows.ts';
 import { isReopened } from './set.ts';
 import { isSecretFile } from './target.ts';
 
@@ -24,6 +25,8 @@ import { isSecretFile } from './target.ts';
 export interface CheckResult {
   text: string;
   code: number;
+  // The text for stderr.
+  warning?: string;
 }
 
 type LineRule = { kind: 'lines'; format: RegExp; example: string } | { kind: 'table'; header: string[] } | { kind: 'route' };
@@ -342,7 +345,7 @@ function localDefinitions(doc: Doc, kind: string): Definition[] {
   add(findSection(doc, 'Acceptance criteria', level, spec), /^- (AC-\d{2,}):/);
   add(findSection(doc, 'Amendments', level, spec), /^- (D-\d{2,}):/);
   add(findSection(doc, 'Decisions'), /^\|\s*(D-\d{2,})\s*\|/);
-  add(findSection(doc, 'Findings'), /^\|\s*(F-\d{2,})\s*\|/);
+  add(findSection(doc, 'Findings'), FINDING_ROW);
   if (kind === 'plan') add(findSection(doc, 'Tasks'), /^- (T-\d{2,}):/);
   return defs;
 }
@@ -445,6 +448,15 @@ function checkUnit(ctx: Context, files: UnitFiles): void {
       if (first) error(ctx, def.doc, def.line, 'duplicate-id', `${unit.id}.${def.id} is defined twice (first at ${project.rel(first.doc.path)}:${first.line}).`, 'number local IDs in sequence; give this one the next free number.');
       else seen.set(def.id, def);
     }
+  }
+}
+
+// The saved findings of a building unit against its record. A symlink above the folders of the units
+// is the same for each of them, and gets one warning.
+function checkFindingRows(ctx: Context, unit: Unit): void {
+  if (ctx.project.status(unit) !== 'building') return;
+  for (const issue of findingRowIssues(ctx.project, unit)) {
+    if (!ctx.issues.some((i) => i.rule === issue.rule && i.path === issue.path && i.message === issue.message)) ctx.issues.push(issue);
   }
 }
 
@@ -965,6 +977,7 @@ export function runCheck(argv: string[], cwd: string): CheckResult {
       checkRows(ctx, unit);
       checkOpenQuestions(ctx, unit);
     }
+    if (unit.type === 'M' || unit.type === 'Q') checkFindingRows(ctx, unit);
     if (unit.type === 'M') {
       checkFolderRow(ctx, unit);
       checkMockupTokens(ctx, unit);

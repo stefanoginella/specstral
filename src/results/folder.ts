@@ -1,4 +1,5 @@
 import { lstatSync, mkdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync, type Stats } from 'node:fs';
+import { join } from 'node:path';
 import { holdLock } from '../ids.ts';
 import { CliError, refuse } from '../issues.ts';
 
@@ -29,13 +30,26 @@ function makeFolder(name: string): void {
   }
 }
 
-const refused = (path: string, what: string) => refuse('result-folder', `${path} ${what}.`, 'put a real folder in its place, then run the same command again.');
+// A folder on the way that is no real folder; `path` names it from the project root.
+export class FolderRefusal extends CliError {
+  path: string;
+
+  constructor(path: string, what: string) {
+    super(1, 'result-folder', `${path} ${what}.`, 'put a real folder in its place, then run the same command again.');
+    this.path = path;
+  }
+}
 
 function realFolder(name: string, path: string): Stats {
   const folder = lstatSync(name);
-  if (folder.isSymbolicLink()) throw refused(path, 'is a symlink');
-  if (!folder.isDirectory()) throw refused(path, 'is no folder');
+  if (folder.isSymbolicLink()) throw new FolderRefusal(path, 'is a symlink');
+  if (!folder.isDirectory()) throw new FolderRefusal(path, 'is no folder');
   return folder;
+}
+
+// Refuses a project whose .specstral is a symlink: its unit files are outside the project too.
+export function refuseLinkedProject(root: string): void {
+  realFolder(join(root, PARENTS[0]!), PARENTS[0]!);
 }
 
 // Goes from the working directory into its folder `name`. Each step starts in the verified folder
@@ -45,7 +59,7 @@ function enter(name: string, path: string): void {
   const folder = realFolder(name, path);
   process.chdir(name);
   const here = statSync('.');
-  if (here.dev !== folder.dev || here.ino !== folder.ino) throw refused(path, 'changed during the command');
+  if (here.dev !== folder.dev || here.ino !== folder.ino) throw new FolderRefusal(path, 'changed during the command');
 }
 
 // Runs `use` with the working directory in the folder of these names below the root. A missing folder

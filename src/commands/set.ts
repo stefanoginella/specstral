@@ -9,8 +9,11 @@ import { unitHash } from '../hash.ts';
 import { escapeControl, refuse, usage, type Issue } from '../issues.ts';
 import { contentLines, findSection, list, parseDoc, scalar, type Doc } from '../markdown.ts';
 import { parseUnitName, type Project, type Unit } from '../project.ts';
+import { refuseLinkedProject, removeResults, resultsFolder } from '../results/folder.ts';
+import { findingRowIssues } from '../results/rows.ts';
 import { STATES } from '../schema.ts';
 import { clientBranch, clientChanges, clientDefault, clientGit, hasClientBranch, listedClientCommits, readWorkspace, refusedConfig, shellWord, unknownDefault, workspacePrefix } from '../workspace.ts';
+import type { CheckResult } from './check.ts';
 
 // State transitions and the approval rules of .specstral/architecture/work-units.md ## States.
 
@@ -94,6 +97,23 @@ function acTestsDone(project: Project, unit: Unit, doc: Doc): void {
   const issues = tamperCheck(project, unit, doc);
   const [first] = issues;
   if (first) throw refuse('tamper', issues.map((i) => `${i.path}: ${i.message}`).join(' '), `${first.next} Run specstral check ${id} for the list.`);
+}
+
+// A saved finding with no row in the record is a lost finding
+// (.specstral/architecture/review-results.md ## Check and release).
+function findingRowsDone(project: Project, unit: Unit): void {
+  const errors = findingRowIssues(project, unit).filter((i) => i.level === 'error');
+  if (errors.length > 0) throw refuse('finding-row', errors.map((i) => `${i.path}: ${i.message}`).join(' '), [...new Set(errors.map((i) => i.next))].join(' '));
+}
+
+// Removes the saved results of the released quick, or of each milestone of the released initiative.
+// Returns one warning per folder that stays: the release is done, and nobody reads them anymore.
+function removeReleased(project: Project, unit: Unit): string[] {
+  const units = unit.type === 'I' ? project.milestones(unit.id) : [unit];
+  return units.flatMap(({ id }) => {
+    const reason = removeResults(project.root, id);
+    return reason === undefined ? [] : [`warn result-files: ${resultsFolder(id)} is not removed: ${reason} Next: go on, ${unit.id} is released; delete that folder by hand, but nothing behind a symlink.`];
+  });
 }
 
 function tamperCheck(project: Project, unit: Unit, doc: Doc, reopen = false): Issue[] {
@@ -337,6 +357,7 @@ function setWorkUnit(project: Project, unit: Unit, type: 'M' | 'Q', raw: string,
     if (items.malformed.length > 0) throw refuse('checklist', `${file} ## Checklist has lines that are not "- [ ] <item>" or "- [x] <item>": ${items.malformed.join('; ')}.`, 'write each item as "- [ ] <item>" or "- [x] <item>", with no subsections.');
     if (items.open.length > 0) throw refuse('checklist', `${file} has ${items.open.length} open checklist item(s): ${items.open.join('; ')}.`, 'finish them, or state a blocker and stop.');
     if (items.closed.length === 0) throw refuse('checklist', `${file} has an empty checklist.`, 'list the work items (one per AC or task, plus review and verify).');
+    findingRowsDone(project, unit);
     if (isFeature(doc)) acTestsDone(project, unit, doc);
     return { status: 'done' };
   }
@@ -345,7 +366,7 @@ function setWorkUnit(project: Project, unit: Unit, type: 'M' | 'Q', raw: string,
   return { status: 'released' };
 }
 
-export function runSet(argv: string[], cwd: string): string {
+export function runSet(argv: string[], cwd: string): string | CheckResult {
   const args = parse(argv, ['approve', 'ac-tests', 'commit']);
   const [id, to, ...rest] = args.positionals;
   if (!id || !to) throw usage('set needs <ID> and <state>.');
@@ -371,7 +392,9 @@ export function runSet(argv: string[], cwd: string): string {
   if (!from || !states.includes(from)) throw refuse('frontmatter', `${project.rel(unit.file)} has no valid status.`, `run specstral check ${id} and fix the errors.`);
 
   const updates = type === 'I' ? setInitiative(project, unit, from, to) : setWorkUnit(project, unit, type, raw, doc, from, to, args.approve, args.acTests, args.commit);
+  if (to === 'released') refuseLinkedProject(project.root);
   writeFileSync(unit.file, setFields(raw, updates));
   const extra = updates.spec_hash ? ` (spec_hash ${String(updates.spec_hash).slice(0, 12)})` : args.acTests ? ` (AC-test commit ${String(updates.ac_test_commits?.at(-1)).slice(0, 12)})` : '';
-  return `${id}: ${from} → ${to}${extra}`;
+  const text = `${id}: ${from} → ${to}${extra}`;
+  return to === 'released' ? { text, code: 0, warning: removeReleased(project, unit).join('\n') } : text;
 }

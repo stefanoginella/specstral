@@ -76,8 +76,9 @@ function failed(error: unknown): number {
 }
 
 function written(result: string | CheckResult): number {
-  const { text, code } = typeof result === 'string' ? { text: result, code: 0 } : result;
+  const { text, code, warning = '' }: CheckResult = typeof result === 'string' ? { text: result, code: 0 } : result;
   if (text !== '') process.stdout.write(`${text}\n`);
+  if (warning !== '') process.stderr.write(`${warning}\n`);
   return code;
 }
 

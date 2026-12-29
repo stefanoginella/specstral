@@ -1,7 +1,7 @@
 import { existsSync, lstatSync, readFileSync } from 'node:fs';
 import { redact } from '../baseline/patterns.ts';
 import { SEVERITIES, type Severity } from '../baseline/state.ts';
-import { escapeControl, refuse, type CliError } from '../issues.ts';
+import { CliError, escapeControl, refuse } from '../issues.ts';
 import { contentLines, findSection, parseDoc } from '../markdown.ts';
 import type { Project, Unit } from '../project.ts';
 import { inResultsFolder, readResultsFolder, resultsFolder, writeWhole } from './folder.ts';
@@ -191,28 +191,38 @@ function parseState(text: string): State | string {
   return idsFit(state) ? state : 'is damaged: a finding ID is there twice, or names no finding.';
 }
 
+function damagedState(id: string, damaged: string): Damaged {
+  const folder = resultsFolder(id);
+  return {
+    path: `${folder}/${STATE}`,
+    damaged,
+    next: `use the Specstral version that wrote it; when the file is damaged, compare the F-##.md files of ${folder}/ with ## Findings, add each missing row, then delete that folder.`,
+  };
+}
+
 // Reads the state file of the working directory, which is the results folder of the unit.
 function readState(id: string): State | undefined | Damaged {
-  const folder = resultsFolder(id);
-  const damaged = (what: string): Damaged => ({
-    path: `${folder}/${STATE}`,
-    damaged: what,
-    next: `use the Specstral version that wrote it; when the file is damaged, compare the F-##.md files of ${folder}/ with ## Findings, add each missing row, then delete that folder.`,
-  });
   try {
-    if (!lstatSync(STATE).isFile()) return damaged('is no file.');
+    if (!lstatSync(STATE).isFile()) return damagedState(id, 'is no file.');
     const state = parseState(readFileSync(STATE, 'utf8'));
-    return typeof state === 'string' ? damaged(state) : state;
+    return typeof state === 'string' ? damagedState(id, state) : state;
   } catch (error) {
     const code = (error as NodeJS.ErrnoException).code;
-    return code === 'ENOENT' || code === 'ENOTDIR' ? undefined : damaged(`cannot be read: ${code}.`);
+    return code === 'ENOENT' || code === 'ENOTDIR' ? undefined : damagedState(id, `cannot be read: ${code}.`);
   }
 }
 
 // The state of the unit; undefined when it has none. A state can hold no result: only a refused first
-// try. Throws `result-folder` when a folder on the way is a symlink.
+// try. Throws a FolderRefusal when a folder on the way is a symlink.
 export function loadState(root: string, id: string): State | undefined | Damaged {
-  return readResultsFolder(root, id, () => readState(id));
+  try {
+    return readResultsFolder(root, id, () => readState(id));
+  } catch (error) {
+    // A folder on the way with no read permission: its findings are unknown, not absent.
+    const { code } = error as NodeJS.ErrnoException;
+    if (error instanceof CliError || typeof code !== 'string') throw error;
+    return damagedState(id, `cannot be read: ${code}.`);
+  }
 }
 
 export const isDamaged = (state: State | undefined | Damaged): state is Damaged => state !== undefined && 'damaged' in state;
