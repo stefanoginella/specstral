@@ -1,11 +1,10 @@
 import { existsSync, lstatSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { redact } from '../baseline/patterns.ts';
 import { SEVERITIES, type Severity } from '../baseline/state.ts';
-import { escapeControl, refuse } from '../issues.ts';
+import { escapeControl, refuse, type CliError } from '../issues.ts';
 import { contentLines, findSection, parseDoc } from '../markdown.ts';
 import type { Project, Unit } from '../project.ts';
-import { inResultsFolder, resultsFolder, writeWhole } from './folder.ts';
+import { inResultsFolder, readResultsFolder, resultsFolder, writeWhole } from './folder.ts';
 import { CONFIDENCES, LENSES, METHOD_NAMES, VERDICTS, type Block, type Method, type Review, type Vote } from './form.ts';
 
 // The saved results of one unit (.specstral/architecture/review-results.md ## Numbers and findings
@@ -192,7 +191,8 @@ function parseState(text: string): State | string {
   return idsFit(state) ? state : 'is damaged: a finding ID is there twice, or names no finding.';
 }
 
-function readState(id: string, path: string): State | undefined | Damaged {
+// Reads the state file of the working directory, which is the results folder of the unit.
+function readState(id: string): State | undefined | Damaged {
   const folder = resultsFolder(id);
   const damaged = (what: string): Damaged => ({
     path: `${folder}/${STATE}`,
@@ -200,8 +200,8 @@ function readState(id: string, path: string): State | undefined | Damaged {
     next: `use the Specstral version that wrote it; when the file is damaged, compare the F-##.md files of ${folder}/ with ## Findings, add each missing row, then delete that folder.`,
   });
   try {
-    if (!lstatSync(path).isFile()) return damaged('is no file.');
-    const state = parseState(readFileSync(path, 'utf8'));
+    if (!lstatSync(STATE).isFile()) return damaged('is no file.');
+    const state = parseState(readFileSync(STATE, 'utf8'));
     return typeof state === 'string' ? damaged(state) : state;
   } catch (error) {
     const code = (error as NodeJS.ErrnoException).code;
@@ -209,12 +209,15 @@ function readState(id: string, path: string): State | undefined | Damaged {
   }
 }
 
-// The state of the unit; undefined when it has no saved results.
+// The state of the unit; undefined when it has none. A state can hold no result: only a refused first
+// try. Throws `result-folder` when a folder on the way is a symlink.
 export function loadState(root: string, id: string): State | undefined | Damaged {
-  return readState(id, join(root, resultsFolder(id), STATE));
+  return readResultsFolder(root, id, () => readState(id));
 }
 
 export const isDamaged = (state: State | undefined | Damaged): state is Damaged => state !== undefined && 'damaged' in state;
+
+export const damagedRefusal = (state: Damaged): CliError => refuse('result-files', `${state.path} ${state.damaged}`, state.next);
 
 // The highest number that the record names in ## Findings or ## Blockers. The file is read now, not
 // from the cache of the project: the session can have added a row since. A finding of another unit
@@ -231,8 +234,8 @@ function highestInRecord(file: string): number {
 // return the refusal instead. The working directory is the results folder during `change`.
 export function updateResults<T>(project: Project, unit: Unit, change: (results: Results) => T): T {
   return inResultsFolder(project.root, unit.id, () => {
-    const state = readState(unit.id, STATE) ?? { version: 1, results: [], findings: [], tries: [] };
-    if (isDamaged(state)) throw refuse('result-files', `${state.path} ${state.damaged}`, state.next);
+    const state = readState(unit.id) ?? { version: 1, results: [], findings: [], tries: [] };
+    if (isDamaged(state)) throw damagedRefusal(state);
     const highest = Math.max(highestInRecord(project.recordFile(unit)), ...state.findings.map((f) => Number(f.id.slice(2))));
     const results: Results = { state, next: highest + 1, files: new Map() };
     const out = change(results);

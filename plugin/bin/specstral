@@ -4996,9 +4996,6 @@ function checkFindings(blocks, quotes) {
   return { findings, misses };
 }
 
-// src/results/state.ts
-import { existsSync as existsSync9, lstatSync as lstatSync4, readFileSync as readFileSync14 } from "node:fs";
-
 // src/results/folder.ts
 import { lstatSync as lstatSync3, mkdirSync as mkdirSync4, readFileSync as readFileSync13, renameSync as renameSync2, rmSync, statSync as statSync6, writeFileSync as writeFileSync5 } from "node:fs";
 var PARENTS = [".specstral", ".local", "results"];
@@ -5072,8 +5069,12 @@ function inResultsFolder(root, id, use) {
   const held = () => refuse("result-lock", `the lock ${lock} is still held after ${LOCK_TIMEOUT_MS / 1e3} s.`, `run the same command again; when no specstral process runs, remove ${lock} first.`);
   return inFolder(root, [...PARENTS, id], true, () => holdLock(LOCK, use, held, LOCK_TIMEOUT_MS));
 }
+function readResultsFolder(root, id, read2) {
+  return inFolder(root, [...PARENTS, id], false, read2);
+}
 
 // src/results/state.ts
+import { existsSync as existsSync9, lstatSync as lstatSync4, readFileSync as readFileSync14 } from "node:fs";
 var STATE = "state.json";
 var KEY_HEAD = String.raw`-----BEGIN (?:[A-Z0-9]+ )*PRIVATE KEY(?: BLOCK)?-----`;
 var KEY_BLOCK = new RegExp(String.raw`${KEY_HEAD}[\s\S]*?-----END (?:[A-Z0-9]+ )*PRIVATE KEY(?: BLOCK)?-----|${KEY_HEAD}(?:(?:\s|\\[nr])+[A-Za-z0-9+/=]{20,})*(?:(?:\s|\\[nr])+[A-Za-z0-9+/]+={1,2})?`, "g");
@@ -5158,7 +5159,7 @@ function parseState(text) {
   const state = cleaned(data);
   return idsFit(state) ? state : "is damaged: a finding ID is there twice, or names no finding.";
 }
-function readState(id, path) {
+function readState(id) {
   const folder = resultsFolder(id);
   const damaged = (what) => ({
     path: `${folder}/${STATE}`,
@@ -5166,15 +5167,19 @@ function readState(id, path) {
     next: `use the Specstral version that wrote it; when the file is damaged, compare the F-##.md files of ${folder}/ with ## Findings, add each missing row, then delete that folder.`
   });
   try {
-    if (!lstatSync4(path).isFile()) return damaged("is no file.");
-    const state = parseState(readFileSync14(path, "utf8"));
+    if (!lstatSync4(STATE).isFile()) return damaged("is no file.");
+    const state = parseState(readFileSync14(STATE, "utf8"));
     return typeof state === "string" ? damaged(state) : state;
   } catch (error2) {
     const code2 = error2.code;
     return code2 === "ENOENT" || code2 === "ENOTDIR" ? void 0 : damaged(`cannot be read: ${code2}.`);
   }
 }
+function loadState2(root, id) {
+  return readResultsFolder(root, id, () => readState(id));
+}
 var isDamaged = (state) => state !== void 0 && "damaged" in state;
+var damagedRefusal = (state) => refuse("result-files", `${state.path} ${state.damaged}`, state.next);
 function highestInRecord(file) {
   if (!existsSync9(file)) return 0;
   const doc = parseDoc(file, readFileSync14(file, "utf8"));
@@ -5183,8 +5188,8 @@ function highestInRecord(file) {
 }
 function updateResults(project, unit, change) {
   return inResultsFolder(project.root, unit.id, () => {
-    const state = readState(unit.id, STATE) ?? { version: 1, results: [], findings: [], tries: [] };
-    if (isDamaged(state)) throw refuse("result-files", `${state.path} ${state.damaged}`, state.next);
+    const state = readState(unit.id) ?? { version: 1, results: [], findings: [], tries: [] };
+    if (isDamaged(state)) throw damagedRefusal(state);
     const highest = Math.max(highestInRecord(project.recordFile(unit)), ...state.findings.map((f) => Number(f.id.slice(2))));
     const results = { state, next: highest + 1, files: /* @__PURE__ */ new Map() };
     const out = change(results);
@@ -5302,9 +5307,13 @@ function refuseTemporary(root, id) {
   if (dir2 === common || currentBranch(root) !== void 0) return;
   throw refuse("result-worktree", "this folder is a temporary worktree with no branch, and the result would be removed with it.", `run the same command in ${shellWord(saveFolder(root, id))}.`);
 }
-function buildingUnit(project, id) {
+function knownUnit(project, id) {
   const unit = project.unit(id);
   if (!unit) throw refuse("unknown-unit", `${id} is not in this working tree.`, "check the ID with specstral status, or switch to its branch.");
+  return unit;
+}
+function buildingUnit(project, id) {
+  const unit = knownUnit(project, id);
   const state = project.status(unit);
   if (state !== "building") throw refuse("result-state", `${id} is ${state ?? "without a status"}, and result add needs it building.`, `check the ID and its state with specstral status ${id}.`);
   return unit;
@@ -5352,6 +5361,40 @@ function addVote(project, unit, step, finding, method) {
   });
   return line(vote.verdict);
 }
+function findingLine(f) {
+  const first2 = f.reports[0];
+  const wrong = [...new Set(f.reports.flatMap((r) => r.wrong))];
+  return [
+    `finding: ${f.id}`,
+    f.severity,
+    first2.confidence,
+    ...first2.preExisting ? ["pre-existing"] : [],
+    first2.lens,
+    first2.location,
+    `${f.bugClass}: ${first2.description}`,
+    ...f.rejected === void 0 ? [] : [`rejected: quote not found: ${f.rejected}`],
+    ...wrong.length === 0 ? [] : [`wrong citation: ${wrong.join(", ")}`]
+  ].join(" | ");
+}
+function stepLines(state, id, step, now) {
+  const results = state.results.filter((r) => r.step === step);
+  if (results.length === 0) return void 0;
+  const short = (commit) => commit.slice(0, 12);
+  const severity = (finding) => state.findings.find((f) => f.id === finding).severity;
+  const votes = results.flatMap((r) => r.vote ? [r.vote] : []);
+  return [
+    `results: ${id} ${step}`,
+    ...results.map((r) => `agent: ${r.agent} at ${short(r.head)}${r.client === void 0 ? "" : ` client ${short(r.client)}`}, later commit: ${r.head === now.head && r.client === now.client ? "no" : "yes"}`),
+    ...state.findings.filter((f) => f.reports[0].step === step).map(findingLine),
+    ...votes.map((v) => `vote: ${v.finding} | ${v.method} | ${v.verdict} | ${v.severity}${v.test === void 0 ? "" : ` | test: ${v.test}`}`),
+    ...results.flatMap((r) => r.answers.map((a) => `answer: ${a.id} | ${a.text}`)),
+    ...results.flatMap((r) => r.again.map((finding) => `again: ${finding} | ${r.agent} | ${severity(finding)}`)),
+    ...results.flatMap((r) => r.notRead.map((file) => `not read: ${file} | ${r.agent}`)),
+    ...results.flatMap((r) => r.rotate.map((text) => `rotate: ${text}`)),
+    ...votes.flatMap((v) => v.otherDefect === void 0 ? [] : [`other defect: ${v.finding} ${v.method} | ${v.otherDefect}`]),
+    `folder: ${resultsFolder(id)}/`
+  ];
+}
 function noExtra(extra) {
   if (extra.length > 0) throw usage(`unexpected argument "${clean(extra[0])}".`);
 }
@@ -5373,12 +5416,29 @@ function verifierArgs([finding, name, ...extra], checks) {
   if (checks !== void 0) throw usage("--checks is an option of reviewer, not of verifier.");
   return (project, unit, step) => addVote(project, unit, step, finding, method);
 }
+function checkUnitStep(id, step) {
+  if (!/^[MQ]-\d{3,}$/.test(id)) throw usage(`"${clean(id)}" is not a milestone or quick ID.`);
+  if (!SLUG.test(step) || step.length > SLUG_MAX) throw usage(`the step "${clean(step)}" is no lowercase slug of at most ${SLUG_MAX} characters, for example review-1.`);
+}
+function runList(argv2, cwd2) {
+  const [id, step, ...extra] = parse(argv2, []).positionals;
+  if (id === void 0 || step === void 0) throw usage("result list needs <ID> <step>.");
+  checkUnitStep(id, step);
+  noExtra(extra);
+  const project = writableProject(cwd2);
+  knownUnit(project, id);
+  const state = loadState2(project.root, id);
+  if (isDamaged(state)) throw damagedRefusal(state);
+  const lines2 = state && stepLines(state, id, step, commits(project.root, readWorkspace(project)));
+  if (lines2) return lines2.join("\n");
+  const steps = [...new Set(state?.results.map((r) => r.step))];
+  throw refuse("result-step", `${id} has no saved result of the step ${step}.`, steps.length > 0 ? `use a step that has one: ${steps.join(", ")}.` : `no step of ${id} has one; start the agents of the step, then list it again.`);
+}
 function runAdd(argv2, cwd2) {
   const { positionals, checks } = parse(argv2, ["checks"]);
   const [id, step, agent, ...rest] = positionals;
   if (id === void 0 || step === void 0 || agent === void 0) throw usage("result add needs <ID> <step>, then reviewer '<lens set>' or verifier <F-##> <method>.");
-  if (!/^[MQ]-\d{3,}$/.test(id)) throw usage(`"${clean(id)}" is not a milestone or quick ID.`);
-  if (!SLUG.test(step) || step.length > SLUG_MAX) throw usage(`the step "${clean(step)}" is no lowercase slug of at most ${SLUG_MAX} characters, for example review-1.`);
+  checkUnitStep(id, step);
   if (agent !== "reviewer" && agent !== "verifier") throw usage(`"${clean(agent)}" is no agent of result add: reviewer, verifier.`);
   const add2 = agent === "reviewer" ? reviewerArgs(rest, checks) : verifierArgs(rest, checks);
   refuseTemporary(findRoot(cwd2), id);
@@ -5390,7 +5450,8 @@ function runResult(argv2, cwd2) {
   const [action, ...rest] = argv2;
   try {
     if (action === "add") return runAdd(rest, cwd2);
-    throw usage(action === void 0 ? "result needs an action: add." : `"${clean(action)}" is no action of result: add.`);
+    if (action === "list") return runList(rest, cwd2);
+    throw usage(action === void 0 ? "result needs an action: add, list." : `"${clean(action)}" is no action of result: add, list.`);
   } catch (error2) {
     if (error2 instanceof Error) error2.message = cleanLines2(error2.message);
     if (error2 instanceof CliError) error2.next = cleanLines2(error2.next);
@@ -8648,6 +8709,7 @@ var USAGE = `Usage:
   specstral quote < lines "[<base>:]<file>:<line> <quote>"
   specstral result add <ID> <step> reviewer '<lens set>' [--checks F-##,F-##] < result
   specstral result add <ID> <step> verifier <F-##> <any|reproduce|trace|spec> < result
+  specstral result list <ID> <step>
   specstral target [<arg>]
   specstral baseline <scan|units|lookup|next|record|report> [<path>] [--budget <n>] [--all-lenses] [--max <n>] [--input <file>]
   specstral workspace release <ID>

@@ -6,7 +6,8 @@ import { CliError, refuse, usage } from '../issues.ts';
 import { Project, SLUG, SLUG_MAX, findRoot, type Unit } from '../project.ts';
 import { LENSES, METHOD_NAMES, readReview, readVote, type Method, type Vote } from '../results/form.ts';
 import { ResultQuotes, checkAnswers, checkFindings, checkVote } from '../results/quotes.ts';
-import { clean, isFirstTry, isId, saveReview, saveVote, updateResults, type Source } from '../results/state.ts';
+import { resultsFolder } from '../results/folder.ts';
+import { clean, damagedRefusal, isDamaged, isFirstTry, isId, loadState, saveReview, saveVote, updateResults, type Finding, type Source, type State } from '../results/state.ts';
 import { clientGit, readWorkspace, shellWord, type Workspace } from '../workspace.ts';
 
 // `specstral result` (.specstral/architecture/review-results.md): the result of a reviewer or a verifier
@@ -38,15 +39,20 @@ function refuseTemporary(root: string, id: string): void {
   throw refuse('result-worktree', 'this folder is a temporary worktree with no branch, and the result would be removed with it.', `run the same command in ${shellWord(saveFolder(root, id))}.`);
 }
 
-function buildingUnit(project: Project, id: string): Unit {
+function knownUnit(project: Project, id: string): Unit {
   const unit = project.unit(id);
   if (!unit) throw refuse('unknown-unit', `${id} is not in this working tree.`, 'check the ID with specstral status, or switch to its branch.');
+  return unit;
+}
+
+function buildingUnit(project: Project, id: string): Unit {
+  const unit = knownUnit(project, id);
   const state = project.status(unit);
   if (state !== 'building') throw refuse('result-state', `${id} is ${state ?? 'without a status'}, and result add needs it building.`, `check the ID and its state with specstral status ${id}.`);
   return unit;
 }
 
-// The commits that the agent read; none in a repo with no commit.
+// The commits that are HEAD now; none in a repo with no commit.
 function commits(root: string, ws: Workspace | undefined): Pick<Source, 'head' | 'client'> {
   const hasClient = ws !== undefined && !['invalid', 'missing', 'not-repo'].includes(ws.problem?.kind ?? '');
   const client = hasClient ? clientGit(ws.dir, ['rev-parse', '--verify', '--quiet', 'HEAD']).stdout.trim() : '';
@@ -97,6 +103,44 @@ function addVote(project: Project, unit: Unit, step: string, finding: string, me
   return line(vote.verdict);
 }
 
+// The line of a finding: its place and text from its first report, and its highest severity.
+function findingLine(f: Finding): string {
+  const first = f.reports[0]!;
+  const wrong = [...new Set(f.reports.flatMap((r) => r.wrong))];
+  return [
+    `finding: ${f.id}`,
+    f.severity,
+    first.confidence,
+    ...(first.preExisting ? ['pre-existing'] : []),
+    first.lens,
+    first.location,
+    `${f.bugClass}: ${first.description}`,
+    ...(f.rejected === undefined ? [] : [`rejected: quote not found: ${f.rejected}`]),
+    ...(wrong.length === 0 ? [] : [`wrong citation: ${wrong.join(', ')}`]),
+  ].join(' | ');
+}
+
+// The short lines of one step; undefined when it has no saved result.
+function stepLines(state: State, id: string, step: string, now: Pick<Source, 'head' | 'client'>): string[] | undefined {
+  const results = state.results.filter((r) => r.step === step);
+  if (results.length === 0) return undefined;
+  const short = (commit: string) => commit.slice(0, 12);
+  const severity = (finding: string) => state.findings.find((f) => f.id === finding)!.severity;
+  const votes = results.flatMap((r) => (r.vote ? [r.vote] : []));
+  return [
+    `results: ${id} ${step}`,
+    ...results.map((r) => `agent: ${r.agent} at ${short(r.head)}${r.client === undefined ? '' : ` client ${short(r.client)}`}, later commit: ${r.head === now.head && r.client === now.client ? 'no' : 'yes'}`),
+    ...state.findings.filter((f) => f.reports[0]!.step === step).map(findingLine),
+    ...votes.map((v) => `vote: ${v.finding} | ${v.method} | ${v.verdict} | ${v.severity}${v.test === undefined ? '' : ` | test: ${v.test}`}`),
+    ...results.flatMap((r) => r.answers.map((a) => `answer: ${a.id} | ${a.text}`)),
+    ...results.flatMap((r) => r.again.map((finding) => `again: ${finding} | ${r.agent} | ${severity(finding)}`)),
+    ...results.flatMap((r) => r.notRead.map((file) => `not read: ${file} | ${r.agent}`)),
+    ...results.flatMap((r) => r.rotate.map((text) => `rotate: ${text}`)),
+    ...votes.flatMap((v) => (v.otherDefect === undefined ? [] : [`other defect: ${v.finding} ${v.method} | ${v.otherDefect}`])),
+    `folder: ${resultsFolder(id)}/`,
+  ];
+}
+
 type Add = (project: Project, unit: Unit, step: string) => string;
 
 function noExtra(extra: string[]): void {
@@ -123,12 +167,32 @@ function verifierArgs([finding, name, ...extra]: string[], checks: string | unde
   return (project, unit, step) => addVote(project, unit, step, finding, method);
 }
 
+function checkUnitStep(id: string, step: string): void {
+  if (!/^[MQ]-\d{3,}$/.test(id)) throw usage(`"${clean(id)}" is not a milestone or quick ID.`);
+  if (!SLUG.test(step) || step.length > SLUG_MAX) throw usage(`the step "${clean(step)}" is no lowercase slug of at most ${SLUG_MAX} characters, for example review-1.`);
+}
+
+// Reads only: no lock and no write, and the unit can have any state.
+function runList(argv: string[], cwd: string): string {
+  const [id, step, ...extra] = parse(argv, []).positionals;
+  if (id === undefined || step === undefined) throw usage('result list needs <ID> <step>.');
+  checkUnitStep(id, step);
+  noExtra(extra);
+  const project = writableProject(cwd);
+  knownUnit(project, id);
+  const state = loadState(project.root, id);
+  if (isDamaged(state)) throw damagedRefusal(state);
+  const lines = state && stepLines(state, id, step, commits(project.root, readWorkspace(project)));
+  if (lines) return lines.join('\n');
+  const steps = [...new Set(state?.results.map((r) => r.step))];
+  throw refuse('result-step', `${id} has no saved result of the step ${step}.`, steps.length > 0 ? `use a step that has one: ${steps.join(', ')}.` : `no step of ${id} has one; start the agents of the step, then list it again.`);
+}
+
 function runAdd(argv: string[], cwd: string): string {
   const { positionals, checks } = parse(argv, ['checks']);
   const [id, step, agent, ...rest] = positionals;
   if (id === undefined || step === undefined || agent === undefined) throw usage("result add needs <ID> <step>, then reviewer '<lens set>' or verifier <F-##> <method>.");
-  if (!/^[MQ]-\d{3,}$/.test(id)) throw usage(`"${clean(id)}" is not a milestone or quick ID.`);
-  if (!SLUG.test(step) || step.length > SLUG_MAX) throw usage(`the step "${clean(step)}" is no lowercase slug of at most ${SLUG_MAX} characters, for example review-1.`);
+  checkUnitStep(id, step);
   if (agent !== 'reviewer' && agent !== 'verifier') throw usage(`"${clean(agent)}" is no agent of result add: reviewer, verifier.`);
   const add = agent === 'reviewer' ? reviewerArgs(rest, checks) : verifierArgs(rest, checks);
   refuseTemporary(findRoot(cwd), id);
@@ -142,7 +206,8 @@ export function runResult(argv: string[], cwd: string): string {
   const [action, ...rest] = argv;
   try {
     if (action === 'add') return runAdd(rest, cwd);
-    throw usage(action === undefined ? 'result needs an action: add.' : `"${clean(action)}" is no action of result: add.`);
+    if (action === 'list') return runList(rest, cwd);
+    throw usage(action === undefined ? 'result needs an action: add, list.' : `"${clean(action)}" is no action of result: add, list.`);
   } catch (error) {
     // A refusal can hold text of an agent, of a file, or of the command line.
     if (error instanceof Error) error.message = cleanLines(error.message);

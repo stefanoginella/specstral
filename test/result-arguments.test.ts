@@ -2,9 +2,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { ALL_READ, CHECKED, CORRECTNESS, EMPTY_TITLE, RESULTS, ROOT, TRACE, addResult, refusal, review, reviewProject, saved } from './helpers.ts';
+import { ALL_READ, CHECKED, CORRECTNESS, EMPTY_TITLE, RESULTS, ROOT, TRACE, addResult, refusal, review, reviewProject, run, saved } from './helpers.ts';
 
-// The command line of `specstral result add`, and the lens names that it knows
+// The command lines of `specstral result`, and the lens names that it knows
 // (.specstral/architecture/review-results.md ## Verb).
 
 const LENSES = [...readFileSync(join(ROOT, 'plugin/agents/reviewer.md'), 'utf8').split('\n## Lenses\n')[1]!.split('\n## ')[0]!.matchAll(/^### (.+)$/gm)].map((m) => m[1]!);
@@ -58,4 +58,14 @@ test('M-048.AC-01: a re-review can answer a finding that has no saved result', (
   const root = reviewProject();
   const answer = ['F-07: closed: npm test passed after the fix', CHECKED, ALL_READ, ''].join('\n');
   assert.equal(saved(root, ['M-001', 'review-2', 'reviewer', 'combined', '--checks', 'F-07'], answer), 'saved: no findings');
+});
+
+test('M-048.AC-05: a wrong command line of result list is a usage error', () => {
+  const root = reviewProject();
+  for (const args of [[], ['M-001'], ['I-001', 'review-1'], ['M-001', '../review'], ['M-001', 'review-1', 'extra'], ['M-001', 'review-1', '--checks', 'F-01']]) {
+    const result = run(['result', 'list', ...args], root);
+    assert.equal(result.status, 2, `${args.join(' ')}: ${result.stderr}`);
+    assert.equal(result.stdout, '');
+    assert.match(result.stderr, /^usage: /);
+  }
 });

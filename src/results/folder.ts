@@ -98,6 +98,12 @@ export function inResultsFolder<T>(root: string, id: string, use: () => T): T {
   return inFolder(root, [...PARENTS, id], true, () => holdLock(LOCK, use, held, LOCK_TIMEOUT_MS))!;
 }
 
+// Runs `read` in the results folder of the unit, with no lock; undefined when the folder is missing. A
+// link on the way is refused, so that no file from outside the project counts as a saved result.
+export function readResultsFolder<T>(root: string, id: string, read: () => T): T | undefined {
+  return inFolder(root, [...PARENTS, id], false, read);
+}
+
 // Removes the results folder of the unit. Returns why it could not, or undefined when no folder is left.
 export function removeResults(root: string, id: string): string | undefined {
   try {
