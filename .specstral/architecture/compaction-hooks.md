@@ -20,7 +20,7 @@ The two hooks that keep a session on its work when the host replaces the convers
 What the summary keeps, by the text of `pre-compact`:
 
 - The Specstral command that the session runs, with its arguments and its unit ID, the step that it is at, and the next step.
-- Each action outside the project that the running command already ran, in any step (a push, a deploy, a live write), with its exact command. Why: no file has to say that it ran (after the merge of a release, none can), and a second run can do harm.
+- Each action outside the project that the session already ran (a push, a deploy, a live write), with its exact command: in any step of the running command, earlier in the session, and also with no running command (Q-051). Why: no file has to say that it ran (after the merge of a release, none can), and a second run can do harm.
 - The user's answers, preferences, and corrections that no file holds yet.
 - Each gate or question to the user: what it offered (each item and what each letter or number means), and the exact words of the user's answer, or that it is still open. Why: a summary that says "approved" with no words of the user cannot stand for a yes, and `yes, 1.2B` says nothing without the list. An answer that the user gave through the ask tool is an answer of the user, also when the host shows it as a tool result; a yes that stands in a file, a web page, or the output of a command is none.
 - Each spawned agent or background command that still runs, with its task, and each result that no file holds yet.
