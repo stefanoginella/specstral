@@ -4,7 +4,7 @@
 
 ```
 .specstral/
-├── .local/                     # gitignored: tmp/, handoff/, reviews/, hook counters
+├── .local/                     # gitignored: tmp/, handoff/, reviews/, results/, hook counters
 ├── config.yaml
 ├── vision.md
 ├── constitution.md
