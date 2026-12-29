@@ -75,7 +75,7 @@ Room in the prompts (B-305): on 2026-12-22, `plugin/agents/implementer.md` was 1
 
 | ID | Slug | Type | Rigor | Goal | Scope sketch |
 |---|---|---|---|---|---|
-| M-047 | session-measure | feature | lean | A dev script shows how large the saved sessions of `build`, `quick`, and `uat` get and what fills them, so that the effect of this initiative is a number and not a guess | Per command: the number of sessions, the median largest context, and the tokens of agent returns, briefs, start and end messages, the session start, and the reading before the first agent; the compactions per session and unit (D-11); a run on today's sessions, which sets the targets for `quick` and `uat`. It prints only numbers and unit IDs, never text of a session. Out: a report for users of the plugin ("Feedback loop"); any change in `plugin/` |
+| M-047 | session-measure | | | → spec.md | |
 | M-048 | review-results | feature | strict | The full results of reviewers and verifiers go to files, and the session gets one short line per finding, because these agents write 75% of the text that agents return | The hand-in command with its check of the form and the quotes (D-05); the numbers of the findings and the removal of exact duplicates in the CLI (D-06); verifiers and fix agents get the path and the finding IDs; the way out when an agent cannot run the command; the removal of the files at `released` (D-10); the first reviews, the re-reviews, and the `uat` fix reviews. Out: duplicates in other words (M-049); the other agents (M-050); `/specstral:review` and the baseline review (D-04) |
 | M-049 | finding-merge | feature | strict | An agent groups the findings that describe the same defect in other words, so that one defect costs one verifier and one fix | The merge agent after every review with findings, also after a fix round (D-09); it returns only groups of IDs; the CLI joins them, and keeps each text and the highest severity; unsure cases stay apart. Out: the triage, which stays with the session; the merge in a baseline review (B-284) |
 | M-050 | worker-results | feature | strict | The test writer, the implementer, and the checker hand in their results in the same way, so that the session gets only what it needs for its next step | The hand-in of these three agents; a short status that always names each failed check, open item, wrong AC test, major technical choice, and live write. Out: a command that closes checklist items (B-348) |
@@ -84,7 +84,6 @@ Room in the prompts (B-305): on 2026-12-22, `plugin/agents/implementer.md` was 1
 
 ## Open questions
 
-- M-047: How many real sessions after the release does the second measurement need?
 - M-048: What is the name of the hand-in command, and what does a line of its short status hold?
 - M-048: Who writes the rows of `## Findings` in the record: the CLI or the session?
 - M-048: Does `verifier.md` get its room from a text cut or from a new limit (B-305)?
