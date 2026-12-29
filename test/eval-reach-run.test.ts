@@ -6,7 +6,7 @@ import { reachRun } from '../scripts/eval-suite.ts';
 // The lines of a reach run (.specstral/architecture/eval-reach.md ## Files and driver): each listed case with the
 // rules that reached it, and a skipped heavy case with no recorded cost named as such.
 
-const info = (name: string, command: string, o: Partial<CaseInfo> = {}): CaseInfo => ({ name, command, tags: [], states: [], fixtureDirs: [], plugins: ['../../plugin', '../../scripts/eval-tools'], pubhost: false, gh: false, ...o });
+const info = (name: string, command: string, o: Partial<CaseInfo> = {}): CaseInfo => ({ name, command, tags: [], states: [], fixtureDirs: [], plugins: ['../../plugin', '../../scripts/eval-tools'], pubhost: false, gh: false, resultRefuse: false, ...o });
 const recorded = (name: string, cost: number, r: Partial<RecordedRun> = {}): RecordedRun[] => [{ run: `r/${name}#1`, at: '2026-01-01', cost, secs: 10, files: ['references/start.md'], agents: [], verbs: [], ...r }];
 const plus = (path: string, text: string): Change => ({ path, lines: [{ sign: '+', text, line: 1 }] });
 const INPUT: Omit<ReachInput, 'changes'> = {

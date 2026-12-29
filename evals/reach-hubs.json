@@ -28,7 +28,7 @@
   {
    "bullet": "The argument",
    "lines": ["- The argument, after the unit ID", "- A path to a file in `.specstral/.local/handoff/`", "- Other text, when the command continues", "A rerun continues from the unit's files"],
-   "cases": ["plan-handoff", "plan-resume", "release-resume", "review-lean-plausible", "review-lean-verifier", "review-resec-lean", "review-resec-strict", "review-unproven"]
+   "cases": ["plan-handoff", "plan-resume", "release-resume", "review-lean-plausible", "review-lean-verifier", "review-resec-lean", "review-resec-strict", "review-unproven", "review-result-resume"]
   },
   {
    "bullet": "Temporary files",
@@ -194,7 +194,7 @@
   {
    "bullet": "Order: set building, resume",
    "lines": ["- The order", "1. `specstral set"],
-   "cases": ["build-lean", "build-guard", "build-design", "review-docs", "build-choices-resume", "build-unfinished-item", "build-unfinished-first"]
+   "cases": ["build-lean", "build-guard", "build-design", "review-docs", "build-choices-resume", "build-unfinished-item", "build-unfinished-first", "review-result-resume"]
   },
   {
    "bullet": "Order: checklist and HOW questions",

@@ -208,7 +208,7 @@ When a secret value still shows up in the agent's output, the agent records a `r
 ## Files
 
 - `.specstral/`: the vision, architecture, testing rules, roadmap, initiatives, milestones, and quicks. Tracked in git.
-- `.specstral/.local/`: local state, gitignored.
+- `.specstral/.local/`: local state, gitignored. It also holds the [review results](docs/commands.md#how-commands-work) of each build, quick, and uat.
 - `AGENTS.md`: a managed block with the project rules for every session. `CLAUDE.md` loads it.
 
 ## Documentation

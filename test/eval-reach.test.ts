@@ -65,7 +65,7 @@ test('the map keeps the 3 newest runs of a case and replaces a run with the same
 
 test('a case file gives its command, tags, states, fixture folders, plugins, pubhost use, and gh stub use', () => {
   const c = caseInfo('x', 'tags: [smoke, full, core]\nplugins: ["../../plugin", "../../scripts/eval-tools"]\nexecution:\n  prompt: "/specstral:build M-001"\n# pubhost log\n', 'exec bash "$(dirname "$0")/../_fixture/sample.sh" landing-defined\ncp -R ../_fixture/workspace/. .\n');
-  assert.deepEqual(c, { name: 'x', command: 'build', tags: ['smoke', 'full', 'core'], states: ['landing-defined'], fixtureDirs: ['workspace'], plugins: ['../../plugin', '../../scripts/eval-tools'], pubhost: true, gh: false });
+  assert.deepEqual(c, { name: 'x', command: 'build', tags: ['smoke', 'full', 'core'], states: ['landing-defined'], fixtureDirs: ['workspace'], plugins: ['../../plugin', '../../scripts/eval-tools'], pubhost: true, gh: false, resultRefuse: false });
   assert.equal(caseInfo('y', '# no gh write, no pr comment\n', 'cat > .git/eval-gh.json <<JSON\n').gh, true);
   assert.equal(caseInfo('y', '# no gh write: gh pr comment never runs\n', '').gh, false);
 });
@@ -95,7 +95,7 @@ test('the hub check names a line with no entry, an entry with no line, and an un
 });
 
 const info = (name: string, command: string, extra: Partial<CaseInfo> = {}): CaseInfo =>
-  ({ name, command, tags: ['smoke', 'full'], states: [], fixtureDirs: [], plugins: ['../../plugin', '../../scripts/eval-tools'], pubhost: false, gh: false, ...extra });
+  ({ name, command, tags: ['smoke', 'full'], states: [], fixtureDirs: [], plugins: ['../../plugin', '../../scripts/eval-tools'], pubhost: false, gh: false, resultRefuse: false, ...extra });
 
 test('each command with cases needs a core case', () => {
   assert.deepEqual(coreProblems([info('a', 'build', { tags: ['core'] }), info('b', 'build'), info('c', 'plan')]), ['no core case for plan']);
@@ -250,6 +250,13 @@ test('case files, fixture lines and folders, and the eval tools reach their case
   assert.deepEqual(gh('scripts/eval-tools/bin/gh'), ['review-pr']);
   assert.deepEqual(gh('scripts/eval-tools/gh/cli.ts'), ['review-pr']);
   assert.deepEqual(Object.keys(reached([plus('scripts/eval-tools-noask/bin/git', 'x')])), ['plan-a']);
+});
+
+test('the eval specstral tool reaches only the cases whose files name its state file', () => {
+  const read = (name: string): CaseInfo => caseInfo(name, readFileSync(join(ROOT, 'evals', name, 'case.yaml'), 'utf8'), readFileSync(join(ROOT, 'evals', name, 'scaffold.sh'), 'utf8'));
+  const cases = [...CASES, read('review-result-fallback'), read('review-result-resume')];
+  const out = reach({ changes: [plus('scripts/eval-tools/bin/specstral', 'x')], cases, map: MAP, hubs: HUBS, sampleText: SAMPLE });
+  assert.deepEqual([...out.keys()], ['review-result-fallback']);
 });
 
 test('the reach plan runs the longest recorded case first, a case with no recorded run before all', () => {

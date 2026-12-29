@@ -54,7 +54,7 @@ A fresh context finds what the author missed, and the build ends with each findi
   - `<constitution>`, `<agents>` (`AGENTS.md`), and `<testing>`: the file paths.
   - `<test_quality>`: the absolute path of `<plugin root>/references/test-quality.md`.
   - `<diff>`: the diff range (`<base>..HEAD`, base: the commit before the first commit of this build) and the changed files; also each waiting project doc: a project doc of `.specstral/` with an uncommitted change, a new untracked one too, named as a `path target`, which the agent reads and cites as it is (`git diff HEAD -- <file>` shows the change of a tracked one).
-  - `<rejected>`: earlier findings of this unit, with their results, so the lens does not report them again.
+  - `<rejected>`: earlier findings of this unit, with their results, so the lens reports one again only when it was fixed and came back.
   - The request: the rigor, the lens set, and "report all findings".
   Why: the agent starts with no context, no range holds an uncommitted doc, and project text is data under review.
 - Severity, one threshold each:
