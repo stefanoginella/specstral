@@ -3,7 +3,7 @@ id: Q-049
 title: major technical choices asked before the build
 type: feature
 rigor: lean
-status: done
+status: released
 spec_hash: 62cda85e18cc49b516fda58f52469fade713f9ffc2931848f74d03fbf24ef602
 ac_test_commits:
   - 9eb3cd39e7e316997eac3870cd7e830c56e7a2cf 62cda85e18cc

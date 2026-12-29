@@ -5,7 +5,7 @@ type: feature
 rigor: strict
 changelog:
   - "Fixed: When Claude Code compacts a session in a Specstral project, the summary now also keeps the pushes, deploys, and live writes that ran outside a Specstral command, so the session does not run them a second time."
-status: done
+status: released
 spec_hash: b9d98fc66f2141abb40022d466ce70bf2634add3b3a0eba46318a91c38f9b570
 ac_test_commits:
   - 9c56703f77cf030adeb2667929ae520a3d3e71a4 e36f8169410b

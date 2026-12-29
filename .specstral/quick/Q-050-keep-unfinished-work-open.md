@@ -3,7 +3,7 @@ id: Q-050
 title: keep unfinished build work open
 type: feature
 rigor: lean
-status: done
+status: released
 spec_hash: 035157df2902d1c4803b254885d8b0d6f62533fbea90c2470a80ed396cd880ed
 ac_test_commits:
   - 7e8f77cb2a127500a55e09bb70e57f54a85961a6 a24d5326035d
