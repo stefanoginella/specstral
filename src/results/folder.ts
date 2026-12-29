@@ -69,8 +69,10 @@ function inFolder<T>(root: string, names: string[], create: boolean, use: () => 
 }
 
 // Writes a file of the working directory under a temporary name, then renames it: a link at its place
-// is replaced, not followed, and a crash keeps the last good file.
+// is replaced, not followed, and a crash keeps the last good file. A name with a path would leave the
+// folder.
 export function writeWhole(name: string, text: string): void {
+  if (!/^[\w.-]+$/.test(name)) throw new Error(`"${name}" is no plain file name of a saved result.`);
   const tmp = `.${name}.${process.pid}.tmp`;
   rmSync(tmp, { force: true });
   try {

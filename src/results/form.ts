@@ -7,13 +7,15 @@ import { SEVERITIES, type Severity } from '../baseline/state.ts';
 // the form is a problem, so that no part of a finding is lost without a notice. The texts and the
 // problem lines are as the agent wrote them: the caller redacts them, then escapes control characters.
 
-const CONFIDENCES = ['high', 'medium', 'low'] as const;
+// The lens names of plugin/agents/reviewer.md ## Lenses.
+export const LENSES = ['spec/intent', 'correctness', 'security', 'simplicity', 'test quality', 'performance', 'UI/a11y', 'data/API contract', 'agent instructions', 'documentation quality'] as const;
+export const CONFIDENCES = ['high', 'medium', 'low'] as const;
 const YES_NO = ['yes', 'no'] as const;
-const VERDICTS = ['confirmed', 'plausible', 'refuted'] as const;
+export const VERDICTS = ['confirmed', 'plausible', 'refuted'] as const;
 const MAX_DESCRIPTION = 250;
 
 export interface Block {
-  lens: string;
+  lens: (typeof LENSES)[number];
   location: string;
   // As given, also in backticks: only the caller knows whether the code line holds them (unwrap).
   quote: string;
@@ -180,7 +182,7 @@ export function readReview(input: string, checks: readonly string[] = []): Read<
     const length = [...description].length;
     if (length > MAX_DESCRIPTION) problems.push(`${at('description')}: ${length} characters, at most ${MAX_DESCRIPTION}`);
     return {
-      lens: get('lens'),
+      lens: fixed('lens', LENSES)!,
       location: get('location'),
       quote: joined(fields.get('quote')),
       bugClass: get('bug class'),

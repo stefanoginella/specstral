@@ -1,12 +1,13 @@
 import { existsSync, lstatSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { redact } from '../baseline/patterns.ts';
+import { METHODS } from '../baseline/record.ts';
 import { SEVERITIES, type Severity } from '../baseline/state.ts';
 import { escapeControl, refuse } from '../issues.ts';
 import { contentLines, findSection, parseDoc } from '../markdown.ts';
 import type { Project, Unit } from '../project.ts';
 import { inResultsFolder, resultsFolder, writeWhole } from './folder.ts';
-import type { Block, Method, Review, Vote } from './form.ts';
+import { CONFIDENCES, LENSES, VERDICTS, type Block, type Method, type Review, type Vote } from './form.ts';
 
 // The saved results of one unit (.specstral/architecture/review-results.md ## Numbers and findings
 // that come back, ## Files): state.json, which only the CLI reads, and one Markdown file per finding
@@ -112,6 +113,71 @@ function cleaned<T>(value: T): T {
 
 const cleanLines = (text: string) => redacted(text).replace(/[^\n\t]+/g, escapeControl);
 
+// The form of a loaded state. A cloned repo can track a crafted one, and an ID from it becomes a file
+// name, so each value that the code uses is checked before the cast.
+type Check = (value: unknown) => boolean;
+const isText: Check = (v) => typeof v === 'string';
+// At most 9 digits, so that the next number is exact.
+const isId: Check = (v) => typeof v === 'string' && /^F-\d{2,9}$/.test(v);
+const oneOf = (values: readonly unknown[]): Check => (v) => values.includes(v);
+const optional = (check: Check): Check => (v) => v === undefined || check(v);
+const listOf = (check: Check): Check => (v) => Array.isArray(v) && v.every(check);
+const shape = <T>(checks: Record<keyof T, Check>): Check => (v) => typeof v === 'object' && v !== null && Object.entries<Check>(checks).every(([key, check]) => check((v as Record<string, unknown>)[key]));
+
+const isReport = shape<Required<Report>>({
+  step: isText,
+  agent: isText,
+  lens: oneOf(LENSES),
+  location: isText,
+  quote: isText,
+  confidence: oneOf(CONFIDENCES),
+  preExisting: (v) => typeof v === 'boolean',
+  description: isText,
+  threatModel: optional(isText),
+  rationale: isText,
+  wrong: listOf(isText),
+});
+const isFinding = shape<Required<Finding>>({
+  id: isId,
+  severity: oneOf(SEVERITIES),
+  bugClass: isText,
+  fingerprint: optional(isText),
+  rejected: optional(isText),
+  reports: (v) => listOf(isReport)(v) && (v as unknown[]).length > 0,
+});
+const isVote = shape<Required<SavedVote>>({
+  finding: isId,
+  method: oneOf(['any', ...Object.keys(METHODS)]),
+  verdict: oneOf(VERDICTS),
+  severity: oneOf(SEVERITIES),
+  test: optional(oneOf(['red', 'green'])),
+  otherDefect: optional(isText),
+});
+const isSaved = shape<Required<Saved>>({
+  step: isText,
+  agent: isText,
+  head: isText,
+  client: optional(isText),
+  again: listOf(isId),
+  answers: listOf(shape<Saved['answers'][number]>({ id: isId, text: isText })),
+  checked: optional(isText),
+  notRead: listOf(isText),
+  rotate: listOf(isText),
+  vote: optional(isVote),
+});
+const isState = shape<State>({
+  version: oneOf([1]),
+  results: listOf(isSaved),
+  findings: listOf(isFinding),
+  tries: listOf(shape<State['tries'][number]>({ step: isText, agent: isText })),
+});
+
+// Each finding has its own ID, and each finding that a result names is there.
+function idsFit({ findings, results }: State): boolean {
+  const ids = new Set(findings.map((f) => f.id));
+  return ids.size === findings.length && results.every((r) => [...r.again, ...(r.vote ? [r.vote.finding] : [])].every((id) => ids.has(id)));
+}
+
 function parseState(text: string): State | string {
   let data: Partial<State> | null;
   try {
@@ -121,7 +187,10 @@ function parseState(text: string): State | string {
   }
   if (typeof data !== 'object' || data === null) return 'is damaged: it holds no state.';
   if (data.version !== 1) return `has the version ${clean(JSON.stringify(data.version) ?? 'none')}, and this Specstral reads version 1.`;
-  return [data.results, data.findings, data.tries].every(Array.isArray) ? (data as State) : 'is damaged: a list is missing.';
+  if (!isState(data)) return 'is damaged: a value is missing or has a wrong form.';
+  // Its texts can come from another writer than this module.
+  const state = cleaned(data as State);
+  return idsFit(state) ? state : 'is damaged: a finding ID is there twice, or names no finding.';
 }
 
 function readState(id: string, path: string): State | undefined | Damaged {
