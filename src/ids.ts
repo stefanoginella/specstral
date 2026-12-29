@@ -1,7 +1,7 @@
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmdirSync, writeFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { NO_SIGNATURE, git, gitBytes, gitLines, worktrees, commonDir } from './git.ts';
-import { refuse } from './issues.ts';
+import { refuse, type CliError } from './issues.ts';
 import { parseDoc } from './markdown.ts';
 import { milestoneRows, parseUnitName, statOf } from './project.ts';
 
@@ -19,8 +19,8 @@ function sleep(ms: number): void {
   Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
 }
 
-export function withLock<T>(gitCommonDir: string, fn: () => T, timeoutMs = 10_000): T {
-  const lock = join(gitCommonDir, LOCK_NAME);
+// Runs `fn` while this process holds the lock folder; `held` is the refusal when another one keeps it.
+export function holdLock<T>(lock: string, fn: () => T, held: () => CliError, timeoutMs: number): T {
   const deadline = Date.now() + timeoutMs;
   for (;;) {
     try {
@@ -28,9 +28,7 @@ export function withLock<T>(gitCommonDir: string, fn: () => T, timeoutMs = 10_00
       break;
     } catch (error) {
       if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error;
-      if (Date.now() >= deadline) {
-        throw refuse('id-lock', `the ID lock ${lock} is still held after ${Math.round(timeoutMs / 1000)} s.`, `wait for the other specstral process, or remove ${lock} when no specstral process runs.`);
-      }
+      if (Date.now() >= deadline) throw held();
       sleep(25 + Math.random() * 25);
     }
   }
@@ -39,6 +37,12 @@ export function withLock<T>(gitCommonDir: string, fn: () => T, timeoutMs = 10_00
   } finally {
     rmdirSync(lock);
   }
+}
+
+export function withLock<T>(gitCommonDir: string, fn: () => T, timeoutMs = 10_000): T {
+  const lock = join(gitCommonDir, LOCK_NAME);
+  const held = () => refuse('id-lock', `the ID lock ${lock} is still held after ${Math.round(timeoutMs / 1000)} s.`, `wait for the other specstral process, or remove ${lock} when no specstral process runs.`);
+  return holdLock(lock, fn, held, timeoutMs);
 }
 
 // The `.specstral/` trees of all refs and of each worktree's HEAD, each unique tree once.

@@ -1134,8 +1134,7 @@ var HIGH_WATER_NAME = "specstral-ids";
 function sleep(ms) {
   Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
 }
-function withLock(gitCommonDir, fn, timeoutMs = 1e4) {
-  const lock = join4(gitCommonDir, LOCK_NAME);
+function holdLock(lock, fn, held, timeoutMs) {
   const deadline = Date.now() + timeoutMs;
   for (; ; ) {
     try {
@@ -1143,9 +1142,7 @@ function withLock(gitCommonDir, fn, timeoutMs = 1e4) {
       break;
     } catch (error2) {
       if (error2.code !== "EEXIST") throw error2;
-      if (Date.now() >= deadline) {
-        throw refuse("id-lock", `the ID lock ${lock} is still held after ${Math.round(timeoutMs / 1e3)} s.`, `wait for the other specstral process, or remove ${lock} when no specstral process runs.`);
-      }
+      if (Date.now() >= deadline) throw held();
       sleep(25 + Math.random() * 25);
     }
   }
@@ -1154,6 +1151,11 @@ function withLock(gitCommonDir, fn, timeoutMs = 1e4) {
   } finally {
     rmdirSync(lock);
   }
+}
+function withLock(gitCommonDir, fn, timeoutMs = 1e4) {
+  const lock = join4(gitCommonDir, LOCK_NAME);
+  const held = () => refuse("id-lock", `the ID lock ${lock} is still held after ${Math.round(timeoutMs / 1e3)} s.`, `wait for the other specstral process, or remove ${lock} when no specstral process runs.`);
+  return holdLock(lock, fn, held, timeoutMs);
 }
 function refTrees(root) {
   const commits = new Set(gitLines(root, ["for-each-ref", "--format=%(objectname)"]));
