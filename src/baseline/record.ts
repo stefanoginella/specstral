@@ -16,7 +16,7 @@ import { OVER, areaFinder, areaHits, charsOf, hitsOf, unitChars, unitLine } from
 
 const FIELDS = ['lens', 'location', 'quote', 'bug class', 'severity', 'confidence', 'pre-existing', 'description', 'threat model', 'rationale', 'fix'] as const;
 const REQUIRED = FIELDS.filter((f) => f !== 'threat model');
-const METHODS = { reproduce: '1 reproduce', trace: '2 trace', spec: '3 spec' } as const;
+export const METHODS = { reproduce: '1 reproduce', trace: '2 trace', spec: '3 spec' } as const;
 // The bug class of a verifier's `other defect:` lead.
 export const LEAD = 'verifier-lead';
 export const SECRET_FILE = 'secret file';
