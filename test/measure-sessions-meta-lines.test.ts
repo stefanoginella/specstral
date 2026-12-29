@@ -49,6 +49,16 @@ test('a task notification of an agent in a line with isMeta counts, with its res
   assert.match(out, new RegExp(`start and end messages ~${Math.ceil((200 + text.length - result.length) / 4)}\\b`));
 });
 
+test('a notification that an agent still waits for its background work is no return, and counts each time (M-047 F-09)', () => {
+  const waiting = 'This agent has not reported yet: it is waiting on its own background work and will deliver its report through SubagentHandback when that finishes.';
+  const text = `<task-notification>\n<task-id>a1</task-id>\n<result>${waiting}</result>\n</task-notification>`;
+  const line = (uuid: string) => meta(text, { uuid, origin: { kind: 'task-notification' } });
+  // The third line is a copy of the second one.
+  const out = buildReport(line('line-1'), line('line-2'), line('line-2'), peer('No findings.'.padEnd(400, '.'), 200));
+  assert.match(out, /agent returns ~100\b/);
+  assert.match(out, new RegExp(`start and end messages ~${Math.ceil((200 + 2 * text.length + 200) / 4)}\\b`));
+});
+
 test('other lines with isMeta do not count, and a command tag in one does not end the session', () => {
   const out = buildReport(
     meta([{ type: 'text', text: 'Base directory for this skill: /home/casey/tools/plugin/skills/build\n\n# build' }]),

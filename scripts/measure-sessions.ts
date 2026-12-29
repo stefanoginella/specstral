@@ -28,13 +28,18 @@ const COMMAND_ARGS = /<command-args>([\s\S]*)<\/command-args>/;
 const SKILL_VERSION = /^Base directory for this skill: [^\n]*[\\/]specstral[\\/]([^\\/\n]+)[\\/]skills[\\/]/;
 const STATUS_VERSION = /^specstral (\S+)/;
 const VERSION = /^(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*))?$/;
-const UNIT_ARG = /^\s*([MQ]-\d{3,})\b/;
-const UNIT_SET = /\bspecstral["']?\s+set\s+([MQ]-\d{3,})\b/;
+// The unit of a command, in its arguments or in a `specstral set`. A quick takes free text, which can start with the ID
+// of a milestone, so only the kind of unit that the command works on counts.
+const MILESTONE = { arg: /^\s*(M-\d{3,})\b/, set: /\bspecstral["']?\s+set\s+(M-\d{3,})\b/ };
+const QUICK = { arg: /^\s*(Q-\d{3,})\b/, set: /\bspecstral["']?\s+set\s+(Q-\d{3,})\b/ };
+const UNIT = { build: MILESTONE, quick: QUICK, uat: MILESTONE };
 const UNIT_FILE = /[\\/](?:(M-\d{3,})-[^\\/]*[\\/]spec\.md|(Q-\d{3,})-[^\\/]*\.md)$/;
 // A frontmatter that starts with a unit ID, up to its rigor line.
 const UNIT_RIGOR = /^---\nid: ([MQ]-\d{3,})\n(?:(?!---$).*\n)*?rigor: (.*)$/gm;
 // The result of a notification whose return comes as a message of its own.
 const POINTER = /^\s*This agent's report was delivered to you as a message/;
+// The result of a notification of an agent that returns later.
+const WAITING = /^\s*This agent has not reported yet: it is waiting on its own background work/;
 
 type Command = (typeof COMMANDS)[number];
 type Json = Record<string, unknown>;
@@ -189,7 +194,7 @@ class Reader {
     }
     this.command = COMMANDS.find((c) => c === name);
     if (this.command === undefined) return;
-    this.argUnit = UNIT_ARG.exec(COMMAND_ARGS.exec(text)?.[1] ?? '')?.[1];
+    this.argUnit = UNIT[this.command].arg.exec(COMMAND_ARGS.exec(text)?.[1] ?? '')?.[1];
     this.date = /^\d{4}-\d{2}-\d{2}(?=T)/.exec(timestamp)?.[0];
   }
 
@@ -226,7 +231,7 @@ class Reader {
       this.agents.set(string(input.to), sent + 1);
       if (this.counting) this.briefs += chars(string(input.message));
     } else if (block.name === 'Bash') {
-      if (this.counting) this.setUnit ??= UNIT_SET.exec(string(input.command))?.[1];
+      if (this.command !== undefined && !this.ended) this.setUnit ??= UNIT[this.command].set.exec(string(input.command))?.[1];
     } else if (block.name === 'Read') {
       this.readFiles.set(id, input.file_path);
     } else if (block.name === 'Write') {
@@ -288,9 +293,11 @@ class Reader {
     // A background shell command sends the same tag.
     if (kind === 'end' && !this.agents.has(agent) && !this.calls.has(call)) return;
     const body = /<task-notification>[\s\S]*<\/task-notification>/.exec(text)?.[0] ?? text;
-    if (!this.first(kind, `${agent} ${this.agents.get(agent) ?? 0} ${body}`)) return;
     const result = /<result>([\s\S]*)<\/result>/.exec(text)?.[1] ?? '';
-    const report = POINTER.test(result) ? '' : result;
+    const waiting = WAITING.test(result);
+    // An agent can wait several times, each time with the same text.
+    if (!waiting && !this.first(kind, `${agent} ${this.agents.get(agent) ?? 0} ${body}`)) return;
+    const report = waiting || POINTER.test(result) ? '' : result;
     if (report !== '') this.addReturn(agent, report);
     if (this.counting) this.messages += chars(text) - chars(report);
   }
@@ -328,33 +335,46 @@ class Reader {
   }
 }
 
-// The names in a folder, in order; none when it cannot be read.
-function names(folder: string): string[] {
-  try {
-    return readdirSync(folder).sort();
-  } catch {
-    return [];
-  }
+interface Saved {
+  projects: Session[][];
+  unreadable: number;
 }
 
-function readSession(file: string): Session | undefined {
-  let text: string;
+const errorCode = (error: unknown): unknown => object(error).code;
+
+// The names in the root folder, in order; none when there is no such folder.
+function projectNames(root: string): string[] {
   try {
-    text = readFileSync(file, 'utf8');
-  } catch {
-    return undefined;
+    return readdirSync(root).sort();
+  } catch (error) {
+    if (errorCode(error) === 'ENOENT') return [];
+    fail('the folder of the saved sessions cannot be read.');
   }
-  // Most files hold none of the commands, and a file can have 10 MB: search before the parse.
-  return COUNTED_COMMAND.test(text) ? new Reader().read(text) : undefined;
 }
 
 // The sessions of each project folder. Its subfolders hold the work inside the agents, so only its own files count.
-function readProjects(): Session[][] {
+function readProjects(): Saved {
   const root = join(process.env.CLAUDE_CONFIG_DIR || join(homedir(), '.claude'), 'projects');
-  return names(root).map((project) => {
-    const files = names(join(root, project)).filter((name) => name.endsWith('.jsonl'));
-    return files.map((name) => readSession(join(root, project, name))).filter((s) => s !== undefined);
+  let unreadable = 0;
+  // `otherKind`: the error code of a file in the place of a folder, or the reverse. It holds no session, so it is no loss.
+  const attempt = <T>(read: () => T, otherKind: string): T | undefined => {
+    try {
+      return read();
+    } catch (error) {
+      if (errorCode(error) !== otherKind) unreadable += 1;
+      return undefined;
+    }
+  };
+  const readSession = (file: string): Session | undefined => {
+    const text = attempt(() => readFileSync(file, 'utf8'), 'EISDIR');
+    // Most files hold none of the commands, and a file can have 10 MB: search before the parse.
+    return text !== undefined && COUNTED_COMMAND.test(text) ? new Reader().read(text) : undefined;
+  };
+  const projects = projectNames(root).map((project) => {
+    const files = attempt(() => readdirSync(join(root, project)).sort(), 'ENOTDIR') ?? [];
+    return files.filter((name) => name.endsWith('.jsonl')).map((name) => readSession(join(root, project, name))).filter((s) => s !== undefined);
   });
+  return { projects, unreadable };
 }
 
 function median(values: number[]): number {
@@ -394,12 +414,13 @@ function compactionLines(projects: Session[][]): string[] {
   return out.length === 0 ? ['Compactions: none'] : ['Compactions:', ...out];
 }
 
-function report(projects: Session[][], since: string | undefined): string {
+function report({ projects, unreadable }: Saved, since: string | undefined): string {
   const inVersion = (s: Session): boolean => since === undefined || (s.version !== undefined && compareVersions(s.version, since) >= 0);
   const all = projects.flat();
   const selected = all.filter(inVersion);
   const counted = selected.filter((s) => s.agents > 0);
-  if (counted.length === 0) fail('found no session of build, quick, or uat to count.');
+  const unreadableText = `Unreadable files and folders: ${unreadable}`;
+  if (counted.length === 0) fail(`found no session of build, quick, or uat to count.${unreadable > 0 ? ` ${unreadableText}` : ''}`);
   const dates = counted.map((s) => s.date).filter((d) => d !== undefined).sort();
   const versions = counted.map((s) => s.version).filter((v) => v !== undefined).sort(compareVersions);
   const out = [
@@ -411,7 +432,7 @@ function report(projects: Session[][], since: string | undefined): string {
   for (const command of COMMANDS) out.push(...commandLines(command, counted, selected.filter((s) => s.command === command && s.agents === 0).length));
   // Only a project with a counted session gets a number.
   out.push(...compactionLines(projects.map((sessions) => sessions.filter((s) => counted.includes(s))).filter((sessions) => sessions.length > 0)));
-  out.push('', `Skipped lines: ${counted.reduce((sum, s) => sum + s.skipped, 0)}`, '~: an estimate, the length of the text divided by 4');
+  out.push('', `Skipped lines: ${counted.reduce((sum, s) => sum + s.skipped, 0)}`, unreadableText, '~: an estimate, the length of the text divided by 4');
   return out.join('\n');
 }
 
