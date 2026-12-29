@@ -9,6 +9,8 @@ import { SEVERITIES, type Severity } from '../baseline/state.ts';
 
 // The lens names of plugin/agents/reviewer.md ## Lenses.
 export const LENSES = ['spec/intent', 'correctness', 'security', 'simplicity', 'test quality', 'performance', 'UI/a11y', 'data/API contract', 'agent instructions', 'documentation quality'] as const;
+// The lens sets of plugin/agents/reviewer.md ## Invariants.
+export const LENS_SETS: readonly string[] = ['combined', 'guard', 'design', 'docs', ...LENSES];
 export const CONFIDENCES = ['high', 'medium', 'low'] as const;
 const YES_NO = ['yes', 'no'] as const;
 export const VERDICTS = ['confirmed', 'plausible', 'refuted'] as const;

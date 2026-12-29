@@ -973,7 +973,7 @@ function rowProblems(row2) {
   const empty = Object.entries(cells).filter(([, value]) => value === "").map(([name]) => name);
   if (empty.length > 0) return { empty: true, problems: [`${row2.id} row has empty cells (${empty.join(", ")}), so it is neither a full row nor an index row.`] };
   const problems = [];
-  if (!SLUG.test(row2.slug) || row2.slug.length > SLUG_MAX) problems.push(`${row2.id} slug "${row2.slug}" must match [a-z0-9]+(-[a-z0-9]+)* and have at most ${SLUG_MAX} chars.`);
+  if (!isSlug(row2.slug)) problems.push(`${row2.id} slug "${row2.slug}" must match [a-z0-9]+(-[a-z0-9]+)* and have at most ${SLUG_MAX} chars.`);
   if (!MILESTONE_TYPES.includes(row2.type)) problems.push(`${row2.id} type "${row2.type}" is not one of ${MILESTONE_TYPES.join(", ")}.`);
   if (!RIGORS.includes(row2.rigor)) problems.push(`${row2.id} rigor "${row2.rigor}" is not one of ${RIGORS.join(", ")}.`);
   return { empty: false, problems };
@@ -984,6 +984,7 @@ function indexRow(id, slug) {
 var OPEN_QUESTION = /^- (M-\d{3,}): (.*\S)/;
 var SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 var SLUG_MAX = 40;
+var isSlug = (text) => SLUG.test(text) && text.length <= SLUG_MAX;
 var UNIT_NAME = /^([IMQR])-(\d{3,})-([a-z0-9]+(?:-[a-z0-9]+)*)(\.md)?$/;
 function parseUnitName(name) {
   const match = UNIT_NAME.exec(name);
@@ -1508,7 +1509,7 @@ function runNew(argv2, cwd2) {
     if (slug !== void 0) throw usage("M takes no slug: plan writes the milestone row with the ID from specstral new M --in I-###, and specstral new M-### creates its folder in define.");
   } else {
     if (slug === void 0) throw usage(`${type} needs a slug, for example: specstral new ${type} guest-checkout.`);
-    if (!SLUG.test(slug) || slug.length > SLUG_MAX) throw usage(`the slug "${slug}" must match [a-z0-9]+(-[a-z0-9]+)* and have at most ${SLUG_MAX} chars.`);
+    if (!isSlug(slug)) throw usage(`the slug "${slug}" must match [a-z0-9]+(-[a-z0-9]+)* and have at most ${SLUG_MAX} chars.`);
   }
   if (type === "M" && args.in === void 0) throw usage("M needs --in I-###.");
   if (type !== "M" && args.in !== void 0) throw usage("only M takes --in.");
@@ -3378,16 +3379,16 @@ function record(ctx, input) {
   let i = lines2.findIndex((l) => l.trim() !== "");
   const header = i < 0 ? "" : lines2[i].trim();
   const lens = /^agent: lens (.+)$/.exec(header);
-  const verifier = /^agent: verifier (F-\d{2,}) (any|reproduce|trace|spec)$/.exec(header);
-  if (!lens && !verifier) return refused('stdin starts with no header line "agent: lens <unit id>" or "agent: verifier <F-##> <method>".', NEXT);
+  const verifier2 = /^agent: verifier (F-\d{2,}) (any|reproduce|trace|spec)$/.exec(header);
+  if (!lens && !verifier2) return refused('stdin starts with no header line "agent: lens <unit id>" or "agent: verifier <F-##> <method>".', NEXT);
   const session = lastSession(state);
   if (!session.budget) return refused("this session has no budget yet.", `run specstral baseline units${ctx.scope.path !== void 0 ? ` ${ctx.scope.path}` : ""} first.`);
   const handed = "record only the return of a spawn: line of specstral baseline next, once.";
   const unit = lens && (state.units.find((u) => u.id === lens[1]) ?? state.units.find((u) => u.id === decodePath(lens[1])));
   if (lens && (!unit || !unit.out || unit.status.startsWith("not run"))) return refused(`lens ${lens[1]} is no spawn of specstral baseline next that is out.`, handed);
-  const finding = verifier && state.findings.find((f) => f.id === verifier[1]);
-  if (verifier) {
-    const [, id, method] = verifier;
+  const finding = verifier2 && state.findings.find((f) => f.id === verifier2[1]);
+  if (verifier2) {
+    const [, id, method] = verifier2;
     if (!finding || !methodsOf(finding).includes(method) || !finding.out?.includes(method)) return refused(`verifier ${id} ${method} is no spawn of specstral baseline next that is out.`, handed);
   }
   const after = rotateLines(state, lines2, i + 1, NEXT);
@@ -3397,7 +3398,7 @@ function record(ctx, input) {
   const out = { found: [], deferred: [] };
   const body = lines2.slice(i);
   if (unit) recordLens(ctx, quotes, session, unit, body, out);
-  else recordVote(ctx, quotes, session, finding, verifier[2], body, out);
+  else recordVote(ctx, quotes, session, finding, verifier2[2], body, out);
   for (const id of fit(state, session)) out.deferred.push(`deferred: ${encodePath(id)}`);
   state.reported = false;
   return [...out.found, ...out.deferred, budgetLine(session)];
@@ -3405,6 +3406,7 @@ function record(ctx, input) {
 
 // src/results/form.ts
 var LENSES = ["spec/intent", "correctness", "security", "simplicity", "test quality", "performance", "UI/a11y", "data/API contract", "agent instructions", "documentation quality"];
+var LENS_SETS = ["combined", "guard", "design", "docs", ...LENSES];
 var CONFIDENCES = ["high", "medium", "low"];
 var YES_NO = ["yes", "no"];
 var VERDICTS = ["confirmed", "plausible", "refuted"];
@@ -3642,15 +3644,20 @@ function cleaned(value) {
   return Object.fromEntries(Object.entries(value).map(([key, v]) => [key, cleaned(v)]));
 }
 var cleanLines = (text) => redacted(text).replace(/[^\n\t]+/g, escapeControl);
+var reviewer = (lensSet) => `reviewer '${lensSet}'`;
+var verifier = (finding, method) => `verifier ${finding} ${method}`;
 var isText = (v) => typeof v === "string";
 var isId = (v) => typeof v === "string" && /^F-\d{2,9}$/.test(v);
+var isStep = (v) => typeof v === "string" && isSlug(v);
+var isCommit2 = (v) => typeof v === "string" && /^(?:[0-9a-f]{40}|[0-9a-f]{64})$/.test(v);
 var oneOf2 = (values) => (v) => values.includes(v);
 var optional = (check) => (v) => v === void 0 || check(v);
 var listOf2 = (check) => (v) => Array.isArray(v) && v.every(check);
 var shape = (checks) => (v) => typeof v === "object" && v !== null && Object.entries(checks).every(([key, check]) => check(v[key]));
+var isReviewer = oneOf2(LENS_SETS.map(reviewer));
 var isReport = shape({
-  step: isText,
-  agent: isText,
+  step: isStep,
+  agent: isReviewer,
   lens: oneOf2(LENSES),
   location: isText,
   quote: isText,
@@ -3678,10 +3685,11 @@ var isVote = shape({
   otherDefect: optional(isText)
 });
 var isSaved = shape({
-  step: isText,
+  step: isStep,
+  // Its form depends on the vote (agentFits).
   agent: isText,
-  head: isText,
-  client: optional(isText),
+  head: (v) => v === "none" || isCommit2(v),
+  client: optional(isCommit2),
   again: listOf2(isId),
   answers: listOf2(shape({ id: isId, text: isText })),
   checked: optional(isText),
@@ -3689,11 +3697,12 @@ var isSaved = shape({
   rotate: listOf2(isText),
   vote: optional(isVote)
 });
+var agentFits = ({ agent, vote }) => vote ? agent === verifier(vote.finding, vote.method) : isReviewer(agent);
 var isState = shape({
   version: oneOf2([1]),
-  results: listOf2(isSaved),
+  results: listOf2((v) => isSaved(v) && agentFits(v)),
   findings: listOf2(isFinding),
-  tries: listOf2(shape({ step: isText, agent: isText }))
+  tries: listOf2(shape({ step: isStep, agent: isReviewer }))
 });
 function idsFit({ findings, results }) {
   const ids2 = new Set(findings.map((f) => f.id));
@@ -3707,7 +3716,8 @@ function parseState(text) {
     return "is damaged: it is no JSON.";
   }
   if (typeof data !== "object" || data === null) return "is damaged: it holds no state.";
-  if (data.version !== 1) return `has the version ${clean(JSON.stringify(data.version) ?? "none")}, and this Specstral reads version 1.`;
+  if (typeof data.version !== "number") return "is damaged: its version is no number.";
+  if (data.version !== 1) return `has the version ${data.version}, and this Specstral reads version 1.`;
   if (!isState(data)) return "is damaged: a value is missing or has a wrong form.";
   const state = cleaned(data);
   return idsFit(state) ? state : "is damaged: a finding ID is there twice, or names no finding.";
@@ -3760,7 +3770,6 @@ function updateResults(project, unit, change) {
     return out;
   });
 }
-var reviewer = (lensSet) => `reviewer '${lensSet}'`;
 function isFirstTry({ state }, step, lensSet) {
   const agent = reviewer(lensSet);
   if (state.tries.some((t) => t.step === step && t.agent === agent)) return false;
@@ -3834,7 +3843,7 @@ function saveVote({ state, files: files2 }, source, finding, method, vote) {
   files2.set(`${finding}-${source.step}-${method}.md`, voteText(finding, source.step, method, all));
   state.results.push({
     ...source,
-    agent: `verifier ${finding} ${method}`,
+    agent: verifier(finding, method),
     again: [],
     answers: [],
     notRead: [],
@@ -5371,7 +5380,6 @@ function checkFindings(blocks, quotes) {
 }
 
 // src/commands/result.ts
-var LENS_SETS = ["combined", "guard", "design", "docs", ...LENSES];
 function refusal(rule, what, problems, next3) {
   return refuse(rule, [`${problems.length} ${what}, nothing saved:`, ...problems.map(clean), ""].join("\n").trimEnd(), next3);
 }
@@ -5499,7 +5507,7 @@ function verifierArgs([finding, name, ...extra], checks) {
 }
 function checkUnitStep(id, step) {
   if (!/^[MQ]-\d{3,}$/.test(id)) throw usage(`"${clean(id)}" is not a milestone or quick ID.`);
-  if (!SLUG.test(step) || step.length > SLUG_MAX) throw usage(`the step "${clean(step)}" is no lowercase slug of at most ${SLUG_MAX} characters, for example review-1.`);
+  if (!isSlug(step)) throw usage(`the step "${clean(step)}" is no lowercase slug of at most ${SLUG_MAX} characters, for example review-1.`);
 }
 function runList(argv2, cwd2) {
   const [id, step, ...extra] = parse(argv2, []).positionals;

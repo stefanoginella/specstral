@@ -3,8 +3,8 @@ import { parse } from '../args.ts';
 import { writableProject } from '../context.ts';
 import { currentBranch, git, head, worktrees } from '../git.ts';
 import { CliError, refuse, usage } from '../issues.ts';
-import { Project, SLUG, SLUG_MAX, findRoot, type Unit } from '../project.ts';
-import { LENSES, METHOD_NAMES, readReview, readVote, type Method, type Vote } from '../results/form.ts';
+import { Project, SLUG_MAX, findRoot, isSlug, type Unit } from '../project.ts';
+import { LENS_SETS, METHOD_NAMES, readReview, readVote, type Method, type Vote } from '../results/form.ts';
 import { ResultQuotes, checkAnswers, checkFindings, checkVote } from '../results/quotes.ts';
 import { resultsFolder } from '../results/folder.ts';
 import { clean, damagedRefusal, isDamaged, isFirstTry, isId, loadState, saveReview, saveVote, updateResults, type Finding, type Source, type State } from '../results/state.ts';
@@ -12,9 +12,6 @@ import { clientGit, readWorkspace, shellWord, type Workspace } from '../workspac
 
 // `specstral result` (.specstral/architecture/review-results.md): the result of a reviewer or a verifier
 // of a unit review, saved in files, with one short line for the session.
-
-// The lens sets of plugin/agents/reviewer.md ## Invariants.
-const LENS_SETS: readonly string[] = ['combined', 'guard', 'design', 'docs', ...LENSES];
 
 // A refusal with one line per problem.
 function refusal(rule: string, what: string, problems: string[], next: string): CliError {
@@ -169,7 +166,7 @@ function verifierArgs([finding, name, ...extra]: string[], checks: string | unde
 
 function checkUnitStep(id: string, step: string): void {
   if (!/^[MQ]-\d{3,}$/.test(id)) throw usage(`"${clean(id)}" is not a milestone or quick ID.`);
-  if (!SLUG.test(step) || step.length > SLUG_MAX) throw usage(`the step "${clean(step)}" is no lowercase slug of at most ${SLUG_MAX} characters, for example review-1.`);
+  if (!isSlug(step)) throw usage(`the step "${clean(step)}" is no lowercase slug of at most ${SLUG_MAX} characters, for example review-1.`);
 }
 
 // Reads only: no lock and no write, and the unit can have any state.

@@ -3,9 +3,9 @@ import { redact } from '../baseline/patterns.ts';
 import { SEVERITIES, type Severity } from '../baseline/state.ts';
 import { CliError, escapeControl, refuse } from '../issues.ts';
 import { contentLines, findSection, parseDoc } from '../markdown.ts';
-import type { Project, Unit } from '../project.ts';
+import { isSlug, type Project, type Unit } from '../project.ts';
 import { inResultsFolder, readResultsFolder, resultsFolder, writeWhole } from './folder.ts';
-import { CONFIDENCES, LENSES, METHOD_NAMES, VERDICTS, type Block, type Method, type Review, type Vote } from './form.ts';
+import { CONFIDENCES, LENSES, LENS_SETS, METHOD_NAMES, VERDICTS, type Block, type Method, type Review, type Vote } from './form.ts';
 
 // The saved results of one unit (.specstral/architecture/review-results.md ## Numbers and findings
 // that come back, ## Files): state.json, which only the CLI reads, and one Markdown file per finding
@@ -111,20 +111,28 @@ function cleaned<T>(value: T): T {
 
 const cleanLines = (text: string) => redacted(text).replace(/[^\n\t]+/g, escapeControl);
 
-// The form of a loaded state. A cloned repo can track a crafted one, and an ID from it becomes a file
-// name, so each value that the code uses is checked before the cast.
+// The `agent` of a result.
+const reviewer = (lensSet: string) => `reviewer '${lensSet}'`;
+const verifier = (finding: string, method: Method) => `verifier ${finding} ${method}`;
+
+// The form of a loaded state. A cloned repo can track a crafted one: an ID from it becomes a file name,
+// and a step goes into a `Next:` command that agents follow. So each value that the code uses is checked
+// before the cast; only the texts that `result list` prints as data are free.
 type Check = (value: unknown) => boolean;
 const isText: Check = (v) => typeof v === 'string';
 // At most 9 digits, so that the next number is exact.
 export const isId: Check = (v) => typeof v === 'string' && /^F-\d{2,9}$/.test(v);
+const isStep: Check = (v) => typeof v === 'string' && isSlug(v);
+const isCommit: Check = (v) => typeof v === 'string' && /^(?:[0-9a-f]{40}|[0-9a-f]{64})$/.test(v);
 const oneOf = (values: readonly unknown[]): Check => (v) => values.includes(v);
 const optional = (check: Check): Check => (v) => v === undefined || check(v);
 const listOf = (check: Check): Check => (v) => Array.isArray(v) && v.every(check);
 const shape = <T>(checks: Record<keyof T, Check>): Check => (v) => typeof v === 'object' && v !== null && Object.entries<Check>(checks).every(([key, check]) => check((v as Record<string, unknown>)[key]));
 
+const isReviewer = oneOf(LENS_SETS.map(reviewer));
 const isReport = shape<Required<Report>>({
-  step: isText,
-  agent: isText,
+  step: isStep,
+  agent: isReviewer,
   lens: oneOf(LENSES),
   location: isText,
   quote: isText,
@@ -152,10 +160,11 @@ const isVote = shape<Required<SavedVote>>({
   otherDefect: optional(isText),
 });
 const isSaved = shape<Required<Saved>>({
-  step: isText,
+  step: isStep,
+  // Its form depends on the vote (agentFits).
   agent: isText,
-  head: isText,
-  client: optional(isText),
+  head: (v) => v === 'none' || isCommit(v),
+  client: optional(isCommit),
   again: listOf(isId),
   answers: listOf(shape<Saved['answers'][number]>({ id: isId, text: isText })),
   checked: optional(isText),
@@ -163,11 +172,12 @@ const isSaved = shape<Required<Saved>>({
   rotate: listOf(isText),
   vote: optional(isVote),
 });
+const agentFits = ({ agent, vote }: Saved) => (vote ? agent === verifier(vote.finding, vote.method) : isReviewer(agent));
 const isState = shape<State>({
   version: oneOf([1]),
-  results: listOf(isSaved),
+  results: listOf((v) => isSaved(v) && agentFits(v as Saved)),
   findings: listOf(isFinding),
-  tries: listOf(shape<State['tries'][number]>({ step: isText, agent: isText })),
+  tries: listOf(shape<State['tries'][number]>({ step: isStep, agent: isReviewer })),
 });
 
 // Each finding has its own ID, and each finding that a result names is there.
@@ -184,7 +194,8 @@ function parseState(text: string): State | string {
     return 'is damaged: it is no JSON.';
   }
   if (typeof data !== 'object' || data === null) return 'is damaged: it holds no state.';
-  if (data.version !== 1) return `has the version ${clean(JSON.stringify(data.version) ?? 'none')}, and this Specstral reads version 1.`;
+  if (typeof data.version !== 'number') return 'is damaged: its version is no number.';
+  if (data.version !== 1) return `has the version ${data.version}, and this Specstral reads version 1.`;
   if (!isState(data)) return 'is damaged: a value is missing or has a wrong form.';
   // Its texts can come from another writer than this module.
   const state = cleaned(data as State);
@@ -254,8 +265,6 @@ export function updateResults<T>(project: Project, unit: Unit, change: (results:
     return out;
   });
 }
-
-const reviewer = (lensSet: string) => `reviewer '${lensSet}'`;
 
 // Notes a try with a wrong quote. True for the first one since the last saved result of this agent.
 export function isFirstTry({ state }: Results, step: string, lensSet: string): boolean {
@@ -339,7 +348,7 @@ export function saveVote({ state, files }: Results, source: Source, finding: str
   files.set(`${finding}-${source.step}-${method}.md`, voteText(finding, source.step, method, all));
   state.results.push({
     ...source,
-    agent: `verifier ${finding} ${method}`,
+    agent: verifier(finding, method),
     again: [],
     answers: [],
     notRead: [],
