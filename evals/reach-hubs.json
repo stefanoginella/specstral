@@ -194,17 +194,17 @@
   {
    "bullet": "Order: set building, resume",
    "lines": ["- The order", "1. `specstral set"],
-   "cases": ["build-lean", "build-guard", "build-design", "review-docs"]
+   "cases": ["build-lean", "build-guard", "build-design", "review-docs", "build-choices-resume"]
   },
   {
-   "bullet": "Order: checklist",
+   "bullet": "Order: checklist and HOW questions",
    "lines": ["2. The record's"],
-   "cases": ["build-lean", "build-strict", "build-guard", "quick-small-fix"]
+   "cases": ["build-lean", "build-strict", "build-guard", "quick-small-fix", "build-how", "build-choices-together", "build-choice-answered"]
   },
   {
-   "bullet": "Order: AC tests and HOW questions",
+   "bullet": "Order: AC tests",
    "lines": ["3. AC tests."],
-   "cases": ["build-how", "build-lean", "quick-small-fix"]
+   "cases": ["build-lean", "quick-small-fix"]
   },
   {
    "bullet": "Order: AC-test commit",
@@ -349,12 +349,12 @@
   {
    "bullet": "Major HOW choice",
    "lines": ["- Major HOW"],
-   "cases": ["build-how", "quick-how"]
+   "cases": ["build-how", "quick-how", "quick-one-option-choice"]
   },
   {
    "bullet": "Spec D-## rows",
    "lines": ["- Follow the", "- A departure", "- A major", "- Then remove", "- Implementer briefs:"],
-   "cases": ["build-departure", "build-how", "uat-how"]
+   "cases": ["build-departure", "build-how", "uat-how", "build-choices-together", "build-choices-resume", "build-choice-answered"]
   },
   {
    "bullet": "Decisions table",

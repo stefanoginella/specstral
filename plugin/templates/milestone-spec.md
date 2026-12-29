@@ -30,7 +30,7 @@ status: {{status}}
 
 ## Decisions
 
-<!-- Only decisions with a real alternative. One row each, up to ~400 chars. Example row: | D-01 | Reject a URL without a scheme | Clear error early | Guess https: hides typos | -->
+<!-- Each major HOW choice that no project file answers, also one with only one sensible option; another decision only with a real alternative. One row each, up to ~400 chars. Example row: | D-01 | Reject a URL without a scheme | Clear error early | Guess https: hides typos | -->
 
 | ID | Decision | Why | Rejected alternative |
 |---|---|---|---|
