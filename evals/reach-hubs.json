@@ -142,7 +142,7 @@
   {
    "bullet": "Return shape",
    "lines": ["- Return shape"],
-   "cases": ["review-lean-verifier", "review-panel", "build-strict", "review-unproven", "review-baseline", "triage-check", "review-result-fallback"]
+   "cases": ["review-lean-verifier", "review-panel", "build-strict", "review-unproven", "review-baseline", "triage-check", "review-result-fallback", "review-merge-no-result"]
   },
   {
    "bullet": "Interview research agents",

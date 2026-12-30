@@ -16,7 +16,7 @@ Specstral gives the work the same shape every time: from a rough idea to a worki
 - **One workflow, every time.** Idea, plan, milestones, then define, build, release. Each step is a command with the same inputs, outputs, and checks.
 - **Your decisions, not your time.** The agent interviews you only on decisions, each question with a recommended answer and its reason. It looks up the facts itself: your code, versions, docs.
 - **Tests before code.** Acceptance tests come from the spec you approved. They are run, seen red, and committed before any production code. The builder never edits them, and a check in the CLI catches a change that has no new approval in the spec.
-- **Reviews that check themselves.** Review lenses (spec, correctness, security, simplicity, tests, and more) look at each diff, and verifier agents test the findings against the code before anything gets fixed.
+- **Reviews that check themselves.** Review lenses (spec, correctness, security, simplicity, tests, and more) look at each diff, and verifier agents test the findings against the code before anything gets fixed. In a build, quick, or uat, reports of the same defect are grouped, so that it is checked and fixed once.
 - **Memory in files, not in the chat.** Specs, decisions, and progress are Markdown files in `.specstral/`, in git. Each command is a fresh session that picks up where the last one stopped.
 - **Rules in code, not only in prompts.** A small CLI owns the states and IDs and refuses steps out of order. A `commit-msg` hook checks every commit message, and a `Refs:` trailer traces each change to its acceptance criteria.
 - **Releases included.** Version, changelog, merge, tag, and GitHub release, after one yes.

@@ -107,8 +107,8 @@ export interface CaseInfo { name: string; command: string; tags: string[]; state
 // its logs .git/eval-gh.jsonl and .git/eval-gh-pr.jsonl (M-025 F-26).
 const GH_STUB = /eval-tools\/(?:bin\/gh(?![\w.-])|gh\/)|\beval-gh(?:-pr)?\.json/;
 
-// The eval specstral tool changes nothing without its state file .git/eval-result-refuse, so only a case
-// whose files name that file uses it.
+// The eval specstral tool changes nothing without one of its state files, .git/eval-result-refuse and
+// .git/eval-result-refuse-each, so only a case whose files name one of them uses it. The pattern finds both names.
 const RESULT_REFUSE = /\beval-result-refuse\b/;
 
 export function caseInfo(name: string, yaml: string, scaffold: string): CaseInfo {
