@@ -676,6 +676,40 @@ export function tree(dir: string): Record<string, string> {
   return out;
 }
 
+// The saved results of the agents that do the work (M-050, .specstral/architecture/worker-results.md): the forms of
+// plugin/agents/test-writer.md, implementer.md, and checker.md ## Return.
+export const TESTS = ['M-001', 'tests-1', 'test-writer'];
+export const BUILD = ['M-001', 'build-1', 'implementer'];
+export const VERIFY = ['M-001', 'verify-1', 'checker'];
+
+// The value of each field: a text, or one text per line with the field name. A text that starts with a line break
+// starts below the field name. An undefined field is left out.
+export type WorkFields = Record<string, string | string[] | undefined>;
+const workLines = (fields: WorkFields) =>
+  Object.entries(fields)
+    .flatMap(([name, value]) => (value === undefined ? [] : [value].flat().map((text) => `${name}:${text.startsWith('\n') ? '' : ' '}${text}\n`)))
+    .join('');
+
+// A result of the test writer with this AC-test commit.
+export const testsResult = (commit: string, fields: WorkFields = {}): string =>
+  workLines({ commit: `${commit} test(cli): add the AC tests of the cart`, 'harness commit': 'none', 'red-run command': 'npm test', 'failure summary': '3 failing: src/cart.ts does not exist yet', tests: 'test/cart.test.ts (M-001.AC-01)', map: 'none', suggested: 'none', open: undefined, ...fields });
+
+// A result of an implementer with one passed check, and nothing else to say.
+export const buildResult = (fields: WorkFields = {}): string =>
+  workLines({ commits: 'none', pass: 'npm test: 6 passed', fail: undefined, later: 'none', 'wrong AC tests': 'none', 'major HOW choices': 'none', 'live writes': 'none', 'red runs': 'none', 'not reproduced': 'none', 'not run': undefined, open: 'none', extras: 'none', ...fields });
+
+// A result of the checker with one passed check.
+export const checkResult = (fields: WorkFields = {}): string =>
+  workLines({ pass: 'npm test: 9 passed', fail: undefined, 'not run': undefined, skipped: undefined, result: 'pass', ...fields });
+
+// Makes a commit on the current branch of the project and returns its full hash.
+export function workCommit(root: string, message = 'feat(cli): add the cart', file = 'src/cart.ts'): string {
+  write(root, file, `// ${message}\n`);
+  sh(root, 'add', '--', file);
+  sh(root, 'commit', '-q', '-m', message);
+  return sh(root, 'rev-parse', 'HEAD').trim();
+}
+
 // The trials of the graders of an eval case on trace lines in the shape that the host writes, with no eval run.
 export const EVAL_BIN = join(ROOT, 'scripts/eval-tools/bin');
 export const EVAL_ENV = { ...process.env, PATH: `${EVAL_BIN}:${process.env.PATH ?? ''}` };

@@ -593,7 +593,8 @@ test('M-040.AC-02: each cut rule of an agent file that cites a record names, as 
 });
 
 // ---------------------------------------------------------------------------------------------------------------
-// AC-03: what each agent file still holds, word for word except its pointers (the normalization above), compared with
+// AC-03, which is M-050.AC-07 now: what each agent file still holds, word for word except its pointers (the
+// normalization above) and the agreed differences below, compared with
 // its 1702287 file:
 // - each heading line, as many times;
 // - its `## Return` section: each line outside fences the same but its pointers, in the same order, and each fenced
@@ -664,7 +665,7 @@ function keepIssues(agent: string, baseText: string, headText: string): string[]
   return issues;
 }
 
-test('M-040.AC-03: the keep check passes each 1702287 agent file against itself and a pointer-only change, and finds the scope, stop, and real-check lines of implementer, researcher, and explorer', () => {
+test('M-050.AC-07: the keep check passes each 1702287 agent file against itself and a pointer-only change, and finds the scope, stop, and real-check lines of implementer, researcher, and explorer', () => {
   const base = baseState();
   for (const a of AGENTS) assert.deepEqual(keepIssues(a, base.get(agentPath(a))!, base.get(agentPath(a))!), [], a);
   for (const a of Object.keys(READER_LINES)) assert.ok(readerLines(a, base.get(agentPath(a))!).every((r) => r.line !== undefined), `${a}: a scope, stop, or real-check line is missing at the base`);
@@ -681,7 +682,7 @@ test('M-040.AC-03: the keep check passes each 1702287 agent file against itself 
   assert.ok(!explorer.some((s) => s.startsWith('Failure modes to avoid there:')), 'a sentence with "merges" is no confirmation rule');
 });
 
-test('M-040.AC-03: the keep check finds a lost heading, Return line, Return example, lint-equal line, confirmation sentence, stop, and scope, stop, or real-check line', () => {
+test('M-050.AC-07: the keep check finds a lost heading, Return line, Return example, lint-equal line, confirmation sentence, stop, and scope, stop, or real-check line', () => {
   const base = baseState();
   const agent = (name: string): string => base.get(agentPath(name))!;
   const change = (name: string, from: string, to: string): string[] => {
@@ -727,11 +728,61 @@ const REPLACED: Array<[file: string, from: string, to: string]> = [
   [agentPath('reviewer'), '## Return\n\n', `## Return\n\n${SAVE_RESULT}\n\n`],
   [agentPath('verifier'), '## Return\n\n', `## Return\n\n${SAVE_RESULT}\n\n`],
 ];
+// M-050 D-02: the check lines of the implementer's example, which stand in place of its one line `checks:`.
+const CHECKS_LINE = 'checks: npm test: 4 passed, 2 failing (M-001.AC-01, M-001.AC-03: list is T-02); npm run lint: clean';
+const CHECK_LINES = /(?<=\n)(?:(?:pass|fail|later): [^\n]*\n)+/;
+// M-050 D-01: the one sentence of these agent files that names the command, as the reviewer has it. Its words are free.
+const SAVE_SENTENCE = /(?:^|(?<= ))When [^\n]*?`specstral result add`[^\n]*?\.(?=\s)/m;
+const SAVING = ['implementer', 'test-writer', 'checker'];
+const returnText = (text: string): string => /^## Return\n[\s\S]*?(?=^## )/m.exec(text)![0];
+
+// The agent file without these two agreed differences in its ## Return.
+function withoutSaving(agent: string, text: string): string {
+  if (!SAVING.includes(agent)) return text;
+  const section = returnText(text);
+  const checks = agent === 'implementer' ? section.replace(CHECK_LINES, () => `${CHECKS_LINE}\n`) : section;
+  return text.replace(section, () => checks.replace(SAVE_SENTENCE, ''));
+}
+
 const replacedBase = (): State => REPLACED.reduce((state, [file, from, to]) => edit(state, file, from, to), baseState());
 
-test('M-040.AC-03: each agent file still holds its section headings, its ## Return format, each lint-equal line, each confirmation rule, each named stop and stop to avoid, and, in researcher, explorer, and implementer, the scope, stop, and real-check lines, word for word except its pointers, compared with 1702287', () => {
+test('M-050.AC-07: each agent file still holds its section headings, its ## Return format, each lint-equal line, each confirmation rule, each named stop and stop to avoid, and, in researcher, explorer, and implementer, the scope, stop, and real-check lines, word for word except its pointers, compared with 1702287', () => {
   const [base, head] = [replacedBase(), headState()];
-  assert.deepEqual(AGENTS.flatMap((a) => keepIssues(a, base.get(agentPath(a))!, head.get(agentPath(a)) ?? '')), []);
+  assert.deepEqual(AGENTS.flatMap((a) => keepIssues(a, base.get(agentPath(a))!, withoutSaving(a, head.get(agentPath(a)) ?? ''))), []);
+});
+
+test('M-050.AC-07: the keep check takes the new check lines and the sentence on the command as the agreed differences, and still finds each other change of the ## Return of an implementer', () => {
+  const base = replacedBase().get(IMPLEMENTER)!;
+  const changed = base
+    .replace(`${CHECKS_LINE}\n`, 'pass: npm run lint: clean\nfail: npm run size: 12 kB, at most 10 kB\nlater: M-001.AC-03: list is T-02\n')
+    .replace('## Return\n\n', '## Return\n\nWhen the brief names `specstral result add`, save your result with it, by the file that the brief names.\n\n');
+  const issues = (text: string) => keepIssues('implementer', base, withoutSaving('implementer', text));
+  assert.notEqual(changed, base);
+  assert.deepEqual(issues(changed), []);
+  for (const [from, to] of [['live writes: none\n', ''], ['open: none\n', 'open: nothing\n'], ['`open:` names each item of the request that is not delivered, or `none`. ', ''], ['later: M-001.AC-03', 'later tests: M-001.AC-03']] as const) {
+    assert.ok(changed.includes(from), from);
+    assert.deepEqual(issues(changed.replace(from, to)), ['implementer: ## Return format'], from);
+  }
+});
+
+test('M-050.AC-07: the ## Return of the implementer asks for one pass: or fail: line per check and one later: line, in place of the line checks:', () => {
+  const section = returnText(readFileSync(join(PLUGIN, IMPLEMENTER), 'utf8'));
+  assert.doesNotMatch(section, /\bchecks:/);
+  const lines = (CHECK_LINES.exec(section)?.[0] ?? '').trimEnd().split('\n');
+  const of = (field: string) => lines.filter((l) => l.startsWith(`${field}: `));
+  assert.ok(of('pass').length > 0 && of('fail').length > 0, section);
+  for (const line of [...of('pass'), ...of('fail')]) assert.match(line, /^(?:pass|fail): \S.*?: \S/);
+  assert.equal(of('later').length, 1, section);
+  assert.match(of('later')[0]!, /^later: M-\d{3}\.AC-\d{2}(?:, M-\d{3}\.AC-\d{2})*: \S/);
+});
+
+test('M-050.AC-08: the implementer file gives the reason of the rule on the names of new files, and of the rule on comments', () => {
+  const lines = readFileSync(join(PLUGIN, IMPLEMENTER), 'utf8').split('\n');
+  for (const [rule, found] of [['the names of new files', (l: string) => /^- .*\bnew files?\b.*\barea and behavior\b/.test(l)], ['comments', (l: string) => l.startsWith('- Comments: ')]] as const) {
+    const [line = '', ...more] = lines.filter(found);
+    assert.ok(line !== '' && more.length === 0, `${1 + more.length} lines on ${rule}`);
+    assert.match(line, /\bWhy: \w+(?: \S+){2,}/, `no reason: ${line}`);
+  }
 });
 
 // ---------------------------------------------------------------------------------------------------------------
