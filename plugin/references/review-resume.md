@@ -12,10 +12,10 @@ Each result that an agent returned is saved, and a rerun does only the work that
   - A refusal for a quote: run it once more unchanged. This saves the result of a reviewer, never a vote. Why: a vote with a wrong quote is no evidence.
   - Another refusal: do the repair that `specstral result list <ID> <step>` or `specstral check <ID>` names, then hand in again. An `answer` that is `not in --checks`: correct `--checks`. Why: the findings are only in your context until they are saved.
   - No text, or no hand-in that is saved: by `- Return shape` of `agents.md`.
-- A handoff file that holds the full text of a reviewer or a verifier: hand it in first, in its step (the first review: `review-1`), before you list a step or start an agent. Why: an earlier version saved no result, and a finding that a new reviewer misses would be lost.
-- A rerun after a stop: list the last step that has a result (a refusal of the list names the steps). The first line that fits:
-  - Each line says `later commit: no`: start only the missing agents, in the same step (the `merger` last, by `review-merge.md`).
-  - Every agent of the step is there, and the only later commit of the unit is the fix commit of its findings (its message names them): the re-review of that fix is next, as the next step. Why: a full review per round never converges.
+- A handoff file that holds the full text of a reviewer, a `merger`, or a verifier: hand it in first, in this order and in its step (the first review: `review-1`), before you list a step or start an agent. Why: an earlier version saved no result, and a finding that a new reviewer misses would be lost.
+- A rerun after a stop: list the last step that has a result (a refusal of the list names the steps). Only its reviewers and verifiers decide the step, because a missing `merger` result makes no step incomplete. The first line that fits:
+  - Each line says `later commit: no`: start only the missing agents, in the same step: the reviewers, then the `merger` by `review-merge.md`, then the verifiers.
+  - Every reviewer and verifier of the step is there, and the only later commit of the unit is the fix commit of its findings (its message names them): the re-review of that fix is next, as the next step. Why: a full review per round never converges.
   - Else: the whole review again, as the next step, with the saved findings in the triage. Why: a saved result holds only for the commit that its agent read.
 - An `again:` line of another defect than its row (the line shows F-01, the new defect becomes F-07): it is a new finding, and the row F-01 stays as it is. Why: the command compares only the file, the bug class, and the line.
   - Write the row F-07 at once, before the next agent starts, with the next free number; its text ends with `(again: F-01)`. Why: the command counts on from the record, so no later agent gets that number.
@@ -25,5 +25,5 @@ Each result that an agent returned is saved, and a rerun does only the work that
 
 ## Done when
 
-- Each returned text is saved or is an `Agent:` blocker, and the review goes on in the step that this file names.
+- Each returned text is saved or is an `Agent:` blocker (not that of a `merger`: `review-merge.md`), and the review goes on in the step that this file names.
 - Each other defect of an `again:` line has its own row, with the votes of its step.

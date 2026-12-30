@@ -3447,6 +3447,7 @@ var CONFIDENCES = ["high", "medium", "low"];
 var YES_NO = ["yes", "no"];
 var VERDICTS = ["confirmed", "plausible", "refuted"];
 var MAX_DESCRIPTION = 250;
+var FINDING_ID = "F-\\d{2,6}";
 var METHOD_NAMES = ["any", ...Object.keys(METHODS)];
 var ROTATE = /^\s*rotate:(.*)$/s;
 var ROTATE_VALUE = /^(.+?) \(seen in (.+)\)$/s;
@@ -3592,7 +3593,12 @@ function readReview(input, checks = []) {
 }
 var VOTE_FIELDS = ["verdict", "method", "severity", "evidence", "trigger", "test path", "test result", "test text", "other defect"];
 var TEST_FIELDS = ["test path", "test result", "test text"];
-var OTHER2 = /^(?:F-\d{2,6}: )?(?:Critical|High|Medium|Low) \S.*?(?::\d+(?:-\d+)? ".+"| "secret file"| \(secret file\)):\s*\S/is;
+var OTHER2 = /^(?:Critical|High|Medium|Low) \S.*?(?::\d+(?:-\d+)? ".+"| "secret file"| \(secret file\)):\s*\S/is;
+var OTHER_ID = new RegExp(`^(${FINDING_ID}): `);
+function splitOther(other) {
+  const m = OTHER_ID.exec(other);
+  return m ? { id: m[1], text: other.slice(m[0].length) } : { text: other };
+}
 function testText(parts) {
   const [first2 = "", ...rest] = parts ?? [];
   const indents = rest.filter((l) => l.trim() !== "").map((l) => /^\s*/.exec(l)[0]);
@@ -3659,7 +3665,7 @@ function readVote(input, method) {
   if (result !== "" && !/^(?:red|green):\s*\S/i.test(result)) problems.push(invalid("vote, test result", result, "red: <output> or green: <output>"));
   const other = get2("other defect");
   const noOther = /^none\.?$/i.test(other);
-  if (other !== "" && !noOther && !OTHER2.test(other)) problems.push(invalid("vote, other defect", other, 'none or [F-##: ]<severity> <file:line> "<quote>": <one line>'));
+  if (other !== "" && !noOther && !OTHER2.test(splitOther(other).text)) problems.push(invalid("vote, other defect", other, 'none or [F-##: ]<severity> <file:line> "<quote>": <one line>'));
   const seen = rotateOf(rotate, problems);
   return done(problems, () => ({
     verdict,
@@ -3672,7 +3678,7 @@ function readVote(input, method) {
     rotate: seen
   }));
 }
-var GROUP_IDS = /^F-\d{2,6}(?:\s*,\s*F-\d{2,6})*$/;
+var GROUP_IDS = new RegExp(`^${FINDING_ID}(?:\\s*,\\s*${FINDING_ID})*$`);
 function readGroups(input, problemOf) {
   const problems = [];
   const groups = [];
@@ -3802,9 +3808,9 @@ function checkAnswers(answers, quotes) {
     misses: checked.flatMap(({ id, wrong }) => wrong.map((w) => missOf(`answer ${id}`, w)))
   };
 }
-var OTHER_SECRET = /^(?:F-\d{2,6}: )?\S+ ([^\s"][^"]*?)(?:(?<!:\d+(?:-\d+)?[`:]?) "secret file"| \(secret file\)):/;
+var OTHER_SECRET = /^\S+ ([^\s"][^"]*?)(?:(?<!:\d+(?:-\d+)?[`:]?) "secret file"| \(secret file\)):/;
 function checkVote({ evidence, trigger = "", otherDefect = "" }, quotes) {
-  const cited = OTHER_SECRET.exec(otherDefect)?.[1];
+  const cited = OTHER_SECRET.exec(splitOther(otherDefect).text)?.[1];
   const path = cited === void 0 ? void 0 : quotes.path(unwrap(cited));
   const noSecret = path === void 0 || quotes.isSecret(path) ? [] : [quotes.wrong(path, path, SECRET_FILE)];
   return [
@@ -3947,7 +3953,8 @@ var verifier = (finding, method) => `verifier ${finding} ${method}`;
 var MERGER = "merger";
 var isText = (v) => typeof v === "string";
 var MAX_NUMBER = 999999;
-var isId = (v) => typeof v === "string" && /^F-\d{2,6}$/.test(v);
+var ID2 = new RegExp(`^${FINDING_ID}$`);
+var isId = (v) => typeof v === "string" && ID2.test(v);
 var isAsked = (v) => isId(v) || typeof v === "string" && /^issue-[1-9]\d{0,5}$/.test(v);
 var isStep = (v) => typeof v === "string" && isSlug(v);
 var isCommit2 = (v) => typeof v === "string" && /^(?:[0-9a-f]{40}|[0-9a-f]{64})$/.test(v);
@@ -4015,6 +4022,10 @@ function groupOf(state, finding) {
   const ids2 = groupsOf2(state, finding.reports[0].step)?.find((group) => group.includes(finding.id));
   return ids2?.map((id) => state.findings.find((f) => f.id === id)) ?? [finding];
 }
+function othersOf(state, finding) {
+  const [main2, ...others] = groupOf(state, finding);
+  return main2 === finding ? others : [];
+}
 function groupProblem({ findings }, step, id) {
   const finding = findings.find((f) => f.id === id);
   if (finding?.reports[0].step !== step) return `is no finding that the step ${step} saved first`;
@@ -4029,7 +4040,7 @@ function groupsFit(state) {
 }
 function idsFit({ findings, results }) {
   const byId2 = new Map(findings.map((f) => [f.id, f]));
-  return byId2.size === findings.length && results.every((r) => r.again.every((a) => byId2.get(a.finding)?.reports[a.report] !== void 0) && (r.vote === void 0 || byId2.has(r.vote.finding)) && (r.groups ?? []).flat().every((id) => byId2.has(id)));
+  return byId2.size === findings.length && results.every((r) => r.again.every((a) => byId2.get(a.finding)?.reports[a.report] !== void 0) && (r.vote === void 0 || byId2.has(r.vote.finding)));
 }
 function parseState(text) {
   let data;
@@ -4067,11 +4078,12 @@ function loadState2(root, id) {
   }
 }
 var damagedRefusal = (state) => refuse("result-files", `${state.path} ${state.damaged}`, state.next);
+var IN_RECORD = new RegExp(`(?<![\\w.-])${FINDING_ID}\\b`, "g");
 function highestInRecord(file) {
   if (!existsSync8(file)) return 0;
   const doc = parseDoc(file, readFileSync11(file, "utf8"));
   const lines2 = ["Findings", "Blockers"].flatMap((title) => recordLines(doc, title));
-  return Math.max(0, ...lines2.flatMap((l) => [...l.matchAll(/(?<![\w.-])F-(\d{2,6})\b/g)].map((m) => Number(m[1]))));
+  return Math.max(0, ...lines2.flatMap((l) => [...l.matchAll(IN_RECORD)].map(([id]) => Number(id.slice(2)))));
 }
 function updateResults(project, unit, change) {
   return inResultsFolder(project.root, unit.id, () => {
@@ -4113,9 +4125,8 @@ function reportTexts(f) {
   ]);
 }
 function findingText(state, f) {
-  const group = groupOf(state, f);
-  const others = group[0] === f ? group.slice(1) : [];
-  const ids2 = others.length > 0 ? group.map(({ id }) => id).join(", ") : void 0;
+  const others = othersOf(state, f);
+  const ids2 = others.length > 0 ? [f, ...others].map(({ id }) => id).join(", ") : void 0;
   const head2 = [`# ${f.id}`, "", DATA, "", ...defectRows(f), ...row("rejected", f.rejected && `quote not found: ${f.rejected}`), ...row("group", ids2)];
   const parts = [head2, ...reportTexts(f), ...others.flatMap((o) => [[`# ${o.id}`, "", ...defectRows(o)], ...reportTexts(o)])];
   return `${parts.map((lines2) => lines2.join("\n")).join("\n\n")}
@@ -5724,9 +5735,12 @@ function addVote(project, unit, step, finding, method) {
   const own = (verdict) => `saved: ${finding} ${method} ${verdict}`;
   updateResults(project, unit, (results) => {
     const { findings, results: saved } = results.state;
-    if (!findings.some((f) => f.id === finding)) throw refuse("result-finding", `${finding} is no saved finding of ${unit.id}.`, "run the command as your brief gives it; when it is the same, return your full text and this error.");
+    const voted = findings.find((f) => f.id === finding);
+    if (!voted) throw refuse("result-finding", `${finding} is no saved finding of ${unit.id}.`, "run the command as your brief gives it; when it is the same, return your full text and this error.");
     const first2 = saved.find((r) => r.step === step && r.vote?.finding === finding && r.vote.method === method)?.vote;
     if (first2) throw refuse("result-vote", `${finding} has a saved ${method} vote in the step ${step} already, and each method counts once.`, `return this line of the saved vote as your whole result: ${own(first2.verdict)}`);
+    const { id: other } = splitOther(vote.otherDefect ?? "");
+    if (other !== void 0 && !othersOf(results.state, voted).some((f) => f.id === other)) throw formRefusal([`vote, other defect: ${other} is no other finding of a group of ${finding}`]);
     if (misses.length > 0) throw quoteRefusal(misses, "check that your verdict still holds");
     saveVote(results, source, finding, method, vote);
   });
@@ -5739,6 +5753,7 @@ function addGroups(project, unit, step) {
   return updateResults(project, unit, (results) => {
     const first2 = groupsOf2(results.state, step);
     if (first2) throw refuse("result-merger", `the step ${step} has saved groups already, and one merger counts.`, `return this line of the saved groups as your whole result: ${own(first2)}`);
+    if (results.state.results.some((r) => r.step === step && r.vote)) throw refuse("result-voted", `the step ${step} has a saved vote already, and groups would change what it judged.`, "return your full result and this error, and change nothing in the project.");
     const read2 = readGroups(input, (id) => groupProblem(results.state, step, id));
     if ("problems" in read2) throw formRefusal(read2.problems);
     return own(saveGroups(results, source, read2.result));

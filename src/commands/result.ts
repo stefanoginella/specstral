@@ -4,11 +4,11 @@ import { writableProject } from '../context.ts';
 import { currentBranch, git, head, worktrees } from '../git.ts';
 import { CliError, refuse, usage } from '../issues.ts';
 import { Project, SLUG_MAX, findRoot, isSlug, type Unit } from '../project.ts';
-import { CONFIDENCES, LENS_SETS, METHOD_NAMES, NOT_ASKED, readGroups, readReview, readVote, type Method, type Vote } from '../results/form.ts';
+import { CONFIDENCES, LENS_SETS, METHOD_NAMES, NOT_ASKED, readGroups, readReview, readVote, splitOther, type Method, type Vote } from '../results/form.ts';
 import { ResultQuotes, checkAnswers, checkFindings, checkVote, type Miss } from '../results/quotes.ts';
 import { clean, cleanLines } from '../results/redact.ts';
 import { resultsFolder } from '../results/folder.ts';
-import { Damaged, damagedRefusal, groupOf, groupProblem, groupsOf, isAsked, isId, isSecondTry, loadState, noteTry, saveGroups, saveReview, saveVote, updateResults, type Finding, type Report, type Source, type State } from '../results/state.ts';
+import { Damaged, damagedRefusal, groupOf, groupProblem, groupsOf, isAsked, isId, isSecondTry, loadState, noteTry, othersOf, saveGroups, saveReview, saveVote, updateResults, type Finding, type Report, type Source, type State } from '../results/state.ts';
 import { clientGit, readWorkspace, shellWord, type Workspace } from '../workspace.ts';
 
 // `specstral result` (.specstral/architecture/review-results.md, finding-groups.md): the result of a
@@ -105,9 +105,13 @@ function addVote(project: Project, unit: Unit, step: string, finding: string, me
   // Each refusal is thrown, so that nothing is written: a vote has no second try.
   updateResults(project, unit, (results) => {
     const { findings, results: saved } = results.state;
-    if (!findings.some((f) => f.id === finding)) throw refuse('result-finding', `${finding} is no saved finding of ${unit.id}.`, 'run the command as your brief gives it; when it is the same, return your full text and this error.');
+    const voted = findings.find((f) => f.id === finding);
+    if (!voted) throw refuse('result-finding', `${finding} is no saved finding of ${unit.id}.`, 'run the command as your brief gives it; when it is the same, return your full text and this error.');
     const first = saved.find((r) => r.step === step && r.vote?.finding === finding && r.vote.method === method)?.vote;
     if (first) throw refuse('result-vote', `${finding} has a saved ${method} vote in the step ${step} already, and each method counts once.`, `return this line of the saved vote as your whole result: ${own(first.verdict)}`);
+    // The number takes that finding out of the group, so a slip in it would leave a defect with no verifier.
+    const { id: other } = splitOther(vote.otherDefect ?? '');
+    if (other !== undefined && !othersOf(results.state, voted).some((f) => f.id === other)) throw formRefusal([`vote, other defect: ${other} is no other finding of a group of ${finding}`]);
     if (misses.length > 0) throw quoteRefusal(misses, 'check that your verdict still holds');
     saveVote(results, source, finding, method, vote);
   });
@@ -121,8 +125,9 @@ function addGroups(project: Project, unit: Unit, step: string): string {
   // Each refusal is thrown, so that nothing is written.
   return updateResults(project, unit, (results) => {
     const first = groupsOf(results.state, step);
-    // Before the form: the result is there, so the agent has nothing to correct.
+    // Both before the form: the agent has nothing to correct.
     if (first) throw refuse('result-merger', `the step ${step} has saved groups already, and one merger counts.`, `return this line of the saved groups as your whole result: ${own(first)}`);
+    if (results.state.results.some((r) => r.step === step && r.vote)) throw refuse('result-voted', `the step ${step} has a saved vote already, and groups would change what it judged.`, 'return your full result and this error, and change nothing in the project.');
     const read = readGroups(input, (id) => groupProblem(results.state, step, id));
     if ('problems' in read) throw formRefusal(read.problems);
     return own(saveGroups(results, source, read.result));

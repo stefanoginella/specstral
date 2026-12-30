@@ -2,7 +2,7 @@ import { posix } from 'node:path';
 import { Quotes, SECRET_FILE, citations, fingerprint } from '../baseline/record.ts';
 import { fileLines } from '../commands/quote.ts';
 import type { Workspace } from '../workspace.ts';
-import { unwrap, type Block, type Review, type Vote } from './form.ts';
+import { splitOther, unwrap, type Block, type Review, type Vote } from './form.ts';
 import type { Checked } from './state.ts';
 
 // The quote check of a saved result (.specstral/architecture/review-results.md ## Quotes).
@@ -128,12 +128,12 @@ export function checkAnswers(answers: Review['answers'], quotes: ResultQuotes): 
   };
 }
 
-// The location of an `other defect:` that has no line, which only a secret file can have.
-const OTHER_SECRET = /^(?:F-\d{2,6}: )?\S+ ([^\s"][^"]*?)(?:(?<!:\d+(?:-\d+)?[`:]?) "secret file"| \(secret file\)):/;
+// The location of an `other defect:`, less its number, that has no line, which only a secret file can have.
+const OTHER_SECRET = /^\S+ ([^\s"][^"]*?)(?:(?<!:\d+(?:-\d+)?[`:]?) "secret file"| \(secret file\)):/;
 
 // The wrong quotes of a vote.
 export function checkVote({ evidence, trigger = '', otherDefect = '' }: Vote, quotes: ResultQuotes): Miss[] {
-  const cited = OTHER_SECRET.exec(otherDefect)?.[1];
+  const cited = OTHER_SECRET.exec(splitOther(otherDefect).text)?.[1];
   const path = cited === undefined ? undefined : quotes.path(unwrap(cited));
   const noSecret = path === undefined || quotes.isSecret(path) ? [] : [quotes.wrong(path, path, SECRET_FILE)];
   return [

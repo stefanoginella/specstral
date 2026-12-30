@@ -16,6 +16,9 @@ export const CONFIDENCES = ['high', 'medium', 'low'] as const;
 const YES_NO = ['yes', 'no'] as const;
 export const VERDICTS = ['confirmed', 'plausible', 'refuted'] as const;
 const MAX_DESCRIPTION = 250;
+// A finding number, as a part of a pattern: more than 6 digits are none, here, in the record, and on the
+// command line.
+export const FINDING_ID = 'F-\\d{2,6}';
 
 export interface Block {
   lens: (typeof LENSES)[number];
@@ -248,7 +251,14 @@ export function readReview(input: string, checks: readonly string[] = []): Read<
 
 const VOTE_FIELDS = ['verdict', 'method', 'severity', 'evidence', 'trigger', 'test path', 'test result', 'test text', 'other defect'];
 const TEST_FIELDS = ['test path', 'test result', 'test text'];
-const OTHER = /^(?:F-\d{2,6}: )?(?:Critical|High|Medium|Low) \S.*?(?::\d+(?:-\d+)? ".+"| "secret file"| \(secret file\)):\s*\S/is;
+const OTHER = /^(?:Critical|High|Medium|Low) \S.*?(?::\d+(?:-\d+)? ".+"| "secret file"| \(secret file\)):\s*\S/is;
+const OTHER_ID = new RegExp(`^(${FINDING_ID}): `);
+
+// An `other defect:` as the number at its start, which names a finding of the group, and the text after it.
+export function splitOther(other: string): { id?: string; text: string } {
+  const m = OTHER_ID.exec(other);
+  return m ? { id: m[1]!, text: other.slice(m[0].length) } : { text: other };
+}
 
 // The test file of a vote: the text beside the field name, then the lines below it less their common
 // indent, with their blank lines.
@@ -327,7 +337,7 @@ export function readVote(input: string, method: Method): Read<Vote> {
   if (result !== '' && !/^(?:red|green):\s*\S/i.test(result)) problems.push(invalid('vote, test result', result, 'red: <output> or green: <output>'));
   const other = get('other defect');
   const noOther = /^none\.?$/i.test(other);
-  if (other !== '' && !noOther && !OTHER.test(other)) problems.push(invalid('vote, other defect', other, 'none or [F-##: ]<severity> <file:line> "<quote>": <one line>'));
+  if (other !== '' && !noOther && !OTHER.test(splitOther(other).text)) problems.push(invalid('vote, other defect', other, 'none or [F-##: ]<severity> <file:line> "<quote>": <one line>'));
   const seen = rotateOf(rotate, problems);
 
   return done(problems, () => ({
@@ -342,7 +352,7 @@ export function readVote(input: string, method: Method): Read<Vote> {
   }));
 }
 
-const GROUP_IDS = /^F-\d{2,6}(?:\s*,\s*F-\d{2,6})*$/;
+const GROUP_IDS = new RegExp(`^${FINDING_ID}(?:\\s*,\\s*${FINDING_ID})*$`);
 
 // The groups of a merger; problemOf: why a finding can be in no group of the step, undefined when it can.
 export function readGroups(input: string, problemOf: (id: string) => string | undefined): Read<Groups> {

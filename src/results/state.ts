@@ -4,7 +4,7 @@ import { CliError, refuse } from '../issues.ts';
 import { parseDoc } from '../markdown.ts';
 import { isSlug, type Project, type Unit } from '../project.ts';
 import { inResultsFolder, readResultsFolder, resultsFolder, writeWhole } from './folder.ts';
-import { CONFIDENCES, METHOD_NAMES, VERDICTS, type Block, type Groups, type Method, type Review, type Vote } from './form.ts';
+import { CONFIDENCES, FINDING_ID, METHOD_NAMES, VERDICTS, type Block, type Groups, type Method, type Review, type Vote } from './form.ts';
 import { recordLines } from './record.ts';
 import { clean, cleanLines, cleaned } from './redact.ts';
 
@@ -112,9 +112,10 @@ const MERGER = 'merger';
 // before the cast; only the texts that `result list` prints as data are free.
 type Check = (value: unknown) => boolean;
 const isText: Check = (v) => typeof v === 'string';
-// More than 6 digits are no finding number, here, in the record, and on the command line.
+// The last number that has the form of FINDING_ID.
 const MAX_NUMBER = 999_999;
-export const isId: Check = (v) => typeof v === 'string' && /^F-\d{2,6}$/.test(v);
+const ID = new RegExp(`^${FINDING_ID}$`);
+export const isId: Check = (v) => typeof v === 'string' && ID.test(v);
 // What a re-review answers: a finding, or an issue of a `uat` fix.
 export const isAsked: Check = (v) => isId(v) || (typeof v === 'string' && /^issue-[1-9]\d{0,5}$/.test(v));
 const isStep: Check = (v) => typeof v === 'string' && isSlug(v);
@@ -191,6 +192,12 @@ export function groupOf(state: State, finding: Finding): Finding[] {
   return ids?.map((id) => state.findings.find((f) => f.id === id)!) ?? [finding];
 }
 
+// The other findings of the group whose main finding this is; none for each other finding.
+export function othersOf(state: State, finding: Finding): Finding[] {
+  const [main, ...others] = groupOf(state, finding);
+  return main === finding ? others : [];
+}
+
 // Why a finding can be in no group of the step; undefined when it can.
 export function groupProblem({ findings }: State, step: string, id: string): string | undefined {
   const finding = findings.find((f) => f.id === id);
@@ -207,10 +214,10 @@ function groupsFit(state: State): boolean {
   });
 }
 
-// Each finding has its own ID, and each finding and report that a result names is there.
+// Each finding has its own ID, and each finding and report that a reviewer or a vote names is there.
 function idsFit({ findings, results }: State): boolean {
   const byId = new Map(findings.map((f) => [f.id, f]));
-  return byId.size === findings.length && results.every((r) => r.again.every((a) => byId.get(a.finding)?.reports[a.report] !== undefined) && (r.vote === undefined || byId.has(r.vote.finding)) && (r.groups ?? []).flat().every((id) => byId.has(id)));
+  return byId.size === findings.length && results.every((r) => r.again.every((a) => byId.get(a.finding)?.reports[a.report] !== undefined) && (r.vote === undefined || byId.has(r.vote.finding)));
 }
 
 function parseState(text: string): State | string {
@@ -258,6 +265,8 @@ export function loadState(root: string, id: string): State | undefined | Damaged
 
 export const damagedRefusal = (state: Damaged): CliError => refuse('result-files', `${state.path} ${state.damaged}`, state.next);
 
+const IN_RECORD = new RegExp(`(?<![\\w.-])${FINDING_ID}\\b`, 'g');
+
 // The highest number that the record names in ## Findings or ## Blockers. The file is read now, not
 // from the cache of the project: the session can have added a row since. A finding of another unit
 // (`M-001.F-12`) does not count.
@@ -265,7 +274,7 @@ function highestInRecord(file: string): number {
   if (!existsSync(file)) return 0;
   const doc = parseDoc(file, readFileSync(file, 'utf8'));
   const lines = ['Findings', 'Blockers'].flatMap((title) => recordLines(doc, title));
-  return Math.max(0, ...lines.flatMap((l) => [...l.matchAll(/(?<![\w.-])F-(\d{2,6})\b/g)].map((m) => Number(m[1]))));
+  return Math.max(0, ...lines.flatMap((l) => [...l.matchAll(IN_RECORD)].map(([id]) => Number(id.slice(2)))));
 }
 
 // Opens the results of the unit under their lock, runs `change`, and writes what it changed: the
@@ -323,9 +332,8 @@ function reportTexts(f: Finding): string[][] {
 // The file of a finding; the one of a main finding also holds the texts of its group. It names no
 // confidence: a verifier that sees "high" agrees too easily.
 function findingText(state: State, f: Finding): string {
-  const group = groupOf(state, f);
-  const others = group[0] === f ? group.slice(1) : [];
-  const ids = others.length > 0 ? group.map(({ id }) => id).join(', ') : undefined;
+  const others = othersOf(state, f);
+  const ids = others.length > 0 ? [f, ...others].map(({ id }) => id).join(', ') : undefined;
   const head = [`# ${f.id}`, '', DATA, '', ...defectRows(f), ...row('rejected', f.rejected && `quote not found: ${f.rejected}`), ...row('group', ids)];
   const parts = [head, ...reportTexts(f), ...others.flatMap((o) => [[`# ${o.id}`, '', ...defectRows(o)], ...reportTexts(o)])];
   return `${parts.map((lines) => lines.join('\n')).join('\n\n')}\n`;

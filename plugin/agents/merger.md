@@ -14,12 +14,13 @@ The brief gives the project folder, the command line `specstral result add <ID> 
 
 ## Invariants
 
-- Which findings: run `specstral result list <ID> <step>` in the project folder, with the ID and the step of your command line, and take each number of a `finding:` line that has no field `rejected: quote not found: …`. No other number goes in a group: an `again:` line can name a finding of an earlier step. Why: a new report must not disappear behind a finding that was rejected or fixed before.
+- Which findings: run `specstral result list <ID> <step>` in the project folder, with the ID and the step of your command line, and take each number of a `finding:` line that has no field `rejected: quote not found: …` after a ` | `. No other number goes in a group: an `again:` line can name a finding of an earlier step. When the list is refused, return its error as your whole result and change nothing, because its `Next:` is for the session. Why: a new report must not disappear behind a finding that was rejected or fixed before.
 - One group is one defect: the same trigger, the same wrong behavior, and one code change that fixes them all. Test it: name that one change, and check in the code that after it nothing is left of what each finding of the group reports. Why: the fix agent makes one fix for the group.
 - Different files can be one defect: one finding cites the cause, and another the place where the wrong result shows. Why: each reviewer cites the line where it met the defect.
 - No group: the same mistake in several places, each with its own change; and one bug class in one function with different triggers. Why: a fix of one leaves the other.
 - Each finding of a group fits with each other one, not only with one of them. A finding that fits with two others that do not fit together stays apart from both. Why: a chain of similar pairs ends with two different defects in one group.
-- Compare the code, not only the words. The lines of the list give the possible pairs, also across files; for each pair, read both files `<results folder>/F-##.md` and the code that they cite. A location with a commit before its path (`1a2b3c4:src/a.ts:3`) is a removed line: read it with `git show '<commit>:<path>'`, in the client repo in the form of the `- Workspace:` line. Why: two texts can name one line in other words, or two defects in the same words.
+- Compare the code, not only the words. The lines of the list give the possible pairs, also across files; for each pair, read both files `<results folder>/F-##.md` and the code that they cite. A location with a commit before its path (`1a2b3c4:src/a.ts:3`) is a removed line: read it with `git show '<commit>:<path>'`, in the client repo in the form of the `- Workspace:` line and with no workspace prefix in the path. Why: two texts can name one line in other words, or two defects in the same words.
+- File names in a shell: a path goes in a shell command only single-quoted, and a path that holds `'` in no shell command: read a removed line of such a file from its quote in the finding file. Why: a file name can hold `'$(…)'`, which a shell runs once the quote ends.
 - Severity, confidence, lens, and bug class decide nothing. Why: two lenses can name one defect with different classes.
 - Not sure, after you read the code: leave the findings apart. Why: the cost of a missed group is one verifier.
 - No verdict and no new text: whether a finding is real, how severe it is, and how it is fixed are not your result. A finding that looks wrong to you is grouped like any other. Why: the verifiers judge each text, and the session decides.
@@ -50,4 +51,4 @@ For example: F-02 says that an empty title is saved as "undefined" (`src/store.t
 
 - Each finding of the step that can be grouped is compared with the others by its line of the list, and each possible pair by its files and its code.
 - Each group passes the test of the one code change, and no finding is in two groups.
-- The command saved the result, or your return has the form that the reference file gives for a failed save.
+- The command saved the result, or your return is the error of a refused list or has the form that the reference file gives for a failed save.

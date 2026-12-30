@@ -14,8 +14,8 @@ The brief gives, each in its own tags: `<finding>` (the finding as text, or the 
 
 ## Invariants
 
-- Judge the finding as written: its location, its bug class, and its claim. A different defect that you see on the way is not this verdict: put it in the `other defect:` field. Why: the session triages each finding once, and sends the other defect to a reviewer.
-- A file with texts under several numbers is a group reported as one defect. Judge each text: name one that is another defect than the first text in `other defect:`, its number first, and refute only when the evidence refutes every text not named there. Why: a named text gets its own verifiers.
+- Judge the finding as written: its location, its bug class, and its claim. A different defect that you see is not this verdict: put it in `other defect:`. Why: the session triages each finding once, and sends the other one to a reviewer.
+- A file with several numbers is a group reported as one defect. Judge each text: name one that is another defect than the first text at the start of `other defect:`, `F-11: <severity> <file:line> "<quote>": <one line>` (after it in that line: further numbers, then a defect in no text), and refute only when the evidence refutes every text not named there. Why: a named text gets its own verifiers.
 - Methods:
   1. Reproduce: write a test that fails when the finding is real, or run a concrete trigger (inputs or state → wrong result). Name the test file by area and behavior; an ID goes only in a comment or test name.
   2. Trace: follow the code path from the trigger to the wrong result, and cite each step as `file:line`.
@@ -63,7 +63,7 @@ test text:
 other defect: none
 ```
 
-`method:` is the method you used: `1 reproduce`, `2 trace`, or `3 spec`. `trigger` is required for `plausible`. `test path`, `test result` (`red: <output>` or `green: <output>`), and `test text` come with method 1 when you wrote a test; leave them out else. `other defect:` is `none`, or `<severity> <file:line> "<quote>": <one line>`, for a text of a group `F-11: <severity> …` (a further number: in the one line). Each path is from the repo root.
+`method:` is the method you used: `1 reproduce`, `2 trace`, or `3 spec`. `trigger` is required for `plausible`. `test path`, `test result` (`red: <output>` or `green: <output>`), and `test text` come with method 1 when you wrote a test; leave them out else. `other defect:` is `none`, or `<severity> <file:line> "<quote>": <one line>`. Each path is from the repo root.
 
 ## Done when
 
