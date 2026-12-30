@@ -32,7 +32,7 @@ The conflict check (M-014 D-03, D-05, B-026): each `AGENTS.md` and `CLAUDE.md` o
 
 ## CLI
 
-One workspace reader serves `status`, `check`, `quote`, `target`, `baseline`, `set`, and `workspace release` ([workspace release](workspace-release.md) `## Verb`), so they agree on what a broken workspace is. No other verb reads the client repo; the edit hook reads it for client AC test files. The reads of the flow: [workspace flow](workspace-flow.md).
+One workspace reader serves `status`, `check`, `quote`, `target`, `baseline`, `set`, `result`, and `workspace release` ([workspace release](workspace-release.md) `## Verb`), so they agree on what a broken workspace is. No other verb reads the client repo; the edit hook reads it for client AC test files. The reads of the flow: [workspace flow](workspace-flow.md).
 
 - Problems, checked in this order, the first one wins: an invalid path (also a `workspace:` line that the config parser rejects, shown as its raw text); the folder is missing; the folder is not a git repo of its own; the root does not ignore the folder (a `git check-ignore` that fails in the root is named as `git check-ignore failed in the root: <error>`); the root tracks a file under the path.
 - The root: every verb and hook run inside the client folder finds the root above it, the repo whose `config.yaml` names that folder as its workspace, never the client repo as a project (M-014 F-12).
