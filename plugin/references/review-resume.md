@@ -17,10 +17,11 @@ Each result that an agent returned is saved, and a rerun does only the work that
   - Each line says `later commit: no`: start only the missing agents, in the same step.
   - Every agent of the step is there, and the only later commit of the unit is the fix commit of its findings (its message names them): the re-review of that fix is next, as the next step. Why: a full review per round never converges.
   - Else: the whole review again, as the next step, with the saved findings in the triage. Why: a saved result holds only for the commit that its agent read.
-- An `again:` line of another defect than the one of its row (the line shows F-01, and the new defect becomes F-07): it is a new finding, which only your row knows. The row F-01 stays as it is. Why: the command compares the file, the bug class, and the line, so an equal line can get the number of another defect.
-  - Write the row F-07 at once, before the next agent starts, with the next number after the highest one in the record and in the results; its text ends with `(again: F-01)`. Why: the command counts on from the record, so an agent that saves later cannot take that number.
-  - Its verifiers, by `review.md`: `<finding>` is the path of `F-01.md`, with the words "judge only the report of the step <step> in this file", and the command line is `specstral result add <ID> <step> verifier F-01 <method>`, in the step of the `again:` line. Why: F-07 has no finding file, and the command refuses a vote on it.
-  - When F-01 itself came in an earlier step, each vote on F-01 in this step counts for F-07, and not for the row F-01. A fix agent gets for F-07 its row, `F-01.md` with the step of the report, and those vote files.
+- An `again:` line of another defect than its row (the line shows F-01, the new defect becomes F-07): it is a new finding, and the row F-01 stays as it is. Why: the command compares only the file, the bug class, and the line.
+  - Write the row F-07 at once, before the next agent starts, with the next free number; its text ends with `(again: F-01)`. Why: the command counts on from the record, so no later agent gets that number.
+  - Its verifiers, by `review.md`: `<finding>` is the path of `F-01.md`, with the words "judge only the report of the step <step> in this file", and the command line is `specstral result add <ID> <step> verifier F-01 <method>`, in the step of the `again:` line. Why: F-07 has no finding file, so the command refuses its vote.
+  - When F-01 came first in the same step, one vote per method judges both reports: the brief then says "judge each report of F-01 in this file, and give the verdict of each one in `evidence:`; `verdict:` is the one of the first report", and you read that vote file for the row F-07. Why: a method counts once per step and number.
+  - When F-01 came in an earlier step, each vote on F-01 in this step counts only for F-07. A fix agent gets for F-07 its row, `F-01.md` with the step of the report, and those vote files.
 
 ## Done when
 
