@@ -8,8 +8,8 @@ import { CONFIDENCES, LENS_SETS, METHOD_NAMES, NOT_ASKED, readGroups, readReview
 import { ResultQuotes, checkAnswers, checkFindings, checkVote, type Miss } from '../results/quotes.ts';
 import { clean, cleanLines } from '../results/redact.ts';
 import { resultsFolder } from '../results/folder.ts';
-import { Damaged, damagedRefusal, groupOf, groupProblem, groupsOf, isAsked, isId, isSecondTry, loadState, noteTry, othersOf, saveGroups, saveReview, saveVote, saveWork, updateResults, type Finding, type Report, type Source, type State } from '../results/state.ts';
-import { WORK_AGENTS, readWork, type Kind, type Work, type WorkAgent } from '../results/work.ts';
+import { Damaged, damagedRefusal, groupOf, groupProblem, groupsOf, isAsked, isId, isSecondTry, loadState, noteTry, othersOf, saveGroups, saveReview, saveVote, saveWork, updateResults, type Finding, type Report, type Saved, type Source, type State } from '../results/state.ts';
+import { KINDS, WORK_AGENTS, readWork, type Entry, type Kind, type Work, type WorkAgent } from '../results/work.ts';
 import { clientGit, readWorkspace, shellWord, type Workspace } from '../workspace.ts';
 
 // `specstral result` (.specstral/architecture/review-results.md, finding-groups.md, worker-results.md): the
@@ -204,6 +204,34 @@ function findingLine(state: State, f: Finding): string {
 // The line of a report that came back: its own place and text, because it can be another defect.
 const againLine = (f: Finding, r: Report) => line(`again: ${f.id}`, r.agent, f.severity, r.location, `${f.bugClass}: ${r.description}`, ...wrongCitation(r.wrong));
 
+const MAX_TEXT = 250;
+function cut(text: string): string {
+  const characters = [...text];
+  return characters.length > MAX_TEXT ? `${characters.slice(0, MAX_TEXT - 1).join('')}…` : text;
+}
+
+// The kinds that the list gives as a number, with the name of that line.
+const COUNTED: Partial<Record<Kind, string>> = { pass: 'passed', tests: 'tests', map: 'map' };
+// A passed check that has a line too: the `verify` item of the record names each one.
+const isSessionCheck = ({ kind, name = '' }: Entry) => kind === 'pass' && /\bAC-\d{2,}\b/.test(name) && name.includes('session check');
+
+function entryLine({ kind, name, text }: Entry): string {
+  const texts = name === undefined ? [text] : [name, text];
+  const [first = '', ...rest] = TO_ASK.includes(kind) ? texts : texts.map(cut);
+  return line(`${kind}: ${first}`, ...rest);
+}
+
+// The block of a test writer, an implementer, or a checker.
+function workLines(id: string, { file, entries }: NonNullable<Saved['work']>): string[] {
+  const ofKind = (kind: Kind) => {
+    const own = entries.filter((e) => e.kind === kind);
+    const counted = COUNTED[kind];
+    if (counted === undefined) return own.map(entryLine);
+    return [...own.filter(isSessionCheck).map(entryLine), ...(own.length === 0 ? [] : [`${counted}: ${own.length}`])];
+  };
+  return [`full text: ${resultsFolder(id)}/${file}`, ...KINDS.flatMap(ofKind)];
+}
+
 // The short lines of one step; undefined when it has no saved result.
 function stepLines(state: State, id: string, step: string, now: Pick<Source, 'head' | 'client'>): string[] | undefined {
   const results = state.results.filter((r) => r.step === step);
@@ -217,6 +245,7 @@ function stepLines(state: State, id: string, step: string, now: Pick<Source, 'he
   return [
     `results: ${id} ${step}`,
     ...results.map((r) => `agent: ${r.agent} at ${short(r.head)}${r.client === undefined ? '' : ` client ${short(r.client)}`}, later commit: ${r.head === now.head && r.client === now.client ? 'no' : 'yes'}`),
+    ...results.flatMap(({ work }) => (work ? workLines(id, work) : [])),
     ...state.findings.filter((f) => f.reports[0]!.step === step).map((f) => findingLine(state, f)),
     ...votes.map((v) => line(`vote: ${v.finding}`, v.method, v.verdict, v.severity, ...(v.test === undefined ? [] : [`test: ${v.test}`]))),
     ...results.flatMap((r) => r.answers.map((a) => line(`answer: ${a.id}`, a.text))),

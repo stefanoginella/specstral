@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import { join } from 'node:path';
 import { BUILD, RESULTS, buildResult, read, reviewProject, saved, tree } from './helpers.ts';
 
-// A credential whose name and value the form of a result separates: at the colon after the name of a check, or at a
-// wrapped line (M-050.AC-05, .specstral/architecture/worker-results.md ## Files and state).
+// A credential whose name and value the form of a result separates: at the colon after the name of a check, or at the
+// lines of an entry (M-050.AC-05, .specstral/architecture/worker-results.md ## Files and state).
 
 // An invented value, joined from parts so that no line holds it whole.
 const VALUE = ['CNRYpw7Q', 'x2Vb9Lm4', 'Zt6'].join('');
@@ -33,10 +33,15 @@ test('M-050.AC-05: a credential on both sides of the colon of a check line is [r
   }
 });
 
-test('M-050.AC-05: a credential whose value stands on the wrapped line below its name is [redacted], and the lines around it stay', () => {
-  for (const [name, value] of [['DB_PASSWORD:', VALUE], ['shop login --password', VALUE], ['password = "two words', `${VALUE}"`]] as const) {
-    const { file } = stored(buildResult({ open: `AC-02: the shop refuses ${name}\n    ${value}\n    and stays red` }));
-    assert.ok(file.includes(`the shop refuses ${name}\n    [redacted]`), file);
-    assert.ok(file.includes('\n    and stays red\n'), file);
+test('M-050.AC-05: a credential whose name and value stand on different lines of an entry is [redacted] on each line, and the lines around it stay', () => {
+  for (const [given, kept] of [
+    [`DB_PASSWORD:\n    ${VALUE}`, 'DB_PASSWORD:\n    [redacted]'],
+    [`shop login --password\n    ${VALUE}`, 'shop login --password\n    [redacted]'],
+    [`DB_PASSWORD:\n\n    ${VALUE}`, 'DB_PASSWORD:\n\n    [redacted]'],
+    [`password = "two words\n    ${VALUE}"`, '[redacted]\n    [redacted]'],
+    [`password = "two words\n    more words\n    ${VALUE}"`, '[redacted]\n    [redacted]\n    [redacted]'],
+  ] as const) {
+    const { file } = stored(buildResult({ open: `AC-02: the shop refuses ${given}\n    and stays red` }));
+    assert.ok(file.includes(`\nopen: AC-02: the shop refuses ${kept}\n    and stays red\n`), file);
   }
 });

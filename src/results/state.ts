@@ -6,7 +6,7 @@ import { isSlug, type Project, type Unit } from '../project.ts';
 import { inResultsFolder, readResultsFolder, resultsFolder, writeWhole } from './folder.ts';
 import { CONFIDENCES, FINDING_ID, METHOD_NAMES, VERDICTS, type Block, type Groups, type Method, type Review, type Vote } from './form.ts';
 import { recordLines } from './record.ts';
-import { clean, cleanLines, cleanWrapped, cleaned } from './redact.ts';
+import { clean, cleanEntry, cleanLines, cleaned, passBefore } from './redact.ts';
 import { KINDS, NAMED_KINDS, WORK_AGENTS, type Entry, type Work, type WorkAgent } from './work.ts';
 
 // The saved results of one unit (.specstral/architecture/review-results.md ## Numbers and findings
@@ -89,7 +89,7 @@ export class Damaged {
     const folder = resultsFolder(id);
     this.path = `${folder}/${STATE}`;
     this.damaged = damaged;
-    this.next = `use the Specstral version that wrote it; when the file is damaged, compare the F-##.md files of ${folder}/ with ## Findings, add each missing row, then delete that folder.`;
+    this.next = `use the Specstral version that wrote it; when the file is damaged, bring each open point of the test-writer, implementer, and checker files of ${folder}/ to the record, compare the F-##.md files there with ## Findings, add each missing row, then delete that folder.`;
   }
 }
 
@@ -457,7 +457,8 @@ export function saveGroups({ state, files }: Results, source: Source, { groups, 
 function redactedEntry({ kind, name, text }: Entry): Entry {
   if (name === undefined) return { kind, text: clean(text) };
   const first = clean(name);
-  const whole = clean(`${first}: ${clean(text)}`);
+  const field = kind === 'pass' ? passBefore(`${name}: `) : '';
+  const whole = clean(`${field}${first}: ${clean(text)}`).slice(field.length);
   if (whole.startsWith(`${first}: `)) return { kind, name: first, text: whole.slice(first.length + 2) };
   const [, before = whole, after = ''] = /^(.*?\[redacted\])["'`:]*\s*(.*)$/s.exec(whole) ?? [];
   return { kind, name: before, text: after };
@@ -465,11 +466,11 @@ function redactedEntry({ kind, name, text }: Entry): Entry {
 
 // Adds the result of a test writer, an implementer, or a checker. The same agent can save more than once in
 // a step, and a step can be called `build-1-2`, so the file gets the first name that no saved result has.
-export function saveWork({ state, files }: Results, source: Source, agent: WorkAgent, { entries, text, rotate }: Work): void {
+export function saveWork({ state, files }: Results, source: Source, agent: WorkAgent, { entries, lines, rotate }: Work): void {
   const taken = workFiles(state);
   let n = 1;
   while (taken.includes(workFile(agent, source.step, n))) n++;
   const file = workFile(agent, source.step, n);
-  files.set(file, `${[`# ${agent}, ${source.step}`, '', WORK_DATA, '', ...fenced(cleanWrapped(text))].join('\n')}\n`);
+  files.set(file, `${[`# ${agent}, ${source.step}`, '', WORK_DATA, '', ...fenced(lines.flatMap(cleanEntry).join('\n').trimEnd())].join('\n')}\n`);
   state.results.push({ ...source, agent, again: [], answers: [], notRead: [], rotate: cleaned(rotate), work: { file, entries: entries.map(redactedEntry) } });
 }

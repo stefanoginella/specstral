@@ -42,8 +42,8 @@ const ENVIRONMENT = String.raw`\$?\{{0,2}(?:process\.env|import\.meta\.env|os\.e
 const COMMAND = String.raw`\$\([a-z][a-z-]{0,30}(?:\s|\)${END})`;
 const PLAIN = String.raw`(?!${PLACE}|${CALL}|${VARIABLE}|${ENVIRONMENT}|${COMMAND})`;
 
-const form = (before: string, value: string, flags = 'gi'): [RegExp, string] => [new RegExp(`(${before})${value}`, flags), '$1[redacted]'];
-const FORMS: readonly [RegExp, string][] = [
+const form = (before: string, value: string, flags = 'gi') => new RegExp(`(${before})${value}`, flags);
+const FORMS: readonly RegExp[] = [
   // password = "…", with spaces in the value too, then with a cut or escaped quote, then in a list.
   form(String.raw`${NAME}${CLOSE}${IS}[a-z@$]{0,2}"`, String.raw`(?:[^"\\\n]|\\[^\n]){8,2000}(?=")`),
   form(String.raw`${NAME}${CLOSE}${IS}[a-z@$]{0,2}'`, String.raw`(?:[^'\\\n]|\\[^\n]){8,2000}(?=')`),
@@ -84,7 +84,8 @@ const FORMS: readonly [RegExp, string][] = [
 ];
 
 // The baseline forms come last: they end a value at the first quote or @, and would leave the rest of it.
-const redacted = (text: string) => redact(FORMS.reduce((out, [form, by]) => out.replace(form, by), text.replace(KEY_BLOCK, '[redacted]')));
+const redacted = (text: string, by = (_value: string) => '[redacted]') =>
+  redact(FORMS.reduce((out, form) => out.replace(form, (found, before: string) => before + by(found.slice(before.length))), text.replace(KEY_BLOCK, (found) => by(found))), by);
 
 // A text for one line of a file or an output: no credential, no control character.
 export function clean(text: string): string {
@@ -97,19 +98,33 @@ export function cleanLines(text: string, tabs = false): string {
   return redacted(text).replace(tabs ? /[^\n\t]+/g : /[^\n]+/g, escapeControl);
 }
 
-// The same for a text with wrapped lines, which keeps its tabs: the name of a credential can stand at the end
-// of a line, and its value on the indented line below. That line is hidden as a whole when a value starts
-// before it.
-export function cleanWrapped(text: string): string {
-  const lines = cleanLines(text, true).split('\n');
-  for (const [i, line] of lines.entries()) {
-    const [, indent, rest] = /^(\s+)(\S.*)$/.exec(line) ?? [];
-    if (i === 0 || rest === undefined) continue;
-    const before = `${lines[i - 1]} `;
-    const whole = cleanLines(before + rest, true);
-    lines[i] = `${indent}${whole.startsWith(before) ? whole.slice(before.length) : '[redacted]'}`;
-  }
-  return lines.join('\n');
+// A character that no text holds, in place of each hidden one: the text keeps its length, so the place of each
+// line in it stays known.
+const MASK = '\uFDD0';
+const MASKS = new RegExp(`${MASK}+`, 'g');
+
+// How the name of a check starts after `pass:`: in quotes, or with a word that ends with the colon, or with a
+// path. A word that mixes letters and digits as a value does is no such start.
+const CHECK_NAME = /^(?!\S{0,300}(?<![A-Za-z0-9])(?:[A-Za-z]{0,80}\d{1,20}[A-Za-z]){2})(?:(["'`])[^"'`]{1,250}\1:|\S{1,250}:|[a-z\d_.@-]{0,100}\/[a-z\d_.@/-]{0,250})(?:\s|$)/;
+
+// The field `pass:` before the text of a check, when the text can be the value of a password with that name.
+export const passBefore = (text: string) => (CHECK_NAME.test(text) ? '' : 'pass: ');
+
+// The lines of one entry of a result, which keep their tabs. The form joins them, so they are redacted as one
+// text: the name of a credential, each part of its value, and blank lines can stand on lines of their own.
+export function cleanEntry(lines: string[]): string[] {
+  const texts = lines.map((line) => line.trim());
+  const whole = texts.filter((text) => text !== '').join(' ');
+  const field = /^(?:-\s+)?pass:\s*/.exec(whole)?.[0] ?? '';
+  const start = passBefore(whole.slice(field.length)) === '' ? field.length : 0;
+  const masked = whole.slice(0, start) + redacted(whole.slice(start), (value) => MASK.repeat(value.length));
+  let at = 0;
+  return lines.map((line, i) => {
+    const { length } = texts[i]!;
+    const text = masked.slice(at, at + length).replace(MASKS, '[redacted]');
+    if (length > 0) at += length + 1;
+    return line.replace(texts[i]!, () => text).replace(/[^\t]+/g, escapeControl);
+  });
 }
 
 // The same as `clean` for each text of a value.

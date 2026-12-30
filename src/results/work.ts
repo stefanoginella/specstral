@@ -27,8 +27,8 @@ export interface Work {
   entries: Entry[];
   // Each hash as given, with the name of its field.
   commits: { field: string; hash: string }[];
-  // The full text as given, without the code fence around it.
-  text: string;
+  // The full text as given, without the code fence around it: the lines of each entry and field.
+  lines: string[][];
   rotate: string[];
 }
 
@@ -70,13 +70,18 @@ function fieldsOf(lines: ReturnType<typeof linesOf>, agent: WorkAgent, problems:
   const field = new RegExp(`^\\s*(?:-\\s+)?(${Object.keys(FORMS[agent]).join('|')}):(.*)$`, 's');
   const given: { field: string; parts: string[] }[] = [];
   const rotate: string[][] = [];
+  const whole: string[][] = [];
   // The parts of the text that is open; those of a line that is already a problem go nowhere.
   let parts: string[] | undefined;
   // The field whose `- ` lines are entries, and their indent: a deeper one is a part of its entry.
   let list: { field: string; indent: number } | undefined;
 
   for (const { n, text } of lines) {
-    if (text.trim() === '') continue;
+    if (text.trim() === '') {
+      whole.at(-1)?.push(text);
+      continue;
+    }
+    const before = parts;
     const m = field.exec(text);
     const turn = ROTATE.exec(text);
     const dash = DASH.exec(text);
@@ -109,15 +114,16 @@ function fieldsOf(lines: ReturnType<typeof linesOf>, agent: WorkAgent, problems:
       parts = [];
       list = undefined;
     }
+    if (parts === before) whole.at(-1)!.push(text);
+    else whole.push([text]);
   }
-  return { given, rotate };
+  return { given, rotate, whole };
 }
 
 // The result of a test writer, an implementer, or a checker.
 export function readWork(input: string, agent: WorkAgent): Read<Work> {
   const problems: string[] = [];
-  const lines = linesOf(input);
-  const { given, rotate } = fieldsOf(lines, agent, problems);
+  const { given, rotate, whole } = fieldsOf(linesOf(input), agent, problems);
   const texts = given.map(({ field, parts }) => ({ field, text: valueOf(parts) }));
   const filled = texts.filter(({ text }) => text !== '');
   // `none` is no value of `result`, so it stays there as a wrong one.
@@ -178,7 +184,7 @@ export function readWork(input: string, agent: WorkAgent): Read<Work> {
   return done(problems, () => ({
     entries,
     commits,
-    text: lines.map(({ text }) => text).join('\n').replace(/^(?:[^\S\n]*\n)+/, '').trimEnd(),
+    lines: whole,
     rotate: seen,
   }));
 }
