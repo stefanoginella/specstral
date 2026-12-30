@@ -13,8 +13,8 @@ Your whole result is in a file, and the session that spawned you gets one line i
 - `description:` of a finding holds at most 250 characters; more detail goes in `rationale:`. Why: the session reads it in one line.
 - Each cited path starts at the repo root: `src/a.ts:3`, a client file with its workspace prefix. A removed line has the base as a commit hash: `1a2b3c4:src/a.ts:3`. Why: the command looks the quote up there, and rejects a finding whose quote it does not find.
 - A refusal names each problem, and saves nothing. Correct each one, and hand in the whole result again. A quote that is not found: check the path, read the line again, then correct the path, the quote, or the line number. Never read a secret file for this, because its text would stay in the transcript: cite its path with no line, and `secret file` as its quote. Never leave a finding out, or make it weaker, to pass the check. Why: a slip in a quote is no reason to lose a real defect.
-- After 3 refusals, or when the command does not start or is denied, or when the `Next:` of a refusal says so: return the full result, then the last error. Why: the session can then save it. One exception, `result-vote`: return the line that its `Next:` names, because that vote is saved already.
-- Read no other file of `.specstral/.local/results/` than the ones that your brief names. Why: a verifier that sees the reviewer's confidence agrees too easily.
+- After 3 refusals, or when the command does not start or is denied, or when the `Next:` of a refusal says so: return the full result, then the last error. Why: the session can then save it. One exception, `result-vote` or `result-merger`: return the line that its `Next:` names, because that result is saved already.
+- Read no other file of `.specstral/.local/results/` than the ones that your brief names; when it names the folder (the `merger`), read the finding files in it. Why: a verifier that sees the reviewer's confidence agrees too easily.
 
 ## Done when
 

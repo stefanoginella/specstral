@@ -1,6 +1,6 @@
 # Review results
 
-How the session of `build`, `quick`, and `uat` gets the results of its reviewers and verifiers, on top of `<plugin root>/references/review.md`: each such run reads it with that core, before the first review spawn. Each agent saves its result with `specstral result add`, which checks the form and the quotes, numbers the findings, and knows a finding that comes back. `<plugin root>` is the folder that holds this `references/` folder.
+How the session of `build`, `quick`, and `uat` gets the results of its reviewers and verifiers, on top of `<plugin root>/references/review.md`. Each agent saves its result with `specstral result add`, which checks the form and the quotes, numbers the findings, and knows a finding that comes back. `<plugin root>` is the folder that holds this `references/` folder.
 
 ## Goal
 
@@ -12,8 +12,8 @@ Each Medium or higher finding reaches `## Findings`, and the session reads one l
 - The request of each reviewer and verifier names the absolute project folder, its full command line, and the absolute path of `<plugin root>/references/result-add.md`, with "save your result by this file, and return only the line that the command prints". Why: the agent starts with no context.
   - `specstral result add <ID> <step> reviewer '<lens set>'`, in a re-review with the IDs that it answers: `--checks F-01,F-04`.
   - `specstral result add <ID> <step> verifier <F-##> <any|reproduce|trace|spec>`.
-- `<finding>` in a verifier's brief: only the absolute path of the finding file, `.specstral/.local/results/<ID>/F-##.md` in the project folder, with no word on the confidence. Why: the file leaves the confidence out.
-- The list (a contract): run `specstral result list <ID> <step>` each time a group of agents has ended: the reviewers, an extra reviewer of unread files, the verifiers. The list counts, not a message: it has one `agent:` line per agent that ran, and an agent without one has no result: go on by `review-resume.md`. Why: a lost result looks like a clean review.
+- `<finding>` in a verifier's brief: only the absolute path of the finding file, `.specstral/.local/results/<ID>/F-##.md` in the project folder. Why: the file leaves the confidence out.
+- The list (a contract): run `specstral result list <ID> <step>` each time a group of agents has ended: the reviewers, an extra reviewer of unread files, the verifiers. The list counts, not a message: it has one `agent:` line per agent that ran, and an agent without one has no result: go on by `review-resume.md`. After the reviewers, group the findings by `review-merge.md`, when its condition holds; for a group, it also sets the rows, `<finding>`, and the fix brief. Why: a lost result looks like a clean review.
 - The lines:
   - `finding:` number, severity, confidence, `pre-existing` only when it is so, lens, location, text.
   - `rejected: quote not found: <file:line>` is the result of that finding, with no verifier. `wrong citation:` rejects nothing.
@@ -26,4 +26,4 @@ Each Medium or higher finding reaches `## Findings`, and the session reads one l
 
 ## Done when
 
-- Each agent of a step is in its list, or is an `Agent:` blocker, and each saved Medium, High, or Critical finding has its row.
+- Each reviewer and verifier of a step is in its list, or is an `Agent:` blocker, and each saved Medium, High, or Critical finding has its row.

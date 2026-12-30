@@ -23,9 +23,11 @@ version_scheme: semver
 # Efforts: low, medium, high, xhigh, max. The session uses your own model.
 #   lean:        the agents of a lean unit: test writer, implementers,
 #                reviewers (also the agent instructions reviewer of
-#                prompts); the second read of a triage check.
+#                prompts), merger; the second read of a
+#                triage check.
 #   strict:      the agents of a strict unit: test writer, implementers,
-#                checker, reviewers, and the verifier of a Medium finding.
+#                checker, reviewers, merger, and the verifier of a
+#                Medium finding.
 #   strict_deep: in a strict unit: the security lens, and the panel
 #                verifiers of High and Critical findings; in a lean
 #                unit: the verifier of a High or Critical finding
