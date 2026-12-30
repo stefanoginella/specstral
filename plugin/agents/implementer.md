@@ -71,4 +71,4 @@ In workspace mode, name each client commit by its full SHA, for the record's `##
 
 ## Done when
 
-- The request is delivered, and the real checks pass (for a task, a check whose only failures are AC tests of later tasks is a `pass:`, and `later:` names them), or the failing check is reported.
+- The request is delivered, and the real checks pass (a check whose only failures are AC tests that the request does not ask for is a `pass:`, and `later:` names them), or the failing one is reported.

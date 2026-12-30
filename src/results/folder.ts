@@ -31,7 +31,9 @@ function makeFolder(name: string): void {
   }
 }
 
-const REPAIR = 'saved findings behind it can be lost. The user decides about a link: with their yes, put a real folder in its place, then compare the steps of the review with ## Findings, or run the review again as its next step.';
+// The repairs name the results of the agents that do the work first: a new review does not bring their points back.
+const REPAIR = 'saved results behind it can be lost. The user decides about a link: with their yes, bring each open point of the test-writer, implementer, and checker files behind it to the record, put a real folder in its place, then compare the steps of the review with ## Findings, or run the review again as its next step.';
+const CHECKED = 'show the user each open point of the test-writer, implementer, and checker files there, bring only the ones that they confirm to the record';
 
 // A folder on the way that is no real folder, or an entry of git at or in it; `path` names it from the
 // project root. The `next` is for the session: `result add` gives its agent another one.
@@ -94,9 +96,9 @@ function refuseTracked(root: string, id: string): void {
     const upper = path.toUpperCase();
     if (way.includes(upper)) {
       const kind = ENTRY_KINDS[entry.slice(0, 6)] ?? 'file';
-      throw new FolderRefusal(path, `is tracked by git as a ${kind}`, `the saved results behind it can be from somebody else. The user decides about this ${kind}: with their yes, take it out of git with git rm --cached ${path}, put a real folder with no saved results in its place, then run the review again as its next step.`);
+      throw new FolderRefusal(path, `is tracked by git as a ${kind}`, `the saved results behind it can be from somebody else. The user decides about this ${kind}: ${CHECKED}, then, with their yes, take it out of git with git rm --cached ${path}, put a real folder with no saved results in its place, then run the review again as its next step.`);
     }
-    if (upper.startsWith(`${way.at(-1)}/`)) throw new FolderRefusal(escapeControl(path), 'is tracked by git', `these files can be from somebody else: take them out of git with git rm -r --cached ${folder}, delete that folder, then run the review again as its next step.`);
+    if (upper.startsWith(`${way.at(-1)}/`)) throw new FolderRefusal(escapeControl(path), 'is tracked by git', `these files can be from somebody else: ${CHECKED}, take them out of git with git rm -r --cached ${folder}, delete that folder, then run the review again as its next step.`);
   }
 }
 

@@ -1,5 +1,6 @@
 import { redact } from '../baseline/patterns.ts';
 import { escapeControl } from '../issues.ts';
+import type { Given } from './work.ts';
 
 // How a text of an agent, of a file, or of the command line becomes safe to store and to print
 // (.specstral/architecture/review-results.md ## Files). Each repetition is bounded, or stops at the next
@@ -17,9 +18,11 @@ const NAME = String.raw`(?:(?:api|access|private|auth|app|encryption|signing|mas
 const UPPER = String.raw`(?:(?:API|ACCESS|PRIVATE|AUTH|APP|ENCRYPTION|SIGNING|MASTER|SESSION)_?KEY|SECRET|TOKEN|PASSW(?:OR)?D|PASSPHRASE|CREDENTIAL|_PASS(?![A-Z]))[A-Z0-9_]{0,40}(?![a-z])`;
 // What closes a name: quotes, the bracket of config["password"], the mark of an optional field.
 const CLOSE = String.raw`[\\"'\x60\])?!]{0,6}[ \t]{0,10}`;
-const ASSIGN = String.raw`(?:[:?+]?=|:|%3[AD])(?![=>])[ \t]{0,10}`;
+// A value that is a list item below its name, in the text of an entry whose lines are joined.
+const ITEM = String.raw`(?:-[ \t]{1,10})?`;
+const ASSIGN = String.raw`(?:[:?+]?=|:|%3[AD])(?![=>])[ \t]{0,10}${ITEM}`;
 // Before a quoted value: also an arrow and a comparison. The value can be on the next line.
-const IS = String.raw`(?:=>|[!:?+|]{0,2}={1,3}|:)\s{0,20}`;
+const IS = String.raw`(?:=>|[!:?+|]{0,2}={1,3}|:)\s{0,20}${ITEM}`;
 // The start of a quoted value: a prefix such as b"…", then the quote, which a text can escape.
 const OPEN = String.raw`[a-z@$]{0,2}\\{0,3}["'\x60]{1,3}`;
 
@@ -103,21 +106,22 @@ export function cleanLines(text: string, tabs = false): string {
 const MASK = '\uFDD0';
 const MASKS = new RegExp(`${MASK}+`, 'g');
 
-// How the name of a check starts after `pass:`: in quotes, or with a word that ends with the colon, or with a
-// path. A word that mixes letters and digits as a value does is no such start.
-const CHECK_NAME = /^(?!\S{0,300}(?<![A-Za-z0-9])(?:[A-Za-z]{0,80}\d{1,20}[A-Za-z]){2})(?:(["'`])[^"'`]{1,250}\1:|\S{1,250}:|[a-z\d_.@-]{0,100}\/[a-z\d_.@/-]{0,250})(?:\s|$)/;
+// How the name of a check starts after `pass:`: with AC IDs, or in quotes, or with a word that ends with the colon,
+// or with a path. A word that mixes letters and digits as a value does is no such start.
+const CHECK_NAME = /^(?!\S{0,300}(?<![A-Za-z0-9])(?:[A-Za-z]{0,80}\d{1,20}[A-Za-z]){2})(?:(?:(?:[MQ]-\d{3,6}\.)?AC-\d{2,6}[^\w\s]{0,3}){1,20}|(["'`])[^"'`]{1,250}\1:|\S{1,250}:|[a-z\d_.@-]{0,100}\/[a-z\d_.@/-]{0,250})(?:\s|$)/;
 
 // The field `pass:` before the text of a check, when the text can be the value of a password with that name.
 export const passBefore = (text: string) => (CHECK_NAME.test(text) ? '' : 'pass: ');
 
 // The lines of one entry of a result, which keep their tabs. The form joins them, so they are redacted as one
-// text: the name of a credential, each part of its value, and blank lines can stand on lines of their own.
-export function cleanEntry(lines: string[]): string[] {
+// text: the name of a credential, its value, and blank lines can stand on lines of their own. The field `pass:` can
+// stand on a line above the entry.
+export function cleanEntry({ field, lines }: Given): string[] {
   const texts = lines.map((line) => line.trim());
   const whole = texts.filter((text) => text !== '').join(' ');
-  const field = /^(?:-\s+)?pass:\s*/.exec(whole)?.[0] ?? '';
-  const start = passBefore(whole.slice(field.length)) === '' ? field.length : 0;
-  const masked = whole.slice(0, start) + redacted(whole.slice(start), (value) => MASK.repeat(value.length));
+  const start = field === 'pass' ? /^(?:-\s+)?(?:pass:\s*)?/.exec(whole)![0].length : 0;
+  const before = field === 'pass' ? passBefore(whole.slice(start)) : '';
+  const masked = whole.slice(0, start) + redacted(before + whole.slice(start), (value) => MASK.repeat(value.length)).slice(before.length);
   let at = 0;
   return lines.map((line, i) => {
     const { length } = texts[i]!;

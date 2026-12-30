@@ -78,7 +78,7 @@ interface Line {
 
 // A U+2028 or U+2029 is a character of a line, which `.` matches only with the flag `s`: each pattern of a
 // line in this file has it.
-export const ROTATE = /^\s*rotate:(.*)$/s;
+export const ROTATE = /^\s*(?:-\s+)?rotate:(.*)$/s;
 const ROTATE_VALUE = /^(.+?) \(seen in (.+)\)$/s;
 
 // The lines of stdin with their numbers, without the one code fence around the whole result; the

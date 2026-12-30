@@ -7,7 +7,7 @@ import { inResultsFolder, readResultsFolder, resultsFolder, writeWhole } from '.
 import { CONFIDENCES, FINDING_ID, METHOD_NAMES, VERDICTS, type Block, type Groups, type Method, type Review, type Vote } from './form.ts';
 import { recordLines } from './record.ts';
 import { clean, cleanEntry, cleanLines, cleaned, passBefore } from './redact.ts';
-import { KINDS, NAMED_KINDS, WORK_AGENTS, type Entry, type Work, type WorkAgent } from './work.ts';
+import { CHECK_KINDS, KINDS, NAMED_KINDS, WORK_AGENTS, cut, isLong, type Entry, type Work, type WorkAgent } from './work.ts';
 
 // The saved results of one unit (.specstral/architecture/review-results.md ## Numbers and findings
 // that come back, ## Files; finding-groups.md ## State and files; worker-results.md ## Files and state):
@@ -163,7 +163,9 @@ const isVote = shape<Required<SavedVote>>({
   test: optional(oneOf(['red', 'green'])),
   otherDefect: optional(isText),
 });
-const isEntry: Check = (v) => shape<Required<Entry>>({ kind: oneOf(KINDS), name: optional(isText), text: isText })(v) && ((v as Entry).name !== undefined || !NAMED_KINDS.includes((v as Entry).kind));
+// The name of a failed check goes into a `Next:`, so it has the limit of `result add`.
+const nameFits = ({ kind, name }: Entry) => (name === undefined ? !NAMED_KINDS.includes(kind) : !CHECK_KINDS.includes(kind) || !isLong(name));
+const isEntry: Check = (v) => shape<Required<Entry>>({ kind: oneOf(KINDS), name: optional(isText), text: isText })(v) && nameFits(v as Entry);
 const isSaved = shape<Required<Saved>>({
   step: isStep,
   // Its form depends on the vote, the groups, and the work (agentFits).
@@ -451,26 +453,25 @@ export function saveGroups({ state, files }: Results, source: Source, { groups, 
   return sorted;
 }
 
-// The entry redacted. The name of a credential can stand before the place where the entry is split, and its
-// value after it, so the two parts are redacted as one text too. When that changes the name or the colon after
-// it, the first part ends at the first hidden value.
+// The entry redacted. A credential can go over the place where the entry is split, so the two parts are redacted as
+// one text before each one alone. When that changes the name or the colon after it, the first part ends at the first
+// hidden value. A hidden value can be longer than the one in the text, so a name of a check is cut to its limit.
 function redactedEntry({ kind, name, text }: Entry): Entry {
   if (name === undefined) return { kind, text: clean(text) };
   const first = clean(name);
   const field = kind === 'pass' ? passBefore(`${name}: `) : '';
-  const whole = clean(`${field}${first}: ${clean(text)}`).slice(field.length);
-  if (whole.startsWith(`${first}: `)) return { kind, name: first, text: whole.slice(first.length + 2) };
-  const [, before = whole, after = ''] = /^(.*?\[redacted\])["'`:]*\s*(.*)$/s.exec(whole) ?? [];
-  return { kind, name: before, text: after };
+  const whole = clean(`${field}${name}: ${text}`).slice(field.length);
+  const [, before = whole, after = ''] = whole.startsWith(`${first}: `) ? [whole, first, whole.slice(first.length + 2)] : (/^(.*?\[redacted\])["'`:]*\s*(.*)$/s.exec(whole) ?? []);
+  return { kind, name: CHECK_KINDS.includes(kind) ? cut(clean(before)) : clean(before), text: clean(after) };
 }
 
 // Adds the result of a test writer, an implementer, or a checker. The same agent can save more than once in
 // a step, and a step can be called `build-1-2`, so the file gets the first name that no saved result has.
-export function saveWork({ state, files }: Results, source: Source, agent: WorkAgent, { entries, lines, rotate }: Work): void {
+export function saveWork({ state, files }: Results, source: Source, agent: WorkAgent, { entries, texts, rotate }: Work): void {
   const taken = workFiles(state);
   let n = 1;
   while (taken.includes(workFile(agent, source.step, n))) n++;
   const file = workFile(agent, source.step, n);
-  files.set(file, `${[`# ${agent}, ${source.step}`, '', WORK_DATA, '', ...fenced(lines.flatMap(cleanEntry).join('\n').trimEnd())].join('\n')}\n`);
+  files.set(file, `${[`# ${agent}, ${source.step}`, '', WORK_DATA, '', ...fenced(texts.flatMap(cleanEntry).join('\n').trimEnd())].join('\n')}\n`);
   state.results.push({ ...source, agent, again: [], answers: [], notRead: [], rotate: cleaned(rotate), work: { file, entries: entries.map(redactedEntry) } });
 }

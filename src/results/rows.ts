@@ -6,6 +6,7 @@ import { fileOf } from './quotes.ts';
 import { recordLines } from './record.ts';
 import { clean } from './redact.ts';
 import { Damaged, loadState, type Finding, type State } from './state.ts';
+import { checkParts } from './work.ts';
 
 // The saved results of a unit against the rows of ## Findings in its record: rule finding-row for the
 // findings (.specstral/architecture/review-results.md ## Check and release), and rule failed-check for the
@@ -33,15 +34,12 @@ function isAbout(row: string, { bugClass, reports }: Finding): boolean {
   return reports.some((r) => names(location, fileOf(r.location))) || (after.startsWith(bugClass) && !/^[\w-]/.test(after.slice(bugClass.length)));
 }
 
-// The parts of a location cell or of the name of a check, which can hold commas itself, each between commas.
-const parts = (text: string) => `,${text.replaceAll('`', '').split(/[,;]/).map((part) => part.trim()).join(',')},`;
-
 // One warning per failed check of the newest checker result with no row of the lens checker that names it.
 function failedCheckIssues({ results }: State, unit: Unit, path: string, rows: string[]): Issue[] {
   const newest = results.findLast((r) => r.agent === 'checker');
   const failed = new Set(newest?.work?.entries.flatMap(({ kind, name }) => (kind === 'fail' ? [name!] : [])));
-  const locations = rows.map((row) => splitRow(row)).filter((cells) => cells[4] === 'checker').map((cells) => parts(cells[5] ?? ''));
-  return [...failed].filter((name) => !locations.some((location) => location.includes(parts(name)))).map((name) => ({
+  const locations = rows.map((row) => splitRow(row)).filter((cells) => cells[4] === 'checker').map((cells) => checkParts(cells[5] ?? ''));
+  return [...failed].filter((name) => !locations.some((location) => location.includes(checkParts(name)))).map((name) => ({
     level: 'warn',
     path,
     rule: CHECK_RULE,

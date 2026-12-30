@@ -194,12 +194,12 @@
   {
    "bullet": "Part: worker results",
    "lines": ["- `<plugin root>/references/worker-results.md`:"],
-   "cases": ["build-strict", "build-lean", "quick-strict", "uat-bug", "build-strict-live-write", "build-unfinished-item", "build-unfinished-first", "worker-result-failed-check", "worker-result-to-ask", "worker-result-fallback"]
+   "cases": ["build-strict", "build-lean", "quick-strict", "uat-bug", "build-strict-live-write", "build-unfinished-item", "build-unfinished-first", "worker-result-failed-check", "worker-result-to-ask", "worker-result-fallback", "uat-strict-bug", "worker-result-failed-lint", "worker-result-verify-passed"]
   },
   {
    "bullet": "Order: set building, resume",
    "lines": ["- The order", "1. `specstral set"],
-   "cases": ["build-lean", "build-guard", "build-design", "review-docs", "build-choices-resume", "build-unfinished-item", "build-unfinished-first", "review-result-resume", "review-result-later-commit", "worker-result-to-ask"]
+   "cases": ["build-lean", "build-guard", "build-design", "review-docs", "build-choices-resume", "build-unfinished-item", "build-unfinished-first", "review-result-resume", "review-result-later-commit", "worker-result-to-ask", "worker-result-failed-lint", "worker-result-verify-passed"]
   },
   {
    "bullet": "Order: checklist and HOW questions",
@@ -224,7 +224,7 @@
   {
    "bullet": "Order: implement",
    "lines": ["6. Implement and"],
-   "cases": ["build-lean", "build-strict", "quick-strict", "build-lean-groups", "build-unfinished-item", "build-unfinished-first", "worker-result-to-ask"]
+   "cases": ["build-lean", "build-strict", "quick-strict", "build-lean-groups", "build-unfinished-item", "build-unfinished-first", "worker-result-to-ask", "worker-result-failed-lint"]
   },
   {
    "bullet": "Order: review",
@@ -234,7 +234,7 @@
   {
    "bullet": "Order: verify",
    "lines": ["8. Verify: the"],
-   "cases": ["build-guard", "build-design", "build-design-existing", "build-strict", "review-docs", "worker-result-failed-check"]
+   "cases": ["build-guard", "build-design", "build-design-existing", "build-strict", "review-docs", "worker-result-failed-check", "uat-strict-bug", "worker-result-verify-passed"]
   },
   {
    "bullet": "Order: push and CI",
@@ -249,7 +249,7 @@
   {
    "bullet": "Strict agents",
    "lines": ["- `strict`: `test-writer`,", "Why: rigor changes"],
-   "cases": ["build-strict", "quick-strict", "quick-gate3-strict", "build-strict-live-write"]
+   "cases": ["build-strict", "quick-strict", "quick-gate3-strict", "build-strict-live-write", "uat-strict-bug"]
   },
   {
    "bullet": "Lean delegation",

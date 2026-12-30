@@ -9,7 +9,7 @@ import { ResultQuotes, checkAnswers, checkFindings, checkVote, type Miss } from 
 import { clean, cleanLines } from '../results/redact.ts';
 import { resultsFolder } from '../results/folder.ts';
 import { Damaged, damagedRefusal, groupOf, groupProblem, groupsOf, isAsked, isId, isSecondTry, loadState, noteTry, othersOf, saveGroups, saveReview, saveVote, saveWork, updateResults, type Finding, type Report, type Saved, type Source, type State } from '../results/state.ts';
-import { KINDS, WORK_AGENTS, readWork, type Entry, type Kind, type Work, type WorkAgent } from '../results/work.ts';
+import { KINDS, WORK_AGENTS, cut, readWork, type Entry, type Kind, type Work, type WorkAgent } from '../results/work.ts';
 import { clientGit, readWorkspace, shellWord, type Workspace } from '../workspace.ts';
 
 // `specstral result` (.specstral/architecture/review-results.md, finding-groups.md, worker-results.md): the
@@ -139,22 +139,25 @@ function addGroups(project: Project, unit: Unit, step: string): string {
   });
 }
 
-// True when the hash is a commit in the history of HEAD. Git takes a branch whose name looks like a hash
-// first, so the commit that it finds must start with the hash.
-function inHistory(run: (args: string[]) => GitResult, hash: string): boolean {
-  const commit = run(['rev-parse', '--verify', '--quiet', `${hash}^{commit}`]).stdout.trim();
-  return commit.startsWith(hash.toLowerCase()) && run(['merge-base', '--is-ancestor', commit, 'HEAD']).ok;
+// True for the hash, short or full, of one commit in the history of HEAD; a short one of two commits names none.
+// The history is read as a whole, and git is never asked for the hash: a partial clone fetches an object that it
+// does not have, and that can run a program that the client config names.
+function historyOf(run: (args: string[]) => GitResult): (hash: string) => boolean {
+  let commits: string[] | undefined;
+  return (hash) => {
+    commits ??= run(['rev-list', 'HEAD']).stdout.split('\n');
+    return commits.filter((commit) => commit.startsWith(hash.toLowerCase())).length === 1;
+  };
 }
 
 // Refuses a commit that is neither in the history of the project nor in the one of the client repo.
 function refuseCommits(root: string, ws: Workspace | undefined, given: Work['commits']): void {
   const dir = clientDir(ws);
-  const inRoot = (args: string[]) => git(root, args);
-  // A partial clone fetches a missing object, and that runs a program that the client config names.
-  const inClient = (args: string[]) => clientGit(dir!, args, { GIT_NO_LAZY_FETCH: '1' });
-  const wrong = given.filter(({ hash }) => !inHistory(inRoot, hash) && (dir === undefined || !inHistory(inClient, hash)));
+  const inRoot = historyOf((args) => git(root, args));
+  const inClient = dir === undefined ? () => false : historyOf((args) => clientGit(dir, args));
+  const wrong = given.filter(({ hash }) => !inRoot(hash) && !inClient(hash));
   if (wrong.length === 0) return;
-  const branch = dir === undefined ? '' : inClient(['symbolic-ref', '--quiet', '--short', 'HEAD']).stdout.trim();
+  const branch = dir === undefined ? '' : clientGit(dir, ['symbolic-ref', '--quiet', '--short', 'HEAD']).stdout.trim();
   const client = dir === undefined ? '' : ` or of the client ${branch === '' ? 'HEAD' : `branch ${branch}`}`;
   const what = `${wrong.length === 1 ? 'commit' : 'commits'} not in the history of ${currentBranch(root) ?? 'HEAD'}${client}`;
   throw refusal('result-commit', what, wrong.map(({ field, hash }) => `${field}: ${hash}`), 'write the full hash of each of these commits as git log prints it on that branch, then run the same command again with the whole result on stdin. When a commit is on another branch, do not move it and do not leave it out: return your full result and this error.');
@@ -203,12 +206,6 @@ function findingLine(state: State, f: Finding): string {
 
 // The line of a report that came back: its own place and text, because it can be another defect.
 const againLine = (f: Finding, r: Report) => line(`again: ${f.id}`, r.agent, f.severity, r.location, `${f.bugClass}: ${r.description}`, ...wrongCitation(r.wrong));
-
-const MAX_TEXT = 250;
-function cut(text: string): string {
-  const characters = [...text];
-  return characters.length > MAX_TEXT ? `${characters.slice(0, MAX_TEXT - 1).join('')}…` : text;
-}
 
 // The kinds that the list gives as a number, with the name of that line.
 const COUNTED: Partial<Record<Kind, string>> = { pass: 'passed', tests: 'tests', map: 'map' };
