@@ -10,7 +10,7 @@ import { clean, cleanLines } from '../results/redact.ts';
 import { resultsFolder } from '../results/folder.ts';
 import { Damaged, damagedRefusal, groupOf, groupProblem, groupsOf, isAsked, isId, isSecondTry, loadState, noteTry, othersOf, saveGroups, saveReview, saveVote, saveWork, updateResults, type Finding, type Report, type Saved, type Source, type State } from '../results/state.ts';
 import { KINDS, WORK_AGENTS, cut, readWork, type Entry, type Kind, type Work, type WorkAgent } from '../results/work.ts';
-import { clientGit, readWorkspace, shellWord, type Workspace } from '../workspace.ts';
+import { clientGit, clientGitNoFetch, readWorkspace, shellWord, type Workspace } from '../workspace.ts';
 
 // `specstral result` (.specstral/architecture/review-results.md, finding-groups.md, worker-results.md): the
 // result of a reviewer, a verifier, or the merger of a unit review, or of a test writer, an implementer, or a
@@ -154,7 +154,7 @@ function historyOf(run: (args: string[]) => GitResult): (hash: string) => boolea
 function refuseCommits(root: string, ws: Workspace | undefined, given: Work['commits']): void {
   const dir = clientDir(ws);
   const inRoot = historyOf((args) => git(root, args));
-  const inClient = dir === undefined ? () => false : historyOf((args) => clientGit(dir, args));
+  const inClient = dir === undefined ? () => false : historyOf((args) => clientGitNoFetch(dir, args));
   const wrong = given.filter(({ hash }) => !inRoot(hash) && !inClient(hash));
   if (wrong.length === 0) return;
   const branch = dir === undefined ? '' : clientGit(dir, ['symbolic-ref', '--quiet', '--short', 'HEAD']).stdout.trim();

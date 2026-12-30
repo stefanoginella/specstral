@@ -622,19 +622,22 @@ import { isAbsolute, join as join2, posix, relative } from "node:path";
 function clientGit(dir2, args) {
   return git(dir2, ["-c", "core.fsmonitor=false", "--no-optional-locks", ...args], void 0, noFilters(dir2));
 }
+function clientGitNoFetch(dir2, args) {
+  return git(dir2, ["-c", "core.fsmonitor=false", "--no-optional-locks", ...args], void 0, { ...noFilters(dir2), GIT_NO_LAZY_FETCH: "1", GIT_ALLOW_PROTOCOL: "" });
+}
 function clientGitBytes(dir2, args, input) {
   return gitBytes(dir2, ["-c", "core.fsmonitor=false", "--no-optional-locks", ...args], input, noFilters(dir2));
 }
 function clientGitPrefix(dir2, args, max) {
   return gitPrefix(dir2, ["-c", "core.fsmonitor=false", "--no-optional-locks", ...args], max, noFilters(dir2));
 }
-var readEnvs = /* @__PURE__ */ new Map();
+var filterEnvs = /* @__PURE__ */ new Map();
 function noFilters(dir2) {
-  const cached = readEnvs.get(dir2);
+  const cached = filterEnvs.get(dir2);
   if (cached) return cached;
   const keys = git(dir2, ["config", "--get-regexp", "-z", "--name-only", "^filter\\..+\\.[^.]+$"]).stdout.split("\0");
   const drivers = new Set(keys.filter((k) => k !== "").map((k) => k.slice("filter.".length, k.lastIndexOf("."))));
-  const env = { ...process.env, GIT_NO_LAZY_FETCH: "1", GIT_ALLOW_PROTOCOL: "" };
+  const env = { ...process.env };
   let n = Number(env.GIT_CONFIG_COUNT ?? 0) || 0;
   for (const driver of drivers) {
     for (const [name, value] of [["clean", ""], ["smudge", ""], ["process", ""], ["required", "false"]]) {
@@ -644,7 +647,7 @@ function noFilters(dir2) {
     }
   }
   env.GIT_CONFIG_COUNT = String(n);
-  readEnvs.set(dir2, env);
+  filterEnvs.set(dir2, env);
   return env;
 }
 function invalidReason(path, rel) {
@@ -6000,7 +6003,7 @@ function historyOf(run2) {
 function refuseCommits(root, ws, given) {
   const dir2 = clientDir(ws);
   const inRoot = historyOf((args) => git(root, args));
-  const inClient2 = dir2 === void 0 ? () => false : historyOf((args) => clientGit(dir2, args));
+  const inClient2 = dir2 === void 0 ? () => false : historyOf((args) => clientGitNoFetch(dir2, args));
   const wrong = given.filter(({ hash }) => !inRoot(hash) && !inClient2(hash));
   if (wrong.length === 0) return;
   const branch = dir2 === void 0 ? "" : clientGit(dir2, ["symbolic-ref", "--quiet", "--short", "HEAD"]).stdout.trim();
