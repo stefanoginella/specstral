@@ -22,7 +22,7 @@ Section contracts. The CLI and the Stop hook parse these, so headings and line f
 |---|---|---|
 | `report.md`, `Q-###.md` | `## Checklist` | `- [ ] <item>` open, `- [x] <item>` closed; an open item that waits on a change of its AC ends with `(waits: <the change>)`, and one that the agents could not finish with `(waits: <the failing check>; tried: <what was tried>)` (`define-build-uat.md` `## build`, Q-047, Q-050); the `review` item that opens again for late code is `- [ ] review (late code: <AC>)`, or `- [ ] review (late code: <AC> first review)` for an unfinished item, also only text for the CLI (Q-050), which the CLI reads as text, and a `## UAT log` line can hold the same mark |
 | `report.md`, `Q-###.md` | `## Blockers` | `- <F-##, Gate 3, or Agent>: <text>` (only open blockers; a decided blocker moves to Findings or Decisions: an `Agent:` blocker (`prompt-rules.md`) to a `D-##` row) |
-| `report.md`, `Q-###.md` | `## Findings` | table: ID, severity, confidence, pre-existing, lens, location, text, result; one row per saved Medium, High, or Critical finding ([review results](review-results.md) `## Check and release`), also for each finding of a group, where each one but the main finding has the result `the same defect as F-##` ([finding groups](finding-groups.md) `## Flow`) |
+| `report.md`, `Q-###.md` | `## Findings` | table: ID, severity, confidence, pre-existing, lens, location, text, result; one row per saved Medium, High, or Critical finding ([review results](review-results.md) `## Check and release`), also for each finding of a group, where each one but the main finding has the result `the same defect as F-##` ([finding groups](finding-groups.md) `## Flow`); a failed check has the lens `checker` and the name of the check as its location ([worker results](worker-results.md) `## Failed checks at the close`) |
 | `report.md`, `Q-###.md`, initiative `plan.md`, milestone `spec.md` | `## Decisions` | table: ID, decision, why, rejected alternative |
 | `report.md`, `Q-###.md` | `## AC tests` | `- <commit>: <red-run command> → <failure summary>`, one line per AC-test commit; in workspace mode also `- <full AC ID>: <client file with the workspace prefix>: <test name>`, one line per client AC test ([workspace flow](workspace-flow.md) `## AC tests`) |
 | `report.md`, `Q-###.md` | `## Client commits` | workspace mode only: `- <commit>: <subject>`, the full SHA, one line per client commit of the unit ([workspace flow](workspace-flow.md) `## Commits`) |
@@ -77,7 +77,7 @@ Starting caps (tune with real use):
 
 A 12,000-char skill body (~3k tokens) stays inside the ~5k tokens of a skill that come back after compaction (`prompt-rules.md`).
 
-No cap: `CHANGELOG.md`, `.local/`. The files of `.local/results/`: [review results](review-results.md) `## Files`, [finding groups](finding-groups.md) `## State and files`.
+No cap: `CHANGELOG.md`, `.local/`. The files of `.local/results/`: [review results](review-results.md) `## Files`, [finding groups](finding-groups.md) `## State and files`, [worker results](worker-results.md) `## Files and state`.
 
 A milestone `report.md` that would pass its cap moves a section's detail to a sibling (`## Record siblings`); other files split or link.
 
