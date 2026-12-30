@@ -76,14 +76,13 @@ Room in the prompts (B-305): on 2026-12-22, `plugin/agents/implementer.md` was 1
 |---|---|---|---|---|---|
 | M-047 | session-measure | | | → spec.md | |
 | M-048 | review-results | | | → spec.md | |
-| M-049 | finding-merge | feature | strict | An agent groups the findings that describe the same defect in other words, so that one defect costs one verifier and one fix | The merge agent after every review with findings, also after a fix round (D-09); it returns only groups of IDs; the CLI joins them, and keeps each text and the highest severity; unsure cases stay apart. Out: the triage, which stays with the session; the merge in a baseline review (B-284) |
+| M-049 | finding-merge | | | → spec.md | |
 | M-050 | worker-results | feature | strict | The test writer, the implementer, and the checker hand in their results in the same way, so that the session gets only what it needs for its next step | The hand-in of these three agents; a short status that always names each failed check, open item, wrong AC test, major technical choice, and live write. Out: a command that closes checklist items (B-348) |
 | M-051 | agent-briefs | feature | lean | The CLI writes the brief of each agent from the files of the unit, so that the session no longer writes the same paths, IDs, and diff ranges again for each agent | A command that writes the brief of the test writer, the implementer, the reviewer, the verifier, the merge agent, and the checker, and prints its path (D-07); the session adds only what no file holds; an agent whose brief file is missing stops and says so; the workspace path and the client range in workspace mode. Out: the briefs of `plan`, `define`, `triage`, `setup`, and `review` |
 | M-052 | code-explorer | feature | lean | An agent explores the code before the first brief, so that the session does not read the code itself (about 28k tokens in an average `build`) | An `explorer` step in `build`, and in a quick with 4 or more ACs (D-08): a map of the code in a file, which the later briefs name, and a short return with the files to change and the open major technical choices; in `uat`, the implementer explores the code for its own fix. Out: a quick with 1 to 3 ACs; `plan` and `define` |
 
 ## Open questions
 
-- M-049: Which model role does the merge agent get, and is it a new agent file?
 - M-050: Does `implementer.md` get its room from a text cut or from a new limit (B-305)?
 - M-052: Does the `explorer` run at the role `mechanical` or at the role of the unit, since it also names open major technical choices?
 
