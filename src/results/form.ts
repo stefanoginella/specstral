@@ -78,12 +78,12 @@ interface Line {
 
 // A U+2028 or U+2029 is a character of a line, which `.` matches only with the flag `s`: each pattern of a
 // line in this file has it.
-const ROTATE = /^\s*rotate:(.*)$/s;
+export const ROTATE = /^\s*rotate:(.*)$/s;
 const ROTATE_VALUE = /^(.+?) \(seen in (.+)\)$/s;
 
 // The lines of stdin with their numbers, without the one code fence around the whole result; the
 // rotate: lines can stand after the fence.
-function linesOf(input: string): Line[] {
+export function linesOf(input: string): Line[] {
   const lines = input.split('\n').map((l, i) => ({ n: i + 1, text: l.replace(/\r$/, '') }));
   const open = lines.findIndex((l) => l.text.trim() !== '');
   const close = lines.findLastIndex((l) => l.text.trim() !== '' && !ROTATE.test(l.text));
@@ -102,13 +102,14 @@ export function unwrap(value: string): string {
 }
 
 const joined = (parts: string[] | undefined) => (parts ?? []).map((p) => p.trim()).filter((p) => p !== '').join(' ');
-const valueOf = (parts: string[] | undefined) => unwrap(joined(parts));
+export const valueOf = (parts: string[] | undefined) => unwrap(joined(parts));
+export const isNone = (value: string) => /^none\.?$/i.test(value);
 
 const choice = <T extends string>(values: readonly T[], text: string) => values.find((v) => v.toLowerCase() === text.toLowerCase());
 const listOf = (values: readonly string[]) => (values.length === 2 ? values.join(' or ') : `${values.slice(0, -1).join(', ')}, or ${values.at(-1)}`);
 const invalid = (at: string, value: string, expected: string) => `${at}: "${value}" is not ${expected}`;
 
-function rotateOf(rows: string[][], problems: string[]): string[] {
+export function rotateOf(rows: string[][], problems: string[]): string[] {
   return rows.map((parts) => {
     const text = valueOf(parts);
     const m = ROTATE_VALUE.exec(text);
@@ -129,7 +130,7 @@ function open(fields: Fields, name: string, at: string, first: string, problems:
 }
 
 // The reader of a field with fixed values; another value is a problem, and none is undefined.
-function fixedOf(get: (name: string) => string, at: (name: string) => string, problems: string[]) {
+export function fixedOf(get: (name: string) => string, at: (name: string) => string, problems: string[]) {
   return <T extends string>(name: string, values: readonly T[]) => {
     const value = get(name);
     const found = choice(values, value);
@@ -138,7 +139,7 @@ function fixedOf(get: (name: string) => string, at: (name: string) => string, pr
   };
 }
 
-const done = <T>(problems: string[], result: () => T): Read<T> => (problems.length > 0 ? { problems: [...new Set(problems)] } : { result: result() });
+export const done = <T>(problems: string[], result: () => T): Read<T> => (problems.length > 0 ? { problems: [...new Set(problems)] } : { result: result() });
 
 const FIELDS = ['lens', 'location', 'quote', 'bug class', 'severity', 'confidence', 'pre-existing', 'description', 'threat model', 'rationale'];
 const FIELD = /^(\s*)(-\s+)?([a-z][a-z -]*?):(.*)$/s;
@@ -244,7 +245,7 @@ export function readReview(input: string, checks: readonly string[] = []): Read<
     blocks: read,
     answers: [...answers].map(([id, text]) => ({ id, text: valueOf(text) })),
     // A comma in the parentheses of a reason ends no path.
-    notRead: /^none\.?$/i.test(notRead) ? [] : notRead.split(/,\s*(?![^()]*\))/).map((p) => unwrap(p.trim())).filter((p) => p !== ''),
+    notRead: isNone(notRead) ? [] : notRead.split(/,\s*(?![^()]*\))/).map((p) => unwrap(p.trim())).filter((p) => p !== ''),
     rotate: seen,
   }));
 }
@@ -336,7 +337,7 @@ export function readVote(input: string, method: Method): Read<Vote> {
   const result = get('test result');
   if (result !== '' && !/^(?:red|green):\s*\S/i.test(result)) problems.push(invalid('vote, test result', result, 'red: <output> or green: <output>'));
   const other = get('other defect');
-  const noOther = /^none\.?$/i.test(other);
+  const noOther = isNone(other);
   if (other !== '' && !noOther && !OTHER.test(splitOther(other).text)) problems.push(invalid('vote, other defect', other, 'none or [F-##: ]<severity> <file:line> "<quote>": <one line>'));
   const seen = rotateOf(rotate, problems);
 

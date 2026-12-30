@@ -3468,6 +3468,7 @@ function unwrap(value) {
 }
 var joined = (parts) => (parts ?? []).map((p) => p.trim()).filter((p) => p !== "").join(" ");
 var valueOf = (parts) => unwrap(joined(parts));
+var isNone = (value) => /^none\.?$/i.test(value);
 var choice = (values, text) => values.find((v) => v.toLowerCase() === text.toLowerCase());
 var listOf = (values) => values.length === 2 ? values.join(" or ") : `${values.slice(0, -1).join(", ")}, or ${values.at(-1)}`;
 var invalid = (at, value, expected) => `${at}: "${value}" is not ${expected}`;
@@ -3587,7 +3588,7 @@ function readReview(input, checks = []) {
     blocks: read2,
     answers: [...answers].map(([id, text]) => ({ id, text: valueOf(text) })),
     // A comma in the parentheses of a reason ends no path.
-    notRead: /^none\.?$/i.test(notRead) ? [] : notRead.split(/,\s*(?![^()]*\))/).map((p) => unwrap(p.trim())).filter((p) => p !== ""),
+    notRead: isNone(notRead) ? [] : notRead.split(/,\s*(?![^()]*\))/).map((p) => unwrap(p.trim())).filter((p) => p !== ""),
     rotate: seen
   }));
 }
@@ -3664,7 +3665,7 @@ function readVote(input, method) {
   const result = get2("test result");
   if (result !== "" && !/^(?:red|green):\s*\S/i.test(result)) problems.push(invalid("vote, test result", result, "red: <output> or green: <output>"));
   const other = get2("other defect");
-  const noOther = /^none\.?$/i.test(other);
+  const noOther = isNone(other);
   if (other !== "" && !noOther && !OTHER2.test(splitOther(other).text)) problems.push(invalid("vote, other defect", other, 'none or [F-##: ]<severity> <file:line> "<quote>": <one line>'));
   const seen = rotateOf(rotate, problems);
   return done(problems, () => ({
