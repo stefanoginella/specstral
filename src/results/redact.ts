@@ -97,6 +97,21 @@ export function cleanLines(text: string, tabs = false): string {
   return redacted(text).replace(tabs ? /[^\n\t]+/g : /[^\n]+/g, escapeControl);
 }
 
+// The same for a text with wrapped lines, which keeps its tabs: the name of a credential can stand at the end
+// of a line, and its value on the indented line below. That line is hidden as a whole when a value starts
+// before it.
+export function cleanWrapped(text: string): string {
+  const lines = cleanLines(text, true).split('\n');
+  for (const [i, line] of lines.entries()) {
+    const [, indent, rest] = /^(\s+)(\S.*)$/.exec(line) ?? [];
+    if (i === 0 || rest === undefined) continue;
+    const before = `${lines[i - 1]} `;
+    const whole = cleanLines(before + rest, true);
+    lines[i] = `${indent}${whole.startsWith(before) ? whole.slice(before.length) : '[redacted]'}`;
+  }
+  return lines.join('\n');
+}
+
 // The same as `clean` for each text of a value.
 export function cleaned<T>(value: T): T {
   if (typeof value === 'string') return clean(value) as T;

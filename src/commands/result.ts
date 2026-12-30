@@ -1,18 +1,20 @@
 import { readFileSync } from 'node:fs';
 import { parse } from '../args.ts';
 import { writableProject } from '../context.ts';
-import { currentBranch, git, head, worktrees } from '../git.ts';
+import { currentBranch, git, head, worktrees, type GitResult } from '../git.ts';
 import { CliError, refuse, usage } from '../issues.ts';
 import { Project, SLUG_MAX, findRoot, isSlug, type Unit } from '../project.ts';
 import { CONFIDENCES, LENS_SETS, METHOD_NAMES, NOT_ASKED, readGroups, readReview, readVote, splitOther, type Method, type Vote } from '../results/form.ts';
 import { ResultQuotes, checkAnswers, checkFindings, checkVote, type Miss } from '../results/quotes.ts';
 import { clean, cleanLines } from '../results/redact.ts';
 import { resultsFolder } from '../results/folder.ts';
-import { Damaged, damagedRefusal, groupOf, groupProblem, groupsOf, isAsked, isId, isSecondTry, loadState, noteTry, othersOf, saveGroups, saveReview, saveVote, updateResults, type Finding, type Report, type Source, type State } from '../results/state.ts';
+import { Damaged, damagedRefusal, groupOf, groupProblem, groupsOf, isAsked, isId, isSecondTry, loadState, noteTry, othersOf, saveGroups, saveReview, saveVote, saveWork, updateResults, type Finding, type Report, type Source, type State } from '../results/state.ts';
+import { WORK_AGENTS, readWork, type Kind, type Work, type WorkAgent } from '../results/work.ts';
 import { clientGit, readWorkspace, shellWord, type Workspace } from '../workspace.ts';
 
-// `specstral result` (.specstral/architecture/review-results.md, finding-groups.md): the result of a
-// reviewer, a verifier, or the merger of a unit review, saved in files, with one short line for the session.
+// `specstral result` (.specstral/architecture/review-results.md, finding-groups.md, worker-results.md): the
+// result of a reviewer, a verifier, or the merger of a unit review, or of a test writer, an implementer, or a
+// checker, saved in files, with one short line for the session.
 
 // A refusal with one line per problem.
 function refusal(rule: string, what: string, problems: string[], next: string): CliError {
@@ -52,10 +54,13 @@ function buildingUnit(project: Project, id: string): Unit {
   return unit;
 }
 
+// The folder of the client repo; undefined with workspace mode off, and when no repo is there.
+const clientDir = (ws: Workspace | undefined) => (ws === undefined || ['invalid', 'missing', 'not-repo'].includes(ws.problem?.kind ?? '') ? undefined : ws.dir);
+
 // The commits that are HEAD now; none in a repo with no commit.
 function commits(root: string, ws: Workspace | undefined): Pick<Source, 'head' | 'client'> {
-  const hasClient = ws !== undefined && !['invalid', 'missing', 'not-repo'].includes(ws.problem?.kind ?? '');
-  const client = hasClient ? clientGit(ws.dir, ['rev-parse', '--verify', '--quiet', 'HEAD']).stdout.trim() : '';
+  const dir = clientDir(ws);
+  const client = dir === undefined ? '' : clientGit(dir, ['rev-parse', '--verify', '--quiet', 'HEAD']).stdout.trim();
   return { head: head(root) ?? 'none', ...(client === '' ? {} : { client }) };
 }
 
@@ -132,6 +137,41 @@ function addGroups(project: Project, unit: Unit, step: string): string {
     if ('problems' in read) throw formRefusal(read.problems);
     return own(saveGroups(results, source, read.result));
   });
+}
+
+// True when the hash is a commit in the history of HEAD. Git takes a branch whose name looks like a hash
+// first, so the commit that it finds must start with the hash.
+function inHistory(run: (args: string[]) => GitResult, hash: string): boolean {
+  const commit = run(['rev-parse', '--verify', '--quiet', `${hash}^{commit}`]).stdout.trim();
+  return commit.startsWith(hash.toLowerCase()) && run(['merge-base', '--is-ancestor', commit, 'HEAD']).ok;
+}
+
+// Refuses a commit that is neither in the history of the project nor in the one of the client repo.
+function refuseCommits(root: string, ws: Workspace | undefined, given: Work['commits']): void {
+  const dir = clientDir(ws);
+  const inRoot = (args: string[]) => git(root, args);
+  // A partial clone fetches a missing object, and that runs a program that the client config names.
+  const inClient = (args: string[]) => clientGit(dir!, args, { GIT_NO_LAZY_FETCH: '1' });
+  const wrong = given.filter(({ hash }) => !inHistory(inRoot, hash) && (dir === undefined || !inHistory(inClient, hash)));
+  if (wrong.length === 0) return;
+  const branch = dir === undefined ? '' : inClient(['symbolic-ref', '--quiet', '--short', 'HEAD']).stdout.trim();
+  const client = dir === undefined ? '' : ` or of the client ${branch === '' ? 'HEAD' : `branch ${branch}`}`;
+  const what = `${wrong.length === 1 ? 'commit' : 'commits'} not in the history of ${currentBranch(root) ?? 'HEAD'}${client}`;
+  throw refusal('result-commit', what, wrong.map(({ field, hash }) => `${field}: ${hash}`), 'write the full hash of each of these commits as git log prints it on that branch, then run the same command again with the whole result on stdin. When a commit is on another branch, do not move it and do not leave it out: return your full result and this error.');
+}
+
+const TO_ASK: readonly Kind[] = ['wrong AC test', 'major HOW choice', 'live write'];
+
+function addWork(project: Project, unit: Unit, step: string, agent: WorkAgent): string {
+  const read = readWork(readFileSync(0, 'utf8'), agent);
+  if ('problems' in read) throw formRefusal(read.problems);
+  const work = read.result;
+  const ws = readWorkspace(project);
+  refuseCommits(project.root, ws, work.commits);
+  const source = { step, ...commits(project.root, ws) };
+  updateResults(project, unit, (results) => saveWork(results, source, agent, work));
+  const count = (...kinds: Kind[]) => work.entries.filter(({ kind }) => kinds.includes(kind)).length;
+  return `saved: ${agent} ${step}, failed: ${count('fail')}, open: ${count('open')}, to ask: ${count(...TO_ASK)}`;
 }
 
 // The fields of an output line. A `|` in a field is escaped, so that no text of an agent and no file name
@@ -214,13 +254,19 @@ function verifierArgs([finding, name, ...extra]: string[], checks: string | unde
   return (project, unit, step) => addVote(project, unit, step, finding, method);
 }
 
-function mergerArgs(extra: string[], checks: string | undefined): Add {
+// The arguments of an agent that takes none.
+const noArgs = (agent: string, add: Add) => (extra: string[], checks: string | undefined): Add => {
   noExtra(extra);
-  if (checks !== undefined) throw usage('--checks is an option of reviewer, not of merger.');
-  return addGroups;
-}
+  if (checks !== undefined) throw usage(`--checks is an option of reviewer, not of ${agent}.`);
+  return add;
+};
 
-const AGENTS = new Map([['reviewer', reviewerArgs], ['verifier', verifierArgs], ['merger', mergerArgs]]);
+const AGENTS = new Map([
+  ['reviewer', reviewerArgs],
+  ['verifier', verifierArgs],
+  ['merger', noArgs('merger', addGroups)],
+  ...WORK_AGENTS.map((agent) => [agent, noArgs(agent, (project, unit, step) => addWork(project, unit, step, agent))] as const),
+]);
 
 function checkUnitStep(id: string, step: string): void {
   if (!/^[MQ]-\d{3,}$/.test(id)) throw usage(`"${clean(id)}" is not a milestone or quick ID.`);
@@ -246,7 +292,7 @@ function runList(argv: string[], cwd: string): string {
 function runAdd(argv: string[], cwd: string): string {
   const { positionals, checks } = parse(argv, ['checks']);
   const [id, step, agent, ...rest] = positionals;
-  if (id === undefined || step === undefined || agent === undefined) throw usage("result add needs <ID> <step>, then reviewer '<lens set>', verifier <F-##> <method>, or merger.");
+  if (id === undefined || step === undefined || agent === undefined) throw usage("result add needs <ID> <step>, then reviewer '<lens set>', verifier <F-##> <method>, merger, test-writer, implementer, or checker.");
   checkUnitStep(id, step);
   const argsOf = AGENTS.get(agent);
   if (!argsOf) throw usage(`"${clean(agent)}" is no agent of result add: ${[...AGENTS.keys()].join(', ')}.`);
@@ -261,8 +307,8 @@ function runAdd(argv: string[], cwd: string): string {
   }
 }
 
-// The refusals that need a repair of the project. The agent that runs `result add` is read-only, and other
-// agents still save in the folder.
+// The refusals that need a repair of the project. It is no work of the agent that runs `result add`, and
+// other agents still save in the folder.
 const REPAIRED = ['result-folder', 'result-files', 'result-state', 'unknown-unit'];
 
 export function runResult(argv: string[], cwd: string): string {

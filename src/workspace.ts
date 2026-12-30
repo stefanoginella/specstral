@@ -13,8 +13,8 @@ import type { Project, Unit } from './project.ts';
 // command of the client's git config. No core.fsmonitor command, and each filter driver that
 // the config names gets no clean, smudge, or process command (a status re-hashes a stat-dirty
 // file through it). --no-optional-locks: status writes no index refresh there.
-export function clientGit(dir: string, args: string[]): GitResult {
-  return git(dir, ['-c', 'core.fsmonitor=false', '--no-optional-locks', ...args], undefined, noFilters(dir));
+export function clientGit(dir: string, args: string[], env: NodeJS.ProcessEnv = {}): GitResult {
+  return git(dir, ['-c', 'core.fsmonitor=false', '--no-optional-locks', ...args], undefined, { ...noFilters(dir), ...env });
 }
 
 // The raw stdout bytes of a client git read in the same form (cat-file --batch).
