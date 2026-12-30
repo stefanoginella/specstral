@@ -14,7 +14,7 @@ The command:
 - The stored form gets one optional key, and its version stays 1. Why: no released version has written this file (0.31.0 has no `specstral result`), and a state with no groups stays valid.
 - The main finding is the one with the highest severity. Why: the severity of its own row is then right with no change, and `finding-row` needs no new rule.
 - A group is `pre-existing` only when each of its findings is. Why: such a finding outside the scope is not fixed, so one wrong mark would hide a defect of the unit.
-- A vote names another defect in its `other defect:` field, whose text then starts with the number, for example `F-11: ...`. Why: the list already prints this field, so the vote form does not change. A session that sees a number of the group there treats that finding alone, not as a lead for the next re-review.
+- A vote names another defect in its `other defect:` field, whose text then starts with the number, for example `F-11: Medium src/a.ts:3 "...": ...`. The vote form accepts this number before the severity (a part of T-02). Why: the list already prints this field. A session that sees a number of the group there treats that finding alone, not as a lead for the next re-review.
 - The refusals that need a repair of the project, the temporary worktree, the lock, and the redaction hold for the `merger` as for the other agents.
 
 The prompts:

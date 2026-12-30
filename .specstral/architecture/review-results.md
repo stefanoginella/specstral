@@ -37,7 +37,7 @@ A refusal goes to stderr: `result-form: <n> problems, nothing saved:` (`1 proble
 | A re-review answer | `answer F-04: missing`, `answer F-09: not in --checks`, `answer F-01: given twice` |
 | A vote | `vote, trigger: missing`, `vote, verdict: "yes" is not confirmed, plausible, or refuted`, `vote, method: "2 trace" is not the method reproduce of the command line` |
 
-- The other problems have the same patterns, for example `vote, line 7: belongs to no field`, `Checked: given twice`, or `rotate: "SHOP_TOKEN" is not <credential name> (seen in <file:line or command>)`. A `lens:` is one lens name of `plugin/agents/reviewer.md`. A vote with one of `test path`, `test result`, and `test text` needs all three.
+- The other problems have the same patterns, for example `vote, line 7: belongs to no field`, `Checked: given twice`, or `rotate: "SHOP_TOKEN" is not <credential name> (seen in <file:line or command>)`. A `lens:` is one lens name of `plugin/agents/reviewer.md`. A vote with one of `test path`, `test result`, and `test text` needs all three. An `other defect:` can start with the number of a finding of the group, `F-11: ` ([finding groups](finding-groups.md) `## Flow`).
 - Blocks count from 1, and lines from 1 in stdin. A finding of the lens `security` needs its `threat model`; a `plausible` vote needs its `trigger`. A re-review needs no `No findings.` line when it has its answers.
 - A `rotate:` line after the test text of a vote counts also when it is indented.
 - A vote on a finding that is not saved: `result-finding: F-09 is no saved finding of M-###.` A second vote of the same step, finding, and method: `result-vote: …`, whose `Next:` names the saved line to return. Why: a panel counts each method once.
@@ -79,7 +79,7 @@ folder: .specstral/.local/results/M-001/
 
 - `not read:` also names a secret file, as the reviewer gave it: `not read: .env (secret file) | reviewer 'correctness'`.
 - `agent:` names the commit (12 characters) that was HEAD at the save; in workspace mode also the client HEAD, ` client <commit>`. `later commit: yes` when one of them is another commit now.
-- A finding shows in the step that saved it first; `again:`, one line per report that came back, shows its severity after the raise, then the place and the text of that report. A finding with a wrong citation in a text of any of its reports ends with ` | wrong citation: <file:line>`, and an `again:` line with those of its report.
+- A finding shows in the step that saved it first; `again:`, one line per report that came back, shows its severity after the raise, then the place and the text of that report. A finding with a wrong citation in a text of any of its reports has ` | wrong citation: <file:line>` as its last field, before the mark of a group, and an `again:` line with those of its report.
 - A `|` inside a text or a place stands as `\|`. Why: a file name could else add a field, such as a false `rejected:` (F-25).
 - A step with a saved `merger` result also marks the groups: [finding groups](finding-groups.md) `## List`.
 - `answer:` also names an issue: `answer: issue-1 | closed in text, not proven: npm run e2e`.

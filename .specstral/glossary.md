@@ -62,7 +62,7 @@
 
 **Manual action**: a step that waits for the user (examples: DNS, API keys), a `- <unit ID or setup>: <action>` row in `roadmap.md` `## Manual actions`. Done rows leave. A declined live write becomes one, with its exact command.
 
-**Merger**: the read-only agent that groups the findings of one review step of `build`, `quick`, or `uat`, only by their numbers; it changes no text and gives no verdict. _Avoid_: verifier, triage.
+**Merger**: the read-only agent that compares the findings of one review step of `build`, `quick`, or `uat`, their texts and their code, and hands in the numbers of the ones that describe the same defect; it changes no text and gives no verdict. _Avoid_: verifier, triage.
 
 **Milestone**: `M-###`: a significant step of an initiative, built in one `build` session. It has a type and a rigor, two separate fields. States: `planned` → `defined` → `building` → `done`; a reopen takes it back to `building`. _Avoid_: phase, sprint.
 
