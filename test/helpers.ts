@@ -4,6 +4,7 @@ import { chmodSync, existsSync, mkdtempSync, mkdirSync, readdirSync, writeFileSy
 import { availableParallelism, tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { graders } from '../scripts/check-evals.ts';
 
 export const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -680,19 +681,21 @@ export const EVAL_BIN = join(ROOT, 'scripts/eval-tools/bin');
 export const EVAL_ENV = { ...process.env, PATH: `${EVAL_BIN}:${process.env.PATH ?? ''}` };
 
 export type Grader = Map<string, string>;
+export const caseGraders = (name: string): Map<string, Grader> => graders(read(ROOT, `evals/${name}/case.yaml`));
 
 // The trace of an agent: its spawn, its start, its own calls, and its end with its whole last message.
 export interface EvalAgent {
   type: string;
   prompt: string;
   returns: string;
+  effort?: string;
   calls?: Array<[command: string, output: string]>;
 }
 let evalIds = 0;
 const traceLine = (value: object) => `${JSON.stringify(value)}\n`;
-export function evalAgent({ type, prompt, returns, calls = [] }: EvalAgent): string {
+export function evalAgent({ type, prompt, returns, effort = 'high', calls = [] }: EvalAgent): string {
   const id = `toolu_${++evalIds}`;
-  const input = { description: 'an agent', subagent_type: `specstral:${type}`, model: 'opus', effort: 'high', run_in_background: true, prompt };
+  const input = { description: 'an agent', subagent_type: `specstral:${type}`, model: 'opus', effort, run_in_background: true, prompt };
   return [
     traceLine({ type: 'assistant', message: { content: [{ type: 'tool_use', id, name: 'Agent', input }] }, parent_tool_use_id: null }),
     traceLine({ type: 'system', subtype: 'task_started', task_id: `t${evalIds}`, tool_use_id: id, description: 'an agent', subagent_type: `specstral:${type}`, task_type: 'local_agent', prompt }),
@@ -725,7 +728,7 @@ export const fileGrader = (all: Map<string, Grader>, name: string, path: string,
   const g = all.get(name);
   assert.ok(g, `no ${name} grader`);
   assert.ok(g.get('target')?.includes(path), `${name} does not read ${path}`);
-  return new RegExp(g.get('pattern') ?? '').test(text);
+  return new RegExp(g.get('pattern') ?? '').test(text) !== (g.get('match') === 'not_contains');
 };
 
 // The project that the scaffold of an eval case makes, in a temp folder.

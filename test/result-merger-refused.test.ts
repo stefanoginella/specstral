@@ -47,7 +47,12 @@ const REFUSED: Record<string, Array<[input: string, problems: string[]]>> = {
     ['', ['No groups.: missing']],
     ['rotate: SHOP_TOKEN (seen in src/config.ts:3)\n', ['No groups.: missing']],
   ],
-  'groups and "No groups."': [['group: F-03, F-04\ngroup: F-05, F-06\nNo groups.\n', ['No groups.: given with 2 groups']]],
+  'a line of another form and no group, with both problems': [['These are all different.\n', [FORM(1), 'No groups.: missing']]],
+  '"No groups." twice': [['No groups.\nNo groups.\n', ['No groups.: given twice']]],
+  'groups and "No groups."': [
+    ['group: F-03, F-04\ngroup: F-05, F-06\nNo groups.\n', ['No groups.: given with 2 groups']],
+    ['group: F-03, F-04\nNo groups.\n', ['No groups.: given with 1 group']],
+  ],
   'several problems at once, each one named': [
     [
       'group: F-03, F-99\nSee above.\ngroup: F-04\ngroup: F-07, F-03, F-05, F-05\n',

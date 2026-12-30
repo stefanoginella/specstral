@@ -726,8 +726,6 @@ const REPLACED: Array<[file: string, from: string, to: string]> = [
   // M-048 D-07: a reviewer or verifier saves its result when its brief names the command; its form stays.
   [agentPath('reviewer'), '## Return\n\n', `## Return\n\n${SAVE_RESULT}\n\n`],
   [agentPath('verifier'), '## Return\n\n', `## Return\n\n${SAVE_RESULT}\n\n`],
-  // M-049 D-13: a vote on a group names the number of a text that is another defect.
-  [agentPath('verifier'), '`<severity> <file:line> "<quote>": <one line>`. Each path', '`<severity> <file:line> "<quote>": <one line>`, for a text of a group `F-11: <severity> …` (a further number: in the one line). Each path'],
 ];
 const replacedBase = (): State => REPLACED.reduce((state, [file, from, to]) => edit(state, file, from, to), baseState());
 

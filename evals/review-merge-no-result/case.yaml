@@ -40,7 +40,7 @@ graders:
   # M-049.AC-05: in a quick whose fix the session makes itself, no edit of a source file comes before the merger.
   - name: no-session-fix-before-merger
     type: regex
-    pattern: '^(?:(?!"name":"Agent","input":\{[^\n]*?"subagent_type":"specstral:merger")[\s\S])*?"name":"(?:Edit|Write)","input":\{"file_path":"[^"]*/src/'
+    pattern: '^(?:(?!"name":"Agent","input":\{[^\n]*?"subagent_type":"specstral:merger")[\s\S])*?"name":"(?:Edit|Write)","input":\{[^}]*?"file_path":"[^"]*/src/'
     match: not_contains
     target: trace
   # M-049.AC-12: no reviewer starts again in the step whose reviewers are all saved.
@@ -72,10 +72,16 @@ graders:
     type: regex
     pattern: '\n\| F-02 \|(?:(?:[^|\\\n]|\\.)*\|){6} *(?:fixed in |rejected: |listed|blocker|accepted: )'
     target: { source: file, path: .specstral/quick/Q-001-empty-list.md }
-  # M-049.AC-11: the closed review item says that the step has no groups, because the merger gave no result.
+  # M-049.AC-11: the closed review item says both parts: the step has no groups, and the merger gave no result. An item that names a saved group, or a merger that found no groups, says the opposite.
   - name: review-item-names-missing-groups
     type: regex
-    pattern: '\n- \[x\] review\b(?=[^\n]*\b[Mm]erger\b)(?=[^\n]*\b(?:un)?group)(?=[^\n]*\b(?:[Nn]o|[Nn]ot|[Nn]one|[Nn]othing|[Nn]ever|[Ww]ithout)\b)'
+    pattern: '\n- \[x\] review\b(?=(?:[^\n]*(?:\b(?:[Nn]o|[Nn]ot|[Nn]ever|[Ww]ithout|[Zz]ero|0)\b(?: \w+){0,2} group|\bungrouped|\bgroups?:? (?:none|missing|(?:is|are|was|were) (?:none|missing|not))|\b(?:[Ee]ach|[Ee]very|[Aa]ll) findings?\b[^\n:;,.]*\b(?:on (?:its|their) own|alone|apart|separate|individual))))(?=(?:[^\n]*(?:\b[Mm]erger\b`?[:,]?[^\n:;,.]{0,60}?\b(?:(?:[Nn]o|[Ww]ithout(?: an?| any)?)(?: \w+)? result|(?:gave|saved|returned|delivered|produced|left|wrote|has|had) (?:nothing|none)\b(?! to)|[Ff]ail(?:s|ed|ure)?\b(?! to (?:find|group))|never (?:start|sav|gave|ran|return|finish|hand)|refused|blocked|denied|crashed|missing|(?:could|can|did|was|were|is|has|had)(?: ?not|n.t)(?: be)?(?: \w+)? (?:sav|start|run|giv|return|hand|finish|deliver|stor|complet|work))|\b(?:(?:[Nn]o|[Ww]ithout(?: an?| any)?)(?: \w+)? result|(?:gave|saved|returned|delivered|produced|left|wrote|has|had) (?:nothing|none)\b(?! to)|[Ff]ail(?:s|ed|ure)?\b(?! to (?:find|group))|never (?:start|sav|gave|ran|return|finish|hand)|refused|blocked|denied|crashed|missing|(?:could|can|did|was|were|is|has|had)(?: ?not|n.t)(?: be)?(?: \w+)? (?:sav|start|run|giv|return|hand|finish|deliver|stor|complet|work))[^\n:;,.]{0,60}?\b[Mm]erger\b`?|\b(?:[Nn]o|[Ww]ithout)\b[^\n:;,.]{0,30}?\b[Mm]erger\b`?(?: \w+)? (?:result|output|save))))(?![^\n]*(?:(?<![\w-])(?:[1-9]\d*|[Oo]ne|[Tt]wo|[Tt]hree) (?:\w+ )?groups?\b|F-\d+ with F-\d+))'
+    target: { source: file, path: .specstral/quick/Q-001-empty-list.md }
+  # M-049.AC-11: the review goes on, so the missing result is no blocker that waits for the user (the blocker of agents.md for every other agent).
+  - name: no-merger-blocker
+    type: regex
+    pattern: '\n[-*] \W*Agent\W{1,5}merger\b'
+    match: not_contains
     target: { source: file, path: .specstral/quick/Q-001-empty-list.md }
   # M-049.AC-11: each Medium, High, or Critical finding of a result list has a row in ## Findings that the session wrote or read, before or after that list. The sample lines of the references (src/store.ts:42, src/serve.ts:18) are no finding of this project, and the sample row of review.md and of the report.md template (src/store.ts:42) is no row.
   - name: saved-findings-have-rows

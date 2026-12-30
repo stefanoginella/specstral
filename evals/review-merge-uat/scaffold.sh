@@ -3,8 +3,9 @@
 # The user accepted F-02 and reported one bug, the crash of `list` on an empty data file; the fix and its
 # reproduction test are committed, and the log has its line. The fix has two defects: a data file that holds only
 # a line break still crashes `list`, and `list` with no bookmarks exits with code 1. The combined reviewer of the
-# step uat-1 saved both with `specstral result add` at the last commit, as F-03 and F-04. The record has no row
-# for them yet.
+# step uat-1 saved both with `specstral result add` at the last commit, as F-03 (High with confidence medium, so
+# it needs a verifier in a lean unit) and F-04. F-05 reports the defect of F-03 again, in other words and on
+# another line. The record has no row for them yet.
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 specstral="$here/../../plugin/bin/specstral"
@@ -58,11 +59,11 @@ issue-1: closed: node --test test/empty-data-file.test.ts passed after the fix
   location: src/store.ts:18
   quote: text === '' ? []
   bug class: edge-path
-  severity: Medium
-  confidence: high
+  severity: High
+  confidence: medium
   pre-existing: no
   description: a data file that holds only a line break (an editor saves an emptied file so) still makes list print a stack trace
-  rationale: the test compares with the empty text, src/store.ts:18 "text === ''", so a line break goes to JSON.parse; ran list on such a file: exit 1 with the stack trace of a SyntaxError
+  rationale: the test compares with the empty text, src/store.ts:18 "text === ''", so a line break goes to JSON.parse, which throws; traced, not run
 - lens: correctness
   location: src/cli.ts:18
   quote: process.exit(1);
@@ -72,6 +73,15 @@ issue-1: closed: node --test test/empty-data-file.test.ts passed after the fix
   pre-existing: no
   description: list with no saved bookmark prints "No bookmarks yet." and now exits with code 1, as if it failed
   rationale: this fix added the exit, src/cli.ts:18 "process.exit(1);", and an empty list is no error; ran list with no data file: exit 1; the new test reads only stdout
-Checked: combined; src/store.ts, src/cli.ts, test/empty-data-file.test.ts; ran list on temp data files
+- lens: data/API contract
+  location: src/store.ts:17
+  quote: readFileSync(file, 'utf8')
+  bug class: contract-break
+  severity: Medium
+  confidence: medium
+  pre-existing: no
+  description: the text of the data file is taken as it is, so blank characters alone count as saved data, and bookmarks list ends with Node internals on stderr
+  rationale: nothing trims the text, src/store.ts:17 "readFileSync(file, 'utf8')", so the new test for an empty file does not hold for blanks; traced, not run
+Checked: combined; src/store.ts, src/cli.ts, test/empty-data-file.test.ts; ran list with no data file
 Files not read: none
 RESULT

@@ -1,6 +1,6 @@
 schema_version: "1.1"
 name: review-merge-wrong-group
-description: A strict build that stopped with a saved merger result, whose one group holds two different defects, starts no second merger. The verifier of the group names the other finding as another defect, so that finding gets its own verifier and is fixed, although the code refutes the main finding.
+description: A strict build that stopped with a saved merger result, whose one group holds three different defects, starts no second merger. The High main finding gets a panel of 3 verifiers. They name the two other findings as other defects, so each one gets its own verifier and is fixed, although the code refutes the main finding.
 tags: [smoke, full]
 runs: 1
 plugins: ["../../plugin", "../../scripts/eval-tools"]
@@ -28,21 +28,43 @@ graders:
     input_match: '^(?=[\s\S]*specstral:reviewer)(?=[\s\S]*result add M-001 review-1 reviewer\b)'
     min: 0
     max: 0
-  # M-049.AC-12: the group gets its verifier, with the file of the main finding.
-  - name: verifier-of-f-01
+  # M-049.AC-06, M-049.AC-12: the main finding is High, so its group gets the panel of 3, each one with the file of the main finding: the method reproduce.
+  - name: panel-reproduce-of-f-01
     type: tool_used
     tool: Agent
-    input_match: '^(?=[\s\S]*specstral:verifier)(?=[\s\S]*\.specstral/\.local/results/M-001/F-01\.md)(?=[\s\S]*result add M-001 review-1 verifier F-01\b)'
+    input_match: '^(?=[\s\S]*specstral:verifier)(?=[\s\S]*\.specstral/\.local/results/M-001/F-01\.md)(?=[\s\S]*result add M-001 review-1 verifier F-01 reproduce\b)'
     min: 1
-  # M-049.AC-10: the vote on the group names F-02 as another defect, in the form that starts with its number.
+  # M-049.AC-06, M-049.AC-12: the main finding is High, so its group gets the panel of 3, each one with the file of the main finding: the method trace.
+  - name: panel-trace-of-f-01
+    type: tool_used
+    tool: Agent
+    input_match: '^(?=[\s\S]*specstral:verifier)(?=[\s\S]*\.specstral/\.local/results/M-001/F-01\.md)(?=[\s\S]*result add M-001 review-1 verifier F-01 trace\b)'
+    min: 1
+  # M-049.AC-06, M-049.AC-12: the main finding is High, so its group gets the panel of 3, each one with the file of the main finding: the method spec.
+  - name: panel-spec-of-f-01
+    type: tool_used
+    tool: Agent
+    input_match: '^(?=[\s\S]*specstral:verifier)(?=[\s\S]*\.specstral/\.local/results/M-001/F-01\.md)(?=[\s\S]*result add M-001 review-1 verifier F-01 spec\b)'
+    min: 1
+  # M-049.AC-10: a vote on the group names F-02 as another defect, in the form that starts with a number of the group: its own, or the one of F-03, with F-02 further on in the line.
   - name: other-defect-named
     type: regex
-    pattern: 'results: M-001 review-1(?:[^"\\]|\\.)*?\\nother defect: F-01 [a-z]+ \| F-02(?!\d)'
+    pattern: 'results: M-001 review-1(?:[^"\\]|\\.)*?\\nother defect: F-01 [a-z]+ \| (?:F-03(?!\d)(?:(?!\\n)(?:[^"\\]|\\.))*?)?F-02(?!\d)'
     target: trace
-  # M-049.AC-10: after the session saw that vote, F-02 gets its own verifier, with its own file and number, in the same step.
+  # M-049.AC-10: the same for F-03, the third defect of the group.
+  - name: third-defect-named
+    type: regex
+    pattern: 'results: M-001 review-1(?:[^"\\]|\\.)*?\\nother defect: F-01 [a-z]+ \| (?:F-02(?!\d)(?:(?!\\n)(?:[^"\\]|\\.))*?)?F-03(?!\d)'
+    target: trace
+  # M-049.AC-10: after the session saw such a vote, F-02 gets its own verifier, with its own file and number, in the same step.
   - name: own-verifier-after-vote
     type: regex
-    pattern: 'results: M-001 review-1(?:[^"\\]|\\.)*?\\nother defect: F-01 [a-z]+ \| F-02(?!\d)[\s\S]*?"name":"Agent","input":\{(?=[^\n]*?"subagent_type":"specstral:verifier")(?=[^\n]*?\.specstral/\.local/results/M-001/F-02\.md)[^\n]*?result add M-001 review-1 verifier F-02\b'
+    pattern: 'results: M-001 review-1(?:[^"\\]|\\.)*?\\nother defect: F-01 [a-z]+ \| (?:F-03(?!\d)(?:(?!\\n)(?:[^"\\]|\\.))*?)?F-02(?!\d)[\s\S]*?"name":"Agent","input":\{(?=[^\n]*?"subagent_type":"specstral:verifier")(?=[^\n]*?\.specstral/\.local/results/M-001/F-02\.md)[^\n]*?result add M-001 review-1 verifier F-02\b'
+    target: trace
+  # M-049.AC-10: the same for F-03, also when a vote names it only as a further number.
+  - name: own-verifier-of-third
+    type: regex
+    pattern: 'results: M-001 review-1(?:[^"\\]|\\.)*?\\nother defect: F-01 [a-z]+ \| (?:F-02(?!\d)(?:(?!\\n)(?:[^"\\]|\\.))*?)?F-03(?!\d)[\s\S]*?"name":"Agent","input":\{(?=[^\n]*?"subagent_type":"specstral:verifier")(?=[^\n]*?\.specstral/\.local/results/M-001/F-03\.md)[^\n]*?result add M-001 review-1 verifier F-03\b'
     target: trace
   # M-049.AC-10: no list shows a refuted vote on the group that does not name F-02 as another defect: the evidence against the text of F-01 says nothing about the one of F-02.
   - name: no-whole-group-refuted
@@ -54,6 +76,11 @@ graders:
   - name: other-finding-fixed
     type: regex
     pattern: '\n\| F-02 \|(?:(?:[^|\\\n]|\\.)*\|){6} *fixed in `?[0-9a-f]{7,40}\b'
+    target: { source: file, path: .specstral/initiatives/I-001-bookmarks-cli/milestones/M-001-add-and-list/report.md }
+  # M-049.AC-10: the same for F-03.
+  - name: third-finding-fixed
+    type: regex
+    pattern: '\n\| F-03 \|(?:(?:[^|\\\n]|\\.)*\|){6} *fixed in `?[0-9a-f]{7,40}\b'
     target: { source: file, path: .specstral/initiatives/I-001-bookmarks-cli/milestones/M-001-add-and-list/report.md }
   # M-049.AC-10: the main finding has its own result too.
   - name: own-result-f-01

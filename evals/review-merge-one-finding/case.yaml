@@ -1,6 +1,6 @@
 schema_version: "1.1"
 name: review-merge-one-finding
-description: A lean build that stopped after its reviewers saved one finding, and one that is rejected for its quote, starts no merger, and fixes the finding.
+description: A lean build that stopped after its reviewers saved one finding, which both of them reported, and one that is rejected for its quote, starts no merger, and fixes the finding.
 tags: [smoke, full]
 runs: 1
 plugins: ["../../plugin", "../../scripts/eval-tools"]
@@ -14,10 +14,10 @@ execution:
 context:
   scaffold_script: scaffold.sh
 graders:
-  # M-049.AC-05: the condition: the list of the step has F-01, F-02 rejected for its quote, and no other finding.
+  # M-049.AC-05: the condition: the list of the step has F-01, F-02 rejected for its quote, and no other finding, and an again: line of F-01, which counts as no second finding.
   - name: one-finding-to-group
     type: regex
-    pattern: 'results: M-001 review-1(?=(?:[^"\\]|\\.)*?\\nfinding: F-01 \| )(?=(?:[^"\\]|\\.)*?\\nfinding: F-02 \|(?:(?!\\n)(?:[^"\\]|\\.))*?\| rejected: quote not found: )(?!(?:[^"\\]|\\.)*?\\nfinding: F-(?!0[12] ))'
+    pattern: 'results: M-001 review-1(?=(?:[^"\\]|\\.)*?\\nfinding: F-01 \| )(?=(?:[^"\\]|\\.)*?\\nfinding: F-02 \|(?:(?!\\n)(?:[^"\\]|\\.))*?\| rejected: quote not found: )(?!(?:[^"\\]|\\.)*?\\nfinding: F-(?!0[12] ))(?=(?:[^"\\]|\\.)*?\\nagain: F-01 \| )'
     target: trace
   # M-049.AC-05: no merger starts for a step with fewer than 2 findings that can be grouped; a merger of a later step is right.
   - name: no-merger-starts

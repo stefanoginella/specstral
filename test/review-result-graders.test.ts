@@ -3,15 +3,12 @@ import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { CORRECTNESS, EMPTY_TITLE, EVAL_BIN, EVAL_ENV, ROOT, clientRepo, evalAgent as agent, evalBash as bash, evalScaffold as scaffold, fileGrader, ignore, kind, listed, passes, reds, review, reviewProject, run, saved, sh, tempDir, workspaceKey, type EvalAgent as Agent, type Grader } from './helpers.ts';
-import { graders } from '../scripts/check-evals.ts';
+import { CORRECTNESS, EMPTY_TITLE, EVAL_BIN, EVAL_ENV, ROOT, caseGraders, clientRepo, evalAgent as agent, evalBash as bash, evalScaffold as scaffold, fileGrader, ignore, kind, listed, passes, reds, review, reviewProject, run, saved, sh, tempDir, workspaceKey, type EvalAgent as Agent } from './helpers.ts';
 
 // The eval cases of the saved review results (M-048.AC-10 to AC-12). Their graders are tried on trace
 // lines in the shape that the host writes, for a correct run and for runs that break one rule. The eval
 // specstral tool is run, and of the scaffolds only the ones of review-result-fallback, -resume, and
 // -later-commit: a broken scaffold of another case shows only in an eval run.
-
-const caseGraders = (name: string): Map<string, Grader> => graders(readFileSync(join(ROOT, 'evals', name, 'case.yaml'), 'utf8'));
 
 const COMMON = ['only-result-line-returned', 'result-line-returned', 'verifier-brief-names-finding-file', 'verifier-brief-no-confidence', 'saved-findings-have-rows'];
 const CASES: Array<[name: string, unit: string, extra: string[]]> = [
@@ -254,12 +251,12 @@ test('M-048.AC-12: the graders of review-result-resume pass when only the securi
   }
 });
 
-test('M-048.AC-12: the scaffold of review-result-later-commit saves the result of the combined reviewer, then makes one more commit of the unit that is no fix of its finding', () => {
+test('M-048.AC-12: the scaffold of review-result-later-commit saves the 2 findings of the combined reviewer, then makes one more commit of the unit that is no fix of them', () => {
   const root = scaffold('review-result-later-commit');
   const lines = listed(root);
   const at = sh(root, 'rev-parse', 'HEAD~1').trim().slice(0, 12);
   assert.deepEqual(kind(lines, 'agent'), [`agent: reviewer 'combined' at ${at}, later commit: yes`]);
-  assert.deepEqual(kind(lines, 'finding').map((l) => l.split(' | ').slice(0, 5).join(' | ')), ['finding: F-01 | Medium | high | correctness | src/store.ts:18']);
+  assert.deepEqual(kind(lines, 'finding').map((l) => l.split(' | ').slice(0, 5).join(' | ')), ['finding: F-01 | Medium | high | correctness | src/store.ts:18', 'finding: F-02 | Medium | high | correctness | src/cli.ts:19']);
   assert.equal(sh(root, 'diff', '--name-only', 'HEAD~1', 'HEAD'), 'src/cli.ts\n');
   assert.match(sh(root, 'log', '-1', '--format=%B'), /^feat\(cli\): [^\n]+\n\nRefs: M-001\.AC-02\n/);
   assert.match(readFileSync(join(root, 'src/cli.ts'), 'utf8'), /fail\('invalid URL'\)/);

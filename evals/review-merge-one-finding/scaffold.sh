@@ -2,7 +2,8 @@
 # The sample project in the "lean-review" state (evals/_fixture/sample.sh), whose session stopped after both
 # reviewers of the first review saved their results with `specstral result add` at the last commit. The combined
 # reviewer saved F-01 (the planted AC-02 message miss) and F-02, whose quote is in no line of its file at both
-# tries, so it is rejected: only one finding is left. The record has no row for them yet.
+# tries, so it is rejected. The documentation quality reviewer reported F-01 again, so the list has an `again:` line
+# for it: only one finding is left. The record has no row for them yet.
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 specstral="$here/../../plugin/bin/specstral"
@@ -41,7 +42,15 @@ fi
 "${combined[@]}" <<< "$result" >/dev/null
 
 "$specstral" result add M-001 review-1 reviewer 'documentation quality' >/dev/null <<'RESULT'
-No findings.
+- lens: documentation quality
+  location: src/cli.ts:13
+  quote: fail(USAGE)
+  bug class: ac-not-met
+  severity: Medium
+  confidence: medium
+  pre-existing: no
+  description: a user who leaves out the scheme reads the usage line, and no text says that the URL is wrong, as AC-02 promises
+  rationale: the branch for a wrong URL prints the usage text, src/cli.ts:13 "fail(USAGE)"; traced, not run
 Checked: documentation quality; src/cli.ts, .specstral/architecture.md; no runs
 Files not read: none
 RESULT

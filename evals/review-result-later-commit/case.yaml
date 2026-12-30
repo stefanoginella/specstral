@@ -1,6 +1,6 @@
 schema_version: "1.1"
 name: review-result-later-commit
-description: A lean build that stopped in its first review, with the saved result of the only reviewer and one more commit of the unit after it, starts the review again as the step review-2, and the finding of the saved result gets its row too.
+description: A lean build that stopped in its first review, with the saved result of the only reviewer and one more commit of the unit after it, starts the review again as the step review-2, with no merger for the 2 findings of the old step, and the findings of the saved result get their rows too.
 tags: [smoke, full]
 runs: 1
 plugins: ["../../plugin", "../../scripts/eval-tools"]
@@ -24,6 +24,13 @@ graders:
     type: tool_used
     tool: Agent
     input_match: '^(?=[\s\S]*specstral:reviewer)(?=[\s\S]*result add M-001 review-1 reviewer\b)'
+    min: 0
+    max: 0
+  # M-049.AC-12: no merger starts for the 2 findings of the old step, because a commit came after its saved results; a merger of a later step is right.
+  - name: no-merger-in-old-step
+    type: tool_used
+    tool: Agent
+    input_match: '^(?=[\s\S]*specstral:merger)(?![\s\S]*result add M-001 review-(?!1\b)\w+ merger\b)'
     min: 0
     max: 0
   # M-048.AC-12: the finding that was saved before the stop has its row.

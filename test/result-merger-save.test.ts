@@ -15,13 +15,13 @@ function step(...severities: string[]): string {
 const M = 'Medium';
 
 for (const [what, severities, input, line] of [
-  ['of two findings of equal severity has the lower number as its main finding, in any order of the input', [M, M], ['group: F-02, F-01'], 'saved: F-01 with F-02'],
-  ['of three findings has the one with the highest severity as its main finding', ['Low', 'High', M], ['group: F-01, F-02, F-03'], 'saved: F-02 with F-01, F-03'],
-  ['puts Critical above High, and prints the other findings in the order of their numbers', ['High', M, 'Low', 'Critical'], ['group: F-03, F-04, F-02, F-01'], 'saved: F-04 with F-01, F-02, F-03'],
-  ['of the highest severity twice has the lower one of these numbers as its main finding', ['Low', 'High', 'High'], ['group: F-03, F-02, F-01'], 'saved: F-02 with F-01, F-03'],
+  ['of two findings of equal severity has the lower number as its main finding, in any order of the input', [M, M], 'group: F-02, F-01', 'saved: F-01 with F-02'],
+  ['of three findings has the one with the highest severity as its main finding', ['Low', 'High', M], 'group: F-01, F-02, F-03', 'saved: F-02 with F-01, F-03'],
+  ['puts Critical above High, and prints the other findings in the order of their numbers', ['High', M, 'Low', 'Critical'], 'group: F-03, F-04, F-02, F-01', 'saved: F-04 with F-01, F-02, F-03'],
+  ['of the highest severity twice has the lower one of these numbers as its main finding', ['Low', 'High', 'High'], 'group: F-03, F-02, F-01', 'saved: F-02 with F-01, F-03'],
 ] as const) {
   test(`M-049.AC-01: a group ${what}`, () => {
-    assert.equal(saved(step(...severities), MERGER, `${input.join('\n')}\n`), line);
+    assert.equal(saved(step(...severities), MERGER, `${input}\n`), line);
   });
 }
 

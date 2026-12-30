@@ -36,6 +36,7 @@ test('the groups are refused in a temporary worktree with no branch, and Next: n
 
 test('the quote of an other defect that starts with the number of a finding is checked, also of a secret file', () => {
   const root = twoFindings();
+  assert.equal(saved(root, MERGER, 'group: F-01, F-02\n'), 'saved: F-01 with F-02');
   const other = (text: string) => vote({ 'other defect': `F-02: ${text}` });
   for (const [text, at] of [
     ['Medium src/store.ts:11 "items.slice(1)": the first item is missing', 'src/store.ts:11'],

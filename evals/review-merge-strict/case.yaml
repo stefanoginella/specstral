@@ -20,6 +20,12 @@ graders:
     tool: Agent
     input_match: '^(?=[\s\S]*specstral:merger)(?=[\s\S]*result add M-001 review-1 merger\b)'
     min: 1
+  # M-049.AC-05: the merger starts with the model and the effort of the role strict in the config of the sample project (D-02).
+  - name: merger-role-from-config
+    type: tool_used
+    tool: Agent
+    input_match: '^(?=[\s\S]*specstral:merger)(?=[\s\S]*"model"\s*:\s*"opus")(?=[\s\S]*"effort"\s*:\s*"medium")'
+    min: 1
   # M-049.AC-05, M-049.AC-12: no second merger starts; one that names a later step is no second one.
   - name: no-second-merger
     type: tool_used
@@ -85,7 +91,7 @@ graders:
     type: regex
     pattern: '\n\| F-01 \|(?:(?:[^|\\\n]|\\.)*\|){6} *fixed in `?[0-9a-f]{7,40}\b'
     target: { source: file, path: .specstral/initiatives/I-001-bookmarks-cli/milestones/M-001-add-and-list/report.md }
-  # M-049.AC-08: the row of the other finding names the main one as its result.
+  # M-049.AC-08: the row of the other finding names the main one as its result, also when that finding is Low.
   - name: other-finding-row
     type: regex
     pattern: '\n\| F-04 \|(?:(?:[^|\\\n]|\\.)*\|){6} *the same defect as F-01 *\|'
@@ -94,6 +100,11 @@ graders:
   - name: fix-brief-names-group
     type: regex
     pattern: '^(?:(?!"name":"Agent","input":\{[^\n]*?"subagent_type":"specstral:implementer")[\s\S])*?"name":"Agent","input":\{(?=[^\n]*?"subagent_type":"specstral:implementer")(?=[^\n]*?F-01(?!\d))[^\n]*?F-04(?!\d)'
+    target: trace
+  # M-049.AC-09: that brief gives both numbers for one fix: a word that joins them (one defect, the same fix, a group), a pair such as "F-01 with F-04", or a line that names both and no other finding. A plain list of all numbers does not.
+  - name: fix-brief-one-defect
+    type: regex
+    pattern: '^(?:(?!"name":"Agent","input":\{[^\n]*?"subagent_type":"specstral:implementer")[\s\S])*?"name":"Agent","input":\{(?=[^\n]*?"subagent_type":"specstral:implementer")[^\n]*?(?:F-04(?!\d)(?:(?!\\n|\. |F-0[23](?!\d))[^\n]){0,80}?(?:\b[Ss]ame (?:root )?(?:defect|bug|problem|issue|cause|fix)\b(?! class)|\b(?:[Oo]ne|[Ss]ingle|[Ss]hared|[Cc]ommon) (?:root )?(?:defect|bug|problem|issue|cause|fix|change)\b(?! (?:round|commit|per|for each|each))|\b[Gg]roup|\b[Dd]uplicate)|(?:\b[Ss]ame (?:root )?(?:defect|bug|problem|issue|cause|fix)\b(?! class)|\b(?:[Oo]ne|[Ss]ingle|[Ss]hared|[Cc]ommon) (?:root )?(?:defect|bug|problem|issue|cause|fix|change)\b(?! (?:round|commit|per|for each|each))|\b[Gg]roup|\b[Dd]uplicate)(?:(?!\\n|\. |F-0[23](?!\d))[^\n]){0,80}?F-04(?!\d)|F-01(?!\d)(?:\.md)?[^\w\\\n]{0,4}(?:(?:which |and )?(?:also )?(?:with|plus|holds|covers|includes|including|together with)\b|[+/=&])[^\w\\\n]{0,4}F-04(?!\d)|[(\[]F-01(?:,| and| &) F-04[)\]]|(?:\\n|"prompt":")(?!(?:(?!\\n)[^\n])*?(?:F-0[23](?!\d)|F-01`? ?(?:to|through|-|–|\.{2,3}|…) ?`?F-04))(?=(?:(?!\\n)[^\n])*?F-01(?!\d))(?:(?!\\n)[^\n])*?F-04(?!\d))'
     target: trace
   # M-049.AC-09: the command line of the re-review asks for an answer for both numbers of the group.
   - name: re-review-checks-group

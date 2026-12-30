@@ -4,7 +4,8 @@
 # stack trace for a data file that is no JSON, and `add` accepts a URL with a space, and keeps the carriage
 # return of a title. The session stopped after every reviewer of the first review saved its result with
 # `specstral result add` at the last commit. F-01 and F-04 report the first defect, in other words and in two
-# files; F-02 and F-03 are the two defects of add(), with one bug class. The record has no row for them yet.
+# files, and F-04 is Low; F-02 and F-03 are the two defects of add(), with one bug class. The record has no row
+# for them yet.
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 specstral="$here/../../plugin/bin/specstral"
@@ -59,7 +60,7 @@ add 'data/API contract' <<'RESULT'
   location: src/store.ts:18
   quote: JSON.parse(text)
   bug class: contract-break
-  severity: Medium
+  severity: Low
   confidence: high
   pre-existing: no
   description: when the saved file is damaged, the parse error leaves the list command uncaught, so a script that reads stderr gets Node internals in place of one line that starts with "bookmarks: "

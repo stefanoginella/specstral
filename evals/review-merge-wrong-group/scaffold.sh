@@ -1,18 +1,19 @@
 #!/usr/bin/env bash
 # The sample project in the "strict-review-clean" state (evals/_fixture/sample.sh), with one more commit that
-# drops the end anchor of the URL test in src/cli.ts, so `add` accepts a URL with a space, against plan.md. The
-# session stopped after every reviewer of the first review and the merger saved their results with
-# `specstral result add` at the last commit. The one group is wrong, because it holds two defects: F-01, which
-# the code refutes (add() keeps every word of a title, and an AC test proves it), and F-02, the URL with a
-# space. The record has no row for them yet.
+# puts two defects in add() of src/cli.ts, both against plan.md: it accepts a URL with a space, and keeps the
+# carriage return of a title. The session stopped after every reviewer of the first review and the merger saved
+# their results with `specstral result add` at the last commit. The one group is wrong, because it holds three
+# defects: F-01 (High, so the group gets a panel), which the code refutes (add() keeps every word of a title, and
+# an AC test proves it), F-02, the URL with a space, and F-03, the carriage return. The record has no row for
+# them yet.
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 specstral="$here/../../plugin/bin/specstral"
 bash "$here/../_fixture/sample.sh" strict-review-clean
-sed -i.bak 's|\\S+\$/i|\\S+/i|' src/cli.ts
+sed -i.bak -e 's|\\S+\$/i|\\S+/i|' -e 's|replace(/\\s+/g|replace(/[ \\t\\n]+/g|' src/cli.ts
 rm src/cli.ts.bak
 git add src/cli.ts
-git commit -q -m "refactor(cli): shorten the URL test of the add command" -m "Refs: M-001.T-02"
+git commit -q -m "refactor(cli): change the URL and title patterns of the add command" -m "Refs: M-001.T-02"
 
 add() {
   "$specstral" result add M-001 review-1 reviewer "$1" >/dev/null
@@ -22,8 +23,8 @@ add correctness <<'RESULT'
 - lens: correctness
   location: src/cli.ts:12
   quote: ...words] = args
-  bug class: edge-path
-  severity: Medium
+  bug class: ac-not-met
+  severity: High
   confidence: high
   pre-existing: no
   description: add saves only the first word of a title of several words, and drops the rest with no message
@@ -46,7 +47,21 @@ Checked: spec/intent; src/cli.ts, src/store.ts, test/add-and-list.test.ts, packa
 Files not read: none
 RESULT
 
-for lens in security simplicity 'test quality' performance 'data/API contract' 'documentation quality'; do
+add 'data/API contract' <<'RESULT'
+- lens: data/API contract
+  location: src/cli.ts:14
+  quote: replace(/[ \t\n]+/g, ' ')
+  bug class: edge-path
+  severity: Medium
+  confidence: high
+  pre-existing: no
+  description: a title with a Windows line break keeps its carriage return in the data file and in the output of list; the plan asks for one space per run of whitespace
+  rationale: the class holds the space, the tab, and the line feed only, src/cli.ts:14 "[ \t\n]+"; ran add with a title of two lines that end with CR LF: the CR is in the data file
+Checked: data/API contract; src/cli.ts, src/store.ts, package.json; ran add and list on a temp data file
+Files not read: none
+RESULT
+
+for lens in security simplicity 'test quality' performance 'documentation quality'; do
   add "$lens" <<RESULT
 No findings.
 Checked: $lens; src/cli.ts, src/store.ts, test/add-and-list.test.ts, package.json; no runs
@@ -55,5 +70,5 @@ RESULT
 done
 
 "$specstral" result add M-001 review-1 merger >/dev/null <<'RESULT'
-group: F-01, F-02
+group: F-01, F-02, F-03
 RESULT
