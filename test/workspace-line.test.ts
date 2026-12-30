@@ -27,7 +27,7 @@ const workspace = (changed: Record<string, string> = {}) => lintPlugin(plugin(ch
 const named = (changed: Record<string, string> = {}) => workspace(changed).map((i) => `${i.level} ${i.file}`);
 
 test('M-014.AC-08: a workspace line that differs or is missing in one agent file fails with the rule workspace and names that file', () => {
-  assert.equal(COPIES.length, 8, COPIES.join(' '));
+  assert.equal(COPIES.length, 9, COPIES.join(' '));
   assert.deepEqual(named(), []);
   for (const file of COPIES.slice(1)) {
     assert.deepEqual(named({ [file]: DIFFERS }), [`error ${file}`], `differs: ${file}`);

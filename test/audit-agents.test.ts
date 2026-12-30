@@ -29,9 +29,10 @@ const roundUp = (n: number): number => Math.ceil(n / 100) * 100;
 // Q-036.AC-04 (it supersedes AC-01 of M-040, Q-036 D-07): the sizes and caps of `node scripts/check-budget.ts`,
 // through its exports: its always-on step runs `claude plugin details`, which the `static` CI job checks and the test
 // shards cannot run (M-038 D-13). `researcher.md` and `explorer.md` hold a stop line and may pass their 1702287 size by
-// that line only.
+// that line only. An agent file added after 1702287 has no size to compare with, so only its cap is checked
+// (M-049 D-13).
 
-// The size in tokens of each agent file at 1702287.
+// The size in tokens of each of the 7 agent files at 1702287.
 const BASE_AGENT_SIZES: Record<string, number> = {
   checker: 3_245,
   explorer: 2_554,
@@ -64,19 +65,23 @@ test('Q-036.AC-04: the golden base copies of the 7 agent files have their 170228
   assert.deepEqual(sizes, BASE_AGENT_SIZES);
 });
 
-test('Q-036.AC-04: each of the 7 agent files is below its 1702287 size, researcher and explorer without their stop line, and each agent cap equals its whole size rounded up to the next 100 tokens', () => {
+test('Q-036.AC-04: each of the 7 agent files of 1702287 is below its size there, researcher and explorer without their stop line, and the cap of each agent file, a later one too, equals its whole size rounded up to the next 100 tokens', () => {
   const rows = budget.budgetRows(PLUGIN).filter((r) => r.name.startsWith('agents/'));
-  assert.deepEqual(rows.map((r) => r.name).sort(), AGENTS.map(agentPath).sort());
-  const wrong = rows
+  const names = rows.map((r) => r.name);
+  assert.deepEqual(AGENTS.map(agentPath).filter((f) => !names.includes(f)), [], 'an agent file of 1702287 has no row');
+  const tooBig = rows
+    .filter((r) => AGENTS.map(agentPath).includes(r.name))
     .map((r) => {
       const agent = r.name.slice('agents/'.length, -'.md'.length);
       const text = readFileSync(join(PLUGIN, r.name), 'utf8');
       const compared = STOP_LINE_AGENTS.includes(agent) ? budget.tokens(chars(text.replace(`${stopLine(agent)}\n`, () => ''))) : r.load;
-      return { ...r, agent, compared };
+      return { ...r, compared, base: BASE_AGENT_SIZES[agent]! };
     })
-    .filter((r) => !(r.compared < BASE_AGENT_SIZES[r.agent]!) || r.cap !== roundUp(r.load))
-    .map((r) => `${r.name}: size ${r.load}, ${r.compared} to compare (1702287: ${BASE_AGENT_SIZES[r.agent]}), cap ${r.cap} (want ${roundUp(r.load)})`);
-  assert.deepEqual(wrong, []);
+    .filter((r) => !(r.compared < r.base))
+    .map((r) => `${r.name}: size ${r.load}, ${r.compared} to compare (1702287: ${r.base})`);
+  assert.deepEqual(tooBig, []);
+  const wrongCap = rows.filter((r) => r.cap !== roundUp(r.load)).map((r) => `${r.name}: size ${r.load}, cap ${r.cap} (want ${roundUp(r.load)})`);
+  assert.deepEqual(wrongCap, []);
 });
 
 test('Q-036.AC-04: the plan cap equals its new load rounded up to the next 100 tokens, and the plan load counts templates/architecture.md', () => {
@@ -721,6 +726,8 @@ const REPLACED: Array<[file: string, from: string, to: string]> = [
   // M-048 D-07: a reviewer or verifier saves its result when its brief names the command; its form stays.
   [agentPath('reviewer'), '## Return\n\n', `## Return\n\n${SAVE_RESULT}\n\n`],
   [agentPath('verifier'), '## Return\n\n', `## Return\n\n${SAVE_RESULT}\n\n`],
+  // M-049 D-13: a vote on a group names the number of a text that is another defect.
+  [agentPath('verifier'), '`<severity> <file:line> "<quote>": <one line>`. Each path', '`<severity> <file:line> "<quote>": <one line>`, for a text of a group `F-11: <severity> …` (a further number: in the one line). Each path'],
 ];
 const replacedBase = (): State => REPLACED.reduce((state, [file, from, to]) => edit(state, file, from, to), baseState());
 

@@ -35,7 +35,7 @@ function command(span: string): { global: string[]; sub: string; args: string[] 
 const modes = (args: string[]) => args.filter((a) => a.startsWith('-') && a !== '--').flatMap((a) => (a.startsWith('--') ? [a.slice(2)] : [...a.slice(1)]));
 
 test('M-019.AC-08: each client git command of the - Workspace: line in workspace.md and each agent file carries -c core.fsmonitor=false and --no-optional-locks, the secret-file listing included', () => {
-  assert.equal(COPIES.length, 8, COPIES.join(' '));
+  assert.equal(COPIES.length, 9, COPIES.join(' '));
   for (const file of COPIES) {
     const commands = spans(workspaceLine(file)).flatMap((s) => {
       const c = command(s);
