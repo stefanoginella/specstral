@@ -192,6 +192,11 @@
    "cases": ["quick-close-ci", "quick-close-other-file", "build-close-ci", "uat-close-ci", "uat-close-ci-no-blocker", "uat-close-ci-red"]
   },
   {
+   "bullet": "Part: worker results",
+   "lines": ["- `<plugin root>/references/worker-results.md`:"],
+   "cases": ["build-strict", "build-lean", "quick-strict", "uat-bug", "build-strict-live-write", "build-unfinished-item", "build-unfinished-first", "worker-result-failed-check", "worker-result-to-ask", "worker-result-fallback"]
+  },
+  {
    "bullet": "Order: set building, resume",
    "lines": ["- The order", "1. `specstral set"],
    "cases": ["build-lean", "build-guard", "build-design", "review-docs", "build-choices-resume", "build-unfinished-item", "build-unfinished-first", "review-result-resume", "review-result-later-commit"]
