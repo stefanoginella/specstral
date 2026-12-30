@@ -9,24 +9,82 @@ import { escapeControl } from '../issues.ts';
 const KEY_HEAD = String.raw`-----BEGIN (?:[A-Z0-9]{1,20} ){0,5}PRIVATE KEY(?: BLOCK)?-----`;
 const KEY_BLOCK = new RegExp(String.raw`${KEY_HEAD}(?:(?!-----BEGIN )[\s\S]){0,20000}?-----END (?:[A-Z0-9]{1,20} ){0,5}PRIVATE KEY(?: BLOCK)?-----|${KEY_HEAD}(?:(?:\s|\\[nr]){1,40}[A-Za-z0-9+/=]{20,2000}){0,400}(?:(?:\s|\\[nr]){1,40}[A-Za-z0-9+/]{1,2000}={1,2})?`, 'g');
 
-// The forms of a value after a credential name that the baseline scan does not know. The name stays. A
-// value in backticks or with no quotes needs a digit or a name in upper case, so that code such as
-// `password: string` stays readable; a file:line, a call, and a read of the environment are no value.
-const NAME = String.raw`(?:api[_-]?key|secret|token|passw(?:or)?d|access[_-]?key|private[_-]?key)\w{0,40}`;
-const UPPER = String.raw`(?:API_?KEY|SECRET|TOKEN|PASSW(?:OR)?D|ACCESS_?KEY|PRIVATE_?KEY)[A-Z0-9_]{0,40}(?![a-z])`;
-const IS = String.raw`[\\"'\x60]{0,4}[ \t]{0,10}[:=](?![=>])[ \t]{0,10}`;
-const PLAIN = String.raw`(?![\w./-]{1,300}:\d+(?![\w-]))(?![\w.]{1,80}\()(?!(?:process|import|os)\.|\$)`;
-const VALUE = String.raw`[^\s"'\x60]{8,2000}`;
-const DIGIT = String.raw`(?=[^\s"'\x60]{0,2000}\d)`;
+// The forms of a credential that the baseline scan does not know. The name stays. When it is not clear
+// whether a text is a value, it is hidden: a value that stays is worse than a harmless text that is gone.
+
+// `(?-i:…)` keeps the case in a pattern that ignores it.
+const NAME = String.raw`(?:(?:api|access|private|auth|app|encryption|signing|master|session)[_-]?key|secret|token|passw(?:or)?d|passphrase|credential|(?<![a-z])(?:pass|pwd)(?![a-z])|(?-i:(?<=[a-z0-9])(?:Pass|Pwd)(?![a-z])))\w{0,40}`;
+const UPPER = String.raw`(?:(?:API|ACCESS|PRIVATE|AUTH|APP|ENCRYPTION|SIGNING|MASTER|SESSION)_?KEY|SECRET|TOKEN|PASSW(?:OR)?D|PASSPHRASE|CREDENTIAL|_PASS(?![A-Z]))[A-Z0-9_]{0,40}(?![a-z])`;
+// What closes a name: quotes, the bracket of config["password"], the mark of an optional field.
+const CLOSE = String.raw`[\\"'\x60\])?!]{0,6}[ \t]{0,10}`;
+const ASSIGN = String.raw`(?:[:?+]?=|:|%3[AD])(?![=>])[ \t]{0,10}`;
+// Before a quoted value: also an arrow and a comparison. The value can be on the next line.
+const IS = String.raw`(?:=>|[!:?+|]{0,2}={1,3}|:)\s{0,20}`;
+// The start of a quoted value: a prefix such as b"…", then the quote, which a text can escape.
+const OPEN = String.raw`[a-z@$]{0,2}\\{0,3}["'\x60]{1,3}`;
+
+const QUOTED = String.raw`[^\s"'\x60]{8,}`;
+// A quote belongs to a value with no quotes when a letter or a digit follows it.
+const CHAR = String.raw`(?:[^\s"'\x60]|["'\x60](?=\w))`;
+const VALUE = String.raw`(?!["'\x60])${CHAR}{8,}`;
+const DIGIT = String.raw`(?=\S{0,1000}\d)`;
+
+// What stays readable after a name: a file:line, a call, a variable, and a read of the environment, each
+// one as the whole word. A value can hold the same characters, so digits between letters make it a value.
+const END = String.raw`[;,.)\]}|]{0,4}(?:[\s"'\x60\\]|$)`;
+const MIXED = String.raw`(?:[^\s\d]{0,80}\d{1,20}[A-Za-z]){2}`;
+const PLACE = String.raw`(?!${MIXED})[\w.@/-]{0,300}\.(?-i:[a-z][a-z0-9]{0,4}):\d{1,6}(?:[:-]\d{1,6})?${END}`;
+const WORD = String.raw`[A-Za-z_$]{1,60}\d{0,3}`;
+const PASSED = String.raw`\([^(),\d\s]{0,100}(?:,[ ]?[^(),\d\s]{0,100}){0,5}\)`;
+const CALL = String.raw`${WORD}(?:\.${WORD}){0,5}${PASSED}(?:\.${WORD}(?:${PASSED})?){0,4}${END}`;
+const VARIABLE = String.raw`\$(?:\{(?-i:[A-Z_]{1,60}\d{0,2}[A-Z_]{0,60}\d{0,2})\}|(?-i:[A-Z_]{1,60}\d{0,2}[A-Z_]{0,60}\d{0,2}))${END}`;
+const ENVIRONMENT = String.raw`\$?\{{0,2}(?:process\.env|import\.meta\.env|os\.environ|secrets|env|vars)(?:\??\.\w{1,80}|\[["'\x60]?\w{1,80}["'\x60]?\])!?${END}`;
+const COMMAND = String.raw`\$\([a-z][a-z-]{0,30}(?:\s|\)${END})`;
+const PLAIN = String.raw`(?!${PLACE}|${CALL}|${VARIABLE}|${ENVIRONMENT}|${COMMAND})`;
+
+const form = (before: string, value: string, flags = 'gi'): [RegExp, string] => [new RegExp(`(${before})${value}`, flags), '$1[redacted]'];
 const FORMS: readonly [RegExp, string][] = [
-  [new RegExp(String.raw`(${NAME}${IS}\\{0,2}["'])${VALUE}`, 'gi'), '$1[redacted]'],
-  [new RegExp(String.raw`(${NAME}${IS}\x60?)${PLAIN}${DIGIT}${VALUE}`, 'gi'), '$1[redacted]'],
-  [new RegExp(String.raw`(${UPPER}${IS}\x60?)${PLAIN}${VALUE}`, 'g'), '$1[redacted]'],
-  [/(\bBearer[ \t]{1,10})(?=[\w.~+/=-]{0,2000}\d)[\w.~+/=-]{8,2000}/gi, '$1[redacted]'],
-  [/(\b[a-z][a-z0-9+.-]{0,30}:\/\/:)[^\s@/"'`]{1,200}(?=@)/gi, '$1[redacted]'],
+  // password = "…", with spaces in the value too, then with a cut or escaped quote, then in a list.
+  form(String.raw`${NAME}${CLOSE}${IS}[a-z@$]{0,2}"`, String.raw`(?:[^"\\\n]|\\[^\n]){8,2000}(?=")`),
+  form(String.raw`${NAME}${CLOSE}${IS}[a-z@$]{0,2}'`, String.raw`(?:[^'\\\n]|\\[^\n]){8,2000}(?=')`),
+  form(String.raw`${NAME}${CLOSE}${IS}(?![^"'\x60]{0,5}\x60)${OPEN}`, QUOTED),
+  form(String.raw`(?=${OPEN}[^\s"'\x60]{8})(?<=${NAME}${CLOSE}${IS}[\[({][^\])}\n]{0,300})${OPEN}`, QUOTED),
+  // password: string = "…"
+  form(String.raw`${NAME}[?!]?\s{0,5}:?\s{0,5}[&\w.<>\[\]| ]{1,60}:?=(?![=>])\s{0,10}${OPEN}`, QUOTED),
+  // process.env.SECRET || "…" (also the second one of two), and the two sides of a ? : after an assignment
+  form(String.raw`(?<=${NAME}[^\n;]{0,200}(?:\|\||\?\?|\?:|\bor\b)\s{0,20})${OPEN}`, QUOTED),
+  form(String.raw`${NAME}${CLOSE}[:=][^\n;?]{0,120}\?\s{0,10}${OPEN}`, `${DIGIT}${QUOTED}`),
+  form(String.raw`${NAME}${CLOSE}[:=][^\n;?]{0,120}\?[^\n;:]{0,120}:\s{0,10}${OPEN}`, `${DIGIT}${QUOTED}`),
+  // getenv("SECRET", "…"), setPassword("…"), and password = hash("…")
+  form(String.raw`${NAME}\(\s{0,10}${OPEN}`, `${DIGIT}${QUOTED}`),
+  form(String.raw`${NAME}\\{0,3}["'\x60]\s{0,10},\s{0,20}${OPEN}`, QUOTED),
+  form(String.raw`${NAME}${CLOSE}${IS}(?:new |await ){0,2}[\w.$]{1,80}\(\s{0,10}${OPEN}`, `${DIGIT}${QUOTED}`),
+  // the password "…", PASSWORD '…' in SQL, #define SECRET "…"; with no quotes only a value that mixes letters
+  // and digits, because a word of the sentence can follow the name
+  form(String.raw`${NAME}\s{1,5}(?:is |was |of |by |value ){0,2}${OPEN}`, `${PLAIN}${DIGIT}${QUOTED}`),
+  form(String.raw`${NAME}[\\"'\x60]{0,4}\s{1,5}(?:(?:is|was|of|value|=>|->)\s{1,5}){0,2}`, `${PLAIN}(?=${MIXED})${VALUE}`),
+  // name: SECRET, value: … and key="password" value="…"
+  form(String.raw`${NAME}\\{0,3}["'\x60]?[\s,]{1,20}\\{0,3}["'\x60]?(?:value|default|content)\\{0,3}["'\x60]?\s{0,5}[:=]\s{0,5}${OPEN}`, QUOTED),
+  form(String.raw`${NAME}["'\x60]?[\s,]{1,20}(?:value|default|content)[ \t]{0,5}[:=][ \t]{0,5}`, `${PLAIN}${DIGIT}${VALUE}`),
+  // <password>…</password>
+  form(String.raw`${NAME}[^<>\n]{0,100}>`, String.raw`[^<>\n]{8,500}(?=</)`),
+  // password: …, PASSWORD=…, `password: …`, and an assignment in backticks
+  form(String.raw`${NAME}${CLOSE}${ASSIGN}\x60?`, `${PLAIN}${DIGIT}${VALUE}`),
+  form(String.raw`${UPPER}${CLOSE}${ASSIGN}\x60?`, `${PLAIN}${VALUE}`, 'g'),
+  // --password …, curl -u user:…, ENV PASSWORD …
+  form(String.raw`(?<![\w-])--?[\w-]{0,30}?${NAME}[\w-]{0,30}[ \t]{1,5}`, `${PLAIN}${DIGIT}${VALUE}`),
+  form(String.raw`(?<![\w-])(?:-u|--user)[ \t=]{1,5}["']?[^\s:"']{1,100}:`, `${PLAIN}${VALUE}`),
+  form(String.raw`\b(?:ENV|ARG|setx|setenv|define)[ \t]{1,5}\w{0,60}?${NAME}[ \t]{1,5}`, `${PLAIN}${DIGIT}${VALUE}`),
+  // Headers. A Basic value can have no digit.
+  form(String.raw`\b(?:Bearer|Basic)[ \t]{1,10}`, String.raw`(?=[\w.~+/=-]{0,1000}(?:\d|=|(?-i:[a-z][A-Z])))[\w.~+/=-]{8,}`),
+  form(String.raw`\bAuthorization[\\"'\x60]{0,4}\s{0,5}[:=,]\s{0,5}\\{0,3}["'\x60]?(?:[a-z-]{1,20}[ \t]{1,5})?`, `${PLAIN}${DIGIT}${VALUE}`),
+  // A URL with a password that can hold a / or an @, with only a password, or with only a token.
+  form(String.raw`\b[a-z][a-z0-9+.-]{0,30}:\/\/[^\s:@/"'\x60]{0,200}:(?!\d{1,5}(?:[/\s]|$))`, String.raw`[^\s"'\x60]{1,200}(?=@)`),
+  form(String.raw`\b[a-z][a-z0-9+.-]{0,30}:\/\/`, String.raw`(?=[^\s@]{0,200}\d)[^\s:@/"'\x60]{8,200}(?=@)`),
 ];
 
-const redacted = (text: string) => FORMS.reduce((out, [form, by]) => out.replace(form, by), redact(text.replace(KEY_BLOCK, '[redacted]')));
+// The baseline forms come last: they end a value at the first quote or @, and would leave the rest of it.
+const redacted = (text: string) => redact(FORMS.reduce((out, [form, by]) => out.replace(form, by), text.replace(KEY_BLOCK, '[redacted]')));
 
 // A text for one line of a file or an output: no credential, no control character.
 export function clean(text: string): string {

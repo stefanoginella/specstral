@@ -1,5 +1,5 @@
 import { lstatSync, mkdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync, type Stats } from 'node:fs';
-import { join } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { git } from '../git.ts';
 import { holdLock } from '../ids.ts';
 import { CliError, escapeControl, refuse } from '../issues.ts';
@@ -33,7 +33,7 @@ function makeFolder(name: string): void {
 
 const REPAIR = 'saved findings behind it can be lost. The user decides about a link: with their yes, put a real folder in its place, then compare the steps of the review with ## Findings, or run the review again as its next step.';
 
-// A folder on the way that is no real folder, or a file in it that git tracks; `path` names it from the
+// A folder on the way that is no real folder, or an entry of git at or in it; `path` names it from the
 // project root. The `next` is for the session: `result add` gives its agent another one.
 export class FolderRefusal extends CliError {
   path: string;
@@ -61,14 +61,43 @@ export function refuseLinkedFile(root: string, file: string): void {
   }
 }
 
-// Refuses a results folder in which git tracks a file, or that git tracks as a link, also when it is not
-// in the working tree now: a commit could publish a finding, and a tracked state comes from somebody
-// else. A file system can take `Results` for `results`, so the case does not count. In a folder that is
-// no git repo, nothing is tracked.
+// Git found no repo here only when no folder from the root up has a `.git`: git says the same about a repo
+// that is damaged.
+function inRepo(root: string): boolean {
+  for (let dir = resolve(root); ; dir = dirname(dir)) {
+    if (lstatOrNone(join(dir, '.git'))) return true;
+    if (dir === dirname(dir)) return false;
+  }
+}
+
+const ENTRY_KINDS: Record<string, string> = { 120000: 'link', 160000: 'submodule' };
+
+// Refuses a results folder in which git tracks a file, or an entry of git at the place of the folder or of
+// one above it (a link, a submodule, a file), also when it is not in the working tree now: a commit could
+// publish a finding, and a tracked state comes from somebody else. A submodule is one entry at its own
+// path, so the whole index is read. A file system can take `Results`, and macOS also a long s or the
+// ligature of st, for `results`, so the names are compared in upper case, which maps all of these. A folder
+// that is no git repo tracks nothing.
 function refuseTracked(root: string, id: string): void {
   const folder = resultsFolder(id);
-  const [first] = git(root, ['ls-files', '-z', '--', `:(icase)${folder}`]).stdout.split('\0');
-  if (first) throw new FolderRefusal(escapeControl(first), 'is tracked by git', `these files can be from somebody else: take them out of git with git rm -r --cached ${folder}, delete that folder, then run the review again as its next step.`);
+  const index = git(root, ['ls-files', '-s', '-z']);
+  if (!index.ok) {
+    if (!inRepo(root)) return;
+    const [why = ''] = index.stderr.trim().split('\n');
+    throw new FolderRefusal(folder, `cannot be checked for files that git tracks: git ls-files failed: ${escapeControl(why)}`, 'repair the git repo, so that git ls-files works in the project folder, then run the same command again.');
+  }
+  const names = [...PARENTS, id];
+  const way = names.map((_, i) => names.slice(0, i + 1).join('/').toUpperCase());
+  for (const entry of index.stdout.split('\0')) {
+    // `<mode> <object> <stage>`, a tab, then the path.
+    const path = entry.slice(entry.indexOf('\t') + 1);
+    const upper = path.toUpperCase();
+    if (way.includes(upper)) {
+      const kind = ENTRY_KINDS[entry.slice(0, 6)] ?? 'file';
+      throw new FolderRefusal(path, `is tracked by git as a ${kind}`, `the saved results behind it can be from somebody else. The user decides about this ${kind}: with their yes, take it out of git with git rm --cached ${path}, put a real folder with no saved results in its place, then run the review again as its next step.`);
+    }
+    if (upper.startsWith(`${way.at(-1)}/`)) throw new FolderRefusal(escapeControl(path), 'is tracked by git', `these files can be from somebody else: take them out of git with git rm -r --cached ${folder}, delete that folder, then run the review again as its next step.`);
+  }
 }
 
 // Goes from the working directory into its folder `name`. Each step starts in the verified folder

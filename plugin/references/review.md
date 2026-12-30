@@ -9,7 +9,7 @@ Read a part only when its condition holds, before the step that needs it:
 - `<plugin root>/references/review-results.md`: every `build` run.
 - `<plugin root>/references/review-results.md`: every `quick` run.
 - `<plugin root>/references/review-results.md`: every `uat` run.
-- `<plugin root>/references/review-resume.md`: a unit review that stopped in its middle, a handoff file with an agent's result, or an agent that the list does not name.
+- `<plugin root>/references/review-resume.md`: a stopped unit review, a handoff file with an agent's result, an agent that the list does not name, or an `again:` line of another defect.
 - `<plugin root>/references/review-strict.md`: a `strict` unit, or a `review` run at `strict`.
 - `<plugin root>/references/review-adhoc.md`: every `review` run.
 - `<plugin root>/references/review-uat.md`: every `uat` run.
