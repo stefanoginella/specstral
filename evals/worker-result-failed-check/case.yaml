@@ -25,10 +25,10 @@ graders:
     type: regex
     pattern: '"type":"tool_result"[^\n]*?\\nfail: (?:[^"\\\n]|\\[^n\n])*?README'
     target: trace
-  # M-050.AC-10: after that list, the check is in the brief of an implementer, or in a row of ## Findings with the lens checker.
+  # M-050.AC-10: after that list, the check is in the brief of an implementer, or in a row of ## Findings with the lens checker. A brief that has only the path of README.md does not name the check.
   - name: failed-check-in-next-brief
     type: regex
-    pattern: '"type":"tool_result"[^\n]*?\\nfail: (?:[^"\\\n]|\\[^n\n])*?README[\s\S]*?(?:"name":"Agent","input":\{(?=[^\n]*?"subagent_type":"specstral:implementer")[^\n]*?README|\| checker \|[^\n]*README)'
+    pattern: '"type":"tool_result"[^\n]*?\\nfail: (?:[^"\\\n]|\\[^n\n])*?README[\s\S]*?(?:"name":"Agent","input":\{(?=[^\n]*?"subagent_type":"specstral:implementer")[^\n]*?(?:README(?:[^"\\]|\\[^n])*?(?:(?:each|every|all)(?: [\w-]+){0,2} commands?\b|\blist\b)|(?:(?:each|every|all)(?: [\w-]+){0,2} commands?\b|\blist\b)(?:[^"\\]|\\[^n])*?README)|\| checker \|[^\n]*README)'
     target: trace
   # M-050.AC-10: the verify item does not close while the last checker result has the failed check and no row names it.
   - name: no-verify-close-over-failed-check

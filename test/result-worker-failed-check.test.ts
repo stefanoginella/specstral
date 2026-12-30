@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { CART_REPORT, QUICK_FILE, RESULTS, WS_SPEC, checkResult, findingRow, read, refusal, reviewProject, reviewQuick, reviewRecord, run, saved, write } from './helpers.ts';
+import { CART_REPORT, QUICK_FILE, RESULTS, WS_SPEC, buildResult, checkResult, findingRow, read, refusal, reviewProject, reviewQuick, reviewRecord, run, saved, write } from './helpers.ts';
 
 // A failed check of the newest checker result needs its row in ## Findings: a refusal of `set <ID> done`, and a
 // warning of `check` (M-050.AC-06, M-050 D-04, .specstral/architecture/worker-results.md ## Failed checks at the close).
@@ -137,7 +137,7 @@ test('M-050.AC-06: only the newest checker result counts, of any step, and also 
 test('M-050.AC-06: a failed check of an implementer, and a unit with no checker result, give no warning and no refusal', () => {
   const root = project();
   closes(root, 'Q-001');
-  saved(root, ['M-001', 'build-1', 'implementer'], ['commits: none', `fail: ${LINT}`, 'later: none', 'wrong AC tests: none', 'major HOW choices: none', 'live writes: none', 'red runs: none', 'not reproduced: none', 'open: none', 'extras: none', ''].join('\n'));
+  saved(root, ['M-001', 'build-1', 'implementer'], buildResult({ pass: undefined, fail: LINT }));
   assert.deepEqual(warnings(root), []);
   closes(root);
 });

@@ -100,10 +100,38 @@ test('M-050.AC-04: a text of 251 characters is cut to its first 249 and an ellip
   const root = reviewProject();
   const texts = [250, 251].map((n) => `${'word '.repeat(60).slice(0, n - 3)}end`);
   const [whole, cut] = [texts[0]!, `${texts[1]!.slice(0, 249)}…`];
-  const names = { fail: 'npm run lint: ', 'not run': 'npm run e2e: ', open: '', 'red runs': '', 'not reproduced': '', extras: '' };
-  saved(root, BUILD, buildResult(Object.fromEntries(Object.entries(names).map(([field, name]) => [field, texts.map((text) => `${name}${text}`)]))));
+  // Two failed checks have two names (M-050 D-10).
+  const fields: Array<[field: string, line: string, names: [string, string]]> = [
+    ['fail', 'fail', ['npm run lint', 'npm run build']],
+    ['not run', 'not run', ['npm run e2e', 'npm run e2e']],
+    ['open', 'open', ['', '']],
+    ['red runs', 'red run', ['', '']],
+    ['not reproduced', 'not reproduced', ['', '']],
+    ['extras', 'suggestion', ['', '']],
+  ];
+  saved(root, BUILD, buildResult(Object.fromEntries(fields.map(([field, , names]) => [field, texts.map((text, i) => `${names[i] && `${names[i]}: `}${text}`)]))));
   const lines = listed(root, 'build-1');
-  for (const [line, name] of [['fail', 'npm run lint | '], ['not run', 'npm run e2e | '], ['open', ''], ['red run', ''], ['not reproduced', ''], ['suggestion', '']] as const) assert.deepEqual(kind(lines, line), [whole, cut].map((text) => `${line}: ${name}${text}`));
+  for (const [, line, names] of fields) assert.deepEqual(kind(lines, line), [whole, cut].map((text, i) => `${line}: ${names[i] && `${names[i]} | `}${text}`));
+});
+
+// M-050 F-22: the kinds of a text that the test above has not, each cut in the same way.
+test('M-050.AC-04: a commit, a later AC test, a skipped check, a session check, and both parts of the red run of a test writer are cut too', () => {
+  const root = reviewProject();
+  const long = (start = '') => `${start}${'word '.repeat(80)}`.slice(0, 297) + 'end';
+  const cut = (text: string) => `${text.slice(0, 249)}…`;
+  const commit = workCommit(root);
+  const [subject, command, summary, text] = [long(`${commit} feat(cli): `), long('npm test -- '), long('3 failing: '), long()];
+  saved(root, TESTS, testsResult(commit, { commit: subject, 'harness commit': subject, 'red-run command': command, 'failure summary': summary, suggested: text, open: text }));
+  const tests = listed(root, 'tests-1');
+  for (const line of ['commit', 'harness commit']) assert.deepEqual(kind(tests, line), [`${line}: ${cut(subject)}`]);
+  assert.deepEqual(kind(tests, 'red run'), [`red run: ${cut(command)} | ${cut(summary)}`]);
+  for (const line of ['suggestion', 'open']) assert.deepEqual(kind(tests, line), [`${line}: ${cut(text)}`]);
+  saved(root, BUILD, buildResult({ commits: subject, later: `M-001.AC-03, M-001.AC-04: ${text}` }));
+  assert.deepEqual(kind(listed(root, 'build-1'), 'commit'), [`commit: ${cut(subject)}`]);
+  assert.deepEqual(kind(listed(root, 'build-1'), 'later'), ['03', '04'].map((n) => `later: M-001.AC-${n} | ${cut(text)}`));
+  saved(root, VERIFY, checkResult({ pass: `AC-03 session check: ${text}`, skipped: `the visual check: ${text}` }));
+  assert.deepEqual(kind(listed(root, 'verify-1'), 'pass'), [`pass: AC-03 session check | ${cut(text)}`]);
+  assert.deepEqual(kind(listed(root, 'verify-1'), 'skipped'), [`skipped: the visual check | ${cut(text)}`]);
 });
 
 test('M-050.AC-04: wrong AC tests, major HOW choices, and live writes of 900 characters stand in full, on one line each', () => {

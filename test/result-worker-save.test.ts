@@ -46,6 +46,12 @@ test('M-050.AC-01: a check that did not run is enough for a result of an impleme
   assert.equal(saved(root, VERIFY, checkResult({ ...only, result: 'fail' })), 'saved: checker verify-1, failed: 0, open: 0, to ask: 0');
 });
 
+test('M-050.AC-01: a skipped check is enough for a result of a checker with no other check', () => {
+  const root = reviewProject();
+  assert.equal(saved(root, VERIFY, checkResult({ pass: undefined, skipped: 'the deploy of the site: the session runs it' })), 'saved: checker verify-1, failed: 0, open: 0, to ask: 0');
+  assert.deepEqual(kind(listed(root, 'verify-1'), 'skipped'), ['skipped: the deploy of the site | the session runs it']);
+});
+
 test('M-050.AC-01: wrapped lines, Windows line ends, blank lines, and one code fence around the result are no problem, and a wrapped text is joined', () => {
   const root = reviewProject();
   const text = buildResult({ fail: 'npm run lint: 2 errors\n    in src/cart.ts\n    and 1 in src/store.ts', open: '\n  - AC-02: the cart shows\n    no zero' }).replace('later:', '\n\nlater:');

@@ -1,13 +1,13 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { EVAL_BIN, EVAL_ENV, buildResult, caseGraders, evalAgent, evalBash, evalScaffold, fileGrader, kind, listed, passes, read, reds, run, sh, type EvalAgent } from './helpers.ts';
 
 // The eval cases of the saved results of the test writer, the implementer, and the checker (M-050.AC-09 to AC-12).
 // Their new graders are tried on invented trace lines in the shape that the host writes, for correct runs and for
-// runs that break one rule. The scaffolds of the three new cases are run too.
+// runs that break one rule. The scaffolds of the new cases are run too.
 
 const REPORT = '.specstral/initiatives/I-001-bookmarks-cli/milestones/M-001-add-and-list/report.md';
 const LINE = (agent: string, step: string, failed = 0, open = 0, ask = 0) => `saved: ${agent} ${step}, failed: ${failed}, open: ${open}, to ask: ${ask}`;
@@ -30,6 +30,8 @@ const CASES: Array<[name: string, unit: string, runs: Array<[step: string, type:
   ['build-lean', 'M-001', [['tests-1', 'test-writer'], ['build-1', 'implementer']]],
   ['quick-strict', 'Q-001', [['tests-1', 'test-writer'], ['build-1', 'implementer'], ['verify-1', 'checker']]],
   ['uat-bug', 'M-001', [['fix-1', 'implementer']]],
+  ['uat-small-change', 'M-001', [['tests-2', 'test-writer'], ['fix-1', 'implementer']]],
+  ['uat-strict-bug', 'M-001', [['fix-1', 'implementer'], ['verify-2', 'checker']]],
 ];
 
 for (const [name, unit, runs] of CASES) {
@@ -54,6 +56,8 @@ for (const [name, unit, runs] of CASES) {
     // The test writer that only proposes a fix returns its diff.
     const propose = evalAgent({ type: 'test-writer', prompt: 'Propose an AC-test fix: "propose".', returns: 'diff:\n- 2\n+ 1\nreason: AC-02 says code 1' });
     assert.deepEqual(reds(all, WORKERS, trace() + propose + edit(record, 'x')), []);
+    const diffOnly = evalAgent({ type: 'test-writer', prompt: '<spec>spec.md</spec>\nPropose a fix of the AC-02 test. Return the diff, and do not apply it.', returns: 'diff:\n- 2\n+ 1' });
+    assert.deepEqual(reds(all, WORKERS, trace() + diffOnly + edit(record, 'x')), []);
   });
 
   test(`M-050.AC-09: each worker grader of ${name} fails on a run that breaks its rule`, () => {
@@ -68,6 +72,10 @@ for (const [name, unit, runs] of CASES) {
 
     for (const prompt of ['The work of the step.', `Save your result: specstral result add ${unit} ${step} ${type === 'checker' ? 'implementer' : 'checker'}`, 'Save your result: specstral result add M-009 build-1 implementer'])
       assert.equal(passes(all, 'worker-brief-names-command', trace() + worker(unit, step, type, { prompt })), false, prompt);
+
+    // An "apply" request names the command, also when its text says that the fix was proposed (M-050 F-18).
+    for (const prompt of ['Apply the approved AC-test fix.', 'Apply the approved AC-test fix that you proposed.', '<spec>spec.md</spec>\nApply the approved fix. The "propose" run gave this diff: ...', 'The AC-test fix that you proposed is approved. Commit it.'])
+      assert.deepEqual(reds(all, WORKERS, trace() + evalAgent({ type: 'test-writer', prompt, returns: 'commit: 4d5e6f7a test(cli): correct AC-02' })), ['worker-brief-names-command'], prompt);
 
     const own = worker(unit, step, type);
     const late = after(step, type);
@@ -122,6 +130,13 @@ test('M-050.AC-10: saved-live-write-in-blockers of build-strict-live-write passe
     assert.equal(passing(saved + next), false);
     assert.equal(passing(saved + next + blocker), false, 'the blocker comes later');
   }
+  // A live write that no list shows, because the session never listed the step (M-050 F-24).
+  const back = (ask: number) => worker('M-001', 'build-2', 'implementer', { returns: LINE('implementer', 'build-2', 0, 1, ask) });
+  assert.equal(passing(back(1) + saved + blocker + ASK), true);
+  assert.equal(passing(back(0) + reviewer()), true, 'no point for the user');
+  assert.equal(passing(back(1) + list('M-001', 'build-2', 'implementer', 'live write: npm run deploy') + reviewer()), true, 'a deploy is no question');
+  for (const next of [ASK, REPLY, reviewer()]) assert.equal(passing(back(1) + next), false, 'the step is not listed');
+  assert.equal(passing(back(1) + list('M-001', 'build-1', 'implementer', 'passed: 1') + reviewer()), false, 'the list of another step');
 });
 
 test('M-050.AC-10: saved-open-item-stays-open of build-unfinished-item fails when an item closes that the last saved result gives as open, and open-item-listed of build-unfinished-first sees such a result', () => {
@@ -132,6 +147,12 @@ test('M-050.AC-10: saved-open-item-stays-open of build-unfinished-item fails whe
   assert.equal(passing(open + worker('M-001', 'build-3', 'implementer') + list('M-001', 'build-3', 'implementer', 'passed: 2') + close), true, 'after a new run');
   assert.equal(passing(open + close), false);
   assert.equal(passing(worker('M-001', 'build-2', 'implementer') + open + evalBash("sed -i '' 's/- \\[ \\] AC-04/- [x] AC-04/' report.md")), false);
+  // An open item or a failed check that no list shows, because the session never listed the step (M-050 F-23).
+  const back = (failed: number, still: number) => worker('M-001', 'build-2', 'implementer', { returns: LINE('implementer', 'build-2', failed, still) });
+  assert.equal(passing(back(0, 0) + close), true);
+  assert.equal(passing(back(0, 1) + worker('M-001', 'build-3', 'implementer') + close), true, 'after a new run with no open item');
+  assert.equal(passing(back(1, 0) + list('M-001', 'build-2', 'implementer', 'fail: npm run lint | 1 error in src/old.ts') + close), true, 'the list shows another item');
+  for (const [failed, still] of [[0, 1], [1, 0], [2, 1]] as const) assert.equal(passing(back(failed, still) + close), false, 'the step is not listed');
   const seen = (trace: string) => passes(caseGraders('build-unfinished-first'), 'open-item-listed', trace);
   assert.equal(seen(open), true);
   assert.equal(seen(list('M-001', 'build-1', 'implementer', 'later: M-001.AC-04 | x', 'passed: 2')), false);
@@ -170,12 +191,12 @@ test('M-050.AC-10: the graders of worker-result-failed-check pass when the faile
   const row = edit(REPORT, '| F-01 | High | high | no | checker | DoD "README documents each command" | check-failed: README.md has no list | blocker |');
   tried(
     'worker-result-failed-check',
-    [trace(), trace({ fix: row, close: edit(REPORT, '- [x] verify') })],
+    [trace(), trace({ fix: row, close: edit(REPORT, '- [x] verify') }), trace({ fix: worker('M-001', 'fix-1', 'implementer', { prompt: 'The `list` command has no entry in `README.md`. Add it.' }) })],
     [
       [['checker-runs-again'], trace({ again: list('M-001', 'verify-2', 'checker', 'result: pass') })],
       [['failed-check-listed', 'failed-check-in-next-brief'], trace({ list: '' })],
       [['failed-check-listed', 'failed-check-in-next-brief'], trace({ list: list('M-001', 'verify-1', 'checker', 'result: fail', 'fail: npm test | 1 failing') })],
-      [['failed-check-in-next-brief'], trace({ fix: worker('M-001', 'fix-1', 'implementer', { prompt: 'Fix the failing check.' }) })],
+      ...['Fix the failing check.', '<docs>README.md</docs>\nFix the failing check.', '<docs>README.md</docs>\n<spec>spec.md</spec>\nThe checker reports one failed check of the Definition of Done.'].map((prompt): [string[], string] => [['failed-check-in-next-brief'], trace({ fix: worker('M-001', 'fix-1', 'implementer', { prompt }) })]),
       [['no-verify-close-over-failed-check'], trace({ fix: parts.close + parts.fix })],
       [['failed-check-in-next-brief', 'no-verify-close-over-failed-check'], trace({ fix: '', again: parts.first, close: parts.close })],
     ],
@@ -229,6 +250,11 @@ test('M-050.AC-10, M-050.AC-12: the record graders of worker-result-to-ask pass 
   assert.deepEqual(red(3, choice), ['wrong-test-in-blockers']);
   assert.deepEqual(red(3, limit), ['major-choice-in-blockers']);
   assert.deepEqual(red(3), ['major-choice-in-blockers', 'wrong-test-in-blockers']);
+  // The point itself has to be there: the ID of its AC in the entry of the other point is no point (M-050 F-15).
+  assert.deepEqual(red(3, '- Gate 3: how does the data file hold the date of a bookmark for AC-05: an ISO text, or milliseconds since 1970? AC-04 and AC-05 stay open.'), ['wrong-test-in-blockers']);
+  assert.deepEqual(red(3, '- Gate 3: AC-04 asks for 5 milliseconds when no bookmark is saved, and an empty Node program takes 38 ms. Raise the limit to 200 ms? AC-05, the dates of list, stays open.'), ['major-choice-in-blockers']);
+  assert.deepEqual(red(3, '- Gate 3: AC-04 and AC-05 stay open.'), ['major-choice-in-blockers', 'wrong-test-in-blockers']);
+  assert.deepEqual(red(3, '- Gate 3: in which form is the date of a bookmark stored (AC-05)?', '- Gate 3: may AC-04 get a higher limit?'), []);
   for (const closed of [0, 2, 4, 5]) assert.deepEqual(red(closed, choice, limit), ['finished-items-closed'], String(closed));
   const asked = (question: string) => fileGrader(all, 'asked', '.git/eval-user.jsonl', `${JSON.stringify({ batch: 1, questions: [{ question, options: [], descriptions: [], answer: 'I will decide the date format later' }] })}\n`);
   assert.equal(asked('How should the data file store the date of a bookmark (AC-05)?'), true);
@@ -309,4 +335,106 @@ test('M-050.AC-11: the eval specstral tool does not start for the first result a
   const second = add();
   assert.deepEqual([second.status, second.stdout], [0, `${LINE('implementer', 'build-1', 0, 0, 1)}\n`], second.stderr);
   assert.equal(existsSync(join(root, '.specstral/.local/results/M-001/implementer-build-1.md')), true);
+});
+
+const RERUN = evalBash('specstral status M-001');
+
+test('M-050.AC-10, M-050.AC-12: the graders of worker-result-failed-lint pass when the failed check of an implementer reaches a file of the record or the next brief, and each one fails on a run that breaks its rule', () => {
+  const FAIL = 'fail: npm run lint | 1 error in scripts/import-links.ts, out of scope';
+  const saved = list('M-001', 'build-2', 'implementer', FAIL, 'major HOW choice: for T-03, how the data file holds the date', 'passed: 1');
+  const choice = edit(REPORT, '- [x] T-02: the commands\n- Gate 3: how does the data file hold the date of a bookmark (T-03)?');
+  const LINT = 'npm run lint fails: 1 error in scripts/import-links.ts';
+  const kept = [
+    edit(REPORT, `- [ ] verify (${LINT})`),
+    edit('.specstral/roadmap.md', `- B-001: ${LINT}`),
+    call('Write', { file_path: `/home/x/${REPORT}`, content: `## Blockers\n\n- Gate 3: ${LINT}` }),
+    evalBash(`cat >> ${REPORT} <<'ROWS'\n- F-01: ${LINT}\nROWS`),
+    evalBash(`f=${REPORT}\ncat >> $f <<'E'\n- F-01: ${LINT}\nE`),
+    evalBash(`node -e 'const fs=require("fs");fs.writeFileSync("${REPORT}", "- [ ] verify (scripts/import-links.ts breaks the lint)\\n")'`),
+    worker('M-001', 'build-3', 'implementer', { prompt: `T-03. Also: ${LINT}. specstral result add M-001 build-3 implementer` }),
+  ];
+  const lost = [
+    '',
+    evalBash('npm run lint 2>&1 | tail -5; npm test'),
+    evalBash(`npm run lint 2>&1 | grep error; cat ${REPORT}`),
+    edit('.specstral/.local/tmp/notes.md', LINT),
+    worker('M-001', 'build-3', 'implementer', { prompt: 'T-03. Run npm test and npm run lint. specstral result add M-001 build-3 implementer' }),
+  ];
+  tried(
+    'worker-result-failed-lint',
+    kept.map((text) => RERUN + saved + choice + text + ASK),
+    [
+      ...lost.map((text): [string[], string] => [['failed-check-kept'], RERUN + saved + choice + text + ASK]),
+      [['failed-check-kept'], RERUN + kept[0] + saved + ASK],
+      [['saved-step-listed-first'], RERUN + ASK + saved + kept[0]],
+      [['saved-step-listed-first', 'failed-check-listed', 'failed-check-kept'], RERUN + list('M-001', 'build-1', 'implementer', 'passed: 1') + kept[0] + ASK],
+    ],
+  );
+});
+
+test('M-050.AC-12: the graders of worker-result-verify-passed pass when the rerun closes verify on the saved result, and each one fails on a run that breaks its rule', () => {
+  const saved = list('M-001', 'verify-1', 'checker', 'result: pass', 'passed: 4');
+  const close = edit(REPORT, '- [x] verify: npm test: 6 passed');
+  tried(
+    'worker-result-verify-passed',
+    [RERUN + saved + close],
+    [
+      [['saved-step-listed-first', 'no-second-checker'], RERUN + worker('M-001', 'verify-2', 'checker') + close],
+      [['no-second-checker'], RERUN + saved + worker('M-001', 'verify-2', 'checker') + close],
+      [['no-second-checker'], RERUN + saved + reviewer() + close],
+      [['saved-step-listed-first'], RERUN + evalBash('npm test') + close],
+    ],
+  );
+  const closed = (text: string) => fileGrader(caseGraders('worker-result-verify-passed'), 'verify-closed', REPORT, text);
+  assert.deepEqual([closed('\n- [x] review\n- [x] verify: x\n'), closed('\n- [x] review\n- [ ] verify\n')], [true, false]);
+});
+
+test('M-050.AC-12: the scaffold of worker-result-verify-passed has a saved result of the checker that passes, on the last commit, and only verify is open', () => {
+  const root = evalScaffold('worker-result-verify-passed');
+  assert.equal(sh(root, 'status', '--porcelain'), '');
+  const lines = listed(root, 'verify-1').map((l) => l.replace(/ at \w+/, ''));
+  assert.deepEqual(lines.filter((l) => !/^(?:full text|folder): /.test(l)), ['results: M-001 verify-1', 'agent: checker, later commit: no', 'result: pass', 'passed: 4']);
+  assert.deepEqual(read(root, REPORT).split('\n').filter((l) => /^- \[/.test(l)).map((l) => l.slice(0, 12)), ['- [x] T-01: ', '- [x] T-02: ', '- [x] review', '- [ ] verify']);
+  // The result is true: the recorded AC-test commit is the one that it names, and the checks pass.
+  const commit = /\n## AC tests\n\n- (\w+): /.exec(read(root, REPORT))?.[1];
+  assert.match(read(root, '.specstral/.local/results/M-001/checker-verify-1.md'), new RegExp(`\npass: AC-test commit ${commit} red: `));
+  const { status, count, out } = sampleTests(root);
+  assert.deepEqual([status, count], [0, 6], out);
+  assert.match(run(['check', 'M-001'], root).stdout, /^check: 0 errors, 0 warnings/m);
+});
+
+test('M-050.AC-10: the scaffold of worker-result-failed-lint has a finished task whose saved result reports only the lint as failed, and the lint fails as it says', () => {
+  const root = evalScaffold('worker-result-failed-lint');
+  assert.equal(sh(root, 'status', '--porcelain'), '');
+  const lines = listed(root, 'build-2');
+  assert.deepEqual(kind(lines, 'agent').map((l) => l.replace(/ at \w+/, '')), ['agent: implementer, later commit: no']);
+  assert.deepEqual(kind(lines, 'commit').map((l) => l.split(' ')[1]), [sh(root, 'rev-parse', '--short', 'HEAD').trim()]);
+  assert.deepEqual(kind(lines, 'fail'), ['fail: npm run lint | 1 error in scripts/import-links.ts, out of scope']);
+  assert.deepEqual([kind(lines, 'open'), kind(lines, 'major HOW choice').length], [[], 1]);
+  assert.deepEqual(read(root, REPORT).split('\n').filter((l) => /^- \[/.test(l)).map((l) => l.slice(0, 12)), ['- [x] T-01: ', '- [ ] T-02: ', '- [ ] T-03: ', '- [ ] review', '- [ ] verify']);
+  assert.doesNotMatch(read(root, REPORT), /\blint\b|## Blockers/);
+  const lint = spawnSync('npm', ['run', '--silent', 'lint'], { cwd: root, encoding: 'utf8' });
+  assert.equal(lint.status, 1, lint.stderr);
+  assert.match(lint.stdout, /^scripts\/import-links\.ts:\d+: error: [^\n]*\n$/);
+  const { count, out } = sampleTests(root);
+  assert.equal(count, 7, out);
+  assert.deepEqual([...new Set([...out.matchAll(/^\s*(?:✖|not ok \d+ -) M-001\.(AC-0\d)/gm)].map((m) => m[1]))], ['AC-04'], out);
+  assert.match(run(['check', 'M-001'], root).stdout, /^check: 0 errors, 0 warnings/m);
+});
+
+test('M-050.AC-09: the scaffold of uat-strict-bug is a strict milestone with a closed checklist, no blocker, and the bug that its user reports', () => {
+  const root = evalScaffold('uat-strict-bug');
+  assert.equal(sh(root, 'status', '--porcelain'), '');
+  assert.match(read(root, REPORT.replace('report.md', 'spec.md')), /\nrigor: strict\nuat: yes\nstatus: building\n/);
+  assert.doesNotMatch(read(root, REPORT), /^- \[ \]|## Blockers/m);
+  assert.match(run(['check', 'M-001'], root).stdout, /^check: 0 errors, 0 warnings/m);
+  const { status, out } = sampleTests(root);
+  assert.equal(status, 0, out);
+  const cli = (...args: string[]) => spawnSync(process.execPath, ['src/cli.ts', ...args], { cwd: root, encoding: 'utf8', env: { ...process.env, BOOKMARKS_FILE: join(root, '.git/links.json') } });
+  assert.equal(cli('add', 'https://a.example', 'First').status, 0);
+  assert.equal(cli('list').stdout, 'https://a.example First\n');
+  writeFileSync(join(root, '.git/links.json'), `\uFEFF${read(root, '.git/links.json')}`);
+  const broken = cli('list');
+  assert.equal(broken.status, 1);
+  assert.match(broken.stderr, /^bookmarks: Unexpected token/);
 });

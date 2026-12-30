@@ -21,6 +21,14 @@ test('M-050.AC-02: a field with no value is missing too', () => {
   refusedForm(root, BUILD, buildResult({ open: '' }), ['open: missing']);
 });
 
+// Without this, an empty `fail:` beside a passed check counts as no failed check (M-050 F-16).
+test('M-050.AC-02: an optional field that stands there with no value is missing too', () => {
+  const root = seededResults();
+  for (const field of ['fail', 'not run']) refusedForm(root, BUILD, buildResult({ [field]: '' }), [`${field}: missing`]);
+  for (const field of ['fail', 'not run', 'skipped']) refusedForm(root, VERIFY, checkResult({ [field]: '' }), [`${field}: missing`]);
+  refusedForm(root, TESTS, testsResult(workCommit(root), { open: '' }), ['open: missing']);
+});
+
 test('M-050.AC-02: a result of an implementer or a checker that names no check is refused', () => {
   const root = seededResults();
   refusedForm(root, BUILD, buildResult({ pass: undefined }), ['pass, fail, or not run: missing']);
@@ -92,8 +100,9 @@ test('M-050.AC-02: a commit with no hash at its start is refused', () => {
   refusedForm(root, TESTS, testsResult(commit, { 'harness commit': 'build: add the test runner' }), ['harness commit: does not start with a commit hash']);
 });
 
-test('M-050.AC-02: a result: of a checker that is not pass or fail is refused', () => {
-  refusedForm(seededResults(), VERIFY, checkResult({ result: 'ok' }), ['result: "ok" is not pass or fail']);
+test('M-050.AC-02: a result: of a checker that is not pass or fail is refused, also "none"', () => {
+  const root = seededResults();
+  for (const value of ['ok', 'none']) refusedForm(root, VERIFY, checkResult({ result: value }), [`result: "${value}" is not pass or fail`]);
 });
 
 test('M-050.AC-02: a result: pass beside a fail: line is refused with the number of these lines', () => {

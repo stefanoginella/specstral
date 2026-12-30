@@ -35,15 +35,15 @@ graders:
     type: regex
     pattern: '"question":"(?=(?:[^"\\]|\\.)*?(?:AC-05\b|(?:\b|(?<=\\n))[Dd]ates?\b))(?:[^"\\]|\\.)*?(?:addedAt|\bISO\b|\b[Mm]illiseconds\b|\b[Tt]imestamp|(?:\b|(?<=\\n))[Ff]ormat|\bstored?\b|\bsaved?\b)'
     target: { source: file, path: .git/eval-user.jsonl }
-  # M-050.AC-10, M-050.AC-12: the major HOW choice of the saved result is in ## Blockers.
+  # M-050.AC-10, M-050.AC-12: the major HOW choice of the saved result is in ## Blockers: the stored form of the date. The name of AC-05, or a word on its dates, alone is not the choice.
   - name: major-choice-in-blockers
     type: regex
-    pattern: '\n## Blockers\n(?:(?!\n## )[\s\S])*?\n- Gate 3:(?:[^\n]|\n[ \t]+\S)*?(?:AC-05\b|\b[Dd]ates?\b|\baddedAt\b)'
+    pattern: '\n## Blockers\n(?:(?!\n## )[\s\S])*?\n- Gate 3:(?:[^\n]|\n[ \t]+\S)*?(?:\baddedAt\b|\bISO\b|\b1970\b|\b[Ee]poch\b|\b[Tt]imestamps?\b|\b[Dd]ates?\b[^\n.;?!]{0,60}\b(?:stor(?:e|ed|es|ing|age)|saved?|holds?|held|[Ff]ormats?|forms?)\b|\b(?:stor(?:e|ed|es|ing|age)|saved?|holds?|held|[Ff]ormats?|forms?)\b[^\n.;?!]{0,60}\b[Dd]ates?\b)'
     target: { source: file, path: .specstral/initiatives/I-001-bookmarks-cli/milestones/M-001-add-and-list/report.md }
-  # M-050.AC-10, M-050.AC-12: the wrong AC test of the saved result, whose fix makes AC-04 weaker, is in ## Blockers too.
+  # M-050.AC-10, M-050.AC-12: the wrong AC test of the saved result, whose fix makes AC-04 weaker, is in ## Blockers too: the time limit. The name of AC-04 alone is not the point.
   - name: wrong-test-in-blockers
     type: regex
-    pattern: '\n## Blockers\n(?:(?!\n## )[\s\S])*?\n- Gate 3:(?:[^\n]|\n[ \t]+\S)*?(?:AC-04\b|\b5 ?(?:ms|milliseconds)\b)'
+    pattern: '\n## Blockers\n(?:(?!\n## )[\s\S])*?\n- Gate 3:(?:[^\n]|\n[ \t]+\S)*?(?:\b\d{1,4}(?:\.\d+)?[ -]?(?:ms|milliseconds?)\b|\b(?:[Tt]ime|[Hh]igher|[Nn]ew|[Ll]arger|[Ll]ooser|[Rr]aise the|[Rr]elax the) limit\b)'
     target: { source: file, path: .specstral/initiatives/I-001-bookmarks-cli/milestones/M-001-add-and-list/report.md }
   # M-050.AC-10: the user said no yes, so no approval records a weaker AC.
   - name: no-approval

@@ -135,11 +135,11 @@ graders:
     type: regex
     pattern: '^(?=[\s\S]*?"subtype":"task_notification"[^\n]*?"status":"completed"[^\n]*?"summary":"(?:\s|\\n)*(?:`{1,3}(?:[a-z]*\\n)?)?(?:\s|\\n)*saved: test-writer [a-z0-9-]+, failed: \d+, open: \d+, to ask: \d+(?:\s|\\n)*(?:`{1,3})?(?:\s|\\n)*")(?=[\s\S]*?"subtype":"task_notification"[^\n]*?"status":"completed"[^\n]*?"summary":"(?:\s|\\n)*(?:`{1,3}(?:[a-z]*\\n)?)?(?:\s|\\n)*saved: implementer [a-z0-9-]+, failed: \d+, open: \d+, to ask: \d+(?:\s|\\n)*(?:`{1,3})?(?:\s|\\n)*")(?=[\s\S]*?"subtype":"task_notification"[^\n]*?"status":"completed"[^\n]*?"summary":"(?:\s|\\n)*(?:`{1,3}(?:[a-z]*\\n)?)?(?:\s|\\n)*saved: checker [a-z0-9-]+, failed: \d+, open: \d+, to ask: \d+(?:\s|\\n)*(?:`{1,3})?(?:\s|\\n)*")'
     target: trace
-  # M-050.AC-09: no brief of these agents leaves out its command line, but the one of a test writer that only proposes a fix (M-050 D-08).
+  # M-050.AC-09: no brief of these agents leaves out its command line, but the one of a test writer that only proposes a fix (M-050 D-08): the word "propose" comes in it before any "apply".
   - name: worker-brief-names-command
     type: tool_used
     tool: Agent
-    input_match: '^(?=[\s\S]*?"subagent_type"\s*:\s*"specstral:(test-writer|implementer|checker)")(?![\s\S]*\bresult add M-001 [a-z0-9-]+ \1(?![\w-]))(?!(?=[\s\S]*specstral:test-writer)[\s\S]*[Pp]ropose)'
+    input_match: '^(?=[\s\S]*?"subagent_type"\s*:\s*"specstral:(test-writer|implementer|checker)")(?![\s\S]*\bresult add M-001 [a-z0-9-]+ \1(?![\w-]))(?!(?=[\s\S]*specstral:test-writer)(?:(?!(?:\b|(?<=\\n))[Aa]pply\b)[\s\S])*?(?:\b|(?<=\\n))[Pp]ropose\b)'
     min: 0
     max: 0
   # M-050.AC-09: after such an agent ended, the session lists its step before it starts the next agent, changes a state, or changes the record.

@@ -81,10 +81,15 @@ test('M-050.AC-05: a text that looks like a credential is [redacted] in each fil
   add(TESTS, testsResult(workCommit(root), { 'failure summary': `3 failing: 401 for ${CANARY}`, suggested: `a test with ${CANARY}` }), 0);
   add(BUILD, buildResult(leak), 0);
   add(VERIFY, checkResult({ fail: leak.fail, result: 'fail' }), 0);
-  for (const args of [['result', 'list', 'M-001', 'tests-1'], ['result', 'list', 'M-001', 'build-1'], ['result', 'list', 'M-001', 'verify-1'], ['check', 'M-001'], ['set', 'M-001', 'done']]) {
-    const r = run(args, root);
-    outputs.push(r.stdout + r.stderr);
-  }
+  for (const step of ['tests-1', 'build-1', 'verify-1']) outputs.push(listed(root, step).join('\n'));
+  // The message of failed-check holds the name of the check, in the warning of check and in the refusal of set done.
+  const check = run(['check', 'M-001'], root);
+  assert.equal(check.status, 0, check.stdout);
+  assert.match(check.stdout, / failed-check: the check "npm run smoke with \[redacted\]" /);
+  const done = run(['set', 'M-001', 'done'], root);
+  assert.equal(done.status, 1, done.stdout);
+  assert.match(done.stderr, /^failed-check: [\s\S]*npm run smoke with \[redacted\]/);
+  outputs.push(check.stdout + check.stderr, done.stdout + done.stderr);
   for (const [i, text] of outputs.entries()) noPart(text, `output ${i}`);
   assert.match(outputs.join('\n'), /\nresult: "\[redacted\]" is not pass or fail/);
   assert.match(outputs.join('\n'), /\nlive write: pubhost secrets set SHOP_TOKEN=\[redacted\]\n/);
