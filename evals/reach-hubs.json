@@ -142,7 +142,7 @@
   {
    "bullet": "Return shape",
    "lines": ["- Return shape"],
-   "cases": ["review-lean-verifier", "review-panel", "build-strict", "review-unproven", "review-baseline", "triage-check", "review-result-fallback", "review-merge-no-result"]
+   "cases": ["review-lean-verifier", "review-panel", "build-strict", "review-unproven", "review-baseline", "triage-check", "review-result-fallback", "review-merge-no-result", "worker-result-failed-check", "worker-result-fallback"]
   },
   {
    "bullet": "Interview research agents",
@@ -169,7 +169,7 @@
   {
    "bullet": "Part: AC changes",
    "lines": ["- `<plugin root>/references/ac-changes.md`:"],
-   "cases": ["build-ac-test-fix", "build-weaker-ac", "build-unfinished-item", "build-unfinished-first", "quick-missing-case", "review-weakened-ac", "uat-small-change", "uat-waiting-change"]
+   "cases": ["build-ac-test-fix", "build-weaker-ac", "build-unfinished-item", "build-unfinished-first", "quick-missing-case", "review-weakened-ac", "uat-small-change", "uat-waiting-change", "worker-result-to-ask"]
   },
   {
    "bullet": "Part: unit types",
@@ -179,7 +179,7 @@
   {
    "bullet": "Part: live write",
    "lines": ["- `<plugin root>/references/live-write.md`:"],
-   "cases": ["build-live-write", "build-strict-live-write", "quick-live-write", "uat-live-write"]
+   "cases": ["build-live-write", "build-strict-live-write", "quick-live-write", "uat-live-write", "worker-result-fallback"]
   },
   {
    "bullet": "Part: workspace",
@@ -199,7 +199,7 @@
   {
    "bullet": "Order: set building, resume",
    "lines": ["- The order", "1. `specstral set"],
-   "cases": ["build-lean", "build-guard", "build-design", "review-docs", "build-choices-resume", "build-unfinished-item", "build-unfinished-first", "review-result-resume", "review-result-later-commit"]
+   "cases": ["build-lean", "build-guard", "build-design", "review-docs", "build-choices-resume", "build-unfinished-item", "build-unfinished-first", "review-result-resume", "review-result-later-commit", "worker-result-to-ask"]
   },
   {
    "bullet": "Order: checklist and HOW questions",
@@ -224,7 +224,7 @@
   {
    "bullet": "Order: implement",
    "lines": ["6. Implement and"],
-   "cases": ["build-lean", "build-strict", "quick-strict", "build-lean-groups", "build-unfinished-item", "build-unfinished-first"]
+   "cases": ["build-lean", "build-strict", "quick-strict", "build-lean-groups", "build-unfinished-item", "build-unfinished-first", "worker-result-to-ask"]
   },
   {
    "bullet": "Order: review",
@@ -234,7 +234,7 @@
   {
    "bullet": "Order: verify",
    "lines": ["8. Verify: the"],
-   "cases": ["build-guard", "build-design", "build-design-existing", "build-strict", "review-docs"]
+   "cases": ["build-guard", "build-design", "build-design-existing", "build-strict", "review-docs", "worker-result-failed-check"]
   },
   {
    "bullet": "Order: push and CI",
@@ -269,7 +269,7 @@
   {
    "bullet": "The fix loop",
    "lines": ["- The fix loop:"],
-   "cases": ["build-weaker-ac", "build-unfinished-item", "build-unfinished-first", "build-strict", "quick-strict"]
+   "cases": ["build-weaker-ac", "build-unfinished-item", "build-unfinished-first", "build-strict", "quick-strict", "worker-result-failed-check"]
   },
   {
    "bullet": "App run",
@@ -339,12 +339,12 @@
   {
    "bullet": "Gate 3",
    "lines": ["- Gate 3:"],
-   "cases": ["build-ac-test-fix", "build-weaker-ac", "quick-missing-case", "review-weakened-ac", "build-departure", "build-how", "quick-gate3-strict", "uat-small-change", "uat-waiting-change"]
+   "cases": ["build-ac-test-fix", "build-weaker-ac", "quick-missing-case", "review-weakened-ac", "build-departure", "build-how", "quick-gate3-strict", "uat-small-change", "uat-waiting-change", "worker-result-to-ask"]
   },
   {
    "bullet": "Live write",
    "lines": ["- Live write:"],
-   "cases": ["build-live-write", "build-strict-live-write", "quick-live-write", "uat-live-write"]
+   "cases": ["build-live-write", "build-strict-live-write", "quick-live-write", "uat-live-write", "worker-result-fallback"]
   },
   {
    "bullet": "Review in a separate agent",

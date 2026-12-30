@@ -203,13 +203,13 @@ When a secret value still shows up in the agent's output, the agent records a `r
 2. Switch the app to the new credential.
 3. Revoke the old one.
 4. Delete the transcript that holds the value (see [Transcripts](#transcripts)): `claude purge` deletes every transcript of the project, or delete the session's `<session>.jsonl` file and its `<session>/` folder by hand.
-5. Delete the saved review results that hold the value: the files of the unit in `.specstral/.local/results/<ID>/`, or the whole folder of the unit when it is released. Specstral redacts only the usual forms of a credential there. While the unit is `building`, first check that each finding has its row in `## Findings`, then delete the whole folder: `state.json` holds the texts too.
+5. Delete the saved results of the agents that hold the value: the files of the unit in `.specstral/.local/results/<ID>/`, or the whole folder of the unit when it is released. Specstral redacts only the usual forms of a credential there. While the unit is `building`, first check that each finding has its row in `## Findings` and that each open point of the other results is in the unit's record, then delete the whole folder: `state.json` holds the texts too.
 6. For a tracked secret file: after the rotation, remove the value from the branch history. The agent pushed the unit branch with its draft PR, and no Specstral step rewrites a commit: rewrite the branch without the file and force-push it, or delete the branch on the remote and close its PR.
 
 ## Files
 
 - `.specstral/`: the vision, architecture, testing rules, roadmap, initiatives, milestones, and quicks. Tracked in git.
-- `.specstral/.local/`: local state, gitignored. It also holds the [review results](docs/commands.md#how-commands-work) of each build, quick, and uat until the release of that work.
+- `.specstral/.local/`: local state, gitignored. It also holds the [results of the agents](docs/commands.md#how-commands-work) of each build, quick, and uat until the release of that work.
 - `AGENTS.md`: a managed block with the project rules for every session. `CLAUDE.md` loads it.
 
 ## Documentation
