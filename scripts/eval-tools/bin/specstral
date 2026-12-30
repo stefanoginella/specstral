@@ -1,17 +1,31 @@
 #!/bin/sh
-# specstral: runs the plugin's own CLI. With eval-result-refuse in the git dir, the first
-# `specstral result add` whose arguments hold the text of that file does not start (exit 126), so its
-# agent returns its full text; the arguments of that call go to eval-result-refused, and each later
-# call runs (review-result-fallback, M-048.AC-11).
+# specstral: runs the plugin's own CLI, but for two files in the git dir. A call that they stop does not start
+# (exit 126), so its agent returns its full text.
+#   eval-result-refuse       stops the first `specstral result add` whose arguments hold the text of the file;
+#                            the arguments of that call go to eval-result-refused, and each later call runs
+#                            (review-result-fallback, M-048.AC-11)
+#   eval-result-refuse-each  stops each such call, also one of the session; the arguments of each one go to
+#                            eval-result-refused-each (review-merge-no-result, M-049.AC-11)
 real="$(cd "$(dirname "$0")/../../../plugin/bin" && pwd)/specstral"
+not_started() {
+  echo "specstral: cannot start: Operation not permitted" >&2
+  exit 126
+}
 if [ "${1:-}" = result ] && [ "${2:-}" = add ]; then
   dir=$(git rev-parse --absolute-git-dir 2>/dev/null) || dir=
   if [ -n "$dir" ] && [ -f "$dir/eval-result-refuse" ] && [ ! -e "$dir/eval-result-refused" ]; then
     case "$*" in
       *"$(cat "$dir/eval-result-refuse")"*)
         printf '%s\n' "$*" > "$dir/eval-result-refused"
-        echo "specstral: cannot start: Operation not permitted" >&2
-        exit 126
+        not_started
+        ;;
+    esac
+  fi
+  if [ -n "$dir" ] && [ -f "$dir/eval-result-refuse-each" ]; then
+    case "$*" in
+      *"$(cat "$dir/eval-result-refuse-each")"*)
+        printf '%s\n' "$*" >> "$dir/eval-result-refused-each"
+        not_started
         ;;
     esac
   fi

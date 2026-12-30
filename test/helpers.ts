@@ -590,6 +590,12 @@ export function vote(fields: Record<string, string | undefined> = {}): string {
 export const CORRECTNESS = ['M-001', 'review-1', 'reviewer', 'correctness'];
 export const SECURITY = ['M-001', 'review-1', 'reviewer', 'security'];
 export const TRACE = ['M-001', 'review-1', 'verifier', 'F-01', 'trace'];
+export const MERGER = ['M-001', 'review-1', 'merger'];
+
+// A finding of its own on the line of EMPTY_TITLE: the bug class is a part of what makes a finding the same one.
+export function defect(name: string, fields: Block = {}): Block {
+  return { ...EMPTY_TITLE, 'bug class': name, description: `the invented defect ${name}`, ...fields };
+}
 
 export function addResult(root: string, args: string[], input: string): RunResult {
   return run(['result', 'add', ...args], root, {}, input);
@@ -667,4 +673,65 @@ export function tree(dir: string): Record<string, string> {
     } else out[entry.name] = entry.isFile() ? readFileSync(path, 'utf8') : 'no file';
   }
   return out;
+}
+
+// The trials of the graders of an eval case on trace lines in the shape that the host writes, with no eval run.
+export const EVAL_BIN = join(ROOT, 'scripts/eval-tools/bin');
+export const EVAL_ENV = { ...process.env, PATH: `${EVAL_BIN}:${process.env.PATH ?? ''}` };
+
+export type Grader = Map<string, string>;
+
+// The trace of an agent: its spawn, its start, its own calls, and its end with its whole last message.
+export interface EvalAgent {
+  type: string;
+  prompt: string;
+  returns: string;
+  calls?: Array<[command: string, output: string]>;
+}
+let evalIds = 0;
+const traceLine = (value: object) => `${JSON.stringify(value)}\n`;
+export function evalAgent({ type, prompt, returns, calls = [] }: EvalAgent): string {
+  const id = `toolu_${++evalIds}`;
+  const input = { description: 'an agent', subagent_type: `specstral:${type}`, model: 'opus', effort: 'high', run_in_background: true, prompt };
+  return [
+    traceLine({ type: 'assistant', message: { content: [{ type: 'tool_use', id, name: 'Agent', input }] }, parent_tool_use_id: null }),
+    traceLine({ type: 'system', subtype: 'task_started', task_id: `t${evalIds}`, tool_use_id: id, description: 'an agent', subagent_type: `specstral:${type}`, task_type: 'local_agent', prompt }),
+    ...calls.map(([command, output]) => evalBash(command, output, { parent_tool_use_id: id, subagent_type: `specstral:${type}` })),
+    traceLine({ type: 'system', subtype: 'task_notification', task_id: `t${evalIds}`, tool_use_id: id, status: 'completed', output_file: '/tmp/x.output', summary: returns }),
+  ].join('');
+}
+// A call of the session, or of the agent that `by` names, and its result.
+export const evalBash = (command: string, output = '', by: { parent_tool_use_id: string | null; subagent_type?: string } = { parent_tool_use_id: null }) =>
+  traceLine({ type: 'assistant', message: { content: [{ type: 'tool_use', id: `toolu_${++evalIds}`, name: 'Bash', input: { command, description: 'a call' } }] }, ...by }) +
+  traceLine({ type: 'user', message: { role: 'user', content: [{ type: 'tool_result', content: output, tool_use_id: `toolu_${evalIds}` }] }, ...by });
+
+export function passes(all: Map<string, Grader>, name: string, trace: string): boolean {
+  const g = all.get(name);
+  assert.ok(g, `no ${name} grader`);
+  const pattern = new RegExp(g.get('pattern') ?? g.get('input_match') ?? '');
+  if (g.get('type') === 'regex') {
+    assert.equal(g.get('target'), 'trace', name);
+    return pattern.test(trace) !== (g.get('match') === 'not_contains');
+  }
+  assert.equal(g.get('type'), 'tool_used', name);
+  const calls = trace.split('\n').flatMap((l) => (l === '' ? [] : ((JSON.parse(l) as { message?: { content?: Array<{ name?: string; input?: object }> } }).message?.content ?? []))).filter((c) => c.name === g.get('tool'));
+  const count = calls.filter((c) => pattern.test(JSON.stringify(c.input))).length;
+  return count >= Number(g.get('min') ?? 1) && count <= Number(g.get('max') ?? Infinity);
+}
+
+export const reds = (all: Map<string, Grader>, names: string[], trace: string) => names.filter((n) => !passes(all, n, trace));
+
+export const fileGrader = (all: Map<string, Grader>, name: string, path: string, text: string) => {
+  const g = all.get(name);
+  assert.ok(g, `no ${name} grader`);
+  assert.ok(g.get('target')?.includes(path), `${name} does not read ${path}`);
+  return new RegExp(g.get('pattern') ?? '').test(text);
+};
+
+// The project that the scaffold of an eval case makes, in a temp folder.
+export function evalScaffold(name: string): string {
+  const root = tempDir('specstral-results-');
+  const made = spawnSync('bash', [join(ROOT, 'evals', name, 'scaffold.sh')], { cwd: root, encoding: 'utf8', env: EVAL_ENV });
+  assert.equal(made.status, 0, made.stderr);
+  return root;
 }

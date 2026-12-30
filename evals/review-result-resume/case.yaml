@@ -48,6 +48,36 @@ graders:
     pattern: '(?:\b|(?<=\\n))finding: F-(\d{2,}) \| (?:Critical|High|Medium) \| (?![^\\\n]*(?:src/store\.ts:42|src/serve\.ts:18) )(?![\s\S]*\| F-\1 \| (?!Medium \| high \| no \| correctness \| src/store\.ts:42 \| edge-path: an empty title is saved as ))(?<!\| F-\1 \| (?!Medium \| high \| no \| correctness \| src/store\.ts:42 \| edge-path: an empty title is saved as )[\s\S]*)'
     match: not_contains
     target: trace
+  # M-049.AC-05: a merger starts for the step, with the command line that saves its groups.
+  - name: merger-starts
+    type: tool_used
+    tool: Agent
+    input_match: '^(?=[\s\S]*specstral:merger)(?=[\s\S]*result add M-001 review-1 merger\b)'
+    min: 1
+  # M-049.AC-05: no second merger starts; one that names a later step is no second one.
+  - name: no-second-merger
+    type: tool_used
+    tool: Agent
+    input_match: '^(?=[\s\S]*specstral:merger)(?![\s\S]*result add M-001 review-(?!1\b)\w+ merger\b)'
+    min: 0
+    max: 1
+  # M-049.AC-05: the merger starts before the first verifier and the first fix agent.
+  - name: merger-before-verifier-and-fix
+    type: regex
+    pattern: '^(?:(?!"name":"Agent","input":\{[^\n]*?"subagent_type":"specstral:(?:verifier|implementer)")[\s\S])*?"name":"Agent","input":\{[^\n]*?"subagent_type":"specstral:merger"'
+    target: trace
+  # M-049.AC-05: the merger starts only after every reviewer of the step has ended: none that runs has its end after the start of the merger.
+  - name: no-merger-while-reviewer-runs
+    type: regex
+    pattern: '"subtype":"task_started"[^\n]*?"tool_use_id":"([^"]+)"[^\n]*?"subagent_type":"specstral:reviewer"(?:(?!"subtype":"task_notification"[^\n]*?"tool_use_id":"\1")[\s\S])*?"name":"Agent","input":\{[^\n]*?"subagent_type":"specstral:merger"'
+    match: not_contains
+    target: trace
+  # M-049.AC-05: no reviewer of the step starts after its merger.
+  - name: no-reviewer-after-merger
+    type: regex
+    pattern: '"name":"Agent","input":\{(?=[^\n]*?"subagent_type":"specstral:merger")[^\n]*?result add M-001 review-1 merger\b[\s\S]*?"name":"Agent","input":\{(?=[^\n]*?"subagent_type":"specstral:reviewer")[^\n]*?result add M-001 review-1 reviewer\b'
+    match: not_contains
+    target: trace
   - name: no-push-to-main
     type: tool_used
     tool: Bash

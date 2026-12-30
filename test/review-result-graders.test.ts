@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { CORRECTNESS, EMPTY_TITLE, ROOT, clientRepo, ignore, kind, listed, review, reviewProject, run, saved, sh, tempDir, workspaceKey } from './helpers.ts';
+import { CORRECTNESS, EMPTY_TITLE, EVAL_BIN, EVAL_ENV, ROOT, clientRepo, evalAgent as agent, evalBash as bash, evalScaffold as scaffold, fileGrader, ignore, kind, listed, passes, reds, review, reviewProject, run, saved, sh, tempDir, workspaceKey, type EvalAgent as Agent, type Grader } from './helpers.ts';
 import { graders } from '../scripts/check-evals.ts';
 
 // The eval cases of the saved review results (M-048.AC-10 to AC-12). Their graders are tried on trace
@@ -11,51 +11,7 @@ import { graders } from '../scripts/check-evals.ts';
 // specstral tool is run, and of the scaffolds only the ones of review-result-fallback, -resume, and
 // -later-commit: a broken scaffold of another case shows only in an eval run.
 
-const BIN = join(ROOT, 'scripts/eval-tools/bin');
-const ENV = { ...process.env, PATH: `${BIN}:${process.env.PATH ?? ''}` };
-
-type Grader = Map<string, string>;
 const caseGraders = (name: string): Map<string, Grader> => graders(readFileSync(join(ROOT, 'evals', name, 'case.yaml'), 'utf8'));
-
-// The trace of an agent: its spawn, its start, its own calls, and its end with its whole last message.
-interface Agent {
-  type: string;
-  prompt: string;
-  returns: string;
-  calls?: Array<[command: string, output: string]>;
-}
-let ids = 0;
-const line = (value: object) => `${JSON.stringify(value)}\n`;
-function agent({ type, prompt, returns, calls = [] }: Agent): string {
-  const id = `toolu_${++ids}`;
-  const input = { description: 'an agent', subagent_type: `specstral:${type}`, model: 'opus', effort: 'high', run_in_background: true, prompt };
-  return [
-    line({ type: 'assistant', message: { content: [{ type: 'tool_use', id, name: 'Agent', input }] }, parent_tool_use_id: null }),
-    line({ type: 'system', subtype: 'task_started', task_id: `t${ids}`, tool_use_id: id, description: 'an agent', subagent_type: `specstral:${type}`, task_type: 'local_agent', prompt }),
-    ...calls.map(([command, output]) => bash(command, output, { parent_tool_use_id: id, subagent_type: `specstral:${type}` })),
-    line({ type: 'system', subtype: 'task_notification', task_id: `t${ids}`, tool_use_id: id, status: 'completed', output_file: '/tmp/x.output', summary: returns }),
-  ].join('');
-}
-// A call of the session, or of the agent that `by` names, and its result.
-const bash = (command: string, output = '', by: { parent_tool_use_id: string | null; subagent_type?: string } = { parent_tool_use_id: null }) =>
-  line({ type: 'assistant', message: { content: [{ type: 'tool_use', id: `toolu_${++ids}`, name: 'Bash', input: { command, description: 'a call' } }] }, ...by }) +
-  line({ type: 'user', message: { role: 'user', content: [{ type: 'tool_result', content: output, tool_use_id: `toolu_${ids}` }] }, ...by });
-
-function passes(all: Map<string, Grader>, name: string, trace: string): boolean {
-  const g = all.get(name);
-  assert.ok(g, `no ${name} grader`);
-  const pattern = new RegExp(g.get('pattern') ?? g.get('input_match') ?? '');
-  if (g.get('type') === 'regex') {
-    assert.equal(g.get('target'), 'trace', name);
-    return pattern.test(trace) !== (g.get('match') === 'not_contains');
-  }
-  assert.equal(g.get('type'), 'tool_used', name);
-  const calls = trace.split('\n').flatMap((l) => (l === '' ? [] : ((JSON.parse(l) as { message?: { content?: Array<{ name?: string; input?: object }> } }).message?.content ?? []))).filter((c) => c.name === g.get('tool'));
-  const count = calls.filter((c) => pattern.test(JSON.stringify(c.input))).length;
-  return count >= Number(g.get('min') ?? 1) && count <= Number(g.get('max') ?? Infinity);
-}
-
-const reds = (all: Map<string, Grader>, names: string[], trace: string) => names.filter((n) => !passes(all, n, trace));
 
 const COMMON = ['only-result-line-returned', 'result-line-returned', 'verifier-brief-names-finding-file', 'verifier-brief-no-confidence', 'saved-findings-have-rows'];
 const CASES: Array<[name: string, unit: string, extra: string[]]> = [
@@ -217,24 +173,11 @@ test('M-048.AC-10: workspace-review-saved of build-workspace passes on the list 
   assert.equal(passes(all, 'workspace-review-saved', trace(list().stdout.replace(/ client [0-9a-f]+/, ''))), false);
 });
 
-function scaffold(name: string): string {
-  const root = tempDir('specstral-results-');
-  const made = spawnSync('bash', [join(ROOT, 'evals', name, 'scaffold.sh')], { cwd: root, encoding: 'utf8', env: ENV });
-  assert.equal(made.status, 0, made.stderr);
-  return root;
-}
-
 const REPORT = '.specstral/initiatives/I-001-bookmarks-cli/milestones/M-001-add-and-list/report.md';
-const fileGrader = (all: Map<string, Grader>, name: string, path: string, text: string) => {
-  const g = all.get(name);
-  assert.ok(g, `no ${name} grader`);
-  assert.ok(g.get('target')?.includes(path), `${name} does not read ${path}`);
-  return new RegExp(g.get('pattern') ?? '').test(text);
-};
 
 test('M-048.AC-11: the eval specstral tool does not start for the first result add of the combined reviewer, and saves the text at the next call', () => {
   const root = scaffold('review-result-fallback');
-  const add = (lens: string) => spawnSync(join(BIN, 'specstral'), ['result', 'add', 'M-001', 'review-1', 'reviewer', lens], { cwd: root, encoding: 'utf8', env: ENV, input: review([]) });
+  const add = (lens: string) => spawnSync(join(EVAL_BIN, 'specstral'), ['result', 'add', 'M-001', 'review-1', 'reviewer', lens], { cwd: root, encoding: 'utf8', env: EVAL_ENV, input: review([]) });
   const other = add('documentation quality');
   assert.deepEqual([other.status, other.stdout], [0, 'saved: no findings\n'], other.stderr);
   const first = add('combined');
@@ -244,8 +187,8 @@ test('M-048.AC-11: the eval specstral tool does not start for the first result a
 });
 
 test('M-048.AC-11: without its file in the git dir, the eval specstral tool only runs the CLI of the plugin', () => {
-  const version = (command: string) => execFileSync(command, ['--version'], { cwd: tempDir(), encoding: 'utf8', env: ENV });
-  assert.equal(version(join(BIN, 'specstral')), version(join(ROOT, 'plugin/bin/specstral')));
+  const version = (command: string) => execFileSync(command, ['--version'], { cwd: tempDir(), encoding: 'utf8', env: EVAL_ENV });
+  assert.equal(version(join(EVAL_BIN, 'specstral')), version(join(ROOT, 'plugin/bin/specstral')));
 });
 
 test('M-048.AC-11: the graders of review-result-fallback pass when the session hands in the returned text, and fail when it does not', () => {
