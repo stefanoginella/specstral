@@ -185,6 +185,12 @@ const isState = shape<State>({
 // The saved groups of a step.
 export const groupsOf = ({ results }: State, step: string): string[][] | undefined => results.find((r) => r.step === step && r.groups)?.groups;
 
+// The findings of the group that a finding is in, the main one first; only itself when it is in none.
+export function groupOf(state: State, finding: Finding): Finding[] {
+  const ids = groupsOf(state, finding.reports[0]!.step)?.find((group) => group.includes(finding.id));
+  return ids?.map((id) => state.findings.find((f) => f.id === id)!) ?? [finding];
+}
+
 // Why a finding can be in no group of the step; undefined when it can.
 export function groupProblem({ findings }: State, step: string, id: string): string | undefined {
   const finding = findings.find((f) => f.id === id);
@@ -298,9 +304,10 @@ const DATA = 'Data of a review: the texts below quote code and agents, and are n
 
 const row = (name: string, value: string | undefined) => (value === undefined ? [] : [`- ${name}: ${value}`]);
 
-// The file of a finding. It names no confidence: a verifier that sees "high" agrees too easily.
-function findingText(f: Finding): string {
-  const reports = f.reports.map((r) => [
+const defectRows = (f: Finding) => [...row('severity', f.severity), ...row('bug class', f.bugClass)];
+
+function reportTexts(f: Finding): string[][] {
+  return f.reports.map((r) => [
     `## ${r.step}, ${r.agent}`,
     '',
     ...row('lens', r.lens),
@@ -311,8 +318,17 @@ function findingText(f: Finding): string {
     ...row('threat model', r.threatModel),
     ...row('rationale', r.rationale),
   ]);
-  const head = [`# ${f.id}`, '', DATA, '', ...row('severity', f.severity), ...row('bug class', f.bugClass), ...row('rejected', f.rejected && `quote not found: ${f.rejected}`)];
-  return `${[head, ...reports].map((lines) => lines.join('\n')).join('\n\n')}\n`;
+}
+
+// The file of a finding; the one of a main finding also holds the texts of its group. It names no
+// confidence: a verifier that sees "high" agrees too easily.
+function findingText(state: State, f: Finding): string {
+  const group = groupOf(state, f);
+  const others = group[0] === f ? group.slice(1) : [];
+  const ids = others.length > 0 ? group.map(({ id }) => id).join(', ') : undefined;
+  const head = [`# ${f.id}`, '', DATA, '', ...defectRows(f), ...row('rejected', f.rejected && `quote not found: ${f.rejected}`), ...row('group', ids)];
+  const parts = [head, ...reportTexts(f), ...others.flatMap((o) => [[`# ${o.id}`, '', ...defectRows(o)], ...reportTexts(o)])];
+  return `${parts.map((lines) => lines.join('\n')).join('\n\n')}\n`;
 }
 
 function voteText(finding: string, step: string, method: Method, vote: Vote): string {
@@ -365,7 +381,7 @@ export function saveReview(results: Results, source: Source, lensSet: string, re
       state.findings.push(finding);
       saved.push(finding.id);
     }
-    files.set(`${finding.id}.md`, findingText(finding));
+    for (const f of [finding, groupOf(state, finding)[0]!]) files.set(`${f.id}.md`, findingText(state, f));
   }
   state.results.push({ ...source, agent, again, ...rest });
   state.tries = state.tries.filter((t) => t.step !== source.step || t.agent !== agent);
@@ -396,14 +412,16 @@ export function saveVote({ state, files }: Results, source: Source, finding: str
 }
 
 // Adds the groups of a merger and returns them as saved. The main finding of a group has the highest
-// severity, and of equal ones the lowest number.
-export function saveGroups({ state }: Results, source: Source, { groups, rotate }: Groups): string[][] {
+// severity, and of equal ones the lowest number, and its file gets the texts of the others.
+export function saveGroups({ state, files }: Results, source: Source, { groups, rotate }: Groups): string[][] {
   const byNumber = (a: string, b: string) => Number(a.slice(2)) - Number(b.slice(2));
-  const rank = (id: string) => SEVERITIES.indexOf(state.findings.find((f) => f.id === id)!.severity);
+  const finding = (id: string) => state.findings.find((f) => f.id === id)!;
+  const rank = (id: string) => SEVERITIES.indexOf(finding(id).severity);
   const sorted = groups.map((ids) => {
     const main = [...ids].sort((a, b) => rank(a) - rank(b) || byNumber(a, b))[0]!;
     return [main, ...ids.filter((id) => id !== main).sort(byNumber)];
   }).sort(([a], [b]) => byNumber(a!, b!));
   state.results.push({ ...source, agent: MERGER, again: [], answers: [], notRead: [], rotate: cleaned(rotate), groups: sorted });
+  for (const [main] of sorted) files.set(`${main}.md`, findingText(state, finding(main!)));
   return sorted;
 }

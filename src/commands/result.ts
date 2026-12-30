@@ -8,7 +8,7 @@ import { CONFIDENCES, LENS_SETS, METHOD_NAMES, NOT_ASKED, readGroups, readReview
 import { ResultQuotes, checkAnswers, checkFindings, checkVote, type Miss } from '../results/quotes.ts';
 import { clean, cleanLines } from '../results/redact.ts';
 import { resultsFolder } from '../results/folder.ts';
-import { Damaged, damagedRefusal, groupProblem, groupsOf, isAsked, isId, isSecondTry, loadState, noteTry, saveGroups, saveReview, saveVote, updateResults, type Finding, type Report, type Source, type State } from '../results/state.ts';
+import { Damaged, damagedRefusal, groupOf, groupProblem, groupsOf, isAsked, isId, isSecondTry, loadState, noteTry, saveGroups, saveReview, saveVote, updateResults, type Finding, type Report, type Source, type State } from '../results/state.ts';
 import { clientGit, readWorkspace, shellWord, type Workspace } from '../workspace.ts';
 
 // `specstral result` (.specstral/architecture/review-results.md, finding-groups.md): the result of a
@@ -136,19 +136,23 @@ const line = (...fields: string[]) => fields.map((f) => f.replaceAll('|', '\\|')
 const wrongCitation = (wrong: string[]) => (wrong.length === 0 ? [] : [`wrong citation: ${[...new Set(wrong)].join(', ')}`]);
 
 // The line of a finding: its place and text from its first report, its highest severity, and the highest
-// confidence of its reports.
-function findingLine(f: Finding): string {
+// confidence of its reports. The line of a main finding has the confidence and the mark of its whole group.
+function findingLine(state: State, f: Finding): string {
   const first = f.reports[0]!;
+  const group = groupOf(state, f);
+  const main = group[0]!;
+  const judged = main === f ? group : [f];
   return line(
     `finding: ${f.id}`,
     f.severity,
-    CONFIDENCES.find((c) => f.reports.some((r) => r.confidence === c))!,
-    ...(first.preExisting ? ['pre-existing'] : []),
+    CONFIDENCES.find((c) => judged.some(({ reports }) => reports.some((r) => r.confidence === c)))!,
+    ...(judged.every(({ reports }) => reports[0]!.preExisting) ? ['pre-existing'] : []),
     first.lens,
     first.location,
     `${f.bugClass}: ${first.description}`,
     ...(f.rejected === undefined ? [] : [`rejected: quote not found: ${f.rejected}`]),
     ...wrongCitation(f.reports.flatMap((r) => r.wrong)),
+    ...(main === f ? [] : [`same defect as: ${main.id}`]),
   );
 }
 
@@ -168,7 +172,7 @@ function stepLines(state: State, id: string, step: string, now: Pick<Source, 'he
   return [
     `results: ${id} ${step}`,
     ...results.map((r) => `agent: ${r.agent} at ${short(r.head)}${r.client === undefined ? '' : ` client ${short(r.client)}`}, later commit: ${r.head === now.head && r.client === now.client ? 'no' : 'yes'}`),
-    ...state.findings.filter((f) => f.reports[0]!.step === step).map(findingLine),
+    ...state.findings.filter((f) => f.reports[0]!.step === step).map((f) => findingLine(state, f)),
     ...votes.map((v) => line(`vote: ${v.finding}`, v.method, v.verdict, v.severity, ...(v.test === undefined ? [] : [`test: ${v.test}`]))),
     ...results.flatMap((r) => r.answers.map((a) => line(`answer: ${a.id}`, a.text))),
     ...results.flatMap((r) => r.again.map(again)),
