@@ -4,10 +4,13 @@ title: worker results
 type: feature
 rigor: strict
 uat: no
-status: building
-spec_hash: caac1ac7ea20d538ef36bce5cbee91bd608c5a7626140ecb3535e0d1a81998f6
+status: done
+spec_hash: 411b2a7a2473cca6de8ae4f257fa3a0e90aada5ff53c813f64e797f5df51ff2c
 ac_test_commits:
   - ea124b4aeb9fe941acf8ec5caf44d29e9156575b caac1ac7ea20
+  - 0a9f5e6caa882b60c67a7dfd9b30086c9c7cd897 24874deae90e
+  - 6f80a50e051dcdeb4cb5a0a6196eaa7362b3aeee 4d3ed639501e
+  - 3ca9e86167138418534ed1c14cda3e5df36a61bf 411b2a7a2473
 ---
 
 ## Goal
@@ -36,7 +39,7 @@ The test writer, the implementer, and the checker still return their whole resul
 ## Acceptance criteria
 
 - AC-01: `specstral result add <ID> <step> <agent>` saves the result and prints one line with the agent, the step, and the numbers of failed checks, of open items, and of points for the user (`saved: implementer build-1, failed: 1, open: 2, to ask: 1`), when the agent is `test-writer`, `implementer`, or `checker` and stdin has the form of its `## Return` section.
-- AC-02: `specstral result add` exits with code 1, saves nothing, and names each problem with its field or line, when a result of these agents has a missing field, a field given twice, or a line that belongs to no field, or when a checker result says `result: pass` beside a `fail:` line, or `result: fail` with no `fail:` and no `not run:` line.
+- AC-02: `specstral result add` exits with code 1, saves nothing, and names each problem with its field or line, when a result of these agents has a missing field, a field given twice, or a line that belongs to no field, or when a checker result says `result: pass` beside a `fail:` line, or `result: fail` with no `fail:` and no `not run:` line, or when two failed checks have the same name, one entry names more than one commit, or `none` stands with more text.
 - AC-03: `specstral result add` exits with code 1, saves nothing, and names the commit, when a commit in a result of the test writer or the implementer is not in the history of the current branch, in workspace mode of the root or the client repo.
 - AC-04: `specstral result list <ID> <step>` prints one line for each commit, failed check, AC test that a later task makes pass, wrong AC test, major technical choice, live write, red run, check that did not run or was skipped, open item, and suggestion of these agents, and the path of the file with the full text; wrong AC tests, major technical choices, and live writes stand there in full, every other text over 250 characters is cut and ends with `…`, and passed checks and map lines are only a number, except each passed session check of an AC.
 - AC-05: The results folder of the unit has one Markdown file per saved result of these agents with its full text, also when the same agent saves twice in one step, and a text that looks like a credential stands there and in every output as `[redacted]`; `specstral set <ID> released` removes these files too.
@@ -60,3 +63,9 @@ The test writer, the implementer, and the checker still return their whole resul
 | D-06 | `result add` refuses a commit that is not in the history of the branch | The user's choice in batch 2: the record and later commands cite these commits | Check only the form |
 | D-07 | A rerun lists the last saved result of these agents first, and works from it | The user's choice in batch 2: reviews work this way (M-048 D-08), and no point is reported twice | Only the checklist and git, as before |
 | D-08 | A fix that the test writer only proposes is not handed in | The session judges the whole diff at once, so a file saves nothing. Shown at gate 1 | A fourth form for `result add` |
+
+## Amendments
+
+- D-10: AC-02 is stricter: the command also refuses two failed checks with the same name, a second commit in one entry, and `none` with more text (no question asked: each of them hides a failed check or a commit, or shows a point that is none, F-06, F-09, and F-30; not taken: save such a result and count each part).
+- D-11: new tests and corrected graders cover more, the texts of the other ACs stay: an optional field with no value, an entry with no name, each kind of line that is cut, a checker with only `skipped:` lines, and the output of `failed-check` in the CLI tests; one grader per point in `worker-result-to-ask`, an "apply" brief with no command, a failed check of an implementer, a test writer and a checker in `uat`, and a rerun after a saved checker result in the evals (no question asked: the approved texts already ask for what they check, F-15 to F-27; not taken: one more case in workspace mode).
+- D-12: the graders of the rerun cases take the list of the last step from the output of the command, not from its text; the graders of a listed step in 8 other cases (`build-strict`, `build-lean`, `quick-strict`, `uat-bug`, `uat-small-change`, `uat-strict-bug`, `build-strict-live-write`, `build-unfinished-item`) take its text or its output; and the saved results of the scaffolds have one entry per line; the texts of the ACs stay (no question asked: a correct run that listed the steps in a loop failed, and the new check is about the same list; not taken: a pattern for each form of a loop).
