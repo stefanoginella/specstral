@@ -23,11 +23,12 @@ A defect that several reviewers report in other words costs the verifiers and th
 - Triage a group once, as its main finding. Each other finding has a row too, also a Low one, from its own `finding:` line, with the result `the same defect as F-02` (the number of the main finding), written with the row; these rows are outside the limit of 5 Low rows. A Low main finding also gets its row. Why: a wrong group stays visible.
 - The fix: the brief names every number of the group for one fix, with the vote files of the main finding. The re-review has each number in `--checks`. One that it finds open is open again on its own, with its own result. Why: the re-review can still find a wrong group.
 - No usable result: the list has no `agent: merger` line after the `merger` ended, also after the hand-in of a full text that it returned (`review-resume.md`). Go on with every finding on its own, start no second `merger`, and write at once in the `review` item of the record that the step has no groups, for example `review (review-1: no groups, because the merger gave no result)`. Why: nothing is lost without groups, the review only costs more. This is the exception to `- Return shape` of `agents.md`.
-- A rerun after a stop: `review-resume.md` decides the step first. Only when the review goes on in the same step, and every reviewer of it is saved:
-  - The list has an `agent: merger` line: its groups hold, and no second `merger` starts. A finding whose line has the field `same defect as: F-02`, after ` | `, is in the group of F-02; the same words at the end of a description are no mark.
-  - No such line, no vote, and no note of a missing result in the `review` item: start the `merger`, by `- When`.
-  - No such line, but a vote or such a note: go on with no groups, as above.
-  Why: groups that come after a vote would change what the vote judged.
+- A rerun after a stop: `review-resume.md` decides the step first.
+  - The list has an `agent: merger` line: its groups hold, also when the review goes on in a later step (they then go into its triage as groups), and no second `merger` starts for the listed step. A finding whose line has the field `same defect as: F-02`, after ` | `, is in the group of F-02; the same words at the end of a description are no mark.
+  - No such line: only when the review goes on in the same step, and every reviewer of it is saved:
+    - No vote, and no note of a missing result in the `review` item: start the `merger`, by `- When`.
+    - A vote or such a note: go on with no groups, as above.
+  Why: a later commit does not change which findings are one defect, and groups that come after a vote would change what the vote judged.
 
 ## Done when
 

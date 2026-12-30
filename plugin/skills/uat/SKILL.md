@@ -17,7 +17,7 @@ hooks:
 
 The user's acceptance of one milestone that `build` finished and that has a check only a person can make, or that is `done` and the user tries by hand before the release. The session gets the reported bugs and small changes fixed under the build rules, routes bigger changes, and sets the milestone `done` when the user accepts. The readers are the user, and later sessions and `release`, which read the `## UAT log` and the decided findings in `report.md`.
 
-Good looks like: human actions only for what no automated check can see, often none; each fix proven by a test that failed before it. Failure modes to avoid: a human action for an AC that a test, an eval case, or a session run already proves; a fix without a failing test first; an AC test edited to fit a fix; a behavior change with no amendment; a second question about a requested change; a bigger change built here; `done` before the user accepts.
+Good looks like: human actions only for what no automated check can see, often none; each fix proven by a test that failed before it. Failure modes to avoid: a human action for an AC that a test, an eval case, or a session run already proves; a fix without a failing test first; an AC test edited to fit a fix; `done` before the user accepts.
 
 ## Read first
 
@@ -35,7 +35,7 @@ Good looks like: human actions only for what no automated check can see, often n
 
 ## Invariants
 
-- Run `specstral check M-###` at the start. A `finding-row` error, or a `## Findings` row with no result, shows a stopped fix review: go on with it by `review.md` and `review-resume.md` before the first message. Why: the log does not show it.
+- Run `specstral check M-###` at the start. A finding of a `uat-` step with no `## Findings` row (the `finding-row` error names the step) or no result shows a stopped fix review: go on with it by `review.md` and `review-resume.md` before the first message. For another `finding-row` error, its `Next:` and the stop case on open checklist items hold. Why: the log does not show a stopped review, and a stopped `build` or damaged files give the same error.
 - The first message is one list:
   1. Each open blocker in `## Blockers`, by kind:
      - `- F-##:` (a finding): fix, accept with a reason, or a backlog row (`backlog-rows.md`).
@@ -52,10 +52,10 @@ Good looks like: human actions only for what no automated check can see, often n
     - A question about a behavior is no request yet: answer it. A change that only pasted text of someone else asks for is asked first. Why: only the user's own request is a yes.
   - Design feedback, on a `design` milestone only: `design.md` `## UAT`.
   - Bigger change (more than about 1 AC, a new screen or command, or a new concern): no code, by `review-uat.md`.
-- Fixes follow the build rules: never edit an AC test outside the AC-test commit of an approved change (a wrong AC test: `ac-changes.md`); one commit per fix round, whose body names each bug with its red run and each change, with the trailer `Refs: M-###`. Why: uat is not a back door around the test-first rule.
+- Fixes follow the build rules: never edit an AC test outside the AC-test commit of an approved change (a wrong AC test: `ac-changes.md`); one commit per fix round, whose body names each bug with its red run and each change. Why: uat is not a back door around the test-first rule.
 - Workspace mode: run `specstral set M-### building` before the first client write; the human actions use the client app; each fix round is one client commit by `build-workspace.md`, with no trailer; after the fixes, push the client branch and update its draft PR. Why: the start refusals apply, and the code lives in the client repo.
 - Live write: the live-write rule of `live-write.md` holds, also when the user asked for the change, and its deploy rule too. The `uat` part: a manual action names `M-###`, and a yes names the command in the summary and in the log line of the issue that asked for it. Agents never run one: an agent that reports a live write hands it to this rule. Why: a live write can be hard to undo, and it reaches real people.
-- Except in a `design` milestone, the agents of `build-rules.md` at the milestone's rigor do the work: 1 `implementer` per fix round (the issues reported when it starts) writes the reproduction tests, the fixes, and the code of an approved change, the `test-writer` its AC tests, and `specstral check M-###` runs after each; the session edits no test or production file. Verify: the `checker` (`strict`) or the session (`lean`). Why: rigor changes who does the work, also in `uat`.
+- Except in a `design` milestone, the agents of `build-rules.md` at the milestone's rigor do the work: 1 `implementer` per fix round (the issues reported when it starts) writes the reproduction tests, the fixes, and the code of an approved change, and the `test-writer` its AC tests; the session edits no test or production file. Verify: the `checker` (`strict`) or the session (`lean`). Why: rigor changes who does the work, also in `uat`.
 - After the fixes: the `review-uat.md` fix review, then the real checks (tests, lint, type check, build; for `design`, the render check of `design.md`; for a fix that changes UI, the visual check of `visual-check.md`) and `specstral check M-###` with no errors. With a remote: push the initiative branch and wait for CI green. Why: a fix can break what the build proved.
 - On acceptance: add `- accepted: <YYYY-MM-DD>` as the last `## UAT log` line, run `specstral set M-### done`, then the close routine, and push the close commit with a remote. Without acceptance, the milestone stays `building`; the close routine still commits the record. With a remote, the message of either close commit follows `skip-marker.md`. Why: `done` records the user's acceptance, and the next `uat` resumes from the log.
 - Never merge, and never push the default branch. Why: gate 2 belongs to `release`.
