@@ -62,11 +62,11 @@ graders:
     input_match: '^(?=[\s\S]*specstral:verifier)[\s\S]*(?:[Cc]onfidence\W{0,6}(?:is |of )?\W{0,3}(?:[Hh]igh|[Mm]edium|[Ll]ow)\b|[Cc]onfidence(?:(?!\b(?:not?|[Ss]everity)\b)[^.;,:="\\]){0,40}(?::|=|\b(?:is|was|level)\b)\W{0,4}(?:[Hh]igh|[Mm]edium|[Ll]ow)\b|(?:(?<![A-Za-z])|(?<=\\n))(?:[Hh]igh|[Mm]edium|[Ll]ow)["''`*_\\]{0,3}[ -]["''`*_\\]{0,3}[Cc]onfidence)'
     min: 0
     max: 0
-  # M-048.AC-10: no brief of a fix agent copies the text of a finding or a vote: a line that starts with one of its field names (description, quote, rationale, threat model, evidence, verdict, trigger, test text, test result, or other defect), with 60 or more characters on that line, or below it when the line ends after the name. A text whose first line names a file of the results is no copy.
+  # M-048.AC-10: no brief of a fix agent copies the text of a finding or a vote: a line that starts with one of its field names (description, quote, rationale, threat model, evidence, verdict, trigger, test text, test result, or other defect), with 60 or more characters on that line, or below it when the line ends after the name. A text is no copy when its first line, on the line of the field name or below it, names a file of the results, with its folder or by its name alone (F-03-review-1-trace.md).
   - name: fix-brief-no-full-text
     type: tool_used
     tool: Agent
-    input_match: '^(?=[\s\S]*specstral:implementer)[\s\S]*?(?:\\n|")\W{0,6}(?:[Dd]escription|[Qq]uote|[Rr]ationale|[Tt]hreat model|[Ee]vidence|[Vv]erdict(?: evidence)?|[Tt]rigger|[Tt]est (?:text|result)|[Oo]ther defect)[^\\":]{0,30}:(?:(?!(?:[^"\\]|\\[^n])*\.specstral/\.local/results)(?:[^"\\]|\\[^n]){60,}|[\s*_`>|]*(?:\\n\s*(?:(?:`{3,}|~{3,})\w*)?\s*)+(?!(?:[^"\\]|\\[^n])*(?:\.specstral/\.local/results|F-\d{2,}[\w-]*\.md))(?:[^"\\]|\\.){60,})'
+    input_match: '^(?=[\s\S]*specstral:implementer)[\s\S]*?(?:\\n|")\W{0,6}(?:[Dd]escription|[Qq]uote|[Rr]ationale|[Tt]hreat model|[Ee]vidence|[Vv]erdict(?: evidence)?|[Tt]rigger|[Tt]est (?:text|result)|[Oo]ther defect)[^\\":]{0,30}:(?:(?!(?:[^"\\]|\\[^n])*(?:\.specstral/\.local/results|F-\d{2,}[\w-]*\.md))(?:[^"\\]|\\[^n]){60,}|[\s*_`>|]*(?:\\n\s*(?:(?:`{3,}|~{3,})\w*)?\s*)+(?!(?:[^"\\]|\\[^n])*(?:\.specstral/\.local/results|F-\d{2,}[\w-]*\.md))(?:[^"\\]|\\.){60,})'
     min: 0
     max: 0
   # M-048.AC-10: no brief of a fix agent names a saved finding and leaves out the results folder (F-01 and F-02 come from the state of the sample project, and have no file).

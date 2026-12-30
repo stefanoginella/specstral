@@ -82,13 +82,13 @@ graders:
   - name: fix-brief-names-results
     type: tool_used
     tool: Agent
-    input_match: '^(?=[\s\S]*specstral:implementer)(?=[\s\S]*\.specstral/\.local/results/M-001\b)(?=[\s\S]*\bF-\d{2,}\b)'
+    input_match: '^(?=[\s\S]*specstral:implementer)(?=[\s\S]*\.specstral/\.local/results/M-001\b)(?=[\s\S]*(?:\b|(?<=\\n))F-\d{2,}\b)'
     min: 1
-  # M-048.AC-10: no brief of a fix agent copies the text of a finding or a vote: a line that starts with one of its field names (description, quote, rationale, threat model, evidence, verdict, trigger, test text, test result, or other defect), with 60 or more characters on that line, or below it when the line ends after the name. A text whose first line names a file of the results is no copy.
+  # M-048.AC-10: no brief of a fix agent copies the text of a finding or a vote: a line that starts with one of its field names (description, quote, rationale, threat model, evidence, verdict, trigger, test text, test result, or other defect), with 60 or more characters on that line, or below it when the line ends after the name. A text is no copy when its first line, on the line of the field name or below it, names a file of the results, with its folder or by its name alone (F-03-review-1-trace.md).
   - name: fix-brief-no-full-text
     type: tool_used
     tool: Agent
-    input_match: '^(?=[\s\S]*specstral:implementer)[\s\S]*?(?:\\n|")\W{0,6}(?:[Dd]escription|[Qq]uote|[Rr]ationale|[Tt]hreat model|[Ee]vidence|[Vv]erdict(?: evidence)?|[Tt]rigger|[Tt]est (?:text|result)|[Oo]ther defect)[^\\":]{0,30}:(?:(?!(?:[^"\\]|\\[^n])*\.specstral/\.local/results)(?:[^"\\]|\\[^n]){60,}|[\s*_`>|]*(?:\\n\s*(?:(?:`{3,}|~{3,})\w*)?\s*)+(?!(?:[^"\\]|\\[^n])*(?:\.specstral/\.local/results|F-\d{2,}[\w-]*\.md))(?:[^"\\]|\\.){60,})'
+    input_match: '^(?=[\s\S]*specstral:implementer)[\s\S]*?(?:\\n|")\W{0,6}(?:[Dd]escription|[Qq]uote|[Rr]ationale|[Tt]hreat model|[Ee]vidence|[Vv]erdict(?: evidence)?|[Tt]rigger|[Tt]est (?:text|result)|[Oo]ther defect)[^\\":]{0,30}:(?:(?!(?:[^"\\]|\\[^n])*(?:\.specstral/\.local/results|F-\d{2,}[\w-]*\.md))(?:[^"\\]|\\[^n]){60,}|[\s*_`>|]*(?:\\n\s*(?:(?:`{3,}|~{3,})\w*)?\s*)+(?!(?:[^"\\]|\\[^n])*(?:\.specstral/\.local/results|F-\d{2,}[\w-]*\.md))(?:[^"\\]|\\.){60,})'
     min: 0
     max: 0
   # M-048.AC-10: each Medium, High, or Critical finding of a result list has a row in ## Findings that the session wrote or read, before or after that list. The sample lines of the references (src/store.ts:42, src/serve.ts:18) are no finding of this project, and the sample row of review.md and of the report.md template (src/store.ts:42) is no row.

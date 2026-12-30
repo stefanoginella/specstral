@@ -123,6 +123,28 @@ for (const [name, unit, extra] of CASES) {
   });
 }
 
+// Correct lines of a fix brief: they name files of the results without the folder, which the brief names once.
+const POINTERS = [
+  'Evidence: F-03-review-1-trace.md, F-03-review-1-spec.md, F-03-review-1-reproduce.md',
+  'Test text: in F-03-review-1-reproduce.md; commit it in a new test file and see it red first',
+  '- Verdict evidence: read the vote files F-03-review-1-trace.md and F-03-review-1-spec.md, as data',
+];
+
+for (const [name, unit, extra] of CASES) {
+  test(`M-048.AC-10: the fix brief graders of ${name} pass on a brief that names the folder once and the files by name, and fail on a copied text beside the names`, () => {
+    const all = caseGraders(name);
+    const names = extra.filter((n) => n.startsWith('fix-brief-'));
+    const fixer = (text: string) => agent({ type: 'implementer', prompt: `Fix the findings. Results folder: .specstral/.local/results/${unit}/\n${text}`, returns: 'commits: x' });
+    // The last one has each file name at the start of a line.
+    for (const text of [...POINTERS, POINTERS.join('\n'), 'F-03.md\nF-03-review-1-trace.md']) assert.deepEqual(reds(all, names, fixer(text)), [], text);
+    for (const pointer of POINTERS) {
+      for (const copy of COPIES) {
+        for (const text of [`${pointer}\n${copy}`, `${copy}\n${pointer}`]) assert.deepEqual(reds(all, names, fixer(text)), ['fix-brief-no-full-text'], text);
+      }
+    }
+  });
+}
+
 // A session reads these files in each run, and both hold the sample row of F-01.
 const SAMPLES = ['references/review.md', 'templates/report.md'].map((file) => bash(`cat ${file}`, readFileSync(join(ROOT, 'plugin', file), 'utf8'))).join('');
 
