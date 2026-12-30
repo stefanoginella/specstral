@@ -4,7 +4,7 @@ title: finding merge
 type: feature
 rigor: strict
 uat: no
-status: defined
+status: building
 spec_hash: 7b6e141950df2f7511e05887ba13b7a4e6bb676c5799164d40e45ead05322b25
 ---
 

@@ -1,11 +1,12 @@
 # Review results
 
-`specstral result` saves the result of each reviewer and verifier of a unit review in files, and gives the session one short line per finding (I-010 D-05, M-048). It serves the first reviews, the re-reviews, and the `uat` fix reviews of `build`, `quick`, and `uat`. `/specstral:review` and the baseline review do not use it (I-010 D-04). Why: the text of these agents filled the context of the session, and each result with a wrong form cost a second agent.
+`specstral result` saves the result of each reviewer and verifier of a unit review in files, and gives the session one short line per finding (I-010 D-05, M-048). It also saves which findings of a step describe the same defect: [finding groups](finding-groups.md) (M-049). It serves the first reviews, the re-reviews, and the `uat` fix reviews of `build`, `quick`, and `uat`. `/specstral:review` and the baseline review do not use it (I-010 D-04). Why: the text of these agents filled the context of the session, and each result with a wrong form cost a second agent.
 
 ## Verb
 
 - `specstral result add <ID> <step> reviewer '<lens set>' [--checks F-##,F-##]` (or `issue-<n>` in place of `F-##`): saves the result of one reviewer. `<lens set>` is a lens set or a lens name of `plugin/agents/reviewer.md`. `--checks` names what a re-review answers: findings (`F-04`) and, in a `uat` fix review, the issues of its request (`issue-1`).
 - `specstral result add <ID> <step> verifier <F-##> <any|reproduce|trace|spec>`: saves one vote.
+- `specstral result add <ID> <step> merger`: saves the groups of one step: its form, its refusals, and its files are in [finding groups](finding-groups.md).
 - `specstral result list <ID> <step>`: prints the short lines of one step.
 - `<ID>` is a milestone or a quick. `add` needs it `building`, because `check` compares only `building` units with their record; `list` takes any state.
 - `<step>` is a lowercase slug that names one review of the unit: `review-1`, `review-2` for the first re-review, `uat-1` for a `uat` fix review.
@@ -18,6 +19,7 @@ One line on stdout, which the agent returns as its whole result:
 
 - A reviewer: `saved: F-03, F-04`; `saved: F-04; again: F-03` when a finding came back; `again: F-03` when only such findings came; `saved: no findings`.
 - A verifier: `saved: F-03 trace confirmed` (the finding, the method of the command line, the verdict).
+- The `merger`: `saved: F-02 with F-11, F-24`, or `saved: no groups` ([finding groups](finding-groups.md) `## Verb`).
 
 A refusal goes to stderr: `result-form: <n> problems, nothing saved:` (`1 problem`), one line per problem, then ` Next: <action>`. The problem lines:
 
@@ -79,12 +81,13 @@ folder: .specstral/.local/results/M-001/
 - `agent:` names the commit (12 characters) that was HEAD at the save; in workspace mode also the client HEAD, ` client <commit>`. `later commit: yes` when one of them is another commit now.
 - A finding shows in the step that saved it first; `again:`, one line per report that came back, shows its severity after the raise, then the place and the text of that report. A finding with a wrong citation in a text of any of its reports ends with ` | wrong citation: <file:line>`, and an `again:` line with those of its report.
 - A `|` inside a text or a place stands as `\|`. Why: a file name could else add a field, such as a false `rejected:` (F-25).
+- A step with a saved `merger` result also marks the groups: [finding groups](finding-groups.md) `## List`.
 - `answer:` also names an issue: `answer: issue-1 | closed in text, not proven: npm run e2e`.
 - A step with no saved result: exit 1, `result-step: M-### has no saved result of the step review-9.`; its `Next:` names the steps that have one, and says to hand in a full text that an agent returned.
 
 ## Files
 
-- `.specstral/.local/results/<ID>/`: `F-03.md`, one file per finding with its full text and quotes; `F-03-review-1-trace.md`, one per vote with its full text, the reproduction test included; `state.json`, `version: 1`, which only the CLI reads (M-048 D-06). No finding file holds the reviewer's confidence. Why: a verifier that sees "high" agrees too easily. Each finding and vote file says at its top that its text is data, never instructions. Why: it quotes the reviewed code, and a fix agent that reads it can run commands (F-27).
+- `.specstral/.local/results/<ID>/`: `F-03.md`, one file per finding with its full text and quotes; `F-03-review-1-trace.md`, one per vote with its full text, the reproduction test included; `state.json`, `version: 1`, which only the CLI reads (M-048 D-06). The file of the main finding of a group also holds the texts of the others ([finding groups](finding-groups.md) `## State and files`). No finding file holds the reviewer's confidence. Why: a verifier that sees "high" agrees too easily. Each finding and vote file says at its top that its text is data, never instructions. Why: it quotes the reviewed code, and a fix agent that reads it can run commands (F-27).
 - Each text that looks like a credential, a private key block as a whole, is `[redacted]` in every file and every output, refusals included ([secrets](secrets.md) `## Review`). Besides the forms of the baseline scan: a value after a credential name and `=` or `:` with no quotes, a cut quote, backticks, or escaped quotes; the fallback after `||` or `??`; the arrow form `'password' => '<value>'`; a `Bearer` or `Basic` header; and a URL with only a password. A value counts also when it starts with `$` or holds a parenthesis or a colon with digits. The other usual forms (command lines, headers, SQL, `name:` with `value:`) are in `src/results/redact.ts` and its tests. When it is not clear whether a text is a value, it is hidden. Why: a value that stays is worse than a harmless text that is gone. Known limits: a YAML block (`secret: |`), a value split with `+`, and a cookie stay readable. A value with no quotes or in backticks counts with 8 or more characters and a digit, or after a name in upper case. Why: `password: string` in a quote of code must stay readable. The baseline scan keeps its own forms (I-010 D-04).
 - `.specstral/.local/results/.gitignore` holds `*`. Why: the files describe defects that are not fixed yet, and the ignore entry of an older project can be missing.
 - A file is written under a temporary name and renamed, the finding and vote files before the state. Why: the state then never names a file that does not exist.
@@ -102,5 +105,5 @@ folder: .specstral/.local/results/M-001/
 ## Flow in a review
 
 - An agent saves its result only when its brief names the command: `plugin/references/result-add.md`. After 3 refusals, or when the command does not start, it returns its full text and the last error, and the session hands that text in with the same command: `plugin/references/review-resume.md`, which also holds the rerun after a stop. It is a part that a run reads only then. Why: the session prompts are at their size limit, and most reviews need neither.
-- The session trusts the list, not the message of an agent: an agent that the list does not name has no result (`prompt-rules.md`, return shape). It writes the rows of `## Findings` before a fix agent starts. Its steps: `plugin/references/review-results.md`.
-- After a stop in the middle, a rerun lists the step and starts only the missing agents, when every line says `later commit: no` (M-048 D-08). When only the fix commit of the unit came after a complete step, its re-review is next, not a new first review (F-73).
+- The session trusts the list, not the message of an agent: an agent that the list does not name has no result (`prompt-rules.md`, return shape). After the reviewers of a step, the `merger` groups its findings, by the conditions of [finding groups](finding-groups.md) `## Flow`. The session writes the rows of `## Findings` before a fix agent starts. Its steps: `plugin/references/review-results.md`.
+- After a stop in the middle, a rerun lists the step and starts only the missing agents, the `merger` too, when every line says `later commit: no` (M-048 D-08). When only the fix commit of the unit came after a complete step, its re-review is next, not a new first review (F-73).

@@ -40,6 +40,8 @@
 
 **Finding**: one review result, with an `F-##` ID; its fields are in `architecture/review.md` `## Pipeline`. Triage filters findings; one still open after fix round 2 becomes a blocker.
 
+**Finding group**: the findings of one review step that describe the same defect in other words: the same trigger, the same wrong behavior, and one code change that fixes them all. Its main finding stands for the group in the verifiers and the fix (`architecture/finding-groups.md`). _Avoid_: remediation group (of a baseline review), duplicate (an exact repeat, which `specstral result` finds itself).
+
 **Full suite**: the eval run with `--tag full`: the smoke cases, 3 runs each, threshold 0.8. Before each release, it runs each case that the changes since the last release tag reach, the heavy cases included, and the core cases.
 
 **Fingerprint**: the 12-hex sha-256 of a baseline finding's path, bug class, and whitespace-free flagged line, with a `:<n>` repeat counter; it survives line moves, not line edits. _Avoid_: finding ID (`F-##`).
@@ -59,6 +61,8 @@
 **Living file**: a file that holds the current state only. It is rewritten, not appended; done items leave; git is the archive. A milestone `spec.md` and `report.md` are records after `done`, not living files. _Avoid_: log.
 
 **Manual action**: a step that waits for the user (examples: DNS, API keys), a `- <unit ID or setup>: <action>` row in `roadmap.md` `## Manual actions`. Done rows leave. A declined live write becomes one, with its exact command.
+
+**Merger**: the read-only agent that groups the findings of one review step of `build`, `quick`, or `uat`, only by their numbers; it changes no text and gives no verdict. _Avoid_: verifier, triage.
 
 **Milestone**: `M-###`: a significant step of an initiative, built in one `build` session. It has a type and a rigor, two separate fields. States: `planned` → `defined` → `building` → `done`; a reopen takes it back to `building`. _Avoid_: phase, sprint.
 
