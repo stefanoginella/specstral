@@ -9,7 +9,7 @@ import { unitHash } from '../hash.ts';
 import { escapeControl, refuse, usage, type Issue } from '../issues.ts';
 import { contentLines, findSection, list, parseDoc, scalar, type Doc } from '../markdown.ts';
 import { parseUnitName, type Project, type Unit } from '../project.ts';
-import { refuseLinkedProject, removeResults, resultsFolder } from '../results/folder.ts';
+import { refuseLinkedFile, removeResults, resultsFolder } from '../results/folder.ts';
 import { findingRowIssues } from '../results/rows.ts';
 import { STATES } from '../schema.ts';
 import { clientBranch, clientChanges, clientDefault, clientGit, hasClientBranch, listedClientCommits, readWorkspace, refusedConfig, shellWord, unknownDefault, workspacePrefix } from '../workspace.ts';
@@ -392,7 +392,7 @@ export function runSet(argv: string[], cwd: string): string | CheckResult {
   if (!from || !states.includes(from)) throw refuse('frontmatter', `${project.rel(unit.file)} has no valid status.`, `run specstral check ${id} and fix the errors.`);
 
   const updates = type === 'I' ? setInitiative(project, unit, from, to) : setWorkUnit(project, unit, type, raw, doc, from, to, args.approve, args.acTests, args.commit);
-  if (to === 'released') refuseLinkedProject(project.root);
+  if (to === 'released') refuseLinkedFile(project.root, project.rel(unit.file));
   writeFileSync(unit.file, setFields(raw, updates));
   const extra = updates.spec_hash ? ` (spec_hash ${String(updates.spec_hash).slice(0, 12)})` : args.acTests ? ` (AC-test commit ${String(updates.ac_test_commits?.at(-1)).slice(0, 12)})` : '';
   const text = `${id}: ${from} → ${to}${extra}`;

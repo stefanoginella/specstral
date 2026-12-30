@@ -1,7 +1,8 @@
 import { lstatSync, mkdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync, type Stats } from 'node:fs';
 import { join } from 'node:path';
+import { git } from '../git.ts';
 import { holdLock } from '../ids.ts';
-import { CliError, refuse } from '../issues.ts';
+import { CliError, escapeControl, refuse } from '../issues.ts';
 
 // The folder of the saved results of one unit (.specstral/architecture/review-results.md ## Files):
 // how a write and a removal stay in the project, the lock, and the atomic write.
@@ -30,12 +31,15 @@ function makeFolder(name: string): void {
   }
 }
 
-// A folder on the way that is no real folder; `path` names it from the project root.
+const REPAIR = 'saved findings behind it can be lost. The user decides about a link: with their yes, put a real folder in its place, then compare the steps of the review with ## Findings, or run the review again as its next step.';
+
+// A folder on the way that is no real folder, or a file in it that git tracks; `path` names it from the
+// project root. The `next` is for the session: `result add` gives its agent another one.
 export class FolderRefusal extends CliError {
   path: string;
 
-  constructor(path: string, what: string) {
-    super(1, 'result-folder', `${path} ${what}.`, 'put a real folder in its place, then run the same command again.');
+  constructor(path: string, what: string, next = REPAIR) {
+    super(1, 'result-folder', `${path} ${what}.`, next);
     this.path = path;
   }
 }
@@ -47,9 +51,24 @@ function realFolder(name: string, path: string): Stats {
   return folder;
 }
 
-// Refuses a project whose .specstral is a symlink: its unit files are outside the project too.
-export function refuseLinkedProject(root: string): void {
-  realFolder(join(root, PARENTS[0]!), PARENTS[0]!);
+// Refuses a unit file (from the project root) that is a symlink, or that is behind one: it is outside the
+// project then.
+export function refuseLinkedFile(root: string, file: string): void {
+  const names = file.split('/');
+  for (const i of names.keys()) {
+    const path = names.slice(0, i + 1).join('/');
+    if (lstatOrNone(join(root, path))?.isSymbolicLink()) throw new FolderRefusal(path, 'is a symlink', 'the user decides about the link: with their yes, put the real folder or file in its place, then run the same command again.');
+  }
+}
+
+// Refuses a results folder in which git tracks a file, or that git tracks as a link, also when it is not
+// in the working tree now: a commit could publish a finding, and a tracked state comes from somebody
+// else. A file system can take `Results` for `results`, so the case does not count. In a folder that is
+// no git repo, nothing is tracked.
+function refuseTracked(root: string, id: string): void {
+  const folder = resultsFolder(id);
+  const [first] = git(root, ['ls-files', '-z', '--', `:(icase)${folder}`]).stdout.split('\0');
+  if (first) throw new FolderRefusal(escapeControl(first), 'is tracked by git', `these files can be from somebody else: take them out of git with git rm -r --cached ${folder}, delete that folder, then run the review again as its next step.`);
 }
 
 // Goes from the working directory into its folder `name`. Each step starts in the verified folder
@@ -107,14 +126,23 @@ function ignoreAll(): void {
 // Runs `use` in the results folder of the unit, which it makes when it is missing, under its lock. The
 // working directory is that folder, so `use` names its files with no path.
 export function inResultsFolder<T>(root: string, id: string, use: () => T): T {
+  refuseForeign(root, id);
   const lock = `${resultsFolder(id)}/${LOCK}`;
-  const held = () => refuse('result-lock', `the lock ${lock} is still held after ${LOCK_TIMEOUT_MS / 1000} s.`, `run the same command again; when no specstral process runs, remove ${lock} first.`);
+  const held = () => refuse('result-lock', `the lock ${lock} is still held after ${LOCK_TIMEOUT_MS / 1000} s.`, 'run the same command again; when it fails again, return your full result and this error, and remove nothing. The session removes the lock, only when no agent of the unit runs.');
   return inFolder(root, [...PARENTS, id], true, () => holdLock(LOCK, use, held, LOCK_TIMEOUT_MS))!;
 }
 
+// Refuses a link on the way before a tracked file: the findings behind the link are the first question.
+function refuseForeign(root: string, id: string): void {
+  inFolder(root, [...PARENTS, id], false, () => undefined);
+  refuseTracked(root, id);
+}
+
 // Runs `read` in the results folder of the unit, with no lock; undefined when the folder is missing. A
-// link on the way is refused, so that no file from outside the project counts as a saved result.
+// link on the way and a tracked file are refused, so that no file of somebody else counts as a saved
+// result.
 export function readResultsFolder<T>(root: string, id: string, read: () => T): T | undefined {
+  refuseForeign(root, id);
   return inFolder(root, [...PARENTS, id], false, read);
 }
 

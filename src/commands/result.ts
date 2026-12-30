@@ -4,10 +4,11 @@ import { writableProject } from '../context.ts';
 import { currentBranch, git, head, worktrees } from '../git.ts';
 import { CliError, refuse, usage } from '../issues.ts';
 import { Project, SLUG_MAX, findRoot, isSlug, type Unit } from '../project.ts';
-import { LENS_SETS, METHOD_NAMES, readReview, readVote, type Method, type Vote } from '../results/form.ts';
-import { ResultQuotes, checkAnswers, checkFindings, checkVote } from '../results/quotes.ts';
+import { CONFIDENCES, LENS_SETS, METHOD_NAMES, NOT_ASKED, readReview, readVote, type Method, type Vote } from '../results/form.ts';
+import { ResultQuotes, checkAnswers, checkFindings, checkVote, type Miss } from '../results/quotes.ts';
+import { clean, cleanLines } from '../results/redact.ts';
 import { resultsFolder } from '../results/folder.ts';
-import { clean, damagedRefusal, isDamaged, isFirstTry, isId, loadState, saveReview, saveVote, updateResults, type Finding, type Source, type State } from '../results/state.ts';
+import { Damaged, damagedRefusal, isAsked, isId, isSecondTry, loadState, noteTry, saveReview, saveVote, updateResults, type Finding, type Report, type Source, type State } from '../results/state.ts';
 import { clientGit, readWorkspace, shellWord, type Workspace } from '../workspace.ts';
 
 // `specstral result` (.specstral/architecture/review-results.md): the result of a reviewer or a verifier
@@ -15,7 +16,7 @@ import { clientGit, readWorkspace, shellWord, type Workspace } from '../workspac
 
 // A refusal with one line per problem.
 function refusal(rule: string, what: string, problems: string[], next: string): CliError {
-  return refuse(rule, [`${problems.length} ${what}, nothing saved:`, ...problems.map(clean), ''].join('\n').trimEnd(), next);
+  return refuse(rule, [`${problems.length} ${what}, nothing saved:`, ...problems].join('\n'), next);
 }
 
 // The folder to save from: the worktree that has the branch of the unit, else the main one.
@@ -31,8 +32,10 @@ function saveFolder(root: string, id: string): string {
 
 // A linked worktree with no branch is the temporary one of an agent, which removes it after its run.
 function refuseTemporary(root: string, id: string): void {
-  const [dir, common] = git(root, ['rev-parse', '--path-format=absolute', '--git-dir', '--git-common-dir']).stdout.split('\n');
-  if (dir === common || currentBranch(root) !== undefined) return;
+  const dirs = git(root, ['rev-parse', '--path-format=absolute', '--git-dir', '--git-common-dir']);
+  const [dir, common] = dirs.stdout.split('\n');
+  // No git repo: writableProject refuses it.
+  if (!dirs.ok || dir === common || currentBranch(root) !== undefined) return;
   throw refuse('result-worktree', 'this folder is a temporary worktree with no branch, and the result would be removed with it.', `run the same command in ${shellWord(saveFolder(root, id))}.`);
 }
 
@@ -56,9 +59,18 @@ function commits(root: string, ws: Workspace | undefined): Pick<Source, 'head' |
   return { head: head(root) ?? 'none', ...(client === '' ? {} : { client }) };
 }
 
-const formRefusal = (problems: string[]) => refusal('result-form', problems.length === 1 ? 'problem' : 'problems', problems, 'correct each of these lines, then run the same command again with the whole result on stdin.');
+function formRefusal(problems: string[]): CliError {
+  const answer = problems.some((p) => p.endsWith(NOT_ASKED)) ? ' Do not drop an answer that is not in --checks: return your full result and this error, so that the session corrects --checks.' : '';
+  return refusal('result-form', problems.length === 1 ? 'problem' : 'problems', problems, `correct each of these lines, then run the same command again with the whole result on stdin.${answer}`);
+}
 
-const quoteRefusal = (misses: string[], keep: string) => refusal('result-quote', misses.length === 1 ? 'quote not found' : 'quotes not found', misses, `copy each of these quotes again from its line in the file (a removed line: <base>:<file>:<line>), ${keep}, then run the same command again with the whole result on stdin.`);
+// A secret file is never read to correct a quote, so its form comes in place of the copy of the line.
+function quoteRefusal(misses: Miss[], keep: string): CliError {
+  const secret = misses.some((m) => m.secret);
+  const copy = misses.every((m) => m.secret) ? '' : `copy each ${secret ? 'other quote' : 'of these quotes'} again from its line in the file, with the path from the repo root (a removed line: <base>:<file>:<line>); `;
+  const cite = secret ? 'cite a secret file by its path with no line and `secret file` as its quote, and never read it; for another file with a credential, cite a line that shows the defect in a file that you can read; ' : '';
+  return refusal('result-quote', misses.length === 1 ? 'quote not found' : 'quotes not found', misses.map((m) => m.line), `${copy}${cite}${keep}, then run the same command again with the whole result on stdin.`);
+}
 
 function addReview(project: Project, unit: Unit, step: string, lensSet: string, checks: string[]): string {
   const read = readReview(readFileSync(0, 'utf8'), checks);
@@ -70,9 +82,11 @@ function addReview(project: Project, unit: Unit, step: string, lensSet: string, 
   const checked = checkAnswers(rest.answers, quotes);
   misses.push(...checked.misses);
   const source = { step, ...commits(project.root, ws) };
-  // The first try is kept in the state, so its refusal is returned, not thrown.
+  const files = misses.map((m) => m.file);
+  // A refused try is kept in the state, so its refusal is returned, not thrown.
   const out = updateResults(project, unit, (results) => {
-    if (misses.length === 0 || !isFirstTry(results, step, lensSet)) return saveReview(results, source, lensSet, { ...rest, answers: checked.answers, findings });
+    if (misses.length === 0 || isSecondTry(results, step, lensSet, files)) return saveReview(results, source, lensSet, { ...rest, answers: checked.answers, findings });
+    noteTry(results, step, lensSet, files);
     return quoteRefusal(misses, 'keep every finding and answer');
   });
   if (out instanceof CliError) throw out;
@@ -87,53 +101,65 @@ function addVote(project: Project, unit: Unit, step: string, finding: string, me
   const ws = readWorkspace(project);
   const misses = checkVote(vote, new ResultQuotes(project.root, ws));
   const source = { step, ...commits(project.root, ws) };
-  const line = (verdict: Vote['verdict']) => `saved: ${finding} ${method} ${verdict}`;
+  const own = (verdict: Vote['verdict']) => `saved: ${finding} ${method} ${verdict}`;
   // Each refusal is thrown, so that nothing is written: a vote has no second try.
   updateResults(project, unit, (results) => {
     const { findings, results: saved } = results.state;
     if (!findings.some((f) => f.id === finding)) throw refuse('result-finding', `${finding} is no saved finding of ${unit.id}.`, 'run the command as your brief gives it; when it is the same, return your full text and this error.');
     const first = saved.find((r) => r.step === step && r.vote?.finding === finding && r.vote.method === method)?.vote;
-    if (first) throw refuse('result-vote', `${finding} has a saved ${method} vote in the step ${step} already, and each method counts once.`, `return this line of the saved vote as your whole result: ${line(first.verdict)}`);
+    if (first) throw refuse('result-vote', `${finding} has a saved ${method} vote in the step ${step} already, and each method counts once.`, `return this line of the saved vote as your whole result: ${own(first.verdict)}`);
     if (misses.length > 0) throw quoteRefusal(misses, 'check that your verdict still holds');
     saveVote(results, source, finding, method, vote);
   });
-  return line(vote.verdict);
+  return own(vote.verdict);
 }
 
-// The line of a finding: its place and text from its first report, and its highest severity.
+// The fields of an output line. A `|` in a field is escaped, so that no text of an agent and no file name
+// adds a field, and the session copies it into a table row as it is.
+const line = (...fields: string[]) => fields.map((f) => f.replaceAll('|', '\\|')).join(' | ');
+
+const wrongCitation = (wrong: string[]) => (wrong.length === 0 ? [] : [`wrong citation: ${[...new Set(wrong)].join(', ')}`]);
+
+// The line of a finding: its place and text from its first report, its highest severity, and the highest
+// confidence of its reports.
 function findingLine(f: Finding): string {
   const first = f.reports[0]!;
-  const wrong = [...new Set(f.reports.flatMap((r) => r.wrong))];
-  return [
+  return line(
     `finding: ${f.id}`,
     f.severity,
-    first.confidence,
+    CONFIDENCES.find((c) => f.reports.some((r) => r.confidence === c))!,
     ...(first.preExisting ? ['pre-existing'] : []),
     first.lens,
     first.location,
     `${f.bugClass}: ${first.description}`,
     ...(f.rejected === undefined ? [] : [`rejected: quote not found: ${f.rejected}`]),
-    ...(wrong.length === 0 ? [] : [`wrong citation: ${wrong.join(', ')}`]),
-  ].join(' | ');
+    ...wrongCitation(f.reports.flatMap((r) => r.wrong)),
+  );
 }
+
+// The line of a report that came back: its own place and text, because it can be another defect.
+const againLine = (f: Finding, r: Report) => line(`again: ${f.id}`, r.agent, f.severity, r.location, `${f.bugClass}: ${r.description}`, ...wrongCitation(r.wrong));
 
 // The short lines of one step; undefined when it has no saved result.
 function stepLines(state: State, id: string, step: string, now: Pick<Source, 'head' | 'client'>): string[] | undefined {
   const results = state.results.filter((r) => r.step === step);
   if (results.length === 0) return undefined;
   const short = (commit: string) => commit.slice(0, 12);
-  const severity = (finding: string) => state.findings.find((f) => f.id === finding)!.severity;
+  const again = ({ finding, report }: State['results'][number]['again'][number]) => {
+    const f = state.findings.find(({ id }) => id === finding)!;
+    return againLine(f, f.reports[report]!);
+  };
   const votes = results.flatMap((r) => (r.vote ? [r.vote] : []));
   return [
     `results: ${id} ${step}`,
     ...results.map((r) => `agent: ${r.agent} at ${short(r.head)}${r.client === undefined ? '' : ` client ${short(r.client)}`}, later commit: ${r.head === now.head && r.client === now.client ? 'no' : 'yes'}`),
     ...state.findings.filter((f) => f.reports[0]!.step === step).map(findingLine),
-    ...votes.map((v) => `vote: ${v.finding} | ${v.method} | ${v.verdict} | ${v.severity}${v.test === undefined ? '' : ` | test: ${v.test}`}`),
-    ...results.flatMap((r) => r.answers.map((a) => `answer: ${a.id} | ${a.text}`)),
-    ...results.flatMap((r) => r.again.map((finding) => `again: ${finding} | ${r.agent} | ${severity(finding)}`)),
-    ...results.flatMap((r) => r.notRead.map((file) => `not read: ${file} | ${r.agent}`)),
-    ...results.flatMap((r) => r.rotate.map((text) => `rotate: ${text}`)),
-    ...votes.flatMap((v) => (v.otherDefect === undefined ? [] : [`other defect: ${v.finding} ${v.method} | ${v.otherDefect}`])),
+    ...votes.map((v) => line(`vote: ${v.finding}`, v.method, v.verdict, v.severity, ...(v.test === undefined ? [] : [`test: ${v.test}`]))),
+    ...results.flatMap((r) => r.answers.map((a) => line(`answer: ${a.id}`, a.text))),
+    ...results.flatMap((r) => r.again.map(again)),
+    ...results.flatMap((r) => r.notRead.map((file) => line(`not read: ${file}`, r.agent))),
+    ...results.flatMap((r) => r.rotate.map((text) => line(`rotate: ${text}`))),
+    ...votes.flatMap((v) => (v.otherDefect === undefined ? [] : [line(`other defect: ${v.finding} ${v.method}`, v.otherDefect)])),
     `folder: ${resultsFolder(id)}/`,
   ];
 }
@@ -149,8 +175,8 @@ function reviewerArgs([lensSet, ...extra]: string[], checks: string | undefined)
   if (!LENS_SETS.includes(lensSet)) throw usage(`"${clean(lensSet)}" is no lens set: ${LENS_SETS.join(', ')}.`);
   noExtra(extra);
   const ids = checks?.split(',') ?? [];
-  const wrong = ids.find((id) => !isId(id));
-  if (wrong !== undefined) throw usage(`"${clean(wrong)}" in --checks is no finding ID; write --checks F-01,F-02.`);
+  const wrong = ids.find((id) => !isAsked(id));
+  if (wrong !== undefined) throw usage(`"${clean(wrong)}" in --checks is no finding ID and no issue; write --checks F-01,F-02, or --checks issue-1 for an issue of uat.`);
   return (project, unit, step) => addReview(project, unit, step, lensSet, ids);
 }
 
@@ -178,11 +204,11 @@ function runList(argv: string[], cwd: string): string {
   const project = writableProject(cwd);
   knownUnit(project, id);
   const state = loadState(project.root, id);
-  if (isDamaged(state)) throw damagedRefusal(state);
+  if (state instanceof Damaged) throw damagedRefusal(state);
   const lines = state && stepLines(state, id, step, commits(project.root, readWorkspace(project)));
   if (lines) return lines.join('\n');
   const steps = [...new Set(state?.results.map((r) => r.step))];
-  throw refuse('result-step', `${id} has no saved result of the step ${step}.`, steps.length > 0 ? `use a step that has one: ${steps.join(', ')}.` : `no step of ${id} has one; start the agents of the step, then list it again.`);
+  throw refuse('result-step', `${id} has no saved result of the step ${step}.`, `hand in the full text that an agent returned, with specstral result add. Then start the agents that have no result, or list a step that has one: ${steps.join(', ') || `none of ${id}`}.`);
 }
 
 function runAdd(argv: string[], cwd: string): string {
@@ -194,10 +220,17 @@ function runAdd(argv: string[], cwd: string): string {
   const add = agent === 'reviewer' ? reviewerArgs(rest, checks) : verifierArgs(rest, checks);
   refuseTemporary(findRoot(cwd), id);
   const project = writableProject(cwd);
-  return add(project, buildingUnit(project, id), step);
+  try {
+    return add(project, buildingUnit(project, id), step);
+  } catch (error) {
+    if (error instanceof CliError && REPAIRED.includes(error.rule)) error.next = `return your full result and this error, and change nothing in the project. The session finds the repair with specstral result list ${id} ${step} or specstral check ${id}.`;
+    throw error;
+  }
 }
 
-const cleanLines = (text: string) => text.split('\n').map(clean).join('\n');
+// The refusals that need a repair of the project. The agent that runs `result add` is read-only, and other
+// agents still save in the folder.
+const REPAIRED = ['result-folder', 'result-files', 'result-state', 'unknown-unit'];
 
 export function runResult(argv: string[], cwd: string): string {
   const [action, ...rest] = argv;

@@ -1,8 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, mkdirSync, renameSync, symlinkSync } from 'node:fs';
+import { existsSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { CORRECTNESS, EMPTY_TITLE, RESULTS, TRACE, addResult, kind, listed, read, refusal, review, reviewProject, reviewQuick, run, saved, tempDir, tree, vote, write } from './helpers.ts';
+import { CORRECTNESS, EMPTY_TITLE, RESULTS, TRACE, addResult, kind, linkOut, listed, read, refusal, review, reviewProject, reviewQuick, run, saved, tree, vote, write } from './helpers.ts';
 
 // When `specstral result list` lists nothing, and what it leaves alone (M-048.AC-05,
 // .specstral/architecture/review-results.md ## Output of list, ## Files).
@@ -35,9 +35,7 @@ for (const path of ['.specstral/.local', RESULTS, FOLDER]) {
   test(`M-048.AC-09: result list shows no result from outside the project, when ${path} is a symlink`, () => {
     const root = reviewProject();
     saved(root, CORRECTNESS, review([EMPTY_TITLE]));
-    const outside = join(tempDir(), 'outside');
-    renameSync(join(root, path), outside);
-    symlinkSync(outside, join(root, path), 'dir');
+    linkOut(root, path);
     assert.match(list(root).head, /^result-folder: /);
   });
 }

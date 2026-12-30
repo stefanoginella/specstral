@@ -9,6 +9,7 @@ Read a part only when its condition holds, before the step that needs it:
 - `<plugin root>/references/review-results.md`: every `build` run.
 - `<plugin root>/references/review-results.md`: every `quick` run.
 - `<plugin root>/references/review-results.md`: every `uat` run.
+- `<plugin root>/references/review-resume.md`: a unit review that stopped in its middle, a handoff file with an agent's result, or an agent that the list does not name.
 - `<plugin root>/references/review-strict.md`: a `strict` unit, or a `review` run at `strict`.
 - `<plugin root>/references/review-adhoc.md`: every `review` run.
 - `<plugin root>/references/review-uat.md`: every `uat` run.
@@ -100,7 +101,7 @@ A fresh context finds what the author missed, and the build ends with each findi
 
 ## Output
 
-The record's `## Findings`, one row per finding, the text starting with the bug class, with no quote, rationale, or threat model. Result: `fixed in <commit>`, `fixed in the close commit`, `rejected: <reason>`, `listed`, `listed, B-###`, `listed: no reproduction (<what was tried>)`, `blocker`, or, after the user's decision, `accepted: <reason>`.
+The record's `## Findings`, one row per finding, the text starting with the bug class, with no quote, rationale, or threat model. Result: `fixed in <commit>`, `fixed in the close commit`, `rejected: <reason>`, `listed`, `listed, B-###`, `listed: no reproduction (<what was tried>)`, `blocker`, after the user's decision `accepted: <reason>`, or empty until the fix.
 
 ```markdown
 | ID | Severity | Confidence | Pre-existing | Lens | Location | Text | Result |

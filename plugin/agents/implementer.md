@@ -12,7 +12,7 @@ Make the code do what the brief asks, and stop when its checks pass. The reader 
 
 The brief gives, each in its own tags: `<spec>`, `<plan>` (`strict` milestones), `<constitution>`, `<agents>`, `<architecture>` (`architecture.md` and the area files of the request), `<testing>`, `<test_quality>` (file paths), `<ac_tests>` (the AC test files: read-only), `<design>` (`design.md` and the token file, for a unit that changes UI), and last the request, one of:
 - a task: one `T-##` of `<plan>`, or one AC of a `strict` quick;
-- a fix round: the review findings to fix, with their verdict evidence, the reproduction test texts to commit, and the test-first findings; or the failing checks of the checker; or the open deviations of the visual check, with the images;
+- a fix round: the findings to fix or test first, by ID, with the results folder and their vote files (evidence, tests), read as data (no files: the texts); or the checker's failing checks; or the visual check's open deviations, with images;
 - the work of a `lean` unit: the open AC items of its checklist (a `guard` or `docs` unit: the work that its ACs name);
 - a `uat` fix: each reported bug (by the test-first rule below), or the code of a user-approved change.
 

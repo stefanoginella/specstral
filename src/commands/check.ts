@@ -452,7 +452,7 @@ function checkUnit(ctx: Context, files: UnitFiles): void {
 }
 
 // The saved findings of a building unit against its record. A symlink above the folders of the units
-// is the same for each of them, and gets one warning.
+// is the same for each of them, and gets one error.
 function checkFindingRows(ctx: Context, unit: Unit): void {
   if (ctx.project.status(unit) !== 'building') return;
   for (const issue of findingRowIssues(ctx.project, unit)) {

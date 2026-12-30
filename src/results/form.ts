@@ -32,9 +32,9 @@ export interface Block {
 
 export interface Review {
   blocks: Block[];
-  // The answers of a re-review, the text after the ID: `closed: npm test passed after the fix`.
+  // The answers of a re-review, the text after the finding or the issue: `closed: npm test passed after
+  // the fix`.
   answers: { id: string; text: string }[];
-  checked: string;
   // Each entry as given: `src/big.ts`, or `.env (secret file)`.
   notRead: string[];
   // Each `<credential name> (seen in <file:line or command>)`.
@@ -65,7 +65,10 @@ interface Line {
   text: string;
 }
 
-const ROTATE = /^\s*rotate:(.*)$/;
+// A U+2028 or U+2029 is a character of a line, which `.` matches only with the flag `s`: each pattern of a
+// line in this file has it.
+const ROTATE = /^\s*rotate:(.*)$/s;
+const ROTATE_VALUE = /^(.+?) \(seen in (.+)\)$/s;
 
 // The lines of stdin with their numbers, without the one code fence around the whole result; the
 // rotate: lines can stand after the fence.
@@ -97,35 +100,53 @@ const invalid = (at: string, value: string, expected: string) => `${at}: "${valu
 function rotateOf(rows: string[][], problems: string[]): string[] {
   return rows.map((parts) => {
     const text = valueOf(parts);
-    const m = /^(.+?) \(seen in (.+)\)$/.exec(text);
+    const m = ROTATE_VALUE.exec(text);
     if (!m) problems.push(invalid('rotate', text, '<credential name> (seen in <file:line or command>)'));
     return m ? `${unwrap(m[1]!)} (seen in ${unwrap(m[2]!)})` : text;
   });
 }
 
+type Fields = Map<string, string[]>;
+
+// Opens a field with its first text, and returns its parts, which take the lines that go on with it. The
+// parts of a field that is given twice go nowhere.
+function open(fields: Fields, name: string, at: string, first: string, problems: string[]): string[] {
+  const parts = [first];
+  if (fields.has(name)) problems.push(`${at}: given twice`);
+  else fields.set(name, parts);
+  return parts;
+}
+
+// The reader of a field with fixed values; another value is a problem, and none is undefined.
+function fixedOf(get: (name: string) => string, at: (name: string) => string, problems: string[]) {
+  return <T extends string>(name: string, values: readonly T[]) => {
+    const value = get(name);
+    const found = choice(values, value);
+    if (value !== '' && found === undefined) problems.push(invalid(at(name), value, listOf(values)));
+    return found;
+  };
+}
+
 const done = <T>(problems: string[], result: () => T): Read<T> => (problems.length > 0 ? { problems: [...new Set(problems)] } : { result: result() });
 
 const FIELDS = ['lens', 'location', 'quote', 'bug class', 'severity', 'confidence', 'pre-existing', 'description', 'threat model', 'rationale'];
-const FIELD = /^(\s*)(-\s+)?([a-z][a-z -]*?):(.*)$/;
+const FIELD = /^(\s*)(-\s+)?([a-z][a-z -]*?):(.*)$/s;
+// The end of the problem line of an answer that --checks does not name.
+export const NOT_ASKED = 'not in --checks';
 const ANSWER = /^(?:closed|closed in text, not proven|open):\s*\S/i;
 
-// The result of a reviewer; checks: the findings of --checks, none for a first review.
+// The result of a reviewer; checks: the findings and issues of --checks, none for a first review.
 export function readReview(input: string, checks: readonly string[] = []): Read<Review> {
   const problems: string[] = [];
-  const blocks: Map<string, string[]>[] = [];
-  const answers = new Map<string, string[]>();
-  const last = new Map<string, string[]>();
+  const blocks: Fields[] = [];
+  const answers: Fields = new Map();
+  const last: Fields = new Map();
   const rotate: string[][] = [];
   let none = false;
   // The block that is open, and the parts of the text that an indented line goes on with. The parts
   // of a line that is already a problem go nowhere.
-  let block: Map<string, string[]> | undefined;
+  let block: Fields | undefined;
   let parts: string[] | undefined;
-  const give = (to: Map<string, string[]>, name: string, at: string, first: string) => {
-    parts = [first];
-    if (to.has(name)) problems.push(`${at}: given twice`);
-    else to.set(name, parts);
-  };
 
   for (const { n, text } of linesOf(input)) {
     if (text.trim() === '') continue;
@@ -133,27 +154,27 @@ export function readReview(input: string, checks: readonly string[] = []): Read<
     const m = FIELD.exec(text);
     const name = m && FIELDS.includes(m[3]!) ? m[3]! : undefined;
     const turn = ROTATE.exec(text);
-    const end = /^(Checked|Files not read):(.*)$/.exec(text);
-    const answer = /^(F-\d{2,}):(.*)$/.exec(text);
+    const end = /^(Checked|Files not read):(.*)$/s.exec(text);
+    const answer = /^(F-\d{2,}|issue-\d+):(.*)$/s.exec(text);
     if (name !== undefined && m![2] !== undefined && (!indented || name === 'lens')) {
       block = new Map();
       blocks.push(block);
-      give(block, name, '', m![4]!);
+      parts = open(block, name, '', m![4]!, problems);
     } else if (name !== undefined && m![2] === undefined && indented && block) {
-      give(block, name, `block ${blocks.length}, ${name}`, m![4]!);
+      parts = open(block, name, `block ${blocks.length}, ${name}`, m![4]!, problems);
     } else if (turn) {
       block = undefined;
       parts = [turn[1]!];
       rotate.push(parts);
     } else if (end) {
       block = undefined;
-      give(last, end[1]!, end[1]!, end[2]!);
+      parts = open(last, end[1]!, end[1]!, end[2]!, problems);
     } else if (answer) {
       block = undefined;
       const id = answer[1]!;
-      if (checks.includes(id)) give(answers, id, `answer ${id}`, answer[2]!);
+      if (checks.includes(id)) parts = open(answers, id, `answer ${id}`, answer[2]!, problems);
       else {
-        problems.push(`answer ${id}: not in --checks`);
+        problems.push(`answer ${id}: ${NOT_ASKED}`);
         parts = [];
       }
     } else if (text.trimEnd() === 'No findings.') {
@@ -172,12 +193,7 @@ export function readReview(input: string, checks: readonly string[] = []): Read<
   const read = blocks.map((fields, i) => {
     const at = (name: string) => `block ${i + 1}, ${name}`;
     const get = (name: string) => valueOf(fields.get(name));
-    const fixed = <T extends string>(name: string, values: readonly T[]) => {
-      const value = get(name);
-      const found = choice(values, value);
-      if (value !== '' && found === undefined) problems.push(invalid(at(name), value, listOf(values)));
-      return found;
-    };
+    const fixed = fixedOf(get, at, problems);
     const threatModel = get('threat model');
     for (const name of FIELDS) {
       if (get(name) === '' && (name !== 'threat model' || get('lens').toLowerCase() === 'security')) problems.push(`${at(name)}: missing`);
@@ -207,8 +223,7 @@ export function readReview(input: string, checks: readonly string[] = []): Read<
   if (none && blocks.length > 0) problems.push(`No findings.: given with ${blocks.length} block${blocks.length === 1 ? '' : 's'}`);
   // A re-review says what it found in its answers, and a missing one is named above.
   if (!none && blocks.length === 0 && checks.length === 0) problems.push('No findings.: missing');
-  const checked = valueOf(last.get('Checked'));
-  if (checked === '') problems.push('Checked: missing');
+  if (valueOf(last.get('Checked')) === '') problems.push('Checked: missing');
   // An empty list is no `none`: the agent can have left out a file.
   const notRead = valueOf(last.get('Files not read'));
   if (notRead === '') problems.push('Files not read: missing');
@@ -217,7 +232,6 @@ export function readReview(input: string, checks: readonly string[] = []): Read<
   return done(problems, () => ({
     blocks: read,
     answers: [...answers].map(([id, text]) => ({ id, text: valueOf(text) })),
-    checked,
     // A comma in the parentheses of a reason ends no path.
     notRead: /^none\.?$/i.test(notRead) ? [] : notRead.split(/,\s*(?![^()]*\))/).map((p) => unwrap(p.trim())).filter((p) => p !== ''),
     rotate: seen,
@@ -226,7 +240,7 @@ export function readReview(input: string, checks: readonly string[] = []): Read<
 
 const VOTE_FIELDS = ['verdict', 'method', 'severity', 'evidence', 'trigger', 'test path', 'test result', 'test text', 'other defect'];
 const TEST_FIELDS = ['test path', 'test result', 'test text'];
-const OTHER = /^(?:Critical|High|Medium|Low) \S.*?(?::\d+(?:-\d+)? ".+"| "secret file"| \(secret file\)):\s*\S/i;
+const OTHER = /^(?:Critical|High|Medium|Low) \S.*?(?::\d+(?:-\d+)? ".+"| "secret file"| \(secret file\)):\s*\S/is;
 
 // The test file of a vote: the text beside the field name, then the lines below it less their common
 // indent, with their blank lines.
@@ -242,10 +256,23 @@ function testText(parts: string[] | undefined): string {
   return lines.join('\n');
 }
 
+// Takes the rotate: lines at the end of a test text out of it, in their full form: indented under the
+// test, they are still no part of it. One in the middle of the test is a line of the test.
+function rotatesAfter(test: string[]): string[][] {
+  const found: string[][] = [];
+  for (let line = test.at(-1)!; test.length > 1; line = test.at(-1)!) {
+    const value = ROTATE.exec(line)?.[1]!.trim();
+    if (line.trim() !== '' && (value === undefined || !ROTATE_VALUE.test(value))) break;
+    if (value !== undefined) found.unshift([value]);
+    test.pop();
+  }
+  return found;
+}
+
 // The vote of a verifier; method: the one of the command line.
 export function readVote(input: string, method: Method): Read<Vote> {
   const problems: string[] = [];
-  const fields = new Map<string, string[]>();
+  const fields: Fields = new Map();
   const rotate: string[][] = [];
   let parts: string[] | undefined;
   // In the test text, each indented or blank line is a part of the test, whatever it names.
@@ -258,13 +285,11 @@ export function readVote(input: string, method: Method): Read<Vote> {
       continue;
     }
     if (text.trim() === '') continue;
-    const m = /^\s*([a-z][a-z ]*?):(.*)$/.exec(text);
+    const m = /^\s*([a-z][a-z ]*?):(.*)$/s.exec(text);
     const turn = ROTATE.exec(text);
     if (m && VOTE_FIELDS.includes(m[1]!)) {
       const name = m[1]!;
-      parts = [m[2]!];
-      if (fields.has(name)) problems.push(`vote, ${name}: given twice`);
-      else fields.set(name, parts);
+      parts = open(fields, name, `vote, ${name}`, m[2]!, problems);
       inTest = name === 'test text';
     } else if (turn) {
       parts = [turn[1]!];
@@ -279,13 +304,10 @@ export function readVote(input: string, method: Method): Read<Vote> {
     }
   }
 
+  rotate.push(...rotatesAfter(fields.get('test text') ?? []));
+
   const get = (name: string) => (name === 'test text' ? testText(fields.get(name)) : valueOf(fields.get(name)));
-  const fixed = <T extends string>(name: string, values: readonly T[]) => {
-    const value = get(name);
-    const found = choice(values, value);
-    if (value !== '' && found === undefined) problems.push(invalid(`vote, ${name}`, value, listOf(values)));
-    return found;
-  };
+  const fixed = fixedOf(get, (name) => `vote, ${name}`, problems);
   const verdict = fixed('verdict', VERDICTS);
   const used = fixed('method', Object.values(METHODS));
   const severity = fixed('severity', SEVERITIES);
