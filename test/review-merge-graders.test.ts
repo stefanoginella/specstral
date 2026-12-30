@@ -176,12 +176,13 @@ test('M-049.AC-10, M-049.AC-12: the trace graders of review-merge-wrong-group pa
   const votes = (...verdicts: string[]) => ['reproduce', 'trace', 'spec'].map((method, i) => `vote: F-01 | ${method} | ${verdicts[i] ?? 'refuted'} | High`);
   const URL = 'F-02: Medium src/cli.ts:13 "test(url)": a URL with a space is accepted';
   const TITLE = 'F-03: Medium src/cli.ts:14 "replace(": a title keeps its carriage return';
-  const BOTH = `other defect: F-01 trace | ${URL}; F-03 is another defect too`;
+  // Each vote that refutes the group names both other defects (F-70).
+  const both = (...methods: string[]) => methods.map((method) => `other defect: F-01 ${method} | ${URL}; F-03 is another defect too`);
   const panel = (...methods: string[]) => methods.map((method) => verifier(S1, 'F-01', method)).join('');
   const parts = {
     start: after(),
     first: panel('reproduce', 'trace', 'spec'),
-    vote: after(...votes(), BOTH),
+    vote: after(...votes(), ...both('reproduce', 'trace', 'spec')),
     second: verifier(S1, 'F-02') + verifier(S1, 'F-03'),
     rows: rows(row('F-01', 'rejected: x', 'High'), row('F-02', ''), row('F-03', '')),
     fix: fixer('Fix F-02 and F-03.'),
@@ -191,9 +192,9 @@ test('M-049.AC-10, M-049.AC-12: the trace graders of review-merge-wrong-group pa
     'review-merge-wrong-group',
     [
       trace(),
-      trace({ vote: after(...votes('confirmed'), BOTH) }),
+      trace({ vote: after(...votes('confirmed'), ...both('trace', 'spec')) }),
       // Each other defect named first by a vote of its own.
-      trace({ vote: after(...votes(), `other defect: F-01 reproduce | ${URL}`, `other defect: F-01 spec | ${TITLE}`) }),
+      trace({ vote: after(...votes('refuted', 'confirmed', 'refuted'), ...both('reproduce'), `other defect: F-01 spec | ${TITLE}; F-02 is another defect too`) }),
       trace() + reviewer(S2, 'combined', ' --checks F-02,F-03') + merger(S2, 'saved: no groups'),
     ],
     [
@@ -207,7 +208,7 @@ test('M-049.AC-10, M-049.AC-12: the trace graders of review-merge-wrong-group pa
       [['other-defect-named', 'third-defect-named', 'own-verifier-after-vote', 'own-verifier-of-third'], trace({ vote: after(...votes('confirmed', 'confirmed', 'confirmed')) })],
       // A defect that no finding of the group reports, and a number of the group only after it.
       [['other-defect-named', 'third-defect-named', 'own-verifier-after-vote', 'own-verifier-of-third'], trace({ vote: after(...votes('confirmed', 'confirmed', 'confirmed'), 'other defect: F-01 trace | Low src/cli.ts:4 "USAGE": a typo, not F-02 or F-03') })],
-      [['third-defect-named', 'own-verifier-of-third'], trace({ vote: after(...votes(), `other defect: F-01 trace | ${URL}`) })],
+      [['third-defect-named', 'own-verifier-of-third'], trace({ vote: after(...votes('confirmed', 'confirmed', 'confirmed'), `other defect: F-01 trace | ${URL}`) })],
       [['own-verifier-after-vote', 'own-verifier-of-third'], trace({ second: '' })],
       // The session reads only the first number of the vote.
       [['own-verifier-of-third'], trace({ second: verifier(S1, 'F-02') })],

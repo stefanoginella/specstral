@@ -251,6 +251,8 @@ test('M-048.AC-12: the graders of review-result-resume pass when only the securi
   }
 });
 
+// The second finding is for M-049.AC-12 (M-049 F-47, F-71): a step with one finding gets no merger anyway, so only
+// with two does the no-merger-in-old-step grader of this case check the later commit.
 test('M-048.AC-12: the scaffold of review-result-later-commit saves the 2 findings of the combined reviewer, then makes one more commit of the unit that is no fix of them', () => {
   const root = scaffold('review-result-later-commit');
   const lines = listed(root);
