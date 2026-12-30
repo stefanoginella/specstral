@@ -1,6 +1,6 @@
 ---
 name: explorer
-description: Read-only agent: gathers code facts for a setup, baseline review, or triage, one per line with its source. Spawned by Specstral commands; not for direct use.
+description: Read-only agent that gathers code facts for a setup, baseline review, or triage, each with its source. Only Specstral commands spawn it.
 tools: Read, Grep, Glob, Bash
 ---
 

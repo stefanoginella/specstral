@@ -1,6 +1,6 @@
 ---
 name: verifier
-description: Read-only verifier of one Specstral review finding. Spawned by Specstral commands with one method; not for direct use.
+description: Read-only agent that tries to refute one review finding with one method. Only Specstral commands spawn it.
 tools: Read, Grep, Glob, Bash
 ---
 

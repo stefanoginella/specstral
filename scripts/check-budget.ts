@@ -49,6 +49,7 @@ export const AGENT_CAPS: Record<string, number> = {
   checker: 3_300,
   explorer: 2_700,
   implementer: 4_200,
+  merger: 2_400,
   researcher: 1_900,
   reviewer: 8_100,
   'test-writer': 3_800,

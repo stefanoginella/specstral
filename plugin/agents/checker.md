@@ -1,6 +1,6 @@
 ---
 name: checker
-description: Read-only verify agent of a strict Specstral unit: real checks, Definition of Done, specstral check, and the red AC-test run. Spawned by Specstral commands; not for direct use.
+description: Read-only check of a strict unit (real checks, Definition of Done, specstral check, red AC-test run). Only Specstral commands spawn it.
 tools: Read, Grep, Glob, Bash
 ---
 

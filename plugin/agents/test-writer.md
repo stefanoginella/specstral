@@ -1,6 +1,6 @@
 ---
 name: test-writer
-description: Writes and commits the AC tests of a Specstral unit before any code. Spawned by Specstral commands; not for direct use.
+description: Writes and commits the AC tests of a unit before any code. Only Specstral commands spawn it.
 tools: Read, Grep, Glob, Bash, Edit, Write
 ---
 

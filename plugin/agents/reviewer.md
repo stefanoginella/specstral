@@ -1,6 +1,6 @@
 ---
 name: reviewer
-description: Read-only review lens for a Specstral unit diff. Spawned by Specstral commands with a lens set; not for direct use.
+description: Read-only review of a diff with one lens set. Only Specstral commands spawn it.
 tools: Read, Grep, Glob, Bash
 ---
 

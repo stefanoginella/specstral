@@ -1,6 +1,6 @@
 ---
 name: implementer
-description: Implements one task, one fix round, or the open AC items of a lean Specstral unit until its checks pass. Spawned by Specstral commands; not for direct use.
+description: Implements one task, one fix round, or the open AC items of a lean unit until its checks pass. Only Specstral commands spawn it.
 tools: Read, Grep, Glob, Bash, Edit, Write
 ---
 
