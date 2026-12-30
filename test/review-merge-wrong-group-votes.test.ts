@@ -2,8 +2,10 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { caseGraders, evalBash, evalScaffold, kind, listed, passes, saved, vote } from './helpers.ts';
 
-// no-whole-group-refuted of review-merge-wrong-group on the real list of its scaffold: each verifier that refutes the
-// group has to name both real defects in its own vote (M-049 F-70). A vote is a verdict and its other defect.
+// no-whole-group-refuted of review-merge-wrong-group on the real list of its scaffold. A verifier refutes a group only
+// when its evidence refutes every text of it that it does not name as another defect (M-049.AC-10). The evidence here
+// refutes only F-01, so each refuted vote has to name both real defects itself (M-049 F-70).
+// A vote is a verdict and its other defect.
 type Vote = [verdict: string, other: string];
 const URL = 'F-02: Medium src/cli.ts:13 "\\S+/i.test(url)": a URL with a space in it is accepted';
 const TITLE = 'F-03: Medium src/cli.ts:14 "replace(/[ \\t\\n]+/g, \' \')": a title keeps its carriage return';
