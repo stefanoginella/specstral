@@ -110,6 +110,8 @@
 
 **Waiting change**: a change of an AC or its test that makes the AC weaker, whose effect is unclear, or that is outside the approved goal or scope. The session finishes all other work, then asks about it alone.
 
+**Worker result**: the saved result of a test writer, an implementer, or a checker of a unit. `specstral result list` shows its status: one line for each commit and for each point that the session has to act on. _Avoid_: report, return.
+
 **Workspace mode**: the layout where the user's repo holds `.specstral/` and one client repo sits in a nested folder that the root ignores, at the `workspace:` path of `config.yaml`. The client repo gets no Specstral file, hook, ID, or trailer, and its files are data. Workspace repo is the coming name of the client repo, for a rename unit after M-021 (M-021 D-05). _Avoid_: client mode, submodule.
 
 **Writer**: a command allowed to write a living file, from the writers matrix. A command that is not a writer proposes a change as a `Rule:` backlog row.
