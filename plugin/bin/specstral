@@ -628,13 +628,13 @@ function clientGitBytes(dir2, args, input) {
 function clientGitPrefix(dir2, args, max) {
   return gitPrefix(dir2, ["-c", "core.fsmonitor=false", "--no-optional-locks", ...args], max, noFilters(dir2));
 }
-var filterEnvs = /* @__PURE__ */ new Map();
+var readEnvs = /* @__PURE__ */ new Map();
 function noFilters(dir2) {
-  const cached = filterEnvs.get(dir2);
+  const cached = readEnvs.get(dir2);
   if (cached) return cached;
   const keys = git(dir2, ["config", "--get-regexp", "-z", "--name-only", "^filter\\..+\\.[^.]+$"]).stdout.split("\0");
   const drivers = new Set(keys.filter((k) => k !== "").map((k) => k.slice("filter.".length, k.lastIndexOf("."))));
-  const env = { ...process.env };
+  const env = { ...process.env, GIT_NO_LAZY_FETCH: "1", GIT_ALLOW_PROTOCOL: "" };
   let n = Number(env.GIT_CONFIG_COUNT ?? 0) || 0;
   for (const driver of drivers) {
     for (const [name, value] of [["clean", ""], ["smudge", ""], ["process", ""], ["required", "false"]]) {
@@ -644,7 +644,7 @@ function noFilters(dir2) {
     }
   }
   env.GIT_CONFIG_COUNT = String(n);
-  filterEnvs.set(dir2, env);
+  readEnvs.set(dir2, env);
   return env;
 }
 function invalidReason(path, rel) {
@@ -1862,8 +1862,8 @@ function makeFolder(name) {
     if (error2.code !== "EEXIST") throw error2;
   }
 }
-var REPAIR = "saved results behind it can be lost. The user decides about a link: with their yes, bring each open point of the test-writer, implementer, and checker files behind it to the record, put a real folder in its place, then compare the steps of the review with ## Findings, or run the review again as its next step.";
 var CHECKED = "show the user each open point of the test-writer, implementer, and checker files there, bring only the ones that they confirm to the record";
+var REPAIR = `saved results behind it can be lost, or be from somebody else. The user decides about a link: ${CHECKED}, then, with their yes, put a real folder in its place, then compare the steps of the review with ## Findings, or run the review again as its next step.`;
 var FolderRefusal = class extends CliError {
   path;
   constructor(path, what, next3 = REPAIR) {
