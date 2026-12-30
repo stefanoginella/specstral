@@ -4,14 +4,14 @@ import { CliError, refuse } from '../issues.ts';
 import { parseDoc } from '../markdown.ts';
 import { isSlug, type Project, type Unit } from '../project.ts';
 import { inResultsFolder, readResultsFolder, resultsFolder, writeWhole } from './folder.ts';
-import { CONFIDENCES, METHOD_NAMES, VERDICTS, type Block, type Method, type Review, type Vote } from './form.ts';
+import { CONFIDENCES, METHOD_NAMES, VERDICTS, type Block, type Groups, type Method, type Review, type Vote } from './form.ts';
 import { recordLines } from './record.ts';
 import { clean, cleanLines, cleaned } from './redact.ts';
 
 // The saved results of one unit (.specstral/architecture/review-results.md ## Numbers and findings
-// that come back, ## Files): state.json, which only the CLI reads, and one Markdown file per finding
-// and per vote, which the agents read. Each text is redacted and escaped before it is stored, so the
-// output of the state needs neither.
+// that come back, ## Files; finding-groups.md ## State and files): state.json, which only the CLI reads,
+// and one Markdown file per finding and per vote, which the agents read. Each text is redacted and escaped
+// before it is stored, so the output of the state needs neither.
 
 const STATE = 'state.json';
 
@@ -51,7 +51,7 @@ export interface SavedVote {
 // The result of one agent, in the order in which they were saved.
 export interface Saved {
   step: string;
-  // `reviewer 'correctness'` or `verifier F-03 trace`.
+  // `reviewer 'correctness'`, `verifier F-03 trace`, or `merger`.
   agent: string;
   // The commits that were HEAD at the save: of the project, and of the client repo in workspace mode.
   head: string;
@@ -62,6 +62,8 @@ export interface Saved {
   notRead: string[];
   rotate: string[];
   vote?: SavedVote;
+  // Only of a merger: the findings of each group, the main one first.
+  groups?: string[][];
 }
 
 export interface State {
@@ -103,6 +105,7 @@ export interface Results {
 // The `agent` of a result.
 const reviewer = (lensSet: string) => `reviewer '${lensSet}'`;
 const verifier = (finding: string, method: Method) => `verifier ${finding} ${method}`;
+const MERGER = 'merger';
 
 // The form of a loaded state. A cloned repo can track a crafted one: an ID from it becomes a file name,
 // and a step goes into a `Next:` command that agents follow. So each value that the code uses is checked
@@ -157,7 +160,7 @@ const isVote = shape<Required<SavedVote>>({
 });
 const isSaved = shape<Required<Saved>>({
   step: isStep,
-  // Its form depends on the vote (agentFits).
+  // Its form depends on the vote and the groups (agentFits).
   agent: isText,
   head: (v) => v === 'none' || isCommit(v),
   client: optional(isCommit),
@@ -166,8 +169,12 @@ const isSaved = shape<Required<Saved>>({
   notRead: listOf(isText),
   rotate: listOf(isText),
   vote: optional(isVote),
+  groups: optional(listOf(listOf(isId))),
 });
-const agentFits = ({ agent, vote }: Saved) => (vote ? agent === verifier(vote.finding, vote.method) : isReviewer(agent));
+function agentFits({ agent, vote, groups }: Saved): boolean {
+  if (groups) return agent === MERGER && vote === undefined;
+  return vote ? agent === verifier(vote.finding, vote.method) : isReviewer(agent);
+}
 const isState = shape<State>({
   version: oneOf([1]),
   results: listOf((v) => isSaved(v) && agentFits(v as Saved)),
@@ -175,10 +182,29 @@ const isState = shape<State>({
   tries: listOf(shape<State['tries'][number]>({ step: isStep, agent: isReviewer, files: listOf(isText) })),
 });
 
+// The saved groups of a step.
+export const groupsOf = ({ results }: State, step: string): string[][] | undefined => results.find((r) => r.step === step && r.groups)?.groups;
+
+// Why a finding can be in no group of the step; undefined when it can.
+export function groupProblem({ findings }: State, step: string, id: string): string | undefined {
+  const finding = findings.find((f) => f.id === id);
+  if (finding?.reports[0]!.step !== step) return `is no finding that the step ${step} saved first`;
+  return finding.rejected === undefined ? undefined : 'is rejected for its quote';
+}
+
+// A step has one merger result, and each finding of its groups can be there and is in one of them, once.
+function groupsFit(state: State): boolean {
+  const mergers = state.results.filter((r) => r.groups);
+  return new Set(mergers.map((r) => r.step)).size === mergers.length && mergers.every(({ step, groups }) => {
+    const ids = groups!.flat();
+    return groups!.every((g) => g.length > 1) && new Set(ids).size === ids.length && ids.every((id) => groupProblem(state, step, id) === undefined);
+  });
+}
+
 // Each finding has its own ID, and each finding and report that a result names is there.
 function idsFit({ findings, results }: State): boolean {
   const byId = new Map(findings.map((f) => [f.id, f]));
-  return byId.size === findings.length && results.every((r) => r.again.every((a) => byId.get(a.finding)?.reports[a.report] !== undefined) && (r.vote === undefined || byId.has(r.vote.finding)));
+  return byId.size === findings.length && results.every((r) => r.again.every((a) => byId.get(a.finding)?.reports[a.report] !== undefined) && (r.vote === undefined || byId.has(r.vote.finding)) && (r.groups ?? []).flat().every((id) => byId.has(id)));
 }
 
 function parseState(text: string): State | string {
@@ -195,7 +221,8 @@ function parseState(text: string): State | string {
   // Its texts can come from another writer than this module, and an unknown key is dropped.
   const { version, results, findings, tries } = data as State;
   const state = cleaned<State>({ version, results, findings, tries });
-  return idsFit(state) ? state : 'is damaged: a finding ID is there twice, or names no finding.';
+  if (!idsFit(state)) return 'is damaged: a finding ID is there twice, or names no finding.';
+  return groupsFit(state) ? state : 'is damaged: the groups of a step do not fit its findings, or are there twice.';
 }
 
 // Reads the state file of the working directory, which is the results folder of the unit.
@@ -366,4 +393,17 @@ export function saveVote({ state, files }: Results, source: Source, finding: str
       otherDefect: all.otherDefect,
     },
   });
+}
+
+// Adds the groups of a merger and returns them as saved. The main finding of a group has the highest
+// severity, and of equal ones the lowest number.
+export function saveGroups({ state }: Results, source: Source, { groups, rotate }: Groups): string[][] {
+  const byNumber = (a: string, b: string) => Number(a.slice(2)) - Number(b.slice(2));
+  const rank = (id: string) => SEVERITIES.indexOf(state.findings.find((f) => f.id === id)!.severity);
+  const sorted = groups.map((ids) => {
+    const main = [...ids].sort((a, b) => rank(a) - rank(b) || byNumber(a, b))[0]!;
+    return [main, ...ids.filter((id) => id !== main).sort(byNumber)];
+  }).sort(([a], [b]) => byNumber(a!, b!));
+  state.results.push({ ...source, agent: MERGER, again: [], answers: [], notRead: [], rotate: cleaned(rotate), groups: sorted });
+  return sorted;
 }

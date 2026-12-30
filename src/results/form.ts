@@ -1,11 +1,12 @@
 import { METHODS } from '../baseline/record.ts';
 import { SEVERITIES, type Severity } from '../baseline/state.ts';
 
-// The reader of the two result forms of `specstral result add`: plugin/agents/reviewer.md ## Return
+// The reader of the three result forms of `specstral result add`: plugin/agents/reviewer.md ## Return
 // and plugin/agents/verifier.md ## Return, with the variations and the problem lines of
-// .specstral/architecture/review-results.md ## Verb, ## Output of add. Each text that has no place in
-// the form is a problem, so that no part of a finding is lost without a notice. The texts and the
-// problem lines are as the agent wrote them: the caller redacts them, then escapes control characters.
+// .specstral/architecture/review-results.md ## Verb, ## Output of add, and the groups of
+// .specstral/architecture/finding-groups.md ## Verb, ## Refusals. Each text that has no place in the form
+// is a problem, so that no part of a finding is lost without a notice. The texts and the problem lines are
+// as the agent wrote them: the caller redacts them, then escapes control characters.
 
 // The lens names of plugin/agents/reviewer.md ## Lenses.
 export const LENSES = ['spec/intent', 'correctness', 'security', 'simplicity', 'test quality', 'performance', 'UI/a11y', 'data/API contract', 'agent instructions', 'documentation quality'] as const;
@@ -53,8 +54,15 @@ export interface Vote {
   evidence: string;
   trigger?: string;
   test?: { path: string; result: string; text: string };
-  // `<severity> <file:line> "<quote>": <one line>`; left out for `none`.
+  // `<severity> <file:line> "<quote>": <one line>`, after `F-11: ` when it names a finding of the group;
+  // left out for `none`.
   otherDefect?: string;
+  rotate: string[];
+}
+
+export interface Groups {
+  // The findings of each group, in the order of the input.
+  groups: string[][];
   rotate: string[];
 }
 
@@ -240,7 +248,7 @@ export function readReview(input: string, checks: readonly string[] = []): Read<
 
 const VOTE_FIELDS = ['verdict', 'method', 'severity', 'evidence', 'trigger', 'test path', 'test result', 'test text', 'other defect'];
 const TEST_FIELDS = ['test path', 'test result', 'test text'];
-const OTHER = /^(?:Critical|High|Medium|Low) \S.*?(?::\d+(?:-\d+)? ".+"| "secret file"| \(secret file\)):\s*\S/is;
+const OTHER = /^(?:F-\d{2,6}: )?(?:Critical|High|Medium|Low) \S.*?(?::\d+(?:-\d+)? ".+"| "secret file"| \(secret file\)):\s*\S/is;
 
 // The test file of a vote: the text beside the field name, then the lines below it less their common
 // indent, with their blank lines.
@@ -319,7 +327,7 @@ export function readVote(input: string, method: Method): Read<Vote> {
   if (result !== '' && !/^(?:red|green):\s*\S/i.test(result)) problems.push(invalid('vote, test result', result, 'red: <output> or green: <output>'));
   const other = get('other defect');
   const noOther = /^none\.?$/i.test(other);
-  if (other !== '' && !noOther && !OTHER.test(other)) problems.push(invalid('vote, other defect', other, 'none or <severity> <file:line> "<quote>": <one line>'));
+  if (other !== '' && !noOther && !OTHER.test(other)) problems.push(invalid('vote, other defect', other, 'none or [F-##: ]<severity> <file:line> "<quote>": <one line>'));
   const seen = rotateOf(rotate, problems);
 
   return done(problems, () => ({
@@ -332,4 +340,60 @@ export function readVote(input: string, method: Method): Read<Vote> {
     ...(noOther ? {} : { otherDefect: other }),
     rotate: seen,
   }));
+}
+
+const GROUP_IDS = /^F-\d{2,6}(?:\s*,\s*F-\d{2,6})*$/;
+
+// The groups of a merger; problemOf: why a finding can be in no group of the step, undefined when it can.
+export function readGroups(input: string, problemOf: (id: string) => string | undefined): Read<Groups> {
+  const problems: string[] = [];
+  const groups: string[][] = [];
+  const rotate: string[][] = [];
+  let none = false;
+  // The parts of the rotate: line that an indented line goes on with.
+  let parts: string[] | undefined;
+
+  for (const { n, text } of linesOf(input)) {
+    if (text.trim() === '') continue;
+    const turn = ROTATE.exec(text);
+    if (turn) {
+      parts = [turn[1]!];
+      rotate.push(parts);
+      continue;
+    }
+    if (parts && /^\s/.test(text)) {
+      parts.push(text);
+      continue;
+    }
+    parts = undefined;
+    if (text.trimEnd() === 'No groups.') {
+      if (none) problems.push('No groups.: given twice');
+      none = true;
+      continue;
+    }
+    const value = /^group:(.*)$/s.exec(text)?.[1];
+    const given = value === undefined ? '' : valueOf([value]);
+    const ids = GROUP_IDS.test(given) ? given.split(/\s*,\s*/) : [];
+    if (ids.length === 0) problems.push(`line ${n}: is no "group: F-##, F-##" line`);
+    // A group with another form keeps its place in the count.
+    if (value !== undefined) groups.push(ids);
+    const at = `group ${groups.length}`;
+    for (const [i, id] of ids.entries()) {
+      if (ids.indexOf(id) < i) {
+        problems.push(`${at}, ${id}: given twice`);
+        continue;
+      }
+      const problem = problemOf(id);
+      if (problem !== undefined) problems.push(`${at}, ${id}: ${problem}`);
+      const other = groups.findIndex((g) => g.includes(id)) + 1;
+      if (other < groups.length) problems.push(`${at}, ${id}: is in group ${other} too`);
+    }
+    if (new Set(ids).size === 1) problems.push(`${at}: names 1 finding, at least 2`);
+  }
+
+  if (none && groups.length > 0) problems.push(`No groups.: given with ${groups.length} group${groups.length === 1 ? '' : 's'}`);
+  if (!none && groups.length === 0) problems.push('No groups.: missing');
+  const seen = rotateOf(rotate, problems);
+
+  return done(problems, () => ({ groups, rotate: seen }));
 }

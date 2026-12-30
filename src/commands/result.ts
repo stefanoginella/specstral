@@ -4,15 +4,15 @@ import { writableProject } from '../context.ts';
 import { currentBranch, git, head, worktrees } from '../git.ts';
 import { CliError, refuse, usage } from '../issues.ts';
 import { Project, SLUG_MAX, findRoot, isSlug, type Unit } from '../project.ts';
-import { CONFIDENCES, LENS_SETS, METHOD_NAMES, NOT_ASKED, readReview, readVote, type Method, type Vote } from '../results/form.ts';
+import { CONFIDENCES, LENS_SETS, METHOD_NAMES, NOT_ASKED, readGroups, readReview, readVote, type Method, type Vote } from '../results/form.ts';
 import { ResultQuotes, checkAnswers, checkFindings, checkVote, type Miss } from '../results/quotes.ts';
 import { clean, cleanLines } from '../results/redact.ts';
 import { resultsFolder } from '../results/folder.ts';
-import { Damaged, damagedRefusal, isAsked, isId, isSecondTry, loadState, noteTry, saveReview, saveVote, updateResults, type Finding, type Report, type Source, type State } from '../results/state.ts';
+import { Damaged, damagedRefusal, groupProblem, groupsOf, isAsked, isId, isSecondTry, loadState, noteTry, saveGroups, saveReview, saveVote, updateResults, type Finding, type Report, type Source, type State } from '../results/state.ts';
 import { clientGit, readWorkspace, shellWord, type Workspace } from '../workspace.ts';
 
-// `specstral result` (.specstral/architecture/review-results.md): the result of a reviewer or a verifier
-// of a unit review, saved in files, with one short line for the session.
+// `specstral result` (.specstral/architecture/review-results.md, finding-groups.md): the result of a
+// reviewer, a verifier, or the merger of a unit review, saved in files, with one short line for the session.
 
 // A refusal with one line per problem.
 function refusal(rule: string, what: string, problems: string[], next: string): CliError {
@@ -114,6 +114,21 @@ function addVote(project: Project, unit: Unit, step: string, finding: string, me
   return own(vote.verdict);
 }
 
+function addGroups(project: Project, unit: Unit, step: string): string {
+  const input = readFileSync(0, 'utf8');
+  const source = { step, ...commits(project.root, readWorkspace(project)) };
+  const own = (groups: string[][]) => `saved: ${groups.map(([main, ...others]) => `${main} with ${others.join(', ')}`).join('; ') || 'no groups'}`;
+  // Each refusal is thrown, so that nothing is written.
+  return updateResults(project, unit, (results) => {
+    const first = groupsOf(results.state, step);
+    // Before the form: the result is there, so the agent has nothing to correct.
+    if (first) throw refuse('result-merger', `the step ${step} has saved groups already, and one merger counts.`, `return this line of the saved groups as your whole result: ${own(first)}`);
+    const read = readGroups(input, (id) => groupProblem(results.state, step, id));
+    if ('problems' in read) throw formRefusal(read.problems);
+    return own(saveGroups(results, source, read.result));
+  });
+}
+
 // The fields of an output line. A `|` in a field is escaped, so that no text of an agent and no file name
 // adds a field, and the session copies it into a table row as it is.
 const line = (...fields: string[]) => fields.map((f) => f.replaceAll('|', '\\|')).join(' | ');
@@ -190,6 +205,14 @@ function verifierArgs([finding, name, ...extra]: string[], checks: string | unde
   return (project, unit, step) => addVote(project, unit, step, finding, method);
 }
 
+function mergerArgs(extra: string[], checks: string | undefined): Add {
+  noExtra(extra);
+  if (checks !== undefined) throw usage('--checks is an option of reviewer, not of merger.');
+  return addGroups;
+}
+
+const AGENTS = new Map([['reviewer', reviewerArgs], ['verifier', verifierArgs], ['merger', mergerArgs]]);
+
 function checkUnitStep(id: string, step: string): void {
   if (!/^[MQ]-\d{3,}$/.test(id)) throw usage(`"${clean(id)}" is not a milestone or quick ID.`);
   if (!isSlug(step)) throw usage(`the step "${clean(step)}" is no lowercase slug of at most ${SLUG_MAX} characters, for example review-1.`);
@@ -214,10 +237,11 @@ function runList(argv: string[], cwd: string): string {
 function runAdd(argv: string[], cwd: string): string {
   const { positionals, checks } = parse(argv, ['checks']);
   const [id, step, agent, ...rest] = positionals;
-  if (id === undefined || step === undefined || agent === undefined) throw usage("result add needs <ID> <step>, then reviewer '<lens set>' or verifier <F-##> <method>.");
+  if (id === undefined || step === undefined || agent === undefined) throw usage("result add needs <ID> <step>, then reviewer '<lens set>', verifier <F-##> <method>, or merger.");
   checkUnitStep(id, step);
-  if (agent !== 'reviewer' && agent !== 'verifier') throw usage(`"${clean(agent)}" is no agent of result add: reviewer, verifier.`);
-  const add = agent === 'reviewer' ? reviewerArgs(rest, checks) : verifierArgs(rest, checks);
+  const argsOf = AGENTS.get(agent);
+  if (!argsOf) throw usage(`"${clean(agent)}" is no agent of result add: ${[...AGENTS.keys()].join(', ')}.`);
+  const add = argsOf(rest, checks);
   refuseTemporary(findRoot(cwd), id);
   const project = writableProject(cwd);
   try {

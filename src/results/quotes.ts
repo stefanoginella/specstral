@@ -129,7 +129,7 @@ export function checkAnswers(answers: Review['answers'], quotes: ResultQuotes): 
 }
 
 // The location of an `other defect:` that has no line, which only a secret file can have.
-const OTHER_SECRET = /^\S+ ([^\s"][^"]*?)(?:(?<!:\d+(?:-\d+)?[`:]?) "secret file"| \(secret file\)):/;
+const OTHER_SECRET = /^(?:F-\d{2,6}: )?\S+ ([^\s"][^"]*?)(?:(?<!:\d+(?:-\d+)?[`:]?) "secret file"| \(secret file\)):/;
 
 // The wrong quotes of a vote.
 export function checkVote({ evidence, trigger = '', otherDefect = '' }: Vote, quotes: ResultQuotes): Miss[] {

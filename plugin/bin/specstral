@@ -3592,7 +3592,7 @@ function readReview(input, checks = []) {
 }
 var VOTE_FIELDS = ["verdict", "method", "severity", "evidence", "trigger", "test path", "test result", "test text", "other defect"];
 var TEST_FIELDS = ["test path", "test result", "test text"];
-var OTHER2 = /^(?:Critical|High|Medium|Low) \S.*?(?::\d+(?:-\d+)? ".+"| "secret file"| \(secret file\)):\s*\S/is;
+var OTHER2 = /^(?:F-\d{2,6}: )?(?:Critical|High|Medium|Low) \S.*?(?::\d+(?:-\d+)? ".+"| "secret file"| \(secret file\)):\s*\S/is;
 function testText(parts) {
   const [first2 = "", ...rest] = parts ?? [];
   const indents = rest.filter((l) => l.trim() !== "").map((l) => /^\s*/.exec(l)[0]);
@@ -3659,7 +3659,7 @@ function readVote(input, method) {
   if (result !== "" && !/^(?:red|green):\s*\S/i.test(result)) problems.push(invalid("vote, test result", result, "red: <output> or green: <output>"));
   const other = get2("other defect");
   const noOther = /^none\.?$/i.test(other);
-  if (other !== "" && !noOther && !OTHER2.test(other)) problems.push(invalid("vote, other defect", other, 'none or <severity> <file:line> "<quote>": <one line>'));
+  if (other !== "" && !noOther && !OTHER2.test(other)) problems.push(invalid("vote, other defect", other, 'none or [F-##: ]<severity> <file:line> "<quote>": <one line>'));
   const seen = rotateOf(rotate, problems);
   return done(problems, () => ({
     verdict,
@@ -3671,6 +3671,54 @@ function readVote(input, method) {
     ...noOther ? {} : { otherDefect: other },
     rotate: seen
   }));
+}
+var GROUP_IDS = /^F-\d{2,6}(?:\s*,\s*F-\d{2,6})*$/;
+function readGroups(input, problemOf) {
+  const problems = [];
+  const groups = [];
+  const rotate = [];
+  let none = false;
+  let parts;
+  for (const { n, text } of linesOf(input)) {
+    if (text.trim() === "") continue;
+    const turn = ROTATE.exec(text);
+    if (turn) {
+      parts = [turn[1]];
+      rotate.push(parts);
+      continue;
+    }
+    if (parts && /^\s/.test(text)) {
+      parts.push(text);
+      continue;
+    }
+    parts = void 0;
+    if (text.trimEnd() === "No groups.") {
+      if (none) problems.push("No groups.: given twice");
+      none = true;
+      continue;
+    }
+    const value = /^group:(.*)$/s.exec(text)?.[1];
+    const given = value === void 0 ? "" : valueOf([value]);
+    const ids2 = GROUP_IDS.test(given) ? given.split(/\s*,\s*/) : [];
+    if (ids2.length === 0) problems.push(`line ${n}: is no "group: F-##, F-##" line`);
+    if (value !== void 0) groups.push(ids2);
+    const at = `group ${groups.length}`;
+    for (const [i, id] of ids2.entries()) {
+      if (ids2.indexOf(id) < i) {
+        problems.push(`${at}, ${id}: given twice`);
+        continue;
+      }
+      const problem = problemOf(id);
+      if (problem !== void 0) problems.push(`${at}, ${id}: ${problem}`);
+      const other = groups.findIndex((g) => g.includes(id)) + 1;
+      if (other < groups.length) problems.push(`${at}, ${id}: is in group ${other} too`);
+    }
+    if (new Set(ids2).size === 1) problems.push(`${at}: names 1 finding, at least 2`);
+  }
+  if (none && groups.length > 0) problems.push(`No groups.: given with ${groups.length} group${groups.length === 1 ? "" : "s"}`);
+  if (!none && groups.length === 0) problems.push("No groups.: missing");
+  const seen = rotateOf(rotate, problems);
+  return done(problems, () => ({ groups, rotate: seen }));
 }
 
 // src/results/quotes.ts
@@ -3754,7 +3802,7 @@ function checkAnswers(answers, quotes) {
     misses: checked.flatMap(({ id, wrong }) => wrong.map((w) => missOf(`answer ${id}`, w)))
   };
 }
-var OTHER_SECRET = /^\S+ ([^\s"][^"]*?)(?:(?<!:\d+(?:-\d+)?[`:]?) "secret file"| \(secret file\)):/;
+var OTHER_SECRET = /^(?:F-\d{2,6}: )?\S+ ([^\s"][^"]*?)(?:(?<!:\d+(?:-\d+)?[`:]?) "secret file"| \(secret file\)):/;
 function checkVote({ evidence, trigger = "", otherDefect = "" }, quotes) {
   const cited = OTHER_SECRET.exec(otherDefect)?.[1];
   const path = cited === void 0 ? void 0 : quotes.path(unwrap(cited));
@@ -3896,6 +3944,7 @@ var Damaged = class {
 };
 var reviewer = (lensSet) => `reviewer '${lensSet}'`;
 var verifier = (finding, method) => `verifier ${finding} ${method}`;
+var MERGER = "merger";
 var isText = (v) => typeof v === "string";
 var MAX_NUMBER = 999999;
 var isId = (v) => typeof v === "string" && /^F-\d{2,6}$/.test(v);
@@ -3940,7 +3989,7 @@ var isVote = shape({
 });
 var isSaved = shape({
   step: isStep,
-  // Its form depends on the vote (agentFits).
+  // Its form depends on the vote and the groups (agentFits).
   agent: isText,
   head: (v) => v === "none" || isCommit2(v),
   client: optional(isCommit2),
@@ -3948,18 +3997,35 @@ var isSaved = shape({
   answers: listOf2(shape({ id: isAsked, text: isText })),
   notRead: listOf2(isText),
   rotate: listOf2(isText),
-  vote: optional(isVote)
+  vote: optional(isVote),
+  groups: optional(listOf2(listOf2(isId)))
 });
-var agentFits = ({ agent, vote }) => vote ? agent === verifier(vote.finding, vote.method) : isReviewer(agent);
+function agentFits({ agent, vote, groups }) {
+  if (groups) return agent === MERGER && vote === void 0;
+  return vote ? agent === verifier(vote.finding, vote.method) : isReviewer(agent);
+}
 var isState = shape({
   version: oneOf2([1]),
   results: listOf2((v) => isSaved(v) && agentFits(v)),
   findings: listOf2(isFinding),
   tries: listOf2(shape({ step: isStep, agent: isReviewer, files: listOf2(isText) }))
 });
+var groupsOf2 = ({ results }, step) => results.find((r) => r.step === step && r.groups)?.groups;
+function groupProblem({ findings }, step, id) {
+  const finding = findings.find((f) => f.id === id);
+  if (finding?.reports[0].step !== step) return `is no finding that the step ${step} saved first`;
+  return finding.rejected === void 0 ? void 0 : "is rejected for its quote";
+}
+function groupsFit(state) {
+  const mergers = state.results.filter((r) => r.groups);
+  return new Set(mergers.map((r) => r.step)).size === mergers.length && mergers.every(({ step, groups }) => {
+    const ids2 = groups.flat();
+    return groups.every((g) => g.length > 1) && new Set(ids2).size === ids2.length && ids2.every((id) => groupProblem(state, step, id) === void 0);
+  });
+}
 function idsFit({ findings, results }) {
   const byId2 = new Map(findings.map((f) => [f.id, f]));
-  return byId2.size === findings.length && results.every((r) => r.again.every((a) => byId2.get(a.finding)?.reports[a.report] !== void 0) && (r.vote === void 0 || byId2.has(r.vote.finding)));
+  return byId2.size === findings.length && results.every((r) => r.again.every((a) => byId2.get(a.finding)?.reports[a.report] !== void 0) && (r.vote === void 0 || byId2.has(r.vote.finding)) && (r.groups ?? []).flat().every((id) => byId2.has(id)));
 }
 function parseState(text) {
   let data;
@@ -3974,7 +4040,8 @@ function parseState(text) {
   if (!isState(data)) return "is damaged: a value is missing or has a wrong form.";
   const { version: version2, results, findings, tries } = data;
   const state = cleaned({ version: version2, results, findings, tries });
-  return idsFit(state) ? state : "is damaged: a finding ID is there twice, or names no finding.";
+  if (!idsFit(state)) return "is damaged: a finding ID is there twice, or names no finding.";
+  return groupsFit(state) ? state : "is damaged: the groups of a step do not fit its findings, or are there twice.";
 }
 function readState(id) {
   try {
@@ -4113,6 +4180,16 @@ function saveVote({ state, files: files2 }, source, finding, method, vote) {
       otherDefect: all.otherDefect
     }
   });
+}
+function saveGroups({ state }, source, { groups, rotate }) {
+  const byNumber2 = (a, b) => Number(a.slice(2)) - Number(b.slice(2));
+  const rank2 = (id) => SEVERITIES.indexOf(state.findings.find((f) => f.id === id).severity);
+  const sorted = groups.map((ids2) => {
+    const main2 = [...ids2].sort((a, b) => rank2(a) - rank2(b) || byNumber2(a, b))[0];
+    return [main2, ...ids2.filter((id) => id !== main2).sort(byNumber2)];
+  }).sort(([a], [b]) => byNumber2(a, b));
+  state.results.push({ ...source, agent: MERGER, again: [], answers: [], notRead: [], rotate: cleaned(rotate), groups: sorted });
+  return sorted;
 }
 
 // src/results/rows.ts
@@ -5642,6 +5719,18 @@ function addVote(project, unit, step, finding, method) {
   });
   return own(vote.verdict);
 }
+function addGroups(project, unit, step) {
+  const input = readFileSync15(0, "utf8");
+  const source = { step, ...commits(project.root, readWorkspace(project)) };
+  const own = (groups) => `saved: ${groups.map(([main2, ...others]) => `${main2} with ${others.join(", ")}`).join("; ") || "no groups"}`;
+  return updateResults(project, unit, (results) => {
+    const first2 = groupsOf2(results.state, step);
+    if (first2) throw refuse("result-merger", `the step ${step} has saved groups already, and one merger counts.`, `return this line of the saved groups as your whole result: ${own(first2)}`);
+    const read2 = readGroups(input, (id) => groupProblem(results.state, step, id));
+    if ("problems" in read2) throw formRefusal(read2.problems);
+    return own(saveGroups(results, source, read2.result));
+  });
+}
 var line = (...fields) => fields.map((f) => f.replaceAll("|", "\\|")).join(" | ");
 var wrongCitation = (wrong) => wrong.length === 0 ? [] : [`wrong citation: ${[...new Set(wrong)].join(", ")}`];
 function findingLine(f) {
@@ -5702,6 +5791,12 @@ function verifierArgs([finding, name, ...extra], checks) {
   if (checks !== void 0) throw usage("--checks is an option of reviewer, not of verifier.");
   return (project, unit, step) => addVote(project, unit, step, finding, method);
 }
+function mergerArgs(extra, checks) {
+  noExtra(extra);
+  if (checks !== void 0) throw usage("--checks is an option of reviewer, not of merger.");
+  return addGroups;
+}
+var AGENTS = /* @__PURE__ */ new Map([["reviewer", reviewerArgs], ["verifier", verifierArgs], ["merger", mergerArgs]]);
 function checkUnitStep(id, step) {
   if (!/^[MQ]-\d{3,}$/.test(id)) throw usage(`"${clean(id)}" is not a milestone or quick ID.`);
   if (!isSlug(step)) throw usage(`the step "${clean(step)}" is no lowercase slug of at most ${SLUG_MAX} characters, for example review-1.`);
@@ -5723,10 +5818,11 @@ function runList(argv2, cwd2) {
 function runAdd(argv2, cwd2) {
   const { positionals, checks } = parse(argv2, ["checks"]);
   const [id, step, agent, ...rest] = positionals;
-  if (id === void 0 || step === void 0 || agent === void 0) throw usage("result add needs <ID> <step>, then reviewer '<lens set>' or verifier <F-##> <method>.");
+  if (id === void 0 || step === void 0 || agent === void 0) throw usage("result add needs <ID> <step>, then reviewer '<lens set>', verifier <F-##> <method>, or merger.");
   checkUnitStep(id, step);
-  if (agent !== "reviewer" && agent !== "verifier") throw usage(`"${clean(agent)}" is no agent of result add: reviewer, verifier.`);
-  const add2 = agent === "reviewer" ? reviewerArgs(rest, checks) : verifierArgs(rest, checks);
+  const argsOf2 = AGENTS.get(agent);
+  if (!argsOf2) throw usage(`"${clean(agent)}" is no agent of result add: ${[...AGENTS.keys()].join(", ")}.`);
+  const add2 = argsOf2(rest, checks);
   refuseTemporary(findRoot(cwd2), id);
   const project = writableProject(cwd2);
   try {
@@ -9000,6 +9096,7 @@ var USAGE = `Usage:
   specstral quote < lines "[<base>:]<file>:<line> <quote>"
   specstral result add <ID> <step> reviewer '<lens set>' [--checks F-##,F-##] < result
   specstral result add <ID> <step> verifier <F-##> <any|reproduce|trace|spec> < result
+  specstral result add <ID> <step> merger < groups
   specstral result list <ID> <step>
   specstral target [<arg>]
   specstral baseline <scan|units|lookup|next|record|report> [<path>] [--budget <n>] [--all-lenses] [--max <n>] [--input <file>]
