@@ -10,7 +10,7 @@ import { escapeControl, refuse, usage, type Issue } from '../issues.ts';
 import { contentLines, findSection, list, parseDoc, scalar, type Doc } from '../markdown.ts';
 import { parseUnitName, type Project, type Unit } from '../project.ts';
 import { refuseLinkedFile, removeResults, resultsFolder } from '../results/folder.ts';
-import { findingRowIssues } from '../results/rows.ts';
+import { ROW_RULES, rowIssues } from '../results/rows.ts';
 import { STATES } from '../schema.ts';
 import { clientBranch, clientChanges, clientDefault, clientGit, hasClientBranch, listedClientCommits, readWorkspace, refusedConfig, shellWord, unknownDefault, workspacePrefix } from '../workspace.ts';
 import type { CheckResult } from './check.ts';
@@ -99,11 +99,15 @@ function acTestsDone(project: Project, unit: Unit, doc: Doc): void {
   if (first) throw refuse('tamper', issues.map((i) => `${i.path}: ${i.message}`).join(' '), `${first.next} Run specstral check ${id} for the list.`);
 }
 
-// A saved finding with no row in the record is a lost finding
-// (.specstral/architecture/review-results.md ## Check and release).
-function findingRowsDone(project: Project, unit: Unit): void {
-  const errors = findingRowIssues(project, unit).filter((i) => i.level === 'error');
-  if (errors.length > 0) throw refuse('finding-row', errors.map((i) => `${i.path}: ${i.message}`).join(' '), [...new Set(errors.map((i) => i.next))].join(' '));
+// A saved finding with no row in the record is a lost finding, and so is a failed check of the last checker
+// result (.specstral/architecture/review-results.md ## Check and release, worker-results.md ## Failed checks
+// at the close). The warnings of check refuse here too.
+function rowsDone(project: Project, unit: Unit): void {
+  const all = rowIssues(project, unit);
+  for (const rule of ROW_RULES) {
+    const issues = all.filter((i) => i.rule === rule);
+    if (issues.length > 0) throw refuse(rule, issues.map((i) => `${i.path}: ${i.message}`).join(' '), [...new Set(issues.map((i) => i.next))].join(' '));
+  }
 }
 
 // Removes the saved results of the released quick, or of each milestone of the released initiative.
@@ -357,7 +361,7 @@ function setWorkUnit(project: Project, unit: Unit, type: 'M' | 'Q', raw: string,
     if (items.malformed.length > 0) throw refuse('checklist', `${file} ## Checklist has lines that are not "- [ ] <item>" or "- [x] <item>": ${items.malformed.join('; ')}.`, 'write each item as "- [ ] <item>" or "- [x] <item>", with no subsections.');
     if (items.open.length > 0) throw refuse('checklist', `${file} has ${items.open.length} open checklist item(s): ${items.open.join('; ')}.`, 'finish them, or state a blocker and stop.');
     if (items.closed.length === 0) throw refuse('checklist', `${file} has an empty checklist.`, 'list the work items (one per AC or task, plus review and verify).');
-    findingRowsDone(project, unit);
+    rowsDone(project, unit);
     if (isFeature(doc)) acTestsDone(project, unit, doc);
     return { status: 'done' };
   }

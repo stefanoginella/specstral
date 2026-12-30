@@ -14,7 +14,7 @@ import { contentLines, findSection, parseTable, scalar, sections, withoutComment
 import { OPEN_QUESTION, Project, ROW_HEADER, findRoot, indexRow, parseUnitName, rowProblems, sameHeader, siblingNames, statOf, type Unit } from '../project.ts';
 import { validateFrontmatter, type FileKind } from '../schema.ts';
 import { CLIENT_COMMIT_LINE, clientBranch, clientDefault, clientGit, hasClientBranch, readWorkspace, refusedConfig, unknownDefault, workspacePrefix, type ClientDefault, type Workspace } from '../workspace.ts';
-import { FINDING_ROW, findingRowIssues } from '../results/rows.ts';
+import { FINDING_ROW, rowIssues } from '../results/rows.ts';
 import { isReopened } from './set.ts';
 import { isSecretFile } from './target.ts';
 
@@ -451,11 +451,11 @@ function checkUnit(ctx: Context, files: UnitFiles): void {
   }
 }
 
-// The saved findings of a building unit against its record. A symlink above the folders of the units
-// is the same for each of them, and gets one error.
-function checkFindingRows(ctx: Context, unit: Unit): void {
+// The saved findings and failed checks of a building unit against its record. A symlink above the folders
+// of the units is the same for each of them, and gets one error.
+function checkRecordRows(ctx: Context, unit: Unit): void {
   if (ctx.project.status(unit) !== 'building') return;
-  for (const issue of findingRowIssues(ctx.project, unit)) {
+  for (const issue of rowIssues(ctx.project, unit)) {
     if (!ctx.issues.some((i) => i.rule === issue.rule && i.path === issue.path && i.message === issue.message)) ctx.issues.push(issue);
   }
 }
@@ -977,7 +977,7 @@ export function runCheck(argv: string[], cwd: string): CheckResult {
       checkRows(ctx, unit);
       checkOpenQuestions(ctx, unit);
     }
-    if (unit.type === 'M' || unit.type === 'Q') checkFindingRows(ctx, unit);
+    if (unit.type === 'M' || unit.type === 'Q') checkRecordRows(ctx, unit);
     if (unit.type === 'M') {
       checkFolderRow(ctx, unit);
       checkMockupTokens(ctx, unit);

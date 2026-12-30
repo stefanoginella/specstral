@@ -2065,9 +2065,9 @@ function scanText(path, text) {
   const patterns = PATTERNS.filter((p) => p.stack === "any" || js);
   const hits = /* @__PURE__ */ new Map();
   text.split("\n").forEach((line2, i) => {
-    const parts = windows(line2);
+    const parts2 = windows(line2);
     for (const p of patterns) {
-      if (!parts.some((part2) => p.regex.test(part2))) continue;
+      if (!parts2.some((part2) => p.regex.test(part2))) continue;
       const lines2 = hits.get(p.class) ?? [];
       lines2.push(i + 1);
       hits.set(p.class, lines2);
@@ -2206,11 +2206,11 @@ function mergeBase(repo, a, b) {
 var SECRET_NAMES = /* @__PURE__ */ new Set(["id_rsa", "id_dsa", "id_ecdsa", "id_ed25519", ".npmrc", ".netrc"]);
 var CLOUD_FOLDERS = /* @__PURE__ */ new Set([".aws", ".azure", ".gcloud"]);
 function isSecretFile(path) {
-  const parts = path.split("/");
-  const name = parts.at(-1) ?? "";
+  const parts2 = path.split("/");
+  const name = parts2.at(-1) ?? "";
   if (name.startsWith(".env") && !/^\.env\.(example|sample|template)$/.test(name)) return true;
   if (/\.(pem|key)$/.test(name) || SECRET_NAMES.has(name)) return true;
-  return parts.slice(0, -1).some((p, i) => CLOUD_FOLDERS.has(p) || p === ".config" && parts[i + 1] === "gcloud");
+  return parts2.slice(0, -1).some((p, i) => CLOUD_FOLDERS.has(p) || p === ".config" && parts2[i + 1] === "gcloud");
 }
 function isBinary(head2) {
   return head2.subarray(0, HEAD_BYTES).includes(0);
@@ -2706,26 +2706,26 @@ function classUnits(files2, secrets, top, prefix) {
       units2.push({ id: `${top}#${cls}`, ...base2, files: [], status: NO_SIGNAL });
       continue;
     }
-    const parts = [];
+    const parts2 = [];
     let total = 0;
     for (const f of own) {
       if (f.chars > LIMIT2) {
         units2.push({ id: `${f.path}#${cls}`, ...base2, files: [f.path], status: OVER });
         continue;
       }
-      if (parts.length === 0 || total + f.chars > LIMIT2) {
-        parts.push([]);
+      if (parts2.length === 0 || total + f.chars > LIMIT2) {
+        parts2.push([]);
         total = 0;
       }
-      parts.at(-1).push(f);
+      parts2.at(-1).push(f);
       total += f.chars;
     }
-    if (parts.length === 0) {
+    if (parts2.length === 0) {
       if (named.length === 0) continue;
-      parts.push([]);
+      parts2.push([]);
     }
-    parts.forEach((p, i) => {
-      const id = parts.length === 1 ? `${top}#${cls}` : `${top}@${i + 1}#${cls}`;
+    parts2.forEach((p, i) => {
+      const id = parts2.length === 1 ? `${top}#${cls}` : `${top}@${i + 1}#${cls}`;
       units2.push({ id, ...base2, files: p.map((f) => f.path), ...i === 0 && named.length > 0 ? { secrets: named } : {}, status: "pending" });
     });
   }
@@ -2796,17 +2796,17 @@ function cut(folder, files2) {
     if (fit2.length > 0) cuts.push(part(folder, fit2));
     return cuts;
   }
-  const parts = [];
+  const parts2 = [];
   let total = 0;
   for (const f of fit2) {
-    if (parts.length === 0 || total + f.chars > LIMIT2) {
-      parts.push([]);
+    if (parts2.length === 0 || total + f.chars > LIMIT2) {
+      parts2.push([]);
       total = 0;
     }
-    parts.at(-1).push(f);
+    parts2.at(-1).push(f);
     total += f.chars;
   }
-  parts.forEach((p, i) => cuts.push(part(`${folder}@${i + 1}`, p)));
+  parts2.forEach((p, i) => cuts.push(part(`${folder}@${i + 1}`, p)));
   return cuts;
 }
 function cutUnits(areas, files2, secrets, scope, allLenses2) {
@@ -3466,25 +3466,25 @@ function unwrap(value) {
   if (ticks === 0 || inner === "" || /`*$/.exec(value)[0].length !== ticks) return value;
   return (inner.match(/`+/g) ?? []).some((run2) => run2.length === ticks) ? value : inner.trim();
 }
-var joined = (parts) => (parts ?? []).map((p) => p.trim()).filter((p) => p !== "").join(" ");
-var valueOf = (parts) => unwrap(joined(parts));
+var joined = (parts2) => (parts2 ?? []).map((p) => p.trim()).filter((p) => p !== "").join(" ");
+var valueOf = (parts2) => unwrap(joined(parts2));
 var isNone = (value) => /^none\.?$/i.test(value);
 var choice = (values, text) => values.find((v) => v.toLowerCase() === text.toLowerCase());
 var listOf = (values) => values.length === 2 ? values.join(" or ") : `${values.slice(0, -1).join(", ")}, or ${values.at(-1)}`;
 var invalid = (at, value, expected) => `${at}: "${value}" is not ${expected}`;
 function rotateOf(rows, problems) {
-  return rows.map((parts) => {
-    const text = valueOf(parts);
+  return rows.map((parts2) => {
+    const text = valueOf(parts2);
     const m = ROTATE_VALUE.exec(text);
     if (!m) problems.push(invalid("rotate", text, "<credential name> (seen in <file:line or command>)"));
     return m ? `${unwrap(m[1])} (seen in ${unwrap(m[2])})` : text;
   });
 }
 function open(fields, name, at, first2, problems) {
-  const parts = [first2];
+  const parts2 = [first2];
   if (fields.has(name)) problems.push(`${at}: given twice`);
-  else fields.set(name, parts);
-  return parts;
+  else fields.set(name, parts2);
+  return parts2;
 }
 function fixedOf(get2, at, problems) {
   return (name, values) => {
@@ -3507,7 +3507,7 @@ function readReview(input, checks = []) {
   const rotate = [];
   let none = false;
   let block;
-  let parts;
+  let parts2;
   for (const { n, text } of linesOf(input)) {
     if (text.trim() === "") continue;
     const indented = /^\s/.test(text);
@@ -3519,34 +3519,34 @@ function readReview(input, checks = []) {
     if (name !== void 0 && m[2] !== void 0 && (!indented || name === "lens")) {
       block = /* @__PURE__ */ new Map();
       blocks.push(block);
-      parts = open(block, name, "", m[4], problems);
+      parts2 = open(block, name, "", m[4], problems);
     } else if (name !== void 0 && m[2] === void 0 && indented && block) {
-      parts = open(block, name, `block ${blocks.length}, ${name}`, m[4], problems);
+      parts2 = open(block, name, `block ${blocks.length}, ${name}`, m[4], problems);
     } else if (turn) {
       block = void 0;
-      parts = [turn[1]];
-      rotate.push(parts);
+      parts2 = [turn[1]];
+      rotate.push(parts2);
     } else if (end) {
       block = void 0;
-      parts = open(last, end[1], end[1], end[2], problems);
+      parts2 = open(last, end[1], end[1], end[2], problems);
     } else if (answer) {
       block = void 0;
       const id = answer[1];
-      if (checks.includes(id)) parts = open(answers, id, `answer ${id}`, answer[2], problems);
+      if (checks.includes(id)) parts2 = open(answers, id, `answer ${id}`, answer[2], problems);
       else {
         problems.push(`answer ${id}: ${NOT_ASKED}`);
-        parts = [];
+        parts2 = [];
       }
     } else if (text.trimEnd() === "No findings.") {
       if (none) problems.push("No findings.: given twice");
       none = true;
       block = void 0;
-      parts = void 0;
-    } else if (indented && parts && (block || name === void 0 || m[2] !== void 0)) {
-      parts.push(text);
+      parts2 = void 0;
+    } else if (indented && parts2 && (block || name === void 0 || m[2] !== void 0)) {
+      parts2.push(text);
     } else {
       problems.push(block ? `block ${blocks.length}, line ${n}: belongs to no field` : `line ${n}: belongs to no block`);
-      parts = [];
+      parts2 = [];
     }
   }
   const read2 = blocks.map((fields, i) => {
@@ -3600,8 +3600,8 @@ function splitOther(other) {
   const m = OTHER_ID.exec(other);
   return m ? { id: m[1], text: other.slice(m[0].length) } : { text: other };
 }
-function testText(parts) {
-  const [first2 = "", ...rest] = parts ?? [];
+function testText(parts2) {
+  const [first2 = "", ...rest] = parts2 ?? [];
   const indents = rest.filter((l) => l.trim() !== "").map((l) => /^\s*/.exec(l)[0]);
   let common = indents[0] ?? "";
   for (const indent of indents) while (!indent.startsWith(common)) common = common.slice(0, -1);
@@ -3625,12 +3625,12 @@ function readVote(input, method) {
   const problems = [];
   const fields = /* @__PURE__ */ new Map();
   const rotate = [];
-  let parts;
+  let parts2;
   let inTest = false;
   for (const { n, text } of linesOf(input)) {
     const indented = /^\s/.test(text);
     if (inTest && (indented || text === "")) {
-      parts.push(text);
+      parts2.push(text);
       continue;
     }
     if (text.trim() === "") continue;
@@ -3638,17 +3638,17 @@ function readVote(input, method) {
     const turn = ROTATE.exec(text);
     if (m && VOTE_FIELDS.includes(m[1])) {
       const name = m[1];
-      parts = open(fields, name, `vote, ${name}`, m[2], problems);
+      parts2 = open(fields, name, `vote, ${name}`, m[2], problems);
       inTest = name === "test text";
     } else if (turn) {
-      parts = [turn[1]];
-      rotate.push(parts);
+      parts2 = [turn[1]];
+      rotate.push(parts2);
       inTest = false;
-    } else if (indented && parts) {
-      parts.push(text);
+    } else if (indented && parts2) {
+      parts2.push(text);
     } else {
       problems.push(fields.size > 0 ? `vote, line ${n}: belongs to no field` : `line ${n}: belongs to no block`);
-      parts = [];
+      parts2 = [];
       inTest = false;
     }
   }
@@ -3685,20 +3685,20 @@ function readGroups(input, problemOf) {
   const groups = [];
   const rotate = [];
   let none = false;
-  let parts;
+  let parts2;
   for (const { n, text } of linesOf(input)) {
     if (text.trim() === "") continue;
     const turn = ROTATE.exec(text);
     if (turn) {
-      parts = [turn[1]];
-      rotate.push(parts);
+      parts2 = [turn[1]];
+      rotate.push(parts2);
       continue;
     }
-    if (parts && /^\s/.test(text)) {
-      parts.push(text);
+    if (parts2 && /^\s/.test(text)) {
+      parts2.push(text);
       continue;
     }
-    parts = void 0;
+    parts2 = void 0;
     if (text.trimEnd() === "No groups.") {
       if (none) problems.push("No groups.: given twice");
       none = true;
@@ -3991,46 +3991,46 @@ function fieldsOf(lines2, agent, problems) {
   const given = [];
   const rotate = [];
   const whole = [];
-  let parts;
+  let parts2;
   let list2;
   for (const { n, text } of lines2) {
     if (text.trim() === "") {
       whole.at(-1)?.push(text);
       continue;
     }
-    const before = parts;
+    const before = parts2;
     const m = field2.exec(text);
     const turn = ROTATE.exec(text);
     const dash = DASH.exec(text);
     if (m) {
       const [, name = "", first2 = ""] = m;
-      parts = [first2];
-      list2 = first2.trim() === "" || isNone(valueOf(parts)) ? { field: name, indent: Infinity } : void 0;
-      if (!ONCE.includes(name) || !given.some((g) => g.field === name)) given.push({ field: name, parts });
+      parts2 = [first2];
+      list2 = first2.trim() === "" || isNone(valueOf(parts2)) ? { field: name, indent: Infinity } : void 0;
+      if (!ONCE.includes(name) || !given.some((g) => g.field === name)) given.push({ field: name, parts: parts2 });
       else {
         problems.push(`${name}: given twice`);
         list2 = void 0;
       }
     } else if (agent === "implementer" && OLD_CHECKS.test(text)) {
       problems.push(`line ${n}: "checks:" is no field: write one "pass: <check>: <result>" or "fail: <check>: <result>" line per check`);
-      parts = [];
+      parts2 = [];
       list2 = void 0;
     } else if (turn) {
-      parts = [turn[1]];
-      rotate.push(parts);
+      parts2 = [turn[1]];
+      rotate.push(parts2);
       list2 = void 0;
     } else if (list2 && dash && dash[1].length <= list2.indent) {
       list2.indent = dash[1].length;
-      parts = [dash[2] ?? ""];
-      given.push({ field: list2.field, parts });
-    } else if (parts && (dash || /^\s/.test(text))) {
-      parts.push(text);
+      parts2 = [dash[2] ?? ""];
+      given.push({ field: list2.field, parts: parts2 });
+    } else if (parts2 && (dash || /^\s/.test(text))) {
+      parts2.push(text);
     } else {
       problems.push(`line ${n}: belongs to no field`);
-      parts = [];
+      parts2 = [];
       list2 = void 0;
     }
-    if (parts === before) whole.at(-1).push(text);
+    if (parts2 === before) whole.at(-1).push(text);
     else whole.push([text]);
   }
   return { given, rotate, whole };
@@ -4038,7 +4038,7 @@ function fieldsOf(lines2, agent, problems) {
 function readWork(input, agent) {
   const problems = [];
   const { given, rotate, whole } = fieldsOf(linesOf(input), agent, problems);
-  const texts = given.map(({ field: field2, parts }) => ({ field: field2, text: valueOf(parts) }));
+  const texts = given.map(({ field: field2, parts: parts2 }) => ({ field: field2, text: valueOf(parts2) }));
   const filled = texts.filter(({ text }) => text !== "");
   const values = filled.filter(({ field: field2, text }) => field2 === "result" || !isNone(text));
   const of = (list2, field2) => list2.filter((t) => t.field === field2).map(({ text }) => text);
@@ -4299,8 +4299,8 @@ function findingText(state, f) {
   const others = othersOf(state, f);
   const ids2 = others.length > 0 ? [f, ...others].map(({ id }) => id).join(", ") : void 0;
   const head2 = [`# ${f.id}`, "", DATA, "", ...defectRows(f), ...row("rejected", f.rejected && `quote not found: ${f.rejected}`), ...row("group", ids2)];
-  const parts = [head2, ...reportTexts(f), ...others.flatMap((o) => [[`# ${o.id}`, "", ...defectRows(o)], ...reportTexts(o)])];
-  return `${parts.map((lines2) => lines2.join("\n")).join("\n\n")}
+  const parts2 = [head2, ...reportTexts(f), ...others.flatMap((o) => [[`# ${o.id}`, "", ...defectRows(o)], ...reportTexts(o)])];
+  return `${parts2.map((lines2) => lines2.join("\n")).join("\n\n")}
 `;
 }
 function fenced(text) {
@@ -4408,6 +4408,8 @@ function saveWork({ state, files: files2 }, source, agent, { entries: entries2, 
 
 // src/results/rows.ts
 var RULE = "finding-row";
+var CHECK_RULE = "failed-check";
+var ROW_RULES = [RULE, CHECK_RULE];
 var FINDING_ROW = /^\|\s*(F-\d{2,})\s*\|/;
 function names(location, file) {
   for (let at = location.indexOf(file); at >= 0; at = location.indexOf(file, at + 1)) {
@@ -4420,7 +4422,20 @@ function isAbout(row2, { bugClass, reports }) {
   const after = text.replace(/^[`*_]+/, "");
   return reports.some((r) => names(location, fileOf(r.location))) || after.startsWith(bugClass) && !/^[\w-]/.test(after.slice(bugClass.length));
 }
-function findingRowIssues(project, unit) {
+var parts = (text) => `,${text.replaceAll("`", "").split(/[,;]/).map((part2) => part2.trim()).join(",")},`;
+function failedCheckIssues({ results }, unit, path, rows) {
+  const newest = results.findLast((r) => r.agent === "checker");
+  const failed2 = new Set(newest?.work?.entries.flatMap(({ kind, name }) => kind === "fail" ? [name] : []));
+  const locations = rows.map((row2) => splitRow(row2)).filter((cells) => cells[4] === "checker").map((cells) => parts(cells[5] ?? ""));
+  return [...failed2].filter((name) => !locations.some((location) => location.includes(parts(name)))).map((name) => ({
+    level: "warn",
+    path,
+    rule: CHECK_RULE,
+    message: `the check "${name}" failed in ${newest.step}, the newest checker result of ${unit.id}, and has no row in ## Findings.`,
+    next: `fix it and run the checker again, or add a row to ## Findings of ${path} with exactly these lens and location cells: | checker | ${name.replaceAll("|", "\\|")} |.`
+  }));
+}
+function rowIssues(project, unit) {
   let state;
   try {
     state = loadState2(project.root, unit.id);
@@ -4429,11 +4444,12 @@ function findingRowIssues(project, unit) {
     return [{ level: "error", path: error2.path, rule: RULE, message: error2.message, next: error2.next }];
   }
   if (state instanceof Damaged) return [{ level: "error", path: state.path, rule: RULE, message: `the file ${state.damaged}`, next: state.next }];
+  if (state === void 0) return [];
   const file = project.recordFile(unit);
   const record2 = project.doc(file);
   const rows = record2 ? recordLines(record2, "Findings").filter((l) => FINDING_ROW.test(l)) : [];
   const path = project.rel(file);
-  return (state?.findings ?? []).flatMap((f) => {
+  const findings = state.findings.flatMap((f) => {
     const own = rows.filter((row2) => FINDING_ROW.exec(row2)[1] === f.id);
     if (f.severity === "Low" || own.some((row2) => isAbout(row2, f))) return [];
     const print = `specstral result list ${unit.id} ${f.reports[0].step} prints its line.`;
@@ -4442,6 +4458,7 @@ function findingRowIssues(project, unit) {
     }
     return [{ level: "error", path, rule: RULE, message: `the saved finding ${f.id} (${f.severity}) of ${unit.id} has no row in ## Findings${record2 ? "" : ", because this file does not exist"}.`, next: `add its row to ## Findings of ${path}, also when it is rejected; ${print}` }];
   });
+  return [...findings, ...failedCheckIssues(state, unit, path, rows)];
 }
 
 // src/commands/set.ts
@@ -4502,9 +4519,12 @@ function acTestsDone(project, unit, doc) {
   const [first2] = issues;
   if (first2) throw refuse("tamper", issues.map((i) => `${i.path}: ${i.message}`).join(" "), `${first2.next} Run specstral check ${id} for the list.`);
 }
-function findingRowsDone(project, unit) {
-  const errors = findingRowIssues(project, unit).filter((i) => i.level === "error");
-  if (errors.length > 0) throw refuse("finding-row", errors.map((i) => `${i.path}: ${i.message}`).join(" "), [...new Set(errors.map((i) => i.next))].join(" "));
+function rowsDone(project, unit) {
+  const all = rowIssues(project, unit);
+  for (const rule of ROW_RULES) {
+    const issues = all.filter((i) => i.rule === rule);
+    if (issues.length > 0) throw refuse(rule, issues.map((i) => `${i.path}: ${i.message}`).join(" "), [...new Set(issues.map((i) => i.next))].join(" "));
+  }
 }
 function removeReleased(project, unit) {
   const units2 = unit.type === "I" ? project.milestones(unit.id) : [unit];
@@ -4698,7 +4718,7 @@ function setWorkUnit(project, unit, type, raw, doc, from, to, approve, acTests, 
     if (items.malformed.length > 0) throw refuse("checklist", `${file} ## Checklist has lines that are not "- [ ] <item>" or "- [x] <item>": ${items.malformed.join("; ")}.`, 'write each item as "- [ ] <item>" or "- [x] <item>", with no subsections.');
     if (items.open.length > 0) throw refuse("checklist", `${file} has ${items.open.length} open checklist item(s): ${items.open.join("; ")}.`, "finish them, or state a blocker and stop.");
     if (items.closed.length === 0) throw refuse("checklist", `${file} has an empty checklist.`, "list the work items (one per AC or task, plus review and verify).");
-    findingRowsDone(project, unit);
+    rowsDone(project, unit);
     if (isFeature(doc)) acTestsDone(project, unit, doc);
     return { status: "done" };
   }
@@ -5388,9 +5408,9 @@ function checkUnit(ctx, files2) {
     }
   }
 }
-function checkFindingRows(ctx, unit) {
+function checkRecordRows(ctx, unit) {
   if (ctx.project.status(unit) !== "building") return;
-  for (const issue of findingRowIssues(ctx.project, unit)) {
+  for (const issue of rowIssues(ctx.project, unit)) {
     if (!ctx.issues.some((i) => i.rule === issue.rule && i.path === issue.path && i.message === issue.message)) ctx.issues.push(issue);
   }
 }
@@ -5826,7 +5846,7 @@ function runCheck(argv2, cwd2) {
       checkRows(ctx, unit);
       checkOpenQuestions(ctx, unit);
     }
-    if (unit.type === "M" || unit.type === "Q") checkFindingRows(ctx, unit);
+    if (unit.type === "M" || unit.type === "Q") checkRecordRows(ctx, unit);
     if (unit.type === "M") {
       checkFolderRow(ctx, unit);
       checkMockupTokens(ctx, unit);
@@ -7149,8 +7169,8 @@ function applyChanges(state, scope, legacy) {
         if (!state.units.some((u) => u.id === `${e.path}#${cls}`)) state.units.push({ id: `${e.path}#${cls}`, area: top, group: cls, files: [e.path], status: OVER });
         continue;
       }
-      const parts = own.filter((u) => u.status !== OVER).sort((a, b) => partOf(cutOf(a.id)) - partOf(cutOf(b.id)));
-      const target = e.secret ? parts[0] : parts.at(-1);
+      const parts2 = own.filter((u) => u.status !== OVER).sort((a, b) => partOf(cutOf(a.id)) - partOf(cutOf(b.id)));
+      const target = e.secret ? parts2[0] : parts2.at(-1);
       if (target) take(target, e);
     }
   }
@@ -8715,8 +8735,8 @@ function braceWords(pattern2) {
       continue;
     }
     const [before, after] = [next3.slice(0, group.index), next3.slice(group.index + group[0].length)];
-    const parts = group[1].split(",").slice(0, MAX_STEPS);
-    open2.push(...parts.reverse().map((part2) => `${before}${part2}${after}`));
+    const parts2 = group[1].split(",").slice(0, MAX_STEPS);
+    open2.push(...parts2.reverse().map((part2) => `${before}${part2}${after}`));
   }
   return words;
 }
