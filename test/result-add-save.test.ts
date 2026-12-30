@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { CART_REPORT, CORRECTNESS, EMPTY_TITLE, PATH_READ, RESULTS, SECURITY, TRACE, addResult, findingRow, kind, listed, review, reviewProject, reviewQuick, reviewRecord, runAsync, saved, vote, write } from './helpers.ts';
 
 // `specstral result add` saves the result of one agent and gives its findings their numbers
-// (M-048.AC-01, .specstral/architecture/review-results.md ## Output of add, ## Numbers).
+// (M-048.AC-01, .specstral/architecture/review-results.md ## Output of add, ## Numbers and findings that come back).
 
 function record(root: string, rows: string[], blockers: string[] = []): void {
   write(root, CART_REPORT, `---\nid: M-001\n---\n\n${reviewRecord(rows, blockers)}`);

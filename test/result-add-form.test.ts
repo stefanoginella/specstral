@@ -1,35 +1,18 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
-import { ALL_READ, CHECKED, CORRECTNESS, EMPTY_TITLE, PATH_READ, RESULTS, SECURITY, TRACE, addResult, kind, listed, refusal, review, reviewProject, saved, tree, vote, type Block } from './helpers.ts';
+import { ALL_READ, CHECKED, CORRECTNESS, EMPTY_TITLE, PATH_READ, RESULTS, SECURITY, TRACE, addResult, kind, listed, refusal, refusedForm as refused, review, saved, seededResults as seeded, tree, vote, type Block } from './helpers.ts';
 
 // `specstral result add` refuses a result with a wrong form, names each problem, and saves nothing
 // (M-048.AC-02, .specstral/architecture/review-results.md ## Output of add).
 
 const BOTH = [EMPTY_TITLE, PATH_READ];
 
-// A project with one saved result, so that "saves nothing" compares a folder that holds files.
-function seeded(): string {
-  const root = reviewProject();
-  saved(root, ['M-001', 'review-0', 'reviewer', 'combined'], review([{ ...EMPTY_TITLE, 'bug class': 'seed' }, { ...PATH_READ, 'bug class': 'seed' }]));
-  return root;
-}
-
-// The result is refused with exactly these problem lines, in any order, and the folder is unchanged.
-function refused(root: string, args: string[], input: string, problems: string[]): void {
-  const before = tree(join(root, RESULTS));
-  const found = refusal(addResult(root, args, input));
-  assert.match(found.head, new RegExp(`^result-form: ${problems.length} problems?, nothing saved:$`));
-  assert.deepEqual([...found.problems].sort(), [...problems].sort());
-  assert.match(found.next, /\S/);
-  assert.deepEqual(tree(join(root, RESULTS)), before, 'the results folder changed');
-}
-
 const without = (block: Block, field: keyof Block): Block => ({ ...block, [field]: undefined });
 
 test('M-048.AC-02: a block without one of its fields is refused, and the line names the block and the field', () => {
   const root = seeded();
-  for (const field of ['location', 'quote', 'bug class', 'severity', 'confidence', 'pre-existing', 'description', 'rationale'] as const) {
+  for (const field of ['lens', 'location', 'quote', 'bug class', 'severity', 'confidence', 'pre-existing', 'description', 'rationale'] as const) {
     refused(root, CORRECTNESS, review([EMPTY_TITLE, without(PATH_READ, field)]), [`block 2, ${field}: missing`]);
   }
   refused(root, CORRECTNESS, review([{ ...EMPTY_TITLE, severity: '' }, PATH_READ]), ['block 1, severity: missing']);
@@ -42,13 +25,8 @@ test('M-048.AC-02: a security finding without its threat model is refused', () =
 test('M-048.AC-02: an invalid value is refused, and the line shows the value', () => {
   const root = seeded();
   refused(root, CORRECTNESS, review([EMPTY_TITLE, { ...PATH_READ, severity: 'Hihg' }]), ['block 2, severity: "Hihg" is not Critical, High, Medium, or Low']);
-  for (const [field, value] of [['confidence', 'sure'], ['pre-existing', 'maybe']] as const) {
-    const before = tree(join(root, RESULTS));
-    const { problems } = refusal(addResult(root, CORRECTNESS, review([{ ...EMPTY_TITLE, [field]: value }])));
-    assert.equal(problems.length, 1, problems.join('\n'));
-    assert.ok(problems[0]!.startsWith(`block 1, ${field}: "${value}" is not `), problems[0]);
-    assert.deepEqual(tree(join(root, RESULTS)), before);
-  }
+  refused(root, CORRECTNESS, review([{ ...EMPTY_TITLE, confidence: 'sure' }]), ['block 1, confidence: "sure" is not high, medium, or low']);
+  refused(root, CORRECTNESS, review([{ ...EMPTY_TITLE, 'pre-existing': 'maybe' }]), ['block 1, pre-existing: "maybe" is not yes or no']);
 });
 
 test('M-048.AC-02: a field that a block gives twice is refused', () => {

@@ -1,8 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdirSync, renameSync, rmSync, symlinkSync } from 'node:fs';
+import { rmSync } from 'node:fs';
 import { join } from 'node:path';
-import { CART_REPORT, CORRECTNESS, EMPTY_TITLE, QUICK_FILE, RESULTS, WS_SPEC, addResult, findingRow, read, refusal, review, reviewProject, reviewQuick, reviewRecord, run, saved, tempDir, write } from './helpers.ts';
+import { CART_REPORT, CORRECTNESS, EMPTY_TITLE, QUICK_FILE, RESULTS, WS_SPEC, addResult, findingRow, linkOut, read, refusal, review, reviewProject, reviewQuick, reviewRecord, run, saved, write } from './helpers.ts';
 
 // The edge cases of the rule finding-row (M-048.AC-07) and of the removal at released (M-048.AC-09),
 // .specstral/architecture/review-results.md ## Check and release.
@@ -11,32 +11,26 @@ function issues(root: string, ...args: string[]): string[] {
   return run(['check', ...args], root).stdout.split('\n').filter((l) => / finding-row: /.test(l));
 }
 
-// Moves the folder out of the project and puts a symlink to it in its place.
-function linkOut(root: string, path: string): void {
-  const outside = join(tempDir(), 'outside');
-  mkdirSync(join(root, path), { recursive: true });
-  renameSync(join(root, path), outside);
-  symlinkSync(outside, join(root, path), 'dir');
-}
-
-test('M-048.AC-07: a symlink in place of the folder of one unit is a warning, and check still names the missing row of the next unit', () => {
+test('M-048.AC-07: a symlink in place of the folder of one unit is an error on it, set done refuses, and check still names the missing row of the next unit', () => {
   const root = reviewProject();
   reviewQuick(root);
   saved(root, ['Q-001', 'review-1', 'reviewer', 'combined'], review([EMPTY_TITLE]));
   linkOut(root, `${RESULTS}/M-001`);
   const [link, row, ...more] = issues(root);
-  assert.match(link ?? '', /^warn \.specstral\/\.local\/results\/M-001 finding-row: .* is a symlink\./);
+  assert.match(link ?? '', /^error \.specstral\/\.local\/results\/M-001 finding-row: .* is a symlink\./);
   assert.match(row ?? '', /^error \.specstral\/quick\/Q-001-typo\.md finding-row: .*\bF-01\b/);
   assert.deepEqual(more, []);
-  assert.equal(run(['set', 'M-001', 'done'], root).status, 0);
+  assert.match(refusal(run(['set', 'M-001', 'done'], root)).head, /^finding-row: .*\.specstral\/\.local\/results\/M-001\b/);
+  assert.match(read(root, WS_SPEC), /\nstatus: building\n/);
 });
 
-test('M-048.AC-07: a symlink above the folders of two building units is one warning', () => {
+test('M-048.AC-07: a symlink above the folders of two building units is one error, and set done refuses for each unit', () => {
   const root = reviewProject();
   reviewQuick(root);
   linkOut(root, '.specstral/.local');
   assert.equal(issues(root).length, 1);
-  assert.match(issues(root)[0]!, /^warn \.specstral\/\.local finding-row: /);
+  assert.match(issues(root)[0]!, /^error \.specstral\/\.local finding-row: /);
+  for (const id of ['M-001', 'Q-001']) assert.match(refusal(run(['set', id, 'done'], root)).head, /^finding-row: .*\.specstral\/\.local\b/, id);
 });
 
 test('M-048.AC-07: the ID of a finding in another cell or section is no row', () => {

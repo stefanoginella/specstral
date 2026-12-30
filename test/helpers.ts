@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawn, spawnSync, execFileSync } from 'node:child_process';
-import { chmodSync, existsSync, mkdtempSync, mkdirSync, readdirSync, writeFileSync, readFileSync, realpathSync, rmSync, utimesSync } from 'node:fs';
+import { chmodSync, existsSync, mkdtempSync, mkdirSync, readdirSync, writeFileSync, readFileSync, realpathSync, renameSync, rmSync, symlinkSync, utimesSync } from 'node:fs';
 import { availableParallelism, tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -495,8 +495,9 @@ export function serve(root: string, url: string): string {
 `;
 const FINDINGS_HEAD = '## Findings\n\n| ID | Severity | Confidence | Pre-existing | Lens | Location | Text | Result |\n|---|---|---|---|---|---|---|---|\n';
 
-export function findingRow(id: string, severity: string, result = 'fixed in 3c4d5e6'): string {
-  return `| ${id} | ${severity} | high | no | correctness | src/store.ts:6 | edge-path: an invented defect | ${result} |`;
+// A row of ## Findings about the finding `of`, in other words.
+export function findingRow(id: string, severity: string, result = 'fixed in 3c4d5e6', of: Block = EMPTY_TITLE): string {
+  return `| ${id} | ${severity} | high | no | ${of.lens} | ${of.location} | ${of['bug class']}: an invented defect | ${result} |`;
 }
 
 // The record body of a unit with a closed checklist, and the given ## Findings rows and ## Blockers lines.
@@ -615,7 +616,7 @@ export function kind(lines: string[], name: string): string[] {
   return lines.filter((l) => l.startsWith(`${name}: `));
 }
 
-// The first line of a refusal of `result add`, and its problem lines, before the Next: text.
+// A refusal (exit 1) of any command: its first line, its problem lines, and its Next: text.
 export function refusal(result: RunResult): { head: string; problems: string[]; next: string } {
   assert.equal(result.status, 1, `exit ${result.status}: ${result.stdout}${result.stderr}`);
   assert.equal(result.stdout, '');
@@ -623,6 +624,35 @@ export function refusal(result: RunResult): { head: string; problems: string[]; 
   assert.ok(at > 0, `no Next: ${result.stderr}`);
   const [head = '', ...problems] = result.stderr.slice(0, at).trimEnd().split('\n');
   return { head, problems, next: result.stderr.slice(at + 7).trim() };
+}
+
+// Moves the folder or file out of the project and puts a symlink to it in its place; a missing folder is
+// made first. Returns its place outside.
+export function linkOut(root: string, path: string): string {
+  const from = join(root, path);
+  const outside = join(tempDir(), 'outside');
+  if (!existsSync(from)) mkdirSync(from, { recursive: true });
+  renameSync(from, outside);
+  symlinkSync(outside, from);
+  return outside;
+}
+
+// A project with one saved result, so that "saves nothing" compares a folder that holds files.
+export function seededResults(): string {
+  const root = reviewProject();
+  saved(root, ['M-001', 'review-0', 'reviewer', 'combined'], review([{ ...EMPTY_TITLE, 'bug class': 'seed' }, { ...PATH_READ, 'bug class': 'seed' }]));
+  return root;
+}
+
+// The result is refused for its form with exactly these problem lines, in any order, and the results folder
+// is unchanged.
+export function refusedForm(root: string, args: string[], input: string, problems: string[]): void {
+  const before = tree(join(root, RESULTS));
+  const found = refusal(addResult(root, args, input));
+  assert.match(found.head, new RegExp(`^result-form: ${problems.length} problems?, nothing saved:$`));
+  assert.deepEqual([...found.problems].sort(), [...problems].sort());
+  assert.match(found.next, /\S/);
+  assert.deepEqual(tree(join(root, RESULTS)), before, 'the results folder changed');
 }
 
 // Each path under a folder with its content; a link is not followed.

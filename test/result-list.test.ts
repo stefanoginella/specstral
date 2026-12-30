@@ -32,7 +32,7 @@ test('M-048.AC-05: result list prints each kind of line of the step, in order, a
     'vote: F-01 | reproduce | confirmed | Low | test: red',
     'answer: F-01 | closed: npm test passed after the fix',
     'answer: F-02 | closed in text, not proven: npm run e2e',
-    "again: F-01 | reviewer 'security' | Medium",
+    'again: F-01 | reviewer \'security\' | Medium | src/store.ts:6 | edge-path: an empty title is saved as "undefined"',
     "not read: src/big.ts | reviewer 'correctness'",
     'rotate: SHOP_TOKEN (seen in src/config.ts:3)',
     'other defect: F-01 trace | Low src/store.ts:11 "items.slice(0, items.length - 1)": the last item is missing',

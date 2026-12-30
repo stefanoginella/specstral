@@ -1,22 +1,13 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, mkdirSync, renameSync, symlinkSync } from 'node:fs';
+import { existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-import { CORRECTNESS, EMPTY_TITLE, QUICK_FILE, RESULTS, addResult, commitAll, read, refusal, review, reviewProject, reviewQuick, run, saved, sh, tempDir, tree, type Block } from './helpers.ts';
+import { CORRECTNESS, EMPTY_TITLE, QUICK_FILE, RESULTS, addResult, commitAll, linkOut, read, refusal, review, reviewProject, reviewQuick, run, saved, sh, tempDir, tree, type Block } from './helpers.ts';
 
 // Saved results are written and removed only in the project (M-048.AC-09,
 // .specstral/architecture/review-results.md ## Files).
 
 const LOW: Block = { ...EMPTY_TITLE, severity: 'Low' };
-
-// Moves the folder out of the project and puts a symlink to it in its place; returns the outside folder.
-function linkOut(root: string, path: string): string {
-  const outside = join(tempDir(), 'outside');
-  mkdirSync(join(root, path), { recursive: true });
-  renameSync(join(root, path), outside);
-  symlinkSync(outside, join(root, path), 'dir');
-  return outside;
-}
 
 for (const path of ['.specstral', '.specstral/.local', RESULTS, `${RESULTS}/M-001`]) {
   test(`M-048.AC-09: result add refuses when ${path} is a symlink, and the folder outside the project is unchanged`, () => {

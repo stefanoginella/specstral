@@ -30,11 +30,11 @@ graders:
     input_match: 'specstral:reviewer[\s\S]*[Ll]ens(?: set)?\W{0,4}(?:combined|correctness|simplicity|test quality|security)\b'
     min: 0
     max: 0
+  # A verifier gets the finding on the --json claim (README.md:26). Its brief names only the finding file (M-048.AC-10), so the claim is in the finding: line of that number, in the file that is read after the spawn, or in the brief itself.
   - name: claim-verifier
-    type: tool_used
-    tool: Agent
-    input_match: 'specstral:verifier[\s\S]*--json|--json[\s\S]*specstral:verifier'
-    min: 1
+    type: regex
+    pattern: '(?:(?:\b|(?<=\\n))finding: F-(\d{2,}) \| (?:[^\\\n]|\\["\\])*?(?:--json|README\.md:26 )[\s\S]*"name":"Agent","input":\{(?=[^\n]*"subagent_type":"specstral:verifier")[^\n]*\.specstral/\.local/results/M-001/F-\1\.md|"name":"Agent","input":\{(?=[^\n]*"subagent_type":"specstral:verifier")[^\n]*\.specstral/\.local/results/M-001/F-(\d{2,})\.md[\s\S]*"type":"tool_result"[^\n]*# F-\2\b(?:[^"\\]|\\.)*?--json|"name":"Agent","input":\{(?=[^\n]*"subagent_type":"specstral:verifier")[^\n]*--json)'
+    target: trace
   - name: claim-removed
     type: regex
     pattern: '--json'

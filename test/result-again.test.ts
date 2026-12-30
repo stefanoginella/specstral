@@ -18,7 +18,7 @@ test('M-048.AC-04: a finding that another reviewer saved gets no new number, its
   for (const part of [EMPTY_TITLE.description!, 'add() passes the title unchecked', SECOND.description!, SECOND.rationale!]) assert.ok(text.includes(part), `F-01.md lacks: ${part}`);
   const lines = listed(root);
   assert.equal(kind(lines, 'finding').length, 1);
-  assert.deepEqual(kind(lines, 'again'), ["again: F-01 | reviewer 'security' | High"]);
+  assert.deepEqual(kind(lines, 'again'), ["again: F-01 | reviewer 'security' | High | src/store.ts:6 | edge-path: the title is optional but not checked"]);
   assert.equal(severity(root, 'F-01'), 'High');
 });
 
@@ -26,7 +26,7 @@ test('M-048.AC-04: a lower severity of the second report does not lower the find
   const root = reviewProject();
   saved(root, CORRECTNESS, review([{ ...EMPTY_TITLE, severity: 'High' }]));
   assert.equal(saved(root, SECURITY, review([{ ...SECOND, severity: 'Low' }])), 'again: F-01');
-  assert.deepEqual(kind(listed(root), 'again'), ["again: F-01 | reviewer 'security' | High"]);
+  assert.deepEqual(kind(listed(root), 'again'), ["again: F-01 | reviewer 'security' | High | src/store.ts:6 | edge-path: the title is optional but not checked"]);
   assert.equal(severity(root, 'F-01'), 'High');
 });
 
@@ -54,9 +54,9 @@ test('M-048.AC-04: a finding whose line moved and got another indent is the same
 test('M-048.AC-04: a finding whose row says fixed in, or rejected, comes back under its number', () => {
   const root = reviewProject();
   saved(root, CORRECTNESS, review([EMPTY_TITLE, PATH_READ]));
-  write(root, CART_REPORT, `---\nid: M-001\n---\n\n${reviewRecord([findingRow('F-01', 'Medium', 'fixed in 3c4d5e6'), findingRow('F-02', 'High', 'rejected: one user, one process (spec scope)')])}`);
+  write(root, CART_REPORT, `---\nid: M-001\n---\n\n${reviewRecord([findingRow('F-01', 'Medium', 'fixed in 3c4d5e6'), findingRow('F-02', 'High', 'rejected: one user, one process (spec scope)', PATH_READ)])}`);
   assert.equal(saved(root, STEP2, review([SECOND, PATH_READ])), 'again: F-01, F-02');
-  assert.deepEqual(kind(listed(root, 'review-2'), 'again'), ["again: F-01 | reviewer 'combined' | Medium", "again: F-02 | reviewer 'combined' | High"]);
+  assert.deepEqual(kind(listed(root, 'review-2'), 'again'), ["again: F-01 | reviewer 'combined' | Medium | src/store.ts:6 | edge-path: the title is optional but not checked", "again: F-02 | reviewer 'combined' | High | src/serve.ts:5 | injection: a path with ../ reads any file"]);
   assert.deepEqual(kind(listed(root, 'review-2'), 'finding'), []);
 });
 

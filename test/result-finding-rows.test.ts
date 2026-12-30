@@ -51,9 +51,9 @@ for (const { id, record, state } of UNITS) {
     for (const f of ['F-01', 'F-02', 'F-03']) assert.ok([refused.head, ...refused.problems].join('\n').includes(f), f);
     assert.match(read(root, state), /\nstatus: building\n/);
 
-    rows(root, record, [findingRow('F-01', 'Medium'), findingRow('F-03', 'Critical')]);
+    rows(root, record, [findingRow('F-01', 'Medium'), findingRow('F-03', 'Critical', undefined, CRITICAL)]);
     assert.deepEqual([...new Set(errors(root, id).join('\n').match(/F-\d{2}/g))], ['F-02']);
-    rows(root, record, [findingRow('F-01', 'Medium'), findingRow('F-02', 'High', 'rejected: not reachable (spec scope)'), findingRow('F-03', 'Critical')]);
+    rows(root, record, [findingRow('F-01', 'Medium'), findingRow('F-02', 'High', 'rejected: not reachable (spec scope)', PATH_READ), findingRow('F-03', 'Critical', undefined, CRITICAL)]);
     assert.deepEqual(errors(root, id), []);
     assert.equal(done(root, id).status, 0);
   });
