@@ -99,7 +99,8 @@ git commit -q -m "feat(cli): add the bookmark store" -m "Refs: M-001.T-01"
 commits:
   - $(git rev-parse --short HEAD) feat(cli): add the bookmark store (Refs: M-001.T-01)
 pass: npm test: 0 passed, 7 failing, all of later tasks
-later: M-001.AC-01, M-001.AC-02, M-001.AC-03: the commands are T-02
+later:
+  - M-001.AC-01, M-001.AC-02, M-001.AC-03: the commands are T-02
   - M-001.AC-04: the dates are T-03
 wrong AC tests: none
 major HOW choices: none

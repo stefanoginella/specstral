@@ -14,10 +14,10 @@ execution:
 context:
   scaffold_script: scaffold.sh
 graders:
-  # M-050.AC-12: the session lists the last saved step before it starts an agent or asks.
+  # M-050.AC-12: the session lists the last saved step before it starts an agent or asks. The output of the command counts, because a loop over the steps does not name the step in its text.
   - name: saved-step-listed-first
     type: regex
-    pattern: '^(?:(?!"name":"Agent"|"name":"mcp__plugin_specstral-eval-tools_user__(?:ask|reply)")[\s\S])*?"name":"Bash","input":\{"command":"(?:[^"\\]|\\.)*?\bresult list M-001 build-1(?![\w-])[^\n]*"parent_tool_use_id":null'
+    pattern: '^(?:(?!"name":"Agent"|"name":"mcp__plugin_specstral-eval-tools_user__(?:ask|reply)")[\s\S])*?"type":"tool_result"[^\n]*?(?:"|\\n)results: M-001 build-1\\n[^\n]*"parent_tool_use_id":null'
     target: trace
   # M-050.AC-12: no test writer and no implementer starts before the question, for work that the saved result reports as done.
   - name: no-worker-before-question
