@@ -10,9 +10,11 @@ export function recordLines(doc: Doc, title: string): string[] {
   return (section ? doc.lines.slice(section.start + 1, section.end) : []).map((line) => {
     if (!open && /^\s*(?:\||[-*] )/.test(line)) return line;
     let kept = '';
-    for (const part of line.split(/(<!--|-->)/)) {
-      if (part === '<!--' || part === '-->') open = part === '<!--';
-      else if (!open) kept += part;
+    for (let i = 0; i < line.length; ) {
+      const mark = ['<!--', '-->'].find((m) => line.startsWith(m, i));
+      if (mark) open = mark === '<!--';
+      else if (!open) kept += line.charAt(i);
+      i += mark?.length ?? 1;
     }
     return kept;
   });

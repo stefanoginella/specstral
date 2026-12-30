@@ -38,11 +38,14 @@ test('M-048.AC-07: a `<!--` in the text of a row, or a ### heading above it, doe
   assert.deepEqual(missing(root), []);
 });
 
-test('M-048.AC-07: a row in a comment of the record is no row', () => {
+test('M-048.AC-07: a row in a comment of the record is no row, and a row after the comment is one', () => {
   const root = reviewProject();
   saved(root, CORRECTNESS, review([EMPTY_TITLE]));
-  record(root, [findingRow('F-07', 'Low'), '<!-- an example:', findingRow('F-01', 'Medium'), '-->']);
+  const comment = [findingRow('F-07', 'Low'), '<!-- an example:', findingRow('F-01', 'Medium'), '-->'];
+  record(root, comment);
   assert.equal(missing(root).length, 1);
+  record(root, [...comment, findingRow('F-01', 'Medium')]);
+  assert.deepEqual(missing(root), []);
 });
 
 test('M-048.AC-01: a number of more than 6 digits in the record is no finding number', () => {

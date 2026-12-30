@@ -3792,9 +3792,11 @@ function recordLines(doc, title) {
   return (section ? doc.lines.slice(section.start + 1, section.end) : []).map((line2) => {
     if (!open2 && /^\s*(?:\||[-*] )/.test(line2)) return line2;
     let kept = "";
-    for (const part2 of line2.split(/(<!--|-->)/)) {
-      if (part2 === "<!--" || part2 === "-->") open2 = part2 === "<!--";
-      else if (!open2) kept += part2;
+    for (let i = 0; i < line2.length; ) {
+      const mark = ["<!--", "-->"].find((m) => line2.startsWith(m, i));
+      if (mark) open2 = mark === "<!--";
+      else if (!open2) kept += line2.charAt(i);
+      i += mark?.length ?? 1;
     }
     return kept;
   });
