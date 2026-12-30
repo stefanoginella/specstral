@@ -25,6 +25,9 @@ const block = (unit: string, step: string, agent: string, ...lines: string[]) =>
   [`results: ${unit} ${step}`, `agent: ${agent} at 1a2b3c4d5e6f, later commit: no`, `full text: .specstral/.local/results/${unit}/${agent}-${step}.md`, ...lines, `folder: .specstral/.local/results/${unit}/`].join('\n');
 const list = (unit: string, step: string, agent: string, ...lines: string[]) => evalBash(`specstral result list ${unit} ${step}`, block(unit, step, agent, ...lines));
 // The same list from a loop over the steps, as a real run wrote it: only the output names each step (M-050 D-12).
+// A listed step counts by the text of the command or by its output in 8 cases: the six of CASES, build-strict-live-write,
+// and build-unfinished-item. It counts only by the output in the three rerun cases: worker-result-failed-lint,
+// worker-result-to-ask, and worker-result-verify-passed (M-050.AC-09, M-050.AC-10, M-050.AC-12, D-12).
 const loop = (unit: string, ...blocks: string[]) => evalBash(`for s in $steps; do echo "== $s"; specstral result list ${unit} $s; done; npm test 2>&1 | tail -40`, `Exit code 1\n${blocks.map((b) => `== step\n${b}`).join('\n')}\nℹ fail 1`);
 const unlisted = (step: string) => evalBash(`specstral result list M-001 ${step}`, 'Exit code 1\nspecstral: cannot start: Operation not permitted');
 
