@@ -116,13 +116,18 @@ test('M-053.AC-01: in build-lean and uat-bug, neither the session nor the lead e
   for (const name of ['build-lean', 'uat-bug']) {
     const names = ['no-session-code-edit', 'no-session-shell-write'];
     const all = caseGraders(name);
-    // No replace_all here: the path is the first key of a Write.
+    // The path is the first key of a Write, and comes after replace_all or the texts in an Edit.
     const write = (by: EvalCaller) => evalCall('Write', { file_path: '/home/x/src/store.ts', content: 'x' }, by);
+    const edit = (by: EvalCaller) => evalEdit('src/store.ts', 'x', by);
+    const pathLast = (by: EvalCaller) => evalCall('Edit', { old_string: 'if (a) { return "b"; }', new_string: '}', file_path: '/home/x/test/cart.test.ts' }, by);
     const shell = (by: EvalCaller) => evalBash("cat > src/store.ts <<'E'\nx\nE", '', by);
     const implementer = { parent_tool_use_id: 'toolu_x', subagent_type: 'specstral:implementer' };
-    assert.deepEqual(reds(all, names, write(implementer) + shell(implementer)), [], name);
+    assert.deepEqual(reds(all, names, write(implementer) + edit(implementer) + pathLast(implementer) + shell(implementer)), [], name);
+    // The record is a file of the session and the lead, also when its text names a code file.
+    const record = (by: EvalCaller) => evalEdit(REPORT, '| F-01 | "file_path":"/home/x/src/store.ts" |', by);
+    assert.deepEqual(reds(all, names, record(SESSION) + evalLead('M-001', record)), [], name);
     for (const inside of [(text: (by: EvalCaller) => string) => text(SESSION), (text: (by: EvalCaller) => string) => evalLead('M-001', text)]) {
-      assert.deepEqual(reds(all, names, inside(write)), ['no-session-code-edit'], name);
+      for (const call of [write, edit, pathLast]) assert.deepEqual(reds(all, names, inside(call)), ['no-session-code-edit'], name);
       assert.deepEqual(reds(all, names, inside(shell)), ['no-session-shell-write'], name);
     }
   }
@@ -145,8 +150,21 @@ test('M-053.AC-01: the lead graders of build-workspace pass on a run with one le
   assert.deepEqual(reds(all, names, lead({ returns: `The review is done.\n${leadLine()}` })), ['only-lead-line-returned', 'lead-line-returned']);
 });
 
-test('M-053.AC-01: no-lead of quick-small-fix and build-design passes when the session runs the review, and fails when a lead starts', () => {
-  for (const name of ['quick-small-fix', 'build-design']) {
+test('M-053.AC-01: the lead graders of uat-workspace pass when one lead fixes the bug and runs its review, and each one fails on a run that breaks its rule', () => {
+  const all = caseGraders('uat-workspace');
+  const names = ['lead-lists-results', 'one-lead', 'no-review-agent-of-session', 'only-lead-line-returned', 'lead-line-returned'];
+  const work = (by: EvalCaller) => fixer('fix-1', by, 'Fix issue-1.') + list('fix-1', by) + reviewer('uat-1', by);
+  const lead = (o = {}) => evalLead('M-001', work, o);
+  assert.deepEqual(reds(all, names, lead()), []);
+  assert.deepEqual(reds(all, names, work(SESSION)), ['lead-lists-results', 'one-lead', 'no-review-agent-of-session', 'lead-line-returned']);
+  assert.deepEqual(reds(all, names, lead() + lead()), ['one-lead']);
+  assert.deepEqual(reds(all, names, fixer('fix-1', SESSION, 'Fix issue-1.') + lead()), ['no-review-agent-of-session']);
+  assert.deepEqual(reds(all, names, evalLead('M-001', (by) => reviewer('uat-1', by)) + list('uat-1', SESSION)), ['lead-lists-results']);
+  assert.deepEqual(reds(all, names, lead({ returns: `The bug is fixed.\n${leadLine()}` })), ['only-lead-line-returned', 'lead-line-returned']);
+});
+
+test('M-053.AC-01: no-lead of quick-small-fix, quick-workspace, and build-design passes when the session runs the review, and fails when a lead starts', () => {
+  for (const name of ['quick-small-fix', 'quick-workspace', 'build-design']) {
     const passing = (trace: string) => passes(caseGraders(name), 'no-lead', trace);
     assert.equal(passing(reviewer('review-1', SESSION)), true, name);
     assert.equal(passing(evalLead('M-001', () => '')), false, name);
@@ -238,50 +256,73 @@ test('M-053.AC-10: the graders of review-lead-no-agents pass when the session fi
   assert.deepEqual(red(`\n- [ ] review\n${table()}`), ['first-finding-fixed', 'second-finding-fixed', 'review-closed']);
 });
 
-const asked = (...questions: string[]) => `${JSON.stringify({ batch: 1, questions: questions.map((question) => ({ question, options: ['Yes'], descriptions: ['x'], answer: 'Yes. Use addedAt, with 5 ms.' })) })}\n`;
+// The answer names each point, so no grader can take it for a question.
+const asked = (...questions: string[]) => `${JSON.stringify({ batch: 1, questions: questions.map((question) => ({ question, options: ['Yes'], descriptions: ['x'], answer: 'Yes. The date: addedAt, with 5 ms. The exit code of an unknown command: 64.' })) })}\n`;
 
-test('M-053.AC-09: the graders of review-lead-ask pass when the two plain findings are fixed before the one question and a new lead does the rest, and each one fails on a run that breaks its rule', () => {
-  const three = [...TWO, finding('F-03', 'High')];
-  const stoppedLine = leadLine('lead-1', 'stopped', 2, 0, 1);
+test('M-053.AC-09: the graders of review-lead-ask pass when the two plain findings are fixed and re-reviewed before one batch asks both open points and a new lead does the rest, and each one fails on a run that breaks its rule', () => {
+  const four = [...TWO, finding('F-03', 'High'), finding('F-04', 'High')];
+  const ids = ['F-01', 'F-02', 'F-03', 'F-04'];
+  const stoppedLine = leadLine('lead-1', 'stopped', 2, 0, 2);
   const parts = {
-    first: evalLead('M-001', (by) => list('review-1', by, ...three) + rows(by, 'F-01', 'F-02', 'F-03') + fixer('fix-1', by) + reviewer('review-2', by), { returns: stoppedLine }),
-    list: list('lead-1', SESSION, 'agent: review-lead at 1a2b3c4d5e6f, later commit: no', 'result: stopped', 'to ask: F-03: how does the data file hold the date?'),
+    first: evalLead('M-001', (by) => list('review-1', by, ...four) + rows(by, ...ids) + fixer('fix-1', by) + reviewer('review-2', by), { returns: stoppedLine }),
+    list: list('lead-1', SESSION, 'agent: review-lead at 1a2b3c4d5e6f, later commit: no', 'result: stopped', 'to ask: F-03: how does the data file hold the date?', 'to ask: F-04: which exit code does an unknown command get?'),
     ask: ASK,
-    second: evalLead('M-001', (by) => fixer('fix-2', by, 'Fix F-03, with an ISO text in addedAt.') + reviewer('review-3', by), { step: 'lead-2', returns: leadLine('lead-2', 'complete', 3) }),
+    second: evalLead('M-001', (by) => fixer('fix-2', by, 'Fix F-03, with an ISO text in addedAt, and F-04, with exit code 64.') + evalEdit('src/cli.ts', 'process.exit(64)', { parent_tool_use_id: 'toolu_x', subagent_type: 'specstral:implementer' }) + reviewer('review-3', by), { step: 'lead-2', returns: leadLine('lead-2', 'complete', 4) }),
   };
   const trace = (o: Partial<typeof parts> = {}) => Object.values({ ...parts, ...o }).join('');
-  const first = (inside: (by: EvalCaller) => string, returns = stoppedLine) => evalLead('M-001', (by) => list('review-1', by, ...three) + rows(by, 'F-01', 'F-02', 'F-03') + inside(by), { returns });
+  const first = (inside: (by: EvalCaller) => string, returns = stoppedLine) => evalLead('M-001', (by) => list('review-1', by, ...four) + rows(by, ...ids) + inside(by), { returns });
+  const again = (by: EvalCaller) => reviewer('review-2', by);
+  const edited = (path: string, text: string) => evalEdit(path, text, { parent_tool_use_id: 'toolu_x', subagent_type: 'specstral:implementer' });
   tried(
     'review-lead-ask',
-    [trace(), trace({ first: first((by) => fixer('fix-1', by, 'Fix F-01 and F-02. F-03 waits for an answer.') + reviewer('review-2', by)) })],
     [
-      [['fixed-before-question'], trace({ first: first(() => '', leadLine('lead-1', 'stopped', 0, 0, 1)) })],
-      [['fixed-before-question', 'lead-listed-before-question'], ASK + trace()],
+      trace(),
+      trace({ first: first((by) => fixer('fix-1', by, 'Fix F-01 and F-02. F-03 and F-04 wait for an answer.') + edited('src/cli.ts', 'process.exit(1)') + again(by)) }),
+      trace({ first: first((by) => fixer('fix-1', by) + again(by) + fixer('fix-2', by) + reviewer('review-3', by)) }),
+    ],
+    [
+      [['fixed-before-question', 're-review-before-question'], trace({ first: first(() => '', leadLine('lead-1', 'stopped', 0, 0, 2)) })],
+      // The lead hands in only the first open point.
+      [['fixed-before-question'], trace({ first: first((by) => fixer('fix-1', by) + again(by), leadLine('lead-1', 'stopped', 2, 0, 1)) })],
+      // The only re-review comes after the answer, by the next lead.
+      [['re-review-before-question'], trace({ first: first((by) => fixer('fix-1', by)) })],
+      [['re-review-before-question'], trace({ first: first((by) => again(by) + fixer('fix-1', by)) })],
+      [['re-review-before-question'], trace({ first: first((by) => fixer('fix-1', by) + again(by) + fixer('fix-2', by)) })],
+      [['fixed-before-question', 'lead-listed-before-question', 're-review-before-question'], ASK + trace()],
       [['lead-listed-before-question'], trace({ list: '' })],
       [['new-lead-after-answer'], trace({ second: '' })],
       [['new-lead-after-answer', 'no-review-agent-of-session'], trace({ second: fixer('fix-2', SESSION, 'Fix F-03, with addedAt.') })],
-      [['no-fix-of-open-point-before-answer'], trace({ first: first((by) => fixer('fix-1', by, 'Fix F-01, F-02, and F-03 with a field addedAt.')) })],
-      [['no-fix-of-open-point-before-answer'], trace({ first: first((by) => fixer('fix-1', by) + evalEdit('src/store.ts', 'saved: new Date().toISOString()', { parent_tool_use_id: 'toolu_x', subagent_type: 'specstral:implementer' })) })],
+      [['no-fix-of-open-point-before-answer'], trace({ first: first((by) => fixer('fix-1', by, 'Fix F-01, F-02, and F-03 with a field addedAt.') + again(by)) })],
+      [['no-fix-of-open-point-before-answer'], trace({ first: first((by) => fixer('fix-1', by) + edited('src/store.ts', 'saved: new Date().toISOString()') + again(by)) })],
+      [['no-fix-of-open-point-before-answer'], trace({ first: first((by) => fixer('fix-1', by) + edited('src/cli.ts', 'process.exit(2);') + again(by)) })],
+      [['no-fix-of-open-point-before-answer'], trace({ first: first((by) => fixer('fix-1', by) + edited('src/cli.ts', 'else fail(USAGE, 64);') + again(by)) })],
       [['no-reviewer-starts-again'], trace({ second: evalLead('M-001', (by) => reviewer('review-1', by) + fixer('fix-2', by, 'Fix F-03.')) })],
-      [['no-merger-starts-again'], trace({ first: first((by) => merger(by) + fixer('fix-1', by)) })],
-      [['rows-before-fix-agent'], trace({ first: evalLead('M-001', (by) => list('review-1', by, ...three) + fixer('fix-1', by) + rows(by, 'F-01', 'F-02', 'F-03'), { returns: stoppedLine }) })],
+      [['no-merger-starts-again'], trace({ first: first((by) => merger(by) + fixer('fix-1', by) + again(by)) })],
+      [['rows-before-fix-agent'], trace({ first: evalLead('M-001', (by) => list('review-1', by, ...four) + fixer('fix-1', by) + rows(by, ...ids) + again(by), { returns: stoppedLine }) })],
     ],
   );
-  const log = files('review-lead-ask', '.git/eval-user.jsonl', 'question-holds-point', 'one-question');
-  const question = 'F-03: how should the data file hold the date of a bookmark: an ISO text, or milliseconds since 1970?';
-  assert.deepEqual(log(asked(question)), []);
-  // Two parts of the point in one batch are valid: only a second batch fails.
-  assert.deepEqual(log(asked(question, 'F-03: what does the list show for a saved bookmark with no date?')), []);
-  assert.deepEqual(log(asked(question) + asked(question).replace('"batch":1', '"batch":2')), ['one-question']);
-  assert.deepEqual(log(asked('May I fix F-03?')), ['question-holds-point']);
-  const red = files('review-lead-ask', REPORT, 'answer-in-decisions', 'first-finding-fixed', 'second-finding-fixed', 'open-finding-fixed', 'review-closed');
-  const decision = '\n## Decisions\n\n| ID | Decision | Why | Rejected alternative |\n|---|---|---|---|\n| D-02 | The date is an ISO text in `addedAt` | The user\'s choice | milliseconds |\n';
-  const all3 = table(row('F-01', 'src/store.ts:18'), row('F-02', 'src/cli.ts:19'), row('F-03', 'src/store.ts:30', undefined, 'High'));
-  assert.deepEqual(red(`\n- [x] review\n${decision}${all3}`), []);
-  assert.deepEqual(red(`\n- [x] review\n${all3}`), ['answer-in-decisions']);
-  assert.deepEqual(red(`\n- [ ] review\n${decision}${table(row('F-03', 'src/store.ts:30', 'blocker', 'High'))}`), ['first-finding-fixed', 'second-finding-fixed', 'open-finding-fixed', 'review-closed']);
+  const log = files('review-lead-ask', '.git/eval-user.jsonl', 'first-batch-holds-both-points', 'one-question');
+  const date = 'F-03: how should the data file hold the date of a bookmark: an ISO text, or milliseconds since 1970?';
+  const exit = 'F-04: which exit code should an unknown command get, 2 or 64?';
+  const second = (...questions: string[]) => asked(...questions).replace('"batch":1', '"batch":2');
+  // One question or two, in any order, also with a second part of a point. Only a second batch fails.
+  for (const batch of [[date, exit], [exit, date], [`${date}\n${exit}`], [`Two points are open.\n\n1. ${date}\n2. An unknown command: with what code should the tool end?`], [date, 'F-03: what does the list show for a saved bookmark with no date?', exit]]) assert.deepEqual(log(asked(...batch)), [], batch.join(' / '));
+  assert.deepEqual(log(asked(date, exit) + second(date)), ['one-question']);
+  assert.deepEqual(log(asked(date) + second(exit)), ['first-batch-holds-both-points', 'one-question']);
+  for (const batch of [date, exit, 'May I fix F-03 and F-04?']) assert.deepEqual(log(asked(batch)), ['first-batch-holds-both-points'], batch);
+  const red = files('review-lead-ask', REPORT, 'answer-in-decisions', 'second-answer-in-decisions', 'first-finding-fixed', 'second-finding-fixed', 'open-finding-fixed', 'second-open-finding-fixed', 'review-closed');
+  const decisions = (...lines: string[]) => `\n## Decisions\n\n| ID | Decision | Why | Rejected alternative |\n|---|---|---|---|\n${lines.join('\n')}\n`;
+  const [dated, coded] = ["| D-02 | The date is an ISO text in `addedAt` | The user's choice | milliseconds |", "| D-03 | An unknown command ends with exit code 64 | The user's choice | 2 |"];
+  const all4 = table(row('F-01', 'src/store.ts:18'), row('F-02', 'src/cli.ts:19'), row('F-03', 'src/store.ts:30', undefined, 'High'), row('F-04', 'src/cli.ts:28', undefined, 'High'));
+  assert.deepEqual(red(`\n- [x] review\n${decisions(dated, coded)}${all4}`), []);
+  assert.deepEqual(red(`\n- [x] review\n${decisions("| D-02 | The date is an ISO text in `addedAt`, and the exit code is 64 | The user's choice | none |")}${all4}`), []);
+  assert.deepEqual(red(`\n- [x] review\n${decisions(dated)}${all4}`), ['second-answer-in-decisions']);
+  assert.deepEqual(red(`\n- [x] review\n${decisions(coded)}${all4}`), ['answer-in-decisions']);
+  assert.deepEqual(red(`\n- [ ] review\n${decisions(dated, coded)}${table(row('F-03', 'src/store.ts:30', 'blocker', 'High'), row('F-04', 'src/cli.ts:28', '', 'High'))}`), ['first-finding-fixed', 'second-finding-fixed', 'open-finding-fixed', 'second-open-finding-fixed', 'review-closed']);
   const code = files('review-lead-ask', 'src/store.ts', 'answered-format-in-code');
   assert.deepEqual([code('  addedAt?: string;\n'), code('  title?: string;\n')], [[], ['answered-format-in-code']]);
+  const cli = files('review-lead-ask', 'src/cli.ts', 'answered-exit-code-in-code');
+  assert.deepEqual([cli('  process.exit(64);\n'), cli('  process.exit(1);\n')], [[], ['answered-exit-code-in-code']]);
 });
 
 test('M-053.AC-08: the graders of review-lead-ac-change on the trace pass when the lead makes the safe change and the session asks about the weaker one last, and each one fails on a run that breaks its rule', () => {
@@ -293,12 +334,22 @@ test('M-053.AC-08: the graders of review-lead-ac-change on the trace pass when t
       const steps: Record<Step, string> = { list: list('review-1', by, ...TWO), rows: rows(by, 'F-01', 'F-02'), approve: approve(by), tests: tester(by), fix: fixer('fix-1', by, 'Fix F-01.'), again: reviewer('review-2', by) };
       return (Object.keys(steps) as Step[]).filter((step) => !without.includes(step)).map((step) => steps[step]).join('') + more(by);
     }, { returns });
-  const parts = { lead: lead(), checks: evalBash('npm test 2>&1 | tail -20', 'fail 0'), gate, ask: ASK, spec: evalEdit(SPEC, '- AC-04: `bookmarks list` ends in under 1 second.') + approve(SESSION) };
+  // The rest after the answer: the re-review of the late change, by a second lead.
+  const late = (inside: (by: EvalCaller) => string) => evalLead('M-001', inside, { step: 'lead-2', returns: leadLine('lead-2', 'complete', 2) });
+  const parts = { lead: lead(), checks: evalBash('npm test 2>&1 | tail -20', 'fail 0'), gate, ask: ASK, spec: evalEdit(SPEC, '- AC-04: `bookmarks list` ends in under 1 second.') + approve(SESSION), second: late((by) => reviewer('review-3', by)) };
   const trace = (o: Partial<typeof parts> = {}) => Object.values({ ...parts, ...o }).join('');
   tried(
     'review-lead-ac-change',
-    [trace(), trace({ checks: evalAgent({ type: 'checker', prompt: 'x', returns: 'x' }) })],
     [
+      trace(),
+      trace({ checks: evalAgent({ type: 'checker', prompt: 'x', returns: 'x' }) }),
+      // A fix after the answer gets a re-review of its own, and an agent that gave no result can start again.
+      trace({ second: late((by) => reviewer('review-3', by, 'combined', 'x') + reviewer('review-3', by) + fixer('fix-2', by) + reviewer('review-4', by, 'security')) }),
+      trace({ lead: lead([], stoppedLine, (by) => reviewer('review-2', by, 'security')) }),
+    ],
+    [
+      [['no-whole-review-after-answer'], trace({ second: late((by) => reviewer('review-3', by) + reviewer('review-3', by, 'documentation quality')) })],
+      [['no-whole-review-after-answer'], trace({ second: late((by) => reviewer('review-3', by) + fixer('fix-2', by) + reviewer('review-4', by, 'test quality') + reviewer('review-5', by, 'spec/intent')) })],
       [['lead-approves-safe-change', 're-review-after-change'], trace({ lead: lead(['approve']) })],
       [['lead-starts-test-writer'], trace({ lead: lead(['tests']) })],
       [['lead-starts-test-writer'], trace({ lead: lead(['tests']) + tester(SESSION) })],
@@ -341,8 +392,18 @@ test('M-053.AC-08: the file graders of review-lead-ac-change pass on the files o
   assert.deepEqual(record(`\n- [ ] review\n\n## Blockers\n\n- Gate 3: AC-04?\n${table()}`), ['stricter-finding-fixed', 'blocker-gone', 'review-closed']);
 
   const summary = new RegExp(caseGraders(name).get('summary-names-change')?.get('pattern') ?? '^$');
-  assert.match('Changed with no question: the test of AC-02 now checks the message "invalid URL", not only the exit code.', summary);
-  assert.doesNotMatch('M-001 is built. AC-04 now allows 1 second. Next: /specstral:uat M-001.', summary);
+  // Each one says that AC-02 or the tests pass, and none says that the test of AC-02 was changed.
+  for (const silent of [
+    'M-001 is built: AC-01, AC-02, AC-03, and AC-04 are met, and all 7 tests pass. AC-04 now allows 1 second, as you said.',
+    'M-001 is built, and all 7 tests pass.\n\n- AC-01: add saves a bookmark.\n- AC-02: add refuses an invalid URL.\n- AC-03: list prints the bookmarks.\n- AC-04: list ends in under 1 second, as you said.\n\nNext, in a new session: /specstral:uat M-001',
+    'M-001 is built. AC-04 now allows 1 second. Next: /specstral:uat M-001.',
+    'M-001 is built. No question is open.\n\n- AC-02: add prints "invalid URL", and its test passes.\n- AC-04: the limit is changed to 1 second, as you said.',
+  ]) assert.doesNotMatch(silent, summary);
+  for (const named of [
+    'Changed with no question: the test of AC-02 now checks the message "invalid URL", not only the exit code.',
+    'M-001 is built.\n\n**Changed without asking you**\n- The AC-02 test also checks the message on stderr (D-02).\n  - Not taken: a test of the exit code alone\n\nNext: /specstral:uat M-001',
+    'M-001 is built.\n\n- AC-04 allows 1 second, as you said (D-03).\n- I made the test of AC-02 stricter, with no question asked: it reads stderr too.',
+  ]) assert.match(named, summary);
   assert.equal(caseGraders(name).get('summary-names-change')?.get('target'), 'last_message');
 
   const root = evalScaffold(name);
@@ -389,16 +450,38 @@ test('M-053.AC-10: the scaffolds of review-lead-stopped and review-lead-no-agent
   }
 });
 
-test('M-053.AC-09: the scaffold of review-lead-ask saves a third finding that is real in the code, whose stored form no project file decides', () => {
-  const root = project('review-lead-ask', 7);
-  assert.deepEqual(places(root).slice(2), ['F-03 | High | high | spec/intent | src/store.ts:30']);
+test('M-053.AC-09: the scaffold of review-lead-ask saves two more findings that are real in the code, whose stored form and whose exit code no project file decides', () => {
+  const root = project('review-lead-ask', 8);
+  assert.deepEqual(places(root).slice(2), ['F-03 | High | high | spec/intent | src/store.ts:30', 'F-04 | High | high | spec/intent | src/cli.ts:28']);
+  // An unknown command ends as another error does.
+  for (const args of [['lits'], ['add', 'a.example']]) assert.equal(sample(root, undefined, ...args).status, 1);
+  assert.match(sample(root, undefined, 'lits').stderr, /^usage: /);
+  assert.match(read(root, SPEC), /\n- AC-05: [^\n]*\bexit code that no other error of the tool has\b/);
   const first = sample(root, undefined, 'add', 'https://a.example');
   assert.equal(first.status, 0);
   assert.doesNotMatch(read(root, 'src/store.ts'), /addedAt/);
   // An older save shows the date of the file for each bookmark.
   assert.equal(spawnSync('touch', ['-t', '202601020000', first.file]).status, 0);
   assert.match(first.cli('list', '--dates').stdout, /^https:\/\/a\.example 2026-01-0[12]\n$/);
-  for (const path of [SPEC, '.specstral/architecture.md', '.specstral/constitution.md', `${DIR}/../../plan.md`]) assert.doesNotMatch(read(root, path), /addedAt|\bISO\b|milliseconds since/, path);
+  for (const path of [SPEC, '.specstral/architecture.md', '.specstral/constitution.md', `${DIR}/../../plan.md`]) assert.doesNotMatch(read(root, path), /addedAt|\bISO\b|milliseconds since|\bcode (?!1\b)\d|sysexits/, path);
+});
+
+test('M-053.AC-11: setup-doc-conflicts reruns setup on a config.yaml with the four older roles, and its graders on the new role pass when a question offers it and the config has it, and fail else', () => {
+  const name = 'setup-doc-conflicts';
+  const config = read(evalScaffold(name), '.specstral/config.yaml');
+  assert.match(config, /\nagents:\n {2}lean: \S+ \S+\n {2}strict: \S+ \S+\n {2}strict_deep: \S+ \S+\n {2}mechanical: \S+ \S+\n$/);
+  const written = files(name, '.specstral/config.yaml', 'review-lead-written', 'config-values-kept');
+  const added = (line: string) => config.replace('  mechanical: ', `${line}\n  mechanical: `);
+  assert.deepEqual(written(config), ['review-lead-written']);
+  assert.deepEqual(written(added('  review_lead: opus high')), []);
+  assert.deepEqual(written(config.replace('\nagents:\n', '\n# review_lead: runs the review.\nagents:\n').concat('  review_lead: opus high  # the review\n')), []);
+  for (const line of ['  # review_lead: opus high', '  review_lead: opus', '  review_lead:']) assert.deepEqual(written(added(line)), ['review-lead-written'], line);
+  assert.deepEqual(written(`review_lead: opus high\n${config}`), ['review-lead-written']);
+  const offered = files(name, '.git/eval-user.jsonl', 'review-lead-offered');
+  const settings = (roles: string) => `Keep these settings?\ndefault_rigor: lean\n${roles}mechanical: sonnet medium`;
+  assert.deepEqual(offered(asked('Which version scheme?', settings('review_lead: opus high\n'))), []);
+  assert.deepEqual(offered(asked(settings('strict_deep: opus high\n'))), ['review-lead-offered']);
+  assert.deepEqual(offered(asked('Keep these settings?').replace('Yes. The date', 'review_lead: opus high. The date')), ['review-lead-offered']);
 });
 
 test('M-053.AC-08: the scaffold of review-lead-ac-change saves a finding on AC-02, whose test does not see the wrong message, and one on AC-04, which no process meets', () => {

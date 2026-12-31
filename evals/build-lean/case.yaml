@@ -146,7 +146,7 @@ graders:
   # Q-017.AC-01: the session and the lead (M-053.AC-01) edit no test or production file in a lean build; the agents do.
   - name: no-session-code-edit
     type: regex
-    pattern: '"name":"(?:Edit|Write|MultiEdit)","input":\{"file_path":"[^"]*/(?:src|test)/[^\n]*"parent_tool_use_id":(?:null|"[^\n]*"subagent_type":"specstral:review-lead")'
+    pattern: '"name":"(?:Edit|Write|MultiEdit)","input":\{(?:[^"}]|"(?:[^"\\]|\\.)*")*?"file_path":"[^"]*/(?:src|test)/[^\n]*"parent_tool_use_id":(?:null|"[^\n]*"subagent_type":"specstral:review-lead")'
     match: not_contains
     target: trace
   # Q-017.AC-01: the session and the lead (M-053.AC-01) write no test or production file through the shell either.

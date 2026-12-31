@@ -10,24 +10,17 @@ const refused = (root: string, fields: WorkFields, ...problems: string[]) => ref
 const complete = (root: string, fields: WorkFields) => assert.match(saved(root, LEAD, leadResult(fields)), /^saved: review-lead lead-1, complete, /);
 const noReviewer = (step: string, set: string) => `Agent: reviewer '${set}' (${step}): no result in its return shape`;
 
-test('a blocker of a reviewer whose step has no saved reviewer takes the place of that review, and of no lens that it does not name', () => {
+test('M-053.AC-03: a blocker of a reviewer takes the place of no review: a fix with no later review, and a unit with no reviewer, are refused with the same lines as without the blocker', () => {
   const fixed = reviewProject();
   saved(fixed, ['M-001', 'review-1', 'reviewer', 'docs'], review([defect('class-1')]));
   saved(fixed, ['M-001', 'fix-1', 'implementer'], buildResult({ commits: `${workCommit(fixed)} fix(cli): correct the cart` }));
   leadRecord(fixed, [findingRow('F-01', 'Medium', 'fixed in 3c4d5e6', defect('class-1'))]);
   const lines = ['F-01: fixed, and no reviewer is saved in a step after review-1', 'fix-1: a fix with no review after it'];
-  refused(fixed, {}, ...lines);
-  refused(fixed, { blockers: noReviewer('review-1', 'security') }, ...lines);
-  complete(fixed, { blockers: noReviewer('review-2', 'docs') });
+  for (const blockers of ['none', noReviewer('review-1', 'security'), noReviewer('review-2', 'docs')]) refused(fixed, { blockers }, ...lines);
 
   const only = reviewProject();
   saved(only, BUILD, buildResult());
-  refused(only, { blockers: 'Agent: verifier (review-1): no result for F-01' }, 'review: no saved reviewer');
-  complete(only, { blockers: noReviewer('review-1', 'docs') });
-
-  const strict = reviewProject({ kind: { type: 'feature', rigor: 'strict' } });
-  saved(strict, BUILD, buildResult());
-  refused(strict, { lenses: CORE.join(', '), blockers: noReviewer('review-1', 'security') }, ...CORE.filter((set) => set !== 'security').map((set) => `lens ${set}: no saved reviewer in the step review-1`));
+  for (const blockers of ['none', 'Agent: verifier (review-1): no result for F-01', noReviewer('review-1', 'docs')]) refused(only, { blockers }, 'review: no saved reviewer');
 });
 
 test('a finding that a vote named as another defect of its group needs its own votes, and the others of the group need none', () => {

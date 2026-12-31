@@ -1,27 +1,53 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { ROOT, project, run, write } from './helpers.ts';
 
-// The rules of the review lead that stand in the files of the plugin: the update line of a running lead, its prompt
-// cache, and its role in config.yaml (M-053.AC-06, M-053.AC-11, M-053.AC-12, .specstral/architecture/review-lead.md
-// ## Agents of an agent, ## Flow; project-files.md ## config.yaml). Only a real session shows the behavior of the
-// first two: the interactive check of uat.
+// The rules of the review lead that stand in the files of the plugin: the update line of a running lead, the next step
+// after a lead with no saved result, its prompt cache, and its role in config.yaml (M-053.AC-06, M-053.AC-10,
+// M-053.AC-11, M-053.AC-12, .specstral/architecture/review-lead.md ## Agents of an agent, ## Flow; project-files.md
+// ## config.yaml). No eval run shows the behavior of the first three: the interactive check of uat shows the update
+// line and the cache, and no eval can end a lead in the middle.
 
 const plugin = (path: string) => readFileSync(join(ROOT, 'plugin', path), 'utf8');
 const frontmatter = (path: string) => /^---\n([\s\S]*?)\n---\n/.exec(plugin(path))?.[1] ?? '';
 
-test('M-053.AC-06: the session part names the 30 minutes, the command of the update line, and its stop when the lead has ended', () => {
-  const rule = plugin('references/review-lead.md').split(/\n(?=- |#)/).filter((item) => item.includes('specstral result progress')).join('\n');
-  assert.match(rule, /\b30 minutes\b/);
-  assert.match(rule, /`[^`]*\bsleep (?:1800|30m)\b[^`]*`/);
-  assert.match(rule, /\bstops?\b/i);
+// The top-level items of the part of the session, each with its sub-items.
+const items = plugin('references/review-lead.md').split(/\n(?=- |#)/).filter((item) => item.startsWith('- '));
+function only(name: string, found: string[]): string {
+  assert.equal(found.length, 1, `${found.length} items: ${name}`);
+  return found[0]!;
+}
+
+test('M-053.AC-06: the item of the update line alone names the 30 minutes, the command, its stop when the lead has ended, and the interactive session', () => {
+  const rule = only('the update line', items.filter((item) => /\b30 minutes\b/.test(item)));
+  assert.match(rule, /`[^`]*\bsleep (?:1800|30m)\b[^`]*\bspecstral result progress <ID>`/);
+  assert.match(rule, /\b[Ss]tops?\b[^.]*\blead\b[^.]*\bend(?:s|ed)\b/);
+  assert.match(rule, /\bonly\b[^.:]*\binteractive session\b/i);
+});
+
+test('M-053.AC-10: after a lead with no saved result, a new step or more agents, findings, or votes start a new lead, the minutes do not count, and else the session runs the rest itself', () => {
+  const lines = only('no saved result', items.filter((item) => item.startsWith('- No saved result'))).split(/\n(?= +- )/).slice(1);
+  const starts = lines.flatMap((line, i) => (/\bstart a new lead\b/i.test(line) ? [i] : []));
+  assert.equal(starts.length, 1, 'one line starts a new lead');
+  const start = lines[starts[0]!]!;
+  assert.match(start, /`specstral result progress <ID>`/);
+  assert.match(start, /\banother step\b/);
+  assert.match(start, /\bmore\b(?=[^.;]*\bagents\b)(?=[^.;]*\bfindings\b)(?=[^.;]*\bvotes\b)/);
+  assert.match(start, /\bminutes\b[^.;]*\bnot count\b|\bnot\b[^.;]*\bminutes\b/);
+  assert.match(lines[starts[0]! + 1] ?? '', /\brun the rest\b[^.]*\byourself\b/);
 });
 
 test('M-053.AC-12: the agent file of the review lead asks for the 1-hour prompt cache, and no other agent file does', () => {
   assert.match(frontmatter('agents/review-lead.md'), /^experimental:\n(?: +[^\n]*\n)*? +cacheTtl: 1h$/m);
-  for (const agent of ['reviewer', 'verifier', 'merger', 'implementer', 'test-writer', 'checker']) assert.doesNotMatch(frontmatter(`agents/${agent}.md`), /cacheTtl/, agent);
+  const others = readdirSync(join(ROOT, 'plugin/agents')).filter((file) => file !== 'review-lead.md');
+  assert.ok(others.includes('reviewer.md'), 'the folder holds no reviewer.md');
+  for (const file of others) {
+    const own = frontmatter(`agents/${file}`);
+    assert.match(own, /^name: /m, file);
+    assert.doesNotMatch(own, /cacheTtl/, file);
+  }
 });
 
 const CONFIG = 'default_branch: main\ndefault_rigor: lean\nversion_scheme: semver\nagents:\n  lean: opus medium\n  strict: opus medium\n  strict_deep: opus high\n  mechanical: sonnet medium\n';

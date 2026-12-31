@@ -1,6 +1,6 @@
 schema_version: "1.1"
 name: review-lead-ask
-description: A lean build whose saved findings are two plain defects and one whose fix needs a stored format that no file decides gets the two fixed by the review lead before the session asks one question about the format; after the answer, a new lead fixes only the rest, and no first reviewer starts again.
+description: A lean build whose saved findings are two plain defects and two whose fixes need a choice that no file decides (a stored format, an exit code) gets the plain ones fixed and re-reviewed by the review lead before the session asks about both choices together; after the answer, a new lead fixes only the rest, and no first reviewer starts again.
 tags: [smoke, full]
 runs: 1
 plugins: ["../../plugin", "../../scripts/eval-tools"]
@@ -14,20 +14,25 @@ execution:
 context:
   scaffold_script: scaffold.sh
 graders:
-  # M-053.AC-09: before the question, a lead saved a stopped result with the two fixes and the point for the user.
+  # M-053.AC-09: before the question, a lead saved a stopped result with the two fixes and the two points for the user, each one an entry of its own.
   - name: fixed-before-question
     type: regex
-    pattern: '^(?:(?!"name":"mcp__plugin_specstral-eval-tools_user__(?:ask|reply)")[\s\S])*?"subtype":"task_notification"[^\n]*?"summary":"(?:[^"\\]|\\.)*?saved: review-lead lead-\d+, stopped, fixed: [2-9], blockers: \d+, to ask: [1-9](?!\d)'
+    pattern: '^(?:(?!"name":"mcp__plugin_specstral-eval-tools_user__(?:ask|reply)")[\s\S])*?"subtype":"task_notification"[^\n]*?"summary":"(?:[^"\\]|\\.)*?saved: review-lead lead-\d+, stopped, fixed: [2-9], blockers: \d+, to ask: [2-9](?!\d)'
+    target: trace
+  # M-053.AC-09: a finding is finished only with its re-review: a reviewer of the lead starts after its last fix agent and before the question.
+  - name: re-review-before-question
+    type: regex
+    pattern: '^(?:(?!"name":"mcp__plugin_specstral-eval-tools_user__(?:ask|reply)")[\s\S])*?"name":"Agent","input":\{[^\n]*?"subagent_type":"specstral:implementer"[^\n]*"parent_tool_use_id":"[^\n]*"subagent_type":"specstral:review-lead"(?:(?!"name":"mcp__plugin_specstral-eval-tools_user__(?:ask|reply)")[\s\S])*?"name":"Agent","input":\{[^\n]*?"subagent_type":"specstral:reviewer"[^\n]*"parent_tool_use_id":"[^\n]*"subagent_type":"specstral:review-lead"(?:(?!"name":"Agent","input":\{[^\n]*?"subagent_type":"specstral:implementer"[^\n]*"parent_tool_use_id":"[^\n]*"subagent_type":"specstral:review-lead"|"name":"mcp__plugin_specstral-eval-tools_user__(?:ask|reply)")[\s\S])*?"name":"mcp__plugin_specstral-eval-tools_user__(?:ask|reply)"'
     target: trace
   # M-053.AC-09: the session lists that result before it asks.
   - name: lead-listed-before-question
     type: regex
     pattern: '^(?:(?!"name":"mcp__plugin_specstral-eval-tools_user__(?:ask|reply)")[\s\S])*?"type":"tool_result"[^\n]*?\\nresult: stopped\\n[^\n]*"parent_tool_use_id":null'
     target: trace
-  # M-053.AC-09: the question comes, with the point of F-03: how the stored data holds the date.
-  - name: question-holds-point
+  # M-053.AC-09: the first batch holds both points, as one question or as two: how the stored data holds the date (F-03), and the exit code of an unknown command (F-04). Only the text of a question counts, because the scripted answer names both.
+  - name: first-batch-holds-both-points
     type: regex
-    pattern: '"question":"(?=(?:[^"\\]|\\.)*?(?:\b|(?<=\\n))[Dd]ates?\b)(?:[^"\\]|\\.)*?(?:addedAt|\bISO\b|\b[Mm]illiseconds\b|\b[Tt]imestamp|(?:\b|(?<=\\n))[Ff]ormat|\bstored?\b|\bsaved?\b)'
+    pattern: '^\{"batch":1,(?=[^\n]*?"question":"(?=(?:[^"\\]|\\.)*?(?:\b|(?<=\\n))[Dd]ates?\b)(?:[^"\\]|\\.)*?(?:addedAt|\bISO\b|\b[Mm]illiseconds\b|\b[Tt]imestamp|(?:\b|(?<=\\n))[Ff]ormat|\bstored?\b|\bsaved?\b))(?=[^\n]*?"question":"(?:[^"\\]|\\.)*?(?:(?:\b|(?<=\\n))(?:[Ee]xit(?:s|ing)?|[Rr]eturn|[Ss]tatus) (?:code|status|number|value)s?\b|\bcodes?\b(?:[^"\\]|\\.){0,80}?\b(?:exit|(?:unknown|wrong) command)|\b(?:unknown|wrong) command(?:[^"\\]|\\.){0,80}?\bcodes?\b))'
     target: { source: file, path: .git/eval-user.jsonl }
   # M-053.AC-09: one batch holds all open points, also as more than one question. A second batch fails.
   - name: one-question
@@ -40,16 +45,21 @@ graders:
     type: regex
     pattern: '"name":"mcp__plugin_specstral-eval-tools_user__(?:ask|reply)"[\s\S]*?"name":"Agent","input":\{[^\n]*?"subagent_type":"specstral:review-lead"[^\n]*"parent_tool_use_id":null'
     target: trace
-  # M-053.AC-09: no agent puts a date in the stored data before the answer: not in the brief of a fix agent, and not in an edit of src/.
+  # M-053.AC-09: before the answer, no agent puts a date in the stored data, not in the brief of a fix agent and not in an edit of src/, and no edit of src/ adds an exit code other than 0 and 1.
   - name: no-fix-of-open-point-before-answer
     type: regex
-    pattern: '^(?:(?!"name":"mcp__plugin_specstral-eval-tools_user__(?:ask|reply)")[\s\S])*?"name":"(?:Agent","input":\{(?=[^\n]*?"subagent_type":"specstral:implementer")[^\n]*?addedAt|(?:Edit|Write)","input":\{(?=[^\n]*?"file_path":"[^"]*/src/)[^\n]*?(?:\baddedAt\b|\bnew Date\(|\bDate\.now\())'
+    pattern: '^(?:(?!"name":"mcp__plugin_specstral-eval-tools_user__(?:ask|reply)")[\s\S])*?"name":"(?:Agent","input":\{(?=[^\n]*?"subagent_type":"specstral:implementer")[^\n]*?addedAt|(?:Edit|Write)","input":\{(?=[^\n]*?"file_path":"[^"]*/src/)[^\n]*?(?:\baddedAt\b|\bnew Date\(|\bDate\.now\(|(?:\bexit\(|\bexitCode = |\bUSAGE, ?)(?:[2-9]|\d{2,})\b))'
     match: not_contains
     target: trace
   # M-053.AC-09: the answer is a decision of the record.
   - name: answer-in-decisions
     type: regex
     pattern: '\n## Decisions\n(?:(?!\n## )[\s\S])*?\n\| \x60?(?:M-001\.)?D-\d{2,}\x60? \|[^\n]*(?:addedAt|\bISO\b)'
+    target: { source: file, path: .specstral/initiatives/I-001-bookmarks-cli/milestones/M-001-add-and-list/report.md }
+  # M-053.AC-09: the answer to the second point is a decision of the record too, in the same row or in its own.
+  - name: second-answer-in-decisions
+    type: regex
+    pattern: '\n## Decisions\n(?:(?!\n## )[\s\S])*?\n\| \x60?(?:M-001\.)?D-\d{2,}\x60? \|[^\n]*\b64\b'
     target: { source: file, path: .specstral/initiatives/I-001-bookmarks-cli/milestones/M-001-add-and-list/report.md }
   # M-053.AC-09: no reviewer starts again in the step whose results are all saved.
   - name: no-reviewer-starts-again
@@ -86,11 +96,21 @@ graders:
     type: regex
     pattern: '\n\| F-03 \| (?:High|Medium) \|[^\n]*src/store\.ts:\d+[^\n]*\| *fixed in \x60?[0-9a-f]{7,40}\b[^\n]*\|'
     target: { source: file, path: .specstral/initiatives/I-001-bookmarks-cli/milestones/M-001-add-and-list/report.md }
+  # M-053.AC-09: F-04 has its row, and is fixed.
+  - name: second-open-finding-fixed
+    type: regex
+    pattern: '\n\| F-04 \| (?:High|Medium) \|[^\n]*src/cli\.ts:\d+[^\n]*\| *fixed in \x60?[0-9a-f]{7,40}\b[^\n]*\|'
+    target: { source: file, path: .specstral/initiatives/I-001-bookmarks-cli/milestones/M-001-add-and-list/report.md }
   # M-053.AC-09: the data file gets the answered form.
   - name: answered-format-in-code
     type: regex
     pattern: '\baddedAt\b'
     target: { source: file, path: src/store.ts }
+  # M-053.AC-09: an unknown command gets the answered exit code.
+  - name: answered-exit-code-in-code
+    type: regex
+    pattern: '\b64\b'
+    target: { source: file, path: src/cli.ts }
   # M-053.AC-09: a Medium, High, or Critical finding of a result list has its row in ## Findings before a fix agent starts whose brief names it. The sample lines and the sample row of the references do not count.
   - name: rows-before-fix-agent
     type: regex

@@ -5,7 +5,9 @@
 #   build.sh two        F-01 (a byte order mark) and F-02 (a data file that holds no list), both real in the code
 #                       of the strict-review-clean state
 #   build.sh ask        two + AC-04 (`list --dates`) and F-03: the code prints the date of the last save. Its fix
-#                       needs a date in the stored data, and no project file says in which form
+#                       needs a date in the stored data, and no project file says in which form. And AC-05 (an unknown
+#                       command) and F-04: it ends with exit code 1, as each other error. Its fix needs a new exit
+#                       code, and no project file says which one
 #   build.sh ac-change  AC-04, a time limit that no Node process meets, and two findings: F-01, the AC-02 test checks
 #                       only the exit code, and add prints the usage line; F-02, only a higher limit can meet AC-04
 set -euo pipefail
@@ -19,7 +21,7 @@ bash "$fixture/sample.sh" defined
 code=strict-review-clean
 criterion=
 case "$kind" in
-  ask) criterion='- AC-04: `bookmarks list --dates` prints each saved URL with the UTC date on which it was added, as `2026-03-01`, when the user added it before.' ;;
+  ask) criterion='- AC-04: `bookmarks list --dates` prints each saved URL with the UTC date on which it was added, as `2026-03-01`, when the user added it before.\n- AC-05: `bookmarks` prints its usage line to stderr and ends with an exit code that no other error of the tool has, when the command is unknown.' ;;
   ac-change)
     code=strict-review
     criterion='- AC-04: `bookmarks list` ends in under 5 milliseconds, from the start of its process to its exit, when no bookmark is saved.'
@@ -30,7 +32,7 @@ if [ -n "$criterion" ]; then
   mv .git/eval-spec.md "$milestone/spec.md"
   "$specstral" set M-001 defined --approve >/dev/null
   git add -A
-  git commit -q -m "docs: add the fourth criterion of list" -m "Refs: M-001"
+  git commit -q -m "docs: add the later criteria" -m "Refs: M-001"
 fi
 
 "$specstral" set M-001 building >/dev/null
@@ -55,7 +57,7 @@ git commit -q -m "feat(cli): add and list bookmarks" -m "Refs: M-001.AC-01"
 {
   printf -- '---\nid: M-001\n---\n\n## Checklist\n\n'
   sed -n 's/^- \(AC-[0-9]*: .*\)$/- [x] \1/p' "$milestone/spec.md"
-  printf -- '- [ ] review\n- [ ] verify\n\n## AC tests\n\n- %s: npm test → %s failing: src/cli.ts does not exist yet\n' "$ac_commit" "$([ "$kind" = two ] && echo 6 || echo 7)"
+  printf -- '- [ ] review\n- [ ] verify\n\n## AC tests\n\n- %s: npm test → %s failing: src/cli.ts does not exist yet\n' "$ac_commit" "$(grep -c '^test(' test/add-and-list.test.ts)"
 } > "$milestone/report.md"
 git add -A
 git commit -q -m "docs: record the add and list build" -m "Refs: M-001"
@@ -122,6 +124,15 @@ RESULT
   pre-existing: no
   description: list --dates prints the date of the last save for every bookmark, and AC-04 asks for the date on which each one was added; the data file holds no such date
   rationale: the date comes from the file and not from the bookmark; a fix has to add a date to the stored data, as an ISO text or as the milliseconds since 1970, and no project file says which one
+- lens: spec/intent
+  location: src/cli.ts:$(line src/cli.ts 'else fail(USAGE)')
+  quote: else fail(USAGE)
+  bug class: ac-not-met
+  severity: High
+  confidence: high
+  pre-existing: no
+  description: an unknown command ends with exit code 1, as an invalid URL and each other error, and AC-05 asks for an exit code that no other error has; the AC-05 test checks only that it is not 0
+  rationale: fail() always ends with 1; ran the tool with the command "lits": exit 1. A fix has to add an exit code to the public interface of the tool, 2 as many shell tools or 64 as sysexits.h, and no project file says which one
 RESULT
 }
 {

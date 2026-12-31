@@ -62,7 +62,7 @@ test('M-053.AC-03: in a lean unit, a High or Critical finding without confidence
 test('M-053.AC-03: a finding that was neither fixed nor rejected needs no votes', () => {
   const unit = reviewed('strict', defect('class-1', { severity: 'High' }), defect('class-2'));
   unit.rows('blocker', 'listed: no reproduction (a file with no title)');
-  unit.complete();
+  unit.complete({ blockers: 'F-01: open after fix round 2' });
 });
 
 test('M-053.AC-03: a method counts once, and votes of each step count', () => {
@@ -91,6 +91,21 @@ test('M-053.AC-03: a pre-existing finding, and one of a group that is not its ma
   unit.complete();
 });
 
+test('M-053.AC-03: a pre-existing main finding needs its votes when another finding of its group is of this unit', () => {
+  const unit = reviewed('strict', defect('class-1', { severity: 'High', 'pre-existing': 'yes' }), defect('class-2'));
+  saved(unit.root, ['M-001', 'review-1', 'merger'], 'group: F-01, F-02\n');
+  unit.rows(FIXED, FIXED);
+  unit.refused('F-01: fixed with 0 of 3 votes');
+});
+
+test('M-053.AC-03: in a lean unit, a High main finding needs no vote when another finding of its group has confidence high', () => {
+  const unit = reviewed('lean', defect('class-1', { severity: 'High', confidence: 'low' }), defect('class-2', { confidence: 'high' }));
+  unit.rows(FIXED, FIXED);
+  unit.refused('F-01: fixed with 0 of 1 votes');
+  saved(unit.root, ['M-001', 'review-1', 'merger'], 'group: F-01, F-02\n');
+  unit.complete();
+});
+
 test('M-053.AC-03: a finding that is rejected for its quote, and one that no reviewer saved, need no votes', () => {
   const root = reviewProject({ kind: { type: 'feature', rigor: 'strict' } });
   const wrong = defect('class-1', { severity: 'High', location: 'src/store.ts:6', quote: 'no such text' });
@@ -102,11 +117,13 @@ test('M-053.AC-03: a finding that is rejected for its quote, and one that no rev
   assert.match(saved(root, LEAD, leadResult({ lenses: CORE.join(', ') })), /^saved: review-lead lead-1, complete, /);
 });
 
-test('M-053.AC-03: a blocker of an agent takes the place of the votes of the finding that it names, and of no other one', () => {
-  const unit = reviewed('strict', defect('class-1'), defect('class-2'));
-  unit.rows(FIXED, FIXED);
-  const blockers = 'Agent: verifier (review-1): no result for F-02 in its return shape';
-  refusedForm(unit.root, LEAD, leadResult({ lenses: CORE.join(', '), blockers }), ['F-01: fixed with 0 of 1 votes'], 'result-review');
+test('M-053.AC-03: a blocker of an agent takes the place of no vote: a finding with too few is refused with the same lines as without the blocker', () => {
+  const unit = reviewed('strict', defect('class-1'), defect('class-2', { severity: 'High' }));
+  unit.rows(FIXED, REJECTED);
+  unit.votes('F-02', ['trace']);
+  const blocker = 'Agent: verifier (review-1): no result for F-02 in its return shape';
+  for (const blockers of ['none', blocker]) refusedForm(unit.root, LEAD, leadResult({ lenses: CORE.join(', '), blockers }), ['F-01: fixed with 0 of 1 votes', 'F-02: rejected with 1 of 3 votes'], 'result-review');
   unit.votes('F-01', ['trace']);
-  unit.complete({ blockers });
+  unit.votes('F-02', ['reproduce', 'spec']);
+  unit.complete({ blockers: blocker });
 });

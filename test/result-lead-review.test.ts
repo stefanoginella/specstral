@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { BUILD, LEAD, addResult, buildResult, defect, findingRow, leadRecord, leadResult, refusedForm, review, reviewProject, saved, workCommit, type Block, type UnitKind, type WorkFields } from './helpers.ts';
+import { BUILD, LEAD, addResult, buildResult, defect, findingRow, leadRecord, leadResult, refusedForm, review, reviewProject, saved, testsResult, workCommit, type Block, type UnitKind, type WorkFields } from './helpers.ts';
 
 // `specstral result add <ID> <step> review-lead` compares a complete result with the saved results and the record, and
 // refuses it while a step of the review is missing (M-053.AC-03, .specstral/architecture/review-lead.md ## Checks
@@ -61,6 +61,14 @@ test('M-053.AC-03: in the review of a uat fix, only the lens set combined always
   complete(root, { lenses: 'combined, security', issues: 'issue-1: fixed in 3c4d5e6 (red: 1 failing)' });
 });
 
+test('M-053.AC-03: the review of a uat fix needs the lens set combined, also after a complete lead of the build', () => {
+  const root = reviewProject({ kind: { type: 'feature', rigor: 'lean' } });
+  reviewers(root, 'review-1', 'combined');
+  complete(root, { lenses: 'combined' });
+  reviewers(root, 'uat-1', 'security');
+  refusedForm(root, ['M-001', 'lead-2', 'review-lead'], leadResult({ lenses: 'security' }), ['lens combined: always runs in this review, and is not in lenses'], 'result-review');
+});
+
 test('M-053.AC-03: after a complete result, the next lead needs a reviewer of its own, and no lens of the first review', () => {
   const root = reviewProject({ kind: { type: 'feature', rigor: 'strict' } });
   reviewers(root, 'review-1', ...CORE);
@@ -82,7 +90,7 @@ test('M-053.AC-03: a stopped result ends no review, so the next lead counts the 
 test('M-053.AC-03: a saved Medium, High, or Critical finding with no row is refused, and a Low one is not', () => {
   const root = reviewed(ONE, defect('class-2', { severity: 'High' }), defect('class-3', { severity: 'Critical' }), defect('class-4', { severity: 'Low' }));
   leadRecord(root, [findingRow('F-01', 'Medium', 'blocker', ONE)]);
-  refused(root, {}, 'F-02: no row in ## Findings', 'F-03: no row in ## Findings');
+  refused(root, { blockers: 'F-01: open after fix round 2' }, 'F-02: no row in ## Findings', 'F-03: no row in ## Findings');
 });
 
 test('M-053.AC-03: a row of any severity with an empty result is refused, also one that no reviewer saved', () => {
@@ -91,15 +99,16 @@ test('M-053.AC-03: a row of any severity with an empty result is refused, also o
   leadRecord(root, rows(''));
   refused(root, {}, 'F-01: no result in ## Findings', 'F-02: no result in ## Findings', 'F-03: no result in ## Findings');
   leadRecord(root, rows('blocker'));
-  complete(root);
+  complete(root, { blockers: 'F-01: open after fix round 2' });
 });
 
 test('M-053.AC-03: a finding of fixed: whose row does not say "fixed in" is refused', () => {
   const root = reviewed(ONE, TWO);
   reviewers(root, 'review-2', 'docs');
   leadRecord(root, [findingRow('F-01', 'Medium', 'blocker', ONE), findingRow('F-02', 'Medium', 'fixed in 3c4d5e6', TWO)]);
-  refused(root, { fixed: 'F-01, F-02' }, 'F-01: is in fixed, and its row in ## Findings does not say "fixed in"');
-  complete(root, { fixed: 'F-02' });
+  const blockers = 'F-01: open after fix round 2';
+  refused(root, { fixed: 'F-01, F-02', blockers }, 'F-01: is in fixed, and its row in ## Findings does not say "fixed in"');
+  complete(root, { fixed: 'F-02', blockers });
 });
 
 test('M-053.AC-03: a fixed finding of any severity needs a reviewer in a later review step', () => {
@@ -132,17 +141,33 @@ test('M-053.AC-03: a finding that is fixed in the close commit needs no later re
 });
 
 test('M-053.AC-03: a saved fix agent with a commit needs a reviewer that is saved after it, and one with no commit does not', () => {
+  const implementer = (root: string, step: string, commits = `\n  - ${workCommit(root, `fix(cli): correct the cart in ${step}`)} fix(cli): correct the cart`) => saved(root, ['M-001', step, 'implementer'], buildResult({ commits }));
+  // The step of an implementer of the build is no fix.
+  const built = reviewed();
+  implementer(built, 'build-1');
+  complete(built);
+
   const root = reviewed();
-  const fix = (step: string, commits: string) => saved(root, ['M-001', step, 'implementer'], buildResult({ commits }));
-  const commit = () => `\n  - ${workCommit(root, `fix(cli): correct the cart ${Math.random()}`)} fix(cli): correct the cart`;
-  // The implementers of the build came before the review, and their step is no fix.
-  fix('build-1', commit());
-  complete(reviewed());
-  fix('fix-1', commit());
+  implementer(root, 'fix-1');
   refused(root, {}, 'fix-1: a fix with no review after it');
   reviewers(root, 'review-2', 'docs');
-  fix('fix-2', 'none');
+  implementer(root, 'fix-2', 'none');
   complete(root);
+});
+
+test('M-053.AC-03: a saved test-writer with a commit needs a reviewer that is saved after it, also when each finding has its later review', () => {
+  const tests = (root: string, step: string) => saved(root, ['M-001', step, 'test-writer'], testsResult(workCommit(root, `test(cli): correct the test in ${step}`, 'test/cart.test.ts')));
+  const root = reviewProject();
+  // The AC tests of the build came before the review.
+  tests(root, 'tests-1');
+  saved(root, ['M-001', 'review-1', 'reviewer', 'docs'], review([ONE]));
+  leadRecord(root, [findingRow('F-01', 'Medium', 'fixed in 3c4d5e6 (red: 1 failing: x)', ONE)]);
+  reviewers(root, 'review-2', 'docs');
+  tests(root, 'tests-2');
+  const changed = { fixed: 'F-01', 'AC changes': 'D-07: AC-02 also refuses an empty title' };
+  refused(root, changed, 'tests-2: an AC test with no review after it');
+  reviewers(root, 'review-3', 'docs');
+  complete(root, changed);
 });
 
 test('M-053.AC-03: a blocker of a finding or of an agent is allowed in a complete result, because the user decides it later', () => {
@@ -151,12 +176,14 @@ test('M-053.AC-03: a blocker of a finding or of an agent is allowed in a complet
   complete(root, { blockers: '\n  - F-01: open after fix round 2\n  - Agent: verifier (review-1): no result' });
 });
 
-test('M-053.AC-03: a blocker of an agent takes the place of the reviewer of its lens, and of no other one', () => {
+test('M-053.AC-03: a blocker of an agent takes the place of no reviewer: a missing lens is refused with the same lines as without the blocker', () => {
   const root = reviewProject({ kind: { type: 'feature', rigor: 'strict' } });
+  const lenses = CORE.join(', ');
+  const blocker = "Agent: reviewer 'security' (review-1): no result in its return shape";
   reviewers(root, 'review-1', 'spec/intent', 'correctness', 'simplicity');
-  refused(root, { lenses: CORE.join(', '), blockers: "Agent: reviewer 'security' (review-1): no result in its return shape" }, 'lens test quality: no saved reviewer in the step review-1');
-  reviewers(root, 'review-1', 'test quality');
-  complete(root, { lenses: CORE.join(', '), blockers: "Agent: reviewer 'security' (review-1): no result in its return shape" });
+  for (const blockers of ['none', blocker]) refused(root, { lenses, blockers }, 'lens security: no saved reviewer in the step review-1', 'lens test quality: no saved reviewer in the step review-1');
+  reviewers(root, 'review-1', 'security', 'test quality');
+  complete(root, { lenses, blockers: blocker });
 });
 
 test('M-053.AC-03: a stopped result is compared only with the rows, and an empty result of a row is right there', () => {

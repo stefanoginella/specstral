@@ -25,13 +25,15 @@ test('M-053.AC-02: the result has one file with its full text, below a line that
   assert.equal(sh(root, 'status', '--porcelain', '--untracked-files=all'), '');
 });
 
-test('M-053.AC-02: a second result in one step gets a file of its own, and no file is replaced', () => {
+test('M-053.AC-02: the result of each step of a lead has a file of its own, and no file is replaced', () => {
   const root = reviewProject();
-  for (const suggestions of ['the first', 'the second']) saved(root, LEAD, stopped({ suggestions }));
-  assert.deepEqual(files(root), ['review-lead-lead-1-2.md', 'review-lead-lead-1.md']);
-  assert.match(read(root, `${RESULTS}/M-001/review-lead-lead-1.md`), /\nsuggestions: the first\n/);
-  assert.match(read(root, `${RESULTS}/M-001/review-lead-lead-1-2.md`), /\nsuggestions: the second\n/);
-  assert.deepEqual(kind(listed(root, 'lead-1'), 'full text'), ['', '-2'].map((n) => `full text: ${RESULTS}/M-001/review-lead-lead-1${n}.md`));
+  const steps = [['lead-1', 'the first'], ['lead-2', 'the second']] as const;
+  for (const [step, suggestions] of steps) saved(root, ['M-001', step, 'review-lead'], stopped({ suggestions }));
+  assert.deepEqual(files(root), ['review-lead-lead-1.md', 'review-lead-lead-2.md']);
+  for (const [step, suggestions] of steps) {
+    assert.ok(read(root, `${RESULTS}/M-001/review-lead-${step}.md`).includes(`\nsuggestions: ${suggestions}\n`), step);
+    assert.deepEqual(kind(listed(root, step), 'full text'), [`full text: ${RESULTS}/M-001/review-lead-${step}.md`]);
+  }
 });
 
 // An invented value, joined from parts so that no line holds a whole one.
@@ -70,7 +72,7 @@ const CRAFTED: Record<string, (state: Crafted) => void> = {
 const TEXTS: Record<string, [from: string, to: string]> = {
   'a path as a file name': ['review-lead-lead-1.md', '../../../../planted.md'],
   'a file name of another form': ['review-lead-lead-1.md', 'planted.md'],
-  'a file name of two results': ['review-lead-lead-1-2.md', 'review-lead-lead-1.md'],
+  'a file name of two results': ['review-lead-lead-2.md', 'review-lead-lead-1.md'],
   'another result': ['stopped', 'planted'],
 };
 
@@ -81,7 +83,7 @@ test('M-053.AC-02: a state.json with a crafted lead is refused as damaged by res
   saved(root, TRACE, vote());
   saved(root, BUILD, buildResult());
   leadRecord(root, ['class-1', 'class-2'].map((name, i) => findingRow(`F-0${i + 1}`, 'Medium', '', defect(name))));
-  for (const _ of [1, 2]) saved(root, LEAD, stopped());
+  for (const step of ['lead-1', 'lead-2']) saved(root, ['M-001', step, 'review-lead'], stopped());
   const good = read(root, STATE);
   const values = Object.entries(CRAFTED).map(([name, craft]): [string, string] => {
     const state = JSON.parse(good) as Crafted;
