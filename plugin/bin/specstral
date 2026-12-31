@@ -514,7 +514,7 @@ var MILESTONE_TYPES = ["feature", "guard", "spike", "docs", "design"];
 var QUICK_TYPES = ["feature", "docs", "guard"];
 var RIGORS = ["lean", "strict"];
 var CHANGELOG_TYPES = ["Added", "Changed", "Deprecated", "Removed", "Fixed", "Security"];
-var AGENT_ROLES = ["lean", "strict", "strict_deep", "mechanical"];
+var AGENT_ROLES = ["lean", "strict", "strict_deep", "review_lead", "mechanical"];
 var EFFORTS = ["low", "medium", "high", "xhigh", "max"];
 var oneOf = (values) => (v) => values.includes(v) ? void 0 : `"${v}" is not one of ${values.join(", ")}`;
 var pattern = (re, what) => (v) => re.test(v) ? void 0 : `"${v}" is not ${what}`;

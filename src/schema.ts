@@ -16,7 +16,7 @@ export const MILESTONE_TYPES = ['feature', 'guard', 'spike', 'docs', 'design'];
 export const QUICK_TYPES = ['feature', 'docs', 'guard'];
 export const RIGORS = ['lean', 'strict'];
 export const CHANGELOG_TYPES = ['Added', 'Changed', 'Deprecated', 'Removed', 'Fixed', 'Security'];
-export const AGENT_ROLES = ['lean', 'strict', 'strict_deep', 'mechanical'];
+export const AGENT_ROLES = ['lean', 'strict', 'strict_deep', 'review_lead', 'mechanical'];
 export const EFFORTS = ['low', 'medium', 'high', 'xhigh', 'max'];
 
 type Shape = 'scalar' | 'list' | 'map';

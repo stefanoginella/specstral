@@ -395,9 +395,10 @@ test('the setup files of the fixture equal the plugin templates', () => {
   const fixture = (path: string) => readFileSync(join(ROOT, 'evals/_fixture/setup', path), 'utf8');
   const template = (name: string) => readFileSync(join(ROOT, 'plugin/templates', name), 'utf8');
   // The fixture config is from before the role comments of the template, so a setup rerun on it
-  // must add them (M-003.AC-05); its keys and values equal the template.
+  // must add them (M-003.AC-05); its keys and values equal the template, but for the newer review_lead
+  // role: the review cases pin this config, and a case that needs the role adds it with review-lead/role.sh.
   const uncommented = (text: string) => text.split('\n').filter((l) => !l.startsWith('#')).join('\n');
-  assert.equal(uncommented(fixture('.specstral/config.yaml')), uncommented(template('config.yaml')));
+  assert.equal(uncommented(fixture('.specstral/config.yaml')), uncommented(template('config.yaml')).replace('  review_lead: opus high\n', ''));
   assert.ok(fixture('AGENTS.md').endsWith(template('agents-block.md')));
 });
 
