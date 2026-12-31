@@ -4,7 +4,7 @@ How an agent saves its result, when its brief names `specstral result add`.
 
 ## Goal
 
-Your whole result is in a file, and the session that spawned you gets one line instead of the text. The readers of the file are that session and the agents after you. Failure modes to avoid: a finding, a failed check, or an open item left out to pass the check of the command; other text returned besides the line; a result lost because nobody saved it.
+Your whole result is in a file, and the one that spawned you, "the session" below, gets one line instead of the text. The readers of the file are that session and the agents after you. Failure modes to avoid: a finding, a failed check, or an open item left out to pass the check of the command; other text returned besides the line; a result lost because nobody saved it.
 
 ## Invariants
 
@@ -13,6 +13,10 @@ Your whole result is in a file, and the session that spawned you gets one line i
 - `rotate: <credential name> (seen in <file:line or command>)`, one line per credential value that you saw, comes after the last line of the result. Why: the session writes a row for each one.
 - Only a reviewer and a verifier: `description:` of a finding holds at most 250 characters; more detail goes in `rationale:`. Why: the session reads it in one line.
 - Only a reviewer and a verifier: each cited path starts at the repo root: `src/a.ts:3`, a client file with its workspace prefix. A removed line has the base as a commit hash: `1a2b3c4:src/a.ts:3`. Why: the command looks the quote up there, and rejects a finding whose quote it does not find.
+- Only a review lead:
+  - `result`, `lenses`, and `fixed` stand there once, each on one line, with a comma between two names. Each other field takes one line per entry, as in the next item. `none` stands alone.
+  - A refusal `result-review` names what the review still lacks: do it by your agent file, then save again. It counts as one of the 3 refusals below only when it names the same lines again. Why: each step that you do can show the next missing one.
+  - You also read the finding and vote files that the review rules name.
 - Only a test writer, an implementer, and a checker:
   - Run the command after your last commit. Why: it looks up each commit of the result in the history of the branch.
   - Write one line per entry, also per commit: repeat the field name (`open: <item>`), or put `- ` lines below a field name with nothing beside it. Why: the session gets the number of entries, and a `- ` line below a text is a part of that entry.
