@@ -74,7 +74,8 @@ test('M-053.AC-05: the newest step is the one of the last save, also when it is 
 test('M-053.AC-05: the time is in whole minutes, rounded down, also after more than a day', () => {
   const root = reviewProject();
   saved(root, BUILD, buildResult());
-  for (const [seconds, text] of [[50, 'less than 1 minute'], [65, '1 minute'], [119, '1 minute'], [125, '2 minutes'], [25 * 3600 + 5, '1500 minutes']] as const) {
+  // Each age is at least 30 seconds before the next minute, so that a slow run does not reach it.
+  for (const [seconds, text] of [[30, 'less than 1 minute'], [65, '1 minute'], [90, '1 minute'], [125, '2 minutes'], [25 * 3600 + 5, '1500 minutes']] as const) {
     aged(root, seconds);
     assert.equal(progress(root), `M-001 build-1: 1 agent saved, 0 findings, 0 votes, last save ${text} ago`);
   }

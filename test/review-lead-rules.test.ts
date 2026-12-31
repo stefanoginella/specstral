@@ -39,6 +39,11 @@ test('M-053.AC-10: after a lead with no saved result, a new step or more agents,
   assert.match(lines[starts[0]! + 1] ?? '', /\brun the rest\b[^.]*\byourself\b/);
 });
 
+test('M-053.AC-10: when the user goes on without a reviewer that gave no result, the session does the rest itself', () => {
+  const stopped = only('stopped', items.filter((item) => item.startsWith('- Stopped')));
+  assert.match(stopped, /\bwithout\b[^.]*\breviewer\b[^.]*\byourself\b/);
+});
+
 test('M-053.AC-12: the agent file of the review lead asks for the 1-hour prompt cache, and no other agent file does', () => {
   assert.match(frontmatter('agents/review-lead.md'), /^experimental:\n(?: +[^\n]*\n)*? +cacheTtl: 1h$/m);
   const others = readdirSync(join(ROOT, 'plugin/agents')).filter((file) => file !== 'review-lead.md');
