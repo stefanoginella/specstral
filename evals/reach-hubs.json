@@ -127,7 +127,7 @@
   {
    "bullet": "Spawn only the named agents",
    "lines": ["- Spawn only"],
-   "cases": ["setup-greenfield", "setup-brownfield", "setup-brownfield-docs", "setup-explore-agents", "build-lean", "plan-interview", "review-baseline", "review-baseline-budget", "triage-check", "triage-check-branch", "triage-check-workspace"]
+   "cases": ["setup-greenfield", "setup-brownfield", "setup-brownfield-docs", "setup-explore-agents", "build-lean", "plan-interview", "review-baseline", "review-baseline-budget", "triage-check", "triage-check-branch", "triage-check-workspace", "build-strict", "review-lead-ac-change", "review-lead-stopped"]
   },
   {
    "bullet": "When an agent pays",
@@ -137,12 +137,12 @@
   {
    "bullet": "Spawning contract",
    "lines": ["- Spawning (a", "1. Every spawn", "2. A queue:", "3. Wait for", "Why: many agents", "Claude Code: the", "- Every spawned"],
-   "cases": ["build-strict", "review-panel", "quick-small-fix", "plan-interview", "review-adhoc-strict"]
+   "cases": ["build-strict", "review-panel", "quick-small-fix", "plan-interview", "review-adhoc-strict", "review-lead-stopped"]
   },
   {
    "bullet": "Return shape",
    "lines": ["- Return shape"],
-   "cases": ["review-lean-verifier", "review-panel", "build-strict", "review-unproven", "review-baseline", "triage-check", "review-result-fallback", "review-merge-no-result", "worker-result-failed-check", "worker-result-fallback"]
+   "cases": ["review-lean-verifier", "review-panel", "build-strict", "review-unproven", "review-baseline", "triage-check", "review-result-fallback", "review-merge-no-result", "worker-result-failed-check", "worker-result-fallback", "review-lead-no-agents"]
   },
   {
    "bullet": "Interview research agents",
@@ -169,7 +169,7 @@
   {
    "bullet": "Part: AC changes",
    "lines": ["- `<plugin root>/references/ac-changes.md`:"],
-   "cases": ["build-ac-test-fix", "build-weaker-ac", "build-unfinished-item", "build-unfinished-first", "quick-missing-case", "review-weakened-ac", "uat-small-change", "uat-waiting-change", "worker-result-to-ask"]
+   "cases": ["build-ac-test-fix", "build-weaker-ac", "build-unfinished-item", "build-unfinished-first", "quick-missing-case", "review-weakened-ac", "uat-small-change", "uat-waiting-change", "worker-result-to-ask", "review-lead-ac-change"]
   },
   {
    "bullet": "Part: unit types",
@@ -244,7 +244,7 @@
   {
    "bullet": "Order: review",
    "lines": ["7. Review: the", "- The review: a"],
-   "cases": ["build-lean", "build-strict", "build-guard", "build-design", "review-docs", "quick-small-fix", "quick-strict", "uat-bug", "review-lead-ask", "review-lead-ac-change", "review-lead-stopped", "review-lead-no-agents"]
+   "cases": ["build-lean", "build-strict", "build-guard", "build-design", "review-docs", "quick-small-fix", "quick-strict", "uat-bug", "review-lead-ask", "review-lead-ac-change", "review-lead-stopped", "review-lead-no-agents", "build-workspace"]
   },
   {
    "bullet": "Order: verify",
@@ -354,7 +354,7 @@
   {
    "bullet": "Gate 3",
    "lines": ["- Gate 3:"],
-   "cases": ["build-ac-test-fix", "build-weaker-ac", "quick-missing-case", "review-weakened-ac", "build-departure", "build-how", "quick-gate3-strict", "uat-small-change", "uat-waiting-change", "worker-result-to-ask"]
+   "cases": ["build-ac-test-fix", "build-weaker-ac", "quick-missing-case", "review-weakened-ac", "build-departure", "build-how", "quick-gate3-strict", "uat-small-change", "uat-waiting-change", "worker-result-to-ask", "review-lead-ask", "review-lead-ac-change"]
   },
   {
    "bullet": "Live write",
@@ -364,7 +364,7 @@
   {
    "bullet": "Review in separate agents",
    "lines": ["- The review runs"],
-   "cases": ["build-lean", "quick-small-fix", "uat-bug"]
+   "cases": ["build-lean", "quick-small-fix", "uat-bug", "build-design", "review-lead-no-agents"]
   },
   {
    "bullet": "Major HOW choice",
