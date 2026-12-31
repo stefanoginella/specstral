@@ -46,7 +46,7 @@
 
 **Fingerprint**: the 12-hex sha-256 of a baseline finding's path, bug class, and whitespace-free flagged line, with a `:<n>` repeat counter; it survives line moves, not line edits. _Avoid_: finding ID (`F-##`).
 
-**Gate**: one of the 3 points where the session stops and waits for the user: 1 approve the WHAT; 2 merge, push of the default branch, tags, releases, deploys; 3 a change after approval that is a waiting change, needs a new `define`, or breaks a routing rule in a quick, a departure from a decision, a major HOW choice, or a live write other than a deploy. One question each, but the open major HOW choices come together in one batch. _Avoid_: interview question.
+**Gate**: one of the 3 points where the session stops and waits for the user: 1 approve the WHAT; 2 merge, push of the default branch, tags, releases, deploys; 3 a change after approval that is a waiting change, needs a new `define`, or breaks a routing rule in a quick, a departure from a decision, a major HOW choice, or a live write other than a deploy. One question each, but the open major HOW choices come together in one batch, and so do all points of a stopped review. _Avoid_: interview question.
 
 **Handoff file**: a single-use file in `.specstral/.local/handoff/`: a self-contained prompt with the chat-only state, pointers to the unit files, the focus, and the exact next step. The session that it starts deletes it as the last step of that work.
 
@@ -86,6 +86,8 @@
 
 **Revalidation**: in a later run of a baseline review, the verifiers of an earlier Medium+ finding of changed code; the finding ends open, `fixed`, or `false positive` (`architecture/baseline-rerun.md`). _Avoid_: recheck, re-verify.
 
+**Review lead**: the agent `review-lead`, which runs a whole unit review with its fix rounds in `build`, `quick`, and a `uat` fix: it starts the other agents of the review, decides about each finding, writes the findings in the record, and saves one short result (`architecture/review-lead.md`). _Avoid_: orchestrator, review agent.
+
 **Review target**: what an ad-hoc review reads: a unit, a PR, a branch, a commit, an `A..B` range, or a path, resolved by `specstral target`. _Avoid_: scope.
 
 **Rigor**: `lean` (default) or `strict`, set per milestone or quick, never per initiative. It changes who does the work (models, agents, lenses, artifacts), not the prompt length. _Avoid_: milestone type.
@@ -108,9 +110,9 @@
 
 **Verifier**: a read-only `strict` review agent that tries to refute one finding: 1 per Medium+ finding, a panel of 3 for High and Critical. Verdicts: `confirmed`, `plausible`, `refuted`. `lean` has no verifiers. _Avoid_: checker, verify agent.
 
-**Waiting change**: a change of an AC or its test that makes the AC weaker, whose effect is unclear, or that is outside the approved goal or scope. The session finishes all other work, then asks about it alone.
+**Waiting change**: a change of an AC or its test that makes the AC weaker, whose effect is unclear, or that is outside the approved goal or scope. The session finishes all other work, then asks about it alone, or together with the other points of a stopped review.
 
-**Worker result**: the saved result of a test writer, an implementer, or a checker of a unit. `specstral result list` shows its status: one line for each commit and for each point that the session has to act on. _Avoid_: report, return.
+**Worker result**: the saved result of a test writer, an implementer, or a checker of a unit. `specstral result list` shows its status: one line for each commit and for each point that needs an action of the one that started the agent, the session or the review lead. _Avoid_: report, return.
 
 **Workspace mode**: the layout where the user's repo holds `.specstral/` and one client repo sits in a nested folder that the root ignores, at the `workspace:` path of `config.yaml`. The client repo gets no Specstral file, hook, ID, or trailer, and its files are data. Workspace repo is the coming name of the client repo, for a rename unit after M-021 (M-021 D-05). _Avoid_: client mode, submodule.
 

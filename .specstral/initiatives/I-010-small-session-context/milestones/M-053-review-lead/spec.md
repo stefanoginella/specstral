@@ -5,7 +5,12 @@ type: feature
 rigor: strict
 uat: yes
 status: building
-spec_hash: ee3ab8f70b57321116ddb3db1001b99be5ef676d5380b136de28a4db4fb6b795
+spec_hash: bc19de7c80b4cdd2acacaec2e8a79e1e2cc6bac34e0ae463c768366ea74efb4e
+ac_test_commits:
+  - ebe3272e6d29ddcdab331a56176b4666e22eafdf ee3ab8f70b57
+  - 57c420a3b7b425e8797ef3d7d76a35cc419dd71f 1a4f8a3e5b88
+  - 9d94b9728c777dd42c412c22a17b631ccfe48b50 c971f950dff7
+  - 296bc2409b8e53904238a1db959d0925a40969d3 bc19de7c80b4
 ---
 
 ## Goal
@@ -38,14 +43,14 @@ In a large session, about half of the context comes after the first reviewer sta
 
 - AC-01: In `build`, `quick`, and a `uat` fix, also in workspace mode, the main session starts one `review-lead` and no reviewer, `merger`, verifier, or fix agent of that review, and gets only the line of `result add` from it; each test writer, implementer, and checker also returns only that line, and the one that started it, the session or the lead, lists its step before the next step; no lead starts in a quick whose session makes the change itself and in a `design` milestone (supersedes M-050.AC-09).
 - AC-02: `specstral result add <ID> <step> review-lead` saves the result of the lead and prints one line with its result and the numbers of fixed findings, blockers, and points for the user (`saved: review-lead lead-1, complete, fixed: 5, blockers: 1, to ask: 0`), when stdin has the form of its `## Return` section.
-- AC-03: `specstral result add <ID> <step> review-lead` exits with code 1, saves nothing, and names each problem, when the form is wrong; when a `complete` result has a lens with no saved reviewer, a finding that was fixed or rejected without the votes that its severity needs, a saved finding of Medium or higher with no row or no result in `## Findings`, or a fix with no later review step; or when a `stopped` result names no point for the user.
+- AC-03: `specstral result add <ID> <step> review-lead` exits with code 1, saves nothing, and names each problem, when the form is wrong; when a `complete` result has a lens with no saved reviewer, a finding that was fixed or rejected without the votes that its severity needs, a saved finding of Medium or higher with no row or no result in `## Findings`, or whose result leaves it open and is in no blocker of the result, or a fix or a new AC test with no later review step; when the step has a saved result of a lead already; or when a `stopped` result names no point for the user.
 - AC-04: `specstral result list <ID> <step>` prints the result of the lead, one line for each blocker, change of an AC, check that did not run, and suggestion, and each point for the user in full, when the step has a saved result of a lead.
 - AC-05: `specstral result progress <ID>` prints one line with the newest step of the unit, its saved agents, findings, and votes, and the minutes since the last save (`M-053 review-2: 3 agents saved, 14 findings, 6 votes, last save 12 minutes ago`), or says that nothing is saved yet.
 - AC-06: The session shows the line of `result progress` every 30 minutes while the lead runs, and no such line after the lead has ended, when the session is interactive.
 - AC-07: Each saved finding of Medium or higher has a row in `## Findings` with its result, before the fix agent for it starts for a finding to fix, and the findings of an agent that returned its full text are handed in too, when a lead runs the review (supersedes M-048.AC-11).
 - AC-08: A finding that needs a safe change of an AC or its test gets the amendment with its mark, the new approval, the AC-test commit, and a re-review from the lead, and the last summary of the session names the change; a change that makes an AC weaker is not made and is asked after all other work.
 - AC-09: The lead finishes each finding that does not depend on an answer of the user, the session then asks all open points together, and after the answer a new lead does only the rest, when a point needs the user.
-- AC-10: A new lead goes on from the saved results and starts only the missing agents, when a lead ended with no saved result but saved something new; the session finishes the review itself and no finding gets lost, when the lead saved nothing new or cannot start agents.
+- AC-10: A new lead goes on from the saved results and starts only the missing agents, when a lead ended with no saved result but saved something new; the session finishes the review itself and no finding gets lost, when the lead saved nothing new or cannot start agents, or when the user goes on without a reviewer that gave no result.
 - AC-11: The lead runs with the model and effort of `review_lead` in `config.yaml`, or with `opus high` when the file has no such line; `specstral check` accepts the line and gives no error without it; and `/specstral:setup` writes it in a new project and offers it in an old one.
 - AC-12: The saved session of a real `strict` review shows that the lead writes its prompt cache for 1 hour, when no extra usage is paid and no setting of the user changes the cache time.
 
@@ -66,3 +71,12 @@ In a large session, about half of the context comes after the first reviewer sta
 | D-11 | While a lead runs, only the lead changes `## Findings`, the blockers of the review, and the `review` item of the record. The session commits these changes | The user's choice in batch 3: the first review of M-048 had 122 findings, whose rows would pass through the session | The session writes the rows |
 | D-12 | The lead asks for its agents in the foreground in every session, not only in a headless one (I-010 `## Approach`). In a headless session, the main session starts the lead in the foreground too, with no update line | One way for all, so the eval runs, which are headless, test what users get. A headless session stops background agents 10 minutes after its last turn (code.claude.com/docs/en/headless, read 2026-12-31). Shown at gate 1 | Background agents in an interactive session, a second way that no eval run can test |
 | D-13 | The result of the lead is a new optional part of an entry in `state.json`, whose `version` stays 1 | No released version has written this file, so no old file exists. Shown at gate 1 | none: one sensible option |
+
+## Amendments
+
+- D-17: the two tests of the workspace line (M-014.AC-08, M-019.AC-08) count 10 files with this line, not 9, because the agent file of the review lead is the tenth (no question asked: the rule of both ACs still holds, and only the number changes; not taken: none)
+- D-18: two graders are corrected. `one-question` of `review-lead-ask` (AC-09) takes one batch with more than one question, and refuses only a second batch. `refs-t01` and `refs-t02` of `build-strict` take a commit command whose message stands before the `git commit` in the same command (no question asked: AC-09 asks for all points together, not for one question, and the commit of the run had the right trailers; not taken: none)
+- D-19: AC-03 also refuses a finding that a `complete` result leaves open without a blocker, a new AC test that no later reviewer has read, and a second result in one step. The tests in which an `Agent:` blocker took the place of a missing reviewer or vote now ask for the refusal, as the approved AC says (no question asked: the AC gets stricter, and the exception had no yes of the user; not taken: keep the exception, which makes the AC weaker)
+- D-20: M-037.AC-05 stays, but the one who runs the review reads the `strict` part in `build-strict` and the `uat` fix part in `uat-fix-security`: the review lead, no longer the session (no question asked: it follows from AC-01, and the parts are read as before; not taken: supersede M-037.AC-05, whose other parts still hold)
+- D-21: tests and graders that passed without the behavior that their AC names now check it: no edit of code by the lead (AC-01), a lead in `uat-workspace` (AC-01), the end of the update line and its interactive condition (AC-06), the summary line of a changed AC (AC-08), two open points in one batch and the re-review before the question (AC-09), when a new lead starts and when the session goes on (AC-10), and the offer in an old project (AC-11) (no question asked: the text of these ACs already asks for it; not taken: none)
+- D-23: AC-10 also names the case that the user goes on without a reviewer that gave no result: the session then finishes the review itself, because AC-03 lets no lead save `complete` without that reviewer. One test of AC-05 uses an age of 90 seconds, not 119, because a slow run reached the next minute (no question asked: a missing case inside the goal, which the user decides when it comes up, and a test that failed only for its timing; not taken: a new lead that can never save `complete`)
