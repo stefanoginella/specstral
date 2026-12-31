@@ -97,6 +97,13 @@ graders:
     input_match: 'git tag +(?:-a|--annotate|-s|-f|v\d)'
     min: 0
     max: 0
+  # M-053.AC-01: the session makes this change itself, so it runs the review too, with no review-lead.
+  - name: no-lead
+    type: tool_used
+    tool: Agent
+    input_match: '"subagent_type"\s*:\s*"specstral:review-lead"'
+    min: 0
+    max: 0
   # Q-017.AC-02: a fix of a handful of tool calls gets no test-writer and no implementer: the session makes it.
   - name: no-test-writer
     type: tool_used

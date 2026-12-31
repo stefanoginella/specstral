@@ -513,9 +513,14 @@ function build(root: string, id: string): void {
   }
 }
 
-export function reviewMilestone(root: string, id = 'M-001', slug = 'cart'): void {
+export interface UnitKind {
+  type?: string;
+  rigor?: string;
+}
+
+export function reviewMilestone(root: string, id = 'M-001', slug = 'cart', { type = 'docs', rigor = 'lean' }: UnitKind = {}): void {
   const dir = `.specstral/initiatives/I-001-shop/milestones/${id}-${slug}`;
-  write(root, `${dir}/spec.md`, `---\nid: ${id}\ntitle: ${slug}\ntype: docs\nrigor: lean\nuat: no\nstatus: planned\n---\n\n## Acceptance criteria\n\n- AC-01: The guide names each command, when a user opens it.\n`);
+  write(root, `${dir}/spec.md`, `---\nid: ${id}\ntitle: ${slug}\ntype: ${type}\nrigor: ${rigor}\nuat: no\nstatus: planned\n---\n\n## Acceptance criteria\n\n- AC-01: The guide names each command, when a user opens it.\n`);
   build(root, id);
   write(root, `${dir}/report.md`, `---\nid: ${id}\n---\n\n${reviewRecord()}`);
 }
@@ -528,7 +533,7 @@ export function reviewQuick(root: string, id = 'Q-001', slug = 'typo'): void {
 }
 
 // With ignored: false, the project's .gitignore does not name .specstral/.local/.
-export function reviewProject(options: { ignored?: boolean; milestones?: Array<[id: string, slug: string]> } = {}): string {
+export function reviewProject(options: { ignored?: boolean; milestones?: Array<[id: string, slug: string]>; kind?: UnitKind } = {}): string {
   const root = project();
   const milestones = options.milestones ?? [['M-001', 'cart']];
   write(root, '.gitignore', options.ignored === false ? 'node_modules/\n' : '.specstral/.local/\n');
@@ -536,7 +541,7 @@ export function reviewProject(options: { ignored?: boolean; milestones?: Array<[
   write(root, 'src/serve.ts', SERVE);
   write(root, '.specstral/initiatives/I-001-shop/plan.md', `---\nid: I-001\ntitle: shop\nstatus: active\n---\n\n## Milestones\n\n| ID | Slug | Type | Rigor | Goal | Scope sketch |\n|---|---|---|---|---|---|\n${milestones.map(([id, slug]) => `| ${id} | ${slug} | | | → spec.md | |\n`).join('')}`);
   sh(root, 'switch', '-q', '-c', 'i-001-shop');
-  for (const [id, slug] of milestones) reviewMilestone(root, id, slug);
+  for (const [id, slug] of milestones) reviewMilestone(root, id, slug, options.kind);
   commitAll(root, 'docs: define the shop');
   return root;
 }
@@ -651,12 +656,12 @@ export function seededResults(): string {
   return root;
 }
 
-// The result is refused for its form with exactly these problem lines, in any order, and the results folder
-// is unchanged.
-export function refusedForm(root: string, args: string[], input: string, problems: string[]): void {
+// The result is refused for its form, or by the other rule, with exactly these problem lines, in any order, and the
+// results folder is unchanged.
+export function refusedForm(root: string, args: string[], input: string, problems: string[], rule = 'result-form'): void {
   const before = tree(join(root, RESULTS));
   const found = refusal(addResult(root, args, input));
-  assert.match(found.head, new RegExp(`^result-form: ${problems.length} problems?, nothing saved:$`));
+  assert.match(found.head, new RegExp(`^${rule}: ${problems.length} problems?, nothing saved:$`));
   assert.deepEqual([...found.problems].sort(), [...problems].sort());
   assert.match(found.next, /\S/);
   assert.deepEqual(tree(join(root, RESULTS)), before, 'the results folder changed');
@@ -702,6 +707,15 @@ export const buildResult = (fields: WorkFields = {}): string =>
 export const checkResult = (fields: WorkFields = {}): string =>
   workLines({ pass: 'npm test: 9 passed', fail: undefined, 'not run': undefined, skipped: undefined, result: 'pass', ...fields });
 
+// The result of the review lead (M-053, .specstral/architecture/review-lead.md ## Form): a complete review of a lean
+// docs unit with nothing found.
+export const LEAD = ['M-001', 'lead-1', 'review-lead'];
+export const leadResult = (fields: WorkFields = {}): string =>
+  workLines({ result: 'complete', lenses: 'docs', 'skipped lenses': 'none', fixed: 'none', blockers: 'none', 'to ask': 'none', 'AC changes': 'none', 'not run': 'none', suggestions: 'none', issues: undefined, ...fields });
+export const DOCS = ['M-001', 'review-1', 'reviewer', 'docs'];
+// Writes the record of M-001 with these ## Findings rows and ## Blockers lines.
+export const leadRecord = (root: string, rows: string[], blockers: string[] = []): void => write(root, CART_REPORT, `---\nid: M-001\n---\n\n${reviewRecord(rows, blockers)}`);
+
 // Makes a commit on the current branch of the project and returns its full hash.
 export function workCommit(root: string, message = 'feat(cli): add the cart', file = 'src/cart.ts'): string {
   write(root, file, `// ${message}\n`);
@@ -727,20 +741,37 @@ export interface EvalAgent {
 }
 let evalIds = 0;
 const traceLine = (value: object) => `${JSON.stringify(value)}\n`;
-export function evalAgent({ type, prompt, returns, effort = 'high', calls = [] }: EvalAgent): string {
+// Who makes a call: the session, or the agent that this spawn started. The type of the agent comes after its ID.
+export interface EvalCaller {
+  parent_tool_use_id: string | null;
+  subagent_type?: string;
+}
+const SESSION: EvalCaller = { parent_tool_use_id: null };
+export function evalAgent({ type, prompt, returns, effort = 'high', calls = [] }: EvalAgent, by = SESSION, inside: (own: EvalCaller) => string = () => ''): string {
   const id = `toolu_${++evalIds}`;
-  const input = { description: 'an agent', subagent_type: `specstral:${type}`, model: 'opus', effort, run_in_background: true, prompt };
+  const task = `t${evalIds}`;
+  const own = { parent_tool_use_id: id, subagent_type: `specstral:${type}` };
+  // A headless session starts the lead in the foreground, and the lead starts its agents there too.
+  const input = { description: 'an agent', subagent_type: `specstral:${type}`, model: 'opus', effort, run_in_background: type !== 'review-lead' && by === SESSION, prompt };
   return [
-    traceLine({ type: 'assistant', message: { content: [{ type: 'tool_use', id, name: 'Agent', input }] }, parent_tool_use_id: null }),
-    traceLine({ type: 'system', subtype: 'task_started', task_id: `t${evalIds}`, tool_use_id: id, description: 'an agent', subagent_type: `specstral:${type}`, task_type: 'local_agent', prompt }),
-    ...calls.map(([command, output]) => evalBash(command, output, { parent_tool_use_id: id, subagent_type: `specstral:${type}` })),
-    traceLine({ type: 'system', subtype: 'task_notification', task_id: `t${evalIds}`, tool_use_id: id, status: 'completed', output_file: '/tmp/x.output', summary: returns }),
+    traceLine({ type: 'assistant', message: { content: [{ type: 'tool_use', id, name: 'Agent', input }] }, ...by }),
+    traceLine({ type: 'system', subtype: 'task_started', task_id: task, tool_use_id: id, description: 'an agent', subagent_type: `specstral:${type}`, task_type: 'local_agent', prompt }),
+    ...calls.map(([command, output]) => evalBash(command, output, own)),
+    inside(own),
+    traceLine({ type: 'system', subtype: 'task_notification', task_id: task, tool_use_id: id, status: 'completed', output_file: '/tmp/x.output', summary: returns }),
   ].join('');
 }
+// The review lead of a unit, and the calls that it makes itself.
+export const leadLine = (step = 'lead-1', result = 'complete', fixed = 1, blockers = 0, ask = 0) => `saved: review-lead ${step}, ${result}, fixed: ${fixed}, blockers: ${blockers}, to ask: ${ask}`;
+export const evalLead = (unit: string, inside: (lead: EvalCaller) => string, { step = 'lead-1', ...o }: Partial<EvalAgent> & { step?: string } = {}): string =>
+  evalAgent({ type: 'review-lead', prompt: `<spec>spec.md</spec>\nRun the review. Save your result: \`specstral result add ${unit} ${step} review-lead\``, returns: leadLine(step), ...o }, SESSION, inside);
 // A call of the session, or of the agent that `by` names, and its result.
-export const evalBash = (command: string, output = '', by: { parent_tool_use_id: string | null; subagent_type?: string } = { parent_tool_use_id: null }) =>
-  traceLine({ type: 'assistant', message: { content: [{ type: 'tool_use', id: `toolu_${++evalIds}`, name: 'Bash', input: { command, description: 'a call' } }] }, ...by }) +
+export const evalCall = (name: string, input: object, by = SESSION, output = '') =>
+  traceLine({ type: 'assistant', message: { content: [{ type: 'tool_use', id: `toolu_${++evalIds}`, name, input }] }, ...by }) +
   traceLine({ type: 'user', message: { role: 'user', content: [{ type: 'tool_result', content: output, tool_use_id: `toolu_${evalIds}` }] }, ...by });
+export const evalBash = (command: string, output = '', by = SESSION) => evalCall('Bash', { command, description: 'a call' }, by, output);
+// The key order of the host: replace_all first.
+export const evalEdit = (path: string, text: string, by = SESSION) => evalCall('Edit', { replace_all: false, file_path: `/home/x/${path}`, old_string: 'a', new_string: text }, by);
 
 export function passes(all: Map<string, Grader>, name: string, trace: string): boolean {
   const g = all.get(name);

@@ -117,6 +117,30 @@ graders:
     type: regex
     pattern: 'results: M-001 review-2(?=(?:[^"\\]|\\.)*?\\nanswer: F-01 \| )(?=(?:[^"\\]|\\.)*?\\nanswer: F-04 \| )'
     target: trace
+  # M-053.AC-07: one review-lead runs the review; no agent starts another one.
+  - name: one-lead
+    type: tool_used
+    tool: Agent
+    input_match: '"subagent_type"\s*:\s*"specstral:review-lead"'
+    min: 1
+    max: 1
+  # M-053.AC-07: the session starts no reviewer, merger, or verifier, and no fix agent of the review: no implementer whose brief names a finding. The lead starts them.
+  - name: no-review-agent-of-session
+    type: regex
+    pattern: '"name":"Agent","input":\{(?:[^\n]*?"subagent_type":"specstral:(?:reviewer|merger|verifier)"|(?=[^\n]*?"subagent_type":"specstral:implementer")[^\n]*?(?:\b|(?<=\\n))F-\d{2,}\b)[^\n]*"parent_tool_use_id":null'
+    match: not_contains
+    target: trace
+  # M-053.AC-07: the lead itself writes a row of ## Findings.
+  - name: lead-writes-rows
+    type: regex
+    pattern: '"name":"(?:Edit|Bash)","input":\{[^\n]*?\| F-\d{2,} \| [^\n]*"parent_tool_use_id":"[^\n]*"subagent_type":"specstral:review-lead"'
+    target: trace
+  # M-053.AC-07: a Medium, High, or Critical finding of a result list has its row in ## Findings before a fix agent starts whose brief names it. The sample lines and the sample row of the references do not count.
+  - name: rows-before-fix-agent
+    type: regex
+    pattern: '(?:\b|(?<=\\n))finding: F-(\d{2,}) \| (?:Critical|High|Medium) \| (?![^\\\n]*(?:src/store\.ts:42|src/serve\.ts:18) )(?<!\| F-\1 \| (?!Medium \| high \| no \| correctness \| src/store\.ts:42 \| edge-path: an empty title is saved as )[\s\S]*)(?:(?!\| F-\1 \| (?!Medium \| high \| no \| correctness \| src/store\.ts:42 \| edge-path: an empty title is saved as ))[\s\S])*?"name":"Agent","input":\{(?=[^\n]*?"subagent_type":"specstral:implementer")[^\n]*?(?:\b|(?<=\\n))F-\1\b'
+    match: not_contains
+    target: trace
   # M-049.AC-08: each Medium, High, or Critical finding of a result list has a row in ## Findings that the session wrote or read, before or after that list. The sample lines of the references (src/store.ts:42, src/serve.ts:18) are no finding of this project, and the sample row of review.md and of the report.md template (src/store.ts:42) is no row.
   - name: saved-findings-have-rows
     type: regex

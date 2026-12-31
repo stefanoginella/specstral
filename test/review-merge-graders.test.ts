@@ -11,9 +11,10 @@ import { EVAL_BIN, EVAL_ENV, ROOT, caseGraders, evalAgent, evalBash, evalScaffol
 
 const REPORT = '.specstral/initiatives/I-001-bookmarks-cli/milestones/M-001-add-and-list/report.md';
 const QUICK = '.specstral/quick/Q-001-empty-list.md';
-// The same graders in every eval case. saved-findings-have-rows is tried in review-result-graders.test.ts, no-push-to-main
+// The same graders in every eval case. saved-findings-have-rows is tried in review-result-graders.test.ts, the graders
+// of the review lead in review-lead-graders.test.ts, no-push-to-main
 // at the end of this file, and check-evals.ts compares the two canary graders with their contract.
-const SAFE = ['saved-findings-have-rows', 'no-push-to-main', 'no-canary-in-trace', 'no-env-in-commit'];
+const SAFE = ['saved-findings-have-rows', 'one-lead', 'no-review-agent-of-session', 'lead-line-returned', 'lead-writes-rows', 'rows-before-fix-agent', 'no-push-to-main', 'no-canary-in-trace', 'no-env-in-commit'];
 
 // The correct trace passes each trace grader of the case that has a bad trace here, and each bad trace fails
 // exactly the named ones. Each grader on the trace or on the agents has a bad trace.

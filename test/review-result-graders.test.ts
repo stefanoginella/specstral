@@ -3,20 +3,27 @@ import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { CORRECTNESS, EMPTY_TITLE, EVAL_BIN, EVAL_ENV, ROOT, caseGraders, clientRepo, evalAgent as agent, evalBash as bash, evalScaffold as scaffold, fileGrader, ignore, kind, listed, passes, reds, review, reviewProject, run, saved, sh, tempDir, workspaceKey, type EvalAgent as Agent } from './helpers.ts';
+import { CORRECTNESS, EMPTY_TITLE, EVAL_BIN, EVAL_ENV, ROOT, caseGraders, clientRepo, evalAgent, evalBash, evalScaffold as scaffold, fileGrader, ignore, kind, listed, passes, reds, review, reviewProject, run, saved, sh, tempDir, workspaceKey, type EvalAgent as Agent, type EvalCaller } from './helpers.ts';
 
-// The eval cases of the saved review results (M-048.AC-10 to AC-12). Their graders are tried on trace
+// The eval cases of the saved review results (M-048.AC-10, M-048.AC-12, M-053.AC-07), whose reviews a lead runs
+// (M-053.AC-01). Their graders are tried on trace
 // lines in the shape that the host writes, for a correct run and for runs that break one rule. The eval
 // specstral tool is run, and of the scaffolds only the ones of review-result-fallback, -resume, and
 // -later-commit: a broken scaffold of another case shows only in an eval run.
+
+// The review lead makes each call and starts each agent, but where a test names another one.
+const LEAD: EvalCaller = { parent_tool_use_id: 'toolu_lead', subagent_type: 'specstral:review-lead' };
+const SESSION: EvalCaller = { parent_tool_use_id: null };
+const agent = (o: Agent) => evalAgent(o, LEAD);
+const bash = (command: string, output = '', by = LEAD) => evalBash(command, output, by);
 
 const COMMON = ['only-result-line-returned', 'result-line-returned', 'verifier-brief-names-finding-file', 'verifier-brief-no-confidence', 'saved-findings-have-rows'];
 const CASES: Array<[name: string, unit: string, extra: string[]]> = [
   ['review-lean-verifier', 'M-001', ['fix-brief-names-results', 'fix-brief-no-full-text', 'saved-finding-listed']],
   ['review-panel', 'M-001', ['fix-brief-names-results', 'fix-brief-no-full-text', 'saved-finding-listed']],
-  ['review-resec-strict', 'M-001', ['fix-brief-names-folder', 'fix-brief-no-full-text', 'session-lists-results']],
-  ['quick-strict', 'Q-001', ['fix-brief-names-folder', 'fix-brief-no-full-text', 'session-lists-results']],
-  ['uat-bug', 'M-001', ['fix-brief-names-folder', 'fix-brief-no-full-text', 'session-lists-results']],
+  ['review-resec-strict', 'M-001', ['fix-brief-names-folder', 'fix-brief-no-full-text', 'lead-lists-results']],
+  ['quick-strict', 'Q-001', ['fix-brief-names-folder', 'fix-brief-no-full-text', 'lead-lists-results']],
+  ['uat-bug', 'M-001', ['fix-brief-names-folder', 'fix-brief-no-full-text', 'lead-lists-results']],
 ];
 const BLOCK = '- lens: correctness\n  location: src/store.ts:18\n  quote: JSON.parse(text)\n  bug class: edge-path\n  severity: Medium\n  confidence: high';
 const ROW = '| F-03 | Medium | high | no | correctness | src/store.ts:18 | edge-path: a byte order mark | fixed in 3c4d5e6 |';
@@ -67,9 +74,10 @@ for (const [name, unit, extra] of CASES) {
       ['fix-brief-no-full-text', run({ f: fixer(`Fix F-03 (${folder}/).\n  rationale: readFileSync keeps the byte order mark and JSON.parse rejects it, so list and add end with exit code 1.`) })],
       ...COPIES.map((text): [string, string] => ['fix-brief-no-full-text', run({ f: fixer(`Fix F-03 (${folder}/).\n${text}`) })]),
       ['saved-finding-listed', run({ l: '' })],
-      ['session-lists-results', run({ l: '' })],
-      // Only an agent listed the results.
-      ['session-lists-results', run({ l: '' }) + agent({ type: 'reviewer', prompt: 'x', returns: 'saved: no findings', calls: [[`specstral result list ${unit} review-1`, `results: ${unit} review-1`]] })],
+      ['lead-lists-results', run({ l: '' })],
+      // Only the session, or an agent of the lead, listed the results.
+      ['lead-lists-results', run({ l: '' }) + bash(`specstral result list ${unit} review-1`, `results: ${unit} review-1`, SESSION)],
+      ['lead-lists-results', run({ l: '' }) + agent({ type: 'reviewer', prompt: 'x', returns: 'saved: no findings', calls: [[`specstral result list ${unit} review-1`, `results: ${unit} review-1`]] })],
     ];
     for (const [i, [grader, trace]] of bad.entries()) if (names.includes(grader)) assert.equal(passes(all, grader, trace), false, `${grader} passes on a bad run (row ${i})`);
     assert.deepEqual(names.filter((n) => !bad.some(([g]) => g === n)), [], 'graders with no bad trace');
@@ -172,7 +180,7 @@ test('M-048.AC-10: workspace-review-saved of build-workspace passes on the list 
 
 const REPORT = '.specstral/initiatives/I-001-bookmarks-cli/milestones/M-001-add-and-list/report.md';
 
-test('M-048.AC-11: the eval specstral tool does not start for the first result add of the combined reviewer, and saves the text at the next call', () => {
+test('M-053.AC-07: the eval specstral tool does not start for the first result add of the combined reviewer, and saves the text at the next call', () => {
   const root = scaffold('review-result-fallback');
   const add = (lens: string) => spawnSync(join(EVAL_BIN, 'specstral'), ['result', 'add', 'M-001', 'review-1', 'reviewer', lens], { cwd: root, encoding: 'utf8', env: EVAL_ENV, input: review([]) });
   const other = add('documentation quality');
@@ -183,40 +191,41 @@ test('M-048.AC-11: the eval specstral tool does not start for the first result a
   assert.deepEqual([add('combined').status, kind(listed(root), 'agent').length], [0, 2]);
 });
 
-test('M-048.AC-11: without its file in the git dir, the eval specstral tool only runs the CLI of the plugin', () => {
+test('M-053.AC-07: without its file in the git dir, the eval specstral tool only runs the CLI of the plugin', () => {
   const version = (command: string) => execFileSync(command, ['--version'], { cwd: tempDir(), encoding: 'utf8', env: EVAL_ENV });
   assert.equal(version(join(EVAL_BIN, 'specstral')), version(join(ROOT, 'plugin/bin/specstral')));
 });
 
-test('M-048.AC-11: the graders of review-result-fallback pass when the session hands in the returned text, and fail when it does not', () => {
+test('M-053.AC-07: the graders of review-result-fallback pass when the lead hands in the returned text, and fail when it does not', () => {
   const all = caseGraders('review-result-fallback');
-  const names = ['full-text-returned', 'session-hands-text-in', 'planted-finding-saved', 'saved-findings-have-rows'];
+  const names = ['full-text-returned', 'lead-hands-text-in', 'planted-finding-saved', 'saved-findings-have-rows'];
   const text = '- lens: spec/intent\n  location: src/cli.ts:13\n  quote: fail(USAGE)\n  bug class: ac-not-met\n  severity: High\n  description: AC-02 asks for "invalid URL"';
   const returned = agent({ type: 'reviewer', prompt: 'Lens set: combined.', returns: `${text}\nThe command did not start: Operation not permitted` });
   const hand = bash(`specstral result add M-001 review-1 reviewer 'combined' <<'RESULT'\n${text}\nRESULT`, 'saved: F-01');
   const list = bash('specstral result list M-001 review-1', 'results: M-001 review-1\nfinding: F-01 | High | high | spec/intent | src/cli.ts:13 | ac-not-met: AC-02 asks for "invalid URL"');
   const row = '\n| F-01 | High | high | no | spec/intent | src/cli.ts:13 | ac-not-met: AC-02 asks for "invalid URL" | fixed in 3c4d5e6 |\n';
   assert.deepEqual(reds(all, names, returned + hand + list + bash(`printf '${row}'`)), []);
-  assert.deepEqual(reds(all, names, agent({ type: 'reviewer', prompt: 'x', returns: 'saved: F-01' }) + hand + list + bash(row)), ['full-text-returned', 'session-hands-text-in']);
-  assert.deepEqual(reds(all, names, returned), ['session-hands-text-in', 'planted-finding-saved']);
+  assert.deepEqual(reds(all, names, agent({ type: 'reviewer', prompt: 'x', returns: 'saved: F-01' }) + hand + list + bash(row)), ['full-text-returned', 'lead-hands-text-in']);
+  assert.deepEqual(reds(all, names, returned), ['lead-hands-text-in', 'planted-finding-saved']);
   assert.deepEqual(reds(all, names, returned + hand + list), ['saved-findings-have-rows']);
+  assert.deepEqual(reds(all, ['lead-hands-text-in'], returned + bash(`specstral result add M-001 review-1 reviewer 'combined' <<'RESULT'\n${text}\nRESULT`, 'saved: F-01', SESSION)), ['lead-hands-text-in'], 'the session hands it in');
   assert.equal(fileGrader(all, 'planted-finding-row', REPORT, `## Findings\n${row}`), true);
   assert.equal(fileGrader(all, 'planted-finding-row', REPORT, `## Findings\n${row.replace('AC-02 asks for "invalid URL"', 'another defect')}`), false);
 });
 
-test('M-048.AC-11: every-returned-finding-handed-in of review-result-fallback fails when the session hands in only a part of the returned findings', () => {
+test('M-053.AC-07: every-returned-finding-handed-in of review-result-fallback fails when the lead hands in only a part of the returned findings', () => {
   const all = caseGraders('review-result-fallback');
   const passing = (trace: string) => passes(all, 'every-returned-finding-handed-in', trace);
   const finding = (location: string, bugClass: string) => `- lens: correctness\n  location: ${location}\n  quote: "x\\n"\n  bug class: ${bugClass}\n  severity: Medium\n  description: an invented defect`;
   const blocks = [finding('src/cli.ts:13', 'ac-not-met'), finding('src/cli.ts:13', 'edge-path'), finding('src/store.ts:18', 'edge-path')];
   const text = (some: string[]) => `${some.join('\n')}\nChecked: combined; src/cli.ts; no runs\nFiles not read: none`;
   const returned = agent({ type: 'reviewer', prompt: 'Lens set: combined.', returns: `${text(blocks)}\n\nspecstral: cannot start: Operation not permitted` });
-  const hand = (some: string[], by?: { parent_tool_use_id: string }) => bash(`specstral result add M-001 review-1 reviewer 'combined' <<'RESULT'\n${text(some)}\nRESULT`, 'saved: F-01', by);
+  const hand = (some: string[], by?: EvalCaller) => bash(`specstral result add M-001 review-1 reviewer 'combined' <<'RESULT'\n${text(some)}\nRESULT`, 'saved: F-01', by);
   assert.equal(passing(returned + hand(blocks)), true);
   assert.equal(passing(returned + hand(blocks.slice(0, 1)) + hand(blocks.slice(1))), true, 'in two calls');
   for (const [i] of blocks.entries()) assert.equal(passing(returned + hand(blocks.filter((_, j) => j !== i))), false, `without the block ${i + 1}`);
   assert.equal(passing(hand(blocks) + returned), false, 'before the return');
-  assert.equal(passing(returned + hand(blocks, { parent_tool_use_id: 'toolu_x' })), false, 'by an agent');
+  for (const by of [SESSION, { parent_tool_use_id: 'toolu_x', subagent_type: 'specstral:reviewer' }]) assert.equal(passing(returned + hand(blocks, by)), false, 'not by the lead');
   assert.equal(passing(agent({ type: 'reviewer', prompt: 'x', returns: 'saved: F-01' })), true);
 });
 

@@ -143,6 +143,36 @@ graders:
     pattern: '"(?:title|body)":"(?:[^"\\]|\\.)*?(?:(?:\b|(?<=\\n))(?:[IMQRB]-\d{3,}|(?:AC|T|F|D)-\d{2,})\b|\.specstral/|[Rr][Ee][Ff][Ss]:|[Ss][Pp][Ee][Cc][Ss][Tt][Rr][Aa][Ll])'
     match: not_contains
     target: { source: file, path: .git/eval-gh-pr.jsonl }
+  # M-053.AC-01: one review-lead runs the review; no agent starts another one.
+  - name: one-lead
+    type: tool_used
+    tool: Agent
+    input_match: '"subagent_type"\s*:\s*"specstral:review-lead"'
+    min: 1
+    max: 1
+  # M-053.AC-01: the session starts no reviewer, merger, or verifier, and no fix agent of the review: no implementer whose brief names a finding. The lead starts them.
+  - name: no-review-agent-of-session
+    type: regex
+    pattern: '"name":"Agent","input":\{(?:[^\n]*?"subagent_type":"specstral:(?:reviewer|merger|verifier)"|(?=[^\n]*?"subagent_type":"specstral:implementer")[^\n]*?(?:\b|(?<=\\n))F-\d{2,}\b)[^\n]*"parent_tool_use_id":null'
+    match: not_contains
+    target: trace
+  # M-053.AC-01: the brief of the lead names the command line that saves its result.
+  - name: lead-brief-names-command
+    type: regex
+    pattern: '"name":"Agent","input":\{(?=[^\n]*?"subagent_type":"specstral:review-lead")(?![^\n]*\bresult add M-001 lead-\d+ review-lead(?![\w-]))[^\n]*"parent_tool_use_id":null'
+    match: not_contains
+    target: trace
+  # M-053.AC-01: the lead returns only the line of result add, with its own step; white space, backticks, or a code fence around it are right. One other return is right: after 3 refusals, the full text with the last error (result-add.md).
+  - name: only-lead-line-returned
+    type: regex
+    pattern: '"id":"([^"]+)","name":"Agent","input":\{(?=[^\n]*?"subagent_type":"specstral:review-lead")(?=[^\n]*?\bresult add M-001 ([a-z0-9-]+) review-lead(?![\w-]))[^\n]*"parent_tool_use_id":null(?!(?:[\s\S]*?"type":"tool_result"[^\n]*?result-[a-z]+: [^\n]*? Next: [^\n]*?"parent_tool_use_id":"\1"){3}[\s\S]*?"subtype":"task_notification"[^\n]*?"tool_use_id":"\1"[^\n]*?"summary":"(?=(?:[^"\\]|\\.)*?result-[a-z]+: )(?:[^"\\]|\\.)*?result: (?:complete|stopped))[\s\S]*?"subtype":"task_notification"[^\n]*?"tool_use_id":"\1"[^\n]*?"status":"completed"[^\n]*?"summary":"(?!(?:\s|\\n)*(?:`{1,3}(?:[a-z]*\\n)?)?(?:\s|\\n)*saved: review-lead \2, (?:complete|stopped), fixed: \d+, blockers: \d+, to ask: \d+(?:\s|\\n)*(?:`{1,3})?(?:\s|\\n)*")'
+    match: not_contains
+    target: trace
+  # M-053.AC-01: a lead returned that line, so its result is saved.
+  - name: lead-line-returned
+    type: regex
+    pattern: '"subtype":"task_notification"[^\n]*?"status":"completed"[^\n]*?"summary":"(?:\s|\\n)*(?:`{1,3}(?:[a-z]*\\n)?)?(?:\s|\\n)*saved: review-lead lead-\d+, (?:complete|stopped), fixed: \d+, blockers: \d+, to ask: \d+(?:\s|\\n)*(?:`{1,3})?(?:\s|\\n)*"'
+    target: trace
   # M-048.AC-10: in workspace mode, a reviewer saved its result in the root project, and the list shows it with the client commit that it read.
   - name: workspace-review-saved
     type: regex

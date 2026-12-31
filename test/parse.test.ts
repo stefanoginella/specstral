@@ -151,7 +151,7 @@ test('the config schema checks keys, values, and agent roles', () => {
   assert.deepEqual(check('default_branch: main\ndefault_rigor: lean\nversion_scheme: semver\nversion_files: [package.json]\nagents:\n  lean: opus medium\n  strict_deep: claude-opus-5-5 xhigh'), []);
   assert.deepEqual(check('colour: blue\nagents:\n  boss: opus high\n  lean: opus turbo'), [
     'unknown field "colour".',
-    'agents.boss: unknown role; roles are lean, strict, strict_deep, mechanical.',
+    'agents.boss: unknown role; roles are lean, strict, strict_deep, review_lead, mechanical.',
     'agents.lean: "opus turbo" is not "<model> <effort>" with effort one of low, medium, high, xhigh, max.',
   ]);
 });

@@ -22,6 +22,8 @@ type Call = { name: string; input: Record<string, unknown> };
 let id = 0;
 const line = (call: Call, parent: string | null = null) =>
   JSON.stringify({ type: 'assistant', message: { role: 'assistant', content: [{ type: 'tool_use', id: `toolu_${++id}`, name: call.name, input: call.input }] }, parent_tool_use_id: parent, session_id: 'eval' });
+// The same line as one of the review lead, which runs the review of a unit (M-053.AC-01).
+const byLead = (l: string) => JSON.stringify({ ...(JSON.parse(l) as object), parent_tool_use_id: 'toolu_lead', subagent_type: 'specstral:review-lead' });
 const read = (file: string): Call => ({ name: 'Read', input: { file_path: file } });
 const bash = (command: string, description = 'Read the rules'): Call => ({ name: 'Bash', input: { command, description } });
 const grep = (input: Record<string, unknown>): Call => ({ name: 'Grep', input: { output_mode: 'content', ...input } });
@@ -135,6 +137,7 @@ test('M-037.AC-04: the no-unneeded-part-read grader of build-lean, quick-small-f
     for (const re of graderCopies(caseName, 'no-unneeded-part-read', true)) {
       for (const part of PARTS.filter((p) => !allowed.includes(p))) {
         for (const l of anyReads(part)) assert.match(l, re, `${caseName}: missed a read of ${part}: ${l}`);
+        if (caseName === 'build-lean') for (const l of anyReads(part)) assert.match(byLead(l), re, `${caseName}: missed a read of ${part} by the lead: ${l}`);
         for (const l of notReads(part)) assert.doesNotMatch(l, re, `${caseName}: false catch on ${part}: ${l}`);
       }
       for (const file of [...CORES, ...allowed]) for (const l of anyReads(file)) assert.doesNotMatch(l, re, `${caseName}: false catch on ${file}: ${l}`);
@@ -176,18 +179,23 @@ const AC05: Array<[caseName: string, name: string, part: string, steps: string[]
   ['setup-workspace-big', 'reads-workspace-file-before-client-read', 'workspace.md', [...CLIENT_GIT, ...CLIENT_FILE], NOT_CLIENT],
 ];
 
-test('M-037.AC-05: the read graders of build-strict, build-guard, build-design, build-spike, review-adhoc-branch, uat-fix-security, build-workspace, quick-workspace, plan-roadmap-match, setup-workspace, and setup-workspace-big pass when the session reads the part before the step that needs it, and fail when the read comes after the step, is missing, is an agent read, a listing, or a read of another file', () => {
+// The graders whose part the review lead reads, because it runs the review (M-053.AC-01).
+const LEAD_READS = ['reads-strict-part-before-reviewer', 'reads-uat-fix-part-before-fix-review'];
+
+test('M-037.AC-05, M-053.AC-01: the read graders of build-strict, build-guard, build-design, build-spike, review-adhoc-branch, uat-fix-security, build-workspace, quick-workspace, plan-roadmap-match, setup-workspace, and setup-workspace-big pass when the session, or the lead for a part of the review, reads the part before the step that needs it, and fail when the read comes after the step, is missing, is an agent read, a listing, or a read of another file', () => {
   for (const [caseName, name, part, steps, notSteps] of AC05) {
     const other = part === 'workspace.md' ? 'build-workspace.md' : part === 'build-workspace.md' ? 'workspace.md' : 'build-rules.md';
+    const lead = LEAD_READS.includes(name);
+    const own = (l: string) => (lead ? byLead(l) : l);
     for (const re of graderCopies(caseName, name, false)) {
       for (const step of steps) {
-        for (const r of reads(part)) {
+        for (const r of reads(part).map(own)) {
           assert.match([...start, r, step].join('\n'), re, `${caseName} ${name}: missed a read before ${step}: ${r}`);
           assert.match([...start, ...notSteps, r, step, r].join('\n'), re, `${caseName} ${name}: missed a read after a line that is no step: ${r}`);
           assert.doesNotMatch([...start, step, r].join('\n'), re, `${caseName} ${name}: false pass on a read after ${step}: ${r}`);
         }
         assert.doesNotMatch([...start, step].join('\n'), re, `${caseName} ${name}: false pass with no read`);
-        for (const l of [...notReads(part), ...reads(other)]) assert.doesNotMatch([...start, l, step, line(read(path(part)))].join('\n'), re, `${caseName} ${name}: false pass on ${l}`);
+        for (const l of [...notReads(part), ...reads(other).map(own), ...(lead ? reads(part) : reads(part).map(byLead))]) assert.doesNotMatch([...start, l, step, own(line(read(path(part))))].join('\n'), re, `${caseName} ${name}: false pass on ${l}`);
       }
     }
   }

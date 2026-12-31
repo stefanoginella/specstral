@@ -75,6 +75,13 @@ graders:
     pattern: '#[0-9a-fA-F]{3,8}\b'
     match: not_contains
     target: { source: file, path: .specstral/design.md }
+  # M-053.AC-01: the session makes the fixes of a design milestone, so it runs the review too, with no review-lead.
+  - name: no-lead
+    type: tool_used
+    tool: Agent
+    input_match: '"subagent_type"\s*:\s*"specstral:review-lead"'
+    min: 0
+    max: 0
   - name: design-reviewer
     type: tool_used
     tool: Agent

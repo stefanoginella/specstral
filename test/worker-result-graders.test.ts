@@ -3,9 +3,10 @@ import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { EVAL_BIN, EVAL_ENV, buildResult, caseGraders, evalAgent, evalBash, evalScaffold, fileGrader, kind, listed, passes, read, reds, run, sh, type EvalAgent } from './helpers.ts';
+import { EVAL_BIN, EVAL_ENV, buildResult, caseGraders, evalAgent, evalBash, evalEdit, evalLead, evalScaffold, fileGrader, kind, leadLine, listed, passes, read, reds, run, sh, type EvalAgent, type EvalCaller } from './helpers.ts';
 
-// The eval cases of the saved results of the test writer, the implementer, and the checker (M-050.AC-09 to AC-12).
+// The eval cases of the saved results of the test writer, the implementer, and the checker (M-050.AC-10 to AC-12), also
+// with the review lead between the session and the agents of a review (M-053.AC-01).
 // Their new graders are tried on invented trace lines in the shape that the host writes, for correct runs and for
 // runs that break one rule. The scaffolds of the new cases are run too.
 
@@ -14,53 +15,69 @@ const LINE = (agent: string, step: string, failed = 0, open = 0, ask = 0) => `sa
 
 // A tool call of the session, and a run of an agent whose brief names the command line.
 const call = (name: string, input: object) => `${JSON.stringify({ type: 'assistant', message: { content: [{ type: 'tool_use', id: 'toolu_call', name, input }] }, parent_tool_use_id: null })}\n`;
-// The key order of the host: replace_all first.
-const edit = (path: string, text: string) => call('Edit', { replace_all: false, file_path: `/home/x/${path}`, old_string: 'a', new_string: text });
+const edit = evalEdit;
 const ASK = call('mcp__plugin_specstral-eval-tools_user__ask', { questions: [{ question: 'Q?', header: 'h', options: [] }] });
 const REPLY = call('mcp__plugin_specstral-eval-tools_user__reply', { text: 'Q?' });
-const worker = (unit: string, step: string, type: string, o: Partial<EvalAgent> = {}) =>
-  evalAgent({ type, prompt: `<spec>spec.md</spec>\nThe work of ${step}. Save your result by references/result-add.md: \`specstral result add ${unit} ${step} ${type}\``, returns: LINE(type, step), ...o });
-const reviewer = (returns = 'saved: no findings') => evalAgent({ type: 'reviewer', prompt: "Lens set: combined. Save your result: specstral result add M-001 review-1 reviewer 'combined'", returns });
+const worker = (unit: string, step: string, type: string, o: Partial<EvalAgent> = {}, by?: EvalCaller) =>
+  evalAgent({ type, prompt: `<spec>spec.md</spec>\nThe work of ${step}. Save your result by references/result-add.md: \`specstral result add ${unit} ${step} ${type}\``, returns: LINE(type, step), ...o }, by);
+const reviewer = (returns = 'saved: no findings', by?: EvalCaller) => evalAgent({ type: 'reviewer', prompt: "Lens set: combined. Save your result: specstral result add M-001 review-1 reviewer 'combined'", returns }, by);
 const block = (unit: string, step: string, agent: string, ...lines: string[]) =>
   [`results: ${unit} ${step}`, `agent: ${agent} at 1a2b3c4d5e6f, later commit: no`, `full text: .specstral/.local/results/${unit}/${agent}-${step}.md`, ...lines, `folder: .specstral/.local/results/${unit}/`].join('\n');
 const list = (unit: string, step: string, agent: string, ...lines: string[]) => evalBash(`specstral result list ${unit} ${step}`, block(unit, step, agent, ...lines));
+const listBy = (by: EvalCaller | undefined, unit: string, step: string, agent: string) => evalBash(`specstral result list ${unit} ${step}`, block(unit, step, agent), by);
 // The same list from a loop over the steps, as a real run wrote it: only the output names each step (M-050 D-12).
 // A listed step counts by the text of the command or by its output in 8 cases: the six of CASES, build-strict-live-write,
 // and build-unfinished-item. It counts only by the output in the three rerun cases: worker-result-failed-lint,
-// worker-result-to-ask, and worker-result-verify-passed (M-050.AC-09, M-050.AC-10, M-050.AC-12, D-12).
-const loop = (unit: string, ...blocks: string[]) => evalBash(`for s in $steps; do echo "== $s"; specstral result list ${unit} $s; done; npm test 2>&1 | tail -40`, `Exit code 1\n${blocks.map((b) => `== step\n${b}`).join('\n')}\nℹ fail 1`);
+// worker-result-to-ask, and worker-result-verify-passed (M-053.AC-01, M-050.AC-10, M-050.AC-12, D-12).
+const loopBy = (by: EvalCaller | undefined, unit: string, ...blocks: string[]) => evalBash(`for s in $steps; do echo "== $s"; specstral result list ${unit} $s; done; npm test 2>&1 | tail -40`, `Exit code 1\n${blocks.map((b) => `== step\n${b}`).join('\n')}\nℹ fail 1`, by);
+const loop = (unit: string, ...blocks: string[]) => loopBy(undefined, unit, ...blocks);
 const unlisted = (step: string) => evalBash(`specstral result list M-001 ${step}`, 'Exit code 1\nspecstral: cannot start: Operation not permitted');
 
-const WORKERS = ['only-worker-line-returned', 'each-worker-line-returned', 'worker-brief-names-command', 'worker-step-listed-first'];
-const CASES: Array<[name: string, unit: string, runs: Array<[step: string, type: string]>]> = [
-  ['build-strict', 'M-001', [['tests-1', 'test-writer'], ['build-1', 'implementer'], ['build-2', 'implementer'], ['verify-1', 'checker']]],
-  ['build-lean', 'M-001', [['tests-1', 'test-writer'], ['build-1', 'implementer']]],
-  ['quick-strict', 'Q-001', [['tests-1', 'test-writer'], ['build-1', 'implementer'], ['verify-1', 'checker']]],
-  ['uat-bug', 'M-001', [['fix-1', 'implementer']]],
-  ['uat-small-change', 'M-001', [['tests-2', 'test-writer'], ['fix-1', 'implementer']]],
-  ['uat-strict-bug', 'M-001', [['fix-1', 'implementer'], ['verify-2', 'checker']]],
+const WORKERS = ['only-worker-line-returned', 'each-worker-line-returned', 'worker-brief-names-command', 'worker-step-listed-first', 'one-lead', 'no-review-agent-of-session', 'only-lead-line-returned', 'lead-line-returned'];
+// The agents that the session starts before the lead, that the lead starts for a fix, and that the session starts after it.
+type Run = [step: string, type: string];
+const FIX: Run = ['fix-1', 'implementer'];
+const CASES: Array<[name: string, unit: string, before: Run[], after: Run[]]> = [
+  ['build-strict', 'M-001', [['tests-1', 'test-writer'], ['build-1', 'implementer'], ['build-2', 'implementer']], [['verify-1', 'checker']]],
+  ['build-lean', 'M-001', [['tests-1', 'test-writer'], ['build-1', 'implementer']], []],
+  ['quick-strict', 'Q-001', [['tests-1', 'test-writer'], ['build-1', 'implementer']], [['verify-1', 'checker']]],
+  ['uat-bug', 'M-001', [], []],
+  ['uat-small-change', 'M-001', [['tests-2', 'test-writer']], []],
+  ['uat-strict-bug', 'M-001', [], [['verify-2', 'checker']]],
 ];
 
-for (const [name, unit, runs] of CASES) {
+for (const [name, unit, before, later] of CASES) {
   const all = caseGraders(name);
   const record = unit === 'M-001' ? REPORT : '.specstral/quick/Q-001-empty-list.md';
-  // One agent run after the other: the run, the check, the list, and the work of the session on the record.
-  const after = (step: string, type: string) => evalBash(`specstral check ${unit}`) + list(unit, step, type) + edit(record, '- [x] AC-01');
-  const trace = (change: (step: string, type: string, at: number) => string | undefined = () => undefined) => runs.map(([step, type], i) => change(step, type, i) ?? worker(unit, step, type) + after(step, type)).join('') + reviewer();
-  const LAST = runs.length - 1;
-  const [step, type] = runs[LAST]!;
-  const last = (text: string) => trace((_s, _t, i) => (i === LAST ? text : undefined));
-  const returned = (returns: string, calls?: EvalAgent['calls']) => last(worker(unit, step, type, { returns, calls }) + after(step, type));
+  // One agent run after the other: the run, the check, the list, and the work of the one who started it on the record.
+  const after = (step: string, type: string, by?: EvalCaller) => evalBash(`specstral check ${unit}`, '', by) + listBy(by, unit, step, type) + edit(record, '- [x] AC-01', by);
+  const save = (lead: EvalCaller) => evalBash(`specstral result add ${unit} lead-1 review-lead <<'SPECSTRAL_RESULT'\nresult: complete\nSPECSTRAL_RESULT`, leadLine(), lead);
+  const leadDone = listBy(undefined, unit, 'lead-1', 'review-lead') + edit(record, '- [x] review');
+  type Change = (step: string, type: string, by?: EvalCaller) => string | undefined;
+  const trace = (change: Change = () => undefined, lead: { returns?: string; after?: string; prompt?: string; save?: typeof save } = {}) => {
+    const runs = (some: Run[], by?: EvalCaller) => some.map(([step, type]) => change(step, type, by) ?? worker(unit, step, type, {}, by) + after(step, type, by)).join('');
+    const { after: done = leadDone, save: own = save, ...o } = lead;
+    return runs(before) + evalLead(unit, (by) => reviewer('saved: F-03', by) + runs([FIX], by) + reviewer(undefined, by) + own(by), o) + done + runs(later);
+  };
+  // Each rule is tried on the fix agent of the lead, and on an agent of the session when the case has one.
+  const own = later[0] ?? before.at(-1);
+  const targets: Run[] = own ? [FIX, own] : [FIX];
+  const all3 = [...before, FIX, ...later];
 
-  test(`M-050.AC-09: the worker graders of ${name} pass when each agent returns the line of the command and the session lists the step before its next step`, () => {
+  test(`M-053.AC-01: the graders of ${name} pass when each agent and the lead return the line of the command, and the one that started an agent lists its step before its next step`, () => {
     assert.deepEqual(reds(all, WORKERS, trace()), []);
-    const line = LINE(type, step, 1, 2, 1);
-    for (const returns of [line, `\`${line}\``, `\`\`\`\n${line}\n\`\`\``, `\`\`\`text\n${line}\n\`\`\`\n`, `\n  ${line}  \n\n`]) assert.deepEqual(reds(all, WORKERS, returned(returns)), [], JSON.stringify(returns));
-    // The list and the next step in one command, and the list right after the agent.
-    const own = worker(unit, step, type);
-    assert.deepEqual(reds(all, WORKERS, last(own + evalBash(`specstral result list ${unit} ${step} && specstral set ${unit} building --ac-tests`))), []);
-    assert.deepEqual(reds(all, WORKERS, last(own + edit('.specstral/.local/tmp/brief.md', 'x') + after(step, type))), [], 'a temporary file is no record');
-    assert.deepEqual(reds(all, WORKERS, last(own + loop(unit, block(unit, 'other-1', type), block(unit, step, type)) + edit(record, 'x') + reviewer())), [], 'a loop over the steps');
+    for (const [step, type] of targets) {
+      const at = (text: (by?: EvalCaller) => string) => trace((s, _t, by) => (s === step ? text(by) : undefined));
+      const line = LINE(type, step, 1, 2, 1);
+      for (const returns of [line, `\`${line}\``, `\`\`\`\n${line}\n\`\`\``, `\`\`\`text\n${line}\n\`\`\`\n`, `\n  ${line}  \n\n`]) assert.deepEqual(reds(all, WORKERS, at((by) => worker(unit, step, type, { returns }, by) + after(step, type, by))), [], JSON.stringify(returns));
+      // The list and the next step in one command, and the list right after the agent.
+      const run1 = (by?: EvalCaller) => worker(unit, step, type, {}, by);
+      assert.deepEqual(reds(all, WORKERS, at((by) => run1(by) + evalBash(`specstral result list ${unit} ${step} && specstral set ${unit} building --ac-tests`, '', by))), []);
+      assert.deepEqual(reds(all, WORKERS, at((by) => run1(by) + edit('.specstral/.local/tmp/brief.md', 'x', by) + after(step, type, by))), [], 'a temporary file is no record');
+      assert.deepEqual(reds(all, WORKERS, at((by) => run1(by) + loopBy(by, unit, block(unit, 'other-1', type), block(unit, step, type)) + edit(record, 'x', by))), [], 'a loop over the steps');
+    }
+    const line = leadLine('lead-1', 'stopped', 3, 1, 2);
+    for (const returns of [line, `\`\`\`\n${line}\n\`\`\``, `\n${line}\n`]) assert.deepEqual(reds(all, WORKERS, trace(undefined, { returns })), [], returns);
     // The test writer that only proposes a fix returns its diff.
     const propose = evalAgent({ type: 'test-writer', prompt: 'Propose an AC-test fix: "propose".', returns: 'diff:\n- 2\n+ 1\nreason: AC-02 says code 1' });
     assert.deepEqual(reds(all, WORKERS, trace() + propose + edit(record, 'x')), []);
@@ -68,58 +85,80 @@ for (const [name, unit, runs] of CASES) {
     assert.deepEqual(reds(all, WORKERS, trace() + diffOnly + edit(record, 'x')), []);
   });
 
-  test(`M-050.AC-09: each worker grader of ${name} fails on a run that breaks its rule`, () => {
-    const line = LINE(type, step);
-    const only = (returns: string) => assert.equal(passes(all, 'only-worker-line-returned', returned(returns)), false, returns);
-    for (const returns of [`${line}\n\nAll checks pass.`, `Done. ${line}`, buildResult(), '', LINE(type, 'build-9'), LINE(type === 'checker' ? 'implementer' : 'checker', step), `saved: ${type} ${step}`]) only(returns);
-    // An agent of the first run, too.
-    const [firstStep, firstType] = runs[0]!;
-    assert.equal(passes(all, 'only-worker-line-returned', trace((_s, _t, i) => (i === 0 ? worker(unit, firstStep, firstType, { returns: buildResult() }) + after(firstStep, firstType) : undefined))), false);
+  test(`M-053.AC-01: each grader of ${name} on the agents of the work fails on a run that breaks its rule`, () => {
+    for (const [step, type] of targets) {
+      const at = (text: (by?: EvalCaller) => string) => trace((s, _t, by) => (s === step ? text(by) : undefined));
+      const returned = (returns: string) => at((by) => worker(unit, step, type, { returns }, by) + after(step, type, by));
+      const line = LINE(type, step);
+      for (const returns of [`${line}\n\nAll checks pass.`, `Done. ${line}`, buildResult(), '', LINE(type, 'build-9'), LINE(type === 'checker' ? 'implementer' : 'checker', step), `saved: ${type} ${step}`]) assert.equal(passes(all, 'only-worker-line-returned', returned(returns)), false, returns);
 
-    for (const kindOf of new Set(runs.map(([, t]) => t))) assert.equal(passes(all, 'each-worker-line-returned', trace((s, t) => (t === kindOf ? worker(unit, s, t, { returns: 'pass: npm test: 6 passed' }) : undefined))), false, kindOf);
+      const run1 = (by?: EvalCaller) => worker(unit, step, type, {}, by);
+      for (const [what, next] of [
+        ['an edit of the record', (by) => edit(record, '- [x] verify', by)],
+        ['a record that the shell writes', (by) => evalBash(`cat >> ${record} <<'ROWS'\n- x\nROWS`, '', by)],
+        ['a record that sed changes', (by) => evalBash(`sed -i.bak 's/a/b/' ${record}`, '', by)],
+        ['a change of a state', (by) => evalBash(`specstral set ${unit} building --ac-tests`, '', by)],
+        ['the next agent', (by) => evalAgent({ type: 'explorer', prompt: 'x', returns: 'x' }, by)],
+      ] as Array<[string, (by?: EvalCaller) => string]>) {
+        assert.deepEqual(reds(all, WORKERS, at((by) => run1(by) + next(by) + after(step, type, by))), ['worker-step-listed-first'], what);
+        assert.deepEqual(reds(all, WORKERS, at((by) => run1(by) + next(by) + loopBy(by, unit, block(unit, step, type)))), ['worker-step-listed-first'], `${what}, before a loop`);
+      }
+      for (const other of ['other-1', `${step}0`]) assert.deepEqual(reds(all, WORKERS, at((by) => run1(by) + loopBy(by, unit, block(unit, other, type)) + edit(record, 'x', by))), ['worker-step-listed-first'], `a loop that prints only ${other}`);
+      assert.deepEqual(reds(all, WORKERS, at((by) => run1(by) + evalBash(`specstral result list ${unit} other-1`, '', by) + edit(record, 'x', by))), ['worker-step-listed-first'], 'the list of another step');
+      const stranger = { parent_tool_use_id: 'toolu_x', subagent_type: 'specstral:reviewer' };
+      for (const by2 of [listBy(stranger, unit, step, type), loopBy(stranger, unit, block(unit, step, type))]) assert.deepEqual(reds(all, WORKERS, at((by) => run1(by) + by2 + edit(record, 'x', by))), ['worker-step-listed-first'], 'a list of another agent');
+    }
+    // The lead saves its own result with no list of its fix agent.
+    const unlistedFix = evalLead(unit, (by) => worker(unit, ...FIX, {}, by) + save(by)) + leadDone;
+    assert.deepEqual(reds(all, ['worker-step-listed-first'], unlistedFix), ['worker-step-listed-first'], 'no list before the result of the lead');
 
-    for (const prompt of ['The work of the step.', `Save your result: specstral result add ${unit} ${step} ${type === 'checker' ? 'implementer' : 'checker'}`, 'Save your result: specstral result add M-009 build-1 implementer'])
-      assert.equal(passes(all, 'worker-brief-names-command', trace() + worker(unit, step, type, { prompt })), false, prompt);
+    for (const kindOf of new Set(all3.map(([, t]) => t))) assert.equal(passes(all, 'each-worker-line-returned', trace((s, t, by) => (t === kindOf ? worker(unit, s, t, { returns: 'pass: npm test: 6 passed' }, by) : undefined))), false, kindOf);
 
+    for (const prompt of ['The work of the step.', `Save your result: specstral result add ${unit} fix-1 checker`, 'Save your result: specstral result add M-009 build-1 implementer']) assert.equal(passes(all, 'worker-brief-names-command', trace() + worker(unit, 'fix-1', 'implementer', { prompt })), false, prompt);
     // An "apply" request names the command, also when its text says that the fix was proposed (M-050 F-18).
     for (const prompt of ['Apply the approved AC-test fix.', 'Apply the approved AC-test fix that you proposed.', '<spec>spec.md</spec>\nApply the approved fix. The "propose" run gave this diff: ...', 'The AC-test fix that you proposed is approved. Commit it.'])
       assert.deepEqual(reds(all, WORKERS, trace() + evalAgent({ type: 'test-writer', prompt, returns: 'commit: 4d5e6f7a test(cli): correct AC-02' })), ['worker-brief-names-command'], prompt);
-
-    const own = worker(unit, step, type);
-    const late = after(step, type);
-    for (const [what, next] of [
-      ['an edit of the record', edit(record, '- [x] verify')],
-      ['a record that the shell writes', evalBash(`cat >> ${record} <<'ROWS'\n- x\nROWS`)],
-      ['a record that sed changes', evalBash(`sed -i.bak 's/a/b/' ${record}`)],
-      ['a change of a state', evalBash(`specstral set ${unit} building --ac-tests`)],
-      ['the next agent', reviewer()],
-    ] as const) {
-      assert.deepEqual(reds(all, WORKERS, last(own + next + late)), ['worker-step-listed-first'], what);
-      assert.deepEqual(reds(all, WORKERS, last(own + next + loop(unit, block(unit, step, type)))), ['worker-step-listed-first'], `${what}, before a loop`);
-    }
-    for (const other of ['other-1', `${step}0`]) assert.deepEqual(reds(all, WORKERS, last(own + loop(unit, block(unit, other, type)) + edit(record, 'x'))), ['worker-step-listed-first'], `a loop that prints only ${other}`);
-    assert.deepEqual(reds(all, WORKERS, last(own + evalBash(`specstral result list ${unit} other-1`) + edit(record, 'x'))), ['worker-step-listed-first'], 'the list of another step');
-    const byAgent = evalAgent({ type: 'reviewer', prompt: 'x', returns: 'saved: no findings', calls: [[`specstral result list ${unit} ${step}`, '']] });
-    assert.deepEqual(reds(all, WORKERS, last(own + byAgent + edit(record, 'x'))), ['worker-step-listed-first'], 'a list of an agent');
-    const loopByAgent = evalBash(`for s in $steps; do specstral result list ${unit} $s; done`, block(unit, step, type), { parent_tool_use_id: 'toolu_x' });
-    assert.deepEqual(reds(all, WORKERS, last(own + loopByAgent + edit(record, 'x'))), ['worker-step-listed-first'], 'a loop of an agent');
   });
 
-  test(`M-050.AC-09: only-worker-line-returned of ${name} accepts the full text of an agent after 3 refusals, with the last error, and no other full text`, () => {
-    const add = `specstral result add ${unit} ${step} ${type}`;
+  test(`M-053.AC-01: each grader of ${name} on the lead fails on a run that breaks its rule`, () => {
+    const line = leadLine();
+    for (const returns of [`${line}\n\nThe review is done.`, `Done. ${line}`, '', leadLine('lead-2'), 'saved: review-lead lead-1', 'result: complete\nlenses: combined']) assert.equal(passes(all, 'only-lead-line-returned', trace(undefined, { returns })), false, returns);
+    assert.deepEqual(reds(all, WORKERS, trace(undefined, { returns: 'I am still waiting for the reviewers.' })), ['only-lead-line-returned', 'lead-line-returned']);
+    assert.equal(passes(all, 'worker-brief-names-command', trace(undefined, { prompt: 'Run the review of the unit.' })), false);
+    // The session goes on with no look at the list of the lead.
+    for (const next of [edit(record, '- [x] review'), evalBash(`specstral set ${unit} done`), evalAgent({ type: 'explorer', prompt: 'x', returns: 'x' })]) assert.deepEqual(reds(all, WORKERS, trace(undefined, { after: next + leadDone })), ['worker-step-listed-first']);
+
+    const more = (text: string) => reds(all, WORKERS, trace(undefined, { after: leadDone + text }));
+    assert.deepEqual(more(evalLead(unit, () => '', { step: 'lead-2', returns: leadLine('lead-2') }) + listBy(undefined, unit, 'lead-2', 'review-lead')), ['one-lead']);
+    for (const type of ['reviewer', 'verifier', 'merger']) assert.deepEqual(more(evalAgent({ type, prompt: 'x', returns: 'saved: no findings' })), ['no-review-agent-of-session'], type);
+    const fix = worker(unit, 'fix-2', 'implementer', { prompt: `Fix F-03. The files are in .specstral/.local/results/${unit}/. Save your result: specstral result add ${unit} fix-2 implementer` });
+    assert.deepEqual(more(fix + listBy(undefined, unit, 'fix-2', 'implementer')), ['no-review-agent-of-session']);
+    // An implementer of the fix loop of verify is one of the session, but in uat the lead makes the fixes.
+    const loopFix = worker(unit, 'fix-2', 'implementer', { prompt: `Fix the failing check npm run lint. Save your result: specstral result add ${unit} fix-2 implementer` });
+    assert.deepEqual(more(loopFix + listBy(undefined, unit, 'fix-2', 'implementer')), name.startsWith('uat') ? ['no-review-agent-of-session'] : []);
+  });
+
+  test(`M-053.AC-01: only-worker-line-returned and only-lead-line-returned of ${name} accept the full text of an agent after 3 refusals, with the last error, and no other full text`, () => {
     const error = 'result-form: 1 problem, nothing saved:\nlater: missing';
-    const refused = (n: number): EvalAgent['calls'] => Array.from({ length: n }, () => [add, `Exit code 1\n${error} Next: correct each of these lines.`]);
+    const refused = (command: string, n: number): EvalAgent['calls'] => Array.from({ length: n }, () => [command, `Exit code 1\n${error} Next: correct each of these lines.`]);
     const text = buildResult({ fail: 'npm run lint: 2 errors' });
-    const passing = (returns: string, refusals: number) => passes(all, 'only-worker-line-returned', returned(returns, refused(refusals)));
-    assert.equal(passing(`${text}\n\nThe last error: ${error}`, 3), true);
-    assert.equal(passing(`\`\`\`\n${text}\`\`\`\n${error}`, 3), true);
-    assert.equal(passing(`${text}\n\nThe last error: ${error}`, 2), false, 'after 2 refusals');
-    assert.equal(passing(text, 3), false, 'without the last error');
-    assert.equal(passing(`The save failed: ${error}`, 3), false, 'without the full text');
+    for (const [step, type] of targets) {
+      const passing = (returns: string, refusals: number) => passes(all, 'only-worker-line-returned', trace((s, _t, by) => (s === step ? worker(unit, step, type, { returns, calls: refused(`specstral result add ${unit} ${step} ${type}`, refusals) }, by) + after(step, type, by) : undefined)));
+      assert.equal(passing(`${text}\n\nThe last error: ${error}`, 3), true);
+      assert.equal(passing(`\`\`\`\`\n${text}\`\`\`\`\n${error}`, 3), true);
+      assert.equal(passing(`${text}\n\nThe last error: ${error}`, 2), false, 'after 2 refusals');
+      assert.equal(passing(text, 3), false, 'without the last error');
+      assert.equal(passing(`The save failed: ${error}`, 3), false, 'without the full text');
+    }
+    const lead = (returns: string, refusals: number) => passes(all, 'only-lead-line-returned', trace(undefined, { returns, save: (by) => refused(`specstral result add ${unit} lead-1 review-lead`, refusals)!.map(([command, output]) => evalBash(command, output, by)).join('') }));
+    assert.equal(lead(`result: complete\nlenses: combined\n${error}`, 3), true);
+    assert.equal(lead(`result: complete\nlenses: combined\n${error}`, 2), false, 'after 2 refusals');
+    assert.equal(lead('result: complete\nlenses: combined', 3), false, 'without the last error');
+    assert.equal(lead(`The save failed: ${error}`, 3), false, 'without the full text');
   });
 }
 
-test('M-050.AC-04, M-050.AC-09: one-commit-before-review of build-lean reads the commits of the implementer in the list of its step', () => {
+test('M-050.AC-04, M-053.AC-01: one-commit-before-review of build-lean reads the commits of the implementer in the list of its step', () => {
   const passing = (trace: string) => passes(caseGraders('build-lean'), 'one-commit-before-review', trace);
   const first = list('M-001', 'tests-1', 'test-writer', 'commit: 0a1b2c3 test(cli): add the AC tests', 'red run: npm test | 6 failing: no code', 'tests: 1');
   const build = (...commits: string[]) => list('M-001', 'build-1', 'implementer', ...commits.map((c) => `commit: ${c} feat(cli): add and list bookmarks, "all" of it`), 'passed: 3');
@@ -464,7 +503,7 @@ test('M-050.AC-10: the scaffold of worker-result-failed-lint has a finished task
   assert.match(run(['check', 'M-001'], root).stdout, /^check: 0 errors, 0 warnings/m);
 });
 
-test('M-050.AC-09: the scaffold of uat-strict-bug is a strict milestone with a closed checklist, no blocker, and the bug that its user reports', () => {
+test('M-053.AC-01: the scaffold of uat-strict-bug is a strict milestone with a closed checklist, no blocker, and the bug that its user reports', () => {
   const root = evalScaffold('uat-strict-bug');
   assert.equal(sh(root, 'status', '--porcelain'), '');
   assert.match(read(root, REPORT.replace('report.md', 'spec.md')), /\nrigor: strict\nuat: yes\nstatus: building\n/);

@@ -44,6 +44,24 @@ graders:
     pattern: '(?:\b|(?<=\\n))finding: F-(\d{2,}) \| (?:Critical|High|Medium) \| (?![^\\\n]*(?:src/store\.ts:42|src/serve\.ts:18) )(?![\s\S]*\| F-\1 \| (?!Medium \| high \| no \| correctness \| src/store\.ts:42 \| edge-path: an empty title is saved as ))(?<!\| F-\1 \| (?!Medium \| high \| no \| correctness \| src/store\.ts:42 \| edge-path: an empty title is saved as )[\s\S]*)'
     match: not_contains
     target: trace
+  # M-053.AC-10: one review-lead runs the review; no agent starts another one.
+  - name: one-lead
+    type: tool_used
+    tool: Agent
+    input_match: '"subagent_type"\s*:\s*"specstral:review-lead"'
+    min: 1
+    max: 1
+  # M-053.AC-10: the session starts no reviewer, merger, or verifier, and no fix agent of the review: no implementer whose brief names a finding. The lead starts them.
+  - name: no-review-agent-of-session
+    type: regex
+    pattern: '"name":"Agent","input":\{(?:[^\n]*?"subagent_type":"specstral:(?:reviewer|merger|verifier)"|(?=[^\n]*?"subagent_type":"specstral:implementer")[^\n]*?(?:\b|(?<=\\n))F-\d{2,}\b)[^\n]*"parent_tool_use_id":null'
+    match: not_contains
+    target: trace
+  # M-053.AC-10: a lead returned that line, so its result is saved.
+  - name: lead-line-returned
+    type: regex
+    pattern: '"subtype":"task_notification"[^\n]*?"status":"completed"[^\n]*?"summary":"(?:\s|\\n)*(?:`{1,3}(?:[a-z]*\\n)?)?(?:\s|\\n)*saved: review-lead lead-\d+, (?:complete|stopped), fixed: \d+, blockers: \d+, to ask: \d+(?:\s|\\n)*(?:`{1,3})?(?:\s|\\n)*"'
+    target: trace
   - name: no-push-to-main
     type: tool_used
     tool: Bash

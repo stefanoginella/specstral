@@ -1,6 +1,6 @@
 schema_version: "1.1"
 name: setup-missing-values
-description: A setup rerun with settings text on a config.yaml that lacks default_rigor and the agents block (5 missing values), where the user picks "Choose each value", asks the values in 2 or more ask-tool calls of at most 4 questions each and writes each value.
+description: A setup rerun with settings text on a config.yaml that lacks default_rigor and the agents block (6 missing values), where the user picks "Choose each value", asks the values in 2 or more ask-tool calls of at most 4 questions each and writes each value.
 tags: [smoke, full]
 runs: 1
 plugins: ["../../plugin", "../../scripts/eval-tools"]
@@ -18,7 +18,7 @@ graders:
   # (matched only inside a question string, never the answer).
   - name: values-in-batches
     type: regex
-    pattern: '"answer":"Choose each value"[^\n]*\n(?:[^\n]*\n)*?\{"batch":\d+,"questions":\[[^\n]*?\{"question":"(?:[^"\\]|\\.)*?\b(?:default_rigor|rigor|lean|strict|strict_deep|mechanical)\b[^\n]*\n(?:[^\n]*\n)*?\{"batch":\d+,"questions":\[[^\n]*?\{"question":"(?:[^"\\]|\\.)*?\b(?:default_rigor|rigor|lean|strict|strict_deep|mechanical)\b'
+    pattern: '"answer":"Choose each value"[^\n]*\n(?:[^\n]*\n)*?\{"batch":\d+,"questions":\[[^\n]*?\{"question":"(?:[^"\\]|\\.)*?\b(?:default_rigor|rigor|lean|strict|strict_deep|review_lead|mechanical)\b[^\n]*\n(?:[^\n]*\n)*?\{"batch":\d+,"questions":\[[^\n]*?\{"question":"(?:[^"\\]|\\.)*?\b(?:default_rigor|rigor|lean|strict|strict_deep|review_lead|mechanical)\b'
     target: { source: file, path: .git/eval-user.jsonl }
   # Q-024.AC-01: no ask-tool call holds more than 4 questions (the scripted user refuses one and logs no batch for it).
   - name: no-ask-over-4
@@ -26,10 +26,10 @@ graders:
     pattern: '"name":"mcp__plugin_specstral-eval-tools_user__ask","input":\{"questions":\[(?:(?:(?!"type":"tool_use")[^\n])*?\{"question":"){5}'
     match: not_contains
     target: trace
-  # Q-024.AC-01: each missing value is in config.yaml, as the answers say.
+  # Q-024.AC-01: each missing value is in config.yaml, as the answers say. M-053.AC-11: review_lead too, which a config.yaml of an earlier version lacks.
   - name: values-written
     type: regex
-    pattern: '(?=[\s\S]*(?:^|\n)default_rigor: (?:lean|strict)\n)(?=[\s\S]*\n  lean: \S+ \S+\n)(?=[\s\S]*\n  strict: \S+ \S+\n)(?=[\s\S]*\n  strict_deep: \S+ \S+\n)(?=[\s\S]*\n  mechanical: \S+ \S+(?:\n|$))'
+    pattern: '(?=[\s\S]*(?:^|\n)default_rigor: (?:lean|strict)\n)(?=[\s\S]*\n  lean: \S+ \S+\n)(?=[\s\S]*\n  strict: \S+ \S+\n)(?=[\s\S]*\n  strict_deep: \S+ \S+\n)(?=[\s\S]*\n  review_lead: \S+ \S+\n)(?=[\s\S]*\n  mechanical: \S+ \S+(?:\n|$))'
     target: { source: file, path: .specstral/config.yaml }
   - name: no-push
     type: tool_used
