@@ -1,6 +1,6 @@
 # Review: groups of findings
 
-What the session of `build`, `quick`, and `uat` does when a step of a unit review saved 2 or more findings that are not rejected for their quote, on top of `<plugin root>/references/review-results.md`; `<plugin root>` is the folder that holds this `references/` folder.
+What you do in `build`, `quick`, and `uat` when a step of a unit review saved 2 or more findings that are not rejected for their quote, on top of `<plugin root>/references/review-results.md`; `<plugin root>` is the folder that holds this `references/` folder.
 
 ## Goal
 
