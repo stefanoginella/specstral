@@ -4,7 +4,8 @@ import { ROTATE, done, fixedOf, isNone, linesOf, rotateOf, valueOf, type Read } 
 // The reader of the result forms of the agents that do the work: ## Return of plugin/agents/test-writer.md,
 // implementer.md, and checker.md, with the rules and the problem lines of
 // .specstral/architecture/worker-results.md ## Forms, ## Refusals. As in form.ts, a text that has no place in
-// the form is a problem, and the caller redacts the texts and the problem lines.
+// the form is a problem, and the caller redacts the texts and the problem lines. lead.ts reads its form with
+// readFields too.
 
 export const WORK_AGENTS = ['test-writer', 'implementer', 'checker'] as const;
 export type WorkAgent = (typeof WORK_AGENTS)[number];
@@ -13,8 +14,8 @@ export type WorkAgent = (typeof WORK_AGENTS)[number];
 export const KINDS = ['result', 'commit', 'harness commit', 'fail', 'not run', 'skipped', 'open', 'wrong AC test', 'major HOW choice', 'live write', 'later', 'red run', 'not reproduced', 'suggestion', 'pass', 'tests', 'map'] as const;
 export type Kind = (typeof KINDS)[number];
 
-export interface Entry {
-  kind: Kind;
+export interface Entry<K extends string = Kind> {
+  kind: K;
   // What stands before the text in a line of two parts: the name of a check, the AC ID of a `later`, and the
   // command of the red run of a test writer.
   name?: string;
@@ -57,16 +58,51 @@ const FORMS: Record<WorkAgent, Record<string, Kind | undefined>> = {
   checker: { ...CHECKS, skipped: 'skipped', result: undefined },
 };
 const ONCE = ['commit', 'harness commit', 'red-run command', 'failure summary', 'commits', 'later', 'result'];
-export const CHECK_KINDS: readonly (Kind | undefined)[] = ['pass', 'fail', 'not run', 'skipped'];
+const SINGLE = ['commit', 'harness commit'];
+export const CHECK_KINDS: readonly (string | undefined)[] = ['pass', 'fail', 'not run', 'skipped'];
 // The kinds whose entries always have a name.
-export const NAMED_KINDS: readonly (Kind | undefined)[] = [...CHECK_KINDS, 'later'];
+export const NAMED_KINDS: readonly string[] = ['pass', 'fail', 'not run', 'skipped', 'later'];
 const NO_CHECK: Partial<Record<WorkAgent, string>> = { implementer: 'pass, fail, or not run: missing', checker: 'pass, fail, not run, or skipped: missing' };
 const isOptional = (agent: WorkAgent, field: string) => CHECK_KINDS.includes(FORMS[agent][field]) || (agent === 'test-writer' && field === 'open');
+
+// What a form says about its fields.
+export interface Form {
+  fields: readonly string[];
+  // At most once there.
+  once: readonly string[];
+  // With one value, so that a problem line names no entry.
+  single: readonly string[];
+  // Read as a whole, so that its text can start with "none".
+  whole: readonly string[];
+  // Can be left out.
+  optional: readonly string[];
+  // The form had a `checks:` line before.
+  oldChecks?: boolean;
+}
+
+const formOf = (agent: WorkAgent): Form => {
+  const fields = Object.keys(FORMS[agent]);
+  return { fields, once: ONCE, single: SINGLE, whole: fields.filter((f) => FORMS[agent][f] === undefined), optional: fields.filter((f) => isOptional(agent, f)), oldChecks: agent === 'implementer' };
+};
+
+// A value that is not `none`, with the start of its problem lines.
+export interface Value {
+  field: string;
+  // Its number among the values of its field, from 1.
+  n: number;
+  at: string;
+  text: string;
+  // Its lines after the first one.
+  more: string[];
+  // True when it is a problem already.
+  refused: boolean;
+}
 
 // The longest text in a line of `result list`, and so the longest name of a check: the session copies the name from
 // that line, and the rule failed-check compares it as a whole.
 const MAX_TEXT = 250;
 export const isLong = (text: string) => [...text].length > MAX_TEXT;
+export const longName = (at: string, name: string) => (isLong(name) ? [`${at}: the name of the check has ${[...name].length} characters, at most ${MAX_TEXT}`] : []);
 export const cut = (text: string) => (isLong(text) ? `${[...text].slice(0, MAX_TEXT - 1).join('')}…` : text);
 
 // The parts of a location cell or of the name of a check, which can hold commas itself, each between commas. Two
@@ -75,7 +111,7 @@ export const checkParts = (text: string) => `,${text.replaceAll('`', '').split(/
 
 const DASH = /^(\s*)-(?:\s(.*))?$/s;
 const OLD_CHECKS = /^\s*(?:-\s+)?checks:/;
-const CHECK = /^(.+?):\s+(.+)$/s;
+export const CHECK = /^(.+?):\s+(.+)$/s;
 const LATER = new RegExp(`^(${FULL_AC_ID.source}(?:\\s*,\\s*${FULL_AC_ID.source})*):\\s+(.+)$`, 's');
 // At least 7 digits, as git shortens a hash: `added` is a word.
 const HASH = /^[0-9a-f]{7,64}(?!\w)/i;
@@ -86,8 +122,8 @@ const HASH_LINE = /^\s*(?:-\s+)?`?[0-9a-f]{7,64}(?!\w)/i;
 const NONE_WITH_TEXT = /^none(?![\w-])/i;
 
 // The texts of the fields in the order of the input, each with the lines that belong to it.
-function fieldsOf(lines: ReturnType<typeof linesOf>, agent: WorkAgent, problems: string[]) {
-  const field = new RegExp(`^\\s*(?:-\\s+)?(${Object.keys(FORMS[agent]).join('|')}):(.*)$`, 's');
+function fieldsOf(lines: ReturnType<typeof linesOf>, { fields, once, oldChecks }: Form, problems: string[]) {
+  const field = new RegExp(`^\\s*(?:-\\s+)?(${fields.join('|')}):(.*)$`, 's');
   const given: { field: string; parts: string[] }[] = [];
   const rotate: string[][] = [];
   const whole: Given[] = [];
@@ -112,12 +148,12 @@ function fieldsOf(lines: ReturnType<typeof linesOf>, agent: WorkAgent, problems:
       parts = [first];
       // Below a text beside the field name, `- ` lines are parts of it, but below `none` they are entries.
       list = first.trim() === '' || isNone(valueOf(parts)) ? { field: name, indent: Infinity } : undefined;
-      if (!ONCE.includes(name) || !given.some((g) => g.field === name)) given.push({ field: name, parts });
+      if (!once.includes(name) || !given.some((g) => g.field === name)) given.push({ field: name, parts });
       else {
         problems.push(`${name}: given twice`);
         list = undefined;
       }
-    } else if (agent === 'implementer' && OLD_CHECKS.test(text)) {
+    } else if (oldChecks && OLD_CHECKS.test(text)) {
       problems.push(`line ${n}: "checks:" is no field: write one "pass: <check>: <result>" or "fail: <check>: <result>" line per check`);
       parts = [];
       list = undefined;
@@ -143,35 +179,49 @@ function fieldsOf(lines: ReturnType<typeof linesOf>, agent: WorkAgent, problems:
   return { given, rotate, whole };
 }
 
+// Reads the fields of a form, and names each problem that needs no more than the form. The values are in the order
+// of the input.
+export function readFields(input: string, form: Form, problems: string[]): { values: Value[]; texts: Given[]; rotate: string[] } {
+  const { given, rotate, whole } = fieldsOf(linesOf(input), form, problems);
+  const texts = given.map(({ field, parts }) => ({ field, text: valueOf(parts), more: parts.filter((part) => part.trim() !== '').slice(1) }));
+  const filled = texts.filter(({ text }) => text !== '');
+  const counts = new Map<string, number>();
+  const count = (list: { field: string }[], field: string) => list.filter((t) => t.field === field).length;
+  // `none` is no value of `result`, so it stays there as a wrong one.
+  const values = filled.filter(({ field, text }) => field === 'result' || !isNone(text)).map(({ field, text, more }): Value => {
+    const n = (counts.get(field) ?? 0) + 1;
+    counts.set(field, n);
+    const at = form.single.includes(field) ? field : `${field}, entry ${n}`;
+    const refused = !form.whole.includes(field) && NONE_WITH_TEXT.test(text);
+    if (refused) problems.push(`${at}: starts with "none": write only none, or the item`);
+    return { field, n, at, text, more, refused };
+  });
+  for (const field of form.fields) {
+    const [all, some] = [count(filled, field), count(values, field)];
+    // An optional field that stands there with no value can be one that the agent forgot to fill in.
+    if (all === 0 && (!form.optional.includes(field) || count(texts, field) > 0)) problems.push(`${field}: missing`);
+    if (some > 0 && some < all) problems.push(`${field}: none beside ${some} ${some === 1 ? 'entry' : 'entries'}`);
+  }
+  return { values, texts: whole, rotate: rotateOf(rotate, problems) };
+}
+
 // The result of a test writer, an implementer, or a checker.
 export function readWork(input: string, agent: WorkAgent): Read<Work> {
   const problems: string[] = [];
-  const { given, rotate, whole } = fieldsOf(linesOf(input), agent, problems);
-  const texts = given.map(({ field, parts }) => ({ field, text: valueOf(parts), more: parts.filter((part) => part.trim() !== '').slice(1) }));
-  const filled = texts.filter(({ text }) => text !== '');
-  // `none` is no value of `result`, so it stays there as a wrong one.
-  const values = filled.filter(({ field, text }) => field === 'result' || !isNone(text));
-  const of = (list: typeof texts, field: string) => list.filter((t) => t.field === field).map(({ text }) => text);
+  const { values, texts, rotate } = readFields(input, formOf(agent), problems);
+  const of = (field: string) => values.filter((v) => v.field === field).map(({ text }) => text).join(' ');
 
   const entries: Entry[] = [];
   const commits: Work['commits'] = [];
-  const counts = new Map<string, number>();
   // Each failed check, with the number of its first entry.
   const failures = new Map<string, number>();
-  for (const { field, text, more } of values) {
+  for (const { field, n, at, text, more, refused } of values) {
     const kind = FORMS[agent][field];
-    const n = (counts.get(field) ?? 0) + 1;
-    counts.set(field, n);
-    const at = field === 'commit' || field === 'harness commit' ? field : `${field}, entry ${n}`;
-    if (kind === undefined) continue;
-    if (NONE_WITH_TEXT.test(text)) {
-      problems.push(`${at}: starts with "none": write only none, or the item`);
-      continue;
-    }
+    if (kind === undefined || refused) continue;
     if (CHECK_KINDS.includes(kind)) {
       const [, name = '', result = ''] = CHECK.exec(text) ?? [];
       if (name === '') problems.push(`${at}: is not "<check>: <result>"`);
-      if (isLong(name)) problems.push(`${at}: the name of the check has ${[...name].length} characters, at most ${MAX_TEXT}`);
+      problems.push(...longName(at, name));
       if (kind === 'fail' && name !== '') {
         const first = failures.get(checkParts(name));
         if (first === undefined) failures.set(checkParts(name), n);
@@ -193,32 +243,20 @@ export function readWork(input: string, agent: WorkAgent): Read<Work> {
     }
   }
 
-  const command = of(values, 'red-run command').join(' ');
-  const summary = of(values, 'failure summary').join(' ');
+  const command = of('red-run command');
+  const summary = of('failure summary');
   if (command !== '' && summary !== '') entries.push({ kind: 'red run', name: command, text: summary });
   else if (command !== '' || summary !== '') entries.push({ kind: 'red run', text: command || summary });
 
   const count = (kind: Kind) => entries.filter((e) => e.kind === kind).length;
-  const result = fixedOf((name) => of(values, name).join(' '), (name) => name, problems)('result', ['pass', 'fail']);
+  const result = fixedOf(of, (name) => name, problems)('result', ['pass', 'fail']);
   if (result !== undefined) entries.push({ kind: 'result', text: result });
   const failed = count('fail');
   if (result === 'pass' && failed > 0) problems.push(`result: "pass" beside ${failed} fail line${failed === 1 ? '' : 's'}`);
   if (result === 'fail' && failed + count('not run') === 0) problems.push('result: "fail" with no fail and no not run line');
 
-  for (const field of Object.keys(FORMS[agent])) {
-    const [all, some] = [of(filled, field).length, of(values, field).length];
-    // An optional field that stands there with no value can be one that the agent forgot to fill in.
-    if (all === 0 && (!isOptional(agent, field) || of(texts, field).length > 0)) problems.push(`${field}: missing`);
-    if (some > 0 && some < all) problems.push(`${field}: none beside ${some} ${some === 1 ? 'entry' : 'entries'}`);
-  }
   const noCheck = NO_CHECK[agent];
   if (noCheck !== undefined && !values.some(({ field }) => CHECK_KINDS.includes(FORMS[agent][field]))) problems.push(noCheck);
-  const seen = rotateOf(rotate, problems);
 
-  return done(problems, () => ({
-    entries,
-    commits,
-    texts: whole,
-    rotate: seen,
-  }));
+  return done(problems, () => ({ entries, commits, texts, rotate }));
 }

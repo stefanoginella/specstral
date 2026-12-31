@@ -3981,12 +3981,18 @@ var FORMS2 = {
   checker: { ...CHECKS, skipped: "skipped", result: void 0 }
 };
 var ONCE = ["commit", "harness commit", "red-run command", "failure summary", "commits", "later", "result"];
+var SINGLE = ["commit", "harness commit"];
 var CHECK_KINDS = ["pass", "fail", "not run", "skipped"];
-var NAMED_KINDS = [...CHECK_KINDS, "later"];
+var NAMED_KINDS = ["pass", "fail", "not run", "skipped", "later"];
 var NO_CHECK = { implementer: "pass, fail, or not run: missing", checker: "pass, fail, not run, or skipped: missing" };
 var isOptional = (agent, field2) => CHECK_KINDS.includes(FORMS2[agent][field2]) || agent === "test-writer" && field2 === "open";
+var formOf = (agent) => {
+  const fields = Object.keys(FORMS2[agent]);
+  return { fields, once: ONCE, single: SINGLE, whole: fields.filter((f) => FORMS2[agent][f] === void 0), optional: fields.filter((f) => isOptional(agent, f)), oldChecks: agent === "implementer" };
+};
 var MAX_TEXT = 250;
 var isLong = (text) => [...text].length > MAX_TEXT;
+var longName = (at, name) => isLong(name) ? [`${at}: the name of the check has ${[...name].length} characters, at most ${MAX_TEXT}`] : [];
 var cut3 = (text) => isLong(text) ? `${[...text].slice(0, MAX_TEXT - 1).join("")}\u2026` : text;
 var checkParts = (text) => `,${text.replaceAll("`", "").split(/[,;]/).map((part2) => part2.trim()).join(",")},`;
 var DASH = /^(\s*)-(?:\s(.*))?$/s;
@@ -3997,8 +4003,8 @@ var HASH = /^[0-9a-f]{7,64}(?!\w)/i;
 var SECOND = /^[0-9a-f]+[\^~\d]*\.{2,3}(?:[0-9a-f]{7,64}|HEAD)(?!\w)|[,;]\s*`?[0-9a-f]{7,64}(?!\w)/i;
 var HASH_LINE = /^\s*(?:-\s+)?`?[0-9a-f]{7,64}(?!\w)/i;
 var NONE_WITH_TEXT = /^none(?![\w-])/i;
-function fieldsOf(lines2, agent, problems) {
-  const field2 = new RegExp(`^\\s*(?:-\\s+)?(${Object.keys(FORMS2[agent]).join("|")}):(.*)$`, "s");
+function fieldsOf(lines2, { fields, once, oldChecks }, problems) {
+  const field2 = new RegExp(`^\\s*(?:-\\s+)?(${fields.join("|")}):(.*)$`, "s");
   const given = [];
   const rotate = [];
   const whole = [];
@@ -4019,12 +4025,12 @@ function fieldsOf(lines2, agent, problems) {
       own = name;
       parts = [first2];
       list2 = first2.trim() === "" || isNone(valueOf(parts)) ? { field: name, indent: Infinity } : void 0;
-      if (!ONCE.includes(name) || !given.some((g) => g.field === name)) given.push({ field: name, parts });
+      if (!once.includes(name) || !given.some((g) => g.field === name)) given.push({ field: name, parts });
       else {
         problems.push(`${name}: given twice`);
         list2 = void 0;
       }
-    } else if (agent === "implementer" && OLD_CHECKS.test(text)) {
+    } else if (oldChecks && OLD_CHECKS.test(text)) {
       problems.push(`line ${n}: "checks:" is no field: write one "pass: <check>: <result>" or "fail: <check>: <result>" line per check`);
       parts = [];
       list2 = void 0;
@@ -4049,31 +4055,41 @@ function fieldsOf(lines2, agent, problems) {
   }
   return { given, rotate, whole };
 }
-function readWork(input, agent) {
-  const problems = [];
-  const { given, rotate, whole } = fieldsOf(linesOf(input), agent, problems);
+function readFields(input, form2, problems) {
+  const { given, rotate, whole } = fieldsOf(linesOf(input), form2, problems);
   const texts = given.map(({ field: field2, parts }) => ({ field: field2, text: valueOf(parts), more: parts.filter((part2) => part2.trim() !== "").slice(1) }));
   const filled = texts.filter(({ text }) => text !== "");
-  const values = filled.filter(({ field: field2, text }) => field2 === "result" || !isNone(text));
-  const of = (list2, field2) => list2.filter((t) => t.field === field2).map(({ text }) => text);
-  const entries2 = [];
-  const commits2 = [];
   const counts2 = /* @__PURE__ */ new Map();
-  const failures = /* @__PURE__ */ new Map();
-  for (const { field: field2, text, more } of values) {
-    const kind = FORMS2[agent][field2];
+  const count3 = (list2, field2) => list2.filter((t) => t.field === field2).length;
+  const values = filled.filter(({ field: field2, text }) => field2 === "result" || !isNone(text)).map(({ field: field2, text, more }) => {
     const n = (counts2.get(field2) ?? 0) + 1;
     counts2.set(field2, n);
-    const at = field2 === "commit" || field2 === "harness commit" ? field2 : `${field2}, entry ${n}`;
-    if (kind === void 0) continue;
-    if (NONE_WITH_TEXT.test(text)) {
-      problems.push(`${at}: starts with "none": write only none, or the item`);
-      continue;
-    }
+    const at = form2.single.includes(field2) ? field2 : `${field2}, entry ${n}`;
+    const refused2 = !form2.whole.includes(field2) && NONE_WITH_TEXT.test(text);
+    if (refused2) problems.push(`${at}: starts with "none": write only none, or the item`);
+    return { field: field2, n, at, text, more, refused: refused2 };
+  });
+  for (const field2 of form2.fields) {
+    const [all, some] = [count3(filled, field2), count3(values, field2)];
+    if (all === 0 && (!form2.optional.includes(field2) || count3(texts, field2) > 0)) problems.push(`${field2}: missing`);
+    if (some > 0 && some < all) problems.push(`${field2}: none beside ${some} ${some === 1 ? "entry" : "entries"}`);
+  }
+  return { values, texts: whole, rotate: rotateOf(rotate, problems) };
+}
+function readWork(input, agent) {
+  const problems = [];
+  const { values, texts, rotate } = readFields(input, formOf(agent), problems);
+  const of = (field2) => values.filter((v) => v.field === field2).map(({ text }) => text).join(" ");
+  const entries2 = [];
+  const commits2 = [];
+  const failures = /* @__PURE__ */ new Map();
+  for (const { field: field2, n, at, text, more, refused: refused2 } of values) {
+    const kind = FORMS2[agent][field2];
+    if (kind === void 0 || refused2) continue;
     if (CHECK_KINDS.includes(kind)) {
       const [, name = "", result2 = ""] = CHECK.exec(text) ?? [];
       if (name === "") problems.push(`${at}: is not "<check>: <result>"`);
-      if (isLong(name)) problems.push(`${at}: the name of the check has ${[...name].length} characters, at most ${MAX_TEXT}`);
+      problems.push(...longName(at, name));
       if (kind === "fail" && name !== "") {
         const first2 = failures.get(checkParts(name));
         if (first2 === void 0) failures.set(checkParts(name), n);
@@ -4094,30 +4110,76 @@ function readWork(input, agent) {
       entries2.push({ kind, text });
     }
   }
-  const command = of(values, "red-run command").join(" ");
-  const summary3 = of(values, "failure summary").join(" ");
+  const command = of("red-run command");
+  const summary3 = of("failure summary");
   if (command !== "" && summary3 !== "") entries2.push({ kind: "red run", name: command, text: summary3 });
   else if (command !== "" || summary3 !== "") entries2.push({ kind: "red run", text: command || summary3 });
   const count3 = (kind) => entries2.filter((e) => e.kind === kind).length;
-  const result = fixedOf((name) => of(values, name).join(" "), (name) => name, problems)("result", ["pass", "fail"]);
+  const result = fixedOf(of, (name) => name, problems)("result", ["pass", "fail"]);
   if (result !== void 0) entries2.push({ kind: "result", text: result });
   const failed2 = count3("fail");
   if (result === "pass" && failed2 > 0) problems.push(`result: "pass" beside ${failed2} fail line${failed2 === 1 ? "" : "s"}`);
   if (result === "fail" && failed2 + count3("not run") === 0) problems.push('result: "fail" with no fail and no not run line');
-  for (const field2 of Object.keys(FORMS2[agent])) {
-    const [all, some] = [of(filled, field2).length, of(values, field2).length];
-    if (all === 0 && (!isOptional(agent, field2) || of(texts, field2).length > 0)) problems.push(`${field2}: missing`);
-    if (some > 0 && some < all) problems.push(`${field2}: none beside ${some} ${some === 1 ? "entry" : "entries"}`);
-  }
   const noCheck = NO_CHECK[agent];
   if (noCheck !== void 0 && !values.some(({ field: field2 }) => CHECK_KINDS.includes(FORMS2[agent][field2]))) problems.push(noCheck);
-  const seen = rotateOf(rotate, problems);
-  return done(problems, () => ({
-    entries: entries2,
-    commits: commits2,
-    texts: whole,
-    rotate: seen
-  }));
+  return done(problems, () => ({ entries: entries2, commits: commits2, texts, rotate }));
+}
+
+// src/results/lead.ts
+var REVIEW_LEAD = "review-lead";
+var RESULTS = ["complete", "stopped"];
+var LEAD_KINDS = ["skipped lens", "issue", "blocker", "to ask", "AC change", "not run", "suggestion"];
+var NAMED_LEAD_KINDS = ["skipped lens", "issue", "not run"];
+var ENTRIES = {
+  "skipped lenses": { kind: "skipped lens", form: CHECK, expected: '"<lens>: <reason>"' },
+  blockers: { kind: "blocker", form: new RegExp(`^(?:${FINDING_ID}|Agent):\\s+\\S`), expected: '"F-##: <text>" or "Agent: <text>"' },
+  "to ask": { kind: "to ask" },
+  "AC changes": { kind: "AC change", form: /^D-\d{2,}:\s+\S/, expected: '"D-##: <change>"' },
+  "not run": { kind: "not run", form: CHECK, expected: '"<check>: <reason>"' },
+  suggestions: { kind: "suggestion" },
+  issues: { kind: "issue", form: /^(issue-[1-9]\d{0,5}):\s+(.+)$/s, expected: '"issue-<n>: <result>"' }
+};
+var ONCE2 = ["result", "lenses", "fixed"];
+var FORM = { fields: [...ONCE2, ...Object.keys(ENTRIES)], once: ONCE2, single: ONCE2, whole: ["result"], optional: ["issues"] };
+var ID2 = new RegExp(`^${FINDING_ID}$`);
+function readLead(input) {
+  const problems = [];
+  const { values, texts, rotate } = readFields(input, FORM, problems);
+  const of = (field2) => values.filter((v) => v.field === field2);
+  const items = (field2) => of(field2).filter((v) => !v.refused).flatMap(({ text }) => text.split(",")).map((item) => unwrap(item.trim()));
+  const lensSet = (at, name) => {
+    const found2 = choice(LENS_SETS, name);
+    if (found2 === void 0) problems.push(`${at}: "${name}" is no lens set`);
+    return found2 ?? name;
+  };
+  const lenses = items("lenses").map((name) => lensSet("lenses", name));
+  const fixed = items("fixed");
+  for (const [i, id] of fixed.entries()) {
+    if (!ID2.test(id)) problems.push(`fixed: "${id}" is no finding ID`);
+    else if (fixed.indexOf(id) < i) problems.push(`fixed: ${id} is given twice`);
+  }
+  const entries2 = [];
+  for (const { field: field2, at, text, refused: refused2 } of values) {
+    const { kind, form: form2, expected } = ENTRIES[field2] ?? {};
+    if (kind === void 0 || refused2) continue;
+    const found2 = form2?.exec(text);
+    if (found2 === null) {
+      problems.push(`${at}: is not ${expected}`);
+      continue;
+    }
+    const [, name, rest = ""] = found2 ?? [];
+    if (name === void 0) {
+      entries2.push({ kind, text });
+      continue;
+    }
+    if (kind === "not run") problems.push(...longName(at, name));
+    entries2.push({ kind, name: kind === "skipped lens" ? lensSet(at, unwrap(name)) : name, text: rest });
+  }
+  const result = fixedOf((name) => of(name).map(({ text }) => text).join(" "), (name) => name, problems)("result", RESULTS);
+  const points = of("to ask").length;
+  if (result === "complete" && points > 0) problems.push(`result: "complete" beside ${points} point${points === 1 ? "" : "s"} to ask`);
+  if (result === "stopped" && points === 0) problems.push('result: "stopped" with no point to ask');
+  return done(problems, () => ({ result, lenses, fixed, entries: entries2, texts, rotate }));
 }
 
 // src/results/state.ts
@@ -4131,7 +4193,7 @@ var Damaged = class {
     const folder = resultsFolder(id);
     this.path = `${folder}/${STATE}`;
     this.damaged = damaged;
-    this.next = `use the Specstral version that wrote it; when the file is damaged, bring each open point of the test-writer, implementer, and checker files of ${folder}/ to the record, compare the F-##.md files there with ## Findings, add each missing row, then delete that folder.`;
+    this.next = `use the Specstral version that wrote it; when the file is damaged, bring each open point of the test-writer, implementer, checker, and review-lead files of ${folder}/ to the record, compare the F-##.md files there with ## Findings, add each missing row, then delete that folder.`;
   }
 };
 var reviewer = (lensSet) => `reviewer '${lensSet}'`;
@@ -4139,8 +4201,8 @@ var verifier = (finding, method) => `verifier ${finding} ${method}`;
 var MERGER = "merger";
 var isText = (v) => typeof v === "string";
 var MAX_NUMBER = 999999;
-var ID2 = new RegExp(`^${FINDING_ID}$`);
-var isId = (v) => typeof v === "string" && ID2.test(v);
+var ID3 = new RegExp(`^${FINDING_ID}$`);
+var isId = (v) => typeof v === "string" && ID3.test(v);
 var isAsked = (v) => isId(v) || typeof v === "string" && /^issue-[1-9]\d{0,5}$/.test(v);
 var isStep = (v) => typeof v === "string" && isSlug(v);
 var isCommit2 = (v) => typeof v === "string" && /^(?:[0-9a-f]{40}|[0-9a-f]{64})$/.test(v);
@@ -4180,11 +4242,11 @@ var isVote = shape({
   test: optional(oneOf2(["red", "green"])),
   otherDefect: optional(isText)
 });
-var nameFits = ({ kind, name }) => name === void 0 ? !NAMED_KINDS.includes(kind) : !CHECK_KINDS.includes(kind) || !isLong(name);
-var isEntry = (v) => shape({ kind: oneOf2(KINDS), name: optional(isText), text: isText })(v) && nameFits(v);
+var nameFits = ({ kind, name }, named) => name === void 0 ? !named.includes(kind) : !CHECK_KINDS.includes(kind) || !isLong(name);
+var isEntry = (kinds, named) => (v) => shape({ kind: oneOf2(kinds), name: optional(isText), text: isText })(v) && nameFits(v, named);
 var isSaved = shape({
   step: isStep,
-  // Its form depends on the vote, the groups, and the work (agentFits).
+  // Its form depends on the vote, the groups, the work, and the lead (agentFits).
   agent: isText,
   head: (v) => v === "none" || isCommit2(v),
   client: optional(isCommit2),
@@ -4194,12 +4256,14 @@ var isSaved = shape({
   rotate: listOf2(isText),
   vote: optional(isVote),
   groups: optional(listOf2(listOf2(isId))),
-  // The form of the file name depends on the agent and the step (agentFits).
-  work: optional(shape({ file: isText, entries: listOf2(isEntry) }))
+  // The form of the two file names depends on the agent and the step (agentFits).
+  work: optional(shape({ file: isText, entries: listOf2(isEntry(KINDS, NAMED_KINDS)) })),
+  lead: optional(shape({ file: isText, result: oneOf2(RESULTS), lenses: listOf2(matches(LENS)), fixed: listOf2(isId), entries: listOf2(isEntry(LEAD_KINDS, NAMED_LEAD_KINDS)) }))
 });
 var workFile = (agent, step, n) => `${agent}-${step}${n === 1 ? "" : `-${n}`}.md`;
 var isWorkFile = (agent, step) => matches(`${agent}-${step}(?:-(?:[2-9]|[1-9]\\d{1,5}))?\\.md`);
-function agentFits({ step, agent, vote, groups, work }) {
+function agentFits({ step, agent, vote, groups, work, lead }) {
+  if (lead) return agent === REVIEW_LEAD && vote === void 0 && groups === void 0 && work === void 0 && isWorkFile(agent, step)(lead.file);
   if (work) return oneOf2(WORK_AGENTS)(agent) && vote === void 0 && groups === void 0 && isWorkFile(agent, step)(work.file);
   if (groups) return agent === MERGER && vote === void 0;
   return vote ? agent === verifier(vote.finding, vote.method) : isReviewer(agent);
@@ -4235,7 +4299,7 @@ function idsFit({ findings, results }) {
   const byId2 = new Map(findings.map((f) => [f.id, f]));
   return byId2.size === findings.length && results.every((r) => r.again.every((a) => byId2.get(a.finding)?.reports[a.report] !== void 0) && (r.vote === void 0 || byId2.has(r.vote.finding)));
 }
-var workFiles = ({ results }) => results.flatMap(({ work }) => work ? [work.file] : []);
+var workFiles = ({ results }) => results.flatMap(({ work, lead }) => [work, lead].flatMap((saved) => saved ? [saved.file] : []));
 function parseState(text) {
   let data;
   try {
@@ -4420,14 +4484,22 @@ function redactedEntry({ kind, name, text }) {
   const [, before = whole, after = ""] = whole.startsWith(`${first2}: `) ? [whole, first2, whole.slice(first2.length + 2)] : /^(.*?\[redacted\])["'`:]*\s*(.*)$/s.exec(whole) ?? [];
   return { kind, name: CHECK_KINDS.includes(kind) ? cut3(clean(before)) : clean(before), text: clean(after) };
 }
-function saveWork({ state, files: files2 }, source, agent, { entries: entries2, texts, rotate }) {
+function addWorkFile({ state, files: files2 }, step, agent, texts) {
   const taken = workFiles(state);
   let n = 1;
-  while (taken.includes(workFile(agent, source.step, n))) n++;
-  const file = workFile(agent, source.step, n);
-  files2.set(file, `${[`# ${agent}, ${source.step}`, "", WORK_DATA, "", ...fenced(texts.flatMap(cleanEntry).join("\n").trimEnd())].join("\n")}
+  while (taken.includes(workFile(agent, step, n))) n++;
+  const file = workFile(agent, step, n);
+  files2.set(file, `${[`# ${agent}, ${step}`, "", WORK_DATA, "", ...fenced(texts.flatMap(cleanEntry).join("\n").trimEnd())].join("\n")}
 `);
-  state.results.push({ ...source, agent, again: [], answers: [], notRead: [], rotate: cleaned(rotate), work: { file, entries: entries2.map(redactedEntry) } });
+  return file;
+}
+function saveWork(results, source, agent, { entries: entries2, texts, rotate }) {
+  const file = addWorkFile(results, source.step, agent, texts);
+  results.state.results.push({ ...source, agent, again: [], answers: [], notRead: [], rotate: cleaned(rotate), work: { file, entries: entries2.map(redactedEntry) } });
+}
+function saveLead(results, source, { result, lenses, fixed, entries: entries2, texts, rotate }) {
+  const file = addWorkFile(results, source.step, REVIEW_LEAD, texts);
+  results.state.results.push({ ...source, agent: REVIEW_LEAD, again: [], answers: [], notRead: [], rotate: cleaned(rotate), lead: { file, result, lenses, fixed, entries: entries2.map(redactedEntry) } });
 }
 
 // src/results/rows.ts
@@ -6023,6 +6095,15 @@ function addWork(project, unit, step, agent) {
   const count3 = (...kinds) => work.entries.filter(({ kind }) => kinds.includes(kind)).length;
   return `saved: ${agent} ${step}, failed: ${count3("fail")}, open: ${count3("open")}, to ask: ${count3(...TO_ASK)}`;
 }
+function addLead(project, unit, step) {
+  const read2 = readLead(readFileSync15(0, "utf8"));
+  if ("problems" in read2) throw formRefusal(read2.problems);
+  const lead = read2.result;
+  const source = { step, ...commits(project.root, readWorkspace(project)) };
+  updateResults(project, unit, (results) => saveLead(results, source, lead));
+  const count3 = (kind) => lead.entries.filter((e) => e.kind === kind).length;
+  return `saved: ${REVIEW_LEAD} ${step}, ${lead.result}, fixed: ${lead.fixed.length}, blockers: ${count3("blocker")}, to ask: ${count3("to ask")}`;
+}
 var line = (...fields) => fields.map((f) => f.replaceAll("|", "\\|")).join(" | ");
 var wrongCitation = (wrong) => wrong.length === 0 ? [] : [`wrong citation: ${[...new Set(wrong)].join(", ")}`];
 function findingLine(state, f) {
@@ -6113,7 +6194,8 @@ var AGENTS = new Map([
   ["reviewer", reviewerArgs],
   ["verifier", verifierArgs],
   ["merger", noArgs("merger", addGroups)],
-  ...WORK_AGENTS.map((agent) => [agent, noArgs(agent, (project, unit, step) => addWork(project, unit, step, agent))])
+  ...WORK_AGENTS.map((agent) => [agent, noArgs(agent, (project, unit, step) => addWork(project, unit, step, agent))]),
+  [REVIEW_LEAD, noArgs(REVIEW_LEAD, addLead)]
 ]);
 function checkUnitStep(id, step) {
   if (!/^[MQ]-\d{3,}$/.test(id)) throw usage(`"${clean(id)}" is not a milestone or quick ID.`);
@@ -6136,7 +6218,7 @@ function runList(argv2, cwd2) {
 function runAdd(argv2, cwd2) {
   const { positionals, checks } = parse(argv2, ["checks"]);
   const [id, step, agent, ...rest] = positionals;
-  if (id === void 0 || step === void 0 || agent === void 0) throw usage("result add needs <ID> <step>, then reviewer '<lens set>', verifier <F-##> <method>, merger, test-writer, implementer, or checker.");
+  if (id === void 0 || step === void 0 || agent === void 0) throw usage("result add needs <ID> <step>, then reviewer '<lens set>', verifier <F-##> <method>, merger, test-writer, implementer, checker, or review-lead.");
   checkUnitStep(id, step);
   const argsOf2 = AGENTS.get(agent);
   if (!argsOf2) throw usage(`"${clean(agent)}" is no agent of result add: ${[...AGENTS.keys()].join(", ")}.`);
@@ -9415,7 +9497,7 @@ var USAGE = `Usage:
   specstral result add <ID> <step> reviewer '<lens set>' [--checks F-##,F-##] < result
   specstral result add <ID> <step> verifier <F-##> <any|reproduce|trace|spec> < result
   specstral result add <ID> <step> merger < groups
-  specstral result add <ID> <step> <test-writer|implementer|checker> < result
+  specstral result add <ID> <step> <test-writer|implementer|checker|review-lead> < result
   specstral result list <ID> <step>
   specstral target [<arg>]
   specstral baseline <scan|units|lookup|next|record|report> [<path>] [--budget <n>] [--all-lenses] [--max <n>] [--input <file>]

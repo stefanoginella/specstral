@@ -105,7 +105,7 @@ const joined = (parts: string[] | undefined) => (parts ?? []).map((p) => p.trim(
 export const valueOf = (parts: string[] | undefined) => unwrap(joined(parts));
 export const isNone = (value: string) => /^none\.?$/i.test(value);
 
-const choice = <T extends string>(values: readonly T[], text: string) => values.find((v) => v.toLowerCase() === text.toLowerCase());
+export const choice = <T extends string>(values: readonly T[], text: string) => values.find((v) => v.toLowerCase() === text.toLowerCase());
 const listOf = (values: readonly string[]) => (values.length === 2 ? values.join(' or ') : `${values.slice(0, -1).join(', ')}, or ${values.at(-1)}`);
 const invalid = (at: string, value: string, expected: string) => `${at}: "${value}" is not ${expected}`;
 

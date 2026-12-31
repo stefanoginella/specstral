@@ -6,15 +6,16 @@ import { CliError, refuse, usage } from '../issues.ts';
 import { Project, SLUG_MAX, findRoot, isSlug, type Unit } from '../project.ts';
 import { CONFIDENCES, LENS_SETS, METHOD_NAMES, NOT_ASKED, readGroups, readReview, readVote, splitOther, type Method, type Vote } from '../results/form.ts';
 import { ResultQuotes, checkAnswers, checkFindings, checkVote, type Miss } from '../results/quotes.ts';
+import { REVIEW_LEAD, readLead, type LeadKind } from '../results/lead.ts';
 import { clean, cleanLines } from '../results/redact.ts';
 import { resultsFolder } from '../results/folder.ts';
-import { Damaged, damagedRefusal, groupOf, groupProblem, groupsOf, isAsked, isId, isSecondTry, loadState, noteTry, othersOf, saveGroups, saveReview, saveVote, saveWork, updateResults, type Finding, type Report, type Saved, type Source, type State } from '../results/state.ts';
+import { Damaged, damagedRefusal, groupOf, groupProblem, groupsOf, isAsked, isId, isSecondTry, loadState, noteTry, othersOf, saveGroups, saveLead, saveReview, saveVote, saveWork, updateResults, type Finding, type Report, type Saved, type Source, type State } from '../results/state.ts';
 import { KINDS, WORK_AGENTS, cut, readWork, type Entry, type Kind, type Work, type WorkAgent } from '../results/work.ts';
 import { clientGit, clientGitNoFetch, readWorkspace, shellWord, type Workspace } from '../workspace.ts';
 
-// `specstral result` (.specstral/architecture/review-results.md, finding-groups.md, worker-results.md): the
-// result of a reviewer, a verifier, or the merger of a unit review, or of a test writer, an implementer, or a
-// checker, saved in files, with one short line for the session.
+// `specstral result` (.specstral/architecture/review-results.md, finding-groups.md, worker-results.md,
+// review-lead.md): the result of a reviewer, a verifier, or the merger of a unit review, of the review lead that
+// runs it, or of a test writer, an implementer, or a checker, saved in files, with one short line for the session.
 
 // A refusal with one line per problem.
 function refusal(rule: string, what: string, problems: string[], next: string): CliError {
@@ -177,6 +178,16 @@ function addWork(project: Project, unit: Unit, step: string, agent: WorkAgent): 
   return `saved: ${agent} ${step}, failed: ${count('fail')}, open: ${count('open')}, to ask: ${count(...TO_ASK)}`;
 }
 
+function addLead(project: Project, unit: Unit, step: string): string {
+  const read = readLead(readFileSync(0, 'utf8'));
+  if ('problems' in read) throw formRefusal(read.problems);
+  const lead = read.result;
+  const source = { step, ...commits(project.root, readWorkspace(project)) };
+  updateResults(project, unit, (results) => saveLead(results, source, lead));
+  const count = (kind: LeadKind) => lead.entries.filter((e) => e.kind === kind).length;
+  return `saved: ${REVIEW_LEAD} ${step}, ${lead.result}, fixed: ${lead.fixed.length}, blockers: ${count('blocker')}, to ask: ${count('to ask')}`;
+}
+
 // The fields of an output line. A `|` in a field is escaped, so that no text of an agent and no file name
 // adds a field, and the session copies it into a table row as it is.
 const line = (...fields: string[]) => fields.map((f) => f.replaceAll('|', '\\|')).join(' | ');
@@ -292,6 +303,7 @@ const AGENTS = new Map([
   ['verifier', verifierArgs],
   ['merger', noArgs('merger', addGroups)],
   ...WORK_AGENTS.map((agent) => [agent, noArgs(agent, (project, unit, step) => addWork(project, unit, step, agent))] as const),
+  [REVIEW_LEAD, noArgs(REVIEW_LEAD, addLead)],
 ]);
 
 function checkUnitStep(id: string, step: string): void {
@@ -318,7 +330,7 @@ function runList(argv: string[], cwd: string): string {
 function runAdd(argv: string[], cwd: string): string {
   const { positionals, checks } = parse(argv, ['checks']);
   const [id, step, agent, ...rest] = positionals;
-  if (id === undefined || step === undefined || agent === undefined) throw usage("result add needs <ID> <step>, then reviewer '<lens set>', verifier <F-##> <method>, merger, test-writer, implementer, or checker.");
+  if (id === undefined || step === undefined || agent === undefined) throw usage("result add needs <ID> <step>, then reviewer '<lens set>', verifier <F-##> <method>, merger, test-writer, implementer, checker, or review-lead.");
   checkUnitStep(id, step);
   const argsOf = AGENTS.get(agent);
   if (!argsOf) throw usage(`"${clean(agent)}" is no agent of result add: ${[...AGENTS.keys()].join(', ')}.`);

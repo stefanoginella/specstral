@@ -5,15 +5,16 @@ import { parseDoc } from '../markdown.ts';
 import { isSlug, type Project, type Unit } from '../project.ts';
 import { inResultsFolder, readResultsFolder, resultsFolder, writeWhole } from './folder.ts';
 import { CONFIDENCES, FINDING_ID, METHOD_NAMES, VERDICTS, type Block, type Groups, type Method, type Review, type Vote } from './form.ts';
+import { LEAD_KINDS, NAMED_LEAD_KINDS, RESULTS, REVIEW_LEAD, type Lead } from './lead.ts';
 import { recordLines } from './record.ts';
 import { clean, cleanEntry, cleanLines, cleaned, passBefore } from './redact.ts';
-import { CHECK_KINDS, KINDS, NAMED_KINDS, WORK_AGENTS, cut, isLong, type Entry, type Work, type WorkAgent } from './work.ts';
+import { CHECK_KINDS, KINDS, NAMED_KINDS, WORK_AGENTS, cut, isLong, type Entry, type Given, type Work, type WorkAgent } from './work.ts';
 
 // The saved results of one unit (.specstral/architecture/review-results.md ## Numbers and findings
-// that come back, ## Files; finding-groups.md ## State and files; worker-results.md ## Files and state):
-// state.json, which only the CLI reads, and one Markdown file per finding, per vote, and per result of a
-// test writer, an implementer, or a checker, which the agents read. Each text is redacted and escaped before
-// it is stored, so the output of the state needs neither.
+// that come back, ## Files; finding-groups.md ## State and files; worker-results.md and review-lead.md
+// ## Files and state): state.json, which only the CLI reads, and one Markdown file per finding, per vote, and per
+// result of a test writer, an implementer, a checker, or a review lead, which the agents read. Each text is redacted
+// and escaped before it is stored, so the output of the state needs neither.
 
 const STATE = 'state.json';
 
@@ -53,7 +54,7 @@ export interface SavedVote {
 // The result of one agent, in the order in which they were saved.
 export interface Saved {
   step: string;
-  // `reviewer 'correctness'`, `verifier F-03 trace`, `merger`, or one of WORK_AGENTS.
+  // `reviewer 'correctness'`, `verifier F-03 trace`, `merger`, `review-lead`, or one of WORK_AGENTS.
   agent: string;
   // The commits that were HEAD at the save: of the project, and of the client repo in workspace mode.
   head: string;
@@ -68,6 +69,8 @@ export interface Saved {
   groups?: string[][];
   // Only of the agents of WORK_AGENTS, and always there: the name of the file with the full text.
   work?: { file: string; entries: Entry[] };
+  // Only of a review lead, and always there.
+  lead?: { file: string } & Pick<Lead, 'result' | 'lenses' | 'fixed' | 'entries'>;
 }
 
 export interface State {
@@ -89,7 +92,7 @@ export class Damaged {
     const folder = resultsFolder(id);
     this.path = `${folder}/${STATE}`;
     this.damaged = damaged;
-    this.next = `use the Specstral version that wrote it; when the file is damaged, bring each open point of the test-writer, implementer, and checker files of ${folder}/ to the record, compare the F-##.md files there with ## Findings, add each missing row, then delete that folder.`;
+    this.next = `use the Specstral version that wrote it; when the file is damaged, bring each open point of the test-writer, implementer, checker, and review-lead files of ${folder}/ to the record, compare the F-##.md files there with ## Findings, add each missing row, then delete that folder.`;
   }
 }
 
@@ -164,11 +167,11 @@ const isVote = shape<Required<SavedVote>>({
   otherDefect: optional(isText),
 });
 // The name of a failed check goes into a `Next:`, so it has the limit of `result add`.
-const nameFits = ({ kind, name }: Entry) => (name === undefined ? !NAMED_KINDS.includes(kind) : !CHECK_KINDS.includes(kind) || !isLong(name));
-const isEntry: Check = (v) => shape<Required<Entry>>({ kind: oneOf(KINDS), name: optional(isText), text: isText })(v) && nameFits(v as Entry);
+const nameFits = ({ kind, name }: Entry<string>, named: readonly string[]) => (name === undefined ? !named.includes(kind) : !CHECK_KINDS.includes(kind) || !isLong(name));
+const isEntry = (kinds: readonly string[], named: readonly string[]): Check => (v) => shape<Required<Entry>>({ kind: oneOf(kinds), name: optional(isText), text: isText })(v) && nameFits(v as Entry, named);
 const isSaved = shape<Required<Saved>>({
   step: isStep,
-  // Its form depends on the vote, the groups, and the work (agentFits).
+  // Its form depends on the vote, the groups, the work, and the lead (agentFits).
   agent: isText,
   head: (v) => v === 'none' || isCommit(v),
   client: optional(isCommit),
@@ -178,12 +181,14 @@ const isSaved = shape<Required<Saved>>({
   rotate: listOf(isText),
   vote: optional(isVote),
   groups: optional(listOf(listOf(isId))),
-  // The form of the file name depends on the agent and the step (agentFits).
-  work: optional(shape<NonNullable<Saved['work']>>({ file: isText, entries: listOf(isEntry) })),
+  // The form of the two file names depends on the agent and the step (agentFits).
+  work: optional(shape<NonNullable<Saved['work']>>({ file: isText, entries: listOf(isEntry(KINDS, NAMED_KINDS)) })),
+  lead: optional(shape<NonNullable<Saved['lead']>>({ file: isText, result: oneOf(RESULTS), lenses: listOf(matches(LENS)), fixed: listOf(isId), entries: listOf(isEntry(LEAD_KINDS, NAMED_LEAD_KINDS)) })),
 });
 const workFile = (agent: string, step: string, n: number) => `${agent}-${step}${n === 1 ? '' : `-${n}`}.md`;
 const isWorkFile = (agent: string, step: string) => matches(`${agent}-${step}(?:-(?:[2-9]|[1-9]\\d{1,5}))?\\.md`);
-function agentFits({ step, agent, vote, groups, work }: Saved): boolean {
+function agentFits({ step, agent, vote, groups, work, lead }: Saved): boolean {
+  if (lead) return agent === REVIEW_LEAD && vote === undefined && groups === undefined && work === undefined && isWorkFile(agent, step)(lead.file);
   if (work) return oneOf(WORK_AGENTS)(agent) && vote === undefined && groups === undefined && isWorkFile(agent, step)(work.file);
   if (groups) return agent === MERGER && vote === undefined;
   return vote ? agent === verifier(vote.finding, vote.method) : isReviewer(agent);
@@ -232,7 +237,8 @@ function idsFit({ findings, results }: State): boolean {
   return byId.size === findings.length && results.every((r) => r.again.every((a) => byId.get(a.finding)?.reports[a.report] !== undefined) && (r.vote === undefined || byId.has(r.vote.finding)));
 }
 
-const workFiles = ({ results }: State): string[] => results.flatMap(({ work }) => (work ? [work.file] : []));
+// The names of the files with a full text.
+const workFiles = ({ results }: State): string[] => results.flatMap(({ work, lead }) => [work, lead].flatMap((saved) => (saved ? [saved.file] : [])));
 
 function parseState(text: string): State | string {
   let data: Partial<State> | null;
@@ -456,7 +462,7 @@ export function saveGroups({ state, files }: Results, source: Source, { groups, 
 // The entry redacted. A credential can go over the place where the entry is split, so the two parts are redacted as
 // one text before each one alone. When that changes the name or the colon after it, the first part ends at the first
 // hidden value. A hidden value can be longer than the one in the text, so a name of a check is cut to its limit.
-function redactedEntry({ kind, name, text }: Entry): Entry {
+function redactedEntry<K extends string>({ kind, name, text }: Entry<K>): Entry<K> {
   if (name === undefined) return { kind, text: clean(text) };
   const first = clean(name);
   const field = kind === 'pass' ? passBefore(`${name}: `) : '';
@@ -465,13 +471,25 @@ function redactedEntry({ kind, name, text }: Entry): Entry {
   return { kind, name: CHECK_KINDS.includes(kind) ? cut(clean(before)) : clean(before), text: clean(after) };
 }
 
-// Adds the result of a test writer, an implementer, or a checker. The same agent can save more than once in
+// Writes the full text of a result, and returns the name of its file. The same agent can save more than once in
 // a step, and a step can be called `build-1-2`, so the file gets the first name that no saved result has.
-export function saveWork({ state, files }: Results, source: Source, agent: WorkAgent, { entries, texts, rotate }: Work): void {
+function addWorkFile({ state, files }: Results, step: string, agent: string, texts: Given[]): string {
   const taken = workFiles(state);
   let n = 1;
-  while (taken.includes(workFile(agent, source.step, n))) n++;
-  const file = workFile(agent, source.step, n);
-  files.set(file, `${[`# ${agent}, ${source.step}`, '', WORK_DATA, '', ...fenced(texts.flatMap(cleanEntry).join('\n').trimEnd())].join('\n')}\n`);
-  state.results.push({ ...source, agent, again: [], answers: [], notRead: [], rotate: cleaned(rotate), work: { file, entries: entries.map(redactedEntry) } });
+  while (taken.includes(workFile(agent, step, n))) n++;
+  const file = workFile(agent, step, n);
+  files.set(file, `${[`# ${agent}, ${step}`, '', WORK_DATA, '', ...fenced(texts.flatMap(cleanEntry).join('\n').trimEnd())].join('\n')}\n`);
+  return file;
+}
+
+// Adds the result of a test writer, an implementer, or a checker.
+export function saveWork(results: Results, source: Source, agent: WorkAgent, { entries, texts, rotate }: Work): void {
+  const file = addWorkFile(results, source.step, agent, texts);
+  results.state.results.push({ ...source, agent, again: [], answers: [], notRead: [], rotate: cleaned(rotate), work: { file, entries: entries.map(redactedEntry) } });
+}
+
+// Adds the result of a review lead.
+export function saveLead(results: Results, source: Source, { result, lenses, fixed, entries, texts, rotate }: Lead): void {
+  const file = addWorkFile(results, source.step, REVIEW_LEAD, texts);
+  results.state.results.push({ ...source, agent: REVIEW_LEAD, again: [], answers: [], notRead: [], rotate: cleaned(rotate), lead: { file, result, lenses, fixed, entries: entries.map(redactedEntry) } });
 }
