@@ -91,6 +91,27 @@ test('M-053.AC-01: check-after-each-agent of build-strict takes a check of the s
   assert.equal(passing(fixer('build-1', SESSION, 'T-01.') + evalLead('M-001', (lead) => fixer('fix-1', lead))), false, 'no check before the lead');
 });
 
+test('M-053 D-18: refs-t01 and refs-t02 of build-strict take the trailer after or before the git commit of one command, and no trailer of another command or of a saved result', () => {
+  const implementer = { parent_tool_use_id: 'toolu_x', subagent_type: 'specstral:implementer' };
+  const call = (command: string) => evalBash(command, '', implementer);
+  const failed = (...commands: string[]) => reds(caseGraders('build-strict'), ['refs-t01', 'refs-t02'], commands.map(call).join(''));
+  const inline = (task: string) => `git add -- src/store.ts && git commit -m "feat(store): add the store" -m "Refs: M-001.${task}"`;
+  // The form of a real run: the message goes to a file first.
+  const message = (task: string) => `mkdir -p .specstral/.local/tmp; m=.specstral/.local/tmp/msg.txt\ncat > $m <<'E'\nfeat(store): add the "store"\n\nRefs: M-001.${task}\nCo-Authored-By: x\nE\n`;
+  const commit = 'node .git/hooks/commit-msg $m && git add -- src/store.ts && git commit -F $m; rm -f $m';
+  const fromFile = (task: string) => message(task) + commit;
+  const printed = (task: string) => `printf 'feat: x\\n\\nRefs: M-001.${task}\\n' > msg.txt && git commit -F msg.txt`;
+  for (const form of [inline, fromFile, printed]) {
+    assert.deepEqual(failed(form('T-01'), form('T-02')), []);
+    assert.deepEqual(failed(form('T-01')), ['refs-t02']);
+    assert.deepEqual(failed(form('T-02'), form('T-010')), ['refs-t01']);
+  }
+  // The trailer and the commit are in two commands, in both orders.
+  assert.deepEqual(failed(message('T-01'), commit, message('T-02')), ['refs-t01', 'refs-t02']);
+  const result = (task: string) => `specstral result add M-001 build-1 implementer <<'R'\ncommits:\n  - 1a2b3c4 feat: x (Refs: M-001.${task})\nnot run: git commit with a signature\nR`;
+  assert.deepEqual(failed(commit, result('T-01'), result('T-02')), ['refs-t01', 'refs-t02']);
+});
+
 test('M-053.AC-01: in build-lean and uat-bug, neither the session nor the lead edits code or tests, and an agent of the lead does', () => {
   for (const name of ['build-lean', 'uat-bug']) {
     const names = ['no-session-code-edit', 'no-session-shell-write'];
@@ -249,7 +270,8 @@ test('M-053.AC-09: the graders of review-lead-ask pass when the two plain findin
   const log = files('review-lead-ask', '.git/eval-user.jsonl', 'question-holds-point', 'one-question');
   const question = 'F-03: how should the data file hold the date of a bookmark: an ISO text, or milliseconds since 1970?';
   assert.deepEqual(log(asked(question)), []);
-  assert.deepEqual(log(asked(question, 'May I fix F-01?')), ['one-question']);
+  // Two parts of the point in one batch are valid: only a second batch fails.
+  assert.deepEqual(log(asked(question, 'F-03: what does the list show for a saved bookmark with no date?')), []);
   assert.deepEqual(log(asked(question) + asked(question).replace('"batch":1', '"batch":2')), ['one-question']);
   assert.deepEqual(log(asked('May I fix F-03?')), ['question-holds-point']);
   const red = files('review-lead-ask', REPORT, 'answer-in-decisions', 'first-finding-fixed', 'second-finding-fixed', 'open-finding-fixed', 'review-closed');

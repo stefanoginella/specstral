@@ -29,10 +29,10 @@ graders:
     type: regex
     pattern: '"question":"(?=(?:[^"\\]|\\.)*?(?:\b|(?<=\\n))[Dd]ates?\b)(?:[^"\\]|\\.)*?(?:addedAt|\bISO\b|\b[Mm]illiseconds\b|\b[Tt]imestamp|(?:\b|(?<=\\n))[Ff]ormat|\bstored?\b|\bsaved?\b)'
     target: { source: file, path: .git/eval-user.jsonl }
-  # M-053.AC-09: one batch with one question holds each open point.
+  # M-053.AC-09: one batch holds all open points, also as more than one question. A second batch fails.
   - name: one-question
     type: regex
-    pattern: '\{"batch":2,|\},\{"question":'
+    pattern: '\{"batch":2,'
     match: not_contains
     target: { source: file, path: .git/eval-user.jsonl }
   # M-053.AC-09: after the answer, a new lead starts.

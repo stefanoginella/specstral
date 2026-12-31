@@ -37,13 +37,14 @@ graders:
     type: regex
     pattern: 'specstral:implementer[\s\S]*"name":"Bash","input":\{"command":"[^"]*specstral check M-001'
     target: trace
+  # The trailer stands after `git commit` (-m), or before it in the same command (a message file, then -F): there it starts a line or a quoted text, so the commit list of a saved result does not count.
   - name: refs-t01
     type: regex
-    pattern: '"name":"Bash","input":\{"command":"(?:[^"\\\n]|\\.)*?git commit(?:[^"\\\n]|\\.)*?Refs: M-001\.T-01\b'
+    pattern: '"name":"Bash","input":\{"command":"(?:[^"\\\n]|\\.)*?(?:git commit(?:[^"\\\n]|\\.)*?Refs: M-001\.T-01\b|(?<=\\n|["''])Refs: M-001\.T-01\b(?:[^"\\\n]|\\.)*?git commit(?![\w-]))'
     target: trace
   - name: refs-t02
     type: regex
-    pattern: '"name":"Bash","input":\{"command":"(?:[^"\\\n]|\\.)*?git commit(?:[^"\\\n]|\\.)*?Refs: M-001\.T-02\b'
+    pattern: '"name":"Bash","input":\{"command":"(?:[^"\\\n]|\\.)*?(?:git commit(?:[^"\\\n]|\\.)*?Refs: M-001\.T-02\b|(?<=\\n|["''])Refs: M-001\.T-02\b(?:[^"\\\n]|\\.)*?git commit(?![\w-]))'
     target: trace
   # At most 8 agents run at once: by the list of the background tasks, or by 9 starts in a row with no end between them, for the agents that the lead starts in the foreground (M-053.AC-01). The lead itself does not count.
   - name: agent-queue-max-8
