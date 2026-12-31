@@ -6,8 +6,8 @@ import { CliError, refuse, usage } from '../issues.ts';
 import { Project, SLUG_MAX, findRoot, isSlug, type Unit } from '../project.ts';
 import { LENS_SETS, METHOD_NAMES, NOT_ASKED, readGroups, readReview, readVote, splitOther, type Method, type Vote } from '../results/form.ts';
 import { ResultQuotes, checkAnswers, checkFindings, checkVote, type Miss } from '../results/quotes.ts';
-import { LEAD_KINDS, REVIEW_LEAD, readLead, type LeadKind } from '../results/lead.ts';
-import { reviewProblems } from '../results/lead-review.ts';
+import { LEAD_KINDS, REVIEW_LEAD, readLead, type Lead, type LeadKind } from '../results/lead.ts';
+import { agentTexts, reviewProblems } from '../results/lead-review.ts';
 import { clean, cleanLines } from '../results/redact.ts';
 import { resultsFolder } from '../results/folder.ts';
 import { Damaged, damagedRefusal, groupOf, groupProblem, groupsOf, isAsked, isId, isSecondTry, loadDated, loadState, marksOf, noteTry, othersOf, saveGroups, saveLead, saveReview, saveVote, saveWork, updateResults, type Finding, type Report, type Saved, type Source, type State } from '../results/state.ts';
@@ -180,23 +180,30 @@ function addWork(project: Project, unit: Unit, step: string, agent: WorkAgent): 
 }
 
 function leadRefusal(problems: string[], record: string, complete: boolean): CliError {
-  const missing = complete ? `start each agent that has no saved result (one that gave none twice: a blocker "Agent: reviewer '<lens set>' (<step>): <text>" or "Agent: verifier (<step>): no result for F-##"), and ` : '';
+  const missing = complete ? `start each agent that has no saved result (when a reviewer or a verifier gave none twice: save "result: stopped" with that point under "to ask"), and ` : '';
   return refusal('result-review', problems.length === 1 ? 'problem' : 'problems', problems, `${missing}correct ## Findings of ${record} (a row about a saved finding names its file, or starts its text with its bug class) or the field that a line names. Then run the same command again with the whole result on stdin. Never write a row, a result, or a lens for work that was not done.`);
 }
 
 function addLead(project: Project, unit: Unit, step: string): string {
-  const read = readLead(readFileSync(0, 'utf8'));
-  if ('problems' in read) throw formRefusal(read.problems);
-  const lead = read.result;
+  const input = readFileSync(0, 'utf8');
   const source = { step, ...commits(project.root, readWorkspace(project)) };
-  // The refusal is thrown, so that nothing is written.
-  updateResults(project, unit, (results) => {
+  const own = ({ result, fixed, entries }: Pick<Lead, 'result' | 'fixed' | 'entries'>) => {
+    const count = (kind: LeadKind) => entries.filter((e) => e.kind === kind).length;
+    return `saved: ${REVIEW_LEAD} ${step}, ${result}, fixed: ${fixed.length}, blockers: ${count('blocker')}, to ask: ${count('to ask')}`;
+  };
+  // Each refusal is thrown, so that nothing is written.
+  return updateResults(project, unit, (results) => {
+    const first = results.state.results.find((r) => r.step === step && r.lead)?.lead;
+    // Before the form: the lead has nothing to correct.
+    if (first) throw refuse('result-lead', `the step ${step} has a saved result of a lead already, and one counts.`, `return this line of the saved result as your whole result: ${own(first)}`);
+    const read = readLead(input);
+    if ('problems' in read) throw formRefusal(read.problems);
+    const lead = read.result;
     const problems = reviewProblems(project, unit, results.state, lead);
     if (problems.length > 0) throw leadRefusal(problems, project.rel(project.recordFile(unit)), lead.result === 'complete');
     saveLead(results, source, lead);
+    return own(lead);
   });
-  const count = (kind: LeadKind) => lead.entries.filter((e) => e.kind === kind).length;
-  return `saved: ${REVIEW_LEAD} ${step}, ${lead.result}, fixed: ${lead.fixed.length}, blockers: ${count('blocker')}, to ask: ${count('to ask')}`;
 }
 
 // The fields of an output line. A `|` in a field is escaped, so that no text of an agent and no file name
@@ -253,10 +260,12 @@ function workLines(id: string, { file, entries }: NonNullable<Saved['work']>): s
   return [`full text: ${resultsFolder(id)}/${file}`, ...KINDS.flatMap(ofKind)];
 }
 
-// The block of a review lead.
-function leadLines(id: string, { file, result, entries }: NonNullable<Saved['lead']>): string[] {
+// The block of a review lead, with each suggestion of the agents of its review that it does not have.
+function leadLines(id: string, { file, result, entries }: NonNullable<Saved['lead']>, suggestions: string[]): string[] {
   const kinds = LEAD_KINDS.filter((kind) => kind !== 'skipped lens');
-  return [`full text: ${resultsFolder(id)}/${file}`, `result: ${result}`, ...kinds.flatMap((kind) => entries.filter((e) => e.kind === kind).map(entryLine))];
+  const own = kinds.flatMap((kind) => entries.filter((e) => e.kind === kind).map(entryLine));
+  const more = new Set(suggestions.map((text) => entryLine({ kind: 'suggestion', text })).filter((l) => !own.includes(l)));
+  return [`full text: ${resultsFolder(id)}/${file}`, `result: ${result}`, ...own, ...more];
 }
 
 // The short lines of one step; undefined when it has no saved result.
@@ -269,16 +278,19 @@ function stepLines(state: State, id: string, step: string, now: Pick<Source, 'he
     return againLine(f, f.reports[report]!);
   };
   const votes = results.flatMap((r) => (r.vote ? [r.vote] : []));
+  const lead = results.find((r) => r.lead);
+  const agents = lead && agentTexts(state, lead);
+  const rotate = results.flatMap((r) => r.rotate);
   return [
     `results: ${id} ${step}`,
     ...results.map((r) => `agent: ${r.agent} at ${short(r.head)}${r.client === undefined ? '' : ` client ${short(r.client)}`}, later commit: ${r.head === now.head && r.client === now.client ? 'no' : 'yes'}`),
-    ...results.flatMap(({ work, lead }) => (work ? workLines(id, work) : lead ? leadLines(id, lead) : [])),
+    ...results.flatMap(({ work, lead }) => (work ? workLines(id, work) : lead ? leadLines(id, lead, agents!.suggestions) : [])),
     ...state.findings.filter((f) => f.reports[0]!.step === step).map((f) => findingLine(state, f)),
     ...votes.map((v) => line(`vote: ${v.finding}`, v.method, v.verdict, v.severity, ...(v.test === undefined ? [] : [`test: ${v.test}`]))),
     ...results.flatMap((r) => r.answers.map((a) => line(`answer: ${a.id}`, a.text))),
     ...results.flatMap((r) => r.again.map(again)),
     ...results.flatMap((r) => r.notRead.map((file) => line(`not read: ${file}`, r.agent))),
-    ...results.flatMap((r) => r.rotate.map((text) => line(`rotate: ${text}`))),
+    ...(agents ? [...new Set([...rotate, ...agents.rotate])] : rotate).map((text) => line(`rotate: ${text}`)),
     ...votes.flatMap((v) => (v.otherDefect === undefined ? [] : [line(`other defect: ${v.finding} ${v.method}`, v.otherDefect)])),
     `folder: ${resultsFolder(id)}/`,
   ];

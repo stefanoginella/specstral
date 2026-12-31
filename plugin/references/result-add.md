@@ -15,7 +15,7 @@ Your whole result is in a file, and the one that spawned you, "the session" belo
 - Only a reviewer and a verifier: each cited path starts at the repo root: `src/a.ts:3`, a client file with its workspace prefix. A removed line has the base as a commit hash: `1a2b3c4:src/a.ts:3`. Why: the command looks the quote up there, and rejects a finding whose quote it does not find.
 - Only a review lead:
   - `result`, `lenses`, and `fixed` stand there once, each on one line, with a comma between two names. Each other field takes one line per entry, as in the next item. `none` stands alone.
-  - A refusal `result-review` names what the review still lacks: do it by your agent file, then save again. It counts as one of the 3 refusals below only when it names the same lines again. Why: each step that you do can show the next missing one.
+  - A refusal `result-review` names what the review still lacks, such as a vote or a row: do that step, then save again. It counts as one of the 3 refusals below only when it names the same lines again. Why: each step that you do can show the next missing one.
   - You also read the finding and vote files that the review rules name.
 - Only a test writer, an implementer, and a checker:
   - Run the command after your last commit. Why: it looks up each commit of the result in the history of the branch.
@@ -24,7 +24,7 @@ Your whole result is in a file, and the one that spawned you, "the session" belo
   - Two lines that the example of your `## Return` does not show: `open: <AC>: <why>` of a test writer, for an AC that no test can check as written, and `skipped: <check>: <why>` of a checker, for a check that it leaves to the session.
   - Test writer: an "apply" run fills in the same fields as a first run, with its run result as the `failure summary:`. Why: the command takes one form.
 - A refusal names each problem, and saves nothing. Correct each, and hand in the whole result again. A quote that is not found: check the path, read the line again, then correct the path, the quote, or the line number. Never read a secret file for this, because its text would stay in the transcript: cite its path with no line, and `secret file` as its quote. A commit that is not found (`result-commit`): take the right hash from `git log`. Never leave out a finding, a failed check, an open item, or a point for the user, or make it weaker, to pass the check. Why: a slip in the form is no reason to lose a real problem.
-- After 3 refusals, or when the command does not start or is denied, or when the `Next:` of a refusal says so: return the full result, then the last error. Why: the session can then save it. One exception, `result-vote` or `result-merger`: return the line that its `Next:` names, because that result is saved already.
+- After 3 refusals, or when the command does not start or is denied, or when the `Next:` of a refusal says so: return the full result, then the last error. Why: the session can then save it. One exception, `result-vote`, `result-merger`, or `result-lead`: return the line that its `Next:` names, because that result is saved already.
 - Read no other file of `.specstral/.local/results/` than your brief names; when it names the folder (the `merger`), read the finding files in it. Why: a verifier that sees the reviewer's confidence agrees too easily.
 
 ## Done when

@@ -8,7 +8,7 @@ A safe change of an AC or its test costs the user no question, and the spec show
 
 ## Invariants
 
-- In a review that a `review-lead` runs, the lead takes the steps of an accepted change that a finding needs. A waiting change, or a case to stop and ask, goes in its result, unmade. The mark, the blocker, the question, the change after a yes, and the last summary belong to the main session, by `review-lead.md`. Why: only the main session reaches the user.
+- In a review that a `review-lead` runs, the lead takes the steps of an accepted change that a finding needs. A waiting change, or a case to stop and ask, goes in its result, unmade. The `waits:` mark, the blocker, the question, the change after a yes, the checklist item of a new AC, and the last summary belong to the main session, by `review-lead.md`. Why: only the main session reaches the user.
 - Accepted change: a change needs no question when it corrects a wrong AC test, makes an AC stricter or clearer, or adds a missing case inside the approved goal and scope. With several options, take the one you recommend. A requested change (a small one that the user asked for in `uat`) needs none too, and is no accepted change: the request is the yes. Why: a stop for a safe change protects nothing.
   - A test fix is safe only when the approved AC text already asks for what the corrected test checks; else it is a change of the AC. Why: a test that checks less than its AC is a weaker criterion that no line shows.
   - A missing case can be a new AC, with its checklist item in `build` and `quick`; a quick stays at 6 ACs or fewer (`routing.md`). Why: an AC with no item can close without its code.

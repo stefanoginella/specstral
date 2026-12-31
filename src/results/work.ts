@@ -61,7 +61,7 @@ const ONCE = ['commit', 'harness commit', 'red-run command', 'failure summary', 
 const SINGLE = ['commit', 'harness commit'];
 export const CHECK_KINDS: readonly (string | undefined)[] = ['pass', 'fail', 'not run', 'skipped'];
 // The kinds whose entries always have a name.
-export const NAMED_KINDS: readonly string[] = ['pass', 'fail', 'not run', 'skipped', 'later'];
+export const NAMED_KINDS: readonly (string | undefined)[] = [...CHECK_KINDS, 'later'];
 const NO_CHECK: Partial<Record<WorkAgent, string>> = { implementer: 'pass, fail, or not run: missing', checker: 'pass, fail, not run, or skipped: missing' };
 const isOptional = (agent: WorkAgent, field: string) => CHECK_KINDS.includes(FORMS[agent][field]) || (agent === 'test-writer' && field === 'open');
 

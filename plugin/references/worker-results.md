@@ -16,7 +16,7 @@ Each point of these agents that needs work or an answer reaches the next brief, 
 - What a line asks for:
   - `fail:` of a `checker`: the fix loop of `build-rules.md`. The location cell of its row in `## Findings` names the check exactly as the line does. Why: `specstral set <ID> done` compares them.
   - `fail:` of an `implementer`: a failure of its own work keeps the item open, as `open:` does. One outside the request keeps no item open: write it at once in the text of the open `verify` item, `- [ ] verify (open: npm run lint: 1 error in src/old.ts)`, and in the next brief, until a later run passes it. With no open `verify` item (`uat`, a small quick): in the next brief, and after the last one in `## Blockers`. Why: a run can stop before the next brief.
-  - `open:` and `wrong AC test:`: `ac-changes.md`. In `uat`, which has no item for an issue, `open:` goes in the next fix round, and after the last one (`review.md`) in `## Blockers` as `- Gate 3:`; its log line stays `open`. An `open:` of a `test-writer`: no test can check the AC, so it needs a change.
+  - `open:` and `wrong AC test:`: `ac-changes.md`. In `uat`, which has no item for an issue, `open:` goes in the next fix round, and after the last one (`review.md`) only in `issues`, by `review-uat.md`. An `open:` of a `test-writer`: no test can check the AC, so it needs a change.
   - `major HOW choice:`: a gate-3 question of `build-rules.md`. `live write:`: `live-write.md`.
   - `not run:`, `skipped:`, and `pass:` of a session check: the `verify` item, by step 8 of `build-rules.md`.
   - `commit:`, `harness commit:`, and `red run:`: the `## AC tests` line or the result of the finding, in workspace mode also `## Client commits`.

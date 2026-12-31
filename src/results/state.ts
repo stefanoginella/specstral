@@ -17,8 +17,8 @@ import { CHECK_KINDS, KINDS, NAMED_KINDS, WORK_AGENTS, cut, isLong, type Entry, 
 
 const STATE = 'state.json';
 
-// One report of a finding: the block of a reviewer after the quote check, less its severity.
-export interface Report extends Omit<Block, 'severity' | 'bugClass'> {
+// One report of a finding: the block of a reviewer after the quote check.
+export interface Report extends Omit<Block, 'bugClass'> {
   step: string;
   // `reviewer 'correctness'`.
   agent: string;
@@ -142,6 +142,7 @@ const isReport = shape<Required<Report>>({
   lens: matches(LENS),
   location: isText,
   quote: isText,
+  severity: oneOf(SEVERITIES),
   confidence: oneOf(CONFIDENCES),
   preExisting: (v) => typeof v === 'boolean',
   description: isText,
@@ -166,8 +167,8 @@ const isVote = shape<Required<SavedVote>>({
   otherDefect: optional(isText),
 });
 // The name of a failed check goes into a `Next:`, so it has the limit of `result add`.
-const nameFits = ({ kind, name }: Entry<string>, named: readonly string[]) => (name === undefined ? !named.includes(kind) : !CHECK_KINDS.includes(kind) || !isLong(name));
-const isEntry = (kinds: readonly string[], named: readonly string[]): Check => (v) => shape<Required<Entry>>({ kind: oneOf(kinds), name: optional(isText), text: isText })(v) && nameFits(v as Entry, named);
+const nameFits = ({ kind, name }: Entry<string>, named: readonly (string | undefined)[]) => (name === undefined ? !named.includes(kind) : !CHECK_KINDS.includes(kind) || !isLong(name));
+const isEntry = (kinds: readonly string[], named: readonly (string | undefined)[]): Check => (v) => shape<Required<Entry>>({ kind: oneOf(kinds), name: optional(isText), text: isText })(v) && nameFits(v as Entry, named);
 const isSaved = shape<Required<Saved>>({
   step: isStep,
   // Its form depends on the vote, the groups, the work, and the lead (agentFits).
@@ -420,7 +421,7 @@ export function saveReview(results: Results, source: Source, lensSet: string, re
   const saved: string[] = [];
   const again: Saved['again'] = [];
   for (const { severity, bugClass, fingerprint, rejected, ...block } of findings) {
-    const report: Report = { step: source.step, agent, ...block };
+    const report: Report = { step: source.step, agent, severity, ...block };
     let finding = state.findings.find((f) => (fingerprint === undefined ? f.rejected === rejected && f.bugClass === bugClass : f.fingerprint === fingerprint));
     if (finding) {
       finding.reports.push(report);
