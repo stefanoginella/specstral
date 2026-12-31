@@ -6,6 +6,7 @@ import { CHECK, longName, readFields, type Entry, type Form, type Work } from '.
 
 export const REVIEW_LEAD = 'review-lead';
 export const RESULTS = ['complete', 'stopped'] as const;
+// The names of the lines of `result list`, in the order of that list, which leaves out the skipped lenses.
 export const LEAD_KINDS = ['skipped lens', 'issue', 'blocker', 'to ask', 'AC change', 'not run', 'suggestion'] as const;
 export type LeadKind = (typeof LEAD_KINDS)[number];
 // The kinds whose entries always have a name.

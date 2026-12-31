@@ -28,6 +28,7 @@ const USAGE = `Usage:
   specstral result add <ID> <step> merger < groups
   specstral result add <ID> <step> <test-writer|implementer|checker|review-lead> < result
   specstral result list <ID> <step>
+  specstral result progress <ID>
   specstral target [<arg>]
   specstral baseline <scan|units|lookup|next|record|report> [<path>] [--budget <n>] [--all-lenses] [--max <n>] [--input <file>]
   specstral workspace release <ID>

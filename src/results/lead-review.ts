@@ -1,5 +1,6 @@
 import { scalar, splitRow } from '../markdown.ts';
 import type { Project, Unit } from '../project.ts';
+import { splitOther } from './form.ts';
 import type { Lead } from './lead.ts';
 import { readRecord } from './record.ts';
 import { findingRows, idOf, lacksRow, rowAbout } from './rows.ts';
@@ -39,6 +40,12 @@ function isBlocked({ entries }: Lead, agent: 'reviewer' | 'verifier', name: stri
 // The steps with a saved reviewer, in the order of their first one.
 const reviewSteps = ({ results }: Pick<State, 'results'>) => [...new Set(results.filter((r) => isReviewer(r.agent)).map((r) => r.step))];
 
+// The steps whose reviewer gave no result, by the blockers, and in which no other reviewer is saved.
+function missingSteps(state: State, { entries }: Lead): string[] {
+  const steps = entries.flatMap(({ kind, text }) => (kind === 'blocker' ? [/^Agent:[^(:]*\breviewer\b[^(:]*\(`?([a-z0-9-]+)`?\)/i.exec(text)?.[1] ?? ''] : []));
+  return steps.filter((step) => step !== '' && !reviewSteps(state).includes(step));
+}
+
 // The results of this review: those after the last complete result of a lead.
 function ownResults({ results }: State): State['results'] {
   return results.slice(results.findLastIndex((r) => r.lead?.result === 'complete') + 1);
@@ -46,7 +53,7 @@ function ownResults({ results }: State): State['results'] {
 
 function lensProblems(state: State, lead: Lead, kind: string): string[] {
   const own = reviewSteps({ results: ownResults(state) });
-  const first = reviewSteps(state).find((step) => own.includes(step));
+  const first = reviewSteps(state).find((step) => own.includes(step)) ?? missingSteps(state, lead)[0];
   if (first === undefined) return ['review: no saved reviewer'];
   const isLater = state.results.some((r) => r.lead?.result === 'complete');
   const always = first.startsWith('uat-') ? ['combined'] : isLater ? [] : (ALWAYS[kind] ?? []);
@@ -58,9 +65,17 @@ function lensProblems(state: State, lead: Lead, kind: string): string[] {
   ];
 }
 
+// True when a vote on the main finding of the group named this one as another defect. The first number starts the text,
+// and further ones stand after it (plugin/agents/verifier.md ## Invariants).
+function leftGroup(state: State, main: Finding, f: Finding): boolean {
+  const named = (other: string) => splitOther(other).id !== undefined && new RegExp(`\\b${f.id}\\b`).test(other);
+  return state.results.some(({ vote }) => vote?.finding === main.id && named(vote.otherDefect ?? ''));
+}
+
 function votesNeeded(state: State, f: Finding, rigor: string): number {
   const { confidence, preExisting } = marksOf(state, f);
-  if (f.severity === 'Low' || f.rejected !== undefined || preExisting || groupOf(state, f)[0] !== f) return 0;
+  const main = groupOf(state, f)[0]!;
+  if (f.severity === 'Low' || f.rejected !== undefined || preExisting || (main !== f && !leftGroup(state, main, f))) return 0;
   if (rigor === 'strict') return f.severity === 'Medium' ? 1 : 3;
   return f.severity === 'Medium' || confidence === 'high' ? 0 : 1;
 }
@@ -98,6 +113,7 @@ export function reviewProblems(project: Project, unit: Unit, state: State, lead:
   const notFixed = lead.fixed.filter((id) => !rows.some((row) => idOf(row) === id && isFixed(resultOf(row)))).map((id) => `${id}: is in fixed, and its row in ## Findings does not say "fixed in"`);
   if (!isComplete) return [...noRow, ...notFixed];
   const noResult = [...new Set(rows.filter((row) => resultOf(row) === '').map(idOf))].map((id) => `${id}: no result in ## Findings`);
+  const isMissing = missingSteps(state, lead).length > 0;
   const results = state.findings.map((f) => {
     // A Low finding needs no row about it, so the row with its number counts.
     const row = rowAbout(rows, f) ?? (f.severity === 'Low' ? rows.find((r) => idOf(r) === f.id) : undefined);
@@ -109,7 +125,6 @@ export function reviewProblems(project: Project, unit: Unit, state: State, lead:
     ...noResult,
     ...notFixed,
     ...results.flatMap(({ f, result }) => voteProblems(state, lead, f, result, rigor)),
-    ...results.flatMap(({ f, result }) => laterProblems(state, f, result)),
-    ...fixProblems(state),
+    ...(isMissing ? [] : [...results.flatMap(({ f, result }) => laterProblems(state, f, result)), ...fixProblems(state)]),
   ];
 }

@@ -279,17 +279,28 @@ function readState(id: string): State | undefined | Damaged {
   }
 }
 
-// The state of the unit; undefined when it has none. A state can hold no result: only a refused first
-// try. Throws a FolderRefusal when a folder on the way is a symlink, or git tracks a file of the folder.
-export function loadState(root: string, id: string): State | undefined | Damaged {
+// Runs `read` in the results folder of the unit. Throws a FolderRefusal when a folder on the way is a symlink, or git
+// tracks a file of the folder.
+function load<T>(root: string, id: string, read: () => T): T | undefined | Damaged {
   try {
-    return readResultsFolder(root, id, () => readState(id));
+    return readResultsFolder(root, id, read);
   } catch (error) {
     // A folder on the way with no read permission: its findings are unknown, not absent.
     const { code } = error as NodeJS.ErrnoException;
     if (error instanceof CliError || typeof code !== 'string') throw error;
     return new Damaged(id, `cannot be read: ${code}.`);
   }
+}
+
+// The state of the unit; undefined when it has none. A state can hold no result: only a refused first try.
+export const loadState = (root: string, id: string): State | undefined | Damaged => load(root, id, () => readState(id));
+
+// The state, and the time of its last change in milliseconds.
+export function loadDated(root: string, id: string): { state: State; changed: number } | undefined | Damaged {
+  return load(root, id, () => {
+    const state = readState(id);
+    return state === undefined || state instanceof Damaged ? state : { state, changed: lstatSync(STATE).mtimeMs };
+  });
 }
 
 export const damagedRefusal = (state: Damaged): CliError => refuse('result-files', `${state.path} ${state.damaged}`, state.next);

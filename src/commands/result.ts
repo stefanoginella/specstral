@@ -6,11 +6,11 @@ import { CliError, refuse, usage } from '../issues.ts';
 import { Project, SLUG_MAX, findRoot, isSlug, type Unit } from '../project.ts';
 import { LENS_SETS, METHOD_NAMES, NOT_ASKED, readGroups, readReview, readVote, splitOther, type Method, type Vote } from '../results/form.ts';
 import { ResultQuotes, checkAnswers, checkFindings, checkVote, type Miss } from '../results/quotes.ts';
-import { REVIEW_LEAD, readLead, type LeadKind } from '../results/lead.ts';
+import { LEAD_KINDS, REVIEW_LEAD, readLead, type LeadKind } from '../results/lead.ts';
 import { reviewProblems } from '../results/lead-review.ts';
 import { clean, cleanLines } from '../results/redact.ts';
 import { resultsFolder } from '../results/folder.ts';
-import { Damaged, damagedRefusal, groupOf, groupProblem, groupsOf, isAsked, isId, isSecondTry, loadState, marksOf, noteTry, othersOf, saveGroups, saveLead, saveReview, saveVote, saveWork, updateResults, type Finding, type Report, type Saved, type Source, type State } from '../results/state.ts';
+import { Damaged, damagedRefusal, groupOf, groupProblem, groupsOf, isAsked, isId, isSecondTry, loadDated, loadState, marksOf, noteTry, othersOf, saveGroups, saveLead, saveReview, saveVote, saveWork, updateResults, type Finding, type Report, type Saved, type Source, type State } from '../results/state.ts';
 import { KINDS, WORK_AGENTS, cut, readWork, type Entry, type Kind, type Work, type WorkAgent } from '../results/work.ts';
 import { clientGit, clientGitNoFetch, readWorkspace, shellWord, type Workspace } from '../workspace.ts';
 
@@ -233,9 +233,12 @@ const COUNTED: Partial<Record<Kind, string>> = { pass: 'passed', tests: 'tests',
 // A passed check that has a line too: the `verify` item of the record names each one.
 const isSessionCheck = ({ kind, name = '' }: Entry) => kind === 'pass' && /\bAC-\d{2,}\b/.test(name) && name.includes('session check');
 
-function entryLine({ kind, name, text }: Entry): string {
+// The kinds that stand in the list in full.
+const IN_FULL: readonly string[] = [...TO_ASK, 'to ask'];
+
+function entryLine({ kind, name, text }: Entry<Kind | LeadKind>): string {
   const texts = name === undefined ? [text] : [name, text];
-  const [first = '', ...rest] = TO_ASK.includes(kind) ? texts : texts.map(cut);
+  const [first = '', ...rest] = IN_FULL.includes(kind) ? texts : texts.map(cut);
   return line(`${kind}: ${first}`, ...rest);
 }
 
@@ -248,6 +251,12 @@ function workLines(id: string, { file, entries }: NonNullable<Saved['work']>): s
     return [...own.filter(isSessionCheck).map(entryLine), ...(own.length === 0 ? [] : [`${counted}: ${own.length}`])];
   };
   return [`full text: ${resultsFolder(id)}/${file}`, ...KINDS.flatMap(ofKind)];
+}
+
+// The block of a review lead.
+function leadLines(id: string, { file, result, entries }: NonNullable<Saved['lead']>): string[] {
+  const kinds = LEAD_KINDS.filter((kind) => kind !== 'skipped lens');
+  return [`full text: ${resultsFolder(id)}/${file}`, `result: ${result}`, ...kinds.flatMap((kind) => entries.filter((e) => e.kind === kind).map(entryLine))];
 }
 
 // The short lines of one step; undefined when it has no saved result.
@@ -263,7 +272,7 @@ function stepLines(state: State, id: string, step: string, now: Pick<Source, 'he
   return [
     `results: ${id} ${step}`,
     ...results.map((r) => `agent: ${r.agent} at ${short(r.head)}${r.client === undefined ? '' : ` client ${short(r.client)}`}, later commit: ${r.head === now.head && r.client === now.client ? 'no' : 'yes'}`),
-    ...results.flatMap(({ work }) => (work ? workLines(id, work) : [])),
+    ...results.flatMap(({ work, lead }) => (work ? workLines(id, work) : lead ? leadLines(id, lead) : [])),
     ...state.findings.filter((f) => f.reports[0]!.step === step).map((f) => findingLine(state, f)),
     ...votes.map((v) => line(`vote: ${v.finding}`, v.method, v.verdict, v.severity, ...(v.test === undefined ? [] : [`test: ${v.test}`]))),
     ...results.flatMap((r) => r.answers.map((a) => line(`answer: ${a.id}`, a.text))),
@@ -316,8 +325,12 @@ const AGENTS = new Map([
   [REVIEW_LEAD, noArgs(REVIEW_LEAD, addLead)],
 ]);
 
-function checkUnitStep(id: string, step: string): void {
+function checkUnitId(id: string): void {
   if (!/^[MQ]-\d{3,}$/.test(id)) throw usage(`"${clean(id)}" is not a milestone or quick ID.`);
+}
+
+function checkUnitStep(id: string, step: string): void {
+  checkUnitId(id);
   if (!isSlug(step)) throw usage(`the step "${clean(step)}" is no lowercase slug of at most ${SLUG_MAX} characters, for example review-1.`);
 }
 
@@ -335,6 +348,27 @@ function runList(argv: string[], cwd: string): string {
   if (lines) return lines.join('\n');
   const steps = [...new Set(state?.results.map((r) => r.step))];
   throw refuse('result-step', `${id} has no saved result of the step ${step}.`, `hand in the full text that an agent returned, with specstral result add. Then start the agents that have no result, or list a step that has one: ${steps.join(', ') || `none of ${id}`}.`);
+}
+
+const counted = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`;
+
+// How far the review of a unit is, in one line on its newest step. Reads only, as runList.
+function runProgress(argv: string[], cwd: string): string {
+  const [id, ...extra] = parse(argv, []).positionals;
+  if (id === undefined) throw usage('result progress needs <ID>.');
+  checkUnitId(id);
+  noExtra(extra);
+  const project = writableProject(cwd);
+  knownUnit(project, id);
+  const saved = loadDated(project.root, id);
+  if (saved instanceof Damaged) throw damagedRefusal(saved);
+  const step = saved?.state.results.at(-1)?.step;
+  if (saved === undefined || step === undefined) return `${id}: nothing saved yet`;
+  const results = saved.state.results.filter((r) => r.step === step);
+  const votes = results.filter((r) => r.vote).length;
+  const findings = saved.state.findings.filter((f) => f.reports[0]!.step === step).length;
+  const minutes = Math.floor((Date.now() - saved.changed) / 60_000);
+  return `${id} ${step}: ${counted(results.length - votes, 'agent')} saved, ${counted(findings, 'finding')}, ${counted(votes, 'vote')}, last save ${minutes < 1 ? 'less than 1 minute' : counted(minutes, 'minute')} ago`;
 }
 
 function runAdd(argv: string[], cwd: string): string {
@@ -364,7 +398,8 @@ export function runResult(argv: string[], cwd: string): string {
   try {
     if (action === 'add') return runAdd(rest, cwd);
     if (action === 'list') return runList(rest, cwd);
-    throw usage(action === undefined ? 'result needs an action: add, list.' : `"${clean(action)}" is no action of result: add, list.`);
+    if (action === 'progress') return runProgress(rest, cwd);
+    throw usage(action === undefined ? 'result needs an action: add, list, progress.' : `"${clean(action)}" is no action of result: add, list, progress.`);
   } catch (error) {
     // A refusal can hold text of an agent, of a file, or of the command line.
     if (error instanceof Error) error.message = cleanLines(error.message);

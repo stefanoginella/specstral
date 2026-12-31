@@ -4336,14 +4336,21 @@ function readState(id) {
     return code2 === "ENOENT" ? void 0 : new Damaged(id, `cannot be read: ${code2}.`);
   }
 }
-function loadState2(root, id) {
+function load(root, id, read2) {
   try {
-    return readResultsFolder(root, id, () => readState(id));
+    return readResultsFolder(root, id, read2);
   } catch (error2) {
     const { code: code2 } = error2;
     if (error2 instanceof CliError || typeof code2 !== "string") throw error2;
     return new Damaged(id, `cannot be read: ${code2}.`);
   }
+}
+var loadState2 = (root, id) => load(root, id, () => readState(id));
+function loadDated(root, id) {
+  return load(root, id, () => {
+    const state = readState(id);
+    return state === void 0 || state instanceof Damaged ? state : { state, changed: lstatSync4(STATE).mtimeMs };
+  });
 }
 var damagedRefusal = (state) => refuse("result-files", `${state.path} ${state.damaged}`, state.next);
 var IN_RECORD = new RegExp(`(?<![\\w.-])${FINDING_ID}\\b`, "g");
@@ -6002,12 +6009,16 @@ function isBlocked({ entries: entries2 }, agent, name) {
   return entries2.some(({ kind, text }) => kind === "blocker" && new RegExp(`^Agent:[^(:]*\\b${agent}\\b`, "i").test(text) && whole.test(text));
 }
 var reviewSteps = ({ results }) => [...new Set(results.filter((r) => isReviewer(r.agent)).map((r) => r.step))];
+function missingSteps(state, { entries: entries2 }) {
+  const steps = entries2.flatMap(({ kind, text }) => kind === "blocker" ? [/^Agent:[^(:]*\breviewer\b[^(:]*\(`?([a-z0-9-]+)`?\)/i.exec(text)?.[1] ?? ""] : []);
+  return steps.filter((step) => step !== "" && !reviewSteps(state).includes(step));
+}
 function ownResults({ results }) {
   return results.slice(results.findLastIndex((r) => r.lead?.result === "complete") + 1);
 }
 function lensProblems(state, lead, kind) {
   const own = reviewSteps({ results: ownResults(state) });
-  const first2 = reviewSteps(state).find((step) => own.includes(step));
+  const first2 = reviewSteps(state).find((step) => own.includes(step)) ?? missingSteps(state, lead)[0];
   if (first2 === void 0) return ["review: no saved reviewer"];
   const isLater = state.results.some((r) => r.lead?.result === "complete");
   const always = first2.startsWith("uat-") ? ["combined"] : isLater ? [] : ALWAYS[kind] ?? [];
@@ -6018,9 +6029,14 @@ function lensProblems(state, lead, kind) {
     ...always.filter((lens) => !lead.lenses.includes(lens) && isOpen(lens)).map((lens) => `lens ${lens}: always runs in this review, and is not in lenses`)
   ];
 }
+function leftGroup(state, main2, f) {
+  const named = (other) => splitOther(other).id !== void 0 && new RegExp(`\\b${f.id}\\b`).test(other);
+  return state.results.some(({ vote }) => vote?.finding === main2.id && named(vote.otherDefect ?? ""));
+}
 function votesNeeded(state, f, rigor) {
   const { confidence, preExisting } = marksOf(state, f);
-  if (f.severity === "Low" || f.rejected !== void 0 || preExisting || groupOf(state, f)[0] !== f) return 0;
+  const main2 = groupOf(state, f)[0];
+  if (f.severity === "Low" || f.rejected !== void 0 || preExisting || main2 !== f && !leftGroup(state, main2, f)) return 0;
   if (rigor === "strict") return f.severity === "Medium" ? 1 : 3;
   return f.severity === "Medium" || confidence === "high" ? 0 : 1;
 }
@@ -6052,6 +6068,7 @@ function reviewProblems(project, unit, state, lead) {
   const notFixed = lead.fixed.filter((id) => !rows.some((row2) => idOf(row2) === id && isFixed(resultOf(row2)))).map((id) => `${id}: is in fixed, and its row in ## Findings does not say "fixed in"`);
   if (!isComplete) return [...noRow, ...notFixed];
   const noResult = [...new Set(rows.filter((row2) => resultOf(row2) === "").map(idOf))].map((id) => `${id}: no result in ## Findings`);
+  const isMissing = missingSteps(state, lead).length > 0;
   const results = state.findings.map((f) => {
     const row2 = rowAbout(rows, f) ?? (f.severity === "Low" ? rows.find((r) => idOf(r) === f.id) : void 0);
     return { f, result: row2 === void 0 ? "" : resultOf(row2) };
@@ -6062,8 +6079,7 @@ function reviewProblems(project, unit, state, lead) {
     ...noResult,
     ...notFixed,
     ...results.flatMap(({ f, result }) => voteProblems(state, lead, f, result, rigor)),
-    ...results.flatMap(({ f, result }) => laterProblems(state, f, result)),
-    ...fixProblems(state)
+    ...isMissing ? [] : [...results.flatMap(({ f, result }) => laterProblems(state, f, result)), ...fixProblems(state)]
   ];
 }
 
@@ -6235,19 +6251,24 @@ function findingLine(state, f) {
 var againLine = (f, r) => line(`again: ${f.id}`, r.agent, f.severity, r.location, `${f.bugClass}: ${r.description}`, ...wrongCitation(r.wrong));
 var COUNTED = { pass: "passed", tests: "tests", map: "map" };
 var isSessionCheck = ({ kind, name = "" }) => kind === "pass" && /\bAC-\d{2,}\b/.test(name) && name.includes("session check");
+var IN_FULL = [...TO_ASK, "to ask"];
 function entryLine({ kind, name, text }) {
   const texts = name === void 0 ? [text] : [name, text];
-  const [first2 = "", ...rest] = TO_ASK.includes(kind) ? texts : texts.map(cut3);
+  const [first2 = "", ...rest] = IN_FULL.includes(kind) ? texts : texts.map(cut3);
   return line(`${kind}: ${first2}`, ...rest);
 }
 function workLines(id, { file, entries: entries2 }) {
   const ofKind = (kind) => {
     const own = entries2.filter((e) => e.kind === kind);
-    const counted = COUNTED[kind];
-    if (counted === void 0) return own.map(entryLine);
-    return [...own.filter(isSessionCheck).map(entryLine), ...own.length === 0 ? [] : [`${counted}: ${own.length}`]];
+    const counted2 = COUNTED[kind];
+    if (counted2 === void 0) return own.map(entryLine);
+    return [...own.filter(isSessionCheck).map(entryLine), ...own.length === 0 ? [] : [`${counted2}: ${own.length}`]];
   };
   return [`full text: ${resultsFolder(id)}/${file}`, ...KINDS.flatMap(ofKind)];
+}
+function leadLines(id, { file, result, entries: entries2 }) {
+  const kinds = LEAD_KINDS.filter((kind) => kind !== "skipped lens");
+  return [`full text: ${resultsFolder(id)}/${file}`, `result: ${result}`, ...kinds.flatMap((kind) => entries2.filter((e) => e.kind === kind).map(entryLine))];
 }
 function stepLines(state, id, step, now) {
   const results = state.results.filter((r) => r.step === step);
@@ -6261,7 +6282,7 @@ function stepLines(state, id, step, now) {
   return [
     `results: ${id} ${step}`,
     ...results.map((r) => `agent: ${r.agent} at ${short(r.head)}${r.client === void 0 ? "" : ` client ${short(r.client)}`}, later commit: ${r.head === now.head && r.client === now.client ? "no" : "yes"}`),
-    ...results.flatMap(({ work }) => work ? workLines(id, work) : []),
+    ...results.flatMap(({ work, lead }) => work ? workLines(id, work) : lead ? leadLines(id, lead) : []),
     ...state.findings.filter((f) => f.reports[0].step === step).map((f) => findingLine(state, f)),
     ...votes.map((v) => line(`vote: ${v.finding}`, v.method, v.verdict, v.severity, ...v.test === void 0 ? [] : [`test: ${v.test}`])),
     ...results.flatMap((r) => r.answers.map((a) => line(`answer: ${a.id}`, a.text))),
@@ -6305,8 +6326,11 @@ var AGENTS = new Map([
   ...WORK_AGENTS.map((agent) => [agent, noArgs(agent, (project, unit, step) => addWork(project, unit, step, agent))]),
   [REVIEW_LEAD, noArgs(REVIEW_LEAD, addLead)]
 ]);
-function checkUnitStep(id, step) {
+function checkUnitId(id) {
   if (!/^[MQ]-\d{3,}$/.test(id)) throw usage(`"${clean(id)}" is not a milestone or quick ID.`);
+}
+function checkUnitStep(id, step) {
+  checkUnitId(id);
   if (!isSlug(step)) throw usage(`the step "${clean(step)}" is no lowercase slug of at most ${SLUG_MAX} characters, for example review-1.`);
 }
 function runList(argv2, cwd2) {
@@ -6322,6 +6346,24 @@ function runList(argv2, cwd2) {
   if (lines2) return lines2.join("\n");
   const steps = [...new Set(state?.results.map((r) => r.step))];
   throw refuse("result-step", `${id} has no saved result of the step ${step}.`, `hand in the full text that an agent returned, with specstral result add. Then start the agents that have no result, or list a step that has one: ${steps.join(", ") || `none of ${id}`}.`);
+}
+var counted = (n, one) => `${n} ${one}${n === 1 ? "" : "s"}`;
+function runProgress(argv2, cwd2) {
+  const [id, ...extra] = parse(argv2, []).positionals;
+  if (id === void 0) throw usage("result progress needs <ID>.");
+  checkUnitId(id);
+  noExtra(extra);
+  const project = writableProject(cwd2);
+  knownUnit(project, id);
+  const saved = loadDated(project.root, id);
+  if (saved instanceof Damaged) throw damagedRefusal(saved);
+  const step = saved?.state.results.at(-1)?.step;
+  if (saved === void 0 || step === void 0) return `${id}: nothing saved yet`;
+  const results = saved.state.results.filter((r) => r.step === step);
+  const votes = results.filter((r) => r.vote).length;
+  const findings = saved.state.findings.filter((f) => f.reports[0].step === step).length;
+  const minutes = Math.floor((Date.now() - saved.changed) / 6e4);
+  return `${id} ${step}: ${counted(results.length - votes, "agent")} saved, ${counted(findings, "finding")}, ${counted(votes, "vote")}, last save ${minutes < 1 ? "less than 1 minute" : counted(minutes, "minute")} ago`;
 }
 function runAdd(argv2, cwd2) {
   const { positionals, checks } = parse(argv2, ["checks"]);
@@ -6346,7 +6388,8 @@ function runResult(argv2, cwd2) {
   try {
     if (action === "add") return runAdd(rest, cwd2);
     if (action === "list") return runList(rest, cwd2);
-    throw usage(action === void 0 ? "result needs an action: add, list." : `"${clean(action)}" is no action of result: add, list.`);
+    if (action === "progress") return runProgress(rest, cwd2);
+    throw usage(action === void 0 ? "result needs an action: add, list, progress." : `"${clean(action)}" is no action of result: add, list, progress.`);
   } catch (error2) {
     if (error2 instanceof Error) error2.message = cleanLines(error2.message);
     if (error2 instanceof CliError) error2.next = cleanLines(error2.next);
@@ -9607,6 +9650,7 @@ var USAGE = `Usage:
   specstral result add <ID> <step> merger < groups
   specstral result add <ID> <step> <test-writer|implementer|checker|review-lead> < result
   specstral result list <ID> <step>
+  specstral result progress <ID>
   specstral target [<arg>]
   specstral baseline <scan|units|lookup|next|record|report> [<path>] [--budget <n>] [--all-lenses] [--max <n>] [--input <file>]
   specstral workspace release <ID>
