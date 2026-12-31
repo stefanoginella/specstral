@@ -36,7 +36,6 @@ Good looks like: a spec of one paragraph and at most 6 ACs that a test checks fr
 - `${CLAUDE_PLUGIN_ROOT}/references/build-rules.md`, before a build: after gate 1 (1 to 3 ACs), or at a resume from `defined` or `building`. The record is `Q-###.md`. Read it again after a compaction: it holds the test-first order and the stops to avoid.
 - `${CLAUDE_PLUGIN_ROOT}/references/close.md`
 - `${CLAUDE_PLUGIN_ROOT}/references/test-quality.md`, before the AC tests.
-- `${CLAUDE_PLUGIN_ROOT}/references/review.md`, before the review.
 - `${CLAUDE_PLUGIN_ROOT}/references/agents.md`, before the first spawn.
 - `constitution.md`, `architecture.md` (its area files only for the areas that this quick touches), `testing.md`, `AGENTS.md`, and `glossary.md` when it exists.
 - `${CLAUDE_PLUGIN_ROOT}/references/roadmap-match.md`, with `routing.md`.

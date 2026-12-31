@@ -1,10 +1,10 @@
 # Worker results
 
-How the session of `build`, `quick`, and `uat` gets the results of its test writers, implementers, and checkers, on top of `build-rules.md`; `<plugin root>` is the folder that holds this `references/` folder.
+How the one that starts a test writer, an implementer, or a checker in `build`, `quick`, and `uat` gets its result ("you": the session, or the `review-lead` for its fix agents and `test-writer`), on top of `build-rules.md`; `<plugin root>` is the folder that holds this `references/` folder.
 
 ## Goal
 
-Each point of these agents that needs work or an answer reaches the next brief, an open checklist item, or `## Blockers`, and the session reads one line of it, not the full text. Failure modes to avoid: a missing result taken as finished work; a failed check that no file names; the same work done twice after a stop.
+Each point of these agents that needs work or an answer reaches the next brief, an open checklist item, or `## Blockers`, and you read one line of it, not the full text. Failure modes to avoid: a missing result taken as finished work; a failed check that no file names; the same work done twice after a stop.
 
 ## Invariants
 

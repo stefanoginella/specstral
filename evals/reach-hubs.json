@@ -187,6 +187,21 @@
    "cases": ["build-workspace", "quick-workspace", "uat-workspace"]
   },
   {
+   "bullet": "Part: review lead",
+   "lines": ["- `<plugin root>/references/review-lead.md`:"],
+   "cases": ["build-lean", "build-strict", "quick-strict", "uat-bug", "build-workspace", "review-lead-ask", "review-lead-ac-change", "review-lead-stopped", "review-lead-no-agents"]
+  },
+  {
+   "bullet": "Part: review by the session",
+   "lines": ["- `<plugin root>/references/review.md`:"],
+   "cases": ["quick-small-fix", "build-design", "review-lead-no-agents"]
+  },
+  {
+   "bullet": "Part: uat fix",
+   "lines": ["- `<plugin root>/references/review-uat.md`:"],
+   "cases": ["uat-bug", "uat-small-change", "uat-strict-bug", "uat-fix-security", "uat-bigger-change", "review-merge-uat"]
+  },
+  {
    "bullet": "Part: skip marker",
    "lines": ["- `<plugin root>/references/skip-marker.md`:"],
    "cases": ["quick-close-ci", "quick-close-other-file", "build-close-ci", "uat-close-ci", "uat-close-ci-no-blocker", "uat-close-ci-red"]
@@ -228,8 +243,8 @@
   },
   {
    "bullet": "Order: review",
-   "lines": ["7. Review: the"],
-   "cases": ["build-lean", "build-guard", "review-docs"]
+   "lines": ["7. Review: the", "- The review: a"],
+   "cases": ["build-lean", "build-strict", "build-guard", "build-design", "review-docs", "quick-small-fix", "quick-strict", "uat-bug", "review-lead-ask", "review-lead-ac-change", "review-lead-stopped", "review-lead-no-agents"]
   },
   {
    "bullet": "Order: verify",
@@ -347,7 +362,7 @@
    "cases": ["build-live-write", "build-strict-live-write", "quick-live-write", "uat-live-write", "worker-result-fallback"]
   },
   {
-   "bullet": "Review in a separate agent",
+   "bullet": "Review in separate agents",
    "lines": ["- The review runs"],
    "cases": ["build-lean", "quick-small-fix", "uat-bug"]
   },

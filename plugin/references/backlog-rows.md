@@ -1,6 +1,6 @@
 # Backlog rows
 
-Which ideas and problems become a `## Backlog` row of `.specstral/roadmap.md`, and where the others go. Every command that ends with `close.md` reads it, only with a candidate for a row: a suggestion, a problem outside its unit, a pre-existing finding, a blocker that becomes a row, or an idea of the user. `triage` keeps its own rules, a baseline review writes its rows by `baseline-review.md`, and a `Rule:` row follows `close.md`. `<plugin root>` is the folder that holds this `references/` folder.
+Which ideas and problems become a `## Backlog` row of `.specstral/roadmap.md`, and where the others go. Each command with `close.md`, and a `review-lead`, reads it, only with a candidate: a suggestion, a problem outside its unit, a pre-existing finding, a blocker that becomes a row, or an idea of the user. `triage` keeps its own rules, a baseline review writes its rows by `baseline-review.md`, and a `Rule:` row follows `close.md`. `<plugin root>` is the folder that holds this `references/` folder.
 
 ## Goal
 

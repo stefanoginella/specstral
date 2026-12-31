@@ -1,6 +1,6 @@
 # Unit types
 
-The rules of the `guard`, `docs`, `design`, and `spike` unit types, on top of `<plugin root>/references/build-rules.md` and `<plugin root>/references/review.md`: the session of such a unit reads it with those cores, before the step that needs it; `<plugin root>` is the folder that holds this `references/` folder.
+The rules of the `guard`, `docs`, `design`, and `spike` unit types, on top of `<plugin root>/references/build-rules.md` and `<plugin root>/references/review.md`: the session or `review-lead` of such a unit reads it with them, before the step that needs it; `<plugin root>` is the folder that holds this `references/` folder.
 
 ## Invariants
 

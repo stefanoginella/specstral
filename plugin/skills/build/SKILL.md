@@ -31,7 +31,6 @@ A `defined` milestone turned into its checked work on the initiative branch (tes
 - `${CLAUDE_PLUGIN_ROOT}/references/build-rules.md`: the order, the agents by rigor, and the rules of the work. Read it again when it is no longer in your context (after a compaction): it holds the test-first order.
 - `${CLAUDE_PLUGIN_ROOT}/references/close.md`
 - `${CLAUDE_PLUGIN_ROOT}/references/test-quality.md`, before the AC tests.
-- `${CLAUDE_PLUGIN_ROOT}/references/review.md`, before the review.
 - `${CLAUDE_PLUGIN_ROOT}/references/agents.md`, before the first spawn.
 - `${CLAUDE_PLUGIN_ROOT}/references/design.md`, only for a `design` milestone.
 - `${CLAUDE_PLUGIN_ROOT}/references/visual-check.md`, only for a milestone that changes UI, before verify.
@@ -40,7 +39,7 @@ A `defined` milestone turned into its checked work on the initiative branch (tes
 
 ## Invariants
 
-- The rigor in the `spec.md` frontmatter decides who does the work (`build-rules.md`). `strict`: the checklist has one item per task of `plan.md`, and the session orchestrates the agents. `lean`: one item per AC, and the session orchestrates the `lean` agents: a test writer (a `feature` milestone), one implementer for the items (over 8 items, one per group of at most 8, by `build-rules.md`), and one per fix round or failed check; a `design` or `spike` milestone stays with the session. `plan.md` is living: a task the build adds or splits gets the next `T-##`. Why: the user approved the rigor with the spec.
+- The rigor in the `spec.md` frontmatter decides who does the work (`build-rules.md`). `strict`: the checklist has one item per task of `plan.md`, and the session orchestrates the agents. `lean`: one item per AC, and the session orchestrates the `lean` agents: a test writer (a `feature` milestone), one implementer for the items (over 8 items, one per group of at most 8, by `build-rules.md`), and one per failed check; a `design` or `spike` milestone stays with the session. At both, one `review-lead` runs the review and its fix rounds (`review-lead.md`), except in a `design` milestone. `plan.md` is living: a task the build adds or splits gets the next `T-##`. Why: the user approved the rigor with the spec.
 - The record is `report.md`, from `${CLAUDE_PLUGIN_ROOT}/templates/report.md` (write the `id`), next to `spec.md`. Why: one record per milestone.
 - Gate 3 (`build-rules.md`): each amendment, also one with no question (`ac-changes.md`), goes in `spec.md` `## Amendments`, after the last `D-##` of the milestone. Run `specstral set M-### defined --approve` only by the steps of `ac-changes.md`. A big change is a re-define: the user re-runs `/specstral:define M-###`. Why: `spec.md` holds the approved WHAT.
 - After step 9 of `build-rules.md`, close: the Output items below, `specstral set M-### done` (only with `uat: no` and the checklist closed), and the close routine; then push the close commit when a remote exists. With `uat: yes`, the next command is `/specstral:uat M-###`. Why: the user accepts the milestone there.

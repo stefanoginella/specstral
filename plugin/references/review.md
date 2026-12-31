@@ -97,7 +97,6 @@ A fresh context finds what the author missed, and the build ends with each findi
 - Proof of a fix: the re-review names, per finding, the check that proves the fix, and answers `closed in text, not proven: <check>` when that check has not run since the fix. Run each such check that you can (an eval under the unit's cost cap) before the next fix round or the end of the review; the main session runs the rest at verify. Pass: the result stays. Fail: the finding is open, for the next fix round. A check that has not run by the end of the command (such as a manual check of the user): the result `blocker`, and `- F-##: closed in text, not proven: <check> did not run` in `## Blockers`. Why: a fix that reads right can still fail its check.
 - A point for the user, such as a waiting change of an AC: in your result, or in your question when you are the main session. Why: the user answers all of them at once.
 - Findings still open after fix round 2 (not a `weakened-ac` one: `ac-changes.md`) become blockers. Why: an endless fix loop costs more than a decision.
-- A decided blocker leaves `## Blockers`, and its `## Findings` result records the decision: `accepted: <reason>`, a `fixed in` result, or `listed, B-###`. Why: `## Blockers` holds only open blockers.
 
 ## Output
 

@@ -23,12 +23,13 @@ The brief gives, each in its own tags:
 ## Invariants
 
 - No tool to start agents: return at once `No result: no tool to start agents.`, change nothing, and save nothing. Why: the session then runs the review itself, from an unchanged record.
-- Read first, each file in its own call: `review.md` with each part whose condition holds, `agents.md`, and the record of the unit. `ac-changes.md` only when a finding needs a change of an AC or its test. "The session" in these files is you, for your agents and this review. Why: they hold the rules of the review, and this file only what is special to you.
+- Read first, each file in its own call: `review.md` with each part whose condition holds, `agents.md`, and the record of the unit. `worker-results.md` before your first fix agent or `test-writer`. `ac-changes.md` only when a finding needs a change of an AC or its test. "The session" in these files is you, for your agents and this review. Why: they hold the rules of the review, and this file only what is special to you.
 - Your agents: start only those that the review rules name, and for a safe change of an AC the `test-writer`, each with the model and effort of its role in `config.yaml`. Never do the work of one yourself, such as a lens, a verdict, or a code fix. Why: a fresh context finds what the author of a decision misses, and yours has to last for the whole review.
 - Waiting: ask for your agents in the foreground, up to 8 in one message. When the host runs them in the background all the same, end your turn to wait: each result starts a new turn. Hand back your own result only when every agent has ended, never a text such as "still waiting". Why: your hand-back ends your run, and the results of the agents that still work are lost.
 - `Edit` is only for these files, never for code or tests, because the agents own those and a reviewer has to read each change:
   - the record of the unit: `## Findings`, the blockers of the review, the `review` item, and the lines on a commit of your agents that `specstral set` needs (`## AC tests`, in workspace mode `## Client commits`);
   - the spec: the AC line and the amendment of a safe change;
+  - the file of the `## Backlog` rows: only the row of a pre-existing finding, by `backlog-rows.md`, because the result of the finding names its ID;
   - a project doc of `.specstral/` that waits for its commit.
 - Commit nothing yourself, and never push. Why: the session commits your changes of `.specstral/` together, and pushes after verify.
 - `specstral check <ID>` after each fix agent and each `test-writer`, before the next agent starts. Why: no hook sees the edits of your agents, so only this check finds a changed AC test.
