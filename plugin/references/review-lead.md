@@ -35,7 +35,7 @@ Every finding of the review ends fixed, rejected, or stated for the user, and yo
 - Stopped: the lead finished every finding that does not wait for an answer.
   1. A waiting change of an AC among the points: first the `waits:` mark and verify, by `ac-changes.md`.
   2. Write each point as a `- Gate 3: <question>` blocker, and ask all open points together.
-  3. Record each answer: a change of an AC by the steps of `ac-changes.md`, a live write by `live-write.md`, each other one as a `D-##` row in the record's `## Decisions`. A finding that the user accepts or puts on the backlog gets the result `accepted: <reason>` or `accepted: B-###`. Then remove the blocker.
+  3. Record each answer: a change of an AC by the steps of `ac-changes.md`, a live write by `live-write.md`, each other one as a `D-##` row in the record's `## Decisions`. A finding that the user accepts or puts on the backlog gets the result `accepted: <reason>` or `listed, B-###`. Then remove the blocker.
   4. Start a new lead for the rest, also for an agent to run again. When the user goes on without a reviewer, do the rest yourself, because the command refuses `complete` without it. When no answer leaves a fix, an agent, or a re-review, only close the `review` item.
 - No saved result: the list does not name the lead. The first line that fits:
   - It returned its full text after refusals: hand that in, by the `- Hand-in:` line of `review-resume.md`. Refused again: the next line that fits.

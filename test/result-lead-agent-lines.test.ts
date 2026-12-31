@@ -33,3 +33,25 @@ test('M-053.AC-04: a lead that goes on after a stop shows the lines of the agent
   lead(root, 'lead-2');
   assert.deepEqual(kind(listed(root, 'lead-2'), 'rotate'), ['rotate: PAYMENTS_KEY (seen in src/pay.ts:12)']);
 });
+
+test('M-053.AC-04: the list of a lead has the lines of a fix agent that ran before the first reviewer of its review', () => {
+  const fix = (root: string, step: string, key: string) => saved(root, ['M-001', step, 'implementer'], `${buildResult({ extras: `an extra of ${step}` })}rotate: ${key} (seen in src/pay.ts:12)\n`);
+  const own = ['suggestion: an extra of fix-2', 'rotate: PAYMENTS_KEY (seen in src/pay.ts:12)', 'folder'];
+  // The build review ended with a complete result, or the session closed it after a stop.
+  for (const result of ['complete', 'stopped']) {
+    const root = reviewProject();
+    saved(root, DOCS, review([]));
+    fix(root, 'fix-1', 'BUILD_KEY');
+    saved(root, ['M-001', 'review-2', 'reviewer', 'docs'], review([]));
+    lead(root, 'lead-1', result === 'complete' ? {} : { result, 'to ask': 'AC-01: may the limit be 1 second?' });
+    fix(root, 'fix-2', 'PAYMENTS_KEY');
+    if (result === 'complete') {
+      // A lead that stops before its first reviewer has them too.
+      lead(root, 'lead-2', { result: 'stopped', 'to ask': 'issue-1: keep it, or fix it?' });
+      assert.deepEqual(lines(root, 'lead-2'), own);
+    }
+    saved(root, ['M-001', 'uat-1', 'reviewer', 'docs'], review([]));
+    lead(root, 'lead-3');
+    assert.deepEqual(lines(root, 'lead-3'), own);
+  }
+});

@@ -89,3 +89,43 @@ test('M-053.AC-03: a finding of an earlier review that this one reports again ne
   reviewers(root, 'uat-2', ['combined']);
   refusedForm(root, lead('lead-2'), leadResult({ lenses: 'combined', fixed: 'F-01' }), ['F-01: fixed with 0 of 3 votes'], 'result-review');
 });
+
+// A reviewer of a step whose answers name what it checked.
+const answered = (root: string, step: string, id: string) =>
+  saved(root, ['M-001', step, 'reviewer', 'combined', '--checks', id], review([]).replace('Checked:', `${id}: closed: npm test passed after the fix\nChecked:`));
+
+test('M-053.AC-03: a re-review of a fix is not the first review, also when it has the same lens sets', () => {
+  const one = defect('class-1');
+  const root = reviewProject({ kind: { type: 'feature', rigor: 'lean' } });
+  reviewers(root, 'review-1', ['combined'], [one]);
+  workCommit(root);
+  leadRecord(root, [findingRow('F-01', 'Medium', 'fixed in 3c4d5e6 (red: 1 failing: x)', one)]);
+  answered(root, 'review-2', 'F-01');
+  reviewers(root, 'review-2', ['security']);
+  refusedForm(root, lead('lead-1'), leadResult({ lenses: 'combined, security', fixed: 'F-01' }), ['lens security: no saved reviewer in the step review-1'], 'result-review');
+});
+
+test('M-053.AC-03: a review of a uat fix that ran again is complete with the reviewers of the next step, although they answer for the issues', () => {
+  const root = reviewProject({ kind: { type: 'feature', rigor: 'lean' } });
+  answered(root, 'uat-1', 'issue-1');
+  workCommit(root);
+  answered(root, 'uat-2', 'issue-1');
+  reviewers(root, 'uat-2', ['security']);
+  complete(root, { lenses: 'combined, security' });
+});
+
+test('M-053.AC-03: a finding that the user accepted or put on the backlog after an earlier review stays decided when a reviewer reports it again', () => {
+  for (const result of ['accepted: a known risk', 'listed, B-012']) {
+    // The build review ended with a complete result, or the session closed it after a stop.
+    for (const first of ['complete', 'stopped']) {
+      const root = reviewProject({ kind: STRICT });
+      reviewers(root, 'review-1', CORE, [HIGH]);
+      leadRecord(root, [findingRow('F-01', 'High', 'blocker', HIGH)]);
+      if (first === 'stopped') stopped(root, CORE);
+      else complete(root, { lenses: CORE.join(', '), blockers: 'F-01: open after fix round 2' });
+      leadRecord(root, [findingRow('F-01', 'High', result, HIGH)]);
+      reviewers(root, 'uat-1', ['combined'], [HIGH]);
+      complete(root, { lenses: 'combined' }, 'lead-2');
+    }
+  }
+});

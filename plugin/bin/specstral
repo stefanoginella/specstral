@@ -4364,8 +4364,8 @@ function updateResults(project, unit, change) {
   return inResultsFolder(project.root, unit.id, () => {
     const state = readState(unit.id) ?? { version: 1, results: [], findings: [], tries: [] };
     if (state instanceof Damaged) throw damagedRefusal(state);
-    const highest = Math.max(highestInRecord(project.recordFile(unit)), ...state.findings.map((f) => Number(f.id.slice(2))));
-    const results = { state, next: highest + 1, files: /* @__PURE__ */ new Map() };
+    const highest2 = Math.max(highestInRecord(project.recordFile(unit)), ...state.findings.map((f) => Number(f.id.slice(2))));
+    const results = { state, next: highest2 + 1, files: /* @__PURE__ */ new Map() };
     const out = change(results);
     for (const [name, text] of results.files) writeWhole(name, text);
     writeWhole(STATE, `${JSON.stringify(state, null, 1)}
@@ -6003,6 +6003,7 @@ var isFixed = (result) => /^fixed in\b/i.test(result);
 var isClosing = (result) => /^fixed in the close commit\b/i.test(result);
 var says = (word) => (result) => new RegExp(`^${word}(?![\\w-])`, "i").test(result);
 var [isRejected, isBlocker, isListed, isAccepted] = [says("rejected"), says("blocker"), says("listed"), says("accepted")];
+var isBacklog = (result) => /^listed, B-\d{3,}\b/i.test(result);
 var RESULTS2 = [isFixed, isRejected, isBlocker, isListed, isAccepted];
 function partsOf(row2) {
   const cells = splitRow(row2).map((cell2) => cell2.replace(/^[`*_]+/, ""));
@@ -6013,14 +6014,18 @@ function partsOf(row2) {
 }
 var resultOf = (row2) => partsOf(row2).result;
 var reviewSteps = (results) => [...new Set(results.filter((r) => isReviewer(r.agent)).map((r) => r.step))];
+var answersIn = (results, step) => results.filter((r) => r.step === step).flatMap((r) => r.answers);
 var isComplete = ({ lead }) => lead?.result === "complete";
+var isFixAgent = ({ agent, step }) => agent === "implementer" && step.startsWith("fix-");
 function ownReview(before) {
   const results = before.slice(before.findLastIndex(isComplete) + 1);
   const isUat = (step = "") => step.startsWith("uat-");
   const all = reviewSteps(results);
   const steps = isUat(all.at(-1)) ? all.filter(isUat) : all;
   const first2 = results.findIndex((r) => isReviewer(r.agent) && steps.includes(r.step));
-  return { steps, results, since: first2 < 0 ? [] : results.slice(first2) };
+  const other = results.findLastIndex((r, i) => i < first2 && isReviewer(r.agent));
+  const start = results.findIndex((r, i) => i > other && (isReviewer(r.agent) || isFixAgent(r)));
+  return { steps, results, since: start < 0 ? [] : results.slice(start) };
 }
 function agentTexts({ results }, lead) {
   const { since } = ownReview(results.slice(0, results.indexOf(lead)));
@@ -6031,7 +6036,8 @@ function agentTexts({ results }, lead) {
 }
 function lensProblems({ results }, { steps }, { lenses }, rigor, type) {
   const hasAll = (step, sets2) => sets2.every((set) => results.some((r) => r.step === step && r.agent === reviewer(set)));
-  const first2 = (lenses.length > 0 ? steps.findLast((step) => hasAll(step, lenses)) : void 0) ?? steps[0];
+  const isReReview = (step) => answersIn(results, step).some(({ id }) => isId(id));
+  const first2 = (lenses.length > 0 ? steps.findLast((step) => hasAll(step, lenses) && !isReReview(step)) : void 0) ?? steps[0];
   if (first2 === void 0) return ["review: no saved reviewer"];
   const sets = ALWAYS[`${rigor} ${type}`] ?? [];
   const all = reviewSteps(results);
@@ -6050,42 +6056,53 @@ function isOwn(state, { steps }, f) {
   const main2 = groupOf(state, f)[0];
   return f.severity !== "Low" && f.reports.some(({ step }) => steps.includes(step)) && !marksOf(state, f).preExisting && (main2 === f || leftGroup(state, main2, f));
 }
-function resultProblems({ entries: entries2 }, { since }, f, result) {
+function resultProblems(state, { entries: entries2 }, { steps, since }, f, result, rigor) {
   if (isBlocker(result)) return entries2.some(({ kind, text }) => kind === "blocker" && text.startsWith(`${f.id}:`)) ? [] : [`${f.id}: its row says "blocker", and blockers does not name it`];
-  const isAnswer = isAccepted(result) && since.some(({ lead }) => lead?.result === "stopped");
-  if (result === "" || isFixed(result) || isRejected(result) || isAnswer || isListed(result) && f.severity === "Medium") return [];
-  return [`${f.id}: its result in ## Findings does not end a ${f.severity} finding`];
+  const isAnswer = (isAccepted(result) || isBacklog(result)) && (since.some(({ lead }) => lead?.result === "stopped") || !steps.includes(f.reports[0].step));
+  const severity = isListed(result) ? listedSeverity(state, f, rigor) : f.severity;
+  if (result === "" || isFixed(result) || isRejected(result) || isAnswer || isListed(result) && (severity === "Medium" || severity === "Low")) return [];
+  return [`${f.id}: its result in ## Findings does not end a ${severity} finding`];
+}
+var votesOf = ({ results }, f) => results.flatMap(({ vote }) => vote?.finding === f.id ? [vote] : []);
+var highest = (all) => SEVERITIES.find((severity) => all.some((one) => one.severity === severity));
+function voteCount(state, f, severity, rigor) {
+  const isHigh = severity === "High" || severity === "Critical";
+  const inLean = isHigh && marksOf(state, f).confidence !== "high" ? 1 : 0;
+  const inStrict = isHigh ? 3 : severity === "Medium" ? 1 : 0;
+  return { given: new Set(votesOf(state, f).map(({ method }) => method)).size, needed: rigor === "strict" ? inStrict : inLean };
+}
+function listedSeverity(state, f, rigor) {
+  const { given, needed } = voteCount(state, f, f.severity, rigor);
+  if (given < needed) return f.severity;
+  return highest(votesOf(state, f).filter(({ verdict }) => verdict !== "refuted")) ?? f.severity;
 }
 function votedSeverity({ results }, f, result) {
   if (!isRejected(result)) return f.severity;
   const steps = [...new Set(results.map((r) => r.step))];
   const last = steps.indexOf(results.findLast(({ vote }) => vote?.finding === f.id)?.step ?? f.reports[0].step);
-  const judged = f.reports.filter(({ step }, i) => i === 0 || steps.indexOf(step) <= last);
-  return SEVERITIES.find((severity) => judged.some((r) => r.severity === severity));
+  return highest(f.reports.filter(({ step }, i) => i === 0 || steps.indexOf(step) <= last));
 }
 function voteProblems(state, f, result, rigor) {
   if (f.rejected !== void 0 || !isFixed(result) && !isRejected(result)) return [];
-  const severity = votedSeverity(state, f, result);
-  const isHigh = severity === "High" || severity === "Critical";
-  const inLean = isHigh && marksOf(state, f).confidence !== "high" ? 1 : 0;
-  const inStrict = isHigh ? 3 : severity === "Medium" ? 1 : 0;
-  const needed = rigor === "strict" ? inStrict : inLean;
-  const given = new Set(state.results.flatMap(({ vote }) => vote?.finding === f.id ? [vote.method] : [])).size;
+  const { given, needed } = voteCount(state, f, votedSeverity(state, f, result), rigor);
   return given >= needed ? [] : [`${f.id}: ${isFixed(result) ? "fixed" : "rejected"} with ${given} of ${needed} votes`];
 }
 function laterProblems({ results }, rows, f, result) {
   if (!isFixed(result) || isClosing(result)) return [];
   const steps = reviewSteps(results);
-  const hasOther = rows.some((row2) => idOf(row2) !== f.id && partsOf(row2).text.endsWith(`(again: ${f.id})`));
-  const isClosed = (step) => results.some((r) => r.step === step && r.answers.some(({ id, text }) => id === f.id && /^closed\b/i.test(text)));
-  const last = Math.max(...f.reports.filter(({ step }, i) => i === 0 || !hasOther || !isClosed(step)).map(({ step }) => steps.indexOf(step)));
+  const others = rows.filter((row2) => idOf(row2) !== f.id && partsOf(row2).text.endsWith(`(again: ${f.id})`)).length;
+  const isOther = (step) => {
+    const answers = answersIn(results, step).filter(({ id }) => id === f.id);
+    return answers.length === 0 ? others >= f.reports.length - 1 : others > 0 && answers.some(({ text }) => /^closed\b/i.test(text));
+  };
+  const last = Math.max(...f.reports.filter(({ step }, i) => i === 0 || !isOther(step)).map(({ step }) => steps.indexOf(step)));
   return last < steps.length - 1 ? [] : [`${f.id}: fixed, and no reviewer is saved in a step after ${steps[last]}`];
 }
 function commitProblems({ results }) {
   const unread = results.slice(results.findLastIndex((r) => isReviewer(r.agent)) + 1).filter(({ work }) => work?.entries.some(({ kind }) => kind === "commit" || kind === "harness commit"));
   const steps = (is) => [...new Set(unread.filter(is).map(({ step }) => step))];
   return [
-    ...steps(({ agent, step }) => agent === "implementer" && step.startsWith("fix-")).map((step) => `${step}: a fix with no review after it`),
+    ...steps(isFixAgent).map((step) => `${step}: a fix with no review after it`),
     ...steps(({ agent }) => agent === "test-writer").map((step) => `${step}: an AC test with no review after it`)
   ];
 }
@@ -6108,7 +6125,7 @@ function reviewProblems(project, unit, state, lead) {
     ...noRow,
     ...noResult,
     ...notFixed,
-    ...ended2.flatMap(({ f, result }) => [...resultProblems(lead, own, f, result), ...voteProblems(state, f, result, rigor)]),
+    ...ended2.flatMap(({ f, result }) => [...resultProblems(state, lead, own, f, result, rigor), ...voteProblems(state, f, result, rigor)]),
     ...results.flatMap(({ f, result }) => laterProblems(state, rows, f, result)),
     ...commitProblems(own)
   ];
