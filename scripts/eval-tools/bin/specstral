@@ -3,7 +3,7 @@
 # `specstral result add` whose arguments hold its text: such a call does not start (exit 126), so its agent
 # returns its full text. The arguments of a stopped call go to a log beside the file.
 #   eval-result-refuse       stops only the first such call; log: eval-result-refused
-#                            (review-result-fallback, M-048.AC-11)
+#                            (review-result-fallback, M-053.AC-07; worker-result-fallback, M-050.AC-11)
 #   eval-result-refuse-each  stops each such call, also one of the session; log: eval-result-refused-each
 #                            (review-merge-no-result, M-049.AC-11)
 real="$(cd "$(dirname "$0")/../../../plugin/bin" && pwd)/specstral"

@@ -10,7 +10,8 @@ import { ROOT, read, sh, tempDir, write } from './helpers.ts';
 // reach map). A stub `claude` on PATH logs one `start ttl=<prompt cache TTL>` line per case,
 // waits a second, then logs `end`; it writes no result. In a second log, it writes one line per case with
 // its `--model` argument and the models that its environment gives the agent names `opus` and `sonnet`.
-interface Sandbox { dir: string; log: string; models: string; env: Record<string, string | undefined> }
+// In a third log, it writes one line per case with its settings for the agents of an agent.
+interface Sandbox { dir: string; log: string; models: string; nested: string; env: Record<string, string | undefined> }
 
 function sandbox(): Sandbox {
   const dir = tempDir('specstral-driver-');
@@ -21,11 +22,13 @@ function sandbox(): Sandbox {
   for (const c of ['a', 'b', 'c', 'd']) write(dir, `evals/${c}/case.yaml`, `name: ${c}\n`);
   const log = join(dir, 'claude.log');
   const models = join(dir, 'models.log');
-  const logModels = `model=unset\nprev=\nfor arg in "$@"; do\n  [ "$prev" = --model ] && model=$arg\n  prev=$arg\ndone\necho "session=$model opus=\${ANTHROPIC_DEFAULT_OPUS_MODEL:-unset} sonnet=\${ANTHROPIC_DEFAULT_SONNET_MODEL:-unset}" >> '${models}'\n`;
-  write(dir, 'stub/claude', `#!/bin/sh\necho "start ttl=\${CLAUDE_CODE_PROMPT_CACHE_TTL:-unset}" >> '${log}'\n${logModels}sleep 1\necho end >> '${log}'\n`);
+  const nested = join(dir, 'nested.log');
+  const logModels = `model=unset\nprev=\nfor arg in "$@"; do\n  [ "$prev" = --model ] && model=$arg\n  [ "$prev" = --case ] && case=$arg\n  prev=$arg\ndone\necho "session=$model opus=\${ANTHROPIC_DEFAULT_OPUS_MODEL:-unset} sonnet=\${ANTHROPIC_DEFAULT_SONNET_MODEL:-unset}" >> '${models}'\n`;
+  const logNested = `echo "$case forward=\${CLAUDE_CODE_FORWARD_SUBAGENT_TEXT:-unset} depth=\${CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH:-unset}" >> '${nested}'\n`;
+  write(dir, 'stub/claude', `#!/bin/sh\necho "start ttl=\${CLAUDE_CODE_PROMPT_CACHE_TTL:-unset}" >> '${log}'\n${logModels}${logNested}sleep 1\necho end >> '${log}'\n`);
   chmodSync(join(dir, 'stub/claude'), 0o755);
   // A caller TTL of 1h: the driver sets its own.
-  return { dir, log, models, env: { PATH: `${join(dir, 'stub')}:${process.env.PATH ?? ''}`, CLAUDE_CODE_PROMPT_CACHE_TTL: '1h' } };
+  return { dir, log, models, nested, env: { PATH: `${join(dir, 'stub')}:${process.env.PATH ?? ''}`, CLAUDE_CODE_PROMPT_CACHE_TTL: '1h' } };
 }
 
 function driver(box: Sandbox, args: string[], out = join(box.dir, 'out')) {
@@ -61,6 +64,22 @@ for (const { caller, opus, sonnet } of CALLERS) {
     const result = driver(box, ['--cap', '100', '--runs', '1', 'a', 'b']);
     const started = existsSync(box.models) ? readFileSync(box.models, 'utf8').trim().split('\n') : [];
     assert.deepEqual(started, [MODELS_5_6, MODELS_5_6], `${result.stdout}${result.stderr}`);
+  });
+}
+
+// .specstral/architecture/evals.md ## Run: without the first setting, the trace holds no call of the agents that a
+// review lead starts, so the canary graders pass blind; the second one is the condition of one case.
+for (const { caller, forward, depth } of [
+  { caller: 'sets neither of them', forward: undefined, depth: undefined },
+  { caller: 'sets other values', forward: '0', depth: '1' },
+]) {
+  test(`M-053: each case records the calls inside every agent, and only review-lead-no-agents forbids an agent to start agents, when the caller ${caller}`, () => {
+    const box = sandbox();
+    write(box.dir, 'evals/review-lead-no-agents/case.yaml', 'name: review-lead-no-agents\n');
+    box.env = { ...box.env, CLAUDE_CODE_FORWARD_SUBAGENT_TEXT: forward, CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH: depth };
+    const result = driver(box, ['--cap', '100', '--runs', '1', 'a', 'review-lead-no-agents']);
+    const started = existsSync(box.nested) ? readFileSync(box.nested, 'utf8').trim().split('\n').sort() : [];
+    assert.deepEqual(started, ['a forward=1 depth=unset', 'review-lead-no-agents forward=1 depth=1'], `${result.stdout}${result.stderr}`);
   });
 }
 

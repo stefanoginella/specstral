@@ -31,8 +31,9 @@ function makeFolder(name: string): void {
   }
 }
 
-// The repairs name the results of the agents that do the work first: a new review does not bring their points back.
-const CHECKED = 'show the user each open point of the test-writer, implementer, and checker files there, bring only the ones that they confirm to the record';
+// The repairs name the results of the agents that do the work and of the review lead first: a new review does not
+// bring their points back.
+const CHECKED = 'show the user each open point of the test-writer, implementer, checker, and review-lead files there, bring only the ones that they confirm to the record';
 const REPAIR = `saved results behind it can be lost, or be from somebody else. The user decides about a link: ${CHECKED}, then, with their yes, put a real folder in its place, then compare the steps of the review with ## Findings, or run the review again as its next step.`;
 
 // A folder on the way that is no real folder, or an entry of git at or in it; `path` names it from the

@@ -1865,7 +1865,7 @@ function makeFolder(name) {
     if (error2.code !== "EEXIST") throw error2;
   }
 }
-var CHECKED = "show the user each open point of the test-writer, implementer, and checker files there, bring only the ones that they confirm to the record";
+var CHECKED = "show the user each open point of the test-writer, implementer, checker, and review-lead files there, bring only the ones that they confirm to the record";
 var REPAIR = `saved results behind it can be lost, or be from somebody else. The user decides about a link: ${CHECKED}, then, with their yes, put a real folder in its place, then compare the steps of the review with ## Findings, or run the review again as its next step.`;
 var FolderRefusal = class extends CliError {
   path;
