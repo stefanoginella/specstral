@@ -224,11 +224,13 @@ export function clean(targets: string[]): void {
 // CLAUDE_CODE_* variables and those of AGENT_MODELS to its sessions.
 // CLAUDE_CODE_FORWARD_SUBAGENT_TEXT: without it, the trace holds no call of the agents that an agent starts, and the
 // graders on these calls, the canary ones too, pass blind.
+// CLAUDE_AUTO_BACKGROUND_TASKS: a session that starts the driver can have it. It moves each agent to the background
+// after 2 minutes, which is not the default.
 function runCase(name: string, args: string[], log: string): Promise<number> {
   return new Promise((done) => {
     const fd = openSync(log, 'w');
     // A setting of CASE_ENV that the caller has set must not reach the other cases: undefined leaves it out.
-    const unset = Object.fromEntries(Object.values(CASE_ENV).flatMap(Object.keys).map((key) => [key, undefined]));
+    const unset = Object.fromEntries(['CLAUDE_AUTO_BACKGROUND_TASKS', ...Object.values(CASE_ENV).flatMap(Object.keys)].map((key) => [key, undefined]));
     const env = { ...process.env, ...unset, ...CASE_ENV[name], ...AGENT_MODELS, CLAUDE_CODE_PROMPT_CACHE_TTL: '5m', CLAUDE_CODE_FORWARD_SUBAGENT_TEXT: '1', PATH: `${join(ROOT, 'scripts/eval-tools/bin')}:${join(ROOT, 'plugin/bin')}:${process.env.PATH ?? ''}` };
     const child = spawn('claude', args, { cwd: ROOT, env, stdio: ['ignore', fd, fd] });
     child.on('close', (code) => { closeSync(fd); done(code ?? 1); });

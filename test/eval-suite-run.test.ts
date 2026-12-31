@@ -24,7 +24,7 @@ function sandbox(): Sandbox {
   const models = join(dir, 'models.log');
   const nested = join(dir, 'nested.log');
   const logModels = `model=unset\nprev=\nfor arg in "$@"; do\n  [ "$prev" = --model ] && model=$arg\n  [ "$prev" = --case ] && case=$arg\n  prev=$arg\ndone\necho "session=$model opus=\${ANTHROPIC_DEFAULT_OPUS_MODEL:-unset} sonnet=\${ANTHROPIC_DEFAULT_SONNET_MODEL:-unset}" >> '${models}'\n`;
-  const logNested = `echo "$case forward=\${CLAUDE_CODE_FORWARD_SUBAGENT_TEXT:-unset} depth=\${CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH:-unset}" >> '${nested}'\n`;
+  const logNested = `echo "$case forward=\${CLAUDE_CODE_FORWARD_SUBAGENT_TEXT:-unset} depth=\${CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH:-unset} background=\${CLAUDE_AUTO_BACKGROUND_TASKS:-unset}" >> '${nested}'\n`;
   write(dir, 'stub/claude', `#!/bin/sh\necho "start ttl=\${CLAUDE_CODE_PROMPT_CACHE_TTL:-unset}" >> '${log}'\n${logModels}${logNested}sleep 1\necho end >> '${log}'\n`);
   chmodSync(join(dir, 'stub/claude'), 0o755);
   // A caller TTL of 1h: the driver sets its own.
@@ -68,18 +68,19 @@ for (const { caller, opus, sonnet } of CALLERS) {
 }
 
 // .specstral/architecture/evals.md ## Run: without the first setting, the trace holds no call of the agents that a
-// review lead starts, so the canary graders pass blind; the second one is the condition of one case.
-for (const { caller, forward, depth } of [
-  { caller: 'sets neither of them', forward: undefined, depth: undefined },
-  { caller: 'sets other values', forward: '0', depth: '1' },
+// review lead starts, so the canary graders pass blind; the second one is the condition of one case. The third one moves each agent to the
+// background after 2 minutes, which is not the default.
+for (const { caller, forward, depth, background } of [
+  { caller: 'sets none of them', forward: undefined, depth: undefined, background: undefined },
+  { caller: 'sets other values', forward: '0', depth: '1', background: '1' },
 ]) {
-  test(`M-053: each case records the calls inside every agent, and only review-lead-no-agents forbids an agent to start agents, when the caller ${caller}`, () => {
+  test(`M-053: each case records the calls inside every agent and moves no agent to the background, and only review-lead-no-agents forbids an agent to start agents, when the caller ${caller}`, () => {
     const box = sandbox();
     write(box.dir, 'evals/review-lead-no-agents/case.yaml', 'name: review-lead-no-agents\n');
-    box.env = { ...box.env, CLAUDE_CODE_FORWARD_SUBAGENT_TEXT: forward, CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH: depth };
+    box.env = { ...box.env, CLAUDE_CODE_FORWARD_SUBAGENT_TEXT: forward, CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH: depth, CLAUDE_AUTO_BACKGROUND_TASKS: background };
     const result = driver(box, ['--cap', '100', '--runs', '1', 'a', 'review-lead-no-agents']);
     const started = existsSync(box.nested) ? readFileSync(box.nested, 'utf8').trim().split('\n').sort() : [];
-    assert.deepEqual(started, ['a forward=1 depth=unset', 'review-lead-no-agents forward=1 depth=1'], `${result.stdout}${result.stderr}`);
+    assert.deepEqual(started, ['a forward=1 depth=unset background=unset', 'review-lead-no-agents forward=1 depth=1 background=unset'], `${result.stdout}${result.stderr}`);
   });
 }
 

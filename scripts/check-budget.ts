@@ -52,7 +52,7 @@ export const AGENT_CAPS: Record<string, number> = {
   implementer: 4_200,
   merger: 2_500,
   researcher: 1_900,
-  'review-lead': 3_100,
+  'review-lead': 3_200,
   reviewer: 8_100,
   'test-writer': 3_800,
   verifier: 4_700,

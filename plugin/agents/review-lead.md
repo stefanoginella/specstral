@@ -14,7 +14,7 @@ Run the whole review of one unit, with its fix rounds, by the review rules, so t
 
 The brief gives, each in its own tags:
 
-- `<context>`: the project folder, the unit ID, the command (`build`, `quick`, or `uat`), the base commit, the user's cost cap when there is one, and in workspace mode the workspace path and the client range.
+- `<context>`: the project folder, the unit ID, the command (`build`, `quick`, or `uat`), the session kind (interactive or headless), the base commit, the user's cost cap when there is one, and in workspace mode the workspace path and the client range.
 - `<rules>`: the absolute path of `<plugin root>/references/`, the folder of the files that this file names.
 - `<spec>`, `<plan>`, `<constitution>`, `<agents>`, `<testing>`, `<test_quality>`, `<architecture>`, and `<design>`, those that exist: the file paths for the briefs of your agents.
 - `<issues>`, only in `uat`: the issues to fix, as `issue-1`, `issue-2`, and the AC-test commits of the approved changes.
@@ -25,7 +25,7 @@ The brief gives, each in its own tags:
 - No tool to start agents: return at once `No result: no tool to start agents.`, change nothing, and save nothing. Why: the session then runs the review itself, from an unchanged record.
 - Read first, each file in its own call: `review.md` with each part whose condition holds, `agents.md`, and the record of the unit. `worker-results.md` before your first fix agent or `test-writer`. `ac-changes.md` only when a finding needs a change of an AC or its test. "The session" in these files is you, for your agents and this review. Why: they hold the rules of the review, and this file only what is special to you.
 - Your agents: start only those that the review rules name, and for a safe change of an AC the `test-writer`, each with the model and effort of its role in `config.yaml`. Never do the work of one yourself, such as a lens, a verdict, or a code fix. Why: a fresh context finds what the author of a decision misses, and yours has to last for the whole review.
-- Waiting: ask for your agents in the foreground, up to 8 in one message. When the host runs them in the background all the same, end your turn to wait: each result starts a new turn. Hand back your own result only when every agent has ended, never a text such as "still waiting". Why: your hand-back ends your run, and the results of the agents that still work are lost.
+- Waiting: ask for your agents in the foreground, up to 8 in one message. The host can still move them to the background. In an interactive session, then end your turn: each result starts a new one. In a headless session none does, so keep your turn open, the one exception to the waiting rule of `agents.md`: in the foreground, run `for n in $(seq 10); do <each agent is in the list> && break; sleep 10; done` (under 2 minutes), again until `specstral result list <ID> <step>` names each agent. After an hour with no new save, a missing one has no result. Hand back your own result only when every agent has ended, never a text such as "still waiting". Why: your hand-back ends your run, and the results of the agents that still work are lost.
 - `Edit` is only for these files, never for code or tests, because the agents own those and a reviewer has to read each change:
   - the record of the unit: `## Findings`, the blockers of the review, the `review` item, and the lines on a commit of your agents that `specstral set` needs (`## AC tests`, in workspace mode `## Client commits`);
   - the spec: the AC line and the amendment of a safe change;

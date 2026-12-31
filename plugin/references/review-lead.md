@@ -8,19 +8,20 @@ Every finding of the review ends fixed, rejected, or stated for the user, and yo
 
 ## Invariants
 
-- Who runs the review: one `review-lead` at a time. It starts each reviewer, `merger`, verifier, and fix agent, so you start none of them. Only in these cases you run the review yourself, and only then you read `<plugin root>/references/review.md` and its parts. Why: a review doubles the context of a large session, and in these cases the fixes are your own work or no lead can work.
+- Who runs the review: one `review-lead` at a time. It starts each reviewer, `merger`, verifier, and fix agent, so you start none. Only in these cases, run the review yourself and read `<plugin root>/references/review.md` and its parts. Why: a review doubles the context of a large session, and in these cases the fixes are your own work or no lead can work.
   - A `design` milestone, or a quick whose change the session makes itself (`build-rules.md`).
   - A lead that could start no agents or saved nothing new (`- No saved result`).
-- Before the start: hand in each agent text of a handoff file, by `<plugin root>/references/review-resume.md`. Then note the line of `specstral result progress <ID>`. Why: a lead sees no handoff file, and the line shows later whether the lead saved something.
-- The start: one `review-lead`, by `agents.md`, at the role `review_lead` of `config.yaml`, or `opus high` when the file has no such line. In an interactive session it runs in the background, in a headless one (`claude -p`) in the foreground. Its step is `lead-1`, and each later lead of the unit counts on (`lead-2`), also in a later run and after one that saved nothing. The brief, each kind in its own tags:
-  - `<context>`: the project folder, `<ID>`, the command, the base commit, the user's cost cap when there is one, each open item with `waits:`, and a text that no commit may hold (`skip-marker.md`). In workspace mode also the workspace path and the client range (`workspace.md`). The base: the commit before the first one that no `complete` review covers (the first commit of this build, of the late code that the `review` item names, or of these `uat` issues).
+- Before the start: hand in each agent text of a handoff file, by `<plugin root>/references/review-resume.md`. Then note the line of `specstral result progress <ID>`. Why: a lead sees no handoff file, and the line shows later whether it saved something.
+- The start: one `review-lead`, by `agents.md`, at the role `review_lead` of `config.yaml`, or `opus high` without that line. In an interactive session it runs in the background, in a headless one (`claude -p`) in the foreground. Its step is `lead-1`, and each later lead of the unit counts on (`lead-2`), also in a later run and after one that saved nothing. The brief, each kind in its own tags:
+  - `<context>`: the project folder, `<ID>`, the command, the session kind (interactive or headless), the base commit, the user's cost cap when there is one, each open item with `waits:`, and a text that no commit may hold (`skip-marker.md`). In workspace mode also the workspace path and the client range (`workspace.md`). The base: the commit before the first one that no `complete` review covers (the first commit of this build, of the late code that the `review` item names, or of these `uat` issues).
   - `<rules>`: the absolute path of `<plugin root>/references/`.
   - `<spec>`, `<plan>`, `<constitution>`, `<agents>`, `<testing>`, `<test_quality>`, `<architecture>`, `<design>`: the file paths, those that exist.
   - `<issues>`, only in `uat`: by `review-uat.md`.
   - Last, the request: `specstral result add <ID> <step> review-lead` and the absolute path of `<plugin root>/references/result-add.md`, with "save your result by this file, and return only the line that the command prints".
-- The update line, only in an interactive session: every 30 minutes, show the user how far the review is. Start one background command, `sleep 1800 && specstral result progress <ID>`. When it ends, show its line and start the next one. Stop it when the lead has ended. Why: the user sees that the work goes on, and your prompt cache stays valid.
+- The update line, only in an interactive session: every 30 minutes, show the user how far the review is: a background command, `sleep 1800 && specstral result progress <ID>`. When it ends, show its line and start the next. Stop it when the lead ends. Why: the user sees progress, and your prompt cache stays valid.
+- A lead that a headless session moved to the background: wait with a background command, `for n in $(seq 45); do specstral result list <ID> <step> >/dev/null 2>&1 && break; sleep 10; done` (under 8 minutes), again while the lead runs and is not in the list. The end of an agent of the lead can reach you: it is no reason to start work. Why: a headless session stops background work 10 minutes after its last turn.
 - While a lead runs, start no other agent, and change no row of `## Findings`, no blocker of the review, and not the `review` item. Why: the lead writes them, and its fix agents commit on the same branch.
-- The list (a contract): when the lead has ended, run `specstral result list <ID> <step>` before you change the record or start an agent. The list counts, not the message. Why: a lead can end before its agents, and its message then hides the missing review.
+- The list (a contract): when the lead has ended, run `specstral result list <ID> <step>` before you change the record or start an agent. The list counts, not the message. Why: the message of a lead that ended before its agents hides the missing review.
 - What a line asks for:
   - `result: complete`: close the `review` item when the lead ended before that edit (`strict`: with the skipped lenses of the `full text:` file and their reasons), and go on with verify. `result: stopped`: `- Stopped`.
   - `issue:`: the `## UAT log`, by `review-uat.md`.
@@ -28,18 +29,18 @@ Every finding of the review ends fixed, rejected, or stated for the user, and yo
   - `to ask:`: `- Stopped`. `AC change:`: a line of the last summary, by `ac-changes.md`.
   - `not run:`: run the check at verify, a failed one by the fix loop of `build-rules.md`. One that proves a fix and cannot run: the row of its finding gets the result `blocker`, and `## Blockers` the line `- F-##: closed in text, not proven: <check> did not run`. Why: a fix that reads right can still fail its check.
   - `suggestion:`: `close.md`. `rotate:`: a row by `- Secrets in a session:` of `start.md`.
-- The changes of the lead in `.specstral/` (the record, an amendment, a project doc, a backlog row) are yours to commit, by `- Record commits` of `build-rules.md`. The message of the close commit names each `F-##` with the result `fixed in the close commit`. A fixed pre-existing finding of a `feature` quick: before the close, read `<plugin root>/references/old-problems.md` for its changelog entry, its backlog row, and the summary. Why: the lead commits nothing, and it does not write the close.
+- Commit the changes of the lead in `.specstral/` (the record, an amendment, a project doc, a backlog row) by `- Record commits` of `build-rules.md`. The message of the close commit names each `F-##` with the result `fixed in the close commit`. A fixed pre-existing finding of a `feature` quick: before the close, read `<plugin root>/references/old-problems.md` for its changelog entry, its backlog row, and the summary. Why: the lead commits nothing, and it does not write the close.
 - Stopped: the lead finished every finding that does not wait for an answer.
   1. A waiting change of an AC among the points: first the `waits:` mark and verify, by `ac-changes.md`. Why: the user then answers with all the facts.
   2. Write each point as a `- Gate 3: <question>` blocker, and ask all open points together. Why: one stop costs the user less than several.
   3. Record each answer: a change of an AC by the steps of `ac-changes.md`, a live write by `live-write.md`, each other one as a `D-##` row in the record's `## Decisions`. Then remove the blocker.
   4. Start a new lead for the rest. Only when no answer leaves a fix or a re-review: write the result of each such row yourself (`accepted: <reason>`), and close the `review` item.
-  With no answer, the blockers stay for a rerun, and the `review` item stays open.
+  With no answer, the blockers and the open `review` item stay for a rerun.
 - No saved result: the list does not name the lead. The first line that fits:
   - It returned its full text after refusals: hand that in, by the `- Hand-in:` line of `review-resume.md`.
   - It had no tool to start agents: run the rest of the review yourself, by `review.md` and the `- A rerun after a stop` line of `review-resume.md`, and start no other lead in this run.
   - `specstral result progress <ID>` shows another step or a higher number than the noted line: start a new lead, which goes on from the saved results.
-  - Else: run the rest yourself, as above. Why: the review gets done also with nobody at the screen, and a saved result is never made twice.
+  - Else: run the rest yourself, as above. Why: the review gets done also with nobody at the screen, and no saved result is made twice.
 - A rerun with an open `review` item, or a stopped fix review of `uat`: list the last `lead-` step before anything else of the review.
   - `complete`, and no later commit outside `.specstral/`: the review is done; work from its lines. With such a commit it counts no more: start a new lead. Why: no reviewer of it has read that commit.
   - `stopped`: go on at the first step of `- Stopped` that the record does not show as done.
