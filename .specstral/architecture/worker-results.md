@@ -1,6 +1,6 @@
 # Worker results
 
-`specstral result` also saves the result of each test writer, implementer, and checker of a unit, and gives the session a short status (I-010 D-05, M-050). It serves every run of these agents in `build`, `quick`, and `uat`, at both rigors, also in workspace mode. Why: their full texts were about 21,000 tokens of an average `build`.
+`specstral result` also saves the result of each test writer, implementer, and checker of a unit, and gives the session a short status (I-010 D-05, M-050). It serves every run of these agents in `build`, `quick`, and `uat`, at both rigors, also in workspace mode. Why: their full texts were about 21,000 tokens of an average `build`. The one that started such an agent lists its step and works from the list: the session, or the `review-lead` for its fix agents and its `test-writer` ([review lead](review-lead.md), M-053).
 
 What this file does not name is as in [review results](review-results.md), for example the exit codes, the redaction, and the hand-in of a returned text.
 

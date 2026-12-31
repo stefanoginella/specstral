@@ -93,10 +93,11 @@ Rigor sets how much process a milestone gets. It changes who does the work (mode
 | Who builds | the session orchestrates: one test writer, one implementer for all AC items (over 8 ACs: one per group of at most 8 AC items, in build order, one after another; M-041 D-14), one implementer per fix round (review, `uat`, a failed check, or red CI); a quick whose code change takes a handful of tool calls (one AC whose change edits one existing source file and its test), and a `design` or `spike` unit, stay with the session | the session orchestrates: test writer, implementer per task, verify agent (agent `checker`) |
 | AC tests | the test writer, first (the session, in a quick of a handful of tool calls) | the test writer, first |
 | Verify | the session runs the checks | the verify agent |
+| Who runs the review and its fix rounds ([review lead](review-lead.md)) | the `review-lead`; the session in a quick of a handful of tool calls, and in a `design` milestone | the `review-lead`; the session in a `design` milestone |
 | Review lenses | 1 combined lens agent; + a security lens on sensitive paths; + an agent instructions lens on a diff of prompts (`review.md` `## Lens selection`) | core + relevant lens agents (`review.md` `## Lens selection`) |
 | Merger (unit reviews with 2 or more findings that can be grouped, [finding groups](finding-groups.md)) | 1 per review step | 1 per review step |
 | Verifiers | 1 per High or Critical finding without confidence `high` | 1 per Medium+ finding; panel of 3 for High and Critical |
-| Agent role (`project-files.md` `## config.yaml`) | `lean`; `strict_deep` for the verifiers | `strict`; `strict_deep` for the security lens and the panels |
+| Agent role (`project-files.md` `## config.yaml`) | `lean`; `strict_deep` for the verifiers; `review_lead` for the lead | `strict`; `strict_deep` for the security lens and the panels; `review_lead` for the lead |
 
 Why `lean` orchestrates too (Q-017): a `lean` session that wrote the code itself filled its context (340k to 500k tokens in this repo's builds), and the fallback implementer never ran. One agent per sizeable part keeps each chain of work in one context and the session small; a change of a handful of tool calls costs less than a fresh context. The review stays a separate agent, because a fresh context finds what the author missed.
 

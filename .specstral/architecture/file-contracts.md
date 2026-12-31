@@ -77,7 +77,7 @@ Starting caps (tune with real use):
 
 A 12,000-char skill body (~3k tokens) stays inside the ~5k tokens of a skill that come back after compaction (`prompt-rules.md`).
 
-No cap: `CHANGELOG.md`, `.local/`. The files of `.local/results/`: [review results](review-results.md) `## Files`, [finding groups](finding-groups.md) `## State and files`, [worker results](worker-results.md) `## Files and state`.
+No cap: `CHANGELOG.md`, `.local/`. The files of `.local/results/`: [review results](review-results.md) `## Files`, [finding groups](finding-groups.md) `## State and files`, [worker results](worker-results.md) `## Files and state`, [review lead](review-lead.md) `## Files and state`.
 
 A milestone `report.md` that would pass its cap moves a section's detail to a sibling (`## Record siblings`); other files split or link.
 

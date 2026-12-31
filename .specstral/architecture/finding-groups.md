@@ -1,6 +1,6 @@
 # Finding groups
 
-The `merger` agent groups the findings of one review step that describe the same defect in other words, and `specstral result` saves the groups (I-010 D-06 and D-09, M-049). It serves the first reviews, the re-reviews, and the `uat` fix reviews of `build`, `quick`, and `uat`, at both rigors, also in workspace mode. Why: `result add` finds only exact repeats ([review results](review-results.md) `## Numbers and findings that come back`), so each reworded copy cost its own verifiers, or the session compared the texts by hand.
+The `merger` agent groups the findings of one review step that describe the same defect in other words, and `specstral result` saves the groups (I-010 D-06 and D-09, M-049). It serves the first reviews, the re-reviews, and the `uat` fix reviews of `build`, `quick`, and `uat`, at both rigors, also in workspace mode. Why: `result add` finds only exact repeats ([review results](review-results.md) `## Numbers and findings that come back`), so each reworded copy cost its own verifiers, or the session compared the texts by hand. "The session" in this file is the one who runs the review ([review lead](review-lead.md) `## Who runs the review`).
 
 ## Same defect
 
