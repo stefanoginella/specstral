@@ -4,12 +4,13 @@ import { writableProject } from '../context.ts';
 import { currentBranch, git, head, worktrees, type GitResult } from '../git.ts';
 import { CliError, refuse, usage } from '../issues.ts';
 import { Project, SLUG_MAX, findRoot, isSlug, type Unit } from '../project.ts';
-import { CONFIDENCES, LENS_SETS, METHOD_NAMES, NOT_ASKED, readGroups, readReview, readVote, splitOther, type Method, type Vote } from '../results/form.ts';
+import { LENS_SETS, METHOD_NAMES, NOT_ASKED, readGroups, readReview, readVote, splitOther, type Method, type Vote } from '../results/form.ts';
 import { ResultQuotes, checkAnswers, checkFindings, checkVote, type Miss } from '../results/quotes.ts';
 import { REVIEW_LEAD, readLead, type LeadKind } from '../results/lead.ts';
+import { reviewProblems } from '../results/lead-review.ts';
 import { clean, cleanLines } from '../results/redact.ts';
 import { resultsFolder } from '../results/folder.ts';
-import { Damaged, damagedRefusal, groupOf, groupProblem, groupsOf, isAsked, isId, isSecondTry, loadState, noteTry, othersOf, saveGroups, saveLead, saveReview, saveVote, saveWork, updateResults, type Finding, type Report, type Saved, type Source, type State } from '../results/state.ts';
+import { Damaged, damagedRefusal, groupOf, groupProblem, groupsOf, isAsked, isId, isSecondTry, loadState, marksOf, noteTry, othersOf, saveGroups, saveLead, saveReview, saveVote, saveWork, updateResults, type Finding, type Report, type Saved, type Source, type State } from '../results/state.ts';
 import { KINDS, WORK_AGENTS, cut, readWork, type Entry, type Kind, type Work, type WorkAgent } from '../results/work.ts';
 import { clientGit, clientGitNoFetch, readWorkspace, shellWord, type Workspace } from '../workspace.ts';
 
@@ -178,12 +179,22 @@ function addWork(project: Project, unit: Unit, step: string, agent: WorkAgent): 
   return `saved: ${agent} ${step}, failed: ${count('fail')}, open: ${count('open')}, to ask: ${count(...TO_ASK)}`;
 }
 
+function leadRefusal(problems: string[], record: string, complete: boolean): CliError {
+  const missing = complete ? `start each agent that has no saved result (one that gave none twice: a blocker "Agent: reviewer '<lens set>' (<step>): <text>" or "Agent: verifier (<step>): no result for F-##"), and ` : '';
+  return refusal('result-review', problems.length === 1 ? 'problem' : 'problems', problems, `${missing}correct ## Findings of ${record} (a row about a saved finding names its file, or starts its text with its bug class) or the field that a line names. Then run the same command again with the whole result on stdin. Never write a row, a result, or a lens for work that was not done.`);
+}
+
 function addLead(project: Project, unit: Unit, step: string): string {
   const read = readLead(readFileSync(0, 'utf8'));
   if ('problems' in read) throw formRefusal(read.problems);
   const lead = read.result;
   const source = { step, ...commits(project.root, readWorkspace(project)) };
-  updateResults(project, unit, (results) => saveLead(results, source, lead));
+  // The refusal is thrown, so that nothing is written.
+  updateResults(project, unit, (results) => {
+    const problems = reviewProblems(project, unit, results.state, lead);
+    if (problems.length > 0) throw leadRefusal(problems, project.rel(project.recordFile(unit)), lead.result === 'complete');
+    saveLead(results, source, lead);
+  });
   const count = (kind: LeadKind) => lead.entries.filter((e) => e.kind === kind).length;
   return `saved: ${REVIEW_LEAD} ${step}, ${lead.result}, fixed: ${lead.fixed.length}, blockers: ${count('blocker')}, to ask: ${count('to ask')}`;
 }
@@ -198,14 +209,13 @@ const wrongCitation = (wrong: string[]) => (wrong.length === 0 ? [] : [`wrong ci
 // confidence of its reports. The line of a main finding has the confidence and the mark of its whole group.
 function findingLine(state: State, f: Finding): string {
   const first = f.reports[0]!;
-  const group = groupOf(state, f);
-  const main = group[0]!;
-  const judged = main === f ? group : [f];
+  const main = groupOf(state, f)[0]!;
+  const { confidence, preExisting } = marksOf(state, f);
   return line(
     `finding: ${f.id}`,
     f.severity,
-    CONFIDENCES.find((c) => judged.some(({ reports }) => reports.some((r) => r.confidence === c)))!,
-    ...(judged.every(({ reports }) => reports[0]!.preExisting) ? ['pre-existing'] : []),
+    confidence,
+    ...(preExisting ? ['pre-existing'] : []),
     first.lens,
     first.location,
     `${f.bugClass}: ${first.description}`,

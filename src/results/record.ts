@@ -1,4 +1,8 @@
-import { findSection, type Doc } from '../markdown.ts';
+import { existsSync, readFileSync } from 'node:fs';
+import { findSection, parseDoc, type Doc } from '../markdown.ts';
+
+// The record as it is now, not from the cache of the project: the session can have added a row since.
+export const readRecord = (file: string): Doc | undefined => (existsSync(file) ? parseDoc(file, readFileSync(file, 'utf8')) : undefined);
 
 // The lines of a `##` section of a record, from which the numbers and the rows of saved findings are read
 // (.specstral/architecture/review-results.md ## Numbers and findings that come back): with the parts below

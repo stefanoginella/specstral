@@ -1,5 +1,5 @@
 import type { Issue } from '../issues.ts';
-import { splitRow } from '../markdown.ts';
+import { splitRow, type Doc } from '../markdown.ts';
 import type { Project, Unit } from '../project.ts';
 import { FolderRefusal } from './folder.ts';
 import { fileOf } from './quotes.ts';
@@ -34,6 +34,15 @@ function isAbout(row: string, { bugClass, reports }: Finding): boolean {
   return reports.some((r) => names(location, fileOf(r.location))) || (after.startsWith(bugClass) && !/^[\w-]/.test(after.slice(bugClass.length)));
 }
 
+export const findingRows = (record: Doc | undefined): string[] => (record ? recordLines(record, 'Findings').filter((l) => FINDING_ROW.test(l)) : []);
+export const idOf = (row: string): string => FINDING_ROW.exec(row)![1]!;
+
+// The row about a saved finding; undefined when it has none.
+export const rowAbout = (rows: string[], f: Finding): string | undefined => rows.find((row) => idOf(row) === f.id && isAbout(row, f));
+
+// True when the finding needs a row and has none.
+export const lacksRow = (rows: string[], f: Finding): boolean => f.severity !== 'Low' && rowAbout(rows, f) === undefined;
+
 // One warning per failed check of the newest checker result with no row of the lens checker that names it.
 function failedCheckIssues({ results }: State, unit: Unit, path: string, rows: string[]): Issue[] {
   const newest = results.findLast((r) => r.agent === 'checker');
@@ -63,13 +72,12 @@ export function rowIssues(project: Project, unit: Unit): Issue[] {
   if (state === undefined) return [];
   const file = project.recordFile(unit);
   const record = project.doc(file);
-  const rows = record ? recordLines(record, 'Findings').filter((l) => FINDING_ROW.test(l)) : [];
+  const rows = findingRows(record);
   const path = project.rel(file);
   const findings = state.findings.flatMap((f): Issue[] => {
-    const own = rows.filter((row) => FINDING_ROW.exec(row)![1] === f.id);
-    if (f.severity === 'Low' || own.some((row) => isAbout(row, f))) return [];
+    if (!lacksRow(rows, f)) return [];
     const print = `specstral result list ${unit.id} ${f.reports[0]!.step} prints its line.`;
-    if (own.length > 0) {
+    if (rows.some((row) => idOf(row) === f.id)) {
       return [{ level: 'error', path, rule: RULE, message: `the row ${f.id} in ## Findings is not about the saved finding ${f.id} (${f.severity}) of ${unit.id}: it names neither its file nor its bug class.`, next: `give the finding of that row the next free number, then add the row of the saved ${f.id}; ${print}` }];
     }
     return [{ level: 'error', path, rule: RULE, message: `the saved finding ${f.id} (${f.severity}) of ${unit.id} has no row in ## Findings${record ? '' : ', because this file does not exist'}.`, next: `add its row to ## Findings of ${path}, also when it is rejected; ${print}` }];

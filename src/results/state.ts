@@ -1,12 +1,11 @@
-import { existsSync, lstatSync, readFileSync } from 'node:fs';
+import { lstatSync, readFileSync } from 'node:fs';
 import { SEVERITIES, type Severity } from '../baseline/state.ts';
 import { CliError, refuse } from '../issues.ts';
-import { parseDoc } from '../markdown.ts';
 import { isSlug, type Project, type Unit } from '../project.ts';
 import { inResultsFolder, readResultsFolder, resultsFolder, writeWhole } from './folder.ts';
 import { CONFIDENCES, FINDING_ID, METHOD_NAMES, VERDICTS, type Block, type Groups, type Method, type Review, type Vote } from './form.ts';
 import { LEAD_KINDS, NAMED_LEAD_KINDS, RESULTS, REVIEW_LEAD, type Lead } from './lead.ts';
-import { recordLines } from './record.ts';
+import { readRecord, recordLines } from './record.ts';
 import { clean, cleanEntry, cleanLines, cleaned, passBefore } from './redact.ts';
 import { CHECK_KINDS, KINDS, NAMED_KINDS, WORK_AGENTS, cut, isLong, type Entry, type Given, type Work, type WorkAgent } from './work.ts';
 
@@ -110,7 +109,7 @@ export interface Results {
 }
 
 // The `agent` of a result.
-const reviewer = (lensSet: string) => `reviewer '${lensSet}'`;
+export const reviewer = (lensSet: string) => `reviewer '${lensSet}'`;
 const verifier = (finding: string, method: Method) => `verifier ${finding} ${method}`;
 const MERGER = 'merger';
 
@@ -136,7 +135,7 @@ const shape = <T>(checks: Record<keyof T, Check>): Check => (v) => typeof v === 
 // state. The command line and the form take only the known names.
 const LENS = '[A-Za-z0-9][A-Za-z0-9 /-]{0,39}';
 const matches = (form: string): Check => (v) => typeof v === 'string' && new RegExp(`^${form}$`).test(v);
-const isReviewer = matches(reviewer(LENS));
+export const isReviewer = matches(reviewer(LENS));
 const isReport = shape<Required<Report>>({
   step: isStep,
   agent: isReviewer,
@@ -215,6 +214,15 @@ export function othersOf(state: State, finding: Finding): Finding[] {
   return main === finding ? others : [];
 }
 
+// The highest confidence of the reports of a finding, and its mark; those of a main finding are of its whole group.
+export function marksOf(state: State, finding: Finding): Pick<Report, 'confidence' | 'preExisting'> {
+  const judged = [finding, ...othersOf(state, finding)];
+  return {
+    confidence: CONFIDENCES.find((c) => judged.some(({ reports }) => reports.some((r) => r.confidence === c)))!,
+    preExisting: judged.every(({ reports }) => reports[0]!.preExisting),
+  };
+}
+
 // Why a finding can be in no group of the step; undefined when it can.
 export function groupProblem({ findings }: State, step: string, id: string): string | undefined {
   const finding = findings.find((f) => f.id === id);
@@ -288,13 +296,11 @@ export const damagedRefusal = (state: Damaged): CliError => refuse('result-files
 
 const IN_RECORD = new RegExp(`(?<![\\w.-])${FINDING_ID}\\b`, 'g');
 
-// The highest number that the record names in ## Findings or ## Blockers. The file is read now, not
-// from the cache of the project: the session can have added a row since. A finding of another unit
+// The highest number that the record names in ## Findings or ## Blockers. A finding of another unit
 // (`M-001.F-12`) does not count.
 function highestInRecord(file: string): number {
-  if (!existsSync(file)) return 0;
-  const doc = parseDoc(file, readFileSync(file, 'utf8'));
-  const lines = ['Findings', 'Blockers'].flatMap((title) => recordLines(doc, title));
+  const doc = readRecord(file);
+  const lines = doc ? ['Findings', 'Blockers'].flatMap((title) => recordLines(doc, title)) : [];
   return Math.max(0, ...lines.flatMap((l) => [...l.matchAll(IN_RECORD)].map(([id]) => Number(id.slice(2)))));
 }
 
