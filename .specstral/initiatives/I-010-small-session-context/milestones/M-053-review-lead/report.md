@@ -16,7 +16,8 @@ One agent, `review-lead`, runs the whole review of a unit: it starts the reviewe
 - The review had 65 findings ([full texts and red runs](report-findings.md)): 8 lenses, 51 votes, 2 fix rounds. 57 are fixed (F-65 in `uat`), 3 rejected, and 5 listed. The review found that a decision of this build (D-15) made AC-03 weaker with no yes of the user: it is taken back (D-19, D-22).
 - Accepted changes of ACs and their tests: D-17 to D-21, and D-23.
 - In a headless `strict` build of the sample project, the main session stayed under 96k tokens, and the lead under 123k.
-- In `uat`: F-65 is fixed, and one interactive review ran (`report-evals.md` `## Manual checks`). Its first lead ended too early, and the 30-minute line was never due. The fix of the early end had 6 findings of its own (F-66 to F-71): 4 are fixed, F-70 is rejected, and F-71 is open for the user. A second interactive run has to prove the fix and the 30-minute line.
+- In `uat`, 2 interactive reviews ran (`report-evals.md` `## Manual checks`). In the first one, the lead ended too early, because its fix agent had ended its turn during a long test run. That is fixed, and the second run proves it: one lead, 43 minutes. The review of these fixes and F-65 gave F-66 to F-71: 5 are fixed, and F-70 is rejected.
+- Not seen in a live session: the update line in its exact words. The second run described it in other words, and the rule now asks for the line unchanged (bd2e853).
 - Before the release: the reached eval cases that did not run after the fixes (`report-evals.md` `## Runs`), and `/specstral:setup` in this repo for the `review_lead` line (D-16).
 
 ## Checklist
@@ -117,11 +118,7 @@ One agent, `review-lead`, runs the whole review of a unit: it starts the reviewe
 | F-68 | Medium | medium | no | correctness | plugin/agents/implementer.md:26 | regression: the shortened line lets more files answer a major HOW choice than before, such as a test or a vote file, so … | fixed in 79b56d6 |
 | F-69 | Medium | high | no | correctness | plugin/agents/reviewer.md:22 | missing-stop: the new wait has no time limit, so an agent whose background command hangs waits for ever, because it may … | fixed in 22e51d8 |
 | F-70 | Medium | medium | no | correctness | plugin/agents/reviewer.md:22 | edge-path: the wait ends only when the output shows the end, but a command that succeeds with no output, or that is … | rejected: plugin/agents/reviewer.md:22 asks for the end in the output, and the host writes an exit line there … |
-| F-71 | Medium | medium | no | correctness | plugin/agents/review-lead.md:31 | edge-path: the limit of an hour of a worker is as long as the one of the lead for a missing worker, which starts … | blocker |
-
-## Blockers
-
-- F-71: an agent waits at most an hour for its own hung command, and the lead at most an hour for a missing agent, but the hour of the lead starts earlier. In a headless session whose host moved the agent to the background, the lead can then start the same agent a second time in the same project folder, just before the first one reports. Found after the last fix round of `uat`, and confirmed by its verifier. The fix: a shorter limit for the command of an agent, for example 45 minutes, in the line `- Long commands:` of the six agent files, its test, and `.specstral/architecture/review-lead.md`
+| F-71 | Medium | medium | no | correctness | plugin/agents/review-lead.md:31 | edge-path: the limit of an hour of a worker is as long as the one of the lead for a missing worker, which starts … | fixed in bd2e853 |
 
 ## Decisions
 
@@ -170,10 +167,12 @@ Fix round 1 (628b413):
 ## UAT log
 
 - bug: F-65, a `complete` result was saved when only the `security` reviewer came after a fix → fixed in 3807270 (red: 5 failing: saved as `complete` with exit code 0)
-- bug: in the interactive check, the first review lead handed back with no saved result while its fix agent of round 2 still ran: that agent had ended its turn during its own test run in the background, and the host then ordered the lead to hand back → open: fixed in 5c1ed5e (red: 4 failing: no rule on long commands), 79b56d6, and 22e51d8; closed in text, and a second interactive run has to prove it
+- bug: in the interactive check, the first review lead handed back with no saved result while its fix agent of round 2 still ran: that agent had ended its turn during its own test run in the background, and the host then ordered the lead to hand back → fixed in 5c1ed5e (red: 4 failing: no rule on long commands), 79b56d6, 22e51d8, and bd2e853; proven by the second interactive run
+- bug: after 30 minutes, the session described the progress in its own words and did not show the line of `result progress` (AC-06) → fixed in bd2e853 (red: 1 failing: the rule does not ask for the line unchanged); closed in text, with no third interactive run
 
 ## Learnings
 
 - An exception to an approved AC is a weaker AC, also when it looks like a detail of the code. The build has to ask, not to write a decision (D-15, F-01).
 - An environment variable of the shell can change how Claude Code runs agents. The eval driver takes such variables out, and a prompt that waits for agents must work in both ways.
 - A check over the steps of a review needs a test for each way a unit gets there: a stop, a later `uat`, late code, a review without a lead. Most defects of the first review and all of the second were in one file, for these ways.
+- A prompt for an agent that waits needs four things: how to wait, when the wait ends, a limit, and a limit that fits the one of the agent above it. Each review round of `uat` found the next one missing.

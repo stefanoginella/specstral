@@ -55,6 +55,13 @@ The run of 2027-01-01 (the plugin at 75c230b), from the times and sizes in the s
 - The update line: the 30-minute command started with each lead and was stopped after it ended. No lead ran for 30 minutes, so no line was due, and this part of AC-06 is not proven yet.
 - The largest context: 164,978 tokens in the main session, 153,636 in the first lead, and 80,136 in the second. Both leads wrote their cache only for 1 hour.
 
+The second run of 2027-01-01 (the plugin at 22e51d8, a new project of the same state whose `npm test` takes 8 minutes), from its saved session, which the user allowed to read:
+
+- One lead ran the whole review in 43 minutes, with 2 fix rounds, and returned only its line: `complete`, 17 fixed, 2 blockers. The checker passed.
+- The host moved the long test runs to the background again. Each fix agent waited in the foreground, and no lead was ordered to hand back.
+- The update line: the command ended after 30 minutes, the session started it again, and stopped it 10 seconds after the lead had ended. But the session described the line in its own words, without the agents and the votes (fixed in bd2e853).
+- The largest context: 141,769 tokens in the main session, 177,774 in the lead. The lead wrote its cache only for 1 hour.
+
 ## Spend
 
 $150.33 of the $150 of D-14: $0.90 for the checks of T-01, $0.13 for the probe of the wait, $139.30 for the evals, and $10.00 for the manual check. The last 4 cases took it $0.33 over the limit: `uat-strict-bug` cost $3.86, and $1.63 in its run before.
