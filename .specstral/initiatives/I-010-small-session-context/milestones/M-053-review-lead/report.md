@@ -169,6 +169,7 @@ Fix round 1 (628b413):
 - bug: F-65, a `complete` result was saved when only the `security` reviewer came after a fix → fixed in 3807270 (red: 5 failing: saved as `complete` with exit code 0)
 - bug: in the interactive check, the first review lead handed back with no saved result while its fix agent of round 2 still ran: that agent had ended its turn during its own test run in the background, and the host then ordered the lead to hand back → fixed in 5c1ed5e (red: 4 failing: no rule on long commands), 79b56d6, 22e51d8, and bd2e853; proven by the second interactive run
 - bug: after 30 minutes, the session described the progress in its own words and did not show the line of `result progress` (AC-06) → fixed in bd2e853 (red: 1 failing: the rule does not ask for the line unchanged); closed in text, with no third interactive run
+- accepted: 2027-01-01
 
 ## Learnings
 

@@ -4,7 +4,7 @@ title: review lead
 type: feature
 rigor: strict
 uat: yes
-status: building
+status: done
 spec_hash: bc19de7c80b4cdd2acacaec2e8a79e1e2cc6bac34e0ae463c768366ea74efb4e
 ac_test_commits:
   - ebe3272e6d29ddcdab331a56176b4666e22eafdf ee3ab8f70b57
