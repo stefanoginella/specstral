@@ -202,7 +202,7 @@ test('the app-run line of the reviewer is equal in the verifier, checker, implem
   const real = Object.fromEntries(files.map((f) => [f, readFileSync(join(ROOT, 'plugin', f), 'utf8')]));
   const only = (files: Record<string, string>) => rules(files).filter((r) => r.endsWith('app-run'));
   assert.deepEqual(only(real), []);
-  assert.match(real['agents/reviewer.md'] ?? '', /^- App run: .*t=\$\(mktemp -d\) && trap 'rm -rf "\$t"' EXIT && export HOME="\$t" XDG_CONFIG_HOME="\$t\/\.config".*test "\$HOME" = "\$t" && \{ <command>; <command>; \}/m);
+  assert.match(real['agents/reviewer.md'] ?? '', /^- App run: .*t=\$\(mktemp -d "\$\{TMPDIR:-\/tmp\}\/specstral\.XXXXXX"\) && trap 'rm -rf "\$t"' EXIT && export HOME="\$t" XDG_CONFIG_HOME="\$t\/\.config".*test "\$HOME" = "\$t" && \{ <command>; <command>; \}/m);
   const changed = { ...real, 'agents/checker.md': (real['agents/checker.md'] ?? '').replace('XDG_CACHE_HOME="$t/.cache" ', '') };
   assert.deepEqual(only(changed), ['error app-run']);
   const master = { ...real, 'agents/reviewer.md': (real['agents/reviewer.md'] ?? '').replace('- App run: ', '- Run: ') };

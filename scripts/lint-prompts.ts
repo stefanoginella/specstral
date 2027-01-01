@@ -464,6 +464,7 @@ export function blockRevisionKey(text: string): string {
 // the block text raises its `<!-- specstral:block <n> -->` line by one and adds the key of the new text.
 export const BLOCK_REVISIONS: Record<number, string> = {
   2: '502eea15effb651756cdb821bd3041b66ae583a9e8b4d7ef15deecc8aaad89ea',
+  3: '9fab59b4a4692ae85ca4123ebcdcde3dc7afff5e28329170d7080051622aa18c',
 };
 
 const BLOCK_TEMPLATE = join('templates', 'agents-block.md');
