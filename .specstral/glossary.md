@@ -26,6 +26,8 @@
 
 **Checker**: the `strict` verify agent. It runs the real checks, the Definition of Done, and `specstral check`, and re-runs the AC tests at each recorded AC-test commit and sees them fail. _Avoid_: verifier.
 
+**Code map**: the saved result of the `explorer` of a unit, a file with the files to change, the tests and docs that the work touches, and how the parts work together. The test writer and the implementers start from it. _Avoid_: recon map (the areas of a baseline review), map line (of an AC test).
+
 **Coverage unit**: one area × one lens group of a baseline review, run by one lens agent, with a stable ID `<area path>#<group>`; `pending`, `covered`, `deferred`, or `not run`. _Avoid_: chunk, cell.
 
 **Core cases**: the eval cases with the tag `core`: one main path per command, the no-yes path of each human gate, the text and no-ask question forms, and each safety class. They run with every hub change, at the end of each milestone, and before each release.

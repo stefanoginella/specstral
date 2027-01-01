@@ -97,11 +97,7 @@ Room in the prompts (B-305): on 2026-12-22, `plugin/agents/implementer.md` was 1
 | M-049 | finding-merge | | | → spec.md | |
 | M-050 | worker-results | | | → spec.md | |
 | M-053 | review-lead | | | → spec.md | |
-| M-052 | code-explorer | feature | lean | The session reads less before its first agent: not only the code (about 28k tokens in an average `build`), but also project files, plugin rules, and command output that only an agent or a later step needs (D-17) | An `explorer` step in `build`, and in a quick with 4 or more ACs (D-08): a map of the code in a file, which the later briefs name, and a short return with the files to change and the open major technical choices; in `uat`, the implementer explores the code for its own fix; a list of what the session reads before its first agent and who needs each part, then each part is read only where it is needed, for example the review rules by the review lead. Out: the session start (the tools and the instructions that Claude Code loads, about 50k); a quick with 1 to 3 ACs; `plan` and `define` |
-
-## Open questions
-
-- M-052: Does the `explorer` run at the role `mechanical` or at the role of the unit, since it also names open major technical choices?
+| M-052 | code-explorer | | | → spec.md | |
 
 ## Decisions
 
