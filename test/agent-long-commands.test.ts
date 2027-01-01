@@ -46,12 +46,30 @@ test('M-053 F-67: each agent that runs commands starts a command of more than 10
   for (const file of FILES) assert.match(rule(file, '- Long commands:'), /\b(?:more than|over) 10 minutes\b[^.:]*\bin the background\b/, file);
 });
 
+// The time limit in minutes of the one sentence that holds every part.
+function limit(line: string, ...parts: RegExp[]): number {
+  const found = sentences(line).filter((s) => parts.every((part) => part.test(s)));
+  assert.equal(found.length, 1, `${found.length} sentences with ${parts.join(' ')} in:\n${line}`);
+  const time = /\b(?:(?:an|one|1) (hour)|(\d+) minutes)\b/.exec(found[0]!);
+  assert.ok(time, `no time limit in: ${found[0]}`);
+  return time[1] ? 60 : Number(time[2]);
+}
+
 // M-053 F-69: a command that hangs held its agent for ever, and the lead of an interactive session with it.
-test('M-053 F-69: each agent that runs commands waits at most an hour in total for a long command, then stops it and reports it as not run with the reason', () => {
+// M-053 F-71: with the limit of the lead for a missing agent, the lead could start a second agent beside the first.
+test('M-053 F-69: each agent that runs commands waits at most 45 minutes in total for a long command, then stops it and reports it as not run with the reason', () => {
   for (const file of FILES) {
     const line = rule(file, '- Long commands:');
-    says(line, /\b(?:an|one|1) hour\b|\b60 minutes\b/, /\b(?:in total|in all|altogether|whole)\b/);
+    assert.equal(limit(line, /\b(?:in total|in all|altogether|whole)\b/), 45, file);
     says(line, /\b(?:after|then)\b/i, /\bstop (?:it|(?:the|that) command)\b/, /\bnot run\b/, /\breason\b/);
+  }
+});
+
+test('M-053 F-71: the limit for a long command is shorter than the time after which the review lead counts a missing agent as one with no result', () => {
+  const lead = limit(rule('agents/review-lead.md', '- Waiting:'), /\bmissing\b/, /\bno result\b/);
+  for (const file of FILES) {
+    const command = limit(rule(file, '- Long commands:'), /\bnot run\b/);
+    assert.ok(command < lead, `${file}: ${command} minutes, the lead ${lead}`);
   }
 });
 
