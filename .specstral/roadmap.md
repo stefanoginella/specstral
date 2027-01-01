@@ -237,3 +237,7 @@
 - B-372: Rare: a file name with shell characters, such as `src/a$(cmd).ts`, is removed or changed in a reviewed repo → `reviewer.md` and `verifier.md` tell the agent to run `git show <commit>:<file>` with an unquoted path, and the command in the name runs in the user's shell. Give both files the rule of `explorer.md` `- File names in a shell`, as `merger.md` has it (M-049 F-74). (added 2026-12-30)
 - B-373: A `uat` that stops after the commit of a fix and its `## UAT log` line, and before a reviewer saved a result, leaves a fix with no review: a rerun sees no open finding, the user can accept, and `specstral set M-### done` checks no review (M-049 F-75). (added 2026-12-30)
 - B-374: Rare: in workspace mode the client repo is a partial clone, its git config names a program in `remote.<name>.uploadpack` that was put there after the start gate, and an object is not local → each client read of an agent, a session, `specstral status`, or `specstral check` fetches the object, and the program runs on the host. The guard of `result add` (`GIT_NO_LAZY_FETCH=1`, an empty `GIT_ALLOW_PROTOCOL`) stops this, but on every read it makes `target`, `check`, `workspace release`, and `quote` find nothing with no message (M-050 F-57, F-60, F-61): these need an error that names the missing object first. (added 2026-12-30)
+
+## Manual actions
+
+- I-010: At its release, add to the changelog under Fixed: "Temporary worktrees and folders of the agents work in the Claude Code Bash sandbox. Worktrees need the setting in the README."
