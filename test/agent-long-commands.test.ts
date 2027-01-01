@@ -10,7 +10,8 @@ import { ROOT, tempDir } from './helpers.ts';
 // with no saved result (.specstral/architecture/review-lead.md ## Agents of an agent). Only an interactive session
 // shows this, so no eval run can, and the test reads the two rules.
 
-const FILES = ['implementer', 'test-writer', 'checker', 'reviewer', 'verifier'].map((name) => `agents/${name}.md`);
+// M-053 F-66: the lead runs the real checks itself after a fix round, so it holds the line too.
+const FILES = ['implementer', 'test-writer', 'checker', 'reviewer', 'verifier', 'review-lead'].map((name) => `agents/${name}.md`);
 
 // The one line of a real plugin file that starts with the label.
 function rule(file: string, label: string): string {
@@ -30,6 +31,31 @@ test('M-053 uat: each agent that runs commands runs a long one in the foreground
     says(line, /\b[Nn]ever end your turn\b/, /\bwhile\b/, /\bin the background\b/);
     says(line, /^Why: /);
   }
+});
+
+// M-053 F-67: the host moves a command to the background before its limit, and its own text then asks for the end of the turn.
+test('M-053 F-67: each agent that runs commands waits in the foreground with short sleep loops for a command in the background, until it has ended, and never starts it again', () => {
+  for (const file of FILES) {
+    const line = rule(file, '- Long commands:');
+    says(line, /\bhost\b[^.]*\bmoved\b|\bmoved\b[^.]*\bhost\b/, /\bwait in the foreground\b/, /`sleep`/, /\bunder 2 minutes\b/, /\buntil\b[^.]*\bend(?:s|ed)?\b/);
+    says(line, /\bnever start it (?:again|twice|a second time)\b/);
+  }
+});
+
+test('M-053 F-67: each agent that runs commands starts a command of more than 10 minutes in the background', () => {
+  for (const file of FILES) assert.match(rule(file, '- Long commands:'), /\b(?:more than|over) 10 minutes\b[^.:]*\bin the background\b/, file);
+});
+
+test('M-053 F-66: the wait of the review lead for its own long command is an exception to the waiting rule of agents.md too', () => {
+  says(rule('agents/review-lead.md', '- Waiting:'), /\bexceptions?\b/, /`agents\.md`/, /\b(?:your|own)\b[^.:]*\bcommands?\b/);
+});
+
+// M-053 F-68: with "a file of the brief" in place of the list, a test or a vote file could answer a choice that the user never made.
+test('M-053 F-68: only the spec, the plan, the architecture, the constitution, and the request can answer a major HOW choice of the implementer', () => {
+  const sources = /^- A major HOW choice that (.*?): do not take it\./.exec(rule('agents/implementer.md', '- A major HOW choice'))?.[1] ?? '';
+  assert.deepEqual([...sources.matchAll(/`([^`]+)`/g)].map((m) => m[1]).sort(), ['<architecture>', '<constitution>', '<plan>', '<spec>'], sources);
+  assert.match(sources, /\bthe request\b/);
+  assert.doesNotMatch(sources, /\bbrief\b/);
 });
 
 test('M-053 uat: in an interactive session the review lead ends its turn only while one of its agents runs', () => {

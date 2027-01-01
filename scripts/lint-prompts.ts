@@ -316,7 +316,7 @@ function equalLineRules(pluginDir: string): Array<[prefix: string, master: strin
     ['- Variants:', join('agents', 'verifier.md'), ['reviewer.md', 'checker.md', 'test-writer.md', 'implementer.md'].map((n) => join('agents', n)), 'variants', { majority: true }],
     ['- Dry run:', join('agents', 'reviewer.md'), otherAgents(pluginDir, 'reviewer.md'), 'dry-run', { majority: true }],
     ['- Search scope:', join('agents', 'reviewer.md'), otherAgents(pluginDir, 'reviewer.md'), 'search-scope', { majority: true }],
-    ['- Long commands:', join('agents', 'reviewer.md'), ['implementer.md', 'test-writer.md', 'checker.md', 'verifier.md'].map((n) => join('agents', n)), 'long-commands', { majority: true }],
+    ['- Long commands:', join('agents', 'reviewer.md'), ['implementer.md', 'test-writer.md', 'checker.md', 'verifier.md', 'review-lead.md'].map((n) => join('agents', n)), 'long-commands', { majority: true }],
     ['- Line numbers:', join('agents', 'reviewer.md'), [join('agents', 'verifier.md')], 'line-numbers'],
     ['- Reads of an ad-hoc review:', join('agents', 'reviewer.md'), [join('agents', 'verifier.md')], 'adhoc-reads'],
     ['- History:', join('agents', 'implementer.md'), [join('agents', 'test-writer.md')], 'history'],
