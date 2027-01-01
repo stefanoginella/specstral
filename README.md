@@ -191,6 +191,20 @@ A read block in the Claude Code sandbox:
 
 With the sandbox on, Bash commands run in it, with its limits on writes and network too. The operating system blocks the `denyRead` paths for the commands that run in it and for their child processes, and Claude Code adds the paths of your `Read(...)` deny rules to that block. By default, Claude Code can retry a failed command outside the sandbox, in bypass mode with no prompt: `allowUnsandboxedCommands: false` turns the retry off, and in your user settings a project's `true` does not turn it back on. A command that matches `excludedCommands` still runs outside the sandbox. The sandbox does not stop the Read tool, so it goes with the deny rules above.
 
+### Git worktrees
+
+To check a fix or an older commit, the agents run it in a temporary git worktree in `.specstral/.local/tmp/`, and remove it after the run. The Claude Code sandbox blocks `git worktree add` with "Operation not permitted". An agent then works without the worktree, or asks to run the command outside the sandbox. To let it run, add this entry to your user settings:
+
+```json
+{
+  "sandbox": {
+    "excludedCommands": ["git worktree *"]
+  }
+}
+```
+
+These commands then run with no sandbox limits. The entry works only for a relative path with no `..`, the form that the agents use for your project. In [workspace mode](docs/workspace-mode.md), a worktree of the client repo needs another form of the command, which stays in the sandbox.
+
 ### Transcripts
 
 Claude Code keeps each session as a plain-text transcript: the file `~/.claude/projects/<project>/<session>.jsonl`, and a folder `<session>/` next to it with the transcripts of the agents that the session spawns (`subagents/`) and stored tool results (`tool-results/`). Together they hold every tool result, so a value that reaches the output stays there after the session ends. The `cleanupPeriodDays` setting sets how many days Claude Code keeps transcripts: 30 by default, 1 at least. `claude purge [path]` deletes the transcripts of a project. No command deletes the transcript of one session.
