@@ -16,7 +16,7 @@ One agent, `review-lead`, runs the whole review of a unit: it starts the reviewe
 - The review had 65 findings ([full texts and red runs](report-findings.md)): 8 lenses, 51 votes, 2 fix rounds. 57 are fixed (F-65 in `uat`), 3 rejected, and 5 listed. The review found that a decision of this build (D-15) made AC-03 weaker with no yes of the user: it is taken back (D-19, D-22).
 - Accepted changes of ACs and their tests: D-17 to D-21, and D-23.
 - In a headless `strict` build of the sample project, the main session stayed under 96k tokens, and the lead under 123k.
-- In `uat`: F-65 is fixed, and one interactive review ran (`report-evals.md` `## Manual checks`). Its first lead ended too early, and the 30-minute line was never due.
+- In `uat`: F-65 is fixed, and one interactive review ran (`report-evals.md` `## Manual checks`). Its first lead ended too early, and the 30-minute line was never due. The fix of the early end had 6 findings of its own (F-66 to F-71): 4 are fixed, F-70 is rejected, and F-71 is open for the user. A second interactive run has to prove the fix and the 30-minute line.
 - Before the release: the reached eval cases that did not run after the fixes (`report-evals.md` `## Runs`), and `/specstral:setup` in this repo for the `review_lead` line (D-16).
 
 ## Checklist
@@ -111,7 +111,17 @@ One agent, `review-lead`, runs the whole review of a unit: it starts the reviewe
 | F-62 | Medium | high | no | correctness | src/results/lead-review.ts:104 | edge-path: a finding that the user already accepted or put on the backlog makes a later lead's `complete` result … | fixed in d61aaac |
 | F-63 | Medium | high | no | spec/intent | plugin/references/review-lead.md:39 | ac-not-met: when the user goes on without a missing reviewer, the main session runs the rest of the review itself … | fixed in the close commit |
 | F-64 | Medium | medium | no | spec/intent | plugin/references/review-uat.md:12 | prompt-contradiction: in `uat`, two files give a different result for a finding that the user puts on the backlog at a … | fixed in d61aaac |
-| F-65 | Medium | high | no | correctness | src/results/lead-review.ts:169 | wrong-result: a fix whose `combined` re-review is missing is saved as `complete` when only the `security` reviewer of … | fixed in 3807270 (red: 5 failing: the result is saved as `complete` with exit code 0) |
+| F-65 | Medium | high | no | correctness | src/results/lead-review.ts:169 | wrong-result: a fix whose `combined` re-review is missing is saved as `complete` when only the `security` reviewer of … | fixed in 3807270 |
+| F-66 | Medium | medium | yes | correctness | plugin/agents/review-lead.md:30 | edge-path: the lead runs test suites itself after a fix round, but has no rule for its own long command, and … | fixed in 79b56d6 |
+| F-67 | Medium | medium | no | agent instructions | plugin/agents/implementer.md:31 | prompt-ambiguity: the new line forbids to end the turn when the host moved the command to the background, but does not … | fixed in 79b56d6 |
+| F-68 | Medium | medium | no | correctness | plugin/agents/implementer.md:26 | regression: the shortened line lets more files answer a major HOW choice than before, such as a test or a vote file, so … | fixed in 79b56d6 |
+| F-69 | Medium | high | no | correctness | plugin/agents/reviewer.md:22 | missing-stop: the new wait has no time limit, so an agent whose background command hangs waits for ever, because it may … | fixed in 22e51d8 |
+| F-70 | Medium | medium | no | correctness | plugin/agents/reviewer.md:22 | edge-path: the wait ends only when the output shows the end, but a command that succeeds with no output, or that is … | rejected: plugin/agents/reviewer.md:22 asks for the end in the output, and the host writes an exit line there … |
+| F-71 | Medium | medium | no | correctness | plugin/agents/review-lead.md:31 | edge-path: the limit of an hour of a worker is as long as the one of the lead for a missing worker, which starts … | blocker |
+
+## Blockers
+
+- F-71: an agent waits at most an hour for its own hung command, and the lead at most an hour for a missing agent, but the hour of the lead starts earlier. In a headless session whose host moved the agent to the background, the lead can then start the same agent a second time in the same project folder, just before the first one reports. Found after the last fix round of `uat`, and confirmed by its verifier. The fix: a shorter limit for the command of an agent, for example 45 minutes, in the line `- Long commands:` of the six agent files, its test, and `.specstral/architecture/review-lead.md`
 
 ## Decisions
 
@@ -160,7 +170,7 @@ Fix round 1 (628b413):
 ## UAT log
 
 - bug: F-65, a `complete` result was saved when only the `security` reviewer came after a fix → fixed in 3807270 (red: 5 failing: saved as `complete` with exit code 0)
-- bug: in the interactive check, the first review lead handed back with no saved result while its fix agent of round 2 still ran; a second lead finished the review, and no finding got lost → open: the cause is not known yet
+- bug: in the interactive check, the first review lead handed back with no saved result while its fix agent of round 2 still ran: that agent had ended its turn during its own test run in the background, and the host then ordered the lead to hand back → open: fixed in 5c1ed5e (red: 4 failing: no rule on long commands), 79b56d6, and 22e51d8; closed in text, and a second interactive run has to prove it
 
 ## Learnings
 
