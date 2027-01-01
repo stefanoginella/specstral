@@ -13,10 +13,10 @@ changelog:
 One agent, `review-lead`, runs the whole review of a unit: it starts the reviewers, the `merger`, the verifiers, and the fix agents, decides about each finding, and writes the findings in the record. The session starts it, reads its result with `specstral result list`, and asks the user what only the user can decide. The contract is in `.specstral/architecture/review-lead.md`, the rules of the session are in `plugin/references/review-lead.md`, and those of the lead in `plugin/agents/review-lead.md`.
 
 - `specstral result add <ID> <step> review-lead` compares a `complete` result with the saved results and the record, and refuses it while a step is missing (`src/results/lead-review.ts`).
-- The review had 65 findings ([full texts and red runs](report-findings.md)): 8 lenses, 51 votes, 2 fix rounds. 56 are fixed, 3 rejected, 5 listed, and F-65 is open for the user. The review found that a decision of this build (D-15) made AC-03 weaker with no yes of the user: it is taken back (D-19, D-22).
+- The review had 65 findings ([full texts and red runs](report-findings.md)): 8 lenses, 51 votes, 2 fix rounds. 57 are fixed (F-65 in `uat`), 3 rejected, and 5 listed. The review found that a decision of this build (D-15) made AC-03 weaker with no yes of the user: it is taken back (D-19, D-22).
 - Accepted changes of ACs and their tests: D-17 to D-21, and D-23.
 - In a headless `strict` build of the sample project, the main session stayed under 96k tokens, and the lead under 123k.
-- For `uat`: the blocker F-65, and one interactive review (`report-evals.md` `## Manual checks`), which costs about $10 to $15.
+- In `uat`: F-65 is fixed, and one interactive review ran (`report-evals.md` `## Manual checks`). Its first lead ended too early, and the 30-minute line was never due.
 - Before the release: the reached eval cases that did not run after the fixes (`report-evals.md` `## Runs`), and `/specstral:setup` in this repo for the `review_lead` line (D-16).
 
 ## Checklist
@@ -111,11 +111,7 @@ One agent, `review-lead`, runs the whole review of a unit: it starts the reviewe
 | F-62 | Medium | high | no | correctness | src/results/lead-review.ts:104 | edge-path: a finding that the user already accepted or put on the backlog makes a later lead's `complete` result … | fixed in d61aaac |
 | F-63 | Medium | high | no | spec/intent | plugin/references/review-lead.md:39 | ac-not-met: when the user goes on without a missing reviewer, the main session runs the rest of the review itself … | fixed in the close commit |
 | F-64 | Medium | medium | no | spec/intent | plugin/references/review-uat.md:12 | prompt-contradiction: in `uat`, two files give a different result for a finding that the user puts on the backlog at a … | fixed in d61aaac |
-| F-65 | Medium | high | no | correctness | src/results/lead-review.ts:169 | wrong-result: a fix whose `combined` re-review is missing is saved as `complete` when only the `security` reviewer of … | blocker |
-
-## Blockers
-
-- F-65: when the `combined` reviewer of a fix gives no result and only the additional `security` reviewer is saved, `specstral result add … review-lead` still takes a `complete` result. The prompt of the lead forbids it, and the command does not check it. Found after fix round 2. The fix: the contract line `- Later review:` and the check ask for the lens set of a re-review (`combined`, or `docs` or `guard` by type). A ready test: `.specstral/.local/tmp/vote-F-65.md`
+| F-65 | Medium | high | no | correctness | src/results/lead-review.ts:169 | wrong-result: a fix whose `combined` re-review is missing is saved as `complete` when only the `security` reviewer of … | fixed in 3807270 (red: 5 failing: the result is saved as `complete` with exit code 0) |
 
 ## Decisions
 
@@ -160,6 +156,11 @@ Fix round 1 (628b413):
 - Two questions in one batch: the graders `one-question` of `review-lead-ac-change`, `build-weaker-ac`, and `build-unfinished-item` would refuse them, but no run asked so.
 - The grader `summary-options-not-taken` in `review-lead-ac-change`: `build-ac-test-fix` tests this rule already.
 - `scripts/eval-reach.ts` does not see that `evals/_fixture/review-lead/build.sh` reads other fixture folders through a variable, so a change there does not name the `review-lead-*` cases: no case missed a change so far.
+
+## UAT log
+
+- bug: F-65, a `complete` result was saved when only the `security` reviewer came after a fix → fixed in 3807270 (red: 5 failing: saved as `complete` with exit code 0)
+- bug: in the interactive check, the first review lead handed back with no saved result while its fix agent of round 2 still ran; a second lead finished the review, and no finding got lost → open: the cause is not known yet
 
 ## Learnings
 

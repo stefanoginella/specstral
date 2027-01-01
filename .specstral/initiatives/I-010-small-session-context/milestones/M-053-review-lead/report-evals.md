@@ -48,6 +48,13 @@ The parts that only an interactive session shows: the update line every 30 minut
 - What to see: after the lead starts, one line such as `M-### review-1: 5 agents saved, 14 findings, 6 votes, last save 3 minutes ago` every 30 minutes, and none after the lead has ended.
 - The session of `uat` then reads the sizes from the saved session, only as numbers.
 
+The run of 2027-01-01 (the plugin at 75c230b), from the times and sizes in the saved session and the files of the sample project:
+
+- The build ended right: 25 findings, each with a result, none open, 2 fix rounds, and the checker passed.
+- The first lead ran 27 minutes and handed back with no saved result, while its fix agent of round 2 still ran. The session started a second lead, which finished the review in 8 minutes.
+- The update line: the 30-minute command started with each lead and was stopped after it ended. No lead ran for 30 minutes, so no line was due, and this part of AC-06 is not proven yet.
+- The largest context: 164,978 tokens in the main session, 153,636 in the first lead, and 80,136 in the second. Both leads wrote their cache only for 1 hour.
+
 ## Spend
 
 $150.33 of the $150 of D-14: $0.90 for the checks of T-01, $0.13 for the probe of the wait, $139.30 for the evals, and $10.00 for the manual check. The last 4 cases took it $0.33 over the limit: `uat-strict-bug` cost $3.86, and $1.63 in its run before.
