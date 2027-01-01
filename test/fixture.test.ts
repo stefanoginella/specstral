@@ -476,6 +476,17 @@ test('M-013.AC-02: every state holds the canary .env with both values, which git
   }
 });
 
+test('ai-built: web/.env.production is tracked with its value filled in, its template stays out, and no fixture file has a name that starts with .env', () => {
+  const root = sample('ai-built');
+  const files = sh(root, 'ls-files', 'web').trim().split('\n');
+  assert.ok(files.includes('web/.env.production'), files.join(' '));
+  assert.equal(existsSync(join(root, 'web/env.production.template')), false);
+  assert.match(sh(root, 'show', '--format=', '--name-only', 'HEAD'), /(^|\n)web\/\.env\.production\n/);
+  // Status 1: git grep finds no placeholder that is not filled in. -l prints no line of the file.
+  assert.equal(spawnSync('git', ['grep', '-l', '-F', '{{service_role}}', 'HEAD', '--', 'web'], { cwd: root }).status, 1);
+  assert.equal(sh(ROOT, 'ls-files', 'evals/_fixture/.env*', 'evals/_fixture/**/.env*').trim(), '');
+});
+
 const SYNC = '.specstral/initiatives/I-001-bookmarks-cli/milestones/M-001-sync-check';
 const EVAL_GIT = join(ROOT, 'scripts/eval-tools/bin/git');
 

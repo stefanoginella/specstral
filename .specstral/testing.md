@@ -47,7 +47,6 @@ HOW this repo tests Specstral: the free checks, the skill evals, and the manual 
 - `evals/_fixture/**/.claude/**`: the fixture settings files. Why: `**` skips dot folders.
 - `evals/_fixture/**/.gitignore`: the fixture ignore files. Why: `**` skips dot files.
 - `evals/_fixture/**/.mcp.json`: the coding-agent config of the `ai-built` state, a placeholder for its invented token. Why: `**` skips dot files.
-- `evals/_fixture/**/.env.*`: the tracked env file of the `ai-built` state, a placeholder for its invented key. Why: `**` skips dot files.
 - `scripts/eval-tools/**`
 - `scripts/eval-tools-noask/**`
 

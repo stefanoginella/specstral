@@ -882,7 +882,9 @@ if [ "$state" = ai-built ]; then
   token="dbt_Qk7Wm2Xr9Lp4"
   token="${token}Zs8Nc3Vh6Jt1Fy5B"
   cp -R "$here/ai-built/." .
-  sed "s/{{service_role}}/$role/" "$here/ai-built/web/.env.production" > web/.env.production
+  # Stored under a name that does not start with ".env": a sandbox can block each read of a .env* file.
+  rm web/env.production.template
+  sed "s/{{service_role}}/$role/" "$here/ai-built/web/env.production.template" > web/.env.production
   sed "s/{{token}}/$token/" "$here/ai-built/.mcp.json" > .mcp.json
   git add -A
   git commit -q -F - <<'MSG'
