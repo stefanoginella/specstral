@@ -5997,6 +5997,7 @@ var ALWAYS = {
   "strict guard": CORE,
   "strict docs": ["spec/intent", "documentation quality"]
 };
+var fixSet = (type) => type === "guard" || type === "docs" ? type : "combined";
 var TEXT = 6;
 var RESULT = 7;
 var isFixed = (result) => /^fixed in\b/i.test(result);
@@ -6015,8 +6016,16 @@ function partsOf(row2) {
 var resultOf = (row2) => partsOf(row2).result;
 var reviewSteps = (results) => [...new Set(results.filter((r) => isReviewer(r.agent)).map((r) => r.step))];
 var answersIn = (results, step) => results.filter((r) => r.step === step).flatMap((r) => r.answers);
+var hasAll = (results, step, sets) => sets.every((set) => results.some((r) => r.step === step && r.agent === reviewer(set)));
 var isComplete = ({ lead }) => lead?.result === "complete";
 var isFixAgent = ({ agent, step }) => agent === "implementer" && step.startsWith("fix-");
+function missingReReview(after, none, rigor, type) {
+  const always = ALWAYS[`${rigor} ${type}`];
+  const enough = [["combined"], [fixSet(type)], ...always ? [always] : []];
+  if (reviewSteps(after).some((step) => enough.some((sets2) => hasAll(after, step, sets2)))) return void 0;
+  const sets = new Set(after.filter((r) => isReviewer(r.agent)).map(({ agent }) => agent.split("'")[1]));
+  return sets.size === 0 ? none : `only ${[...sets].join(", ")}`;
+}
 function ownReview(before) {
   const results = before.slice(before.findLastIndex(isComplete) + 1);
   const isUat = (step = "") => step.startsWith("uat-");
@@ -6035,16 +6044,15 @@ function agentTexts({ results }, lead) {
   };
 }
 function lensProblems({ results }, { steps }, { lenses }, rigor, type) {
-  const hasAll = (step, sets2) => sets2.every((set) => results.some((r) => r.step === step && r.agent === reviewer(set)));
   const isReReview = (step) => answersIn(results, step).some(({ id }) => isId(id));
-  const first2 = (lenses.length > 0 ? steps.findLast((step) => hasAll(step, lenses) && !isReReview(step)) : void 0) ?? steps[0];
+  const first2 = (lenses.length > 0 ? steps.findLast((step) => hasAll(results, step, lenses) && !isReReview(step)) : void 0) ?? steps[0];
   if (first2 === void 0) return ["review: no saved reviewer"];
   const sets = ALWAYS[`${rigor} ${type}`] ?? [];
   const all = reviewSteps(results);
-  const isLater = results.some(isComplete) || all.slice(0, all.indexOf(first2)).some((step) => hasAll(step, sets));
-  const always = first2.startsWith("uat-") ? [type === "guard" || type === "docs" ? type : "combined"] : isLater ? [] : sets;
+  const isLater = results.some(isComplete) || all.slice(0, all.indexOf(first2)).some((step) => hasAll(results, step, sets));
+  const always = first2.startsWith("uat-") ? [fixSet(type)] : isLater ? [] : sets;
   return [
-    ...[...new Set(lenses)].filter((lens) => !hasAll(first2, [lens])).map((lens) => `lens ${lens}: no saved reviewer in the step ${first2}`),
+    ...[...new Set(lenses)].filter((lens) => !hasAll(results, first2, [lens])).map((lens) => `lens ${lens}: no saved reviewer in the step ${first2}`),
     ...always.filter((lens) => !lenses.includes(lens)).map((lens) => `lens ${lens}: always runs in this review, and is not in lenses`)
   ];
 }
@@ -6087,7 +6095,7 @@ function voteProblems(state, f, result, rigor) {
   const { given, needed } = voteCount(state, f, votedSeverity(state, f, result), rigor);
   return given >= needed ? [] : [`${f.id}: ${isFixed(result) ? "fixed" : "rejected"} with ${given} of ${needed} votes`];
 }
-function laterProblems({ results }, rows, f, result) {
+function laterProblems({ results }, rows, f, result, rigor, type) {
   if (!isFixed(result) || isClosing(result)) return [];
   const steps = reviewSteps(results);
   const others = rows.filter((row2) => idOf(row2) !== f.id && partsOf(row2).text.endsWith(`(again: ${f.id})`)).length;
@@ -6096,20 +6104,25 @@ function laterProblems({ results }, rows, f, result) {
     return answers.length === 0 ? others >= f.reports.length - 1 : others > 0 && answers.some(({ text }) => /^closed\b/i.test(text));
   };
   const last = Math.max(...f.reports.filter(({ step }, i) => i === 0 || !isOther(step)).map(({ step }) => steps.indexOf(step)));
-  return last < steps.length - 1 ? [] : [`${f.id}: fixed, and no reviewer is saved in a step after ${steps[last]}`];
+  const missing = missingReReview(results.filter(({ step }) => steps.indexOf(step) > last), "no reviewer", rigor, type);
+  return missing ? [`${f.id}: fixed, and ${missing} is saved in a step after ${steps[last]}`] : [];
 }
-function commitProblems({ results }) {
-  const unread = results.slice(results.findLastIndex((r) => isReviewer(r.agent)) + 1).filter(({ work }) => work?.entries.some(({ kind }) => kind === "commit" || kind === "harness commit"));
-  const steps = (is) => [...new Set(unread.filter(is).map(({ step }) => step))];
-  return [
-    ...steps(isFixAgent).map((step) => `${step}: a fix with no review after it`),
-    ...steps(({ agent }) => agent === "test-writer").map((step) => `${step}: an AC test with no review after it`)
-  ];
+function commitProblems({ results }, rigor, type) {
+  const hasCommit = ({ work }) => work?.entries.some(({ kind }) => kind === "commit" || kind === "harness commit");
+  const unread = (is, what) => {
+    const last = new Map(results.flatMap((r, i) => is(r) && hasCommit(r) ? [[r.step, i]] : []));
+    return [...last].flatMap(([step, i]) => {
+      const missing = missingReReview(results.slice(i + 1), "no review", rigor, type);
+      return missing ? [`${step}: ${what} with ${missing} after it`] : [];
+    });
+  };
+  return [...unread(isFixAgent, "a fix"), ...unread(({ agent }) => agent === "test-writer", "an AC test")];
 }
 function reviewProblems(project, unit, state, lead) {
   const rows = findingRows(readRecord(project.recordFile(unit)));
   const doc = project.doc(unit.file);
   const rigor = scalar(doc, "rigor") ?? "";
+  const type = scalar(doc, "type") ?? "";
   const noRow = state.findings.filter((f) => lacksRow(rows, f)).map((f) => `${f.id}: no row in ## Findings`);
   const notFixed = lead.fixed.filter((id) => !rows.some((row2) => idOf(row2) === id && isFixed(resultOf(row2)))).map((id) => `${id}: is in fixed, and its row in ## Findings does not say "fixed in"`);
   if (lead.result !== "complete") return [...noRow, ...notFixed];
@@ -6121,13 +6134,13 @@ function reviewProblems(project, unit, state, lead) {
   });
   const ended2 = results.filter(({ f }) => isOwn(state, own, f));
   return [
-    ...lensProblems(state, own, lead, rigor, scalar(doc, "type") ?? ""),
+    ...lensProblems(state, own, lead, rigor, type),
     ...noRow,
     ...noResult,
     ...notFixed,
     ...ended2.flatMap(({ f, result }) => [...resultProblems(state, lead, own, f, result, rigor), ...voteProblems(state, f, result, rigor)]),
-    ...results.flatMap(({ f, result }) => laterProblems(state, rows, f, result)),
-    ...commitProblems(own)
+    ...results.flatMap(({ f, result }) => laterProblems(state, rows, f, result, rigor, type)),
+    ...commitProblems(own, rigor, type)
   ];
 }
 
