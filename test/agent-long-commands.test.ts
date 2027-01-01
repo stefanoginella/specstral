@@ -46,6 +46,15 @@ test('M-053 F-67: each agent that runs commands starts a command of more than 10
   for (const file of FILES) assert.match(rule(file, '- Long commands:'), /\b(?:more than|over) 10 minutes\b[^.:]*\bin the background\b/, file);
 });
 
+// M-053 F-69: a command that hangs held its agent for ever, and the lead of an interactive session with it.
+test('M-053 F-69: each agent that runs commands waits at most an hour in total for a long command, then stops it and reports it as not run with the reason', () => {
+  for (const file of FILES) {
+    const line = rule(file, '- Long commands:');
+    says(line, /\b(?:an|one|1) hour\b|\b60 minutes\b/, /\b(?:in total|in all|altogether|whole)\b/);
+    says(line, /\b(?:after|then)\b/i, /\bstop (?:it|(?:the|that) command)\b/, /\bnot run\b/, /\breason\b/);
+  }
+});
+
 test('M-053 F-66: the wait of the review lead for its own long command is an exception to the waiting rule of agents.md too', () => {
   says(rule('agents/review-lead.md', '- Waiting:'), /\bexceptions?\b/, /`agents\.md`/, /\b(?:your|own)\b[^.:]*\bcommands?\b/);
 });
