@@ -7,7 +7,7 @@ import { blockRevision } from '../src/agents-block.ts';
 
 // Prompt rules of .specstral/architecture/prompt-rules.md, plugin-file caps of
 // .specstral/architecture/file-contracts.md ## Size caps, the user-only flags of
-// .specstral/architecture.md ## Codex-ready, equal review tables, and equal major HOW, app-run, secrets, workspace, workspace-writes, variants, dry-run, search-scope, and comments lines, and no shared run of 40 or more words outside them, and the recorded text of each block revision of templates/agents-block.md, for the files in plugin/;
+// .specstral/architecture.md ## Codex-ready, equal review tables, and equal major HOW, app-run, secrets, workspace, workspace-writes, variants, dry-run, search-scope, long-commands, and comments lines, and no shared run of 40 or more words outside them, and the recorded text of each block revision of templates/agents-block.md, for the files in plugin/;
 // the command list of the root README, the relative links of README.md and docs/, and the command rows of
 // docs/commands.md (.specstral/architecture.md ## Structure); the spec pointers of .specstral/architecture/, and no
 // shared run of 40 or more words between a .specstral/architecture/ file and a plugin .md file outside its allow list.
@@ -301,6 +301,7 @@ function otherAgents(pluginDir: string, master: string): string[] {
 // the "- Workspace writes:" line of build-workspace.md and the agents that write in the client repo (.specstral/architecture/workspace-flow.md ## Git in the client repo),
 // the "- Variants:" line of the agents that run changed code in a temporary worktree (.specstral/architecture/prompt-rules.md),
 // the "- Dry run:" and "- Search scope:" lines of each agent (.specstral/architecture/prompt-rules.md, Q-022),
+// the "- Long commands:" line of the agents that run commands (.specstral/architecture/review-lead.md ## Agents of an agent),
 // the "- Line numbers:" and "- Reads of an ad-hoc review:" lines of the reviewer and verifier agents,
 // the "- History:" line of the implementer and test-writer agents (.specstral/architecture/prompt-rules.md, M-035 B-153, B-238),
 // and the "- Comments:" line of build-rules.md and the agents that write code or tests (.specstral/architecture/prompt-rules.md, Q-038).
@@ -315,6 +316,7 @@ function equalLineRules(pluginDir: string): Array<[prefix: string, master: strin
     ['- Variants:', join('agents', 'verifier.md'), ['reviewer.md', 'checker.md', 'test-writer.md', 'implementer.md'].map((n) => join('agents', n)), 'variants', { majority: true }],
     ['- Dry run:', join('agents', 'reviewer.md'), otherAgents(pluginDir, 'reviewer.md'), 'dry-run', { majority: true }],
     ['- Search scope:', join('agents', 'reviewer.md'), otherAgents(pluginDir, 'reviewer.md'), 'search-scope', { majority: true }],
+    ['- Long commands:', join('agents', 'reviewer.md'), ['implementer.md', 'test-writer.md', 'checker.md', 'verifier.md'].map((n) => join('agents', n)), 'long-commands', { majority: true }],
     ['- Line numbers:', join('agents', 'reviewer.md'), [join('agents', 'verifier.md')], 'line-numbers'],
     ['- Reads of an ad-hoc review:', join('agents', 'reviewer.md'), [join('agents', 'verifier.md')], 'adhoc-reads'],
     ['- History:', join('agents', 'implementer.md'), [join('agents', 'test-writer.md')], 'history'],
