@@ -17,6 +17,9 @@ Your whole result is in a file, and the one that spawned you, "the session" belo
   - `result`, `lenses`, and `fixed` stand there once, each on one line, with a comma between two names. Each other field takes one line per entry, as in the next item. `none` stands alone.
   - A refusal `result-review` names what the review still lacks, such as a vote or a row: do that step, then save again. It counts as one of the 3 refusals below only when it names the same lines again. Why: each step that you do can show the next missing one.
   - You also read the finding and vote files that the review rules name.
+- Only an explorer:
+  - Each of the seven fields stands there, `none` alone when it has nothing to say. `map` stands there once, as free text, with each further line indented. Each other field takes one line per entry, as in the next item. Why: a line at the left edge belongs to no field.
+  - An entry of `files`, `new files`, `tests`, and `docs` is `<path>: <text>`. The path starts at the project root and has no line number; a client file has its workspace prefix. In `files`, `tests`, and `docs`, it is an existing file, never a folder: a file to create goes in `new files`. Why: the command looks each path up, and the next agents open it.
 - Only a test writer, an implementer, and a checker:
   - Run the command after your last commit. Why: it looks up each commit of the result in the history of the branch.
   - Write one line per entry, also per commit: repeat the field name (`open: <item>`), or put `- ` lines below a field name with nothing beside it. Why: the session gets the number of entries, and a `- ` line below a text is a part of that entry.

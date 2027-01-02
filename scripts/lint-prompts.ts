@@ -293,7 +293,7 @@ function otherAgents(pluginDir: string, master: string): string[] {
   return agentFiles(pluginDir).filter((file) => file !== join('agents', master));
 }
 
-// The "- Major HOW choice:" line of the define skill, build-rules.md, and the implementer agent (.specstral/architecture/define-build-uat.md ## define, .specstral/architecture/define-build-uat.md ## build),
+// The "- Major HOW choice:" line of the define skill, build-rules.md, and the implementer and explorer agents (.specstral/architecture/define-build-uat.md ## define, .specstral/architecture/define-build-uat.md ## build),
 // the "- App run:" line of every prompt that runs the project outside its test suite (.specstral/architecture/principles.md ## Safety),
 // the "- Secrets:" core line of the AGENTS.md block, start.md, and each agent, and the "- Secrets in a session:" line
 // of the AGENTS.md block and start.md only, which no agent file holds (.specstral/architecture/prompt-rules.md, M-035 D-01, D-04),
@@ -307,7 +307,7 @@ function otherAgents(pluginDir: string, master: string): string[] {
 // and the "- Comments:" line of build-rules.md and the agents that write code or tests (.specstral/architecture/prompt-rules.md, Q-038).
 function equalLineRules(pluginDir: string): Array<[prefix: string, master: string, copies: string[], rule: string, options?: { majority?: boolean }]> {
   return [
-    ['- Major HOW choice:', join('skills', 'define', 'SKILL.md'), [join('references', 'build-rules.md'), join('agents', 'implementer.md')], 'major-how'],
+    ['- Major HOW choice:', join('skills', 'define', 'SKILL.md'), [join('references', 'build-rules.md'), join('agents', 'implementer.md'), join('agents', 'explorer.md')], 'major-how'],
     ['- App run:', join('agents', 'reviewer.md'), ['verifier.md', 'checker.md', 'implementer.md', 'test-writer.md', 'review-lead.md'].map((n) => join('agents', n)).concat(join('references', 'visual-check.md'), join('references', 'build-rules.md'), join('references', 'review-adhoc.md')), 'app-run'],
     ['- Secrets:', join('templates', 'agents-block.md'), [join('references', 'start.md'), ...agentFiles(pluginDir)], 'secrets'],
     ['- Secrets in a session:', join('templates', 'agents-block.md'), [join('references', 'start.md')], 'secrets-session'],

@@ -29,13 +29,13 @@ A `defined` milestone turned into its checked work on the initiative branch (tes
 
 - `${CLAUDE_PLUGIN_ROOT}/references/start.md`, and run it with the milestone ID, or by its no-ID rule without one.
 - `${CLAUDE_PLUGIN_ROOT}/references/build-rules.md`: the order, the agents by rigor, and the rules of the work. Read it again when it is no longer in your context (after a compaction): it holds the test-first order.
-- `${CLAUDE_PLUGIN_ROOT}/references/close.md`
-- `${CLAUDE_PLUGIN_ROOT}/references/test-quality.md`, before the AC tests.
+- `${CLAUDE_PLUGIN_ROOT}/references/close.md`, before you close or stop for the user.
+- `${CLAUDE_PLUGIN_ROOT}/references/test-quality.md`, only when you write tests yourself.
 - `${CLAUDE_PLUGIN_ROOT}/references/agents.md`, before the first spawn.
 - `${CLAUDE_PLUGIN_ROOT}/references/design.md`, only for a `design` milestone.
 - `${CLAUDE_PLUGIN_ROOT}/references/visual-check.md`, only for a milestone that changes UI, before verify.
-- The milestone `spec.md`, `plan.md` (`strict`), and `report.md` (on a resume), the `## Summary` and `## Decisions` of the initiative `plan.md`, `constitution.md`, `architecture.md` (its area files only for the areas that this milestone touches), `testing.md`, and `AGENTS.md`.
-- Explore the code that the milestone changes before the first brief or change, so that each brief names the files it touches.
+- The milestone `spec.md`, `plan.md` (`strict`), and `report.md` (on a resume), and `AGENTS.md`.
+- The code that the milestone changes, `constitution.md`, `architecture.md` (only the area files that this milestone touches), `testing.md`, `glossary.md` when it exists, and the `## Summary` and `## Decisions` of the initiative `plan.md`: when the milestone has a code map, by `code-map.md` (none before the code is committed). Else before the first brief or change, so that each brief names the files it touches.
 
 ## Invariants
 

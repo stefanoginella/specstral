@@ -25,7 +25,7 @@ Good looks like: human actions only for what no automated check can see, often n
 - `${CLAUDE_PLUGIN_ROOT}/references/uat-done.md`, before the first message, only for a milestone that is or was `done` (`git log --oneline -G'^status: done' -- ':(glob).specstral/initiatives/*/milestones/M-###-*/spec.md'` prints a commit).
 - `${CLAUDE_PLUGIN_ROOT}/references/build-rules.md`, before the first message: the work rules.
 - `${CLAUDE_PLUGIN_ROOT}/references/close.md`
-- `${CLAUDE_PLUGIN_ROOT}/references/test-quality.md`, before the first fix.
+- `${CLAUDE_PLUGIN_ROOT}/references/test-quality.md`, when you write tests.
 - `${CLAUDE_PLUGIN_ROOT}/references/agents.md`, before the first spawn.
 - `${CLAUDE_PLUGIN_ROOT}/references/design.md`, only for a `design` milestone.
 - `${CLAUDE_PLUGIN_ROOT}/references/visual-check.md`, only for a fix that changes UI, before its verify.

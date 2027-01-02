@@ -4,19 +4,21 @@ import { writableProject } from '../context.ts';
 import { currentBranch, git, head, worktrees, type GitResult } from '../git.ts';
 import { CliError, refuse, usage } from '../issues.ts';
 import { Project, SLUG_MAX, findRoot, isSlug, type Unit } from '../project.ts';
+import { EXPLORER, MAP_KINDS, readCodeMap, type MapKind } from '../results/code-map.ts';
 import { LENS_SETS, METHOD_NAMES, NOT_ASKED, readGroups, readReview, readVote, splitOther, type Method, type Vote } from '../results/form.ts';
 import { ResultQuotes, checkAnswers, checkFindings, checkVote, type Miss } from '../results/quotes.ts';
 import { LEAD_KINDS, REVIEW_LEAD, readLead, type Lead, type LeadKind } from '../results/lead.ts';
 import { agentTexts, reviewProblems } from '../results/lead-review.ts';
 import { clean, cleanLines } from '../results/redact.ts';
 import { resultsFolder } from '../results/folder.ts';
-import { Damaged, damagedRefusal, groupOf, groupProblem, groupsOf, isAsked, isId, isSecondTry, loadDated, loadState, marksOf, noteTry, othersOf, saveGroups, saveLead, saveReview, saveVote, saveWork, updateResults, type Finding, type Report, type Saved, type Source, type State } from '../results/state.ts';
+import { Damaged, damagedRefusal, groupOf, groupProblem, groupsOf, isAsked, isId, isSecondTry, loadDated, loadState, marksOf, noteTry, othersOf, saveCodeMap, saveGroups, saveLead, saveReview, saveVote, saveWork, updateResults, type Finding, type Report, type Saved, type Source, type State } from '../results/state.ts';
 import { KINDS, WORK_AGENTS, cut, readWork, type Entry, type Kind, type Work, type WorkAgent } from '../results/work.ts';
-import { clientGit, clientGitNoFetch, readWorkspace, shellWord, type Workspace } from '../workspace.ts';
+import { clientGit, clientGitNoFetch, readWorkspace, shellWord, workspacePrefix, type Workspace } from '../workspace.ts';
 
 // `specstral result` (.specstral/architecture/review-results.md, finding-groups.md, worker-results.md,
-// review-lead.md): the result of a reviewer, a verifier, or the merger of a unit review, of the review lead that
-// runs it, or of a test writer, an implementer, or a checker, saved in files, with one short line for the session.
+// code-map.md, review-lead.md): the result of a reviewer, a verifier, or the merger of a unit review, of the review lead
+// that runs it, of a test writer, an implementer, or a checker, or of an explorer, saved in files, with one short line
+// for the session.
 
 // A refusal with one line per problem.
 function refusal(rule: string, what: string, problems: string[], next: string): CliError {
@@ -179,6 +181,17 @@ function addWork(project: Project, unit: Unit, step: string, agent: WorkAgent): 
   return `saved: ${agent} ${step}, failed: ${count('fail')}, open: ${count('open')}, to ask: ${count(...TO_ASK)}`;
 }
 
+function addCodeMap(project: Project, unit: Unit, step: string): string {
+  const ws = readWorkspace(project);
+  const client = ws !== undefined && clientDir(ws) !== undefined ? workspacePrefix(ws) : undefined;
+  const read = readCodeMap(readFileSync(0, 'utf8'), project.root, client);
+  if ('problems' in read) throw formRefusal(read.problems);
+  const source = { step, ...commits(project.root, ws) };
+  updateResults(project, unit, (results) => saveCodeMap(results, source, read.result));
+  const count = (kind: MapKind) => read.result.entries.filter((e) => e.kind === kind).length;
+  return `saved: ${EXPLORER} ${step}, files: ${count('file')}, to ask: ${count('major HOW choice')}`;
+}
+
 function leadRefusal(problems: string[], record: string, complete: boolean): CliError {
   const missing = complete ? `start each agent that has no saved result (when a reviewer or a verifier gave none twice: save "result: stopped" with that point under "to ask"), and ` : '';
   return refusal('result-review', problems.length === 1 ? 'problem' : 'problems', problems, `${missing}correct ## Findings of ${record} (a row about a saved finding names its file, or starts its text with its bug class) or the field that a line names. Then run the same command again with the whole result on stdin. Never write a row, a result, or a lens for work that was not done.`);
@@ -243,7 +256,7 @@ const isSessionCheck = ({ kind, name = '' }: Entry) => kind === 'pass' && /\bAC-
 // The kinds that stand in the list in full.
 const IN_FULL: readonly string[] = [...TO_ASK, 'to ask'];
 
-function entryLine({ kind, name, text }: Entry<Kind | LeadKind>): string {
+function entryLine({ kind, name, text }: Entry<Kind | MapKind | LeadKind>): string {
   const texts = name === undefined ? [text] : [name, text];
   const [first = '', ...rest] = IN_FULL.includes(kind) ? texts : texts.map(cut);
   return line(`${kind}: ${first}`, ...rest);
@@ -258,6 +271,15 @@ function workLines(id: string, { file, entries }: NonNullable<Saved['work']>): s
     return [...own.filter(isSessionCheck).map(entryLine), ...(own.length === 0 ? [] : [`${counted}: ${own.length}`])];
   };
   return [`full text: ${resultsFolder(id)}/${file}`, ...KINDS.flatMap(ofKind)];
+}
+
+// The block of an explorer. Only the agents need its test files and the text of `map`, and they read the file.
+function mapLines(id: string, { file, entries }: NonNullable<Saved['codeMap']>): string[] {
+  const ofKind = (kind: MapKind) => {
+    const own = entries.filter((e) => e.kind === kind);
+    return kind === 'tests' && own.length > 0 ? [`tests: ${own.length}`] : own.map(entryLine);
+  };
+  return [`full text: ${resultsFolder(id)}/${file}`, ...MAP_KINDS.flatMap(ofKind)];
 }
 
 // The block of a review lead, with each suggestion of the agents of its review that it does not have.
@@ -284,7 +306,7 @@ function stepLines(state: State, id: string, step: string, now: Pick<Source, 'he
   return [
     `results: ${id} ${step}`,
     ...results.map((r) => `agent: ${r.agent} at ${short(r.head)}${r.client === undefined ? '' : ` client ${short(r.client)}`}, later commit: ${r.head === now.head && r.client === now.client ? 'no' : 'yes'}`),
-    ...results.flatMap(({ work, lead }) => (work ? workLines(id, work) : lead ? leadLines(id, lead, agents!.suggestions) : [])),
+    ...results.flatMap(({ work, codeMap, lead }) => (work ? workLines(id, work) : codeMap ? mapLines(id, codeMap) : lead ? leadLines(id, lead, agents!.suggestions) : [])),
     ...state.findings.filter((f) => f.reports[0]!.step === step).map((f) => findingLine(state, f)),
     ...votes.map((v) => line(`vote: ${v.finding}`, v.method, v.verdict, v.severity, ...(v.test === undefined ? [] : [`test: ${v.test}`]))),
     ...results.flatMap((r) => r.answers.map((a) => line(`answer: ${a.id}`, a.text))),
@@ -334,6 +356,7 @@ const AGENTS = new Map([
   ['verifier', verifierArgs],
   ['merger', noArgs('merger', addGroups)],
   ...WORK_AGENTS.map((agent) => [agent, noArgs(agent, (project, unit, step) => addWork(project, unit, step, agent))] as const),
+  [EXPLORER, noArgs(EXPLORER, addCodeMap)],
   [REVIEW_LEAD, noArgs(REVIEW_LEAD, addLead)],
 ]);
 
@@ -386,7 +409,7 @@ function runProgress(argv: string[], cwd: string): string {
 function runAdd(argv: string[], cwd: string): string {
   const { positionals, checks } = parse(argv, ['checks']);
   const [id, step, agent, ...rest] = positionals;
-  if (id === undefined || step === undefined || agent === undefined) throw usage("result add needs <ID> <step>, then reviewer '<lens set>', verifier <F-##> <method>, merger, test-writer, implementer, checker, or review-lead.");
+  if (id === undefined || step === undefined || agent === undefined) throw usage("result add needs <ID> <step>, then reviewer '<lens set>', verifier <F-##> <method>, merger, test-writer, implementer, checker, explorer, or review-lead.");
   checkUnitStep(id, step);
   const argsOf = AGENTS.get(agent);
   if (!argsOf) throw usage(`"${clean(agent)}" is no agent of result add: ${[...AGENTS.keys()].join(', ')}.`);

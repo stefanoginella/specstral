@@ -26,7 +26,7 @@ const USAGE = `Usage:
   specstral result add <ID> <step> reviewer '<lens set>' [--checks F-##,F-##] < result
   specstral result add <ID> <step> verifier <F-##> <any|reproduce|trace|spec> < result
   specstral result add <ID> <step> merger < groups
-  specstral result add <ID> <step> <test-writer|implementer|checker|review-lead> < result
+  specstral result add <ID> <step> <test-writer|implementer|checker|explorer|review-lead> < result
   specstral result list <ID> <step>
   specstral result progress <ID>
   specstral target [<arg>]

@@ -2,6 +2,7 @@ import { lstatSync, readFileSync } from 'node:fs';
 import { SEVERITIES, type Severity } from '../baseline/state.ts';
 import { CliError, refuse } from '../issues.ts';
 import { isSlug, type Project, type Unit } from '../project.ts';
+import { EXPLORER, MAP_KINDS, PATH_KINDS, type CodeMap } from './code-map.ts';
 import { inResultsFolder, readResultsFolder, resultsFolder, writeWhole } from './folder.ts';
 import { CONFIDENCES, FINDING_ID, METHOD_NAMES, VERDICTS, type Block, type Groups, type Method, type Review, type Vote } from './form.ts';
 import { LEAD_KINDS, NAMED_LEAD_KINDS, RESULTS, REVIEW_LEAD, type Lead } from './lead.ts';
@@ -10,10 +11,10 @@ import { clean, cleanEntry, cleanLines, cleaned, passBefore } from './redact.ts'
 import { CHECK_KINDS, KINDS, NAMED_KINDS, WORK_AGENTS, cut, isLong, type Entry, type Given, type Work, type WorkAgent } from './work.ts';
 
 // The saved results of one unit (.specstral/architecture/review-results.md ## Numbers and findings
-// that come back, ## Files; finding-groups.md ## State and files; worker-results.md and review-lead.md
-// ## Files and state): state.json, which only the CLI reads, and one Markdown file per finding, per vote, and per
-// result of a test writer, an implementer, a checker, or a review lead, which the agents read. Each text is redacted
-// and escaped before it is stored, so the output of the state needs neither.
+// that come back, ## Files; finding-groups.md ## State and files; worker-results.md, code-map.md, and
+// review-lead.md ## Files and state): state.json, which only the CLI reads, and one Markdown file per finding, per vote,
+// and per result of a test writer, an implementer, a checker, an explorer, or a review lead, which the agents read. Each
+// text is redacted and escaped before it is stored, so the output of the state needs neither.
 
 const STATE = 'state.json';
 
@@ -53,7 +54,7 @@ export interface SavedVote {
 // The result of one agent, in the order in which they were saved.
 export interface Saved {
   step: string;
-  // `reviewer 'correctness'`, `verifier F-03 trace`, `merger`, `review-lead`, or one of WORK_AGENTS.
+  // `reviewer 'correctness'`, `verifier F-03 trace`, `merger`, `explorer`, `review-lead`, or one of WORK_AGENTS.
   agent: string;
   // The commits that were HEAD at the save: of the project, and of the client repo in workspace mode.
   head: string;
@@ -68,6 +69,8 @@ export interface Saved {
   groups?: string[][];
   // Only of the agents of WORK_AGENTS, and always there: the name of the file with the full text.
   work?: { file: string; entries: Entry[] };
+  // Only of an explorer, and always there.
+  codeMap?: { file: string } & Pick<CodeMap, 'entries'>;
   // Only of a review lead, and always there.
   lead?: { file: string } & Pick<Lead, 'result' | 'lenses' | 'fixed' | 'entries'>;
 }
@@ -171,7 +174,7 @@ const nameFits = ({ kind, name }: Entry<string>, named: readonly (string | undef
 const isEntry = (kinds: readonly string[], named: readonly (string | undefined)[]): Check => (v) => shape<Required<Entry>>({ kind: oneOf(kinds), name: optional(isText), text: isText })(v) && nameFits(v as Entry, named);
 const isSaved = shape<Required<Saved>>({
   step: isStep,
-  // Its form depends on the vote, the groups, the work, and the lead (agentFits).
+  // Its form depends on the vote, the groups, the work, the code map, and the lead (agentFits).
   agent: isText,
   head: (v) => v === 'none' || isCommit(v),
   client: optional(isCommit),
@@ -181,13 +184,15 @@ const isSaved = shape<Required<Saved>>({
   rotate: listOf(isText),
   vote: optional(isVote),
   groups: optional(listOf(listOf(isId))),
-  // The form of the two file names depends on the agent and the step (agentFits).
+  // The form of the three file names depends on the agent and the step (agentFits).
   work: optional(shape<NonNullable<Saved['work']>>({ file: isText, entries: listOf(isEntry(KINDS, NAMED_KINDS)) })),
+  codeMap: optional(shape<NonNullable<Saved['codeMap']>>({ file: isText, entries: listOf(isEntry(MAP_KINDS, PATH_KINDS)) })),
   lead: optional(shape<NonNullable<Saved['lead']>>({ file: isText, result: oneOf(RESULTS), lenses: listOf(matches(LENS)), fixed: listOf(isId), entries: listOf(isEntry(LEAD_KINDS, NAMED_LEAD_KINDS)) })),
 });
 const workFile = (agent: string, step: string, n: number) => `${agent}-${step}${n === 1 ? '' : `-${n}`}.md`;
 const isWorkFile = (agent: string, step: string) => matches(`${agent}-${step}(?:-(?:[2-9]|[1-9]\\d{1,5}))?\\.md`);
-function agentFits({ step, agent, vote, groups, work, lead }: Saved): boolean {
+function agentFits({ step, agent, vote, groups, work, codeMap, lead }: Saved): boolean {
+  if (codeMap) return agent === EXPLORER && vote === undefined && groups === undefined && work === undefined && lead === undefined && isWorkFile(agent, step)(codeMap.file);
   if (lead) return agent === REVIEW_LEAD && vote === undefined && groups === undefined && work === undefined && isWorkFile(agent, step)(lead.file);
   if (work) return oneOf(WORK_AGENTS)(agent) && vote === undefined && groups === undefined && isWorkFile(agent, step)(work.file);
   if (groups) return agent === MERGER && vote === undefined;
@@ -247,7 +252,7 @@ function idsFit({ findings, results }: State): boolean {
 }
 
 // The names of the files with a full text.
-const workFiles = ({ results }: State): string[] => results.flatMap(({ work, lead }) => [work, lead].flatMap((saved) => (saved ? [saved.file] : [])));
+const workFiles = ({ results }: State): string[] => results.flatMap(({ work, codeMap, lead }) => [work, codeMap, lead].flatMap((saved) => (saved ? [saved.file] : [])));
 
 function parseState(text: string): State | string {
   let data: Partial<State> | null;
@@ -504,6 +509,12 @@ function addWorkFile({ state, files }: Results, step: string, agent: string, tex
 export function saveWork(results: Results, source: Source, agent: WorkAgent, { entries, texts, rotate }: Work): void {
   const file = addWorkFile(results, source.step, agent, texts);
   results.state.results.push({ ...source, agent, again: [], answers: [], notRead: [], rotate: cleaned(rotate), work: { file, entries: entries.map(redactedEntry) } });
+}
+
+// Adds the code map of an explorer.
+export function saveCodeMap(results: Results, source: Source, { entries, texts, rotate }: CodeMap): void {
+  const file = addWorkFile(results, source.step, EXPLORER, texts);
+  results.state.results.push({ ...source, agent: EXPLORER, again: [], answers: [], notRead: [], rotate: cleaned(rotate), codeMap: { file, entries: entries.map(redactedEntry) } });
 }
 
 // Adds the result of a review lead.

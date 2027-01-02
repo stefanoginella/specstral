@@ -4,8 +4,8 @@ import { ROTATE, done, fixedOf, isNone, linesOf, rotateOf, valueOf, type Read } 
 // The reader of the result forms of the agents that do the work: ## Return of plugin/agents/test-writer.md,
 // implementer.md, and checker.md, with the rules and the problem lines of
 // .specstral/architecture/worker-results.md ## Forms, ## Refusals. As in form.ts, a text that has no place in
-// the form is a problem, and the caller redacts the texts and the problem lines. lead.ts reads its form with
-// readFields too.
+// the form is a problem, and the caller redacts the texts and the problem lines. lead.ts and code-map.ts read
+// their forms with readFields too.
 
 export const WORK_AGENTS = ['test-writer', 'implementer', 'checker'] as const;
 export type WorkAgent = (typeof WORK_AGENTS)[number];

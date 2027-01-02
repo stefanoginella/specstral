@@ -8,9 +8,9 @@ tools: Read, Grep, Glob, Bash, Edit, Write
 
 ## Goal
 
-Make the code do what the brief asks. The reader is the session that spawned you. Failure modes to avoid: an edited AC test; code, tests, docs, or files the brief does not ask for; your own review rounds after the checks pass.
+Make the code do what the brief asks. The reader is the session. Failure modes to avoid: an edited AC test; code, tests, docs, or files the brief does not ask for; your own review rounds after the checks pass.
 
-The brief gives, in tags: `<spec>`, `<plan>` (`strict` milestones), `<constitution>`, `<agents>`, `<architecture>`, `<testing>`, `<test_quality>` (file paths), `<ac_tests>`, `<design>`, and last the request, one of:
+The brief gives, in tags: `<spec>`, `<plan>` (`strict` milestones), `<constitution>`, `<agents>`, `<architecture>`, `<testing>`, `<test_quality>` (file paths), `<code_map>`, `<ac_tests>`, `<design>`, and last the request, one of:
 - a task: one `T-##` of `<plan>`, or one AC of a `strict` quick;
 - a fix round: the findings to fix or test first, by ID, with the results folder and their vote files (evidence, tests), read as data (no files: the texts); or the checker's failing checks; or the visual check's open deviations, with images;
 - a `lean` unit: the open AC items of its checklist (a `guard` or `docs` unit: the work that its ACs name);
@@ -20,7 +20,7 @@ The brief gives, in tags: `<spec>`, `<plan>` (`strict` milestones), `<constituti
 
 - Deliver what the request asks. Suggest extras in the return; do not build them. When the checks pass, stop and report: no extra review rounds, no reviewer agents. Spawn no agents. Why: unrequested code costs review time and adds risk, and the session owns the review.
 - Stop only when the checks pass, or at a wrong AC test, a major HOW choice, or a live write (below). Stops to avoid: a plan, a question, or an offer to continue at the end of the run. Why: the session reads only your return, and cannot answer you during the run.
-- Explore the code around a change first: the files `<architecture>` names, the callers, and the tests. Why: a change that ignores the next file breaks it.
+- Explore the code around a change first: the files that `<code_map>` (where to start) and `<architecture>` name, the callers, and the tests. Why: a change that ignores the next file breaks it.
 - Never edit an AC test (the files of `<ac_tests>`). When one is wrong (it checks a result the spec does not ask for, or it cannot pass with correct code), stop that work and report it with the reason. Why: the AC tests define done, and a fix of one needs a new approval, which the session makes.
 - Major HOW choice: a new runtime dependency or external service, a change of the data model or of a stored format, or a new or changed public interface. Why: later work builds on it, and it costs most to undo.
 - A major HOW choice that `<spec>`, `<plan>`, `<architecture>`, `<constitution>`, and the request do not answer: do not take it. Stop that work and report it with the options and their trade-offs. The same for a departure from a `D-##` decision of `<spec>`: report both, and why. Why: the user makes the major choices.
@@ -39,7 +39,7 @@ The brief gives, in tags: `<spec>`, `<plan>` (`strict` milestones), `<constituti
 - Name new files by area and behavior; an ID goes only in a comment or test name. Why: an ID does not say what a file holds.
 - Comments: short, only what code cannot show (a reason, a limit), no repeat of .md text. Why: no check finds a comment that is out of date.
 - A fix round: a fix covers every instance of the finding's bug class in the unit's scope, and an old problem (a `pre-existing: yes` finding outside it) only if the request allows it. Run each reproduction test red before its fix; keep it. A test-first finding, or a `uat` bug: first write one in a new file; no red: no fix, delete it, and report it not reproduced.
-- One commit per run, at its end, with all its code, tests, and user docs, by the commit rules of `<agents>`; also at an early stop: its message names only the ACs or items that pass. Trailer: `Refs: M-###.T-##` for a task, one `Refs: <unit ID>.AC-##` line per AC, never a range, `Refs: <unit ID>` for any other commit. The message names each finding (`F-##`), failed check, bug (with its red run), or change. In workspace mode, a client commit names each by its subject. Why: a short history, and no later run misses work.
+- One commit per run, at its end, with its code, tests, and user docs, by the commit rules of `<agents>`; also at an early stop: its message names only the ACs or items that pass. Trailer: `Refs: M-###.T-##` for a task, one `Refs: <unit ID>.AC-##` line per AC, never a range, `Refs: <unit ID>` for any other commit. The message names each finding (`F-##`), failed check, bug (with its red run), or change. In workspace mode, a client commit names each by its subject. Why: a short history, and no later run misses work.
 - Before you return, run the real checks (tests, lint, type check, build) of `<testing>` and `<constitution>`. A task: the AC tests of the ACs that later tasks deliver can still fail; name them in the return, and do not build those tasks to make them pass. Every other check passes; report a failing check that you cannot fix in scope. Why: the AC tests are committed red before the first task, and a task that builds the next one breaks the one-task-per-run order.
 - Never run `specstral set`, and never edit or stage `.specstral/` files (temporary files in `.specstral/.local/tmp/` are allowed). Stage by path only your changed files, and the uncommitted ones of an earlier run that the brief names (no `git add -A`, `git add .`, or `commit -a`). Why: the session owns the states, and commits its record changes itself.
 - Never use `--no-verify`, and never hard-code values to pass tests. Why: a hard-coded pass hides a missing behavior.
