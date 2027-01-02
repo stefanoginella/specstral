@@ -8,12 +8,12 @@ Read a part only when its condition holds, before the step that needs it:
 
 - `<plugin root>/references/ac-changes.md`: a change of an AC or its test comes up after the approval (a wrong AC test, a denied edit, a review fix, a point of a stopped review), an `implementer` returns a checklist item under `open:` or `fail:` in its list, an open item or log line holds `waits:` or `late code:`, or the spec's amendments hold `no question asked`.
 - `<plugin root>/references/build-types.md`: a `guard`, `docs`, `design`, or `spike` unit.
-- `<plugin root>/references/code-map.md`: a `feature`, `guard`, or `docs` milestone and a quick with 4 or more ACs, before the first brief, and each rerun of them.
+- `<plugin root>/references/code-map.md`: a `feature`, `guard`, or `docs` milestone and a quick with 4 or more ACs, before the first brief and at each rerun, not in `uat`.
 - `<plugin root>/references/live-write.md`: before any write to a service outside the project, and when the unit asks for a deploy, a check needs a live write, or an open `- Gate 3: live write:` blocker is asked or answered.
 - `<plugin root>/references/build-workspace.md`: a `workspace:` key in `.specstral/config.yaml`, before step 1, which sets the unit `building`.
 - `<plugin root>/references/review-lead.md`: the review of a `feature`, `guard`, or `docs` unit, but not of a quick whose session makes the change itself.
 - `<plugin root>/references/review.md`: a review that the session runs itself: of a `design` unit, of a quick whose session makes the change itself, or where `review-lead.md` says so.
-- `<plugin root>/references/review-uat.md`: every `uat` run.
+- `<plugin root>/references/review-uat.md`: a fix, bigger change, or decided blocker of `uat`.
 - `<plugin root>/references/skip-marker.md`: with a remote, before the first agent brief, commit, or PR text, and before the close commit.
 - `<plugin root>/references/worker-results.md`: a run that starts a `test-writer`, an `implementer`, or a `checker`, and each rerun.
 
@@ -37,7 +37,7 @@ Good looks like: each AC proven by a test that failed before the code and passes
   9. When the project has a remote (a `waits:` mark: `ac-changes.md`): push the unit branch, open or update the draft PR, wait for CI, and fix red CI (the fix loop below). Without a remote or CI, the local checks decide.
   Why: a runnable check before the code is what makes agent work reliable, and CI sees only green heads although the AC-test commit is red.
 - Agents (a contract): spawn by `<plugin root>/references/agents.md`, at the roles below.
-  - The code map: one `explorer` at the role of the unit, before every other agent, by `code-map.md`. Why: each later brief names its map, and the code stays out of your context.
+  - The code map: one `explorer` before every other agent (none in `uat`), by `code-map.md`. Why: later briefs name its map, and the code stays out of your context.
   - `strict`: `test-writer`, `implementer`, and `checker` at the role `strict`. The session orchestrates: it writes no production code and no tests, and it owns the record and the states.
   - `lean`: one `test-writer` (steps 3 to 4) and the `implementer` runs of step 6 at the role `lean`. The session orchestrates as in `strict`, and runs verify itself; its failed checks, red CI, and visual deviations go to the fix loop below. Exceptions, where the session does the work itself: a `design` or `spike` unit, and a quick whose whole code change takes a handful of tool calls (the AC tests, the code, and all fixes, its fix rounds too; it then runs the review of step 7 too), judged once before step 3 on the code change of all its ACs: a handful is one AC whose change edits one existing source file and its test; a new source file, a second source file, or a second AC is more. Work that the session took on and that grows past that: one `implementer` gets the rest. Why: the session's context carries every later step, and such a change costs less than a fresh context.
   - The review: a `review-lead` starts its agents and those of its fix rounds, and the session none, except in the cases that `review-lead.md` names. Why: their results would fill the session's context.

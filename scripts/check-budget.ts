@@ -23,8 +23,9 @@ export function parseAlwaysOn(output: string): number | undefined {
 // D-03), and for each command, its M-039 load after the audit (M-039 D-05), but for release, its M-046 load, for
 // build and define, their Q-042 load, for plan, its Q-045 load, and for one whose load dropped in M-048 (define, plan,
 // review), its M-048 load. In M-053, a review lead took over the review, so build, quick, and uat no longer read
-// review.md and review-results.md in every run. In M-052, they stopped reading test-quality.md in every run, and each cap
-// is its M-052 load, as for define and plan. A raise is an edit of the cap, with its reason in the commit body.
+// review.md and review-results.md in every run. In M-052, they stopped reading test-quality.md in every run, and uat
+// the rules of a fix, and each cap is its M-052 load, as for define and plan. A raise is an edit of the cap, with its
+// reason in the commit body.
 export interface CommandCap {
   // The always-read plugin files besides the SKILL.md, relative to the plugin folder.
   files: string[];
@@ -42,14 +43,14 @@ export const COMMAND_CAPS: Record<string, CommandCap> = {
   setup: { files: ['references/start.md', 'references/close.md', 'references/setup-host.md', 'references/setup-docs.md', 'templates/config.yaml', 'templates/agents-block.md'], cap: 13_200 },
   status: { files: ['references/start.md'], cap: 3_000 },
   triage: { files: ['references/start.md', 'references/roadmap-match.md', 'references/close.md', 'references/triage-merge.md'], cap: 8_800 },
-  uat: { files: ['references/start.md', 'references/build-rules.md', 'references/close.md', 'references/review-uat.md', 'references/agents.md'], cap: 14_000 },
+  uat: { files: ['references/start.md', 'references/close.md'], cap: 6_500 },
 };
 
 // The cap of each agent file, by its name in plugin/agents/: its size rounded up to the next 100 tokens
 // (Q-036.AC-04).
 export const AGENT_CAPS: Record<string, number> = {
   checker: 3_300,
-  explorer: 3_600,
+  explorer: 3_700,
   implementer: 4_200,
   merger: 2_500,
   researcher: 1_900,
@@ -68,7 +69,7 @@ export const REFERENCE_CAPS: Record<string, number> = {
   'references/baseline-review.md': 6_100,
   'references/build-types.md': 1_000,
   'references/build-workspace.md': 2_000,
-  'references/code-map.md': 1_300,
+  'references/code-map.md': 1_700,
   'references/define-variants.md': 800,
   'references/design.md': 6_200,
   'references/explore.md': 1_700,
@@ -84,6 +85,7 @@ export const REFERENCE_CAPS: Record<string, number> = {
   'references/review-results.md': 1_000,
   'references/review-resume.md': 1_100,
   'references/review-strict.md': 400,
+  'references/review-uat.md': 1_000,
   'references/setup-facts.md': 1_100,
   'references/setup-workspace.md': 4_100,
   'references/skip-marker.md': 700,

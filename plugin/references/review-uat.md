@@ -1,6 +1,6 @@
 # Review: uat fix
 
-The fix of the reported issues and its review, on top of `<plugin root>/references/review.md` for the one who runs that review, and the route of a bigger change. Read it before the first of either; `<plugin root>` is the folder that holds this `references/` folder.
+The fix of the reported issues and its review, on top of `<plugin root>/references/review.md` for the one who runs that review, the route of a bigger change, and the record of a decided blocker. Read it before the first of these; `<plugin root>` is the folder that holds this `references/` folder.
 
 ## Invariants
 
@@ -8,6 +8,8 @@ The fix of the reported issues and its review, on top of `<plugin root>/referenc
   - Its `<issues>`: each reported bug and change as `issue-1`, `issue-2`, in the words of its `## UAT log` line, for a change also its `D-##` and AC-test commit. A decided blocker to fix is an issue too, with its `F-##`.
   - After it, each `issue:` line gives the result of its log line. One that is still open after the last fix round stands only there: its log line stays `open`, and the session writes its `- Gate 3:` blocker.
   - A fix review that stopped in the middle: a new lead goes on with it, by the `- A rerun` line of `review-lead.md`. Why: the saved results hold what is done.
+- Fixes follow the build rules, AC tests too: one commit per fix round, whose body names each bug with its red run and each change. Why: `uat` is not a back door around the test-first rule.
+- The real checks, after the fixes and their review: by step 8 of `<plugin root>/references/build-rules.md`. `strict`: start a `checker` for them, in a step of its own by `worker-results.md`. `lean`: the session runs them. For `design`, the render check of `design.md`; for a fix that changes UI, the visual check of `visual-check.md`. Why: a fix can break what the build proved.
 - A `uat` fix: its `reviewer` and its `<diff>` are those of a re-review (`- Rounds:` there), and its request names each issue the fix closes, as `issue-1`, `issue-2`, and the checks that ran after the fix (each bug's reproduction test, red before the fix and green after). The names go in `--checks` too, and it answers each one by name, like a finding. Plus the `security` reviewer of the re-review rule of `<plugin root>/references/review.md`, when the fix diff touches a sensitive path. Then the same groups, verifiers, triage, and rounds. An issue that the reviewer calls closed in text, not proven: run its check, or the main session asks the user to run it; the main session gives the `## UAT log` line a result only after that run. Why: a fix diff is small, and the build review already covered the rest.
 - A decided blocker leaves `## Blockers`, and its `## Findings` result records the decision: `accepted: <reason>`, a `fixed in` result, or `listed, B-###`. Why: `## Blockers` holds only open blockers.
 - When a fix or change alters a user-visible entry, the main session updates the `changelog:` list in `report.md`. Why: `release` builds the changelog from it.

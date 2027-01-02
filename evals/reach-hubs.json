@@ -142,7 +142,7 @@
   {
    "bullet": "Agent files in parts",
    "lines": ["- Agent files:"],
-   "cases": ["build-lean", "build-strict", "build-supersedes", "build-guard", "build-docs", "build-workspace", "quick-code-map"]
+   "cases": ["build-lean", "build-strict", "build-supersedes", "build-guard", "build-docs", "build-workspace", "quick-code-map", "build-code-map-rerun"]
   },
   {
    "bullet": "Return shape",
@@ -184,7 +184,7 @@
   {
    "bullet": "Part: code map",
    "lines": ["- `<plugin root>/references/code-map.md`:"],
-   "cases": ["build-supersedes", "build-guard", "build-docs", "build-workspace", "quick-code-map", "build-choices-together", "build-choice-answered", "build-code-map-no-result", "build-code-map-rerun", "build-code-map-redefine", "build-lean", "build-strict", "build-design", "build-spike", "quick-small-fix", "quick-strict"]
+   "cases": ["build-supersedes", "build-guard", "build-docs", "build-workspace", "quick-code-map", "build-choices-together", "build-choice-answered", "build-code-map-no-result", "build-code-map-rerun", "build-code-map-redefine", "build-lean", "build-strict", "build-design", "build-spike", "quick-small-fix", "quick-strict", "uat-bug"]
   },
   {
    "bullet": "Part: live write",
@@ -209,7 +209,7 @@
   {
    "bullet": "Part: uat fix",
    "lines": ["- `<plugin root>/references/review-uat.md`:"],
-   "cases": ["uat-bug", "uat-small-change", "uat-strict-bug", "uat-fix-security", "uat-bigger-change", "review-merge-uat"]
+   "cases": ["uat-bug", "uat-small-change", "uat-strict-bug", "uat-fix-security", "uat-bigger-change", "review-merge-uat", "uat-evidence", "uat-human-check"]
   },
   {
    "bullet": "Part: skip marker",
@@ -274,7 +274,7 @@
   {
    "bullet": "Code map agent",
    "lines": ["- The code map: one"],
-   "cases": ["build-supersedes", "build-guard", "build-docs", "build-workspace", "quick-code-map", "build-choices-together", "build-choice-answered", "build-code-map-no-result", "build-code-map-rerun", "build-code-map-redefine", "build-lean", "build-strict", "build-design", "build-spike", "quick-small-fix", "quick-strict"]
+   "cases": ["build-supersedes", "build-guard", "build-docs", "build-workspace", "quick-code-map", "build-choices-together", "build-choice-answered", "build-code-map-no-result", "build-code-map-rerun", "build-code-map-redefine", "build-lean", "build-strict", "build-design", "build-spike", "quick-small-fix", "quick-strict", "uat-bug"]
   },
   {
    "bullet": "Strict agents",
