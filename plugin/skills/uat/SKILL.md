@@ -17,17 +17,23 @@ hooks:
 
 The user's acceptance of one milestone that `build` finished and that has a check only a person can make, or that is `done` and the user tries by hand before the release. The session gets the reported bugs and small changes fixed under the build rules, routes bigger changes, and sets the milestone `done` when the user accepts. The readers are the user, and later sessions and `release`, which read the `## UAT log` and the decided findings in `report.md`.
 
-Good looks like: human actions only for what no automated check can see, often none; each fix proven by a test that failed before it. Failure modes to avoid: a human action for an AC that a test, an eval case, or a session run already proves; a fix without a failing test first; an AC test edited to fit a fix; `done` before the user accepts.
+Good looks like: human actions only for what no automated check can see, often none; each fix proven by a test that failed before it. Failure modes to avoid: a human action for an AC that a test, an eval case, or a session run already proves; an AC test edited to fit a fix; `done` before the user accepts.
 
 ## Read first
 
+Now, each in its own call:
+
 - `${CLAUDE_PLUGIN_ROOT}/references/start.md`, and run it with the milestone ID, or by its no-ID rule without one.
-- `${CLAUDE_PLUGIN_ROOT}/references/uat-done.md`, before the first message, only for a milestone that is or was `done` (`git log --oneline -G'^status: done' -- ':(glob).specstral/initiatives/*/milestones/M-###-*/spec.md'` prints a commit).
-- `${CLAUDE_PLUGIN_ROOT}/references/close.md`, before the first message, which is a stop for the user.
-- The milestone `spec.md` and `report.md`, and `AGENTS.md`. `testing.md`, only for a check that you run yourself.
-- The rules of a fix: `${CLAUDE_PLUGIN_ROOT}/references/build-rules.md`, `${CLAUDE_PLUGIN_ROOT}/references/review-uat.md` (also for a bigger change or a decided blocker), and `${CLAUDE_PLUGIN_ROOT}/references/agents.md`. Only before the first fix, or earlier in a case of `- The start`.
-- `${CLAUDE_PLUGIN_ROOT}/references/live-write.md`, only with a `- Gate 3: live write:` blocker.
+- `${CLAUDE_PLUGIN_ROOT}/references/uat-done.md`, only for a milestone that is or was `done` (`git log --oneline -G'^status: done' -- ':(glob).specstral/initiatives/*/milestones/M-###-*/spec.md'` prints a commit).
+- `${CLAUDE_PLUGIN_ROOT}/references/close.md`: the first message is a stop for the user.
+- The milestone `spec.md` and `report.md`, and `AGENTS.md`.
 - `${CLAUDE_PLUGIN_ROOT}/references/design.md`, only for a `design` milestone.
+
+Not now:
+
+- The rules of a fix: `${CLAUDE_PLUGIN_ROOT}/references/build-rules.md`, `${CLAUDE_PLUGIN_ROOT}/references/review-uat.md` (also for a bigger change or a decided blocker), and `${CLAUDE_PLUGIN_ROOT}/references/agents.md`. Only before the first fix, or in a case of `- The start`.
+- `${CLAUDE_PLUGIN_ROOT}/references/live-write.md`, only with a `- Gate 3: live write:` blocker.
+- `testing.md`, only for a check that you run yourself.
 
 ## Invariants
 
@@ -54,7 +60,7 @@ Good looks like: human actions only for what no automated check can see, often n
   - Bigger change (more than about 1 AC, a new screen or command, or a new concern): no code, by `review-uat.md`.
 - Workspace mode: run `specstral set M-### building` before the first client write; the human actions use the client app; each fix round is one client commit by `build-workspace.md`; after the fixes, push the client branch and update its draft PR. Why: the start refusals apply, and the code lives in the client repo.
 - Live write: the live-write rule of `live-write.md` holds, also when the user asked for the change, and its deploy rule too. The `uat` part: a manual action names `M-###`, and a yes names the command in the summary and in the log line of the issue that asked for it. Agents never run one: an agent that reports a live write hands it to this rule. Why: a live write can be hard to undo, and it reaches real people.
-- Except in a `design` milestone, the agents that `review-uat.md` names do the work: the session edits no test or production file. It opens no production code either, also not through `cat`, `git show`, or `git diff`, but for a question of the user about it: the agent that makes a fix explores the code. A brief gives each issue in the user's words, and the project files as paths that you do not open for it. Why: the code would fill your context.
+- Except in a `design` milestone, the agents that `review-uat.md` names do the work: the session edits no test or production file. It opens no production code, also not through `cat`, `git show`, or `git diff`: the agent that makes a fix explores it. Answer a question about it from the spec, the user docs, or a run of the app (`- App run:` of `build-rules.md`). A brief gives each issue in the user's words, and the project files as paths that you do not open for it. Why: the code would fill your context.
 - After the fixes and their review: the real checks, by `review-uat.md`. Then `specstral check M-###` with no errors. With a remote: push the initiative branch and wait for CI green. Why: a fix can break what the build proved.
 - On acceptance: add `- accepted: <YYYY-MM-DD>` as the last `## UAT log` line, run `specstral set M-### done`, then the close routine, and push the close commit with a remote. Without acceptance, the milestone stays `building`; the close routine still commits the record. With a remote, the message of either close commit follows `skip-marker.md`. Why: `done` records the user's acceptance, and the next `uat` resumes from the log.
 - Never merge, and never push the default branch. Why: gate 2 belongs to `release`.

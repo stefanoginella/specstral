@@ -264,7 +264,7 @@
   {
    "bullet": "Order: push and CI",
    "lines": ["9. When the", "Why: a runnable"],
-   "cases": ["build-guard", "build-copy"]
+   "cases": ["build-guard", "build-copy", "build-lean", "build-strict", "build-supersedes", "build-docs", "build-workspace", "quick-code-map"]
   },
   {
    "bullet": "Agents contract",

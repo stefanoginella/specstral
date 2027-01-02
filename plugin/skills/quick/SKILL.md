@@ -29,16 +29,21 @@ Good looks like: a spec of one paragraph and at most 6 ACs that a test checks fr
 
 ## Read first
 
+Now, each in its own call:
+
 - `${CLAUDE_PLUGIN_ROOT}/references/start.md`, and run it with the `Q-###` when the input is one, else without an ID.
-- `${CLAUDE_PLUGIN_ROOT}/references/routing.md`, before the input.
+- `${CLAUDE_PLUGIN_ROOT}/references/routing.md` and `${CLAUDE_PLUGIN_ROOT}/references/roadmap-match.md`, before the input.
 - `${CLAUDE_PLUGIN_ROOT}/references/build-workspace.md` `## Quick`, with a `workspace:` key in `config.yaml`, before the routing.
-- `${CLAUDE_PLUGIN_ROOT}/references/interview.md`, when the interview runs.
-- `${CLAUDE_PLUGIN_ROOT}/references/build-rules.md`, before a build: after gate 1 (1 to 3 ACs), or at a resume from `defined` or `building`. Read it again after a compaction: it holds the test-first order and the stops to avoid.
-- `${CLAUDE_PLUGIN_ROOT}/references/close.md`, before a stop for the user (gate 1) and the close.
-- `${CLAUDE_PLUGIN_ROOT}/references/test-quality.md`, only when you write tests.
-- `${CLAUDE_PLUGIN_ROOT}/references/agents.md`, before the first spawn.
-- `AGENTS.md`, `constitution.md`, `architecture.md` (only the area files that this quick touches), `testing.md`, and `glossary.md` when it exists: before the routing, gate 1, or a build of 1 to 3 ACs. To build 4 or more ACs: these and the code by `code-map.md`.
-- `${CLAUDE_PLUGIN_ROOT}/references/roadmap-match.md`, with `routing.md`.
+- For a new idea, a `planned` quick, or a build of 1 to 3 ACs: `AGENTS.md`, `constitution.md`, `architecture.md` (only the area files that this quick touches), `testing.md`, and `glossary.md` when it exists.
+
+Not now: open each only at its step. Why: an early read fills your context in every later step.
+
+- To build 4 or more ACs (`Q-###` `defined` or `building`): the code, `constitution.md`, `architecture.md`, its area files, `testing.md`, and `glossary.md`. Do not open them; the explorer reads them. `code-map.md` names the later step of each.
+- `${CLAUDE_PLUGIN_ROOT}/references/interview.md`: when the interview runs.
+- `${CLAUDE_PLUGIN_ROOT}/references/build-rules.md`: before a build (after gate 1, or at a resume). Read it again after a compaction.
+- `${CLAUDE_PLUGIN_ROOT}/references/agents.md`: before the first spawn.
+- `${CLAUDE_PLUGIN_ROOT}/references/close.md`: when you stop for the user (gate 1), or at step 9.
+- `${CLAUDE_PLUGIN_ROOT}/references/test-quality.md`: only when you write tests.
 
 ## Invariants
 
@@ -55,7 +60,7 @@ Good looks like: a spec of one paragraph and at most 6 ACs that a test checks fr
   8. On yes: `specstral set Q-### defined --approve`, then commit `docs: define <title>` with the trailer `Refs: Q-###`. A quick of 1 to 3 ACs goes on with `build-rules.md`. A quick of 4 to 6 ACs stops here, with no AC test and no code, and ends in the summary form of `close.md`: its next command, `/specstral:quick Q-###` in a new session, builds it from `defined`. Why: its interview fills much of the context.
   9. Close: the Output items, `specstral set Q-### done`, the close routine, and a push of the close commit when a remote exists.
   A change that the user wants, also of a decision: make it and ask again. Without a yes (a no, or "not yet"): commit the `planned` file on the quick branch (`docs: draft <title>`), and the next command is `/specstral:quick Q-###`. While gate 1 waits on the user, the session ends in the waiting form of `close.md`. Why: the routing rules run before the ID, so a routed-away idea leaves nothing; the committed `planned` file is the resume point, and its rerun shows gate 1 again.
-- The quick branch starts from the default branch, and the quick changes only released work. Why: the default branch stays releasable, and unreleased initiative work is fixed in its own `uat` or a new milestone.
+- The quick branch starts from the default branch, and the quick changes only released work. Why: the default branch stays releasable.
 - Type: `feature` (default); `docs` (documentation only) or `guard` (lint, formatters, type checks, CI) have no AC tests and no `--ac-tests` record, and a `guard` quick proves its work with tool checks. Each AC of a `guard` quick names its tool check (`Check: npm run lint`); each AC of a `docs` quick names the doc and what a reader finds in it. Why: these types change no behavior that an AC test can see.
 - Run `specstral set Q-### defined --approve` only right after the user's yes, or for an accepted change of `ac-changes.md`. Edit `## Spec`, `title`, and `type` only before it, or for an amendment that it approves again; `rigor` changes only before it, or by the gate-3 rule of `routing.md`. Why: the approval hash covers them, and nothing else may create it.
 - Gate 3 (`build-rules.md`): each amendment, also one with no question, goes in `## Spec` `### Amendments`, as `- D-##: <change>` in the form of `ac-changes.md`. A hard routing rule that fails during the quick is gate 3 with the route of `routing.md`; a sensitive path found in a `lean` quick is gate 3 to rigor `strict` (`routing.md`). Why: a quick that grows needs planning, and the user decides the rigor.
@@ -66,7 +71,7 @@ Good looks like: a spec of one paragraph and at most 6 ACs that a test checks fr
 ## Output
 
 - `Q-###.md`: `## Spec`, `## Route`; then a closed `## Checklist` (one item per AC, `review`, `verify`), one `## AC tests` line per AC-test commit (`feature` only), and `## Findings`, `## Blockers`, `## Decisions`, `## Learnings` when they have content.
-- At close, the frontmatter `changelog:` list: one `"<Type>: <one line>"` item, written for the user, and the `Fixed:` items of `old-problems.md`. Type is one of `Added`, `Changed`, `Deprecated`, `Removed`, `Fixed`, `Security`; a breaking change is routed away, never released as a quick, because a quick skips the planning that a big change needs.
+- At close, the frontmatter `changelog:` list: one `"<Type>: <one line>"` item, written for the user, and the `Fixed:` items of `old-problems.md`. Type is one of `Added`, `Changed`, `Deprecated`, `Removed`, `Fixed`, `Security`; a breaking change is routed away (`routing.md`).
 - The draft PR body: the goal, then `## Testing` (the checks that ran), `## Risk`, and `## How to revert`.
 
 `Q-###.md` for example:
@@ -112,7 +117,7 @@ quick
 
 - A routed-away idea: the `Done when` items of `routing.md` are true, and the summary gives the route and the next command.
 - The first session of a quick of 4 to 6 ACs: its approval after the yes, its commit, nothing built.
-- A quick's build session: `specstral set Q-### defined --approve` ran only after the user's yes or for an accepted change, the `Done when` items of `build-rules.md` and its parts are true, the `changelog:` list is written, `specstral set Q-### done` succeeded, and the close routine is done. The quick is not released.
+- A quick's build session: `specstral set Q-### defined --approve` ran only after the user's yes or for an accepted change, the `Done when` items of `build-rules.md` and its parts are true, the `changelog:` list is written, `specstral set Q-### done` succeeded, and the close routine is done.
 - The summary gives the outcome first, then one line per change, without the record's text again, then the list and the last line of the `close.md` ending.
 
 ## Stop and ask when

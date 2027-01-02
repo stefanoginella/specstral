@@ -33,9 +33,9 @@ The form is the code map part of `plugin/agents/explorer.md` `## Return`. Each f
 | `new files` | `<path>: <why>` |
 | `tests` | `<path>: <what to use>`, an existing test file or helper |
 | `docs` | `<path>: <why>`, an existing project doc that the work touches: an area file, a user doc |
-| `major HOW choices` | one open choice with its options and their trade-offs |
+| `major HOW choices` | one open choice that fits the definition in that section and has more than one sensible option, with its options and their trade-offs |
 | `map` | free text on how the parts work together, given once; its further lines are indented |
-| `unknown` | what no file shows |
+| `unknown` | what no file shows, or a behavior that an AC leaves open, with the option that fits the spec best |
 
 - `none`, alone, is a value of each field, and gives no entry. The text of `map` can start with that word.
 - The path ends at the first colon with a space after it. It starts at the project root, has no line number, and can stand in backticks. A client file has the workspace prefix.
@@ -85,7 +85,7 @@ folder: .specstral/.local/results/M-001/
 
 The rules of the session: `plugin/references/code-map.md` `## Invariants`; of the agent: `plugin/agents/explorer.md`. The contracts:
 
-- The session asks all open major HOW choices of the list in one batch, before the AC tests, as gate-3 questions ([define, build, and uat](define-build-uat.md) `## build`). The explorer compares the ACs with the spec, the initiative decisions, `architecture.md`, its area files, and `constitution.md`, and reports no choice that one of them answers (M-052 D-04). An implementer still reports a choice that the explorer missed.
+- The session asks all open major HOW choices of the list in one batch, before the AC tests, as gate-3 questions ([define, build, and uat](define-build-uat.md) `## build`). The explorer compares the ACs with the spec, the initiative decisions, `architecture.md`, its area files, and `constitution.md`, and reports no choice that one of them answers (M-052 D-04). An implementer still reports a choice that the explorer missed. An `unknown` is a question in that batch only when a wrong guess would change what an AC promises. Why: each question stops an unattended build.
 - The brief of the test writer and of each implementer that the session starts for the unit names the file of the code map. No brief of a `review-lead`, a reviewer, a `merger`, a verifier, or a `checker` names it (M-052 D-02). Why: a reviewer that starts from the map looks where the map looks, and misses what the map missed.
 - Two explorers in a row with no result: the session explores the code itself, with no blocker, and the `verify` item and the last summary name it: `explorer skipped: no result twice` (M-052 D-06). Why: the work can go on without the user.
 - A rerun of a `building` unit uses the saved code map, also when later commits changed the code (M-052 D-07). A new explorer, in a new step, starts only when a define commit of the unit came after the commit of the map. Why: a new WHAT needs other files. An amendment during the build is no new define.
@@ -97,7 +97,7 @@ Who needs each part, and when the session of `build`, `quick`, and `uat` reads i
 
 | Part | Tokens | Who needs it | When the session reads it |
 |---|---|---|---|
-| Code and other files | 27,000 | the explorer, the test writer, the implementers | not before the code of the unit is committed |
+| Code and other files | 27,000 | the explorer, the test writer, the implementers | not before the code of the unit is committed; in `uat`, never |
 | Area files of `architecture/` | 10,200 | the explorer, the implementers | after the code, the ones whose facts the unit changed |
 | `architecture.md`, `glossary.md` | 2,400 | the explorer, the implementers | after the code, when the unit changed a fact of them |
 | `testing.md`, `constitution.md` | 4,900 | the agents, and the one who runs verify | `lean`: at verify; `strict`: only for a fact that the unit changed |
@@ -109,5 +109,5 @@ Who needs each part, and when the session of `build`, `quick`, and `uat` reads i
 | `test-quality.md` | 1,000 | the test writer, the implementers | only when it writes tests itself |
 | Agent files | 1,800 | the agents | only the parts on the brief and the return |
 
-- The rows on code and project files hold for a unit with a code map, and the row on code also in `uat`. The session can open one of these files for a point of the explorer that is not clear, or for a question of the user.
+- The rows on code and project files hold for a unit with a code map, and the row on code also in `uat`. In `build` and `quick`, the session can open one of these files for a point of the explorer that is not clear, or for a question of the user. In `uat`, it answers such a question from the spec, the user docs, or a run of the app.
 - `uat`, except of a `design` milestone: the first message comes without the rules of a fix, unless an open blocker or a stopped fix needs them. The session opens no production code, also for a fix.
