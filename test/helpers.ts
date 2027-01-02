@@ -716,6 +716,12 @@ export const DOCS = ['M-001', 'review-1', 'reviewer', 'docs'];
 // Writes the record of M-001 with these ## Findings rows and ## Blockers lines.
 export const leadRecord = (root: string, rows: string[], blockers: string[] = []): void => write(root, CART_REPORT, `---\nid: M-001\n---\n\n${reviewRecord(rows, blockers)}`);
 
+// The code map of an explorer (M-052, .specstral/architecture/code-map.md ## Form) of a project of reviewProject():
+// one file to change, and nothing else to say.
+export const MAP = ['M-001', 'explore-1', 'explorer'];
+export const mapResult = (fields: WorkFields = {}): string =>
+  workLines({ files: 'src/store.ts: save writes the whole file in place', 'new files': 'none', tests: 'none', docs: 'none', 'major HOW choices': 'none', map: 'src/store.ts holds the items in memory and in one file', unknown: 'none', ...fields });
+
 // Makes a commit on the current branch of the project and returns its full hash.
 export function workCommit(root: string, message = 'feat(cli): add the cart', file = 'src/cart.ts'): string {
   write(root, file, `// ${message}\n`);

@@ -29,8 +29,8 @@ const roundUp = (n: number): number => Math.ceil(n / 100) * 100;
 // Q-036.AC-04 (it supersedes AC-01 of M-040, Q-036 D-07): the sizes and caps of `node scripts/check-budget.ts`,
 // through its exports: its always-on step runs `claude plugin details`, which the `static` CI job checks and the test
 // shards cannot run (M-038 D-13). `researcher.md` and `explorer.md` hold a stop line and may pass their 1702287 size by
-// that line only. An agent file added after 1702287 has no size to compare with, so only its cap is checked
-// (M-049 D-13).
+// that line only, and the explorer also by its code map (M-052.AC-02). An agent file added after 1702287 has no size to
+// compare with, so only its cap is checked (M-049 D-13).
 
 // The size in tokens of each of the 7 agent files at 1702287.
 const BASE_AGENT_SIZES: Record<string, number> = {
@@ -65,7 +65,7 @@ test('Q-036.AC-04: the golden base copies of the 7 agent files have their 170228
   assert.deepEqual(sizes, BASE_AGENT_SIZES);
 });
 
-test('Q-036.AC-04: each of the 7 agent files of 1702287 is below its size there, researcher and explorer without their stop line, and the cap of each agent file, a later one too, equals its whole size rounded up to the next 100 tokens', () => {
+test('Q-036.AC-04: each of the 7 agent files of 1702287 is below its size there, researcher and explorer without their stop line, explorer also without its code map, and the cap of each agent file, a later one too, equals its whole size rounded up to the next 100 tokens', () => {
   const rows = budget.budgetRows(PLUGIN).filter((r) => r.name.startsWith('agents/'));
   const names = rows.map((r) => r.name);
   assert.deepEqual(AGENTS.map(agentPath).filter((f) => !names.includes(f)), [], 'an agent file of 1702287 has no row');
@@ -74,7 +74,8 @@ test('Q-036.AC-04: each of the 7 agent files of 1702287 is below its size there,
     .map((r) => {
       const agent = r.name.slice('agents/'.length, -'.md'.length);
       const text = readFileSync(join(PLUGIN, r.name), 'utf8');
-      const compared = STOP_LINE_AGENTS.includes(agent) ? budget.tokens(chars(text.replace(`${stopLine(agent)}\n`, () => ''))) : r.load;
+      const own = agent === 'explorer' ? withoutCodeMap(text).split('\n').filter((l) => !CODE_MAP.test(l)).join('\n') : text;
+      const compared = STOP_LINE_AGENTS.includes(agent) ? budget.tokens(chars(own.replace(`${stopLine(agent)}\n`, () => ''))) : r.load;
       return { ...r, compared, base: BASE_AGENT_SIZES[agent]! };
     })
     .filter((r) => !(r.compared < r.base))
@@ -748,8 +749,34 @@ const SAVE_SENTENCE = /(?:^|(?<= ))When [^\n]*?`specstral result add`[^\n]*?\.(?
 const SAVING = ['implementer', 'test-writer', 'checker'];
 const returnText = (text: string): string => /^## Return\n[\s\S]*?(?=^## )/m.exec(text)![0];
 
-// The agent file without these two agreed differences in its ## Return.
+// M-052.AC-02: the code map part of the explorer's ## Return, and its sentence on the command. The part starts at the
+// first paragraph that names the code map, and ends before the next paragraph of the 1702287 file.
+const CODE_MAP = /\bcode[ _]map\b/i;
+// The texts between blank lines; a fenced block is a part of one text.
+function paragraphs(section: string): string[] {
+  const out: string[][] = [[]];
+  let fenced = false;
+  for (const line of section.split('\n')) {
+    if (FENCE.test(line)) fenced = !fenced;
+    if (line === '' && !fenced) out.push([]);
+    else out.at(-1)!.push(line);
+  }
+  return out.filter((p) => p.length > 0).map((p) => p.join('\n'));
+}
+function withoutCodeMap(text: string): string {
+  const section = returnText(text);
+  const base = new Set(paragraphs(returnText(baseState().get(agentPath('explorer'))!)));
+  let inMap = false;
+  const kept = paragraphs(section).filter((p) => {
+    inMap = base.has(p) ? false : inMap || CODE_MAP.test(p);
+    return !inMap;
+  });
+  return text.replace(section, () => `${kept.join('\n\n').replace(SAVE_SENTENCE, '')}\n\n`);
+}
+
+// The agent file without these agreed differences in its ## Return.
 function withoutSaving(agent: string, text: string): string {
+  if (agent === 'explorer') return withoutCodeMap(text);
   if (!SAVING.includes(agent)) return text;
   const section = returnText(text);
   const checks = agent === 'implementer' ? section.replace(CHECK_LINES, () => `${CHECKS_LINE}\n`) : section;
@@ -774,6 +801,23 @@ test('M-050.AC-07: the keep check takes the new check lines and the sentence on 
   for (const [from, to] of [['live writes: none\n', ''], ['open: none\n', 'open: nothing\n'], ['`open:` names each item of the request that is not delivered, or `none`. ', ''], ['later: M-001.AC-03', 'later tests: M-001.AC-03']] as const) {
     assert.ok(changed.includes(from), from);
     assert.deepEqual(issues(changed.replace(from, to)), ['implementer: ## Return format'], from);
+  }
+});
+
+test('M-050.AC-07: the keep check takes the code map part of the explorer and its sentence on the command as agreed differences (M-052.AC-02), and still finds each other change of its ## Return', () => {
+  const file = agentPath('explorer');
+  const base = replacedBase().get(file)!;
+  const part = 'A `<code_map_request>`: the code map, in this form:\n\n```\nfiles: src/store.ts: save writes the file\nmap: the store holds the items\n```\n\nEach field takes `none`.\n\n';
+  const issues = (text: string) => keepIssues('explorer', base, withoutSaving('explorer', text));
+  const recon = 'A `<recon>` request: one line per area of the scope';
+  const changed = base.replace('## Return\n\n', `## Return\n\n${SAVE_RESULT}\n\n`).replace(recon, () => part + recon);
+  assert.ok(changed.includes(part) && changed.includes(SAVE_RESULT));
+  assert.deepEqual(issues(base), []);
+  assert.deepEqual(issues(changed), []);
+  assert.deepEqual(issues(base.replace('\n## Done when\n', () => `\n${part}## Done when\n`)), [], 'the part at the end');
+  for (const [from, to] of [['unknown: <group>: <what no file shows>\n', ''], ['No findings.', ''], [recon, 'A `<recon>` request: the areas'], ['One line per fact', 'A line per fact']] as const) {
+    assert.ok(changed.includes(from), from);
+    assert.deepEqual(issues(changed.replace(from, to)), ['explorer: ## Return format'], from);
   }
 });
 

@@ -53,8 +53,8 @@ test('M-037.AC-01: each command row counts every part that a core file of the ro
   const named = (name: string) => budget.budgetRows(PLUGIN).find((r) => r.name === name)?.files ?? [];
   assert.ok(named('quick').includes('references/roadmap-match-quick.md'), 'the quick row lacks roadmap-match-quick.md');
   assert.ok(named('plan').includes('references/roadmap-match-plan.md'), 'the plan row lacks roadmap-match-plan.md');
+  // review-uat.md is in no row: uat reads it only for a fix (M-052.AC-09, test/code-map-rules.test.ts).
   assert.ok(named('review').includes('references/review-adhoc.md'), 'the review row lacks review-adhoc.md');
-  assert.ok(named('uat').includes('references/review-uat.md'), 'the uat row lacks review-uat.md');
 });
 
 // A plugin with one skill `demo`: its Read first lists start.md (always) and design.md (on a condition); later.md

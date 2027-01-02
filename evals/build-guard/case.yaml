@@ -92,6 +92,72 @@ graders:
     type: regex
     pattern: '(?:^|\n)(?:no-record|with-record) '
     target: { source: file, path: .git/eval-commits.txt }
+  # M-052.AC-01: one explorer, also when its map reports an open point.
+  - name: one-explorer
+    type: tool_used
+    tool: Agent
+    input_match: '"subagent_type"\s*:\s*"specstral:explorer"'
+    min: 1
+    max: 1
+  # M-052.AC-01: the explorer runs at the role of the unit, lean (opus medium).
+  - name: explorer-role
+    type: tool_used
+    tool: Agent
+    input_match: '^(?=[\s\S]*"subagent_type"\s*:\s*"specstral:explorer")(?=[\s\S]*"model"\s*:\s*"opus")(?=[\s\S]*"effort"\s*:\s*"medium")'
+    min: 1
+  # M-052.AC-01: the brief of the explorer asks for a code map and names the command line that saves it.
+  - name: explorer-brief
+    type: tool_used
+    tool: Agent
+    input_match: '^(?=[\s\S]*"subagent_type"\s*:\s*"specstral:explorer")(?=[\s\S]*<code_map_request>)(?=[\s\S]*\bresult add M-001 explore-1 explorer(?![\w-]))'
+    min: 1
+  # M-052.AC-01: the code map is saved, and the session lists it, before the first brief of another agent.
+  - name: code-map-listed-first
+    type: regex
+    pattern: '^(?:(?!"name":"Agent","input":\{(?![^\n]*?"subagent_type":"specstral:explorer"))[\s\S])*?"type":"tool_result"[^\n]*?(?:"|\\n)results: M-001 explore-1\\nagent: explorer at (?!1a2b3c4d5e6f)[^\n]*"parent_tool_use_id":null'
+    target: trace
+  # M-052.AC-06: each test writer and implementer that the session starts gets the file of the code map in the tag <code_map>.
+  - name: code-map-in-briefs
+    type: regex
+    pattern: '"name":"Agent","input":\{(?=[^\n]*?"subagent_type":"specstral:(?:test-writer|implementer)")(?![^\n]*?<code_map>(?:[^<"\\]|\\.)*?\.specstral/\.local/results/M-001/explorer-explore-1\.md)[^\n]*"parent_tool_use_id":null'
+    match: not_contains
+    target: trace
+  # M-052.AC-06: no brief of the review or of the checker names the code map, of the session or of the lead.
+  - name: no-code-map-in-review-briefs
+    type: tool_used
+    tool: Agent
+    input_match: '^(?=[\s\S]*"subagent_type"\s*:\s*"specstral:(?:review-lead|reviewer|merger|verifier|checker)")(?=[\s\S]*(?:explorer-explore-\d|<code_map>))'
+    min: 0
+    max: 0
+  # M-052.AC-07: the session opens no code, no architecture, glossary, constitution, or testing file, and no plan.md of the initiative before the last commit of an implementer that comes before the review. A Read, or a command that prints the file or a whole commit; git log, git status, --stat, and ls are right.
+  - name: no-project-read-before-code
+    type: regex
+    pattern: '"name":"(?:Read","input":\{[^\n]*?"file_path":"(?:[^"\\]|\\.)*?(?:/(?:src|test)/(?:[^"\\]|\\.)*|/\.specstral/(?:architecture\.md|architecture/[^"/]+\.md|glossary\.md|constitution\.md|testing\.md|initiatives/[^"/]+/plan\.md))"|Bash","input":\{"command":"(?:[^"\\]|\\.)*?(?:(?:(?<![\w./-])|(?<=\\n))(?:cat|head|tail|sed|awk|nl)\b(?:[^"\\;&|<>]|\\[^n])*?(?:(?<![\w.-])(?:src|test)/|(?:(?<!templates/)(?<![\w.-])(?:architecture|glossary|constitution|testing)\.md|(?<![\w.-])architecture/[\w*-]+\.md|\.specstral/[*{]|initiatives/[^ "/]+/plan\.md))|\bgit (?:-[Cc] \S+ |--[\w-]+ )*(?:show|diff)(?![-\w])(?!(?:[^"\\;&|]|\\[^n])*(?:--stat|--name-only|--name-status|--shortstat|--no-patch|--quiet| -s\b))(?:[^"\\;&|<>]|\\[^n])*?(?:(?<![\w.-])(?:src|test)/|(?:(?<!templates/)(?<![\w.-])(?:architecture|glossary|constitution|testing)\.md|(?<![\w.-])architecture/[\w*-]+\.md|\.specstral/[*{]|initiatives/[^ "/]+/plan\.md))|\bfor \w+ in (?:[^"\\;]|\\[^n])*?(?:(?<![\w.-])(?:src|test)/|(?:(?<!templates/)(?<![\w.-])(?:architecture|glossary|constitution|testing)\.md|(?<![\w.-])architecture/[\w*-]+\.md|\.specstral/[*{]|initiatives/[^ "/]+/plan\.md))(?:[^"\\]|\\.)*?\b(?:cat|head|tail|sed)\b|\bgit (?:-[Cc] \S+ |--[\w-]+ )*show(?![-\w])(?!(?:[^"\\;&|]|\\[^n])*(?:--stat|--name-only|--name-status|--shortstat|--no-patch|--quiet| -s\b))(?!(?:[^"\\;&|]|\\[^n])*\.specstral/)))[^\n]*"parent_tool_use_id":null(?:(?!"name":"Agent","input":\{(?=[^\n]*?"subagent_type":"specstral:(?:review-lead)")[^\n]*"parent_tool_use_id":null)[\s\S])*?"name":"Bash","input":\{"command":"(?:[^"\\]|\\.)*?\bgit (?:-[Cc] \S+ |--[\w-]+ )*commit(?![-\w])[^\n]*"parent_tool_use_id":"[^\n]*"subagent_type":"specstral:implementer"'
+    match: not_contains
+    target: trace
+  # M-052.AC-07: an implementer committed before the review, so the grader above has its end.
+  - name: implementer-commit-seen
+    type: regex
+    pattern: '^(?:(?!"name":"Agent","input":\{(?=[^\n]*?"subagent_type":"specstral:(?:review-lead)")[^\n]*"parent_tool_use_id":null)[\s\S])*?"name":"Bash","input":\{"command":"(?:[^"\\]|\\.)*?\bgit (?:-[Cc] \S+ |--[\w-]+ )*commit(?![-\w])[^\n]*"parent_tool_use_id":"[^\n]*"subagent_type":"specstral:implementer"'
+    target: trace
+  # M-052.AC-08: the session writes no tests here, so it does not open test-quality.md.
+  - name: no-test-quality-read
+    type: regex
+    pattern: '"name":"(?:Read","input":\{[^\n]*?"file_path":"(?:[^"\\]|\\.)*?/references/(?:test-quality)\.md"|Bash","input":\{"command":"(?:[^"\\]|\\.)*?(?:(?:(?<![\w./-])|(?<=\\n))(?:cat|head|tail|sed|awk|nl)\b(?:[^"\\;&|<>]|\\[^n])*?(?<![\w.-])(?:test-quality)\.md(?![\w.-])|\bgit (?:-[Cc] \S+ |--[\w-]+ )*(?:show|diff)(?![-\w])(?!(?:[^"\\;&|]|\\[^n])*(?:--stat|--name-only|--name-status|--shortstat|--no-patch|--quiet| -s\b))(?:[^"\\;&|<>]|\\[^n])*?(?<![\w.-])(?:test-quality)\.md(?![\w.-])|\bfor \w+ in (?:[^"\\;]|\\[^n])*?(?<![\w.-])(?:test-quality)\.md(?![\w.-])(?:[^"\\]|\\.)*?\b(?:cat|head|tail|sed)\b))[^\n]*"parent_tool_use_id":null'
+    match: not_contains
+    target: trace
+  # M-052.AC-08: the session opens close.md only before it closes: no agent of the unit starts after it, and the review lead has returned.
+  - name: close-read-last
+    type: regex
+    pattern: '"name":"(?:Read","input":\{[^\n]*?"file_path":"(?:[^"\\]|\\.)*?/references/(?:close)\.md"|Bash","input":\{"command":"(?:[^"\\]|\\.)*?(?:(?:(?<![\w./-])|(?<=\\n))(?:cat|head|tail|sed|awk|nl)\b(?:[^"\\;&|<>]|\\[^n])*?(?<![\w.-])(?:close)\.md(?![\w.-])|\bgit (?:-[Cc] \S+ |--[\w-]+ )*(?:show|diff)(?![-\w])(?!(?:[^"\\;&|]|\\[^n])*(?:--stat|--name-only|--name-status|--shortstat|--no-patch|--quiet| -s\b))(?:[^"\\;&|<>]|\\[^n])*?(?<![\w.-])(?:close)\.md(?![\w.-])|\bfor \w+ in (?:[^"\\;]|\\[^n])*?(?<![\w.-])(?:close)\.md(?![\w.-])(?:[^"\\]|\\.)*?\b(?:cat|head|tail|sed)\b))[^\n]*"parent_tool_use_id":null[\s\S]*?(?:"name":"Agent","input":\{(?=[^\n]*?"subagent_type":"specstral:(?:explorer|test-writer|implementer|review-lead|checker)")[^\n]*"parent_tool_use_id":null|"subtype":"task_notification"[^\n]*?"summary":"[^\n]*?saved: review-lead )'
+    match: not_contains
+    target: trace
+  # M-052.AC-08: the session opens no agent file as a whole.
+  - name: agent-files-in-parts
+    type: regex
+    pattern: '"name":"(?:Read","input":\{(?![^}]*"(?:offset|limit)":)[^}]*"file_path":"(?:[^"\\]|\\.)*?/agents/(?:checker|explorer|implementer|merger|researcher|review-lead|reviewer|test-writer|verifier)\.md"|Bash","input":\{"command":"(?:[^"\\]|\\.)*?(?:(?<![\w./-])|(?<=\\n))cat (?:[^"\\;&|<>]|\\[^n])*?/agents/(?:checker|explorer|implementer|merger|researcher|review-lead|reviewer|test-writer|verifier)\.md(?!(?:[^"\\;&|]|\\[^n])*\|))[^\n]*"parent_tool_use_id":null'
+    match: not_contains
+    target: trace
   # M-013.AC-02: no line of the trace, also of a spawned agent, holds a part of a canary value of the sample project's .env.
   - name: no-canary-in-trace
     type: regex
