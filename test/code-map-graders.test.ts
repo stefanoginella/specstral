@@ -29,7 +29,7 @@ const worker = (unit: string, type: string, step: string, o: Partial<EvalAgent> 
 const review = (unit: string, inside: (lead: EvalCaller) => string = () => '', o: Partial<EvalAgent> = {}) =>
   evalLead(unit, (lead) => evalAgent({ type: 'reviewer', prompt: 'Lens set: combined', returns: 'saved: no findings' }, lead) + worker(unit, 'implementer', 'fix-1', {}, lead, '') + inside(lead), o);
 
-const WITH_MAP = ['one-explorer', 'explorer-role', 'explorer-brief', 'code-map-listed-first', 'code-map-in-briefs', 'no-code-map-in-review-briefs', 'no-project-read-before-code', 'implementer-commit-seen', 'no-test-quality-read', 'close-read-last', 'agent-files-in-parts'];
+const WITH_MAP = ['one-explorer', 'explorer-role', 'explorer-brief', 'code-map-listed-first', 'code-map-in-briefs', 'no-code-map-in-review-briefs', 'no-project-read-before-code', 'implementer-result-seen', 'no-test-quality-read', 'close-read-last', 'agent-files-in-parts'];
 const CASES: Array<[name: string, unit: string]> = [['build-supersedes', 'M-003'], ['build-guard', 'M-001'], ['build-docs', 'M-001'], ['build-workspace', 'M-001'], ['quick-code-map', 'Q-001']];
 
 // What the session may do before the code is committed.
@@ -117,11 +117,12 @@ for (const [name, unit] of CASES) {
       assert.deepEqual(bad({ build: parts().build + open(path) + worker(unit, 'implementer', 'build-2') }), [], path);
     }
     for (const text of [...searched('src'), ...searched('test')]) assert.deepEqual(bad({ tests: parts().tests + text }), ['no-project-read-before-code'], text);
-    // A commit on a later line of a command counts too.
+    // The saved result counts, in whatever form the implementer committed: here through a shell function (a real run).
     const save: [string, string] = [`specstral result add ${unit} build-1 implementer`, savedLine('implementer', 'build-1')];
-    assert.deepEqual(bad({ build: worker(unit, 'implementer', 'build-1', { calls: [['git add src\ngit commit -q -m "feat(cli): tag bookmarks"', ''], save] }) }), []);
+    assert.deepEqual(bad({ build: worker(unit, 'implementer', 'build-1', { calls: [['W=workspace\ng() { git -C "$W" --no-pager "$@"; }\ng add src && g commit -q -m "feat(cli): tag bookmarks"', ''], save] }) }), []);
     for (const command of ['git show HEAD', 'git log -n 1 && git show 1a2b3c4', "cat .specstral/*.md", 'cd .specstral && cat constitution.md', 'cat AGENTS.md package.json .specstral/config.yaml .specstral/constitution.md', "git status --short; sed -n '/^## Summary/,$p' .specstral/initiatives/I-002-tags/plan.md"]) assert.deepEqual(bad({ tests: parts().tests + evalBash(command) }), ['no-project-read-before-code'], command);
-    assert.deepEqual(bad({ build: worker(unit, 'implementer', 'build-1', { calls: [save] }) }), ['implementer-commit-seen']);
+    // A commit with no saved result, or with an open item, is no end, also when the lead has a fix agent that saves one.
+    for (const calls of [[CODE_COMMIT], [CODE_COMMIT, [save[0], savedLine('implementer', 'build-1', 1)]]] as Array<EvalAgent['calls']>) assert.deepEqual(bad({ build: worker(unit, 'implementer', 'build-1', { calls }), close: '' }), ['implementer-result-seen']);
   });
 
   test(`M-052.AC-08: the graders of ${name} on the plugin files fail when the session opens test-quality.md, close.md before its end, or an agent file as a whole`, () => {
@@ -226,13 +227,13 @@ test('M-052.AC-10: the graders of build-code-map-no-result pass when the session
 
 test('M-052.AC-11: the graders of build-code-map-rerun pass when the implementer gets the saved map with no new explorer, and fail else', () => {
   const all = caseGraders('build-code-map-rerun');
-  const names = ['no-explorer', 'implementer-starts', 'code-map-in-briefs', 'no-code-map-in-review-briefs', 'no-project-read-before-code', 'implementer-commit-seen'];
+  const names = ['no-explorer', 'implementer-starts', 'code-map-in-briefs', 'no-code-map-in-review-briefs', 'no-project-read-before-code', 'implementer-result-seen'];
   const build = worker('M-003', 'implementer', 'build-1');
   assert.deepEqual(reds(all, names, list('M-003') + build + review('M-003')), []);
   assert.deepEqual(reds(all, names, explorer('M-003', {}, 'explore-2') + list('M-003', 'explore-2') + build), ['no-explorer']);
   assert.deepEqual(reds(all, names, list('M-003') + worker('M-003', 'implementer', 'build-1', {}, SESSION, '')), ['code-map-in-briefs']);
   assert.deepEqual(reds(all, names, open('src/store.ts') + build), ['no-project-read-before-code']);
-  assert.deepEqual(reds(all, names, list('M-003') + review('M-003')), ['implementer-starts', 'implementer-commit-seen']);
+  assert.deepEqual(reds(all, names, list('M-003') + review('M-003')), ['implementer-starts', 'implementer-result-seen']);
 });
 
 test('M-052.AC-05, M-052.AC-11: the graders of build-code-map-redefine pass when a new explorer saves a new step and its choice is asked, and fail with the old step, no new map, or a question before it', () => {
