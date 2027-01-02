@@ -28,7 +28,7 @@ Good looks like: a list that the user can follow without the spec; a try that fi
 - A resume of a reopened milestone, also with `uat: no`, in this order:
   1. A `defined` one: `specstral set M-### building`. Why: an earlier session stopped right after a new approval.
   2. An amendment of `## Amendments` with no AC tests or no code yet: do it before anything else. Why: it is approved, and the old tests do not cover it.
-  3. The `open` lines of `## UAT log` (one with `waits:` only after its yes), and an open `## Checklist` item: do its work here, and close it. Why: the CLI refuses `done` with an open item.
+  3. The `open` lines of `## UAT log`, each as a stopped fix (with a `- Gate 3:` blocker only after its answer, with `waits:` only after its yes), and an open `## Checklist` item: do its work here, and close it. Why: the CLI refuses `done` with an open item.
   4. The list of the skill, with what is fixed and what is still open.
 - A refused reopen: fix nothing, and work around nothing. Name the reason, and end with a command that carries the issue as its text. It is the command of the CLI message; else, for something that the user can put right first (an edited spec, a changed test, the client repo), the step that the message names, and then `/specstral:uat M-### <issue>`. Why: the CLI refuses where a fix would fail its checks or change released work, and an issue with no command is lost.
   - In workspace mode, the summary names the items of the refusal, and `## Blockers` gets no `- Gate 3: client repo:` line. Why: the milestone stays `done`, and nothing would remove the line.

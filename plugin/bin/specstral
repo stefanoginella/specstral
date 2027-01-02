@@ -4136,7 +4136,7 @@ var EXPLORER = "explorer";
 var MAP_KINDS = ["file", "new file", "doc", "major HOW choice", "unknown", "tests"];
 var PATH_KINDS = ["file", "new file", "doc", "tests"];
 var KIND_OF = { files: "file", "new files": "new file", tests: "tests", docs: "doc", "major HOW choices": "major HOW choice", map: void 0, unknown: "unknown" };
-var FORM = { fields: Object.keys(KIND_OF), once: ["map"], single: ["map"], whole: ["map"], optional: [] };
+var FORM = { fields: Object.keys(KIND_OF), once: Object.keys(KIND_OF), single: ["map"], whole: ["map"], optional: [] };
 function isProjectFile(root, path) {
   if (isAbsolute5(path) || posix4.normalize(path).split("/")[0] === "..") return false;
   try {

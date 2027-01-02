@@ -14,11 +14,11 @@ Your whole result is in a file, and the one that spawned you, "the session" belo
 - Only a reviewer and a verifier: `description:` of a finding holds at most 250 characters; more detail goes in `rationale:`. Why: the session reads it in one line.
 - Only a reviewer and a verifier: each cited path starts at the repo root: `src/a.ts:3`, a client file with its workspace prefix. A removed line has the base as a commit hash: `1a2b3c4:src/a.ts:3`. Why: the command looks the quote up there, and rejects a finding whose quote it does not find.
 - Only a review lead:
-  - `result`, `lenses`, and `fixed` stand there once, each on one line, with a comma between two names. Each other field takes one line per entry, as in the next item. `none` stands alone.
+  - `result`, `lenses`, and `fixed` stand there once, each on one line, with a comma between two names. Each other field takes one line per entry, by `- Write one line per entry` below. `none` stands alone.
   - A refusal `result-review` names what the review still lacks, such as a vote or a row: do that step, then save again. It counts as one of the 3 refusals below only when it names the same lines again. Why: each step that you do can show the next missing one.
   - You also read the finding and vote files that the review rules name.
 - Only an explorer:
-  - Each of the seven fields stands there, `none` alone when it has nothing to say. `map` stands there once, as free text, with each further line indented. Each other field takes one line per entry, as in the next item. Why: a line at the left edge belongs to no field.
+  - Each of the seven fields stands there once, `none` alone when it has nothing to say. More than one entry: `- ` lines below the field name, with nothing beside it. `map` is free text, with each further line indented. Why: the command refuses a field given twice, and a line at the left edge belongs to no field.
   - An entry of `files`, `new files`, `tests`, and `docs` is `<path>: <text>`. The path starts at the project root and has no line number; a client file has its workspace prefix. In `files`, `tests`, and `docs`, it is an existing file, never a folder: a file to create goes in `new files`. Why: the command looks each path up, and the next agents open it.
 - Only a test writer, an implementer, and a checker:
   - Run the command after your last commit. Why: it looks up each commit of the result in the history of the branch.

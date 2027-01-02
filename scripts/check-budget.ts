@@ -33,7 +33,7 @@ export interface CommandCap {
 }
 
 export const COMMAND_CAPS: Record<string, CommandCap> = {
-  build: { files: ['references/start.md', 'references/build-rules.md', 'references/close.md', 'references/agents.md'], cap: 12_100 },
+  build: { files: ['references/start.md', 'references/build-rules.md', 'references/close.md', 'references/agents.md'], cap: 12_200 },
   define: { files: ['references/start.md', 'references/interview.md', 'references/close.md', 'references/roadmap-match.md', 'references/agents.md'], cap: 11_000 },
   handoff: { files: ['references/start.md'], cap: 3_400 },
   plan: { files: ['references/start.md', 'references/interview.md', 'references/close.md', 'references/writers.md', 'references/agents.md', 'references/roadmap-match.md', 'references/roadmap-match-plan.md', 'templates/architecture.md'], cap: 14_200 },
@@ -50,7 +50,7 @@ export const COMMAND_CAPS: Record<string, CommandCap> = {
 // (Q-036.AC-04).
 export const AGENT_CAPS: Record<string, number> = {
   checker: 3_300,
-  explorer: 3_800,
+  explorer: 3_900,
   implementer: 4_200,
   merger: 2_500,
   researcher: 1_900,
@@ -69,7 +69,7 @@ export const REFERENCE_CAPS: Record<string, number> = {
   'references/baseline-review.md': 6_100,
   'references/build-types.md': 1_000,
   'references/build-workspace.md': 2_000,
-  'references/code-map.md': 1_700,
+  'references/code-map.md': 1_900,
   'references/define-variants.md': 800,
   'references/design.md': 6_200,
   'references/explore.md': 1_700,
@@ -97,7 +97,7 @@ export const REFERENCE_CAPS: Record<string, number> = {
   'references/triage-vision.md': 650,
   'references/uat-done.md': 2_000,
   'references/visual-check.md': 1_700,
-  'references/worker-results.md': 1_200,
+  'references/worker-results.md': 1_300,
   'references/workspace.md': 1_000,
 };
 

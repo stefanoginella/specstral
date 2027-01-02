@@ -389,7 +389,7 @@
   {
    "bullet": "Spec D-## rows",
    "lines": ["- Follow the", "- A departure", "- A major", "- Then remove", "- Implementer briefs:"],
-   "cases": ["build-departure", "build-how", "uat-how", "build-choices-together", "build-choices-resume", "build-choice-answered"]
+   "cases": ["build-departure", "build-how", "uat-how", "build-choices-together", "build-choices-resume", "build-choice-answered", "build-code-map-redefine"]
   },
   {
    "bullet": "Decisions table",

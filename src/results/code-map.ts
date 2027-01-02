@@ -20,7 +20,7 @@ export interface CodeMap extends Pick<Work, 'texts' | 'rotate'> {
 
 // The fields with the kind of their entries; none for the free text, which stands only in the file.
 const KIND_OF: Record<string, MapKind | undefined> = { files: 'file', 'new files': 'new file', tests: 'tests', docs: 'doc', 'major HOW choices': 'major HOW choice', map: undefined, unknown: 'unknown' };
-const FORM: Form = { fields: Object.keys(KIND_OF), once: ['map'], single: ['map'], whole: ['map'], optional: [] };
+const FORM: Form = { fields: Object.keys(KIND_OF), once: Object.keys(KIND_OF), single: ['map'], whole: ['map'], optional: [] };
 
 // True for a file below the root, also behind links that stay there. Only its metadata is read, because the path can
 // be a secret file.

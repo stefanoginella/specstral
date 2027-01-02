@@ -39,7 +39,7 @@ Not now: open each only at its step. Why: an early read fills your context in ev
 
 - The code, `constitution.md`, `testing.md`, `architecture.md` and its area files, `glossary.md`, and the initiative `plan.md`:
   - A `feature`, `guard`, or `docs` milestone in a project with code: do not open them; the explorer reads them. `code-map.md` names the later step of each.
-  - Each milestone that gets no code map by `code-map.md`: before the first brief or change, only the area files that it touches, and of the `plan.md` the `## Summary` and `## Decisions`. Why: each brief names the files it touches.
+  - Each other milestone (a `design` or `spike`, no code yet, no explorer result twice): before the first brief or change, read `constitution.md`, `testing.md`, `architecture.md` with the area files that it touches, `glossary.md` when it exists, and of the `plan.md` the `## Summary` and `## Decisions`, and explore the code. Why: no map does it for you.
 - `${CLAUDE_PLUGIN_ROOT}/references/close.md`: when you stop for the user, or after step 9 of `build-rules.md`.
 - `${CLAUDE_PLUGIN_ROOT}/references/test-quality.md`: only when you write tests yourself.
 - `${CLAUDE_PLUGIN_ROOT}/references/visual-check.md`: only for a milestone that changes UI, before verify.
