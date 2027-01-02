@@ -31,9 +31,9 @@ Now, each in its own call:
 
 Not now:
 
-- The rules of a fix: `${CLAUDE_PLUGIN_ROOT}/references/build-rules.md`, `${CLAUDE_PLUGIN_ROOT}/references/review-uat.md` (also for a bigger change or a decided blocker), and `${CLAUDE_PLUGIN_ROOT}/references/agents.md`. Only before the first fix, or in a case of `- The start`. For a session check with no recorded run, print only step 8 of the first: `grep '^  8\. Verify' '${CLAUDE_PLUGIN_ROOT}/references/build-rules.md'`.
+- The rules of a fix: `${CLAUDE_PLUGIN_ROOT}/references/build-rules.md`, `${CLAUDE_PLUGIN_ROOT}/references/review-uat.md` (also for a bigger change or a decided blocker), and `${CLAUDE_PLUGIN_ROOT}/references/agents.md`. Only before the first fix, or in a case of `- The start`. For an app run or a session check with no recorded run, print only: `grep -E '^ *(8\. Verify|- (The fix loop|App run|A session check))' '${CLAUDE_PLUGIN_ROOT}/references/build-rules.md'`.
 - `${CLAUDE_PLUGIN_ROOT}/references/live-write.md`: before a write to a service outside the project, for a deploy that the unit asks for, and with a `- Gate 3: live write:` blocker.
-- `testing.md`: before the first message when an AC has no recorded proof (no test, eval case, or run in the `## Checklist`): it names the checks that you can run. Else only to run a check.
+- `testing.md`: before the first message when an AC has no recorded proof (no test, eval case, or run in the `## Checklist`). Else to run a check.
 
 ## Invariants
 
