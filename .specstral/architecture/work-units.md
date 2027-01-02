@@ -91,6 +91,7 @@ Rigor sets how much process a milestone gets. It changes who does the work (mode
 | Artifacts | `spec.md`, `report.md` | + `plan.md` with a test design section; approved with the spec |
 | Tasks | none | `T-##` |
 | Who builds | the session orchestrates: one test writer, one implementer for all AC items (over 8 ACs: one per group of at most 8 AC items, in build order, one after another; M-041 D-14), one implementer per fix round (review, `uat`, a failed check, or red CI); a quick whose code change takes a handful of tool calls (one AC whose change edits one existing source file and its test), and a `design` or `spike` unit, stay with the session | the session orchestrates: test writer, implementer per task, verify agent (agent `checker`) |
+| Who explores the code ([code map](code-map.md)) | 1 `explorer` in a `feature`, `guard`, or `docs` milestone and in a quick with 4 or more ACs; else the session | the same |
 | AC tests | the test writer, first (the session, in a quick of a handful of tool calls) | the test writer, first |
 | Verify | the session runs the checks | the verify agent |
 | Who runs the review and its fix rounds ([review lead](review-lead.md)) | the `review-lead`; the session in a quick of a handful of tool calls, and in a `design` milestone | the `review-lead`; the session in a `design` milestone |

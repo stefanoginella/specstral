@@ -70,6 +70,10 @@ The `review-lead` runs the review also in workspace mode ([review lead](review-l
 
 In workspace mode, the review `<diff>` of a unit, a fix diff, and a `uat` fix diff name two ranges, the client range of the unit and the root range of its `.specstral/` files, read by the lens triggers and the unread-file rule; a reviewer reads the client range in the safe read form (`plugin/references/workspace.md` `## Invariants`, `<diff>`). Why: the unit's code lives only in the client repo.
 
+## Code map
+
+The `explorer` of a unit reads the client repo only in the safe read form, and its code map names client files with the workspace prefix ([code map](code-map.md)). Nothing of it goes into the client repo.
+
 ## Push and draft PR
 
 - After verify is green (D-04): the session pushes the client branch in the fixed form, opens or updates a draft PR in the client repo with `gh … -R <owner>/<repo>`, never in the client folder, and waits for the client's CI; the commands: `plugin/references/build-workspace.md` `## Invariants` (`- Workspace mode`). `<owner>/<repo>` comes from one command that prints only it, never the remote URL. Why: a remote URL can hold a token, which the transcript would keep. The PR title and body hold no Specstral ID, `.specstral/` path, or `Refs:` line. A unit-branch push and a draft PR are not live writes (`architecture.md` `## External services`).

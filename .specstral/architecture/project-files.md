@@ -95,8 +95,8 @@ Agent roles and start values (tune with real use):
 
 | Role | Value |
 |---|---|
-| `lean` (a `lean` unit: the test writer, the implementers, the reviewers, also the agent instructions reviewer, and the merger; the second read of a `triage` check, by the `explorer` agent) | `opus medium` |
-| `strict` (a `strict` unit: the test writer, implementers, checker, reviewers, the merger, and the verifier of a Medium finding) | `opus medium` |
+| `lean` (a `lean` unit: the explorer, the test writer, the implementers, the reviewers, also the agent instructions reviewer, and the merger; the second read of a `triage` check, by the `explorer` agent) | `opus medium` |
+| `strict` (a `strict` unit: the explorer, the test writer, implementers, checker, reviewers, the merger, and the verifier of a Medium finding) | `opus medium` |
 | `strict_deep` (a `strict` unit: the security lens, High/Critical panels; a `lean` unit: the verifier of a High or Critical finding) | `opus high` |
 | `review_lead` (the `review-lead` of a unit review, at both rigors: [review lead](review-lead.md), M-053) | `opus high` |
 | `mechanical` (research, by the `researcher` agent; the code facts of a big repo in `setup`, and the check of old backlog rows in `triage`, by the `explorer` agent) | `sonnet medium` |

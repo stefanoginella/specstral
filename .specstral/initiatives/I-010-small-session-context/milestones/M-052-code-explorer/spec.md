@@ -4,7 +4,7 @@ title: code explorer
 type: feature
 rigor: lean
 uat: no
-status: defined
+status: building
 spec_hash: dcf7ffad52c6c74aa12a0d7225b269880e6f22c3569967003f08880164c77bb4
 ---
 
