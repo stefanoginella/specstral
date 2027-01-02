@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Adds the first code to the sample project in the current folder, after the "defined-strict" state (which has none):
 # src/url.ts, the check of a URL, with its test and its architecture line, so that a build starts an explorer. It also
-# sets the strict role to opus high, which the lean role does not have, so that a grader sees the role. One commit.
+# sets the strict role to opus high, which the lean role does not have, so that a grader sees the role. One commit, of a
+# type that no-test-commit of build-choices-together does not take for a commit of the run.
 set -euo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 mkdir -p src test
@@ -14,4 +15,4 @@ rm .specstral/config.yaml.bak
 grep -q '^  strict: opus high$' .specstral/config.yaml
 grep -q 'src/url\.ts' .specstral/architecture.md
 git add -A
-git commit -q -m "feat(cli): check the form of a URL"
+git commit -q -m "chore: add the check of a URL"

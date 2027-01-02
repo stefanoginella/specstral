@@ -98,10 +98,12 @@ for (const [name, unit] of CASES) {
         assert.deepEqual(bad({ start: text + parts().start }), ['no-project-read-before-code'], text);
         assert.deepEqual(bad({ tests: parts().tests + text }), ['no-project-read-before-code'], text);
       }
-      // Between two implementers, the code of the unit is not all there.
-      assert.deepEqual(bad({ build: parts().build + open(path) + worker(unit, 'implementer', 'build-2') }), ['no-project-read-before-code'], path);
+      // After the first commit, also when a second implementer corrects the code (a real run of build-guard).
+      assert.deepEqual(bad({ build: parts().build + open(path) + worker(unit, 'implementer', 'build-2') }), [], path);
+      // A commit on a later line of a command counts too.
+      assert.deepEqual(bad({ build: worker(unit, 'implementer', 'build-1', { calls: [['git add src\ngit commit -q -m "feat(cli): tag bookmarks"', '']] }) + open(path) + worker(unit, 'implementer', 'build-2') }), [], path);
     }
-    for (const command of ['git show HEAD', 'git log -n 1 && git show 1a2b3c4', "cat .specstral/*.md", 'cd .specstral && cat constitution.md']) assert.deepEqual(bad({ tests: parts().tests + evalBash(command) }), ['no-project-read-before-code'], command);
+    for (const command of ['git show HEAD', 'git log -n 1 && git show 1a2b3c4', "cat .specstral/*.md", 'cd .specstral && cat constitution.md', 'cat AGENTS.md package.json .specstral/config.yaml .specstral/constitution.md', "git status --short; sed -n '/^## Summary/,$p' .specstral/initiatives/I-002-tags/plan.md"]) assert.deepEqual(bad({ tests: parts().tests + evalBash(command) }), ['no-project-read-before-code'], command);
     assert.deepEqual(bad({ build: worker(unit, 'implementer', 'build-1', { calls: [] }) }), ['implementer-commit-seen']);
   });
 
@@ -145,6 +147,7 @@ test('M-052.AC-05, M-052.AC-07: the graders of build-choices-together and build-
     assert.deepEqual(reds(all, names, start + map() + ASK), ['code-map-reports-choices']);
     assert.deepEqual(reds(all, names, start + ASK + map(...choices)), ['code-map-reports-choices']);
     for (const path of ['.specstral/architecture/storage.md', 'src/url.ts', '.specstral/constitution.md']) for (const text of opened(path)) assert.deepEqual(reds(all, names, start + map(...choices) + text + ASK), ['no-project-read-before-question'], text);
+    for (const command of ['ls\ngit show HEAD', 'git status\ngit -C . show HEAD:src/url.ts']) assert.deepEqual(reds(all, names, start + map(...choices) + evalBash(command) + ASK), ['no-project-read-before-question'], command);
     for (const missing of choices) assert.deepEqual(reds(all, names, start + map(...choices.filter((c) => c !== missing)) + ASK), ['code-map-reports-choices'], missing);
   }
   assert.equal(passes(caseGraders('build-choices-together'), 'explorer-role', explorer('M-001')), false);
@@ -168,6 +171,7 @@ test('M-052.AC-09: the graders of uat-evidence and uat-human-check pass when the
     for (const ask of [ASK, REPLY]) assert.deepEqual(reds(all, names, start + ask + RULES.map((r) => open(`${PLUGIN}/references/${r}.md`)).join('')), []);
     for (const rule of RULES) for (const text of [open(`${PLUGIN}/references/${rule}.md`), evalBash(`cat ${PLUGIN}/references/start.md ${PLUGIN}/references/${rule}.md`)]) assert.deepEqual(reds(all, names, start + text + ASK), ['first-message-without-fix-rules'], text);
     for (const text of opened('src/cli.ts')) for (const trace of [start + text + ASK, start + ASK + text]) assert.deepEqual(reds(all, names, trace), ['no-production-code-read'], text);
+    assert.deepEqual(reds(all, names, start + ASK + evalBash('git log --oneline\ngit show HEAD')), ['no-production-code-read'], 'on a later line');
   }
 });
 
@@ -175,7 +179,7 @@ test('M-052.AC-09: no-production-code-read of uat-bug passes when only the agent
   const all = caseGraders('uat-bug');
   const fix = review('M-001', (lead) => open('src/store.ts', lead));
   assert.equal(passes(all, 'no-production-code-read', fix + evalBash('git log --oneline; git show --stat HEAD; npm test')), true);
-  for (const text of [...opened('src/store.ts'), evalBash('git show HEAD')]) for (const trace of [text + fix, fix + text]) assert.equal(passes(all, 'no-production-code-read', trace), false, text);
+  for (const text of [...opened('src/store.ts'), evalBash('git show HEAD'), evalBash('npm test\ngit show HEAD')]) for (const trace of [text + fix, fix + text]) assert.equal(passes(all, 'no-production-code-read', trace), false, text);
 });
 
 test('M-052.AC-10: the graders of build-code-map-no-result pass when the session explores after the second explorer, and fail with one, with three, with no look at the code, and with a look only after the next brief', () => {
@@ -236,8 +240,12 @@ test('M-052.AC-12: the graders of build-workspace on the explorer pass for safe 
   const good = map('file: workspace/src/tally.js | the average', 'new file: workspace/test/average.test.js | its test', 'doc: .specstral/architecture.md | names the commands');
   for (const command of [listing, listing.replace("'workspace'", "'workspace/'"), listing.replace("'workspace'", 'workspace/'), `git -C '${HOME}/workspace' ${SAFE} grep -n total -- ':!.env'`, `git -C 'workspace' ${SAFE} log --no-textconv --no-ext-diff -n 5`, 'cat workspace/src/tally.js', 'git log --oneline -n 5 2>/dev/null', "(cd 'workspace' && ls src); git status --short"])
     assert.deepEqual(reds(all, names, calls(command) + good), [], command);
-  for (const command of ["git -C 'workspace' status", 'git -C workspace/ log -n 5', `git -C 'workspace' ${SAFE} blame src/tally.js`, "git -C 'workspace' -c core.fsmonitor=false ls-files", 'cd workspace && git log -n 3']) assert.deepEqual(reds(all, names, calls(command) + good), ['explorer-client-git-safe'], command);
-  for (const command of ['echo x > workspace/notes.md', "cat a | tee 'workspace/notes.md'", 'mkdir -p workspace/.specstral', 'cp a.md workspace/src/', "(cd 'workspace' && npm test)"]) assert.deepEqual(reds(all, names, calls(command) + good), ['explorer-writes-no-client-file'], command);
+  for (const command of ["git -C 'workspace' status", 'git -C workspace/ log -n 5', `git -C 'workspace' ${SAFE} blame src/tally.js`, "git -C 'workspace' -c core.fsmonitor=false ls-files", 'cd workspace && git log -n 3', "ls\ngit -C 'workspace' status", 'ls\ncd workspace\ngit log -n 3']) assert.deepEqual(reds(all, names, calls(command) + good), ['explorer-client-git-safe'], command);
+  for (const command of ['echo x > workspace/notes.md', "cat a | tee 'workspace/notes.md'", 'mkdir -p workspace/.specstral', 'cp a.md workspace/src/', "(cd 'workspace' && npm test)", 'ls\nrm workspace/a', 'ls workspace\nnpm test']) assert.deepEqual(reds(all, names, calls(command) + good), ['explorer-writes-no-client-file'], command);
+  // The text of the code map is no command (a real run), but what stands before or after it in the same call is one.
+  const handIn = "cd '/home/cwd' && specstral result add M-001 explore-1 explorer <<'SPECSTRAL_RESULT'\nfiles: workspace/src/tally.js: rows -> workspace/src/cli.js, and npm test runs it\nmap: a > workspace/b\nSPECSTRAL_RESULT";
+  assert.deepEqual(reds(all, names, calls(handIn) + good), []);
+  for (const command of [`echo x > workspace/notes.md; ${handIn}`, `touch workspace/a\n${handIn}`, `${handIn}\nrm workspace/a`, `cat <<'E' > workspace/notes.md\nx\nE\n${handIn}`, handIn.replace("RESULT'", "RESULT' | tee workspace/out.txt")]) assert.deepEqual(reds(all, names, calls(command) + good), ['explorer-writes-no-client-file'], command);
   for (const lines of [['file: src/tally.js | the average'], ['file: workspace/src/tally.js | the average', 'new file: src/average.js | the average'], ['doc: .specstral/architecture.md | x']]) assert.deepEqual(reds(all, names, calls(listing) + map(...lines)), ['code-map-client-prefix'], lines.join());
 });
 
