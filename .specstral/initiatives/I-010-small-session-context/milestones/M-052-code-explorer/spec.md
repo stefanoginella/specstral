@@ -4,8 +4,14 @@ title: code explorer
 type: feature
 rigor: lean
 uat: no
-status: building
-spec_hash: dcf7ffad52c6c74aa12a0d7225b269880e6f22c3569967003f08880164c77bb4
+status: done
+spec_hash: 8a16a29f4b7ddbb61f3e16bfd1cf2142fba516040d95513b8aed1e590f715a1f
+ac_test_commits:
+  - 40253ef955e0f26b61bac5ee82a3293bcab38f6c 9e496d679517
+  - a3144e46acaae2db6204e3eb2d3838864c9fd250 39f60a0d0333
+  - cef27d724d6b44543de46c5c490c1304a14ddf60 ca999b1630c1
+  - 984276ee843d3a8b755ca2e8f6037052068688a8 ac04c7b8fdc8
+  - 01b53b97e94460ce68d6546120f06694e117eab0 8a16a29f4b7d
 ---
 
 ## Goal
@@ -74,3 +80,16 @@ In a quick, the code is about 14,000 tokens with 1 to 3 ACs (33 sessions), and a
 | D-05 | The explorer saves its result with `specstral result add <ID> explore-1 explorer`. Its form: `files` (an existing file to change, and why), `new files`, `tests` (the test files and helpers to use), `docs` (the area files and user docs that the work touches), `major HOW choices` (with the options), `map` (how the parts work together, free text), and `unknown`. In `state.json`, the entry gets a new optional part, and the `version` stays 1 | I-010 D-05 decides the way: the explorer has no `Write` tool, and the command checks the form. No released version has written this file yet | none: one sensible option |
 | D-06 | When two explorers in a row give no result, the session explores the code itself | The work can go on without the user, as in `setup`. Shown at gate 1 | An `Agent:` blocker, as for the other agents: it waits for the user although nothing is lost |
 | D-07 | A rerun uses the saved code map, also when later commits changed the code | The implementers still read the code around their change, and the list shows that the map is older. Shown at gate 1 | A new explorer in each rerun: more cost for a small gain |
+
+## Amendments
+
+- D-10: the test of Q-036.AC-04 compares the size of `explorer.md` with its old size without the code map part and the lines that name the code map; the cap still covers the whole file (no question asked: AC-02 puts the form of the code map in that file, which had almost no room left; not taken: a cut of other rules of the explorer, which its other uses need)
+- D-11: the test of M-050.AC-07 takes the code map part of the `## Return` of `explorer.md`, and its sentence on `specstral result add`, as agreed differences, and still finds each other change there (no question asked: it follows from AC-02; not taken: none)
+- D-12: the test of M-037.AC-01 no longer asks that each `uat` run counts `review-uat.md` in its prompt size; the general rule on counted files stays (no question asked: it follows from AC-09, because `uat` reads that file only for a fix or a blocker; not taken: none)
+- D-13: three checks of the eval cases are corrected. AC-07: a read of a project file counts as too early only before the first commit of an implementer, because one run delivers all the code in these cases. AC-12: the text that the explorer hands in to `specstral result add` is no write in the client repo. AC-05: the commit of the sample project itself is no test commit of the run. Commands on a later line of a call are now found too (no question asked: the text of these ACs asks for exactly this, and the real violations of the first runs still fail; not taken: none)
+- D-14: the test of AC-03 also gives each other field twice, not only `map`; entries stand as `- ` lines below one field name (no question asked: AC-03 already asks for it, and the test gets stricter; not taken: take a repeated field as one more entry, which makes AC-03 weaker)
+- D-15: the check of AC-07 that D-13 corrected counts the code as committed only after an implementer saved a result with no open item, so a read between two implementers that each deliver a part fails again. The checks of AC-07 and AC-09 also find code that the session prints with the Grep tool, `grep`, `git grep`, `git diff` of a commit, and `git log -p` (no question asked: both get stricter and check what the ACs say; not taken: none)
+- D-16: the size test of D-10 leaves out only the new text on the code map; an old line that got a clause on it still counts with its old size (no question asked: it makes the test of Q-036.AC-04 stricter again; not taken: none)
+- D-17: the sample project of `build-code-map-redefine` (AC-11) commits the new define with another valid subject than `docs: define …` (no question asked: AC-11 names no subject, and the check gets stricter; not taken: none)
+- D-19: the helper check of AC-07, that the code was delivered before the review, looks for the saved result of an implementer with no open item, the same point as in D-15, and no longer for the text of its commit command (no question asked: a correct run that commits through a shell function failed, and the check of AC-07 itself does not change; not taken: none)
+- D-20: beside the saved result of D-19, the helper check of AC-07 also asks for a commit again: the saved result of the implementer names a commit hash (no question asked: D-19 accepted a run with no commit, and the check gets as strict as before; not taken: undo D-19, which fails a correct run)

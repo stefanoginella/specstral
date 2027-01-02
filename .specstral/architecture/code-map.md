@@ -25,7 +25,7 @@ What this file does not name is as in [worker results](worker-results.md) and [r
 
 ## Form
 
-The form is the code map part of `plugin/agents/explorer.md` `## Return`. Each field must be there:
+The form is the code map part of `plugin/agents/explorer.md` `## Return`. Each field must be there, once; more than one entry stands as `- ` lines below its name:
 
 | Field | Entry |
 |---|---|
@@ -46,7 +46,7 @@ Refusal: `result-form`, with one line per problem, all of them in one refusal, t
 | Problem | Line |
 |---|---|
 | A missing field, or one with no value | `docs: missing` |
-| `map` given twice | `map: given twice` |
+| A field given twice | `files: given twice` |
 | `none` beside an entry | `files: none beside 2 entries` |
 | `none` with more text, in each field but `map` | `unknown, entry 1: starts with "none": write only none, or the item` |
 | A line that belongs to no field | `line 4: belongs to no field` |
@@ -86,9 +86,10 @@ folder: .specstral/.local/results/M-001/
 The rules of the session: `plugin/references/code-map.md` `## Invariants`; of the agent: `plugin/agents/explorer.md`. The contracts:
 
 - The session asks all open major HOW choices of the list in one batch, before the AC tests, as gate-3 questions ([define, build, and uat](define-build-uat.md) `## build`). The explorer compares the ACs with the spec, the initiative decisions, `architecture.md`, its area files, and `constitution.md`, and reports no choice that one of them answers (M-052 D-04). An implementer still reports a choice that the explorer missed. An `unknown` is a question in that batch only when a wrong guess would change what an AC promises. Why: each question stops an unattended build.
+- The explorer marks a file on a sensitive path of `constitution.md` with `sensitive path: ` at the start of its text. In a `lean` quick, the session then asks for the rigor `strict` in the same batch ([release and quick](release-and-quick.md) `## quick`), and after the code it compares the changed files with these paths. Why: the session does not open `constitution.md` before the code.
 - The brief of the test writer and of each implementer that the session starts for the unit names the file of the code map. No brief of a `review-lead`, a reviewer, a `merger`, a verifier, or a `checker` names it (M-052 D-02). Why: a reviewer that starts from the map looks where the map looks, and misses what the map missed.
 - Two explorers in a row with no result: the session explores the code itself, with no blocker, and the `verify` item and the last summary name it: `explorer skipped: no result twice` (M-052 D-06). Why: the work can go on without the user.
-- A rerun of a `building` unit uses the saved code map, also when later commits changed the code (M-052 D-07). A new explorer, in a new step, starts only when a define commit of the unit came after the commit of the map. Why: a new WHAT needs other files. An amendment during the build is no new define.
+- A rerun of a `building` unit uses the saved code map, also when later commits changed the code (M-052 D-07). A new explorer, in a new step, starts only when a commit after the one of the map changed the goal, the scope, the ACs, or the decisions of the spec, and no amendment explains the change. Why: a new WHAT needs other files. An amendment during the build is no new define. The text decides, not the subject of the commit, because no rule fixes that subject. A unit with no map whose AC tests or code are committed already (an older version started it) gets no explorer: the session explores the code itself.
 - Workspace mode: the explorer runs in the project root, and reads the client repo only in the safe read form ([workspace mode](workspace.md) `## Agents`). The code map stays in the root.
 
 ## What the session reads
@@ -110,4 +111,4 @@ Who needs each part, and when the session of `build`, `quick`, and `uat` reads i
 | Agent files | 1,800 | the agents | only the parts on the brief and the return |
 
 - The rows on code and project files hold for a unit with a code map, and the row on code also in `uat`. In `build` and `quick`, the session can open one of these files for a point of the explorer that is not clear, or for a question of the user. In `uat`, it answers such a question from the spec, the user docs, or a run of the app.
-- `uat`, except of a `design` milestone: the first message comes without the rules of a fix, unless an open blocker or a stopped fix needs them. The session opens no production code, also for a fix.
+- `uat`, except of a `design` milestone: the first message comes without the rules of a fix, unless an open blocker or a stopped fix needs them. For a session check with no recorded run, the session reads only the lines of `build-rules.md` that the check needs (the verify step, the app run, the check through an MCP, and the form of a check that could not run), never the whole file. The session opens no production code, also for a fix.
