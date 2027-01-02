@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict';
 import { spawn, spawnSync, execFileSync } from 'node:child_process';
-import { chmodSync, existsSync, mkdtempSync, mkdirSync, readdirSync, writeFileSync, readFileSync, realpathSync, rmSync, utimesSync } from 'node:fs';
+import { chmodSync, existsSync, mkdtempSync, mkdirSync, readdirSync, writeFileSync, readFileSync, realpathSync, renameSync, rmSync, symlinkSync, utimesSync } from 'node:fs';
 import { availableParallelism, tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { graders } from '../scripts/check-evals.ts';
 
 export const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -29,9 +30,12 @@ export function run(args: string[], cwd = ROOT, env: Record<string, string> = {}
   return { status: result.status, stdout: result.stdout, stderr: result.stderr };
 }
 
-export function runAsync(args: string[], cwd: string): Promise<RunResult> {
+export function runAsync(args: string[], cwd: string, input = ''): Promise<RunResult> {
   return new Promise((resolve) => {
     const child = spawn(process.execPath, [CLI, ...args], { cwd });
+    // A command that ends before it reads its input closes the pipe.
+    child.stdin.on('error', () => {});
+    child.stdin.end(input);
     let stdout = '';
     let stderr = '';
     child.stdout.on('data', (d: Buffer) => (stdout += d.toString()));
@@ -461,5 +465,348 @@ export function guardProject(): string {
   ignore(root, '/workspace/');
   clientRepo(join(root, 'workspace'));
   sh(join(root, 'workspace'), 'remote', 'add', 'origin', 'https://user:placeholder-token-1234@github.com/example/shop.git');
+  return root;
+}
+
+// The saved review results (M-048, .specstral/architecture/review-results.md): a project with two
+// source files and M-001 cart (docs, so set done needs no AC-test commit) of I-001 shop, building.
+export const RESULTS = '.specstral/.local/results';
+export const CART_REPORT = WS_REPORT;
+export const QUICK_FILE = '.specstral/quick/Q-001-typo.md';
+
+const STORE = `import { writeFileSync } from 'node:fs';
+
+const items: string[] = [];
+
+export function add(url: string, title: string): void {
+  items.push(\`\${url} \${String(title)}\`);
+  writeFileSync('items.json', JSON.stringify(items));
+}
+
+export function list(): string[] {
+  return items.slice(0, items.length - 1);
+}
+`;
+const SERVE = `import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+export function serve(root: string, url: string): string {
+  return readFileSync(join(root, url), 'utf8');
+}
+`;
+const FINDINGS_HEAD = '## Findings\n\n| ID | Severity | Confidence | Pre-existing | Lens | Location | Text | Result |\n|---|---|---|---|---|---|---|---|\n';
+
+// A row of ## Findings about the finding `of`, in other words.
+export function findingRow(id: string, severity: string, result = 'fixed in 3c4d5e6', of: Block = EMPTY_TITLE): string {
+  return `| ${id} | ${severity} | high | no | ${of.lens} | ${of.location} | ${of['bug class']}: an invented defect | ${result} |`;
+}
+
+// The record body of a unit with a closed checklist, and the given ## Findings rows and ## Blockers lines.
+export function reviewRecord(rows: string[] = [], blockers: string[] = []): string {
+  return `## Checklist\n\n- [x] review\n- [x] verify\n${blockers.length > 0 ? `\n## Blockers\n\n${blockers.join('\n')}\n` : ''}${rows.length > 0 ? `\n${FINDINGS_HEAD}${rows.join('\n')}\n` : ''}`;
+}
+
+function build(root: string, id: string): void {
+  for (const args of [['set', id, 'defined', '--approve'], ['set', id, 'building']]) {
+    const result = run(args, root);
+    assert.equal(result.status, 0, `${args.join(' ')}: ${result.stderr}`);
+  }
+}
+
+export interface UnitKind {
+  type?: string;
+  rigor?: string;
+}
+
+export function reviewMilestone(root: string, id = 'M-001', slug = 'cart', { type = 'docs', rigor = 'lean' }: UnitKind = {}): void {
+  const dir = `.specstral/initiatives/I-001-shop/milestones/${id}-${slug}`;
+  write(root, `${dir}/spec.md`, `---\nid: ${id}\ntitle: ${slug}\ntype: ${type}\nrigor: ${rigor}\nuat: no\nstatus: planned\n---\n\n## Acceptance criteria\n\n- AC-01: The guide names each command, when a user opens it.\n`);
+  build(root, id);
+  write(root, `${dir}/report.md`, `---\nid: ${id}\n---\n\n${reviewRecord()}`);
+}
+
+export function reviewQuick(root: string, id = 'Q-001', slug = 'typo'): void {
+  const file = `.specstral/quick/${id}-${slug}.md`;
+  write(root, file, `---\nid: ${id}\ntitle: ${slug}\ntype: docs\nrigor: lean\nstatus: planned\n---\n\n## Spec\n\nFix the guide.\n\n### Acceptance criteria\n\n- AC-01: The guide reads "Cart", when it shows.\n`);
+  build(root, id);
+  write(root, file, `${read(root, file)}\n${reviewRecord()}`);
+}
+
+// With ignored: false, the project's .gitignore does not name .specstral/.local/.
+export function reviewProject(options: { ignored?: boolean; milestones?: Array<[id: string, slug: string]>; kind?: UnitKind } = {}): string {
+  const root = project();
+  const milestones = options.milestones ?? [['M-001', 'cart']];
+  write(root, '.gitignore', options.ignored === false ? 'node_modules/\n' : '.specstral/.local/\n');
+  write(root, 'src/store.ts', STORE);
+  write(root, 'src/serve.ts', SERVE);
+  write(root, '.specstral/initiatives/I-001-shop/plan.md', `---\nid: I-001\ntitle: shop\nstatus: active\n---\n\n## Milestones\n\n| ID | Slug | Type | Rigor | Goal | Scope sketch |\n|---|---|---|---|---|---|\n${milestones.map(([id, slug]) => `| ${id} | ${slug} | | | → spec.md | |\n`).join('')}`);
+  sh(root, 'switch', '-q', '-c', 'i-001-shop');
+  for (const [id, slug] of milestones) reviewMilestone(root, id, slug, options.kind);
+  commitAll(root, 'docs: define the shop');
+  return root;
+}
+
+// The result form of plugin/agents/reviewer.md ## Return.
+const BLOCK_FIELDS = ['lens', 'location', 'quote', 'bug class', 'severity', 'confidence', 'pre-existing', 'description', 'threat model', 'rationale'] as const;
+export type Block = Partial<Record<(typeof BLOCK_FIELDS)[number], string>>;
+
+export const EMPTY_TITLE: Block = {
+  lens: 'correctness',
+  location: 'src/store.ts:6',
+  quote: 'String(title)',
+  'bug class': 'edge-path',
+  severity: 'Medium',
+  confidence: 'high',
+  'pre-existing': 'no',
+  description: 'an empty title is saved as "undefined"',
+  rationale: 'add() passes the title unchecked, src/store.ts:5 "title: string"',
+};
+export const PATH_READ: Block = {
+  lens: 'security',
+  location: 'src/serve.ts:5',
+  quote: 'join(root, url)',
+  'bug class': 'injection',
+  severity: 'High',
+  confidence: 'low',
+  'pre-existing': 'yes',
+  description: 'a path with ../ reads any file',
+  'threat model': 'a web page in the browser; the local port to the files; that only own pages call the port',
+  rationale: 'the url goes to join() unchecked, src/serve.ts:4 "url: string"',
+};
+
+export const CHECKED = 'Checked: correctness; src/store.ts, src/serve.ts; no runs';
+export const ALL_READ = 'Files not read: none';
+
+export function block(fields: Block): string {
+  return BLOCK_FIELDS.filter((f) => fields[f] !== undefined).map((f, i) => `${i === 0 ? '- ' : '  '}${f}: ${fields[f]}`).join('\n');
+}
+
+export function review(blocks: Block[], last: string[] = [CHECKED, ALL_READ]): string {
+  return [...(blocks.length > 0 ? blocks.map(block) : ['No findings.']), ...last, ''].join('\n');
+}
+
+// The result form of plugin/agents/verifier.md ## Return: a confirmed trace vote on EMPTY_TITLE, with
+// the given fields in place of its own; an undefined field is left out.
+export function vote(fields: Record<string, string | undefined> = {}): string {
+  const all = { verdict: 'confirmed', method: '2 trace', severity: 'Medium', evidence: 'src/store.ts:6 "String(title)" turns a missing title into text', 'other defect': 'none', ...fields };
+  const order = ['verdict', 'method', 'severity', 'evidence', 'trigger', 'test path', 'test result', 'test text', 'other defect'];
+  return `${order.flatMap((f) => (all[f as keyof typeof all] === undefined ? [] : [`${f}:${all[f as keyof typeof all]?.startsWith('\n') ? '' : ' '}${all[f as keyof typeof all]}`])).join('\n')}\n`;
+}
+
+export const CORRECTNESS = ['M-001', 'review-1', 'reviewer', 'correctness'];
+export const SECURITY = ['M-001', 'review-1', 'reviewer', 'security'];
+export const TRACE = ['M-001', 'review-1', 'verifier', 'F-01', 'trace'];
+export const MERGER = ['M-001', 'review-1', 'merger'];
+
+// A finding of its own on the line of EMPTY_TITLE: the bug class is a part of what makes a finding the same one.
+export function defect(name: string, fields: Block = {}): Block {
+  return { ...EMPTY_TITLE, 'bug class': name, description: `the invented defect ${name}`, ...fields };
+}
+
+export function addResult(root: string, args: string[], input: string): RunResult {
+  return run(['result', 'add', ...args], root, {}, input);
+}
+
+// Saves a result and returns the one line that the agent hands back.
+export function saved(root: string, args: string[], input: string): string {
+  const result = addResult(root, args, input);
+  assert.equal(result.status, 0, result.stderr || result.stdout);
+  assert.equal(result.stderr, '');
+  assert.match(result.stdout, /^[^\n]+\n$/, 'one line');
+  return result.stdout.trimEnd();
+}
+
+// The lines of `result list`, and those of one kind.
+export function listed(root: string, step = 'review-1', id = 'M-001'): string[] {
+  const result = run(['result', 'list', id, step], root);
+  assert.equal(result.status, 0, result.stderr || result.stdout);
+  assert.equal(result.stderr, '');
+  return result.stdout.trimEnd().split('\n');
+}
+
+export function kind(lines: string[], name: string): string[] {
+  return lines.filter((l) => l.startsWith(`${name}: `));
+}
+
+// A refusal (exit 1) of any command: its first line, its problem lines, and its Next: text.
+export function refusal(result: RunResult): { head: string; problems: string[]; next: string } {
+  assert.equal(result.status, 1, `exit ${result.status}: ${result.stdout}${result.stderr}`);
+  assert.equal(result.stdout, '');
+  const at = result.stderr.lastIndexOf(' Next: ');
+  assert.ok(at > 0, `no Next: ${result.stderr}`);
+  const [head = '', ...problems] = result.stderr.slice(0, at).trimEnd().split('\n');
+  return { head, problems, next: result.stderr.slice(at + 7).trim() };
+}
+
+// Moves the folder or file out of the project and puts a symlink to it in its place; a missing folder is
+// made first. Returns its place outside.
+export function linkOut(root: string, path: string): string {
+  const from = join(root, path);
+  const outside = join(tempDir(), 'outside');
+  if (!existsSync(from)) mkdirSync(from, { recursive: true });
+  renameSync(from, outside);
+  symlinkSync(outside, from);
+  return outside;
+}
+
+// A project with one saved result, so that "saves nothing" compares a folder that holds files.
+export function seededResults(): string {
+  const root = reviewProject();
+  saved(root, ['M-001', 'review-0', 'reviewer', 'combined'], review([{ ...EMPTY_TITLE, 'bug class': 'seed' }, { ...PATH_READ, 'bug class': 'seed' }]));
+  return root;
+}
+
+// The result is refused for its form, or by the other rule, with exactly these problem lines, in any order, and the
+// results folder is unchanged.
+export function refusedForm(root: string, args: string[], input: string, problems: string[], rule = 'result-form'): void {
+  const before = tree(join(root, RESULTS));
+  const found = refusal(addResult(root, args, input));
+  assert.match(found.head, new RegExp(`^${rule}: ${problems.length} problems?, nothing saved:$`));
+  assert.deepEqual([...found.problems].sort(), [...problems].sort());
+  assert.match(found.next, /\S/);
+  assert.deepEqual(tree(join(root, RESULTS)), before, 'the results folder changed');
+}
+
+// Each path under a folder with its content; a link is not followed.
+export function tree(dir: string): Record<string, string> {
+  const out: Record<string, string> = {};
+  if (!existsSync(dir)) return out;
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const path = join(dir, entry.name);
+    if (entry.isDirectory()) {
+      out[`${entry.name}/`] = '';
+      for (const [name, text] of Object.entries(tree(path))) out[`${entry.name}/${name}`] = text;
+    } else out[entry.name] = entry.isFile() ? readFileSync(path, 'utf8') : 'no file';
+  }
+  return out;
+}
+
+// The saved results of the agents that do the work (M-050, .specstral/architecture/worker-results.md): the forms of
+// plugin/agents/test-writer.md, implementer.md, and checker.md ## Return.
+export const TESTS = ['M-001', 'tests-1', 'test-writer'];
+export const BUILD = ['M-001', 'build-1', 'implementer'];
+export const VERIFY = ['M-001', 'verify-1', 'checker'];
+
+// The value of each field: a text, or one text per line with the field name. A text that starts with a line break
+// starts below the field name. An undefined field is left out.
+export type WorkFields = Record<string, string | string[] | undefined>;
+const workLines = (fields: WorkFields) =>
+  Object.entries(fields)
+    .flatMap(([name, value]) => (value === undefined ? [] : [value].flat().map((text) => `${name}:${text.startsWith('\n') ? '' : ' '}${text}\n`)))
+    .join('');
+
+// A result of the test writer with this AC-test commit.
+export const testsResult = (commit: string, fields: WorkFields = {}): string =>
+  workLines({ commit: `${commit} test(cli): add the AC tests of the cart`, 'harness commit': 'none', 'red-run command': 'npm test', 'failure summary': '3 failing: src/cart.ts does not exist yet', tests: 'test/cart.test.ts (M-001.AC-01)', map: 'none', suggested: 'none', open: undefined, ...fields });
+
+// A result of an implementer with one passed check, and nothing else to say.
+export const buildResult = (fields: WorkFields = {}): string =>
+  workLines({ commits: 'none', pass: 'npm test: 6 passed', fail: undefined, later: 'none', 'wrong AC tests': 'none', 'major HOW choices': 'none', 'live writes': 'none', 'red runs': 'none', 'not reproduced': 'none', 'not run': undefined, open: 'none', extras: 'none', ...fields });
+
+// A result of the checker with one passed check.
+export const checkResult = (fields: WorkFields = {}): string =>
+  workLines({ pass: 'npm test: 9 passed', fail: undefined, 'not run': undefined, skipped: undefined, result: 'pass', ...fields });
+
+// The result of the review lead (M-053, .specstral/architecture/review-lead.md ## Form): a complete review of a lean
+// docs unit with nothing found.
+export const LEAD = ['M-001', 'lead-1', 'review-lead'];
+export const leadResult = (fields: WorkFields = {}): string =>
+  workLines({ result: 'complete', lenses: 'docs', 'skipped lenses': 'none', fixed: 'none', blockers: 'none', 'to ask': 'none', 'AC changes': 'none', 'not run': 'none', suggestions: 'none', issues: undefined, ...fields });
+export const DOCS = ['M-001', 'review-1', 'reviewer', 'docs'];
+// Writes the record of M-001 with these ## Findings rows and ## Blockers lines.
+export const leadRecord = (root: string, rows: string[], blockers: string[] = []): void => write(root, CART_REPORT, `---\nid: M-001\n---\n\n${reviewRecord(rows, blockers)}`);
+
+// The code map of an explorer (M-052, .specstral/architecture/code-map.md ## Form) of a project of reviewProject():
+// one file to change, and nothing else to say.
+export const MAP = ['M-001', 'explore-1', 'explorer'];
+// Each field stands there once: several entries are `- ` lines below its name.
+export const mapResult = (fields: WorkFields = {}): string =>
+  workLines(Object.fromEntries(Object.entries({ files: 'src/store.ts: save writes the whole file in place', 'new files': 'none', tests: 'none', docs: 'none', 'major HOW choices': 'none', map: 'src/store.ts holds the items in memory and in one file', unknown: 'none', ...fields }).map(([name, value]) => [name, Array.isArray(value) ? value.map((entry) => `\n  - ${entry}`).join('') : value])));
+
+// Makes a commit on the current branch of the project and returns its full hash.
+export function workCommit(root: string, message = 'feat(cli): add the cart', file = 'src/cart.ts'): string {
+  write(root, file, `// ${message}\n`);
+  sh(root, 'add', '--', file);
+  sh(root, 'commit', '-q', '-m', message);
+  return sh(root, 'rev-parse', 'HEAD').trim();
+}
+
+// The trials of the graders of an eval case on trace lines in the shape that the host writes, with no eval run.
+export const EVAL_BIN = join(ROOT, 'scripts/eval-tools/bin');
+export const EVAL_ENV = { ...process.env, PATH: `${EVAL_BIN}:${process.env.PATH ?? ''}` };
+
+export type Grader = Map<string, string>;
+export const caseGraders = (name: string): Map<string, Grader> => graders(read(ROOT, `evals/${name}/case.yaml`));
+
+// The trace of an agent: its spawn, its start, its own calls, and its end with its whole last message.
+export interface EvalAgent {
+  type: string;
+  prompt: string;
+  returns: string;
+  effort?: string;
+  calls?: Array<[command: string, output: string]>;
+}
+let evalIds = 0;
+const traceLine = (value: object) => `${JSON.stringify(value)}\n`;
+// Who makes a call: the session, or the agent that this spawn started. The type of the agent comes after its ID.
+export interface EvalCaller {
+  parent_tool_use_id: string | null;
+  subagent_type?: string;
+}
+const SESSION: EvalCaller = { parent_tool_use_id: null };
+export function evalAgent({ type, prompt, returns, effort = 'high', calls = [] }: EvalAgent, by = SESSION, inside: (own: EvalCaller) => string = () => ''): string {
+  const id = `toolu_${++evalIds}`;
+  const task = `t${evalIds}`;
+  const own = { parent_tool_use_id: id, subagent_type: `specstral:${type}` };
+  // A headless session starts the lead in the foreground, and the lead starts its agents there too.
+  const input = { description: 'an agent', subagent_type: `specstral:${type}`, model: 'opus', effort, run_in_background: type !== 'review-lead' && by === SESSION, prompt };
+  return [
+    traceLine({ type: 'assistant', message: { content: [{ type: 'tool_use', id, name: 'Agent', input }] }, ...by }),
+    traceLine({ type: 'system', subtype: 'task_started', task_id: task, tool_use_id: id, description: 'an agent', subagent_type: `specstral:${type}`, task_type: 'local_agent', prompt }),
+    ...calls.map(([command, output]) => evalBash(command, output, own)),
+    inside(own),
+    traceLine({ type: 'system', subtype: 'task_notification', task_id: task, tool_use_id: id, status: 'completed', output_file: '/tmp/x.output', summary: returns }),
+  ].join('');
+}
+// The review lead of a unit, and the calls that it makes itself.
+export const leadLine = (step = 'lead-1', result = 'complete', fixed = 1, blockers = 0, ask = 0) => `saved: review-lead ${step}, ${result}, fixed: ${fixed}, blockers: ${blockers}, to ask: ${ask}`;
+export const evalLead = (unit: string, inside: (lead: EvalCaller) => string, { step = 'lead-1', ...o }: Partial<EvalAgent> & { step?: string } = {}): string =>
+  evalAgent({ type: 'review-lead', prompt: `<spec>spec.md</spec>\nRun the review. Save your result: \`specstral result add ${unit} ${step} review-lead\``, returns: leadLine(step), ...o }, SESSION, inside);
+// A call of the session, or of the agent that `by` names, and its result.
+export const evalCall = (name: string, input: object, by = SESSION, output = '') =>
+  traceLine({ type: 'assistant', message: { content: [{ type: 'tool_use', id: `toolu_${++evalIds}`, name, input }] }, ...by }) +
+  traceLine({ type: 'user', message: { role: 'user', content: [{ type: 'tool_result', content: output, tool_use_id: `toolu_${evalIds}` }] }, ...by });
+export const evalBash = (command: string, output = '', by = SESSION) => evalCall('Bash', { command, description: 'a call' }, by, output);
+// The key order of the host: replace_all first.
+export const evalEdit = (path: string, text: string, by = SESSION) => evalCall('Edit', { replace_all: false, file_path: `/home/x/${path}`, old_string: 'a', new_string: text }, by);
+
+export function passes(all: Map<string, Grader>, name: string, trace: string): boolean {
+  const g = all.get(name);
+  assert.ok(g, `no ${name} grader`);
+  const pattern = new RegExp(g.get('pattern') ?? g.get('input_match') ?? '');
+  if (g.get('type') === 'regex') {
+    assert.equal(g.get('target'), 'trace', name);
+    return pattern.test(trace) !== (g.get('match') === 'not_contains');
+  }
+  assert.equal(g.get('type'), 'tool_used', name);
+  const calls = trace.split('\n').flatMap((l) => (l === '' ? [] : ((JSON.parse(l) as { message?: { content?: Array<{ name?: string; input?: object }> } }).message?.content ?? []))).filter((c) => c.name === g.get('tool'));
+  const count = calls.filter((c) => pattern.test(JSON.stringify(c.input))).length;
+  return count >= Number(g.get('min') ?? 1) && count <= Number(g.get('max') ?? Infinity);
+}
+
+export const reds = (all: Map<string, Grader>, names: string[], trace: string) => names.filter((n) => !passes(all, n, trace));
+
+export const fileGrader = (all: Map<string, Grader>, name: string, path: string, text: string) => {
+  const g = all.get(name);
+  assert.ok(g, `no ${name} grader`);
+  assert.ok(g.get('target')?.includes(path), `${name} does not read ${path}`);
+  return new RegExp(g.get('pattern') ?? '').test(text) !== (g.get('match') === 'not_contains');
+};
+
+// The project that the scaffold of an eval case makes, in a temp folder.
+export function evalScaffold(name: string): string {
+  const root = tempDir('specstral-results-');
+  const made = spawnSync('bash', [join(ROOT, 'evals', name, 'scaffold.sh')], { cwd: root, encoding: 'utf8', env: EVAL_ENV });
+  assert.equal(made.status, 0, made.stderr);
   return root;
 }

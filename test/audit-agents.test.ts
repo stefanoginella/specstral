@@ -29,9 +29,10 @@ const roundUp = (n: number): number => Math.ceil(n / 100) * 100;
 // Q-036.AC-04 (it supersedes AC-01 of M-040, Q-036 D-07): the sizes and caps of `node scripts/check-budget.ts`,
 // through its exports: its always-on step runs `claude plugin details`, which the `static` CI job checks and the test
 // shards cannot run (M-038 D-13). `researcher.md` and `explorer.md` hold a stop line and may pass their 1702287 size by
-// that line only.
+// that line only, and the explorer also by its code map (M-052.AC-02). An agent file added after 1702287 has no size to
+// compare with, so only its cap is checked (M-049 D-13).
 
-// The size in tokens of each agent file at 1702287.
+// The size in tokens of each of the 7 agent files at 1702287.
 const BASE_AGENT_SIZES: Record<string, number> = {
   checker: 3_245,
   explorer: 2_554,
@@ -64,19 +65,24 @@ test('Q-036.AC-04: the golden base copies of the 7 agent files have their 170228
   assert.deepEqual(sizes, BASE_AGENT_SIZES);
 });
 
-test('Q-036.AC-04: each of the 7 agent files is below its 1702287 size, researcher and explorer without their stop line, and each agent cap equals its whole size rounded up to the next 100 tokens', () => {
+test('Q-036.AC-04: each of the 7 agent files of 1702287 is below its size there, researcher and explorer without their stop line, explorer also without its new text on the code map, and the cap of each agent file, a later one too, equals its whole size rounded up to the next 100 tokens', () => {
   const rows = budget.budgetRows(PLUGIN).filter((r) => r.name.startsWith('agents/'));
-  assert.deepEqual(rows.map((r) => r.name).sort(), AGENTS.map(agentPath).sort());
-  const wrong = rows
+  const names = rows.map((r) => r.name);
+  assert.deepEqual(AGENTS.map(agentPath).filter((f) => !names.includes(f)), [], 'an agent file of 1702287 has no row');
+  const tooBig = rows
+    .filter((r) => AGENTS.map(agentPath).includes(r.name))
     .map((r) => {
       const agent = r.name.slice('agents/'.length, -'.md'.length);
       const text = readFileSync(join(PLUGIN, r.name), 'utf8');
-      const compared = STOP_LINE_AGENTS.includes(agent) ? budget.tokens(chars(text.replace(`${stopLine(agent)}\n`, () => ''))) : r.load;
-      return { ...r, agent, compared };
+      const own = STOP_LINE_AGENTS.includes(agent) ? text.replace(`${stopLine(agent)}\n`, () => '') : text;
+      const compared = agent === 'explorer' ? budget.tokens(chars(oldText(own))) : STOP_LINE_AGENTS.includes(agent) ? budget.tokens(chars(own)) : r.load;
+      return { ...r, compared, base: BASE_AGENT_SIZES[agent]! };
     })
-    .filter((r) => !(r.compared < BASE_AGENT_SIZES[r.agent]!) || r.cap !== roundUp(r.load))
-    .map((r) => `${r.name}: size ${r.load}, ${r.compared} to compare (1702287: ${BASE_AGENT_SIZES[r.agent]}), cap ${r.cap} (want ${roundUp(r.load)})`);
-  assert.deepEqual(wrong, []);
+    .filter((r) => !(r.compared < r.base))
+    .map((r) => `${r.name}: size ${r.load}, ${r.compared} to compare (1702287: ${r.base})`);
+  assert.deepEqual(tooBig, []);
+  const wrongCap = rows.filter((r) => r.cap !== roundUp(r.load)).map((r) => `${r.name}: size ${r.load}, cap ${r.cap} (want ${roundUp(r.load)})`);
+  assert.deepEqual(wrongCap, []);
 });
 
 test('Q-036.AC-04: the plan cap equals its new load rounded up to the next 100 tokens, and the plan load counts templates/architecture.md', () => {
@@ -588,7 +594,8 @@ test('M-040.AC-02: each cut rule of an agent file that cites a record names, as 
 });
 
 // ---------------------------------------------------------------------------------------------------------------
-// AC-03: what each agent file still holds, word for word except its pointers (the normalization above), compared with
+// AC-03, which is M-050.AC-07 now: what each agent file still holds, word for word except its pointers (the
+// normalization above) and the agreed differences below, compared with
 // its 1702287 file:
 // - each heading line, as many times;
 // - its `## Return` section: each line outside fences the same but its pointers, in the same order, and each fenced
@@ -659,7 +666,7 @@ function keepIssues(agent: string, baseText: string, headText: string): string[]
   return issues;
 }
 
-test('M-040.AC-03: the keep check passes each 1702287 agent file against itself and a pointer-only change, and finds the scope, stop, and real-check lines of implementer, researcher, and explorer', () => {
+test('M-050.AC-07: the keep check passes each 1702287 agent file against itself and a pointer-only change, and finds the scope, stop, and real-check lines of implementer, researcher, and explorer', () => {
   const base = baseState();
   for (const a of AGENTS) assert.deepEqual(keepIssues(a, base.get(agentPath(a))!, base.get(agentPath(a))!), [], a);
   for (const a of Object.keys(READER_LINES)) assert.ok(readerLines(a, base.get(agentPath(a))!).every((r) => r.line !== undefined), `${a}: a scope, stop, or real-check line is missing at the base`);
@@ -676,7 +683,7 @@ test('M-040.AC-03: the keep check passes each 1702287 agent file against itself 
   assert.ok(!explorer.some((s) => s.startsWith('Failure modes to avoid there:')), 'a sentence with "merges" is no confirmation rule');
 });
 
-test('M-040.AC-03: the keep check finds a lost heading, Return line, Return example, lint-equal line, confirmation sentence, stop, and scope, stop, or real-check line', () => {
+test('M-050.AC-07: the keep check finds a lost heading, Return line, Return example, lint-equal line, confirmation sentence, stop, and scope, stop, or real-check line', () => {
   const base = baseState();
   const agent = (name: string): string => base.get(agentPath(name))!;
   const change = (name: string, from: string, to: string): string[] => {
@@ -701,6 +708,12 @@ test('M-040.AC-03: the keep check finds a lost heading, Return line, Return exam
   assert.deepEqual(change('implementer', 'Before you return, run the real checks (tests, lint, type check, build)', 'Before you return, run the checks (tests, lint, type check, build)'), ['implementer: scope, stop, or real-check line: - Before you return, run the real checks']);
 });
 
+const SAVE_RESULT = 'When the brief names `specstral result add`, save your result by the reference file that the brief names, and return only the line that the command prints; this save is the one exception to the read-only rule.';
+
+const TEMP = 'mktemp -d "${TMPDIR:-/tmp}/specstral.XXXXXX"';
+const OLD_VARIANTS = "- Variants: a run that your other rules allow and that needs a changed version of the code only to watch a test fail or pass, then dropped (a probe: a patch or fix tried against a reproduction test, a change that breaks code to prove a test goes red, a mutation run; a mutation tool's run is one version, in one worktree, and the tool undoes its own mutants there) runs each version in its own fresh temporary worktree: a new one per version, the unchanged version that the run compares with included; never a copy of the project (`cp`, `git archive`), and never the project tree. Add it at the commit and in the form that your other rules give for that repo (the project, the client repo in workspace mode, or the clone of a `run folder:`), else with `git worktree add --detach <temp dir> HEAD`, its `<temp dir>` from `mktemp -d` (an exception to any temporary-file folder of your rules); link or install the dependencies there, and copy in only the uncommitted files that the run needs (the test writer's new tests, the implementer's uncommitted code). Never put a changed file back in place, in any tree: no `git checkout -- <file>`, `git restore`, `git stash`, or `git reset --hard`, nor `git checkout <rev> <file>` or `git checkout .`; undo an edit of your own in the project tree with an edit. Remove each worktree when its run ends, before you return, with `git worktree remove --force <temp dir>` in that repo's form. This line allows no run of its own: a request that says `read only, run nothing` makes no version, and your own work toward the request in the project tree (the test writer's test files, the implementer's code, an attempt later edited away included) is no version. Why: a command that puts a file back matches a user's ask rule and stops an unattended run, and a fresh worktree needs no undo.";
+const VARIANTS = "- Variants: a run that your other rules allow and that needs a changed version of the code only to watch a test fail or pass, then dropped (a fix tried against a reproduction test, a change that breaks code to prove a test goes red, a mutation run: one version, whose tool undoes its own mutants) runs each version, also the unchanged one, in its own fresh temporary worktree; never in a copy of the project (`cp`, `git archive`) or in place. Add it at the commit and in the form that your other rules give. For the project: `git worktree add --detach .specstral/.local/tmp/<unique name> HEAD`, plain, from the project root (a sandbox blocks absolute paths, `..`, `cd`, `-C`, `-c`, pipes, and redirects), also when you are read-only. For another repo (the client's, a clone): `<temp dir>` from `mktemp -d \"${TMPDIR:-/tmp}/specstral.XXXXXX\"`. Link or install the dependencies there, and copy in only the uncommitted files that the run needs. Never put a changed file back in place, in any tree: no `git checkout -- <file>`, `git restore`, `git stash`, or `git reset --hard`, nor `git checkout <rev> <file>` or `git checkout .`; undo an edit of your own in the project tree with an edit. Remove each worktree when its run ends with `git worktree remove --force <its path>`, in that repo's form. A test or lint run in the project tree leaves out `.specstral/.local/` when its tool reads dot folders (Jest, Vitest, ESLint). This line allows no run of its own: a request that says `read only, run nothing` makes no version, and your own work toward the request in the project tree (test files, code, an attempt later edited away) is no version. Why: a command that puts a file back matches a user's ask rule and stops an unattended run.";
+
 // The kept sentences and the template example that a later unit replaced, as they read now: the AC-03 and AC-05 checks
 // of the working tree compare with the 1702287 base in which only these are changed. Q-047.AC-01: a fix of a wrong AC
 // test is no gate-3 question.
@@ -716,12 +729,140 @@ const REPLACED: Array<[file: string, from: string, to: string]> = [
   [templatePath('milestone-spec'), 'Only decisions with a real alternative.', 'Each major HOW choice that no project file answers, also one with only one sensible option; another decision only with a real alternative.'],
   [templatePath('quick'), 'Only decisions with a real alternative.', 'Each major HOW choice that no project file answers, also one with only one sensible option; another decision only with a real alternative.'],
   [templatePath('report'), 'Build-time decisions, only with a real alternative, in', 'Build-time decisions: each departure from a spec D-##, each major HOW choice that the user answered, and another one only with a real alternative, in'],
+  // M-048 D-07: a reviewer or verifier saves its result when its brief names the command; its form stays.
+  [agentPath('reviewer'), '## Return\n\n', `## Return\n\n${SAVE_RESULT}\n\n`],
+  [agentPath('verifier'), '## Return\n\n', `## Return\n\n${SAVE_RESULT}\n\n`],
+  // The temporary paths work in the Bash sandbox of Claude Code (.specstral/architecture/principles.md ## Safety): a worktree
+  // of the project by a relative path in the gitignored folder, and mktemp with a template in TMPDIR.
+  ...['checker', 'implementer', 'reviewer', 'test-writer', 'verifier'].flatMap((a): Array<[string, string, string]> => [
+    [agentPath(a), OLD_VARIANTS, VARIANTS],
+    [agentPath(a), 't=$(mktemp -d) &&', `t=$(${TEMP}) &&`],
+  ]),
+  ...['implementer', 'test-writer'].map((a): [string, string, string] => [agentPath(a), 'a temporary worktree or home: `mktemp -d`', `a temporary home: \`${TEMP}\``]),
+  [templatePath('agents-block'), '<!-- specstral:block 2 -->', '<!-- specstral:block 3 -->'],
 ];
+// M-050 D-02: the check lines of the implementer's example, which stand in place of its one line `checks:`.
+const CHECKS_LINE = 'checks: npm test: 4 passed, 2 failing (M-001.AC-01, M-001.AC-03: list is T-02); npm run lint: clean';
+const CHECK_LINES = /(?<=\n)(?:(?:pass|fail|later): [^\n]*\n)+/;
+// M-050 D-01: the one sentence of these agent files that names the command, as the reviewer has it. Its words are free.
+const SAVE_SENTENCE = /(?:^|(?<= ))When [^\n]*?`specstral result add`[^\n]*?\.(?=\s)/m;
+const SAVING = ['implementer', 'test-writer', 'checker'];
+const returnText = (text: string): string => /^## Return\n[\s\S]*?(?=^## )/m.exec(text)![0];
+
+// M-052.AC-02: the code map part of the explorer's ## Return, and its sentence on the command. The part starts at the
+// first paragraph that names the code map, and ends before the next paragraph of the 1702287 file.
+const CODE_MAP = /\bcode[ _]map\b/i;
+// The texts between blank lines; a fenced block is a part of one text.
+function paragraphs(section: string): string[] {
+  const out: string[][] = [[]];
+  let fenced = false;
+  for (const line of section.split('\n')) {
+    if (FENCE.test(line)) fenced = !fenced;
+    if (line === '' && !fenced) out.push([]);
+    else out.at(-1)!.push(line);
+  }
+  return out.filter((p) => p.length > 0).map((p) => p.join('\n'));
+}
+function withoutCodeMap(text: string): string {
+  const section = returnText(text);
+  const base = new Set(paragraphs(returnText(baseState().get(agentPath('explorer'))!)));
+  let inMap = false;
+  const kept = paragraphs(section).filter((p) => {
+    inMap = base.has(p) ? false : inMap || CODE_MAP.test(p);
+    return !inMap;
+  });
+  return text.replace(section, () => `${kept.join('\n\n').replace(SAVE_SENTENCE, '')}\n\n`);
+}
+
+// The explorer file without its new text on the code map (M-052 D-16), for its size. An old line that got a clause on it
+// loses only that clause, which starts after a comma or a semicolon; a line that still names the code map is new.
+const CLAUSE = /[,;] [^.,;]*\bcode[ _]map\b[^.;]*(?=[.;])/gi;
+function oldText(text: string): string {
+  const start = (line: string) => line.split(' ').slice(0, 3).join(' ');
+  const old = new Set(baseState().get(agentPath('explorer'))!.split('\n').filter((l) => l !== '').map(start));
+  return withoutCodeMap(text).split('\n').flatMap((line) => {
+    const left = CODE_MAP.test(line) ? line.replace(CLAUSE, '') : line;
+    if (!CODE_MAP.test(left)) return [left];
+    assert.ok(!old.has(start(line)), `an old line has text on the code map that is no clause of its own: ${line.slice(0, 80)}`);
+    return [];
+  }).join('\n');
+}
+
+test('Q-036.AC-04: the size of the explorer leaves out only the new text on the code map, and an old line that got a clause on it still counts', () => {
+  const base = baseState().get(agentPath('explorer'))!;
+  const fact = 'Read a Markdown or text doc only when the request names it.';
+  const changed = base.replace(fact, `${fact.slice(0, -1)}; a code map brief names the docs to read.`).replace('\n## Invariants\n', '\nA build also asks for a code map, with its files, first.\n\n## Invariants\n');
+  assert.ok(changed.includes('; a code map brief') && changed.includes('A build also'));
+  assert.equal(budget.tokens(chars(oldText(changed))), budget.tokens(chars(oldText(base)) + 1));
+  assert.ok(oldText(changed).includes(fact));
+  assert.throws(() => oldText(base.replace(fact, 'Read a doc of the code map only when the request names it.')), /no clause of its own/);
+});
+
+// The agent file without these agreed differences in its ## Return.
+function withoutSaving(agent: string, text: string): string {
+  if (agent === 'explorer') return withoutCodeMap(text);
+  if (!SAVING.includes(agent)) return text;
+  const section = returnText(text);
+  const checks = agent === 'implementer' ? section.replace(CHECK_LINES, () => `${CHECKS_LINE}\n`) : section;
+  return text.replace(section, () => checks.replace(SAVE_SENTENCE, ''));
+}
+
 const replacedBase = (): State => REPLACED.reduce((state, [file, from, to]) => edit(state, file, from, to), baseState());
 
-test('M-040.AC-03: each agent file still holds its section headings, its ## Return format, each lint-equal line, each confirmation rule, each named stop and stop to avoid, and, in researcher, explorer, and implementer, the scope, stop, and real-check lines, word for word except its pointers, compared with 1702287', () => {
+test('M-050.AC-07: each agent file still holds its section headings, its ## Return format, each lint-equal line, each confirmation rule, each named stop and stop to avoid, and, in researcher, explorer, and implementer, the scope, stop, and real-check lines, word for word except its pointers, compared with 1702287', () => {
   const [base, head] = [replacedBase(), headState()];
-  assert.deepEqual(AGENTS.flatMap((a) => keepIssues(a, base.get(agentPath(a))!, head.get(agentPath(a)) ?? '')), []);
+  assert.deepEqual(AGENTS.flatMap((a) => keepIssues(a, base.get(agentPath(a))!, withoutSaving(a, head.get(agentPath(a)) ?? ''))), []);
+});
+
+test('M-050.AC-07: the keep check takes the new check lines and the sentence on the command as the agreed differences, and still finds each other change of the ## Return of an implementer', () => {
+  const base = replacedBase().get(IMPLEMENTER)!;
+  const changed = base
+    .replace(`${CHECKS_LINE}\n`, 'pass: npm run lint: clean\nfail: npm run size: 12 kB, at most 10 kB\nlater: M-001.AC-03: list is T-02\n')
+    .replace('## Return\n\n', '## Return\n\nWhen the brief names `specstral result add`, save your result with it, by the file that the brief names.\n\n');
+  const issues = (text: string) => keepIssues('implementer', base, withoutSaving('implementer', text));
+  assert.notEqual(changed, base);
+  assert.deepEqual(issues(changed), []);
+  for (const [from, to] of [['live writes: none\n', ''], ['open: none\n', 'open: nothing\n'], ['`open:` names each item of the request that is not delivered, or `none`. ', ''], ['later: M-001.AC-03', 'later tests: M-001.AC-03']] as const) {
+    assert.ok(changed.includes(from), from);
+    assert.deepEqual(issues(changed.replace(from, to)), ['implementer: ## Return format'], from);
+  }
+});
+
+test('M-050.AC-07: the keep check takes the code map part of the explorer and its sentence on the command as agreed differences (M-052.AC-02), and still finds each other change of its ## Return', () => {
+  const file = agentPath('explorer');
+  const base = replacedBase().get(file)!;
+  const part = 'A `<code_map_request>`: the code map, in this form:\n\n```\nfiles: src/store.ts: save writes the file\nmap: the store holds the items\n```\n\nEach field takes `none`.\n\n';
+  const issues = (text: string) => keepIssues('explorer', base, withoutSaving('explorer', text));
+  const recon = 'A `<recon>` request: one line per area of the scope';
+  const changed = base.replace('## Return\n\n', `## Return\n\n${SAVE_RESULT}\n\n`).replace(recon, () => part + recon);
+  assert.ok(changed.includes(part) && changed.includes(SAVE_RESULT));
+  assert.deepEqual(issues(base), []);
+  assert.deepEqual(issues(changed), []);
+  assert.deepEqual(issues(base.replace('\n## Done when\n', () => `\n${part}## Done when\n`)), [], 'the part at the end');
+  for (const [from, to] of [['unknown: <group>: <what no file shows>\n', ''], ['No findings.', ''], [recon, 'A `<recon>` request: the areas'], ['One line per fact', 'A line per fact']] as const) {
+    assert.ok(changed.includes(from), from);
+    assert.deepEqual(issues(changed.replace(from, to)), ['explorer: ## Return format'], from);
+  }
+});
+
+test('M-050.AC-07: the ## Return of the implementer asks for one pass: or fail: line per check and one later: line, in place of the line checks:', () => {
+  const section = returnText(readFileSync(join(PLUGIN, IMPLEMENTER), 'utf8'));
+  assert.doesNotMatch(section, /\bchecks:/);
+  const lines = (CHECK_LINES.exec(section)?.[0] ?? '').trimEnd().split('\n');
+  const of = (field: string) => lines.filter((l) => l.startsWith(`${field}: `));
+  assert.ok(of('pass').length > 0 && of('fail').length > 0, section);
+  for (const line of [...of('pass'), ...of('fail')]) assert.match(line, /^(?:pass|fail): \S.*?: \S/);
+  assert.equal(of('later').length, 1, section);
+  assert.match(of('later')[0]!, /^later: M-\d{3}\.AC-\d{2}(?:, M-\d{3}\.AC-\d{2})*: \S/);
+});
+
+test('M-050.AC-08: the implementer file gives the reason of the rule on the names of new files, and of the rule on comments', () => {
+  const lines = readFileSync(join(PLUGIN, IMPLEMENTER), 'utf8').split('\n');
+  for (const [rule, found] of [['the names of new files', (l: string) => /^- .*\bnew files?\b.*\barea and behavior\b/.test(l)], ['comments', (l: string) => l.startsWith('- Comments: ')]] as const) {
+    const [line = '', ...more] = lines.filter(found);
+    assert.ok(line !== '' && more.length === 0, `${1 + more.length} lines on ${rule}`);
+    assert.match(line, /\bWhy: \w+(?: \S+){2,}/, `no reason: ${line}`);
+  }
 });
 
 // ---------------------------------------------------------------------------------------------------------------

@@ -16,7 +16,7 @@ import { OVER, areaFinder, areaHits, charsOf, hitsOf, unitChars, unitLine } from
 
 const FIELDS = ['lens', 'location', 'quote', 'bug class', 'severity', 'confidence', 'pre-existing', 'description', 'threat model', 'rationale', 'fix'] as const;
 const REQUIRED = FIELDS.filter((f) => f !== 'threat model');
-const METHODS = { reproduce: '1 reproduce', trace: '2 trace', spec: '3 spec' } as const;
+export const METHODS = { reproduce: '1 reproduce', trace: '2 trace', spec: '3 spec' } as const;
 // The bug class of a verifier's `other defect:` lead.
 export const LEAD = 'verifier-lead';
 export const SECRET_FILE = 'secret file';
@@ -24,8 +24,8 @@ export const SECRET_FILE = 'secret file';
 // The quote check of the run: a file read once, never a secret file.
 export class Quotes {
   private files = new Map<string, string[] | undefined>();
-  private root: string;
-  private ws: Workspace | undefined;
+  protected root: string;
+  protected ws: Workspace | undefined;
   private secrets: Set<string>;
   constructor(root: string, ws: Workspace | undefined, secrets: Set<string>) {
     this.root = root;
@@ -65,8 +65,12 @@ export class Quotes {
 
   lines(file: string): string[] | undefined {
     if (this.isSecret(file)) return undefined;
-    if (!this.files.has(file)) this.files.set(file, fileLines(this.root, undefined, file, this.ws));
+    if (!this.files.has(file)) this.files.set(file, this.read(file));
     return this.files.get(file);
+  }
+
+  protected read(file: string): string[] | undefined {
+    return fileLines(this.root, undefined, file, this.ws);
   }
 
   // The line that holds the quote near the cited line, or undefined. With an end line, a line of
@@ -75,7 +79,7 @@ export class Quotes {
     const lines = this.lines(file);
     if (lines && end !== undefined && end > line) {
       const last = Math.min(end, lines.length);
-      for (let at = line; at <= last; at++) if (lines[at - 1]!.includes(text)) return at;
+      for (let at = Math.max(line, 1); at <= last; at++) if (lines[at - 1]!.includes(text)) return at;
       const flat = (t: string) => t.replace(/\s+/g, ' ').trim();
       if (flat(lines.slice(line - 1, last).join(' ')).includes(flat(text))) return line;
     }
@@ -109,13 +113,21 @@ function trimOpen(path: string): string {
   return p;
 }
 
-// The text with each `<file:line> "<quote>"` cut to its file:line (M-016 D-14). With quotes, each
-// quote is checked: the longest quote that the file holds near its line wins; misses names the
-// file:line of each quote that is not found.
-export function cut(text: string, quotes?: Quotes, cite = CITE): { text: string; misses: string[] } {
-  const misses: string[] = [];
-  let out = '';
-  let from = 0;
+export interface Citation {
+  // From the start of its path to the end of its quote, which is the end of the text when nothing
+  // closes the quote.
+  start: number;
+  stop: number;
+  // The `<file:line>`, and the text between it and the space before the quote.
+  at: string;
+  after: string;
+  found: boolean;
+}
+
+// Each `<file:line> "<quote>"` of a text. With quotes, each quote is checked: the longest quote that
+// the file holds near its line wins.
+export function citations(text: string, quotes: Quotes | undefined, cite: RegExp): Citation[] {
+  const out: Citation[] = [];
   cite.lastIndex = 0;
   for (let m = cite.exec(text); m; m = cite.exec(text)) {
     const token = trimOpen(m[1]!);
@@ -125,17 +137,30 @@ export function cut(text: string, quotes?: Quotes, cite = CITE): { text: string;
     const open = m.index + m[0].length - 1;
     const ends = closings(text, open);
     let end = ends[0];
+    let known = true;
     if (quotes) {
       const last = m[3] === undefined ? undefined : Number(m[3]);
       const found = [...ends].reverse().find((j) => quotes.find(path, Number(m[2]), text.slice(open + 1, j), last) !== undefined);
-      if (found === undefined) misses.push(at);
-      else end = found;
+      known = found !== undefined;
+      if (known) end = found;
     }
-    // An unclosed quote: the rest of the text goes.
     const stop = end === undefined ? text.length : end + 1;
-    out += `${text.slice(from, start)}${at}${m[4] ?? ''}`;
-    from = stop;
+    out.push({ start, stop, at, after: m[4] ?? '', found: known });
     cite.lastIndex = stop;
+  }
+  return out;
+}
+
+// The text with each `<file:line> "<quote>"` cut to its file:line (M-016 D-14); misses names the
+// file:line of each quote that is not found.
+export function cut(text: string, quotes?: Quotes, cite = CITE): { text: string; misses: string[] } {
+  const misses: string[] = [];
+  let out = '';
+  let from = 0;
+  for (const c of citations(text, quotes, cite)) {
+    if (!c.found) misses.push(c.at);
+    out += `${text.slice(from, c.start)}${c.at}${c.after}`;
+    from = c.stop;
   }
   return { text: `${out}${text.slice(from)}`.replace(/\s+/g, ' ').trim(), misses };
 }

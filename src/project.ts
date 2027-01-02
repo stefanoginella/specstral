@@ -65,7 +65,7 @@ export function rowProblems(row: MilestoneRow): { empty: boolean; problems: stri
   const empty = Object.entries(cells).filter(([, value]) => value === '').map(([name]) => name);
   if (empty.length > 0) return { empty: true, problems: [`${row.id} row has empty cells (${empty.join(', ')}), so it is neither a full row nor an index row.`] };
   const problems: string[] = [];
-  if (!SLUG.test(row.slug) || row.slug.length > SLUG_MAX) problems.push(`${row.id} slug "${row.slug}" must match [a-z0-9]+(-[a-z0-9]+)* and have at most ${SLUG_MAX} chars.`);
+  if (!isSlug(row.slug)) problems.push(`${row.id} slug "${row.slug}" must match [a-z0-9]+(-[a-z0-9]+)* and have at most ${SLUG_MAX} chars.`);
   if (!MILESTONE_TYPES.includes(row.type)) problems.push(`${row.id} type "${row.type}" is not one of ${MILESTONE_TYPES.join(', ')}.`);
   if (!RIGORS.includes(row.rigor)) problems.push(`${row.id} rigor "${row.rigor}" is not one of ${RIGORS.join(', ')}.`);
   return { empty: false, problems };
@@ -80,6 +80,7 @@ export const OPEN_QUESTION = /^- (M-\d{3,}): (.*\S)/;
 
 export const SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 export const SLUG_MAX = 40;
+export const isSlug = (text: string) => SLUG.test(text) && text.length <= SLUG_MAX;
 const UNIT_NAME = /^([IMQR])-(\d{3,})-([a-z0-9]+(?:-[a-z0-9]+)*)(\.md)?$/;
 
 export function parseUnitName(name: string): { id: string; type: UnitType; slug: string; file: boolean } | undefined {

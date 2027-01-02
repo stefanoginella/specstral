@@ -4,7 +4,7 @@
 
 ```
 .specstral/
-├── .local/                     # gitignored: tmp/, handoff/, reviews/, hook counters
+├── .local/                     # gitignored: tmp/, handoff/, reviews/, results/, hook counters
 ├── config.yaml
 ├── vision.md
 ├── constitution.md
@@ -95,11 +95,13 @@ Agent roles and start values (tune with real use):
 
 | Role | Value |
 |---|---|
-| `lean` (a `lean` unit: the test writer, the implementers, and the reviewers, also the agent instructions reviewer; the second read of a `triage` check, by the `explorer` agent) | `opus medium` |
-| `strict` (a `strict` unit: the test writer, implementers, checker, reviewers, and the verifier of a Medium finding) | `opus medium` |
+| `lean` (a `lean` unit: the explorer, the test writer, the implementers, the reviewers, also the agent instructions reviewer, and the merger; the second read of a `triage` check, by the `explorer` agent) | `opus medium` |
+| `strict` (a `strict` unit: the explorer, the test writer, implementers, checker, reviewers, the merger, and the verifier of a Medium finding) | `opus medium` |
 | `strict_deep` (a `strict` unit: the security lens, High/Critical panels; a `lean` unit: the verifier of a High or Critical finding) | `opus high` |
+| `review_lead` (the `review-lead` of a unit review, at both rigors: [review lead](review-lead.md), M-053) | `opus high` |
 | `mechanical` (research, by the `researcher` agent; the code facts of a big repo in `setup`, and the check of old backlog rows in `triage`, by the `explorer` agent) | `sonnet medium` |
 
+- A file with no `review_lead` line is right: the lead then runs with the start value, `check` gives no error, and the next `setup` offers the line (M-053 D-09). Why: no build stops because of an update.
 - Models are family aliases (`opus`, `sonnet`, `haiku`). Claude Code resolves them to the latest model of the family. Why: no change at each model release. On providers where an alias maps to an older model, the user sets full model IDs. Aliases that can change family are not used.
 - Effort is always set explicitly per spawned agent. Why: 5.5 models default to `medium`.
 - The template names, in comments, the agents of each role and the allowed efforts (`low`, `medium`, `high`, `xhigh`, `max`). A setup rerun writes these comments into an existing `config.yaml` and keeps each value. Why: a user must know what a value changes before changing it.

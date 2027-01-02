@@ -17,6 +17,14 @@ export function clientGit(dir: string, args: string[]): GitResult {
   return git(dir, ['-c', 'core.fsmonitor=false', '--no-optional-locks', ...args], undefined, noFilters(dir));
 }
 
+// The same read, which fetches no object that a partial clone does not have, because the fetch can run a
+// program of the client config. GIT_NO_LAZY_FETCH stops the fetch. A git that does not know it starts the
+// fetch, and the empty list of allowed protocols ends that before a program runs. Only for a caller that
+// takes a missing object as a failure: the other reads would find nothing in a healthy partial clone.
+export function clientGitNoFetch(dir: string, args: string[]): GitResult {
+  return git(dir, ['-c', 'core.fsmonitor=false', '--no-optional-locks', ...args], undefined, { ...noFilters(dir), GIT_NO_LAZY_FETCH: '1', GIT_ALLOW_PROTOCOL: '' });
+}
+
 // The raw stdout bytes of a client git read in the same form (cat-file --batch).
 export function clientGitBytes(dir: string, args: string[], input: string): Buffer {
   return gitBytes(dir, ['-c', 'core.fsmonitor=false', '--no-optional-locks', ...args], input, noFilters(dir));
@@ -27,7 +35,7 @@ export function clientGitPrefix(dir: string, args: string[], max: number): Buffe
   return gitPrefix(dir, ['-c', 'core.fsmonitor=false', '--no-optional-locks', ...args], max, noFilters(dir));
 }
 
-const filterEnvs =new Map<string, NodeJS.ProcessEnv>();
+const filterEnvs = new Map<string, NodeJS.ProcessEnv>();
 
 // The environment that overrides each filter driver of the client config. `git config` only
 // reads the config, includes too, and runs nothing. GIT_CONFIG_KEY_<n> takes the name as it is,

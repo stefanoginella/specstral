@@ -16,7 +16,7 @@ Specstral gives the work the same shape every time: from a rough idea to a worki
 - **One workflow, every time.** Idea, plan, milestones, then define, build, release. Each step is a command with the same inputs, outputs, and checks.
 - **Your decisions, not your time.** The agent interviews you only on decisions, each question with a recommended answer and its reason. It looks up the facts itself: your code, versions, docs.
 - **Tests before code.** Acceptance tests come from the spec you approved. They are run, seen red, and committed before any production code. The builder never edits them, and a check in the CLI catches a change that has no new approval in the spec.
-- **Reviews that check themselves.** Review lenses (spec, correctness, security, simplicity, tests, and more) look at each diff, and verifier agents test the findings against the code before anything gets fixed.
+- **Reviews that check themselves.** Review lenses (spec, correctness, security, simplicity, tests, and more) look at each diff, and verifier agents test the findings against the code before anything gets fixed. In a build, quick, or uat, reports of the same defect are grouped, so that it is checked and fixed once. There, one agent, the [review lead](docs/commands.md#how-commands-work), runs the whole review with its fixes, so your session stays smaller. In a `design` milestone, and in a small quick whose code the session writes, no lead runs, and the session runs the review itself.
 - **Memory in files, not in the chat.** Specs, decisions, and progress are Markdown files in `.specstral/`, in git. Each command is a fresh session that picks up where the last one stopped.
 - **Rules in code, not only in prompts.** A small CLI owns the states and IDs and refuses steps out of order. A `commit-msg` hook checks every commit message, and a `Refs:` trailer traces each change to its acceptance criteria.
 - **Releases included.** Version, changelog, merge, tag, and GitHub release, after one yes.
@@ -88,7 +88,7 @@ Say you want a small CLI that saves bookmarks and exports them as an HTML page. 
 1. `/specstral:setup`, once per project. It writes `.specstral/`, a block in `AGENTS.md` and `CLAUDE.md`, and a `commit-msg` hook, and it asks before it changes anything you own. In an existing project, it reads your code and asks you only to confirm what it found.
 2. `/specstral:plan a CLI that saves bookmarks and exports them as an HTML page` plans one initiative. The agent interviews you in batches of up to 4 questions. Reply with letters (`1A 2B`) or in your own words. You can also leave questions to the agent in your own words, and the plan summary lists each decision, also the ones it made for you. Got only a vague idea? It offers an explore first. The plan ends with the initiative split into milestones. In a new project, the first is usually a `guard` milestone (lint, type checks, CI), and the next a thin end-to-end slice.
 3. `/specstral:define M-001` defines one milestone: the goal, the scope, and the acceptance criteria. The approval question also shows the major technical choices that your project files leave open and the expected reviews, and you can change them there. You approve it, and the CLI records a hash of the approved spec. A later edit needs a new approval, and the amendments of the spec show each one.
-4. `/specstral:build M-001` builds it. In a `feature` milestone, the AC tests come first, red and committed. Then come the code, the review, and the real checks (tests, lint, types, build, `specstral check`), plus the session checks of an AC with a tool that `testing.md` names (a CLI, an MCP, a local environment). Last, the agent pushes the branch, opens a draft PR, and waits for CI. Each milestone runs `lean` (one test writer, one implementer per 8 ACs, one combined review, plus a documentation review when the change is one a user sees) or `strict` (an implementer per task, a lens per concern, verifiers, and a verify agent).
+4. `/specstral:build M-001` builds it. In a project with code, an explorer agent first reads the code and saves a map of it for the agents that write (not in a `design` or `spike` milestone). In a `feature` milestone, the AC tests come first, red and committed. Then come the code, the review, and the real checks (tests, lint, types, build, `specstral check`), plus the session checks of an AC with a tool that `testing.md` names (a CLI, an MCP, a local environment). Last, the agent pushes the branch, opens a draft PR, and waits for CI. Each milestone runs `lean` (one test writer, one implementer per 8 ACs, one combined review, plus a documentation review when the change is one a user sees) or `strict` (an implementer per task, a lens per concern, verifiers, and a verify agent). In both, one agent, the review lead, runs the review and starts its agents, and one more groups the review findings that report the same defect.
 5. `/specstral:uat M-001`, only when something needs a person: a design, a feel, an email in a real inbox. The agent fixes what you report and records your acceptance. You can also run it on any `done` milestone before the release, to [try it by hand](docs/commands.md#try-a-done-milestone-by-hand).
 6. `define` and `build` again (and `uat` when needed) for each next milestone: `M-002`, `M-003`, and so on.
 7. `/specstral:release I-001` releases the initiative: version, changelog, merge, tag, and GitHub release, after one confirmation. With a GitHub remote, the PR merges only after CI passes, and the merged branches are deleted.
@@ -112,7 +112,7 @@ Want to see the files of a real project? This repo is built with Specstral: brow
 - **The files are the state.** Only the CLI changes states and IDs. Don't edit the `status:`, `spec_hash:`, or `ac_test_commits:` lines by hand. `specstral status` shows where you are.
 - **AC tests are fixed.** After the AC-test commit, an AC test changes only with a new approval in the spec. The agent makes a safe change without your yes: it corrects a wrong test, makes a criterion stricter or clearer, or adds a missing case inside the approved goal and scope. The summary and the release list name each one. A change that makes a criterion weaker, has an unclear effect, or is outside the approved goal or scope needs your yes, and the agent asks for it at the end, after all other work. While a weaker change waits with a failing test, nothing is pushed.
 - **Unfinished work stays open.** When the agents of a `build` or `quick` cannot finish a criterion or a task, they try at most 2 more times, and go on with the rest. After all other work, the agent shows you the failing check and what was tried, and asks you: give a hint for a new try, change the criterion, or leave it open. Nothing is pushed while its check fails. A rerun asks you again before it tries again. In a small `quick`, the session writes the code itself, without these tries: a check that stays red becomes a blocker.
-- **Agents cost tokens.** `strict` milestones and baseline reviews run more agents than `lean` ones. A `triage` starts one or two agents when old backlog rows need a check; `triage --all` starts one per about 20 rows, and one more for a second look. Set the model and effort of each agent role in `.specstral/config.yaml` (`agents:`).
+- **Agents cost tokens.** `strict` milestones and baseline reviews run more agents than `lean` ones. Each review with a review lead also runs that agent, in `lean` too, by default at `opus high`. A `triage` starts one or two agents when old backlog rows need a check; `triage --all` starts one per about 20 rows, and one more for a second look. Set the model and effort of each agent role in `.specstral/config.yaml` (`agents:`).
 - **GitHub first.** Pushes, draft PRs, CI, and releases go through `gh`. Without a remote, the local checks decide.
 - **Claude Code only, for now.** A Codex plugin is on the [roadmap](.specstral/roadmap.md).
 - **Worktrees are not fully supported yet.** Run Specstral in one checkout of the repo.
@@ -191,6 +191,20 @@ A read block in the Claude Code sandbox:
 
 With the sandbox on, Bash commands run in it, with its limits on writes and network too. The operating system blocks the `denyRead` paths for the commands that run in it and for their child processes, and Claude Code adds the paths of your `Read(...)` deny rules to that block. By default, Claude Code can retry a failed command outside the sandbox, in bypass mode with no prompt: `allowUnsandboxedCommands: false` turns the retry off, and in your user settings a project's `true` does not turn it back on. A command that matches `excludedCommands` still runs outside the sandbox. The sandbox does not stop the Read tool, so it goes with the deny rules above.
 
+### Git worktrees
+
+To check a fix or an older commit, the agents run it in a temporary git worktree in `.specstral/.local/tmp/`, and remove it after the run. The Claude Code sandbox blocks `git worktree add` with "Operation not permitted". An agent then works without the worktree, or asks to run the command outside the sandbox. To let it run, add this entry to your user settings:
+
+```json
+{
+  "sandbox": {
+    "excludedCommands": ["git worktree *"]
+  }
+}
+```
+
+These commands then run with no sandbox limits. The entry works only for a relative path with no `..`, the form that the agents use for your project. In [workspace mode](docs/workspace-mode.md), a worktree of the client repo needs another form of the command, which stays in the sandbox.
+
 ### Transcripts
 
 Claude Code keeps each session as a plain-text transcript: the file `~/.claude/projects/<project>/<session>.jsonl`, and a folder `<session>/` next to it with the transcripts of the agents that the session spawns (`subagents/`) and stored tool results (`tool-results/`). Together they hold every tool result, so a value that reaches the output stays there after the session ends. The `cleanupPeriodDays` setting sets how many days Claude Code keeps transcripts: 30 by default, 1 at least. `claude purge [path]` deletes the transcripts of a project. No command deletes the transcript of one session.
@@ -203,12 +217,13 @@ When a secret value still shows up in the agent's output, the agent records a `r
 2. Switch the app to the new credential.
 3. Revoke the old one.
 4. Delete the transcript that holds the value (see [Transcripts](#transcripts)): `claude purge` deletes every transcript of the project, or delete the session's `<session>.jsonl` file and its `<session>/` folder by hand.
-5. For a tracked secret file: after the rotation, remove the value from the branch history. The agent pushed the unit branch with its draft PR, and no Specstral step rewrites a commit: rewrite the branch without the file and force-push it, or delete the branch on the remote and close its PR.
+5. Delete the saved results of the agents that hold the value: the files of the unit in `.specstral/.local/results/<ID>/`, or the whole folder of the unit when it is released. Specstral redacts only the usual forms of a credential there. While the unit is `building`, first check that each finding has its row in `## Findings` and that each open point of the other results is in the unit's record, then delete the whole folder: `state.json` holds the texts too.
+6. For a tracked secret file: after the rotation, remove the value from the branch history. The agent pushed the unit branch with its draft PR, and no Specstral step rewrites a commit: rewrite the branch without the file and force-push it, or delete the branch on the remote and close its PR.
 
 ## Files
 
 - `.specstral/`: the vision, architecture, testing rules, roadmap, initiatives, milestones, and quicks. Tracked in git.
-- `.specstral/.local/`: local state, gitignored.
+- `.specstral/.local/`: local state, gitignored. It also holds the [results of the agents](docs/commands.md#how-commands-work) of each build, quick, and uat until the release of that work.
 - `AGENTS.md`: a managed block with the project rules for every session. `CLAUDE.md` loads it.
 
 ## Documentation

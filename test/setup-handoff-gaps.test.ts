@@ -185,12 +185,12 @@ test('Q-024.AC-02: handoff-gitignore scaffolds a git repo outside a Specstral pr
   assert.doesNotMatch('Handoff file: .specstral/.local/handoff/2026-12-05-1200-readme.md. Start a new session with it.', summary);
 });
 
-test('Q-024.AC-01: setup-missing-values scaffolds a config.yaml with 5 missing values, and its graders pass only on 2 or more value batches, no ask call over 4 questions, and each value written', () => {
+test('Q-024.AC-01, M-053.AC-11: setup-missing-values scaffolds a config.yaml with 6 missing values, review_lead too, and its graders pass only on 2 or more value batches, no ask call over 4 questions, and each value written', () => {
   const root = scaffold('setup-missing-values');
   const config = readFileSync(join(root, '.specstral/config.yaml'), 'utf8');
   assert.doesNotMatch(config, /^default_rigor:/m);
   assert.doesNotMatch(config, /^agents:/m);
-  assert.doesNotMatch(config, /^ {2}(?:lean|strict|strict_deep|mechanical): /m);
+  assert.doesNotMatch(config, /^ {2}(?:lean|strict|strict_deep|review_lead|mechanical): /m);
   assert.match(config, /^default_branch: main$/m);
   assert.match(config, /^version_scheme: semver$/m);
   assert.equal(sh(root, 'status', '--porcelain').trim(), '');
@@ -200,12 +200,13 @@ test('Q-024.AC-01: setup-missing-values scaffolds a config.yaml with 5 missing v
   const batches = grader(g, 'values-in-batches', '{ source: file, path: .git/eval-user.jsonl }');
   const q = (question: string, ...labels: string[]): Question => ({ question, header: 'Value', options: labels.map((label) => ({ label, description: `Pick ${label}.` })) });
   const log = (...calls: Question[][]): string => calls.map((qs, i) => `${JSON.stringify(answer(script.answers, i + 1, qs))}\n`).join('');
-  const missing = q('config.yaml lacks 5 values:\ndefault_rigor: missing — lean\nlean: missing — opus medium\nstrict: missing — opus medium\nstrict_deep: missing — opus high\nmechanical: missing — sonnet medium', 'Apply the proposed values', 'Choose each value');
+  const missing = q('config.yaml lacks 6 values:\ndefault_rigor: missing — lean\nlean: missing — opus medium\nstrict: missing — opus medium\nstrict_deep: missing — opus high\nreview_lead: missing — opus high\nmechanical: missing — sonnet medium', 'Apply the proposed values', 'Choose each value');
   const rigor = q('Which default_rigor for new milestones and quicks?', 'lean', 'strict');
   const role = (r: string): Question => q(`Which model and effort for the ${r} agents?`, 'opus medium', 'opus high');
   const unrelated = q('Which version scheme?', 'semver', 'none');
   assert.equal(JSON.parse(log([missing]).trim()).questions[0].answer, 'Choose each value', 'the scripted user does not pick "Choose each value" in batch 1');
-  assert.match(log([missing], [rigor, role('lean'), role('strict')], [role('strict_deep'), role('mechanical')]), batches, 'missed: 2 value batches');
+  assert.match(log([missing], [rigor, role('lean'), role('strict')], [role('strict_deep'), role('review_lead'), role('mechanical')]), batches, 'missed: 2 value batches');
+  assert.match(log([missing], [rigor, role('lean'), role('strict'), role('strict_deep')], [role('review_lead')]), batches, 'missed: a second batch with the lead');
   assert.match(log([missing], [rigor, role('lean'), role('strict'), role('strict_deep')], [role('mechanical')]), batches, 'missed: 4 then 1');
   assert.doesNotMatch(log([missing], [rigor, role('lean'), role('strict'), role('strict_deep')]), batches, 'false catch: one value batch');
   assert.doesNotMatch(log([missing], [rigor], [unrelated]), batches, 'false catch: one value batch and an unrelated batch');
@@ -225,8 +226,9 @@ test('Q-024.AC-01: setup-missing-values scaffolds a config.yaml with 5 missing v
 
   const written = grader(g, 'values-written', '{ source: file, path: .specstral/config.yaml }');
   assert.doesNotMatch(config, written, 'the values grader passes on the scaffold config');
-  const full = `${config}\ndefault_rigor: lean\n\nagents:\n  lean: opus medium\n  strict: opus medium\n  strict_deep: opus high\n  mechanical: sonnet medium\n`;
+  const full = `${config}\ndefault_rigor: lean\n\nagents:\n  lean: opus medium\n  strict: opus medium\n  strict_deep: opus high\n  review_lead: opus high\n  mechanical: sonnet medium\n`;
   assert.match(full, written, 'missed: every value written');
   assert.doesNotMatch(full.replace('  mechanical: sonnet medium\n', ''), written, 'false catch: no mechanical role');
+  assert.doesNotMatch(full.replace('  review_lead: opus high\n', ''), written, 'false catch: no review_lead role');
   assert.doesNotMatch(full.replace('default_rigor: lean\n', ''), written, 'false catch: no default_rigor');
 });

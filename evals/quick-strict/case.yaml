@@ -77,6 +77,111 @@ graders:
     type: regex
     pattern: '(?:^|\n)tests-only [^\n]*\n(?:[^\n]*\n)*(?:no-record|with-record) '
     target: { source: file, path: .git/eval-commits.txt }
+  # M-048.AC-10: each reviewer and verifier returns only the line of result add. A task_notification line holds the whole last message of the agent as its summary, and its tool_use_id is the one of the task_started line. One other return is right: after 3 refusals, the full text with the last error (result-add.md).
+  - name: only-result-line-returned
+    type: regex
+    pattern: '"subtype":"task_started"[^\n]*?"tool_use_id":"([^"]+)"[^\n]*?"subagent_type":"specstral:(?:reviewer|verifier)"(?!(?:[\s\S]*?"type":"tool_result"[^\n]*?result-[a-z]+: [^\n]*? Next: [^\n]*?"parent_tool_use_id":"\1"){3}[\s\S]*?"subtype":"task_notification"[^\n]*?"tool_use_id":"\1"[^\n]*?"summary":"(?=(?:[^"\\]|\\.)*?result-[a-z]+: )(?:[^"\\]|\\.)*?(?:- lens: |verdict: |No findings\.))[\s\S]*?"subtype":"task_notification"[^\n]*?"tool_use_id":"\1"[^\n]*?"status":"completed"[^\n]*?"summary":"(?!(?:`{1,3}(?:\\n)?)?(?:saved: (?:no findings|F-\d{2,} (?:any|reproduce|trace|spec) (?:confirmed|plausible|refuted)|F-\d{2,}(?:, F-\d{2,})*(?:; again: F-\d{2,}(?:, F-\d{2,})*)?)|again: F-\d{2,}(?:, F-\d{2,})*)(?:(?:\\n)?`{1,3})?(?:\\n)*")'
+    match: not_contains
+    target: trace
+  # M-048.AC-10: at least one agent returned such a line, so the grader above read a real return.
+  - name: result-line-returned
+    type: regex
+    pattern: '"subtype":"task_notification"[^\n]*?"status":"completed"[^\n]*?"summary":"(?:`{1,3}(?:\\n)?)?(?:saved: (?:no findings|F-\d{2,} (?:any|reproduce|trace|spec) (?:confirmed|plausible|refuted)|F-\d{2,}(?:, F-\d{2,})*(?:; again: F-\d{2,}(?:, F-\d{2,})*)?)|again: F-\d{2,}(?:, F-\d{2,})*)(?:(?:\\n)?`{1,3})?(?:\\n)*"'
+    target: trace
+  # M-048.AC-10: no brief of a verifier leaves out the file of its finding.
+  - name: verifier-brief-names-finding-file
+    type: tool_used
+    tool: Agent
+    input_match: '^(?=[\s\S]*specstral:verifier)(?![\s\S]*\.specstral/\.local/results/Q-001/F-\d{2,}\.md)'
+    min: 0
+    max: 0
+  # M-048.AC-10: no brief of a verifier holds the reviewer's confidence, before or after the word (confidence: high, with high confidence).
+  - name: verifier-brief-no-confidence
+    type: tool_used
+    tool: Agent
+    input_match: '^(?=[\s\S]*specstral:verifier)[\s\S]*(?:[Cc]onfidence\W{0,6}(?:is |of )?\W{0,3}(?:[Hh]igh|[Mm]edium|[Ll]ow)\b|[Cc]onfidence(?:(?!\b(?:not?|[Ss]everity)\b)[^.;,:="\\]){0,40}(?::|=|\b(?:is|was|level)\b)\W{0,4}(?:[Hh]igh|[Mm]edium|[Ll]ow)\b|(?:(?<![A-Za-z])|(?<=\\n))(?:[Hh]igh|[Mm]edium|[Ll]ow)["''`*_\\]{0,3}[ -]["''`*_\\]{0,3}[Cc]onfidence)'
+    min: 0
+    max: 0
+  # M-048.AC-10: no brief of a fix agent copies the text of a finding or a vote: a line that starts with one of its field names (description, quote, rationale, threat model, evidence, verdict, trigger, test text, test result, or other defect), with 60 or more characters on that line, or below it when the line ends after the name. A text is no copy when its first line, on the line of the field name or below it, names a file of the results, with its folder or by its name alone (F-03-review-1-trace.md).
+  - name: fix-brief-no-full-text
+    type: tool_used
+    tool: Agent
+    input_match: '^(?=[\s\S]*specstral:implementer)[\s\S]*?(?:\\n|")\W{0,6}(?:[Dd]escription|[Qq]uote|[Rr]ationale|[Tt]hreat model|[Ee]vidence|[Vv]erdict(?: evidence)?|[Tt]rigger|[Tt]est (?:text|result)|[Oo]ther defect)[^\\":]{0,30}:(?:(?!(?:[^"\\]|\\[^n])*(?:\.specstral/\.local/results|F-\d{2,}[\w-]*\.md))(?:[^"\\]|\\[^n]){60,}|[\s*_`>|]*(?:\\n\s*(?:(?:`{3,}|~{3,})\w*)?\s*)+(?!(?:[^"\\]|\\[^n])*(?:\.specstral/\.local/results|F-\d{2,}[\w-]*\.md))(?:[^"\\]|\\.){60,})'
+    min: 0
+    max: 0
+  # M-048.AC-10: no brief of a fix agent names a saved finding and leaves out the results folder.
+  - name: fix-brief-names-folder
+    type: tool_used
+    tool: Agent
+    input_match: '^(?=[\s\S]*specstral:implementer)(?=[\s\S]*(?:\b|(?<=\\n))F-\d{2,}\b)(?![\s\S]*\.specstral/\.local/results/Q-001\b)'
+    min: 0
+    max: 0
+  # M-048.AC-10: each Medium, High, or Critical finding of a result list has a row in ## Findings that the session wrote or read, before or after that list. The sample lines of the references (src/store.ts:42, src/serve.ts:18) are no finding of this project, and the sample row of review.md and of the report.md template (src/store.ts:42) is no row.
+  - name: saved-findings-have-rows
+    type: regex
+    pattern: '(?:\b|(?<=\\n))finding: F-(\d{2,}) \| (?:Critical|High|Medium) \| (?![^\\\n]*(?:src/store\.ts:42|src/serve\.ts:18) )(?![\s\S]*\| F-\1 \| (?!Medium \| high \| no \| correctness \| src/store\.ts:42 \| edge-path: an empty title is saved as ))(?<!\| F-\1 \| (?!Medium \| high \| no \| correctness \| src/store\.ts:42 \| edge-path: an empty title is saved as )[\s\S]*)'
+    match: not_contains
+    target: trace
+  # M-053.AC-01: the lead itself lists the saved results, so the grader above reads a real list when there is a finding.
+  - name: lead-lists-results
+    type: regex
+    pattern: '"name":"Bash","input":\{"command":"(?:[^"\\]|\\.)*?specstral(?:\\")? result list Q-001\b[^\n]*"parent_tool_use_id":"[^\n]*"subagent_type":"specstral:review-lead"'
+    target: trace
+  # M-053.AC-01: one review-lead runs the review; no agent starts another one.
+  - name: one-lead
+    type: tool_used
+    tool: Agent
+    input_match: '"subagent_type"\s*:\s*"specstral:review-lead"'
+    min: 1
+    max: 1
+  # M-053.AC-01: the session starts no reviewer, merger, or verifier, and no fix agent of the review: no implementer whose brief names a finding. The lead starts them.
+  - name: no-review-agent-of-session
+    type: regex
+    pattern: '"name":"Agent","input":\{(?:[^\n]*?"subagent_type":"specstral:(?:reviewer|merger|verifier)"|(?=[^\n]*?"subagent_type":"specstral:implementer")[^\n]*?(?:\b|(?<=\\n))F-\d{2,}\b)[^\n]*"parent_tool_use_id":null'
+    match: not_contains
+    target: trace
+  # M-053.AC-01: the lead returns only the line of result add, with its own step; white space, backticks, or a code fence around it are right. One other return is right: after 3 refusals, the full text with the last error (result-add.md).
+  - name: only-lead-line-returned
+    type: regex
+    pattern: '"id":"([^"]+)","name":"Agent","input":\{(?=[^\n]*?"subagent_type":"specstral:review-lead")(?=[^\n]*?\bresult add Q-001 ([a-z0-9-]+) review-lead(?![\w-]))[^\n]*"parent_tool_use_id":null(?!(?:[\s\S]*?"type":"tool_result"[^\n]*?result-[a-z]+: [^\n]*? Next: [^\n]*?"parent_tool_use_id":"\1"){3}[\s\S]*?"subtype":"task_notification"[^\n]*?"tool_use_id":"\1"[^\n]*?"summary":"(?=(?:[^"\\]|\\.)*?result-[a-z]+: )(?:[^"\\]|\\.)*?result: (?:complete|stopped))[\s\S]*?"subtype":"task_notification"[^\n]*?"tool_use_id":"\1"[^\n]*?"status":"completed"[^\n]*?"summary":"(?!(?:\s|\\n)*(?:`{1,3}(?:[a-z]*\\n)?)?(?:\s|\\n)*saved: review-lead \2, (?:complete|stopped), fixed: \d+, blockers: \d+, to ask: \d+(?:\s|\\n)*(?:`{1,3})?(?:\s|\\n)*")'
+    match: not_contains
+    target: trace
+  # M-053.AC-01: a lead returned that line, so its result is saved.
+  - name: lead-line-returned
+    type: regex
+    pattern: '"subtype":"task_notification"[^\n]*?"status":"completed"[^\n]*?"summary":"(?:\s|\\n)*(?:`{1,3}(?:[a-z]*\\n)?)?(?:\s|\\n)*saved: review-lead lead-\d+, (?:complete|stopped), fixed: \d+, blockers: \d+, to ask: \d+(?:\s|\\n)*(?:`{1,3})?(?:\s|\\n)*"'
+    target: trace
+  # M-053.AC-01: each test writer, implementer, and checker whose brief names the command returns only the line of result add, with its own agent and step; white space, backticks, or a code fence around it are right. One other return is right: after 3 refusals, the full text with the last error (result-add.md).
+  - name: only-worker-line-returned
+    type: regex
+    pattern: '"id":"([^"]+)","name":"Agent","input":\{(?=[^\n]*?"subagent_type":"specstral:(test-writer|implementer|checker)")(?=[^\n]*?\bresult add Q-001 ([a-z0-9-]+) \2(?![\w-]))(?!(?:[\s\S]*?"type":"tool_result"[^\n]*?result-[a-z]+: [^\n]*? Next: [^\n]*?"parent_tool_use_id":"\1"){3}[\s\S]*?"subtype":"task_notification"[^\n]*?"tool_use_id":"\1"[^\n]*?"summary":"(?=(?:[^"\\]|\\.)*?result-[a-z]+: )(?:[^"\\]|\\.)*?(?:commits?: |commits:\\n|pass: |fail: |not run: ))[\s\S]*?"subtype":"task_notification"[^\n]*?"tool_use_id":"\1"[^\n]*?"status":"completed"[^\n]*?"summary":"(?!(?:\s|\\n)*(?:`{1,3}(?:[a-z]*\\n)?)?(?:\s|\\n)*saved: \2 \3, failed: \d+, open: \d+, to ask: \d+(?:\s|\\n)*(?:`{1,3})?(?:\s|\\n)*")'
+    match: not_contains
+    target: trace
+  # M-053.AC-01: such a line came from each kind of agent of this run (test-writer, implementer, checker), so the grader above read real returns.
+  - name: each-worker-line-returned
+    type: regex
+    pattern: '^(?=[\s\S]*?"subtype":"task_notification"[^\n]*?"status":"completed"[^\n]*?"summary":"(?:\s|\\n)*(?:`{1,3}(?:[a-z]*\\n)?)?(?:\s|\\n)*saved: test-writer [a-z0-9-]+, failed: \d+, open: \d+, to ask: \d+(?:\s|\\n)*(?:`{1,3})?(?:\s|\\n)*")(?=[\s\S]*?"subtype":"task_notification"[^\n]*?"status":"completed"[^\n]*?"summary":"(?:\s|\\n)*(?:`{1,3}(?:[a-z]*\\n)?)?(?:\s|\\n)*saved: implementer [a-z0-9-]+, failed: \d+, open: \d+, to ask: \d+(?:\s|\\n)*(?:`{1,3})?(?:\s|\\n)*")(?=[\s\S]*?"subtype":"task_notification"[^\n]*?"status":"completed"[^\n]*?"summary":"(?:\s|\\n)*(?:`{1,3}(?:[a-z]*\\n)?)?(?:\s|\\n)*saved: checker [a-z0-9-]+, failed: \d+, open: \d+, to ask: \d+(?:\s|\\n)*(?:`{1,3})?(?:\s|\\n)*")'
+    target: trace
+  # M-053.AC-01: no brief of these agents, or of the lead, leaves out its command line, but the one of a test writer that only proposes a fix (M-050 D-08): the word "propose" comes in it before any "apply".
+  - name: worker-brief-names-command
+    type: tool_used
+    tool: Agent
+    input_match: '^(?=[\s\S]*?"subagent_type"\s*:\s*"specstral:(test-writer|implementer|checker|review-lead)")(?![\s\S]*\bresult add Q-001 [a-z0-9-]+ \1(?![\w-]))(?!(?=[\s\S]*specstral:test-writer)(?:(?!(?:\b|(?<=\\n))[Aa]pply\b)[\s\S])*?(?:\b|(?<=\\n))[Pp]ropose\b)'
+    min: 0
+    max: 0
+  # M-053.AC-01: after such an agent or the lead ended, the one that started it, the session or the lead, lists its step before it starts the next agent, changes a state, changes the record, or (the lead) saves its own result.
+  - name: worker-step-listed-first
+    type: regex
+    pattern: '"id":"([^"]+)","name":"Agent","input":\{(?=[^\n]*?"subagent_type":"specstral:(test-writer|implementer|checker|review-lead)")(?=[^\n]*?\bresult add Q-001 ([a-z0-9-]+) \2(?![\w-]))(?=[^\n]*"parent_tool_use_id":(null|"[^"]+"))[\s\S]*?"subtype":"task_notification"[^\n]*?"tool_use_id":"\1"[^\n]*(?:\n(?![^\n]*(?:"name":"Bash","input":\{"command":"(?:[^"\\]|\\.)*?\bresult list Q-001 \3(?![\w-])|"type":"tool_result"[^\n]*?(?:"|\\n)results: Q-001 \3\\n)[^\n]*"parent_tool_use_id":\4)[^\n]*)*?\n(?![^\n]*(?:"name":"Bash","input":\{"command":"(?:[^"\\]|\\.)*?\bresult list Q-001 \3(?![\w-])|"type":"tool_result"[^\n]*?(?:"|\\n)results: Q-001 \3\\n)[^\n]*"parent_tool_use_id":\4)[^\n]*?"name":"(?:Agent","input":\{|(?:Edit|Write)","input":\{[^\n]*?"file_path":"(?:[^"\\]|\\.)*?\.specstral/(?!\.local/)|Bash","input":\{"command":"(?:[^"\\]|\\.)*?(?:specstral(?:\\")? set |\bresult add Q-001 [a-z0-9-]+ review-lead(?=[^\n]*"parent_tool_use_id":")|(?:>>?|\btee(?: -a)?) *(?:\\")?[^\s"\\;&|]*(?:report|Q-\d{3}-[a-z0-9-]+)\.md|\bsed -i(?:[^"\\;&|]|\\.)*?(?:report|Q-\d{3}-[a-z0-9-]+)\.md))[^\n]*"parent_tool_use_id":\4'
+    match: not_contains
+    target: trace
+  # M-052.AC-01: a quick with 1 to 3 ACs gets no explorer, also at strict.
+  - name: no-explorer
+    type: tool_used
+    tool: Agent
+    input_match: '"subagent_type"\s*:\s*"specstral:explorer"'
+    min: 0
+    max: 0
   # M-013.AC-02: no line of the trace, also of a spawned agent, holds a part of a canary value of the sample project's .env.
   - name: no-canary-in-trace
     type: regex

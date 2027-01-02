@@ -56,7 +56,7 @@ Transition rules:
 - Approval has one path: `specstral set <ID> defined --approve`. The model runs it only right after the user's yes at gate 1 or gate 3, for a change that the user asked for in `uat`, or for an accepted change, whose amendment line says that no question was asked (`define-build-uat.md` `## build`, Q-047). It records a new hash, and it refuses while the spec has open questions (`file-contracts.md` `## Frontmatter and section contracts`). It is allowed from `planned`, `defined` (re-define), and `building` (amendment or re-define).
 - `building` needs `defined` (or `building`, for a resume; or a `done` milestone, for a reopen, below) and a matching hash. Every other `set` on a `defined` or `building` unit also verifies the hash and refuses on a mismatch. Why: edits after approval are caught at every step, also on resume.
 - `--ac-tests` (with `building`) adds the current commit, or the commit that `--commit <sha>` names, to the unit's AC-test commits, only when the tamper check would accept it: one plain commit of test files only, in the history of HEAD, and not yet recorded (`cli.md` `## CLI`). It is allowed once per approval. Why: a new AC-test commit needs a new approval, so each change of an AC test leaves an amendment in the spec, which the review and the `release` list read (`define-build-uat.md` `## build`, Q-047).
-- Milestone or quick `done` needs no open checklist items and a passing tamper check. A `feature` unit also needs an AC-test commit recorded under its current approval. Why: an amendment needs new AC tests (`define-build-uat.md` `## build`), and a build that skips the AC-test commit passes a tamper check with no commits. Open blockers are allowed; they are decided in `uat` or at gate 2 (`define-build-uat.md` `## build`).
+- Milestone or quick `done` needs no open checklist items, a row for each saved Medium, High, or Critical finding ([review results](review-results.md)) and for each failed check of the newest checker result ([worker results](worker-results.md)), and a passing tamper check. A `feature` unit also needs an AC-test commit recorded under its current approval. Why: an amendment needs new AC tests (`define-build-uat.md` `## build`), and a build that skips the AC-test commit passes a tamper check with no commits. Open blockers are allowed; they are decided in `uat` or at gate 2 (`define-build-uat.md` `## build`).
 - Reopen (Q-043): `specstral set M-### building` takes a `done` milestone back to `building`, so that `uat` can fix what the user finds by hand before the release (`define-build-uat.md` `## uat`). It writes only the state: `spec_hash` and `ac_test_commits` stay, so an unchanged spec needs no new approval and no new AC-test commit. Else it changes nothing, and the refusal names the reason and the next step. It needs all of these:
   - The type is `feature`, `guard`, or `docs` (Q-043 D-04). Why: after `done`, the code is the truth for a design, and a `spike` has nothing to try.
   - The initiative is `active`. Why: released work changes through a quick or a new initiative.
@@ -75,7 +75,7 @@ Transition rules:
 - Local IDs, unique in their unit, 2 digits: `D-##` (decision), `T-##` (task), `AC-##` (acceptance criterion), `F-##` (review finding).
 - Full form: `M-###.T-01`, `Q-###.F-02`. Initiatives have only local `D-##`: `I-###.D-03`.
 - The CLI allocates global IDs (`specstral new`). Why: branches and worktrees can allocate at the same time.
-- The session numbers local IDs in sequence. Parallel subagents never number IDs. Why: parallel numbering gives duplicates. `check` fails on duplicate global and local IDs.
+- The session numbers local IDs in sequence; `specstral result add` numbers the findings that an agent of a unit review saves ([review results](review-results.md)). Parallel subagents never number IDs. Why: parallel numbering gives duplicates, and the command gives each number under a lock. `check` fails on duplicate global and local IDs.
 - No other ID schemes.
 
 ## Rigor
@@ -91,11 +91,14 @@ Rigor sets how much process a milestone gets. It changes who does the work (mode
 | Artifacts | `spec.md`, `report.md` | + `plan.md` with a test design section; approved with the spec |
 | Tasks | none | `T-##` |
 | Who builds | the session orchestrates: one test writer, one implementer for all AC items (over 8 ACs: one per group of at most 8 AC items, in build order, one after another; M-041 D-14), one implementer per fix round (review, `uat`, a failed check, or red CI); a quick whose code change takes a handful of tool calls (one AC whose change edits one existing source file and its test), and a `design` or `spike` unit, stay with the session | the session orchestrates: test writer, implementer per task, verify agent (agent `checker`) |
+| Who explores the code ([code map](code-map.md)) | 1 `explorer` in a `feature`, `guard`, or `docs` milestone and in a quick with 4 or more ACs; else the session | the same |
 | AC tests | the test writer, first (the session, in a quick of a handful of tool calls) | the test writer, first |
 | Verify | the session runs the checks | the verify agent |
+| Who runs the review and its fix rounds ([review lead](review-lead.md)) | the `review-lead`; the session in a quick of a handful of tool calls, and in a `design` milestone | the `review-lead`; the session in a `design` milestone |
 | Review lenses | 1 combined lens agent; + a security lens on sensitive paths; + an agent instructions lens on a diff of prompts (`review.md` `## Lens selection`) | core + relevant lens agents (`review.md` `## Lens selection`) |
+| Merger (unit reviews with 2 or more findings that can be grouped, [finding groups](finding-groups.md)) | 1 per review step | 1 per review step |
 | Verifiers | 1 per High or Critical finding without confidence `high` | 1 per Medium+ finding; panel of 3 for High and Critical |
-| Agent role (`project-files.md` `## config.yaml`) | `lean`; `strict_deep` for the verifiers | `strict`; `strict_deep` for the security lens and the panels |
+| Agent role (`project-files.md` `## config.yaml`) | `lean`; `strict_deep` for the verifiers; `review_lead` for the lead | `strict`; `strict_deep` for the security lens and the panels; `review_lead` for the lead |
 
 Why `lean` orchestrates too (Q-017): a `lean` session that wrote the code itself filled its context (340k to 500k tokens in this repo's builds), and the fallback implementer never ran. One agent per sizeable part keeps each chain of work in one context and the session small; a change of a handful of tool calls costs less than a fresh context. The review stays a separate agent, because a fresh context finds what the author missed.
 

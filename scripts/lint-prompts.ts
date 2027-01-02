@@ -7,7 +7,7 @@ import { blockRevision } from '../src/agents-block.ts';
 
 // Prompt rules of .specstral/architecture/prompt-rules.md, plugin-file caps of
 // .specstral/architecture/file-contracts.md ## Size caps, the user-only flags of
-// .specstral/architecture.md ## Codex-ready, equal review tables, and equal major HOW, app-run, secrets, workspace, workspace-writes, variants, dry-run, search-scope, and comments lines, and no shared run of 40 or more words outside them, and the recorded text of each block revision of templates/agents-block.md, for the files in plugin/;
+// .specstral/architecture.md ## Codex-ready, equal review tables, and equal major HOW, app-run, secrets, workspace, workspace-writes, variants, dry-run, search-scope, long-commands, and comments lines, and no shared run of 40 or more words outside them, and the recorded text of each block revision of templates/agents-block.md, for the files in plugin/;
 // the command list of the root README, the relative links of README.md and docs/, and the command rows of
 // docs/commands.md (.specstral/architecture.md ## Structure); the spec pointers of .specstral/architecture/, and no
 // shared run of 40 or more words between a .specstral/architecture/ file and a plugin .md file outside its allow list.
@@ -293,7 +293,7 @@ function otherAgents(pluginDir: string, master: string): string[] {
   return agentFiles(pluginDir).filter((file) => file !== join('agents', master));
 }
 
-// The "- Major HOW choice:" line of the define skill, build-rules.md, and the implementer agent (.specstral/architecture/define-build-uat.md ## define, .specstral/architecture/define-build-uat.md ## build),
+// The "- Major HOW choice:" line of the define skill, build-rules.md, and the implementer and explorer agents (.specstral/architecture/define-build-uat.md ## define, .specstral/architecture/define-build-uat.md ## build),
 // the "- App run:" line of every prompt that runs the project outside its test suite (.specstral/architecture/principles.md ## Safety),
 // the "- Secrets:" core line of the AGENTS.md block, start.md, and each agent, and the "- Secrets in a session:" line
 // of the AGENTS.md block and start.md only, which no agent file holds (.specstral/architecture/prompt-rules.md, M-035 D-01, D-04),
@@ -301,13 +301,14 @@ function otherAgents(pluginDir: string, master: string): string[] {
 // the "- Workspace writes:" line of build-workspace.md and the agents that write in the client repo (.specstral/architecture/workspace-flow.md ## Git in the client repo),
 // the "- Variants:" line of the agents that run changed code in a temporary worktree (.specstral/architecture/prompt-rules.md),
 // the "- Dry run:" and "- Search scope:" lines of each agent (.specstral/architecture/prompt-rules.md, Q-022),
+// the "- Long commands:" line of the agents that run commands (.specstral/architecture/review-lead.md ## Agents of an agent),
 // the "- Line numbers:" and "- Reads of an ad-hoc review:" lines of the reviewer and verifier agents,
 // the "- History:" line of the implementer and test-writer agents (.specstral/architecture/prompt-rules.md, M-035 B-153, B-238),
 // and the "- Comments:" line of build-rules.md and the agents that write code or tests (.specstral/architecture/prompt-rules.md, Q-038).
 function equalLineRules(pluginDir: string): Array<[prefix: string, master: string, copies: string[], rule: string, options?: { majority?: boolean }]> {
   return [
-    ['- Major HOW choice:', join('skills', 'define', 'SKILL.md'), [join('references', 'build-rules.md'), join('agents', 'implementer.md')], 'major-how'],
-    ['- App run:', join('agents', 'reviewer.md'), ['verifier.md', 'checker.md', 'implementer.md', 'test-writer.md'].map((n) => join('agents', n)).concat(join('references', 'visual-check.md'), join('references', 'build-rules.md'), join('references', 'review-adhoc.md')), 'app-run'],
+    ['- Major HOW choice:', join('skills', 'define', 'SKILL.md'), [join('references', 'build-rules.md'), join('agents', 'implementer.md'), join('agents', 'explorer.md')], 'major-how'],
+    ['- App run:', join('agents', 'reviewer.md'), ['verifier.md', 'checker.md', 'implementer.md', 'test-writer.md', 'review-lead.md'].map((n) => join('agents', n)).concat(join('references', 'visual-check.md'), join('references', 'build-rules.md'), join('references', 'review-adhoc.md')), 'app-run'],
     ['- Secrets:', join('templates', 'agents-block.md'), [join('references', 'start.md'), ...agentFiles(pluginDir)], 'secrets'],
     ['- Secrets in a session:', join('templates', 'agents-block.md'), [join('references', 'start.md')], 'secrets-session'],
     ['- Workspace:', join('references', 'workspace.md'), agentFiles(pluginDir), 'workspace', { majority: true }],
@@ -315,6 +316,7 @@ function equalLineRules(pluginDir: string): Array<[prefix: string, master: strin
     ['- Variants:', join('agents', 'verifier.md'), ['reviewer.md', 'checker.md', 'test-writer.md', 'implementer.md'].map((n) => join('agents', n)), 'variants', { majority: true }],
     ['- Dry run:', join('agents', 'reviewer.md'), otherAgents(pluginDir, 'reviewer.md'), 'dry-run', { majority: true }],
     ['- Search scope:', join('agents', 'reviewer.md'), otherAgents(pluginDir, 'reviewer.md'), 'search-scope', { majority: true }],
+    ['- Long commands:', join('agents', 'reviewer.md'), ['implementer.md', 'test-writer.md', 'checker.md', 'verifier.md', 'review-lead.md'].map((n) => join('agents', n)), 'long-commands', { majority: true }],
     ['- Line numbers:', join('agents', 'reviewer.md'), [join('agents', 'verifier.md')], 'line-numbers'],
     ['- Reads of an ad-hoc review:', join('agents', 'reviewer.md'), [join('agents', 'verifier.md')], 'adhoc-reads'],
     ['- History:', join('agents', 'implementer.md'), [join('agents', 'test-writer.md')], 'history'],
@@ -462,6 +464,7 @@ export function blockRevisionKey(text: string): string {
 // the block text raises its `<!-- specstral:block <n> -->` line by one and adds the key of the new text.
 export const BLOCK_REVISIONS: Record<number, string> = {
   2: '502eea15effb651756cdb821bd3041b66ae583a9e8b4d7ef15deecc8aaad89ea',
+  3: '9fab59b4a4692ae85ca4123ebcdcde3dc7afff5e28329170d7080051622aa18c',
 };
 
 const BLOCK_TEMPLATE = join('templates', 'agents-block.md');

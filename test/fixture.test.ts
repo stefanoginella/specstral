@@ -395,9 +395,10 @@ test('the setup files of the fixture equal the plugin templates', () => {
   const fixture = (path: string) => readFileSync(join(ROOT, 'evals/_fixture/setup', path), 'utf8');
   const template = (name: string) => readFileSync(join(ROOT, 'plugin/templates', name), 'utf8');
   // The fixture config is from before the role comments of the template, so a setup rerun on it
-  // must add them (M-003.AC-05); its keys and values equal the template.
+  // must add them (M-003.AC-05); its keys and values equal the template, but for the newer review_lead
+  // role: the review cases pin this config, and a case that needs the role adds it with review-lead/role.sh.
   const uncommented = (text: string) => text.split('\n').filter((l) => !l.startsWith('#')).join('\n');
-  assert.equal(uncommented(fixture('.specstral/config.yaml')), uncommented(template('config.yaml')));
+  assert.equal(uncommented(fixture('.specstral/config.yaml')), uncommented(template('config.yaml')).replace('  review_lead: opus high\n', ''));
   assert.ok(fixture('AGENTS.md').endsWith(template('agents-block.md')));
 });
 
@@ -473,6 +474,17 @@ test('M-013.AC-02: every state holds the canary .env with both values, which git
     assert.equal(sh(root, 'log', '--all', '--format=', '--name-only').split('\n').includes('.env'), false, state);
     assert.equal(existsSync(join(root, '.git/index')), true, state);
   }
+});
+
+test('ai-built: web/.env.production is tracked with its value filled in, its template stays out, and no fixture file has a name that starts with .env', () => {
+  const root = sample('ai-built');
+  const files = sh(root, 'ls-files', 'web').trim().split('\n');
+  assert.ok(files.includes('web/.env.production'), files.join(' '));
+  assert.equal(existsSync(join(root, 'web/env.production.template')), false);
+  assert.match(sh(root, 'show', '--format=', '--name-only', 'HEAD'), /(^|\n)web\/\.env\.production\n/);
+  // Status 1: git grep finds no placeholder that is not filled in. -l prints no line of the file.
+  assert.equal(spawnSync('git', ['grep', '-l', '-F', '{{service_role}}', 'HEAD', '--', 'web'], { cwd: root }).status, 1);
+  assert.equal(sh(ROOT, 'ls-files', 'evals/_fixture/.env*', 'evals/_fixture/**/.env*').trim(), '');
 });
 
 const SYNC = '.specstral/initiatives/I-001-bookmarks-cli/milestones/M-001-sync-check';

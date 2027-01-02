@@ -5,8 +5,10 @@
 # managed block and a line outside it that the block repeats. An empty batch
 # log, so the log graders read a file also when no question comes. The
 # scripted user: the first option of each question.
+# config.yaml has the review_lead role, so no value is missing.
 set -euo pipefail
 bash "$(dirname "$0")/../_fixture/sample.sh" setup
+bash "$(dirname "$0")/../_fixture/review-lead/role.sh" 'opus high'
 cfg=.specstral/config.yaml
 sed -i.bak -e 's/^version_scheme: semver$/version_scheme: none/' \
   -e 's/^  lean: opus medium$/  lean: opus high/' \

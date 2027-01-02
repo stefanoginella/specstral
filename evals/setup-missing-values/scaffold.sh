@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # The sample project in the "setup" state (evals/_fixture/sample.sh), then one
 # more commit: a config.yaml without default_rigor and without the agents
-# block, so 5 batch-1 values are missing (default_rigor and the 4 agent roles).
+# block, so 6 batch-1 values are missing (default_rigor and the 5 agent roles).
 # An empty batch log, so the log graders read a file also when no question
 # comes. The scripted user: "Choose each value" in the first batch (the batch-2
 # question of the missing values), else the first option of each question.

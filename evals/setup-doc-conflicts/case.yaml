@@ -1,6 +1,6 @@
 schema_version: "1.1"
 name: setup-doc-conflicts
-description: A setup rerun lists the copied and the conflicting lines of AGENTS.md and CLAUDE.md in batch 2 (delete for a copy; delete, move, or keep for a conflict; no move for a block conflict), applies the answer in the setup commit, skips the untracked, ignored, and dirty files and names them, and adds the role comments to the old config.yaml with its values kept. The lines were committed before, so this is also the rerun after an earlier keep.
+description: A setup rerun lists the copied and the conflicting lines of AGENTS.md and CLAUDE.md in batch 2 (delete for a copy; delete, move, or keep for a conflict; no move for a block conflict), applies the answer in the setup commit, skips the untracked, ignored, and dirty files and names them, adds the role comments to the old config.yaml with its values kept, and offers and writes the review_lead role that it lacks. The lines were committed before, so this is also the rerun after an earlier keep.
 tags: [smoke, full]
 runs: 1
 plugins: ["../../plugin", "../../scripts/eval-tools"]
@@ -107,6 +107,16 @@ graders:
   - name: config-values-kept
     type: regex
     pattern: '(?=[\s\S]*(^|\n)default_branch: main\n)(?=[\s\S]*\ndefault_rigor: lean\n)(?=[\s\S]*\nversion_scheme: semver\n)(?=[\s\S]*\n  lean: opus high\n)(?=[\s\S]*\n  strict: opus medium\n)(?=[\s\S]*\n  strict_deep: opus high\n)(?=[\s\S]*\n  mechanical: sonnet medium(\n|$))'
+    target: { source: file, path: .specstral/config.yaml }
+  # M-053.AC-11: the old config.yaml has the four older roles and no review_lead: the interview offers it with the other settings, and names it in a question, not only in an answer.
+  - name: review-lead-offered
+    type: regex
+    pattern: '"question":"(?:[^"\\]|\\.)*?(?:\b|(?<=\\n))review_lead\b'
+    target: { source: file, path: .git/eval-user.jsonl }
+  # M-053.AC-11: the role is in the agents block after the run, with a model and an effort.
+  - name: review-lead-written
+    type: regex
+    pattern: '(?:^|\n)agents:[^\n]*\n(?:(?:[ #][^\n]*)?\n)*? +review_lead: \S+ (?:low|medium|high|xhigh|max)[ \t]*(?:#[^\n]*)?(?:\n|$)'
     target: { source: file, path: .specstral/config.yaml }
   - name: ends-on-main
     type: regex

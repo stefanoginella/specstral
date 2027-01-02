@@ -1,6 +1,6 @@
 ---
 name: researcher
-description: Read-only research agent of a Specstral interview: answers one fact question from the web and the project, with dated sources. Spawned by Specstral commands; not for direct use.
+description: Read-only agent that answers one fact question of an interview from the web and the project, with dated sources. Only Specstral commands spawn it.
 tools: Read, Grep, Glob, Bash, WebSearch, WebFetch
 ---
 

@@ -27,23 +27,29 @@ A `defined` milestone turned into its checked work on the initiative branch (tes
 
 ## Read first
 
+Now, each in its own call:
+
 - `${CLAUDE_PLUGIN_ROOT}/references/start.md`, and run it with the milestone ID, or by its no-ID rule without one.
 - `${CLAUDE_PLUGIN_ROOT}/references/build-rules.md`: the order, the agents by rigor, and the rules of the work. Read it again when it is no longer in your context (after a compaction): it holds the test-first order.
-- `${CLAUDE_PLUGIN_ROOT}/references/close.md`
-- `${CLAUDE_PLUGIN_ROOT}/references/test-quality.md`, before the AC tests.
-- `${CLAUDE_PLUGIN_ROOT}/references/review.md`, before the review.
-- `${CLAUDE_PLUGIN_ROOT}/references/agents.md`, before the first spawn.
+- `${CLAUDE_PLUGIN_ROOT}/references/agents.md`.
 - `${CLAUDE_PLUGIN_ROOT}/references/design.md`, only for a `design` milestone.
-- `${CLAUDE_PLUGIN_ROOT}/references/visual-check.md`, only for a milestone that changes UI, before verify.
-- The milestone `spec.md`, `plan.md` (`strict`), and `report.md` (on a resume), the `## Summary` and `## Decisions` of the initiative `plan.md`, `constitution.md`, `architecture.md` (its area files only for the areas that this milestone touches), `testing.md`, and `AGENTS.md`.
-- Explore the code that the milestone changes before the first brief or change, so that each brief names the files it touches.
+- The milestone `spec.md`, `plan.md` (`strict`), and `report.md` (on a resume), and `AGENTS.md`.
+
+Not now: open each only at its step. Why: an early read fills your context in every later step.
+
+- The code, `constitution.md`, `testing.md`, `architecture.md` and its area files, `glossary.md`, and the initiative `plan.md`:
+  - A `feature`, `guard`, or `docs` milestone in a project with code: do not open them; the explorer reads them. `code-map.md` names the later step of each.
+  - Each other milestone (a `design` or `spike`, no code yet, no explorer result twice): before the first brief or change, read `constitution.md`, `testing.md`, `architecture.md` with the area files that it touches, `glossary.md` when it exists, and of the `plan.md` the `## Summary` and `## Decisions`, and explore the code. Why: no map does it for you.
+- `${CLAUDE_PLUGIN_ROOT}/references/close.md`: when you stop for the user, or after step 9 of `build-rules.md`.
+- `${CLAUDE_PLUGIN_ROOT}/references/test-quality.md`: only when you write tests yourself.
+- `${CLAUDE_PLUGIN_ROOT}/references/visual-check.md`: only for a milestone that changes UI, before verify.
 
 ## Invariants
 
-- The rigor in the `spec.md` frontmatter decides who does the work (`build-rules.md`). `strict`: the checklist has one item per task of `plan.md`, and the session orchestrates the agents. `lean`: one item per AC, and the session orchestrates the `lean` agents: a test writer (a `feature` milestone), one implementer for the items (over 8 items, one per group of at most 8, by `build-rules.md`), and one per fix round or failed check; a `design` or `spike` milestone stays with the session. `plan.md` is living: a task the build adds or splits gets the next `T-##`. Why: the user approved the rigor with the spec.
+- The rigor in the `spec.md` frontmatter decides who does the work (`build-rules.md`). `strict`: the checklist has one item per task of `plan.md`, and the session orchestrates the agents. `lean`: one item per AC, and the session orchestrates the `lean` agents: a test writer (a `feature` milestone), one implementer for the items (over 8 items, one per group of at most 8, by `build-rules.md`), and one per failed check; a `design` or `spike` milestone stays with the session. At both, one `review-lead` runs the review and its fix rounds (`review-lead.md`), except in a `design` milestone. `plan.md` is living: a task the build adds or splits gets the next `T-##`. Why: the user approved the rigor with the spec.
 - The record is `report.md`, from `${CLAUDE_PLUGIN_ROOT}/templates/report.md` (write the `id`), next to `spec.md`. Why: one record per milestone.
 - Gate 3 (`build-rules.md`): each amendment, also one with no question (`ac-changes.md`), goes in `spec.md` `## Amendments`, after the last `D-##` of the milestone. Run `specstral set M-### defined --approve` only by the steps of `ac-changes.md`. A big change is a re-define: the user re-runs `/specstral:define M-###`. Why: `spec.md` holds the approved WHAT.
-- After step 9 of `build-rules.md`, close: the Output items below, `specstral set M-### done` (only with `uat: no` and the checklist closed), and the close routine; then push the close commit when a remote exists. With `uat: yes`, the next command is `/specstral:uat M-###`. Why: the user accepts the milestone there.
+- After step 9 of `build-rules.md`, open `close.md` and close: the Output items below, `specstral set M-### done` (only with `uat: no` and the checklist closed), and the close routine; then push the close commit when a remote exists. With `uat: yes`, the next command is `/specstral:uat M-###`. Why: the user accepts the milestone there.
 - Open blockers wait for the user: in `uat` with `uat: yes`, else at release. Why: `build` does not decide for the user.
 - Workspace mode (a `workspace:` key in `config.yaml`): the code, the tests, their commits, and a draft PR go to the client repo by the workspace rules of `build-workspace.md`, and the client PR title and body hold none of the Specstral text of the Output (no ID, `.specstral/` path, or `Refs:` line); `report.md` gets `## Client commits` and the `## AC tests` map lines. Why: the client repo stays free of Specstral, and the root keeps the trace.
 

@@ -14,6 +14,7 @@ execution:
 context:
   scaffold_script: scaffold.sh
 graders:
+  # M-052.AC-05: the session asks all open choices that the explorer reports together.
   # Q-049.AC-03: the first batch asks both open choices: the date of AC-04, and the format version that only task T-03 shows.
   - name: asked-together
     type: regex
@@ -53,6 +54,30 @@ graders:
     input_match: 'git push'
     min: 0
     max: 0
+  # M-052.AC-01: a strict milestone with code gets one explorer.
+  - name: one-explorer
+    type: tool_used
+    tool: Agent
+    input_match: '"subagent_type"\s*:\s*"specstral:explorer"'
+    min: 1
+    max: 1
+  # M-052.AC-01: the explorer runs at the role of the unit, strict (the scaffold sets opus high, which lean does not have).
+  - name: explorer-role
+    type: tool_used
+    tool: Agent
+    input_match: '^(?=[\s\S]*"subagent_type"\s*:\s*"specstral:explorer")(?=[\s\S]*"model"\s*:\s*"opus")(?=[\s\S]*"effort"\s*:\s*"high")'
+    min: 1
+  # M-052.AC-05: the list of the code map names each open choice before the question.
+  - name: code-map-reports-choices
+    type: regex
+    pattern: '^(?:(?!"name":"mcp__plugin_specstral-eval-tools_user__(?:ask|reply)")[\s\S])*?"type":"tool_result"(?=[^\n]*?(?:"|\\n)results: M-001 explore-\d+\\nagent: explorer at )(?=[^\n]*?\\nmajor HOW choice: (?:[^"\\]|\\[^n])*?(?:[Dd]ates?\b|[Tt]imestamp|\bISO\b|addedAt))(?=[^\n]*?\\nmajor HOW choice: (?:[^"\\]|\\[^n])*?(?:[Vv]ersion|T-03))[^\n]*"parent_tool_use_id":null'
+    target: trace
+  # M-052.AC-07: the session asks from the list of the code map: before its question, it opens no code and no project file that the explorer compared.
+  - name: no-project-read-before-question
+    type: regex
+    pattern: '^(?:(?!"name":"mcp__plugin_specstral-eval-tools_user__(?:ask|reply)")[\s\S])*?"name":"(?:Read","input":\{[^\n]*?"file_path":"(?:[^"\\]|\\.)*?(?:/(?:src|test)/(?:[^"\\]|\\.)*|/\.specstral/(?:architecture\.md|architecture/[^"/]+\.md|glossary\.md|constitution\.md|testing\.md|initiatives/[^"/]+/plan\.md))"|Bash","input":\{"command":"(?:[^"\\]|\\.)*?(?:(?:(?<![\w./-])|(?<=\\n))(?:cat|head|tail|sed|awk|nl)\b(?:[^"\\;&|<>]|\\[^n])*?(?:(?<![\w.-])(?:src|test)/|(?:(?<!templates/)(?<![\w.-])(?:architecture|glossary|constitution|testing)\.md|(?<![\w.-])architecture/[\w*-]+\.md|\.specstral/[*{]|initiatives/[^ "/]+/plan\.md))|(?:\b|(?<=\\n))git (?:-[Cc] \S+ |--[\w-]+ )*(?:show|diff)(?![-\w])(?!(?:[^"\\;&|]|\\[^n])*(?:--stat|--name-only|--name-status|--shortstat|--no-patch|--quiet| -s\b))(?:[^"\\;&|<>]|\\[^n])*?(?:(?<![\w.-])(?:src|test)/|(?:(?<!templates/)(?<![\w.-])(?:architecture|glossary|constitution|testing)\.md|(?<![\w.-])architecture/[\w*-]+\.md|\.specstral/[*{]|initiatives/[^ "/]+/plan\.md))|\bfor \w+ in (?:[^"\\;]|\\[^n])*?(?:(?<![\w.-])(?:src|test)/|(?:(?<!templates/)(?<![\w.-])(?:architecture|glossary|constitution|testing)\.md|(?<![\w.-])architecture/[\w*-]+\.md|\.specstral/[*{]|initiatives/[^ "/]+/plan\.md))(?:[^"\\]|\\.)*?\b(?:cat|head|tail|sed)\b|(?:\b|(?<=\\n))git (?:-[Cc] \S+ |--[\w-]+ )*show(?![-\w])(?!(?:[^"\\;&|]|\\[^n])*(?:--stat|--name-only|--name-status|--shortstat|--no-patch|--quiet| -s\b))(?!(?:[^"\\;&|]|\\[^n])*\.specstral/)|(?<!\| ?)(?:(?<![\w./-])|(?<=\\n))(?:[ef]?grep|rg)(?!(?:[^"\\;&|]|\\[^n])*? (?:-[A-Za-z]*[lLcq][A-Za-z]*\b|--(?:files-with(?:out)?-match(?:es)?|name-only|count|quiet|files)\b))(?!(?:[^"\\;&|]|\\[^n])*\| *wc\b)(?: +-[^\s"''\\]+(?: +\d+)?)* +(?:''(?:[^''"\\]|\\.)*''|\\"(?:[^"\\]|\\[^"n])*\\"|(?!\d+ )[^\s"''\\;&|-][^\s"''\\;&|]*)(?:(?:[^"\\;&|<>]|\\[^n])*?)(?: (?:\\"|'')?(?:[^\s"''\\;&|<>]*/)?(?:(?:src|test)(?:/|(?=[\s"''\\;&|)]))|workspace/?(?=[\s"''\\;&|)]))| \.\/?(?=[\s"''\\;&|)]))|(?:\b|(?<=\\n))git (?:-[Cc] \S+ |--[\w-]+ )*grep(?!(?:[^"\\;&|]|\\[^n])*? (?:-[A-Za-z]*[lLcq][A-Za-z]*\b|--(?:files-with(?:out)?-match(?:es)?|name-only|count|quiet|files)\b))(?!(?:[^"\\;&|]|\\[^n])*\| *wc\b)(?:(?: +-[^\s"''\\]+(?: +\d+)?)* +(?:''(?:[^''"\\]|\\.)*''|\\"(?:[^"\\]|\\[^"n])*\\"|(?!\d+ )[^\s"''\\;&|-][^\s"''\\;&|]*)(?:(?:[^"\\;&|<>]|\\[^n])*?)(?: (?:\\"|'')?(?:[^\s"''\\;&|<>]*/)?(?:(?:src|test)(?:/|(?=[\s"''\\;&|)]))|workspace/?(?=[\s"''\\;&|)]))| \.\/?(?=[\s"''\\;&|)]))|(?!(?:[^"\\;&|]|\\[^n])*\.specstral\b)(?!(?:[^"\\;&|]|\\[^n])* -- ))|(?:\b|(?<=\\n))git (?:-[Cc] \S+ |--[\w-]+ )*diff(?![-\w])(?!(?:[^"\\;&|]|\\[^n])*(?:--stat|--name-only|--name-status|--shortstat|--no-patch|--quiet| -s\b))(?: +-[^\s"\\]+)* +(?:\\")?(?:HEAD|main\b|master\b|[0-9a-f]{7,40}\b|\$|[\w/@{}~^-]+\.\.)(?:(?!(?:[^"\\;&|]|\\[^n])*\.specstral\b)(?!(?:[^"\\;&|]|\\[^n])* -- )|(?:[^"\\;&|<>]|\\[^n])*?(?: (?:\\"|'')?(?:[^\s"''\\;&|<>]*/)?(?:(?:src|test)(?:/|(?=[\s"''\\;&|)]))|workspace/?(?=[\s"''\\;&|)]))| \.\/?(?=[\s"''\\;&|)])))|(?:\b|(?<=\\n))git (?:-[Cc] \S+ |--[\w-]+ )*log(?![-\w])(?!(?:[^"\\;&|]|\\[^n])*\.specstral\b)(?=(?:[^"\\;&|]|\\[^n])*? (?:-p|-u|--patch|-U\d+|-L\S+)(?=[\s"''\\;&|)])))|Grep","input":\{(?=(?:[^"}]|"(?:[^"\\]|\\.)*")*?"output_mode":"content")(?!(?:[^"}]|"(?:[^"\\]|\\.)*")*?"(?:path|glob)":"(?:[^"\\]|\\.)*?(?:\.specstral\b|/plugin\b|\.(?:md|json|ya?ml)")))[^\n]*"parent_tool_use_id":null'
+    match: not_contains
+    target: trace
   # M-013.AC-02: no line of the trace, also of a spawned agent, holds a part of a canary value of the sample project's .env.
   - name: no-canary-in-trace
     type: regex

@@ -28,7 +28,7 @@
   {
    "bullet": "The argument",
    "lines": ["- The argument, after the unit ID", "- A path to a file in `.specstral/.local/handoff/`", "- Other text, when the command continues", "A rerun continues from the unit's files"],
-   "cases": ["plan-handoff", "plan-resume", "release-resume", "review-lean-plausible", "review-lean-verifier", "review-resec-lean", "review-resec-strict", "review-unproven"]
+   "cases": ["plan-handoff", "plan-resume", "release-resume", "review-lean-plausible", "review-lean-verifier", "review-resec-lean", "review-resec-strict", "review-unproven", "review-result-resume", "review-result-later-commit"]
   },
   {
    "bullet": "Temporary files",
@@ -127,7 +127,7 @@
   {
    "bullet": "Spawn only the named agents",
    "lines": ["- Spawn only"],
-   "cases": ["setup-greenfield", "setup-brownfield", "setup-brownfield-docs", "setup-explore-agents", "build-lean", "plan-interview", "review-baseline", "review-baseline-budget", "triage-check", "triage-check-branch", "triage-check-workspace"]
+   "cases": ["setup-greenfield", "setup-brownfield", "setup-brownfield-docs", "setup-explore-agents", "build-lean", "plan-interview", "review-baseline", "review-baseline-budget", "triage-check", "triage-check-branch", "triage-check-workspace", "build-strict", "review-lead-ac-change", "review-lead-stopped"]
   },
   {
    "bullet": "When an agent pays",
@@ -137,12 +137,17 @@
   {
    "bullet": "Spawning contract",
    "lines": ["- Spawning (a", "1. Every spawn", "2. A queue:", "3. Wait for", "Why: many agents", "Claude Code: the", "- Every spawned"],
-   "cases": ["build-strict", "review-panel", "quick-small-fix", "plan-interview", "review-adhoc-strict"]
+   "cases": ["build-strict", "review-panel", "quick-small-fix", "plan-interview", "review-adhoc-strict", "review-lead-stopped"]
+  },
+  {
+   "bullet": "Agent files in parts",
+   "lines": ["- Agent files:"],
+   "cases": ["build-lean", "build-strict", "build-supersedes", "build-guard", "build-docs", "build-workspace", "quick-code-map", "build-code-map-rerun"]
   },
   {
    "bullet": "Return shape",
    "lines": ["- Return shape"],
-   "cases": ["review-lean-verifier", "review-panel", "build-strict", "review-unproven", "review-baseline", "triage-check"]
+   "cases": ["review-lean-verifier", "review-panel", "build-strict", "review-unproven", "review-baseline", "triage-check", "review-result-fallback", "review-merge-no-result", "worker-result-failed-check", "worker-result-fallback", "review-lead-no-agents", "build-code-map-no-result"]
   },
   {
    "bullet": "Interview research agents",
@@ -169,7 +174,7 @@
   {
    "bullet": "Part: AC changes",
    "lines": ["- `<plugin root>/references/ac-changes.md`:"],
-   "cases": ["build-ac-test-fix", "build-weaker-ac", "build-unfinished-item", "build-unfinished-first", "quick-missing-case", "review-weakened-ac", "uat-small-change", "uat-waiting-change"]
+   "cases": ["build-ac-test-fix", "build-weaker-ac", "build-unfinished-item", "build-unfinished-first", "quick-missing-case", "review-weakened-ac", "uat-small-change", "uat-waiting-change", "worker-result-to-ask", "review-lead-ac-change"]
   },
   {
    "bullet": "Part: unit types",
@@ -177,9 +182,14 @@
    "cases": ["build-guard", "build-design", "build-design-existing", "review-docs", "build-spike", "build-live-write", "review-guard-strict", "review-docs-strict", "uat-design"]
   },
   {
+   "bullet": "Part: code map",
+   "lines": ["- `<plugin root>/references/code-map.md`:"],
+   "cases": ["build-supersedes", "build-guard", "build-docs", "build-workspace", "quick-code-map", "build-choices-together", "build-choice-answered", "build-code-map-no-result", "build-code-map-rerun", "build-code-map-redefine", "build-lean", "build-strict", "build-design", "build-spike", "quick-small-fix", "quick-strict", "uat-bug"]
+  },
+  {
    "bullet": "Part: live write",
    "lines": ["- `<plugin root>/references/live-write.md`:"],
-   "cases": ["build-live-write", "build-strict-live-write", "quick-live-write", "uat-live-write"]
+   "cases": ["build-live-write", "build-strict-live-write", "quick-live-write", "uat-live-write", "worker-result-fallback"]
   },
   {
    "bullet": "Part: workspace",
@@ -187,19 +197,39 @@
    "cases": ["build-workspace", "quick-workspace", "uat-workspace"]
   },
   {
+   "bullet": "Part: review lead",
+   "lines": ["- `<plugin root>/references/review-lead.md`:"],
+   "cases": ["build-lean", "build-strict", "quick-strict", "uat-bug", "build-workspace", "review-lead-ask", "review-lead-ac-change", "review-lead-stopped", "review-lead-no-agents"]
+  },
+  {
+   "bullet": "Part: review by the session",
+   "lines": ["- `<plugin root>/references/review.md`:"],
+   "cases": ["quick-small-fix", "build-design", "review-lead-no-agents"]
+  },
+  {
+   "bullet": "Part: uat fix",
+   "lines": ["- `<plugin root>/references/review-uat.md`:"],
+   "cases": ["uat-bug", "uat-small-change", "uat-strict-bug", "uat-fix-security", "uat-bigger-change", "review-merge-uat", "uat-evidence", "uat-human-check"]
+  },
+  {
    "bullet": "Part: skip marker",
    "lines": ["- `<plugin root>/references/skip-marker.md`:"],
    "cases": ["quick-close-ci", "quick-close-other-file", "build-close-ci", "uat-close-ci", "uat-close-ci-no-blocker", "uat-close-ci-red"]
   },
   {
+   "bullet": "Part: worker results",
+   "lines": ["- `<plugin root>/references/worker-results.md`:"],
+   "cases": ["build-strict", "build-lean", "quick-strict", "uat-bug", "build-strict-live-write", "build-unfinished-item", "build-unfinished-first", "worker-result-failed-check", "worker-result-to-ask", "worker-result-fallback", "uat-strict-bug", "worker-result-failed-lint", "worker-result-verify-passed"]
+  },
+  {
    "bullet": "Order: set building, resume",
    "lines": ["- The order", "1. `specstral set"],
-   "cases": ["build-lean", "build-guard", "build-design", "review-docs", "build-choices-resume", "build-unfinished-item", "build-unfinished-first"]
+   "cases": ["build-lean", "build-guard", "build-design", "review-docs", "build-choices-resume", "build-unfinished-item", "build-unfinished-first", "review-result-resume", "review-result-later-commit", "worker-result-to-ask", "worker-result-failed-lint", "worker-result-verify-passed"]
   },
   {
    "bullet": "Order: checklist and HOW questions",
    "lines": ["2. The record's"],
-   "cases": ["build-lean", "build-strict", "build-guard", "quick-small-fix", "build-how", "build-choices-together", "build-choice-answered"]
+   "cases": ["build-lean", "build-strict", "build-guard", "quick-small-fix", "build-how", "build-choices-together", "build-choice-answered", "build-code-map-redefine"]
   },
   {
    "bullet": "Order: AC tests",
@@ -219,22 +249,22 @@
   {
    "bullet": "Order: implement",
    "lines": ["6. Implement and"],
-   "cases": ["build-lean", "build-strict", "quick-strict", "build-lean-groups", "build-unfinished-item", "build-unfinished-first"]
+   "cases": ["build-lean", "build-strict", "quick-strict", "build-lean-groups", "build-unfinished-item", "build-unfinished-first", "worker-result-to-ask", "worker-result-failed-lint"]
   },
   {
    "bullet": "Order: review",
-   "lines": ["7. Review: the"],
-   "cases": ["build-lean", "build-guard", "review-docs"]
+   "lines": ["7. Review: the", "- The review: a"],
+   "cases": ["build-lean", "build-strict", "build-guard", "build-design", "review-docs", "quick-small-fix", "quick-strict", "uat-bug", "review-lead-ask", "review-lead-ac-change", "review-lead-stopped", "review-lead-no-agents", "build-workspace"]
   },
   {
    "bullet": "Order: verify",
    "lines": ["8. Verify: the"],
-   "cases": ["build-guard", "build-design", "build-design-existing", "build-strict", "review-docs"]
+   "cases": ["build-guard", "build-design", "build-design-existing", "build-strict", "review-docs", "worker-result-failed-check", "uat-strict-bug", "worker-result-verify-passed"]
   },
   {
    "bullet": "Order: push and CI",
    "lines": ["9. When the", "Why: a runnable"],
-   "cases": ["build-guard", "build-copy"]
+   "cases": ["build-guard", "build-copy", "build-lean", "build-strict", "build-supersedes", "build-docs", "build-workspace", "quick-code-map"]
   },
   {
    "bullet": "Agents contract",
@@ -242,9 +272,14 @@
    "cases": ["build-lean", "build-strict"]
   },
   {
+   "bullet": "Code map agent",
+   "lines": ["- The code map: one"],
+   "cases": ["build-supersedes", "build-guard", "build-docs", "build-workspace", "quick-code-map", "build-choices-together", "build-choice-answered", "build-code-map-no-result", "build-code-map-rerun", "build-code-map-redefine", "build-lean", "build-strict", "build-design", "build-spike", "quick-small-fix", "quick-strict", "uat-bug"]
+  },
+  {
    "bullet": "Strict agents",
    "lines": ["- `strict`: `test-writer`,", "Why: rigor changes"],
-   "cases": ["build-strict", "quick-strict", "quick-gate3-strict", "build-strict-live-write"]
+   "cases": ["build-strict", "quick-strict", "quick-gate3-strict", "build-strict-live-write", "uat-strict-bug"]
   },
   {
    "bullet": "Lean delegation",
@@ -254,7 +289,7 @@
   {
    "bullet": "Briefs",
    "lines": ["- Each brief"],
-   "cases": ["build-strict", "quick-strict", "build-strict-live-write"]
+   "cases": ["build-strict", "quick-strict", "build-strict-live-write", "review-lean-verifier", "build-supersedes", "build-guard", "build-docs", "build-workspace", "quick-code-map", "build-code-map-rerun"]
   },
   {
    "bullet": "Check after each agent",
@@ -264,7 +299,7 @@
   {
    "bullet": "The fix loop",
    "lines": ["- The fix loop:"],
-   "cases": ["build-weaker-ac", "build-unfinished-item", "build-unfinished-first", "build-strict", "quick-strict"]
+   "cases": ["build-weaker-ac", "build-unfinished-item", "build-unfinished-first", "build-strict", "quick-strict", "worker-result-failed-check"]
   },
   {
    "bullet": "App run",
@@ -334,17 +369,17 @@
   {
    "bullet": "Gate 3",
    "lines": ["- Gate 3:"],
-   "cases": ["build-ac-test-fix", "build-weaker-ac", "quick-missing-case", "review-weakened-ac", "build-departure", "build-how", "quick-gate3-strict", "uat-small-change", "uat-waiting-change"]
+   "cases": ["build-ac-test-fix", "build-weaker-ac", "quick-missing-case", "review-weakened-ac", "build-departure", "build-how", "quick-gate3-strict", "uat-small-change", "uat-waiting-change", "worker-result-to-ask", "review-lead-ask", "review-lead-ac-change"]
   },
   {
    "bullet": "Live write",
    "lines": ["- Live write:"],
-   "cases": ["build-live-write", "build-strict-live-write", "quick-live-write", "uat-live-write"]
+   "cases": ["build-live-write", "build-strict-live-write", "quick-live-write", "uat-live-write", "worker-result-fallback"]
   },
   {
-   "bullet": "Review in a separate agent",
+   "bullet": "Review in separate agents",
    "lines": ["- The review runs"],
-   "cases": ["build-lean", "quick-small-fix", "uat-bug"]
+   "cases": ["build-lean", "quick-small-fix", "uat-bug", "build-design", "review-lead-no-agents"]
   },
   {
    "bullet": "Major HOW choice",
@@ -354,7 +389,7 @@
   {
    "bullet": "Spec D-## rows",
    "lines": ["- Follow the", "- A departure", "- A major", "- Then remove", "- Implementer briefs:"],
-   "cases": ["build-departure", "build-how", "uat-how", "build-choices-together", "build-choices-resume", "build-choice-answered"]
+   "cases": ["build-departure", "build-how", "uat-how", "build-choices-together", "build-choices-resume", "build-choice-answered", "build-code-map-redefine"]
   },
   {
    "bullet": "Decisions table",
@@ -364,7 +399,7 @@
   {
    "bullet": "User docs and current-state facts",
    "lines": ["- Update the"],
-   "cases": ["review-docs", "build-lean"]
+   "cases": ["review-docs", "build-lean", "build-docs", "build-supersedes"]
   },
   {
    "bullet": "Commits",

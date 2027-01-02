@@ -1,14 +1,14 @@
 # Old problems
 
-Which old problems the review of a `feature` quick also fixes, and how each one ends, on top of the pipeline of `<plugin root>/references/review.md`: the session of such a quick, at both rigors, reads it with that core, before the triage, when the review has a pre-existing finding. An old problem is a finding with `pre-existing: yes` outside the quick's scope. `<plugin root>` is the folder that holds this `references/` folder.
+Which old problems the review of a `feature` quick also fixes, and how each one ends, on top of the pipeline of `<plugin root>/references/review.md`: the one who runs the review of such a quick, at both rigors, reads it before the triage, when the review has a pre-existing finding. An old problem is a finding with `pre-existing: yes` outside the quick's scope. `<plugin root>` is the folder that holds this `references/` folder.
 
 ## Goal
 
-The quick also fixes the few old bugs that are the same mistake as its own work, while the file is open and the cause is understood, so that they do not become new backlog rows. The readers are the session, which triages and gets the fixes made, and the user, who reads what changed besides the ACs. Failure modes to avoid: a fourth fix; a fix whose test never failed; a changed file that the quick did not touch before; a question to the user about an old problem; a backlog row that outlives its fix.
+The quick also fixes the few old bugs that are the same mistake as its own work, while the file is open and the cause is understood, so that they do not become new backlog rows. The readers are the one who triages and gets the fixes made, the session that closes the quick, and the user, who reads what changed besides the ACs. Failure modes to avoid: a fourth fix; a fix whose test never failed; a changed file that the quick did not touch before; a question to the user about an old problem; a backlog row that outlives its fix.
 
 ## Invariants
 
-- An old problem fits when all of these are true. Judge it after the quote check, the dedup, and the verdicts, and before each fix round. Why: the fix stays small only when the cause, the file, and the contracts are known.
+- An old problem fits when all of these are true. Judge it after the verdicts, and before each fix round. Why: the fix stays small only when the cause, the file, and the contracts are known.
   - It would end as `listed, B-###` by `backlog-rows.md`, with a new row or an open one.
   - It is the same mistake in other code, for example a second command that also crashes on an empty data file. Compare it with the bug that the quick fixes, or with a bug of the quick's own change that the review finds and that gets fixed. The same bug class or the same function alone is not enough. When that own bug is not fixed after all, the old problem does not fit; one already fixed and committed keeps its fix, its result, and its place in the limit.
   - Its fix changes only files that the quick's diff already changes. Only test files are free: a user doc that the fix must change counts too.

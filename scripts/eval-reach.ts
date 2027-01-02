@@ -15,7 +15,7 @@ export interface Reads { files: string[]; agents: string[]; verbs: string[] }
 export interface RecordedRun extends Reads { run: string; at: string; cost: number; secs: number }
 export interface ReachMap { cases: Record<string, RecordedRun[]> }
 
-const VERB = /(?:^|[\s;&|(])specstral (new|set|status|check|quote|target)\b(?:[ \t]+([IMQRB])(?=[\s-]|$))?/g;
+const VERB = /(?:^|[\s;&|(])specstral (new|set|status|check|quote|target|result)\b(?:[ \t]+([IMQRB])(?=[\s-]|$))?/g;
 
 // The reads of one kept trace: plugin files named by Read, Skill, or a shell command (after a `cd` into the plugin,
 // bare names resolve against that folder), the agents spawned, and the specstral verbs run. A plugin path is any
@@ -101,11 +101,15 @@ export function caseReads(map: ReachMap, name: string): Reads & { recorded: bool
 
 // ---- Cases ----
 
-export interface CaseInfo { name: string; command: string; tags: string[]; states: string[]; fixtureDirs: string[]; plugins: string[]; pubhost: boolean; gh: boolean }
+export interface CaseInfo { name: string; command: string; tags: string[]; states: string[]; fixtureDirs: string[]; plugins: string[]; pubhost: boolean; gh: boolean; resultRefuse: boolean }
 
 // A case uses the gh stub when its files name the stub's path, its state file .git/eval-gh.json, or
 // its logs .git/eval-gh.jsonl and .git/eval-gh-pr.jsonl (M-025 F-26).
 const GH_STUB = /eval-tools\/(?:bin\/gh(?![\w.-])|gh\/)|\beval-gh(?:-pr)?\.json/;
+
+// The eval specstral tool changes nothing without one of its state files, .git/eval-result-refuse and
+// .git/eval-result-refuse-each, so only a case whose files name one of them uses it. The pattern finds both names.
+const RESULT_REFUSE = /\beval-result-refuse\b/;
 
 export function caseInfo(name: string, yaml: string, scaffold: string): CaseInfo {
   const command = /\/specstral:([a-z-]+)/.exec(yaml)?.[1] ?? '';
@@ -113,7 +117,7 @@ export function caseInfo(name: string, yaml: string, scaffold: string): CaseInfo
   const plugins = (/^plugins:\s*\[([^\]]*)\]/m.exec(yaml)?.[1] ?? '').split(',').map((p) => p.trim().replace(/^["']|["']$/g, '')).filter(Boolean);
   const states = [...scaffold.matchAll(/sample\.sh["']?\s+([a-z0-9-]+)/g)].map((m) => m[1]!);
   const fixtureDirs = [...scaffold.matchAll(/_fixture\/([a-z0-9-]+)(?![a-z0-9.-])/g)].map((m) => m[1]!);
-  return { name, command, tags, states: [...new Set(states)], fixtureDirs: [...new Set(fixtureDirs)], plugins, pubhost: /pubhost/.test(yaml) || /pubhost/.test(scaffold), gh: GH_STUB.test(yaml) || GH_STUB.test(scaffold) };
+  return { name, command, tags, states: [...new Set(states)], fixtureDirs: [...new Set(fixtureDirs)], plugins, pubhost: /pubhost/.test(yaml) || /pubhost/.test(scaffold), gh: GH_STUB.test(yaml) || GH_STUB.test(scaffold), resultRefuse: RESULT_REFUSE.test(yaml) || RESULT_REFUSE.test(scaffold) };
 }
 
 // The fixture dirs that the build.sh of a fixture dir reads as ../<dir> (M-025 F-25).
@@ -491,6 +495,10 @@ export function reach(input: ReachInput): Map<string, string[]> {
     }
     if (/^scripts\/eval-tools\/(?:bin\/gh$|gh\/)/.test(path)) {
       broad(input.cases.filter((c) => c.gh).map((c) => c.name), 'gh stub');
+      continue;
+    }
+    if (path === 'scripts/eval-tools/bin/specstral') {
+      broad(input.cases.filter((c) => c.resultRefuse).map((c) => c.name), 'specstral stand-in');
       continue;
     }
     const tools = /^scripts\/(eval-tools(?:-noask)?)\//.exec(path);

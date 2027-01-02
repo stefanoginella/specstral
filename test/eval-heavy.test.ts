@@ -13,7 +13,7 @@ import { ROOT, tempDir } from './helpers.ts';
 
 const TOOLS = ['../../plugin', '../../scripts/eval-tools'];
 function info(name: string, command: string, o: Partial<CaseInfo> = {}): CaseInfo {
-  return { name, command, tags: [], states: [], fixtureDirs: [], plugins: TOOLS, pubhost: false, gh: false, ...o };
+  return { name, command, tags: [], states: [], fixtureDirs: [], plugins: TOOLS, pubhost: false, gh: false, resultRefuse: false, ...o };
 }
 function mapOf(entries: Record<string, Partial<RecordedRun>>): ReachMap {
   const cases: Record<string, RecordedRun[]> = {};

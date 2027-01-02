@@ -21,17 +21,21 @@ The lens sets by rigor and unit type (`lean`: one combined lens, plus the securi
 ## Pipeline
 
 ```
-lenses → quote check → dedup → verifiers → triage → fix rounds
+lenses → quote check → dedup → groups → verifiers → triage → fix rounds
 ```
 
 The steps, the brief, the roles, the verifier counts, and the verdict results: `plugin/references/review.md` `## Invariants`, and the `strict` verifiers and panels in `plugin/references/review-strict.md` `## Invariants` (M-037); the verdicts: `plugin/agents/verifier.md` `## Invariants`. The contracts:
 
-- Each lens returns a `Checked:` line (`prompt-rules.md`, return shape).
-- Quote check: each `file:line` of a finding or a verdict carries a short exact quote of that line, and `specstral quote` (`cli.md` `## CLI`) checks the quotes of a step in one run; a finding whose quote it does not find is rejected with `quote not found: <file:line>`, and a vote whose quote it does not find lacks its return shape. Why: a made-up finding or refutation can cite a real file and line. A line that holds a secret, and a changed secret file: [secrets](secrets.md) `## Review`.
-- Each finding has: `F-##` (numbered by the session), severity, confidence, a `pre-existing` tag, the lens, the location, the quote, the bug class, and a short description; a security finding also its threat model. `report.md` stores neither the rationale, the quote, nor the threat model; the `## Findings` text starts with the bug class: `<bug class>: <description>`.
+- Who runs it (M-053): the `review-lead` agent in `build`, `quick`, and a `uat` fix, else the session: [review lead](review-lead.md) `## Who runs the review`. "The session" below then means the one who runs the review.
+- Each lens gives a `Checked:` line (`prompt-rules.md`, return shape); in a unit review `specstral result add` refuses a result without it, and does not store it.
+- Saved results (M-048): in `build`, `quick`, and `uat`, each reviewer and verifier saves its result with `specstral result add` and returns only the line that it prints, and the session reads the short lines of the step with `specstral result list`: [review results](review-results.md). The command checks the form and the quotes, numbers the findings, and finds the exact duplicates. In `/specstral:review`, the session does these steps, with `specstral quote`. Why: the text of these agents filled the context of the session.
+- Groups (M-049): in `build`, `quick`, and `uat`, one `merger` agent per step groups the findings that describe the same defect in other words, when the step saved 2 or more that can be grouped; a group gets the verifiers and the fix of one finding, and each finding keeps its text and its row: [finding groups](finding-groups.md). `/specstral:review` has no such step (I-010 D-04). Why: each reworded copy cost its own verifiers.
+- Quote check: each `file:line` of a finding or a verdict carries a short exact quote of that line. A finding whose location quote is not found is rejected with `quote not found: <file:line>`, in a unit review only at the second try of its agent, and a vote whose quote is not found does not count. A wrong quote only in another text of the finding rejects it in `/specstral:review`, and marks the citation in a unit review (M-048 D-09). Why: a made-up finding or refutation can cite a real file and line. A line that holds a secret, and a changed secret file: [secrets](secrets.md) `## Review`.
+- Each finding has: `F-##` (numbered by `specstral result add`; by the session in `/specstral:review`, and for a finding that no reviewer saved: a failed check, a verifier lead), severity, confidence, a `pre-existing` tag, the lens, the location, the quote, the bug class, and a short description; a security finding also its threat model. `report.md` stores neither the rationale, the quote, nor the threat model; the `## Findings` text starts with the bug class: `<bug class>: <description>`.
 - Severity: four levels, Critical, High, Medium, and Low, one threshold each. The table lives in `plugin/references/review.md` `## Invariants` (`- Severity`), equal in `plugin/agents/reviewer.md` `## Invariants` and `plugin/agents/verifier.md` `## Invariants` by the prompt lint (rule `review-tables`) (M-036 D-01). Why: the lenses, the verifiers, and triage rate a defect on one scale, and the verifier count and the fix rule follow from it.
 - Confidence: `high`, `medium`, or `low`, by the evidence of the defect: the `- Confidence:` line of `plugin/references/review.md` `## Invariants`, equal in `plugin/agents/reviewer.md` `## Invariants` (rule `review-tables`).
-- Verdicts: `confirmed`, `plausible`, `refuted`; a rejection records the cited code or spec line. A reproduction test runs in a temporary git worktree; the verifier returns its text, and the fix commits it.
+- A finding that is reported again keeps its number (M-048 D-05): the session treats one that was fixed as open again, and one that was rejected stays rejected. Why: a defect that comes back is not hidden, and nothing is checked twice.
+- Verdicts: `confirmed`, `plausible`, `refuted`; a rejection records the cited code or spec line. A reproduction test runs in a temporary git worktree; the verifier gives its text in its result (in a unit review: in its vote file), and the fix commits it.
 
 ## Fixes and rounds
 

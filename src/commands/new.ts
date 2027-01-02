@@ -6,7 +6,7 @@ import { defaultBranch, unmergedBranches } from '../git.ts';
 import { allocate, type IdType } from '../ids.ts';
 import { refuse, usage } from '../issues.ts';
 import { contentLines, findSection, parseDoc } from '../markdown.ts';
-import { OPEN_QUESTION, SLUG, SLUG_MAX, indexRow, rowProblems, type Project, type Unit } from '../project.ts';
+import { OPEN_QUESTION, SLUG_MAX, indexRow, isSlug, rowProblems, type Project, type Unit } from '../project.ts';
 import { renderTemplate } from '../templates.ts';
 
 const TYPES = ['I', 'M', 'Q', 'R', 'B'];
@@ -80,7 +80,7 @@ export function runNew(argv: string[], cwd: string): string {
     if (slug !== undefined) throw usage('M takes no slug: plan writes the milestone row with the ID from specstral new M --in I-###, and specstral new M-### creates its folder in define.');
   } else {
     if (slug === undefined) throw usage(`${type} needs a slug, for example: specstral new ${type} guest-checkout.`);
-    if (!SLUG.test(slug) || slug.length > SLUG_MAX) throw usage(`the slug "${slug}" must match [a-z0-9]+(-[a-z0-9]+)* and have at most ${SLUG_MAX} chars.`);
+    if (!isSlug(slug)) throw usage(`the slug "${slug}" must match [a-z0-9]+(-[a-z0-9]+)* and have at most ${SLUG_MAX} chars.`);
   }
   if (type === 'M' && args.in === undefined) throw usage('M needs --in I-###.');
   if (type !== 'M' && args.in !== undefined) throw usage('only M takes --in.');

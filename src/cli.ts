@@ -6,6 +6,7 @@ import { runStatus } from './commands/status.ts';
 import { runCheck, type CheckResult } from './commands/check.ts';
 import { runQuote } from './commands/quote.ts';
 import { runTarget } from './commands/target.ts';
+import { runResult } from './commands/result.ts';
 import { runBaseline } from './commands/baseline.ts';
 import { runWorkspace } from './commands/workspace.ts';
 import { runPreCompactHook, runSessionStartHook } from './hooks/compaction.ts';
@@ -22,6 +23,12 @@ const USAGE = `Usage:
   specstral check [ID]
   specstral backlog [--all]
   specstral quote < lines "[<base>:]<file>:<line> <quote>"
+  specstral result add <ID> <step> reviewer '<lens set>' [--checks F-##,F-##] < result
+  specstral result add <ID> <step> verifier <F-##> <any|reproduce|trace|spec> < result
+  specstral result add <ID> <step> merger < groups
+  specstral result add <ID> <step> <test-writer|implementer|checker|explorer|review-lead> < result
+  specstral result list <ID> <step>
+  specstral result progress <ID>
   specstral target [<arg>]
   specstral baseline <scan|units|lookup|next|record|report> [<path>] [--budget <n>] [--all-lenses] [--max <n>] [--input <file>]
   specstral workspace release <ID>
@@ -53,6 +60,7 @@ const VERBS: Record<string, (argv: string[], cwd: string) => string | CheckResul
   check: runCheck,
   backlog: runBacklog,
   quote: runQuote,
+  result: runResult,
   target: runTarget,
   baseline: runBaseline,
   workspace: runWorkspace,
@@ -71,8 +79,9 @@ function failed(error: unknown): number {
 }
 
 function written(result: string | CheckResult): number {
-  const { text, code } = typeof result === 'string' ? { text: result, code: 0 } : result;
+  const { text, code, warning = '' }: CheckResult = typeof result === 'string' ? { text: result, code: 0 } : result;
   if (text !== '') process.stdout.write(`${text}\n`);
+  if (warning !== '') process.stderr.write(`${warning}\n`);
   return code;
 }
 

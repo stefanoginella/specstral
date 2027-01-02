@@ -80,8 +80,8 @@ export const PATTERNS: readonly Pattern[] = [
 const CREDENTIALS = ['aws-access-key', 'private-key', 'github-token', 'slack-token', 'stripe-key', 'google-api-key', 'ai-api-key', 'jwt-literal', 'credential-assignment', 'connection-string-password'];
 const REDACT = PATTERNS.filter((p) => CREDENTIALS.includes(p.class)).map((p) => new RegExp(p.regex.source, `${p.regex.flags}g`));
 
-export function redact(text: string): string {
-  return REDACT.reduce((out, regex) => out.replace(regex, '[redacted]'), text);
+export function redact(text: string, by = (_found: string) => '[redacted]'): string {
+  return REDACT.reduce((out, regex) => out.replace(regex, (found) => by(found)), text);
 }
 
 // The part of a line that a pattern sees at once: a longer line is read in windows that overlap,

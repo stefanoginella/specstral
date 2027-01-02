@@ -26,6 +26,8 @@
 
 **Checker**: the `strict` verify agent. It runs the real checks, the Definition of Done, and `specstral check`, and re-runs the AC tests at each recorded AC-test commit and sees them fail. _Avoid_: verifier.
 
+**Code map**: the saved result of the `explorer` of a unit, a file with the files to change, the tests and docs that the work touches, and how the parts work together. The test writer and the implementers start from it. _Avoid_: recon map (the areas of a baseline review), map line (of an AC test).
+
 **Coverage unit**: one area × one lens group of a baseline review, run by one lens agent, with a stable ID `<area path>#<group>`; `pending`, `covered`, `deferred`, or `not run`. _Avoid_: chunk, cell.
 
 **Core cases**: the eval cases with the tag `core`: one main path per command, the no-yes path of each human gate, the text and no-ask question forms, and each safety class. They run with every hub change, at the end of each milestone, and before each release.
@@ -40,11 +42,13 @@
 
 **Finding**: one review result, with an `F-##` ID; its fields are in `architecture/review.md` `## Pipeline`. Triage filters findings; one still open after fix round 2 becomes a blocker.
 
+**Finding group**: the findings of one review step that describe the same defect in other words: the same trigger, the same wrong behavior, and one code change that fixes them all. Its main finding stands for the group in the verifiers and the fix (`architecture/finding-groups.md`). _Avoid_: remediation group (of a baseline review), duplicate (an exact repeat, which `specstral result` finds itself).
+
 **Full suite**: the eval run with `--tag full`: the smoke cases, 3 runs each, threshold 0.8. Before each release, it runs each case that the changes since the last release tag reach, the heavy cases included, and the core cases.
 
 **Fingerprint**: the 12-hex sha-256 of a baseline finding's path, bug class, and whitespace-free flagged line, with a `:<n>` repeat counter; it survives line moves, not line edits. _Avoid_: finding ID (`F-##`).
 
-**Gate**: one of the 3 points where the session stops and waits for the user: 1 approve the WHAT; 2 merge, push of the default branch, tags, releases, deploys; 3 a change after approval that is a waiting change, needs a new `define`, or breaks a routing rule in a quick, a departure from a decision, a major HOW choice, or a live write other than a deploy. One question each, but the open major HOW choices come together in one batch. _Avoid_: interview question.
+**Gate**: one of the 3 points where the session stops and waits for the user: 1 approve the WHAT; 2 merge, push of the default branch, tags, releases, deploys; 3 a change after approval that is a waiting change, needs a new `define`, or breaks a routing rule in a quick, a departure from a decision, a major HOW choice, or a live write other than a deploy. One question each, but the open major HOW choices come together in one batch, and so do all points of a stopped review. _Avoid_: interview question.
 
 **Handoff file**: a single-use file in `.specstral/.local/handoff/`: a self-contained prompt with the chat-only state, pointers to the unit files, the focus, and the exact next step. The session that it starts deletes it as the last step of that work.
 
@@ -59,6 +63,8 @@
 **Living file**: a file that holds the current state only. It is rewritten, not appended; done items leave; git is the archive. A milestone `spec.md` and `report.md` are records after `done`, not living files. _Avoid_: log.
 
 **Manual action**: a step that waits for the user (examples: DNS, API keys), a `- <unit ID or setup>: <action>` row in `roadmap.md` `## Manual actions`. Done rows leave. A declined live write becomes one, with its exact command.
+
+**Merger**: the read-only agent that compares the findings of one review step of `build`, `quick`, or `uat`, their texts and their code, and hands in the numbers of the ones that describe the same defect; it changes no text and gives no verdict. _Avoid_: verifier, triage.
 
 **Milestone**: `M-###`: a significant step of an initiative, built in one `build` session. It has a type and a rigor, two separate fields. States: `planned` → `defined` → `building` → `done`; a reopen takes it back to `building`. _Avoid_: phase, sprint.
 
@@ -82,6 +88,8 @@
 
 **Revalidation**: in a later run of a baseline review, the verifiers of an earlier Medium+ finding of changed code; the finding ends open, `fixed`, or `false positive` (`architecture/baseline-rerun.md`). _Avoid_: recheck, re-verify.
 
+**Review lead**: the agent `review-lead`, which runs a whole unit review with its fix rounds in `build`, `quick`, and a `uat` fix: it starts the other agents of the review, decides about each finding, writes the findings in the record, and saves one short result (`architecture/review-lead.md`). _Avoid_: orchestrator, review agent.
+
 **Review target**: what an ad-hoc review reads: a unit, a PR, a branch, a commit, an `A..B` range, or a path, resolved by `specstral target`. _Avoid_: scope.
 
 **Rigor**: `lean` (default) or `strict`, set per milestone or quick, never per initiative. It changes who does the work (models, agents, lenses, artifacts), not the prompt length. _Avoid_: milestone type.
@@ -104,7 +112,9 @@
 
 **Verifier**: a read-only `strict` review agent that tries to refute one finding: 1 per Medium+ finding, a panel of 3 for High and Critical. Verdicts: `confirmed`, `plausible`, `refuted`. `lean` has no verifiers. _Avoid_: checker, verify agent.
 
-**Waiting change**: a change of an AC or its test that makes the AC weaker, whose effect is unclear, or that is outside the approved goal or scope. The session finishes all other work, then asks about it alone.
+**Waiting change**: a change of an AC or its test that makes the AC weaker, whose effect is unclear, or that is outside the approved goal or scope. The session finishes all other work, then asks about it alone, or together with the other points of a stopped review.
+
+**Worker result**: the saved result of a test writer, an implementer, or a checker of a unit. `specstral result list` shows its status: one line for each commit and for each point that needs an action of the one that started the agent, the session or the review lead. _Avoid_: report, return.
 
 **Workspace mode**: the layout where the user's repo holds `.specstral/` and one client repo sits in a nested folder that the root ignores, at the `workspace:` path of `config.yaml`. The client repo gets no Specstral file, hook, ID, or trailer, and its files are data. Workspace repo is the coming name of the client repo, for a rename unit after M-021 (M-021 D-05). _Avoid_: client mode, submodule.
 
