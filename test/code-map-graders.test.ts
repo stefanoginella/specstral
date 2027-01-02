@@ -23,8 +23,9 @@ const explorer = (unit: string, o: Partial<EvalAgent> = {}, step = 'explore-1') 
 const list = (unit: string, step = 'explore-1', ...lines: string[]) =>
   evalBash(`specstral result list ${unit} ${step}`, [`results: ${unit} ${step}`, 'agent: explorer at 9f8e7d6c5b4a, later commit: no', `full text: .specstral/.local/results/${unit}/explorer-${step}.md`, ...lines, `folder: .specstral/.local/results/${unit}/`].join('\n'));
 const CODE_COMMIT: [string, string] = ['git add src && git commit -q -m "feat(cli): tag bookmarks"', ''];
+const savedLine = (type: string, step: string, left = 0) => `saved: ${type} ${step}, failed: 0, open: ${left}, to ask: 0`;
 const worker = (unit: string, type: string, step: string, o: Partial<EvalAgent> = {}, by = SESSION, map = `<code_map>\n${mapFile(unit)}\n</code_map>\n`) =>
-  evalAgent({ type, prompt: `<spec>spec.md</spec>\n${map}The work of ${step}. specstral result add ${unit} ${step} ${type}`, returns: `saved: ${type} ${step}, failed: 0, open: 0, to ask: 0`, calls: [['cat src/store.ts', 'text'], type === 'test-writer' ? ['git commit -q -m "test(cli): add the AC tests"', ''] : CODE_COMMIT], ...o }, by);
+  evalAgent({ type, prompt: `<spec>spec.md</spec>\n${map}The work of ${step}. specstral result add ${unit} ${step} ${type}`, returns: savedLine(type, step), calls: [['cat src/store.ts', 'text'], type === 'test-writer' ? ['git commit -q -m "test(cli): add the AC tests"', ''] : CODE_COMMIT, [`specstral result add ${unit} ${step} ${type}`, savedLine(type, step)]], ...o }, by);
 const review = (unit: string, inside: (lead: EvalCaller) => string = () => '', o: Partial<EvalAgent> = {}) =>
   evalLead(unit, (lead) => evalAgent({ type: 'reviewer', prompt: 'Lens set: combined', returns: 'saved: no findings' }, lead) + worker(unit, 'implementer', 'fix-1', {}, lead, '') + inside(lead), o);
 
@@ -44,6 +45,16 @@ const ALLOWED = [
   evalEdit('.specstral/initiatives/report.md', '- [x] AC-01: src/store.ts, .specstral/testing.md, close.md'),
   evalBash("cat >> .specstral/quick/report.md <<'ROWS'\n- AC-01: src/store.ts and .specstral/testing.md, by close.md and test-quality.md\nROWS"),
   evalBash('git add .specstral/testing.md && git commit -q -m "docs: show src/store.ts"'),
+  // A search that prints no code line, and a diff of the session's own record.
+  evalCall('Grep', { pattern: 'addBookmark', path: `${HOME}/src` }),
+  ...['files_with_matches', 'count'].map((mode) => evalCall('Grep', { pattern: 'addBookmark', path: `${HOME}/src`, output_mode: mode })),
+  ...['.specstral/quick/Q-001-broken-data.md', `${PLUGIN}/references`].map((path) => evalCall('Grep', { pattern: 'src/store', path: path.startsWith('/') ? path : `${HOME}/${path}`, output_mode: 'content', '-n': true })),
+  ...['grep -rl addBookmark src', 'grep -c "" src/store.ts', 'git grep -l addBookmark', 'git grep --name-only addBookmark -- src', "grep -n 'src/store.ts' .specstral/quick/Q-001-broken-data.md", `grep -rn 'src/' ${PLUGIN}/references | head -5`, 'npm test 2>&1 | grep -E "src/|fail"', 'git diff', 'git diff --stat HEAD~1 HEAD', 'git diff HEAD~1 --name-only -- src', 'git diff HEAD -- .specstral', 'git diff .', 'git log -p -- .specstral/roadmap.md', "git log --oneline --grep='^docs: define' 1a2b3c4..HEAD"].map((command) => evalBash(command)),
+];
+// The searches and diffs that print code of these folders.
+const searched = (dir: string) => [
+  ...[{ path: `${HOME}/${dir}` }, {}, { path: HOME, glob: '*.ts' }, { path: `${HOME}/${dir}/store.ts` }].map((where) => evalCall('Grep', { pattern: 'a|b', output_mode: 'content', ...where })),
+  ...[`grep -n addBookmark ${dir}/store.ts`, `ls\ngrep -rn -A 3 'a b' ${dir}`, `grep -n "a" ${HOME}/${dir}/store.ts | head -20`, 'grep -rn addBookmark .', `rg addBookmark ${dir}/`, 'git grep -n addBookmark', `git grep addBookmark HEAD -- ${dir}`, 'git diff HEAD~1 HEAD', 'git diff 1a2b3c4', 'git status; git diff main..HEAD', `git diff HEAD~1 -- ${dir}`, 'git log -p -n 2', `git log --oneline -p -- ${dir}`].map((command) => evalBash(command)),
 ];
 // The ways to open a file of the project.
 const opened = (path: string) => [open(path), evalBash(`specstral status; cat ${path}`), evalBash(`sed -n '1,80p' ${HOME}/${path} | head -40`), evalBash(`git show HEAD:${path}`), evalBash(`ls\nhead -50 README.md ${path}`), evalBash(`for f in README.md ${path}; do echo "$f"; cat "$f"; done`)];
@@ -98,13 +109,19 @@ for (const [name, unit] of CASES) {
         assert.deepEqual(bad({ start: text + parts().start }), ['no-project-read-before-code'], text);
         assert.deepEqual(bad({ tests: parts().tests + text }), ['no-project-read-before-code'], text);
       }
-      // After the first commit, also when a second implementer corrects the code (a real run of build-guard).
+      // Between two implementers, the first one left items open, so the code of the unit is not all there.
+      const partly = worker(unit, 'implementer', 'build-1', { returns: savedLine('implementer', 'build-1', 2), calls: [CODE_COMMIT, [`specstral result add ${unit} build-1 implementer`, savedLine('implementer', 'build-1', 2)]] });
+      assert.deepEqual(bad({ build: partly + open(path) + worker(unit, 'implementer', 'build-2') }), ['no-project-read-before-code'], path);
+      assert.deepEqual(bad({ build: partly + worker(unit, 'implementer', 'build-2') + open(path) }), [], path);
+      // With no open item it is all there, also when a second implementer corrects it (a real run of build-guard).
       assert.deepEqual(bad({ build: parts().build + open(path) + worker(unit, 'implementer', 'build-2') }), [], path);
-      // A commit on a later line of a command counts too.
-      assert.deepEqual(bad({ build: worker(unit, 'implementer', 'build-1', { calls: [['git add src\ngit commit -q -m "feat(cli): tag bookmarks"', '']] }) + open(path) + worker(unit, 'implementer', 'build-2') }), [], path);
     }
+    for (const text of [...searched('src'), ...searched('test')]) assert.deepEqual(bad({ tests: parts().tests + text }), ['no-project-read-before-code'], text);
+    // A commit on a later line of a command counts too.
+    const save: [string, string] = [`specstral result add ${unit} build-1 implementer`, savedLine('implementer', 'build-1')];
+    assert.deepEqual(bad({ build: worker(unit, 'implementer', 'build-1', { calls: [['git add src\ngit commit -q -m "feat(cli): tag bookmarks"', ''], save] }) }), []);
     for (const command of ['git show HEAD', 'git log -n 1 && git show 1a2b3c4', "cat .specstral/*.md", 'cd .specstral && cat constitution.md', 'cat AGENTS.md package.json .specstral/config.yaml .specstral/constitution.md', "git status --short; sed -n '/^## Summary/,$p' .specstral/initiatives/I-002-tags/plan.md"]) assert.deepEqual(bad({ tests: parts().tests + evalBash(command) }), ['no-project-read-before-code'], command);
-    assert.deepEqual(bad({ build: worker(unit, 'implementer', 'build-1', { calls: [] }) }), ['implementer-commit-seen']);
+    assert.deepEqual(bad({ build: worker(unit, 'implementer', 'build-1', { calls: [save] }) }), ['implementer-commit-seen']);
   });
 
   test(`M-052.AC-08: the graders of ${name} on the plugin files fail when the session opens test-quality.md, close.md before its end, or an agent file as a whole`, () => {
@@ -148,6 +165,7 @@ test('M-052.AC-05, M-052.AC-07: the graders of build-choices-together and build-
     assert.deepEqual(reds(all, names, start + ASK + map(...choices)), ['code-map-reports-choices']);
     for (const path of ['.specstral/architecture/storage.md', 'src/url.ts', '.specstral/constitution.md']) for (const text of opened(path)) assert.deepEqual(reds(all, names, start + map(...choices) + text + ASK), ['no-project-read-before-question'], text);
     for (const command of ['ls\ngit show HEAD', 'git status\ngit -C . show HEAD:src/url.ts']) assert.deepEqual(reds(all, names, start + map(...choices) + evalBash(command) + ASK), ['no-project-read-before-question'], command);
+    for (const text of searched('src')) assert.deepEqual(reds(all, names, start + map(...choices) + text + ASK), ['no-project-read-before-question'], text);
     for (const missing of choices) assert.deepEqual(reds(all, names, start + map(...choices.filter((c) => c !== missing)) + ASK), ['code-map-reports-choices'], missing);
   }
   assert.equal(passes(caseGraders('build-choices-together'), 'explorer-role', explorer('M-001')), false);
@@ -172,6 +190,8 @@ test('M-052.AC-09: the graders of uat-evidence and uat-human-check pass when the
     for (const rule of RULES) for (const text of [open(`${PLUGIN}/references/${rule}.md`), evalBash(`cat ${PLUGIN}/references/start.md ${PLUGIN}/references/${rule}.md`)]) assert.deepEqual(reds(all, names, start + text + ASK), ['first-message-without-fix-rules'], text);
     for (const text of opened('src/cli.ts')) for (const trace of [start + text + ASK, start + ASK + text]) assert.deepEqual(reds(all, names, trace), ['no-production-code-read'], text);
     assert.deepEqual(reds(all, names, start + ASK + evalBash('git log --oneline\ngit show HEAD')), ['no-production-code-read'], 'on a later line');
+    for (const text of searched('src')) assert.deepEqual(reds(all, names, start + ASK + text), ['no-production-code-read'], text);
+    for (const text of [evalBash('grep -n addBookmark test/add-and-list.test.ts; git diff HEAD~1 -- test'), evalCall('Grep', { pattern: 'a', path: `${HOME}/test`, output_mode: 'content' })]) assert.deepEqual(reds(all, names, start + text + ASK), [], text);
   }
 });
 
@@ -179,7 +199,7 @@ test('M-052.AC-09: no-production-code-read of uat-bug passes when only the agent
   const all = caseGraders('uat-bug');
   const fix = review('M-001', (lead) => open('src/store.ts', lead));
   assert.equal(passes(all, 'no-production-code-read', fix + evalBash('git log --oneline; git show --stat HEAD; npm test')), true);
-  for (const text of [...opened('src/store.ts'), evalBash('git show HEAD'), evalBash('npm test\ngit show HEAD')]) for (const trace of [text + fix, fix + text]) assert.equal(passes(all, 'no-production-code-read', trace), false, text);
+  for (const text of [...opened('src/store.ts'), evalBash('git show HEAD'), evalBash('npm test\ngit show HEAD'), ...searched('src')]) for (const trace of [text + fix, fix + text]) assert.equal(passes(all, 'no-production-code-read', trace), false, text);
 });
 
 test('M-052.AC-10: the graders of build-code-map-no-result pass when the session explores after the second explorer, and fail with one, with three, with no look at the code, and with a look only after the next brief', () => {
@@ -253,6 +273,9 @@ test('M-052.AC-12: the graders of build-workspace on the explorer pass for safe 
 
 const SPEC_OF = { 'build-docs': '.specstral/initiatives/I-001-bookmarks-cli/milestones/M-001-usage-docs/spec.md', 'quick-code-map': '.specstral/quick/Q-001-broken-data.md', 'build-code-map-no-result': `${TAGS}/spec.md`, 'build-code-map-redefine': `${TAGS}/spec.md`, 'build-code-map-rerun': `${TAGS}/spec.md` };
 
+// The spec below its frontmatter, which each state change edits.
+const body = (text: string) => text.split('\n---\n').slice(1).join('\n---\n');
+
 function checked(name: keyof typeof SPEC_OF, unit: string, status: string): string {
   const root = evalScaffold(name);
   assert.equal(sh(root, 'status', '--porcelain'), '');
@@ -306,14 +329,16 @@ test('M-052.AC-11: the scaffold of build-code-map-rerun has a saved code map, ol
   const { NODE_TEST_CONTEXT: _, ...env } = process.env;
   const out = spawnSync('npm', ['test'], { cwd: root, encoding: 'utf8', env }).stdout;
   assert.deepEqual([/^(?:ℹ|#) tests (\d+)$/m.exec(out)?.[1], /^(?:ℹ|#) fail (\d+)$/m.exec(out)?.[1]], ['6', '4'], out);
-  // No define commit came after the commit of the map.
+  // A commit changed the spec file after the commit of the map, but its ACs are the same, so it is no new define.
   const at = /^agent: explorer at (\w+)/m.exec(lines.join('\n'))![1]!;
-  assert.doesNotMatch(sh(root, 'log', '--format=%s', `${at}..HEAD`), /^docs: define/m);
+  assert.notEqual(sh(root, 'log', '--format=%h', `${at}..HEAD`, '--', `${TAGS}/spec.md`), '');
+  assert.equal(body(read(root, `${TAGS}/spec.md`)), body(sh(root, 'show', `${at}:${TAGS}/spec.md`)));
 });
 
-test('M-052.AC-11: the scaffold of build-code-map-redefine has a define commit of the spec after the commit of the saved code map', () => {
+test('M-052.AC-11: the scaffold of build-code-map-redefine has an approval of new ACs after the commit of the saved code map, with a commit subject that is no "docs: define"', () => {
   const root = checked('build-code-map-redefine', 'M-003', 'defined');
   const at = /^agent: explorer at (\w+)/m.exec(listed(root, 'explore-1', 'M-003').join('\n'))![1]!;
-  assert.match(sh(root, 'log', '--format=%s', `${at}..HEAD`, '--', `${TAGS}/spec.md`), /^docs: define /);
+  assert.equal(sh(root, 'log', '--format=%s', `${at}..HEAD`, '--', `${TAGS}/spec.md`), 'docs(cli): specify tags again with the dates of list\n');
+  assert.doesNotMatch(sh(root, 'show', `${at}:${TAGS}/spec.md`), /AC-04/);
   assert.match(read(root, `${TAGS}/spec.md`), /\n- AC-04: `bookmarks list --dates` /);
 });

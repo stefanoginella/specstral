@@ -16,9 +16,17 @@ test('M-052.AC-03: a code map without one of its fields, or with a field that ha
   for (const field of FIELDS) for (const value of [undefined, '']) refusedForm(root, MAP, mapResult({ [field]: value }), [`${field}: missing`]);
 });
 
-test('M-052.AC-03: a map: that is given twice is refused, also below the text of the first one', () => {
+test('M-052.AC-03: a field that is given twice by its name is refused, with an entry or none in each of the two places', () => {
   const root = seededResults();
-  refusedForm(root, MAP, mapResult({ map: ['the store holds the items', 'the server reads files'] }), ['map: given twice']);
+  for (const field of FIELDS) {
+    const entry = [...PATHS, 'new files'].includes(field) ? 'src/store.ts: save writes the file' : 'who writes the data file';
+    const below = `\n  - ${entry}`;
+    for (const [first, second] of [[entry, ` ${entry}`], ['none', ` ${entry}`], [entry, ' none'], [below, below]] as const) refusedForm(root, MAP, `${mapResult({ [field]: first })}${field}:${second}\n`, [`${field}: given twice`]);
+  }
+});
+
+test('M-052.AC-03: a map: below the text of the first one is given twice too', () => {
+  const root = seededResults();
   refusedForm(root, MAP, mapResult({ map: 'the store holds the items\n  map: the server reads files' }), ['map: given twice']);
 });
 
@@ -67,7 +75,7 @@ test('M-052.AC-03: a folder, an absolute path, a path with a line number, and a 
 });
 
 test('M-052.AC-03: all problems of a code map are named in one refusal, the wrong paths too', () => {
-  const text = `Done.\n${mapResult({ files: ['src/sotre.ts: save', 'src/serve.ts'], docs: undefined, tests: 'test/store.test.ts: its temp folder', map: ['a', 'b'] })}`;
+  const text = `Done.\n${mapResult({ files: ['src/sotre.ts: save', 'src/serve.ts'], docs: undefined, tests: 'test/store.test.ts: its temp folder' })}map: again\n`;
   refusedForm(seededResults(), MAP, text, [
     'line 1: belongs to no field',
     'files, entry 1: src/sotre.ts is no file of the project',

@@ -719,8 +719,9 @@ export const leadRecord = (root: string, rows: string[], blockers: string[] = []
 // The code map of an explorer (M-052, .specstral/architecture/code-map.md ## Form) of a project of reviewProject():
 // one file to change, and nothing else to say.
 export const MAP = ['M-001', 'explore-1', 'explorer'];
+// Each field stands there once: several entries are `- ` lines below its name.
 export const mapResult = (fields: WorkFields = {}): string =>
-  workLines({ files: 'src/store.ts: save writes the whole file in place', 'new files': 'none', tests: 'none', docs: 'none', 'major HOW choices': 'none', map: 'src/store.ts holds the items in memory and in one file', unknown: 'none', ...fields });
+  workLines(Object.fromEntries(Object.entries({ files: 'src/store.ts: save writes the whole file in place', 'new files': 'none', tests: 'none', docs: 'none', 'major HOW choices': 'none', map: 'src/store.ts holds the items in memory and in one file', unknown: 'none', ...fields }).map(([name, value]) => [name, Array.isArray(value) ? value.map((entry) => `\n  - ${entry}`).join('') : value])));
 
 // Makes a commit on the current branch of the project and returns its full hash.
 export function workCommit(root: string, message = 'feat(cli): add the cart', file = 'src/cart.ts'): string {

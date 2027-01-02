@@ -65,7 +65,7 @@ test('Q-036.AC-04: the golden base copies of the 7 agent files have their 170228
   assert.deepEqual(sizes, BASE_AGENT_SIZES);
 });
 
-test('Q-036.AC-04: each of the 7 agent files of 1702287 is below its size there, researcher and explorer without their stop line, explorer also without its code map, and the cap of each agent file, a later one too, equals its whole size rounded up to the next 100 tokens', () => {
+test('Q-036.AC-04: each of the 7 agent files of 1702287 is below its size there, researcher and explorer without their stop line, explorer also without its new text on the code map, and the cap of each agent file, a later one too, equals its whole size rounded up to the next 100 tokens', () => {
   const rows = budget.budgetRows(PLUGIN).filter((r) => r.name.startsWith('agents/'));
   const names = rows.map((r) => r.name);
   assert.deepEqual(AGENTS.map(agentPath).filter((f) => !names.includes(f)), [], 'an agent file of 1702287 has no row');
@@ -74,8 +74,8 @@ test('Q-036.AC-04: each of the 7 agent files of 1702287 is below its size there,
     .map((r) => {
       const agent = r.name.slice('agents/'.length, -'.md'.length);
       const text = readFileSync(join(PLUGIN, r.name), 'utf8');
-      const own = agent === 'explorer' ? withoutCodeMap(text).split('\n').filter((l) => !CODE_MAP.test(l)).join('\n') : text;
-      const compared = STOP_LINE_AGENTS.includes(agent) ? budget.tokens(chars(own.replace(`${stopLine(agent)}\n`, () => ''))) : r.load;
+      const own = STOP_LINE_AGENTS.includes(agent) ? text.replace(`${stopLine(agent)}\n`, () => '') : text;
+      const compared = agent === 'explorer' ? budget.tokens(chars(oldText(own))) : STOP_LINE_AGENTS.includes(agent) ? budget.tokens(chars(own)) : r.load;
       return { ...r, compared, base: BASE_AGENT_SIZES[agent]! };
     })
     .filter((r) => !(r.compared < r.base))
@@ -773,6 +773,30 @@ function withoutCodeMap(text: string): string {
   });
   return text.replace(section, () => `${kept.join('\n\n').replace(SAVE_SENTENCE, '')}\n\n`);
 }
+
+// The explorer file without its new text on the code map (M-052 D-16), for its size. An old line that got a clause on it
+// loses only that clause, which starts after a comma or a semicolon; a line that still names the code map is new.
+const CLAUSE = /[,;] [^.,;]*\bcode[ _]map\b[^.;]*(?=[.;])/gi;
+function oldText(text: string): string {
+  const start = (line: string) => line.split(' ').slice(0, 3).join(' ');
+  const old = new Set(baseState().get(agentPath('explorer'))!.split('\n').filter((l) => l !== '').map(start));
+  return withoutCodeMap(text).split('\n').flatMap((line) => {
+    const left = CODE_MAP.test(line) ? line.replace(CLAUSE, '') : line;
+    if (!CODE_MAP.test(left)) return [left];
+    assert.ok(!old.has(start(line)), `an old line has text on the code map that is no clause of its own: ${line.slice(0, 80)}`);
+    return [];
+  }).join('\n');
+}
+
+test('Q-036.AC-04: the size of the explorer leaves out only the new text on the code map, and an old line that got a clause on it still counts', () => {
+  const base = baseState().get(agentPath('explorer'))!;
+  const fact = 'Read a Markdown or text doc only when the request names it.';
+  const changed = base.replace(fact, `${fact.slice(0, -1)}; a code map brief names the docs to read.`).replace('\n## Invariants\n', '\nA build also asks for a code map, with its files, first.\n\n## Invariants\n');
+  assert.ok(changed.includes('; a code map brief') && changed.includes('A build also'));
+  assert.equal(budget.tokens(chars(oldText(changed))), budget.tokens(chars(oldText(base)) + 1));
+  assert.ok(oldText(changed).includes(fact));
+  assert.throws(() => oldText(base.replace(fact, 'Read a doc of the code map only when the request names it.')), /no clause of its own/);
+});
 
 // The agent file without these agreed differences in its ## Return.
 function withoutSaving(agent: string, text: string): string {
